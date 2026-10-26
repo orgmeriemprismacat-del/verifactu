@@ -35,6 +35,8 @@ La **fitxa canònica** i l'**UML actualitzat** són els següents; complementen 
 
 - [UC-020c/d · claim ACUM1, cupó substitutiu ACUM0, precedència TIPUS15 i snapshots WEB→PAY/SIF](2026-10-17-uc020cd-integracio-atomica-main-pr1097.md) — **CODI INTEGRAT A `main`** via PR #1097, merge `951ab95ad370c952e0da47983b0f9afeaa68876b` el 17/10/2026. [Contrast exacte amb original i codi-drive](2026-10-17-uc020c-contrast-original-acum-type15.md). La matrícula revalida imports i fonts; ACUM1 conserva dues reduccions i ACUM0 substitueix l'anterior amb una sola prova; els flags WEB/SIF segueixen OFF. **VERIFICACIÓ FINAL CONJUNTA PENDENT:** PHP/JS conjunt, MySQL dues sessions, HTTP/SMTP/Redsys, PAY/SIF, PDF/QR/AEAT, E2E DEV/PRE, DDL i grants. No desplegat ni habilitat.
 
+- [UC-020b — descompte sensible, auditoria 16/10/2026](../UC-020b/README.md) — mitigació de lectura en PR #973 **draft**, P05 inactiu, confidencialitat de correus i permisos pendents.
+
 ## Gates de validació
 
 - Executar tests PHP/JS i MySQL del commit final.

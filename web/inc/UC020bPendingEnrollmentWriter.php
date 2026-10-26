@@ -1,0 +1,274 @@
+<?php
+
+declare(strict_types=1);
+
+require_once __DIR__ . '/Uc107EnrollmentMutex.php';
+require_once __DIR__ . '/CourseRegistrationPriceGuard.php';
+require_once __DIR__ . '/UC020bPendingSelectionGuard.php';
+
+/**
+ * UC-020b dedicated WEB pending enrollment writer (NEVER a checkout).
+ * Only callable with an explicitly authorized documentary category/course
+ * policy from trusted WEB server configuration; no category is enabled by
+ * default. No IDPAG, fiscal/payment intent, SMTP, capacity claim or Moodle
+ * entitlement is ever created. The resulting WEB row must be staged in SIF
+ * separately before a per-case document may be requested or reviewed.
+ */
+final class UC020bPendingEnrollmentWriter
+{
+    /** @var array<int,array<string,true>> */
+    private array $approvedRequestableProducts = [];
+
+    /** @param array<string,list<string>> $approvedRequestableProducts */
+    public function __construct(private PDO $db, array $approvedRequestableProducts)
+    {
+        if ($approvedRequestableProducts === []) {
+            throw new RuntimeException('UC020B_PENDING_CATALOG_NOT_CONFIGURED', 503);
+        }
+        foreach ($approvedRequestableProducts as $type => $courses) {
+            if (!in_array((string)$type,['5','6','7','8'],true) || !is_array($courses)
+                || !array_is_list($courses) || $courses === []) {
+                throw new RuntimeException('UC020B_PENDING_CATALOG_INVALID', 503);
+            }
+            $allowed = [];
+            foreach ($courses as $course) {
+                if (!is_string($course) || preg_match('/^[A-Z0-9_.:-]{1,10}$/D',$course)!==1) {
+                    throw new RuntimeException('UC020B_PENDING_CATALOG_INVALID', 503);
+                }
+                $allowed[$course] = true;
+            }
+            $this->approvedRequestableProducts[(int)$type] = $allowed;
+        }
+    }
+
+    public static function fromEnvironment(PDO $db): self
+    {
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('WEB_DB_NAME') !== 'web_dev'
+            || getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') !== '1') {
+            throw new RuntimeException('UC020B_PENDING_NOT_ENABLED',503);
+        }
+        $raw = getenv('WEB_UC020B_PENDING_CATALOG_JSON');
+        $config = is_string($raw) ? json_decode($raw,true,8) : null;
+        if (!is_array($config) || array_is_list($config)) {
+            throw new RuntimeException('UC020B_PENDING_CATALOG_NOT_CONFIGURED',503);
+        }
+        return new self($db,$config);
+    }
+
+    /**
+     * @return array{status:'PENDING_SIF',id_insc:int,idempotency_reused:bool,
+     *   payment_enabled:false,document_approved:false,place_reserved:false,
+     *   sif_case_created:false,mail_sent:false}
+     */
+    public function submit(array $posted): array
+    {
+        if ($this->db->inTransaction()) throw new RuntimeException('UC020B_EXTERNAL_WEB_TRANSACTION',409);
+        $type = $posted['tipusDescompte'] ?? null;
+        if ((!is_string($type) && !is_int($type)) || !in_array((string)$type,['5','6','7','8'],true)) {
+            throw new RuntimeException('UC020B_DOCUMENTARY_TYPE_REQUIRED',422);
+        }
+        $type = (int)$type;
+        UC020bPendingSelectionGuard::assertCompatible($posted,$type);
+        $course=self::field($posted,'codiCurs',10,'/^[A-Z0-9_.:-]{1,10}$/D');
+        // 'TOTS' follows the original descomptes.CURS scope. The later
+        // authoritativeQuote still requires exactly one active tariff for
+        // this course/ID_PREU/edition; wildcard is NOT an automatic right.
+        if (!isset($this->approvedRequestableProducts[$type][$course])
+            && !isset($this->approvedRequestableProducts[$type]['TOTS'])) {
+            throw new RuntimeException('UC020B_DOCUMENTARY_RULE_NOT_APPROVED',503);
+        }
+        $year=self::field($posted,'any',4,'/^[0-9]{4}$/D');
+        $edition=self::field($posted,'edicio',2,'/^[A-Z0-9]{1,2}$/D');
+        $dni=self::field($posted,'dni',10,'/^[A-Z0-9-]{4,10}$/D');
+        $first=self::field($posted,'nom',50);
+        $last=self::field($posted,'cog',50);
+        $city=self::field($posted,'poblacio',50);
+        $email=strtolower(self::field($posted,'email',80));
+        if (filter_var($email,FILTER_VALIDATE_EMAIL)===false || strpbrk($email,"\r\n")!==false) {
+            throw new RuntimeException('UC020B_ENROLLMENT_EMAIL_INVALID',422);
+        }
+        $telephone=self::field($posted,'telf',9,'/^[0-9]{6,9}$/D');
+        $requestToken=self::field($posted,'requestToken',64,'/^[a-f0-9]{64}$/D',false);
+        if (preg_match('/^0{64}$/D',$requestToken))throw new RuntimeException('UC020B_INVALID_REQUEST_CAPABILITY',422);
+        // Use EXACTLY the academic mutex name of the normal UC-107 writer so
+        // a competing ordinary enrollment cannot slip between duplicate test
+        // and the pending INSERT. GET_LOCK belongs to this PDO connection.
+        $identity=Uc107EnrollmentMutex::normalize(['dni'=>$dni,'curs'=>$course,'any'=>$year,'mes'=>$edition]);
+        $schema=$this->one('SELECT DATABASE() AS schema_name',[]);
+        if (($schema['schema_name']??null)!=='web_dev')throw new RuntimeException('UC020B_WRONG_WEB_SCHEMA',503);
+        $lock=Uc107EnrollmentMutex::lockName($identity,'web_dev');
+        $locked=$this->one('SELECT GET_LOCK(?,5) AS acquired',[$lock]);
+        if ((int)($locked['acquired']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_BUSY',409);
+        $primary=null;
+        try {
+            $this->assertNamedLock($lock);
+            $this->assertTransactionalSchema();
+            if ($this->db->beginTransaction()!==true)throw new RuntimeException('UC020B_WEB_BEGIN_UNAVAILABLE',503);
+            try {
+                // No client supplied amount may enter the financial snapshot.
+                $quote=$this->authoritativeQuote($course,(int)$year,$edition,$type,$posted);
+                $requestHash=hash('sha256',$requestToken);
+                $fingerprint=hash('sha256',json_encode([
+                    'academic_lock'=>$lock,'request_hash'=>$requestHash,'course'=>$course,
+                    'year'=>(int)$year,'edition'=>$edition,'type'=>$type,
+                    'gross'=>$quote['gross'],'net'=>$quote['net'],
+                ],JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+                $receipts=$this->all('SELECT * FROM uc020b_pending_enrollment_request WHERE REQUEST_HASH=? FOR UPDATE',[$requestHash]);
+                if (count($receipts)>1)throw new RuntimeException('UC020B_DUPLICATE_REQUEST_RECEIPT',409);
+                if (count($receipts)===1) {
+                    $saved=$receipts[0];
+                    $id=(int)($saved['ID_INSC']??0);
+                    $actual=$this->all('SELECT ID,DNI,CURS,ANY,MES,NOM,COGNOMS,CORREU,POBLACIO,TELEFON,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,A_PAGAR FROM inscripcions WHERE ID=? LIMIT 2 FOR UPDATE',[$id]);
+                    if ($id<1 || count($actual)!==1
+                        || ($saved['ACADEMIC_KEY']??null)!==$lock
+                        || ($saved['QUOTE_FINGERPRINT']??null)!==$fingerprint
+                        || (int)($saved['DISCOUNT_TYPE']??0)!==$type
+                        || !$this->samePending($actual[0],$identity,$type,$quote['net'],$first,$last,$email,$city,$telephone)) {
+                        throw new RuntimeException('UC020B_PENDING_REQUEST_RECONCILIATION_REQUIRED',409);
+                    }
+                    if ($this->db->commit()!==true)throw new RuntimeException('UC020B_WEB_COMMIT_UNCERTAIN',409);
+                    return self::result($id,true);
+                }
+                // The same academic lock is used by every normal UC-107 course writer.
+                $existing=$this->all("SELECT ID FROM inscripcions WHERE DNI=? AND CURS=? AND ANY=? AND MES=? "
+                    ."AND (`INSC CURS`='0' OR `INSC CURS`='1') LIMIT 2 FOR UPDATE",
+                    [$identity['dni'],$identity['curs'],$identity['any'],$identity['mes']]);
+                if ($existing!==[])throw new RuntimeException('UC020B_ENROLLMENT_ALREADY_EXISTS',409);
+                $insert=$this->db->prepare('INSERT INTO inscripcions '
+                    .'(ANY,MES,CURS,DATA_INSC,NOM,COGNOMS,CORREU,DNI,POBLACIO,TELEFON,A_PAGAR,USUARI,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC) '
+                    .'VALUES (?,?,?,UTC_TIMESTAMP(),?,?,?,?,?,?,?,0,0,0.00,?,0)');
+                if ($insert===false || $insert->execute([
+                    (int)$year,$edition,$course,$first,$last,$email,$dni,$city,(int)$telephone,$quote['net'],$type,
+                ])!==true || $insert->rowCount()!==1) {
+                    throw new RuntimeException('UC020B_PENDING_INSERT_FAILED',503);
+                }
+                $id=(int) $this->db->lastInsertId();
+                if ($id<=0)throw new RuntimeException('UC020B_PENDING_INSERT_ID_UNAVAILABLE',503);
+                $stmt=$this->db->prepare('INSERT INTO uc020b_pending_enrollment_request '
+                    .'(REQUEST_HASH,ACADEMIC_KEY,ID_INSC,QUOTE_FINGERPRINT,DISCOUNT_TYPE,GROSS_AMOUNT,NET_AMOUNT,CREATED_AT) '
+                    .'VALUES (?,?,?,?,?,?,?,UTC_TIMESTAMP())');
+                if ($stmt===false || $stmt->execute([
+                    $requestHash,$lock,$id,$fingerprint,$type,$quote['gross'],$quote['net']
+                ])!==true || $stmt->rowCount()!==1) {
+                    throw new RuntimeException('UC020B_PENDING_RECEIPT_INSERT_FAILED',503);
+                }
+                $this->assertNamedLock($lock);
+                if ($this->db->commit()!==true)throw new RuntimeException('UC020B_WEB_COMMIT_UNCERTAIN',409);
+                return self::result($id,false);
+            }catch (Throwable $e) {
+                if ($this->db->inTransaction())$this->db->rollBack();
+                if (!in_array((int)$e->getCode(),[409,422,503],true)) {
+                    throw new RuntimeException('UC020B_PENDING_DATABASE_UNAVAILABLE',503,$e);
+                }
+                throw $e;
+            }
+        }catch(Throwable $e){$primary=$e;throw $e;}
+        finally {
+            $released=$this->one('SELECT RELEASE_LOCK(?) AS released',[$lock]);
+            if ((int)($released['released']??0)!==1) {
+                throw new RuntimeException('UC020B_ACADEMIC_LOCK_RELEASE_UNCERTAIN',409,$primary);
+            }
+        }
+    }
+
+    private function authoritativeQuote(string $course,int $year,string $edition,int $type,array $posted):array
+    {
+        $rows=$this->all('SELECT TITOL,TIPUS_CURS FROM informacio WHERE CODI_CURS=? AND ESTAT=1 LIMIT 2',[$course]);
+        if (count($rows)!==1 || ($rows[0]['TIPUS_CURS']??'')==='S')throw new RuntimeException('UC020B_UNSUPPORTED_COURSE',409);
+        $courses=$this->all('SELECT ID_PREU,HORES FROM curs WHERE CURS=? AND ANY=? AND MES=? LIMIT 2',[$course,$year,$edition]);
+        if (count($courses)!==1)throw new RuntimeException('UC020B_COURSE_EDITION_UNAVAILABLE',409);
+        $priceId=(int)($courses[0]['ID_PREU']??0);
+        $hours=(string)($courses[0]['HORES']??'');
+        if($priceId<=0||$hours==='')throw new RuntimeException('UC020B_INVALID_COURSE_PRICE_SCOPE',409);
+        $prices=$this->all('SELECT IMPORT FROM preu WHERE ID=? AND DATAI<=CURRENT_TIMESTAMP '
+            .'AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) LIMIT 2',[$priceId]);
+        $reduced=$this->all("SELECT PREU FROM descomptes WHERE ID_PREU=? AND TIPUS=? "
+            ."AND DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP) "
+            ."AND (CURS='TOTS' OR CURS=? OR CURS=?) AND (MES='TOTS' OR MES=?) LIMIT 2",
+            [$priceId,$type,$course,$hours,$edition]);
+        if (count($prices)!==1||count($reduced)!==1)throw new RuntimeException('UC020B_PRICE_IS_NOT_UNIQUE',409);
+        $base=CourseRegistrationPriceGuard::cents((string)$prices[0]['IMPORT']);
+        $net=CourseRegistrationPriceGuard::cents((string)$reduced[0]['PREU']);
+        if ($base<=0||$net<=0||$net>=$base)throw new RuntimeException('UC020B_PROVISIONAL_PRICE_INVALID',409);
+        if (CourseRegistrationPriceGuard::cents($posted['preuCar']??null)!==$base
+            || CourseRegistrationPriceGuard::cents($posted['preuDescompte']??null)!==$net) {
+            throw new RuntimeException('UC020B_PRICE_CHANGED_RECONFIRM',409);
+        }
+        return ['gross'=>CourseRegistrationPriceGuard::amount($base),'net'=>CourseRegistrationPriceGuard::amount($net)];
+    }
+
+    private function assertTransactionalSchema(): void
+    {
+        $rows=$this->all("SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES "
+            ."WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ('inscripcions','uc020b_pending_enrollment_request')",[]);
+        $names=[];foreach($rows as $row)$names[$row['TABLE_NAME']??'']=strtoupper((string)($row['ENGINE']??''));
+        if (count($names)!==2 || ($names['inscripcions']??null)!=='INNODB'
+            || ($names['uc020b_pending_enrollment_request']??null)!=='INNODB') {
+            throw new RuntimeException('UC020B_PENDING_INNODB_NOT_READY',503);
+        }
+    }
+
+    private function assertNamedLock(string $lock): void
+    {
+        $row=$this->one('SELECT COALESCE(IS_USED_LOCK(?),0)=CONNECTION_ID() AS owned',[$lock]);
+        if((int)($row['owned']??0)!==1)throw new RuntimeException('UC020B_ACADEMIC_LOCK_LOST',409);
+    }
+
+    private function samePending(array $row,array $key,int $type,string $net,string $first,string $last,string $email,string $city,string $telephone): bool
+    {
+        try {
+            $amount=CourseRegistrationPriceGuard::cents((string)($row['A_PAGAR']??null));
+            $paid=CourseRegistrationPriceGuard::cents((string)($row['PAGAMENT']??null));
+        }
+        catch (Throwable $e) {return false;}
+        return (int)($row['ID']??0)>0
+            && (string)($row['DNI']??'')===$key['dni']
+            && (string)($row['CURS']??'')===$key['curs']
+            && (int)($row['ANY']??0)===$key['any']
+            && (string)($row['MES']??'')===$key['mes']
+            && (string)($row['NOM']??'')===$first
+            && (string)($row['COGNOMS']??'')===$last
+            && strtolower((string)($row['CORREU']??''))===$email
+            && (string)($row['POBLACIO']??'')===$city
+            && (string)($row['TELEFON']??'')===$telephone
+            && (int)($row['TIPUS_DESC']??0)===$type
+            && (int)($row['VALID_DESC']??-1)===0
+            && (int)($row['IDPAG']??-1)===0
+            && $paid===0
+            && $amount===CourseRegistrationPriceGuard::cents($net);
+    }
+
+    private static function field(array $post,string $name,int $max,?string $pattern=null,bool $uppercase=true):string
+    {
+        $raw=$post[$name]??null;
+        if(!is_string($raw)&&!is_int($raw))throw new RuntimeException('UC020B_PENDING_FIELD_INVALID',422);
+        $value=trim((string)$raw);
+        if($uppercase)$value=strtoupper($value);
+        if($value===''||strlen($value)>$max||strpbrk($value,"\x00\r\n")!==false
+            || ($pattern!==null&&preg_match($pattern,$value)!==1)) {
+            throw new RuntimeException('UC020B_PENDING_FIELD_INVALID',422);
+        }
+        return $value;
+    }
+    private function one(string $sql,array $args):?array
+    {
+        $stmt=$this->db->prepare($sql);
+        if($stmt===false||$stmt->execute($args)!==true)throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503);
+        $row=$stmt->fetch(PDO::FETCH_ASSOC);
+        return is_array($row)?$row:null;
+    }
+    private function all(string $sql,array $args):array
+    {
+        $stmt=$this->db->prepare($sql);
+        if($stmt===false||$stmt->execute($args)!==true)throw new RuntimeException('UC020B_PENDING_WEB_QUERY_FAILED',503);
+        $rows=$stmt->fetchAll(PDO::FETCH_ASSOC);
+        return is_array($rows)?$rows:[];
+    }
+    private static function result(int $id,bool $reused):array
+    {
+        return ['status'=>'PENDING_SIF','id_insc'=>$id,'idempotency_reused'=>$reused,
+            'payment_enabled'=>false,'document_approved'=>false,'place_reserved'=>false,
+            'sif_case_created'=>false,'mail_sent'=>false];
+    }
+}

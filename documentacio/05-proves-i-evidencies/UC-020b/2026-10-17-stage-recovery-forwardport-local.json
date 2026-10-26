@@ -1,0 +1,60 @@
+{
+  "uc": "UC-020b",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "baseline_main_reviewed": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "evidence_type": "PHP_LOCAL_EXACT_GIT_BLOBS",
+  "runner_version": "PHP 8.4.24 CLI",
+  "executed": [
+    {
+      "command": "php web/tests/uc020b_pending_stage_recovery_fakepdo.php",
+      "passed": 33,
+      "failed": 0,
+      "description": "Read-only WEB pending enrollment receipt inventory, response binding and invalidity fail-closed using a PDO fake"
+    },
+    {
+      "command": "php web/tests/uc020b_pending_stage_recovery_cli_offline.php",
+      "passed": 17,
+      "failed": 0,
+      "description": "CLI immediate refusal (without connecting to MySQL) for unsupported production/preproduction, missing flags, invalid arguments"
+    },
+    {
+      "command": "php -l web/inc/UC020bPendingStageRecovery.php; php -l web/scripts/uc020b-recover-pending-stage.php; php -l web/tests/uc020b_pending_stage_recovery_fakepdo.php; php -l web/tests/uc020b_pending_stage_recovery_cli_offline.php",
+      "passed": 4,
+      "failed": 0,
+      "description": "PHP syntax lint"
+    }
+  ],
+  "file_git_blobs": {
+    "web/inc/UC020bPendingStageRecovery.php": "1baccdbdf3f09b9d6d1b31288bfc45586c0e7cf5",
+    "web/scripts/uc020b-recover-pending-stage.php": "232f0ffd9087531b52e457ccf1322f8a3ca22062",
+    "web/tests/uc020b_pending_stage_recovery_fakepdo.php": "b8da3814e4d48c2803a077ccaa75e1c9fb68f8b6",
+    "web/tests/uc020b_pending_stage_recovery_cli_offline.php": "56ee38ea12b97be0bc28f85ae61758621f985110"
+  },
+  "verified_hash_method": "git hash-object on local executed files compared to fetched exact branch blobs",
+  "static_code_review": {
+    "mode": "REVIEWED_NOT_EXECUTED",
+    "writer_branch_blob": "7ece324a21c1686b9b8e1d43b505d0d3142352",
+    "writer_main_blob": "31d3dcfc6195232a8b50dab12d74b49c3f5fec5e",
+    "assessed": "branch writer equals reviewed main with only two UC-020b insertion hunks (23+12 lines), preserving UC-019 price validation and frozen-price precommit hook",
+    "js_branch_blob": "ffd2c49eb62608b0c530be3a4227c9dbb2c60d31",
+    "js_main_blob": "feb655868026c16d1d29bd3666fc05ff3e924fd9",
+    "js_assessed": "one 34-line UC-020b pending receipt branch before legacy upload",
+    "limitation": "static file review is not a PHP/JS runtime or web browser test"
+  },
+  "not_executed": [
+    "full 31-runner offline repository suite",
+    "runtime lint / invocation of full writer and all channel dependencies",
+    "real MySQL 8 and grants, transactional locks, or migrations",
+    "WEB/INTRANET/PAY HTTP/HMAC with live endpoints",
+    "evidence storage, SMTP, Redsys, PDF, AEAT, PRE/PROD and full end-to-end tests",
+    "merge, deployment, flag activation, FTP or DB writes"
+  ],
+  "environmental_blockers": [
+    "Static bootstrap web_dev_2026-10-10.sql declares inscripcions MyISAM; physical WEB DEV engine is unverified. UC020b writer requires InnoDB",
+    "Custody/review of UC-116 in unmerged #958/#972 and universal payment gate in unmerged #996",
+    "Undecided evidence scope, roles, retention, privacy/fiscal text, document and correction rules"
+  ],
+  "status": "CODE_ONLY_PARTIAL_IN_DRAFT_PR_NO_GO"
+}
