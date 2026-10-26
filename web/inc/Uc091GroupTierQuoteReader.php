@@ -21,7 +21,7 @@ final class Uc091GroupTierQuoteReader
         bool $lockTariffs = false
     ): array {
         if (!preg_match('/^[A-Za-z0-9_-]{1,40}$/D', $courseCode)
-            || $year < 2000 || $year > 2200
+            || $year < 2000 || $year > 2199
             || !preg_match('/^[A-Za-z0-9]{1,2}$/D', $month)
             || $serverMemberCount < 3 || $serverMemberCount > 2000
         ) {
