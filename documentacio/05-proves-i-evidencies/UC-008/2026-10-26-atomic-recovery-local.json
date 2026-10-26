@@ -1,0 +1,93 @@
+{
+  "date": "2026-10-26",
+  "decision": "DEC-UC008-RECOVERY-BINDING-2026-10-26",
+  "approval_quote": "si m'agrada aquesta comprovacio",
+  "scope": "local implementation and synthetic tests only",
+  "files_sha256": {
+    "sif/src/Service/IncidentCommandReceipt.php": "2d56543641332e2935a7bd9dbd8852b33f26b08d672ab8625bf67590910342ad",
+    "sif/src/Service/IncidentLifecycleService.php": "9a002acb6a91d93b70e86d4796a13d123418a776ef4c5a10b1793714e023eedd",
+    "sif/src/Repository/IncidentActionRepository.php": "46f4f25aa9cefe3e05806035d35c581cd79f88d9f0b7a51b5033fafaf9ddf159",
+    "sif/public/sif/incidencies/actions.php": "b658bbd400bb34c0563409bb14f66a072f1f0dd504f52efea3fb48723397fd23",
+    "sif/public/sif/incidencies/index.php": "833cad1f57df14b37eb397193e2af4fb230751af604a3c0b557c046745420046",
+    "sif/public/sif/incidencies/app.js": "c7a8a67030405c2e01d7deac13d0d51d12d012bdfcf8ef20effd644c0b39a9fb",
+    "sif/database/migrations/2026_10_26_000001_add_atomic_incident_commands.sql": "33ec36283362bef77788ec7e574b497291043d9d83611f12f78049e2f6f410a5",
+    "sif/tests/Integration/IncidentAtomicCommandTest.php": "83035d6de53312d5d385614f475bd636863294ade88144e1e3a9e3fefd00c4d5",
+    "sif/tests/Support/AtomicIncidentWorker.php": "9304097bd7d6ec8dd45fe8366237f99215ce6fd5c1e5c63c392e0aa560d8d9fd",
+    "sif/tests/browser/incident-command-recovery-http.cjs": "05241eea014d2f9ff1a2460d9b76e9b0330ecfe421391ce58301fa4e07e50c23",
+    ".github/workflows/uc008-http.yml": "c337138699c1bae84e65e990e6ea031686fe16d077139b7b5fe208a29f9d8181",
+    "sif/config/pay-domain-deployment.json": "a306eeb3f22359158580ba85ef516136d116ae4a7d28cfbadfa1ab6a93de064c",
+    "sif/src/Service/FiscalQueueProcessor.php": "f63c1d37ac3f95e48cbb99e606671b24af7539d35c6b71867bd1ac0ac945678d",
+    "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "6a24aa01e43e3709a47e4f366388101dbe3b943edeeb3fa0b4902f6dcfe86dfe",
+    "sif/tests/run-uc008-lifecycle.php": "83941bd685a96247bb1c913b1dcf54839a34699c7c70430b6cbf695af1938d9c",
+    "sif/tests/run-uc077-recovery-clock-no-db.php": "71e8c84a1fe6cbf6f400a40f71b02b0ccea458ad62974b756dfa80d4a8d8f1c0"
+  },
+  "tests": {
+    "native_atomic_mysql": {
+      "passed": 22,
+      "failed": 0,
+      "separate_process_cases_included": 4
+    },
+    "atomic_http_browser": {
+      "passed": 10,
+      "failed": 0,
+      "deliberate_transport_faults": true,
+      "php_mysql_mocked": false
+    },
+    "previous_mysql_regressions": {
+      "passed": 124,
+      "failed": 0
+    },
+    "previous_real_http": {
+      "passed": 17,
+      "failed": 0
+    },
+    "node_dom_model": {
+      "passed": 57,
+      "failed": 0
+    },
+    "synthetic_browser_groups": {
+      "passed": 4
+    },
+    "no_db_contracts": {
+      "passed": 20
+    },
+    "no_db_exact_keys": {
+      "passed": 11
+    },
+    "no_db_recovery_model": {
+      "passed": 36
+    },
+    "after_main_expanded_mysql": {
+      "passed": 152,
+      "failed": 0
+    },
+    "cancellation_dispatch_repetitions": {
+      "passed": 8,
+      "failed": 0,
+      "also_in_versioned_atomic_suite": true
+    }
+  },
+  "runtime_default_enabled": false,
+  "operational_flags_changed": false,
+  "hosting_schema_applied": false,
+  "local_synthetic_migration_applied": true,
+  "hosting_validated": false,
+  "remote_ci_passed": false,
+  "merged": false,
+  "deployed": false,
+  "integrated_main": "33f16191f1d8006c94a742e011ddd04162a02a90",
+  "negative_controls": {
+    "actor_lock_before": {
+      "successful_rounds": 4,
+      "failure_round": 5,
+      "sqlstate": "40001",
+      "mysql_code": 1213,
+      "cause": "shared-to-exclusive actor-row lock upgrade"
+    },
+    "clock_before": {
+      "passed": 128,
+      "failed": 2,
+      "actual_pdo_value": "2026-01-01 22:59:00.000000"
+    }
+  }
+}

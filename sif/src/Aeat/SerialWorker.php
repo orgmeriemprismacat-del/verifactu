@@ -14,6 +14,15 @@ final class SerialWorker
         private int $maxAttempts = 3, private int $baseRetrySeconds = 60, private int $maxRetrySeconds = 3600,
         private string $submissionEnvironment = 'preproduction', private ?string $releaseId = null)
     {
+        // Direct callers bypass config/sif.php. Reject an invalid retry policy
+        // before runOnce can acquire locks or initialize persistent worker state.
+        if ($this->maxAttempts < 1) {
+            throw new \InvalidArgumentException('maxAttempts must be at least 1.');
+        }
+        if ($this->baseRetrySeconds < 1 || $this->maxRetrySeconds < $this->baseRetrySeconds) {
+            throw new \InvalidArgumentException('Invalid retry backoff configuration.');
+        }
+
         // Validate even injected/custom transports before the first DB write.
         new AeatSubmissionAttemptRepository($this->submissionEnvironment, $this->releaseId);
 
