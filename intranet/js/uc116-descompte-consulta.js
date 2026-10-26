@@ -95,7 +95,7 @@
         event.preventDefault();
         const documentInput = document.getElementById('uc1120-discount-document');
         const documentValue = documentInput?.value?.trim() || '';
-        if (!/^[A-Za-z0-9-]{6,20}$/.test(documentValue) || !searchList || !searchStatus) return;
+        if (!/^[A-Za-z0-9 .\/-]{3,30}$/.test(documentValue) || !searchList || !searchStatus) return;
         const version = ++searchVersion;
         searchList.replaceChildren();
         searchStatus.replaceChildren(el('p', 'Cercant matrícules per document exacte…'));

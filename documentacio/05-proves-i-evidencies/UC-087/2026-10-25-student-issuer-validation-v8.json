@@ -1,0 +1,46 @@
+{
+  "base_sha": "fb2a293e789b2b2041f7ead283f67c95a5e62d89",
+  "mode": "isolated V8 via functions.exec; exact extracted JS functions, plus parse-only new Function of full scripts",
+  "passed": 90,
+  "total": 90,
+  "failures": 0,
+  "cases_per_script": {
+    "DNI_NIE": 12,
+    "foreign_document": 18
+  },
+  "browser_issuer_catalog_count": 241,
+  "baseline_failures_reproduced": {
+    "count": 24,
+    "cases": "XX/ZZ/QU/XB/XU/XN/XG issuers and missing catalog accepted by old browser validator in each of three scripts"
+  },
+  "script_parse_checks": 3,
+  "script_parse_passed": 3,
+  "git_diff_check": "PASS",
+  "not_executed": [
+    "PHP CLI/lint",
+    "Node CLI",
+    "native runners",
+    "browser UI",
+    "HTTP",
+    "MySQL",
+    "DDL",
+    "Redsys",
+    "AEAT",
+    "DEV/PRE/PROD",
+    "deploy"
+  ],
+  "source_blobs": {
+    "web/InscripcioCurs.php": "e110aa09c022111d846fd9b6101bf7f45b16b4d8",
+    "web/InscripcioCursAfiliat.php": "a140f62e43b84de91f32a341b9b62612bf084440",
+    "web/InscripcioPack.php": "d4b1dc91cf2ad1b9deb28138282a3ca97e34a004",
+    "web/inc/Uc087StudentDocument.php": "073f124517bc42ecf3099193b7d365dd80193603",
+    "web/js1619773569/mostrarInscripcions.min.js": "bd8f8bd7e4c232f45930424b57c65c5b7dfce6c4",
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js": "5e4de87dd5538fd338e605176b50a698ce85fe6f",
+    "web/js1619773569/mostrarInscripcioPack.min.js": "3b26b4a53acc3a506f1ca0ca6e4b82c38560c52d",
+    "web/pagina_inscripcions.php": "707f5f469197193e39229881066b666623b39990",
+    "web/pagina_inscripcio_afiliats.php": "8973ed466a013efd3322efe22f97415982a5805b",
+    "web/pagina_inscripcio_pack.php": "3a6f7894bc9da0cc6bc0e705d377fd67ad93fcfa",
+    "web/tests/uc087_student_document_browser_pure.cjs": "5d943bf839a9f633ae85bcd672b7b5343c25858d",
+    "web/tests/uc087_student_document_no_db.php": "4e84dcc3a5b780218f91efee012b102d02dff90e"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "review": "UC087 UC013 typed document propagation peer review",
+  "accepted_within_scope": true,
+  "initial_blocker": "Order-sensitive strict array snapshot comparison against native MySQL JSON decoded object",
+  "blocker_resolved": "Exact two-key shape and strict field comparison accept reordered keys while rejecting changed types/values or extra keys",
+  "mode": "Read-only Python textual/hash review; no PHP/Node/native/SQL/DB/HTTP/Moodle execution; existing ten-test result not rerun",
+  "checks": {
+    "both columns copied in INSERT and SELECT": true,
+    "metadata validation precedes initial reserve": true,
+    "destination revalidation precedes Moodle": true,
+    "bothNULLhistory retained": true,
+    "old complete checkpoints not augmented": true,
+    "snapshot shape exact2keys": true,
+    "snapshot exact values independent of JSONobjectorder": true,
+    "classification refusal precedes checkpoint review paths": true,
+    "old DNI equivalence preserved": true,
+    "partial schema refused": true
+  },
+  "files": {
+    "intranet/UsocCourseChangeAcademicService.php": {
+      "sha256": "f326d855935fafb92e9f5518e4d0f1695829a7bfa5af1c937fdd8c3172f86f9c",
+      "bytes": 25170
+    },
+    "sif/src/Service/UsocCourseChangeLegacyHandoffService.php": {
+      "sha256": "c82e6479844b6ad350de148a13b7fb45fcac31ef9c6cd82f58b7bd125f8168ad",
+      "bytes": 24785
+    },
+    "sif/tests/uc087_usoc_course_change_document_source_model.py": {
+      "sha256": "bcfe0be121bd1f6e16ad47fba8d539a74b236487e1644d888da7398058048dfb",
+      "bytes": 10837
+    },
+    "sif/tests/run-uc087-usoc-course-change-documents-no-db.php": {
+      "sha256": "cde92cd78ed3d377365c2ca426f2c933f665debef73ad2ca276ec3ac1b4f6e9d",
+      "bytes": 6360
+    },
+    "sif/tests/Integration/UsocCourseChangeLegacyHandoffServiceTest.php": {
+      "sha256": "1c63c445ca60f5364aa0112492bff87ef5666f7b21455ffe927021c7feb6f34e",
+      "bytes": 13969
+    }
+  },
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172"
+}

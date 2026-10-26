@@ -106,6 +106,8 @@ final class Uc020bProjectionFlowStatement extends PDOStatement
         }elseif(str_contains($s,'FROM preu WHERE')){$this->rows=$d['catalogue']['base'];
         }elseif(str_contains($s,'FROM descomptes WHERE')){$this->rows=$d['catalogue'][($p[1]??null)===1?'ap':'documentary'];
         }elseif(str_contains($s,'FROM fact_rels WHERE')){$this->rows=$d['invoice_origins']??[];
+        }elseif(str_contains($s,'FROM information_schema.COLUMNS')){
+            $this->rows=$d['academic_columns']??[];
         }elseif(str_contains($s,'FROM information_schema.TABLES')){
             $this->rows=$p!==[]?array_map(static fn($name)=>['TABLE_NAME'=>$name,'ENGINE'=>'InnoDB'],$p):[['TABLE_NAME'=>'inscripcions','ENGINE'=>'InnoDB'],
                 ['TABLE_NAME'=>'uc020b_web_projection_receipt','ENGINE'=>'InnoDB']];
@@ -203,4 +205,6 @@ final class Uc020bProjectionFlowStatement extends PDOStatement
     public function fetchColumn(int $column=0):mixed{return isset($this->rows[0])?array_values($this->rows[0])[$column]:false;}
     public function rowCount():int{return $this->affected;}
     public function errorCode():?string{return '00000';}
+    public function errorInfo():array{return ['00000',null,null];}
+    public function closeCursor():bool{return true;}
 }

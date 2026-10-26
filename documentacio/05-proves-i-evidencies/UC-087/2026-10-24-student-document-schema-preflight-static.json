@@ -1,0 +1,53 @@
+{
+  "uc": "UC-087",
+  "dependencies": [
+    "UC-107",
+    "UC-014",
+    "UC-015",
+    "UC-016"
+  ],
+  "date": "2026-10-24",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "docs/uc087-no-manual-document-review-20261024",
+  "revision_before_publication": "a04b139e5fc0fead6abac5b9b4d52972bd3f1b13",
+  "kind": "exact GitHub file texts, isolated V8 JS execution with memory-only fs/path/assert shims",
+  "test_path": "web/tests/uc087_student_collision_contract_static.cjs",
+  "test_blob": "5435efe9ac219c78a87bc8a2c1d609daaee5b599",
+  "observed": {
+    "checks": 34,
+    "passed": 34,
+    "failed": 0,
+    "previous_contract": 26
+  },
+  "focus": [
+    "CURS, USOC, PACK keep same UC107 lock and typed collision guards",
+    "HTTP 409 typed collision response includes advice to correct declared type/issuer, no physical document copy request",
+    "migration shape validated through information_schema.COLUMNS and DATABASE() on current writer mysqli",
+    "all three enrollments assert migrated schema BEFORE UC107 lock and IDPAG",
+    "PAY foreign document starts with explicit 03/04/06 type and issuer, not inferred NIF",
+    "schema helper does not perform DDL and preserves nullable historical document type"
+  ],
+  "not_executed": [
+    "native Node CLI",
+    "native PHP tests",
+    "MySQL information_schema query",
+    "schema SQL migration",
+    "browser UI",
+    "HTTP",
+    "Redsys",
+    "AEAT",
+    "FTP",
+    "DEV/PRE"
+  ],
+  "limitations": [
+    "Static contractual text checks are not runtime behavior proof",
+    "Two persons with same document number and different issuer/type are not concurrently registrable under legacy UC107 identity; fail closed instead",
+    "No authenticity inspection or secretary document-verification workflow"
+  ],
+  "governance_issue": "https://github.com/orgmeriemprismacat-del/verifactu/issues/1314",
+  "sha_provenance": {
+    "schema_guard": "f580fca14fbf32107edc24add2cb08eb891b15c7",
+    "schema_pure_test": "477003faaf3694814636851b850c78ed8eb6bc8f",
+    "static_contract": "5435efe9ac219c78a87bc8a2c1d609daaee5b599"
+  }
+}

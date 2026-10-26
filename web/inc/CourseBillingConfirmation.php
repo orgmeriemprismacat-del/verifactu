@@ -34,8 +34,12 @@ final class CourseBillingConfirmation
         return $csrf;
     }
 
-    /** @return array{nonce:string,billing:array<string,string>} */
-    public static function confirm(array $approved, string $checkoutToken, string $csrf, array $billing): array
+    /**
+     * @param bool $actionValid Parsed form action only; false still revokes an
+     * authenticated previous consent, but can never mint a replacement nonce.
+     * @return array{nonce:string,billing:array<string,string>}
+     */
+    public static function confirm(array $approved, string $checkoutToken, string $csrf, array $billing, bool $actionValid = true): array
     {
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
@@ -58,6 +62,9 @@ final class CourseBillingConfirmation
         // Otherwise malformed fiscal input could expose an editable 422 to a
         // request whose CSRF token has never been authorized.
         try {
+            if (!$actionValid) {
+                throw new RuntimeException('BILLING_CONFIRMATION_POST_MALFORMED');
+            }
             $canonical = self::normalize($billing);
         } catch (\Throwable $error) {
             session_write_close();
@@ -164,7 +171,9 @@ final class CourseBillingConfirmation
             return null;
         }
         if ($error->getMessage() === 'BILLING_IDENTIFICATION_REVIEW_REQUIRED') {
-            return 'Aquest document necessita revisió de secretaria abans del pagament. No s’ha iniciat cap cobrament.';
+            return 'La facturació amb aquest tipus d’identificador fiscal encara no està habilitada. '
+                . 'Pots corregir les dades si el receptor fiscal és diferent de l’alumne. '
+                . 'No s’ha iniciat cap cobrament.';
         }
         if ($error->getMessage() === 'BILLING_IDENTIFICATION_INVALID') {
             return 'Revisa el número, el tipus i el país emissor del document fiscal.';
@@ -202,7 +211,10 @@ final class CourseBillingConfirmation
             || preg_match('/\p{Cf}/u', $name) === 1
             || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $name) !== 1
             || preg_match('/[\x00-\x1F\x7F<>]/', $name)
-            || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
+            // A declared payer can use the same short/slash-containing
+            // document accepted at academic enrollment. Preserve legacy
+            // punctuation; this is not an AEAT recipient classification.
+            || !preg_match('/^[A-Z0-9.\/\- ]{3,30}$/D', $document)) {
             throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
         }
         return ['name' => $name, 'document' => $document, 'source' => 'PAY_CHECKOUT_DECLARED'];

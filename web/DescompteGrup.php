@@ -2,6 +2,9 @@
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once __DIR__ . '/inc/Uc107EnrollmentBatchScope.php';
+require_once __DIR__ . '/inc/Uc087GroupStudentDocument.php';
+require_once __DIR__ . '/inc/Uc087LegacyStudentAccount.php';
+require_once __DIR__ . '/inc/Uc087EnrollmentSchemaGuard.php';
 // ini_set(‘display_errors’, 1);
 // ini_set(‘display_startup_errors’, 1);
 //
@@ -568,7 +571,7 @@ class DescompteGrup {
 		$this->hores = new Numero($hores);
 		$this->nomCurs = new Text($nomCurs);
 
-		$infoCurs = "<p>Has triat que vols realitzar el curs <strong>".$nomCurs."</strong>.</p>";
+		$infoCurs = "<p>Has triat que vols realitzar el curs <strong>".self::groupHtml($nomCurs)."</strong>.</p>";
 		$infoPreu = "<p>El preu per alumne varia depenent del nombre de persones del grup i de les hores del curs.</p>";
 
 		/* Es calcula l'import sense descompte  */
@@ -695,7 +698,7 @@ class DescompteGrup {
 		//Preparem la pàgina
 		$pagina = "<h2>Formulari d'inscripció per a grups</h2>".$infoPagina;
 
-		return $pagina;
+		return $pagina . $this->groupParticipantCountMarker('initialized');
 	}
 	/**
    * @brief Mostra el formulari de dades de contacte
@@ -705,6 +708,11 @@ class DescompteGrup {
    */
 	public function mostraFormulariDadesContacte($codi, $tipusInsc, $nomCentre,
 	$nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio) {
+		// Escape this view only: the browser reads the original decoded field values.
+		[$nomCentre, $nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio] = array_map(
+			static fn($value) => self::groupHtml($value),
+			[$nomCentre, $nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio]
+		);
 		$formNomCentre = "";
 		if ( $tipusInsc == 'centre-escolar' ) {
 			$formNomCentre = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
@@ -909,8 +917,14 @@ class DescompteGrup {
 	* $adreca, $cp, $poble, $perfil, $titulacio a l'últim registre del llistat dadesGrup
    */
 	public function afegirDadesAlumne($nom, $cog, $dni, $tel,
-	$email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris){
-		$this->dadesGrup[] = [$nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris];
+	$email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris,
+	$tipusDocument = null, $paisEmissor = null){
+        $document = Uc087StudentDocument::fromRequest([
+            'dni'=>$dni, 'tipus_document'=>$tipusDocument, 'pais_emissor_document'=>$paisEmissor,
+        ]);
+        // Append metadata without shifting the historical participant fields.
+		$this->dadesGrup[] = [$nom, $cog, $document['number'], $tel, $email, $adreca, $cp,
+            $poble, $perfil, $titulacio, $comentaris, $document['type'], $document['country']];
 	}
 
    /*
@@ -922,8 +936,6 @@ class DescompteGrup {
    private function alertaInformacio() {
       $textCodiCurs = new Text($this->obtenirCodiCurs()->obtenirText());
       $codiCurs = $textCodiCurs->convertirMaj();
-
-      echo "codi".$codiCurs;
 
       require_once 'ConnexioBBDD_PreparedStatment.php';
       $connexio = new ConnexioBBDDSTMT();
@@ -1015,8 +1027,54 @@ class DescompteGrup {
 	* Per cada element de dadesGrup, es mostra un tr  a la taula amb un td per cada
 	* element de dadesGrup[i];
    */
+	private static function groupHtml($value): string {
+		return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	}
+
+	private function groupParticipantCountMarker(string $state): string {
+		return "<input type='hidden' id='grup-participant-count' data-state='" . $state .
+			"' value='" . count($this->dadesGrup) . "'>";
+	}
+
+	private function renderGroupParticipants(): string {
+		if ( $this->dadesGrup==[] ) {
+			$alumnesInscrits = "<p>No hi ha alumnes inscrits en el grup.</p>";
+		}
+		else {
+			$dadesAlumnesInscrits = "";
+			for ($i = 0; $i < count($this->dadesGrup); $i++) {
+				$dadesAlumnesInscrits .= "<tr>";
+				for ($j = 0; $j < 8; $j++) {
+					$dadesAlumnesInscrits .= "<td>".self::groupHtml($this->dadesGrup[$i][$j])."</td>";
+				}
+				$dadesAlumnesInscrits .= "</tr>";
+			}
+
+			$alumnesInscrits = "<table class='table table-striped table-hover w-100 mb-4'>
+				<thead>
+					<tr>
+						<th scope='col'>Nom</th>
+						<th scope='col'>Cognoms</th>
+						<th scope='col'>Document</th>
+						<th scope='col'>Telèfon</th>
+						<th scope='col'>Correu electrònic</th>
+						<th scope='col'>Adreça</th>
+						<th scope='col'>Codi postal</th>
+						<th scope='col'>Població</th>
+					</tr>
+				</thead>
+				<tbody>
+					".$dadesAlumnesInscrits."
+				</tbody>
+			</table>";
+		}
+
+		return $alumnesInscrits;
+	}
+
 	public function mostraFormulariDadesCursIGrup($codi, $numAlumnes, $dadesContacte) {
 		$this->dadesContacte = $dadesContacte;
+		$numAlumnes = count($this->dadesGrup);
 
       require_once 'Curs.php';
       $curs = new Curs($codi, 'ordinador');
@@ -1025,7 +1083,7 @@ class DescompteGrup {
       $this->hores = $curs->obtenirHores();
 
 		$dadesCurs = "<h2>Dades del curs</h2>
-		<p>Nom del curs: <strong>".$this->obtenirNomCurs()->obtenirText()."</strong></p>
+		<p>Nom del curs: <strong>".self::groupHtml($this->obtenirNomCurs()->obtenirText())."</strong></p>
 		<p>Total alumnes: <span id='num-alumnes' class='font-weight-bold'>".$numAlumnes."</span></p>
       ".$this->alertaInscripcio()."
 		<div class='form-dades' id='dates_curs'>
@@ -1062,44 +1120,14 @@ class DescompteGrup {
 		</div>
 		<div class='' id='comHasConegut_altres'></div>";
 
-		if ( $this->dadesGrup==[] ) {
-			$alumnesInscrits = "<p>No hi ha alumnes inscrits en el grup.</p>";
-		}
-		else {
-			$dadesAlumnesInscrits = "";
-			for ($i = 0; $i < count($this->dadesGrup); $i++) {
-				$dadesAlumnesInscrits .= "<tr>";
-				for ($j = 0; $j < count($this->dadesGrup[$i])-3; $j++) {
-					$dadesAlumnesInscrits .= "<td>".$this->dadesGrup[$i][$j]."</td>";
-				}
-				$dadesAlumnesInscrits .= "</tr>";
-			}
-
-			$alumnesInscrits = "<table class='table table-striped table-hover w-100 mb-4'>
-				<thead>
-					<tr>
-						<th scope='col'>Nom</th>
-						<th scope='col'>Cognoms</th>
-						<th scope='col'>Dni</th>
-						<th scope='col'>Telèfon</th>
-						<th scope='col'>Correu electrònic</th>
-						<th scope='col'>Adreça</th>
-						<th scope='col'>Codi postal</th>
-						<th scope='col'>Població</th>
-					</tr>
-				</thead>
-				<tbody>
-					".$dadesAlumnesInscrits."
-				</tbody>
-			</table>";
-		}
-
+		$alumnesInscrits = $this->renderGroupParticipants();
 		$dadesGrup = "<h2>Dades del grup</h2>
 		<p>A partir del botó «Afegeix un alumne» per anar afegint els diferents alumnes i omplir les dades de l'alumne. </p>
 		<div class='d-flex flex-column flex-lg-row justify-content-start'>
 			<button id='afegeix-alumne' class='mesinfo position-relative negreta500
 			border-0 border-radius-2 flex-shrink-1 px-2 py-2 mr-0 mr-sm-2 ml-lg-0
 			mr-lg-2 ml-sm-0 mb-4'><i class='fas fa-plus mr-2'></i>Afegeix un alumne</button>
+			<button type='button' id='revisar-grup' hidden>Actualitza el grup</button>
 		</div>".$alumnesInscrits.$this->__modalAfegirAlumne();
 
 		$containerSequencia = "<div class='d-flex flex-column align-items-center justify-content-center'>
@@ -1117,7 +1145,7 @@ class DescompteGrup {
 
 		$pagina = $dadesGrup.$dadesCurs.$containerSequencia;
 
-		return $pagina;
+		return $pagina . $this->groupParticipantCountMarker('staged');
 	}
 
 	/*
@@ -1214,6 +1242,7 @@ class DescompteGrup {
 		$this->edicio = [intval($any), $edicio];
 		$this->conegut = new Text($conegut);
 
+		$numAlumnes = count($this->dadesGrup);
 		$preuSenseDescompte = $this->obtenirPreuSenseDescompte()->obtenirNumero();
 		$objTotalPreuSenseDescompte = new Numero(floatval( floatval($preuSenseDescompte) * intval($numAlumnes) ));
 		$totalPreuSenseDescompte = $objTotalPreuSenseDescompte->mostrarNumeroDecimalsSense0();
@@ -1234,14 +1263,15 @@ class DescompteGrup {
 		$totalPreuDescompte = $objTotalPreuDescompte->mostrarNumeroDecimalsSense0();
 
 		$dadesCurs = "<h3>Dades del curs</h3>
-			<p>Nom del curs: <strong>".$this->obtenirNomCurs()->obtenirText()."</strong></p>
+			<p>Nom del curs: <strong>".self::groupHtml($this->obtenirNomCurs()->obtenirText())."</strong></p>
 			<p>Total alumnes: ".$numAlumnes."</p>
 			<p>Preu total: <span class='tatxat'>".$totalPreuSenseDescompte." euros</span> <span class='font-weight-bold preu_descompte'>".$totalPreuDescompte." euros</span></p>
-			<p>Dates: <strong>".$dates."</strong></p>
-			<p>Com has conegut el curs: <strong>".$conegut."</strong></p>
+			<p>Dates: <strong>".self::groupHtml($dates)."</strong></p>
+			<p>Com has conegut el curs: <strong>".self::groupHtml($conegut)."</strong></p>
          ".$this->alertaInscripcio()."
 		";
 
+		$contacteVista = array_map(static fn($value) => self::groupHtml($value), $this->dadesContacte[0]);
 		$pos = 1;
 
 		$dadesNomCognoms = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
@@ -1250,7 +1280,7 @@ class DescompteGrup {
 					<label  class='position-absolute mb-0 active'>
 						<span class='camp'>Nom</span>
 					</label>
-					<input type='text' class='form-control' id='nom' name='nom' disabled value=\"".$this->dadesContacte[0][$pos]."\">
+					<input type='text' class='form-control' id='nom' name='nom' disabled value=\"".$contacteVista[$pos]."\">
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
@@ -1258,7 +1288,7 @@ class DescompteGrup {
 					<label class='position-absolute mb-0 active'>
 						<span class='camp'>Cognoms</span>
 					</label>
-					<input type='text' class='form-control' id='cog' name='cog' disabled value=\"".$this->dadesContacte[0][$pos+1]."\">
+					<input type='text' class='form-control' id='cog' name='cog' disabled value=\"".$contacteVista[$pos+1]."\">
 				</div>
 			</div>
 		</div>";
@@ -1267,13 +1297,13 @@ class DescompteGrup {
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2' id='input_doc'>
 				<div class='form-group field-wrap position-relative'>
 					<label class='active'><span class='fons'></span><span class='camp'>DNI amb lletra</span></label>
-					<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$this->dadesContacte[0][$pos+2]."\">
+					<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVista[$pos+2]."\">
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative w-100'>
 					<label class='position-absolute mb-0 active'><span class='camp'>Telèfon de contacte</span></label>
-					<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$this->dadesContacte[0][$pos+3]."\">
+					<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$contacteVista[$pos+3]."\">
 				</div>
 			</div>
 		</div>";
@@ -1285,7 +1315,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Nom del centre</span></label>
-						<input type='text' class='form-control w-100' id='desti' name='desti' autofocus='' disabled value=\"".$this->dadesContacte[0][0]."\">
+						<input type='text' class='form-control w-100' id='desti' name='desti' autofocus='' disabled value=\"".$contacteVista[0]."\">
 					</div>
 				</div>
 			</div>";
@@ -1294,13 +1324,13 @@ class DescompteGrup {
 				<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2' id='input_doc'>
 					<div class='form-group field-wrap position-relative'>
 						<label class='active'><span class='fons'></span><span class='camp'>CIF</span></label>
-						<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$this->dadesContacte[0][$pos+2]."\">
+						<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVista[$pos+2]."\">
 					</div>
 				</div>
 				<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Telèfon de contacte</span></label>
-						<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$this->dadesContacte[0][$pos+3]."\">
+						<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$contacteVista[$pos+3]."\">
 					</div>
 				</div>
 			</div>";
@@ -1319,7 +1349,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Correu electrònic</span></label>
-						<input type='email' class='form-control' id='email' name='email' disabled value=\"".$this->dadesContacte[0][$pos+4]."\">
+						<input type='email' class='form-control' id='email' name='email' disabled value=\"".$contacteVista[$pos+4]."\">
 					</div>
 				</div>
 			</div>
@@ -1328,7 +1358,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Adreça (carrer, número,...)</span></label>
-						<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' disabled value=\"".$this->dadesContacte[0][$pos+5]."\">
+						<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' disabled value=\"".$contacteVista[$pos+5]."\">
 					</div>
 				</div>
 			</div>
@@ -1336,50 +1366,19 @@ class DescompteGrup {
 				<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative' id='cp_box'>
 						<label class='active'><span class='fons'></span><span class='camp'>Codi postal</span></label>
-						<input type='text' class='form-control' id='cp' name='cp' maxlength='5' disabled value=\"".$this->dadesContacte[0][$pos+6]."\">
+						<input type='text' class='form-control' id='cp' name='cp' maxlength='5' disabled value=\"".$contacteVista[$pos+6]."\">
 					</div>
 				</div>
 				<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap' id='poble_box'>
 						<label class='active'><span class='camp'>Població</span></label>
-						<input type='text' class='form-control' id='poble' name='poble' maxlength='50' disabled value=\"".$this->dadesContacte[0][$pos+7]."\">
+						<input type='text' class='form-control' id='poble' name='poble' maxlength='50' disabled value=\"".$contacteVista[$pos+7]."\">
 					</div>
 				</div>
 			</div>
 		</div>";
 
-		if ( $this->dadesGrup==[] ) {
-			$alumnesInscrits = "<p>No hi ha alumnes inscrits en el grup.</p>";
-		}
-		else {
-			$dadesAlumnesInscrits = "";
-			for ($i = 0; $i < count($this->dadesGrup); $i++) {
-				$dadesAlumnesInscrits .= "<tr>";
-				for ($j = 0; $j < count($this->dadesGrup[$i])-3; $j++) {
-					$dadesAlumnesInscrits .= "<td>".$this->dadesGrup[$i][$j]."</td>";
-				}
-				$dadesAlumnesInscrits .= "</tr>";
-			}
-
-			$alumnesInscrits = "<table class='table table-striped table-hover w-100 mb-4'>
-				<thead>
-					<tr>
-						<th scope='col'>Nom</th>
-						<th scope='col'>Cognoms</th>
-						<th scope='col'>Dni</th>
-						<th scope='col'>Telèfon</th>
-						<th scope='col'>Correu electrònic</th>
-						<th scope='col'>Adreça</th>
-						<th scope='col'>Codi postal</th>
-						<th scope='col'>Població</th>
-					</tr>
-				</thead>
-				<tbody>
-					".$dadesAlumnesInscrits."
-				</tbody>
-			</table>";
-		}
-
+		$alumnesInscrits = $this->renderGroupParticipants();
 		$dadesGrup = "<h3>Dades del grup</h3>".$alumnesInscrits;
 
 		$rebreMailing = "<div class='' id='txtHint_mailing'></div>";
@@ -1433,24 +1432,35 @@ class DescompteGrup {
 	 */
 	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash) {
 		$stmt = $connexio->prepare(
-			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ?"
+			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ? LIMIT 2"
 		);
 		if (!$stmt) {
 			throw new RuntimeException('No es pot consultar la idempotencia GRUP');
 		}
 		try {
-			$stmt->bind_param('s', $requestKey);
-			if (!$stmt->execute()) {
+			if (!$stmt->bind_param('s', $requestKey) || !$stmt->execute() || !$stmt->store_result()) {
 				throw new RuntimeException('Error en consulta idempotencia GRUP');
 			}
-			$stmt->bind_result($previousHash, $previousToken);
-			if (!$stmt->fetch()) {
+			if (!$stmt->bind_result($previousHash, $previousToken)) {
+				throw new RuntimeException('UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE', 503);
+			}
+			$fetched = $stmt->fetch();
+			if ($fetched === null && $stmt->num_rows === 0 && $stmt->errno === 0) {
 				return null;
 			}
-			if (!hash_equals((string) $previousHash, (string) $payloadHash)) {
+			if ($fetched !== true || $stmt->num_rows !== 1 || $stmt->errno !== 0
+				|| !is_string($previousHash) || !is_string($previousToken) || $previousToken === '') {
+				throw new RuntimeException('UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE', 503);
+			}
+			if (!hash_equals($previousHash, (string) $payloadHash)) {
 				throw new RuntimeException('Clau GRUP reutilitzada amb dades diferents');
 			}
-			return (string) $previousToken;
+			// A stored token is returned only after a complete, unique read.
+			$completedToken = $previousToken;
+			if ($stmt->fetch() !== null || $stmt->errno !== 0) {
+				throw new RuntimeException('UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE', 503);
+			}
+			return $completedToken;
 		} finally {
 			$stmt->close();
 		}
@@ -1576,6 +1586,15 @@ class DescompteGrup {
 			$connexio->desconectarBD();
 			return $completedGroupToken;
 		}
+        // A historical committed replay above keeps its original hash/token.
+        // New attempts require typed, canonical metadata for EVERY participant.
+        $uc087GroupDocuments = Uc087GroupStudentDocument::map($this->dadesGrup);
+        Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
+        Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+        $uc087GroupAccounts = [];
+        foreach ($this->dadesGrup as $uc087Index => $uc087Participant) {
+            $uc087GroupAccounts[$uc087Index] = Uc087LegacyStudentAccount::fromDocument($uc087Participant[2]);
+        }
 		// echo "Obtinc les dades del curs per la inscripció";
 
 		/* ######################################################################### */
@@ -1708,7 +1727,7 @@ class DescompteGrup {
 				'curs' => $codiCurs, 'any' => $any, 'mes' => $edicio];
 		}
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
-			new Uc107MysqliEnrollmentMutexStore($connexio->connexio), $uc107GroupIdentities
+			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);
 		$uc107GroupFailure = null;
 		try {
@@ -2057,15 +2076,18 @@ class DescompteGrup {
 		$obsPagAlumne = "Paga ".$nomCogPersonaContacte;
 
 		$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
-						 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
+						 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 						 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
 						 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, reclamat, pag_observacions, TIPUS_INSC)
-						 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)";
+						 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)";
 
 		$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 		$insertPoblacions = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 
 		for ($i = 0; $i < $numAlumnes; $i++) {
+            $uc087GroupStudent = Uc087GroupStudentDocument::fromParticipant($this->dadesGrup[$i]);
+            $uc087StudentType = $uc087GroupStudent['type'];
+            $uc087Issuer = $uc087GroupStudent['country'];
 			$nomAlumnes  = $this->dadesGrup[$i][0];
 			$cogAlumnes = $this->dadesGrup[$i][1];
 			$dniAlumnes = $this->dadesGrup[$i][2];
@@ -2114,10 +2136,8 @@ class DescompteGrup {
 			if ( $comentarisAlumnes != '' ) $comentarisAlumne = $objComentaris->obtenirText();
 			else $comentarisAlumne = "";
 
-			$usuariAlumne = '';
-			$clean = preg_replace('~[^0-9]+~', '', $dniAlumne);
-			preg_match_all('!\d+!', $clean, $numero);
-			$usuariAlumne = implode(' ', $numero[0]);
+			// Reuse exact mapping validated for every participant before IDPAG/SMTP.
+			$usuariAlumne = $uc087GroupAccounts[$i];
 
 			$tipusInsc = 'G';
 
@@ -2125,8 +2145,8 @@ class DescompteGrup {
 			if (!$stmt) {
 				throw new RuntimeException('No es pot preparar la inscripcio GRUP');
 			}
-			$stmt->bind_param("dsssssssssssdssdsdddsssss", $any, $edicio, $codiCurs,
-			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $adrecaAlumne, $cpAlumne,
+			$stmt->bind_param("dsssssssssssssdssdsdsdsssss", $any, $edicio, $codiCurs,
+			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $uc087StudentType, $uc087Issuer, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
 			$idPag, $perenne, $conegut, $reclamatAlumne, $obsPagAlumne, $tipusInsc);
@@ -2698,23 +2718,22 @@ class DescompteGrup {
 		$formSelectDniTel = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>
-						<span class='element-selected font-weight-normal w-100'>NIF/NIE</span>
-						<ul class='select-list position-absolute ' style='display: none;'>
-							<li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>
-							<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>
-						</ul>
-						<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-					</div>
+                    <label for='group-student-type'>Tipus de document de l’alumne</label>
+                    <select id='group-student-type' class='form-control'>
+                        <option value='DNI'>DNI/NIF espanyol</option><option value='NIE'>NIE</option>
+                        <option value='PASSAPORT'>Passaport</option>
+                        <option value='DOC_ID_ESTRANGER'>Document d’identitat estranger</option>
+                        <option value='ALTRE_ACREDITATIU'>Altre document acreditatiu</option>
+                    </select>
 				</div>
 			</div>
 			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
 				<div class='form-group field-wrap position-relative'>
 					<label class='position-absolute mb-0'>
-						<span class='camp'>DNI amb lletra</span>
+						<span class='camp'>Número de document de l’alumne</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-					<input type='text' class='form-control' id='nif' name='nif' value=\"".$dni."\">
+					<input type='text' class='form-control' id='nif' name='nif' maxlength='30' value=\"".$dni."\">
 					<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
@@ -2730,6 +2749,10 @@ class DescompteGrup {
 			</div>
 		</div>";
 
+        $issuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
+        $formSelectDniTel .= "<div class='form-group'><label for='group-student-issuer'>País emissor del document (codi de dues lletres)</label>
+            <input id='group-student-issuer' class='form-control' value='ES' maxlength='2' required readonly
+                data-uc087-issuer-countries='".$issuerCountries."'></div>";
 		$formCorreus = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>

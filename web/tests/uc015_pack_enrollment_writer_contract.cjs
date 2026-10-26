@@ -27,6 +27,8 @@ check(source.includes("require_once __DIR__ . '/../inc/PackEnrollmentRequestFing
   'Canonical fingerprint helper required by real writer');
 check(source.includes("$e instanceof InvalidArgumentException && $e->getCode() === 422"),
   'Malformed nested POST returns a controlled 422 without exposing data');
+check(source.includes('&& !isset($connexio) && !$idPagReserved && !$packTransactionStarted && !$uc107Attempted'),
+  'Only pre-DB malformed fingerprints use the early owner rejection; academic admission cleanup remains reachable');
 check(source.includes("is_string($request['requestId'] ?? null)"),
   'Malformed requestId arrays denied without ambiguous array-to-string conversion');
 const committedReview = source.indexOf('if ($packEnrollmentCommitted && !$uc107Acknowledged)');
@@ -56,7 +58,7 @@ check(source.includes("$descompteCurs = $priceLine['discount'];"), 'Exact line d
 check(source.includes("$descomptePct = $priceLine['discount_percent'];"), 'Deterministic percentage');
 check(source.includes('$totalPackLinesCents !== $preuPackCents'), 'Cents conserved before commit');
 check(source.includes('PACK_BASE|%s PACK_DISCOUNT|%s PACK_DISCOUNT_PCT|%s PACK_TOTAL|%s'), 'Frozen DECIMAL text');
-check(source.includes('bind_param("dsssssssssssdsdssdissss",'), 'Payable bound as a decimal string');
+check(source.includes('bind_param("dsssssssssssssdsdsssissss",'), 'Typed academic metadata and exact decimal/IDPAG bindings');
 check(!source.includes('$aux = round((float) $preuPack'), 'No float-based greedy allocation');
 check(!source.includes('$preuCursos += $preuCursServidor'), 'No floating-point component sum');
 check((source.slice(0, commit).match(/new MailSMTPComvive\(/g) || []).length === 3, 'Three approved pre-INSERT recovery SMTP calls retained');
@@ -72,18 +74,22 @@ check(source.includes("'resguard.secretaria@prisma.cat'") && source.includes("'i
 check(source.includes('UC015_PACK_POSTCOMMIT_MAIL_REVIEW'), 'Review status without student data');
 check(source.includes('UC015_PACK_PRICE_REVIEW_REQUIRED'), 'Invalid commercial price logged without PII');
 // Assert that the money column is sent as a decimal text parameter
-// without shifting any of the other 22 bound positional fields.
+// while the two UC087 academic fields follow DNI in the merged writer.
 const bindings = source.match(/bind_param\("([dsbi]+)"\s*,\s*\$anyEd,\s*\$mesEd,\s*\$codiCursEd,([\s\S]*?)\);/);
-check(bindings !== null, 'Actual 23-column enrollment prepared statement found');
+check(bindings !== null, 'Actual 25-column enrollment prepared statement found');
 const params = ('$anyEd,$mesEd,$codiCursEd,' + bindings[2])
   .split(',').map(v => v.trim()).filter(Boolean);
-check(params.length === 23 && bindings[1].length === params.length, 'Each of 23 MySQL columns retains one binding');
+check(params.length === 25 && bindings[1].length === params.length, 'Each of 25 MySQL columns retains one binding');
 const expectedMoneyColumn = params.indexOf('$preuCurs');
-check(expectedMoneyColumn === 16 && bindings[1][expectedMoneyColumn] === 's',
-  '17th bound parameter A_PAGAR remains precise DECIMAL text');
+check(expectedMoneyColumn === 18 && bindings[1][expectedMoneyColumn] === 's',
+  '19th bound parameter A_PAGAR remains precise DECIMAL text');
 const idpagColumn = params.indexOf('$idPag');
-check(idpagColumn === 18 && bindings[1][idpagColumn] === 'i',
-  '19th IDPAG bound as signed integer, never floating-point double');
+check(idpagColumn === 20 && bindings[1][idpagColumn] === 'i',
+  '21st IDPAG bound as signed integer, never floating-point double');
+check(params[7] === '$uc087StudentType' && params[8] === '$uc087Issuer'
+  && bindings[1][7] === 's' && bindings[1][8] === 's'
+  && params[19] === '$usuariBD' && bindings[1][19] === 's',
+  'Academic classification and exact prevalidated legacy account retain string bindings');
 check(!source.includes('bind_param("dsssssssssssdsdssddssss",'),
   'Former double binding for IDPAG cannot silently return');
 

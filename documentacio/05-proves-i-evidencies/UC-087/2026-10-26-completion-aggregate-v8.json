@@ -1,0 +1,626 @@
+{
+  "date": "2026-10-26",
+  "head_before": "49af9b41b0c30317d8ff30b243175d3468d44a7c",
+  "mode": "functions.exec isolated V8; exact CommonJS source/callbacks with in-memory fs/path/assert/vm/DOM/AJAX/storage adapters and explicit PHP-source/cursor models only; no native PHP/Node, SQL engine, DB, HTTP, browser, SMTP, enrollment, payment or deployment",
+  "source_list": [
+    "sif/config/pay-domain-deployment.json",
+    "sif/config/pay-web-dependencies.json",
+    "sif/config/pay-web-routes.php",
+    "sif/src/Http/PayWebRouter.php",
+    "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+    "web/.htaccess",
+    "web/DescompteGrup.php",
+    "web/InscripcioCurs.php",
+    "web/InscripcioCursAfiliat.php",
+    "web/InscripcioPack.php",
+    "web/InscripcioTaller.php",
+    "web/PagamentCursAutomatic.php",
+    "web/PagamentTallerAutomatic.php",
+    "web/ajax/afegirAlumne_desompteGrup.php",
+    "web/ajax/buscarSiHaRealitzatElCurs.php",
+    "web/ajax/enviaDades_DescompteGrup.php",
+    "web/ajax/enviarInscripcio.php",
+    "web/ajax/enviarInscripcioAfiliat.php",
+    "web/ajax/enviarInscripcioPack.php",
+    "web/ajax/enviarInscripcioTaller.php",
+    "web/ajax/mosrar_cursos_descompte_grup.php",
+    "web/ajax/mostra_dades_curs_i_grup.php",
+    "web/ajax/mostrar_confirmacio_inscripcio_automatic.php",
+    "web/ajax/mostrar_confirmacio_inscripcio_grup.php",
+    "web/ajax/mostrar_confirmacio_taller_automatic.php",
+    "web/ajax/mostrar_formulari_dades_contacte.php",
+    "web/ajax/mostrar_formulari_inscripcions_grup.php",
+    "web/ajax/mostrar_pagina_descompte_grup.php",
+    "web/ajax/mostrar_resum_dades_descompte_grup.php",
+    "web/css1619773569/descompte-grup.min.css",
+    "web/inc/FiscalRecipientIdentification.php",
+    "web/inc/GroupEnrollmentConfirmation.php",
+    "web/inc/Uc087EnrollmentDocumentInput.php",
+    "web/inc/Uc087EnrollmentSchemaGuard.php",
+    "web/inc/Uc087GroupStudentDocument.php",
+    "web/inc/Uc087LegacyStudentAccount.php",
+    "web/inc/Uc087StudentDocument.php",
+    "web/inc/Uc107EnrollmentBatchScope.php",
+    "web/inc/Uc107EnrollmentMutex.php",
+    "web/inc/Uc107EnrollmentReceipt.php",
+    "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+    "web/inc/uc087/AeatRecipientCountryCatalog.php",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+    "web/inc/uc087/SifException.php",
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js",
+    "web/js1619773569/mostrarConfirmacioInscripcioGrup.js",
+    "web/js1619773569/mostrarDescompteGrup.min.js",
+    "web/js1619773569/mostrarInscripcioPack.min.js",
+    "web/js1619773569/mostrarInscripcioTaller.min.js",
+    "web/js1619773569/mostrarInscripcions.min.js",
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+    "web/js1619773569/mostrarPagamentAutomatic.min.js",
+    "web/pagina_confirmacio_inscripcio_automatic.php",
+    "web/pagina_confirmacio_inscripcio_grup.php",
+    "web/pagina_confirmar_facturacio_automatic.php",
+    "web/pagina_descompte_grup.php",
+    "web/pagina_inscripcio_afiliats.php",
+    "web/pagina_inscripcio_pack.php",
+    "web/pagina_inscripcio_taller.php",
+    "web/pagina_inscripcions.php",
+    "web/pagina_pagament_automatic.php",
+    "web/tests/fixtures/uc107_receipt_mysqli_model.php",
+    "web/tests/group_enrollment_channel_contract_test.cjs",
+    "web/tests/uc087_completion_reads_no_db.php",
+    "web/tests/uc087_completion_reads_static.cjs",
+    "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+    "web/tests/uc087_confirmation_enrollment_binding_no_db.php",
+    "web/tests/uc087_confirmation_enrollment_binding_static.cjs",
+    "web/tests/uc087_document_event_lifecycle.cjs",
+    "web/tests/uc087_group_confirmation_browser_pure.cjs",
+    "web/tests/uc087_group_document_browser_pure.cjs",
+    "web/tests/uc087_group_staging_browser_pure.cjs",
+    "web/tests/uc087_legacy_replay_static.cjs",
+    "web/tests/uc087_pack_composition_read_static.cjs",
+    "web/tests/uc087_pack_schema_failure_static.cjs",
+    "web/tests/uc087_pay_academic_lookup_browser_pure.cjs",
+    "web/tests/uc087_product_replay_completion_static.cjs",
+    "web/tests/uc087_student_collision_contract_static.cjs",
+    "web/tests/uc087_student_document_browser_pure.cjs",
+    "web/tests/uc087_student_document_request_parity.cjs",
+    "web/tests/uc087_taller_capture_contract_static.cjs"
+  ],
+  "source_sha256": "2026-10-26-completion-source-sha256.json",
+  "source_count": 81,
+  "suite_count": 18,
+  "passed": true,
+  "results": [
+    {
+      "test": "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+      "passed": true,
+      "result": {
+        "checks": 467,
+        "passed": true,
+        "execution": "exact JS callbacks/helpers with in-memory DOM/storage; transport shape only, no authentication or PHP/network"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_product_replay_completion_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 32,
+        "mutations_rejected": 9,
+        "passed": true,
+        "execution": "PHP source checks and explicit cursor model only; no PHP/SQL/SMTP execution",
+        "models": [
+          {
+            "name": "empty EOF",
+            "before": {
+              "error": false,
+              "rows": 0
+            },
+            "after": {
+              "error": false,
+              "rows": 0
+            }
+          },
+          {
+            "name": "full PACK",
+            "before": {
+              "error": false,
+              "rows": 2
+            },
+            "after": {
+              "error": false,
+              "rows": 2
+            }
+          },
+          {
+            "name": "false before first row",
+            "before": {
+              "error": false,
+              "rows": 0
+            },
+            "after": {
+              "error": true,
+              "rows": 0
+            }
+          },
+          {
+            "name": "false after valid PACK prefix",
+            "before": {
+              "error": false,
+              "rows": 2
+            },
+            "after": {
+              "error": true,
+              "rows": 2
+            }
+          },
+          {
+            "name": "premature EOF after valid PACK prefix",
+            "before": {
+              "error": false,
+              "rows": 2
+            },
+            "after": {
+              "error": true,
+              "rows": 2
+            }
+          },
+          {
+            "name": "error at EOF",
+            "before": {
+              "error": false,
+              "rows": 1
+            },
+            "after": {
+              "error": true,
+              "rows": 1
+            }
+          }
+        ]
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_student_document_browser_pure.cjs",
+      "passed": true,
+      "output": [
+        "UC087 student document browser regression: 184/184 PASS (isolated pure JS, no PHP/MySQL/browser)."
+      ],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_group_document_browser_pure.cjs",
+      "passed": true,
+      "output": [
+        "UC087 GRUP browser pure document: 28 PASS / 0 FAIL"
+      ],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_student_document_request_parity.cjs",
+      "passed": true,
+      "result": {
+        "checks": 203,
+        "passed": true,
+        "execution": "isolated real JS with in-memory DOM/AJAX doubles; no PHP/HTTP/DB"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_document_event_lifecycle.cjs",
+      "passed": true,
+      "result": {
+        "checks": 717,
+        "passed": true,
+        "execution": "actual JS function with in-memory delegated events; PHP source-only"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_taller_capture_contract_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 54,
+        "application_native_tests": "NOT_EXECUTED",
+        "environment_tests": "NOT_EXECUTED"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_student_collision_contract_static.cjs",
+      "passed": true,
+      "output": [
+        "PASS UC087 academic collision: same old shared academic mutex key",
+        "PASS UC087 academic collision: legacy store query is preserved without a typed document",
+        "PASS UC087 academic collision: typed student identity optional for legacy callers",
+        "PASS UC087 academic collision: typed lookup cannot drop course, year or edition",
+        "PASS UC087 academic collision: typed lookup uses locking read under same mysql connection",
+        "PASS UC087 academic collision: mismatched document type detected",
+        "PASS UC087 academic collision: mismatched issuing country detected",
+        "PASS UC087 academic collision: historical rows remain legacy duplicate matches",
+        "PASS UC087 academic collision: partially classified rows fail closed",
+        "PASS UC087 academic collision: typed duplicate query cannot create an enrollment by itself",
+        "PASS UC087 academic collision: CURS passes validated document into UC107 store",
+        "PASS UC087 academic collision: CURS checks collision after valid replay and before enrollment INSERT",
+        "PASS UC087 academic collision: CURS preserves named lock ownership before collision read",
+        "PASS UC087 academic collision: USOC passes validated document into UC107 store",
+        "PASS UC087 academic collision: USOC checks collision after valid replay and before enrollment INSERT",
+        "PASS UC087 academic collision: USOC preserves named lock ownership before collision read",
+        "PASS UC087 academic collision: PACK passes validated document into the old batch mutex",
+        "PASS UC087 academic collision: PACK checks collision before receipts and idpag",
+        "PASS UC087 academic collision: UC107 receipt matching stays on the old academic key",
+        "PASS UC087 academic collision: UC107 batch key stays unchanged",
+        "PASS UC087 academic collision: no manual authenticity review or fiscal IDOtro enabling",
+        "PASS UC087 academic collision: PAY does not infer Spanish NIF from a declared foreign passport",
+        "PASS UC087 academic collision: PAY preserves foreign document issuing country separately from domicile",
+        "PASS UC087 academic collision: CURS reports classified academic collision without manual verification",
+        "PASS UC087 academic collision: USOC reports classified academic collision without manual verification",
+        "PASS UC087 academic collision: PACK reports classified academic collision without manual verification",
+        "PASS UC087 academic collision: schema preflight uses selected WEB schema on same MySQL connection",
+        "PASS UC087 academic collision: schema preflight is strictly read-only and fails on missing columns",
+        "PASS UC087 academic collision: CURS checks schema after connecting and before UC107 lock",
+        "PASS UC087 academic collision: CURS checks schema before reserving IDPAG",
+        "PASS UC087 academic collision: USOC checks schema after connecting and before UC107 lock",
+        "PASS UC087 academic collision: USOC checks schema before reserving IDPAG",
+        "PASS UC087 academic collision: PACK checks schema after connecting and before UC107 lock",
+        "PASS UC087 academic collision: PACK checks schema before reserving IDPAG",
+        "UC087 academic collision static contract: 34/34 PASS (no PHP, DB, HTTP, Redsys or AEAT)."
+      ],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_legacy_replay_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 27,
+        "mutations": 11,
+        "passed": true
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_pack_schema_failure_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 16,
+        "mutations": 8,
+        "passed": true
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+      "passed": true,
+      "output": [
+        "{\n  \"scope\": \"source_closure_no_deploy\",\n  \"required_declarations\": 10,\n  \"sources_present\": true,\n  \"absent_sources\": [],\n  \"academic_include_edges\": 3,\n  \"package_built\": false,\n  \"deployment_authorized\": false\n}\n"
+      ],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_pack_composition_read_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 43,
+        "mutations_rejected": 11,
+        "passed": true,
+        "models": [
+          {
+            "name": "complete two",
+            "before": {
+              "accepted": true,
+              "rows": 2
+            },
+            "after": {
+              "accepted": true,
+              "rows": 2
+            }
+          },
+          {
+            "name": "complete three",
+            "before": {
+              "accepted": true,
+              "rows": 3
+            },
+            "after": {
+              "accepted": true,
+              "rows": 3
+            }
+          },
+          {
+            "name": "zero courses",
+            "before": {
+              "accepted": false,
+              "rows": 0
+            },
+            "after": {
+              "accepted": false,
+              "rows": 0
+            }
+          },
+          {
+            "name": "one course",
+            "before": {
+              "accepted": false,
+              "rows": 1
+            },
+            "after": {
+              "accepted": false,
+              "rows": 1
+            }
+          },
+          {
+            "name": "false before first",
+            "before": {
+              "accepted": false,
+              "rows": 0
+            },
+            "after": {
+              "accepted": false,
+              "rows": 0
+            }
+          },
+          {
+            "name": "two of three then false",
+            "before": {
+              "accepted": true,
+              "rows": 2
+            },
+            "after": {
+              "accepted": false,
+              "rows": 2
+            }
+          },
+          {
+            "name": "two of three then premature EOF",
+            "before": {
+              "accepted": true,
+              "rows": 2
+            },
+            "after": {
+              "accepted": false,
+              "rows": 2
+            }
+          },
+          {
+            "name": "error after complete prefix",
+            "before": {
+              "accepted": true,
+              "rows": 2
+            },
+            "after": {
+              "accepted": false,
+              "rows": 2
+            }
+          },
+          {
+            "name": "excess row",
+            "before": {
+              "accepted": true,
+              "rows": 3
+            },
+            "after": {
+              "accepted": false,
+              "rows": 3
+            }
+          }
+        ],
+        "execution": "PHP source guards and explicit cursor model only; no PHP/SQL/SMTP execution"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_group_confirmation_browser_pure.cjs",
+      "passed": true,
+      "result": {
+        "checks": 32,
+        "passed": true,
+        "execution": "exact JS and source contracts in isolated memory; PHP/DB/HTTP not run"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_completion_reads_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 75,
+        "mutations_rejected": 16,
+        "passed": true,
+        "models": [
+          {
+            "name": "empty",
+            "expected": 0,
+            "seen": 0,
+            "terminal": null,
+            "errno": 0,
+            "row_errno": 0,
+            "before_accepts": true,
+            "after_accepts": true
+          },
+          {
+            "name": "single",
+            "expected": 1,
+            "seen": 1,
+            "terminal": null,
+            "errno": 0,
+            "row_errno": 0,
+            "before_accepts": true,
+            "after_accepts": true
+          },
+          {
+            "name": "multiple",
+            "expected": 3,
+            "seen": 3,
+            "terminal": null,
+            "errno": 0,
+            "row_errno": 0,
+            "before_accepts": true,
+            "after_accepts": true
+          },
+          {
+            "name": "false before first",
+            "expected": 1,
+            "seen": 0,
+            "terminal": false,
+            "errno": 0,
+            "row_errno": 0,
+            "before_accepts": false,
+            "after_accepts": false
+          },
+          {
+            "name": "false after prefix",
+            "expected": 2,
+            "seen": 1,
+            "terminal": false,
+            "errno": 0,
+            "row_errno": 0,
+            "before_accepts": false,
+            "after_accepts": false
+          },
+          {
+            "name": "premature EOF",
+            "expected": 2,
+            "seen": 1,
+            "terminal": null,
+            "errno": 0,
+            "row_errno": 0,
+            "before_accepts": true,
+            "after_accepts": false
+          },
+          {
+            "name": "excess row",
+            "expected": 1,
+            "seen": 2,
+            "terminal": null,
+            "errno": 0,
+            "row_errno": 0,
+            "before_accepts": true,
+            "after_accepts": false
+          },
+          {
+            "name": "error at empty EOF",
+            "expected": 0,
+            "seen": 0,
+            "terminal": null,
+            "errno": 1064,
+            "row_errno": 0,
+            "before_accepts": true,
+            "after_accepts": false
+          },
+          {
+            "name": "error after row",
+            "expected": 1,
+            "seen": 1,
+            "terminal": null,
+            "errno": 1064,
+            "row_errno": 0,
+            "before_accepts": true,
+            "after_accepts": false
+          },
+          {
+            "name": "transient row error before clean EOF",
+            "expected": 1,
+            "seen": 1,
+            "terminal": null,
+            "errno": 0,
+            "row_errno": 1064,
+            "before_accepts": true,
+            "after_accepts": false
+          },
+          {
+            "name": "string row count",
+            "expected": "1",
+            "seen": 1,
+            "terminal": null,
+            "errno": 0,
+            "row_errno": 0,
+            "before_accepts": true,
+            "after_accepts": false
+          },
+          {
+            "name": "negative row count",
+            "expected": -1,
+            "seen": 0,
+            "terminal": null,
+            "errno": 0,
+            "row_errno": 0,
+            "before_accepts": true,
+            "after_accepts": false
+          }
+        ],
+        "execution": "PHP source contracts and explicit cursor/lifecycle models only; PHP/SQL not executed"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_pay_academic_lookup_browser_pure.cjs",
+      "passed": true,
+      "result": {
+        "checks": 384,
+        "lookup_checks": 174,
+        "lifecycle_checks": 210,
+        "negative_controls": 12,
+        "passed": true,
+        "execution": "exact academic lookup JS with memory-only fields and source contracts; no native PHP/Node/browser/HTTP/SQL/fiscal flow"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_group_staging_browser_pure.cjs",
+      "passed": true,
+      "result": {
+        "checks": 73,
+        "passed": true,
+        "execution": "exact GRUP JS callbacks with memory DOM/AJAX plus PHP source contracts; native PHP/Node/DB/HTTP/browser deferred"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_confirmation_enrollment_binding_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 78,
+        "passed": true,
+        "execution": "PHP source inspection + declared row-selection model; not PHP or SQL execution"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/group_enrollment_channel_contract_test.cjs",
+      "passed": true,
+      "output": [
+        "UC-015 GROUP WEB channel static contract PASS; no real MySQL/SMTP/HTTP."
+      ],
+      "errors": []
+    }
+  ],
+  "adapters": {
+    "fs": "snapshot strings, audited regular-source metadata only",
+    "vm": "Function/eval isolated in supplied memory contexts; parse via Function constructor",
+    "URLSearchParams": "minimal memory-only querypairs decode/get stub",
+    "manifest": "--require-sources exact current declarations/includes; no package or deploy"
+  },
+  "source_snapshot_verification": {
+    "stable": true,
+    "changed": [],
+    "crlf": [],
+    "unsafe": [],
+    "head_after": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172"
+  },
+  "head_after": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172",
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172",
+  "baseline": "c91fef506b725860b8b4028f873b96d4307f7851",
+  "main_sha": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "head_note": "Commits advanced during execution; no source bytes changed, verified before/after and at final code head."
+}

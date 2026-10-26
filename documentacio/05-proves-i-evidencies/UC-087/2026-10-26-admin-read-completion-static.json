@@ -1,0 +1,284 @@
+{
+  "date": "2026-10-26",
+  "baseline_sha": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8",
+  "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "scope": "UC116 administrative exact-document lookup/read lifecycle in UC087 continuation",
+  "mode": "functions.exec isolated V8 executing source-tripwire tests; PHP source inspected as text only",
+  "results": {
+    "source_contract": {
+      "checks": 21,
+      "mutations_rejected": 6,
+      "passed": true,
+      "execution": "PHP source only; no PHP or database execution"
+    },
+    "existing_gate": [
+      "UC1120 static contract: 36 PASS / 0 FAIL"
+    ],
+    "baseline_rejection": "Error: UC087 summary source contract: parameter binding checked on all three reads"
+  },
+  "native_prepared_not_executed": "intranet/tests/uc087-summary-read-failclosed-no-db.php (php -n; in-memory mysqli classes)",
+  "owner_context": {
+    "source_pr_1114": {
+      "state": "OPEN/DRAFT",
+      "head": "508b86af66b052e877fcdabfc6df3fa7c425052d",
+      "status": "Already selectively consumed by merged #1117 according to canonical UC116/20; not a new independent implementation"
+    },
+    "readonly_modal_pr_1122": {
+      "state": "MERGED",
+      "head": "aace77c679c577c2759d633ba581d283b0a68738",
+      "merge": "1d5095bcb4ee8827dbe91803381bd59de42a53ce"
+    }
+  },
+  "limitations": [
+    "Native PHP/Node CLI and lints NOT EXECUTED.",
+    "No mysqli/MySQL/SQL, HTTP/browser, SMTP, payment, environment or deployment test.",
+    "The prepared PHP fixture exercises actual reader methods with in-memory classes only when later authorized; it has not been run.",
+    "Source guards and rejected mutations do not prove native driver behavior."
+  ],
+  "source_files": [
+    {
+      "path": "intranet/UC116DiscountSummaryReader.php",
+      "sha256": "aec7b559058907aa64eee2d6f3ef908f7b833411d4e3e4f02e1fad4ad2c59045",
+      "git_blob": "d912fa5ce13614129c13f817c57d2cce032735db",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/UC116DiscountSummaryReader.php",
+          "exists": true,
+          "sha256": "a5739b3a2e0f9ea79ad7a90c7fa50d1d4cf988bbe40858a48c18187108684e50"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/UC116DiscountSummaryReader.php",
+          "exists": true,
+          "sha256": "c77c5cb2344aa410f25dece85c8674376e2ee4e389bc312578f422d8893c629c"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/UC116DiscountSummaryReader.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/UC116DiscountSummaryReader.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/UC116DiscountSummary.php",
+      "sha256": "8ce3d40417b47a1a775f696134e16bf27553196e82beedd90158e611846951c0",
+      "git_blob": "1defbcef2cefa240c1cc45727358cb94e0a582e6",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/UC116DiscountSummary.php",
+          "exists": true,
+          "sha256": "8ce3d40417b47a1a775f696134e16bf27553196e82beedd90158e611846951c0"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/UC116DiscountSummary.php",
+          "exists": true,
+          "sha256": "8ce3d40417b47a1a775f696134e16bf27553196e82beedd90158e611846951c0"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/UC116DiscountSummary.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/UC116DiscountSummary.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/UC116DiscountSummaryAccess.php",
+      "sha256": "d5a75241b5bb70151e81b8eeeccfdd98dd77f90b506327994041a4c0c7ce9978",
+      "git_blob": "fa50b293b3699d141fcff4c092375ac83791555b",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/UC116DiscountSummaryAccess.php",
+          "exists": true,
+          "sha256": "d5a75241b5bb70151e81b8eeeccfdd98dd77f90b506327994041a4c0c7ce9978"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/UC116DiscountSummaryAccess.php",
+          "exists": true,
+          "sha256": "d5a75241b5bb70151e81b8eeeccfdd98dd77f90b506327994041a4c0c7ce9978"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/UC116DiscountSummaryAccess.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/UC116DiscountSummaryAccess.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "sha256": "6591ab7791c026b57422608e96aa024a78df204477d06a41a7161cf0aaa85273",
+      "git_blob": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/ConnexioWeb.php",
+          "exists": true,
+          "sha256": "6591ab7791c026b57422608e96aa024a78df204477d06a41a7161cf0aaa85273"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/ConnexioWeb.php",
+          "exists": true,
+          "sha256": "6591ab7791c026b57422608e96aa024a78df204477d06a41a7161cf0aaa85273"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/ConnexioWeb.php",
+          "exists": true,
+          "sha256": "540c645e32f5e6141c384696471165082aa9ea8abeeab2e491b6118169d65777"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/ConnexioWeb.php",
+          "exists": true,
+          "sha256": "c51edfc3431f158f99a5451423ccdac45a97d8955a8b6dd34d0a5aa614ad8a69"
+        }
+      ]
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "sha256": "4dfbcaa504a7d8108bdb0f777d3f0e7abea60bbde2bf40ac30d69a1b0c251a31",
+      "git_blob": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/InvoiceReadDatabaseConnection.php",
+          "exists": true,
+          "sha256": "4dfbcaa504a7d8108bdb0f777d3f0e7abea60bbde2bf40ac30d69a1b0c251a31"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/InvoiceReadDatabaseConnection.php",
+          "exists": true,
+          "sha256": "4dfbcaa504a7d8108bdb0f777d3f0e7abea60bbde2bf40ac30d69a1b0c251a31"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/InvoiceReadDatabaseConnection.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/InvoiceReadDatabaseConnection.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc116ResumDescompte.php",
+      "sha256": "743fd8fcb6ff3c1ac74df722f7d135807393bdcd2fc51b27e18d14a122c13f10",
+      "git_blob": "d6311dbb678a125526929d77c7f5d28e3ca053f2",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/ajax/alumnes/uc116ResumDescompte.php",
+          "exists": true,
+          "sha256": "743fd8fcb6ff3c1ac74df722f7d135807393bdcd2fc51b27e18d14a122c13f10"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/ajax/alumnes/uc116ResumDescompte.php",
+          "exists": true,
+          "sha256": "928a50b4f68aaea6d9b1878199b847e0ccc4c4c4e7817b7222e8468ee6da7a0f"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/ajax/alumnes/uc116ResumDescompte.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/ajax/alumnes/uc116ResumDescompte.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/tests/uc087-summary-read-failclosed-no-db.php",
+      "sha256": "676ad285840de772ed292dcfaccca206c8f5761263db38900db3b7f5e0297b9b",
+      "git_blob": "e55e1c67a9ee6abdb809a6dab1516a93e307f50b",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/tests/uc087-summary-read-failclosed-no-db.php",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/tests/uc087-summary-read-failclosed-no-db.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/tests/uc087-summary-read-failclosed-no-db.php",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/tests/uc087-summary-read-failclosed-no-db.php",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/tests/uc087-summary-read-failclosed-static.cjs",
+      "sha256": "9b7b10ccf64bbe4ff577268ba2e821125d4622f0614e65010cedf42b786a6094",
+      "git_blob": "44f8c2148da56c8816dcf903ea2e737a355035e4",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/tests/uc087-summary-read-failclosed-static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/tests/uc087-summary-read-failclosed-static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/tests/uc087-summary-read-failclosed-static.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/tests/uc087-summary-read-failclosed-static.cjs",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+      "sha256": "5d8395b19a859e3e3c02912f24280fedb2205e7bd677fc3632f0b6ff2a4c03d9",
+      "git_blob": "a52e7c16d8866e77342a8f2c930cfba05ac602fa",
+      "counterparts": [
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+          "exists": true,
+          "sha256": "dc6bbe8add2c36c94f884db0b2f2a3a88ac0a3326767a820625b3fee673fce72"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+          "exists": true,
+          "sha256": "ca0a71eeb6fd3ff49a9da3e6f98379bb3afed8025c9b3bb7824c723828565ea3"
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:original/intranet/tests/uc1120-safe-readonly-modal.test.cjs",
+          "exists": false
+        },
+        {
+          "reference": "132fefadecbf20a77ed9f2087e1e6f9cce2b7dd8:codi-drive/intranet-actual/tests/uc1120-safe-readonly-modal.test.cjs",
+          "exists": false
+        }
+      ]
+    }
+  ],
+  "independent_python_checks": {
+    "documentQuery_unchanged": true,
+    "three_checked_execute_store_guards": true,
+    "typed_null_EOF_only": true,
+    "false_and_excess_rejected": true,
+    "full_result_count_checked": true,
+    "terminal_errno_checked": true,
+    "SQL_search_limit_preserved": true,
+    "SQL_history_limit_preserved": true
+  },
+  "not_executed": [
+    "PHP native/lint",
+    "Node native",
+    "mysqli/MySQL/SQL",
+    "HTTP/browser",
+    "SMTP/Redsys/AEAT",
+    "environment/deployment"
+  ],
+  "prepared_fixture_review": "Fake mysqli classes are conditionally declared inside the guard else branch; avoids compile-time early-registration self-rejection. Source reviewed only; native PHP still not executed.",
+  "prepared_fixture_conditional_classes_static_pass": true,
+  "final_code_head": "70a398cbbade12cc1be94374d6421bb6be5a6e3f"
+}

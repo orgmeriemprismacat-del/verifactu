@@ -7,6 +7,7 @@ require_once __DIR__ . '/SensitiveDiscountCommitAcknowledgement.php';
 
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationRepository;
 use Prisma\Sif\Repository\CommercialOperationPartyRepository;
@@ -98,9 +99,10 @@ final class SensitiveDiscountPendingCommercialStager
             if($web->beginTransaction()!==true)throw SifException::unavailable('UC020b WEB stage read could not begin.');
             $webTransaction=true;
             // The WEB pending writer and this bridge use the same lock order.
+            $documentColumns=SensitiveDiscountPendingReceiptIntegrity::documentColumnSuffix($web);
             $students=$this->all($web,'SELECT ID,ANY,MES,CURS,NOM,COGNOMS,DNI,CORREU,
-                POBLACIO,TELEFON,A_PAGAR,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,USUARI
-                FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE',[$id]);
+                POBLACIO,TELEFON,A_PAGAR,IDPAG,PAGAMENT,TIPUS_DESC,VALID_DESC,USUARI'
+                .$documentColumns.' FROM inscripcions WHERE ID=? LIMIT 2 FOR SHARE',[$id]);
             $receipts=$this->all($web,'SELECT REQUEST_HASH,ACADEMIC_KEY,ID_INSC,
                 QUOTE_FINGERPRINT,DISCOUNT_TYPE,GROSS_AMOUNT,NET_AMOUNT
                 FROM uc020b_pending_enrollment_request WHERE ID_INSC=? LIMIT 2 FOR SHARE',[$id]);
@@ -126,7 +128,7 @@ final class SensitiveDiscountPendingCommercialStager
             $name=trim((string)($student['NOM']??'').' '.(string)($student['COGNOMS']??''));
             $nif=(string)($student['DNI']??'');
             $email=strtolower(trim((string)($student['CORREU']??'')));
-            if($name===''||strlen($name)>180||strlen($nif)<4||strlen($nif)>20
+            if($name===''||strlen($name)>180||strlen($nif)<3||strlen($nif)>30
                 ||filter_var($email,FILTER_VALIDATE_EMAIL)===false||strlen($email)>180){
                 throw SifException::conflict('UC020b beneficiary cannot be identified.');
             }
@@ -146,6 +148,7 @@ final class SensitiveDiscountPendingCommercialStager
             SensitiveDiscountPendingReceiptIntegrity::assertMatches(
                 $requestHash,$student,$receipt,$grossText,$netText
             );
+            CommercialOperationPartyRepository::assertAcademicBeneficiaryRole($this->labels['beneficiary_role']);
             $discountText=DecimalAmount::format($gross-$net);
             $price=json_encode(['schema'=>'UC020B_WEB_PENDING_V1','source_id'=>$id,
                 'request_sha256'=>$requestHash,'quote_sha256'=>$receipt['QUOTE_FINGERPRINT'],
@@ -188,6 +191,9 @@ final class SensitiveDiscountPendingCommercialStager
                 }
                 $uuid=(string)$existing['UUID_OPERATION'];
             }else{
+                // This configured role identifies an academic beneficiary;
+                // it neither becomes PAYER nor authorizes fiscal issuance.
+                CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits($sif,$nif);
                 $uuid=$this->uuids->generate();
                 $this->operations->insert($sif,[
                     'uuid_operation'=>$uuid,'idempotency_key'=>$key,
@@ -216,7 +222,7 @@ final class SensitiveDiscountPendingCommercialStager
                     throw SifException::conflict('UC020b staged beneficiary changed.');
                 }
             }else{
-                $this->parties->insert($sif,[
+                $this->parties->insertAcademicBeneficiary($sif,[
                     'uuid_operation'=>$uuid,'party_key'=>$partyKey,'party_role'=>$role,
                     'legacy_person_id'=>$id,'nif_cif'=>$nif,'nom_rao'=>$name,'email'=>$email,
                     'product_code'=>$course,'product_edition'=>$edition,

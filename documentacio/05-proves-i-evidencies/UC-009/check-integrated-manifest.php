@@ -383,7 +383,22 @@ foreach ([
         $failures[] = 'Merged PACK return dependency missing from private PAY: ' . $packPrivateDependency;
     }
 }
-if (count($webDependencies) !== 83) {
+// Revalidated after UC087 integration in main9755: retain each reviewed
+// private source, and preserve the exact cardinality guard (83 -> 89).
+foreach ([
+    'inc/GroupEnrollmentConfirmation.php',
+    'inc/Uc087EnrollmentDocumentInput.php',
+    'inc/Uc087EnrollmentSchemaGuard.php',
+    'inc/Uc087GroupStudentDocument.php',
+    'inc/Uc087LegacyStudentAccount.php',
+    'inc/Uc087StudentDocument.php',
+] as $main9755PrivateDependency) {
+    if (!in_array($main9755PrivateDependency, $webDependencies, true)
+        || !is_file($repo . '/web/' . $main9755PrivateDependency)) {
+        $failures[] = 'Integrated UC087 private source missing from PAY: ' . $main9755PrivateDependency;
+    }
+}
+if (count($webDependencies) !== 89) {
     $failures[] = 'PAY private dependency inventory changed; revalidate current main';
 }
 
