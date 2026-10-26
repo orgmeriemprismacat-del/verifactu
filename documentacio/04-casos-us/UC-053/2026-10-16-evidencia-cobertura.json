@@ -1,0 +1,744 @@
+{
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "pr918": "cc978ddd4b160e174550ae29a6935f50f4d6ab03",
+  "pr980": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+  "environment": "synthetic offline only; no database, HTTP or deployment",
+  "inspected_git_blobs": {
+    "candidate/sif/scripts/diagnose-uc053-offline.php": "55c7be1081008ca0363deefd35509c1873579e0b",
+    "candidate/sif/src/Service/LegacyDivergenceSnapshotInspector.php": "7a070cf93eff8661fa3d309735763fceb4608e95",
+    "candidate/sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "candidate/sif/tests/run-uc053-snapshot-no-db.php": "664ab43ea6ecd688e3a7973e62c0562e5825f458",
+    "review-main/sif/public/api/payments/reconcile.php": "0645a4d8afe1b55a31b9a0a5e87e7f0e0124696f",
+    "review-main/sif/scripts/sync-web-invoice-relations.php": "0f439056fd5691c8b6dba5119ada4f8af6291a10",
+    "review-main/sif/src/Repository/LegacySyncRepository.php": "050ebcdca74bce47325087e8c79c947176bea3ed",
+    "review-main/sif/src/Repository/TpvReconciliationRepository.php": "db86789cd691af232887f88deb9cc34c048fd570",
+    "review-main/sif/src/Service/LegacySyncService.php": "3e01a8825cdf8a112e970a2f8e08b65e86dfcd07",
+    "review-main/sif/src/Service/RedsysLegacySyncingProcessor.php": "9465957d4b90405398ce73223e9e507bd584b639",
+    "review-main/sif/src/Service/TpvReconciliationService.php": "a81b214f7354f2aebbb992c2d3ed66bf65d3a98b",
+    "review-main/sif/src/Service/WebInvoiceRelationWriter.php": "a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf",
+    "main/reconcile_4bd.py": "b10c307e7e7c1f021633d5d61e77b384fbfcc6cc",
+    "main/test_reconcile_4bd.py": "ad05b7d300b14d56e031de5c8ae38f9f86dee242",
+    "pr980/reconcile_4bd.py": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+    "pr980/test_reconcile_4bd.py": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+    "changes/sif/scripts/sync-web-invoice-relations.php": "f579d1aba04686384e5042304909800d6cd31c6f",
+    "changes/sif/tests/acceptance/uc053-inventory-coverage.php": "1cd17445e5a2794fbfeb3cbe47a98d7366113585",
+    "changes/sif/tests/run-web-relation-worker-summary-no-db.php": "7070c550f183b3efb82ac8320a3cd7889d9c34ee"
+  },
+  "runs": [
+    {
+      "label": "PHP version",
+      "argv": [
+        "php",
+        "-v"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "PHP 8.3.6 (cli) (built: Jul 16 2026 18:30:41) (NTS)\nCopyright (c) The PHP Group\nZend Engine v4.3.6, Copyright (c) Zend Technologies\n    with Zend OPcache v8.3.6, Copyright (c), by Zend Technologies\n",
+      "stderr": ""
+    },
+    {
+      "label": "Python version",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "--version"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "Python 3.12.14\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "changes/sif/tests/acceptance/uc053-inventory-coverage.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in changes/sif/tests/acceptance/uc053-inventory-coverage.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "candidate/sif/src/Service/LegacyDivergenceSnapshotInspector.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in candidate/sif/src/Service/LegacyDivergenceSnapshotInspector.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "candidate/sif/scripts/diagnose-uc053-offline.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in candidate/sif/scripts/diagnose-uc053-offline.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "candidate/sif/tests/run-uc053-snapshot-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in candidate/sif/tests/run-uc053-snapshot-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "changes/sif/scripts/sync-web-invoice-relations.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in changes/sif/scripts/sync-web-invoice-relations.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "PHP lint",
+      "argv": [
+        "php",
+        "-l",
+        "changes/sif/tests/run-web-relation-worker-summary-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "No syntax errors detected in changes/sif/tests/run-web-relation-worker-summary-no-db.php\n",
+      "stderr": ""
+    },
+    {
+      "label": "Owner #918 tests",
+      "argv": [
+        "php",
+        "candidate/sif/tests/run-uc053-snapshot-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "UC-053 snapshot inspection: 15 PASS, 0 FAIL (offline PHP)\n",
+      "stderr": ""
+    },
+    {
+      "label": "Full inventory acceptance on #918: known FAIL COV-01/02/03",
+      "argv": [
+        "php",
+        "changes/sif/tests/acceptance/uc053-inventory-coverage.php",
+        "candidate/sif/src/Service/LegacyDivergenceSnapshotInspector.php"
+      ],
+      "exit": 1,
+      "expected_exit": 1,
+      "stdout": "PASS diagnostic safety contract and unchanged input\nPASS diagnostic safety contract and unchanged input\nFAIL COV-01: nonempty inventories without bridges must expose a review item\nPASS diagnostic safety contract and unchanged input\nFAIL COV-02: extra unlinked invoice must be visible for scope/history review\nPASS diagnostic safety contract and unchanged input\nFAIL COV-03: extra unlinked enrollment must be visible for scope/history review\nPASS diagnostic safety contract and unchanged input\nPASS incomplete export cannot establish a missing legacy row\nPASS diagnostic safety contract and unchanged input\nPASS multiple fiscal documents retain identity and require history, not duplicate charge\nUC-053 acceptance: 8 PASS / 3 FAIL; synthetic offline, no environment certification.\n",
+      "stderr": ""
+    },
+    {
+      "label": "Missing dependency is NO EXECUTAT",
+      "argv": [
+        "php",
+        "changes/sif/tests/acceptance/uc053-inventory-coverage.php"
+      ],
+      "exit": 77,
+      "expected_exit": 77,
+      "stdout": "",
+      "stderr": "NO EXECUTAT: #918 inspector absent; supply its local PHP path.\n"
+    },
+    {
+      "label": "Worker baseline negative regression",
+      "argv": [
+        "php",
+        "changes/sif/tests/run-web-relation-worker-summary-no-db.php",
+        "review-main/sif/scripts/sync-web-invoice-relations.php"
+      ],
+      "exit": 1,
+      "expected_exit": 1,
+      "stdout": "PASS no claim\nPASS confirmed DONE\nPASS confirmed SKIPPED\nPASS confirmed REVIEW_REQUIRED\nPASS confirmed RETRY\nFAIL lost lease after WEB success\nFAIL lost lease after WEB outage\nFAIL lost lease after business conflict\nFAIL lost lease then accepted next claim\nWEB relation worker reporting: 5 PASS / 4 FAIL (fake I/O, actual source loop).\n",
+      "stderr": "WEB_INVOICE_RELATION_RETRY:RuntimeException\nWEB_INVOICE_RELATION_LEASE_LOST\nWEB_INVOICE_RELATION_RETRY:RuntimeException\nWEB_INVOICE_RELATION_LEASE_LOST\nWEB_INVOICE_RELATION_LEASE_LOST\nWEB_INVOICE_RELATION_LEASE_LOST\n"
+    },
+    {
+      "label": "Worker corrected reporting loop",
+      "argv": [
+        "php",
+        "changes/sif/tests/run-web-relation-worker-summary-no-db.php"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "PASS no claim\nPASS confirmed DONE\nPASS confirmed SKIPPED\nPASS confirmed REVIEW_REQUIRED\nPASS confirmed RETRY\nPASS lost lease after WEB success\nPASS lost lease after WEB outage\nPASS lost lease after business conflict\nPASS lost lease then accepted next claim\nWEB relation worker reporting: 9 PASS / 0 FAIL (fake I/O, actual source loop).\n",
+      "stderr": "WEB_INVOICE_RELATION_RETRY:RuntimeException\nWEB_INVOICE_RELATION_LEASE_LOST\nWEB_INVOICE_RELATION_RETRY:RuntimeException\nWEB_INVOICE_RELATION_LEASE_LOST\nWEB_INVOICE_RELATION_LEASE_LOST\nWEB_INVOICE_RELATION_LEASE_LOST\n"
+    },
+    {
+      "label": "Main 4BD tests",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "main",
+        "-p",
+        "test_reconcile_4bd.py"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "",
+      "stderr": "....\n----------------------------------------------------------------------\nRan 4 tests in 0.008s\n\nOK\n"
+    },
+    {
+      "label": "#980 4BD tests",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "pr980",
+        "-p",
+        "test_reconcile_4bd.py"
+      ],
+      "exit": 0,
+      "expected_exit": 0,
+      "stdout": "",
+      "stderr": "......\n----------------------------------------------------------------------\nRan 6 tests in 0.012s\n\nOK\n"
+    },
+    {
+      "label": "Main negative regression RECTIFICATIVA: known FAIL owned by #980",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+        "-c",
+        "import sys,unittest;sys.path.insert(0,'main');sys.path.insert(1,'pr980');import importlib.util;s=importlib.util.spec_from_file_location('regression','pr980/test_reconcile_4bd.py');m=importlib.util.module_from_spec(s);s.loader.exec_module(m);r=unittest.TextTestRunner().run(unittest.TestSuite([m.Reconciliation('test_rectificativa_matches_current_web_writer')]));sys.exit(0 if r.wasSuccessful() else 1)"
+      ],
+      "exit": 1,
+      "expected_exit": 1,
+      "stdout": "",
+      "stderr": "F\n======================================================================\nFAIL: test_rectificativa_matches_current_web_writer (regression.Reconciliation.test_rectificativa_matches_current_web_writer)\n----------------------------------------------------------------------\nTraceback (most recent call last):\n  File \"/workspace/scratch/428187aa94fb/pr980/test_reconcile_4bd.py\", line 44, in test_rectificativa_matches_current_web_writer\n    self.assertEqual(r['counts']['invoice.web_type_conflict'],0)\nAssertionError: 1 != 0\n\n----------------------------------------------------------------------\nRan 1 test in 0.003s\n\nFAILED (failures=1)\n"
+    },
+    {
+      "label": "CLI nominal diagnostic NO-GO",
+      "argv": [
+        "php",
+        "candidate/sif/scripts/diagnose-uc053-offline.php"
+      ],
+      "exit": 3,
+      "expected_exit": 3,
+      "stdout": "{\"ok\":true,\"diagnostic_only\":true,\"uc053_complete\":false,\"creates_invoices\":false,\"creates_payments\":false,\"writes_any_database\":false,\"scope_complete_as_declared_by_exporter\":true,\"skipped_non_inscription_relations\":0,\"summary\":{\"REFERENCE_PRESENT_NOT_FINANCIALLY_VERIFIED\":1},\"items\":[{\"source_type\":\"INSCRIPCIO\",\"source_id\":\"5\",\"uuid_factura\":\"00000000-0000-4000-8000-000000000001\",\"relation_type\":\"SOURCE\",\"diagnostic_code\":\"REFERENCE_PRESENT_NOT_FINANCIALLY_VERIFIED\",\"resolution_status\":\"NOT_VERIFIED\"}]}\n",
+      "stderr": ""
+    },
+    {
+      "label": "CLI invalid JSON",
+      "argv": [
+        "php",
+        "candidate/sif/scripts/diagnose-uc053-offline.php"
+      ],
+      "exit": 2,
+      "expected_exit": 2,
+      "stdout": "",
+      "stderr": "UC053_INVALID_SNAPSHOT: Syntax error\n"
+    }
+  ],
+  "open_pr_ownership_check": {
+    "count": 98,
+    "target_path_collisions": [],
+    "snapshot": [
+      {
+        "number": 991,
+        "head": "3857c259e0218b86d8863c31aaa5c8be21c7ff96",
+        "file_count": 6
+      },
+      {
+        "number": 990,
+        "head": "08c400e4e46245624f2dd14488b4af8942273926",
+        "file_count": 7
+      },
+      {
+        "number": 987,
+        "head": "b37654e74e39c82241c2c7223191110744a70ab9",
+        "file_count": 24
+      },
+      {
+        "number": 983,
+        "head": "ff615a679c861adfe6b31faed6fca614b32dede1",
+        "file_count": 3
+      },
+      {
+        "number": 980,
+        "head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+        "file_count": 3
+      },
+      {
+        "number": 979,
+        "head": "b62827796b52bde9549fcab215c57fbcb08f2526",
+        "file_count": 3
+      },
+      {
+        "number": 978,
+        "head": "a81df0e1163cc5fd7c0230c501c5850377ea988d",
+        "file_count": 5
+      },
+      {
+        "number": 977,
+        "head": "95d75fc0500f3bdedf90ee048643c9a2aee6e828",
+        "file_count": 4
+      },
+      {
+        "number": 976,
+        "head": "80818ba7fbb5dbbacdeca8e2db72b7f795b9d79f",
+        "file_count": 34
+      },
+      {
+        "number": 975,
+        "head": "c0cf62d943df924ec617ea917560b1a4672a5a43",
+        "file_count": 3
+      },
+      {
+        "number": 974,
+        "head": "423019b22f148b08739bfb3d555513f582410111",
+        "file_count": 2
+      },
+      {
+        "number": 973,
+        "head": "2176e836a25113e03a3356228ab461072b0c247d",
+        "file_count": 5
+      },
+      {
+        "number": 972,
+        "head": "22126f4a82255abad10d5b35e2daf9e7cb95edda",
+        "file_count": 4
+      },
+      {
+        "number": 970,
+        "head": "395abedb1a970d8c707e7a897ef9ca7b8470caab",
+        "file_count": 5
+      },
+      {
+        "number": 969,
+        "head": "7722260c87af2392a00173c6e0fda1d36fa9325e",
+        "file_count": 8
+      },
+      {
+        "number": 968,
+        "head": "1888ee0e0c9f763785a367f5c89c52ce7e824443",
+        "file_count": 8
+      },
+      {
+        "number": 967,
+        "head": "d5070ab738d94c7520d22360aa591204bd31fde7",
+        "file_count": 9
+      },
+      {
+        "number": 966,
+        "head": "ae913b93b98c28476c595889f4d951b75115c60d",
+        "file_count": 4
+      },
+      {
+        "number": 965,
+        "head": "29788f8fda59443240e55fc4ea09554b5b6c07c8",
+        "file_count": 6
+      },
+      {
+        "number": 964,
+        "head": "1abf0c9d854a5081244fc7762741f1a946c79734",
+        "file_count": 7
+      },
+      {
+        "number": 963,
+        "head": "ca179c0d8b96e835677a244196a9e8fadee17728",
+        "file_count": 9
+      },
+      {
+        "number": 962,
+        "head": "477a20406560a09c3128502e1ec09039702ba989",
+        "file_count": 10
+      },
+      {
+        "number": 961,
+        "head": "24353785c3ab056099d55afcd5029f7934c954d8",
+        "file_count": 3
+      },
+      {
+        "number": 958,
+        "head": "b75a44579111ea669ce3c7466a9ca40c4b1107d6",
+        "file_count": 8
+      },
+      {
+        "number": 957,
+        "head": "b9b1e4a2700423392d7fc581858e26282668e3f7",
+        "file_count": 6
+      },
+      {
+        "number": 956,
+        "head": "eadcba5974cb4b6247509aacfab3e7d8a3f9d223",
+        "file_count": 5
+      },
+      {
+        "number": 955,
+        "head": "a3c6b95cbb0ddc71fd5a7834050d5d2955e652fc",
+        "file_count": 1
+      },
+      {
+        "number": 954,
+        "head": "41e91e546880c65bd2adf5e38f21ac851be64f84",
+        "file_count": 15
+      },
+      {
+        "number": 953,
+        "head": "05c1c6d63a9de8eed5f6d9bf06c60136e50485fd",
+        "file_count": 4
+      },
+      {
+        "number": 950,
+        "head": "827cce4788b5be0fe0fb11e2f90b145870df6a34",
+        "file_count": 5
+      },
+      {
+        "number": 948,
+        "head": "cd7ec608da134beb768f7cb124efc0bf8473103d",
+        "file_count": 4
+      },
+      {
+        "number": 946,
+        "head": "fd058ee01f7279bb1d7ba51ba54f81b7560c2b69",
+        "file_count": 7
+      },
+      {
+        "number": 945,
+        "head": "93825297c8bb1ababdb9eeb76475d4f3467f8468",
+        "file_count": 21
+      },
+      {
+        "number": 944,
+        "head": "a428a0ba8a3e5f80c48869791b2dfed68bb4225b",
+        "file_count": 34
+      },
+      {
+        "number": 943,
+        "head": "32651648daeabb975fe86fc1184cd76ab890f2d2",
+        "file_count": 8
+      },
+      {
+        "number": 942,
+        "head": "b34cae5f7c7940c5bff24b8cacc34dc359067acb",
+        "file_count": 20
+      },
+      {
+        "number": 941,
+        "head": "0ffecf26cc28ab852640c7df5aaae30b38d42104",
+        "file_count": 1
+      },
+      {
+        "number": 940,
+        "head": "6459b5d9babe73dbde25089d8179717d90506132",
+        "file_count": 1
+      },
+      {
+        "number": 939,
+        "head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+        "file_count": 48
+      },
+      {
+        "number": 936,
+        "head": "7291f73c1b5651a2d761671c300605195d5c8530",
+        "file_count": 5
+      },
+      {
+        "number": 934,
+        "head": "93cba9cab2d0abb96fb7882e8382e84150aea419",
+        "file_count": 2
+      },
+      {
+        "number": 932,
+        "head": "dc05f6c61752cc5d3d91215e06c94bd93317edad",
+        "file_count": 3
+      },
+      {
+        "number": 930,
+        "head": "348e8fbd243fe9251ed0652663bd8abfb3e000d3",
+        "file_count": 5
+      },
+      {
+        "number": 929,
+        "head": "a5d56639d69ffe3ff8e9d2160a83293541d3de2e",
+        "file_count": 4
+      },
+      {
+        "number": 928,
+        "head": "d579f659a2d9fe31f293fc652f9d2d6653f2439b",
+        "file_count": 7
+      },
+      {
+        "number": 927,
+        "head": "c3c4d4537b82c900c3634eb07ec1a8623f67c7da",
+        "file_count": 4
+      },
+      {
+        "number": 926,
+        "head": "0c33b573b661196fa3bace191b8d53b3e5dbd2fe",
+        "file_count": 4
+      },
+      {
+        "number": 925,
+        "head": "0aa6b5b72f53515f1f595b1659bc1c9a8d36faac",
+        "file_count": 3
+      },
+      {
+        "number": 924,
+        "head": "ac5f3ba685a47081821c51cee3a9b8189545ce20",
+        "file_count": 5
+      },
+      {
+        "number": 923,
+        "head": "f57e0258cd0561c76a97d839050dd877465fa3c2",
+        "file_count": 6
+      },
+      {
+        "number": 922,
+        "head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
+        "file_count": 3
+      },
+      {
+        "number": 921,
+        "head": "c32e4597276583b9947c1a2481260b0c5a9e851b",
+        "file_count": 4
+      },
+      {
+        "number": 920,
+        "head": "b5c3d0b3d8d8f9d9db9b4f6ee11a3d555dc0e019",
+        "file_count": 3
+      },
+      {
+        "number": 919,
+        "head": "1894d36800d3304a6fae7f1a439ed49df4f65113",
+        "file_count": 10
+      },
+      {
+        "number": 918,
+        "head": "cc978ddd4b160e174550ae29a6935f50f4d6ab03",
+        "file_count": 4
+      },
+      {
+        "number": 917,
+        "head": "88847014ed728f15c038e2f35b82086c7a3f8a96",
+        "file_count": 1
+      },
+      {
+        "number": 916,
+        "head": "8470a7c303087fa778470cadc4a56d7abceb9968",
+        "file_count": 7
+      },
+      {
+        "number": 915,
+        "head": "4c9b53b3c2827c694e62927b0bd0a0e93f62f9ef",
+        "file_count": 14
+      },
+      {
+        "number": 912,
+        "head": "3120334969490190757f7f5da59eebe434e61fcb",
+        "file_count": 3
+      },
+      {
+        "number": 911,
+        "head": "a864ca1881b2f4d49245587249d0ca4ac48f0de7",
+        "file_count": 7
+      },
+      {
+        "number": 910,
+        "head": "dc8a4d0c92e6e0cdd5bdf86347a7741a42f909ff",
+        "file_count": 4
+      },
+      {
+        "number": 908,
+        "head": "8372ecb0cb490743ac89d3965de600f250e8a756",
+        "file_count": 4
+      },
+      {
+        "number": 907,
+        "head": "f48183b7f8bde6d1bb8be59fe2f95c347ec0aa18",
+        "file_count": 3
+      },
+      {
+        "number": 906,
+        "head": "7dc2e281f34fa69df6eca12eb577f3dc7e3d455c",
+        "file_count": 4
+      },
+      {
+        "number": 905,
+        "head": "35a2034ca0f7aedef40b892c0a2b28eb3ed9e9b0",
+        "file_count": 5
+      },
+      {
+        "number": 903,
+        "head": "6110e2808ada517a52d37796dda195e108357cc4",
+        "file_count": 20
+      },
+      {
+        "number": 902,
+        "head": "7bd5c3344b1dd2eb8cb10776cbb77b44ed3b34e1",
+        "file_count": 16
+      },
+      {
+        "number": 899,
+        "head": "389b28aabfac7bf73a3e223b7c324ab48db8a330",
+        "file_count": 11
+      },
+      {
+        "number": 885,
+        "head": "a86de5f8436742b72bc2bca6dce276a74a80317f",
+        "file_count": 47
+      },
+      {
+        "number": 884,
+        "head": "9bf1f2cbda1f571980d517050b862abc334aeb95",
+        "file_count": 4
+      },
+      {
+        "number": 883,
+        "head": "6a109a837d86187440950c818f682768c66928a6",
+        "file_count": 5
+      },
+      {
+        "number": 882,
+        "head": "2eadce6db2aa0f5c8c7e531a8e16fb552a156231",
+        "file_count": 5
+      },
+      {
+        "number": 880,
+        "head": "bbceb557cb9e16bd15a85731f5d789eb27d10fbc",
+        "file_count": 11
+      },
+      {
+        "number": 879,
+        "head": "d760ec7afeef9246fb624a3485ecc8c07aa0c4f7",
+        "file_count": 6
+      },
+      {
+        "number": 878,
+        "head": "7988c02f3adf5465aebc54a06b8defa8abfecb2c",
+        "file_count": 11
+      },
+      {
+        "number": 877,
+        "head": "54c9980f68500bd334650874fa40d980b0b80212",
+        "file_count": 9
+      },
+      {
+        "number": 876,
+        "head": "e5e60fccc4840f25534ad1611792f58926ed67d7",
+        "file_count": 7
+      },
+      {
+        "number": 874,
+        "head": "574c6c11839bfd9e91da0140596a3ab7dbf7833e",
+        "file_count": 6
+      },
+      {
+        "number": 873,
+        "head": "0e16c152273f6c2983a4542e23b32a5cd6351ef0",
+        "file_count": 8
+      },
+      {
+        "number": 872,
+        "head": "753e44b60d529dc941f855e95509c139f7bc2db3",
+        "file_count": 5
+      },
+      {
+        "number": 871,
+        "head": "a0704acd9bbe533e1d621c8165d2dc0d55d7b4db",
+        "file_count": 8
+      },
+      {
+        "number": 870,
+        "head": "b74f72a418bb115815e8e269adb5c6e19fd30e31",
+        "file_count": 5
+      },
+      {
+        "number": 869,
+        "head": "392a65910b7b4e4b5daba05085472c4c7465ee97",
+        "file_count": 11
+      },
+      {
+        "number": 868,
+        "head": "96ae7ec919ca0958d020e93e295057b677d294cf",
+        "file_count": 5
+      },
+      {
+        "number": 867,
+        "head": "2021e1031c1e86dfd1d1babcef700ec31dec5a67",
+        "file_count": 7
+      },
+      {
+        "number": 865,
+        "head": "a97bac263af3d61a9fda8a578622e0b9d46fbdf9",
+        "file_count": 6
+      },
+      {
+        "number": 864,
+        "head": "d9a3e6d8234129812216122fda9e689268d4eb78",
+        "file_count": 6
+      },
+      {
+        "number": 862,
+        "head": "a876f93e44c43fbddb2c61458db3963ba12c49db",
+        "file_count": 7
+      },
+      {
+        "number": 860,
+        "head": "71a5cb452172f7114a2bb206f54ac22eac2a0c95",
+        "file_count": 10
+      },
+      {
+        "number": 859,
+        "head": "5cec76b1c3f47d84cee51096d5b63077aa62437d",
+        "file_count": 3
+      },
+      {
+        "number": 858,
+        "head": "a6332e656a874ba7ebbecdda4968b66717e61e97",
+        "file_count": 1
+      },
+      {
+        "number": 856,
+        "head": "87fd02d5ba85e4db67459a2e6a4fd2c4fe4347a8",
+        "file_count": 14
+      },
+      {
+        "number": 853,
+        "head": "4561491dfbb224eabc99681881d6c3d1a9acd568",
+        "file_count": 2
+      },
+      {
+        "number": 852,
+        "head": "0ea489d3a2e9fb3e01a5a84c448eacc77bfa6506",
+        "file_count": 25
+      },
+      {
+        "number": 851,
+        "head": "b0416d667a2897ed71989fca63b09d49f159948f",
+        "file_count": 1
+      },
+      {
+        "number": 849,
+        "head": "dd1675702f0ce233bc35e9dd76d607c233e62835",
+        "file_count": 2
+      },
+      {
+        "number": 843,
+        "head": "8489d15f885dc17a0d3e16dc3b6da3d1369de8b0",
+        "file_count": 6
+      },
+      {
+        "number": 837,
+        "head": "38702e7f6657b93ccf4a1f5ab1c8a218c9794f5f",
+        "file_count": 12
+      }
+    ]
+  }
+}
