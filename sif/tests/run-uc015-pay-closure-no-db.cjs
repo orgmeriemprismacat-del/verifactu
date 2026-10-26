@@ -82,6 +82,30 @@ for (const rel of ['inc/PackIntentResponseGuard.php',
 for (const rel of ['inc/PayPackReturnContext.php', 'inc/PayPackStatusClient.php']) {
   check(manifest.webRuntimeFiles.includes(rel), 'PACK return helper absent: ' + rel);
 }
+// The browsing return paths carry session capability: they belong in private
+// PAY, not the public WEB release. Detect packaging regressions without
+// actually building a release.
+const packReturn = [
+  'inc/PayPackReturnContext.php',
+  'inc/PayPackStatusClient.php',
+  'ajax/consultar_estat_pagament_pack.php',
+  'js1619773569/pay-pack-return.js',
+  'respostaPagamentPack.php'
+];
+const builder = fs.readFileSync(path.join(root, 'sif/scripts/build-pay-dev-overlay.cjs'), 'utf8');
+const packList = builder.match(/const packReturnFiles = \[([\s\S]*?)\];/);
+check(!!packList, 'PAY builder must define private PACK return files');
+for (const rel of packReturn) {
+  check(packList[1].includes("'" + rel + "'"), 'PAY private list lacks ' + rel);
+  check(payPrivate.includes(rel), 'PAY private dependencies lack ' + rel);
+}
+check(builder.includes('const privatePackReturnDependencies = new Set(packReturnFiles)'),
+  'PAY builder must use PACK return privacy set');
+check(builder.includes("if (!privatePackReturnDependencies.has(file)) copy('web/'+file,'web-dev/htdocs/'+file)"),
+  'WEB-files copy must exclude private PACK return endpoints');
+check(builder.includes('!privatePackReturnDependencies.has(file))'),
+  'WEB-runtime copy must exclude private PACK return capabilities');
+
 console.log(JSON.stringify({
   uc: 'UC-015', type: 'read_only_release_closure',
   checked: assertions, runtimeSources: requiredSif.length,
