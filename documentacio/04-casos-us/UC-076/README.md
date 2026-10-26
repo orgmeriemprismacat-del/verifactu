@@ -1,5 +1,8 @@
 # UC-076 — Crear un registre de subsanació
 
+
+**IMPLEMENTACIÓ TANCADA I INTEGRADA A MAIN.** PR [#1332](https://github.com/orgmeriemprismacat-del/verifactu/pull/1332) fusionada el26/10/2026,22:06:28UTC; commit `c9c055b642502ceab7777dc7256348061e807a30`. Arbre integrat `13b0b58ffa69faf0ecac1d08bfea6a02fc518a3e`, idèntic al publicat i verificat a main. [Rebut de verificació](../../05-proves-i-evidencies/UC-076/2026-10-26-main-closure/main-integration-verified.json). Cap pendent de codi per al recorregut auditat; configuració efectiva, entorn, validació fiscal i desplegament continuen pendents. Les fotografies anteriors es conserven com a històric.
+
 **Tall de tancament de la implementació i fusió expressament autoritzada:** [recorregut canònic, SHA, consolidació i proves](12-tancament-implementacio-main-2026-10-26.md). SUPERATS PARCIALMENT els talls següents quant al bloqueig de merge i la connexió del circuit comú. La integració efectiva es comprova a #1332; no desplegat, entorn ajornat.
 
 **Tall vigent reconciliat amb main762:** [circuit, identitat preparada i proves noves](11-reconciliacio-main-762-2026-10-26.md). Històric dels talls anteriors a continuació.

@@ -1,5 +1,8 @@
 # UC-076 — Tancament de la implementació i integració autoritzada
 
+
+**IMPLEMENTACIÓ TANCADA I INTEGRADA A MAIN.** PR [#1332](https://github.com/orgmeriemprismacat-del/verifactu/pull/1332) fusionada el26/10/2026,22:06:28UTC; commit `c9c055b642502ceab7777dc7256348061e807a30`. Arbre integrat `13b0b58ffa69faf0ecac1d08bfea6a02fc518a3e`, idèntic al publicat i verificat a main. [Rebut de verificació](../../05-proves-i-evidencies/UC-076/2026-10-26-main-closure/main-integration-verified.json). Cap pendent de codi per al recorregut auditat; configuració efectiva, entorn, validació fiscal i desplegament continuen pendents. Les fotografies anteriors es conserven com a històric.
+
 L'abast implementat és la subsanació del registre quan la factura expedida immutable és correcta. La modificació de la factura correspon al classificador i UC-005/altres resolucions; aquesta UC no autoritza alterar imports, titular, pagaments ni efectes comptables de la factura.
 
 ## SHA, fonts i integració

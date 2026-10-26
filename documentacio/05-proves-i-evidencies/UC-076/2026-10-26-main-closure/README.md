@@ -24,3 +24,6 @@ GitHub ha rebutjat el primer merge per conflictes: UC015 s’havia integrat desp
 El checker canònic reproduïa FAIL perquè UC015 havia afegit dues dependències privades i el recompte antic continuava81. **SUPERADA PARCIALMENT** l’afirmació anterior de comprovador executable intacte: s’actualitza el recompte exacte a83 i es comprova explícitament la presència de `PackIntentResponseGuard.php` i `PackPaymentConfirmationPost.php`, tots dos exactes de main7bf. No s’elimina cap validació ni s’altera el manifest històric/loader/gates.
 
 Procedència final **190 binds/2.012 fonts**, manifest1.194 SIF/128 WEB/690 WEB-runtime. Es repeteixen el checker, inspector, builder,19 comprovacions comuns UC076,22 casos d’implementació UC076 i15 casos de cua UC077, tots PASS. També passen tres runners UC015 de decimals, forma d’entrada i clausura PAY. Els97 runners del tall bf529 continuen evidència d’aquell arbre; aquestes repeticions acrediten el delta posterior, sense atribuir97 execucions noves a main7bf. Vegeu els fitxers `uc076-postmerge-*`. No s’executen proves d’entorn.
+
+
+**Integració verificada:** #1332 fusionada, main@`c9c055b642502ceab7777dc7256348061e807a30`, arbre exacte `13b0b58ffa69faf0ecac1d08bfea6a02fc518a3e`. [Rebut](main-integration-verified.json). La implementació UC076 del recorregut queda tancada a main; no desplegat ni entorn activat.
