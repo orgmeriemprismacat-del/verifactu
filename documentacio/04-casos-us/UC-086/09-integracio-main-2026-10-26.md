@@ -88,3 +88,19 @@ candidata i la prova local no es presenten com a resultat de CI remot.
 Cap nova regla fiscal ni canvi de flags, permisos, SMTP, Redsys/AEAT reals,
 hosting o desplegament. El dossier 08 i la seva evidència es conserven com a tall
 anterior; aquest dossier regeix la reconciliació amb el main nou.
+
+## Publicació i resultat remot
+
+[PR #1342](https://github.com/orgmeriemprismacat-del/verifactu/pull/1342), codi
+publicat a `4e76cc791cf7ec5043d1d6b5337c1472bccf6f71`, fusionable sobre el main
+reconciliat. Actions marca failure al run UC086 `40399133197`, job
+`121839985484`; la lectura de passos retorna `[]` i el log retorna 404/BlobNotFound.
+No hi ha evidència de passos de prova executats ni s'atribueix un PASS remot.
+[Resposta remota resumida](../../05-proves-i-evidencies/UC-086/2026-10-26-integracio-main/ci-remot.json).
+La lectura de main informa `protected=false` i cap status check requerit;
+l'endpoint administratiu de protecció no és accessible a la integració (403).
+No s'ha alterat cap protecció ni workflow existent per permetre la fusió.
+
+S'aplica l'autorització expressa de la responsable amb les 285 proves locals
+correctes i els límits de CI documentats. El resultat efectiu i el SHA de fusió
+es comproven a la mateixa PR després de la petició ordinària de merge.
