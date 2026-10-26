@@ -1,5 +1,7 @@
 # UC-020 — Paquet candidat de revalidació
 
+**26/10 · regla de validació corregida i implementada:** [dossier 64 UC020b/UC116](../UC-020b/64-validacio-sense-reacceptacio-idpag-retencio-2026-10-26.md), codi `3b7cef6d9dc2a0f739ac882c1b6697d889148bb2`. No es requereix reacceptació de tarifa; l’alta usa IDPAG canònic, la denegació aplica AP/ordinària i els justificants s’eliminen sempre als tres mesos (dia homòleg o últim del mes). 44 runners documentals, 16 d’integració, 12 UC116, 27 Node i 65 lints PASS. Fonts UC107/UC020c/d preservades; nou serveis UC116 canviats per decisió expressa. Provider comercial i lliurament de notificació UC020b continuen sent desenvolupament pendent; les comprovacions de hosting estan separades. Cap merge, DDL, flags o desplegament.
+
 **25/10 · continuació executiva:** [barrera econòmica UC020b](../UC-020b/61-barrera-economica-executable-2026-10-25.md) al commit `308bd54d...`: lectures de ledgers i revalidació de pagament WEB connectades al preflight/CAS/finalitzador, **41/41 runners documentals**. No equival a fence intercanal qualificat ni a activació.
 
 **Continuació 25/10:** [correccions executives de lectures PDO i COMMIT incert](../UC-020b/60-lectures-silencioses-commit-incert-2026-10-25.md), commit `de55834e...`; **40/40 runners documentals**, amb before/after COMMIT i recuperació per clau estable. Supera el recompte de 39 del primer tall, sense convertir FakePDO en validació física ni resoldre decisions pendents.
