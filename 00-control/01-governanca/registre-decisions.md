@@ -2405,3 +2405,12 @@ conserven les denegacions funcionals i s'emet 503 genèric per errors inesperats
 Cap regla fiscal o aprovació del ledger durable; mateix encàrrec d'implementació.
 [Control negatiu, cobertura i límits](../../documentacio/04-casos-us/UC-008/27-http-sessio-csrf-i-errors-2026-10-26.md).
 Sense merge, configuració operativa ni desplegament.
+
+
+### UC008-CONTINUACIO-2026-10-26 — Recuperació: prova i proposta, no aprovació
+
+Lectura d'identitat #1176 provada amb MySQL real: 7/7 PASS, sense acreditació
+de payload. [Contracte concret de binding/transacció](DEC-UC008-RECOVERY-BINDING-PROPOSADA-2026-10-26.md)
+**PROPOSAT / PENDENT DE DECISIÓ**. Les continuacions autoritzen preparar i
+revisar la proposta, no aprovar ni activar el ledger.
+[Fonts i abast exacte](../../documentacio/04-casos-us/UC-008/28-revisio-recuperacio-i-decisio-2026-10-26.md).

@@ -1,5 +1,8 @@
 # UC-008 — Gestionar incidència · auditoria i reconciliació 2026-10-09
 
+> **Recuperació, 26/10/2026:** [7 comprovacions MySQL del rebut d'identitat i proposta de binding pendent](28-revisio-recuperacio-i-decisio-2026-10-26.md). No equival a prova del contingut ni aprova el protocol durable.
+
+
 > **HTTP local 26/10/2026:** [sessió/HMAC/CSRF/navegador/MySQL reals i redacció d'errors](27-http-sessio-csrf-i-errors-2026-10-26.md), 17/17 PASS amb dades sintètiques. Intranet operativa/TLS/hosting/PRE encara no verificats.
 
 
