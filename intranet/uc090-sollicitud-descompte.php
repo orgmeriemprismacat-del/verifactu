@@ -44,6 +44,8 @@ header('Content-Type: text/html; charset=utf-8');
 </form></section>
 <section><h2>Estat de la petició</h2>
 <p>Identificador de reintent: <code id="uc090-request-id">Encara no s'ha generat</code></p>
+<p><label for="uc090-recovery-id">Recuperar una petició existent (UUID)</label>
+<input id="uc090-recovery-id" type="text" maxlength="36" spellcheck="false" autocomplete="off"></p>
 <button id="uc090-status" type="button" disabled>Recuperar estat</button>
 <p id="uc090-result" role="status" aria-live="polite"></p>
 </section>
