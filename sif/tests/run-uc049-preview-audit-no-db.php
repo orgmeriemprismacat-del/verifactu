@@ -121,6 +121,12 @@ $review = [
     'ok' => true, 'status' => 'REVIEW_REQUIRED', 'recipient_authorization' => 'NOT_PROVEN',
     'send_allowed' => false, 'outbox_queued' => false, 'document_id' => 7,
     'invoice_uuid' => $uuid, 'document_sha256' => str_repeat('a', 64),
+    'document_integrity_verified' => true,
+    'fiscal_contact_evidence' => 'NO_OPERATOR_CONFIRMATION_RECORD',
+    'relation_scope' => 'SINGLE_ENROLLMENT_UNVERIFIED',
+    'reason' => 'VERIFIED_RECIPIENT_EVIDENCE_MISSING',
+    'subject_preview' => 'Factura A-2026-0001 — PrisMa',
+    'text_preview' => 'S\'ha emès la factura A-2026-0001. Consulta-la al canal autoritzat.',
 ];
 $passed = 0;
 $failed = 0;
@@ -255,6 +261,27 @@ foreach ([
     'fail closed on changed invoice' => [...$review, 'invoice_uuid' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'],
     'fail closed on wrong document ID' => [...$review, 'document_id' => 9],
     'fail closed on changed PDF hash' => [...$review, 'document_sha256' => str_repeat('b', 64)],
+    'fail closed on unknown fiscal confirmation state' =>
+        [...$review, 'fiscal_contact_evidence' => 'SENT_TO_CLIENT'],
+    'fail closed on absent fiscal confirmation state' =>
+        array_diff_key($review, ['fiscal_contact_evidence' => true]),
+    'fail closed on invented permissionless review status' =>
+        [...$review, 'fiscal_contact_evidence' => 'NOT_EVALUATED'],
+    'fail closed on unknown relation scope' =>
+        [...$review, 'relation_scope' => 'FISCAL_RECEIVER_VERIFIED'],
+    'fail closed on mismatched relation reason' =>
+        [...$review, 'reason' => 'COMPLEX_FISCAL_RECEIVER_SCOPE'],
+    'fail closed on unverified PDF integrity' =>
+        [...$review, 'document_integrity_verified' => false],
+    'fail closed on subject header injection' =>
+        [...$review, 'subject_preview' => "Factura\r\nBcc: forged@example.test"],
+    'fail closed on subject too long' =>
+        [...$review, 'subject_preview' => str_repeat('A', 181)],
+    'fail closed on invalid text preview' =>
+        [...$review, 'text_preview' => ['bad']],
+    'fail closed on nul byte in text preview' =>
+        [...$review, 'text_preview' => "Invoice\0private"],
+
 ] as $case => $badResult) {
     $db = new Uc049AuditFakeDb($document);
     $gate = $service($db, static fn() => $badResult);
