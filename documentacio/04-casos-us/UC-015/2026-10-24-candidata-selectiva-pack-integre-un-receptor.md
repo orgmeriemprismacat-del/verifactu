@@ -119,3 +119,9 @@ També comprova el contracte de privadesa del builder: `PayPackReturnContext`, `
 **Verificació en aquest tall:** els dos fitxers Node nous/modificats s'han llegit del HEAD de GitHub i compilen a la sintaxi V8 (2/2 PASS). **No s'ha executat cap runner Node amb `fs` real de checkout**, cap PHP, builder `--require-complete`, paquet FTP, servidor o banc. L'evidència Git tree anterior continua vinculada a `fd61df8...`; els increments de prova no alteren el manifest.
 
 **No canvia cap decisió fiscal ni s'obre el checkout de GRUP/UC-088/UC-130.** Les validacions de UC-047 i UC-058 i el test E2E de PAY es mantenen pendents.
+
+## Addenda · 26/10/2026 · CI de closure i cobertura de canvis de release
+
+L'auditoria posterior a la unió del manifest PAY ha localitzat un forat de cobertura del workflow `.github/workflows/uc015-single-recipient-isolated-offline.yml`: abans no s'activava per canvis als esquemes WEB versionats, als nous tests UC-015, al builder PAY o al propi comprovador `run-uc015-pay-closure-no-db.cjs`. S'han afegit aquests camins al filtre `pull_request.paths` i `node --check` per al runner de closure, a més de conservar l'execució conjunta existent. Aquesta correcció no toca cap servei de cobrament.
+
+**Verificació:** revisió dels literals de fitxer i del workflow remot, no execució real de GitHub Actions. **PENDENT:** runner disponible i execució íntegra dels 15 scripts offline amb lint PHP i verificació efectiva del builder `--require-complete` en un directori temporal sense dades personals ni secrets. La reconciliació del codi de #1311 amb `main@c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45` és en branca i no és un GO d'entorn. Les dependències postcommit UC-047/UC-058 no s'han duplicat ni donat per provades.
