@@ -1,0 +1,71 @@
+{
+  "schema": "UC130-review-overlap-v1",
+  "date": "2026-10-26",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1324,
+  "branch": "fix/uc130-handoff-review-guard-20261026",
+  "source_commit_before_evidence": "7f21ea3b9e630208cf726cb94b23a3bb338fda66",
+  "base_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "objective": "Fail closed overlapping enrollment subsets of any unresolved REVIEW handoff without global group freeze",
+  "source_blobs": {
+    "intranet/uc130/CommercialPaymentHandoff.php": "020d077e3390a68cd42910d77f7dfb0264fefb03",
+    "intranet/tests/uc130_payment_handoff_mysql_test.php": "b28c7fa9174623a9686659924339495619f391a9",
+    "intranet/uc130/CommercialOwnerCheckout.php": "1af3a3cdb14f268cbe035b6ccdb0e98eda494128",
+    "intranet/js/uc130-groups.js": "cd6b8d37fe81c9a384236dbfe953153c05db7168",
+    "intranet/tests/uc130_owner_checkout_browser_test.cjs": "4ccc542d645892e2bb6722bd731578370b417e0b"
+  },
+  "proofs": {
+    "staticGithubSource": {
+      "checks": 14,
+      "passed": 14,
+      "failed": 0,
+      "scope": "Ordering, guards, immutable replay and UI source structure on exact retrieved SHA"
+    },
+    "isolatedPhpArrayOverlap": {
+      "checks": 6,
+      "passed": 6,
+      "failed": 0,
+      "environment": "PHP CLI 8.4.24, separate 18-line isolated fixture",
+      "cases": [
+        "exact",
+        "subset",
+        "superset",
+        "disjoint",
+        "another group scope",
+        "same only last"
+      ],
+      "limitation": "Tests array_intersect policy, not CommercialPaymentHandoff production method or MySQL"
+    },
+    "newMysqlRegression": {
+      "written": true,
+      "executed": false,
+      "scenario": "REVIEW on [1,2] rejects new request selecting [1] with new snapshot hash"
+    },
+    "independentUiV8": {
+      "separateEvidence": "2026-10-26-review-guard-ui-v8-evidence.json",
+      "checks": 27,
+      "passed": 27,
+      "failed": 0
+    }
+  },
+  "mustStillExecute": [
+    "php -l for actual full PHP files",
+    "uc130_handoff_review_state_pure_test.php on actual checkout",
+    "uc130_payment_handoff_mysql_test.php",
+    "uc130_owner_checkout_mysql_test.php full and partial fixtures",
+    "uc130_owner_checkout_browser_test.cjs against Chromium",
+    "HTTP/CSRF and DEV operator checks"
+  ],
+  "operational": {
+    "isMerged": false,
+    "isActivated": false,
+    "hostingDDL": false,
+    "grants": false,
+    "FTP": false,
+    "Redsys": false,
+    "SMTP": false,
+    "AEAT": false,
+    "safeToDeploy": false
+  },
+  "notes": "Source audit and isolated fixtures do not certify MySQL, CI, browser, deployment or fiscal operation."
+}
