@@ -473,13 +473,13 @@ final class RedsysCoursePaymentIntentServiceTest
 
         $result = $service->create($sifDb, $this->usocLegacyDb(), [
             'idpag' => 980,
-            'requested_amount' => '75.00',
+            'requested_amount' => '10.00',
             'terminal' => '1',
             'ds_order' => '980000000001',
             'created_by' => 'usoc-web-test',
         ]);
 
-        Assert::same('75.00', $result['amount']);
+        Assert::same('10.00', $result['amount']);
         Assert::same('25.00', $result['entity_amount']);
         Assert::same('100.00', $result['base_amount']);
         Assert::matchesRegularExpression('/^[0-9a-f-]{36}$/', $result['uuid_operation']);
@@ -493,7 +493,7 @@ final class RedsysCoursePaymentIntentServiceTest
 
         Assert::same('USOC_ALUMNE', $intent['SOURCE_TYPE']);
         Assert::same('880', (string) $intent['SOURCE_ID']);
-        Assert::same('75.00', number_format((float) $intent['EXPECTED_AMOUNT'], 2, '.', ''));
+        Assert::same('10.00', number_format((float) $intent['EXPECTED_AMOUNT'], 2, '.', ''));
 
         $snapshot = json_decode(
             (string) $intent['SNAPSHOT_JSON'],
@@ -502,7 +502,9 @@ final class RedsysCoursePaymentIntentServiceTest
             JSON_THROW_ON_ERROR
         );
         Assert::same('100.00', $snapshot['usoc']['base_amount']);
-        Assert::same('75.00', $snapshot['usoc']['student_amount']);
+        Assert::same('65.00', $snapshot['usoc']['discount_amount']);
+        Assert::same('35.00', $snapshot['usoc']['contract_amount']);
+        Assert::same('10.00', $snapshot['usoc']['student_amount']);
         Assert::same('25.00', $snapshot['usoc']['entity_amount']);
         Assert::same($result['uuid_operation'], $snapshot['operation']['uuid']);
         Assert::same($result['uuid_operation_line'], $snapshot['operation']['line_uuid']);
@@ -524,13 +526,13 @@ final class RedsysCoursePaymentIntentServiceTest
 
         $first = $service->create($sifDb, $this->usocLegacyDb(), [
             'idpag' => 980,
-            'requested_amount' => '75.00',
+            'requested_amount' => '10.00',
             'terminal' => '1',
             'ds_order' => '980000000011',
         ]);
         $second = $service->create($sifDb, $this->usocLegacyDb(), [
             'idpag' => 980,
-            'requested_amount' => '75.00',
+            'requested_amount' => '10.00',
             'terminal' => '1',
             'ds_order' => '980000000099',
         ]);
@@ -551,7 +553,7 @@ final class RedsysCoursePaymentIntentServiceTest
         Assert::throws(SifException::class, function () use ($sifDb): void {
             $this->usocService()->create($sifDb, $this->usocLegacyDb(), [
                 'idpag' => 980,
-                'requested_amount' => '70.00',
+                'requested_amount' => '9.00',
                 'terminal' => '1',
                 'ds_order' => '980000000021',
             ]);
@@ -566,18 +568,18 @@ final class RedsysCoursePaymentIntentServiceTest
         $sifDb = TestDatabase::fresh();
 
         Assert::throws(SifException::class, function () use ($sifDb): void {
-            $this->usocService()->create($sifDb, $this->usocLegacyDb('75.00', '0.00', 0), [
+            $this->usocService()->create($sifDb, $this->usocLegacyDb('10.00', '0.00', 0), [
                 'idpag' => 980,
-                'requested_amount' => '75.00',
+                'requested_amount' => '10.00',
                 'terminal' => '1',
                 'ds_order' => '980000000031',
             ]);
         }, 409);
 
         Assert::throws(SifException::class, function () use ($sifDb): void {
-            $this->usocService()->create($sifDb, $this->usocLegacyDb('75.00', '10.00', 1), [
+            $this->usocService()->create($sifDb, $this->usocLegacyDb('10.00', '5.00', 1), [
                 'idpag' => 980,
-                'requested_amount' => '65.00',
+                'requested_amount' => '5.00',
                 'terminal' => '1',
                 'ds_order' => '980000000032',
             ]);
@@ -852,7 +854,7 @@ final class RedsysCoursePaymentIntentServiceTest
     }
 
     private function usocLegacyDb(
-        string $studentAmount = '75.00',
+        string $studentAmount = '10.00',
         string $alreadyPaid = '0.00',
         int $validDesc = 1
     ): RedsysCourseIntentLegacySpyPdo {
@@ -876,9 +878,9 @@ final class RedsysCoursePaymentIntentServiceTest
                 'FRACCIONAT' => 0,
                 'FRACCIO' => 0,
                 'TIPUS_DESC' => 4,
-                'USOC_PAYMENT_MODEL' => 'ENTITY_FINANCING',
                 'VALID_DESC' => $validDesc,
             ],
+            [['USOC_PAYMENT_MODEL' => 'ENTITY_FINANCING', 'ENTITAT' => 'USOC']],
             [
                 'NOM_CURS' => 'Comunicacio assertiva',
                 'DATAI' => '2026-06-10',
@@ -887,9 +889,16 @@ final class RedsysCoursePaymentIntentServiceTest
                 'ID_PREU' => 10,
             ],
             [[
-                'BASE_AMOUNT' => '100.00',
-                'STUDENT_AMOUNT' => '75.00',
+                'ID_INSC' => 880, 'IDPAG' => 980, 'ID_PREU' => 10,
+                'COURSE_YEAR' => 2026, 'COURSE_MONTH' => '06', 'COURSE_CODE' => 'COM',
+                'CONTRACT_REF' => 'SYNTHETIC-UC014-USOC-CONTRACT',
+                'APPROVAL_REF' => 'SYNTHETIC-UC014-USOC-APPROVAL', 'APPROVED_BY' => 'test-only',
+                'APPROVED_AT' => '2026-01-01 00:00:00', 'VALID_UNTIL' => null,
+                'REVOKED_QUOTE_ID' => null, 'BASE_AMOUNT' => '100.00',
+                'DISCOUNT_AMOUNT' => '65.00', 'CONTRACT_AMOUNT' => '35.00',
+                'STUDENT_AMOUNT' => '10.00', 'ENTITY_AMOUNT' => '25.00',
             ]],
+            [['BASE_AMOUNT' => '100.00']],
         ]);
     }
 

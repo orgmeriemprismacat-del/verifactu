@@ -1,6 +1,8 @@
 # Revisió de regressions de les UC en curs — 26/10/2026
 
-**Actualització vigent:** [25 correccions més: aprovació i confirmació de rectificatives, CLI i projeccions](continuacio-rectificacio/README.md). **3.244 PASS / 119 FAIL**, cap fallada nova; 150 correccions acumulades a #1338.
+**Actualització vigent:** [26 correccions més: idempotència d'intents, callbacks i fixtures USOC](continuacio-intents/README.md). **3.271 PASS / 93 FAIL**, cap fallada nova; 176 correccions acumulades a #1338.
+
+**Fotografia anterior:** [25 correccions: aprovació i confirmació de rectificatives, CLI i projeccions](continuacio-rectificacio/README.md), 3.244 PASS / 119 FAIL.
 
 **Fotografia anterior:** [58 correccions: compensacions, Redsys, cancel·lacions i proves de rebuts](continuacio-rebuts/README.md), 3.217 PASS / 144 FAIL.
 

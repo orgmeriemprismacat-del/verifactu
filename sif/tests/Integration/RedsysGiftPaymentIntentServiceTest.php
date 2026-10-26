@@ -15,6 +15,25 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class RedsysGiftPaymentIntentServiceTest
 {
+    public function testFrozenGiftScopeIgnoresKeyOrderAndRejectsChangedIdentityOrTypes(): void
+    {
+        $confirmed = \Prisma\Sif\Service\GiftBillingConfirmationPolicy::normalize(
+            $this->validFiscalConfirmation(), ['gift' => $this->giftRow()]
+        );
+        $stored = ['confirmed_billing' => $confirmed['billing'],
+            'declared_payer' => $confirmed['payer'],
+            'confirmed_gift_scope' => array_reverse($confirmed['gift_scope'], true)];
+        \Prisma\Sif\Service\GiftBillingConfirmationPolicy::assertSameFrozen($stored, $confirmed);
+        foreach ([['gift_id', 78], ['gift_id', '77'], ['amount', '120.01'],
+            ['code_sha256', str_repeat('0', 64)], ['extra', 'unexpected']] as [$field, $value]) {
+            $changed = $stored;
+            $changed['confirmed_gift_scope'][$field] = $value;
+            $error = Assert::throws(SifException::class, fn () =>
+                \Prisma\Sif\Service\GiftBillingConfirmationPolicy::assertSameFrozen($changed, $confirmed), 409);
+            Assert::same('Gift retry changed the original confirmed gift scope', $error->getMessage());
+        }
+    }
+
     public function testCreatesIntentFromAuthoritativeLegacyGift(): void
     {
         $sifDb = TestDatabase::fresh();

@@ -2583,3 +2583,48 @@ resoltes; 119 PENDENT i 1 SENSIBLE_ENTORN dels 270 inicials.
 DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa PR #1338,
 dependent de #1337 i #1329. Suite global encara FAIL; sense merge, hosting,
 activació, DDL operativa, correu/banc/AEAT reals ni desplegament.
+
+## 2026-10-26 — Continuació: intents, callbacks i fixtures USOC
+
+**Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-05. La responsable indica
+«continua», mantenint la revisió/reparació de #1338.
+[Abast, alternatives i evidències](../../documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/continuacio-intents/README.md).
+S'apliquen DEC-PAY-BILLING-CONFIRM-2026-10-12-01 i
+DEC-USOC-TARIFA-DESCOMPTES-2026-10-16-01; cap criteri fiscal nou.
+
+Un únic fitxer de producció modificat: GiftBillingConfirmationPolicy compara
+l'àmbit congelat independentment de l'ordre JSON de MySQL, amb claus, valors
+i tipus estrictes. ID/import/hash del codi segueixen vinculants. No reescriu
+snapshot ni dada persistent. Nova prova accepta claus invertides i rebutja
+cinc canvis d'identitat/tipus/claus amb el conflicte exacte.
+REGAL/AMICS continuen aparcats: cap activació de checkout/worker/flags/canals.
+
+Fixtures directes amb adreça/província completes, sense alterar SELECTs ni
+afegir dades no consultades als dobles legacy. Avís de regal vinculat a
+factura/pagament sintètics existents, sense desactivar FK ni exposar codi.
+Fixtures USOC amb classificació i quote explícites, original100−descompte65
+=contracte35=alumne10+entitat25; reintents canònics i negatives exactes de
+quote absent/import/moneda. USD només es prepara com a corrupció d'una fila
+de test, ja que l'API de creació el rebutja. Cap tarifa/aprovació real nova.
+Checks de projecció/CLI i preflight dinàmics alineats amb el codi vigent;
+UC002 amb inscription_id vàlid arriba al conflicte semàntic sense reservar alias.
+
+**26 FAIL→PASS addicionals, zero fallades noves; 3.271 PASS / 93 FAIL globals.**
+Selecció final 103/16 sobre els mateixos 24 fitxers, un mètode nou PASS,
+15 lints i 2.801 hashes SIF/Intranet estables. Mateix fitxer de prova amb
+política e2b3938 muntada de només lectura: 14 PASS/2 FAIL; candidata:16/0.
+L'overlay no modifica fonts del workspace. Pare global no reexecutat:
+log e2b3938 verificat contra Git/hash, mateix PHP8.4.27/MySQL8.4.13 i
+utf8mb4_unicode_ci. Cap canvi de nom nou ni mètode omès.
+
+Consultat #1317@2ea7c95b, sense importar-ne codi. Es manté el pendent de
+repositoris/wiring/locks del front #826/#827; no s'afegeix aïlladament el
+mètode de canvi de curs arxivat ni s'activa una integració incompleta.
+Descartats: JSON lax, dades postals inventades, FK desactivada, alteració
+d'identitat/imports acceptada o relaxació de guards per obtenir PASS.
+
+SUPERADA PARCIALMENT la fotografia 3.244/119 de -04: #1338 acumula 176 fallades
+resoltes; 93 PENDENT i 1 SENSIBLE_ENTORN dels 270 inicials. DOCUMENTAT /
+IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Mateixa PR #1338, dependent de
+#1337 i #1329. Suite global encara FAIL; sense merge, hosting, DDL operativa,
+activació, SMTP, banc o AEAT reals ni desplegament.

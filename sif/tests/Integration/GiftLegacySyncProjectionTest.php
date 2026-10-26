@@ -36,7 +36,7 @@ final class GiftLegacySyncProjectionTest
 
         Assert::same(
             [
-                '11111111-1111-4111-8111-111111111111',
+                "\nSIF A2026/77 PAID 11111111-1111-4111-8111-111111111111",
                 "\nSIF A2026/77 PAID 11111111-1111-4111-8111-111111111111",
                 77,
             ],
@@ -56,7 +56,7 @@ final class GiftLegacySyncProjectionTest
 
         Assert::stringContainsString('OBSERVACIONS FROM regal WHERE ID=?', $source);
         Assert::stringContainsString('private $sifPaid = false', $source);
-        Assert::stringContainsString('SIF\\s+\\S+\\s+PAID', $source);
+        Assert::stringContainsString('SIF\\\\s+\\\\S+\\\\s+PAID', $source);
         Assert::stringContainsString('private function estaPagat()', $source);
         Assert::stringContainsString('if (!$this->estaPagat())', $source);
     }

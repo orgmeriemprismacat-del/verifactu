@@ -6,6 +6,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\GiftPaymentNotificationService;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\Fixtures;
 use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class GiftPaymentNotificationServiceTest
@@ -13,6 +14,16 @@ final class GiftPaymentNotificationServiceTest
     public function testEnqueuesBuyerNotificationWithoutRawGiftCode(): void
     {
         $db = TestDatabase::fresh();
+        $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'GIFT-NOTIFICATION-SOURCE',
+            'lines' => [['source_type' => 'REGAL', 'source_id' => 77]],
+            'relations' => [['source_type' => 'REGAL', 'source_id' => 77,
+                'factura_relacionada' => 0, 'idpag' => null, 'ds_order' => '770000000001', 'visible_alumne' => 0]],
+            'payment' => ['idempotency_key' => 'GIFT-NOTIFICATION-RECEIPT',
+                'movement_type' => 'CHARGE', 'method' => 'REDSYS', 'source_channel' => 'REDSYS',
+                'amount' => '120.00', 'movement_date' => '2026-09-30 01:45:00',
+                'ds_order' => '770000000001', 'provider_ref' => '770000000001'],
+        ]));
         $service = new GiftPaymentNotificationService(
             new NotificationOutboxRepository(new UuidGenerator())
         );
@@ -28,9 +39,9 @@ final class GiftPaymentNotificationServiceTest
                 ],
             ],
             [
-                'uuid_factura' => '11111111-1111-4111-8111-111111111111',
-                'uuid_payment' => '22222222-2222-4222-8222-222222222222',
-                'num_visible' => 'A2026/77',
+                'uuid_factura' => $invoice['uuid_factura'],
+                'uuid_payment' => $invoice['uuid_payment'],
+                'num_visible' => $invoice['num_visible'],
             ],
             [
                 'uuid_entitlement' => '33333333-3333-4333-8333-333333333333',
@@ -49,9 +60,9 @@ final class GiftPaymentNotificationServiceTest
                 ],
             ],
             [
-                'uuid_factura' => '11111111-1111-4111-8111-111111111111',
-                'uuid_payment' => '22222222-2222-4222-8222-222222222222',
-                'num_visible' => 'A2026/77',
+                'uuid_factura' => $invoice['uuid_factura'],
+                'uuid_payment' => $invoice['uuid_payment'],
+                'num_visible' => $invoice['num_visible'],
             ],
             [
                 'uuid_entitlement' => '33333333-3333-4333-8333-333333333333',

@@ -26,7 +26,7 @@ final class RedsysUsocInvoiceServiceTest
             $service->issueFromIntentSnapshot($sifDb, 'ORDERUSOCINVALID', ['usoc' => []]);
         }, 422);
 
-        Assert::same('Invalid Redsys USOC entity amount snapshot', $exception->getMessage());
+        Assert::same('Invalid Redsys USOC entity amount snapshot: exact cents required', $exception->getMessage());
     }
 
     public function testLegacySplitWithoutApprovedTotalIsRejectedBeforeIssuance(): void
@@ -34,9 +34,10 @@ final class RedsysUsocInvoiceServiceTest
         $db=TestDatabase::fresh();
         $legacy=new RedsysUsocLegacySpyPdo([$this->inscriptionRow(),$this->courseRow()]);
         $notifications=new RedsysNotificationRepository();
-        $notifications->recordReceived($db,'ORDERUSOC980',980,'75.00','0000',true,['source'=>'usoc-test'],'VALIDATED');
-        Assert::throws(SifException::class,fn()=> $this->service($notifications,$db)
+        $notifications->recordReceived($db,'ORDERUSOC980',980,'10.00','0000',true,['source'=>'usoc-test'],'VALIDATED');
+        $error = Assert::throws(SifException::class,fn()=> $this->service($notifications,$db)
             ->issueStudentFromValidatedNotification($db,$legacy,'ORDERUSOC980','25.00',880),409);
+        Assert::same('USOC contract quote missing or ambiguous', $error->getMessage());
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0,(int)$db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
@@ -45,7 +46,7 @@ final class RedsysUsocInvoiceServiceTest
     {
         foreach ([
             ['expected_amount' => '99.00', 'currency' => 'EUR', 'ds_order' => '980000000021'],
-            ['expected_amount' => '75.00', 'currency' => 'USD', 'ds_order' => '980000000022'],
+            ['expected_amount' => '10.00', 'currency' => 'USD', 'ds_order' => '980000000022'],
         ] as $case) {
             $sifDb = TestDatabase::fresh();
             $notifications = new RedsysNotificationRepository();
@@ -59,17 +60,23 @@ final class RedsysUsocInvoiceServiceTest
                 'source_type' => 'USOC_ALUMNE',
                 'source_id' => '880',
                 'expected_amount' => $case['expected_amount'],
-                'currency' => $case['currency'],
+                'currency' => 'EUR',
                 'terminal' => '1',
                 'snapshot' => ['source' => 'controlled-usoc-intent-mismatch'],
                 'created_by' => 'test',
             ]);
+            if ($case['currency'] !== 'EUR') {
+                // Simulate a corrupt historical row: the creation API already
+                // rejects USD, so persist tampering only in the isolated test.
+                $sifDb->prepare('UPDATE redsys_payment_intent SET CURRENCY = ? WHERE DS_ORDER = ?')
+                    ->execute([$case['currency'], $case['ds_order']]);
+            }
 
             $notifications->recordReceived(
                 $sifDb,
                 $case['ds_order'],
                 980,
-                '75.00',
+                '10.00',
                 '0000',
                 true,
                 ['source' => 'controlled-usoc-test'],
@@ -79,8 +86,8 @@ final class RedsysUsocInvoiceServiceTest
             $legacyDb = new RedsysUsocLegacySpyPdo([
                 $this->inscriptionRow(),
                 $this->courseRow(),
-            ]);
-            Assert::throws(SifException::class, function () use (
+            ], $this->approvedQuote());
+            $error = Assert::throws(SifException::class, function () use (
                 $sifDb, $legacyDb, $notifications, $case
             ): void {
                 $this->service($notifications, $sifDb)->issueStudentFromValidatedNotification(
@@ -91,6 +98,7 @@ final class RedsysUsocInvoiceServiceTest
                     880
                 );
             }, 409);
+            Assert::same('Redsys USOC intent amount/currency does not match student invoice', $error->getMessage());
 
             // Commercial staging must roll back when the intent cannot
             // be bound. A new fiscal invoice must never be numbered.
@@ -181,7 +189,7 @@ final class RedsysUsocInvoiceServiceTest
             'Codi_Postal' => '08002',
             'Poblacio' => 'Barcelona',
             'FACTURA_RELACIONADA' => 1880,
-            'A_PAGAR' => '75.00',
+            'A_PAGAR' => '10.00',
             'PAGAMENT' => 1,
             'IDPAG' => 980,
             'TIPUS_DESC' => 4,
@@ -195,9 +203,23 @@ final class RedsysUsocInvoiceServiceTest
     {
         return [
             'NOM_CURS' => 'Comunicacio assertiva',
+            'ID_PREU' => 77,
             'DATAI' => '2026-06-10',
             'DATAF' => '2026-06-20',
             'HORES' => 12,
+        ];
+    }
+    private function approvedQuote(): array
+    {
+        return [
+            'ID_INSC' => 880, 'IDPAG' => 980, 'ID_PREU' => 77,
+            'COURSE_YEAR' => 2026, 'COURSE_MONTH' => '06', 'COURSE_CODE' => 'COM',
+            'CONTRACT_REF' => 'SYNTHETIC-UC013-CONTRACT',
+            'APPROVAL_REF' => 'SYNTHETIC-UC013-APPROVAL', 'APPROVED_BY' => 'test-only',
+            'APPROVED_AT' => '2026-01-01 00:00:00', 'VALID_UNTIL' => null,
+            'REVOKED_QUOTE_ID' => null, 'BASE_AMOUNT' => '100.00',
+            'DISCOUNT_AMOUNT' => '65.00', 'CONTRACT_AMOUNT' => '35.00',
+            'STUDENT_AMOUNT' => '10.00', 'ENTITY_AMOUNT' => '25.00',
         ];
     }
 }
@@ -207,7 +229,7 @@ final class RedsysUsocLegacySpyPdo extends \PDO
     public array $preparedSql = [];
     public array $executedParams = [];
 
-    public function __construct(private array $rows)
+    public function __construct(private array $rows, private ?array $approvedQuote = null)
     {
     }
 
@@ -215,11 +237,17 @@ final class RedsysUsocLegacySpyPdo extends \PDO
     {
         $this->preparedSql[] = $query;
 
-        return new RedsysUsocLegacySpyStatement($this);
+        return new RedsysUsocLegacySpyStatement($this, $query);
     }
 
-    public function nextRow(): mixed
+    public function nextRow(string $sql): mixed
     {
+        if (str_contains($sql, 'SELECT USOC_PAYMENT_MODEL, ENTITAT')) {
+            return ['USOC_PAYMENT_MODEL' => 'ENTITY_FINANCING', 'ENTITAT' => 'USOC'];
+        }
+        if (str_contains($sql, 'FROM usoc_enrollment_contract_quote q')) {
+            return $this->approvedQuote ?? false;
+        }
         if ($this->rows === []) {
             return false;
         }
@@ -237,14 +265,14 @@ final class RedsysUsocLegacySpyStatement extends \PDOStatement
 {
     private mixed $row = null;
 
-    public function __construct(private RedsysUsocLegacySpyPdo $db)
+    public function __construct(private RedsysUsocLegacySpyPdo $db, private string $sql)
     {
     }
 
     public function execute(?array $params = null): bool
     {
         $this->db->recordParams($params);
-        $this->row = $this->db->nextRow();
+        $this->row = $this->db->nextRow($this->sql);
 
         return true;
     }
@@ -255,5 +283,11 @@ final class RedsysUsocLegacySpyStatement extends \PDOStatement
         $this->row = false;
 
         return $row;
+    }
+
+    public function fetchAll(int $mode = \PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        $row = $this->fetch($mode);
+        return is_array($row) ? [$row] : [];
     }
 }

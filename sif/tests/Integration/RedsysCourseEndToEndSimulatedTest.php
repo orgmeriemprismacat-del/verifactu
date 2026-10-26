@@ -292,6 +292,8 @@ final class RedsysCourseEndToEndSimulatedTest
                     'COGNOMS' => 'Mostra',
                     'DNI' => '87654321Z',
                     'CORREU' => 'joan@example.invalid',
+                    'ADRECA' => 'Carrer Prova 1', 'Codi_Postal' => '08001',
+                    'Poblacio' => 'Barcelona', 'Provincia' => 'Barcelona',
                     'A_PAGAR' => $contractTotal,
                     'FRACCIO' => $fractional ? '1' : '',
                     'FACTURA_RELACIONADA' => 810,

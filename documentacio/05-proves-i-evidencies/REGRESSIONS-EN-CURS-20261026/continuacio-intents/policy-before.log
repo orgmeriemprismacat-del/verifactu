@@ -1,0 +1,19 @@
+[FAIL] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testFrozenGiftScopeIgnoresKeyOrderAndRejectsChangedIdentityOrTypes: Gift retry changed the original confirmed gift scope
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testCreatesIntentFromAuthoritativeLegacyGift
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testReusesSinglePendingIntentForSameGift
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testPreCutoverPendingIntentRequiresReconciliationBeforeCommercialStaging
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testRejectsNewIntentAfterValidatedPaymentForSameGift
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testExpiredPendingIntentRequiresReconciliationInsteadOfNewOrder
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testNewGiftIntentGetsBoundedExpiryByDefault
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testExplicitGiftIntentExpiryCannotExceedConfiguredTtl
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testExplicitGiftIntentExpiryWithinTtlIsStoredAndCanBeReused
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testCutoverServiceRejectsMissingBillingConfirmationBeforeDbWork
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testRejectsAlreadyInvoicedGift
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testRejectsNonNumericLegacyInvoiceReference
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testRejectsSubcentOrExponentGiftAmountsWithoutRounding
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testRejectsInvalidTerminalAndOrder
+[FAIL] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testGiftConfirmationFreezesRecipientAndDeclaredPayer: Gift retry changed the original confirmed gift scope
+[PASS] Prisma\Sif\Tests\Integration\RedsysGiftPaymentIntentServiceTest::testGiftConfirmationChangeOnPendingOrderRequiresReconciliation
+
+SIF_TEST_FILE_RESULT:{"passed":14,"failed":2}
+14 passed, 2 failed

@@ -232,6 +232,7 @@ final class LegacyGiftInvoicePayloadBuilderTest
                 'ADRECAC' => 'Carrer Regal 5',
                 'POBLEC' => 'Barcelona',
                 'CPC' => '08005',
+                'PROVINCIA' => 'Barcelona',
                 'CODI' => 'REGAL-77',
                 'IMPORT' => '120.00',
                 'FACT_REL' => 0,
