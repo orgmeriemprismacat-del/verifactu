@@ -2,6 +2,8 @@
 
 **Circuit comú UC-074 ratificat:** [criteri de tancament, sortides i reutilització des de la Intranet](uc074-criteri-tancament-i-processos-20261026.md), amb diagrama i correspondència correcta dels UC. [Decisió aprovada](../../../00-control/01-governanca/DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01.md).
 
+**Revisió acotada d’UC-074 acabada (26/10/2026):** [resultat, troballes i estat propi](uc074-revisio-acotada-20261026.md). 79 PASS en runners existents; diagnòstic addicional amb 1 control PASS i **2 FAIL de contracte** reproduïts. La implementació general continua parcial. UC-001 implementada, UC-004 pendent i UC-008/081 en curs, segons informa la responsable; revisió interna d’UC-005/075/076 posterior. Hosting ajornat, sense frenar la programació.
+
 [Lliurament documental, PDF/diagrama i estat del correu preparat](uc074-lliurament-documental-20261026.md): correu no enviat per manca de transport disponible; artefactes locals fora de Git.
 
 **Abast vigent, 26/10/2026:** [DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01](../../../00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md). Aquest front continua només amb la revisió del tractament de factures. Baixes UC-027/072 i canvis UC-026/071 (economia UC-006) queden als seus casos d’ús i no són requisits de tancament d’aquest front; l’auditoria dels dos mètodes es conserva per al traspàs. Les proves locals formen part del desenvolupament; la verificació d’entorn queda per quan la responsable pengi el codi.

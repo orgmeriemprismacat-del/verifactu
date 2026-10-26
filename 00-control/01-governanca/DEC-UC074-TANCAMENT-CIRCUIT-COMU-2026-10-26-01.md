@@ -69,3 +69,9 @@ Una «factura positiva» no identifica per si sola una via: pot ser rectificativ
 - **VERIFICACIÓ D’ENTORN / DESPLEGAMENT:** pendents per a la fase indicada per la responsable. Cap merge, FTP, migració o activació. Es mantenen les dependències i validacions fiscals materials que corresponguin.
 
 **Alternatives descartades:** classificador per pantalla, restaurar writers fiscals antics, identificar tractament pel signe de l’import o considerar completa UC-074 només amb lectura/botons inactius. Aquesta decisió amplia el criteri explícit de tancament del circuit comú i precisa la reutilització; no canvia les regles fiscals del 18/06/2026 ni la propietat dels serveis.
+
+## Addenda — ordre de revisió i estats informats per la responsable
+
+La responsable demana acabar ara la **revisió acotada d’UC-074** i revisar després UC-005, UC-075 i UC-076. Informa: **UC-001 implementada**, **UC-004 pendent d’implementació**, **UC-008 i UC-081 en curs**. Aquests estats són informació expressa de la responsable; aquesta revisió no els converteix en una nova certificació independent de proves, integració o entorn d’aquells UC.
+
+Es mantenen les sortides i el criteri funcional aprovats. Es revisen ara les fronteres necessàries d’UC-074, sense reobrir l’auditoria interna dels executors ni desenvolupar les dependències externes. Una via externa pendent ha de conservar el seu estat no disponible/revisió i no presentar-se com executada. La verificació d’entorn continua ajornada a quan es pengi el codi.

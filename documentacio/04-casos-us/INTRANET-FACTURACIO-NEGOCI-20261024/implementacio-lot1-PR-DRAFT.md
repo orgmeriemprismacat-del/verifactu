@@ -10,6 +10,8 @@ La resposta actual de consulta exposa una decisió ja registrada, no una propost
 
 Criteri de tancament del circuit comú ratificat a DEC-UC074-TANCAMENT-CIRCUIT-COMU-2026-10-26-01: integració amb UC-005/075/076, UC-001/004, evidència de NO_FISCAL_EFFECT i revisió/UC-008/081; futurs iniciadors de baixa/canvi reutilitzen el mateix contracte. Aquesta PR de consulta no declara encara completa aquesta integració.
 
+Revisió acotada UC-074 del 26/10: `uc074-revisio-acotada-20261026.md`, manifest i logs. 79 PASS de runners existents (main i refs #1296/#1313 separats); diagnòstic offline nou amb **1 control PASS / 2 FAIL de contracte**: snapshot absent a l’aprovació alternativa i no-efecte ocult pel lector. No és un test d’execució de productors/BD ni prova que totes les vies estiguin integrades. Les correccions es deriven als propietaris dels serveis, sense PR competidora. Estats informats: UC-001 implementada, UC-004 pendent i UC-008/081 en curs; UC-005/075/076 es revisaran després.
+
 - [x] AGENTS.md, registre i protocol canònic revisats.
 - [x] Decisions 02/06 i 18/06/2026 i ratificació de pantalla/rols DEC-UC074-APROVACIO-ROLS-2026-10-24-01 (#1296, encara no integrada) respectades.
 - [x] Autorització expressa de la responsable per començar la implementació, registrada al dossier implementacio-lot1.md.
