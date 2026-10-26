@@ -64,6 +64,12 @@ si hagués corregut sobre el nou arbre.
 ## Proves i lliurament
 
 [Evidència nova, ordres, SHA/arbre i resultats](../../05-proves-i-evidencies/UC-076/2026-10-26-entrada-comuna/README.md).
+**Codi publicable provat `72890bc63fbc075789e8535941e6e61d7e7aa6a3`**, arbre
+`1e8bef5efde1549c483fb509ecae049326efeb41`, idèntic al checkout net local
+`7169f8eddec55ada770b0b506eec0c0529dc3bcb`. **62/62 runners PASS, 108 lints
+PASS, 190 pins PASS, inspector 940 PHP sense absències/errors.** Builder local:
+2.713 fitxers seleccionats, `readyToActivate=false`, zero dependències absents.
+
 Es diferencien inspecció estàtica, serveis reals amb SQLite/PDO en memòria,
 HTTP PHP amb sessió/CSRF/HMAC de loopback i Chromium amb HTTP sintètic. La prova
 comuna PHP/Chromium va reproduir un dirty fals en buidar fets; s'ha corregit
