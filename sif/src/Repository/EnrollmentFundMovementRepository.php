@@ -247,6 +247,8 @@ final class EnrollmentFundMovementRepository
             throw SifException::validation('Invalid enrollment fund movement values');
         }
 
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$normalized['id_insc']]);
+
         $existing = $this->findByIdempotencyKey($db, $normalized['idempotency_key'], true);
         if ($existing !== null) {
             $this->assertMatches($existing, $normalized);
@@ -355,6 +357,8 @@ final class EnrollmentFundMovementRepository
         ) {
             throw SifException::validation('Invalid compensation enrollment fund movement values');
         }
+
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$normalized['id_insc']]);
 
         $payment = $this->lockPayment($db, $normalized['uuid_payment']);
         if ((string) $payment['TIPUS_MOVIMENT'] !== 'CHARGE'
@@ -469,6 +473,8 @@ final class EnrollmentFundMovementRepository
         ) {
             throw SifException::validation('Invalid compensation enrollment fund movement values');
         }
+
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$normalized['id_insc']]);
 
         $payment = $this->lockPayment($db, $normalized['uuid_payment']);
         if ((string) $payment['TIPUS_MOVIMENT'] !== 'COMPENSATION'
@@ -994,6 +1000,8 @@ final class EnrollmentFundMovementRepository
         if (($normalized['source_invoice'] === null) !== ($normalized['destination_invoice'] === null)) {
             throw SifException::validation('Internal transfer requires both invoice scopes');
         }
+
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::lockAndAssertIds($db,[$normalized['id_insc_origin'],$normalized['id_insc_destination']]);
 
         $existing = $this->findByIdempotencyKey(
             $db,

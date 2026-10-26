@@ -379,6 +379,22 @@ final class RedsysPaymentIntentService
             'terminal' => $intent['terminal'],
         ];
 
+        $ownsTransaction=!$db->inTransaction();
+        if($ownsTransaction&&$db->beginTransaction()!==true)throw SifException::unavailable('Bank intent transaction unavailable.');
+        try{
+            SensitiveDiscountPaymentFence::beforeIntent($db,[
+                'source_type'=>$sourceType,'source_id'=>$sourceId,'idpag'=>$idpag,'snapshot'=>$snapshot]);
+            $result=$this->persistFencedIntent($db,$intent,$responseContract);
+            if($ownsTransaction)SensitiveDiscountCommitAcknowledgement::commit($db,'Bank intent commit requires reconciliation.');
+            return $result;
+        }catch(\Throwable $error){
+            if($ownsTransaction)SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($db);
+            throw $error;
+        }
+    }
+
+    private function persistFencedIntent(\PDO $db,array $intent,array $responseContract):array
+    {
         $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
         if ($existing !== null) {
             // A plain first read may precede a newly archived signed Redsys

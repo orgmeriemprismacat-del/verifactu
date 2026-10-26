@@ -1,0 +1,234 @@
+[PASS] valid WEB-DEV pending enrollment read-only
+[PASS] production WEB schema cannot be used in DEV intake
+[PASS] SIF schema cannot masquerade as WEB
+[PASS] non-transactional enrollment denied
+[PASS] missing enrollment denied
+[PASS] ambiguous enrollment denied
+[PASS] WEB read unavailable fails closed
+[PASS] pending WEB single fetch PDO exception cannot be absence
+[PASS] pending WEB set fetch PDO exception cannot be absence
+[PASS] cannot borrow WEB transaction
+[PASS] document type mismatch denied
+[PASS] previously approved enrollment not re-registered
+[PASS] previously rejected enrollment not re-registered
+[PASS] WEB amount differs from SIF
+[PASS] subcent amount refused
+[PASS] course identity mismatch
+[PASS] edition identity mismatch
+[PASS] no WEB enrollment with SIF source ID
+[PASS] boolean SIF ID invalid
+[PASS] non enrollment op denied
+[PASS] wrong currency denied
+[PASS] existing SIF payment denied
+[PASS] existing SIF intent denied
+[PASS] SIF snapshot arithmetic incoherent
+[PASS] SIF exact amount precision denied
+[PASS] USOC enrollment type cannot use sensitive guard
+[PASS] missing authoritative product edition denied
+[PASS] successful lock kept after validation for SIF write
+[PASS] WEB shared lock released only after SIF commit
+[PASS] SIF error releases WEB shared lock with rollback
+[PASS] unavailable WEB BEGIN fails closed
+[PASS] failed BEGIN never reads WEB row
+[PASS] nonpending WEB row cannot be locked as pending
+[PASS] invalid WEB state releases lock on exception
+[PASS] second WEB shared lock on same connection denied
+[PASS] WEB lock COMMIT false cannot silently release
+[PASS] uncertain WEB lock commit triggers rollback attempt
+[PASS] lost WEB lock detected before reporting admission success
+[PASS] reserved payer with zero payment is not itself a charge
+UC020b pending WEB intake: 39 PASS / 3 FAIL
+[FAIL] paid or unknown WEB enrollment cannot open documentary intake
+[FAIL] paid or unknown WEB enrollment cannot open documentary intake
+[FAIL] paid or unknown WEB enrollment cannot open documentary intake
+[PASS] SIF finalization returns no payment grant
+[PASS] both SIF journal entries complete atomically
+[PASS] two SIF updates; zero WEB writes
+[PASS] only verified receipt digest persisted
+[PASS] receipt timestamp retained in UTC
+[PASS] finalized receipt can release neutral line
+[PASS] identical replay without duplicate SIF update
+[PASS] different WEB receipt after DONE requires review
+[PASS] fence must cover all payment writers
+[PASS] missing payment fence has no writes
+[PASS] case-specific actor authority required
+[PASS] fresh quote must match original project
+[PASS] absent durable WEB receipt blocks
+[PASS] WEB price mismatch blocks
+[PASS] uncommitted WEB status not accepted
+[PASS] missing WEB validation does not finalize
+[PASS] wrong discount category invalid
+[PASS] issued invoice cannot finalize new price
+[PASS] nonpending commercial operation blocked
+[PASS] unsigned offer cannot bypass reconfirmation
+[PASS] review DONE before ready projection is inconsistent
+[PASS] two review versions cannot finalize
+[PASS] tampered prepared projection rejected
+[PASS] work update failure surfaces
+[PASS] first SIF write failure rolled back
+[PASS] review update failure surfaces
+[PASS] second SIF write failure rolls back both
+[PASS] SIF SELECT execute(false) fails closed
+[PASS] failed SIF read cannot mutate journals
+[PASS] SIF fetch PDOException is normalized to technical 503
+[PASS] fetch PDOException has no durable effect
+[PASS] SIF fetchAll PDOException is normalized to technical 503
+[PASS] fetchAll PDOException has no durable effect
+[PASS] projection UPDATE execute(false) denied despite stale rowCount
+[PASS] false projection UPDATE rolls back SIF transaction
+[PASS] review UPDATE execute(false) denied despite stale rowCount
+[PASS] false review UPDATE rolls back both SIF transitions
+[PASS] external WEB transaction is never borrowed
+[PASS] SIF finalization BEGIN false cannot run without lock
+[PASS] false BEGIN cannot update either SIF journal
+[PASS] SIF finalization COMMIT false cannot report DONE
+[PASS] false COMMIT rolls back both SIF updates
+[PASS] empty policy denied
+[PASS] finalizer COMMIT exception cannot claim DONE
+[PASS] finalizer durable outcome retained or rolled back
+[PASS] finalizer recovery reuses exact committed outcome
+[PASS] finalizer COMMIT exception cannot claim DONE
+[PASS] finalizer durable outcome retained or rolled back
+[PASS] finalizer recovery reuses exact committed outcome
+[FAIL] ledger effect blocks DONE despite permissive fence hook
+[FAIL] economic conflict never marks either work DONE
+[FAIL] ledger effect blocks DONE despite permissive fence hook
+[FAIL] economic conflict never marks either work DONE
+[FAIL] ledger effect blocks DONE despite permissive fence hook
+[FAIL] economic conflict never marks either work DONE
+UC020b projection finalizer: 49 PASS / 6 FAIL
+[PASS] approved preview has expected decision
+[PASS] approved amount and type remain frozen
+[PASS] preflight never authorizes side effects
+[PASS] read only across both databases
+[PASS] preview excludes reviewer and private proof
+[PASS] stable fingerprint on replay
+[PASS] MySQL JSON key reordering accepted
+[PASS] AP offer after rejection, not applied
+[PASS] ordinary offer after AP ineligibility
+[PASS] sensitive reduction cannot follow rejection
+[PASS] case-specific authorization required
+[PASS] ledger and intent check required
+[PASS] replayed work payload hash must match
+[PASS] only pending work can be proposed
+[PASS] duplicate journal rows fail closed
+[PASS] unreviewed document fail closed
+[PASS] issued invoice immutable
+[PASS] pending payment intent blocked
+[PASS] nonpending commercial operation blocked
+[PASS] course binding must match WEB
+[PASS] edition binding must match WEB
+[PASS] documentary category mismatch
+[PASS] WEB already decided requires recovery not reapply
+[PASS] WEB price changed
+[PASS] WEB enrollment missing
+[PASS] WEB duplicate enrollment ambiguous
+[PASS] private evidence not READY
+[PASS] evidence hash changed
+[PASS] multiple active evidence versions blocked
+[PASS] unconfirmed commercial quote denied
+[PASS] changed quoted net blocked
+[PASS] fractions of cents blocked
+[PASS] unstructured private extra fields denied
+[PASS] obsolete rule quote denied
+[PASS] SIF preflight row fetch PDOException fails closed
+[PASS] SIF row fetch failure cannot mutate either DB
+[PASS] WEB preflight set fetch PDOException fails closed
+[PASS] WEB set fetch failure cannot mutate either DB
+[PASS] SIF preflight SELECT execute(false) fails closed
+[PASS] SIF SELECT failure cannot mutate either DB
+[PASS] WEB preflight SELECT execute(false) fails closed
+[PASS] WEB SELECT failure cannot mutate either DB
+[PASS] preflight cannot be mistaken for writer lock
+[PASS] unbound approved result denied
+[PASS] missing trusted pending-rule snapshot blocked
+[PASS] private rule public text blocked
+[PASS] foreign documentary rule blocked
+[PASS] floating point quote rejected
+[PASS] no default status grants
+[FAIL] ledger effect blocks permissive preflight
+[FAIL] ledger effect blocks permissive preflight
+[FAIL] ledger effect blocks permissive preflight
+[FAIL] ledger effect blocks permissive preflight
+[FAIL] WEB payment or unknown state blocks repricing
+[FAIL] WEB payment or unknown state blocks repricing
+[PASS] no mutation on ledger conflict
+[PASS] no mutation on ledger conflict
+[PASS] no mutation on ledger conflict
+[PASS] no mutation on ledger conflict
+UC-020b projection preflight: 53 PASS / 7 FAIL
+[FAIL] WEB payment or unknown state blocks repricing
+[PASS] WEB CAS completed but NOT SIF final
+[PASS] payment always gated
+[PASS] WEB approved changes only validation
+[PASS] CAS and receipt in one WEB transaction
+[PASS] receipt returned from verified durable WEB row
+[PASS] WEB receipt does not contain sensitive subject
+[PASS] exact replay returns same receipt
+[PASS] replay does not write WEB
+[PASS] mismatched replay price denied
+[PASS] tampered receipt hash rejected
+[PASS] rejected case gets AP offer only after confirmed writer
+[PASS] WEB rejected outcome explicit
+[PASS] case permission absent
+[PASS] permission denial no WEB update
+[PASS] unproven payment fence denied
+[PASS] unproven fence never opens WEB writer
+[PASS] stale quote denied
+[PASS] nontransactional receipt table denied
+[PASS] existing payment blocked
+[PASS] unresolved case blocked
+[PASS] premature review DONE blocks first projection
+[PASS] evidence not READY cannot project
+[PASS] evidence hash differs from review
+[PASS] evidence version ambiguous
+[PASS] WEB already updated without receipt blocked
+[PASS] WEB current amount drift blocked
+[PASS] update failure surfaces
+[PASS] WEB update failure rolls back
+[PASS] receipt failure surfaces
+[PASS] failed receipt insert also rolls back WEB CAS
+[PASS] SIF projection row fetch error denied before WEB mutation
+[PASS] SIF row fetch error has no WEB CAS
+[PASS] WEB metadata fetchAll error denied before WEB mutation
+[PASS] WEB metadata error has no CAS
+[PASS] metadata SELECT execute(false) fails closed
+[PASS] metadata execute(false) cannot mutate WEB
+[PASS] SIF operation SELECT execute(false) fails closed
+[PASS] SIF read execute(false) blocks WEB mutation
+[PASS] WEB CAS execute(false) fails even with fake stale rowCount 1
+[PASS] failed CAS never commits
+[PASS] receipt INSERT execute(false) fails even with fake stale rowCount 1
+[PASS] failed receipt SQL rolls back WEB CAS
+[PASS] ambiguous WEB commit requires reconciliation
+[PASS] SIF BEGIN false blocks before any WEB write
+[PASS] failed SIF BEGIN has no WEB mutation
+[PASS] WEB BEGIN false blocks CAS and receipt
+[PASS] failed WEB BEGIN leaves no open SIF transaction
+[PASS] WEB COMMIT false requires durable receipt reconciliation
+[PASS] WEB COMMIT false never returns success
+[PASS] SIF COMMIT false after WEB requires reconciliation
+[PASS] SIF COMMIT false preserves committed WEB receipt
+[PASS] SIF commit failure after WEB commit requires review
+[PASS] SIF failure does not falsely delete committed WEB receipt
+[PASS] proposal claims payment enabled rejected
+[PASS] private data in proposal rejected
+[PASS] empty status policy
+[PASS] receipt normalizes MySQL numeric decimal values
+[PASS] approved receipt cannot become generic AP
+[PASS] receipt malformed request rejected
+[PASS] impossible timestamp rejected
+[PASS] receipt checksum tampering denied
+[FAIL] ledger effect blocks WEB CAS despite permissive hooks
+[FAIL] economic conflict attempts no WEB update or receipt
+[FAIL] ledger effect blocks WEB CAS despite permissive hooks
+[FAIL] economic conflict attempts no WEB update or receipt
+[FAIL] ledger effect blocks WEB CAS despite permissive hooks
+[FAIL] economic conflict attempts no WEB update or receipt
+[FAIL] paid or unknown WEB row blocks CAS
+[FAIL] invalid payment state never mutates WEB
+[FAIL] paid or unknown WEB row blocks CAS
+[FAIL] invalid payment state never mutates WEB
+[FAIL] paid or unknown WEB row blocks CAS
+[FAIL] invalid payment state never mutates WEB
+UC020b WEB projection: 61 PASS / 12 FAIL

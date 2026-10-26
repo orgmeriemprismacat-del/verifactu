@@ -11,13 +11,13 @@ final class DiscountEvidenceCommercialProjectionPolicy
     /** @param array<string,mixed> $enrollment @param array<string,mixed> $decision */
     public static function assertBinding(array $enrollment, array $decision): void
     {
+        SensitiveDiscountEconomicEffectGuard::assertNoLegacyInvoice($enrollment['FACTURA_RELACIONADA'] ?? null);
         if ((string) ($enrollment['ID'] ?? '') !== (string) ($decision['ID_INSC'] ?? '')
             || (string) ($enrollment['IDPAG'] ?? '') !== (string) ($decision['IDPAG'] ?? '')
             || (string) ($enrollment['TIPUS_DESC'] ?? '') !== (string) ($decision['DISCOUNT_TYPE'] ?? '')
             || !in_array((string) ($enrollment['TIPUS_DESC'] ?? ''), ['5','6','7','8'], true)
             || (string) ($enrollment['VALID_DESC'] ?? '') !== '0'
             || (string) ($enrollment['GENERAT'] ?? '') !== '0'
-            || trim((string) ($enrollment['FACTURA_RELACIONADA'] ?? '')) !== ''
             || !in_array((string) ($enrollment['INSC CURS'] ?? ''), ['0','1'], true)
             || !in_array((string) ($decision['DECISION'] ?? ''), ['APPROVED','REJECTED'], true)
             || trim((string) ($enrollment['DNI'] ?? '')) === '') {
@@ -56,7 +56,9 @@ final class DiscountEvidenceCommercialProjectionPolicy
         }
         return [
             'decision' => $decision['DECISION'],
-            'state' => $approved ? 'APPLIED' : 'AWAITING_RECONFIRMATION',
+            // Manual documentary decision applies the corresponding tariff;
+            // the pupil may subsequently request the ordinary cancellation.
+            'state' => 'APPLIED',
             'target_type' => $type,
             'original_amount' => DecimalAmount::format($original),
             'base_amount' => DecimalAmount::format($baseCents),

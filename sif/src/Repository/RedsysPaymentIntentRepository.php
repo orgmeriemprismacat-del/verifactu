@@ -145,6 +145,10 @@ final class RedsysPaymentIntentRepository
 
     public function insert(\PDO $db, array $intent): array
     {
+        $snapshot=json_decode((string)($intent['snapshot_json']??''),true);
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforeIntent($db,
+            ['source_type'=>$intent['source_type']??null,'source_id'=>$intent['source_id']??null,
+                'idpag'=>$intent['idpag']??null,'snapshot'=>is_array($snapshot)?$snapshot:[]]);
         // Preserve PDOException for duplicate-key winner recovery in the
         // owning RedsysPaymentIntentService; false in silent mode still 503.
         $stmt = $db->prepare(

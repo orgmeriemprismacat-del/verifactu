@@ -131,6 +131,7 @@ final class ManualFirstFractionCanonicalIssuer
         // This is the same enrollment-flow lock used by ordinary invoice/
         // Redsys issuance. It is acquired BEFORE any fiscal numbering.
         $locks->lockInscription($db, $inscription);
+        SensitiveDiscountPaymentFence::assertOpen($db,$inscription);
         $operation = $operations->findByUuid($db, $operationId, true);
         if (!is_array($operation)
             || ($operation['UUID_FACTURA'] ?? null) !== null

@@ -51,3 +51,13 @@ No s'inventen credencials ni s'eludeix la política. Redsys TEST, SMTP, MySQL8,
 PDF/QR i E2E DEV només es poden acreditar després d'execució real amb accessos.
 No s'executen cobraments productius, FTP, DDL de hosting, AEAT real ni activació
 operativa de flags com a conseqüència de la fusió.
+
+
+## Reconciliació immediata abans del merge
+
+GitHub ha rebutjat l'intent inicial de #946 amb 405 «Pull Request has merge
+conflicts»: main havia avançat a e82db51f2 (integració UC020/#1317) mentre es
+preparava l'operació. No és un rebuig d'aprovació ni un bypass pendent.
+S'incorpora el nou main a la candidata; únic conflicte al registre de decisions,
+resolt per unió de les dues entrades. Codi UC047 propi preservat i regressions
+reexecutades. El gate PACK es revalida també amb els nous serveis UC020.

@@ -1,0 +1,39 @@
+[PASS] cannot prepare before reading current server tariff
+[PASS] cannot apply before the reviewed journal
+[PASS] starts with read-only inspection
+[PASS] only identity/action/CSRF sent
+[PASS] shows tariff without personal cause
+[PASS] reviewed journal uses same request
+[PASS] administrative review enables price projection without student consent
+[PASS] no acknowledgement or proof stage
+[PASS] never sends a consent proof
+[PASS] durable DONE shown
+[PASS] cannot repeat WEB CAS after DONE
+[PASS] notification recording is separate from delivery
+[PASS] binding alone is not a WEB price mutation
+[PASS] binding/quote preserve identity
+[PASS] uncertain binder blocks new quote
+[PASS] binder recovery keeps same case/request
+[PASS] uncertain WEB commit blocks a second apply
+[PASS] WEB recovery verifies original receipt
+[PASS] CAS is not blindly repeated
+[PASS] unbound binder response rejected
+[PASS] unbound DONE cannot unlock notification
+[PASS] foreign DONE still recovers without a second CAS
+[PASS] reload rejects unbound recovered DONE
+[PASS] unbound notice never confirms recording
+[PASS] notification recovery does not mutate WEB
+[PASS] unbound binder response rejected
+[PASS] unbound DONE cannot unlock notification
+[PASS] foreign DONE still recovers without a second CAS
+[PASS] reload rejects unbound recovered DONE
+[PASS] unbound notice never confirms recording
+[PASS] notification recovery does not mutate WEB
+[PASS] retired student-reconfirmation flow cannot enable apply
+[PASS] page reload can recover known request
+[PASS] foreign case cannot mutate price
+[PASS] changed case invalidates quote
+[PASS] malformed case cannot reach transport
+[PASS] no browser persistence or raw HTML
+[PASS] UI does not collect student acceptance
+UC020b Secretary commercial UI: 38 PASS / 0 FAIL

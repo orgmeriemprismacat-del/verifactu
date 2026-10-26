@@ -2,6 +2,10 @@
 
 namespace Prisma\Sif\Repository;
 
+// The shared PDO guard is co-located in the commercial repository already
+// included by the canonical PAY release manifest.
+require_once __DIR__ . '/CommercialOperationRepository.php';
+
 final class CommercialOperationLineRepository
 {
     public function findByOperationAndOrder(
@@ -16,9 +20,9 @@ final class CommercialOperationLineRepository
             $sql .= ' FOR UPDATE';
         }
 
-        $stmt = $db->prepare($sql);
-        $stmt->execute([$uuidOperation, $order]);
-        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $rows = CommercialPdoBoundary::all(
+            CommercialPdoBoundary::run($db, $sql, [$uuidOperation, $order])
+        );
         if (count($rows) > 1) {
             throw new \RuntimeException('Commercial operation has duplicate line order');
         }
@@ -28,15 +32,16 @@ final class CommercialOperationLineRepository
 
     public function insert(\PDO $db, array $line): void
     {
-        $db->prepare(
+        CommercialPdoBoundary::run(
+            $db,
             'INSERT INTO commercial_operation_line (
                 UUID_LINE, UUID_OPERATION, PARENT_UUID_LINE, LINE_TYPE, ORDRE,
                 PRODUCT_TYPE, PRODUCT_CODE, PRODUCT_EDITION, PARTICIPANT_PARTY_KEY,
                 DESCRIPTION, QUANTITY, UNIT_PRICE, GROSS_AMOUNT, DISCOUNT_AMOUNT,
                 NET_AMOUNT, TAX_REGIME, TAX_RATE, TAX_AMOUNT,
                 EXEMPTION_OR_NON_SUBJECT_REASON, PRICE_RULE_VERSION, SNAPSHOT_JSON, STATUS
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-        )->execute([
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [
             $line['uuid_line'],
             $line['uuid_operation'],
             $line['parent_uuid_line'],
