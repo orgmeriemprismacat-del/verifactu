@@ -107,5 +107,26 @@
     "native_php_lint_of_merged_intent": "NOT_EXECUTED",
     "native_node_checkout_runner": "NOT_EXECUTED"
   },
-  "note": "Historical 77 deletions on #1099 preserved from main, three content conflicts manually reconciled, no branch merged."
+  "note": "Historical 77 deletions on #1099 preserved from main, three content conflicts manually reconciled, no branch merged.",
+  "main_reconciled_release_gate": {
+    "result": "PASS",
+    "passes": 6,
+    "failures": 0,
+    "mode": "Exact Git JS source in V8 with simulated fs sourced from complete, nontruncated SIF and WEB Git trees; NOT native Node checkout",
+    "test_sha": "5c7a262940dd19647a7b4b5556fc36a14c4711db",
+    "builder_sha": "9551ab2cc46385187a23d47cbd8d04af6bc20ca2",
+    "manifest_sha": "be27092c1b21f814cbf1f8be94696b2e3a835d0a",
+    "head_checked": "24759af65a5828f01861c32834d9e008a0088206",
+    "git_tree_sha": "a7a41d8b7cc328a568683df05ed76282c8c153b0",
+    "checks": [
+      "Manifest lists unique and safe",
+      "No duplicate private PAY destination",
+      "Every declared PAY private dependency included",
+      "Grouped token helpers present; PrismaPayUrls not duplicated",
+      "All WEB/SIF and explicit return files regular",
+      "All SIF src/public-api/migrations PHP/SQL declared"
+    ]
+  },
+  "release_builder_require_complete": "NOT_EXECUTED",
+  "main_merge_status": "NOT_MERGED"
 }
