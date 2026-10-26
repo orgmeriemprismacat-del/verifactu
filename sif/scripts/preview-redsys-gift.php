@@ -30,6 +30,7 @@ if ($dsOrder === '' || $selector === null) {
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'preview-redsys-gift', 'EXPORT');
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
     $notification = $notifications->findByDsOrder($sifDb, $dsOrder);

@@ -34,6 +34,7 @@ $cases = [
     ['composite unique does not serialize inscription alone', array_merge($index, [['NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>2,'COLUMN_NAME'=>'REQUEST_ID']]), $column, false],
     ['wrong index column', [['NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>1,'COLUMN_NAME'=>'ID_INSC']], $column, false],
     ['missing generated column', $index, [], false],
+    ['mysql84 escaped literal', $index, [['EXTRA'=>'STORED GENERATED','GENERATION_EXPRESSION'=>"case when (`STATE` = _utf8mb4\\'REQUESTED\\') then `ID_INSC` else NULL end"]], true],
     ['ordinary column', $index, [['EXTRA'=>'','GENERATION_EXPRESSION'=>'']], false],
     ['virtual column rejected', $index, [['EXTRA'=>'VIRTUAL GENERATED','GENERATION_EXPRESSION'=>$column[0]['GENERATION_EXPRESSION']]], false],
     ['wrong active state rejected', $index, [['EXTRA'=>'STORED GENERATED','GENERATION_EXPRESSION'=>"case when STATE = 'COMMITTED' then ID_INSC else NULL end"]], false],

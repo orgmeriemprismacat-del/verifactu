@@ -1,0 +1,36 @@
+UC-044 — native PHP intranet access regression, 21/10/2026
+Repo: orgmeriemprismacat-del/verifactu
+Branch: audit/uc044-fact-rels-readonly-20261015
+Runtime: PHP CLI 8.4.24
+Mode: 6 exact Git source blobs copied from connected GitHub, verified with git hash-object.
+No MySQL, host, HTTP, cookies, real users or private secrets.
+
+FILE                                      GIT BLOB SHA-1 (verified)
+intranet/SifFactRelationAccess.php       3f38fc4a0c25f531ef68694b7d32d1dba3471588
+intranet/LegacyInvoiceReadAuthorization.php a3b88a836e5799ef581e4667abfab29532283acc
+intranet/LegacyInvoiceMutationAuthorization.php 214e56495463059d426261cc20d1877fa2601944
+intranet/SifAuthenticatedActor.php       74f5970bf8bb12ff68cf00cce93b71d19b10f4b7
+intranet/SifInternalIncidentClient.php   4d5142da474e0d2cd839e19439d3197b49c740cb
+intranet/tests/uc044-access.php          6cf630196da61773af28b53d93ab500da06abd6b
+
+php -l all 6 PHP files: PASS (no syntax errors).
+php intranet/tests/uc044-access.php:
+[PASS] maintenance_role_and_page_acl
+[PASS] read_does_not_imply_edit
+[PASS] edit_acl_independent_of_maintenance_role
+[PASS] revoked_roles_refreshed_before_signing
+[PASS] read_acl_is_required
+[PASS] csrf_valid_and_expired
+[PASS] csrf_missing_denied
+[PASS] same_origin_required
+[PASS] signed_transport_same_environment
+[PASS] signed_transport_rejects_cross_environment
+[PASS] pending_storage_isolated_by_actor_environment_and_api_url
+[PASS] ui_disabled_by_default
+{"suite":"UC044_INTRANET_ACCESS_NO_DB","passed":12,"failed":0,"http_executed":false}
+Exit: 0.
+
+Tests run the exact PHP classes/runner; only the academic ACL query is mocked by the runner itself.
+Real CSRF token helper, refreshed roles/access boundary and client URL validation are executed.
+No full HTTP service, TLS, HMAC wire exchange, database, browser session or hosting verified.
+No merge, DDL, flags, FTP or deployment.

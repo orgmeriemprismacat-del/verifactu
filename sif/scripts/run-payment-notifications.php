@@ -8,7 +8,7 @@ declare(strict_types=1);
  *
  * php sif/scripts/run-payment-notifications.php --limit=25
  * php sif/scripts/run-payment-notifications.php --uuid=... --send-real
- * ONLY PACK receipt and REGAL purchase; never competes with COURSE/WEB.
+ * PACK/GRUP/REGAL receipts and USOC course changes; course receipts and WEB gift mailers remain separate.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);

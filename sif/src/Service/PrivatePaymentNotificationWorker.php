@@ -11,7 +11,7 @@ namespace Prisma\Sif\Service;
  *
  * A transport exception is AMBIGUOUS (possibly accepted before timeout).
  * Never automatically requeue SENDING, including after process death.
- * Only PACK/GRUP receipts and GIFT purchases; COURSE remains owned by main's worker.
+ * PACK/GRUP receipts, GIFT purchases and committed USOC course changes. COURSE receipts remain separately owned.
  */
 final class PrivatePaymentNotificationWorker
 {
@@ -21,6 +21,7 @@ final class PrivatePaymentNotificationWorker
         'PACK_RECEIPT_CONFIRMED',
         'GROUP_RECEIPT_CONFIRMED',
         'GIFT_PAYMENT_CONFIRMED',
+        'COURSE_CHANGE_CONFIRMED',
     ];
 
     public function __construct(
@@ -52,6 +53,7 @@ final class PrivatePaymentNotificationWorker
             "SELECT UUID_NOTIFICATION FROM notification_outbox
              WHERE STATUS = 'PENDING'
                AND TEMPLATE_CODE IN (" . $codes . ")
+               AND (TEMPLATE_CODE <> 'COURSE_CHANGE_CONFIRMED' OR JSON_UNQUOTE(JSON_EXTRACT(PAYLOAD_JSON,'$.usoc')) = 'true')
                AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
              ORDER BY ID ASC LIMIT " . $limit
         );
@@ -88,6 +90,9 @@ final class PrivatePaymentNotificationWorker
         }
         if (!in_array((string) $row['TEMPLATE_CODE'], self::APPROVED_CODES, true)) {
             return ['uuid_notification' => $uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];
+        }
+        if ($row['TEMPLATE_CODE']==='COURSE_CHANGE_CONFIRMED' && (json_decode((string)$row['PAYLOAD_JSON'],true)['usoc'] ?? null)!==true) {
+            return ['uuid_notification'=>$uuid,'status'=>'UNSUPPORTED_TEMPLATE_REVIEW','sent'=>false];
         }
         $next = (string) ($row['NEXT_ATTEMPT_AT'] ?? '');
         if ($next !== '' && $next > $this->nowMadrid()) {

@@ -65,74 +65,64 @@ try {
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) ($actor['roles'] ?? [])
     )));
-    if ($allowedRoles === []) {
-        throw new RuntimeException('Payment write roles are not configured');
-    }
-    if (array_intersect($roles, $allowedRoles) === []) {
-        throw SifException::forbidden('Credit compensation role is not authorized');
-    }
-
     $payload = json_decode($rawBody, true);
-    if (!is_array($payload)) {
-        throw SifException::validation('Invalid JSON');
-    }
-
-    if (strtolower(trim((string) ($payload['action'] ?? ''))) !== 'apply_credit') {
-        throw SifException::validation('Unknown credit action');
-    }
-
-    $uuidCredit = trim((string) ($payload['uuid_credit'] ?? ''));
-    $uuidFactura = trim((string) ($payload['uuid_factura'] ?? ''));
-    if ($uuidCredit === '' || $uuidFactura === '') {
-        throw SifException::validation('Credit and invoice UUID are required');
-    }
-
-    $repository = new PaymentRepository(
-        new UuidGenerator(),
-        new PaymentStatusCalculator()
-    );
-    $transactions = new TransactionRunner($db);
-    $service = new CreditBalanceService(
-        $transactions,
-        new CreditBalanceRepository(new UuidGenerator()),
-        new ManualPaymentInvoiceRepository(),
-        new CreditBalancePayloadBuilder(),
-        new PaymentPayloadValidator(),
-        $repository,
-        null,
-        new EnrollmentFundMovementRepository(new UuidGenerator())
-    );
-
-    $input = is_array($payload['payment'] ?? null)
-        ? $payload['payment']
-        : [];
+    $input = is_array($payload) && is_array($payload['payment'] ?? null) ? $payload['payment'] : [];
     $input['created_by'] = (string) ($actor['actor_id'] ?? '');
-
-    $auditPayload = $input;
-    $auditPayload['source_channel'] = 'INTRANET';
-    $auditContext = (new PaymentAuditContextFactory())->build(
-        $config,
-        $actor,
-        $auditPayload,
-        'LINK_COMPENSATION',
-        'INTRANET',
-        'CREDIT_BALANCE_APPLIED'
-    );
-
+    $auditMetadataError = null;
+    try {
+        $auditContext = (new PaymentAuditContextFactory())->build(
+            $config, $actor, $input, 'LINK_COMPENSATION', 'INTRANET', 'CREDIT_BALANCE_APPLIED'
+        );
+    } catch (SifException $exception) {
+        $auditMetadataError = $exception;
+        $auditContext = (new PaymentAuditContextFactory())->build(
+            $config, $actor, [], 'LINK_COMPENSATION', 'INTRANET', 'UC086_INVALID_AUDIT_METADATA'
+        );
+    }
     $result = (new PaymentActionGateway(
-        $db,
-        $transactions,
-        new PaymentActionEventRepository(new UuidGenerator())
-    ))->run(
-        $auditContext,
-        static fn (\PDO $txDb): array =>
-            $service->applyCreditByUuidInTransaction(
-                $txDb,
-                $uuidCredit,
-                $uuidFactura,
-                $input
-            )
-    );
+        $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
+    ))->run($auditContext, static function (\PDO $txDb) use ($db, $payload, $roles, $allowedRoles, $input, $auditMetadataError): array {
+        if ($allowedRoles === []) {
+            throw new RuntimeException('Payment write roles are not configured');
+        }
+        if (array_intersect($roles, $allowedRoles) === []) {
+            throw SifException::forbidden('Credit compensation role is not authorized');
+        }
+
+        if (!is_array($payload)) {
+            throw SifException::validation('Invalid JSON');
+        }
+
+        if (strtolower(trim((string) ($payload['action'] ?? ''))) !== 'apply_credit') {
+            throw SifException::validation('Unknown credit action');
+        }
+
+        $uuidCredit = trim((string) ($payload['uuid_credit'] ?? ''));
+        $uuidFactura = trim((string) ($payload['uuid_factura'] ?? ''));
+        if ($uuidCredit === '' || $uuidFactura === '') {
+            throw SifException::validation('Credit and invoice UUID are required');
+        }
+
+        if ($auditMetadataError !== null) { throw $auditMetadataError; }
+
+        $repository = new PaymentRepository(
+            new UuidGenerator(),
+            new PaymentStatusCalculator()
+        );
+        $transactions = new TransactionRunner($db);
+        $service = new CreditBalanceService(
+            $transactions,
+            new CreditBalanceRepository(new UuidGenerator()),
+            new ManualPaymentInvoiceRepository(),
+            new CreditBalancePayloadBuilder(),
+            new PaymentPayloadValidator(),
+            $repository,
+            null,
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        );
+
+        return $service->applyCreditByUuidInTransaction($txDb, $uuidCredit, $uuidFactura, $input);
+    });
 
     JsonResponse::send($result);
 } catch (Throwable $exception) {

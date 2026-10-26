@@ -32,6 +32,8 @@ $oldSend = $read('intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInfor
 // apparent before/after ordering: a static release fence must fail closed.
 $orderedDeniedAt = strpos($register, 'UC002 ordered registration is not activated');
 $paymentGatewayAt = strpos($register, 'new PaymentActionGateway(');
+$orderedGuardAt = strpos($register, "if (array_key_exists('derive_enrollment_order', \$payload) && !\$uc002Pilot)");
+$paymentMutationAt = strpos($register, '$service->registerPaymentInTransaction(');
 $payment503At = strpos($controller, 'http_response_code(503);');
 $paymentReturnAt = strpos($controller, 'return;');
 $notes503At = strpos($notes, 'http_response_code(503);');
@@ -53,9 +55,13 @@ $cases = [
     'Only original manual INTRANET CHARGE selects this pilot' =>
         str_contains($pilot, "'source_channel'] ?? null) === 'INTRANET'")
         && str_contains($pilot, "'movement_type'] ?? null) === 'CHARGE'"),
-    'Unqualified derive-order requests fail before gateway' =>
-        $orderedDeniedAt !== false && $paymentGatewayAt !== false
-        && $orderedDeniedAt < $paymentGatewayAt,
+    // UC-086 starts the ledger before validating. The activation veto must
+    // still run before any payment mutation, now inside that audited boundary.
+    'Unqualified derive-order requests are audited and fail before payment mutation' =>
+        $orderedGuardAt !== false && $orderedDeniedAt !== false
+        && $paymentGatewayAt !== false && $paymentMutationAt !== false
+        && $paymentGatewayAt < $orderedGuardAt && $orderedGuardAt < $orderedDeniedAt
+        && $orderedDeniedAt < $paymentMutationAt,
     'Fiscal scope guard is inside pilot branch' =>
         preg_match('/if \(\$uc002Pilot\)\s*\{[^}]*Uc002ManualInvoiceScopeGuard/s', $register) === 1,
     'Generic installment replay-only guard remains pilot-scoped' =>

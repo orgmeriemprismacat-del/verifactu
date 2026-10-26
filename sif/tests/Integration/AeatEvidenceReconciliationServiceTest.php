@@ -24,6 +24,21 @@ final class AeatEvidenceReconciliationServiceTest
 
     public function testReconcilesUncertainAttemptFromVerifiedPrivateEvidenceWithoutResend(): void
     {
+        $this->assertEvidenceResult('Correcto', 'ACCEPTED');
+    }
+
+    public function testReconciledRejectedEvidenceRetainsDeadLetterAndOpenRejectionIncident(): void
+    {
+        $this->assertEvidenceResult('Incorrecto', 'REJECTED');
+    }
+
+    public function testReconciledAcceptedWithErrorsEvidenceKeepsWarningIncidentOpen(): void
+    {
+        $this->assertEvidenceResult('AceptadoConErrores', 'ACCEPTED_WITH_ERRORS');
+    }
+
+    private function assertEvidenceResult(string $responseState, string $remoteStatus): void
+    {
         $db = TestDatabase::fresh();
         $invoice = $this->issue($db, 'AEAT|EVIDENCE|RECONCILE|OK');
 
@@ -31,7 +46,7 @@ final class AeatEvidenceReconciliationServiceTest
         $recordId = (int) $db->query('SELECT ID FROM factura_registres LIMIT 1')->fetchColumn();
         $payload = json_decode((string) $queue['PAYLOAD_JSON'], true);
         $requestXml = (new XmlCodec())->request($payload['aeat']);
-        $responseXml = AeatFixtures::response($payload['aeat'], 'Correcto');
+        $responseXml = AeatFixtures::response($payload['aeat'], $responseState);
 
         $attemptUuid = 'cccccccc-dddd-4eee-8fff-000000000001';
         [$dir, $evidenceId] = $this->createEvidence(
@@ -43,6 +58,7 @@ final class AeatEvidenceReconciliationServiceTest
         );
         try {
             $db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW', LAST_ERROR = 'uncertain delivery'");
+            $db->exec("INSERT INTO aeat_worker_state (ID, NEXT_SEND_AT) VALUES (1,'9999-12-31 23:59:59') ON DUPLICATE KEY UPDATE NEXT_SEND_AT=VALUES(NEXT_SEND_AT)");
             $db->prepare(
                 "INSERT INTO aeat_submission_attempt
                  (UUID_ATTEMPT, FACTURA_REGISTRE_ID, FISCAL_QUEUE_ID, ATTEMPT_NO,
@@ -90,10 +106,13 @@ final class AeatEvidenceReconciliationServiceTest
             Assert::same(true, $result['ok']);
             Assert::same(true, $result['reconciled_from_verified_evidence']);
             Assert::same(true, $result['reconciled_without_resend']);
-            Assert::same('ACCEPTED', $result['aeat_status']);
-            Assert::same('SENT', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
-            Assert::same('ACCEPTED', $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
-            Assert::same('ACCEPTED', $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn());
+            Assert::same($remoteStatus, $result['aeat_status']);
+            Assert::same('9999-12-31 23:59:59', $db->query('SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID=1')->fetchColumn());
+            $queueStatus = $remoteStatus === 'REJECTED' ? 'DEAD_LETTER' : 'SENT';
+            Assert::same($queueStatus, $result['queue_status']);
+            Assert::same($queueStatus, $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+            Assert::same($remoteStatus, $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
+            Assert::same($remoteStatus, $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn());
             Assert::same($evidenceId, $db->query('SELECT EVIDENCE_ID FROM aeat_submission_attempt')->fetchColumn());
             Assert::same(
                 'RESOLVED',
@@ -124,6 +143,21 @@ final class AeatEvidenceReconciliationServiceTest
                 true
             );
             Assert::same($evidenceId, $stored['evidence_id'] ?? null);
+            $snapshot = json_decode((string) $db->query(
+                "SELECT AFTER_SNAPSHOT_JSON FROM operational_event WHERE OPERATION_TYPE='AEAT_RECONCILE'"
+            )->fetchColumn(), true);
+            Assert::same($queueStatus, $snapshot['queue_status']);
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+            Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM aeat_submission_attempt')->fetchColumn());
+            if ($remoteStatus !== 'ACCEPTED') {
+                $type = $remoteStatus === 'REJECTED' ? 'AEAT_REJECTED' : 'AEAT_ACCEPTED_WITH_ERRORS';
+                $incident = $db->prepare('SELECT ESTAT FROM errors_verifactu WHERE TIPUS_INCIDENCIA=?');
+                $incident->execute([$type]);
+                Assert::same('OPEN', $incident->fetchColumn());
+                Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE='AEAT_OPERATIONAL_ALERT'")->fetchColumn());
+            }
+
             Assert::matchesRegularExpression(
                 '/^[a-f0-9]{64}$/',
                 (string) ($stored['evidence_response_sha256'] ?? '')
@@ -963,7 +997,7 @@ final class AeatEvidenceReconciliationServiceTest
         array $metadataOverrides = []
     ): array
     {
-        $dir = sys_get_temp_dir() . '/aeat-evidence-reconcile-' . bin2hex(random_bytes(12));
+        $dir = (getenv('SIF_TEST_WORK_ROOT') ?: sys_get_temp_dir()) . '/aeat-evidence-reconcile-' . bin2hex(random_bytes(12));
         mkdir($dir, 0700);
         $store = new EvidenceStore($dir);
         $metadata = array_merge([

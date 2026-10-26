@@ -24,7 +24,9 @@ final class CreditBalancePreproductionScriptTest
         Assert::stringContainsString('--holder-type=', $source);
         Assert::stringContainsString('--holder-name=', $source);
         Assert::stringContainsString('--source-type=', $source);
-        Assert::stringContainsString('createCredit($input)', $source);
+        Assert::stringContainsString('createCredit($auditContext, $input)', $source);
+        Assert::stringContainsString('CreditBalanceActionService(', $source);
+        Assert::stringContainsString('PaymentActionGateway(', $source);
         Assert::stringContainsString('--source-enrollment-id=', $source);
         Assert::stringContainsString('--correlation-id=', $source);
         Assert::stringContainsString('--uuid-operation=', $source);

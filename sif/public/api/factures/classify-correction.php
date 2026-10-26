@@ -11,6 +11,12 @@ use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Repository\OperationalEventRepository;
+use Prisma\Sif\Service\FiscalNoEffectApprovalPolicy;
+use Prisma\Sif\Service\FiscalNoEffectApprovalService;
+use Prisma\Sif\Service\FiscalNoEffectSourceUnavailableVerifier;
+use Prisma\Sif\Service\FiscalNoEffectSourceEvidenceGuard;
+use Prisma\Sif\Service\InternalFiscalNoEffectScopeResolver;
 use Prisma\Sif\Service\FiscalCorrectionClassifier;
 use Prisma\Sif\Service\FiscalCorrectionDecisionGuard;
 use Prisma\Sif\Service\InternalApiAuthenticator;
@@ -27,9 +33,15 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-$rawBody = file_get_contents('php://input');
+// Bound unauthenticated input before opening a DB connection.
+$rawBody = file_get_contents('php://input', false, null, 0, 131073);
 if ($rawBody === false) {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
+    return;
+}
+
+if (strlen($rawBody) > 131072) {
+    JsonResponse::send(['ok' => false, 'error' => 'Request body too large'], 413);
     return;
 }
 
@@ -60,14 +72,73 @@ try {
         )
     );
 
-    $actor = (new InternalFiscalCorrectionScopeResolver(
-        (array) ($classificationConfig['write_roles'] ?? [])
-    ))->resolve($actor);
-
     $payload = json_decode($rawBody, true);
     if (!is_array($payload)) {
         throw SifException::validation('Invalid JSON');
     }
+
+    $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    if (in_array($action, ['propose_case', 'confirm_case', 'case_status'], true)) {
+        $actor = (new InternalFiscalCorrectionScopeResolver(
+            (array) ($classificationConfig['write_roles'] ?? [])
+        ))->resolve($actor);
+        JsonResponse::send(\Prisma\Sif\Service\FiscalCorrectionCaseRuntime::make($db, $config)
+            ->handle($actor, $payload));
+        return;
+    }
+
+    if ($action === 'approve_no_fiscal_effect') {
+        if (($classificationConfig['no_effect_enabled'] ?? false) !== true) {
+            throw SifException::forbidden('UC-074 NO_FISCAL_EFFECT approval is disabled');
+        }
+        $allowedFields = [
+            'action', 'uuid_factura', 'approval_request_id', 'reason_code',
+            'source_operation_type', 'source_operation_id', 'approval_evidence',
+        ];
+        $unknown = array_diff(array_keys($payload), $allowedFields);
+        if ($unknown !== []) {
+            throw SifException::validation(
+                'Unsupported UC-074 no-effect request field: ' . (string) reset($unknown)
+            );
+        }
+
+        $fiscalActor = (new InternalFiscalNoEffectScopeResolver(
+            (array) ($classificationConfig['no_effect_write_roles'] ?? [])
+        ))->resolve($actor);
+        $policy = new FiscalNoEffectApprovalPolicy(
+            (string) ($classificationConfig['policy_version'] ?? ''),
+            (array) ($classificationConfig['no_effect_reason_codes'] ?? []),
+            (array) ($classificationConfig['no_effect_operation_types'] ?? [])
+        );
+        JsonResponse::send((new FiscalNoEffectApprovalService(
+            new ManualPaymentInvoiceRepository(),
+            new SifAuditEventRepository(new UuidGenerator()),
+            new OperationalEventRepository(new UuidGenerator()),
+            new \Prisma\Sif\Service\FiscalCorrectionSourceGuard(),
+            new \Prisma\Sif\Service\FiscalCorrectionSourceFingerprint(),
+            $policy,
+            new FiscalNoEffectSourceUnavailableVerifier(),
+            new FiscalNoEffectSourceEvidenceGuard(),
+            (string) ($config['env'] ?? '')
+        ))->approve(
+            $db,
+            $fiscalActor,
+            (string) ($payload['uuid_factura'] ?? ''),
+            [
+                'reason_code' => $payload['reason_code'] ?? null,
+                'source_operation_type' => $payload['source_operation_type'] ?? null,
+                'source_operation_id' => $payload['source_operation_id'] ?? null,
+                'approval_evidence' => $payload['approval_evidence'] ?? null,
+            ],
+            (string) ($payload['approval_request_id'] ?? '')
+        ));
+        return;
+    }
+
+    // The existing R1/R3/R4 route retains its own distinct authorization.
+    $actor = (new InternalFiscalCorrectionScopeResolver(
+        (array) ($classificationConfig['write_roles'] ?? [])
+    ))->resolve($actor);
 
     $unknownFields = array_diff(
         array_keys($payload),
@@ -120,6 +191,8 @@ try {
             'causation_id' => $payload['causation_id'] ?? null,
         ]
     ));
-} catch (\Throwable $exception) {
+} catch (SifException $exception) {
     JsonResponse::fromThrowable($exception);
+} catch (\Throwable $exception) {
+    JsonResponse::send(['ok' => false, 'error' => 'Internal fiscal workflow error'], 500);
 }

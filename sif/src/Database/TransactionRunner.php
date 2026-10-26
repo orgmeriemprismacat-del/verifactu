@@ -10,16 +10,25 @@ final class TransactionRunner
 
     public function run(callable $callback): mixed
     {
-        $this->db->beginTransaction();
+        if (!$this->db->beginTransaction()) {
+            throw new \RuntimeException('Could not begin transaction');
+        }
 
         try {
             $result = $callback($this->db);
-            $this->db->commit();
+            if (!$this->db->commit()) {
+                throw new \RuntimeException('Could not commit transaction');
+            }
 
             return $result;
         } catch (\Throwable $exception) {
-            if ($this->db->inTransaction()) {
-                $this->db->rollBack();
+            try {
+                if ($this->db->inTransaction()) {
+                    $this->db->rollBack();
+                }
+            } catch (\Throwable) {
+                // A broken connection/rollback cannot replace the operation's
+                // original error or certify that its transaction was undone.
             }
 
             throw $exception;

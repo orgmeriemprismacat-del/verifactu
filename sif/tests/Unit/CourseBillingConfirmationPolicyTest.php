@@ -66,6 +66,18 @@ final class CourseBillingConfirmationPolicyTest
             static fn () => CourseBillingConfirmationPolicy::assertSameFrozen($old, $current), 409);
     }
 
+    public function testMysqlObjectKeyReorderingPreservesExactBillingAndPayerReplay(): void
+    {
+        $current=CourseBillingConfirmationPolicy::normalize($this->valid());
+        $stored=['confirmed_billing'=>array_reverse($current['billing'],true),
+            'declared_payer'=>array_reverse($current['payer'],true)];
+        CourseBillingConfirmationPolicy::assertSameFrozen($stored,$current);
+        $stored['confirmed_billing']['cp']=17001;
+        Assert::throws(SifException::class,fn()=>CourseBillingConfirmationPolicy::assertSameFrozen($stored,$current),409);
+        $stored['confirmed_billing']=$current['billing']; $stored['confirmed_billing']['unexpected']='value';
+        Assert::throws(SifException::class,fn()=>CourseBillingConfirmationPolicy::assertSameFrozen($stored,$current),409);
+    }
+
     private function valid(): array
     {
         return [

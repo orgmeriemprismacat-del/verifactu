@@ -1,0 +1,71 @@
+name: UC-044 mapping maintenance offline checks
+
+on:
+  pull_request:
+    paths:
+      - "sif/**"
+      - "intranet/**"
+      - "web/database/migrations/2026_10_16_000044*"
+      - ".github/workflows/uc044-maintenance-checks.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  uc044-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      SIF_UC044_ENABLED: "0"
+      SIF_UC044_UI_ENABLED: "0"
+      SIF_RUNTIME_SECRETS_FILE: "${{ github.workspace }}/sif/tests/uc044-no-private-file.ini"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: pdo_mysql, openssl, mbstring
+          coverage: none
+      - name: Execute real UC-044 PHP policy and synthetic PDO transactions
+        run: |
+          php sif/tests/run-uc044-policy-smoke-no-db.php
+          php sif/tests/run-uc044-maintenance-no-db.php
+      - name: Verify suite worker failure isolation
+        run: php sif/tests/run-test-runner-no-db.php
+      - name: Verify operator access and disabled entry gates
+        run: |
+          php intranet/tests/uc044-access.php
+          php sif/tests/run-uc044-entry-gates-no-db.php
+      - name: Verify browser retry state with DOM and fetch doubles
+        run: node intranet/tests/uc044-ui-state.test.cjs
+      - name: Preserve diagnostic and writer regressions
+        run: |
+          php sif/tests/run-uc044-fact-rels-no-db.php
+          php sif/tests/run-uc044-cli-no-db.php
+          php sif/tests/run-web-invoice-relation-writer-no-db.php
+          php sif/tests/run-web-sif-bridge-no-db.php
+
+  uc044-mysql-http:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    container: php:8.4-cli
+    services:
+      uc044-mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: "yes"
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Enable native MySQL PDO
+        run: docker-php-ext-install pdo_mysql
+      - name: Verify native transactions, restricted grants, concurrency and signed HTTP
+        run: php sif/tests/run-uc044-mysql.php --disposable-container

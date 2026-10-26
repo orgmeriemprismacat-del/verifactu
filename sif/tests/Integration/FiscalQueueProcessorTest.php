@@ -13,6 +13,31 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class FiscalQueueProcessorTest
 {
+    public function testRetryDeadlineUsesDatabaseClockAcrossPhpTimezone(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload(['idempotency_key' => 'UC077|RETRY|DB-CLOCK']));
+        $db->exec("SET time_zone = '+00:00'");
+        $previous = date_default_timezone_get();
+        try {
+            date_default_timezone_set('Pacific/Honolulu');
+            $transport = new class implements AeatTransport {
+                public function send(array $payload): array
+                {
+                    throw new \Prisma\Sif\Exception\AeatNotSentException('Synthetic pre-send failure');
+                }
+            };
+            $result = $this->processor($db, $transport)->processNext();
+            Assert::same('RETRY', $result['queue_status']);
+            Assert::same($result['next_retry_at'], $db->query('SELECT NEXT_RETRY_AT FROM fiscal_queue')->fetchColumn());
+            $remaining = (int) $db->query('SELECT TIMESTAMPDIFF(SECOND, NOW(), NEXT_RETRY_AT) FROM fiscal_queue')->fetchColumn();
+            Assert::same(true, $remaining >= 55 && $remaining <= 60);
+            Assert::same(false, $this->processor($db, $transport)->processNext()['processed']);
+        } finally {
+            date_default_timezone_set($previous);
+        }
+    }
+
     public function testSecondRejectedOriginalBlocksBeforeHttpAndAttempt(): void
     {
         $this->assertSecondOriginalBlocks('REJECTED');
@@ -148,15 +173,15 @@ final class FiscalQueueProcessorTest
         Assert::same(true, $result['ok']);
         Assert::same(true, $result['processed']);
         Assert::same('REJECTED', $result['aeat_status']);
-        Assert::same('SENT', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+        Assert::same('DEAD_LETTER', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
         Assert::same('REJECTED', $db->query('SELECT ESTAT_AEAT FROM factura')->fetchColumn());
         Assert::same('REJECTED', $db->query('SELECT ESTAT_AEAT FROM factura_registres')->fetchColumn());
         Assert::same('AEAT_TEST_REJECT', $db->query('SELECT AEAT_ERROR_CODE FROM fiscal_queue')->fetchColumn());
         Assert::same(
-            0,
+            1,
             (int) $db->query(
                 "SELECT COUNT(*) FROM errors_verifactu
-                 WHERE TIPUS_INCIDENCIA IN ('AEAT_DEAD_LETTER', 'AEAT_DELIVERY_UNCERTAIN')"
+                 WHERE TIPUS_INCIDENCIA IN ('AEAT_REJECTED')"
             )->fetchColumn()
         );
     }
@@ -210,19 +235,18 @@ final class FiscalQueueProcessorTest
 
         $second = $processor->processNext();
 
-        Assert::same(false, $second['ok']);
-        Assert::same(true, $second['processed']);
-        Assert::same('REVIEW', $second['queue_status']);
+        Assert::same(true, $second['ok']);
+        Assert::same(false, $second['processed']);
         Assert::same(1, $transport->calls);
         Assert::same(
-            'REVIEW',
+            'PENDING',
             (string) $db->query(
                 "SELECT STATUS FROM fiscal_queue
                  WHERE UUID_FACTURA = " . $db->quote($rectification['uuid_factura'])
             )->fetchColumn()
         );
         Assert::same(
-            1,
+            0,
             (int) $db->query(
                 "SELECT COUNT(*) FROM errors_verifactu
                  WHERE TIPUS_INCIDENCIA = 'UC005_RECTIFICATION_SOURCE_AEAT_NOT_ACCEPTED'"
@@ -298,7 +322,7 @@ final class FiscalQueueProcessorTest
         $transport = new class implements AeatTransport {
             public function send(array $fiscalPayload): array
             {
-                throw new \RuntimeException('AEAT test transport unavailable');
+                throw new \Prisma\Sif\Exception\AeatNotSentException('AEAT test transport unavailable');
             }
         };
         $processor = $this->processor($db, $transport);
@@ -410,7 +434,7 @@ final class FiscalQueueProcessorTest
         $transport = new class implements AeatTransport {
             public function send(array $fiscalPayload): array
             {
-                throw new \RuntimeException('Temporary AEAT failure');
+                throw new \Prisma\Sif\Exception\AeatNotSentException('Temporary AEAT failure');
             }
         };
 
@@ -434,7 +458,7 @@ final class FiscalQueueProcessorTest
         $transport = new class implements AeatTransport {
             public function send(array $fiscalPayload): array
             {
-                throw new \RuntimeException('Synthetic AEAT outage');
+                throw new \Prisma\Sif\Exception\AeatNotSentException('Synthetic AEAT outage');
             }
         };
         $processor = $this->processor($db, $transport);
@@ -539,7 +563,7 @@ final class FiscalQueueProcessorTest
         $transport = new class implements AeatTransport {
             public function send(array $fiscalPayload): array
             {
-                throw new \RuntimeException('Synthetic retryable failure before remote delivery');
+                throw new \Prisma\Sif\Exception\AeatNotSentException('Synthetic retryable failure before remote delivery');
             }
         };
         $previousTimezone = date_default_timezone_get();
