@@ -214,5 +214,23 @@ assert.match(browser, /quote_token: uc118QuoteToken/);
 assert.match(browser, /confirmacio_oferta: "1"/);
 assert.match(endpoint, /UC118_GROUP_PRESENTATION_REQUIRED/);
 assert.match(upload, /if \(\$uc118PresentedQuoteVerified !== true\)/);
-assert.match(endpoint, /->enviarDades\(\$comentaris, \$mailing, \$tipusInsc, true\)/);
-console.log('UC-118 locked price and two-request quote presentation source contract PASS (static, no MySQL, no SMTP)');
+// UC118+UC091 integration: a raw boolean cannot bypass the signed
+// presentation evidence and its separate frozen commercial digest.
+assert.match(endpoint, /->enviarDades\(\s*\$comentaris,\s*\$mailing,\s*\$tipusInsc,\s*true,\s*\$uc091Handoff\s*\)/);
+assert.ok(endpoint.indexOf('Uc118Uc091GroupHandoff::verifyPost(') <
+          endpoint.indexOf('->enviarDades('));
+assert.match(group, /Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects\(/);
+const preEffects = upload.indexOf('Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects(');
+const dbIngress = upload.indexOf('new ConnexioBBDDSTMT()');
+assert.ok(preEffects >= 0 && preEffects < dbIngress,
+          'signed evidence must be verified before opening the legacy DB');
+assert.ok(upload.indexOf('Uc118Uc091GroupHandoff::stageBeforeCommit(') <
+          upload.indexOf('$connexio->commitTransaction()'));
+assert.match(group, /uc091_group_quote_snapshot/);
+assert.match(previewEndpoint, /Uc118Uc091GroupHandoff::present\(/);
+assert.match(browser, /uc091_quote_token: uc091QuoteToken/);
+const uc091Handoff = read('web/inc/Uc118Uc091GroupHandoff.php');
+assert.match(uc091Handoff, /static function assertVerifiedBeforeEffects\(/);
+assert.match(uc091Handoff, /Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary\(/);
+assert.doesNotMatch(uc091Handoff, /'secret' => \$secret/);
+console.log('UC-118 and UC-091 frozen WEB quote source contract PASS (static, no DB/SMTP)');
