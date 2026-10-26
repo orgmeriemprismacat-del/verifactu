@@ -307,9 +307,10 @@ try {
         && count($db->parties) === 1
         && count($db->lines) === 1);
 
-    // A duplicate-key race is the ONLY retriable SQLSTATE 23000 failure.
-    // A rejected foreign-key or CHECK constraint must not be interpreted as
-    // proof that an existing commercial operation may be reused.
+    // PREPARED expectation after UC-020's shared CommercialPdoBoundary:
+    // every native INSERT exception becomes a controlled unavailable result.
+    // This first attempt cannot reinterpret any integrity error as a replay;
+    // a later identical request can still find the original frozen operation.
     $forceInsertError = static function (string $state, ?int $errno) use ($db): void {
         $db->missNextIdempotencyLookup = true;
         $db->insertIntegrityError = [$state, $errno];
@@ -317,51 +318,45 @@ try {
     $beforeIntegrityWrites = $db->writes;
     $beforeIntegrityReads = $db->reads;
     $forceInsertError('23000', 1452); // Foreign key, not duplicate key.
-    $caughtNative = null;
-    try {
-        $stage('20.00', '0.00', '50.00');
-    } catch (PDOException $error) {
-        $caughtNative = (int) ($error->errorInfo[1] ?? 0);
-    }
-    $check('MySQL FK 1452 propagates instead of replaying commercial state',
-        $caughtNative === 1452 && $db->writes === $beforeIntegrityWrites);
-    $check('nonduplicate integrity error never rereads a prior operation',
-        $db->reads === $beforeIntegrityReads + 1);
+    $reject('MySQL FK 1452 becomes controlled unavailable instead of replaying commercial state', 503,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $check('nonduplicate integrity error never writes or rereads a prior operation',
+        $db->writes === $beforeIntegrityWrites && $db->reads === $beforeIntegrityReads + 1);
 
     $beforeIntegrityReads = $db->reads;
     $forceInsertError('23000', null); // SQLSTATE without MySQL native errno.
-    $caughtNative = 'not-thrown';
-    try {
-        $stage('20.00', '0.00', '50.00');
-    } catch (PDOException $error) {
-        $caughtNative = $error->errorInfo[1] ?? null;
-    }
-    $check('ambiguous SQLSTATE 23000 without MySQL 1062 propagates',
-        $caughtNative === null && $db->writes === $beforeIntegrityWrites
+    $reject('ambiguous SQLSTATE 23000 becomes controlled unavailable', 503,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $check('ambiguous integrity failure leaves no writes or replay lookup',
+        $db->writes === $beforeIntegrityWrites
         && $db->reads === $beforeIntegrityReads + 1);
 
     $beforeIntegrityReads = $db->reads;
     $forceInsertError('23000', 1062);
+    $reject('MySQL duplicate 1062 first attempt is controlled unavailable', 503,
+        static fn () => $stage('20.00', '0.00', '50.00'));
+    $check('duplicate first attempt cannot write or reinterpret a failed INSERT',
+        $db->writes === $beforeIntegrityWrites && $db->reads === $beforeIntegrityReads + 1);
+    $beforeRetryReads = $db->reads;
+    $beforeRetryCapacityReads = $db->documentCapacityReads;
     $recovered = $stage('20.00', '0.00', '50.00');
-    $check('MySQL duplicate 1062 rereads the matching frozen operation',
+    $check('later identical request reuses the matching frozen operation',
         !$recovered['operation_created']
         && $recovered['uuid_operation'] === $first['uuid_operation']
         && $recovered['uuid_operation_line'] === $first['uuid_operation_line']
-        && $db->reads >= $beforeIntegrityReads + 4);
-    $check('duplicate-key recovery does not create new commercial rows',
-        $db->writes === $beforeIntegrityWrites && count($db->operations) === 1);
+        && $db->reads >= $beforeRetryReads + 3);
+    $check('later same-key recovery creates no new commercial rows or capacity read',
+        $db->writes === $beforeIntegrityWrites && count($db->operations) === 1
+        && $db->documentCapacityReads === $beforeRetryCapacityReads);
 
     $forceInsertError('23000', 1062);
-    $caughtNative = null;
-    try {
-        // The duplicate may concern a different unique key. If no saved
-        // operation matches this event, do not silently invent an answer.
-        $stage('30.00', '10.00', '50.00');
-    } catch (PDOException $error) {
-        $caughtNative = (int) ($error->errorInfo[1] ?? 0);
-    }
-    $check('duplicate 1062 without matching idempotency key propagates',
-        $caughtNative === 1062 && $db->writes === $beforeIntegrityWrites);
+    // A duplicate may concern a different unique key; without a saved event,
+    // the failed INSERT cannot authorize an invented operation or line.
+    $reject('duplicate 1062 without matching idempotency key is controlled unavailable', 503,
+        static fn () => $stage('30.00', '10.00', '50.00'));
+    $check('unmatched duplicate cannot create any new commercial row',
+        $db->writes === $beforeIntegrityWrites && count($db->operations) === 1
+        && count($db->parties) === 1 && count($db->lines) === 1);
 
     // Independent consistency of PRICE and TAX snapshots matters on retry.
     // An altered DB row or a partial migration must never become an

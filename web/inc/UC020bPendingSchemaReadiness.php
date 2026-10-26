@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/Uc087EnrollmentSchemaGuard.php';
+
 /**
  * UC-020b WEB-DEV metadata inspector. SELECT only; no locks, DDL or customer rows.
  * Readiness is an observation, NOT permission to migrate, pay or deploy.
@@ -75,11 +77,12 @@ final class UC020bPendingSchemaReadiness
         }
 
         $columnRows = $this->read(
-            "SELECT TABLE_NAME,COLUMN_NAME FROM information_schema.COLUMNS "
+            "SELECT TABLE_NAME,COLUMN_NAME,DATA_TYPE,CHARACTER_MAXIMUM_LENGTH,IS_NULLABLE,EXTRA FROM information_schema.COLUMNS "
             . "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN "
             . "('inscripcions','uc020b_pending_enrollment_request','uc020b_web_projection_receipt')"
         );
         $columns = [];
+        $academicColumns = [];
         foreach ($columnRows as $row) {
             $name = $row['TABLE_NAME'] ?? null;
             $column = $row['COLUMN_NAME'] ?? null;
@@ -88,7 +91,22 @@ final class UC020bPendingSchemaReadiness
                 throw new RuntimeException('UC020B_SCHEMA_COLUMN_METADATA_INVALID', 503);
             }
             // MySQL column identifiers are case-insensitive; legacy has Poblacio/usuari.
-            $columns[$name][strtoupper($column)] = true;
+            $canonicalColumn = strtoupper($column);
+            $columns[$name][$canonicalColumn] = true;
+            if ($name === 'inscripcions'
+                && in_array($canonicalColumn, ['DNI','TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT'], true)) {
+                if (isset($academicColumns[$canonicalColumn])) {
+                    throw new RuntimeException('UC020B_SCHEMA_COLUMN_METADATA_INVALID', 503);
+                }
+                $length = $row['CHARACTER_MAXIMUM_LENGTH'] ?? null;
+                $academicColumns[$canonicalColumn] = [
+                    'type' => strtolower((string)($row['DATA_TYPE'] ?? '')),
+                    'length' => (is_int($length) || is_string($length))
+                        && ctype_digit((string)$length) ? (int)$length : 0,
+                    'nullable' => $row['IS_NULLABLE'] ?? null,
+                    'extra' => $row['EXTRA'] ?? null,
+                ];
+            }
         }
 
         $indexRows = $this->read(
@@ -146,13 +164,28 @@ final class UC020bPendingSchemaReadiness
                 }
             }
         }
-        $pending = $checks['inscripcions_innodb']
+        // A missing academic cutover migration must block new admissions,
+        // without disabling projection/recovery of already committed legacy rows.
+        try {
+            Uc087EnrollmentSchemaGuard::assertColumns($academicColumns);
+            $checks['inscripcions_typed_document_columns'] = true;
+        } catch (RuntimeException) {
+            $checks['inscripcions_typed_document_columns'] = false;
+        }
+        // The SIF reader supports both historical absence and both optional
+        // columns; a physically partial migration cannot support projection.
+        $checks['inscripcions_document_columns_consistent'] =
+            isset($columns['inscripcions']['TIPUS_DOCUMENT'])
+            === isset($columns['inscripcions']['PAIS_EMISSOR_DOCUMENT']);
+        $legacyPending = $checks['inscripcions_innodb']
             && $checks['inscripcions_columns']
             && $checks['inscripcions_single_column_unique_keys']
             && $checks['uc020b_pending_enrollment_request_innodb']
             && $checks['uc020b_pending_enrollment_request_columns']
             && $checks['uc020b_pending_enrollment_request_single_column_unique_keys'];
-        $projection = $pending
+        $pending = $legacyPending && $checks['inscripcions_typed_document_columns'];
+        $projection = $legacyPending
+            && $checks['inscripcions_document_columns_consistent']
             && $checks['uc020b_web_projection_receipt_innodb']
             && $checks['uc020b_web_projection_receipt_columns']
             && $checks['uc020b_web_projection_receipt_single_column_unique_keys'];
@@ -160,6 +193,7 @@ final class UC020bPendingSchemaReadiness
             'checks' => $checks,
             'gates' => [
                 'pending_schema_ready_for_deferred_tests' => $pending,
+                'legacy_pending_schema_ready_for_deferred_tests' => $legacyPending,
                 'projection_schema_ready_for_deferred_tests' => $projection,
                 'payment_authorized' => false,
                 'migration_authorized' => false,

@@ -20,14 +20,15 @@ async function observeAcknowledgment(source,evaluate,channel,response) {
   const request=channel==='GRUP'?'requestDades':'sendInscr';
   const match=new RegExp(request+'\\.done\\(([^]*?)\\);\\s*'+request+'\\.fail\\(').exec(source);
   if(!match)throw new Error('Missing enrollment-success callback for '+channel);
-  const state={messages:[],redirects:[],submitted:[],forms:[],hidden:0,unlocked:false,removed:[],cleared:0,requests:0};
+  const state={messages:[],redirects:[],submitted:[],forms:[],texts:[],modals:[],hidden:0,unlocked:false,removed:[],cleared:0,requests:0};
   const storage=new Map([
     ['uc015_pack_request_id_SYNTHETIC_PACK','original-pack-request'],
     ['uc107:request:synthetic','original-individual-capability']
   ]);
   const $=selector=>({
-    modal(action){if(selector==='#modalLoading'&&action==='hide')state.hidden++;return this;},
+    modal(action){state.modals.push({selector,action});if(selector==='#modalLoading'&&action==='hide')state.hidden++;return this;},
     prop(name,value){if(selector==='#form_enviar_dades'&&name==='disabled'&&value===false)state.unlocked=true;return this;},
+    text(value){state.texts.push({selector,value});return this;},
     html(){return 'synthetic price';}
   });
   $.ajax=()=>{state.requests++;throw new Error('Acknowledgment callback must not resubmit enrollment');};
@@ -104,6 +105,31 @@ module.exports=async function runConfirmationAcknowledgmentContract(read,evaluat
         check(s.removed.length===0&&s.cleared===0,channel+' keeps original request capability');
       }
     }
+  }
+  // UC020b's explicitly gated pending admission is an academic request,
+  // independent from the normal UC107 confirmation/payment token protocol.
+  const pendingSource=read(channels[0][1]);
+  const pendingBase={ok:true,status:'PENDING_SIF',idInsc:71,
+    paymentEnabled:false,placeReserved:false,sifCaseCreated:false,notificationSent:false};
+  for(const status of ['PENDING_SIF','SIF_OPERATION_STAGED']) {
+    const payload={...pendingBase,status,message:'<img src=x>PRIVATE_DOCUMENT'};
+    const result=await observeAcknowledgment(pendingSource,evaluate,'CURS',JSON.stringify(payload));
+    const s=result.state;
+    check(s.messages.length===0&&s.redirects.length===0&&s.submitted.length===0,'pending '+status+' never becomes a confirmation or payment token');
+    check(s.requests===0,'pending '+status+' cannot upload evidence or resubmit enrollment');
+    check(s.texts.length===2&&s.texts.every(item=>!item.value.includes('PRIVATE_DOCUMENT')&&!item.value.includes('<img')),'pending '+status+' renders fixed inert local status only');
+    check(s.modals.filter(item=>item.selector==='#modalSuccess'&&item.action==='show').length===1,'pending '+status+' displays one pending acknowledgment');
+    check(s.removed.length===0&&s.cleared===0&&result.individualCapability==='original-individual-capability','pending '+status+' preserves the original request capability');
+  }
+  const pendingMalformed=['{PRIVATE_DOCUMENT',
+    JSON.stringify({...pendingBase,ok:false}),JSON.stringify({...pendingBase,status:'CONFIRMED'}),
+    JSON.stringify({...pendingBase,idInsc:'71'}),JSON.stringify({...pendingBase,idInsc:0}),
+    ...['paymentEnabled','placeReserved','sifCaseCreated','notificationSent'].map(key=>JSON.stringify({...pendingBase,[key]:true}))];
+  for(const body of pendingMalformed) {
+    const result=await observeAcknowledgment(pendingSource,evaluate,'CURS',body),s=result.state;
+    check(s.messages.length===1&&!s.messages[0].includes('PRIVATE_DOCUMENT')&&!s.messages[0].includes('<img'),'unconfirmed pending JSON exposes only fixed recovery text');
+    check(s.redirects.length===0&&s.submitted.length===0&&s.requests===0&&s.texts.length===0,'unconfirmed pending JSON cannot navigate, upload or claim acceptance');
+    check(s.removed.length===0&&s.cleared===0&&result.individualCapability==='original-individual-capability','unconfirmed pending JSON retains the same request capability');
   }
   for(const[channel,file,helper]of [
     ['PACK',channels[3][1],'respostaConfirmacioPackValida'],

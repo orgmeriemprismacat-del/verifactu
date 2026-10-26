@@ -51,8 +51,8 @@ try {
 		return;
 	}
 	// UC-020b DEV-only provisional admission is a SEPARATE no-checkout path.
-	// This is not the legacy enrollment flow: no IDPAG, recovery SMTP,
-	// payment link, course seat or fiscal record is created here. The feature
+	// Its dedicated writer reserves the canonical IDPAG, without recovery SMTP,
+	// payment link, course seat or fiscal record. The feature
 	// remains disabled without an explicitly approved category/course policy.
 	if (in_array($submittedDiscountType, [5, 6, 7, 8], true)
 		&& getenv('SIF_ENV') === 'development'
