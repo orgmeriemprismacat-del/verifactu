@@ -21,7 +21,7 @@ final class Uc130ReviewFakePDO extends PDO
     public function inTransaction(): bool { return $this->active; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
-        if (!str_contains($query, 'SELECT group_id,payload_hash,snapshot_json')
+        if (!str_contains($query, 'SELECT group_id,commercial_version,payload_hash,snapshot_json')
             || !str_contains($query, "state='REVIEW'")
             || (!str_contains($query, ' FOR SHARE') && !str_contains($query, ' FOR UPDATE'))) {
             throw new LogicException('Unexpected query in UC130 REVIEW policy test');
@@ -35,8 +35,8 @@ $group = '00000000-0000-4000-a000-000000000011';
 $make = static function (array $ids, ?string $scope = null) use ($group): array {
     $scope ??= $group;
     $snapshot = ['contract_version'=>'UC130-PAYMENT-SNAPSHOT-V1',
-        'group_id'=>$scope, 'enrollment_ids'=>$ids, 'lines'=>[], 'total_cents'=>100];
-    return ['group_id'=>$scope, 'payload_hash'=>Uc130CourseCheckoutContext::hash($snapshot),
+        'group_id'=>$scope, 'commercial_version'=>1, 'enrollment_ids'=>$ids, 'lines'=>[], 'total_cents'=>100];
+    return ['group_id'=>$scope, 'commercial_version'=>1, 'payload_hash'=>Uc130CourseCheckoutContext::hash($snapshot),
         'snapshot_json'=>json_encode($snapshot, JSON_THROW_ON_ERROR)];
 };
 $checks = 0;
@@ -68,6 +68,10 @@ $denies([$brokenHash], [3], 'hash mismatch');
 $denies([$make(['1'])], [3], 'non-integer ID');
 $denies([$make([0])], [3], 'zero ID');
 $denies([$make([1], 'different-group')], [3], 'wrong group');
+$wrongVersion=$make([1]);$wrongVersion['commercial_version']=2;
+$denies([$wrongVersion], [3], 'wrong commercial version');
+$denies([$make([2,1])], [3], 'unsorted REVIEW member IDs');
+$denies([$make([1,1])], [3], 'duplicate REVIEW member IDs');
 $denies([$make(range(1,201))], [300], 'oversized snapshot');
 try {
     Uc130CourseCheckoutContext::assertNoReviewedOverlap(new Uc130ReviewFakePDO([], false), $group, [1]);
