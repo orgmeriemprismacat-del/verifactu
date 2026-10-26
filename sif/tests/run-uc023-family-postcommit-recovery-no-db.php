@@ -33,13 +33,13 @@ $p2 = '22222222-2222-4222-8222-222222222222';
 $f1 = '44444444-4444-4444-8444-444444444444';
 $f2 = '55555555-5555-4555-8555-555555555555';
 $family = [
-    'ok' => true, 'inscription_id' => $insc,
+    'ok' => true, 'inscription_id' => $insc, 'idpag' => 150,
     'invoice_uuids' => [$f1, $f2],
     'projected_payment' => '30.00', 'status' => 'PARTIALLY_PAID',
 ];
 $receipts = [
-    ['uuid_payment'=>$p1, 'uuid_factura'=>$f1, 'inscription_id'=>$insc, 'receipt_amount'=>'10.00'],
-    ['uuid_payment'=>$p2, 'uuid_factura'=>$f2, 'inscription_id'=>$insc, 'receipt_amount'=>'20.00'],
+    ['uuid_payment'=>$p1, 'uuid_factura'=>$f1, 'inscription_id'=>$insc, 'idpag'=>150, 'receipt_amount'=>'10.00'],
+    ['uuid_payment'=>$p2, 'uuid_factura'=>$f2, 'inscription_id'=>$insc, 'idpag'=>150, 'receipt_amount'=>'20.00'],
 ];
 $makeSummary = static fn(string $payment): array => [
     'status'=>'VERIFIED', 'uuid_payment'=>$payment, 'invoice_count'=>1,
@@ -105,6 +105,9 @@ try {
         'duplicate_uuid' => [$receipts[0], $receipts[0]],
         'foreign_invoice' => [array_replace($receipts[0], ['uuid_factura'=>'77777777-7777-4777-8777-777777777777'])],
         'wrong_enrollment' => [array_replace($receipts[0], ['inscription_id'=>35])],
+        'wrong_idpag' => [array_replace($receipts[0], ['idpag'=>151])],
+        'uncanonical_idpag' => [array_replace($receipts[0], ['idpag'=>'150'])],
+        'overstated_sum' => [array_replace($receipts[0], ['receipt_amount'=>'31.00'])],
         'noncanonical_amount' => [array_replace($receipts[0], ['receipt_amount'=>'10.000'])],
         'float_amount' => [array_replace($receipts[0], ['receipt_amount'=>10.0])],
         'missing_original_payment' => [array_replace($receipts[0], ['uuid_payment'=>null])],
@@ -157,6 +160,27 @@ try {
         && ($out['postcommit_status'] ?? null) === 'PENDING_OR_REVIEW');
     $sif->transaction = false;
 
+    $wrongOwnerFamily = array_replace($family, ['idpag'=>151]);
+    $out = $worker->resume($sif, [], $insc, $wrongOwnerFamily);
+    $check('wrong family IDPAG rejected before UC047 writes',
+        ($out['receipt_count'] ?? null) === 0 && ($out['retry_payment'] ?? null) === false);
+    $missingOwnerFamily = $family; unset($missingOwnerFamily['idpag']);
+    $out = $worker->resume($sif, [], $insc, $missingOwnerFamily);
+    $check('missing family IDPAG cannot be inferred from browser',
+        ($out['receipt_count'] ?? null) === 0 && ($out['retry_payment'] ?? null) === false);
+
+    $multipleSummary = new Uc023FamilyPostcommitRecovery(
+        static fn():array => [$receipts[0]],
+        static function () use ($makeSummary, $p1):array {
+            return array_replace($makeSummary($p1), ['invoice_count'=>2]);
+        },
+        static fn():array => throw new LogicException('UC058 must not enqueue multiinvoice')
+    );
+    $out = $multipleSummary->resume($sif, [], $insc, $family);
+    $check('multiinvoice summary cannot authorize single-receipt notice',
+        ($out['verified_summary_count'] ?? null) === 0
+        && ($out['queued_or_reused_count'] ?? null) === 0);
+
     $invalidFamily = array_replace($family, ['projected_payment'=>'0.00']);
     $out = $worker->resume($sif, [], $insc, $invalidFamily);
     $check('zero family payment is not recovery proof',
@@ -169,6 +193,8 @@ try {
         && str_contains($sourceCode, 'LIMIT 101')
         && str_contains($sourceCode, "COUNT(*) FROM payment_allocation")
         && str_contains($sourceCode, "COUNT(*) FROM enrollment_fund_movement")
+        && str_contains($sourceCode, "p.IDPAG, p.IMPORT AS PAYMENT_AMOUNT")
+        && str_contains($sourceCode, "self::positiveId($row['IDPAG'] ?? null) !== $expectedIdpag")
         && !str_contains($sourceCode, 'INSERT INTO')
         && !str_contains($sourceCode, 'UPDATE payment_transaction'));
     $check('single CLI orders WEB projection before recovery',
