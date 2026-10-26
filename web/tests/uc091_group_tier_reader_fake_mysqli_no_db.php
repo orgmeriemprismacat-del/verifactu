@@ -11,6 +11,7 @@ final class mysqli {
         ['33','5',null,'90.00','2026-01-01',null],
     ];
     public string $clock = '2026-10-24 12:00:00';
+    public string $expectedEdition = '10';
     public array $sql = [];
     public bool $failQuery = false;
     public bool $inTransaction = true;
@@ -40,8 +41,12 @@ final class Uc091FakeStmt {
         } elseif (str_contains($this->sql, 'CURRENT_TIMESTAMP')) {
             $this->rows = [[$this->db->clock]];
         } elseif (str_contains($this->sql, 'INNER JOIN preu')) {
-            if ($this->bindings[0] !== 'G01' || $this->bindings[1] !== 2026 || $this->bindings[2] !== '10') {
+            if ($this->bindings[0] !== 'G01' || $this->bindings[1] !== 2026 || $this->bindings[2] !== $this->db->expectedEdition) {
                 throw new RuntimeException('Wrong server edition binding');
+            }
+            if (!str_contains($this->sql, 'c.PUBLIC = 1')
+                || !str_contains($this->sql, "c.ESTAT NOT IN ('0','T')")) {
+                throw new RuntimeException('Closed or unpublished course guard missing');
             }
             $this->rows = $this->db->edition;
         } elseif (str_contains($this->sql, 'FROM descomptes_grup')) {
@@ -128,6 +133,21 @@ $run('locked-quote-rejects-read-committed',static function()use($reject){
     $db = new mysqli();$db->isolation='READ-COMMITTED';
     $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
 });
+foreach (['A','B2','0','00','12','1'] as $edition) {
+    $run('valid-UC118-alphanumeric-edition-'.$edition,static function()use($edition,$assert){
+        $db=new mysqli();$db->expectedEdition=$edition;
+        $got=Uc091GroupTierQuoteReader::preview($db,'G01',2026,$edition,3);
+        $assert($got['edition']['month']===$edition,'Edition ID changed or coerced');
+        $assert($got['participant']['TOTAL']==='100.00','Tariff lost for edition');
+    });
+}
+foreach (['','AAA','/','é','A;', ' A', 'A '] as $edition) {
+    $run('reject-invalid-UC118-edition-'.json_encode($edition),static function()use($edition,$reject){
+        $db=new mysqli();$db->expectedEdition=$edition;
+        $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,$edition,3));
+        if($db->sql!==[])throw new RuntimeException('Invalid edition reached SQL');
+    });
+}
 $run('reader-seal-roundtrip',static function()use($quote){
     $sealed=Uc091GroupTierQuoteSeal::seal($quote(new mysqli()),[101,102,103]);
     Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$quote(new mysqli()),[101,102,103]);
