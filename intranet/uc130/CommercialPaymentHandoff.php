@@ -37,16 +37,7 @@ final class CommercialPaymentHandoff
             $built=CommercialPaymentSnapshot::build($group,$ids,$freshBindings);
             $q=$this->query("SELECT draft_id FROM uc130_commercial_draft WHERE group_id=? AND state='DRAFT' LIMIT 1 FOR UPDATE",[$groupId]);
             if ($q->fetchColumn()!==false) throw new Uc130Error('UC130_HANDOFF_UNCONFIRMED_DRAFT',409);
-            // A different frozen recipient or enrollment subset must not bypass
-            // an unresolved incident simply by generating another handoff UUID.
-            // The same group row lock serializes overlapping prepare commands.
-            $reviews=$this->query("SELECT * FROM uc130_payment_handoff WHERE group_id=? AND state='REVIEW' FOR UPDATE",[$groupId]);
-            foreach ($reviews->fetchAll(\PDO::FETCH_ASSOC) as $review) {
-                $frozen=$this->frozen($review); // corrupt REVIEW evidence fails closed
-                $reviewIds=CommercialValue::ids($frozen['enrollment_ids']??null);
-                if (array_intersect($ids,$reviewIds)!==[])
-                    throw new Uc130Error('UC130_HANDOFF_IN_REVIEW',409);
-            }
+            $this->assertNoReviewedOverlap($groupId,$ids);
             $id=CommercialValue::uuid('UC130-HANDOFF:'.$built['payload_hash']);
             $row=$this->row($groupId,$id,true,false);
             if ($row!==null) self::assertLiveState($row);
@@ -95,6 +86,9 @@ final class CommercialPaymentHandoff
                 throw new Uc130Error('UC130_HANDOFF_UNCONFIRMED_DRAFT',409);
             $draft->closeCursor();
             $frozen=$this->frozen($row);
+            // A still-live handoff may overlap a *different* reviewed snapshot.
+            // Do not export it to the owner before these enrollments are reconciled.
+            $this->assertNoReviewedOverlap($groupId,CommercialValue::ids($frozen['enrollment_ids']??null));
             // The previously confirmed fiscal recipient must still match all
             // selected enrollments before handing off any commercial payload.
             if ($this->sif===null)
@@ -129,6 +123,7 @@ final class CommercialPaymentHandoff
             self::assertLiveState($row);
             if ((int)$row['commercial_version']!==$group['commercial_version']) throw new Uc130Error('UC130_HANDOFF_STALE_VERSION',409);
             $snapshot=$this->frozen($row);
+            $this->assertNoReviewedOverlap($groupId,CommercialValue::ids($snapshot['enrollment_ids']??null));
             $owner=$this->ownerIntent($intentUuid);
             $receipt=CommercialPaymentSnapshot::verifyOwnerIntent($snapshot,$owner);
             if ($row['state']==='ACKNOWLEDGED') {
@@ -166,6 +161,19 @@ final class CommercialPaymentHandoff
      * accept an ACK against a row already placed under review.
      * Historical journal replays and read-only status remain available.
      */
+    /** Caller holds the group row FOR UPDATE. Review snapshot hashes and
+     * affected enrollments under the same transaction before new owner work. */
+    private function assertNoReviewedOverlap(string $groupId,array $ids): void
+    {
+        $reviews=$this->query("SELECT * FROM uc130_payment_handoff WHERE group_id=? AND state='REVIEW' FOR UPDATE",[$groupId]);
+        foreach ($reviews->fetchAll(\PDO::FETCH_ASSOC) as $review) {
+            $frozen=$this->frozen($review); // invalid REVIEW evidence fails closed
+            $reviewIds=CommercialValue::ids($frozen['enrollment_ids']??null);
+            if (array_intersect($ids,$reviewIds)!==[])
+                throw new Uc130Error('UC130_HANDOFF_IN_REVIEW',409);
+        }
+    }
+
     private static function assertLiveState(array $row): void
     {
         if (!in_array($row['state']??null,['QUEUED','ACKNOWLEDGED'],true)) {
