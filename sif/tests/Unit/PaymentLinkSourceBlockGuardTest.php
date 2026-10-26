@@ -74,8 +74,19 @@ final class LinkBlockGuardFakePdo extends PDO
     {
     }
 
+    public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
+    {
+        if ($query !== 'SELECT DATABASE()') {
+            throw new \LogicException('Unexpected guard database query');
+        }
+        return new LinkBlockGuardFakeStatement($this, $this->revoked, 'database');
+    }
+
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
+        if (str_contains($query, 'information_schema.TABLES')) {
+            return new LinkBlockGuardFakeStatement($this, $this->revoked, 'metadata');
+        }
         if (!str_contains($query, 'FROM payment_link_source_block')) {
             throw new \RuntimeException('Unexpected guard query');
         }
@@ -85,18 +96,25 @@ final class LinkBlockGuardFakePdo extends PDO
 
 final class LinkBlockGuardFakeStatement extends PDOStatement
 {
-    public function __construct(private LinkBlockGuardFakePdo $db, private bool $revoked)
+    public function __construct(
+        private LinkBlockGuardFakePdo $db, private bool $revoked,
+        private string $kind = 'source_block'
+    )
     {
     }
 
     public function execute(?array $params = null): bool
     {
-        $this->db->params = $params ?? [];
+        if ($this->kind === 'source_block') {
+            $this->db->params = $params ?? [];
+        }
         return true;
     }
 
     public function fetchColumn(int $column = 0): mixed
     {
+        if ($this->kind === 'database') { return 'sif_test'; }
+        if ($this->kind === 'metadata') { return 0; }
         return $this->revoked ? 1 : false;
     }
 }

@@ -1,0 +1,13 @@
+{
+    "metadata": {
+        "EXTRA": "STORED GENERATED",
+        "GENERATION_EXPRESSION": "(case when (`STATE` = _utf8mb4\\'REQUESTED\\') then `ID_INSC` else NULL end)"
+    },
+    "inspection": {
+        "index_present": true,
+        "column_present": true,
+        "index_ready": true,
+        "column_ready": true,
+        "ready": true
+    }
+}

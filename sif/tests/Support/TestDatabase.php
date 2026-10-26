@@ -67,6 +67,17 @@ final class TestDatabase
 
     public static function assertSafeTestConfig(array $config): void
     {
+        self::assertSafeNamedTestConfig($config, '/^sif_test(?:_[a-z0-9_]+)?$/D');
+    }
+
+    /** WEB fixture only; never broadens the fiscal reset database allowlist. */
+    public static function assertSafeLegacyTestConfig(array $config): void
+    {
+        self::assertSafeNamedTestConfig($config, '/^sif_legacy_test(?:_[a-z0-9_]+)?$/D');
+    }
+
+    private static function assertSafeNamedTestConfig(array $config, string $databasePattern): void
+    {
         if (($config['env'] ?? '') !== 'test') {
             throw new \RuntimeException('Destructive test actions require SIF_ENV=test.');
         }
@@ -88,7 +99,7 @@ final class TestDatabase
 
         $database = $options['dbname'] ?? '';
         $host = strtolower($options['host'] ?? '');
-        if (!preg_match('/^sif_test(?:_[a-z0-9_]+)?$/D', $database)
+        if (!preg_match($databasePattern, $database)
             || !in_array($host, ['127.0.0.1', 'localhost'], true)
         ) {
             throw new \RuntimeException('Tests require an explicitly named sif_test* database on localhost.');

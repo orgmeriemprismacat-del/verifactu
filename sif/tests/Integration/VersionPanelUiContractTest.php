@@ -123,7 +123,7 @@ final class VersionPanelUiContractTest
 
         Assert::stringContainsString("'uc-010-version-governance-e2e-controlled'", $script);
         Assert::stringContainsString("['test', 'preproduction']", $script);
-        Assert::stringContainsString("in_array('--execute', $args, true)", $script);
+        Assert::stringContainsString("in_array('--execute', \$args, true)", $script);
         Assert::stringContainsString('SIF_UC010_E2E_MUTATION_ENABLED', $script);
         Assert::stringContainsString('SIF_UC010_E2E_EXPECTED_DB', $script);
         Assert::stringContainsString('SIF_UC010_E2E_PRODUCTION_DB', $script);

@@ -29,6 +29,8 @@ $index = [['NON_UNIQUE' => 0, 'SEQ_IN_INDEX' => 1, 'COLUMN_NAME' => 'ACTIVE_ID_I
 $column = [['EXTRA' => 'STORED GENERATED', 'GENERATION_EXPRESSION' => "case when (`STATE` = _utf8mb4'REQUESTED') then `ID_INSC` else NULL end"]];
 $cases = [
     ['canonical index and generated expression', $index, $column, true],
+    ['MySQL 8.4 metadata escapes literal quotes', $index, [['EXTRA'=>'STORED GENERATED','GENERATION_EXPRESSION'=>str_replace("'", "\\'", $column[0]['GENERATION_EXPRESSION'])]], true],
+    ['escaped wrong state still rejected', $index, [['EXTRA'=>'STORED GENERATED','GENERATION_EXPRESSION'=>str_replace("'", "\\'", "case when STATE = 'COMMITTED' then ID_INSC else NULL end")]], false],
     ['missing index', [], $column, false],
     ['nonunique index', [['NON_UNIQUE'=>1,'SEQ_IN_INDEX'=>1,'COLUMN_NAME'=>'ACTIVE_ID_INSC']], $column, false],
     ['composite unique does not serialize inscription alone', array_merge($index, [['NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>2,'COLUMN_NAME'=>'REQUEST_ID']]), $column, false],

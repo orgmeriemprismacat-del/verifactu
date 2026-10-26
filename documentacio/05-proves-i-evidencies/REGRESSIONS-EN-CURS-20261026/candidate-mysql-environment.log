@@ -1,0 +1,4 @@
+8.4.13	utf8mb4	utf8mb4_unicode_ci
+sif_test	utf8mb4_unicode_ci
+sif_legacy_test	utf8mb4_unicode_ci
+sif_legacy_intranet_test	utf8mb4_unicode_ci

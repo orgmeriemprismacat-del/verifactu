@@ -14,7 +14,7 @@ use Prisma\Sif\Tests\Support\TestDatabase;
  * UC-106: a single-course PAY request must identify exactly one existing
  * WEB enrollment, even when that enrollment has never been paid.
  *
- * These synthetic MySQL fixtures are TEMPORARY and live only on sif_test*.
+ * These synthetic MySQL fixtures live only on sif_test* and are cleaned up.
  * No production/WEB migration, bank authorization or invoice is executed.
  */
 final class Uc106UnpaidEnrollmentLookupTest
@@ -110,8 +110,10 @@ final class Uc106UnpaidEnrollmentLookupTest
     private function database(): PDO
     {
         $db = TestDatabase::fresh();
+        $db->exec('DROP TABLE IF EXISTS inscripcions');
+        register_shutdown_function(static fn () => $db->exec('DROP TABLE IF EXISTS inscripcions'));
         $db->exec(
-            "CREATE TEMPORARY TABLE inscripcions (
+            "CREATE TABLE inscripcions (
                 ID BIGINT UNSIGNED NOT NULL PRIMARY KEY,
                 IDPAG BIGINT UNSIGNED NOT NULL,
                 `ANY` INT NOT NULL,
@@ -134,6 +136,8 @@ final class Uc106UnpaidEnrollmentLookupTest
                 TIPUS_INSC VARCHAR(1) NULL,
                 TIPUS_DESC INT NULL,
                 VALID_DESC INT NULL,
+                USOC_PAYMENT_MODEL VARCHAR(32) NULL,
+                ENTITAT BIGINT NULL,
                 INDEX idx_uc106_idpag (IDPAG)
             ) ENGINE=InnoDB"
         );

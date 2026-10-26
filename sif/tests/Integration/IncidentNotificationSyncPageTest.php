@@ -21,7 +21,8 @@ final class IncidentNotificationSyncPageTest
             new IncidentRepository(), new IncidentActionRepository(),
             ['AUDITOR_FISCAL'], ['SIF_ADMIN']
         );
-        $manager = ['actor_id' => 'notification-test', 'roles' => ['SIF_ADMIN']];
+        $manager = ['actor_id' => 'notification-test', 'roles' => ['SIF_ADMIN'],
+            'request_id' => 'notification-sync-page-test'];
         $reader = ['actor_id' => 'notification-reader', 'roles' => ['AUDITOR_FISCAL']];
 
         $ids = [];

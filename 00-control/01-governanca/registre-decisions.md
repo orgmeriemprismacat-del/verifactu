@@ -2440,3 +2440,32 @@ DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Branca acompanyant
 `fix/implemented-uc-regressions-20261026`, dependent de #1329 i preparada per
 revisió separada a la PR esborrany [#1337](https://github.com/orgmeriemprismacat-del/verifactu/pull/1337).
 Suite global encara FAIL; sense merge, hosting o desplegament.
+
+## 2026-10-26 — Revisió dels fronts en curs i correccions aïllades
+
+**Traçabilitat:** EXEC-REGRESSIONS-EN-CURS-2026-10-26-01. Davant la proposta de
+revisar ara les UC inacabades, corregir errors de proves/infraestructura i
+contrastar dependències amb les branques propietàries, la responsable indica
+«doncs fes-ho». L'encàrrec autoritza aquest diagnòstic i manteniment; no aprova
+noves regles fiscals ni substituir els serveis en desenvolupament.
+
+[Matriu dels 270 casos, fonts, alternatives i proves](../../documentacio/05-proves-i-evidencies/REGRESSIONS-EN-CURS-20261026/README.md).
+23 fronts / 109 fitxers o errors de càrrega classificats, amb UC relacionades,
+referències i acció pendent. 30 casos corregits de manera aïllada: compatibilitat
+de metadades MySQL8.4 de l'inspector UC019 i fixtures/guards de proves.
+Es preserven la columna generada STORED, l'expressió exacta, l'índex únic,
+l'aïllament fiscal/WEB i les polítiques de receptor/replay; no s'importen
+serveis històrics ni es duplica el lifecycle ja corregit a #1336.
+
+Dues suites completes en MySQL independents amb la mateixa col·lació:
+pare #1337 `7dda7534`: 3.086 PASS / 269 FAIL; candidata: 3.119 PASS / 239 FAIL.
+30 FAIL→PASS, tres proves noves PASS, zero fallades noves o casos eliminats.
+Una fallada UC010 sensible a col·lació passa també al pare amb aquest entorn:
+no es compta com a reparació de codi. La fotografia antiga 3.085/270 es conserva.
+SUPERADA PARCIALMENT la limitació diagnòstica d'EXEC-UC-IMPLEMENTADES-2026-10-26-01
+per aquesta revisió; les 239 fallades restants continuen visibles i prioritzades.
+
+DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Branca separada
+`fix/remaining-suite-review-20261026`, dependent de #1337 i #1329. Triatge complet
+no equival a auditoria funcional acabada de les 23 UC. Sense merge, actuació al
+hosting, DDL operativa, activació ni desplegament.

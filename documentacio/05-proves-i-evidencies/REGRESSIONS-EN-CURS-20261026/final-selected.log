@@ -1,0 +1,126 @@
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testAllMigrationsAreAppliedAndRepeatDoesNotResetData
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testMigrationRunnerRejectsConcurrentMigrationConnections
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testUc010ReadOnlyMigrationGuardRejectsAlreadyAppliedStatusUpgrade
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testUc010InterruptedTriggerMigrationsRejectUnrecordedDdl
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testUc010ReplacementTriggerMigrationsRejectPartiallyUpgradedBodies
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testAlteredMigrationHashBlocksRunnerAndReadiness
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testAlteredSeedHashBlocksRunnerAndReadiness
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testMissingExtensionTableAndAddedColumnBlockReadiness
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testTpvCanonicalSeptemberContractIsNotOverwrittenByLaterCreate
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testFreshClearsExtensionDataAndRestoresSeedAndForeignKeys
+[PASS] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testDatabaseGuardRejectsProductionAndMisleadingDsn
+[FAIL] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testMigrationCliAllowsDevelopmentAndStillBlocksProduction: Expected 0, got 255
+[FAIL] Prisma\Sif\Tests\Database\MigrationInfrastructureTest::testRunnerRejectsConcurrentSuiteAndProductionBeforeResettingData: Expected string to contain 'Destructive test actions require SIF_ENV=test.'
+
+SIF_TEST_FILE_RESULT:{"passed":11,"failed":2}
+[PASS] Prisma\Sif\Tests\Integration\IncidentConcurrencyTest::testConcurrentOpenWithSameIdempotencyKeyCreatesOneIncidentAndOneOpenAction
+[FAIL] Prisma\Sif\Tests\Integration\IncidentConcurrencyTest::testConcurrentSameAssignmentIdempotencyKeyCreatesOneActionAndReusesIt: Class "Prisma\Sif\Tests\Integration\PDO" not found
+[PASS] Prisma\Sif\Tests\Integration\IncidentConcurrencyTest::testConcurrentAssignmentsAreSerializedAndLeaveCoherentHistory
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testDetailedOpenReturnsStableIdentityAndReusesSameIdempotencyKey
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testDetailedOpenRejectsChangedPayloadForSameIdempotencyKey
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testDetailedOpenRejectsUnknownInvoiceInsteadOfPersistingOrphanReference
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testLifecycleAssignsAddsEvidenceAndResolvesWithImmutableActionHistory
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testLifecycleRetriesAreIdempotentAfterStateChanges
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testActionIdempotencyRejectsDifferentAssigneeForSameKey
+[FAIL] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testOpenOnlyRoleCanReportButCannotManageIncident: SQLSTATE[42S02]: Base table or view not found: 1146 Table 'sif_test.incident_action' doesn't exist
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testMultiRoleManagerJournalRecordsEffectiveManageRole
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testReadOnlyActorCanViewButCannotMutateIncident
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testResolveRequiresClosureEvidence
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testLegacyOpenStillCreatesOpenIncidentWithIdentity
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testDetailedOpenAcceptsExistingPaymentAndRejectsUnknownPayment
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testDetailedOpenRequiresResourceTypeAndIdTogether
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testManagerDismissesAndReopensOnlyClosedIncident
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testListFiltersByStatusSeverityTypeAndAssignee
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testSummaryReturnsExactOpenAndCriticalCounts
+
+SIF_TEST_FILE_RESULT:{"passed":15,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\IncidentNotificationSyncPageTest::testKeysetPagesAreExhaustiveAndContainOnlyAdministrativeFields
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":0}
+[PASS] Prisma\Sif\Tests\Integration\IncidentOpenJournalAtomicTest::testLegacyOpenWritesExactlyOneOpenJournalInSameOperation
+[PASS] Prisma\Sif\Tests\Integration\IncidentOpenJournalAtomicTest::testJournalValidationFailureRollsBackIncidentAndAction
+[PASS] Prisma\Sif\Tests\Integration\IncidentOpenJournalAtomicTest::testCallerTransactionOwnsCommitAndRollback
+[PASS] Prisma\Sif\Tests\Integration\IncidentOpenJournalAtomicTest::testSameIdempotencyKeyReusesIncidentWithoutDuplicateOpenJournal
+[FAIL] Prisma\Sif\Tests\Integration\IncidentOpenJournalAtomicTest::testManagedOpenPersistsEffectiveActorAndOneOpenJournal: Incident correlation_id is required
+
+SIF_TEST_FILE_RESULT:{"passed":4,"failed":1}
+[FAIL] Prisma\Sif\Tests\Integration\IncidentReadProjectionTest::testReadOnlyAndManagerCannotSeeInternalIdempotencyFields: Incident correlation_id is required
+[FAIL] Prisma\Sif\Tests\Integration\IncidentReadProjectionTest::testFilteredListHidesIdempotencyAndKeepsOperationalColumns: Incident correlation_id is required
+
+SIF_TEST_FILE_RESULT:{"passed":0,"failed":2}
+[PASS] Prisma\Sif\Tests\Integration\InvoiceQueryScriptTest::testQueryInvoiceCliReturnsReadModelWithoutMutatingState
+[FAIL] Prisma\Sif\Tests\Integration\InvoiceQueryScriptTest::testQueryInvoiceCliRefusesProductionMode: Expected 1, got 255
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\ReadinessExecutionTest::testFullSchemaPassesTechnicalPreflight
+[FAIL] Prisma\Sif\Tests\Integration\ReadinessExecutionTest::testGoNoGoRejectsMissingExtensionsAndNeverAuthorizesProduction: Syntax error
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\Uc106UnpaidEnrollmentLookupTest::testPendingEnrollmentIsResolvedWithoutAnyPayment
+[PASS] Prisma\Sif\Tests\Integration\Uc106UnpaidEnrollmentLookupTest::testAmbiguousIdpagFailsClosedBeforeCreatingAnyPayment
+[PASS] Prisma\Sif\Tests\Integration\Uc106UnpaidEnrollmentLookupTest::testInactiveSiblingStillMakesIdpagAmbiguous
+[PASS] Prisma\Sif\Tests\Integration\Uc106UnpaidEnrollmentLookupTest::testOldUnpaidEnrollmentDoesNotExpireAutomaticallyOnRead
+[PASS] Prisma\Sif\Tests\Integration\Uc106UnpaidEnrollmentLookupTest::testInactiveEnrollmentCannotBePaidAsNormalCourse
+[PASS] Prisma\Sif\Tests\Integration\Uc106UnpaidEnrollmentLookupTest::testMissingIdpagCannotCreateEnrollmentOnLookup
+[PASS] Prisma\Sif\Tests\Integration\Uc106UnpaidEnrollmentLookupTest::testUniqueTallerCannotEnterCourseRoute
+
+SIF_TEST_FILE_RESULT:{"passed":7,"failed":0}
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testMysqlGeneratedActiveInscriptionIndexIsVerifiedAndEnforced
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testBeginCreatesRequestedAndRetryAfterLegacyMutationAutoCommitsWithoutReapply
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testCompleteCommitsOnlyAfterLegacyReachedDesiredState
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testConflictingLegacyDecisionMovesRequestToReviewRequired
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testDeniedUsocCommitsAfterLegacyReclassifiesDiscountType
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testRetryOfDeniedUsocReconcilesExistingDecisionAfterLegacyReclassification
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testDeniedUsocWithUnexpectedLegacyTypeRequiresReview
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testApprovedUsocStillRequiresLegacyTypeToRemainUsoc
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testCommittedUsocDecisionRejectsIncompatibleLegacyTypeDrift
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testSameRequestIdCannotBeReusedForDifferentDecision
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testDifferentRequestCannotRaceSamePendingInscription
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testSecondMysqlConnectionCannotOwnSamePendingUsocInscription
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testNonUsocDiscountIsNotTrackedAndMayContinueLegacyFlow
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testCommittedDecisionDetectsLaterLegacyDrift
+[PASS] Prisma\Sif\Tests\Integration\UsocValidationDecisionServiceTest::testCompleteRejectsAnotherActor
+
+SIF_TEST_FILE_RESULT:{"passed":15,"failed":0}
+[PASS] Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::testRevokedOriginalEnrollmentPreventsNewDsOrder
+[PASS] Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::testNonrevokedEnrollmentIsNotBlocked
+[PASS] Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::testOffFeatureDoesNotQueryUnmigratedDatabase
+[PASS] Prisma\Sif\Tests\Unit\PaymentLinkSourceBlockGuardTest::testInvalidOriginalCourseScopeIsAlwaysRejected
+
+SIF_TEST_FILE_RESULT:{"passed":4,"failed":0}
+[PASS] Prisma\Sif\Tests\Unit\RuntimeSecretsConfigTest::testSifConfigLoadsPrivateRuntimeSecretsFile
+
+SIF_TEST_FILE_RESULT:{"passed":1,"failed":0}
+[PASS] Prisma\Sif\Tests\Unit\LegacyTestDatabaseSafetyTest::testLegacyFixturesRequireExplicitTestEnvironmentAndLocalDatabase
+[PASS] Prisma\Sif\Tests\Unit\LegacyTestDatabaseSafetyTest::testFiscalResetGuardStillRejectsEveryLegacyFixtureName
+
+SIF_TEST_FILE_RESULT:{"passed":2,"failed":0}
+[PASS] Prisma\Sif\Tests\Unit\GroupBillingConfirmationPolicyTest::testAcceptsWholeTrustedGroupWithSeparatedPayer
+[PASS] Prisma\Sif\Tests\Unit\GroupBillingConfirmationPolicyTest::testCannotConfirmOnlyOneEnrollmentOrManipulateOrder
+[PASS] Prisma\Sif\Tests\Unit\GroupBillingConfirmationPolicyTest::testAmountAndIdpagMustMatchTrustedValues
+[PASS] Prisma\Sif\Tests\Unit\GroupBillingConfirmationPolicyTest::testRejectsDuplicateEnrollmentAndNonCanonicalId
+[PASS] Prisma\Sif\Tests\Unit\GroupBillingConfirmationPolicyTest::testReconfirmingWithDifferentRecipientOrScopeNeedsReconciliation
+
+SIF_TEST_FILE_RESULT:{"passed":5,"failed":0}
+[FAIL] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testVerifierFailsClosedOutsideTestOrPreproduction: Expected 1, got 255
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testVerifierRequiresTargetedWorkerBeforeAnyPreflight
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testExecuteRoutesOnlyToQueueAndManualProcessorIsDiagnostic
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testVerifierCanRequirePersistedEndToEndEvidence
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testVerifierRequiresPersistedPackEconomicAndNotificationEvidence
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testVerifierSanitizesEvidenceBeforePrintingIt
+[PASS] Prisma\Sif\Tests\Integration\RedsysPackPreproductionBoundaryTest::testPackPreflightCoversAllRequiredExecutableSurfaces
+
+SIF_TEST_FILE_RESULT:{"passed":6,"failed":1}
+[PASS] Prisma\Sif\Tests\Integration\VersionPanelUiContractTest::testPanelDoesNotAcceptEditableRuntimeHashes
+[PASS] Prisma\Sif\Tests\Integration\VersionPanelUiContractTest::testPanelHasExplicitDeclarationPreflightAndActivationSteps
+[PASS] Prisma\Sif\Tests\Integration\VersionPanelUiContractTest::testTechnicalPreflightRequiresPanelSecurityAndExternalStorage
+[PASS] Prisma\Sif\Tests\Integration\VersionPanelUiContractTest::testEvidenceCliIsReadOnlyAndProductionGuarded
+[PASS] Prisma\Sif\Tests\Integration\VersionPanelUiContractTest::testPreproductionVerifierIsReadOnlyAndEnvironmentGuarded
+[PASS] Prisma\Sif\Tests\Integration\VersionPanelUiContractTest::testVersionPanelE2eIsStrictlyReadOnly
+[PASS] Prisma\Sif\Tests\Integration\VersionPanelUiContractTest::testControlledPreproductionE2eHasExplicitTargetMutationGuards
+[PASS] Prisma\Sif\Tests\Integration\VersionPanelUiContractTest::testIntranetLaunchIsAllowlistedForVersions
+
+SIF_TEST_FILE_RESULT:{"passed":8,"failed":0}
+83 passed, 10 failed

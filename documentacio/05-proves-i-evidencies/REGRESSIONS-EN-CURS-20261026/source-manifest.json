@@ -1,0 +1,14 @@
+{
+  "sif/src/Database/UsocValidationSerializationSchemaInspector.php": "981542d74326d46b4abaf6f6a44934ab01d062f10ab4fc228b56f8d1ad088c66",
+  "sif/tests/Integration/IncidentNotificationSyncPageTest.php": "10894c44619ec8725b47d0a1c709eb18b77ab045f88f493dff52483c1fd18ae9",
+  "sif/tests/Integration/RedsysPackPreproductionBoundaryTest.php": "b6f270cc455e2827a19bb63cac903d61b8a8e6954040e83dbe67042b13a00360",
+  "sif/tests/Integration/Uc106UnpaidEnrollmentLookupTest.php": "41c0a6f9f01cdb58aa2e357b14ec153909ab41195bfb7f039ba07bb14b262dbd",
+  "sif/tests/Integration/UsocValidationDecisionServiceTest.php": "f4ae361db305caf6747771eb05125badb1d40195508c383bbf929886f8cc54e8",
+  "sif/tests/Integration/VersionPanelUiContractTest.php": "efbfd58bd3e00ed8eb676b1f1b2a89881d1bb81b47d23da8f68cfa139ff6bb03",
+  "sif/tests/Support/TestDatabase.php": "94a67700e671e6ed40328aa15019c54130dfa8801e90fcfdd48a778adbbacb33",
+  "sif/tests/Unit/GroupBillingConfirmationPolicyTest.php": "07bc048570a2ab020bff887c28efd93326d8a08b6644644082e47acf37d11f98",
+  "sif/tests/Unit/PaymentLinkSourceBlockGuardTest.php": "273b6394685a7981faf7bed4fece8fbd04dd9d3ae43e0ebe0e6c095a3099f7e7",
+  "sif/tests/Unit/RuntimeSecretsConfigTest.php": "4f26e576b9e4ccc7d7cb594487dfc5bcf98a9f634f52b21191efa0a255f4a42d",
+  "sif/tests/run-uc019-serialization-policy-pure.php": "c77af9b909c31e18f15d71ea3c39837ee4e457fc2de9ed9c1c131bc60fe619d0",
+  "sif/tests/Unit/LegacyTestDatabaseSafetyTest.php": "7a932038f39c7ff9bb7befab61d5e3cf6bb6958dc4c229e45b5de9bce50d28fd"
+}

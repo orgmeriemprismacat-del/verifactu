@@ -1,0 +1,12 @@
+No syntax errors detected in sif/src/Database/UsocValidationSerializationSchemaInspector.php
+No syntax errors detected in sif/tests/Integration/IncidentNotificationSyncPageTest.php
+No syntax errors detected in sif/tests/Integration/RedsysPackPreproductionBoundaryTest.php
+No syntax errors detected in sif/tests/Integration/Uc106UnpaidEnrollmentLookupTest.php
+No syntax errors detected in sif/tests/Integration/UsocValidationDecisionServiceTest.php
+No syntax errors detected in sif/tests/Integration/VersionPanelUiContractTest.php
+No syntax errors detected in sif/tests/Support/TestDatabase.php
+No syntax errors detected in sif/tests/Unit/GroupBillingConfirmationPolicyTest.php
+No syntax errors detected in sif/tests/Unit/PaymentLinkSourceBlockGuardTest.php
+No syntax errors detected in sif/tests/Unit/RuntimeSecretsConfigTest.php
+No syntax errors detected in sif/tests/run-uc019-serialization-policy-pure.php
+No syntax errors detected in sif/tests/Unit/LegacyTestDatabaseSafetyTest.php

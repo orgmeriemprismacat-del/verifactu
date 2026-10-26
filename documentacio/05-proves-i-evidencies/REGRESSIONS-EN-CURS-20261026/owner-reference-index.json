@@ -1,0 +1,693 @@
+{
+  "observed_at": "2026-10-26",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "verified_pr_metadata": [
+    {
+      "number": 1336,
+      "title": "UC-008: obertura manual, reintents del panell i lifecycle reconciliat",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "implement/uc008-panel-core-20261026",
+      "sha": "94a2ac17ab1e1c4eea7a21cefcdf62e2a54436f8",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1336"
+    },
+    {
+      "number": 1316,
+      "title": "feat(UC-074/075/076): correccions fiscals aprovades i consumidors amb recuperació",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "feat/uc074-fiscal-record-approval-boundary-20261024",
+      "sha": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1316"
+    },
+    {
+      "number": 1311,
+      "title": "integration(UC-015): PACK íntegre d'un receptor, sense arrossegar GRUP/UC-088",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "integration/uc015-pack-integre-receptor-unic-20261024",
+      "sha": "88523187cec134d939d2b92b6b942bda35a56b4b",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1311"
+    },
+    {
+      "number": 1099,
+      "title": "integration(UC-016): consolidació selectiva GRUP/PACK, ledger i F-01 defensiu (NO-GO)",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "integration/uc016-consolidacio-selectiva-20261017",
+      "sha": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1099"
+    },
+    {
+      "number": 1331,
+      "title": "integration(UC-002/023/047/058): postcommit original i outbox tipificat (DRAFT)",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "integration/uc002-023-047-058-postcommit-20261026",
+      "sha": "68e405a587f662151c737cdcdd08988d67865754",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1331"
+    },
+    {
+      "number": 814,
+      "title": "integration(UC-010/011): gestor únic de migracions, governança i identitat històrica (#320/#474)",
+      "state": "closed",
+      "draft": false,
+      "merged": true,
+      "head": "integration/migration-governance-320-474-20261013",
+      "sha": "ffd2332efa8e74f5f5f0a3882fcbed6568e40c63",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/814"
+    },
+    {
+      "number": 927,
+      "title": "feat(UC-086): traça causal, consulta i connectors Redsys/canvi de curs",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "audit/uc-086-traca-pagaments-20261015",
+      "sha": "1753c435c067dd1785e5679d4e4717f8e1a0bbf1",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/927"
+    },
+    {
+      "number": 916,
+      "title": "feat(UC-025/025a): circuit diagnòstic TPV, custòdia i consulta IDPAG autoritzada",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "audit/uc-025-025a-reconciliation-2026-10-15",
+      "sha": "95c1333b32312e510f055e0fdab64f3437c06e17",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/916"
+    },
+    {
+      "number": 987,
+      "title": "feat(UC-019): secretaria WEB/SIF amb notificacions idempotents i DEV segur",
+      "state": "closed",
+      "draft": true,
+      "merged": false,
+      "head": "feat/uc019-secretaria-segura-20261016",
+      "sha": "b37654e74e39c82241c2c7223191110744a70ab9",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/987",
+      "summary": "## SUPERADA PER #1004 — consolidació de secretaria i comunicació\n\nTancament administratiu **sense merge**. Successora única: [#1004](https://github.com/orgmeriemprismacat-del/verifactu/pull/1004), head `964b6ed3d56873d1fc829d28116d7c37d17aa736`, sobre main `ac7ca979e6e9019bf425f60054038c9f60a8b6d4`. Els 24 paths d’aquesta font es preserven/adapten en els 39 paths de la successora, rellegits byte a byte. La branca font i els seus commits es conserven. Cua, revalidació pre-SMTP, accés xifrat precheckout i regeneració implementats; 33 execucions locals i 29 comprovacions de sintaxi PASS. Això no acredita MySQL/HTTP/SMTP/hosting ni tanca l’oferta alternativa documental o les dependències econòmiques. No hi ha merge a main, desplegament, DDL ni activació.\n\nEls estats següents són l’històric del HEAD font `b37654e74e39c82241c2c7223191110744a70ab9`.\n\n---\n\n## Continuació de la PR #987 — 16/10/2026 · notificació USOC després de COMMITTED\n\n**Codi preparat en la mateixa branca (sense merge ni activació):** el servei `UsocSecretaryNotificationService` només crea `notification_outbox` després d'una decisió SIF `COMMITTED` corroborada per WEB (identitat, model, VALID_DESC i hash destinatari). Una clau única per inscripció impedeix que dos reintents disparin dos avisos. `UsocSecretaryNotificationPlan` diferencia acceptació/denegació; l'outbox no desa email, nom, preu ni tokens. La pantalla de secretaria mostra PENDING/SENDING/SENT i l'estat del handoff després de recàrrega. La resposta no afirma SMTP ni pagament només per haver encuat l'operació.\n\n**Consumidor nou:** `sif/scripts/process-usoc-secretary-notifications.php`, privat i només DEV, dry-run per defecte. Per enviar únicament a la bústia QA: habilitació DEV + flag SMTP separada + `--send` + credencials/PHPMailer. Comprova journ"
+    },
+    {
+      "number": 933,
+      "title": "fix(UC-106): guards WEB de pagament i matrícula persistent",
+      "state": "closed",
+      "draft": false,
+      "merged": true,
+      "head": "audit/uc-106-reserva-prepagament-2026-10-15",
+      "sha": "f284985181c2cd5d00cba7f4e06d1d33cc436f3f",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/933",
+      "summary": "## Integrada a main · 16/10/2026\n\n**MERGED** amb autorització expressa de la responsable («INTEGRA SI ES POT DONCS AMB EL MAIN»), commit `ffcf93b7aabec563a81f426d4a4819367082cc41`. Merge ordinari GitHub, sense force ni bypass. Verificats els blobs WEB del codi provat i la decisió DEC-UC106 a main; lector PAY/SIF de main preservat.\n\nAbast integrat: guards WEB d'IDPAG i CURS/TALLER, mysqli num_rows, textos i dossier/decisió UC106. **#938 continua propietària del lector PAY/SIF, encara no integrada**; #900/#937/UC-014 conserven els seus fronts.\n\nTres proves Node PASS sobre les fonts integrades (hashes comprovats postmerge). PHP/MySQL/E2E i CI verd no acreditats; no confondre merge amb verificació funcional o desplegament. **UC-106 PARCIAL / NO-GO de desplegament. Cap desplegament executat.**\n\nSUPERADA PER aquest tall la informació històrica de draft, prohibició de merge i integració pendent del lot #933.\n\n---\n\n## Preparació tècnica vigent · 16/10/2026\n\nHEAD documental `f284985181c2cd5d00cba7f4e06d1d33cc436f3f`; codi provat `7a90a1981af68eca5792842091bb9a9a6a864966`; main incorporat `c3480e175eb1b1015c6df021c577022576521187`. **Branca reconciliada, sense conflictes; continua DRAFT i amb gate d'integració pendent. Sense merge ni desplegament.**\n\n**EXECUTAT:** Node CLI v24.19.0, 18/18 blobs font verificats per hash Git: dues regressions UC106 i `uc014_billing_checkout_wiring_test.cjs` **PASS**. Codi productiu sense canvis respecte del tall provat; aquest commit actualitza dossier, índex i evidència.\n\n**NO EXECUTAT:** PHP/lint/MySQL (runtimes no disponibles), concurrència, HTTP/SMTP/Redsys, inventari hosting i E2E. CI del codi provat en failure; job `116800989020` sense passos retornats i logs 404 BlobNotFound: causa no demostrada, CI verd no acreditat.\n\n**Propietaris:** #933 "
+    },
+    {
+      "number": 1317,
+      "title": "feat(UC-020): consolidació WEB–SIF–Secretaria i proves natives sobre main",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "integration/uc020-complete-20261025",
+      "sha": "278fe7bfc1c5c673a645cb395a423537661fca8d",
+      "base": "main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1317",
+      "summary": "## Finalitat i abast\n\nConsolida UC-020/020a/020b amb les peces existents de #1306/#973, contrastades amb #963/#1156/#1162/#1292 i #1304. Preserva UC-020c/d ACUM0/1, UC107, UC116 i el checkout UC130 entrant de main.\n\nBase main: `c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`. HEAD: `278fe7bfc1c5c673a645cb395a423537661fca8d`. Últim codi: `f85d80836d25b4a06f1bab4bf00c5b2cae9683e2`.\n\nEl binder d’import aprovat existia però no era accessible des de l’aplicació; l’outbox també existia però no estava connectat a la fàbrica HTTP. Ara Secretaria pot preparar l’import SIF amb una acció explícita i grant propi abans del preview, i registrar la notificació neutra després de DONE amb una política privada explícita. Es reutilitzen serveis i taules existents, amb imports només de fonts servidor.\n\n## Implementació final\n\n- Matrícula provisional WEB, staging HMAC, expedient/Secretaria, import aprovat, reconfirmació, WEB CAS/rebut immutable, finalitzador SIF i recuperació.\n- Nova acció `bind-approved-amount`: rol/grant UC020B_* separat, sense valor per defecte. Revalida matrícula/quote/evidència/ledgers i persisteix només l’import aprovat a SIF. `inspect` continua sense escriptures. Denegació continua directament amb oferta AP/ordinària.\n- Outbox connectat només per a `reconcile-notification`, amb grant propi i secció privada opcional `notification` (codi, versió i closure d’aprovació per cas). Complete/reconcile no encolen implícitament. Cap SMTP o enllaç de pagament.\n- Factory i serveis reals provats junts, sense substituir classes de servei. Dobles només de BD/autoritats privades; el carregador HTTP continua al path privat fix.\n- Totes les respostes durables vinculades al request de negoci original; recuperació de commit incert sense repetir el CAS WEB. Client cURL s’atura si falla l’aplic"
+    },
+    {
+      "number": 1330,
+      "title": "build(release): reconciliar 11 fonts main i manifest PAY sense pèrdues (DRAFT)",
+      "state": "open",
+      "draft": true,
+      "merged": false,
+      "head": "integration/uc016-release-main-parity-20261026",
+      "sha": "617dd70a1223bc86c736e18e5d3c7090c1c68399",
+      "base": "integration/uc016-consolidacio-selectiva-20261017",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1330",
+      "summary": "## Reconciliació additiva del release PAY/SIF · fonts literals de main\n\n**Objectiu:** resoldre, en un front independent, la divergència de manifest que bloqueja la preparació del paquet WEB/PAY DEV de la integradora #1099, detectada durant UC-016. **No** canvia cap regla fiscal, servei productiu ja existent, callback, política UC-088 ni flags.\n\n### SHAs fixats / fonts\n\n- Base exacta: integradora #1099 `701d17a22eb9cf5f3315e412dcbe052151b95132`.\n- Font de paritat: `main@c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`.\n- Manifest integrador original: `9bf5e22de62d203a7221dd94f8a26eaa7171d78f`.\n- Manifest reconciliat: `a17418156dd86d0d943ef933c9f4f993ac4fd53e`.\n- Commit únic: `617dd70a1223bc86c736e18e5d3c7090c1c68399`.\n\n### Codi real (sense stubs ni reconstrucció)\n\n**11 fitxers** que existien a main i faltaven físicament a #1099 s'incorporen amb exactament els Git blob de main: els nou fitxers del flux UC-130 (`public/uc130-checkout.php` i vuit serveis `Uc130*`), `src/Database/WebInvoiceRelationOutboxMigrationGuard.php` i la migració de compatibilitat WEB `2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql`. La migració queda només versionada: **NO s'ha executat DDL**.\n\nLes **12** fonts SIF main-only que ja existien byte-idèntiques a la integradora no es copien ni modifiquen, només s'incorporen al manifest. També es declaren els **dos** helpers `webRuntimeFiles` de main que ja eren presents byte-idèntics.\n\nEl manifest és unió sense pèrdues dels inventaris de main i de #1099:\n\n| Llista | main | integradora | Unió candidata |\n|---|---:|---:|---:|\n| `sifFiles` | 1071 | 1053 | **1076** |\n| `webFiles` | 128 | 128 | **128** |\n| `webRuntimeFiles` | 678 | 683 | **685** |\n\nZero duplicats. Preservades les cinc rutes SIF i set WEB-runtime només de #1099. GitHub compare **1 ahea"
+    }
+  ],
+  "source_issue": {
+    "number": 826,
+    "state": "open",
+    "title": "UC006/013: reconciliar deltes de canvi de curs #223/#475 i wiring sobre main",
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/826",
+    "body": "DEC-PR-HYGIENE-2026-10-12-01, continuació autoritzada «continua unint prs». Fonts #223 @749c1789aad748f538d1272572474075b14bb489 i #475 @572eb2fb363bcf72d7aed80b8d0fe279916b9319. Candidata única de canvi de curs en preparació, DRAFT; tancament administratiu de fonts, sense absorció completa.\n\n114 occurrences de 109 paths: 30 paths nous USOC candidats exactes, 19 occurrences cobertes exactament per main, 15 documents històrics reubicats exactes i 50 versions diferents o legacy preservades byte-idèntiques com .txt a documentacio-pendent-validacio/UC-006-013/font223/ i font475/, amb mapping/SHAs. No es restauren carpetes documentals antigues ni codi-drive.\n\nCourseChangeCommandService main rep només source_course/target_course/preview_fingerprint persistits dins statusResult; la resta del servei és exacta a main. Correcció addicional del test main LegacyPrismaStudentCourseChangeBoundaryTest: escapar tres $ literals en strings de cerca que provocaven parse error; no relaxa cap assertion ni acredita executar tota aquesta suite.\n\nPendents obligatoris:\n- Reconciliar els 50 snapshots: config/API/repositoris/serveis compartits/tests/CI i adaptadors legacy. No substituir Intranet.php, clients o EnrollmentFundMovementRepository per versions antigues.\n- Connectar constructors/repositoris/API als nous serveis USOC. Preparació/handoff/binding/FISCAL_EXECUTING són presents, però la preservació de classes no és un circuit operatiu qualificat. Mantenir bloqueig de replay interromput; reconciliador/checkpoints per efecte i locks amb altres escriptors pendents (#702).\n- Promoure selectivament backend/handlers de replay COMPLETED amb POST/sessió/origen/CSRF/rol, UUID únic, fingerprint, curs/any/mes/matrícula destí, GET_LOCK i cap efecte confirm/economic/Moodle repetit. Afegir camps al status no completa aquest tall legacy.\n- Context original reason/initiator_actor_id de #554 a #746; reserva destí/font #152 i policies oficials a #706, sense actor del reintent ni validació fiscal antiga.\n- Reconciliar tests que apunten a codi-drive i preflight amb rutes canòniques. MySQL/HTTP/E2E complets no executats; no aplicar migracions candidates ni restaurar CI antiga.\n- Fiscalitat alumne/entitat/excessos/emissió/rectificació PENDENT VALIDACIÓ FISCAL per caller. Preservar E1-E8 explícit, fraccionaments, procedència econòmica i deute del curs origen. #824 conserva rectificatives/refund; #790/#806 treball actiu separat.\n\n26 comprovacions locals PASS (6 claim/bloqueig interromput,13 mètodes purs de target/fund-plan/idempotència,7 PDO fixtures status); 83 lint PHP i sintaxi JS PASS. No MySQL/HTTP/AEAT/SMTP/DDL/flags/hosting/deploy. NO-GO runtime. Fonts/branques no descartades; aquest issue no queda resolt pel tancament de les PR.\n\n### Continuació reunida #827 — 13/10/2026\nCandidata #827 OPEN/DRAFT, head fe0dddc75e8551f3e6e43755273f3da35b996396, fonts #223/#475 com a pares Git. Tancament administratiu de fonts; els deltes d’aquest seguiment romanen pendents, no descartats ni declarats absorbits. Manifest UC-013 2026-10-13-consolidacio-canvi-curs-223-475:50 snapshots exactes pending,30 paths nous candidats exactes,19 occurrences main exactes,15 documents històrics reubicats. Dos canvis acotats sobre main: tres camps persistits de statusResult i tres escapes de literals al test de frontera.26 comprovacions locals/83 lint PHP/JS PASS;101 paths remots verificats. Wiring, repositoris/API/legacy/checkpoints/locks/E2E i fiscalitat per caller continuen NO-GO. Sense MySQL/HTTP/AEAT/SMTP/DDL/flags/deploy. #790/#806 mantingudes obertes separadament."
+  },
+  "additional_open_pr_searches": [
+    {
+      "scope": "gift",
+      "results": [
+        {
+          "n": 837,
+          "title": "[APARCAT · NO-GO] UC-017/018 REGAL — compra, bescanvi i traçabilitat",
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/837"
+        },
+        {
+          "n": 859,
+          "title": "docs(P1): consolidació inicial UC-017/018 i correcció de dispersió documental",
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/859"
+        },
+        {
+          "n": 934,
+          "title": "test/docs(UC-017): auditoria main del regal i contracte estàtic sense duplicar fronts",
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/934"
+        }
+      ]
+    },
+    {
+      "scope": "debt",
+      "results": [
+        {
+          "n": 865,
+          "title": "fix(UC-012): saldo obligatori conegut, regressions i consolidació del dossier",
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/865"
+        }
+      ]
+    },
+    {
+      "scope": "version",
+      "results": [
+        {
+          "n": 873,
+          "title": "UC-010: recuperació del panell, contracte canònic i auditoria revalidada",
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/873"
+        }
+      ]
+    }
+  ],
+  "open_pr_index": [
+    {
+      "number": 1336,
+      "title": "UC-008: obertura manual, reintents del panell i lifecycle reconciliat",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1336"
+    },
+    {
+      "number": 1337,
+      "title": "fix: corregeix regressions de les UC implementades (119 fallades resoltes)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1337"
+    },
+    {
+      "number": 1099,
+      "title": "integration(UC-016): consolidació selectiva GRUP/PACK, ledger i F-01 defensiu (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1099"
+    },
+    {
+      "number": 1334,
+      "title": "integration(UC-016): reunir guards SIF i release PAY amb hashes verificats (DRAFT)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1334"
+    },
+    {
+      "number": 1335,
+      "title": "test(UC-008): corregir literals del contracte de sessió de #1176",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1335"
+    },
+    {
+      "number": 1316,
+      "title": "feat(UC-074/075/076): correccions fiscals aprovades i consumidors amb recuperació",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1316"
+    },
+    {
+      "number": 1324,
+      "title": "fix(UC-130): impedir handoff econòmic des de REVIEW",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1324"
+    },
+    {
+      "number": 1333,
+      "title": "feat(UC005): revisió Intranet amb proposta de destinatari, aprovació i recuperació",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1333"
+    },
+    {
+      "number": 1296,
+      "title": "feat(UC074): proposta de destinatari, aprovació persistent i snapshot per UC005",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1296"
+    },
+    {
+      "number": 1297,
+      "title": "integration(UC-009): consolidació neta sobre main, 503 OFF, sense merge",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1297"
+    },
+    {
+      "number": 1295,
+      "title": "UC-090: descompte prepagament i postcobrament — consolidació parcial (DRAFT / NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1295"
+    },
+    {
+      "number": 1317,
+      "title": "feat(UC-020): consolidació WEB–SIF–Secretaria i proves natives sobre main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1317"
+    },
+    {
+      "number": 1307,
+      "title": "feat(UC-087): captura documental als cinc circuits, replays i confirmació fiscal CURS",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1307"
+    },
+    {
+      "number": 1188,
+      "title": "feat/test/docs(UC-049): previsualització HMAC + auditoria fiscal durable (NO-GO / DRAFT)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1188"
+    },
+    {
+      "number": 1329,
+      "title": "feat(UC-044): consolida manteniment auditat, grups coherents i regressió global",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1329"
+    },
+    {
+      "number": 1332,
+      "title": "integration(UC-075): candidata neta #1316 + AEAT #1297, OFF i pendent de ratificació",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1332"
+    },
+    {
+      "number": 1311,
+      "title": "integration(UC-015): PACK íntegre d'un receptor, sense arrossegar GRUP/UC-088",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1311"
+    },
+    {
+      "number": 1331,
+      "title": "integration(UC-002/023/047/058): postcommit original i outbox tipificat (DRAFT)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1331"
+    },
+    {
+      "number": 1312,
+      "title": "testdocs(UC-016): reconciliar regressions GRUP IDPAG, fraccions i projecció WEB",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1312"
+    },
+    {
+      "number": 1218,
+      "title": "integration(UC-002): #903/#1167/#1214/#1231 i UC-023 #1235, DRAFT",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1218"
+    },
+    {
+      "number": 1330,
+      "title": "build(release): reconciliar 11 fonts main i manifest PAY sense pèrdues (DRAFT)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1330"
+    },
+    {
+      "number": 976,
+      "title": "integration(UC-016): unificar GRUP #862/#882, #872, #899, #964 i #858",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976"
+    },
+    {
+      "number": 946,
+      "title": "feat/test/docs(UC-047): estat SIF versionat, historial WEB i recuperació durable",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/946"
+    },
+    {
+      "number": 1109,
+      "title": "fix(UC-111 A111-01): matrícula JASOM i recent_titulat atòmics amb preflight InnoDB",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1109"
+    },
+    {
+      "number": 1221,
+      "title": "fix/test/docs(UC-058): identitat fiscal original i gates postcommit (DRAFT)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1221"
+    },
+    {
+      "number": 922,
+      "title": "fix/docs(UC-077): visibilitat dels conflictes d'integritat AEAT i auditoria canònica",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/922"
+    },
+    {
+      "number": 1291,
+      "title": "audit/test/docs(UC-091): trams GRUP, gate sense efectes i pendents als owners",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1291"
+    },
+    {
+      "number": 1287,
+      "title": "fix(UC-118): mínim GRUP server-side i auditoria de la gestió pre-TPV",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1287"
+    },
+    {
+      "number": 1328,
+      "title": "DRAFT UC-118/UC-091: signed WEB group offer → atomic commercial journal",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1328"
+    },
+    {
+      "number": 1327,
+      "title": "test(UC-054): regressió del rellotge i auditoria nativa de #1297 (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1327"
+    },
+    {
+      "number": 1322,
+      "title": "fix/audit(UC-005): reutilitzar el PDF canònic i consolidar recorregut i proves",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1322"
+    },
+    {
+      "number": 880,
+      "title": "fix(UC-005): imports exactes, identitat original i traspàs de línies fiscals",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/880"
+    },
+    {
+      "number": 1326,
+      "title": "fix(release): actualitzar el preparador FTP WEB/PAY al codi vigent",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1326"
+    },
+    {
+      "number": 1294,
+      "title": "docs(UC-058): auditoria postintegració main i pendents del circuit conjunt",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1294"
+    },
+    {
+      "number": 973,
+      "title": "feat(UC-020b): expedient, preflight i protecció fiscal (PARCIAL)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/973"
+    },
+    {
+      "number": 1301,
+      "title": "docs(UC-118/UC-130): aprovar previsualització de preus i definir grups Intranet",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1301"
+    },
+    {
+      "number": 1313,
+      "title": "feat(UC-074): productor NO_FISCAL_EFFECT amb prova de font obligatòria (DRAFT/NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1313"
+    },
+    {
+      "number": 908,
+      "title": "audit(UC-072): parser estricte d'inscripció i dossier del recorregut canònic (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/908"
+    },
+    {
+      "number": 1292,
+      "title": "audit/test(UC-020/020a-d): consolidació selectiva, paritat AP i gates de codi",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1292"
+    },
+    {
+      "number": 1306,
+      "title": "integration(UC-020): WEB AP/Jornada i 12 SIF PDO/ledger de #1162 sobre main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1306"
+    },
+    {
+      "number": 963,
+      "title": "fix(UC-020): fallback automàtic Alumne PrisMa després de denegació",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/963"
+    },
+    {
+      "number": 1162,
+      "title": "fix/test/docs(UC-020): AP SIF i persistència comercial fail-closed",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1162"
+    },
+    {
+      "number": 1302,
+      "title": "testdocs(UC-016): IDPAG conjunt, fraccions i ledger postcommit (20 proves pures)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1302"
+    },
+    {
+      "number": 1310,
+      "title": "feat(UC-130): política pura de previsualització i auditoria d'Intranet (parcial)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1310"
+    },
+    {
+      "number": 1156,
+      "title": "fix/test/docs(UC-020): historial AP/Jornada fail-closed i auditoria selectiva",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1156"
+    },
+    {
+      "number": 1303,
+      "title": "Integració selectiva dels canvis originals (WEB / INTRANET / portals)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1303"
+    },
+    {
+      "number": 1286,
+      "title": "fix/test/docs(UC-015): verificació d'evidència PACK en cèntims exactes",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1286"
+    },
+    {
+      "number": 1298,
+      "title": "integration(UC-015): consolidar PACK íntegre d'un sol receptor fiscal",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1298"
+    },
+    {
+      "number": 930,
+      "title": "feat(UC-044): consulta i manteniment auditat del pont WEB amb recuperació",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/930"
+    },
+    {
+      "number": 1290,
+      "title": "audit/test/docs(UC-016): contrast canònic GRUP, propietaris i evidència de no-GO",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1290"
+    },
+    {
+      "number": 1143,
+      "title": "fix(UC-004): consolidar marcadors legacy, IDs i claims d'inscripcions",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1143"
+    },
+    {
+      "number": 1288,
+      "title": "test(UC-078): QA postmerge i controls negatius sobre main actual, sense runtime nou",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1288"
+    },
+    {
+      "number": 1176,
+      "title": "integration(UC-008/081): composició selectiva de #1159 #864 #920 #1023 (DRAFT / NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1176"
+    },
+    {
+      "number": 1285,
+      "title": "docs(UC-023): PlantUML versionat i registre de render pendent, sense Redsys ni PROD",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1285"
+    },
+    {
+      "number": 1235,
+      "title": "integration(UC-023): unir #929 + #1228 i manifest PAY, sense activar cobraments",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1235"
+    },
+    {
+      "number": 1261,
+      "title": "integration(UC-002/058): avís de rebut manual confirmat separat d'SAVE_SEND",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1261"
+    },
+    {
+      "number": 1243,
+      "title": "integration(UC-002): nucli compartit amb opt-in OFF, revisió abans de main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1243"
+    },
+    {
+      "number": 1167,
+      "title": "fix(UC-002): interceptar save/save-send del modal antic abans dels GET legacy",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1167"
+    },
+    {
+      "number": 903,
+      "title": "feat/fix(UC-002): cobrament manual, repartiment i projecció WEB postcommit (DRAFT)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/903"
+    },
+    {
+      "number": 1238,
+      "title": "integration(UC-023): revisió bancària humana auditada → F1/CHARGE atòmics, mantenint 503 (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1238"
+    },
+    {
+      "number": 1234,
+      "title": "docs(decisió): Passar pagaments TPV/BBVA/Caixa, referència guiada i receptor fiscal d'entitat",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1234"
+    },
+    {
+      "number": 1236,
+      "title": "feat(UC-023): Passar pagaments staged i registre auditable de verificació humana (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1236"
+    },
+    {
+      "number": 1228,
+      "title": "feat(UC-023): emissor F1+CHARGE atòmic i ingesta d'evidència externa signada (STACKED/NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1228"
+    },
+    {
+      "number": 929,
+      "title": "feat/fix(UC-023): ruta manual dedicada, identitat immutable i traça de fraccions",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/929"
+    },
+    {
+      "number": 1169,
+      "title": "test/docs(UC-047): regressió ampliada lector WEB · 18 PASS, NO-GO entorn",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1169"
+    },
+    {
+      "number": 1006,
+      "title": "integration(UC-015): PACK fraccions, confirmació per IDPAG i retorn PAY–SIF segur (DRAFT)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1006"
+    },
+    {
+      "number": 856,
+      "title": "fix(F-01): consentiment fiscal immutable PACK multi-receptor i fail-closed PAY/GRUP (DRAFT)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/856"
+    },
+    {
+      "number": 1227,
+      "title": "integration(UC-047): codi #946 + bootstrap i manifest #976, sense GO",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1227"
+    },
+    {
+      "number": 1021,
+      "title": "test/docs/ci(UC-053): regressió dels recomptes corregits a #918 (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1021"
+    },
+    {
+      "number": 1193,
+      "title": "fix(UC-081/#819): preflight read-only d'identitats abans del sync canònic",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1193"
+    },
+    {
+      "number": 918,
+      "title": "feat/test/docs(UC-053): investigació i resolució auditada d’items UC-082",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/918"
+    },
+    {
+      "number": 1027,
+      "title": "test/tool/docs(UC-082): porta estàtica de candidat sense duplicar fronts (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1027"
+    },
+    {
+      "number": 916,
+      "title": "feat(UC-025/025a): circuit diagnòstic TPV, custòdia i consulta IDPAG autoritzada",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/916"
+    },
+    {
+      "number": 992,
+      "title": "feat(UC-082): lots recuperables, consulta i retorn UC-053 compatible (NO-GO global)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/992"
+    },
+    {
+      "number": 1130,
+      "title": "integration(Intranet #1120): portar fonts originals de Consulta alumne als camins canònics (DRAFT NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1130"
+    },
+    {
+      "number": 926,
+      "title": "audit(UC-082): identitat offline del lot i dossier canònic sense duplicar UC-053 (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/926"
+    },
+    {
+      "number": 1223,
+      "title": "fix/test(UC-023): validació fail-closed de selectors CLI i traça de consolidació",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1223"
+    },
+    {
+      "number": 1022,
+      "title": "test/docs(UC-023): diagnòstic immutable del workspace i revalidació main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1022"
+    },
+    {
+      "number": 1220,
+      "title": "test/docs(UC-058): gate offline de propietat de consumidors sense duplicar fronts",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1220"
+    },
+    {
+      "number": 1020,
+      "title": "feat/test/docs(UC-058): inspecció privada read-only de notificacions sense duplicar workers",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1020"
+    },
+    {
+      "number": 969,
+      "title": "feat(UC-058): consolidar CURS, lot preclaim, rebut històric i dry-run",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/969"
+    },
+    {
+      "number": 1145,
+      "title": "test/docs(UC-023): regressió de cobertura fiscal i reconciliació independent",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1145"
+    },
+    {
+      "number": 1214,
+      "title": "test/docs(UC-002): matriu SHA de procedència i reauditoria main sense solapaments",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1214"
+    },
+    {
+      "number": 920,
+      "title": "fix(UC-081): replay coherent, criteris idempotents i journal AEAT",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/920"
+    },
+    {
+      "number": 1190,
+      "title": "test/docs(UC-036): preservar retirada legacy i revalidar recorregut documental",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1190"
+    },
+    {
+      "number": 1196,
+      "title": "test/docs(UC-111): gate temporal de cutover i traçabilitat de l'auditoria (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1196"
+    },
+    {
+      "number": 945,
+      "title": "fix(UC-128): fase mínima fiscal, recuperació PAY i presència Unicode",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/945"
+    },
+    {
+      "number": 1083,
+      "title": "integration(UC-069): unir gates centrals #1067 a cadena fiscal #1073 (DRAFT)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1083"
+    },
+    {
+      "number": 1096,
+      "title": "fix/test/docs(UC-112): congelació i reús CURS atòmics i fail-closed",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1096"
+    },
+    {
+      "number": 932,
+      "title": "test/docs(UC-088): consolidar contracte multiconcepte i límits multireceptor (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/932"
+    },
+    {
+      "number": 1052,
+      "title": "integration(UC-020d): consolidar codis promocionals sobre main, preu i inscripció atòmics",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1052"
+    },
+    {
+      "number": 1187,
+      "title": "fix/audit(UC-101): frontera Host PAY a checkout, API natives i preflight (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1187"
+    },
+    {
+      "number": 864,
+      "title": "UC-008: consolidar errors del panell, regressions i estat auditat",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/864"
+    },
+    {
+      "number": 1182,
+      "title": "test/docs(UC-128): governança selectiva de #945 i reauditoria independent sobre main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1182"
+    },
+    {
+      "number": 1191,
+      "title": "test/docs(UC-014): render PlantUML 15 UML i gates offline sense Redsys",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1191"
+    },
+    {
+      "number": 1186,
+      "title": "docs(audit UC-112): main/candidates i cobertura bancària AP intercanal (DRAFT)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1186"
+    },
+    {
+      "number": 1183,
+      "title": "fix(UC-036): mostrar descàrrega només amb READY/ARCHIVED i ID canònic",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1183"
+    },
+    {
+      "number": 1185,
+      "title": "test/docs(UC-002): no comptar el JS de codi-drive com a asset canònic",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1185"
+    },
+    {
+      "number": 1016,
+      "title": "test/docs(UC-002): prova del workspace canònic i auditoria main sense solapaments",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1016"
+    },
+    {
+      "number": 1060,
+      "title": "UC-019: prova immutable d'oferta denegada i auditoria postmerge (NO-GO)",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1060"
+    }
+  ]
+}
