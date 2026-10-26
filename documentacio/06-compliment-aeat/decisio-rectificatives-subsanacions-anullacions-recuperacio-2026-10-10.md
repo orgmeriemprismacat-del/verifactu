@@ -97,6 +97,13 @@ Invariants:
 
 Una anul·lació de registre no implica automàticament anul·lar una inscripció, retornar diners ni emetre una factura R. Aquestes decisions pertanyen al cas de negoci corresponent.
 
+**Revalidació UC-075, 26/10/2026:** la regla de rebuig previ de §6 s'aplica també
+quan el caller omet el mode i el builder selecciona `NORMAL`: si el resultat
+anterior és `REJECTED`, la nova anul·lació ha de declarar `RECHAZO_PREVIO`.
+El validador compartit s'endureix en la branca d'auditoria, sense nova política
+jurídica ni canvis als replays ja existents. [Dossier, SHA, proves i dependències
+encara no integrades](../04-casos-us/UC-075/2026-10-26-auditoria-consolidacio.md).
+
 ## 6. Estat remot incert i recuperació
 
 No es pot declarar `SIN_REGISTRO_PREVIO` després d'un timeout o d'un intent remot incert només perquè no hi hagi una resposta local neta.
