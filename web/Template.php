@@ -447,7 +447,7 @@ class Template
 	* @param $potsFracc La decisió de fraccionar
 	* @return string Missatge del vista pàgina PACK del pagament
 	*/
-	public function getTemplate_Pagament_VistaPack($numeroCursosDiff, $fracc) {
+	public function getTemplate_Pagament_VistaPack($numeroCursosDiff, $fracc, $preuPagat = 0) {
 		$mostrarPagament = 1; $potsFracc = 1;
 		include ('templates/vistes/paginaPagaments/pack.php');
 		return $missatge;

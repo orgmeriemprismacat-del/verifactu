@@ -23,8 +23,8 @@ final class PayGroupReturnContext
         }
     }
 
-    /** After SIF intent validation only, while headers can still be written. */
-    public static function remember(array $intent, int $idpag): string
+    /** Check the same request before SIF intent creation and again at storage. */
+    public static function assertSameOriginPost(): void
     {
         self::assertPayHost();
         $origin = (string) ($_SERVER['HTTP_ORIGIN'] ?? '');
@@ -35,9 +35,18 @@ final class PayGroupReturnContext
             || ($fetchSite !== '' && $fetchSite !== 'same-origin')) {
             throw new RuntimeException('GROUP_RETURN_ORIGIN_INVALID', 403);
         }
+    }
+
+    /** After SIF intent validation only, while headers can still be written. */
+    public static function remember(array $intent, int $idpag): string
+    {
+        self::assertSameOriginPost();
         $order = $intent['ds_order'] ?? null;
+        $intentUuid = $intent['uuid_intent'] ?? null;
         if ($idpag <= 0 || !is_string($order)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1
+            || !is_string($intentUuid)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $intentUuid) !== 1
             || !in_array($intent['idpag'] ?? null, [$idpag, (string) $idpag], true)
             || ($intent['source_type'] ?? null) !== 'GRUP'
             || ($intent['currency'] ?? null) !== 'EUR'
@@ -56,11 +65,22 @@ final class PayGroupReturnContext
                     unset($entries[$view]);
                     continue;
                 }
+                // Reusing DS_ORDER for another UUID or fiscal scope is an
+                // identity contradiction, not a safe second browser attempt.
+                if (($entry['ds_order'] ?? null) === $order
+                    && (($entry['idpag'] ?? null) !== $idpag
+                        || ($entry['uuid_intent'] ?? null) !== strtolower($intentUuid)
+                        || ($entry['source_id'] ?? null) !== $intent['source_id']
+                        || ($entry['origin'] ?? null) !== PrismaPayUrls::base())) {
+                    throw new RuntimeException('GROUP_RETURN_ATTEMPT_CONFLICT', 409);
+                }
                 if (($entry['ds_order'] ?? null) === $order
                     && ($entry['idpag'] ?? null) === $idpag
+                    && ($entry['uuid_intent'] ?? null) === strtolower($intentUuid)
                     && ($entry['source_id'] ?? null) === $intent['source_id']
-                    && ($entry['origin'] ?? null) === PrismaPayUrls::base()) {
-                    return (string) $view; // Exact same attempt, no renewal.
+                    && ($entry['origin'] ?? null) === PrismaPayUrls::base()
+                    && is_string($view) && preg_match('/^[a-f0-9]{32}$/D', $view) === 1) {
+                    return $view; // Same UUID-bound attempt, never renew its TTL.
                 }
             }
             if (count($entries) >= self::LIMIT) {
@@ -69,6 +89,7 @@ final class PayGroupReturnContext
             $view = bin2hex(random_bytes(16));
             $entries[$view] = [
                 'ds_order' => $order, 'idpag' => $idpag,
+                'uuid_intent' => strtolower($intentUuid),
                 'source_id' => $intent['source_id'],
                 'origin' => PrismaPayUrls::base(),
                 'expires_at' => $now + self::TTL,
@@ -80,7 +101,7 @@ final class PayGroupReturnContext
         }
     }
 
-    /** @return array{ds_order:string,idpag:int} Exact view only, no "latest" fallback. */
+    /** @return array{ds_order:string,idpag:int,uuid_intent:string} Exact attempt; never "latest". */
     public static function resolve(mixed $view): array
     {
         self::assertPayHost();
@@ -99,10 +120,22 @@ final class PayGroupReturnContext
             || !is_string($entry['ds_order'] ?? null)
             || preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $entry['ds_order']) !== 1
             || !is_int($entry['idpag'] ?? null) || $entry['idpag'] < 1
-            || ($entry['source_id'] ?? null) === null) {
+            // An old session without the immutable SIF intent UUID cannot
+            // authorize a fresh status lookup for a different bank attempt.
+            || !is_string($entry['uuid_intent'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $entry['uuid_intent']) !== 1
+            || !is_string($entry['source_id'] ?? null)
+            || preg_match(
+                '/^IDPAG:' . preg_quote((string) $entry['idpag'], '/')
+                    . '\\|PAID_BEFORE:(?:0|[1-9][0-9]{0,12})$/D',
+                $entry['source_id']
+            ) !== 1) {
             throw new RuntimeException('GROUP_RETURN_CONTEXT_UNAVAILABLE', 410);
         }
-        return ['ds_order' => $entry['ds_order'], 'idpag' => $entry['idpag']];
+        // Remains private to PAY: the opaque browser URL contains no UUID.
+        // The signed SIF status request can now verify this exact attempt.
+        return ['ds_order' => $entry['ds_order'], 'idpag' => $entry['idpag'],
+            'uuid_intent' => $entry['uuid_intent']];
     }
 
     private static function open(bool $readonly): void

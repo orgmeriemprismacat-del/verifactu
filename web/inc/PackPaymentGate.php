@@ -11,29 +11,64 @@ declare(strict_types=1);
  */
 final class PackPaymentGate
 {
+    // The WEB pack writer allows no more than 2,000 course enrollments.
+    // Read one sentinel extra row to detect incomplete/oversized snapshots.
+    private const MAX_PACK_ENROLLMENTS = 2000;
+
     public static function assertCanPrepare(mysqli $db, array $post): array
     {
-        $idpagRaw = trim((string) ($post['idPag'] ?? ''));
-        if ($idpagRaw === '' || !ctype_digit($idpagRaw) || (int) $idpagRaw <= 0) {
+        // Source of truth is the SAME PAY browser origin predicate checked
+        // again at the read-only bank return handoff. Reject foreign POSTs
+        // before querying PACK rows or issuing any SIF/Redsys intent, even
+        // when billing confirmation and return capability are flag-OFF.
+        require_once __DIR__ . '/PayPackReturnContext.php';
+        PayPackReturnContext::assertSameOriginPost();
+
+        // PHP POST may contain arrays; never cast attacker-controlled arrays
+        // into "Array" identifiers and continue to database queries.
+        $submittedIdpag = $post['idPag'] ?? null;
+        if (!is_string($submittedIdpag) && !is_int($submittedIdpag)) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE', 409);
+        }
+        $idpagRaw = trim((string) $submittedIdpag);
+        if (preg_match('/^[1-9][0-9]*$/D', $idpagRaw) !== 1
+            || (string) (int) $idpagRaw !== $idpagRaw) {
+            // Reject overlong/overflowing or noncanonical IDPAG before the
+            // integer SQL bind; never silently coerce to PHP_INT_MAX.
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         $idpag = (int) $idpagRaw;
+        // The PAY browser sends plain text. Do not turn PHP array-valued
+        // money/identity fields into "Array" or query members for a malformed
+        // checkout. The actual prices still come exclusively from SIF/WEB.
+        $submittedAmount = $post['importPagare'] ?? null;
+        $submittedDocument = $post['dni'] ?? null;
+        if (!is_string($submittedAmount) || strlen($submittedAmount) > 64
+            || !is_string($submittedDocument) || strlen($submittedDocument) > 128) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE', 409);
+        }
 
         $stmt = $db->prepare(
             "SELECT i.ID, i.IDPAG, i.ANY, i.MES, i.CURS, i.NOM, i.COGNOMS, i.DNI,
                     i.CORREU, i.ADRECA, i.Codi_Postal, i.Poblacio, i.A_PAGAR,
                     i.PAGAMENT, i.FRACCIONAT, i.OBSERVACIONS, c.NOM_CURS
              FROM inscripcions i
-             INNER JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
+             LEFT JOIN curs c ON c.ANY=i.ANY AND c.MES=i.MES AND c.CURS=i.CURS
              WHERE i.IDPAG=? AND i.TIPUS_INSC='P'
-               AND i.`INSC CURS` IN ('0','1','M')"
+               AND i.`INSC CURS` IN ('0','1','M') LIMIT 2001"
         );
         if (!$stmt) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
-        $stmt->bind_param('d', $idpag);
+        // IDPAG is a persistent integer sequence, never a floating-point amount.
+        $stmt->bind_param('i', $idpag);
         $stmt->execute();
         $stmt->store_result();
+        $expectedRows = (int) $stmt->num_rows;
+        if ($expectedRows < 2 || $expectedRows > self::MAX_PACK_ENROLLMENTS) {
+            $stmt->close();
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+        }
         $stmt->bind_result(
             $rowId,
             $rowIdpag,
@@ -55,7 +90,7 @@ final class PackPaymentGate
         );
 
         $rows = [];
-        while ($stmt->fetch()) {
+        while (($fetchStatus = $stmt->fetch()) === true) {
             $rows[] = [
                 'ID' => $rowId,
                 'IDPAG' => $rowIdpag,
@@ -76,11 +111,13 @@ final class PackPaymentGate
                 'NOM_CURS' => $rowNomCurs,
             ];
         }
-        $stmt->close();
-
-        if (count($rows) < 2) {
+        // A failed or prematurely exhausted fetch must never turn a complete
+        // commercial family into a chargeable subset of its inscriptions.
+        if ($fetchStatus !== null || count($rows) !== $expectedRows) {
+            $stmt->close();
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
+        $stmt->close();
 
         $checkout = self::authorizeRows($rows, $post, $idpag);
 
@@ -91,7 +128,8 @@ final class PackPaymentGate
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         $packId = (int) $checkout['pack_id'];
-        $stmtPack->bind_param('d', $packId);
+        // ID_PACK is a canonical integer identifier, never a floating-point amount.
+        $stmtPack->bind_param('i', $packId);
         $stmtPack->execute();
         $stmtPack->bind_result($packTitle, $packCode);
         if (!$stmtPack->fetch() || trim((string) $packTitle) === '') {
@@ -111,6 +149,11 @@ final class PackPaymentGate
     /** Pure-ish policy over DB-fetched rows for deterministic tests. */
     public static function authorizeRows(array $rows, array $post, int $idpag): array
     {
+        // The preflight and the pure policy must agree on complete membership.
+        // Oversized batches may not be truncated into a payable subset.
+        if (count($rows) < 2 || count($rows) > self::MAX_PACK_ENROLLMENTS) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+        }
         $items = [];
         $packId = null;
         $packTitle = null;
@@ -119,16 +162,54 @@ final class PackPaymentGate
         $paidCents = 0;
         $fraccionat = false;
         $ordinals = [];
+        $inscriptionIds = [];
+        $journalMode = null;
+        $journalRequestId = null;
+        $journalFingerprint = null;
 
         foreach ($rows as $row) {
+            $memberId = $row['ID'] ?? null;
+            if ((!is_int($memberId) && !is_string($memberId))
+                || !preg_match('/^[1-9][0-9]*$/D', (string) $memberId)
+                || (string) (int) $memberId !== (string) $memberId
+                || isset($inscriptionIds[(string) $memberId])) {
+                // A JOIN returning the same enrollment more than once must
+                // never multiply its fiscal lines or grant PACK entitlement.
+                throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+            }
+            $inscriptionIds[(string) $memberId] = true;
             $meta = self::metadata((string) ($row['OBSERVACIONS'] ?? ''));
             foreach (['PACK', 'PACK_ORDINAL', 'PACK_BASE', 'PACK_DISCOUNT', 'PACK_DISCOUNT_PCT', 'PACK_TOTAL'] as $key) {
                 if (!array_key_exists($key, $meta)) {
                     throw new RuntimeException('PACK_SNAPSHOT_NOT_READY');
                 }
             }
+            // The current WEB enrollment writer journals one UUIDv4 RID and
+            // a SHA-256 RH1 in EVERY inscription of a single PACK batch.
+            // Older commercial snapshots may have neither; never invent or
+            // backfill it. Mixed evidence or two different requests sharing
+            // an IDPAG cannot be combined into a new signed PAY/SIF intent.
+            $hasRequestId = array_key_exists('RID', $meta);
+            $hasFingerprint = array_key_exists('RH1', $meta);
+            if ($hasRequestId !== $hasFingerprint
+                || ($journalMode !== null && $journalMode !== $hasRequestId)) {
+                throw new RuntimeException('PACK_SNAPSHOT_NOT_READY');
+            }
+            $journalMode = $hasRequestId;
+            if ($hasRequestId) {
+                $requestId = strtolower($meta['RID']);
+                $fingerprint = strtolower($meta['RH1']);
+                if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $requestId) !== 1
+                    || preg_match('/^[a-f0-9]{64}$/D', $fingerprint) !== 1
+                    || ($journalRequestId !== null && !hash_equals($journalRequestId, $requestId))
+                    || ($journalFingerprint !== null && !hash_equals($journalFingerprint, $fingerprint))) {
+                    throw new RuntimeException('PACK_SNAPSHOT_NOT_READY');
+                }
+                $journalRequestId = $requestId;
+                $journalFingerprint = $fingerprint;
+            }
 
-            $rowPackId = self::positiveInt($meta['PACK']);
+            $rowPackId = self::positiveInt($meta['PACK'], true);
             if ($packId === null) {
                 $packId = $rowPackId;
             } elseif ($packId !== $rowPackId) {
@@ -152,9 +233,16 @@ final class PackPaymentGate
             if ($base - $discount !== $total) {
                 throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
             }
-            // Arithmetic in integer subunits: never round a browser-derived float.
-            $expectedDiscount = intdiv($base * $discountPctCents + 5000, 10000);
-            if (abs($expectedDiscount - $discount) > 1) {
+            // PACK_DISCOUNT_PCT is a two-decimal *display* percentage. The
+            // persisted PACK_DISCOUNT and PACK_TOTAL are authoritative cents.
+            // Reconstruct only the descriptive percentage (same half-up rule
+            // as PackEnrollmentMoneyAllocator), never cents from rounded %.
+            // Values are bounded by cents() to <= 999999999999, so *10000
+            // is safe on 64-bit PHP even for the maximum valid component.
+            $roundedPercentHundredths = $base === 0 ? 0 : intdiv(
+                $discount * 10000 + intdiv($base, 2), $base
+            );
+            if ($roundedPercentHundredths !== $discountPctCents) {
                 throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
             }
 
@@ -256,7 +344,11 @@ final class PackPaymentGate
         // fraction. WEB's paid projection is NOT the fiscal ledger: SIF must
         // compare it against its locked coverage before opening Redsys.
         // Defaults remain legacy full-charge only, including historical debt.
-        $fractionalCheckout = (getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1')
+        // Match SIF's runtime environment allowlist, without importing SIF
+        // services into WEB. Flags alone must not open this path in PRE/PROD.
+        $environment = strtoupper(trim((string) (getenv('SIF_ENV') ?: '')));
+        $fractionalCheckout = in_array($environment, ['TEST', 'TESTING', 'DEV', 'DEVELOPMENT'], true)
+            && (getenv('SIF_REDSYS_PACK_FRACTION_CHECKOUT_ENABLED') === '1')
             && (getenv('SIF_SHARED_RECEIPT_ATOMIC_ENABLED') === '1')
             && (getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') === '1');
         if ($paidCents !== 0 && !$fractionalCheckout) {
@@ -307,19 +399,45 @@ final class PackPaymentGate
     private static function metadata(string $observations): array
     {
         $result = [];
+        // The canonical enrollment writer emits one value for each PACK field.
+        // Do not silently accept a second, contradictory PACK|/PACK_TOTAL|
+        // value and let the last token overwrite the commercial agreement.
+        $immutableFields = [
+            'PACK' => true, 'PACK_ORDINAL' => true, 'PACK_BASE' => true,
+            'PACK_DISCOUNT' => true, 'PACK_DISCOUNT_PCT' => true,
+            'PACK_TOTAL' => true, 'RID' => true, 'RH1' => true,
+        ];
         foreach (preg_split('/\s+/', trim($observations)) ?: [] as $token) {
             $parts = explode('|', $token, 2);
             if (count($parts) === 2) {
-                $result[strtoupper(trim($parts[0]))] = trim($parts[1]);
+                $key = strtoupper(trim($parts[0]));
+                if (isset($immutableFields[$key]) && array_key_exists($key, $result)) {
+                    throw new RuntimeException('PACK_SNAPSHOT_NOT_READY');
+                }
+                $result[$key] = trim($parts[1]);
             }
         }
         return $result;
     }
 
-    private static function positiveInt(mixed $value): int
+    private static function positiveInt(mixed $value, bool $legacyPackId = false): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
+        if (!is_string($value) && !is_int($value)) {
+            throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+        }
+        $raw = (string) $value;
+        // The legacy enrollment writer inserts ID_PACK as raw text with %s
+        // after SQL numeric lookups, so PACK|0021 can exist legitimately.
+        // Its value is still exactly 21, never an overflowing float alias.
+        // PACK_ORDINAL comes from %d and must remain canonical.
+        if ($legacyPackId) {
+            if (preg_match('/^[0-9]+$/D', $raw) !== 1) {
+                throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
+            }
+            $raw = ltrim($raw, '0');
+        }
+        if (preg_match('/^[1-9][0-9]*$/D', $raw) !== 1
+            || (string) (int) $raw !== $raw) {
             throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
         }
         return (int) $raw;

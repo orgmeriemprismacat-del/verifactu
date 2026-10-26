@@ -31,6 +31,9 @@ final class RedsysGroupPaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        // Reject unsupported recipient/fraction selection before acquiring
+        // legacy ownership locks or creating any Redsys intent.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
             $sifDb,
             $legacyDb,
@@ -577,43 +580,42 @@ final class RedsysGroupPaymentIntentService
 
     private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
     {
-        $stmt = $db->prepare(
-            "SELECT COALESCE(SUM(
-                CASE
-                    WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')
-                        THEN pa.IMPORT_ASSIGNAT
-                    WHEN pt.TIPUS_MOVIMENT = 'REFUND'
-                        THEN -pa.IMPORT_ASSIGNAT
-                    ELSE 0
-                END
-             ), 0)
-             FROM payment_allocation pa
-             INNER JOIN payment_transaction pt
-                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ?"
-        );
-        $stmt->execute([$uuidFactura]);
-
-        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
+        // Reuse the SIF ledger authority also used by the invoice worker:
+        // only CONFIRMED movements, exact integer cents, no silent clamp.
+        // An over-refund or unrecognised confirmed movement is REVIEW/409.
+        return (new ConfirmedInvoicePaymentBalanceReader())
+            ->totalForInvoice($db, $uuidFactura);
     }
 
     private function positiveInt(mixed $value, string $label): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
-            throw SifException::validation('Invalid ' . $label);
+        // The signed PAY API sends an integer IDPAG. Preserve exact legacy
+        // decimal strings only when they encode that same positive integer.
+        // A boolean, float, whitespace, leading zero or overflow cannot
+        // silently become a different group before any SIF/WEB lookup.
+        if (is_int($value)) {
+            if ($value > 0) return $value;
+        } elseif (is_string($value)
+            && preg_match('/^[1-9][0-9]*$/D', $value) === 1
+            && (string) (int) $value === $value) {
+            return (int) $value;
         }
-
-        return (int) $raw;
+        throw SifException::validation('Invalid ' . $label);
     }
 
     private function positiveMoney(mixed $value, string $label): string
     {
-        $cents = $this->moneyToCents((string) $value);
+        // The PAY client sends a canonical DECIMAL string. Do not convert a
+        // boolean, integer, float, leading zero or malformed subcent into a
+        // different immutable bank amount before SIF intent creation.
+        if (!is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $value) !== 1) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $cents = $this->moneyToCents($value);
         if ($cents <= 0) {
             throw SifException::validation('Invalid ' . $label);
         }
-
         return $this->amount($cents);
     }
 
@@ -637,10 +639,16 @@ final class RedsysGroupPaymentIntentService
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        // Reusing a DS_ORDER is only safe for a byte-exact canonical
+        // DECIMAL snapshot; floats, exponents and subcents must not
+        // become equal by rounding before the bank.
+        if (!is_string($left) || !is_string($right)) {
+            return false;
+        }
+        $canonical = '/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D';
+        return preg_match($canonical, $left) === 1
+            && preg_match($canonical, $right) === 1
+            && hash_equals($left, $right);
     }
 
     private function canonicalSnapshot(string|array $snapshot): string
