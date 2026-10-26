@@ -54,7 +54,7 @@ header('Content-Type: text/html; charset=utf-8');
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Revisar tractament de la factura · PrisMa</title>
     <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=7">
-    <script src="/js/invoice-treatment-review.js?v=9" defer></script>
+    <script src="/js/invoice-treatment-review.js?v=10" defer></script>
     <script src="/js/invoice-treatment-workflow.js?v=3" defer></script>
 <?php if ($workflow['enabled']): ?>
     <meta name="uc074-workflow-enabled" content="1">

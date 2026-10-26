@@ -65,6 +65,7 @@
         var facts = null;
         var operation = null;
         var fiscalCaseController = null;
+        var activeRectificationController = null;
         var mode = criterion ? validMode(criterion.value) : 'uuid_factura';
         var lookupButton = form.querySelector('button[type="submit"]') || form.querySelector('button');
         var clearButton = doc.getElementById('treatment-clear');
@@ -116,6 +117,7 @@
             subsanationEntry = null;
             stopDocumentDownload();
             doc.dispatchEvent(new win.CustomEvent('invoice-treatment-cleared'));
+            activeRectificationController = null;
             result.replaceChildren();
             setDirty(false);
             currentUuid = null;
@@ -132,7 +134,8 @@
         }
 
         function mayDiscard() {
-            if (fiscalCaseController && !fiscalCaseController.canLeave()) {
+            if ((fiscalCaseController && !fiscalCaseController.canLeave())
+                || (activeRectificationController && !activeRectificationController.canLeave())) {
                 setStatus('Cal recuperar el resultat del mateix cas abans de canviar de circuit.', 'error');
                 return false;
             }
@@ -458,7 +461,7 @@
             return section;
         }
 
-        function render(view) {
+        function render(view, resumeApproved) {
             var invoice = view.invoice;
             currentUuid = invoice.uuid;
             result.appendChild(element('h2', 'Revisar tractament de la factura'));
@@ -612,13 +615,15 @@
                 button.setAttribute('aria-describedby', unavailable.id);
                 draft.appendChild(button);
             });
-            fiscalCaseController = win.InvoiceFiscalCase ? win.InvoiceFiscalCase.mount(doc) : null;
+            var commonCaseController = win.InvoiceFiscalCase ? win.InvoiceFiscalCase.mount(doc) : null;
+            fiscalCaseController = resumeApproved ? null : commonCaseController;
             if (!fiscalCaseController && win.InvoiceTreatmentWorkflow) {
                 unavailable.remove();
                 Array.from(draft.querySelectorAll('#treatment-request-proposal, #treatment-confirm-classification')).forEach(function (node) { node.remove(); });
                 draft.querySelector('p').textContent = 'Els fets es mantenen localment fins que demanes una proposta. El SIF en conserva després l’evidència; descartar el text no esborra l’auditoria.';
                 operationLabel.hidden = true; operation.hidden = true; operation.disabled = true;
                 workflowController = win.InvoiceTreatmentWorkflow.mount(draft, {uuid:currentUuid,billing:view.invoice.billing,facts:facts,dirty:setDirty});
+                activeRectificationController = workflowController;
             }
             result.appendChild(draft);
             if (win.Uc076InvoiceSelection) {
@@ -639,7 +644,19 @@
             link.id = 'treatment-query-link';
             link.href = '/alumnes/factura/#/uuid/' + encodeURIComponent(currentUuid);
             result.appendChild(link);
-            doc.dispatchEvent(new win.CustomEvent('invoice-treatment-loaded', {detail: {uuid_factura: invoice.uuid}}));
+            if (commonCaseController && win.InvoiceTreatmentWorkflow) {
+                var switchWorkflow = element('button', resumeApproved ? 'Tornar a la proposta del cas fiscal' : 'Reprendre una rectificació ja aprovada', 'treatment-secondary');
+                switchWorkflow.type = 'button';
+                switchWorkflow.id = 'treatment-switch-workflow';
+                switchWorkflow.addEventListener('click', function () {
+                    if (!mayDiscard()) return;
+                    resetResult();
+                    render(view, !resumeApproved);
+                    setStatus(resumeApproved ? 'Circuit de proposta fiscal disponible.' : 'Consulta la rectificació ja aprovada abans de previsualitzar-la.', 'ready');
+                });
+                result.appendChild(switchWorkflow);
+            }
+            if (!resumeApproved) doc.dispatchEvent(new win.CustomEvent('invoice-treatment-loaded', {detail: {uuid_factura: invoice.uuid}}));
         }
 
         async function search(event) {
