@@ -49,7 +49,7 @@ final class Uc087LegacyStudentAccount
             }
             $type = null; $columnType = null; $nullable = null; $extra = null;
             if (!$stmt->bind_result($type, $columnType, $nullable, $extra)
-                || $stmt->fetch() !== true) {
+                || $stmt->fetch() !== true || $stmt->errno !== 0) {
                 throw new Uc087LegacyStudentAccountStorageException('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_UNAVAILABLE', 503);
             }
             self::assertColumn([
@@ -57,7 +57,7 @@ final class Uc087LegacyStudentAccount
                 'nullable' => $nullable, 'extra' => $extra,
             ]);
             // One physical column only; distinguish end-of-result from error.
-            if ($stmt->fetch() !== null) {
+            if ($stmt->fetch() !== null || $stmt->errno !== 0) {
                 throw new Uc087LegacyStudentAccountStorageException('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_UNAVAILABLE', 503);
             }
         } catch (Uc087LegacyStudentAccountStorageException $failure) {

@@ -6,6 +6,7 @@ declare(strict_types=1);
 final class Uc087ConfirmationFakeStatement
 {
     public int $num_rows = 0;
+    public int $errno = 0;
     private array $arguments = [];
     private array $bindings = [];
     private array $rows = [];

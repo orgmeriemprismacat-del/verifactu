@@ -29,6 +29,8 @@ class PagamentCursAutomatic {
          throw new RuntimeException('UC107_COURSE_CONFIRMATION_ENROLLMENT_INVALID', 409);
       }
       $connexio = new ConnexioBBDDSTMT();
+      $stmt = null;
+      try {
    	$connexio->connectarBD();
 
       $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
@@ -53,7 +55,8 @@ class PagamentCursAutomatic {
       }
 		if ( $stmt->num_rows == 1 ) {
          if (!$stmt->bind_result($idInsc, $anyInsc, $mesInsc, $cursInsc, $aPagarInsc, $pagInsc, $fraccInsc, $correu, $dni, $idpag, $tipusDesc, $validDesc)
-             || $stmt->fetch() !== true) {
+             || $stmt->fetch() !== true || $stmt->errno !== 0
+             || $stmt->fetch() !== null || $stmt->errno !== 0) {
             throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
          }
          require_once 'Text.php';
@@ -96,14 +99,19 @@ class PagamentCursAutomatic {
          if ($idpag==0)
             throw new Exception('',1516);
 
-         $connexio->closeStmt();
+         try { $stmt->close(); }
+         catch (Throwable $closeFailure) { error_log('UC107_COURSE_CONFIRMATION_STATEMENT_CLOSE_FAILED'); }
+         $stmt = null;
          if ($this->anyInsc!=null and $this->mesInsc!=null and $this->cursInsc!=null) {
             $cnsEd = "SELECT NOM_CURS, HORES, DATAI, DATAF FROM curs WHERE ANY=? AND MES=? AND CURS=?";
       		$stmt=$connexio->prepare($cnsEd);
-      		$stmt->bind_param("dss", $anyInsc, $mesInsc, $cursInsc);
-      		$stmt->execute();
-            $stmt->bind_result($nomCurs, $hores, $datai, $dataf);
-   			$stmt->fetch();
+            if ($stmt === false || !$stmt->bind_param("dss", $anyInsc, $mesInsc, $cursInsc)
+                || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+                || !$stmt->bind_result($nomCurs, $hores, $datai, $dataf)
+                || $stmt->fetch() !== true || $stmt->errno !== 0
+                || $stmt->fetch() !== null || $stmt->errno !== 0) {
+               throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
+            }
             if ($nomCurs!=null and $nomCurs!='')
                $this->titol = new Text($nomCurs);
             else
@@ -134,8 +142,16 @@ class PagamentCursAutomatic {
       else {
          throw new Exception('',1502);
 		}
-      $connexio->closeStmt();
-      $connexio->desconectarBD();
+      } catch (mysqli_sql_exception $readFailure) {
+         throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503, $readFailure);
+      } finally {
+         if ($stmt !== null && $stmt !== false) {
+            try { $stmt->close(); }
+            catch (Throwable $closeFailure) { error_log('UC107_COURSE_CONFIRMATION_STATEMENT_CLOSE_FAILED'); }
+         }
+         try { $connexio->desconectarBD(); }
+         catch (Throwable $closeFailure) { error_log('UC107_COURSE_CONFIRMATION_CONNECTION_CLOSE_FAILED'); }
+      }
    }
 
    /*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
