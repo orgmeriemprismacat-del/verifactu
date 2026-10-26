@@ -1,0 +1,135 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * UC-002/023/047/058 code-wiring audit for the single composed checkout.
+ *
+ * Read-only source contract: never instantiates a SIF service, reads a DB,
+ * makes an HTTP/SMTP call, issues money or changes release flags.
+ * Running this contract does NOT authorize removing 503/410 or a cutover.
+ * Native PHP execution is deferred under issue #1239.
+ */
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit(2);
+}
+
+$root = dirname(__DIR__, 2);
+$read = static function (string $relative) use ($root): string {
+    $path = $root . '/' . $relative;
+    if (!is_file($path) || is_link($path)) {
+        throw new RuntimeException('Missing or untrusted composition source: ' . $relative);
+    }
+    $source = file_get_contents($path);
+    if (!is_string($source)) {
+        throw new RuntimeException('Cannot inspect composition source: ' . $relative);
+    }
+    if (str_ends_with($relative, '.php')) {
+        token_get_all($source, TOKEN_PARSE);
+    }
+    return $source;
+};
+
+$manifest = json_decode($read('sif/config/pay-domain-deployment.json'),
+    true, 64, JSON_THROW_ON_ERROR);
+if (!is_array($manifest) || !is_array($manifest['sifFiles'] ?? null)
+    || !is_array($manifest['webFiles'] ?? null)
+    || !is_array($manifest['webRuntimeFiles'] ?? null)) {
+    throw new RuntimeException('Incomplete PAY release manifest');
+}
+$required = [
+    'scripts/recover-uc023-web-family.php',
+    'src/Service/Uc023FamilyPostcommitRecovery.php',
+    'src/Service/Uc047PostcommitInvoiceSummaryRuntime.php',
+    'src/Service/Uc023PostcommitManualNoticeRuntime.php',
+    'src/Service/ManualCourseReceiptNoticeService.php',
+    'src/Service/ManualCourseReceiptDeliveryWorker.php',
+    'public/api/payments/uc023-first-manual-settlement.php',
+    'scripts/process-redsys-callback-queue.php',
+    'src/Service/LegacySyncService.php',
+];
+$checks = [];
+foreach ($required as $relative) {
+    $checks['PAY manifest requires '.$relative] =
+        in_array($relative, $manifest['sifFiles'], true);
+}
+$checks['PAY manifest has no duplicate SIF paths'] =
+    count($manifest['sifFiles']) === count(array_unique($manifest['sifFiles']));
+$cli = $read('sif/scripts/recover-uc023-web-family.php');
+$helper = $read('sif/src/Service/Uc023FamilyPostcommitRecovery.php');
+$summary = $read('sif/src/Service/Uc047PostcommitInvoiceSummaryRuntime.php');
+$notice = $read('sif/src/Service/Uc023PostcommitManualNoticeRuntime.php');
+$worker = $read('sif/src/Service/ManualCourseReceiptDeliveryWorker.php');
+$redsys = $read('sif/scripts/process-redsys-callback-queue.php');
+$redsysProcessor = $read('sif/src/Service/RedsysLegacySyncingProcessor.php');
+$api = $read('sif/public/api/payments/uc023-first-manual-settlement.php');
+$intraApi = $read('intranet/SifInternalApiClient.php');
+$intraPayment = $read('intranet/ajax/alumnes/efectuarPagament.php');
+$intraF1 = $read('intranet/ajax/alumnes/uc023FirstManualSettlement.php');
+$intraPage = $read('intranet/alumnes-pagaments.php');
+$front = $read('intranet/js/uc023-first-manual-settlement.js');
+
+$pos = static fn (string $source, string $needle): int => strpos($source, $needle) === false
+    ? -1 : (int) strpos($source, $needle);
+$checks['one private CLI resumes only after WEB projection'] =
+    $pos($cli, '->sync($sif, $web, $idInsc)') >= 0
+    && $pos($cli, '->resume($sif, $config, $idInsc, $result)') >
+        $pos($cli, '->sync($sif, $web, $idInsc)');
+$checks['original payment owner IDPAG is checked before UC047'] =
+    str_contains($helper, "self::positiveId(\$row['IDPAG'] ?? null) !== \$expectedIdpag")
+    && str_contains($helper, "(\$row['idpag'] ?? null) !== \$familyIdpag");
+$checks['original cents never exceed verified WEB paid total'] =
+    str_contains($helper, "if (\$recoveredCents > self::cents(\$family['projected_payment']))");
+$checks['only one original F1 invoice can support receipt summary'] =
+    str_contains($helper, "(\$summary['invoice_count'] ?? null) === 1");
+$checks['UC047 versioned verified summary precedes UC058'] =
+    $pos($helper, 'if (self::verifiedSummary($summary, $payment))') >= 0
+    && $pos($helper, 'new Uc023PostcommitManualNoticeRuntime()') >
+        $pos($helper, 'if (self::verifiedSummary($summary, $payment))');
+$checks['no economic or SMTP writers in recovery'] =
+    !str_contains($cli, '->executeHumanReviewed(')
+    && !str_contains($helper, '->executeHumanReviewed(')
+    && !str_contains($cli, '->send(')
+    && !str_contains($helper, '->send(');
+$checks['postcommit original journal/notice opt-in remains OFF by default'] =
+    str_contains($summary, "SIF_UC023_AFTERCOMMIT_SUMMARY_ENABLED")
+    && str_contains($notice, "SIF_UC023_AFTERCOMMIT_NOTICE_ENABLED");
+$checks['manual mail worker requires explicit SMTP opt-in'] =
+    str_contains($worker, 'SIF_UC002_MANUAL_RECEIPT_SMTP_ENABLED')
+    && str_contains($worker, 'SIF_UC023_MANUAL_INSTALLMENT_SMTP_ENABLED');
+$checks['Redsys UC047 summary writer opens only if flag ON'] =
+    str_contains($redsys, "getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1'")
+    && str_contains($redsys, 'Uc047LegacyWebWriterConnection::open(')
+    && str_contains($redsysProcessor, '$this->summaryWriterDb');
+$checks['Intranet uses existing signed settlement path'] =
+    str_contains($intraApi, '/api/payments/uc023-first-manual-settlement.php')
+    && str_contains($intraF1, '->settleUc023FirstManual(')
+    && str_contains($api, "'/api/payments/uc023-first-manual-settlement.php'");
+$checks['terminal browser does not submit new fiscal or monetary data'] =
+    str_contains($front, "JSON.stringify({action:'ISSUE_FIRST_MANUAL_F1',uuid_review:review})");
+$checks['intranet page 503 is before any component load'] =
+    $pos($intraPage, 'http_response_code(503);') >= 0
+    && $pos($intraPage, 'http_response_code(503);') <
+        $pos($intraPage, 'require_once');
+$checks['intranet monetary routes remain hard 503'] =
+    $pos($intraPayment, 'http_response_code(503);') >= 0
+    && $pos($intraPayment, 'http_response_code(503);') <
+        $pos($intraPayment, 'require_once')
+    && $pos($intraF1, 'http_response_code(503);') >= 0
+    && $pos($intraF1, 'http_response_code(503);') <
+        $pos($intraF1, 'require_once');
+$checks['SIF signed first F1 route remains hard 503'] =
+    $pos($api, 'http_response_code(503);') >= 0
+    && $pos($api, 'http_response_code(503);') <
+        $pos($api, 'require dirname(__DIR__,3)');
+$checks['old money GET never used for UC023 first F1'] =
+    str_contains($api, "strtoupper((string) (\$_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST'")
+    && str_contains($intraF1, "strtoupper((string)(\$_SERVER['REQUEST_METHOD']??''))!=='POST'");
+
+$failed = array_keys(array_filter($checks, static fn (bool $ok): bool => !$ok));
+foreach ($failed as $name) {
+    fwrite(STDERR, 'FAIL: ' . $name . PHP_EOL);
+}
+echo sprintf("UC-002/023/047/058 wiring source contract: %d PASS / %d FAIL (NO_DB_NO_SMTP)\n",
+    count($checks) - count($failed), count($failed));
+exit($failed === [] ? 0 : 1);
