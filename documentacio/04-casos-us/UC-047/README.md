@@ -23,6 +23,7 @@
 - [**Journal:** integritat UUID header/payload i límit SQL INT, comprovació de mètode 5/4→9/0](22-guard-identitat-journal-i-limits-int-2026-10-22.md).
 - [**Checkpoint:** codis d'error coherents amb VERIFIED/RETRY/REVIEW, prevalidació 12/12 i reconciliació amb main (94 fitxers)](23-error-code-i-reconciliacio-main-2026-10-22.md).
 - [**Tall 23/10:** reconciliació selectiva amb main, correcció dels marcadors per estat, regressió red/green delimitada i nou estat de la composició #976](24-reconciliacio-main-notes-per-estat-2026-10-23.md).
+- [**Tall OFF/ON UC-015 PACK (26/10):** regressió del writer obligatori amb flag OFF, compatibilitat legacy i noves proves PHP enfocades](25-cutover-off-on-pack-2026-10-26.md).
 - [Connexió WEB d'escriptura amb permisos separats (NO-GO fins a configuració i validació)](05-frontera-credencials-escriptura-web-2026-10-18.md).
 - [Journal durable i recuperació; fotografia anterior, regla pendent superada pel dossier 03](02-journal-i-recuperacio-2026-10-16.md).
 - [Reauditoria de main i signatures CLI](01-reauditoria-main-cli-2026-10-16.md).
