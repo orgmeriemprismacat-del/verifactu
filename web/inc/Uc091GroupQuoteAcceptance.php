@@ -5,8 +5,10 @@ declare(strict_types=1);
  * A token alone is NOT proof that the customer saw or accepted the offer:
  * use Uc091GroupQuotePresentationGate to bind a displayed summary (GET)
  * to a distinct authenticated confirmation (POST) with CSRF checks.
- * The caller must establish the FINAL group composition before display;
- * it must not issue a fresh token within the same submission POST.
+ * The caller must establish the commercial composition and tariff before
+ * display (UC118 groupQuotedSnapshotHash). The POST-only enrollment payload
+ * may be completed later and is independently checked by the WEB journal.
+ * Never issue a fresh quote token inside the final submission POST.
  * No payment, billing or fiscal side effects.
  */
 final class Uc091GroupQuoteAcceptance
