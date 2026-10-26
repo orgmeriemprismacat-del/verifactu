@@ -10,7 +10,7 @@ El connector **no** obre un endpoint nou de notificacions. Després del COMMIT d
 - `SIF_UC002_AFTERCOMMIT_SUMMARY_ENABLED=0` (gate UC-047 exclusiu d'UC-002; no altera el gate UC-023).
 - `SIF_UC047_WEB_WRITE_ENABLED=0` (writer WEB del resum versionat, credencial pròpia).
 
-Els valors de les configuracions privades de cada entorn s'han de revisar separadament abans de qualsevol activació. La cua només confirma un missatge `PENDING`/reutilitzat: `SENT` pot denotar acceptació SMTP prèvia, **no** lliurament a la bústia. El transport manté opt-in SMTP separat i exclusivament DEV amb destinatari sink. Prohibida l'activació per navegador, fins i tot quan una PR es pugui fusionar. Dossier: [UC-058, rebut ordinari postcommit](../documentacio/04-casos-us/UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md). **No PHP/MySQL/HTTP/SMTP executat (#1239), sense merge ni desplegament.**
+Els valors de les configuracions privades de cada entorn s'han de revisar separadament abans de qualsevol activació. La cua només confirma un missatge `PENDING`/reutilitzat: `SENT` pot denotar acceptació SMTP prèvia, **no** lliurament a la bústia. El transport manté opt-in SMTP separat i exclusivament DEV amb destinatari sink. Prohibida l'activació per navegador, fins i tot quan una PR es pugui fusionar. Dossier: [UC-058, rebut ordinari postcommit](../../documentacio/04-casos-us/UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md). **No PHP/MySQL/HTTP/SMTP executat (#1239), sense merge ni desplegament.**
 
 
 
