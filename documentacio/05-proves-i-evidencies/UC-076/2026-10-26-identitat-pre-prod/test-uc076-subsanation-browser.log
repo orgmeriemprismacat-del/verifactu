@@ -1,0 +1,14 @@
+[PASS] initial load only reads session via fixed same-origin POST and CSRF
+[PASS] mount is idempotent
+[PASS] proposal/evidence use textContent and require explicit confirmation
+[PASS] unconfirmed click cannot write
+[PASS] double click emits one command with server workspace identity and no fiscal input
+[PASS] approved pending operation cannot be replaced
+[PASS] execution-only actor recovers approval without another proposal or approval
+[PASS] delivery rejection and durable execution trace are distinct and do not offer another execution
+[PASS] lost response freezes writes and leaves continuation readable without automatic retry
+[PASS] explicit session recovery restores same uncertain operation
+[PASS] uncertain operation warns before navigation
+[PASS] selected context accompanies prepare without changing the existing fiscal command contract
+[PASS] selected context cannot silently replace an uncertain operation of another invoice
+UC076 browser contract: 13 PASS / 0 FAIL; DOM/fetch doubles, no browser or HTTP

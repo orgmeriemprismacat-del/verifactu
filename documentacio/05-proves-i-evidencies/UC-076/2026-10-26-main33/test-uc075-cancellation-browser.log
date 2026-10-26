@@ -1,0 +1,9 @@
+[PASS] initial status uses same-origin POST/CSRF without redirects
+[PASS] prepared approval exports original business ID and evidence
+[PASS] untrusted evidence is rendered as text, never HTML
+[PASS] uncertain approval replays the stored operation and cannot reset
+[PASS] execution-only actor imports exact approval handoff without another approval
+[PASS] queued result is not presented as AEAT acceptance
+[PASS] concurrent browser clicks send one command
+[PASS] network failure preserves the known operation instead of generating a reference
+UC-075 browser contract: 8 PASS / 0 FAIL (Node VM, DOM/HTTP doubles)

@@ -1,0 +1,224 @@
+{
+  "code_commit": "de479894352dc6b3d0e8036d987b1a198352bb9b",
+  "owner_base": "74c68f2ac2fe41f70fd0d4446c9455f7d9e5469f",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "files": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "base_blob": "1d2237147e298dd2e518a7a0d31bcc4a2975d2cf",
+      "current_blob": "87f5232ea9bae9d77b80af81f7eed5283ae720d4",
+      "sha256": "bebfc7de7f027b296d6532bd1b9cc8f2faaeef52a05d0379b9b98bb64cc7281f",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/public/api/factures/fiscal-record-correction.php",
+      "base_blob": "d161bc15fd61ed0c659a4566163b176e86813502",
+      "current_blob": "e052fde5722d3523d6883c0272bc7520e61efe80",
+      "sha256": "51eaa00ff5acda6fa0813148cac9a4a15d74d4c275eaa2d7cc3f479fa311f5f7",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "base_blob": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+      "current_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "sha256": "abb4e67062b9d1d41df6646f820ef78a10ad438f6a138a17470a8b211c113b7f",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "base_blob": "abc007d45b6b261bda1372408a123339977f1e11",
+      "current_blob": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+      "sha256": "7b0585c235a0bbe6ec6369a26946f9751743d14d145eabefb16bbdd1c220950f",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+      "base_blob": null,
+      "current_blob": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "sha256": "2df9b96e90da896c84617894f18c6bc5c4355d27c1cc0f3b97b7c33b9ee3929d",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+      "base_blob": null,
+      "current_blob": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "sha256": "994308ee41e928a0bc0b66d455d2b20cdb08f61ad64b61360d7872f74b89ec92",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "base_blob": "b0481a585290d0091a7a1fab49f9cdf36687d284",
+      "current_blob": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+      "sha256": "e327cccd7fef1db5532b757c8023cfa156f04ac23c682d8f3e1b48894b89dea1",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "base_blob": "7d285063887dd0b986b252f2df78bb45cafbada1",
+      "current_blob": "91bb0cfcc3a223f144da5c9c1a2326f48745038a",
+      "sha256": "95a30115ebaae2e664805eabac673e75649d0031831a7f70e4d1d4a5a7dd4e54",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "base_blob": "804d76f9087e88ea24e210e5e7dbc2f12321e990",
+      "current_blob": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+      "sha256": "343afa0f8dd4c06b95fc0e493eeb18d4a6aa6d504980b349e9ba13d780d806f7",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "base_blob": "da0f030b198126effc3b25c14fffd6f3609e8bc7",
+      "current_blob": "d0e3a846373f2bb4e23d426cbfda2737fba474d4",
+      "sha256": "23b230ec804df18ffb1e349881067381928c7f736f9eaf34e98a8ed75765e523",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "base_blob": "e3515db49b7e01a2811b2b6471e931f384725099",
+      "current_blob": "ec39103b4ce24c3e904fc47ddb1e8cd5b8cff3d9",
+      "sha256": "d022e74e3ed5509725b76d21e28a720851dc1e104d42153fff33f340b0844568",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "base_blob": null,
+      "current_blob": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+      "sha256": "4b986075ba1d7bf35ea88a7d7b1d0e8107f596ac079370708f0193acff9883b4",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "base_blob": null,
+      "current_blob": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+      "sha256": "8746b1114ffb1dbd5a1eb1e76f981b10e3e20c55c7df9015931c5c74a655128a",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+      "base_blob": null,
+      "current_blob": "95800809ed08ce2a363e221e8a9fdf8b0836b195",
+      "sha256": "74903e05e7ed5a4bb9a04378071074000e0966967e3e1aacca69efdcb93ec227",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "base_blob": null,
+      "current_blob": "2360fbbd72567cd154409738a6a282b7e487bfd3",
+      "sha256": "5e5c680fbee587841414d193a0673c230771f5ae40ae745fbd54d7f041a5ff2f",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalRecordPayloadBuilderTest.php",
+      "base_blob": null,
+      "current_blob": "2d0911fe7baf944dba61e219cbe15c50b1dc9318",
+      "sha256": "1b2e231db2a19490ab0e15efd6cd00b5d00f0f32d79c13658ff1a7fe76d6f187",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+      "base_blob": null,
+      "current_blob": "9768270bb8a8bc234d010045b57915714a7f651e",
+      "sha256": "1ed9ab873deda8db72a07a51308cbcf0c8ce250845e63ddad9407ce66858afb4",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/tests/Unit/SubsanationContractTest.php",
+      "base_blob": null,
+      "current_blob": "5eaaf50552063e0d9435f578144b0d3c339299da",
+      "sha256": "5af2a991188c35d01b4029eba42bf3136f7a133f0146bb1fd99c2d779f528f10",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/tests/Unit/TransactionRunnerFailureTest.php",
+      "base_blob": null,
+      "current_blob": "bf78767bfe7b6b050f7bf694e358bb16a972e0e8",
+      "sha256": "c87170050a5215d63a400d9fe68f5db5e22d907b7ee30f55a7e4a7458ab7895b",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+      "base_blob": "5a199b59f4e493e331060361b2625fbaa70cfb99",
+      "current_blob": "3506e760898ea5558914ce3a8545349b9e232c72",
+      "sha256": "105490b45769c78b6b492fe28b7a36fc1a1ba4125fc10de2f32f3b0405dda45f",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/tests/run-uc076-implementation.php",
+      "base_blob": null,
+      "current_blob": "6fab4d0dd616755b5615a17a519d3c57fc18ce97",
+      "sha256": "ae327ff08405f8c1125f2ed158e0ef658e06a76b43cf08b7bb28d7e758289b60",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    },
+    {
+      "path": "sif/tests/run-uc076-offline.php",
+      "base_blob": null,
+      "current_blob": "a4ff6ebe9757584ced91af0f0aa7ee93a7098553",
+      "sha256": "0be67c53dc02020b862193ed0752428cb8a83dd648c677db255b11f156c5e001",
+      "status": "adaptat",
+      "source": "canonical SIF or extension of owner #1316; no codi-drive/original promotion",
+      "action": "preserve UC075 behavior and implement UC076"
+    }
+  ],
+  "runtime_additions": [
+    "src/Repository/FiscalSubsanationSourceRepository.php",
+    "src/Service/FiscalRecordExecutionObserver.php",
+    "src/Service/FiscalSubsanationExecutionAudit.php",
+    "src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+    "src/Service/FiscalSubsanationWorkflow.php"
+  ],
+  "undeclared_runtime": [],
+  "protected": {
+    "original": true,
+    "codi-drive": true,
+    "intranet": true,
+    "sif/database": true,
+    "sif/config/uc074-fiscal-record.php": true,
+    "sif/config/sif.php": true
+  },
+  "scope": "Own delta after UC075 reconciliation; full source context fixed by Git tree SHA",
+  "source_tree": "920a59d2ecc45903cb291932921b917b95f04d0f",
+  "resources_tree": "655b030e88e67d7f8caba0d795c014e6bf052323"
+}

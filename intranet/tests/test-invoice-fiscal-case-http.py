@@ -138,7 +138,7 @@ def main():
                      'InvoiceTreatmentContextProjection.php', 'Uc001ReadChannelGate.php',
                      'LegacyInvoiceMutationAuthorization.php', 'IntranetMutationCsrf.php',
                      'SifAuthenticatedActor.php', 'factura-tractament.php', 'ajax/alumnes/sifCasFiscal.php',
-                     'js/invoice-treatment-review.js', 'js/invoice-fiscal-case.js',
+                     'js/invoice-treatment-review.js', 'js/invoice-fiscal-case.js', 'js/invoice-treatment-workflow.js',
                      'css/invoice-treatment-review.css']
             for name in files:
                 (fixture / name).parent.mkdir(parents=True, exist_ok=True)
@@ -258,8 +258,9 @@ return false;
                 headers['X-CSRF-Token'] = csrf
                 check(b'<meta name="uc074-workflow-enabled" content="1">' in body
                       and b'content="/ajax/alumnes/sifCasFiscal.php"' in body
-                      and b'/js/invoice-fiscal-case.js?v=1' in body
-                      and b'/js/invoice-treatment-review.js?v=7' in body,
+                      and b'/js/invoice-fiscal-case.js?v=2' in body
+                      and b'/js/invoice-treatment-review.js?v=9' in body
+                      and b'/js/invoice-treatment-workflow.js?v=3' in body,
                       'Page composes fixed endpoint and versioned workflow/read assets')
                 check("script-src 'self'" in response_headers.get('Content-Security-Policy', '')
                       and 'no-store' in response_headers.get('Cache-Control', ''), 'Page CSP and no-store retained')

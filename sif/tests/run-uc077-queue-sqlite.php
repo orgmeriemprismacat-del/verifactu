@@ -169,7 +169,9 @@ $tests['alert failure rolls back rejected response, incident and journal togethe
     $db = database(); $repo = new FiscalQueueRepository(); $runner = new TransactionRunner($db);
     $item = $runner->run(fn (PDO $tx) => $repo->claimNext($tx, 3));
     $db->exec("CREATE TRIGGER fail_alert BEFORE INSERT ON operational_event BEGIN SELECT RAISE(ABORT, 'synthetic alert failure'); END");
-    Assert::throws(PDOException::class, fn () => $runner->run(fn (PDO $tx) => $repo->complete($tx, $item, 'REJECTED', ['error_code' => 'REJECT'], '<test/>')));
+    // main UC020 now maps operational-event PDO failures to the typed 503 boundary.
+    // Keep the actual rollback/recovery assertions below unchanged.
+    Assert::throws(\Prisma\Sif\Exception\SifException::class, fn () => $runner->run(fn (PDO $tx) => $repo->complete($tx, $item, 'REJECTED', ['error_code' => 'REJECT'], '<test/>')), 503);
     Assert::same('PROCESSING', value($db, 'fiscal_queue', 'STATUS'));
     Assert::same('PENDING', value($db, 'factura_registres', 'ESTAT_AEAT'));
     Assert::same(0, (int) value($db, 'errors_verifactu', 'COUNT(*)'));

@@ -1,0 +1,16 @@
+[PASS] approve_record accepted with normalized mode
+[PASS] execute_record keeps UUID binding
+[PASS] unknown action denied
+[PASS] native AEAT field denied
+[PASS] native corrected fields denied
+[PASS] unverified subsanation HTTP denied
+[PASS] unknown root field denied
+[PASS] unknown cancellation mode denied
+[PASS] approval cannot bring execution event
+[PASS] execution cannot bring approval evidence
+[PASS] execution must reference approved event
+[PASS] invalid invoice UUID denied
+[PASS] executing roles must be configured
+[PASS] execution and approval roles stay separate
+[PASS] forged execution role denied
+UC-074 fiscal record signed API: 15 PASS / 0 FAIL

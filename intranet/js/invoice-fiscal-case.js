@@ -304,7 +304,10 @@
             if (!controls || unresolved) return;
             controls.legal.value = ''; invalidate(); rebuildDetails(); dirty(false);
         });
-        var api = {clear: clear}; if (mounted) mounted.set(doc, api); return api;
+        // A pending proposal can be cancelled on invoice change. Once confirm
+        // starts, keep the case until its canonical result is known.
+        var api = {clear: clear, canLeave: function () { return !unresolved; }};
+        if (mounted) mounted.set(doc, api); return api;
     }
     return {mount: mount};
 }));

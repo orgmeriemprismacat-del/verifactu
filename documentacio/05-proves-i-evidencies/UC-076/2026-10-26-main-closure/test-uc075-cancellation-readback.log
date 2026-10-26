@@ -1,0 +1,27 @@
+[PASS] legacy handoff narrative is replaced by the authoritative approved command
+[PASS] different executor sees authoritative justification and approver before confirmation
+[PASS] authoritative approval and invoice are marked reviewed
+[PASS] import sends only approved identity and performs no fiscal command
+[PASS] pending approved operation cannot be discarded into a new reference
+[PASS] new identity-only packet recovers the same approved command
+[PASS] authoritative common UC074 approval preserves its existing reference
+[PASS] incomplete/mismatched approved review cannot install an executable workspace 0
+[PASS] incomplete/mismatched approved review cannot install an executable workspace 1
+[PASS] incomplete/mismatched approved review cannot install an executable workspace 2
+[PASS] incomplete/mismatched approved review cannot install an executable workspace 3
+[PASS] incomplete/mismatched approved review cannot install an executable workspace 4
+[PASS] a concurrent absent result cannot erase execution uncertainty
+[PASS] read without a result does not allow a fresh fiscal reference
+[PASS] read recovers a committed execution and exposes its terminal AEAT result
+[PASS] recovery after lost execution response reads without replay or SOAP
+[PASS] slower pending response cannot erase an already confirmed fiscal result
+[PASS] slower queue response cannot roll delivered state backwards
+[PASS] status failure preserves the recoverable operation instead of inventing a fresh one
+[PASS] slow command response cannot overwrite a concurrently recovered delivered result
+[PASS] SENT with AEAT rejection requires review and never counts as acceptance
+[PASS] SENT without terminal AEAT result cannot be shown as delivered
+[PASS] read exposes queue incidence without automatic reopening REVIEW
+[PASS] queue incidence cannot start a second execution REVIEW
+[PASS] read exposes queue incidence without automatic reopening DEAD_LETTER
+[PASS] queue incidence cannot start a second execution DEAD_LETTER
+UC-075 authoritative readback: 26 PASS / 0 FAIL (synthetic transport only)
