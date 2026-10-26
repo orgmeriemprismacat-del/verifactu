@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-044 · fusió autoritzada 26/10/2026:** [reconciliació amb main 688bbd705, 138 PASS focals repetits i comparació global al tall cf062bcf0](04-casos-us/UC-044/11-autoritzacio-fusio-main-2026-10-26.md). UC077 preservada; comparació global 3.053/383 davant 3.050/383 sense fallades noves. Integració autoritzada a #1329; estat/SHA efectius a la PR. Hosting i desplegament pendents.
+
 > **Classificació documental en quatre àmbits (17/10/2026):** [producte, compliment fiscal, desenvolupament i control](00-governanca-documental/README.md). Índex preparatori; cap promoció d'UML pendents, signatura, desplegament o revisió final abans de la validació funcional inicial WEB → PAY/SIF → compra.
 
 

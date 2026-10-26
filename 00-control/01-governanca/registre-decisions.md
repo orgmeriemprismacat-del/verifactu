@@ -2516,3 +2516,90 @@ Encàrrec exprés «continua finss a tenir tot el cas dus implementat». Complet
 ## UC077 — aprovació expressa d'integració a main (26/10/2026)
 
 [DEC-UC077-MERGE-2026-10-26-01](DEC-UC077-MERGE-2026-10-26-01.md), **ACORDADA**. La responsable ordena «fusiona'l amb el main» sobre la PR #1340 després de conèixer implementació, proves i pendents. Autoritza integrar el codi revisat inactiu; SUPERADA només la prohibició/ratificació pendent de merge de DEC-UC077-WORKER-2026-10-26-01 i dossiers previs. Cap aprovació fiscal externa, flags, migracions operatives o deploy. CI sense proves executades en els jobs inspeccionats; no s'inventa PASS ni es poden eludir proteccions GitHub. Main revisat cf062bc, capçal de codi 486d611e. Gate candidat repetit després del registre; resultat de fusió pendent de la resposta de GitHub. Entorn ajornat segons la responsable.
+
+## 2026-10-26 — Traçabilitat d'execució UC-044 sobre contracte vigent
+
+La responsable demana «acabem la implementació del cas d’ús uc-044» en la
+sessió Codex del 26/10/2026. Es completa el manteniment del mapping documental
+segons el contracte WEB↔SIF d'11/10 (vigència aclarida 14/10), sense nova regla
+fiscal ni ampliació de permisos sobre factures o matrícules. El bloqueig
+compartit `FOR SHARE` materialitza aquests permisos mínims; es descarta
+concedir UPDATE fiscal per satisfer un `FOR UPDATE` de consulta.
+
+[Abast, procedència de #930, proves, manifest i límits](../../documentacio/04-casos-us/UC-044/08-consolidacio-main-i-proves-natives-2026-10-26.md).
+DOCUMENTAT / IMPLEMENTAT en candidata / PROVAT LOCALMENT: 125 PASS;
+VERIFICAT AL HOSTING: NO; DESPLEGAT: NO. La petició no aprova migracions
+operatives, flags, desplegament ni la resolució del front compartit #1293.
+És traçabilitat d'execució del contracte existent, no una decisió fiscal nova.
+
+
+## 2026-10-26 — Continuació UC-044: revisió i correcció de la dependència #1293
+
+**ID de traçabilitat:** EXEC-UC044-2026-10-26-02. La resposta «fes» continua
+la revisió d'integració, la resolució del #1293 i la comprovació d'accés al hosting
+explicitades al lliurament anterior. **SUPERADA PARCIALMENT** la limitació de
+l'entrada anterior sobre #1293: el defecte compartit es corregeix a la candidata
+consolidada després de contrastar els paths de #997; no es reescriu #930 ni
+el seu worker. El contracte grup-document, els grups legacy tots absents i els
+permisos fiscals es conserven; no s'aprova una regla fiscal nova.
+
+[Dossier, prova negativa reproduïda, 138 PASS focals i bloquejos](../../documentacio/04-casos-us/UC-044/09-revisio-integracio-i-dependencia-1293-2026-10-26.md).
+DOCUMENTAT / IMPLEMENTAT en candidata / PROVAT focalment. Suite global: loader
+USOC de main bloquejat; hosting: sense accés. No s'infereix aprovació operativa
+ni es declaren migracions, flags, hosting o desplegament executats.
+
+
+## 2026-10-26 — Continuació UC-044: diagnòstic de regressió global
+
+**Traçabilitat:** EXEC-UC044-2026-10-26-03. «continua» manté l'encàrrec de
+completar i revisar UC044. El carregador aïlla cada fitxer en un procés PHP,
+conserva els guards/lock de test i registra errors sense aturar la resta. Una
+dependència de doble PDO de prova UC112 es declara explícitament, amb les
+mateixes assercions. No es promocionen les versions històriques USOC pendents
+#826 ni es canvia la regla o el servei de negoci per satisfer tests.
+
+[Comparació, manifest i límits](../../documentacio/04-casos-us/UC-044/10-suite-global-aillada-i-comparacio-main-2026-10-26.md):
+candidata 2.963 PASS / 389 FAIL; main amb la mateixa infraestructura de proves
+2.960 PASS / 389 FAIL. Mateix conjunt de fallades, cap de nova; 12 contractes
+del runner PASS. **SUPERADA PARCIALMENT** l'aturada abans dels tests registrada
+a EXEC-UC044-2026-10-26-02, però suite global encara FAIL i hosting sense accés.
+Implementat/provat localment; sense merge, activació, hosting o desplegament.
+
+## 2026-10-26 — UC-044: autorització expressa de fusió a main
+
+**EXEC-UC044-2026-10-26-04.** La responsable indica «fusiona'l amb el main si esta
+implementada». Autoritza la integració del codi UC044 implementat, amb les
+proves i límits acreditats; cap desplegament, activació ni DDL al hosting.
+[Dossier de fusió i evidències](../../documentacio/04-casos-us/UC-044/11-autoritzacio-fusio-main-2026-10-26.md).
+
+La candidata #1329 es reconcilia amb main cf062bcf0 (inclou #1336), mitjançant
+ddfc9ebdb. Únic conflicte al registre: tot el text de main es conserva com a
+prefix, amb l'històric UC044 afegit. Runtime UC044 sense conflictes ni deltes
+respecte del codi revisat. Contracte grup↔document i immutabilitat fiscal/econòmica
+vigents, sense nova regla fiscal. No s'importen #997 ni serveis històrics;
+#1337/#1338 continuen separades d'aquesta fusió.
+
+**Proves repetides: 138 PASS focals/0 FAIL**, inclosos 20 MySQL/HTTP natius;
+12 contractes del runner PASS, 26 PHP amb sintaxi correcta, JS/CJS i YAML PASS.
+2.900 hashes de fonts estables. Comparació global amb instàncies independents:
+main instrumentat 3.050 PASS/383 FAIL; candidata 3.053 PASS/383 FAIL. Mateixes
+fallades, zero de noves, tres proves de #1293 afegides PASS i cap cas omès.
+La instrumentació de main és només de quatre fitxers de proves, sense canviar
+la seva aplicació. No es declara PASS de la suite global.
+
+Els jobs remots anteriors UC044 fallen amb steps=[]; no és execució de tests
+acreditada. La prova local es documenta separadament de CI. Fusió ordinària de
+GitHub amb SHA esperat i controls del repositori vigents, sense bypass.
+SUPERADA PER aquesta autorització la limitació anterior «DRAFT, sense merge»;
+no substitueix els pendents de hosting. Estat efectiu i SHA de fusió a #1329.
+DOCUMENTAT/IMPLEMENTAT/PROVAT LOCALMENT; integració a main autoritzada.
+HOSTING VERIFICAT/DESPLEGAT: NO. Cap canvi operatiu als entorns PrisMa,
+flags, SMTP, banc o AEAT reals.
+
+**Addenda a EXEC-UC044-2026-10-26-04:** main ha avançat durant la preparació a
+688bbd705 (#1340/UC077). Integrat a la candidata mitjançant fb2b3ee86, preservant
+la totalitat del registre main i els seus canvis AEAT/configuració/cua. Els
+paths runtime UC044 continuen byte-idèntics a la font 75b89d23d. Repetits 138
+PASS focals i 12 del carregador sobre l'última combinació, 2.912 hashes estables.
+El resultat global 3.053/383 vs 3.050/383 es manté com a fotografia de cf062bcf0;
+no és una reexecució global després d'UC077. Sense ampliació d'abast operatiu.
