@@ -42,3 +42,14 @@ La PR #1320 està integrada i el circuit CURS preparat però inactiu; no cal fus
 **Estat d'evidència d'aquest increment:** codi i assertions **IMPLEMENTATS A LA BRANCA, NO EXECUTATS** en PHP/MySQL/HTTP/hosting en aquesta continuació. No traspassar els PASS locals de #1320 a aquest nou SHA. El test només canvia `REVIEW → QUEUED` dins d'esquemes sintètics descartables per neteja; el codi productiu no incorpora desmarcatge automàtic. Requereix execució `php -l` de les fonts canviades i les dues variants de la suite MySQL abans de considerar el guard completament verificat.
 
 **Cap merge, cap DDL/grants, cap flags, cap FTP, cap intent bancari, correu ni AEAT.**
+
+## Continuació d'auditoria — estats de verificació i evidència
+
+- `CommercialPaymentHandoff::dto()` mostra `verification_state=REVIEW` i `owner_snapshot_verified=false` si l'outbox és `REVIEW` o conté un estat no reconegut. La fila continua visible, però no s'atribueix la verificació anterior com a vigent. `ACKNOWLEDGED` segueix requerint revalidació real de l'intent SIF per assolir `MATCHED`.
+- Tests de regressió MySQL ampliats per comprovar l'estat i la verificació tant quan encara era `QUEUED` com quan havia existit una verificació `ACKNOWLEDGED`. Tot `REVIEW → QUEUED/ACKNOWLEDGED` en aquests tests es fa només en esquemes sintètics descartables.
+- Auditoria de contracte estàtica sobre blobs GitHub revisats: **19 comprovacions de font PASS**, amb el context de `Uc130CourseCheckoutContext` i `Uc130CheckoutLaunch` de `main` que revaliden estats. **No equival a executar PHP, MySQL ni HTTP.**
+- PHP 8.4.24 disponible en aquest entorn: **8/8 PASS només de la regla `assertLiveState` copiada en una fixture aïllada amb classe d'error mínima**. Això **NO** acredita execució de `intranet/tests/uc130_handoff_review_state_pure_test.php` contra el checkout complet; cap `php -l` complet sobre fonts repositori i cap prova MySQL nova acreditada.
+- Evidència amb SHA i límits explícits: `documentacio/05-proves-i-evidencies/UC-130/2026-10-26-review-guard-source-audit.json` a la mateixa branca.
+
+**PENDENT de validació:** `php -l` sobre els fitxers del HEAD real, prova pura del repositori, regressió MySQL del handoff i bridge owner en variants completa/fraccionada, HTTP/UI i CI. Només després d'aquests passos correspon valorar integrar la PR; l'activació a DEV continua ajornada expressament.
+
