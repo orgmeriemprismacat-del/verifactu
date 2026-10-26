@@ -201,6 +201,12 @@ button{border:0;border-radius:5px;padding:12px 20px;background:#174b86;color:whi
 <label for="payer-document">NIF/CIF o document del pagador declarat</label>
 <input id="payer-document" type="text" name="payer_document" required maxlength="30" value="<?= packBillingEscape($payer['document']) ?>">
 <h2>Destinatari fiscal de la factura</h2>
+<p>Per defecte es mostren les dades de l'alumne. Pots
+<a href="#billing-name">canviar-les i introduir altres dades de facturació</a>
+per a aquest pagament.</p>
+<p role="note"><strong>Avís:</strong> la factura d'aquest pagament s'emetrà amb
+les dades de facturació que confirmis aquí. Revisa-les abans de continuar.
+El destinatari de la factura pot ser diferent de l'alumne i de qui paga.</p>
 <?php
 $labels = [
     'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF/CIF',

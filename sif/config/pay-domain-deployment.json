@@ -1196,7 +1196,9 @@
     "src/Service/FiscalNoEffectSourceVerifier.php",
     "src/Service/InternalFiscalNoEffectScopeResolver.php",
     "src/Service/FiscalCancellationWorkflow.php",
-    "src/Service/FiscalCancellationExecutionEvidence.php"
+    "src/Service/FiscalCancellationExecutionEvidence.php",
+    "src/Repository/PackRecipientLockedHistoryRepository.php",
+    "src/Service/PackRecipientConfirmedPartyService.php"
   ],
   "webFiles": [
     ".htaccess",

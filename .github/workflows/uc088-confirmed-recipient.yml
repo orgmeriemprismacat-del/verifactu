@@ -1,0 +1,51 @@
+name: UC088 confirmed checkout recipient
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Repository/PackRecipientLockedHistoryRepository.php'
+      - 'sif/src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php'
+      - 'sif/src/Service/PackRecipient*.php'
+      - 'sif/tests/run-uc088-confirmed-party-mysql.php'
+      - 'web/pagina_confirmar_facturacio_pack.php'
+      - '.github/workflows/uc088-confirmed-recipient.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  confirmed-recipient:
+    runs-on: ubuntu-latest
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: sif_test_uc088_locked_history
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+          coverage: none
+      - name: Syntax and existing recipient policies
+        run: |
+          php -l sif/src/Repository/PackRecipientLockedHistoryRepository.php
+          php -l sif/src/Service/PackRecipientConfirmedPartyService.php
+          php -l web/pagina_confirmar_facturacio_pack.php
+          php sif/tests/run-uc088-pack-recipient-scoped-consent-no-db.php
+          php sif/tests/run-uc088-pack-recipient-commercial-party-preparation-no-db.php
+          php sif/tests/run-uc088-pack-recipient-binding-mutation-guard-no-db.php
+          php web/tests/uc015_pack_billing_confirmation_test.php
+      - name: Confirmed recipient and locked history with disposable MySQL fixtures
+        env:
+          SIF_ENV: test
+          UC088_TEST_RESET: '1'
+          UC088_TEST_DSN: 'mysql:host=127.0.0.1;dbname=sif_test_uc088_locked_history;charset=utf8mb4'
+        run: php sif/tests/run-uc088-confirmed-party-mysql.php

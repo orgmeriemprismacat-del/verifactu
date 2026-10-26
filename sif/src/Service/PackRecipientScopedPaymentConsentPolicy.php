@@ -11,9 +11,9 @@ use Prisma\Sif\Exception\SifException;
  *
  * This binds a PAY-confirmed billing recipient and payer to the exact
  * participant subset and cents computed by a SIF-locked fiscal planner.
- * It does not prove who has a legal right to invoice, does not select fiscal
- * recipients from learners or existing PAY payer data, and MUST NOT be
- * reachable from a bank writer until those rights are verified server-side.
+ * DEC-UC088-RECEPTOR-CHECKOUT-2026-10-26-02: normalized, authenticated
+ * checkout confirmation defines the recipient; no separate staff approval.
+ * This pure policy cannot authenticate PAY or attest SIF locks by itself.
  *
  * In particular the legacy IDPAG-wide billing confirmation alone cannot
  * authorize a charge for a subset of mixed-receiver PACK enrollments.
@@ -105,8 +105,8 @@ final class PackRecipientScopedPaymentConsentPolicy
             );
         }
         // This is a deterministic integrity commitment, not a signature or
-        // evidence of legal authorization. The eventual SIF writer must still
-        // lock and verify entitlement and available funds before issuance.
+        // authentication. The SIF writer must authenticate PAY, revalidate
+        // this confirmation and lock available funds before issuance.
         $frozen = [
             'idpag' => $idpag,
             'pack_id' => $packId,

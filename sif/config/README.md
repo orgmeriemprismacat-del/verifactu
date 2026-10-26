@@ -588,3 +588,19 @@ Els canvis són de repositori/PR; cap test PHP/MySQL o AEAT TEST s'ha executat a
 ### Estat de la revisió i PR candidata (11/10/2026)
 
 Els canvis de l'àrea USOC i devolucions estan reagrupats a **PR #608** (branca `sync/uc013-uc006-main-2026-10-11`) contra `main`. Les PR antigues #545 i #557 estan tancades; #608 conserva les 38 modificacions funcionals i els tests. Aquest document enumera variables futures, **no acredita** que s'hagin habilitat ni que hi hagi validació MySQL/AEAT o un deploy real. Els flags de baixa/REFUND es mantenen apagats fins a signoff.
+
+## UC088 · vinculació del receptor confirmat al checkout (candidata)
+
+`SIF_UC088_FISCAL_PARTY_WRITER_ENABLED` és OFF per defecte; només el literal
+`1` en DEV/TEST permet invocar el servei intern
+`PackRecipientConfirmedPartyService::bindFirstPayment`. També comprova el nom
+real de la BD `sif_dev*`/`sif_test*`. Aquest servei exigeix una confirmació PAY
+ja autenticada, la normalitza amb UC087 i vincula només les inscripcions
+seleccionades en una transacció pròpia. No és un endpoint públic ni crea una
+intenció Redsys, factura o cobrament. No activar al hosting com a substitut del
+circuit bancari encara pendent de connexió.
+
+`PackRecipientLockedHistoryRepository` només llegeix la família completa sota
+locks; retorna també intents pendents, moviments/assignacions i rectificacions.
+No certifica una signatura bancària ni el consentiment del checkout. Les proves
+MySQL del nou productor usen exclusivament `sif_test_uc088_locked_history` local.

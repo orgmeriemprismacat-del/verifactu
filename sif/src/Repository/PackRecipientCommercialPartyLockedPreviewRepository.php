@@ -12,9 +12,9 @@ use Prisma\Sif\Service\PackRecipientCommercialPartyReferenceGuard;
  * UC-088: read-only transactional preparation. This verifies rows from SIF,
  * not browser projections. No INSERT/UPDATE, invoice, DS_ORDER or bank action.
  *
- * Caller must own transaction. The returned preview is NOT fiscal entitlement:
- * a future writer must obtain independently verified eligibility and repeat
- * reads/CAS inside one transaction before any mutation.
+ * Caller must own transaction. The returned preview is not a checkout
+ * confirmation: the writer must validate authenticated PAY confirmation and
+ * repeat reads/CAS inside one transaction before any mutation (DEC-UC088-02).
  */
 final class PackRecipientCommercialPartyLockedPreviewRepository
 {
