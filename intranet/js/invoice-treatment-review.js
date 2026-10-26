@@ -64,6 +64,7 @@
         var subsanationEntry = null;
         var facts = null;
         var operation = null;
+        var fiscalCaseController = null;
         var mode = criterion ? validMode(criterion.value) : 'uuid_factura';
         var lookupButton = form.querySelector('button[type="submit"]') || form.querySelector('button');
         var clearButton = doc.getElementById('treatment-clear');
@@ -100,6 +101,10 @@
             if (dirty) win.addEventListener('beforeunload', beforeUnload);
         }
 
+        doc.addEventListener('invoice-treatment-draft-state', function (event) {
+            if (event.detail && typeof event.detail.dirty === 'boolean') setDirty(event.detail.dirty);
+        });
+
         function stopDocumentDownload() {
             documentGeneration++;
             if (documentPending) documentPending.abort();
@@ -110,6 +115,7 @@
             if (subsanationEntry) subsanationEntry.destroy();
             subsanationEntry = null;
             stopDocumentDownload();
+            doc.dispatchEvent(new win.CustomEvent('invoice-treatment-cleared'));
             result.replaceChildren();
             setDirty(false);
             currentUuid = null;
@@ -126,6 +132,10 @@
         }
 
         function mayDiscard() {
+            if (fiscalCaseController && !fiscalCaseController.canLeave()) {
+                setStatus('Cal recuperar el resultat del mateix cas abans de canviar de circuit.', 'error');
+                return false;
+            }
             return !dirty || confirmDiscard('Descartes els fets que has escrit? Encara no s’han desat ni enviat.');
         }
 
@@ -587,6 +597,7 @@
                 operation.value = '';
                 facts.value = '';
                 setDirty(false);
+                doc.dispatchEvent(new win.CustomEvent('invoice-treatment-draft-discarded'));
                 setStatus('Esborrany descartat. La factura continua en consulta.', 'ready');
             });
             draft.appendChild(cancel);
@@ -601,7 +612,8 @@
                 button.setAttribute('aria-describedby', unavailable.id);
                 draft.appendChild(button);
             });
-            if (win.InvoiceTreatmentWorkflow) {
+            fiscalCaseController = win.InvoiceFiscalCase ? win.InvoiceFiscalCase.mount(doc) : null;
+            if (!fiscalCaseController && win.InvoiceTreatmentWorkflow) {
                 unavailable.remove();
                 Array.from(draft.querySelectorAll('#treatment-request-proposal, #treatment-confirm-classification')).forEach(function (node) { node.remove(); });
                 draft.querySelector('p').textContent = 'Els fets es mantenen localment fins que demanes una proposta. El SIF en conserva després l’evidència; descartar el text no esborra l’auditoria.';
@@ -627,6 +639,7 @@
             link.id = 'treatment-query-link';
             link.href = '/alumnes/factura/#/uuid/' + encodeURIComponent(currentUuid);
             result.appendChild(link);
+            doc.dispatchEvent(new win.CustomEvent('invoice-treatment-loaded', {detail: {uuid_factura: invoice.uuid}}));
         }
 
         async function search(event) {

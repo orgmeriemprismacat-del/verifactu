@@ -1,0 +1,6 @@
+PASS absent workflow bootstrap preserves read-only behavior despite forged read capabilities
+AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:
+
+  assert.ok(await page.locator('#treatment-request-proposal').isEnabled())
+
+    at /workspace/work/uc005-current/intranet/tests/invoice-fiscal-case.test.cjs:100:16
