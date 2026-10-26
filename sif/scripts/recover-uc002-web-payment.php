@@ -77,11 +77,16 @@ try {
                AND NOT (other_pa.TIPUS_ASSIGNACIO <=> 'INVOICE_PAYMENT')) AS NONORDINARY_INVOICE_COUNT
         FROM payment_allocation pa JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
         WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED' AND pt.TIPUS_MOVIMENT = 'CHARGE'
-          AND pt.SOURCE_CHANNEL = 'INTRANET' AND pt.METODE IN ('MANUAL','TRANSFERENCIA') ORDER BY pt.UUID_PAYMENT");
+          AND pt.SOURCE_CHANNEL = 'INTRANET' AND pt.METODE IN ('MANUAL','TRANSFERENCIA') ORDER BY pt.UUID_PAYMENT LIMIT 101");
     $stmt->execute([$invoice]);
     $receipts = $stmt->fetchAll(PDO::FETCH_ASSOC);
     if (!is_array($receipts) || $receipts === []) {
         throw new RuntimeException('UC002_CONFIRMED_RECEIPT_NOT_FOUND');
+    }
+    // Never materialize unbounded receipt history; over 100 entries must be
+    // reconciled in a dedicated reviewed batch, not silently truncated.
+    if (count($receipts) > 100) {
+        throw new RuntimeException('UC002_RECOVERY_RECEIPT_BATCH_UNBOUNDED');
     }
     foreach ($receipts as $receipt) {
         if (!is_array($receipt)
