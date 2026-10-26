@@ -124,6 +124,21 @@ const assert = require('node:assert/strict');
     check(await result.getByRole('link', {name: 'Obrir pagament', exact: true}).getAttribute('href') === 'https://pay.test/owner-prepared');
     check((await result.innerText()).includes('no acredita cap cobrament'));
     check(await page.getByRole('button', {name: 'Intents econòmics disponibles', exact: true}).isDisabled());
+    // The current QUEUED handoff must not bypass a DIFFERENT reviewed snapshot
+    // affecting the same enrollment, even if its own state remains QUEUED.
+    await page.evaluate(() => { handoffs.push({handoff_id: 'other-reviewed', state: 'REVIEW',
+        enrollment_ids: [1], total_cents: 8000, commercial_version: 2, verification_state: 'REVIEW'}); });
+    await page.getByRole('button', {name: 'Actualitzar preparacions comercials', exact: true}).click(); await idle();
+    check(await page.locator('#uc130-payment-consume-form-handoff-owner').count() === 0);
+    check(await page.locator('#uc130-payment-verify-form').count() === 0);
+    check(await page.getByRole('button', {name: 'Desar preparació comercial', exact: true}).isDisabled());
+    check((await page.locator('[aria-label="Preparacions comercials de pagament"]').innerText()).includes('conciliar'));
+    await page.evaluate(() => { handoffs = handoffs.filter(row => row.handoff_id !== 'other-reviewed'); receipts[0].launch_review_required = true; });
+    await page.getByRole('button', {name: 'Actualitzar preparacions comercials', exact: true}).click(); await idle();
+    check(await page.locator('#uc130-payment-consume-form-handoff-owner').count() === 0);
+    await page.evaluate(() => { receipts[0].launch_review_required = false; });
+    await page.getByRole('button', {name: 'Actualitzar preparacions comercials', exact: true}).click(); await idle();
+    check(await page.locator('#uc130-payment-consume-form-handoff-owner').count() === 1);
     await page.evaluate(() => { receipts[0].owner_intents[0].status = 'CONFIRMED'; });
     await page.getByRole('button', {name: 'Actualitzar preparacions comercials', exact: true}).click(); await idle();
     check(await page.getByRole('button', {name: 'Preparar fracció següent', exact: true}).isEnabled());
