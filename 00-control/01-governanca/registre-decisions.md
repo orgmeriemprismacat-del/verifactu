@@ -2364,3 +2364,19 @@ La responsable confirma l’ajornament UC115 i indica «Continua amb la preparac
 ## 26/10/2026 — Checkout UC130 selectiu sobre main
 
 [DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11](DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md): davant «però aquest sí l’hauriem de tenir preparat toncs», continuar el checkout com a part de l’apartat UC130. Port selectiu del consumidor provat a #1319 sobre main, mantenint els interiors i contractes actuals de main; no fusió en bloc de #1099/#1319. Proves/paquet del nou arbre i eventual integració de codi inactiu segons l’encàrrec de fusió, sense actuacions operatives.
+
+
+## 2026-10-26 — Traçabilitat d'execució UC-044 sobre contracte vigent
+
+La responsable demana «acabem la implementació del cas d’ús uc-044» en la
+sessió Codex del 26/10/2026. Es completa el manteniment del mapping documental
+segons el contracte WEB↔SIF d'11/10 (vigència aclarida 14/10), sense nova regla
+fiscal ni ampliació de permisos sobre factures o matrícules. El bloqueig
+compartit `FOR SHARE` materialitza aquests permisos mínims; es descarta
+concedir UPDATE fiscal per satisfer un `FOR UPDATE` de consulta.
+
+[Abast, procedència de #930, proves, manifest i límits](../../documentacio/04-casos-us/UC-044/08-consolidacio-main-i-proves-natives-2026-10-26.md).
+DOCUMENTAT / IMPLEMENTAT en candidata / PROVAT LOCALMENT: 125 PASS;
+VERIFICAT AL HOSTING: NO; DESPLEGAT: NO. La petició no aprova migracions
+operatives, flags, desplegament ni la resolució del front compartit #1293.
+És traçabilitat d'execució del contracte existent, no una decisió fiscal nova.

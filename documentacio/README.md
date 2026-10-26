@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-044 · 26/10/2026:** [implementació composta sobre main i 125 proves locals PASS](04-casos-us/UC-044/08-consolidacio-main-i-proves-natives-2026-10-26.md), amb MySQL/HTTP reals i permisos mínims. Candidata en branca; hosting i integració pendents.
+
 > **Classificació documental en quatre àmbits (17/10/2026):** [producte, compliment fiscal, desenvolupament i control](00-governanca-documental/README.md). Índex preparatori; cap promoció d'UML pendents, signatura, desplegament o revisió final abans de la validació funcional inicial WEB → PAY/SIF → compra.
 
 
