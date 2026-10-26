@@ -176,3 +176,24 @@ La revisió del recorregut `SharedReceiptLegacyProjectionService → SharedRecei
 Evidència canònica d'aquesta continuació: `documentacio/05-proves-i-evidencies/UC-016/2026-10-26-native-four-runners-php84.json` i `2026-10-26-ledger-lot-identity-php84.json`.
 
 **Integració encara separada:** `main@c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45` i `#1099@701d17a22eb9cf5f3315e412dcbe052151b95132` han divergit (32 commits de main per darrere de #1099; #1099 resta DRAFT i `mergeable=false`). No s'ha mogut #1099, no s'ha fusionat #1312, ni fet DDL, FTP, flags o desplegament. El guard UC-088 multireceptor continua vigent.
+
+
+## Tall 26/10 nit — cinquè runner real del projector WEB superat
+
+S'ha superat **el bloqueig de prova offline del projector compartit** dins la candidata conjunta [#1334](https://github.com/orgmeriemprismacat-del/verifactu/pull/1334). He recuperat de GitHub els **cinc fitxers PHP exactes** de la branca `integration/uc016-guards-release-combined-20261026`, els he escrit en un directori temporal local i he comprovat cadascun amb `git hash-object` abans de fer-los servir:
+
+- `sif/tests/run-uc016-shared-projection-caller-no-db.php@5ec1a7510c49f74acebc1ad1a0aaf687000a2666` (**18 escenaris**, no 15).
+- `sif/src/Service/SharedReceiptLegacyProjectionService.php@3a2277c453895b87bd6732d5da35fde256777aa5`.
+- `sif/src/Service/SharedReceiptLegacyLedgerPolicy.php@b35818c2047d26192b94dc2561cd806deaa5dab9`.
+- `sif/src/Exception/SifException.php@666b776e462322f5112b52908a178e9a026cc979`.
+- `sif/src/autoload.php@90a706911186688d3f4e81cdcd3ef137dddadbd8`.
+
+**Execució efectiva:** PHP CLI **8.4.24**, extensió `PDO` carregada, `php -l` PASS en els cinc fitxers i el runner executat amb `error_reporting=E_ALL`, exit code 0: **18 PASS / 0 FAIL**. Es prova el servei real de projecció, les regles reals del ledger, els seus quinze casos previs més tres comprovacions d'identificadors de lot sense coer­ció, transaccions/rollback i reintents. `PDO` i `PDOStatement` són falsos deterministes: **no s'ha executat cap consulta SQL real ni un cobrament**.
+
+Els quatre runners natius d'UC-016 executats anteriorment tenen una evidència separada de **61/61 PASS**; el balanç de cobertura offline publicada és **79/79 PASS**, sense comptar proves duplicades de harnesses auxiliars. Aquest tall **supera** expressament les anotacions històriques del dossier que deien que el cinquè runner era pendent o tenia 15 escenaris.
+
+Nova evidència: `documentacio/05-proves-i-evidencies/UC-016/2026-10-26-native-projector-postcommit-php84.json`.
+
+**Integració/DEV pendents:** builder real `--require-complete`, validació del manifest privat PAY al checkout complet, dependències transversals, MySQL 8 i locks/dues sessions, Redsys TEST i duplicats `DS_ORDER`, outbox/correus, verificació HTTP WEB-DEV→PAY-DEV i E2E. GitHub Actions continua amb execucions anteriors que no arribaven a cap pas; no atribuir cap resultat al CI. **Ni #1334 ni #1099 no s'han fusionat o desplegat.**
+
+**Risc nou de reconciliació:** `main@46da43261aa29de0360ac4d99bf7830c6a7c5e6a` ha avançat respecte de l'integrador, que GitHub classifica amb **121 commits darrere de main**; aquesta xifra substitueix els talls anteriors de 32. No rebasejar ni copiar en bloc sense auditar decisions i deltes dels altres fronts. **UC-016 = implementació parcial provada offline, NO-GO de DEV fins superar builder/integració.**
