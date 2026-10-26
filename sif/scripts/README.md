@@ -2,6 +2,12 @@
 **Precisió de recompte (18/10/2026):** el runner actual té **32 escenaris explícits i 6 absències de taula generades dinàmicament: 38 casos PHP preparats**. Les xifres anteriors de 31 casos eren un recompte estàtic incomplet, **SUPERAT PER aquest inventari**. La correcció del nombre **no implica haver executat** la suite nativa del nou SHA; es conserven els PASS històrics només per als blobs corresponents.
 # Scripts operatius del SIF
 
+
+## Recuperació UC-023 → UC-047 → UC-058 · candidata conjunta #1331 (26/10)
+
+`recover-uc023-web-family.php` és **l'únic CLI privat** del recorregut: `--list` i consulta ID_INSC continuen inspect-only; `ID_INSC --apply` requereix opt-in i un WEB `sync()` confirmat abans de provar resums UC-047 i outbox UC-058 del mateix rebut SIF. `Uc023FamilyPostcommitRecovery` revalida IDPAG, F1/A, assignació de fons única i import acumulat contra el pagament WEB reconegut; si hi ha incertesa retorna `PENDING_OR_REVIEW`, `retry_payment=false`. **No és un segon recuperador, un reintent bancari o un enviament SMTP.** Codi en PR #1331, no integrat a main ni provat PHP/MySQL/SMTP/DEV (#1239); mantenir 503/410 i flags OFF. [Dossier](../../documentacio/04-casos-us/UC-002/2026-10-26-recuperacio-postcommit-uc023-047-058.md).
+
+
 Aquesta carpeta conté utilitats executables per preparar, validar i operar fluxos del SIF.
 
 Per a la separació WWW/PAY:
