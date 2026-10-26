@@ -98,5 +98,5 @@ try {
     else putenv('SIF_UC047_WEB_WRITE_ENABLED=' . $old);
 }
 
-echo "UC047 real legacy summary OFF/ON: $pass PASS, 0 FAIL (no DB)" . PHP_EOL;
+echo "UC047 real legacy summary OFF/ON: $pass PASS / 0 FAIL (no DB)" . PHP_EOL;
 exit($pass === 9 ? 0 : 1);
