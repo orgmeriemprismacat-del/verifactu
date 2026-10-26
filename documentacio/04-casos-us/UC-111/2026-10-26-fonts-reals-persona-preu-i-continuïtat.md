@@ -49,3 +49,14 @@ SHAs dels blobs de codi/fixtures recuperats i revalidats al GitHub de la PR:
 - segon runner coordinador `web/tests/uc111_jasom_stage_dispatcher_offline.php`: `d188e07e290fcf8bcdabc2ac9a7aaed22e182cc8`.
 
 **Comprovacions estàtiques de la composició**: lectura vinculada a inscripció amb `mysqli` preparat, denegació d'estat que ja no és pendent, cap creació de `PARTY_KEY`, tres testimonis abans/després de PAY, i escenaris de deriva en els dos runners. La comprovació de text del dossier mateix s'ha de mantenir separada de l'estat real del codi. Les proves PHP dels nous blobs **NO han estat executades**; no hi ha evidència de MySQL real ni d'HTTP signat. L'augment de cobertura no elimina la necessitat d'acreditar les fonts de #1173 ni constitueix una aprovació fiscal nova.
+
+## Automatització QA sense dades reals (mateix lot)
+
+Workflow nou `.github/workflows/uc111-jasom-academic-witness-offline.yml`, **només PR cap a main o dispatch manual**, PHP 8.4 sense BD. Inclou `php -l` dels cinc PHP rellevants i l'execució amb `php -n` de les tres bateries:
+`uc111_jasom_enrollment_facts_fake_mysqli.php`,
+`uc111_jasom_dispatch_integrated_fake_mysqli.php`,
+`uc111_jasom_stage_dispatcher_offline.php`.
+
+**GitHub Actions del commit `d4ab3286d7c8260850a6140094bd38386487e3c4`:** run [40289765414](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40289765414) `failure`, job `witness-offline` completat sense passos (`steps=null`). El workflow general UC-111 run [40289765251](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40289765251) també figura `failure` amb `steps=null`. Per tant, no s'ha executat cap `php -l` ni cap test d'aquest nou lot a GitHub. No atribuir aquesta fallada a la lògica PHP sense logs/passos, però tampoc declarar CI PASS. Les comprovacions estàtiques de SHAs/encaix de ruta sí s'han executat.
+
+**Nota de seguretat:** no introduir credencials de producció, MySQL, PAY, HMAC ni execucions fiscals al nou workflow. La prova real de MySQL 8, permisos i concurrència continua dins la fase d'entorn posterior, sense activar el worker fins al cutover autoritzat.
