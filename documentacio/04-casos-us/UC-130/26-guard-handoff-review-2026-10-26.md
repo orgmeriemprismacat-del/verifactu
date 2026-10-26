@@ -27,3 +27,18 @@ No es toca l'estat del journal ni l'auditoria, i `list/status/requestStatus` con
 La PR #1320 està integrada i el circuit CURS preparat però inactiu; no cal fusionar #1099 ni #1319 com a prerequisite d'aquest guard. Segueixen pendents: revisió d'operador del protocol global -05 (triggers i càrrega), preparació privada DEV explícitament ajornada, regressions MySQL/HTTP sobre el nou head, les 17 proves UC107 ajornades i fiscalitat postcobrament **PENDENT VALIDACIÓ FISCAL**.
 
 **NO** activar checkout, no fer DDL/grants, FTP ni banc/SMTP/AEAT; documentació i codi d'una PR independent, sense modificar main fins a revisió/integració selectiva.
+
+## Revalidació complementària — consumidor d'intents ja creats
+
+**Defecte de presentació després del primer guard.** El consumidor `CommercialOwnerCheckout::verifyReceipt()` rellegia només `snapshot_json,payload_hash` de l'outbox comercial, sense el seu `state`. Una consulta de l'operació econòmica prèviament `COMMITTED` podia continuar mostrant `OWNER_PREPARED` quan un operador havia posat el handoff a `REVIEW`, especialment si no hi havia launcher configurat. El launcher PAY ja revalidava l'outbox i denegava nous tokens, però l'estat exposat per Intranet no reflectia la incidència.
+
+**Correcció acotada en aquesta mateixa PR:** ara el consumidor rellegeix `state`; qualsevol estat diferent de `QUEUED`/`ACKNOWLEDGED` manté el rebut històric i els UUID SIF consultables però retorna `state=REVIEW` i `launch_review_required=true`, sense invocar `mint()` ni publicar `launch_url`. Tant la consulta agregada `payment_checkout`, com `continuation_journal` i un replay exacte d'un `payment_consume` ja `COMMITTED` obtenen aquesta lectura reconciliada. L'entrada de journal continua `COMMITTED`; això **no** és una confirmació de pagament ni un desbloqueig. El PAY continua comprovant el mateix estat en cada ús d'un token anteriorment emès.
+
+**Proves afegides en** `intranet/tests/uc130_owner_checkout_mysql_test.php` (fixture descartable existent, dos escenaris CURS complet i fraccionat): 
+- handoff passat temporalment a `REVIEW` amb i sense launcher: cap `OWNER_PREPARED` enganyós ni `launch_url` nova, UUID originals visibles;
+- consulta del request econòmic ja `COMMITTED` i replay idèntic conserven traçabilitat però retornen resultat viu `REVIEW`;
+- un token PAY creat abans de marcar l'outbox `REVIEW` deixa de resoldre's (409), sense nous intents SIF.
+
+**Estat d'evidència d'aquest increment:** codi i assertions **IMPLEMENTATS A LA BRANCA, NO EXECUTATS** en PHP/MySQL/HTTP/hosting en aquesta continuació. No traspassar els PASS locals de #1320 a aquest nou SHA. El test només canvia `REVIEW → QUEUED` dins d'esquemes sintètics descartables per neteja; el codi productiu no incorpora desmarcatge automàtic. Requereix execució `php -l` de les fonts canviades i les dues variants de la suite MySQL abans de considerar el guard completament verificat.
+
+**Cap merge, cap DDL/grants, cap flags, cap FTP, cap intent bancari, correu ni AEAT.**
