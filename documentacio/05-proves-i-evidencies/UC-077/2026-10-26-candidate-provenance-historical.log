@@ -1,0 +1,23 @@
+[FAIL] UC009 Source blob changed: sif/src/Service/AeatEvidenceReconciliationService.php
+[FAIL] UC009 Source blob changed: sif/src/Service/AeatReviewReconciliationService.php
+[FAIL] UC009 Source blob changed: sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php
+[FAIL] UC009 Source blob changed: sif/tests/Integration/AeatReviewReconciliationServiceTest.php
+[FAIL] UC009 Source blob changed: documentacio/04-casos-us/UC-077/README.md
+[FAIL] UC009 Source blob changed: sif/tests/Integration/AeatOperationsReadRepositoryTest.php
+[FAIL] UC009 Source blob changed: sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php
+[FAIL] UC009 Source blob changed: .github/workflows/uc009-integration-offline.yml
+[FAIL] UC009 Source blob changed: documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php
+[FAIL] UC009 Source blob changed: sif/config/pay-domain-deployment.json
+[FAIL] UC009 Source blob changed: sif/tests/run-uc009-record-binding-pdo-no-db.php
+[FAIL] UC009 Source blob changed: sif/config/sif.php
+[FAIL] UC009 Source blob changed: sif/scripts/run-uc009-offline.php
+[FAIL] UC009 Source blob changed: sif/tests/run-uc009-offline-gate-selftest.php
+[FAIL] UC009 Source blob changed: sif/src/Service/FiscalQueueProcessor.php
+[FAIL] UC009 Source blob changed: sif/tests/Integration/FiscalLifecycleCoverageTest.php
+[FAIL] UC009 Source blob changed: sif/tests/Integration/FiscalQueueProcessorTest.php
+[FAIL] UC009 Source blob changed: sif/tests/run-uc077-recovery-clock-no-db.php
+[FAIL] UC009 Source blob changed: sif/src/Aeat/SerialWorker.php
+[FAIL] UC009 Source blob changed: 00-control/01-governanca/registre-decisions.md
+[FAIL] UC009 Source blob changed: sif/tests/run-uc077-integrity-read-failure-no-db.php
+[FAIL] UC009 PAY/WEB release inventory differs from reviewed main snapshot; revalidate all main paths
+[FAIL] UC009 Critical SIF PHP/SQL source count differs from reviewed snapshot

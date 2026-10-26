@@ -345,6 +345,14 @@ $configuration = [
             explode(',', getenv('SIF_CLAIM_PAYMENT_MANAGE_ROLES') ?: '')
         ))),
     ],
+    'aeat_alerts' => [
+        // Panel publication only; never SMTP or AEAT transport. Explicit opt-in.
+        'enabled' => filter_var(getenv('SIF_AEAT_PANEL_ALERTS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN),
+        'publisher_role' => getenv('SIF_AEAT_ALERT_PUBLISH_ROLE') ?: '',
+        'target_roles' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_AEAT_ALERT_TARGET_ROLES') ?: '')
+        ))),
+    ],
     'dashboard' => [
         // Both allowlists fail closed when unset.
         'read_roles' => array_values(array_filter(array_map(

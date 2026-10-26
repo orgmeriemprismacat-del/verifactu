@@ -52,6 +52,8 @@ on:
       - "sif/config/environments/*.runtime-secrets.example.ini"
       - "documentacio/04-casos-us/UC-009/**"
       - "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php"
+      - "documentacio/04-casos-us/UC-077/2026-10-26-candidate-provenance.json"
+      - "documentacio/05-proves-i-evidencies/UC-077/load-candidate-provenance.php"
       - ".github/workflows/uc009-integration-offline.yml"
   workflow_dispatch:
 
@@ -137,7 +139,7 @@ jobs:
         run: php sif/tests/run-uc009-offline-gate-selftest.php
 
       - name: Verify pinned source blobs, adaptations and closed cutover
-        run: php documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php
+        run: php documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php --uc077-candidate
 
       - name: Intranet disabled boundary and prepared-context tests
         run: |
