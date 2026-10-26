@@ -103,7 +103,8 @@ base anterior als wrappers UC130 de main. No se'n substitueixen els serveis
 actuals per còpies antigues ni es declara integrada aquesta PR.
 
 Branca `fix/implemented-uc-regressions-20261026`, basada en la candidata
-UC044 `75b89d2`, preparada com a PR acompanyant sobre
+UC044 `75b89d2`, publicada a la PR esborrany
+[#1337](https://github.com/orgmeriemprismacat-del/verifactu/pull/1337), acompanyant sobre
 [UC044 #1329](https://github.com/orgmeriemprismacat-del/verifactu/pull/1329).
 La dependència del runner i el codi UC044 no es tornen a presentar com a part
 pròpia del delta de regressions.

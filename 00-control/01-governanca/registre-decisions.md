@@ -2438,4 +2438,5 @@ per aquest increment separat; l'evidència històrica es conserva.
 
 DOCUMENTAT / IMPLEMENTAT EN CANDIDATA / PROVAT LOCALMENT. Branca acompanyant
 `fix/implemented-uc-regressions-20261026`, dependent de #1329 i preparada per
-revisió separada. Suite global encara FAIL; sense merge, hosting o desplegament.
+revisió separada a la PR esborrany [#1337](https://github.com/orgmeriemprismacat-del/verifactu/pull/1337).
+Suite global encara FAIL; sense merge, hosting o desplegament.
