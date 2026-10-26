@@ -51,6 +51,8 @@ $check($handoff->prepare('secretaria',$groupId,[1,2],[],'prepare-1',1)==$queued,
     'REVIEW allows exact historical prepare replay without authorizing a new action');
 $reject(fn()=>$handoff->prepare('secretaria',$groupId,[1,2],[],'review-new-request',1),409,
     'REVIEW outbox cannot be reused for a new prepare request');
+$reject(fn()=>$handoff->prepare('secretaria',$groupId,[1],[],'review-overlapping-subset',1),409,
+    'REVIEW also blocks a new snapshot hash covering the same affected enrollment');
 $reject(fn()=>$handoff->export('secretaria',$groupId,$queued['handoff_id']),409,
     'REVIEW outbox cannot be exported to the owner');
 $reject(fn()=>$handoff->verifyOwnerIntent('secretaria',$groupId,$queued['handoff_id'],$intent,'review-owner-verify'),409,
