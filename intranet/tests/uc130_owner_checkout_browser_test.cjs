@@ -37,6 +37,8 @@ const assert = require('node:assert/strict');
                 journals[fields.request_id] = {state: 'COMMITTED', result}; return ok(result);
             }
             if (action === 'payment_prepare') {
+                // Emulate a stale COMMITTED result while the current handoff is REVIEW.
+                if (handoffs[0]?.state === 'REVIEW') return ok({handoff: {...handoffs[0], state: 'QUEUED'}});
                 const handoff = {handoff_id: 'handoff-owner', commercial_version: 2, enrollment_ids: fields.enrollment_ids,
                     state: 'QUEUED', total_cents: 8000, payment_authorized: false};
                 handoffs = [handoff]; return ok({handoff});
@@ -156,6 +158,9 @@ const assert = require('node:assert/strict');
     check(await page.locator('#uc130-payment-verify-form').count() === 0);
     check((await page.locator('[aria-label="Preparacions comercials de pagament"]').innerText()).includes('requereixen conciliació'));
     check((await posts('payment_verify')).length === 0);
+    await page.getByRole('button', {name: 'Desar preparació comercial', exact: true}).click(); await idle();
+    check((await page.locator('#uc130-notice').innerText()).includes('requereix conciliació'));
+    check((await posts('payment_prepare')).length === 2);
     await page.evaluate(() => { handoffs[0].state = 'ACKNOWLEDGED'; handoffs[0].verification_state = 'REVIEW'; });
     await page.getByRole('button', {name: 'Actualitzar preparacions comercials', exact: true}).click(); await idle();
     check(await page.locator('#uc130-payment-verify-form').count() === 0);
