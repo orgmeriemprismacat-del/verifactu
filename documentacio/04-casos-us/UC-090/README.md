@@ -1,5 +1,9 @@
 # UC-090 — Descompte validat després de la compra
 
+## Continuació de desenvolupament — 26/10/2026, previsualització N:M
+
+[**Dossier 12 — multipagador i multifracció**](12-preview-multipagador-multifraccio-2026-10-26.md): nou \`LateDiscountMultiPayerSettlementPreview\` integrat com a entrada de lectura de \`LateDiscountUseCasePlanner::afterPaymentWithFundLots()\`. Conserva els diferents \`UUID_PAYMENT\` per línia i no inventa quina part correspon a cada pagador si una línia té pagadors diferents. 34 comprovacions locals PASS i 3 lints, amb rutes reals i hashes exactes a l'[evidència](../../05-proves-i-evidencies/UC-090/2026-10-26-preview-multipagador-offline.md). **Només candidata, sense font autoritativa completa, sense pagador verificat, correcció fiscal ni execució.** La UC-090 segueix **DRAFT / NO-GO**.
+
 ## Actualització de codi i proves — 26/10/2026
 
 [Reconciliació concurrent de main, dossier 12](12-reconciliacio-main-concurrent-2026-10-26.md): incorporat `main` `cf062bcf` dins la branca DRAFT; preservats els dos blocs del registre de decisions i els blobs exactes de codi i proves UC090. La PR continua sense fusionar a main.
