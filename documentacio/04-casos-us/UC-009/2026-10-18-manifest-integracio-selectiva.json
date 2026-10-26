@@ -673,7 +673,7 @@
     "exact_git_blobs": 47,
     "adapted": 26,
     "manifest_files": 1,
-    "additional_integration_files": 106
+    "additional_integration_files": 107
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -747,7 +747,7 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
     ".github/workflows/uc009-integration-offline.yml": "dc4d60f942a96a8ac85a1f0af06271fec335c3f7",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "7b44b79ab122cec824aba312197e1ae1ae18d5ca",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "bd27bf14a3eef7502acf0c8420f597bbb542d73a",
     "sif/config/pay-domain-deployment.json": "c53fb52d6e680e705eb6021e1858e655d76ed775",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
@@ -850,7 +850,8 @@
     "sif/tests/run-uc054-worker-constructor-no-db.php": "566dccfea837f3e6e2e7aeab76f56110ead8551c",
     "documentacio/04-casos-us/UC-009/2026-10-26-validacio-queue-id-api.md": "b27364b153b20b28f8c055f2dab42f4ab94347de",
     "sif/src/Service/AeatQueueIdInput.php": "e929de8062d555207e9ee183b10b701f41d006b4",
-    "sif/tests/run-uc009-queue-id-pure.php": "33307effe1eb4d22c3c997b918e1896936cfa0f4"
+    "sif/tests/run-uc009-queue-id-pure.php": "33307effe1eb4d22c3c997b918e1896936cfa0f4",
+    "documentacio/04-casos-us/UC-054/2026-10-26-dictamen-certificacio-global.md": "c600ecea69e59a01c946b057fcd7daf777c9b153"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
