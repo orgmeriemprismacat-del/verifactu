@@ -2734,3 +2734,7 @@ Aplicació de DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01 i conservació de
 ## 2026-10-24 · DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01 — sense verificació manual d'autenticitat documental
 
 **ACORDADA EXPRESSAMENT (24/10/2026):** les matrícules poden completar-se amb documents estrangers/«Altre document acreditatiu», amb validació automàtica de dades però **sense revisió d'autenticitat per Secretaria**, sense estat documental pendent i sense recollida obligatòria de còpia. La identificació fiscal del receptor es confirma separadament abans del pagament; `IDOtro` segueix OFF fins a autorització fiscal. **SUPERADA PER** aquest acord la proposta no aprovada de revisió documental manual. Tipus/país emissor a la inscripció encara pendents d'implementació. [Decisió completa](DEC-UC087-SENSE-REVISIO-DOCUMENTAL-2026-10-24-01.md).
+
+## 2026-10-26 · UC087: continuació fins a completar la implementació
+
+La responsable indica «continua fins a acabar amb la implementació del cas». [EXEC-UC087-COMPLETITUD-2026-10-26-03](EXEC-UC087-COMPLETITUD-2026-10-26-03.md) concreta les correccions dins les decisions existents: replay documental USOC, lectures completes, ACK de participant GRUP, NIE Z a PAY/CURS i propagació acadèmica del canvi USOC integrat. Sense nova identitat o fiscalitat; proves natives, BD, merge a main i deploy ajornats. Main46da432 incorporat només a la brancaUC087, preservant-ne totes les millores.
