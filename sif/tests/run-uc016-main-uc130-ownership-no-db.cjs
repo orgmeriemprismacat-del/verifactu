@@ -57,6 +57,6 @@ mustFail('Lost exact SIF payment reader', s => {
   s.intent = s.intent.replace('(new ConfirmedInvoicePaymentBalanceReader())', '(new LegacyFloatBalanceReader())');
 });
 mustFail('Lost main private PACK copy protection', s => {
-  s.builder = s.builder.replace('privatePackReturnDependencies', 'legacyUnprotectedPrivatePackReturn');
+  s.builder = s.builder.replaceAll('privatePackReturnDependencies', 'legacyUnprotectedPrivatePackReturn');
 });
 console.log('5 PASS / 0 FAIL (UC-016 GRUP + UC-130 main merge boundaries, 4 negative controls; no DB)');
