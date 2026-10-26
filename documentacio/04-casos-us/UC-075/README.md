@@ -4,9 +4,10 @@
 [finalització del recorregut i reconciliació amb el circuit comú UC-074](2026-10-26-finalitzacio-implementacio.md).
 Inclou el preview/consulta i la recuperació autoritativa, la confirmació
 servidor, el pont al writer aprovat i la preservació dels consumidors comuns.
-**Verificació del nou arbre en curs**; els PASS històrics de sota no s'atribueixen
-a aquesta composició. Codi en candidata, integració a main i operació són estats
-separats; flags OFF, sense merge ni desplegament.
+**IMPLEMENTACIÓ COMPLETADA EN CANDIDATA I PROVADA LOCALMENT:**96/96 runners,
+114 lints i comprovadors de fonts PASS al codi `72969168e`. Els resultats
+històrics de sota conserven el seu SHA. Integració autoritzada, configuració
+efectiva i proves d'entorn continuen pendents; flags OFF i sense desplegament.
 
 La regla UC-054 de tres intents totals i incidència ja és vigent a main.
 La proposta històrica d'alertes no requereix una nova ratificació per completar

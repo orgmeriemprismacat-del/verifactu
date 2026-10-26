@@ -1,0 +1,15 @@
+[PASS] worker unknown flag
+[PASS] worker duplicate target
+[PASS] worker duplicate recovery
+[PASS] worker absent target
+[PASS] worker conflicting targets
+[PASS] worker invalid private INI
+[PASS] publisher unknown flag
+[PASS] publisher duplicate flag
+[PASS] publisher duplicate limit
+[PASS] publisher conflicting modes
+[PASS] publisher excessive limit
+[PASS] publisher zero limit
+[PASS] publisher invalid private INI
+[PASS] publisher invalid retry configuration
+UC077 CLI boundaries: 14 passed, 0 failed; no SQL/HTTP

@@ -1,0 +1,11 @@
+Traceback (most recent call last):
+  File "/workspace/work/uc075-final-composition/intranet/tests/test-invoice-treatment-workflow-http.py", line 120, in <module>
+    if __name__=='__main__':main()
+                            ^^^^^^
+  File "/workspace/work/uc075-final-composition/intranet/tests/test-invoice-treatment-workflow-http.py", line 94, in main
+    request('context',503,headers={'X-Test-Enabled':'0'});request('context',403,headers={'Origin':'http://other.invalid'})
+                                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/work/uc075-final-composition/intranet/tests/test-invoice-treatment-workflow-http.py", line 88, in request
+    body=response.read().decode();assert response.status==expected,(response.status,expected,body);assert 'synthetic-workflow-only-secret' not in body;checks+=2
+                                         ^^^^^^^^^^^^^^^^^^^^^^^^^
+AssertionError: (503, 403, '{"ok":false,"error":"El tractament no està disponible o el resultat és incert. Consulta l’estat; no es reenvia automàticament."}')

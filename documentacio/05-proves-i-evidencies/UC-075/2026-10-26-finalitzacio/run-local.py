@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Allowlisted UC075 composition tests. No application DB, migration or global gate.
 
-Use a PHP with PDO SQLite for --php; --php-http may select a separate PHP for
-local fixture servers. Browser tests require Playwright and Chromium.
+Use a PHP with PDO SQLite and DOM for --php; --php-http selects a cURL-enabled
+PHP for local fixture servers. The default installed PHP can serve both roles. Browser tests require Playwright and Chromium.
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor

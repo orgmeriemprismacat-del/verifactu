@@ -1,5 +1,16 @@
 # Registre de decisions
 
+## 2026-10-26 · UC075 — continuació de la implementació i verificació conjunta
+
+L'ordre «continua fins a tenir la implementació del cas acabada» manté
+[DEC-UC075-IMPLEMENTACIO-2026-10-26-01](DEC-UC075-IMPLEMENTACIO-2026-10-26-01.md).
+Es consoliden recuperació autoritativa, comprovació de font sota lock, evidència
+d'execució i el pont UC074 ja integrat, preservant UC005/076 i el worker de main.
+[Dossier vigent, SHA i proves](../../documentacio/04-casos-us/UC-075/2026-10-26-finalitzacio-implementacio.md).
+Implementat/provat localment en candidata #1332; no main, activació ni hosting.
+La regla preexistent de tres intents continua vigent; cap ratificació nova.
+No s'autoritza merge, desplegament, FTP, migracions o flags amb aquest encàrrec.
+
 ## 2026-10-26 · DEC-UC074-FUSIO-2026-10-26-03 — integrar la branca a main
 
 **ACORDADA per la responsable:** després de confirmar la fusió tècnicament viable, corregeix «llavors hauries d’haver fet el merge no?». S’executa la fusió i publicació de `feat/uc074-common-workflow-20261026` a `main`, mantenint flags OFF i verificació d’entorn ajornada. **SUPERADA PER aquesta decisió només la restricció anterior de merge**; desplegament, FTP, migracions i activacions continuen sense autorització. [Autorització, fonts i evidències](DEC-UC074-FUSIO-2026-10-26-03.md).

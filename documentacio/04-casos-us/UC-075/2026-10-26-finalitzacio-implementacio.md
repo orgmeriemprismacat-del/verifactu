@@ -21,16 +21,17 @@ del 10/10 i les decisions del [circuit comú UC-074](../../../00-control/01-gove
 La [fusió UC-074](../../../00-control/01-governanca/DEC-UC074-FUSIO-2026-10-26-03.md)
 és una autorització d'aquell front ja executada; no autoritza fusionar #1332.
 
-**Estat d'aquesta passada: implementació i composició en curs de verificació.**
-Els resultats nous i els SHA publicats s'han d'actualitzar després d'executar
-aquest arbre. Els 77 runners anteriors no s'atribueixen a la nova composició.
+**IMPLEMENTAT I PROVAT LOCALMENT EN CANDIDATA; NO INTEGRAT A MAIN.**
+Codi fixat `72969168e13a60eb1131acaca7b11f6a179f8e09`, amb els dos pares main
+`46da43261` i candidata `5df0d1d71`. Publicació a la mateixa PR #1332, sense
+fusionar a main ni les PR font. Els commits posteriors només documenten resultats.
 
 ## Mancances reals i resolucions d'aquesta continuació
 
 | Mancança comprovable | Resolució necessària |
 | --- | --- |
 | La ruta d'anul·lació no tenia el mateix recorregut de preview/consulta/recuperació autoritativa que les altres correccions aprovades | Completar preview i consulta al SIF, recuperació per la mateixa operació i revalidació del handoff; un identificador importat no acredita aprovació |
-| La confirmació i el context d'execució s'havien d'exigir també al servidor | Confirmació explícita al contracte signat, actor/rol servidor i proves de denegació; un control visual no substitueix aquesta frontera |
+| Calia connectar la confirmació comuna al context d'execució protegit | Confirmació expressa al bridge Intranet i a `confirm_case`, actor/rol servidor i writer aprovat; no s'afegeix una nova acció `preview_record` signada per ANULACIO |
 | UC-075 havia de reutilitzar també la frontera d'identitat PRE/PROD ja preparada | Mateixos gates i connectors compartits; la flag fiscal sola no habilita un canal amb fonts o destí sense aprovar |
 | main afegeix `previewByUuid`, `expected_source_fingerprint` i un executor comú que encara cridava els mètodes legacy | Preservar preview/guard de main i adaptar el pont UC-074 al productor tipificat, writer aprovat i `FiscalRecordUc075ExecutionContext`; conservar el default-deny legacy i els replays |
 | La pàgina comuna i els assets havien evolucionat a main i #1333 | Composar els punts de muntatge i els estats pendents, preservant el circuit UC-074 integrat i els consumidors UC-005/076 propietaris |
@@ -66,7 +67,8 @@ requereix tornar a ratificar aquesta regla. Cap canvi de capçal o llindars.
    `/ajax/alumnes/uc075-registre-anullacio.php` i ruta fiscal signada
    `POST /api/factures/fiscal-record-correction.php`. Lectura/sessió/rols
    compartits; cerca exacta i no ambigua; factura rellegida al SIF. Sense dades
-   fiscals o tokens a URL de navegació.
+   fiscals ni tokens a les URL de navegació comuna. La pàgina dedicada manté
+   el selector opcional UUID de la versió anterior, rellegit abans de preparar.
 2. **Preparació i preview.** Referència/request funcional estables i
    motiu/mode/fets/base jurídica congelats amb la factura. Original, darrer
    registre, cua, transició, integritat i font ALTA immutable validats al
@@ -75,7 +77,8 @@ requereix tornar a ratificar aquesta regla. Cap canvi de capçal o llindars.
    evidència humana i confirmació explícita. Aprovació durable a
    `sif_audit_event`, vinculada a factura/font/petició/mode/entorn. El circuit
    comú deriva al mateix productor tipificat i no esquiva l'aprovació amb els
-   mètodes legacy.
+   mètodes legacy. La font esperada es revalida sota lock abans d'una aprovació
+   nova; el replay exacte es recupera abans d'aquest control de font.
 4. **Writer únic.** `createApprovedCancellationByUuid` rellegeix
    original/aprovació/registre/cua dins la transacció, amb context de l'actor
    autenticat. Replay exacte abans d'invalidar la font per l'efecte de la pròpia
@@ -90,13 +93,20 @@ requereix tornar a ratificar aquesta regla. Cap canvi de capçal o llindars.
    hash, huella/XML i original congelat; predecessor/fingerprint/cadena
    continuen referits a l'anul·lació rebutjada.
 7. **Consulta i represa.** Estat autoritatiu de la mateixa comanda i aprovació.
-   Handoff conserva operació/input/evidència i revalida permisos; un bundle
-   del navegador no fabrica aprovacions. UNKNOWN, resposta perduda, canvi de
+   El handoff d'execució només aporta factura/aprovació; comanda, evidència i
+   aprovador es recuperen del SIF. La represa d'aprovació conserva request/input
+   exactes. Es revaliden permisos; un bundle del navegador no fabrica aprovacions. UNKNOWN, resposta perduda, canvi de
    factura i recàrrega conserven la feina; cap referència nova per reemetre.
+   El guard compartit `FiscalCancellationExecutionEvidence` exigeix l'event
+   únic `FISCAL_RECORD_EXECUTED`, amb actor/request/entorn, aprovació, factura,
+   ordre, hash i cua coherents amb el payload immutable; evidència absent o
+   divergent bloqueja la recuperació sense crear cap efecte nou.
 8. **AEAT.** Worker serial, ledger, transport i storage privat integrats;
    SENT no és ACCEPTED i CANCELLED és local. Rebuig, incertesa, reintents i
    reconciliació segueixen UC-054/077. Documents/comunicacions es regeixen pels
-   seus processos, sense afegir SMTP/PDF d'anul·lació per inferència.
+   seus processos, sense afegir SMTP/PDF d'anul·lació per inferència. Un capçal
+   DEAD_LETTER continua bloquejat fins a la seva reconciliació UC054/077;
+   preparar RECHAZO_PREVIO no permet saltar-lo.
 
 ## Consolidació i procedència
 
@@ -126,10 +136,27 @@ permisos/outbox/PDF/QR com a fets sense revalidació.
 
 ## Proves i lliurament
 
-**PENDENT D'ACTUALITZAR AMB ELS RESULTATS EXECUTATS DEL NOU ARBRE.** Fixar
-SHA/arbre, ordres, exits, stdout, contraproves, lints, procedència/manifest i
-dependències. Separar inspecció estàtica, suites amb PDO/transport/sessió/DOM
-sintètics i proves d'entorn; els logs anteriors conserven el seu propi SHA.
+[Evidència nova, ordres i logs](../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/README.md)
+i [inventari de 169 fitxers revalidats](2026-10-26-fonts-finalitzacio.json).
+
+- **PASS final: 96/96 runners** sobre el codi fixat; PDO/SQLite en memòria,
+  sessió, HMAC/HTTP loopback, DOM i Chromium amb dades/transports sintètics.
+  Inclou aprovació → writer real → audit/cua → pèrdua de resposta → recuperació,
+  cas comú UC074 i regressions UC005/076/AEAT. No sumar assertions com a casos únics.
+- Primera passada:95 PASS/1 FAIL perquè el PHP de la prova HTTP UC005 no tenia
+  cURL. El canal es va negar correctament amb503. Repetida amb PHP8.4.27+cURL:
+  64 comprovacions PASS, sense canviar l'aplicació. Primera execució preservada.
+- **PASS sintaxi:**114 fitxers PHP/JS; inspector de988 PHP declarats sense cap
+  dependència absent. **PASS estàtic:**190 vincles històrics i1.956 fonts de
+  release amb el comprovador/loader canònics exactes de main, sense relaxar-ne els guards
+  ni inventar aprovacions operatives.
+- Manifest additiu:1.150 SIF/128 WEB/678 WEB-runtime. Setze fonts UC074 que ja
+  eren a main però mancaven al manifest s'hi declaren amb els mateixos bytes.
+  Builder existent local:2.764 fitxers, readyToActivate=false, sense secrets ni
+  dependències absents. Cap paquet publicat/desplegat.
+- Les dues contraproves UI contra5df fallen i el codi nou les passa; la revisió
+  independent ha reproduït els desajustos SENT/REJECTED i la carrera de font,
+  ara coberts. Els logs històrics conserven el seu SHA i els seus límits.
 
 **NO EXECUTAT / AJORNAT:** global #1309, MySQL real/migracions,
 concurrència/locks/constraints/rollback/COMMIT durable, hosting/login/RBAC
@@ -138,13 +165,19 @@ No executar `TestDatabase::fresh()` o DDL per completar un recompte.
 
 ## Pendents separats
 
-- **Codi/proves locals:** completar i verificar les resolucions anteriors i les
-  regressions dels consumidors sobre l'arbre conjunt.
-- **Integració:** publicar increments a les PR propietàries i candidata; no
-  donar-los per main. El merge d'aquest lot continua sense autorització.
+- **Codi del recorregut UC075 revisat:** implementat i proves locals completades;
+  cap mancança reproduïda pendent dins aquest perímetre. Les variants d'altres UC
+  i la validació fiscal de les causes no es declaren implementades per inferència.
+- **Integració:** publicació a la mateixa candidata #1332. Les fonts #1316/#1333
+  queden amb els SHA revisats; no es dupliquen ni fusionen en paral·lel. Els
+  increments UC075 del pont integrat es consoliden aquí. Merge sense autorització.
 - **Decisió/configuració:** causes/fonts jurídiques, política, codis reals de
   rols, aprovació de fonts/credencials/orígens i seguretat del format legacy.
   Flags OFF i allowlists buides per defecte.
+- **Dades històriques:** una aprovació antiga sense comanda recuperable no es
+  reconstrueix a cegues. Es conserva la compatibilitat de l'API antiga amb input
+  complet si prova el fingerprint exacte; la represa opaca exigeix el snapshot
+  nou. No s'han reescrit aprovacions ni fet backfill fiscal.
 - **Dades/entorn posteriors:** verificar esquema/grants instal·lats i fixtures
   autoritzades; dues sessions/replay/commit incert/audit durable i absència de
   nous efectes econòmics; després sessió/HMAC/UI/hosting i AEAT TEST amb XML,
