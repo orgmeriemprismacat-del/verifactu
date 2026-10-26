@@ -1,6 +1,10 @@
 # UC-002 — Estat canònic de consolidació de codi
 
 
+> **Recuperació ordinària i avís (candidata #1331):** el CLI privat existent `recover-uc002-web-payment.php` no s'atura ara en la projecció de WEB: quan el COMMIT WEB està confirmat, reprèn de manera acotada UC-047/058 dels cobraments SIF originals amb idempotència, `retry_payment=false` i sense SMTP. Respecta `--list` inspect-only, `--apply` autoritzat i flags OFF. No és un segon executor ni implica 100% implementat/validat de la UC global. [Traça](../UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md).
+
+
+
 > **Rebut ordinari després de COMMIT · candidata #1331 (26/10/2026):** `register.php` reutilitza la projecció WEB i encadena UC-047 `VERIFIED` i outbox manual UC-058 sota flags independents OFF, sense segon emissor ni endpoint de correu inexistent. S'exigeixen ACK original, origen bancari, una assignació, una inscripció, cèntims exactes i F1/A no rectificada abans de considerar `QUEUED_OR_REUSED`. [Dossier UC-058](../UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md). Codi **EN BRANCA**, no validat ni desplegat; `SAVE_SEND` continua pendent a #1237 i la porta general d'acceptació a #1239.
 
 
