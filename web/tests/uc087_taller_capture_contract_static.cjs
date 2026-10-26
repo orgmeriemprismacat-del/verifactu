@@ -45,7 +45,7 @@ module.exports = function runTallerDocumentChecks(read, evaluate) {
   check(php.includes('UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') && php.includes('no cal enviar cap còpia del document'), 'safe collision message without document-copy review');
   check(!php.includes('SIF_UC087_IDOTRO_ISSUANCE_ENABLED') && !php.includes('PENDENT_VERIFICACIO'), 'no new fiscal activation or authenticity state');
   check(form.includes('Uc087StudentDocument::issuerCountries()') && form.includes('data-uc087-issuer-countries='), 'shared academic issuer catalog rendered');
-  check(loader.includes('?ver=pay-7-uc087-canonical-preview'), 'new typed browser bundle cache version');
+  check(loader.includes('?ver=pay-8-uc087-document-events'), 'new typed browser bundle cache version');
   evaluate(script, {}, true); // Parse complete real script without running it.
   check(true, 'full browser script parses');
 

@@ -1,5 +1,5 @@
 'use strict';
-// Pure browser DNI/NIE regression across CURS, USOC and PACK.
+// Pure browser DNI/NIE regression across CURS, USOC, PACK and TALLER.
 // No PHP, browser UI, SQL, Redsys, AEAT or manual authenticity check.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -9,10 +9,15 @@ const root = path.resolve(__dirname, '..', '..');
 const scripts = [
   'web/js1619773569/mostrarInscripcions.min.js',
   'web/js1619773569/mostrarInscripcionsAfiliats.min.js',
-  'web/js1619773569/mostrarInscripcioPack.min.js'
+  'web/js1619773569/mostrarInscripcioPack.min.js',
+  'web/js1619773569/mostrarInscripcioTaller.min.js'
 ];
 const cases = [
   ['DNI valid','12345678Z','DNI',true],
+  ['DNI lowercase ASCII checksum','00000015s','DNI',true],
+  ['DNI Unicode long s must not become S','00000015\u017f','DNI',false],
+  ['DNI fullwidth digits are not ASCII','００００００１５S','DNI',false],
+  ['DNI ASCII whitespace separators','12\t345\n678 z','DNI',true],
   ['DNI bad checksum','12345678A','DNI',false],
   ['DNI with spaces and dots','12 345.678 z','DNI',true],
   ['NIE X valid','X1234567L','NIE',true],
@@ -40,15 +45,15 @@ const issuerCodes = Array.from(new Set([
 assert.equal(issuerCodes.length, 249, 'effective academic ISO issuer list');
 assert.ok(issuerCodes.includes('FR') && !issuerCodes.includes('ZZ'));
 const issuers = issuerCodes.join(' ');
-const forms = ['web/InscripcioCurs.php','web/InscripcioCursAfiliat.php','web/InscripcioPack.php'];
-const loaders = ['web/pagina_inscripcions.php','web/pagina_inscripcio_afiliats.php','web/pagina_inscripcio_pack.php'];
+const forms = ['web/InscripcioCurs.php','web/InscripcioCursAfiliat.php','web/InscripcioPack.php','web/InscripcioTaller.php'];
+const loaders = ['web/pagina_inscripcions.php','web/pagina_inscripcio_afiliats.php','web/pagina_inscripcio_pack.php','web/pagina_inscripcio_taller.php'];
 for (const form of forms) {
   const source = fs.readFileSync(path.join(root, form), 'utf8');
   assert.ok(source.includes('Uc087StudentDocument::issuerCountries()'), form + ': issuer catalog must come from PHP validator');
   assert.ok(source.includes('data-uc087-issuer-countries='), form + ': issuer metadata required');
 }
 for (const loader of loaders) {
-  assert.ok(fs.readFileSync(path.join(root, loader), 'utf8').includes('?ver=pay-7-uc087-canonical-preview'), loader + ': typed JS cache version required');
+  assert.ok(fs.readFileSync(path.join(root, loader), 'utf8').includes('?ver=pay-8-uc087-document-events'), loader + ': typed JS cache version required');
 }
 let count = 0;
 let expectedCount = 0;
@@ -73,6 +78,10 @@ for (const filename of scripts) {
   const passportCases = [
     ['valid passport','AA1234567','FR',true],
     ['valid lowercase issuer','AB-1234','fr',true],
+    ['Unicode long s must not become SE issuer','AB1234','\u017fe',false],
+    ['Unicode dotless i must not become IE issuer','AB1234','\u0131e',false],
+    ['Unicode long s must not become ES issuer','AB1234','e\u017f',false],
+    ['Unicode document must stay invalid','AB\u017f1234','FR',false],
     ...supplementalIssuers.map(country => ['academic-only ISO issuer '+country,'AA1234567',country,true]),
     ['minimum length','A1B','FR',true],
     ['maximum length','A'.repeat(30),'FR',true],

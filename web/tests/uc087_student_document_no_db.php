@@ -57,6 +57,11 @@ foreach (['QU','XB','XU','XN','XG','XX','ZZ',''] as $invalidIssuer) {
 }
 foreach ([
     ['tipus_document'=>'DNI','pais_emissor_document'=>'ES','dni'=>'12345678A'],
+    ['tipus_document'=>'DNI','pais_emissor_document'=>'ES','dni'=>'00000015ſ'],
+    ['tipus_document'=>'DNI','pais_emissor_document'=>'ES','dni'=>'００００００１５S'],
+    ['tipus_document'=>'PASSAPORT','pais_emissor_document'=>'ſe','dni'=>'AB1234'],
+    ['tipus_document'=>'PASSAPORT','pais_emissor_document'=>'ıe','dni'=>'AB1234'],
+    ['tipus_document'=>'PASSAPORT','pais_emissor_document'=>'eſ','dni'=>'AB1234'],
     ['tipus_document'=>'NIE','pais_emissor_document'=>'FR','dni'=>'X1234567L'],
     ['tipus_document'=>'NIE','pais_emissor_document'=>'ES','dni'=>'X1234567A'],
     ['tipus_document'=>'NIE','pais_emissor_document'=>'ES','dni'=>'Y1234567A'],
