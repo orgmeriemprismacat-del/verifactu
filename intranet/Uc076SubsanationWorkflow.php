@@ -23,7 +23,7 @@ final class Uc076SubsanationWorkflow
         $action = $request['action'] ?? null;
         $keys = match ($action) {
             'status', 'reset' => ['action'],
-            'prepare' => ['action', 'uuid_factura', 'reason', 'subsanation_kind', 'detail', 'legal_basis', 'business_facts'],
+            'prepare' => ['action', 'uuid_factura', 'reason', 'subsanation_kind', 'detail', 'legal_basis', 'business_facts', 'selection_id'],
             'recover' => ['action', 'continuation'],
             'approve', 'execute' => ['action', 'operation_id', 'confirmed'],
             'refresh' => ['action', 'operation_id'],
@@ -81,6 +81,11 @@ final class Uc076SubsanationWorkflow
             } else {
                 if (!$approve) throw new RuntimeException('Cal permís d’aprovació', 403);
                 $work['uuid_factura'] = self::uuid($request['uuid_factura'] ?? null);
+                if (array_key_exists('selection_id', $request)) {
+                    $selection = Uc076InvoiceSelection::resolve($this->session, $actor, $request['selection_id']);
+                    if ($selection['uuid_factura'] !== $work['uuid_factura']) throw new RuntimeException('La factura no correspon a la selecció autoritzada', 409);
+                    $work['selection_id'] = $request['selection_id'];
+                }
                 $work['input'] = $this->input([
                     'reason' => $request['reason'] ?? null, 'subsanation_kind' => $request['subsanation_kind'] ?? null,
                     'reference' => 'UC076:' . $operation,

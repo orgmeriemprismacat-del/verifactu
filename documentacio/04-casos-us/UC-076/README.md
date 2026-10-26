@@ -1,5 +1,12 @@
 # UC-076 — Crear un registre de subsanació
 
+**Entrada comuna implementada (continuació 26/10):** [traspàs autoritzat de la
+factura seleccionada i recorregut UC-076](08-entrada-comuna-2026-10-26.md).
+**SUPERADA PARCIALMENT** la manca d'entrada comuna dels talls anteriors per a
+la variant de correcció del registre sobre factura immutable correcta. El
+traspàs només crea context de navegació; proposta/aprovació/execució continuen
+al contracte canònic. Configuració, integració a main i entorn es mantenen separats.
+
 **Consolidació posterior:** [#1332](https://github.com/orgmeriemprismacat-del/verifactu/pull/1332)
 recull el codi font d'aquest front `2ee8926` sobre main
 `33f16191f1d8006c94a742e011ddd04162a02a90`, que ja integra AEAT #1297.

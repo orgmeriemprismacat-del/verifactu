@@ -7,8 +7,9 @@ header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: same-origin');
 header("Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'");
 try {
-    if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'GET') {
-        header('Allow: GET');
+    $method = $_SERVER['REQUEST_METHOD'] ?? '';
+    if (!in_array($method, ['GET', 'POST'], true)) {
+        header('Allow: GET, POST');
         throw new RuntimeException('Mètode no admès', 405);
     }
     if ($_GET !== []) throw new RuntimeException('Aquesta pàgina no admet dades a la URL', 422);
@@ -16,7 +17,7 @@ try {
     $config = Uc076SubsanationConfig::load();
     Uc076SubsanationConfig::assertReady($config);
     foreach (['LegacyInvoiceReadContext', 'LegacyInvoiceReadAuthorization', 'LegacyInvoiceMutationAuthorization',
-        'SifAuthenticatedActor', 'IntranetMutationCsrf', 'Uc076SubsanationAccess'] as $class) {
+        'SifAuthenticatedActor', 'IntranetMutationCsrf', 'Uc076SubsanationAccess', 'Uc076InvoiceSelection'] as $class) {
         if (!is_file(__DIR__ . '/' . $class . '.php')) throw new RuntimeException('Dependència UC-076 absent', 503);
         require_once __DIR__ . '/' . $class . '.php';
     }
@@ -26,11 +27,22 @@ try {
     }
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/factura/');
     $actor = Uc076SubsanationAccess::resolve($user, $intranet, $config);
+    $selection = null; $selectionId = '';
+    if ($method === 'POST') {
+        if (strtolower(trim(explode(';', (string) ($_SERVER['CONTENT_TYPE'] ?? ''))[0])) !== 'application/x-www-form-urlencoded') {
+            throw new RuntimeException('Format del traspàs no admès', 415);
+        }
+        if (array_diff(array_keys($_POST), ['selection_id', 'entry_csrf']) !== []
+            || !is_string($_POST['entry_csrf'] ?? null)) throw new RuntimeException('Traspàs de factura invàlid', 422);
+        IntranetMutationCsrf::assertValid('uc076_entry', ['REQUEST_METHOD' => 'POST', 'HTTP_X_CSRF_TOKEN' => $_POST['entry_csrf']]);
+        $selection = Uc076InvoiceSelection::resolve($_SESSION, $actor, $_POST['selection_id'] ?? null);
+        $selectionId = $_POST['selection_id'];
+    }
     $csrf = IntranetMutationCsrf::token('uc076_subsanation');
     LegacyInvoiceReadContext::persist($user, $intranet);
 } catch (Throwable $error) {
     $code = (int) $error->getCode();
-    http_response_code(in_array($code, [401, 403, 405, 422, 503], true) ? $code : 503);
+    http_response_code(in_array($code, [401, 403, 405, 415, 422, 503], true) ? $code : 503);
     echo 'El circuit de subsanació fiscal no està disponible per a aquest accés.';
     return;
 }
@@ -38,13 +50,14 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 ?><!doctype html>
 <html lang="ca"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Subsanar un registre fiscal</title><link rel="stylesheet" href="css/uc076-registre-subsanacio.css"></head>
-<body><main id="uc076" data-csrf="<?= $escape($csrf) ?>" data-can-approve="<?= $actor['can_approve'] ? '1' : '0' ?>" data-can-execute="<?= $actor['can_execute'] ? '1' : '0' ?>">
+<body><main id="uc076" data-csrf="<?= $escape($csrf) ?>" data-can-approve="<?= $actor['can_approve'] ? '1' : '0' ?>" data-can-execute="<?= $actor['can_execute'] ? '1' : '0' ?>" data-selection-id="<?= $escape($selectionId) ?>" data-selected-uuid="<?= $escape($selection['uuid_factura'] ?? '') ?>">
 <h1>Subsanar un registre fiscal</h1>
 <p>Aquest circuit corregeix el registre perquè reflecteixi la factura immutable. Si la factura mateixa és incorrecta, cal revisar-ne el tractament a UC-074.</p>
 <p id="uc076-status" role="status" aria-live="polite">Consultant l’operació…</p>
 <button id="uc076-status-reload" type="button">Recuperar l’estat de la sessió</button>
 <form id="uc076-prepare" hidden>
-<label>UUID de la factura consultada<input name="uuid_factura" required maxlength="36" autocomplete="off"></label>
+<?php if ($selection !== null): ?><p>Factura seleccionada: <strong><?= $escape($selection['num_visible']) ?></strong>. Revisa la proposta del SIF abans de confirmar.</p><?php endif; ?>
+<label>UUID de la factura consultada<input name="uuid_factura" required maxlength="36" autocomplete="off" value="<?= $escape($selection['uuid_factura'] ?? '') ?>"<?= $selection !== null ? ' readonly' : '' ?>></label>
 <label>Motiu fiscal<select name="reason" required><option value="">Selecciona un motiu</option><?php foreach ($config['reason_codes'] as $reason): ?><option value="<?= $escape($reason) ?>"><?= $escape($reason) ?></option><?php endforeach; ?></select></label>
 <label>Modalitat que s’ha de verificar<select name="subsanation_kind" required>
 <option value="SUBSANACION">Subsanació d’un registre acceptat</option><option value="RECHAZO_PREVIO">Correcció després del rebuig de l’alta</option><option value="SIN_REGISTRO_PREVIO">Correcció abans de cap intent de remissió</option><option value="SUBSANACION_RECHAZADA">Correcció d’una subsanació rebutjada</option></select></label>

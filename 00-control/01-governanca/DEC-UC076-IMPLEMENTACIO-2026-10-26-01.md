@@ -69,3 +69,29 @@ rep documentació i la restitució de dos IDs UC aliens al seu valor `021` de
 main. L'històric anterior de #1332 es conserva en branca d'arxiu per poder
 rebasar la mateixa candidata amb lease al SHA revisat, sense merge propi.
 Cap canvi de runtime, secrets, dades o configuració efectiva aquí.
+
+## Continuació: entrada des de la pantalla comuna
+
+La responsable torna a demanar «continua» després del lliurament que deixa
+pendent l'entrada comuna. Es completa aquesta peça en els fronts existents:
+suport de context/consumidor a #1316, hooks a la mateixa #1333 i composició
+posterior a la mateixa #1332. Cap implementació paral·lela del classificador.
+
+La pantalla comuna rellegeix amb SIF la factura seleccionada i crea un context
+temporal de sessió vinculat a actor/factura. Navega amb POST, només token de
+context i CSRF; UUID i fets no entren a la URL. El formulari UC-076 prepara
+exactament la factura del context i conserva qualsevol operació fiscal incerta
+o aprovada pendent. La proposta i la verificació de modalitat/font/causa segueixen
+a `preview_record`, l'aprovació a `approve_record` i l'execució al writer existent.
+L'entrada no genera classificació, aprovació, registre, PDF o diners.
+
+Es mantenen els rols/causes efectius pendents, defaults OFF, regla fiscal i
+controls de recuperació. Aquesta continuació no aprova una nova causa ni variant.
+La CSP comuna permet formularis només al mateix origen per a aquesta navegació;
+el backend revalida sessió, lectura/edició, scope, origen i CSRF. El POST de la
+pàgina valida el token de propòsit i context de sessió abans de mostrar la factura.
+
+[Contracte, procedència, errors i proves](../../documentacio/04-casos-us/UC-076/08-entrada-comuna-2026-10-26.md).
+**SUPERADA PARCIALMENT** la manca d'entrada UC-076 per a aquesta variant als
+talls anteriors. No equival a tancar totes les sortides UC-074, habilitar PRE/PROD,
+verificar entorn o autoritzar merge, FTP, BD, desplegament o flags.

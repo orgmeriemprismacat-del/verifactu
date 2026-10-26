@@ -75,6 +75,9 @@
                 status.textContent = data.error || (work.result
                     ? 'El registre té resultat recuperable a SIF. La remissió i la resposta de l’AEAT es mostren separadament.'
                     : phaseNames[work.state] + '. Conserva el paquet de continuació abans de confirmar.');
+                if (main.dataset.selectedUuid && work.uuid_factura !== main.dataset.selectedUuid) {
+                    status.textContent += ' Hi ha una operació anterior d’una altra factura. Recupera-la o completa-la; la selecció nova no l’ha substituït.';
+                }
             } else status.textContent = data.error || 'Prepara una subsanació o recupera una operació existent.';
             uncertain = !!work && ['APPROVAL_UNKNOWN', 'EXECUTION_UNKNOWN'].includes(work.state);
             buttons();
@@ -109,6 +112,7 @@
             event.preventDefault();
             var payload = {action: 'prepare'};
             ['uuid_factura', 'reason', 'subsanation_kind', 'detail', 'legal_basis', 'business_facts'].forEach(function (key) { payload[key] = prepare.elements.namedItem(key).value; });
+            if (main.dataset.selectionId) payload.selection_id = main.dataset.selectionId;
             request(payload);
         });
         recover.addEventListener('submit', function (event) {

@@ -13,6 +13,13 @@ desplegament, DDL, FTP o enviaments. Estat de candidata i proves locals al
 
 ## 2026-10-26 · DEC-UC076-IMPLEMENTACIO-2026-10-26-01 — implementar el backend de subsanació
 
+**Continuació d'entrada comuna:** el mateix encàrrec es materialitza amb context
+de factura autoritzat, POST de navegació protegit i consum del workflow UC-076
+existent. Suport a #1316 i hooks a la mateixa #1333, sense segon classificador.
+[Contracte i proves](../../documentacio/04-casos-us/UC-076/08-entrada-comuna-2026-10-26.md).
+**SUPERADA PARCIALMENT** la manca d'entrada comuna d'aquesta variant; altres
+sortides UC-074 i verificacions d'entorn es mantenen al seu abast/propietari.
+
 **Seguiment de consolidació:** el delta executable `2ee8926` s'incorpora a
 [#1332 sobre main `33f16191f`](https://github.com/orgmeriemprismacat-del/verifactu/pull/1332).
 #1297 ja és integrada a main, inclosa la confirmació de reintents UC-054;

@@ -2,8 +2,9 @@
 declare(strict_types=1);
 /** Execute actual entrypoints in isolated PHP subprocesses with channel OFF. */
 $count = 0;
-foreach (['uc076-registre-subsanacio.php' => ['GET' => 503, 'POST' => 405],
-    'ajax/alumnes/uc076-registre-subsanacio.php' => ['GET' => 405, 'POST' => 503]] as $file => $methods) {
+foreach (['uc076-registre-subsanacio.php' => ['GET' => 503, 'POST' => 503, 'PUT' => 405],
+    'ajax/alumnes/uc076-registre-subsanacio.php' => ['GET' => 405, 'POST' => 503],
+    'ajax/alumnes/uc076-invoice-selection.php' => ['GET' => 405, 'POST' => 503]] as $file => $methods) {
     foreach ($methods as $method => $expected) {
         $code = 'putenv("SIF_UC076_INTRANET_ENABLED=0"); $_GET=[]; $_SERVER["REQUEST_METHOD"]=' . var_export($method, true) . ';'
             . 'ob_start(); require ' . var_export(dirname(__DIR__) . '/' . $file, true) . '; $body=ob_get_clean();'

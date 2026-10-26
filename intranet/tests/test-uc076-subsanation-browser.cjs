@@ -89,5 +89,16 @@ const proposed = {operation_id: '1'.repeat(32), state: 'PROPOSED', uuid_factura:
     assert.equal(h.nodes['uc076-approve'].hidden, false); pass('explicit session recovery restores same uncertain operation');
     let warned = false; h.listeners.beforeunload({preventDefault() { warned = true; }});
     assert(warned); pass('uncertain operation warns before navigation');
+    h = harness(null); h.nodes.uc076.dataset.selectionId = 'b'.repeat(32); h.nodes.uc076.dataset.selectedUuid = proposed.uuid_factura;
+    ['uuid_factura','reason','subsanation_kind','detail','legal_basis','business_facts'].forEach(key => {
+        h.nodes['uc076-prepare'].fields[key] = {value: key === 'uuid_factura' ? proposed.uuid_factura : 'Synthetic business field'};
+    });
+    await h.mounted.ready; h.responses.push({ok: true, workspace: proposed, continuation: {stage: 'approval'}});
+    h.submit('prepare'); await flush();
+    assert.equal(h.calls[1].payload.selection_id, 'b'.repeat(32)); assert.equal(h.calls[1].payload.uuid_factura, proposed.uuid_factura);
+    pass('selected context accompanies prepare without changing the existing fiscal command contract');
+    h = harness({...proposed, state: 'EXECUTION_UNKNOWN'}); h.nodes.uc076.dataset.selectedUuid = 'foreign'; await h.mounted.ready;
+    assert(h.nodes['uc076-status'].textContent.includes('operació anterior')); assert.equal(h.nodes['uc076-reset'].hidden,true);
+    pass('selected context cannot silently replace an uncertain operation of another invoice');
     console.log(`UC076 browser contract: ${count} PASS / 0 FAIL; DOM/fetch doubles, no browser or HTTP`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
