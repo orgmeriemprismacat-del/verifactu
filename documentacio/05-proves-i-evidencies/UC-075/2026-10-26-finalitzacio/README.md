@@ -67,3 +67,17 @@ efectius, FTP, correu o enviament real.
 · [169 fitxers revalidats i procedència](../../../04-casos-us/UC-075/2026-10-26-fonts-finalitzacio.json).
 Integració autoritzada, configuració/validació fiscal efectiva i proves d'entorn
 continuen separades de la implementació provada localment.
+
+
+## Publicació i CI remota observades
+
+Publicació `5dee99cd84f323474a8b5ce20e297e5414c97145` a la mateixa PR#1332.
+[15 fitxers crítics llegits de GitHub](published-files.json) coincideixen amb
+els blobs locals provats. Main46da i els heads font1316/1333 s'han reconsultat
+sense canvis; no s'han sobreescrit ni fusionat.
+
+[CI remota d'aquell tall](ci-observation.json):40 workflows FAILURE. Quatre
+workflows inspeccionats (cinc jobs) exposen `steps:null`; mostra de log
+404/BlobNotFound. Causa i execució no establertes: cap PASS remot, ni atribució
+sense prova a un error d'aplicació. No rerun manual ni execució del gate global
+ajornat. La restricció de CI és un pendent d'integració, separat dels96 PASS locals.

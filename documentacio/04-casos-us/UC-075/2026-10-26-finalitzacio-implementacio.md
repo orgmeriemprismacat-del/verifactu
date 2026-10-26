@@ -157,6 +157,9 @@ i [inventari de 169 fitxers revalidats](2026-10-26-fonts-finalitzacio.json).
 - Les dues contraproves UI contra5df fallen i el codi nou les passa; la revisió
   independent ha reproduït els desajustos SENT/REJECTED i la carrera de font,
   ara coberts. Els logs històrics conserven el seu SHA i els seus límits.
+- **CI remota FAIL al tall publicat5dee:**40 workflows, cinc jobs inspeccionats
+  sense passos exposats (`steps:null`), mostra de log404/BlobNotFound. Execució
+  i causa no acreditades; cap PASS remot atribuït. [Observació exacta](../../05-proves-i-evidencies/UC-075/2026-10-26-finalitzacio/ci-observation.json).
 
 **NO EXECUTAT / AJORNAT:** global #1309, MySQL real/migracions,
 concurrència/locks/constraints/rollback/COMMIT durable, hosting/login/RBAC
@@ -168,7 +171,7 @@ No executar `TestDatabase::fresh()` o DDL per completar un recompte.
 - **Codi del recorregut UC075 revisat:** implementat i proves locals completades;
   cap mancança reproduïda pendent dins aquest perímetre. Les variants d'altres UC
   i la validació fiscal de les causes no es declaren implementades per inferència.
-- **Integració:** publicació a la mateixa candidata #1332. Les fonts #1316/#1333
+- **Integració:** publicació5dee a la mateixa candidata #1332. CI remota pendent de diagnòstic. Les fonts #1316/#1333
   queden amb els SHA revisats; no es dupliquen ni fusionen en paral·lel. Els
   increments UC075 del pont integrat es consoliden aquí. Merge sense autorització.
 - **Decisió/configuració:** causes/fonts jurídiques, política, codis reals de
