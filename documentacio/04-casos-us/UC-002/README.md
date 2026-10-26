@@ -1,6 +1,10 @@
 # UC-002 — Estat canònic de consolidació de codi
 
 
+> **Rebut ordinari després de COMMIT · candidata #1331 (26/10/2026):** `register.php` reutilitza la projecció WEB i encadena UC-047 `VERIFIED` i outbox manual UC-058 sota flags independents OFF, sense segon emissor ni endpoint de correu inexistent. S'exigeixen ACK original, origen bancari, una assignació, una inscripció, cèntims exactes i F1/A no rectificada abans de considerar `QUEUED_OR_REUSED`. [Dossier UC-058](../UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md). Codi **EN BRANCA**, no validat ni desplegat; `SAVE_SEND` continua pendent a #1237 i la porta general d'acceptació a #1239.
+
+
+
 > **Reauditoria de cablejat 26/10/2026 · PR #1331 (DRAFT):** la recuperació d'una fracció manual ja projectada a WEB reprèn resum UC-047 i outbox UC-058 per UUID_PAYMENT original, amb IDPAG i imports revalidats abans del primer writer. [Dossier](2026-10-26-recuperacio-postcommit-uc023-047-058.md) i [24 controls estructurals de fonts/503](../../05-proves-i-evidencies/UC-002/2026-10-26-uc023-047-058-wiring-1331-structural.json). La candidata continua fora de main, i el circuit complet manté barreres 503/410/flags OFF i dependències de notes, activació i proves ajornades a #1239. **Aquesta addenda no declara UC-002/023/047/058 completament implementades ni desplegades.**
 
 
