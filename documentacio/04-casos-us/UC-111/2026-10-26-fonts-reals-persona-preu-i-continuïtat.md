@@ -38,3 +38,14 @@ Tests afegits o ajustats:
 4. Implementar `Uc111JasomApprovedSourceFactory` només després d'acreditar les dues fonts reals, després fer proves amb #1018 PAY/HMAC i dues sessions MySQL. Cap DDL/FTP/cron/flag fins a autorització posterior.
 
 **Estats:** DOCUMENTAT aquest contrast; IMPLEMENTAT només testimoni de continuïtat i guards en PR, sense merge; PROVES DE NOU HEAD pendents; VERIFICAT ENTORN NO; DESPLEGAT NO. No promocionar el document o els tests a GO funcional.
+
+## Evidència d'aquesta continuació — 26/10/2026
+
+SHAs dels blobs de codi/fixtures recuperats i revalidats al GitHub de la PR:
+- lector `web/inc/Uc111JasomEnrollmentFacts.php`: `d94a368ef84732f735a0eea7d37ce8b64d16fb97`;
+- coordinador `web/inc/Uc111JasomStageDispatchCoordinator.php`: `1da607a2a078df4fa1904fed5a0f447f9de258b8`;
+- runner de lector `web/tests/uc111_jasom_enrollment_facts_fake_mysqli.php`: `b9aeecee04e5ce6c797af52668d9e287f430c4b2`;
+- runner integrat `web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php`: `83cf43513a28aab9ff2981ca9497cea2a210f987`;
+- segon runner coordinador `web/tests/uc111_jasom_stage_dispatcher_offline.php`: `d188e07e290fcf8bcdabc2ac9a7aaed22e182cc8`.
+
+**Comprovacions estàtiques de la composició**: lectura vinculada a inscripció amb `mysqli` preparat, denegació d'estat que ja no és pendent, cap creació de `PARTY_KEY`, tres testimonis abans/després de PAY, i escenaris de deriva en els dos runners. La comprovació de text del dossier mateix s'ha de mantenir separada de l'estat real del codi. Les proves PHP dels nous blobs **NO han estat executades**; no hi ha evidència de MySQL real ni d'HTTP signat. L'augment de cobertura no elimina la necessitat d'acreditar les fonts de #1173 ni constitueix una aprovació fiscal nova.
