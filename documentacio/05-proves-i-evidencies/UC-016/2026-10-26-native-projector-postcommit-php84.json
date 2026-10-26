@@ -51,5 +51,25 @@
     "deployment": "NOT_DEPLOYED",
     "merge": "NOT_MERGED"
   },
-  "status": "FIFTH_EXACT_GITHUB_PHP_RUNNER_PASS_NO_DB; UC-016 still needs checkout release and DEV acceptance"
+  "status": "FIFTH_EXACT_GITHUB_PHP_RUNNER_PASS_NO_DB; UC-016 still needs checkout release and DEV acceptance",
+  "negative_control": {
+    "status": "EXPECTED_FAILURE",
+    "method": "LOCAL_MUTANT_ONLY; copy of the byte-identical production projector with three raw lot identifier mappings intentionally changed back to (int) casts; exact GitHub policy, exception, original test runner otherwise unchanged",
+    "changed_only_in_temporary_copy": [
+      "ID_FACTURA_LINIA -> (int) before ledger validation",
+      "ID_INSC_DESTI -> (int) before ledger validation",
+      "FISCAL_SOURCE_ID -> (int) before ledger validation"
+    ],
+    "php_version": "8.4.24",
+    "passed": 15,
+    "failed": 3,
+    "exit_code": 1,
+    "failed_scenarios": [
+      "malformed fund destination ID cannot alias another enrollment",
+      "malformed immutable fiscal fund SOURCE_ID blocks WEB projection",
+      "malformed invoice line ID blocks the entire fiscal lot"
+    ],
+    "meaning": "New three regression scenarios are mutation-sensitive and detect premature coercion. This is not an exact historical Git blob, and no real DB is used.",
+    "original_repository_files_mutated": false
+  }
 }
