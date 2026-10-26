@@ -4,12 +4,13 @@
 
 Els documents històrics segueixen íntegres a `documentacio-pendent-validacio/`. Aquestes còpies candidates s'han reubicat sense alterar l'històric; els enllaços als documents no revisats apunten explícitament a la carpeta històrica.
 
-## UC-020d — contracte i UML revalidats sobre main (17/10/2026)
+## UC-020d — contracte i UML postmerge, revisió específica 18/10/2026
 
-**Codi integrat a main per #1097; documentació nova pendent de la seva PR pròpia.** Aquesta secció distingeix el claim/acumulació implementats de les proves finals d'entorn **NO EXECUTADES**; no és un GO de deploy, DDL, flags ni Redsys.
+**Codi integrat a main per #1097 i documentació inicial integrada per #1127.** La revisió addicional de fitxa i UML del 18/10 és un nou canvi documental pendent d'integració mentre la seva PR estigui oberta. Aquesta secció distingeix el claim/acumulació implementats de les proves finals d'entorn **NO EXECUTADES**; no és un GO de deploy, DDL, flags ni Redsys.
 
 - [Fitxa funcional UC-020d vigent: UNIQUE/MEETING, ACUM0/1, privadesa, transacció UC107, errors, PAY/SIF i classificació de fitxers](uc-020d-fitxa-funcional-vigent-2026-10-17.md).
-- [UML UC-020d postmerge: casos d'ús, activitats, seqüències UNIQUE/ACUM1/PAY, classes, estats, ER i components](uc-020d-uml-integrat-main-2026-10-17.md).
+- [UML UC-020d postmerge — 13 diagrames: casos d'ús, activitats WEB, UNIQUE/ACUM0, MEETING, ACUM1, PAY/SIF, classes, estats, ER, components, preview i recuperació](uc-020d-uml-integrat-main-2026-10-17.md).
+- [Revisió completa de cobertura, rutes, mètodes HTTP, decisions, errors i gates — 18/10/2026](uc-020d-revisio-cobertura-uml-2026-10-18.md).
 - [Test estàtic nou de traçabilitat del contracte i UML](../../../web/tests/uc020d_postmerge_documentation_contract_test.cjs) (no prova MySQL o HTTP).
 - [Evidència UC-020d: 56/56 PASS PHP natiu aïllat, Node --check i 48 comprovacions estàtiques](../../05-proves-i-evidencies/UC-020/2026-10-17-uc020d-postmerge-offline-natiu.md), **NO** E2E.
 

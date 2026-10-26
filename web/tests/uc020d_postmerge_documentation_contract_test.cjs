@@ -15,6 +15,10 @@ const umlName = 'uc-020d-uml-integrat-main-2026-10-17.md';
 const spec = read(dir + specName);
 const uml = read(dir + umlName);
 const index = read(dir + 'README.md');
+const auditName = 'uc-020d-revisio-cobertura-uml-2026-10-18.md';
+const audit = read(dir + auditName);
+const browser = read('web/js1619773569/mostrarInscripcions.min.js');
+const builder = read('sif/src/Service/LegacyCourseInvoicePayloadBuilder.php');
 const coupon = read('web/inc/CourseRegistrationPromotionGuard.php');
 const price = read('web/inc/CourseRegistrationPriceGuard.php');
 const writer = read('web/ajax/enviarInscripcio.php');
@@ -50,13 +54,13 @@ check(spec.includes('#956') && spec.includes('#1052') && spec.includes('#1115'),
 
 const diagrams = [...uml.matchAll(/^~~~(mermaid|plantuml)\s*\n([\s\S]*?)^~~~\s*$/gm)];
 const kinds = diagrams.filter(d => d[1] === 'mermaid').map(d => d[2].trim().split(/\s+/)[0]);
-check(diagrams.length === 10, 'one PlantUML and nine Mermaid diagrams');
+check(diagrams.length === 13, 'one PlantUML and twelve Mermaid diagrams');
 check(diagrams.filter(d => d[1] === 'plantuml').length === 1,
   'formal use case diagram');
-check(kinds.filter(k => k === 'flowchart').length === 3,
-  'use case equivalent, activity and component flowcharts');
-check(kinds.filter(k => k === 'sequenceDiagram').length === 3,
-  'single/ACUM0, ACUM1 and PAY/SIF sequences');
+check(kinds.filter(k => k === 'flowchart').length === 4,
+  'use case, enrollment, component and preview flowcharts');
+check(kinds.filter(k => k === 'sequenceDiagram').length === 5,
+  'UNIQUE, MEETING, ACUM1, PAY/SIF and recovery sequences');
 check(kinds.includes('classDiagram') && kinds.includes('stateDiagram-v2') &&
   kinds.includes('erDiagram'), 'class, state and logical ER views');
 for (const d of diagrams.filter(d => d[2].trim().startsWith('sequenceDiagram'))) {
@@ -114,6 +118,48 @@ check(temporalDdl.includes('RULE_FINGERPRINT') &&
 check(originalWriter.includes('UPDATE promocions SET USED = 1 WHERE CODI_DESCOMPTE = ?') &&
   driveWriter.includes('UPDATE promocions SET USED = 1 WHERE CODI_DESCOMPTE = ?'),
   'unsafe legacy unconditional claim is recognized only as historic');
+
+
+check(index.includes('](' + auditName + ')') &&
+  spec.includes('](' + auditName + ')') &&
+  uml.includes('](' + auditName + ')'),
+  'revalidation matrix linked from index, specification and UML');
+check(audit.includes('13 diagrames') && audit.includes('U20D-UML-09'),
+  'coverage audit enumerates 13 UML diagrams and nine reviewed corrections');
+check(uml.includes('POST obtenirDadesPromo.php') &&
+  uml.includes('GET obtenirCodisPromo.php') &&
+  !uml.includes('POST obtenirDadesPromo.php o obtenirCodisPromo.php'),
+  'preview routes use distinct POST personal and GET meeting');
+check(preview.includes("$_SERVER['REQUEST_METHOD'] !== 'POST'") &&
+  meeting.includes("$_GET['codi'] ?? null") &&
+  browser.includes('ajax/obtenirCodisPromo.php') &&
+  browser.includes('ajax/obtenirDadesPromo.php'),
+  'route documentation agrees with actual endpoints and browser consumers');
+const mutexIndex = writer.indexOf('Uc107EnrollmentWriteScope::acquire(');
+const priceIndex = writer.indexOf('CourseRegistrationPriceGuard::validate(');
+check(mutexIndex >= 0 && mutexIndex < priceIndex &&
+  uml.includes('abans de PriceGuard'),
+  'UC107 academic mutex and replay precede commercial guard');
+check(uml.includes('claimUnique no-op') &&
+  coupon.includes("if (($promotion['kind'] ?? '') !== 'UNIQUE')") &&
+  coupon.includes('private static function lockMeetingRow(') &&
+  coupon.includes('FROM trobades WHERE ESTAT = 1'),
+  'MEETING does not consume UNIQUE and rechecks the reusable row');
+check(uml.includes('COMMIT incert') && uml.includes('Correus habituals postcommit') &&
+  writer.includes('Uc106EnrollmentAttemptJournal::requireMailConfirmed('),
+  'replay and SMTP recovery documented without equating email to DB commit');
+check(uml.includes('TROBADES ||--o{ COURSE_ENROLLMENT_PRICING_SNAPSHOT') &&
+  uml.includes('Relacions **lògiques**') &&
+  audit.includes('no FK física'),
+  'MEETING represented conceptually without claiming physical FK');
+check(sif.includes('if ($snapshotEnabled)') &&
+  builder.includes('if ($discount === null)') &&
+  spec.includes('NO-GO de qualificació') &&
+  uml.includes('lector promocional OFF'),
+  'fiscal gate differentiates temporal conflict from unqualified solo-code path');
+check(uml.includes('ORIGINAL') && uml.includes('DESENVOLUPAT') &&
+  uml.includes('FINAL') && uml.includes('PRODUCCIÓ'),
+  'four documental perspectives do not assume hosting deployment');
 
 console.log('PASS UC020d postmerge documentation/source contract ' + checks +
   '/' + checks + ' (static only; no SQL, HTTP, Redsys or deployment)');
