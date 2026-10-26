@@ -124,7 +124,16 @@ final class FiscalRecordPayloadBuilder
                 continue;
             }
 
-            $value = trim((string) $data[$key]);
+            // Keep null optional fields compatible, but never coerce arrays,
+            // booleans, numbers or objects into fiscal reasons/audit text.
+            $raw = $data[$key];
+            if ($raw === null) {
+                return null;
+            }
+            if (!is_string($raw)) {
+                throw SifException::validation('Fiscal record text fields must be strings');
+            }
+            $value = trim($raw);
 
             return $value === '' ? null : $value;
         }
