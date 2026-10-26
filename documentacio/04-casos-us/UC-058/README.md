@@ -1,6 +1,10 @@
 # UC-058 — Gestionar l'outbox de notificacions
 
 
+> **Increment UC-002 ordinari · 26/10/2026, només candidata #1331:** ara existeix el cablejat `register.php` (SIF COMMIT) → `Uc002WebPaymentProjectionRuntime` (`PROJECTED`) → `Uc047PostcommitInvoiceSummaryRuntime` (journal `VERIFIED`) → `ManualCourseReceiptNoticeService` (outbox, cap SMTP inline). L'orquestrador restringeix ID fiscal original, una matrícula, cèntims exactes i rebut manual. El productor/pla de rebut rebutja també una F1/A rectificada o un tipus/serie aliè per a `INVOICE_PAYMENT`. [Dossier de codi i flags OFF](2026-10-26-uc002-ordinary-postcommit-outbox.md). **No es crea** `manual-notice.php` ni es permet `SAVE_SEND` de notes; 503/410 i flags OFF, tests PHP/MySQL/HTTP/SMTP ajornats (#1239). La UC global continua NO-GO.
+
+
+
 > **REVALIDACIÓ conjunta 26/10/2026 · candidata #1331:** la nota històrica inferior que deia que `recover-uc023-web-family.php` no reprenia UC-047/UC-058 queda **SUPERADA PER** [la composició selectiva](../UC-002/2026-10-26-recuperacio-postcommit-uc023-047-058.md). El CLI existent ara orquestra WEB→resum versionat→outbox sense segon CHARGE/F1 ni SMTP, amb IDPAG i import original revalidats. Aquestes peces existeixen **EN BRANCA #1331**, no a `main`. 24 comprovacions JS/V8 de font; PHP/MySQL/SMTP/HTTP i DEV **NO EXECUTATS** (#1239). Encara hi ha altres dependències i barreres de release, de manera que no s'atorga GO ni compleció global UC-058.
 
 
