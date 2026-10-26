@@ -2,7 +2,6 @@
 
 declare(strict_types=1);
 
-require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\AeatOperationalAlertPublisher;
@@ -12,11 +11,22 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
+// Private INI warnings must never reach cron output or a shared error log.
+set_error_handler(static function (int $severity): never {
+    throw new \ErrorException('AEAT alert publisher operation failed', 0, $severity);
+});
 try {
+    require dirname(__DIR__) . '/src/autoload.php';
     $publish = false;
     $dryRun = false;
     $limit = 20;
+    $seen = [];
     foreach (array_slice($argv, 1) as $argument) {
+        $name = explode('=', $argument, 2)[0];
+        if (isset($seen[$name])) {
+            throw new \InvalidArgumentException('Duplicate AEAT alert publisher argument');
+        }
+        $seen[$name] = true;
         if ($argument === '--publish') {
             $publish = true;
         } elseif ($argument === '--dry-run') {
@@ -56,7 +66,7 @@ try {
     // CLI diagnostics never print PDO errors or connection credentials.
     fwrite(STDERR, json_encode([
         'ok' => false,
-        'error' => $error instanceof \PDOException ? 'AEAT alert database operation failed' : $error->getMessage(),
+        'error' => 'AEAT alert publisher blocked or failed; check private configuration and event evidence',
     ], JSON_THROW_ON_ERROR) . PHP_EOL);
     exit(1);
 }

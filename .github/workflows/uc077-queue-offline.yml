@@ -22,6 +22,7 @@ on:
       - 'sif/config/sif.php'
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/database/migrations/**'
+      - 'sif/tests/run-uc077-cli-boundaries-no-db.php'
       - 'sif/tests/run-uc077-provenance-no-db.php'
       - 'sif/tests/run-uc077-queue-sqlite.php'
       - 'sif/tests/run-uc077-mysql.php'
@@ -53,6 +54,7 @@ jobs:
           php-version: '8.4'
           extensions: pdo_sqlite, mbstring, dom, tokenizer
           coverage: none
+      - run: php sif/tests/run-uc077-cli-boundaries-no-db.php
       - run: php sif/tests/run-uc077-provenance-no-db.php
       - run: php sif/scripts/run-uc009-offline.php --uc077-candidate
       - run: php sif/tests/run-uc077-queue-sqlite.php

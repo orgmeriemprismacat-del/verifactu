@@ -50,7 +50,7 @@
     "00-control/01-governanca/registre-decisions.md": {
       "historical_blob_sha": "d5dd81367579069db49037c7d11fd184562b7672",
       "base_main_blob_sha": "fb23e98979eaa4c07314f8255bfddc2a803d4514",
-      "candidate_blob_sha": "7ccefc823511163a0e22f8ab52cc8fa8caeaf450",
+      "candidate_blob_sha": "6fcb21e4e866b1c6a6054ee97f09456c00c2dbf7",
       "action": "UC077_ADAPTED",
       "reason": "Appends UC077 technical proposals, local evidence and deferred environment validation; preserves main history."
     },
@@ -358,7 +358,7 @@
     "documentacio/04-casos-us/UC-077/README.md": {
       "historical_blob_sha": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
       "base_main_blob_sha": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
-      "candidate_blob_sha": "eb9b388269a321b8ec72922d7d5638b56f130a94",
+      "candidate_blob_sha": "fdc2a779c40d4918282d0fe1770e614fdef17863",
       "action": "UC077_ADAPTED",
       "reason": "Preserves historical main dossier and links current candidate."
     },
@@ -806,9 +806,9 @@
     "sif/scripts/run-aeat-worker.php": {
       "historical_blob_sha": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
       "base_main_blob_sha": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
-      "candidate_blob_sha": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
-      "action": "UNCHANGED",
-      "reason": "Preserved byte for byte from historical manifest."
+      "candidate_blob_sha": "41d14f8f6e33252d33e3625b0ba7ddfae94131e3",
+      "action": "UC077_ADAPTED",
+      "reason": "Rejects unknown and duplicate flags and requires exactly one explicit target before private configuration or SQL; preserves release and transport gates."
     },
     "sif/scripts/run-uc009-offline.php": {
       "historical_blob_sha": "0c78c427ede571d66b5f2a0f906b54a3fd50d779",
@@ -1659,7 +1659,7 @@
     "sif/scripts/process-usoc-entity.php": "2f9e63a9be6307be922ad9582dfa2aeb59cbafb5",
     "sif/scripts/process-usoc-secretary-notifications.php": "394d11f4046a427fe13e81c0afae2ff5ea872c0b",
     "sif/scripts/project-discount-evidence.php": "c988939d11367113434a5d3a565a2e5f54d9cf61",
-    "sif/scripts/publish-aeat-alerts.php": "e49df46d555132cbaa1804c094c9924d7eceb139",
+    "sif/scripts/publish-aeat-alerts.php": "4a8cba2346b14ae247d2007a3bf5ccc456d061e9",
     "sif/scripts/purge-discount-evidence.php": "f0d7c3f334068b6f587787cb67091ed119418912",
     "sif/scripts/query-invoice.php": "0eece1c3dc01c1ba649b857b5385a8eec4b7a5e4",
     "sif/scripts/queue-discount-evidence-notices.php": "e3f1937052e812729d6e390aad971fbbf76e1654",
@@ -1676,7 +1676,7 @@
     "sif/scripts/retire-verified-course-intent.php": "9760efc5968699e24638ea68449390a35e043b77",
     "sif/scripts/retire-verified-shared-intent.php": "0dbf097812a0a4db9529f1ff0ef1d1ecf66f4e1f",
     "sif/scripts/retry-gift-redemption.php": "140f810cbf4633e2f92e35368c4829e3db21e910",
-    "sif/scripts/run-aeat-worker.php": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
+    "sif/scripts/run-aeat-worker.php": "41d14f8f6e33252d33e3625b0ba7ddfae94131e3",
     "sif/scripts/run-document-worker.php": "adfe7bc0c9a3c5ee45669ccd6a675ce41ec72b89",
     "sif/scripts/run-migrations.php": "033f51af1d7389cb964967dca7d584f2c4854803",
     "sif/scripts/run-payment-notifications.php": "97380ad456a3082632f93f93e4121efb3f856c34",
