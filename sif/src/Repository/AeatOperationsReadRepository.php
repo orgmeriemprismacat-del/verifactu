@@ -55,7 +55,12 @@ final class AeatOperationsReadRepository
         $stmt = $db->prepare($sql);
         $stmt->execute($params);
 
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        foreach ($rows as &$row) {
+            $row['ID'] = (string) $row['ID'];
+        }
+        unset($row);
+        return $rows;
     }
 
     public function detail(\PDO $db, int $queueId): array
@@ -78,6 +83,7 @@ final class AeatOperationsReadRepository
         if ($item === false) {
             throw SifException::notFound('AEAT queue item not found');
         }
+        $item['ID'] = (string) $item['ID'];
 
         $attempts = $db->prepare(
             'SELECT UUID_ATTEMPT, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH,

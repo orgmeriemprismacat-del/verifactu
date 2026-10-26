@@ -58,7 +58,9 @@ final class AeatIntranetUiContractTest
             $js
         );
         Assert::stringContainsString("get('queue_id')", $js);
-        Assert::stringContainsString('loadDetail(Number(deepQueueId))', $js);
+        Assert::stringContainsString('loadDetail(deepQueueId)', $js);
+        Assert::stringContainsString('const exactQueueId = queueIdText(queueId);', $js);
+        Assert::stringContainsString('queue_id: exactQueueId', $js);
 
         Assert::stringContainsString("REQUEST_METHOD", $bridge);
         Assert::stringContainsString("!== 'POST'", $bridge);

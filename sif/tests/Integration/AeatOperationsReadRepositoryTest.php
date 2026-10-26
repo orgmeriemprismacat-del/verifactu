@@ -22,10 +22,12 @@ final class AeatOperationsReadRepositoryTest
         $list = $repository->listQueue($db, 'PENDING', 20);
         Assert::same(1, count($list));
         Assert::same('PENDING', $list[0]['STATUS']);
+        Assert::same('string', get_debug_type($list[0]['ID']));
         Assert::same(null, $list[0]['LAST_ERROR']);
 
         $detail = $repository->detail($db, (int) $list[0]['ID']);
         Assert::same($list[0]['UUID_FACTURA'], $detail['queue']['UUID_FACTURA']);
+        Assert::same('string', get_debug_type($detail['queue']['ID']));
         Assert::same([], $detail['attempts']);
         Assert::same([], $detail['incidents']);
         if (array_key_exists('XML_PAYLOAD', $detail['record'] ?? [])) {
