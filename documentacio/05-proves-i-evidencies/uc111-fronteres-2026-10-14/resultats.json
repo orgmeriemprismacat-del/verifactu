@@ -1,0 +1,162 @@
+{
+  "uc": "UC-111",
+  "date": "2026-10-14",
+  "reviewed_main_sha": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "reviewed_tree_sha": "b67889ed369c932ac3bc1830112b423cca759050",
+  "scope": "A111-02/A111-03 boundaries; partial static grant/delivery review; NOT whole UC acceptance",
+  "runtime": "PHP 8.4.24 CLI; selected byte-verified sources, not a full checkout",
+  "command": "bash sif/tests/run-uc111-boundaries.sh",
+  "exit_code": 0,
+  "tests": [
+    {
+      "name": "real writer control flow with mysqli fixture",
+      "baseline": {
+        "pass": 28,
+        "fail": 19,
+        "exit": 1
+      },
+      "patched": {
+        "pass": 47,
+        "fail": 0,
+        "exit": 0
+      }
+    },
+    {
+      "name": "real manage controller GET and pure ID/role helpers",
+      "baseline": {
+        "pass": 25,
+        "fail": 11,
+        "exit": 1
+      },
+      "patched": {
+        "pass": 36,
+        "fail": 0,
+        "exit": 0
+      }
+    },
+    {
+      "name": "private evidence quarantine CLI methods",
+      "baseline": "NOT_EXECUTED",
+      "patched": {
+        "pass": 5,
+        "fail": 0,
+        "exit": 0
+      }
+    }
+  ],
+  "patched_case_total": {
+    "pass": 88,
+    "fail": 0
+  },
+  "lint": {
+    "changed_php_pass": 7,
+    "unchanged_support_php_pass": 3,
+    "shell_syntax": "PASS"
+  },
+  "fixture_native_driver_guard": {
+    "expected_exit": 2,
+    "actual_exit": 2,
+    "result": "PASS"
+  },
+  "not_executed": [
+    "full legacy writer structural runner",
+    "full UC111 MySQL suite",
+    "real MySQL transactions/locks/coercions",
+    "authenticated POST / real HTTP / CSRF / RBAC",
+    "SMTP or two mail workers",
+    "browser flow",
+    "Redsys / PDF / QR / AEAT / E2E",
+    "CI of new commit at evidence preparation"
+  ],
+  "forbidden_operations_performed": [],
+  "uc_complete": false,
+  "deployed": false,
+  "flags_activated": false,
+  "database_migrations_executed": false,
+  "source_blobs": {
+    "intranet/LegacyNoviceDecisionWriter.php": "b2228533264d90439ee3cd4d79cda455644e312a",
+    "intranet/tests/uc111-legacy-decision-writer-structural-test.php": "80c7abcba12d1ddd9c189e917564339b194d0c97",
+    "sif/public/api/novice-promotion/manage.php": "285c42cfcd652e2c397d6af3b821b99d7ed1f816",
+    "web/ajax/enviarImatgeSocRecentTitulat.php": "5719ff2b7d198f2a19ba8634141ebd9f2d1df476",
+    "codi-drive/web-actual/ajax/enviarImatgeSocRecentTitulat.php": "5719ff2b7d198f2a19ba8634141ebd9f2d1df476",
+    "original/web/ajax/enviarImatgeSocRecentTitulat.php": "7be648bf2cf8b8b8375e782c6eaaf5d731f1e3b1",
+    "documentacio/04-casos-us/UC-111/README.md": "8e2595ba5622dd705be619b56079759317226efd"
+  },
+  "published_files_without_this_manifest": {
+    "intranet/LegacyNoviceDecisionWriter.php": {
+      "git_blob_sha": "4d545b38b5059abc92149b08139acb8036d2d98b",
+      "sha256": "e728d9cd1a0718092345287c4263c2b8c9689e09e7fcd3d1d27e4a97eccdd94c"
+    },
+    "intranet/tests/uc111-legacy-decision-writer-structural-test.php": {
+      "git_blob_sha": "776dcd6314a4abff4f9bb4b4c33a46e078ad22db",
+      "sha256": "ecbef0780bacb29184d6a71c0046bd508519d21746ac01c9187219572e2ad25b"
+    },
+    "intranet/tests/uc111-legacy-decision-writer-runtime-test.php": {
+      "git_blob_sha": "bbac3cd4fc8f6a0efe520fdd8b1d3b365e2ef55a",
+      "sha256": "f85c01a96c3d31878da5d3ab0fd54e59f1508c4211ea87aa8aaa291841516fea"
+    },
+    "sif/public/api/novice-promotion/manage.php": {
+      "git_blob_sha": "bd66bcee2a21f7e07f3a6c3780f9cef409cf48aa",
+      "sha256": "6789452fa51d2bbd7b4cee0690f38afa5ba866cecfc661162fb916a29328e79f"
+    },
+    "sif/tests/run-uc111-manage-input-pure.php": {
+      "git_blob_sha": "cdb2e2727c84a1042efbf68c5be833e8d2058290",
+      "sha256": "4dccbe320d92a4f078b2a07a7396a56613d2b723bcbbefe370f702b85f54026f"
+    },
+    "web/ajax/enviarImatgeSocRecentTitulat.php": {
+      "git_blob_sha": "baf60d3c3fcad7acd56d04e8b60a8a0d0203668d",
+      "sha256": "5e5fb09de235c1473a24d35eab1aeb7503a4ddafefe8ab35faa0b5a4119ae551"
+    },
+    "web/tests/uc111-private-evidence-boundary-test.php": {
+      "git_blob_sha": "d8692d43869f8c3f91fb9bd02353753e386b6d3c",
+      "sha256": "8da3118e45b1faed1fa4bc4aa12ce6910917b4f8d7ae172e61acda8a2b75dfec"
+    },
+    "sif/tests/run-uc111-boundaries.sh": {
+      "git_blob_sha": "e2fc70eb722b9732d944209a354ea2e7d3c525ae",
+      "sha256": "66138e086a9e17fe80af1db9f385ab16f55527b928087fe74163a0de0b160ea8"
+    },
+    "documentacio/04-casos-us/UC-111/README.md": {
+      "git_blob_sha": "641766610b4cbd035a2d0ab3a99a0e40653e2d19",
+      "sha256": "1bc82fec51c3d6dbc0ab2af115b330d9d550dd4d802a1972aa5fd70937c853bd"
+    },
+    "documentacio/04-casos-us/UC-111/2026-10-14-auditoria-fronteres-i-vigencia.md": {
+      "git_blob_sha": "1544147370e1b45db208f8cc98d20585f0fd25f2",
+      "sha256": "6707813432c81a9d042bb3b73f0ef15a388968d8d0464108b190ad65ba6adc43"
+    }
+  },
+  "local_logs": {
+    "api-baseline.log": {
+      "sha256": "1450d96ab3e0283d021a0852112a3ae4eb988fbc50ebfdfc9de407061e22358a",
+      "bytes": 1873
+    },
+    "api-patched.log": {
+      "sha256": "d05aa2214617bf754a149e78a612b05d5b4a64e19972b54c213f1a4cc0095a7f",
+      "bytes": 1492
+    },
+    "baseline.log": {
+      "sha256": "6ac17486cad8e52b0ac9019f101b98ed640836a9a021596ea521981ba0c50cae",
+      "bytes": 2398
+    },
+    "driver-guard.log": {
+      "sha256": "7f0a4d47285bb48bdeec85fe75b180038b8688f04c836353e009d4757b46bdd0",
+      "bytes": 84
+    },
+    "final-run.log": {
+      "sha256": "a18b898e0abe2e00275c309bad4168a82a3e7c639dbc7e181ab8844e1ac6e5e2",
+      "bytes": 3798
+    },
+    "lint-all-materialized.log": {
+      "sha256": "c79977076d56b590e4cc7dd627e6cfccc098ffb9edefbe3eeb9a701a5e40556a",
+      "bytes": 989
+    },
+    "patched.log": {
+      "sha256": "d7603ad47f327fdd8fc17016f1c6c2e528c922b5c185129e60aa2aa49d20fc00",
+      "bytes": 1389
+    },
+    "upload-patched.log": {
+      "sha256": "aa4800915679bfb75f92134bd224d946941d1b28583cdc25f9497c75f42428f7",
+      "bytes": 371
+    }
+  },
+  "limitations": "Local PASS does not demonstrate native MySQL, a full route, transport, deployment or commercial acceptance. Quarantine is not an implemented private upload."
+}

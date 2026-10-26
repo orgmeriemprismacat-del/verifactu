@@ -1,5 +1,15 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
+## Reconciliació #878 — 18/10/2026 (candidata en branca, sense merge)
+
+[Detall del lot i de la procedència](2026-10-18-reconciliacio-pr878-quarantena.md). **Aquesta PR #878 reconciliada sobre main@6d7e5b11 només prepara la quarantena fail-closed de l'upload públic WEB, la seva prova i la documentació històrica.** El bloqueig 503 **no** és una implementació de la pujada privada ni un GO del cas d'ús.
+
+**SUPERADA PER aquesta reconciliació només en la distribució de fitxers entre PR:** la #878 antiga també portava un writer i un validador d'ID. La #915 ja incorpora exactament el writer i la seva prova runtime (mateixos blobs Git) i una validació estricta en un controlador PAY posterior amb journal/flags. No importar aquí el controlador anterior que retiraria aquest journal. La font original #878 es preserva a `archive/uc111-pr878-before-reconcile-7988c02-20261018`. El dossier del 14/10 i l'evidència 88 PASS són **històrics del head anterior**, no resultats executats sobre el nou conjunt.
+
+**Proves natives del perímetre d'aquesta reconciliació:** PHP 8.4.24 CLI amb còpies byte-idèntiques de l'upload i test, dos lints PASS, 5 mètodes HTTP simulats (GET/POST/PUT/DELETE/HEAD) PASS i 0 FAIL. **No executat:** suite global, BD, HTTP en servidor, navegador, custòdia privada, HMAC ni SMTP. No s'ha fet merge, FTP, DDL ni flags.
+
+---
+
 **Tall de revisió:** 09/10/2026 · **`main` de partida:** `3b50a7b5bbc08c70bb552cd4af3856e1ed1c2078`.
 
 **Estat:** **AUDITORIA PARCIAL CONTRASTADA · NO APTA PER CERTIFICAR PROD NI LLIURAMENT FINAL**. La documentació vigent en aquesta carpeta és una auditoria de diferències i contractes revalidats, **no** una còpia acrítica del paquet històric.
