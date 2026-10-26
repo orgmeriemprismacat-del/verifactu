@@ -460,8 +460,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "7caffeb0bdcfe1d012d789066f906b359f2b1008",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "d369eb8dcda2ebface391c154c4f154222271b72",
-      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main."
+      "candidate_blob_sha": "294c98cb5e78898daa79b528031e6e30f467537f",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved."
     },
     {
       "path": "documentacio/04-casos-us/UC-054/README.md",
@@ -469,8 +469,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "7e6d0ef07af99e755bb68879a61bd4b70060e2a7",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "89a682fac7f890cdf0ed10361f933af92ebd586a",
-      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | SHA actualitzat 21/10: nou apèndix documental UC054 publicat per front concurrent a #1147; sense canviar classificació d'origen."
+      "candidate_blob_sha": "c93efb4b7516c8a2c835e0f3d3e1d5bc0cf2e2c0",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | SHA actualitzat 21/10: nou apèndix documental UC054 publicat per front concurrent a #1147; sense canviar classificació d'origen. | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved."
     },
     {
       "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-offline-exact-blobs.json",
@@ -548,8 +548,9 @@
       "source_pr": 922,
       "source_head": "c0b0b9353e3ea1a88b2dc05b97514030f313ab56",
       "source_blob_sha": "817673489e53feb9af43624f32907ff5d5e00873",
-      "classification": "EXACT_SOURCE",
-      "candidate_blob_sha": "817673489e53feb9af43624f32907ff5d5e00873"
+      "classification": "ADAPTED_INTEGRATION_CONTRACT",
+      "candidate_blob_sha": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
+      "adaptation_reason": " | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved."
     },
     {
       "path": "sif/src/Repository/AeatOperationsReadRepository.php",
@@ -575,8 +576,8 @@
       "source_head": "c034f93a19641e6efd4a215a75f6943739363d84",
       "source_blob_sha": "fc2a406b840820fae06867dbd15ab206e09a1115",
       "classification": "ADAPTED_INTEGRATION_CONTRACT",
-      "candidate_blob_sha": "03028822541ae66ce82fe6a60ed8da4e1465da25",
-      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main."
+      "candidate_blob_sha": "9657cee3477ceb941ecc814ca06c491eadf6b34b",
+      "adaptation_reason": "Changed by a concurrent UC-054 integration owner on composite branch; not attributed as exact #924 source. Inspect 2026-10-20 dossier and compare source head before merge. | Updated UC054 candidate source through 21/10; HEAD-specific delta remains owned by integrator, not main. | 26/10: UC054/UC077 clock implementation and proof integration on #1297; exact owner runtime/test blobs from #922@f346895b588499f97cc74f8ed74d84512c102a6e, source history preserved."
     },
     {
       "path": "documentacio/04-casos-us/UC-054/2026-10-18-criteri-operatiu-capcal-i-flow-hold.md",
@@ -669,10 +670,10 @@
   "source_pr_merges": "All source PRs remain independent OPEN/DRAFT; this composite candidate is an integration proposal, not a merge of source PRs into main.",
   "file_counts": {
     "source_files": 73,
-    "exact_git_blobs": 48,
-    "adapted": 25,
+    "exact_git_blobs": 47,
+    "adapted": 26,
     "manifest_files": 1,
-    "additional_integration_files": 87
+    "additional_integration_files": 99
   },
   "additional_integration_files": [
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
@@ -746,7 +747,7 @@
   "additional_integration_file_blobs": {
     "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
     ".github/workflows/uc009-integration-offline.yml": "dc0f75409f26a4c3fc4d4205792fc91e7c9968b2",
-    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "fd30e0917c3881373b14f338870e5295b3e8a6a2",
+    "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php": "eb887decf534d3ab3bc344d616613e92832905b3",
     "sif/config/pay-domain-deployment.json": "90b0869cb4efb892bf1650982ea67321b0965db8",
     "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c",
     "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
@@ -830,7 +831,19 @@
     "sif/src/Service/Uc130CheckoutWaitLimits.php": "97dae0a5a2f11cd09bb25d6c91b44abdaaad31be",
     "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql": "27b6d659da4ffdfa100603f678e84d847da9d134",
     "sif/src/Service/Uc130ReceiptFence.php": "79e1ff43d8d82154d0dcd5a9ee3cf132d0e5e036",
-    "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md": "c91a424d00aee2efab14677f29b61e24d6b57c65"
+    "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md": "c91a424d00aee2efab14677f29b61e24d6b57c65",
+    "sif/src/Service/FiscalQueueProcessor.php": "e5e183d26ff25e2f1d49eb4dceb30950f6c5d2da",
+    "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+    "sif/tests/Integration/FiscalQueueProcessorTest.php": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
+    "documentacio/04-casos-us/UC-054/2026-10-26-implementacio-recuperacio-i-retry.md": "55e70d2206957e6a3da2b6651d33cdcba337b0de",
+    "documentacio/04-casos-us/UC-077/2026-10-26-recuperacio-rellotge-mysql.md": "fa0be9f622c72ffe0abe3c8b2f58956a3b45f679",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-implemented-checkout-offline.json": "4faa8637880f0861994009e7ecd1cb7727846a68",
+    "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-implemented-source-inventory.json": "e5732c8469702da01c4d827d50119fb56ea64542",
+    "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-recovery-before-after.json": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459",
+    "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-retry-clock-offline.json": "24e652c3e53a7c7ff27a8c597ba9c96c4064eb92",
+    "sif/tests/run-uc054-recovery-clock-no-db.php": "39cb325a8c96e1aefceb47192ff44a5471915b19",
+    "sif/tests/run-uc077-recovery-clock-no-db.php": "5e3724f22fa528c6effbe7c9de320ee3bbd38dac",
+    "sif/tests/run-uc077-retry-clock-no-db.php": "253dce05b745b147d19aa9a400d28724a6af6fff"
   },
   "source_pr_924_policy": "Latest owner 19-file #924 adds strict threshold parsing; aggregate DEAD_LETTER policy for non-head rows is still a draft pending ratification; no SIF send activation.",
   "release_manifest_reconciliation": {
@@ -1320,5 +1333,24 @@
     "document": "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md",
     "merge": "NO",
     "deployment": "NO"
+  },
+  "implementation_continuation_2026_10_26": {
+    "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "candidate_parent": "1e4fb98122bf6eb7a30c267d7eb4e96aa3d02a6b",
+    "owner_pr": 922,
+    "owner_head": "f346895b588499f97cc74f8ed74d84512c102a6e",
+    "policy": "Selective exact owner delta on existing candidate; no merge, DB/migration, flag, SOAP or deployment; pending policy not ratified.",
+    "exact_owner_blobs": {
+      "sif/src/Service/FiscalQueueProcessor.php": "e5e183d26ff25e2f1d49eb4dceb30950f6c5d2da",
+      "sif/tests/Integration/FiscalQueueProcessorTest.php": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
+      "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+      "sif/tests/run-uc054-recovery-clock-no-db.php": "39cb325a8c96e1aefceb47192ff44a5471915b19",
+      "sif/tests/run-uc077-recovery-clock-no-db.php": "5e3724f22fa528c6effbe7c9de320ee3bbd38dac",
+      "sif/tests/run-uc077-retry-clock-no-db.php": "253dce05b745b147d19aa9a400d28724a6af6fff",
+      "documentacio/04-casos-us/UC-077/README.md": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
+      "documentacio/04-casos-us/UC-077/2026-10-26-recuperacio-rellotge-mysql.md": "fa0be9f622c72ffe0abe3c8b2f58956a3b45f679",
+      "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-recovery-before-after.json": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459",
+      "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-retry-clock-offline.json": "24e652c3e53a7c7ff27a8c597ba9c96c4064eb92"
+    }
   }
 }

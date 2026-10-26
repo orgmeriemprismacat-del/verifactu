@@ -4,6 +4,11 @@ on:
   pull_request:
     paths:
       - 'sif/src/Service/AeatQueueOperationalAlerts.php'
+      - 'sif/src/Service/FiscalQueueProcessor.php'
+      - 'sif/src/Repository/FiscalQueueRepository.php'
+      - 'sif/tests/run-uc054-recovery-clock-no-db.php'
+      - 'sif/tests/run-uc077-recovery-clock-no-db.php'
+      - 'sif/tests/run-uc077-retry-clock-no-db.php'
       - 'sif/src/Service/AeatPreflight.php'
       - 'sif/src/Repository/FiscalQueueMetricsRepository.php'
       - 'sif/scripts/preflight-aeat-worker.php'
@@ -49,6 +54,10 @@ jobs:
       - name: PHP syntax
         run: |
           php -l sif/src/Service/AeatQueueOperationalAlerts.php
+          php -l sif/src/Service/FiscalQueueProcessor.php
+          php -l sif/tests/run-uc054-recovery-clock-no-db.php
+          php -l sif/tests/run-uc077-recovery-clock-no-db.php
+          php -l sif/tests/run-uc077-retry-clock-no-db.php
           php -l sif/src/Service/AeatPreflight.php
           php -l sif/tests/Unit/AeatPreflightTest.php
           php -l sif/src/Repository/FiscalQueueMetricsRepository.php
@@ -67,6 +76,11 @@ jobs:
           php -l sif/tests/run-uc054-queue-head-no-db.php
           php -l sif/tests/run-uc054-metrics-fail-closed-no-db.php
           php -l sif/tests/run-uc054-preflight-contract-no-db.php
+      - name: Recovery and retry share database clock (no DB)
+        run: |
+          php sif/tests/run-uc054-recovery-clock-no-db.php
+          php sif/tests/run-uc077-recovery-clock-no-db.php
+          php sif/tests/run-uc077-retry-clock-no-db.php
       - name: Queue alert policy (no DB)
         run: php sif/tests/run-uc054-queue-alerts-pure.php
       - name: Attempt budget matches serial worker (no DB)

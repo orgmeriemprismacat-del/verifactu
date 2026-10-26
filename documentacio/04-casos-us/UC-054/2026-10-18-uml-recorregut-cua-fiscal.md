@@ -351,3 +351,35 @@ A la candidata #1147, `FiscalQueueMetricsRepository::snapshot` valida el contrac
 ## 15. Diagnòstic fail-closed de dates MySQL — 20/10/2026
 
 Després de les lectures **SELECT** de `fiscal_queue` i `aeat_worker_state`, el repositori de mètriques comprova el format i calendari dels `DATETIME` de `head.next_retry_at`, `head.locked_at`, `oldest_actionable_at` i `NEXT_SEND_AT`. Data impossible → excepció → preflight no preparat; absència de fila de control de flux o NULL → no HOLD inicial; `9999-12-31 23:59:59` → HOLD durable (sense autoalliberament). No es fa DML, rescat de jobs ni SOAP. El treball UC-077 de recuperació real no queda cobert. [Dossier](2026-10-20-datetime-diagnostics.md).
+
+## Implementació del rellotge compartit · 26/10/2026 · candidata #1297
+
+**SUPERADA PER aquest recorregut en candidata** la dependència de codi pendent de cutoff PHP. Font propietària #922@`f346895b588499f97cc74f8ed74d84512c102a6e`, portada selectivament a #1297; main continua separat. [Detall de codi, prova i límits](2026-10-26-implementacio-recuperacio-i-retry.md).
+
+```mermaid
+sequenceDiagram
+    participant W as SerialWorker
+    participant P as FiscalQueueProcessor
+    participant DB as MySQL sessió fiscal
+    W->>P: recoverStaleLocks(900)
+    P->>DB: BEGIN + SELECT DATE_SUB(NOW(), INTERVAL 900 SECOND)
+    DB-->>P: cutoff únic
+    P->>DB: SELECT PROCESSING anterior a cutoff FOR UPDATE
+    P->>DB: STARTED → UNCERTAIN quan correspon
+    P->>DB: PROCESSING → REVIEW amb el mateix cutoff
+    P->>DB: journal OPEN d'incidència + COMMIT
+    Note over W,DB: Cap autoreenviament d'un resultat incert
+    W->>P: processNext()
+    Note over P,DB: Claim, integritat i transport segons el recorregut anterior
+    alt Error tècnic reintentable
+        P->>DB: BEGIN + SELECT DATE_ADD(NOW(), INTERVAL delay SECOND)
+        DB-->>P: deadline en zona de sessió
+        P->>DB: UPDATE RETRY amb el mateix deadline + COMMIT
+    else Pressupost esgotat
+        P->>DB: DEAD_LETTER + journal atòmic, sense nou deadline
+    else Resultat remot incert
+        P->>DB: REVIEW / UNCERTAIN, sense segon SOAP
+    end
+```
+
+Fallada de consulta/resultat de rellotge → rollback abans d'accedir a la cua de recuperació o actualitzar RETRY. Backoff enter saturat al màxim, sense augmentar intents. PDO offline PASS; SQL/MySQL/concurrència/HTTP/AEAT NO EXECUTATS i ajornats. Les dues entrades Intranet 503 i PROD OFF continuen.
