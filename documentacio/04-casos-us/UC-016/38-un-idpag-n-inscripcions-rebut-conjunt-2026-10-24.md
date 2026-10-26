@@ -212,3 +212,16 @@ La reconciliació amb `main` ha identificat que la candidata mantenia el builder
 **Limitació estricta:** el test sintètic del builder no executa la còpia íntegra de les 1076+ fonts en checkout real ni els inspectors PHP de `--require-complete`. No és un certificat de paquet DEV, ni prova MySQL, Redsys, outbox, FTP o E2E. Les 79 proves PHP offline de la UC-016 continuen acreditades separadament.
 
 **Risc pendent de la integradora:** la comparació de tres arbres complets (base, main, #1099) ha aïllat conflictes addicionals a `NotificationMailComposer`, `RedsysGroupPaymentIntentService`, manifest PAY i cinc runners UC-002/UC-023 antics esborrats a #1099 però amb versions noves a main. Cal continuar la reconciliació selectiva amb els owners, no forçar merge de 121 commits. `#1334` continua DRAFT, sense cap merge ni desplegament.
+
+
+## Tall 26/10 nit — reconciliació dels guards UC-130 i UC-088 al PAY
+
+Els deltes de tres vies del **RedsysGroupPaymentIntentService** mostraven dues proteccions legítimes no presents alhora en la integradora: `main` incorporava la barrera `Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag` abans de llançar qualsevol creació d'intent GRUP, mentre que #1099 incorporava `SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection` per no ignorar una selecció fiscal per receptor UC-088. La candidata conjunta **#1334** ja porta físicament la classe UC-130 amb el blob de `main`, però fins aquest tall no en cridava la barrera des del flux GRUP.
+
+**Correcció implementada únicament a #1334:** `sif/src/Service/RedsysGroupPaymentIntentService.php@b93caf3c6f5a3d62819817d861b3e2cc01cfcb3f`. `create` crida l'embolcall `Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag` i només dins de la seva operació executa `createInternal`, que conserva **com a primera validació** `SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection`. Les funcions existents de validació de quantitats exactes, `IDPAG`, confirmació fiscal, stager, `DS_ORDER` i registre no es reescriuen.
+
+La nova regressió `sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php@30cefa17dfb41647ac1741e17147cf4f61b54f74` conté **sis casos**: rebuig de selecció UC-088 directa o dins de `billing_confirmation`, rebuig encara amb valors buits/null, rebuig de `IDPAG` no canònic i rebuig UC-130 de transaccions SIF/WEB ja obertes abans d'una admissió. El workflow de #1334 està actualitzat per executar-lo.
+
+**Evidència d'aquest tall:** sis comprovacions **estàtiques del codi i manifest Git PASS**; **NO** executat encara el nou runner PHP complet de sis casos ni provades transaccions MySQL/locks de la UC-130. No sumar aquests sis casos als **79/79 PASS** anteriors fins a una execució efectiva. Evidència `documentacio/05-proves-i-evidencies/UC-016/2026-10-26-grup-uc130-uc088-gate-composition.json`.
+
+La integració és una preservació dels guards aprovats en fronts diferents, no una autorització nova de multireceptor, ni canvi de la configuració `PRISMA_UC130_ENABLED`. La #1099 continua per reconciliar amb main, especialment composer de correus UC-130/USOC i cinc proves UC-002/UC-023. **No merge, no DDL, ni FTP, flags o desplegament.**
