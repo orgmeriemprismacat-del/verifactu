@@ -150,9 +150,12 @@ final class CommercialOwnerCheckout
 
     private function verifyReceipt(array $result,array $group): array
     {
-        $q=$this->query('SELECT snapshot_json,payload_hash FROM uc130_payment_handoff WHERE group_id=? AND handoff_id=?',[$group['group_id'],$result['handoff_id']]);
+        $q=$this->query('SELECT snapshot_json,payload_hash,state FROM uc130_payment_handoff WHERE group_id=? AND handoff_id=?',[$group['group_id'],$result['handoff_id']]);
         $row=$q->fetch(\PDO::FETCH_ASSOC);
         if(!$row||!hash_equals($row['payload_hash'],$result['payload_hash'])||$result['commercial_version']!==$group['commercial_version'])throw new Uc130Error('UC130_OWNER_RECEIPT_MISMATCH',409);
+        // Historical owner intents stay visible, but a REVIEW handoff cannot
+        // be presented as an actionable, freshly prepared checkout.
+        $handoffReview=!in_array($row['state']??null,['QUEUED','ACKNOWLEDGED'],true);
         $snapshot=json_decode($row['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
         if(!hash_equals(CommercialValue::hash($snapshot),$row['payload_hash']))throw new Uc130Error('UC130_OWNER_RECEIPT_MISMATCH',503);
         $receipts=[];$uuids=$result['owner_uuids']??[];
@@ -182,8 +185,8 @@ final class CommercialOwnerCheckout
                 'owner_order_hash'=>$proof['owner_order_hash'],'owner_snapshot_hash'=>$proof['owner_snapshot_hash']];
         }
         if(count($uuids)!==count($receipts))throw new Uc130Error('UC130_OWNER_RECEIPT_MISMATCH',409);
-        $launchReview=false;
-        if($this->launcher!==null) {
+        $launchReview=$handoffReview;
+        if(!$handoffReview && $this->launcher!==null) {
             try {
                 $scope=$this->scope($group,$snapshot['enrollment_ids']);
                 $bindings=$this->consents->resolveBindings($this->sif,$this->intranet,$scope);
@@ -205,7 +208,7 @@ final class CommercialOwnerCheckout
         }
         $receipt=['handoff_id'=>$result['handoff_id'],'group_id'=>$group['group_id'],'commercial_version'=>$group['commercial_version'],
             'payload_hash'=>$row['payload_hash'],'owner_uuids'=>$uuids,'owner_intents'=>$receipts,
-            'state'=>'OWNER_PREPARED','owner_snapshot_consumed'=>true,'launch_review_required'=>$launchReview,'payment_authorized'=>false];
+            'state'=>$handoffReview?'REVIEW':'OWNER_PREPARED','owner_snapshot_consumed'=>true,'launch_review_required'=>$launchReview,'payment_authorized'=>false];
         if(isset($result['request_id']))$receipt['request_id']=$result['request_id'];return $receipt;
     }
     private function scope(array $group,array $ids):array
