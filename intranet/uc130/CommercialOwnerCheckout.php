@@ -150,11 +150,17 @@ final class CommercialOwnerCheckout
 
     private function verifyReceipt(array $result,array $group): array
     {
-        $q=$this->query('SELECT snapshot_json,payload_hash FROM uc130_payment_handoff WHERE group_id=? AND handoff_id=?',[$group['group_id'],$result['handoff_id']]);
+        $q=$this->query('SELECT snapshot_json,payload_hash,state FROM uc130_payment_handoff WHERE group_id=? AND handoff_id=?',[$group['group_id'],$result['handoff_id']]);
         $row=$q->fetch(\PDO::FETCH_ASSOC);
         if(!$row||!hash_equals($row['payload_hash'],$result['payload_hash'])||$result['commercial_version']!==$group['commercial_version'])throw new Uc130Error('UC130_OWNER_RECEIPT_MISMATCH',409);
+        // Historical owner intents stay visible, but a REVIEW handoff cannot
+        // be presented as an actionable, freshly prepared checkout.
+        $handoffReview=!in_array($row['state']??null,['QUEUED','ACKNOWLEDGED'],true);
         $snapshot=json_decode($row['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
         if(!hash_equals(CommercialValue::hash($snapshot),$row['payload_hash']))throw new Uc130Error('UC130_OWNER_RECEIPT_MISMATCH',503);
+        // A different reviewed handoff may overlap this historical receipt.
+        // A read is not an authorization; payment entrypoints lock and recheck.
+        $handoffReview=$handoffReview||$this->hasReviewedOverlap($group['group_id'],$snapshot['enrollment_ids']);
         $receipts=[];$uuids=$result['owner_uuids']??[];
         foreach($snapshot['lines'] as $line){$id=$line['id_insc'];$uuid=$uuids[$id]??null;
             if(!is_string($uuid))throw new Uc130Error('UC130_OWNER_RECEIPT_MISMATCH',409);
@@ -182,8 +188,8 @@ final class CommercialOwnerCheckout
                 'owner_order_hash'=>$proof['owner_order_hash'],'owner_snapshot_hash'=>$proof['owner_snapshot_hash']];
         }
         if(count($uuids)!==count($receipts))throw new Uc130Error('UC130_OWNER_RECEIPT_MISMATCH',409);
-        $launchReview=false;
-        if($this->launcher!==null) {
+        $launchReview=$handoffReview;
+        if(!$handoffReview && $this->launcher!==null) {
             try {
                 $scope=$this->scope($group,$snapshot['enrollment_ids']);
                 $bindings=$this->consents->resolveBindings($this->sif,$this->intranet,$scope);
@@ -205,8 +211,29 @@ final class CommercialOwnerCheckout
         }
         $receipt=['handoff_id'=>$result['handoff_id'],'group_id'=>$group['group_id'],'commercial_version'=>$group['commercial_version'],
             'payload_hash'=>$row['payload_hash'],'owner_uuids'=>$uuids,'owner_intents'=>$receipts,
-            'state'=>'OWNER_PREPARED','owner_snapshot_consumed'=>true,'launch_review_required'=>$launchReview,'payment_authorized'=>false];
+            'state'=>$handoffReview?'REVIEW':'OWNER_PREPARED','owner_snapshot_consumed'=>true,'launch_review_required'=>$launchReview,'payment_authorized'=>false];
         if(isset($result['request_id']))$receipt['request_id']=$result['request_id'];return $receipt;
+    }
+    /** Read-only incident indicator; the SIF owner and PAY enforce locking
+     * REVIEW guards separately before any economic operation. */
+    private function hasReviewedOverlap(string $groupId,array $ids): bool
+    {
+        $rows=$this->query("SELECT group_id,commercial_version,payload_hash,snapshot_json FROM uc130_payment_handoff WHERE group_id=? AND state='REVIEW'",[$groupId])->fetchAll(\PDO::FETCH_ASSOC);
+        foreach($rows as $review) {
+            try {$snapshot=json_decode($review['snapshot_json'],true,64,JSON_THROW_ON_ERROR);}
+            catch(\Throwable) { return true; }
+            $selected=is_array($snapshot)?($snapshot['enrollment_ids']??null):null;
+            if(!is_array($snapshot)||($snapshot['group_id']??null)!==$groupId
+                ||($snapshot['commercial_version']??null)!==(int)($review['commercial_version']??0)
+                ||!is_string($review['payload_hash']??null)
+                ||!hash_equals($review['payload_hash'],CommercialValue::hash($snapshot))
+                ||!is_array($selected)||!array_is_list($selected)||$selected===[]||count($selected)>200) return true;
+            foreach($selected as $id) if(!is_int($id)||$id<1) return true;
+            $ordered=$selected;sort($ordered,SORT_NUMERIC);
+            if($ordered!==$selected||count(array_unique($selected))!==count($selected))return true;
+            if(array_intersect($ids,$selected)!==[])return true;
+        }
+        return false;
     }
     private function scope(array $group,array $ids):array
     {return ['group_id'=>$group['group_id'],'commercial_version'=>$group['commercial_version'],'company_reference'=>$group['company_reference'],'enrollment_ids'=>$ids];}

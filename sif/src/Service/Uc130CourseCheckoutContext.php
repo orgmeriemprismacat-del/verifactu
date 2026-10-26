@@ -74,6 +74,10 @@ final class Uc130CourseCheckoutContext
         if ($sorted !== $ids || count(array_unique($ids)) !== count($ids)) {
             throw SifException::validation('UC130 enrollment IDs must be unique and ordered');
         }
+        // Other commercial outboxes may have entered REVIEW after this signed
+        // handoff was originally QUEUED. Their affected enrollments must not be
+        // consumed via a still-live, overlapping older handoff.
+        self::assertNoReviewedOverlap($commercial,$grant['group_id'],$ids);
         $requestedMap=array_key_exists('requested_cents',$grant) ? $grant['requested_cents'] : [];
         if (!is_array($requestedMap) || array_diff(array_keys($requestedMap), $ids)) {
             throw SifException::validation('UC130 requested installment scope is invalid');
@@ -231,6 +235,39 @@ final class Uc130CourseCheckoutContext
         }
         if (($snapshot['total_cents'] ?? null) !== $sum) throw SifException::conflict('UC130 commercial total does not match its lines');
         return $proofs;
+    }
+
+    /** Fail closed across *all* handoffs of the group, not only the one in
+     * the grant. Caller holds an authorized commercial transaction. */
+    public static function assertNoReviewedOverlap(\PDO $commercial,string $groupId,array $selectedIds,bool $sharedLock=false): void
+    {
+        if (!$commercial->inTransaction()) throw new \LogicException('UC130 REVIEW gate requires a commercial transaction');
+        $lock=$sharedLock?' FOR SHARE':' FOR UPDATE';
+        $rows=self::query($commercial,
+            "SELECT group_id,commercial_version,payload_hash,snapshot_json FROM uc130_payment_handoff WHERE group_id=? AND state='REVIEW'".$lock,
+            [$groupId])->fetchAll(\PDO::FETCH_ASSOC);
+        foreach ($rows as $row) {
+            try {$snapshot=json_decode($row['snapshot_json'],true,64,JSON_THROW_ON_ERROR);}
+            catch (\Throwable) { throw SifException::conflict('UC130 REVIEW evidence is unreadable'); }
+            $ids=is_array($snapshot)?($snapshot['enrollment_ids']??null):null;
+            if (!is_array($snapshot) || ($snapshot['group_id']??null)!==$groupId
+                || ($snapshot['commercial_version']??null)!==(int)($row['commercial_version']??0)
+                || !is_string($row['payload_hash']??null)
+                || !hash_equals($row['payload_hash'],self::hash($snapshot))
+                || !is_array($ids) || !array_is_list($ids) || $ids===[] || count($ids)>200) {
+                throw SifException::conflict('UC130 REVIEW evidence requires reconciliation');
+            }
+            foreach ($ids as $id) if (!is_int($id)||$id<1) {
+                throw SifException::conflict('UC130 REVIEW enrollment scope is invalid');
+            }
+            $ordered=$ids; sort($ordered,SORT_NUMERIC);
+            if ($ordered!==$ids || count(array_unique($ids))!==count($ids)) {
+                throw SifException::conflict('UC130 REVIEW enrollment order or uniqueness is invalid');
+            }
+            if (array_intersect($selectedIds,$ids)!==[]) {
+                throw SifException::conflict('UC130 overlapping handoff is under REVIEW');
+            }
+        }
     }
 
     /** A grant is minted only by the authenticated, company-scoped private bridge. */

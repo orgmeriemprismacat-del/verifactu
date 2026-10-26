@@ -1,0 +1,100 @@
+{
+  "schema": "UC130-cross-boundary-review-evidence-v1",
+  "date": "2026-10-26",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1324,
+  "branch": "fix/uc130-handoff-review-guard-20261026",
+  "audited_head_before_evidence": "5984a9ee1c14ee12bb02430e09631e4ccb562434",
+  "base_main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "purpose": "Prevent an independently reviewed commercial outbox from being bypassed by an older QUEUED handoff, SIF signed grant, or PAY launch token",
+  "source_blobs": {
+    "intranet/uc130/CommercialPaymentHandoff.php": "b72e41ef6c2a4c809d74888ea3ae16b69201316a",
+    "intranet/uc130/CommercialOwnerCheckout.php": "cdf8db289e55b4deb4f9223ccdb8f7280dca6f7e",
+    "sif/src/Service/Uc130CourseCheckoutContext.php": "d4df017cf114db12057961eb2a07d3ef02e3c990",
+    "sif/src/Service/Uc130CheckoutLaunch.php": "ec3ac81cfda38b13ab71545b94619283f2127374",
+    "intranet/js/uc130-groups.js": "85b442040ab94dc9e48e208d3efc1e3a728c0a63",
+    "intranet/tests/uc130_owner_checkout_browser_test.cjs": "8804afa1c2e62ad7e81815f2b4d0ee4484509665",
+    "intranet/tests/uc130_owner_checkout_mysql_test.php": "d6f0eaac012754ea58c816665298cf22a3a262b3",
+    "intranet/tests/uc130_payment_handoff_mysql_test.php": "3bbdc7c91e7a727aa5a1634f017e2e2d396e00c9",
+    "intranet/tests/uc130_review_overlap_pure_test.php": "a4e32fe871ad2cdf602d65f804ae1aabb97a45e8",
+    "sif/tests/run-uc130-review-overlap-pure.php": "6e2b80a4edbeced9429e7b43e273ea01a0d31c87"
+  },
+  "local_evidence": {
+    "php_8_4_24": {
+      "sif_overlap_method_isolated_copy": {
+        "syntax": "PASS",
+        "checks": 12,
+        "passed": 12,
+        "db": "PDO fake; no mysql"
+      },
+      "sif_production_test_equivalent_with_reconstructed_class": {
+        "syntax": "PASS",
+        "checks": 17,
+        "passed": 17,
+        "db": "PDO fake; no mysql",
+        "limitation": "The test content is reproduced in a local partial checkout; the full GitHub class was not executable there."
+      },
+      "intra_production_test_equivalent_with_reconstructed_class": {
+        "syntax": "PASS",
+        "checks": 10,
+        "passed": 10,
+        "db": "PDO fake; no mysql",
+        "limitation": "The test was reproduced in a local partial checkout with an exact extracted guard; not the complete repository."
+      }
+    },
+    "v8": {
+      "github_full_javascript_source_parser": {
+        "count": 2,
+        "passed": 2,
+        "failed": 0
+      },
+      "source_contract_assertions": {
+        "count": 20,
+        "passed": 20,
+        "failed": 0,
+        "kind": "Static source inspection, not behavior of deployed code."
+      }
+    },
+    "repository_manifest_checks": {
+      "intra": [
+        "intranet/js/uc130-groups.js",
+        "intranet/uc130/CommercialPaymentHandoff.php",
+        "intranet/uc130/CommercialOwnerCheckout.php"
+      ],
+      "sif": [
+        "src/Service/Uc130CourseCheckoutContext.php",
+        "src/Service/Uc130CheckoutLaunch.php"
+      ],
+      "present": true,
+      "manifest_files_modified": false
+    }
+  },
+  "regression_tests_added_or_extended": [
+    "sif/tests/run-uc130-review-overlap-pure.php",
+    "intranet/tests/uc130_review_overlap_pure_test.php",
+    "intranet/tests/uc130_payment_handoff_mysql_test.php",
+    "intranet/tests/uc130_owner_checkout_mysql_test.php",
+    "intranet/tests/uc130_owner_checkout_browser_test.cjs"
+  ],
+  "not_executed_on_actual_full_branch": [
+    "php -l for the full PHP source files at PR HEAD",
+    "both new PHP pure tests against their actual GitHub dependencies",
+    "uc130_payment_handoff_mysql_test.php with synthetic MySQL 8",
+    "uc130_owner_checkout_mysql_test.php complete and fractional variants",
+    "uc130_owner_checkout_browser_test.cjs in Chromium against production JS",
+    "full checkout HTTP/CSRF, CI, server grants/DDL load checks, DEV hosting"
+  ],
+  "approvals_and_limits": {
+    "ready_to_merge": false,
+    "ready_to_activate": false,
+    "safe_to_deploy": false,
+    "activation": false,
+    "ftp": false,
+    "ddl_executed": false,
+    "grants_executed": false,
+    "bank": false,
+    "smtp": false,
+    "aeat": false,
+    "postpayment_fiscal_classification": "PENDENT VALIDACIO FISCAL"
+  }
+}

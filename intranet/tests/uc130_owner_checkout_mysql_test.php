@@ -158,10 +158,12 @@ try{
     $launcher=new Uc130CheckoutLaunch($key,'https://pay-test.prisma.cat');
     $withLaunch=new CommercialOwnerCheckout($i,$w,$s,$sources,$handoffs,new Uc130CourseCheckoutConsumer($owner,$key),$consents,$key,'1',['actor'=>$actor,'authorized'=>true],$launcher);
     $launched=$withLaunch->status($actor,$group)['handoffs'][0];
+    $launchToken=null;
     bridgeCheck($launched['launch_review_required']===false,'Concrete launcher mints URLs through actual consent/handoff/owner context');
     foreach($launched['owner_intents']as$receipt){
         bridgeCheck(str_starts_with($receipt['launch_url'],'https://pay-test.prisma.cat/uc130-checkout.php?access='),'Launch URL stays on canonical TEST PAY route');
         parse_str((string)parse_url($receipt['launch_url'],PHP_URL_QUERY),$parameters);$token=$parameters['access'];
+        $launchToken??=$token;
         $resolved=$launcher->resolve($s,$i,$token);
         bridgeCheck($resolved['intent']['UUID_INTENT']===$receipt['uuid_intent']&&(int)$resolved['intent']['SOURCE_ID']===$receipt['id_insc'],'Launch resolves only its actual original owner intent');
         bridgeCheck($resolved['intent']['EXPECTED_AMOUNT']===$expectedAmounts[$receipt['id_insc']===410?0:1],'Launch preserves current owner requested cents');
@@ -171,6 +173,71 @@ try{
     $launchReplay=$withLaunch->consume($actor,$consumeInput);
     bridgeCheck($launchReplay['owner_uuids']===$result['owner_uuids']&&$launchReplay['request_id']===$requestConsume,'Launch replay keeps intent/request identities while refreshing capability URLs');
     bridgeCheck((int)$s->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn()===2,'URL mint/resolve creates no extra intents');
+    // Incident handling: preserve historical owner intents and journal,
+    // without presenting a payable checkout or minting a new capability.
+    bridgeQuery($i,"UPDATE uc130_payment_handoff SET state='REVIEW' WHERE group_id=? AND handoff_id=?",[$group,$handoff['handoff_id']]);
+    $reviewNoLauncher=$bridge->status($actor,$group)['handoffs'][0];
+    bridgeCheck($reviewNoLauncher['state']==='REVIEW'&&$reviewNoLauncher['launch_review_required']===true,
+        'REVIEW is visible without a configured launcher, not falsely OWNER_PREPARED');
+    $reviewWithLauncher=$withLaunch->status($actor,$group)['handoffs'][0];
+    bridgeCheck($reviewWithLauncher['state']==='REVIEW'&&$reviewWithLauncher['launch_review_required']===true
+        &&count($reviewWithLauncher['owner_intents'])===2
+        &&array_filter($reviewWithLauncher['owner_intents'],static fn(array $item):bool=>isset($item['launch_url']))===[],
+        'REVIEW preserves owner-intent evidence but returns no new launch URLs');
+    $reviewJournal=$withLaunch->requestStatus($actor,$group,$requestConsume,'payment_consume');
+    bridgeCheck($reviewJournal['state']==='COMMITTED'&&$reviewJournal['result']['state']==='REVIEW',
+        'Historical COMMITTED checkout journal stays readable with live REVIEW state');
+    bridgeCheck($withLaunch->consume($actor,$consumeInput)['state']==='REVIEW',
+        'Exact checkout replay cannot silently turn a reviewed handoff payable');
+    bridgeReject(fn()=>$launcher->resolve($s,$i,$launchToken),409,
+        'Previously minted launch token fails closed after handoff enters REVIEW');
+    bridgeCheck((int)$s->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn()===2,
+        'REVIEW reads and token revocation never create extra owner intents');
+    // Fixture only: no automatic REVIEW -> QUEUED in production.
+    bridgeQuery($i,"UPDATE uc130_payment_handoff SET state='QUEUED' WHERE group_id=? AND handoff_id=?",[$group,$handoff['handoff_id']]);
+
+    // Cross-handoff incident: original [410,411] remains QUEUED, but a different
+    // immutable subset [410] enters REVIEW. This must invalidate owner work and
+    // *already minted* PAY tokens for the overlapping main handoff.
+    $sourceRow=bridgeQuery($i,'SELECT * FROM uc130_payment_handoff WHERE handoff_id=?',[$handoff['handoff_id']])->fetch(PDO::FETCH_ASSOC);
+    $reviewSnapshot=json_decode($sourceRow['snapshot_json'],true,64,JSON_THROW_ON_ERROR);
+    $reviewSnapshot['enrollment_ids']=[410];
+    $reviewSnapshot['lines']=[$reviewSnapshot['lines'][0]];
+    $reviewSnapshot['total_cents']=$reviewSnapshot['lines'][0]['commercial_cents'];
+    $reviewHash=CommercialValue::hash($reviewSnapshot);
+    $reviewId='00000000-0000-4000-a000-000000000083';
+    bridgeQuery($i,"INSERT INTO uc130_payment_handoff
+        (handoff_id,group_id,commercial_version,recipient_reference,recipient_version,payload_hash,snapshot_json,state,created_by,request_id)
+        VALUES (?,?,?,?,?,?,?,'REVIEW',?,?)",
+        [$reviewId,$group,1,$sourceRow['recipient_reference'],$sourceRow['recipient_version'],
+            $reviewHash,CommercialValue::json($reviewSnapshot),$actor,'synthetic-cross-review']);
+    bridgeCheck($handoffs->status($actor,$group,$handoff['handoff_id'])['state']==='QUEUED',
+        'primary handoff stays live while another overlapping snapshot enters REVIEW');
+    bridgeReject(fn()=>$handoffs->export($actor,$group,$handoff['handoff_id']),409,
+        'Intranet export blocks an overlapping independent REVIEW handoff');
+    $i->beginTransaction();
+    try {
+        bridgeReject(fn()=>\Prisma\Sif\Service\Uc130CourseCheckoutContext::assertNoReviewedOverlap($i,$group,[410,411]),409,
+            'SIF owner precondition blocks overlapping source handoffs in REVIEW');
+        bridgeReject(fn()=>\Prisma\Sif\Service\Uc130CourseCheckoutContext::assertNoReviewedOverlap($i,$group,[410],true),409,
+            'PAY shared-lock precondition blocks overlapping subset in REVIEW');
+        \Prisma\Sif\Service\Uc130CourseCheckoutContext::assertNoReviewedOverlap($i,$group,[411],true);
+        bridgeCheck(true,'unrelated enrollment remains outside reviewed scope');
+    } finally { $i->rollBack(); }
+    bridgeReject(fn()=>$launcher->resolve($s,$i,$launchToken),409,
+        'existing PAY capability is revoked by a DIFFERENT overlapping REVIEW handoff');
+    $crossReviewOwner=$withLaunch->status($actor,$group)['handoffs'][0];
+    bridgeCheck($crossReviewOwner['state']==='REVIEW'
+        &&$crossReviewOwner['launch_review_required']===true
+        &&count($crossReviewOwner['owner_intents'])===2
+        &&array_filter($crossReviewOwner['owner_intents'],static fn(array $line):bool=>isset($line['launch_url']))===[],
+        'historical owner receipt preserves intents but overlapping REVIEW is explicit and prevents fresh links');
+    bridgeCheck($withLaunch->consume($actor,$consumeInput)['state']==='REVIEW',
+        'historical committed checkout replay reflects an independent reviewed handoff');
+    bridgeCheck((int)$s->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn()===2,
+        'overlapping REVIEW prevents new bank intents');
+    // Synthetic-only deletion; no production REVIEW is ever cleared here.
+    bridgeQuery($i,'DELETE FROM uc130_payment_handoff WHERE handoff_id=?',[$reviewId]);
     $i->exec('DROP TABLE uc130_commercial_draft');
     bridgeReject(fn()=>$bridge->confirmConsent($actor,array_replace($consentInput,['request_id'=>'99999999-9999-4999-a999-999999999999'])),'42S02','Missing authoritative draft table cannot confirm new fiscal consent');
     bridgeCheck((int)$s->query('SELECT COUNT(*) FROM uc130_billing_consent')->fetchColumn()===1,'Failed new consent does not add fiscal metadata');
