@@ -127,6 +127,7 @@ final class AeatReviewReconciliationService
 
             AeatReconciliationRecordGuard::assertBound($db, $this->queue, $item, $row, $payload);
 
+            $this->incidents->resolveAeatQueueReview($db, (string) $item['UUID_FACTURA'], $queueId);
             $this->queue->reconcileReview(
                 $db,
                 $item,
@@ -135,7 +136,6 @@ final class AeatReviewReconciliationService
                 $requestXml
             );
 
-            $this->incidents->resolveAeatQueueReview($db, (string) $item['UUID_FACTURA'], $queueId);
             (new OperationalEventRepository(new UuidGenerator()))->append($db, [
                 'operation_type' => 'AEAT_RECONCILE',
                 'source_type' => 'FISCAL_QUEUE',
@@ -156,7 +156,7 @@ final class AeatReviewReconciliationService
                     'evidence_response_sha256' => $evidenceHash,
                 ],
                 'after_snapshot' => [
-                    'queue_status' => 'SENT',
+                    'queue_status' => $remoteStatus === 'REJECTED' ? 'DEAD_LETTER' : 'SENT',
                     'aeat_status' => $remoteStatus,
                 ],
                 'actor_type' => 'USER',
@@ -171,7 +171,7 @@ final class AeatReviewReconciliationService
                 'ok' => true,
                 'queue_id' => $queueId,
                 'attempt_uuid' => $attemptUuid,
-                'queue_status' => 'SENT',
+                'queue_status' => $remoteStatus === 'REJECTED' ? 'DEAD_LETTER' : 'SENT',
                 'aeat_status' => $remoteStatus,
                 'reconciled_without_resend' => true,
             ];

@@ -5,7 +5,7 @@ declare(strict_types=1);
 /**
  * UC-009 offline gate for a complete local checkout.
  *
- * Usage: php sif/scripts/run-uc009-offline.php [--list]
+ * Usage: php sif/scripts/run-uc009-offline.php [--list|--uc077-candidate]
  * Only an explicit allowlist of read-only / no-database checks is executed.
  * This is NOT a MySQL, mTLS, AEAT, preproduction or production acceptance test.
  */
@@ -42,8 +42,8 @@ $checks = [
     ['UC087 WEB/PAY declared sources', 'node', 'sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs', '--require-sources'],
     ['PAY manifest self-test', 'node', 'sif/tests/run-pay-main-manifest-parity-no-db.cjs', '--self-test'],
 ];
-if (count($argv) > 2 || (isset($argv[1]) && $argv[1] !== '--list')) {
-    fwrite(STDERR, "Usage: php sif/scripts/run-uc009-offline.php [--list]\n");
+if (count($argv) > 2 || (isset($argv[1]) && !in_array($argv[1], ['--list', '--uc077-candidate'], true))) {
+    fwrite(STDERR, "Usage: php sif/scripts/run-uc009-offline.php [--list|--uc077-candidate]\n");
     exit(2);
 }
 if (($argv[1] ?? null) === '--list') {
@@ -51,6 +51,10 @@ if (($argv[1] ?? null) === '--list') {
         echo ($index + 1) . '. ' . $check[0] . PHP_EOL;
     }
     exit(0);
+}
+
+if (($argv[1] ?? null) === '--uc077-candidate') {
+    $checks[0][] = '--uc077-candidate';
 }
 
 $failed = 0;
