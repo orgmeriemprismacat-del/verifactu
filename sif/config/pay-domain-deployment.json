@@ -1115,7 +1115,13 @@
     "src/Service/SensitiveDiscountPaymentFence.php",
     "src/Service/SensitiveDiscountNoticeDeliverySource.php",
     "src/Service/SensitiveDiscountLegacyStateInspector.php",
-    "scripts/inspect-uc020b-legacy-projections.php"
+    "scripts/inspect-uc020b-legacy-projections.php",
+    "src/Service/AeatLatestSubmissionAttemptGuard.php",
+    "src/Service/AeatQueueOperationalAlerts.php",
+    "src/Service/AeatReconciliationRecordGuard.php",
+    "src/Service/AeatTerminalResponseConsistency.php",
+    "src/Service/AeatQueueIdInput.php",
+    "src/Service/AeatQueueHeadJsonProjection.php"
   ],
   "webFiles": [
     ".htaccess",

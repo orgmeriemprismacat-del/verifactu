@@ -192,6 +192,8 @@ final class FiscalLifecycleCoverageTest
     public function testBatteryRecoveryReconcilesBeforeContinuingChain(): void
     {
         $db = TestDatabase::fresh();
+        // The fixed 04/10 Madrid DATETIME fixture is UTC+02:00.
+        $db->exec("SET time_zone = '+02:00'");
         IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
             'idempotency_key' => 'BATTERY|RECOVERY|FIRST',
         ]));
