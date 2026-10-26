@@ -1,0 +1,62 @@
+{
+  "uc": "UC-054",
+  "observed_date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr_number": 1147,
+  "base": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "main": "c9b69d6da6f746131402725da030fc81cc83a681",
+  "integrator_head_before_report": "32b184290b1ba6c09b5cb008f9e74aa1fa64c159",
+  "method": "Three-way comparison using complete Git blob trees for base/main/PR, not GitHub compare 300-file cap. Manifest paths compared to complete non-truncated SIF and WEB trees.",
+  "total_changed": 120,
+  "source_changed": 71,
+  "documentation_changed": 49,
+  "source_classification": {
+    "main_unchanged_vs_base_and_candidate_changed": 61,
+    "main_matches_candidate": 9,
+    "three_different_blobs": 1
+  },
+  "sole_divergence": {
+    "file": "sif/config/pay-domain-deployment.json",
+    "classification": "ADAPTED, additive, not incorrect",
+    "base_blob": "63ceaac7b7af98a474d58a39c9fb898f425a3ed4",
+    "main_blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+    "candidate_blob": "79c091920828b57bf8abb20568887ca0dbd646d1"
+  },
+  "documentation_three_way_conflicts": 0,
+  "documentation_files_added_only_in_candidate": 48,
+  "manifest": {
+    "main_sif": 964,
+    "candidate_sif": 968,
+    "retains_main_sif_ordered_subsequence": true,
+    "extra_sif": [
+      "src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "src/Service/AeatQueueOperationalAlerts.php",
+      "src/Service/AeatReconciliationRecordGuard.php",
+      "src/Service/AeatTerminalResponseConsistency.php"
+    ],
+    "main_web": 124,
+    "candidate_web": 124,
+    "main_web_runtime": 676,
+    "candidate_web_runtime": 676,
+    "web_lists_equal": true,
+    "sif_duplicate_entries": 0,
+    "web_web_runtime_overlap": 0,
+    "unsafe_sif_paths": 0
+  },
+  "physical_closure": {
+    "sif": "968/968",
+    "web": "124/124",
+    "web_runtime": "676/676",
+    "total": "1768/1768",
+    "missing": 0,
+    "tree_truncated": false
+  },
+  "candidate_tree_sha": {
+    "sif": "0dbc42b01d889f92c40e93ecdcef4f14dd9602e0",
+    "web": "e21d3c7237f272aaaa6a93257ea12ffb7ec151fc"
+  },
+  "tests": "112/112 PASS in five official offline UC054 runners at exact Git blobs as separately evidenced; NOT MySQL, CI, HTTP, AEAT or real release build.",
+  "pending": "UC-077/#922 stale lock recovery; PROP-UC054-QUEUE-HEAD-2026-10-18-01 ratification; full checkout/CI, MySQL/concurrency, HMAC/CSRF/RBAC, AEAT TEST, browser, release",
+  "status": "DRAFT, not merged, HTTP 503 preserved, no production activation, NO-GO PRE/PROD",
+  "limitations": "Not a Git merge-tree or deployed release; later branch/main commits require refresh."
+}

@@ -1,3 +1,5 @@
+> **Vigència 16/10/2026:** [reauditoria independent i correcció executable](2026-10-16-reauditoria-release-metadata.md). **SUPERADA PER aquest tall** només la descripció de #825 com a candidata: ja és integrada a main; pàgina i bridge continuen 503. Evidències i pendents històrics preservats, sense heretar PASS ni autoritzar activació.
+
 # Panell AEAT i notificacions d’intranet — consolidació #331/#820
 
 DEC-PR-HYGIENE-2026-10-12-01, continuació autoritzada per «continua unint prs». Candidata DRAFT, sense merge funcional a main.

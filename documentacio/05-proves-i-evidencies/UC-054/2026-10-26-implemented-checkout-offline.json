@@ -1,0 +1,346 @@
+{
+  "date": "2026-10-26",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "candidate_parent": "1e4fb98122bf6eb7a30c267d7eb4e96aa3d02a6b",
+  "owner_head": "f346895b588499f97cc74f8ed74d84512c102a6e",
+  "php": "PHP 8.4.27 (cli) (built: Oct 21 2026 15:53:07) (NTS)\nCopyright (c) The PHP Group\nBuilt by https://github.com/docker-library/php\nZend Engine v4.4.27, Copyright (c) Zend Technologies\n    with Zend OPcache v8.4.27, Copyright (c), by Zend Technologies\n",
+  "node": "v24.19.0",
+  "image_id": "sha256:8edcd39082e743ffa52e0c44b33d878e7ece2f522f3e839e00e0cd411ac070a6",
+  "scope": "Candidate working tree at listed blobs; full checkout, native PHP/Node, read-only app mount, network none. PDO doubles, no shim/autoload replacement.",
+  "results": [
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc054-attempt-budget-gap-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC054 attempt budget: PENDING 3/3\n[PASS] UC054 attempt budget: RETRY 3/3\n[PASS] UC054 attempt budget: PENDING 2/3\n[PASS] UC054 attempt budget: RETRY 2/3\n[PASS] UC054 attempt budget: PENDING 1/1\n[PASS] UC054 attempt budget: RETRY 4/4\n[PASS] UC054 attempt budget: RETRY 3/4\n[PASS] UC054 attempt budget: REVIEW 3/3\n[PASS] UC054 attempt budget: PROCESSING 3/3\n",
+      "stderr": "",
+      "pass_lines": 9
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC054 redacted bootstrap attempts_zero\n[PASS] UC054 redacted bootstrap attempts_whitespace\n[PASS] UC054 redacted bootstrap attempts_text\n[PASS] UC054 redacted bootstrap attempts_overflow\n[PASS] UC054 redacted bootstrap backoff_zero\n[PASS] UC054 redacted bootstrap inverted_backoff\n[PASS] UC054 redacted bootstrap stale_seconds_1\n[PASS] UC054 redacted bootstrap stale_seconds_59\n[PASS] UC054 redacted bootstrap stale_seconds_0\n[PASS] UC054 redacted bootstrap stale_seconds_spaced\n[PASS] UC054 redacted bootstrap stale_seconds_non_numeric\n[PASS] UC054 redacted bootstrap stale_seconds_overflow\n[PASS] UC054 redacted bootstrap malformed_private_ini\n",
+      "stderr": "",
+      "pass_lines": 13
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc054-metrics-fail-closed-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC054 metrics valid_mysql_decimal_strings\n[PASS] UC054 metrics valid_padded_counters\n[PASS] UC054 metrics valid_empty_queue\n[PASS] UC054 metrics invalid_status\n[PASS] UC054 metrics duplicate_status\n[PASS] UC054 metrics invalid_count_text\n[PASS] UC054 metrics invalid_count_decimal\n[PASS] UC054 metrics invalid_count_negative\n[PASS] UC054 metrics invalid_count_overflow\n[PASS] UC054 metrics invalid_due_false\n[PASS] UC054 metrics invalid_due_decimal\n[PASS] UC054 metrics invalid_stale_string\n[PASS] UC054 metrics invalid_head_id\n[PASS] UC054 metrics invalid_head_zero_id\n[PASS] UC054 metrics invalid_head_attempts\n[PASS] UC054 metrics invalid_head_attempts_overflow\n[PASS] UC054 metrics invalid_head_sent\n[PASS] UC054 metrics invalid_processing_head_missing_lock\n[PASS] UC054 metrics valid_processing_head_with_lock\n[PASS] UC054 metrics invalid_processing_head_zero_attempts\n[PASS] UC054 metrics invalid_head_timestamp\n[PASS] UC054 metrics valid_head_timestamp\n[PASS] UC054 metrics valid_head_microseconds\n[PASS] UC054 metrics invalid_head_zero_date\n[PASS] UC054 metrics invalid_head_feb_29\n[PASS] UC054 metrics valid_head_leap_date\n[PASS] UC054 metrics invalid_mysql_datetime_year_0999\n[PASS] UC054 metrics valid_mysql_datetime_year_1000\n[PASS] UC054 metrics invalid_head_hour_24\n[PASS] UC054 metrics invalid_head_second_60\n[PASS] UC054 metrics invalid_head_timestamp_extra_precision\n[PASS] UC054 metrics valid_flow_sentinel\n[PASS] UC054 metrics valid_flow_future\n[PASS] UC054 metrics invalid_flow_zero_date\n[PASS] UC054 metrics invalid_flow_bad_text\n[PASS] UC054 metrics invalid_flow_bool\n[PASS] UC054 metrics valid_oldest_datetime\n[PASS] UC054 metrics invalid_oldest_datetime\n",
+      "stderr": "",
+      "pass_lines": 38
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc054-preflight-contract-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC054 source contract: testPreflightReportsReadinessMetricsAndAlertsWithoutSending\n[PASS] UC054 source contract: testWorkerSeparatesApplicationEnvironmentFromAeatMode\n[PASS] UC054 source contract: testOperationsPreflightCannotReportReadyWithMissingSchemaOrOutOfScopeF3\n[PASS] UC054 source contract: testOperationsQueuePreflightUsesReadOnlyFailClosedQueuePolicy\n[PASS] UC054 source contract: testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering\n[PASS] UC054 source contract: testMysqlTimezoneRegressionRestoresPhpTimezoneInExecutableCode\n[PASS] UC054 source contract: testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold\n[PASS] UC054 source contract: testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi\n[PASS] UC054 source contract: testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead\n[PASS] UC054 source contract: testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets\n",
+      "stderr": "",
+      "pass_lines": 10
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc054-queue-alerts-pure.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC054 stale_default_unset\n[PASS] UC054 stale_minimum_60\n[PASS] UC054 stale_explicit_900\n[PASS] UC054 stale_padded_60\n[PASS] UC054 stale_1_rejected\n[PASS] UC054 stale_59_rejected\n[PASS] UC054 stale_0_rejected\n[PASS] UC054 stale_empty_rejected\n[PASS] UC054 stale_bad_rejected\n[PASS] UC054 stale_overflow_rejected\n[PASS] UC054 threshold_default_unset\n[PASS] UC054 threshold_explicit\n[PASS] UC054 threshold_zero_padded\n[PASS] UC054 threshold_explicit_zero rejected\n[PASS] UC054 threshold_negative rejected\n[PASS] UC054 threshold_empty rejected\n[PASS] UC054 threshold_decimal rejected\n[PASS] UC054 threshold_overflow rejected\n[PASS] UC054 threshold_non_numeric rejected\n[PASS] UC054 queue alerts empty\n[PASS] UC054 queue alerts review_even_without_due\n[PASS] UC054 queue alerts all_alerts\n[PASS] UC054 queue alerts configurable_threshold\n[PASS] UC054 queue alerts pdo_decimal_strings\n[PASS] UC054 queue alerts padded_decimal_strings\n[PASS] UC054 queue alerts review_head_after_counts_read\n[PASS] UC054 queue alerts dead_letter_head_default_threshold\n[PASS] UC054 queue alerts dead_letter_head_blocks_even_below_threshold\n[PASS] UC054 queue alerts dead_letter_head_and_count_below_threshold\n[PASS] UC054 queue alerts dead_letter_head_at_threshold_uses_existing_alert\n[PASS] UC054 queue alerts processing_head_without_stale_lock\n[PASS] UC054 queue alerts pending_head_exhausted_even_without_due\n[PASS] UC054 queue alerts retry_head_exhausted\n[PASS] UC054 queue alerts pending_head_below_budget\n[PASS] UC054 queue alerts retry_head_below_custom_budget\n[PASS] UC054 queue alerts retry_head_at_custom_budget\n[PASS] UC054 queue alerts pending_head_at_one_attempt_budget\n[PASS] UC054 queue alerts processing_head_at_budget_not_exhaustion_alert\n[PASS] UC054 queue alerts durable_flow_control_hold\n[PASS] UC054 queue alerts flow_hold_with_review\n[PASS] UC054 counts_not_array rejected\n[PASS] UC054 invalid_due_threshold rejected\n[PASS] UC054 invalid_zero_attempt_budget rejected\n[PASS] UC054 invalid_negative_attempt_budget rejected\n[PASS] UC054 invalid_negative_dead_letter_threshold rejected\n[PASS] UC054 missing_pending_count rejected\n[PASS] UC054 missing_review_count rejected\n[PASS] UC054 unknown_queue_status rejected\n[PASS] UC054 negative_review_count rejected\n[PASS] UC054 invalid_processing_count rejected\n[PASS] UC054 boolean_sent_count rejected\n[PASS] UC054 overflow_pending_count rejected\n[PASS] UC054 missing_due rejected\n[PASS] UC054 negative_stale_locks rejected\n[PASS] UC054 boolean_due rejected\n[PASS] UC054 overflow_due rejected\n[PASS] UC054 missing_head rejected\n[PASS] UC054 head_not_array rejected\n[PASS] UC054 sent_cannot_be_queue_head rejected\n[PASS] UC054 negative_head_attempts rejected\n[PASS] UC054 invalid_head_locked_at rejected\n[PASS] UC054 head_missing_queue_id rejected\n[PASS] UC054 missing_flow_control rejected\n[PASS] UC054 flow_control_not_boolean rejected\n",
+      "stderr": "",
+      "pass_lines": 64
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc054-queue-head-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC054 review_head\n[PASS] UC054 retry_head\n[PASS] UC054 processing_head\n[PASS] UC054 empty_head\n[PASS] UC054 flow_control_hold\n[PASS] UC054 hold_without_head\n",
+      "stderr": "",
+      "pass_lines": 6
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc054-recovery-clock-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "{\n    \"test\": \"same_instant_same_recovery_cutoff\",\n    \"status\": \"PASS\",\n    \"observations\": {\n        \"UTC\": {\n            \"sql\": \"SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)\",\n            \"parameters\": [\n                1793016000,\n                900\n            ]\n        },\n        \"Pacific/Honolulu\": {\n            \"sql\": \"SELECT DATE_SUB(FROM_UNIXTIME(?), INTERVAL ? SECOND)\",\n            \"parameters\": [\n                1793016000,\n                900\n            ]\n        }\n    },\n    \"limit\": \"Real PHP method with PDO double; no MySQL clock or SQL execution.\"\n}\n",
+      "stderr": "",
+      "pass_lines": 0
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc054-retry-config-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC054 retry config default_unset\n[PASS] UC054 retry config attempts_one\n[PASS] UC054 retry config attempts_leading_zeroes\n[PASS] UC054 retry config valid_backoff\n[PASS] UC054 retry config zero_attempts\n[PASS] UC054 retry config empty_attempts\n[PASS] UC054 retry config negative_attempts\n[PASS] UC054 retry config nonnumeric_attempts\n[PASS] UC054 retry config decimal_attempts\n[PASS] UC054 retry config spaced_attempts\n[PASS] UC054 retry config overflow_attempts\n[PASS] UC054 retry config zero_base_retry\n[PASS] UC054 retry config zero_max_retry\n[PASS] UC054 retry config invalid_base_retry\n[PASS] UC054 retry config overflow_max_retry\n[PASS] UC054 retry config inverted_backoff\n",
+      "stderr": "",
+      "pass_lines": 16
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc054-worker-bootstrap-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC054 worker bootstrap attempts_zero\n[PASS] UC054 worker bootstrap attempts_whitespace\n[PASS] UC054 worker bootstrap attempts_decimal\n[PASS] UC054 worker bootstrap attempts_overflow\n[PASS] UC054 worker bootstrap base_retry_zero\n[PASS] UC054 worker bootstrap inverted_retry\n[PASS] UC054 worker bootstrap malformed_private_ini\n",
+      "stderr": "",
+      "pass_lines": 7
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc077-recovery-clock-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC077 runtime uses database clock and one cutoff for SELECT and UPDATE\n[PASS] UC077 default runtime ignores PHP timezone\n[PASS] UC077 injected instant converted by MySQL, independent of representation\n[PASS] UC077 minimum threshold rejected before transaction\n[PASS] UC077 clock SQL failure rolls back before queue access\n[PASS] UC077 invalid clock value 0 fails closed before queue access\n[PASS] UC077 invalid clock value 1 fails closed before queue access\n[PASS] UC077 invalid clock value 2 fails closed before queue access\n[PASS] UC077 invalid clock value 3 fails closed before queue access\n[PASS] UC077 invalid clock value 4 fails closed before queue access\n",
+      "stderr": "",
+      "pass_lines": 10
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc077-retry-clock-no-db.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC077 retry clock/backoff 0\n[PASS] UC077 retry clock/backoff 1\n[PASS] UC077 retry clock/backoff 2\n[PASS] UC077 retry clock/backoff 3\n[PASS] UC077 retry clock/backoff 4\n[PASS] UC077 retry clock/backoff 5\n[PASS] UC077 retry clock/backoff 6\n[PASS] UC077 retry clock/backoff 7\n[PASS] UC077 invalid retry clock 0\n[PASS] UC077 invalid retry clock 1\n[PASS] UC077 invalid retry clock 2\n",
+      "stderr": "",
+      "pass_lines": 11
+    },
+    {
+      "command": [
+        "php",
+        "sif/tests/run-uc008-aeat-worker-journal-contract.php"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] atomic API available in repository\n[PASS] four AEAT incident producers call atomic API\n[PASS] no AEAT producer bypasses OPEN journal\n[PASS] all four journal writes attribute system actor\n[PASS] stale processing uses transaction and OPEN journal\n[PASS] integrity failure uses transaction and OPEN journal\n[PASS] dead letter uses transaction and OPEN journal\n[PASS] review hold uses transaction and OPEN journal\n8/8 source checks passed\n",
+      "stderr": "",
+      "pass_lines": 8
+    },
+    {
+      "command": [
+        "node",
+        "sif/tests/run-uc054-release-manifest-no-db.cjs",
+        "--self-test"
+      ],
+      "exit": 0,
+      "stdout": "[PASS] UC054 release manifest fixture missing\n[PASS] UC054 release manifest fixture declared\n[PASS] UC054 release manifest fixture duplicate\n[PASS] UC054 release manifest fixture wrong-prefix\n[PASS] UC054 release manifest fixture invalid\n",
+      "stderr": "",
+      "pass_lines": 5
+    },
+    {
+      "command": [
+        "node",
+        "sif/tests/run-uc054-release-manifest-no-db.cjs",
+        "--check-current"
+      ],
+      "exit": 0,
+      "stdout": "{\"ok\":true,\"code\":\"UC054_RELEASE_RUNTIME_DECLARED\"}\n",
+      "stderr": "",
+      "pass_lines": 0
+    }
+  ],
+  "php_assertions": 192,
+  "additional_json_invariant_pass": 1,
+  "lint": {
+    "files": [
+      "intranet/SifInternalAeatClient.php",
+      "intranet/ajax/sif/sifAeat.php",
+      "intranet/sif-registres-aeat.php",
+      "sif/config/load-runtime-secrets.php",
+      "sif/config/sif.php",
+      "sif/public/api/aeat/operations.php",
+      "sif/scripts/preflight-aeat-worker.php",
+      "sif/scripts/run-aeat-worker.php",
+      "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+      "sif/src/Aeat/AeatReleaseGate.php",
+      "sif/src/Aeat/ClientCertificate.php",
+      "sif/src/Aeat/EvidenceStore.php",
+      "sif/src/Aeat/EvidenceVerifier.php",
+      "sif/src/Aeat/FiscalMapper.php",
+      "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "sif/src/Aeat/FlowControlledTransport.php",
+      "sif/src/Aeat/PrivateRuntimePathPolicy.php",
+      "sif/src/Aeat/RecordFactory.php",
+      "sif/src/Aeat/RecordHash.php",
+      "sif/src/Aeat/RegistrationSnapshot.php",
+      "sif/src/Aeat/ResponseParser.php",
+      "sif/src/Aeat/SchemaManifest.php",
+      "sif/src/Aeat/SerialWorker.php",
+      "sif/src/Aeat/SoapTransport.php",
+      "sif/src/Aeat/XmlCodec.php",
+      "sif/src/Contract/AeatTransport.php",
+      "sif/src/Database/ConnectionFactory.php",
+      "sif/src/Database/MigrationRunner.php",
+      "sif/src/Database/TransactionRunner.php",
+      "sif/src/Exception/AeatDeliveryUncertainException.php",
+      "sif/src/Repository/AeatOperationsReadRepository.php",
+      "sif/src/Repository/AeatSubmissionAttemptRepository.php",
+      "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "sif/src/Repository/FiscalQueueRepository.php",
+      "sif/src/Repository/IncidentRepository.php",
+      "sif/src/Repository/InvoiceRepository.php",
+      "sif/src/Repository/OperationalEventRepository.php",
+      "sif/src/Service/AeatEvidenceReconciliationService.php",
+      "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "sif/src/Service/AeatPreflight.php",
+      "sif/src/Service/AeatQueueOperationalAlerts.php",
+      "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "sif/src/Service/AeatReviewReconciliationService.php",
+      "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "sif/src/Service/FiscalQueueProcessor.php",
+      "sif/src/Service/InternalApiAuthenticator.php",
+      "sif/src/Service/InvoiceService.php",
+      "sif/src/Service/InvoiceTypeCoverageAuditService.php",
+      "sif/src/Service/RectificationSourceAeatSendGuard.php",
+      "sif/src/autoload.php",
+      "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+      "sif/tests/Integration/AeatWorkerPreflightScriptTest.php",
+      "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+      "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
+      "sif/tests/Integration/FiscalQueueProcessorTest.php",
+      "sif/tests/Support/Assert.php",
+      "sif/tests/bootstrap.php",
+      "sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+      "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php",
+      "sif/tests/run-uc054-metrics-fail-closed-no-db.php",
+      "sif/tests/run-uc054-preflight-contract-no-db.php",
+      "sif/tests/run-uc054-queue-alerts-pure.php",
+      "sif/tests/run-uc054-queue-head-no-db.php",
+      "sif/tests/run-uc054-recovery-clock-no-db.php",
+      "sif/tests/run-uc054-retry-config-no-db.php",
+      "sif/tests/run-uc054-worker-bootstrap-no-db.php",
+      "sif/tests/run-uc077-recovery-clock-no-db.php",
+      "sif/tests/run-uc077-retry-clock-no-db.php"
+    ],
+    "exit": 0,
+    "stdout": "No syntax errors detected in intranet/SifInternalAeatClient.php\nNo syntax errors detected in intranet/ajax/sif/sifAeat.php\nNo syntax errors detected in intranet/sif-registres-aeat.php\nNo syntax errors detected in sif/config/load-runtime-secrets.php\nNo syntax errors detected in sif/config/sif.php\nNo syntax errors detected in sif/public/api/aeat/operations.php\nNo syntax errors detected in sif/scripts/preflight-aeat-worker.php\nNo syntax errors detected in sif/scripts/run-aeat-worker.php\nNo syntax errors detected in sif/src/Aeat/AeatRecipientCountryCatalog.php\nNo syntax errors detected in sif/src/Aeat/AeatReleaseGate.php\nNo syntax errors detected in sif/src/Aeat/ClientCertificate.php\nNo syntax errors detected in sif/src/Aeat/EvidenceStore.php\nNo syntax errors detected in sif/src/Aeat/EvidenceVerifier.php\nNo syntax errors detected in sif/src/Aeat/FiscalMapper.php\nNo syntax errors detected in sif/src/Aeat/FiscalSnapshotFactory.php\nNo syntax errors detected in sif/src/Aeat/FlowControlledTransport.php\nNo syntax errors detected in sif/src/Aeat/PrivateRuntimePathPolicy.php\nNo syntax errors detected in sif/src/Aeat/RecordFactory.php\nNo syntax errors detected in sif/src/Aeat/RecordHash.php\nNo syntax errors detected in sif/src/Aeat/RegistrationSnapshot.php\nNo syntax errors detected in sif/src/Aeat/ResponseParser.php\nNo syntax errors detected in sif/src/Aeat/SchemaManifest.php\nNo syntax errors detected in sif/src/Aeat/SerialWorker.php\nNo syntax errors detected in sif/src/Aeat/SoapTransport.php\nNo syntax errors detected in sif/src/Aeat/XmlCodec.php\nNo syntax errors detected in sif/src/Contract/AeatTransport.php\nNo syntax errors detected in sif/src/Database/ConnectionFactory.php\nNo syntax errors detected in sif/src/Database/MigrationRunner.php\nNo syntax errors detected in sif/src/Database/TransactionRunner.php\nNo syntax errors detected in sif/src/Exception/AeatDeliveryUncertainException.php\nNo syntax errors detected in sif/src/Repository/AeatOperationsReadRepository.php\nNo syntax errors detected in sif/src/Repository/AeatSubmissionAttemptRepository.php\nNo syntax errors detected in sif/src/Repository/FiscalQueueMetricsRepository.php\nNo syntax errors detected in sif/src/Repository/FiscalQueueRepository.php\nNo syntax errors detected in sif/src/Repository/IncidentRepository.php\nNo syntax errors detected in sif/src/Repository/InvoiceRepository.php\nNo syntax errors detected in sif/src/Repository/OperationalEventRepository.php\nNo syntax errors detected in sif/src/Service/AeatEvidenceReconciliationService.php\nNo syntax errors detected in sif/src/Service/AeatLatestSubmissionAttemptGuard.php\nNo syntax errors detected in sif/src/Service/AeatPreflight.php\nNo syntax errors detected in sif/src/Service/AeatQueueOperationalAlerts.php\nNo syntax errors detected in sif/src/Service/AeatReconciliationRecordGuard.php\nNo syntax errors detected in sif/src/Service/AeatReviewReconciliationService.php\nNo syntax errors detected in sif/src/Service/AeatTerminalResponseConsistency.php\nNo syntax errors detected in sif/src/Service/FiscalQueueProcessor.php\nNo syntax errors detected in sif/src/Service/InternalApiAuthenticator.php\nNo syntax errors detected in sif/src/Service/InvoiceService.php\nNo syntax errors detected in sif/src/Service/InvoiceTypeCoverageAuditService.php\nNo syntax errors detected in sif/src/Service/RectificationSourceAeatSendGuard.php\nNo syntax errors detected in sif/src/autoload.php\nNo syntax errors detected in sif/tests/Integration/AeatOperationsPreflightContractTest.php\nNo syntax errors detected in sif/tests/Integration/AeatWorkerPreflightScriptTest.php\nNo syntax errors detected in sif/tests/Integration/FiscalLifecycleCoverageTest.php\nNo syntax errors detected in sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php\nNo syntax errors detected in sif/tests/Integration/FiscalQueueProcessorTest.php\nNo syntax errors detected in sif/tests/Support/Assert.php\nNo syntax errors detected in sif/tests/bootstrap.php\nNo syntax errors detected in sif/tests/run-uc054-attempt-budget-gap-no-db.php\nNo syntax errors detected in sif/tests/run-uc054-config-preflight-bootstrap-no-db.php\nNo syntax errors detected in sif/tests/run-uc054-metrics-fail-closed-no-db.php\nNo syntax errors detected in sif/tests/run-uc054-preflight-contract-no-db.php\nNo syntax errors detected in sif/tests/run-uc054-queue-alerts-pure.php\nNo syntax errors detected in sif/tests/run-uc054-queue-head-no-db.php\nNo syntax errors detected in sif/tests/run-uc054-recovery-clock-no-db.php\nNo syntax errors detected in sif/tests/run-uc054-retry-config-no-db.php\nNo syntax errors detected in sif/tests/run-uc054-worker-bootstrap-no-db.php\nNo syntax errors detected in sif/tests/run-uc077-recovery-clock-no-db.php\nNo syntax errors detected in sif/tests/run-uc077-retry-clock-no-db.php\n",
+    "stderr": ""
+  },
+  "source_blobs": {
+    "intranet/SifInternalAeatClient.php": "f2f4923f4712184a82bd7f3a22aac42d89b4ebc5",
+    "intranet/ajax/sif/sifAeat.php": "96d9c021fe117d8013e16e52d09b4955a64579d9",
+    "intranet/sif-registres-aeat.php": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
+    "sif/config/load-runtime-secrets.php": "b831ddb7c221eba40179f2da6cedc5dd00ee47d6",
+    "sif/config/sif.php": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
+    "sif/public/api/aeat/operations.php": "6b2df428d9a45527cec9e5f1e6adf2c6e8aac2c7",
+    "sif/scripts/preflight-aeat-worker.php": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab",
+    "sif/scripts/run-aeat-worker.php": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
+    "sif/src/Aeat/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "sif/src/Aeat/AeatReleaseGate.php": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+    "sif/src/Aeat/ClientCertificate.php": "8a92eed3715b1457e5a0ef002a8b55a1cb92f795",
+    "sif/src/Aeat/EvidenceStore.php": "7bf6e3f70a68ffdea92ee4d9e361ffba33047707",
+    "sif/src/Aeat/EvidenceVerifier.php": "3aa078028acb9212f20ea8e0e84b415e9d680698",
+    "sif/src/Aeat/FiscalMapper.php": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+    "sif/src/Aeat/FiscalSnapshotFactory.php": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d",
+    "sif/src/Aeat/FlowControlledTransport.php": "824ec64258d922f85beadc42773835bfd986221a",
+    "sif/src/Aeat/PrivateRuntimePathPolicy.php": "f93835cd3cb1f410a5ad1197c7c3a0635c367a2f",
+    "sif/src/Aeat/RecordFactory.php": "117624bf4614d40a2feecc786317d62bff22ffb4",
+    "sif/src/Aeat/RecordHash.php": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+    "sif/src/Aeat/RegistrationSnapshot.php": "add111be29912d637bf6a1350acb7d26f799d164",
+    "sif/src/Aeat/ResponseParser.php": "8d2f43ade67d5b94778e089ce733c1789811747d",
+    "sif/src/Aeat/SchemaManifest.php": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+    "sif/src/Aeat/SerialWorker.php": "e909da264a039b3a75da8f39d1af03299cd16080",
+    "sif/src/Aeat/SoapTransport.php": "ad26a6bd08236020633d1637a77bfa0cf0481419",
+    "sif/src/Aeat/XmlCodec.php": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+    "sif/src/Contract/AeatTransport.php": "aa4e35a3dbd57f54f95caebb2f2fe82fd0a71f67",
+    "sif/src/Database/ConnectionFactory.php": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+    "sif/src/Database/MigrationRunner.php": "799dc74b1effb122eb7dee15e5d78d4875a316dc",
+    "sif/src/Database/TransactionRunner.php": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+    "sif/src/Exception/AeatDeliveryUncertainException.php": "a1f05075c19aa2441cbd97f4d2af7c48bb0c3d9d",
+    "sif/src/Repository/AeatOperationsReadRepository.php": "232b604262d72451f93d9406439098f59214b0d5",
+    "sif/src/Repository/AeatSubmissionAttemptRepository.php": "4d51affeb3a1decb4169dfb797df6fb3003c3a15",
+    "sif/src/Repository/FiscalQueueMetricsRepository.php": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
+    "sif/src/Repository/FiscalQueueRepository.php": "337b98e557e9ef2d8cc72423961e47d1e98d1d1d",
+    "sif/src/Repository/IncidentRepository.php": "83812c081f6a68509af86a91faa70a171a2ce19f",
+    "sif/src/Repository/InvoiceRepository.php": "00638065ba0d4d29d428172a344ccf1dbe3d0232",
+    "sif/src/Repository/OperationalEventRepository.php": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0",
+    "sif/src/Service/AeatEvidenceReconciliationService.php": "537d1919f3f3ba34f15cb0087ff694ec9da83ab3",
+    "sif/src/Service/AeatLatestSubmissionAttemptGuard.php": "50df73477038927355e7367ee51fa92d39b57e55",
+    "sif/src/Service/AeatPreflight.php": "b62a1e5e5124d59da767b3c7a1c22d85a623cc86",
+    "sif/src/Service/AeatQueueOperationalAlerts.php": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
+    "sif/src/Service/AeatReconciliationRecordGuard.php": "7013a918d3e88a243cc349ab162f8081df12b72f",
+    "sif/src/Service/AeatReviewReconciliationService.php": "cb05ece0674d8e2ec5f5b58688ce4685d622cb48",
+    "sif/src/Service/AeatTerminalResponseConsistency.php": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+    "sif/src/Service/FiscalQueueProcessor.php": "e5e183d26ff25e2f1d49eb4dceb30950f6c5d2da",
+    "sif/src/Service/InternalApiAuthenticator.php": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+    "sif/src/Service/InvoiceService.php": "a00aad30f5e1f9768c989f8b39d1e9677742a80d",
+    "sif/src/Service/InvoiceTypeCoverageAuditService.php": "4785d63f0af0902ba25b4e6764e7bc4fd2533b3f",
+    "sif/src/Service/RectificationSourceAeatSendGuard.php": "c74813024619fd63d7e7b52d84396f3466a24e64",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/Integration/AeatOperationsPreflightContractTest.php": "536d38fcd337b3ebba3a791edc4245066136167e",
+    "sif/tests/Integration/AeatWorkerPreflightScriptTest.php": "f3e819b62678f08f01039b628322d8e7011a6d45",
+    "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+    "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php": "f76966ea34e450ad75021974b81fc7883bcbf895",
+    "sif/tests/Integration/FiscalQueueProcessorTest.php": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sif/tests/bootstrap.php": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+    "sif/tests/run-uc054-attempt-budget-gap-no-db.php": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
+    "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php": "67e8b3599292c8816450c95d0a36b30609ed8f87",
+    "sif/tests/run-uc054-metrics-fail-closed-no-db.php": "a4323bc159bbab956bc4a81a2106fd4821409201",
+    "sif/tests/run-uc054-preflight-contract-no-db.php": "c599a416dc20518660fc591be3d3c919c5e2157c",
+    "sif/tests/run-uc054-queue-alerts-pure.php": "ad96b72ca85fec31a0494b7e8326620f59b2dfd3",
+    "sif/tests/run-uc054-queue-head-no-db.php": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
+    "sif/tests/run-uc054-recovery-clock-no-db.php": "39cb325a8c96e1aefceb47192ff44a5471915b19",
+    "sif/tests/run-uc054-retry-config-no-db.php": "ab613cbf7a00fa6632059fe7468e8a9e7ef0a008",
+    "sif/tests/run-uc054-worker-bootstrap-no-db.php": "690a03e60d2af82bf26ef68e5f27db74404cd6e4",
+    "sif/tests/run-uc077-recovery-clock-no-db.php": "5e3724f22fa528c6effbe7c9de320ee3bbd38dac",
+    "sif/tests/run-uc077-retry-clock-no-db.php": "253dce05b745b147d19aa9a400d28724a6af6fff",
+    ".github/workflows/uc054-queue-preflight.yml": "9657cee3477ceb941ecc814ca06c491eadf6b34b"
+  },
+  "static_release_closure": {
+    "sifFiles": {
+      "declared": 1075,
+      "missing": [],
+      "duplicates": 0
+    },
+    "webFiles": {
+      "declared": 128,
+      "missing": [],
+      "duplicates": 0
+    },
+    "webRuntimeFiles": {
+      "declared": 678,
+      "missing": [],
+      "duplicates": 0
+    },
+    "critical": {
+      "physical": 857,
+      "undeclared": []
+    },
+    "web_intersection": []
+  },
+  "not_executed": [
+    "Global UC009 offline gate/check-integrated-manifest.php (#1309 deferred)",
+    "MySQL/SQL/migrations",
+    "HTTP/HMAC/CSRF/RBAC",
+    "AEAT TEST or PROD",
+    "SMTP/PDF/QR",
+    "hosting/PRE/PROD",
+    "Actions reruns",
+    "deployment/flags/FTP/merge"
+  ],
+  "static_provenance_verification": {
+    "source_pins": 73,
+    "additional_pins": 99,
+    "mismatches": 0,
+    "exact_owner_ports": 10,
+    "method": "Read-only comparison of git hash-object with stored source pins and git rev-parse owner_head:path. Not execution of deferred PHP checker."
+  },
+  "additional_checker_lint": {
+    "exit": 0,
+    "file": "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+    "limit": "Syntax only; full checker deferred under #1309"
+  }
+}
