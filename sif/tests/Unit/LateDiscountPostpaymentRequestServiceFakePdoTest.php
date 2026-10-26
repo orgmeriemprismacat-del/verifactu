@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/../../src/Domain/DecimalAmount.php';
+require_once __DIR__ . '/../../src/Exception/SifException.php';
+require_once __DIR__ . '/../../src/Repository/EnrollmentPaymentFlowLockRepository.php';
 require_once __DIR__ . '/../../src/Service/LateDiscountPostpaymentRequestService.php';
 
 use Prisma\Sif\Service\LateDiscountPostpaymentRequestService;
@@ -14,6 +16,7 @@ final class Uc090RequestPDO extends PDO {
     public array $funds=[];
     public array $requests=[];
     public int $writes=0;
+    public int $lockReads=0;
     public function __construct() {}
     public function inTransaction(): bool {return $this->active;}
     public function prepare(string $query,array $options=[]): PDOStatement|false {return new Uc090RequestStmt($this,$query);}
@@ -24,7 +27,13 @@ final class Uc090RequestStmt extends PDOStatement {
     public function __construct(private Uc090RequestPDO $db,private string $sql) {}
     public function execute(?array $params=null):bool {
         $this->rows=[];$this->affected=0;
-        if(str_contains($this->sql,'FROM payment_transaction')){
+        if(str_contains($this->sql,'INSERT IGNORE INTO enrollment_payment_flow_lock')){
+            if (($params[0]??null)!=='INSCRIPCIO'||($params[1]??null)!==42)return false;
+        }elseif(str_contains($this->sql,'FROM enrollment_payment_flow_lock')){
+            if (($params[0]??null)!=='INSCRIPCIO'||($params[1]??null)!==42)return false;
+            $this->rows=[['SOURCE_ID'=>'42']];
+            ++$this->db->lockReads;
+        }elseif(str_contains($this->sql,'FROM payment_transaction')){
             if(($params[0]??null)===($this->db->charge['UUID_PAYMENT']??null))$this->rows=[$this->db->charge];
         }elseif(str_contains($this->sql,'FROM enrollment_fund_movement')){
             $this->rows=$this->db->funds;
@@ -47,6 +56,7 @@ final class Uc090RequestStmt extends PDOStatement {
     }
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,mixed ...$args):array{return $this->rows;}
     public function rowCount():int{return $this->affected;}
+    public function fetchColumn(int $column=0):mixed{return $this->rows[0]['SOURCE_ID']??false;}
 }
 $passes=0;
 $ok=static function(bool $condition,string $name)use(&$passes):void {
@@ -78,6 +88,7 @@ $ok($opened['commercial_approval_granted']===false,'intake is not approval');
 $ok($opened['financial_effect_authorized']===false,'no financial effect');
 $ok($opened['fiscal_effect_authorized']===false,'no fiscal effect');
 $ok($db->writes===1,'one immutable insert');
+$ok($db->lockReads===1,'enrollment coordination lock precedes CHARGE');
 $ok(strlen($db->requests[$req]['SOURCE_HASH'])===64,'frozen evidence fingerprint');
 $ok(json_decode($db->requests[$req]['SOURCE_SNAPSHOT_JSON'],true)['funds'][0]['amount_cents']===4000,'exact lot cents');
 $second=$svc->open($db,$roles,$input);
