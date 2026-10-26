@@ -1,0 +1,86 @@
+{
+  "schema": "uc020b-local-20261017-9-runners-v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc020b-sensitive-invoice-projection-20261016",
+  "head_before_evidence": "227bfb90820cbe5dfc313f4e6aa3144bf4ad57a2",
+  "php": "8.4.24",
+  "execution": "local /mnt/data/uc020b-local; isolated fakePDO and pure PHP; no live DB",
+  "exact_git_blob_runners": [
+    {
+      "path": "sif/tests/run-uc020b-case-intake-authority-fakepdo.php",
+      "blob_sha": "de952bd375015e0ff27b44cb1570aaf003176a4d",
+      "passes": 23,
+      "failures": 0
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php",
+      "blob_sha": "104450d91262b98b1290b99a911552d3e1b97071",
+      "passes": 32,
+      "failures": 0
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-plan-pure.php",
+      "blob_sha": "77e0e7c2b65e3e7a9e82b1a600d4b260cb6c0c7c",
+      "passes": 37,
+      "failures": 0
+    },
+    {
+      "path": "sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php",
+      "blob_sha": "e6f2ee00767fd35c05a6ef748a509dab90347430",
+      "passes": 25,
+      "failures": 0
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-coordinator-pure.php",
+      "blob_sha": "1f064d566afb318491f63f62bbbfdf6d94a792ce",
+      "passes": 37,
+      "failures": 0
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php",
+      "blob_sha": "2dcaa769e3d3a75ed7a6480cba388cc21fbdc842",
+      "passes": 49,
+      "failures": 0
+    },
+    {
+      "path": "intranet/tests/uc020b-secretaria-evidence-gate-pure.php",
+      "blob_sha": "8481c5f11faa948be8288d11bbb5fe59caf14944",
+      "passes": 38,
+      "failures": 0
+    },
+    {
+      "path": "intranet/tests/uc020b-signed-case-intake-pure.php",
+      "blob_sha": "fa4349046e437e43e3bd96f85a134e9a47a575b0",
+      "passes": 20,
+      "failures": 0
+    }
+  ],
+  "local_stale_script": {
+    "path": "intranet/tests/uc020b-secretaria-page-static.php",
+    "local_blob_sha": "5f146a6a5f352ce486cfc1f3cb794deca56a1323",
+    "branch_blob_sha": "30988d1acd8ca9aa24cfa92a3288658d81ffbeba",
+    "passes": 28,
+    "failures": 0,
+    "counted_as_current_branch_test": false
+  },
+  "summary": {
+    "current_branch_runners_pass": 8,
+    "current_branch_cases_pass": 261,
+    "current_branch_cases_failed": 0,
+    "stale_local_runner_pass": 1,
+    "stale_local_cases_pass": 28
+  },
+  "api_lint": {
+    "path": "sif/public/api/discount-sensitive/intake.php",
+    "status": "PHP syntax PASS on local prepatch copy; latest GitHub UUIDv4 patch not re-linted"
+  },
+  "not_executed": [
+    "All 23 or more branch offline runners",
+    "MySQL real",
+    "HTTP/HMAC and browser",
+    "payment fence",
+    "deployment",
+    "Redsys/AEAT/SMTP/PDF/E2E"
+  ]
+}

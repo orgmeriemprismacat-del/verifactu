@@ -1,0 +1,16 @@
+No syntax errors detected in intranet/SifInternalUC020bProjectionClient.php
+No syntax errors detected in intranet/UC020bSecretaryProjectionGate.php
+No syntax errors detected in intranet/tests/uc020b-projection-curl-pure.php
+No syntax errors detected in intranet/tests/uc020b-projection-transport-pure.php
+No syntax errors detected in intranet/tests/uc020b-secretaria-page-static.php
+No syntax errors detected in intranet/validar-descomptes-sensibles.php
+No syntax errors detected in sif/config/uc020b-projection-hooks.example.php
+No syntax errors detected in sif/config/uc020b-projection.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountApprovedAmountQuoteSource.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountProjectionApplication.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountProjectionCaseAuthority.php
+No syntax errors detected in sif/src/Service/SensitiveDiscountProjectionServiceFactory.php
+No syntax errors detected in sif/tests/Support/Uc020bProjectionFlowPdo.php
+No syntax errors detected in sif/tests/run-uc020b-factory-flow-fakepdo.php
+No syntax errors detected in sif/tests/run-uc020b-offline-suite.php
+PHP lint: 15 PASS / 0 FAIL

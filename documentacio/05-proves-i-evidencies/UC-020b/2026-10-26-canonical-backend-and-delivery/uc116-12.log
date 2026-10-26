@@ -1,0 +1,88 @@
+sif/tests/run-uc116-commercial-projection-policy-pure.php: exit=0
+UC116 commercial projection policy: 29 PASS / 0 FAIL
+sif/tests/run-uc116-commercial-projection-fakepdo.php: exit=0
+UC116 commercial projector fake PDO: 42 PASS / 0 FAIL
+sif/tests/run-uc116-checkout-provenance-pure.php: exit=0
+UC116 checkout provenance pure: 90 PASS / 0 FAIL
+sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php: exit=0
+UC116 checkout provenance gate: 45/45 PASS (fake PDO, no MySQL)
+sif/tests/run-uc116-secretary-grants-fakepdo.php: exit=0
+UC116 secretary grant administration: 28 PASS / 0 FAIL
+sif/tests/run-uc116-notice-plan-pure.php: exit=0
+UC116 privacy notice: 21 PASS / 0 FAIL
+sif/tests/run-uc116-notice-queue-fakepdo.php: exit=0
+UC116 notice queue: 11 PASS / 0 FAIL
+sif/tests/run-uc116-notice-delivery-source-fakepdo.php: exit=0
+UC116 notification source gate: 13 PASS / 0 FAIL
+sif/tests/run-uc116-review-retention-pure.php: exit=0
+PASS valid read-only preview and binding
+PASS valid decision preflight inside transaction
+PASS decision outside transaction rejected
+PASS missing grants deny by default
+PASS case scope denial before SQL
+PASS no ability to decide with view role
+PASS other role cannot access bytes
+PASS wrong commercial operation blocked
+PASS wrong enrolled subject blocked
+PASS resolved case not pending
+PASS USOC not documentary proof
+PASS two active versions ambiguous
+PASS PREPARED not reviewable
+PASS FAILED not reviewable
+PASS LEGACY_UNVERIFIED not reviewable
+PASS DELETED not reviewable
+PASS nonrestricted evidence denied
+PASS public path cannot be used
+PASS evidence hash tamper fails
+PASS missing bytes 503
+PASS read returns no path or bytes
+PASS authorized due date is candidate only, no removal
+PASS retention deadline is mandatory even with a historical hold
+PASS unreviewed pending cannot purge
+PASS no reviewer cannot purge
+PASS premature deletion blocked
+PASS wrong due date blocked
+PASS one month insufficient even if due agrees
+PASS overflow into fourth month is rejected
+PASS January month end clamps to April 30 at the same UTC time
+PASS month-end deadline still rejects one second early
+PASS calendar clamping handles leap year and year boundary
+PASS invalid calendar date rejected
+PASS already deleted cannot delete again
+PASS wrong policy does not allow purge
+PASS failed storage cannot purge
+PASS other validation cannot purge
+UC-116 synthetic review + retention: 37 PASS / 0 FAIL (no MySQL/HTTP/deletion)
+sif/tests/run-uc116-lifecycle-fakepdo.php: exit=0
+PASS authorized read delivers exact bytes without reference
+PASS case grant required even for secretary role
+PASS grant alone does not give read role
+PASS cross-subject read rejected
+PASS decision binds the exact previewed content version
+PASS configured numeric role ids work without granting other roles
+PASS manual approval atomically records decision retention and outbox
+PASS denial records no sensitive reason and preserves commercial responsibility
+PASS decision replay is idempotent
+PASS decision replay cannot change decision
+PASS decision replay requires current grant
+PASS new request cannot decide resolved case again
+PASS resolution commit failure rolls back all metadata and outbox
+PASS month-end review schedules April 30 and purges exactly when due
+PASS old missing retention deadline is recoverable without a dry-run write
+PASS pending WEB projection does not extend document retention
+PASS purge refuses review with an invalid terminal projection state
+PASS dry run neither journals nor removes
+PASS historical hold does not extend mandatory retention
+PASS deadline not reached blocks purge
+PASS purge role without case grant is denied
+PASS missing bytes without prior journal are corruption
+PASS hold after durable intent does not extend mandatory retention
+PASS grant revoked after durable intent blocks before unlink
+PASS physical purge records tombstone and evidence proof
+PASS completed purge replay performs no new deletion
+PASS crash after unlink is recoverable using durable matching intent
+UC116 lifecycle: 27 PASS / 0 FAIL (synthetic filesystem + PDO fault injection)
+sif/tests/run-uc116-release-manifest-guard-pure.php: exit=0
+UC116 release manifest guard: 8 PASS / 0 FAIL
+sif/tests/run-uc116-purge-cli-gate-pure.php: exit=0
+UC116 purge CLI disabled-environment checks: 8/8 PASS (no DB/IO mutations)

@@ -38,6 +38,7 @@ final class PaymentService
 
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
         $payload['idempotency_key'] = $idempotencyKey;
+        SensitiveDiscountPaymentFence::beforePayment($db,$payload);
         $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
         if ($existing !== null) {
             return $this->reuseSameIdempotencyPayment(

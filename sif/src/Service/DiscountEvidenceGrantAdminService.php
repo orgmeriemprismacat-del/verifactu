@@ -10,7 +10,8 @@ final class DiscountEvidenceGrantAdminService
         string $actor,string $role,string $action,int $hours,bool $apply,bool $revoke=false):array
     {
         if($db->inTransaction())throw new \LogicException('UC116 grant change owns its transaction.');
-        if(!in_array($action,['READ_EVIDENCE','DECIDE_DISCOUNT','PURGE_EVIDENCE'],true)
+        $priceAction=preg_match('/^UC020B_[A-Z0-9_]{2,23}$/D',$action)===1&&isset($rolesByAction[$action]);
+        if((!in_array($action,['READ_EVIDENCE','DECIDE_DISCOUNT','PURGE_EVIDENCE'],true)&&!$priceAction)
             ||!preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D',$actor)
             ||!preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D',$admin)
             ||!preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$validation)
@@ -20,22 +21,36 @@ final class DiscountEvidenceGrantAdminService
         }
         $db->beginTransaction();
         try {
-            $s=$db->prepare('SELECT v.STATUS,v.DISCOUNT_TYPE,o.SOURCE_TYPE,o.SOURCE_ID '
+            $s=$db->prepare('SELECT v.STATUS,v.DISCOUNT_TYPE,v.RULE_SNAPSHOT_JSON,o.SOURCE_TYPE,o.SOURCE_ID '
                 .'FROM discount_validation v JOIN commercial_operation o ON o.UUID_OPERATION=v.UUID_OPERATION '
                 .'WHERE v.UUID_VALIDATION=? FOR UPDATE');
             $s->execute([$validation]);$rows=$s->fetchAll(\PDO::FETCH_ASSOC);
             if(count($rows)!==1
-                ||($action==='PURGE_EVIDENCE'
+                ||($revoke ? !in_array((string)$rows[0]['STATUS'],['PENDING','APPROVED','REJECTED'],true) : ($action==='PURGE_EVIDENCE'||$priceAction
                     ? !in_array((string)$rows[0]['STATUS'],['APPROVED','REJECTED'],true)
-                    : (string)$rows[0]['STATUS']!=='PENDING')
+                    : (string)$rows[0]['STATUS']!=='PENDING'))
                 ||!in_array((string)$rows[0]['DISCOUNT_TYPE'],['5','6','7','8'],true)
-                ||$rows[0]['SOURCE_TYPE']!=='UC116_DOC'
+                ||!in_array($rows[0]['SOURCE_TYPE'],['UC116_DOC','INSCRIPCIO'],true)
                 ||!ctype_digit((string)$rows[0]['SOURCE_ID']))
                 throw SifException::conflict('UC116 grant requires an unresolved documentary source.');
-            $s=$db->prepare("SELECT UUID_EVIDENCE FROM discount_evidence WHERE UUID_VALIDATION=? "
-                ."AND STORAGE_STATUS='READY' AND DELETED_AT IS NULL LIMIT 2 FOR UPDATE");
-            $s->execute([$validation]);$evidence=$s->fetchAll(\PDO::FETCH_ASSOC);
-            if(count($evidence)!==1)throw SifException::conflict('UC116 grant requires one ready private evidence.');
+            if($rows[0]['SOURCE_TYPE']==='INSCRIPCIO'){
+                $rule=json_decode((string)($rows[0]['RULE_SNAPSHOT_JSON']??''),true);
+                if(!is_array($rule)||($rule['kind']??null)!=='SENSITIVE_DOCUMENTARY_PENDING'
+                    ||($rule['discount_type']??null)!==(string)$rows[0]['DISCOUNT_TYPE']){
+                    throw SifException::conflict('UC020b grant origin is not a documentary case.');
+                }
+            }elseif($priceAction){
+                throw SifException::conflict('UC020b price grant cannot target another source.');
+            }
+            // Revocation never depends on retaining the document. A price
+            // action may also recover after mandatory erasure: its services
+            // independently verify REVIEW and the completed erasure journal.
+            if(!$revoke && !$priceAction){
+                $s=$db->prepare("SELECT UUID_EVIDENCE FROM discount_evidence WHERE UUID_VALIDATION=? "
+                    ."AND STORAGE_STATUS='READY' AND DELETED_AT IS NULL LIMIT 2 FOR UPDATE");
+                $s->execute([$validation]);$evidence=$s->fetchAll(\PDO::FETCH_ASSOC);
+                if(count($evidence)!==1)throw SifException::conflict('UC116 grant requires one ready private evidence.');
+            }
             $s=$db->prepare('SELECT ACTOR_ID,REVOKED_AT,EXPIRES_AT,GRANTED_BY '
                 .'FROM discount_evidence_access_grant WHERE UUID_VALIDATION=? AND ACTOR_ID=? AND ACTION_CODE=? FOR UPDATE');
             $s->execute([$validation,$actor,$action]);$existing=$s->fetchAll(\PDO::FETCH_ASSOC);

@@ -1,0 +1,867 @@
+{
+  "recorded_at": "2026-10-26T21:05:13.890232+00:00",
+  "incoming_main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "previous_candidate": "2ea7c95bbe0a51aee86636b8688a24b8193c01ca",
+  "tested_combined_code": "e4bc667a66c6e3195f432cbd19a29672d7219fcc",
+  "authorization": "DEC-UC020-INTEGRACIO-MAIN-2026-10-26-04",
+  "PR": 1317,
+  "tests": {
+    "documentary_runners": 46,
+    "integration_runners": 16,
+    "preview_cases": 66,
+    "UC116_runners": 12,
+    "additional_runners": 7,
+    "Node_runners": 27,
+    "payment_audit_assertions": 43,
+    "payment_audit_entrypoints": 66,
+    "UC013_UC074_runners": 5,
+    "php_lints": 187
+  },
+  "artifacts": [
+    {
+      "path": "doc46.log",
+      "sha256": "3b91c53c9d0bea7d1cbca75d0724a11a20e153c931b4130d70847487eded1a67",
+      "result": "PASS"
+    },
+    {
+      "path": "integration16.log",
+      "sha256": "e9aeb40f3be8e57d6aac6b7fdf73c9b04b4116cca1290e9bc422284f9e42ca0c",
+      "result": "PASS"
+    },
+    {
+      "path": "uc116.log",
+      "sha256": "8047ec9cb571db1b83008dc8a2f28b4021c03bf0d384277b866e1449b47fc7e0",
+      "result": "PASS"
+    },
+    {
+      "path": "extra7.log",
+      "sha256": "79fc70dc1fbd838792b66d1ca1528671b633aa3980c1532c3c292ebaa3b72bb7",
+      "result": "PASS"
+    },
+    {
+      "path": "audit.log",
+      "sha256": "b2bd3fc2a0241469f8f9c6732f0282c33ee5d5e29ff036b58890b7992ab1f5e3",
+      "result": "PASS"
+    },
+    {
+      "path": "audit-entrypoints.log",
+      "sha256": "18f14b000cc65a456ee45bcefe1ba699d7935291d8a47223f5c0076d373c170e",
+      "result": "PASS"
+    },
+    {
+      "path": "upstream.log",
+      "sha256": "76df0cb43de12442aa6f7e62e8c5048d7507c4a6ac0116f5b01c34b8e46f9b3f",
+      "result": "PASS"
+    },
+    {
+      "path": "lint.log",
+      "sha256": "41b27a4c7bf20a5d2f5d2cc4d61b9793e9131db68c897d0c8c1a1bae0eebb881",
+      "result": "PASS"
+    },
+    {
+      "path": "node.log",
+      "sha256": "d3eea821293d9d21f0f53b77850dfda031d14c4a6d80edcf3a53cb0705c38143",
+      "result": "PASS"
+    }
+  ],
+  "tested_php_files": [
+    {
+      "path": "intranet/SifInternalSensitiveDiscountIntakeClient.php",
+      "blob": "832e81347795fd8f799cfa62e545fe1449902145"
+    },
+    {
+      "path": "intranet/SifInternalUC020bProjectionClient.php",
+      "blob": "85b46d20e6654b7b4ee197d529f16b0f36719152"
+    },
+    {
+      "path": "intranet/UC020bSecretaryEvidenceGate.php",
+      "blob": "a6d1eca4485a7401a3fee6fab5c9d2519a217463"
+    },
+    {
+      "path": "intranet/UC020bSecretaryProjectionGate.php",
+      "blob": "85ade303bd50fe48a54149d4b3a4b06079cdd633"
+    },
+    {
+      "path": "intranet/ajax/alumnes/manageSensitiveDiscountEvidence.php",
+      "blob": "d7d4004f52fd562311571b6bccbf8211f8b8921d"
+    },
+    {
+      "path": "intranet/ajax/alumnes/projectSensitiveDiscountPrice.php",
+      "blob": "0a748a0efc9b06d58d851e4bd46d92c65c521d35"
+    },
+    {
+      "path": "intranet/ajax/alumnes/requestSensitiveDiscountCase.php",
+      "blob": "e7385921d301b84d937f33e792149d35e17468f7"
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-curl-pure.php",
+      "blob": "a8af9c0b44c9e362b2bfe46f2c7b321fc69cf138"
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-transport-pure.php",
+      "blob": "309c6217134c0455fe023799b5f804bc9a4c2e49"
+    },
+    {
+      "path": "intranet/tests/uc020b-secretaria-evidence-gate-pure.php",
+      "blob": "01e74f0555c4b05b30745f121d2b9f75ad79060a"
+    },
+    {
+      "path": "intranet/tests/uc020b-secretaria-page-static.php",
+      "blob": "d1fa14fe614546aad8708608ca762d8ad9e1eba2"
+    },
+    {
+      "path": "intranet/tests/uc020b-signed-case-intake-pure.php",
+      "blob": "e07e0776ab5f9cece0f94721d08fe7a15e6491ba"
+    },
+    {
+      "path": "intranet/validar-descomptes-sensibles.php",
+      "blob": "523976e4edcf8eae12abe171f184a81ba4081835"
+    },
+    {
+      "path": "sif/config/uc020b-intake.php",
+      "blob": "d7d8f8fb64a768cf8c1a5d8420f36e7ac24d75fc"
+    },
+    {
+      "path": "sif/config/uc020b-projection-hooks.example.php",
+      "blob": "57ce8ce21cbe7ebd25529c2492a93634be8eec67"
+    },
+    {
+      "path": "sif/config/uc020b-projection.php",
+      "blob": "582df043a15d1461e0ccf223d4f5480f7fff74a1"
+    },
+    {
+      "path": "sif/config/uc020b-stage.php",
+      "blob": "b1ed73eb41c612360de61497765215f791add57e"
+    },
+    {
+      "path": "sif/public/api/discount-sensitive/intake.php",
+      "blob": "9a869c1a54e8853e921d70db0fb5948c94e93eb6"
+    },
+    {
+      "path": "sif/public/api/discount-sensitive/projection.php",
+      "blob": "f6f34fd22d4a687cbe60080246a578e7943abe13"
+    },
+    {
+      "path": "sif/public/api/discount-sensitive/stage-pending.php",
+      "blob": "9f880345c9b94e376fa54407e679874a23f74c06"
+    },
+    {
+      "path": "sif/scripts/grant-discount-evidence.php",
+      "blob": "594229f180a56ec037d6961cf73987cd5c028f3b"
+    },
+    {
+      "path": "sif/scripts/inspect-uc020b-legacy-projections.php",
+      "blob": "1a56022882fb5d57dbad95eedd77b164808a8943"
+    },
+    {
+      "path": "sif/scripts/process-discount-evidence-notices.php",
+      "blob": "4fa2bdc35fcaf03d390e35029291fa80382f86e6"
+    },
+    {
+      "path": "sif/src/Domain/PrismaStudentDiscountPolicy.php",
+      "blob": "a72aceebd29f68f9892ae95603147948897c6713"
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationLineRepository.php",
+      "blob": "0f529cc91834d91b5b254fbbc5f81bb4e41cbd3d"
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationPartyRepository.php",
+      "blob": "6f757ed85e4f13ff13e518c72a5f54c271fa12cb"
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationRepository.php",
+      "blob": "1c7ad52f058f7bf67820e6151ef3b8bc16e57928"
+    },
+    {
+      "path": "sif/src/Repository/DiscountValidationRepository.php",
+      "blob": "137fa459d1b941d248175d4ac183ea6815fef3b0"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "blob": "897dfe41d91808a2be83b2796e545ca40b573131"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "blob": "dffc0783e25a5ee4993df2a598a2cb2f2e89639c"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceRepository.php",
+      "blob": "a88943b9ffc0cbd54ead7edac2a904b9530f4558"
+    },
+    {
+      "path": "sif/src/Repository/LegacyPrismaStudentHistoryRepository.php",
+      "blob": "7b6c74447d21c9277f27c229567c216c8764ee33"
+    },
+    {
+      "path": "sif/src/Repository/OperationalEventRepository.php",
+      "blob": "8765f00bce674af634fafb5d736d0d418094dbe9"
+    },
+    {
+      "path": "sif/src/Repository/PaymentRepository.php",
+      "blob": "81db57f2d41bb686f53be424ef4abf3a90041396"
+    },
+    {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "blob": "3c4c304dd41623c7cb218878920d3139f25f5a33"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php",
+      "blob": "e6f92bf42fb50d9739119c6b6fa4bce2c8b2488c"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+      "blob": "29041fc52d53dfd205d0eafecd76941f0844f067"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionPolicy.php",
+      "blob": "b4bcbd7b51d98f89b33b199c18a6c35e403fde87"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+      "blob": "50d2c1c60ce3c877218231b96a05be7afca4e334"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceDenialAcceptancePolicy.php",
+      "blob": "2df0cbda3a464d657709f37f07b4857c67313216"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentPolicy.php",
+      "blob": "779c73542f2cb6b12daa132b08a3af12e9507e40"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceGrantAdminService.php",
+      "blob": "63dee3a3f086b5d859afd47dddbdcfa5e48831de"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeContent.php",
+      "blob": "1cd00842670220ee86f5cac8a7a6bca96a98ece0"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeDeliverySource.php",
+      "blob": "f5cef59c108e00b72ca5b849fbdb0850178fda4b"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticePlan.php",
+      "blob": "cbdffb0d909146bfa16efa34a0bb5f5c79edf405"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidencePurgeService.php",
+      "blob": "ca72d8e9b7fe5a9a26776af0dd61d90e2f17f62c"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceResolutionService.php",
+      "blob": "13234959a5744bd8e39b729c9e179647e611332c"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceRetentionGate.php",
+      "blob": "5b0de3f11e66bfed204d66af19ad55ed8be40196"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceReviewedCustody.php",
+      "blob": "42a7fd481a4e03fbeecb6fbb8a9b118effc50b78"
+    },
+    {
+      "path": "sif/src/Service/DocumentaryPrismaStudentDecisionPolicy.php",
+      "blob": "d77ef7075c788b3388cf3d4613ff54151559b300"
+    },
+    {
+      "path": "sif/src/Service/EnrollmentFundTransferService.php",
+      "blob": "61dc80d6c0f055235658a4e813d395c3a67b19fe"
+    },
+    {
+      "path": "sif/src/Service/GroupSchoolPayerTakeoverGuard.php",
+      "blob": "170bd1fdcf6e4c54d202de4e5c953e2852124c8a"
+    },
+    {
+      "path": "sif/src/Service/InvoiceService.php",
+      "blob": "28b410a83b09e0bddacf4b2a550366ab43fd260f"
+    },
+    {
+      "path": "sif/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php",
+      "blob": "9895600b75758f09ad01bb7f553e61256b6070f9"
+    },
+    {
+      "path": "sif/src/Service/ManualFirstFractionCanonicalIssuer.php",
+      "blob": "bf9c28274ba86a8f6aeba2cc9f07915b1169087f"
+    },
+    {
+      "path": "sif/src/Service/PaymentLinkSourceBlockGuard.php",
+      "blob": "e6295a2667be4dca99925dabf576bdf9460e90f5"
+    },
+    {
+      "path": "sif/src/Service/PaymentService.php",
+      "blob": "3a0e6d6262c973e5d3d60b735245f1e1a51235ed"
+    },
+    {
+      "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+      "blob": "62c9aa9b1575dbb429ca47f95741a2f076bcaf6e"
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "blob": "c7524576b5b98d2c6129fc90f3012d29ac8a21bb"
+    },
+    {
+      "path": "sif/src/Service/RedsysCourseSifBalanceGuard.php",
+      "blob": "64702ff19646a1566e8629c4f967a9589fc88254"
+    },
+    {
+      "path": "sif/src/Service/RedsysPaymentIntentService.php",
+      "blob": "10bfda86e28a84d7f87d4751190db840b4f27985"
+    },
+    {
+      "path": "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+      "blob": "098b5158b83ffb254cdd45699db47836c5dc7a08"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountApprovedAmountBinder.php",
+      "blob": "80e3283c76e42c4d7c672e42b1591b874fb1e878"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountApprovedAmountQuoteSource.php",
+      "blob": "79606d64297e40d473b1e93c63570d00cfb84c4b"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountAuthorizedProjectionAdapter.php",
+      "blob": "06b28c91b5aecf35a1113f3fb822c8227f3aa1b5"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCaseIntakeAuthority.php",
+      "blob": "896afb8ed2f8675406f5431ef9c9903924b42af8"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCaseRegistrationService.php",
+      "blob": "daabc6e50c57dfff496c909e032d926f8409052e"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCheckoutProvenanceReader.php",
+      "blob": "444e1352a1565351222245142cd818b85844d181"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCommitAcknowledgement.php",
+      "blob": "620bba7b68f58a6fb70fb84cca535029c0ac7a41"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountDenialOfferPlanner.php",
+      "blob": "9be9e1c4988e366b2478235693af26f493ceb1ee"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountEconomicEffectGuard.php",
+      "blob": "66d6daac545e9e48638bb2a79add6a53acd6a1fa"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountLegacyStateInspector.php",
+      "blob": "125daacd0cb669af1bb9a5377155fcd136605b9f"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php",
+      "blob": "93641f9bbfd7628f1263c070c1b078a0d53bb125"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationPlan.php",
+      "blob": "5b63eba019965421faf9580828eb20d5c9a07c8d"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNoticeDeliverySource.php",
+      "blob": "2eead7bcd9b0f0fe7a75cedf6c803028d6d15bf9"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "blob": "84ecccea1a47642901ee7a0e0e11406483b22c79"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingCommercialStager.php",
+      "blob": "36374632b64880f65777eaaf526356cdc4a29013"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingEnrollmentGuard.php",
+      "blob": "a6a52c0decd9c9115e1849829b7e2307ab66fff2"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPendingReceiptIntegrity.php",
+      "blob": "18afeb2d1615fb7d427ad11c7601c4d709ff0cca"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionApplication.php",
+      "blob": "3c52c8361a90653fc1079f22065b8aa0f42ab0b6"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionBackend.php",
+      "blob": "fc6144ae2d8b4151613dc163a1d99cd1a863d4c1"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionCaseAuthority.php",
+      "blob": "a1f88fd59555b6a89533444b8f8ef47337cf873c"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionCoordinator.php",
+      "blob": "7d0c2a156c917b89eb658ef3eb991760966afd2e"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionFinalizer.php",
+      "blob": "9461522c38fcb837c4202849d273a2cae5f70331"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionJournal.php",
+      "blob": "4decca0ed5170510433dc683dd0d968fe153c2a3"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionPayload.php",
+      "blob": "ba6b83055cb6effa0ba0d44cf4ce1155eeb4b75e"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionPreflight.php",
+      "blob": "743164ce4f4754fbe05c1968cfa10e484954ca6c"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionReconfirmation.php",
+      "blob": "fef4102c27635ba11b66872a3523aa9a2349cb0f"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionRecoveryPolicy.php",
+      "blob": "ce07ce7ce64732b9f0f114bb5288419d63426140"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionServiceFactory.php",
+      "blob": "d07baa50cd399fc9be573caca3b6c21909c2c52d"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionWebConnection.php",
+      "blob": "ce8d40df2f2272732408a8bb4304f4138bb4cc2a"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPublicLineFactory.php",
+      "blob": "f4adfe3ca840ad0ba599fb951dbef63ac7b70bc0"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+      "blob": "579aebb8f669f794f2bfee2fa10684c6a286e50e"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebReceipt.php",
+      "blob": "333f98a8d4b15023e407044e65095aabe7e43e3a"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebReceiptVerifier.php",
+      "blob": "66129bc0a56bba0d89ed5e631e92f56008c3a487"
+    },
+    {
+      "path": "sif/src/Service/Uc116ReleaseManifestGuard.php",
+      "blob": "e9b5518f5ba22244b5574999c6d15584331d2c19"
+    },
+    {
+      "path": "sif/tests/Support/Uc020bProjectionFlowPdo.php",
+      "blob": "7a4ecba6991afbc62b16a4e7275a9f11e7158c8d"
+    },
+    {
+      "path": "sif/tests/Unit/PrismaStudentDiscountPolicyTest.php",
+      "blob": "d0dd9d199198f59dbd3e99d1c54e3d5649190209"
+    },
+    {
+      "path": "sif/tests/Unit/ResolvedInvoiceVisibilityPolicyTest.php",
+      "blob": "1a98abcd6d922934bab5aa7cb3db0c7d1b3afefb"
+    },
+    {
+      "path": "sif/tests/run-uc020-balance-conservation-property-offline.php",
+      "blob": "032dbe74d49e14353404886dc475ed1c89767cd3"
+    },
+    {
+      "path": "sif/tests/run-uc020-commercial-pdo-no-db.php",
+      "blob": "d730706ba25f048c61ba11664099950d6080b19c"
+    },
+    {
+      "path": "sif/tests/run-uc020-course-balance-pdo-offline.php",
+      "blob": "c87555ae1c98b5f35cfa8354f8bde7b5acef7581"
+    },
+    {
+      "path": "sif/tests/run-uc020-discount-repo-failclosed-offline.php",
+      "blob": "9a05d42aee92408eb30653887840835983ce3b95"
+    },
+    {
+      "path": "sif/tests/run-uc020-discount-sqlstate-offline.php",
+      "blob": "7d51eb5134e01ca1866cac058242d8c3fe7b4d61"
+    },
+    {
+      "path": "sif/tests/run-uc020-enrollment-payment-lock-pdo-offline.php",
+      "blob": "00a621a625abcbb96d28a353a7509b6df433a0af"
+    },
+    {
+      "path": "sif/tests/run-uc020-integration-offline-suite.php",
+      "blob": "b3df2445e2b2ceb778dfbb8fa0cbdab3cc7fdcc2"
+    },
+    {
+      "path": "sif/tests/run-uc020-pay-guards-composed-pdo-offline.php",
+      "blob": "de8af659571050bf2258bda25efebb41438310a6"
+    },
+    {
+      "path": "sif/tests/run-uc020-payment-preflight-composed-pdo-offline.php",
+      "blob": "9ef0406ad54f5344a4dac8d9df1dadaa15229ef8"
+    },
+    {
+      "path": "sif/tests/run-uc020-payment-source-block-pdo-offline.php",
+      "blob": "919fe59bd68c18afef3ef3ddaa764ffc0453c0a1"
+    },
+    {
+      "path": "sif/tests/run-uc020-school-payer-guard-pdo-offline.php",
+      "blob": "280876e4cc2aa78818125856ea7c6579eb569a97"
+    },
+    {
+      "path": "sif/tests/run-uc020a-historical-tariff-id-bounds-offline.php",
+      "blob": "6d198f6880269ec91d3975798ad36cbe1d9c85cd"
+    },
+    {
+      "path": "sif/tests/run-uc020a-history-pdo-failclosed-offline.php",
+      "blob": "305d4f1fa4114cad88650a0d382f4f98a32f26a1"
+    },
+    {
+      "path": "sif/tests/run-uc020a-pdo-modes-offline.php",
+      "blob": "1fa4b48fa5f82a3b8a0c157304b79826b086959d"
+    },
+    {
+      "path": "sif/tests/run-uc020a-policy-sql-parity-offline.php",
+      "blob": "08bf90566743a43db30259cd03eb529a7ef5bae6"
+    },
+    {
+      "path": "sif/tests/run-uc020b-approved-amount-fakepdo.php",
+      "blob": "5a585231a024254bd3d4538594344df1ef703c41"
+    },
+    {
+      "path": "sif/tests/run-uc020b-authorized-projection-adapter-pure.php",
+      "blob": "6962f440f3195a76b4cd9d9d179a4999b23233a6"
+    },
+    {
+      "path": "sif/tests/run-uc020b-canonical-backend-fakepdo.php",
+      "blob": "87edf7d04c8e025ee522ce1fff777cf45fecee89"
+    },
+    {
+      "path": "sif/tests/run-uc020b-case-intake-authority-fakepdo.php",
+      "blob": "67b69133bb9857410abd2a49c6b009092b0375f3"
+    },
+    {
+      "path": "sif/tests/run-uc020b-case-registration-fakepdo.php",
+      "blob": "aefcb655fe6545c0c84553aa535ec90de92df356"
+    },
+    {
+      "path": "sif/tests/run-uc020b-commit-acknowledgement-offline.php",
+      "blob": "8f5a341943636f17c80009fa8ca20f7f86cf1f05"
+    },
+    {
+      "path": "sif/tests/run-uc020b-denial-offer-pure.php",
+      "blob": "2492dea4009477796e98db8aec7d27c5afb13922"
+    },
+    {
+      "path": "sif/tests/run-uc020b-documentary-ap-decision-pure.php",
+      "blob": "f23a2b48a9b284a3e970a7808784dbe6132c9a61"
+    },
+    {
+      "path": "sif/tests/run-uc020b-economic-effects-offline.php",
+      "blob": "fb529a7f439c0225530452b7db98c68a19ce1b1d"
+    },
+    {
+      "path": "sif/tests/run-uc020b-factory-flow-fakepdo.php",
+      "blob": "378bcfdd0731f732daf3209d57f21ecc263254df"
+    },
+    {
+      "path": "sif/tests/run-uc020b-intake-surface-static.php",
+      "blob": "c081af8756aebcf0d55b8281f6082a0c8aee5ca5"
+    },
+    {
+      "path": "sif/tests/run-uc020b-legacy-inspector-pure.php",
+      "blob": "1145edc6a59ba36a175e35ed605541e9517b3669"
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php",
+      "blob": "adfb9c4f2643a1cb9bdcc48305a870645d2a99c1"
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-plan-pure.php",
+      "blob": "77e0e7c2b65e3e7a9e82b1a600d4b260cb6c0c7c"
+    },
+    {
+      "path": "sif/tests/run-uc020b-offline-suite.php",
+      "blob": "64c2fb907ef1bf390d51b7c534c347e0e303b184"
+    },
+    {
+      "path": "sif/tests/run-uc020b-pending-receipt-integrity-pure.php",
+      "blob": "e2db08dc4de10e7506f443e2c413f0168e026add"
+    },
+    {
+      "path": "sif/tests/run-uc020b-pending-web-enrollment-fakepdo.php",
+      "blob": "5600398615e99e68e93346312c586c58f7ca2782"
+    },
+    {
+      "path": "sif/tests/run-uc020b-postdone-notification-pure.php",
+      "blob": "79d1817fcc59a4d33af5b830bf88710278143859"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-coordinator-pure.php",
+      "blob": "04abe81ca389189d66930b62ec2a31f652df3700"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php",
+      "blob": "746fadf8b82ae09396de92dd8e9e7e137cacea35"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-finalizer-fakepdo.php",
+      "blob": "84d236eb5e69322a853d1cb3ab022900d251ab08"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-journal-fakepdo.php",
+      "blob": "de84f97a33505a048d7081c4177ee766a9ae6e43"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-payload-pure.php",
+      "blob": "958fa713741d6097ff389617045be3c2f3624c1d"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-preflight-fakepdo.php",
+      "blob": "d494f8edc0365adcb2e63dde15bf800b230389e2"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php",
+      "blob": "99274204593a52167765afded7ae7d78c3d87c16"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-recovery-pure.php",
+      "blob": "912728e398d882f47641ee4ca52d671ee2c4e400"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-route-config-offline.php",
+      "blob": "41f701a4e3270a29478e4ad81576e7a0d5df36a8"
+    },
+    {
+      "path": "sif/tests/run-uc020b-public-line-pure.php",
+      "blob": "6589fbd27259b75f218d1bae64c2d9374b350b30"
+    },
+    {
+      "path": "sif/tests/run-uc020b-sensitive-invoice-projection-pure.php",
+      "blob": "16e8834a259d3ce6c62250d1d4f32b960b9e9b6f"
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-commercial-stager-fakepdo.php",
+      "blob": "c0d1e0572c5b4ed18c05373bc23d02958567481c"
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-projection-writer-fakepdo.php",
+      "blob": "227534831c50278e1e9e46f42af04c536c68f899"
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-receipt-verifier-fakepdo.php",
+      "blob": "8cf87ef6a2e20d932c7c445db481329657f9f47a"
+    },
+    {
+      "path": "sif/tests/run-uc112-specialized-bank-reuse-no-db.php",
+      "blob": "d8c7c4a541eb4bfd9388ed93599d81d68047e2df"
+    },
+    {
+      "path": "sif/tests/run-uc116-checkout-provenance-gate-fakepdo.php",
+      "blob": "dfbfbdf49a1f5825b36c3825e33cab63207ad00b"
+    },
+    {
+      "path": "sif/tests/run-uc116-checkout-provenance-pure.php",
+      "blob": "8da80370e3829f0207992392a479dedc9bcb1d52"
+    },
+    {
+      "path": "sif/tests/run-uc116-commercial-projection-fakepdo.php",
+      "blob": "b719e14bf3a2b9d47a87dc891a9a9206ab2c4293"
+    },
+    {
+      "path": "sif/tests/run-uc116-commercial-projection-policy-pure.php",
+      "blob": "758b8b57a0ba626704e52d1d0cc2e13684c6d3e1"
+    },
+    {
+      "path": "sif/tests/run-uc116-denial-acceptance-pure.php",
+      "blob": "2b692c9b18e739c88ade88e64c0e5585c66c8d00"
+    },
+    {
+      "path": "sif/tests/run-uc116-enrollment-policy-pure.php",
+      "blob": "734df11f3f16bf0c707e9142642a1b15c95f6e18"
+    },
+    {
+      "path": "sif/tests/run-uc116-lifecycle-fakepdo.php",
+      "blob": "8741869ed315d863cfda9e9f3b1209d31e695181"
+    },
+    {
+      "path": "sif/tests/run-uc116-notice-delivery-source-fakepdo.php",
+      "blob": "7a9de510fc6fbeea91ca35233ffb13c7040c6fcc"
+    },
+    {
+      "path": "sif/tests/run-uc116-release-manifest-guard-pure.php",
+      "blob": "2e6a4b2e8bf0fdbbccf7dbf628fb489469dbf16c"
+    },
+    {
+      "path": "sif/tests/run-uc116-review-retention-pure.php",
+      "blob": "a2457c59cfaa9a4434cd02c65ec57d41d21c084e"
+    },
+    {
+      "path": "sif/tests/run-uc116-secretary-grants-fakepdo.php",
+      "blob": "f9f6b986407efdf1596a68e86568a2b5173684b9"
+    },
+    {
+      "path": "sif/tests/uc020_offline_runner_selftest.php",
+      "blob": "bb92c05217266a380c701fc7e5e4dea7c7eeed17"
+    },
+    {
+      "path": "sif/tests/uc020b_offline_runner_selftest.php",
+      "blob": "c300cbbede95daf4b1edc209dabee3e56ed30205"
+    },
+    {
+      "path": "web/ajax/calcularPreu.php",
+      "blob": "9c080f0fe5b6978325c619675084b36f8676c890"
+    },
+    {
+      "path": "web/ajax/enviarInscripcio.php",
+      "blob": "d005e4c82834b2ecc26f1ae9f730cfa2b6bcface"
+    },
+    {
+      "path": "web/ajax/requestSensitiveDiscountPendingEnrollment.php",
+      "blob": "5cbee64889505b2da12243f5ee84f661ca9aa517"
+    },
+    {
+      "path": "web/inc/UC020bPendingEnrollmentWriter.php",
+      "blob": "2463969cd834754d97786a0f5dbddd46090cae1b"
+    },
+    {
+      "path": "web/inc/UC020bPendingSchemaReadiness.php",
+      "blob": "7be965bc37e741acc06660b6332250f537b08f43"
+    },
+    {
+      "path": "web/inc/UC020bPendingSelectionGuard.php",
+      "blob": "864e5fda6621d64c51c49ad34e9c8e6e9a2caeb2"
+    },
+    {
+      "path": "web/inc/UC020bPendingStageRecovery.php",
+      "blob": "158a51e13e2bf01a839b1a0bce44bc3e1ee74331"
+    },
+    {
+      "path": "web/inc/UC020bSensitiveDiscountAdmission.php",
+      "blob": "7e8f5f2d8423d9a71438c5353f2303fcca435e44"
+    },
+    {
+      "path": "web/inc/UC020bWebStageClient.php",
+      "blob": "4980c646462724b32854be42a7a27c854ae49713"
+    },
+    {
+      "path": "web/inc/buscarAlumneJornada.php",
+      "blob": "6720e1ca5ea1ad96d13cc1ee58ec7466ede4e6cc"
+    },
+    {
+      "path": "web/inc/buscarAlumnePrisMa.php",
+      "blob": "72f2ddb5686634431c126a3218ee30dbc771d0e8"
+    },
+    {
+      "path": "web/scripts/preflight-uc020b-pending-readonly.php",
+      "blob": "2ebede9a92d584a500536041c0e4f90a5bdbffae"
+    },
+    {
+      "path": "web/scripts/uc020b-recover-pending-stage.php",
+      "blob": "232f0ffd9087531b52e457ccf1322f8a3ca22062"
+    },
+    {
+      "path": "web/tests/run-uc020b-web-stage-offline.php",
+      "blob": "05fd8450e49386362a6c33033791279a7e791ddf"
+    },
+    {
+      "path": "web/tests/uc020_ap_fallback_validate_simulated_test.php",
+      "blob": "0c6217a31371e5af7c6272f0d2e4492c6baedc01"
+    },
+    {
+      "path": "web/tests/uc020_preview_error_http_503_offline.php",
+      "blob": "be87e94863d638724665be3fa4db46fc361a1396"
+    },
+    {
+      "path": "web/tests/uc020a_history_lookup_failclosed_offline_test.php",
+      "blob": "1b92a2197e0e7c636253eb8d7f537da17d890bad"
+    },
+    {
+      "path": "web/tests/uc020b_pending_enrollment_writer_fakepdo.php",
+      "blob": "6c126be6de31583607834ef6986be1f829f264de"
+    },
+    {
+      "path": "web/tests/uc020b_pending_selection_pure.php",
+      "blob": "b5307353920aec5b056ce0192202966f244a8df7"
+    },
+    {
+      "path": "web/tests/uc020b_pending_stage_recovery_cli_offline.php",
+      "blob": "56ee38ea12b97be0bc28f85ae61758621f985110"
+    },
+    {
+      "path": "web/tests/uc020b_pending_stage_recovery_fakepdo.php",
+      "blob": "69f0aaf31394f781aae4811cc622e27204d4ff36"
+    },
+    {
+      "path": "web/tests/uc020b_pending_ui_static.php",
+      "blob": "001fc9f1162863da1e0c8d35e1b42e2a1159019c"
+    },
+    {
+      "path": "web/tests/uc020b_schema_readiness_cli_offline.php",
+      "blob": "785bd8a2d7f995b6202a2b0022661dbff3de78ba"
+    },
+    {
+      "path": "web/tests/uc020b_schema_readiness_fakepdo.php",
+      "blob": "351b596135557ff14bf95023123a867f48b06375"
+    },
+    {
+      "path": "web/tests/uc020b_sensitive_admission_pure.php",
+      "blob": "55c155c2545821289e3541e0fc6fe653460b509b"
+    },
+    {
+      "path": "web/tests/uc020b_web_stage_curl_failclosed_pure.php",
+      "blob": "83c26696a54416f73f8e19fbffb916f9fd3b6536"
+    },
+    {
+      "path": "web/tests/uc020b_web_stage_hmac_pure.php",
+      "blob": "6665700264029b9e856a6f8853572873da32a3d5"
+    }
+  ],
+  "upstream_preservation": {
+    "examined_paths": 606,
+    "byte_identical": 602,
+    "adapted_with_main_changes_preserved": [
+      {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "main_blob": "59e2f399581eaf3ec36d48753f8f3d21cacb9981",
+        "combined_blob": "a61d9ccc377d31b1e98e9f7fb4bff6863da9e314"
+      },
+      {
+        "path": "sif/config/pay-domain-deployment.json",
+        "main_blob": "5ecb7b531e37cededb87efc31e353a906d70e1cd",
+        "combined_blob": "a1732ed83b536f7c9ca068cf837dfacf5a064213"
+      },
+      {
+        "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+        "main_blob": "517657fea9cdcf5343f6e49390e056bc3db3c8fb",
+        "combined_blob": "897dfe41d91808a2be83b2796e545ca40b573131"
+      },
+      {
+        "path": "sif/src/Service/InvoiceService.php",
+        "main_blob": "0973635f92d474ada9dbb9f969d7dec0277ab118",
+        "combined_blob": "28b410a83b09e0bddacf4b2a550366ab43fd260f"
+      }
+    ]
+  },
+  "manifest": {
+    "sif_paths": 1156,
+    "all_incoming_main_paths_preserved": true,
+    "missing": []
+  },
+  "reviews": {
+    "github_reviews": 0,
+    "unresolved_threads": 0,
+    "no_synthetic_approval": true
+  },
+  "environment_validation": "NOT_RUN",
+  "deployment": "NOT_RUN",
+  "merge_result": "To be verified through normal GitHub merge with expected head SHA; PR1317 records the final result.",
+  "approval_status": "EXPLICIT_USER_AUTHORIZATION_TO_REVIEW_AND_MERGE_IF_COMPATIBLE",
+  "approval_source_quote": "revisa si es pot integrar la pr amb el main i si es pot  integra-la",
+  "prior_auto_review_rejection": "Historical: first question did not clearly supersede initial no-merge instruction; no merge or bypass then. Superseded by explicit follow-up instruction.",
+  "post_confirmation_review": {
+    "main_unchanged": true,
+    "tested_php_blobs_still_identical": 187,
+    "artifact_hashes_match": true,
+    "mergeable": true,
+    "reviews": 0,
+    "unresolved_threads": 0
+  }
+}

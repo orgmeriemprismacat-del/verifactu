@@ -122,7 +122,7 @@ final class Uc112BankProofStmt extends PDOStatement
         if (str_starts_with($query, 'SELECT * FROM REDSYS_PAYMENT_INTENT WHERE DS_ORDER = ?')) {
             if (($params[0] ?? null) === ($this->db->intent['DS_ORDER'] ?? null)) {
                 $this->rows = [$this->db->intent];
-            }
+            }else{foreach($this->db->historicalIntents as $historical){if(($historical['DS_ORDER']??null)===($params[0]??null))$this->rows=[$historical];}}
             return true;
         }
 
@@ -551,7 +551,7 @@ $check('no bank SQL outside the transaction', count($pdo->queries) === $queriesB
 $pdo->tx = true;
 $unnotified('empty caller UUID is rejected', 409, 'CURS', '');
 $pdo->sqlErrorSource = 'redsys_payment_intent';
-$unnotified('unnotified enrollment SQL error propagates', 'PDOException');
+$unnotified('unnotified enrollment SQL error is normalized to 503', 503);
 $pdo->sqlErrorSource = null;
 $pdo->unnotifiedBySource = [];
 
@@ -566,6 +566,7 @@ $historical['SOURCE_TYPE'] = 'USOC_ALUMNE';
 $historical['STATUS'] = 'CANCELLED';
 $historical['EXPIRES_AT'] = '2026-01-01 00:00:00';
 $ledgerProof = [
+    'UUID_OPERATION' => 'usoc-operation',
     'UUID_INTENT' => $historical['UUID_INTENT'],
     'DS_ORDER' => $historical['DS_ORDER'],
     'IDPAG' => 42,
@@ -701,19 +702,26 @@ $scopeGate = new ReflectionMethod(
     'assertRetiredEnrollmentOrdersStillUnpaid'
 );
 $scope = static function (string $label, int|string|null $expected) use (
-    $scopeGate, $courseService, $pdo, $check
+    $scopeGate, $courseService, $pdo, $check, $curIntent, $historical
 ): void {
-    $actual = null;
+    // Each scenario has one persisted order. Earlier CURS/USOC cases reused
+    // placeholder UUID/order bytes; reset its authoritative row with the
+    // selected proof instead of retaining the prior scenario's other source.
+    if($pdo->retirements!==[]){
+        $pdo->intent=($pdo->retirements[0]['SOURCE_TYPE']??null)==='CURS'?$curIntent:$historical;
+        $pdo->historicalIntents[$pdo->intent['UUID_INTENT']]=$pdo->intent;
+    }
+    $actual = null;$diagnostic='';
     try {
         $scopeGate->invoke($courseService, $pdo, 42, 7);
     } catch (SifException $error) {
-        $actual = $error->getCode();
+        $actual = $error->getCode();$diagnostic=$error->getMessage();
     } catch (PDOException $error) {
         $actual = 'PDOException';
     } catch (Throwable $error) {
         $actual = get_class($error);
     }
-    $check($label, $actual === $expected);
+    $check($label.($actual!==$expected?' [actual='.json_encode($actual).', expected='.json_encode($expected).'; '.$diagnostic.']':''), $actual === $expected);
 };
 $pdo->retirements = [];
 $scope('new enrollment without historical retirement is allowed', null);
@@ -779,7 +787,7 @@ if (!is_string($source)) {
             $courseEnd === false ? null : $courseEnd - $courseStart);
     $stageAt = strpos($courseBody, '$staged = $this->commercialStager->stage(');
     $checkAt = strpos($courseBody, '$this->assertVerifiedIndividualRetirementStillUnpaid(');
-    $existingAt = strpos($courseBody, "if ($staged['uuid_intent'] !== null)");
+    $existingAt = strpos($courseBody, 'if ($staged[\'uuid_intent\'] !== null)');
     $check('CURS checks verified bank retirement before reuse or new order',
         $stageAt !== false && $checkAt !== false && $existingAt !== false
         && $stageAt < $checkAt && $checkAt < $existingAt);
@@ -793,7 +801,7 @@ if (!is_string($source)) {
         $usocEnrollmentAt !== false && $usocStageAt !== false && $usocEnrollmentAt < $usocStageAt);
 
     $curOutstandingAt = strpos($courseBody, '$this->assertNoCompetingUnnotifiedCourseIntent(');
-    $curReuseAt = strpos($courseBody, "if ($staged['uuid_intent'] !== null)");
+    $curReuseAt = strpos($courseBody, 'if ($staged[\'uuid_intent\'] !== null)');
     $check('direct CURS checks unnotified enrollment intent before reusing or creating DS_ORDER',
         $curOutstandingAt !== false && $curStageAt !== false && $curReuseAt !== false
         && $curStageAt < $curOutstandingAt && $curOutstandingAt < $curReuseAt);
@@ -815,7 +823,7 @@ if (!is_string($source)) {
         && str_contains($scan, "'CURS'")
         && str_contains($scan, "'USOC_ALUMNE'")
         && substr_count($scan, 'true, null, true') === 2
-        && str_contains($scan, "($intent['STATUS'] ?? null) !== 'PENDING'"));
+        && str_contains($scan, '($intent[\'STATUS\'] ?? null) !== \'PENDING\''));
 }
 
 // Real AP private-query method, with only the PDO connection replaced.
@@ -979,6 +987,8 @@ $pdo->sqlErrorSource = 'redsys_verified_intent_retirement';
 $actual = null;
 try {
     $apBankGate->invoke($apService, $pdo, 7, 42, '1234ABCD');
+} catch (SifException $e) {
+    $actual = $e->getCode();
 } catch (PDOException $e) {
     $actual = 'PDOException';
 } catch (Throwable $e) {
@@ -1035,7 +1045,7 @@ $check('AP only accepts signed byte-exact bank identity and canonical payer on s
     && str_contains($apSource, 'n.SIGNATURE_VALID AS NOTIFICATION_SIGNATURE_VALID')
     && str_contains($apSource, 'n.IDPAG AS NOTIFICATION_IDPAG')
     && str_contains($apSource, '&& $notificationPayerMatches')
-    && str_contains($apSource, "($intent['INTENT_STATUS'] ?? null) !== 'PENDING'"));
+    && str_contains($apSource, '($intent[\'INTENT_STATUS\'] ?? null) !== \'PENDING\''));
 $check('canonical generic service owns the one shared immutable retirement guard',
     is_string($genericSource)
     && str_contains($genericSource, 'public function assertRetiredEnrollmentOrdersStillUnpaid(')

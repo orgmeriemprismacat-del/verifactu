@@ -708,8 +708,13 @@ final class InvoiceService
             // exactly the same enrollment keys before any coverage read.
             $beforePayment = $this->requiresBeforePaymentCoverage($payload);
             $redsysCourse = $this->isRedsysCourseInvoice($payload);
-            if ($beforePayment || $redsysCourse) {
+            $enrollmentOrigins=array_filter($payload['relations']??[],static fn($r)=>is_array($r)
+                &&strtoupper((string)($r['source_type']??''))==='INSCRIPCIO'
+                &&strtoupper((string)($r['relation_type']??'ORIGIN'))==='ORIGIN');
+            if ($beforePayment || $redsysCourse || $enrollmentOrigins!==[]) {
+                foreach($enrollmentOrigins as $origin)SensitiveDiscountPaymentFence::assertOpen($db,(int)$origin['source_id'],false);
                 $this->paymentFlowLocks->lockRelations($db, $payload['relations'] ?? []);
+                SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$payload['relations']??[]);
             }
 
 

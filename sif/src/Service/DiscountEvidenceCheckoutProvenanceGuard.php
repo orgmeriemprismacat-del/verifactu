@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
+require_once __DIR__.'/SensitiveDiscountCheckoutProvenanceReader.php';
+
 use Prisma\Sif\Exception\SifException;
 
 /**
@@ -33,8 +35,10 @@ final class DiscountEvidenceCheckoutProvenanceGuard
         }
         $ownsWeb = false;
         try {
+            $uc020b=(new SensitiveDiscountCheckoutProvenanceReader())->verifyIfPresent($sif,$web,$enrollment);
+            if($uc020b!==null)return $uc020b;
             // SIF locks identify documentary origin even when WEB now says
-            // TIPUS_DESC=0/1 after an explicitly accepted denial.
+            // TIPUS_DESC=0/1 after the manual denial and price projection.
             $q = $sif->prepare(
                 "SELECT UUID_OPERATION FROM commercial_operation "
                 . "WHERE SOURCE_TYPE='UC116_DOC' AND SOURCE_ID=? LIMIT 2 FOR UPDATE"

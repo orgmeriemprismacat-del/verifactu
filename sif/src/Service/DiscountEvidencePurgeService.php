@@ -3,7 +3,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 
-/** Durable erasure intent before unlink; locks protect review/hold/erasure state. */
+/** Durable erasure intent before unlink; locks protect review and erasure state. */
 final class DiscountEvidencePurgeService
 {
     public function __construct(private DiscountEvidencePrivateStorage $storage,private DiscountEvidenceRetentionGate $retention,private DiscountEvidenceCaseAccess $access) {}
@@ -25,24 +25,22 @@ final class DiscountEvidencePurgeService
                 if($v===null||$e===null||$e['UUID_VALIDATION']!==$validation)throw SifException::conflict('UC116 purge binding changed.');
                 if(($e['EVIDENCE_TYPE']??null)!=='SOCIAL_DISCOUNT_PROOF')throw SifException::conflict('UC116 evidence kind is not supported.');
                 $this->access->assertAllowed($actor,$validation,$v['UUID_OPERATION'],$v['SUBJECT_PARTY_KEY'],'PURGE_EVIDENCE',$roles);
-                $hold=$this->one($db,'SELECT RELEASED_AT FROM discount_evidence_hold WHERE UUID_EVIDENCE=? FOR UPDATE',[$evidence]);
-                if($hold!==null&&$hold['RELEASED_AT']===null)throw SifException::conflict('UC116 evidence is under a retention hold.');
-                // Deletion cannot outrun the SIF->WEB commercial projection.
-                // REVIEW reaches these states only after the WEB journal has
-                // committed and the SIF work has been acknowledged.
+                // -03: always erase at the retention deadline. A discretionary
+                // hold cannot extend the owner's approved retention period.
+                // The manual decision must be durable. A stalled commercial
+                // projection is recovered from the review and erasure journals;
+                // it cannot prolong storage of the document.
                 $reviewQuery=$db->prepare(
                     "SELECT UUID_EVIDENCE,STATUS FROM discount_evidence_work "
                     . "WHERE WORK_KIND='REVIEW' AND UUID_VALIDATION=? LIMIT 2 FOR UPDATE"
                 );
                 $reviewQuery->execute([$validation]);
                 $reviews=$reviewQuery->fetchAll(\PDO::FETCH_ASSOC);
-                $expectedReview=(string)$v['STATUS']==='APPROVED'
-                    ? 'PROJECTED'
-                    : ((string)$v['STATUS']==='REJECTED'?'AWAITING_RECONFIRMATION':null);
-                if($expectedReview===null || count($reviews)!==1
+                $resolved=in_array((string)$v['STATUS'],['APPROVED','REJECTED'],true);
+                if(!$resolved || count($reviews)!==1
                     ||(string)$reviews[0]['UUID_EVIDENCE']!==$evidence
-                    ||(string)$reviews[0]['STATUS']!==$expectedReview) {
-                    throw SifException::conflict('UC116 erasure requires finalized commercial projection.');
+                    ||!in_array((string)$reviews[0]['STATUS'],['PENDING_PROJECTION','PROJECTED','DONE','AWAITING_RECONFIRMATION'],true)) {
+                    throw SifException::conflict('UC116 erasure requires a durable manual review.');
                 }
                 $work=$this->one($db,'SELECT * FROM discount_evidence_work WHERE REQUEST_ID=? FOR UPDATE',[$request]);
                 $payload=json_encode(['validation'=>$validation,'evidence'=>$evidence,'ref'=>$e['STORAGE_REF'],'hash'=>$e['CONTENT_HASH'],'size'=>(int)$e['SIZE_BYTES'],'actor'=>$actor],JSON_THROW_ON_ERROR);
@@ -54,11 +52,26 @@ final class DiscountEvidencePurgeService
                         throw SifException::conflict('UC116 deleted evidence lacks a completed journal.');
                     $db->commit();return ['uuid_evidence'=>$evidence,'deleted'=>true,'idempotency_reused'=>true];
                 }
-                if(!is_string($e['DELETE_AFTER']??null))throw SifException::conflict('UC116 retention date is not scheduled.');
+                $scheduleMissing=($e['DELETE_AFTER']??null)===null;
+                if($scheduleMissing){
+                    // Recover pre--03 month-end resolutions without keeping
+                    // their documents indefinitely. Dry-run remains read-only.
+                    $resolved=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',(string)($v['VALIDATED_AT']??''),new \DateTimeZone('UTC'));
+                    if($resolved===false||$resolved->format('Y-m-d H:i:s')!==($v['VALIDATED_AT']??null)){
+                        throw SifException::conflict('UC116 manual resolution date is invalid.');
+                    }
+                    $e['DELETE_AFTER']=DiscountEvidenceRetentionGate::dueAfterManualResolution($resolved)->format('Y-m-d H:i:s');
+                }
+                if(!is_string($e['DELETE_AFTER']))throw SifException::conflict('UC116 retention date is not scheduled.');
                 $due=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$e['DELETE_AFTER'],new \DateTimeZone('UTC'));
                 if(!$due)throw SifException::conflict('UC116 retention date is invalid.');
                 $this->retention->assertEligible($v,$e,$due,$now,false);
                 if($dryRun) {$db->commit();return ['uuid_evidence'=>$evidence,'eligible'=>true,'dry_run'=>true];}
+                if($scheduleMissing){
+                    $schedule=$db->prepare('UPDATE discount_evidence SET DELETE_AFTER=? WHERE UUID_EVIDENCE=? AND STORAGE_STATUS=\'READY\' AND DELETED_AT IS NULL AND DELETE_AFTER IS NULL');
+                    $schedule->execute([$e['DELETE_AFTER'],$evidence]);
+                    if($schedule->rowCount()!==1)throw SifException::conflict('UC116 retention scheduling changed concurrently.');
+                }
                 if($phase===0) {
                     if($work===null) {
                         // Missing bytes before a durable deletion intent are corruption,

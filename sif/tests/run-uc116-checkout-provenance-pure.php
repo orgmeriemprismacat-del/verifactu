@@ -3,6 +3,8 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/Exception/SifException.php';
 require dirname(__DIR__) . '/src/Domain/DecimalAmount.php';
 require dirname(__DIR__) . '/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php';
+require dirname(__DIR__) . '/src/Service/LegacyPrismaStudentPriceSnapshotResolver.php';
+require dirname(__DIR__) . '/src/Service/DocumentaryPrismaStudentDecisionPolicy.php';
 use Prisma\Sif\Service\DiscountEvidenceCheckoutProvenancePolicy as G;
 use Prisma\Sif\Exception\SifException;
 
@@ -35,7 +37,7 @@ function sample(string $decision='APPROVED'):array {
         'CONTENT_HASH'=>str_repeat('a',64),'STORAGE_STATUS'=>'READY','DELETED_AT'=>null];
     $projection=['ID_INSC'=>42,'IDPAG'=>713,'REQUEST_ID'=>$review,
         'UUID_VALIDATION'=>$uuid,'ORIGINAL_TYPE'=>5,'DECISION'=>$decision,
-        'TARGET_TYPE'=>$decision==='APPROVED'?5:1,'ORIGINAL_AMOUNT'=>'64.00',
+        'TARGET_TYPE'=>$decision==='APPROVED'?5:1,'ORIGINAL_AMOUNT'=>'64.00','BASE_AMOUNT'=>'100.00',
         'TARGET_AMOUNT'=>$decision==='APPROVED'?'64.00':'82.00',
         'STATE'=>$decision==='APPROVED'?'APPLIED':'AWAITING_RECONFIRMATION'];
     $acceptance=$decision==='APPROVED'?null:[
@@ -132,4 +134,18 @@ reject($f,'erasure proof hash is not bound to its journal');
 $f=$denied;$f[0]['PAGAMENT']='83.00';reject($f,'overpayment');
 $f=$denied;$f[0]['A_PAGAR']='1e3';reject($f,'scientific money');
 
+$manual=sample('REJECTED');$manual[3]['STATUS']='PROJECTED';$manual[5]['STATE']='APPLIED';$manual[6]=null;
+pass(G::assertEligible(...$manual)['decision']==='REJECTED','current denial needs only completed administrative projection');
+$f=$manual;$f[0]['VALID_DESC']=0;reject($f,'current denial blocks unfinished WEB state');
+$f=$manual;$f[3]['STATUS']='PENDING_PROJECTION';reject($f,'current denial blocks unfinished review');
+pass(G::assertEligible(...erased($manual))['decision']==='REJECTED','mandatory erasure preserves resolved administrative decision');
+$manualPrice=G::assertEligible(...$manual);
+pass($manualPrice['gross_amount']==='100.00'&&$manualPrice['discount_amount']==='18.00','current denial freezes the reviewed AP price');
+$db=new class extends PDO{public function __construct(){}};
+$snapshot=(new \Prisma\Sif\Service\LegacyPrismaStudentPriceSnapshotResolver())->resolve($db,[
+    'inscription'=>$manual[0]+['CURS'=>'SYNTHETIC','MES'=>'10'],
+    'course'=>['ID_PREU'=>1,'HORES'=>'30','NOM_CURS'=>'Synthetic'], 'documentary_price_projection'=>$manualPrice]);
+pass($snapshot['net_amount']==='82.00'&&$snapshot['price_rule_version']==='UC116_DOCUMENTARY_REVIEW_V2','UC116 AP resolver uses administrative projection without enrollment-date repricing');
+pass(\Prisma\Sif\Service\DocumentaryPrismaStudentDecisionPolicy::fromProof($manualPrice,$snapshot,$manual[0])['eligible']===true,'verified UC116 lineage qualifies reviewed AP without historical eligibility recomputation');
+$f=$manual;$f[5]['BASE_AMOUNT']='81.00';reject($f,'current reviewed AP price cannot exceed its immutable base');
 echo "UC116 checkout provenance pure: {$passed} PASS / 0 FAIL\n";

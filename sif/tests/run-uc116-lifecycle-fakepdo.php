@@ -35,7 +35,7 @@ $purge=static function(bool $dry=false,?DateTimeImmutable $at=null,bool $project
     $review=$db->works['review-request-001']??null;
     if($projected && is_array($review) && $review['STATUS']==='PENDING_PROJECTION') {
         $db->works['review-request-001']['STATUS']=
-            $db->validation['STATUS']==='APPROVED'?'PROJECTED':'AWAITING_RECONFIRMATION';
+            'PROJECTED';
     }
     return $worker->purge->purge($db,'worker:1',['WORKER'],$id,$at??$later,$dry);
 };
@@ -59,18 +59,19 @@ try {
     $test('decision replay requires current grant',static function()use($resolve,$db,$reject){$resolve();$db->grants=[];$reject(fn()=>$resolve(),403);});
     $test('new request cannot decide resolved case again',static function()use($resolve,$reject){$resolve();$reject(fn()=>$resolve('APPROVED','review-request-002'),409);});
     $test('resolution commit failure rolls back all metadata and outbox',static function()use($resolve,$db,$assert){$db->failCommitAt=1;try{$resolve();throw new LogicException('expected failure');}catch(RuntimeException $e){$assert($e->getMessage()==='Injected commit failure');}$assert($db->works===[]&&$db->validation['STATUS']==='PENDING'&&$db->evidence['DELETE_AFTER']===null);});
-    $test('ambiguous month end resolves review without inventing purge date',static function()use($resolve,$purge,$db,$assert,$reject){$resolve('APPROVED','review-request-001',new DateTimeImmutable('2026-01-31 10:00:00',new DateTimeZone('UTC')));$assert($db->evidence['DELETE_AFTER']===null);$reject(fn()=>$purge(),409);});
-    $test('purge refuses review with WEB commercial projection pending',
-        static function()use($resolve,$purge,$reject){$resolve();$reject(fn()=>$purge(false,null,false),409);});
+    $test('month-end review schedules April 30 and purges exactly when due',static function()use($resolve,$purge,$db,$assert){$resolve('APPROVED','review-request-001',new DateTimeImmutable('2026-01-31 10:00:00',new DateTimeZone('UTC')));$assert($db->evidence['DELETE_AFTER']==='2026-04-30 10:00:00');$assert($purge(false,new DateTimeImmutable('2026-04-30T10:00:00Z'))['deleted']===true);});
+    $test('old missing retention deadline is recoverable without a dry-run write',static function()use($resolve,$purge,$db,$assert){$resolve('APPROVED','review-request-001',new DateTimeImmutable('2026-01-31T10:00:00Z'));$db->evidence['DELETE_AFTER']=null;$at=new DateTimeImmutable('2026-04-30T10:00:00Z');$assert($purge(true,$at,false)['eligible']===true&&$db->evidence['DELETE_AFTER']===null);$assert($purge(false,$at,false)['deleted']===true&&$db->evidence['DELETE_AFTER']==='2026-04-30 10:00:00');});
+    $test('pending WEB projection does not extend document retention',
+        static function()use($resolve,$purge,$assert){$resolve();$assert($purge(false,null,false)['deleted']===true);});
     $test('purge refuses review with an invalid terminal projection state',
         static function()use($resolve,$purge,$db,$reject){$resolve();$db->works['review-request-001']['STATUS']='UNKNOWN';
             $reject(fn()=>$purge(false,null,false),409);});
-    $test('dry run neither journals nor removes',static function()use($resolve,$purge,$db,$assert,$base,$ref){$resolve();$before=$db->works;$r=$purge(true);$assert($r['dry_run']===true&&is_file($base.'/private/'.$ref)&&$db->works===$before);});
-    $test('retention hold blocks physical purge',static function()use($resolve,$purge,$db,$reject,$assert,$base,$ref){$resolve();$db->hold=['RELEASED_AT'=>null];$reject(fn()=>$purge(),409);$assert(is_file($base.'/private/'.$ref));});
+    $test('dry run neither journals nor removes',static function()use($resolve,$purge,$db,$assert,$base,$ref){$resolve();$before=$db->works;$r=$purge(true,null,false);$assert($r['dry_run']===true&&is_file($base.'/private/'.$ref)&&$db->works===$before);});
+    $test('historical hold does not extend mandatory retention',static function()use($resolve,$purge,$db,$assert,$base,$ref){$resolve();$db->hold=['RELEASED_AT'=>null];$assert($purge()['deleted']===true&&!is_file($base.'/private/'.$ref));});
     $test('deadline not reached blocks purge',static function()use($resolve,$purge,$now,$reject){$resolve();$reject(fn()=>$purge(false,$now),409);});
     $test('purge role without case grant is denied',static function()use($resolve,$purge,$db,$reject){$resolve();unset($db->grants['worker:1|PURGE_EVIDENCE']);$reject(fn()=>$purge(),403);});
     $test('missing bytes without prior journal are corruption',static function()use($resolve,$purge,$base,$ref,$db,$reject,$assert){$resolve();unlink($base.'/private/'.$ref);$reject(fn()=>$purge(),503);$assert(count($db->works)===1);});
-    $test('hold added after durable intent blocks before unlink',static function()use($resolve,$purge,$db,$base,$ref,$reject,$assert){$resolve();$db->afterCommit=static function($d){$d->hold=['RELEASED_AT'=>null];};$reject(fn()=>$purge(),409);$assert(is_file($base.'/private/'.$ref));});
+    $test('hold after durable intent does not extend mandatory retention',static function()use($resolve,$purge,$db,$base,$ref,$assert){$resolve();$db->afterCommit=static function($d){$d->hold=['RELEASED_AT'=>null];};$assert($purge()['deleted']===true&&!is_file($base.'/private/'.$ref));});
     $test('grant revoked after durable intent blocks before unlink',static function()use($resolve,$purge,$db,$base,$ref,$reject,$assert){$resolve();$db->afterCommit=static function($d){unset($d->grants['worker:1|PURGE_EVIDENCE']);};$reject(fn()=>$purge(),403);$assert(is_file($base.'/private/'.$ref));});
     $test('physical purge records tombstone and evidence proof',static function()use($resolve,$purge,$db,$base,$ref,$assert){$resolve();$r=$purge();$assert($r['deleted']===true&&!file_exists($base.'/private/'.$ref)&&$db->evidence['STORAGE_STATUS']==='DELETED'&&strlen($db->evidence['DELETION_PROOF_HASH'])===64);});
     $test('completed purge replay performs no new deletion',static function()use($resolve,$purge,$assert){$resolve();$purge();$assert($purge()['idempotency_reused']===true);});

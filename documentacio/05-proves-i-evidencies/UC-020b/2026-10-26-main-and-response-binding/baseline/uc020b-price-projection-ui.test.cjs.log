@@ -1,0 +1,27 @@
+[PASS] preparation disabled before authorized quote
+[PASS] confirmation disabled before preview and consent
+[PASS] first stage is a read-only inspection
+[PASS] request sends only case/identifier/action/CSRF
+[PASS] quoted amount and revision visible without private reason
+[PASS] only prepare becomes available after quote
+[PASS] prepare preserves business request id
+[PASS] opaque proof and explicit review still required
+[PASS] approved external proof enables server validation step
+[PASS] acknowledge sends opaque proof only after explicit review
+[PASS] verified confirmation clears capability before allowing commit
+[PASS] WEB commit requested only after SIF READY
+[PASS] DONE is not payment nor mail confirmation
+[PASS] DONE disallows another WEB CAS
+[PASS] notification is a separate post-DONE outbox operation, not SMTP
+[PASS] uncertain WEB commit blocks repeated complete
+[PASS] retry control offers safe recovery
+[PASS] after uncertain commit, retry uses reconcile and SAME request ID
+[PASS] WEB CAS is never blindly retried
+[PASS] verified READY replay resumes commit without demanding original opaque proof
+[PASS] no duplicate reconfirmation issued after READY replay
+[PASS] READY replay completes through normal fenced server action
+[PASS] unproven READY response cannot enable WEB write
+[PASS] page reload can recover a known journal ID without reapplying WEB
+UC020b Secretary commercial UI FAIL: AssertionError [ERR_ASSERTION]: missing or foreign DONE request cannot unlock post-commit actions
+    at ok (/workspace/work/oct26-binding-baseline/intranet/tests/uc020b-price-projection-ui.test.cjs:14:38)
+    at /workspace/work/oct26-binding-baseline/intranet/tests/uc020b-price-projection-ui.test.cjs:173:5

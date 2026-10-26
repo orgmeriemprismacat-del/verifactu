@@ -1,0 +1,58 @@
+[FAIL] without optional service DONE contract preserves an explicit request binding
+[PASS] no default notification side effect
+[PASS] notification enqueued only after finalizer DONE
+[PASS] queued is distinct from delivered
+[PASS] no sensitive outbox metadata leaked
+[PASS] reconciliation never retries WEB CAS
+[PASS] reconciled notification is recorded
+[PASS] post-commit queue failure yields generic 409
+[PASS] internal previous failure retained without public reason
+[PASS] queue failure cannot undo or repeat WEB commit
+[PASS] reconcile after uncertain queue still fails closed
+[PASS] failed reconciliation never writes WEB
+[PASS] outbox confirmation contract rejects malformed uuid_notification
+[PASS] bad outbox reply does not repeat WEB
+[PASS] outbox confirmation contract rejects malformed status
+[PASS] bad outbox reply does not repeat WEB
+[PASS] outbox confirmation contract rejects malformed idempotency_reused
+[PASS] bad outbox reply does not repeat WEB
+[PASS] outbox confirmation contract rejects malformed delivery_performed
+[PASS] bad outbox reply does not repeat WEB
+[PASS] outbox confirmation contract rejects malformed payment_enabled
+[PASS] bad outbox reply does not repeat WEB
+[PASS] outbox confirmation contract rejects malformed notification_sent
+[PASS] bad outbox reply does not repeat WEB
+[PASS] bad finalized validation cannot enqueue
+[PASS] invalid finalizer prevents queue execution
+[PASS] uncommitted WEB receipt prevents finalizer/notification
+[PASS] uncommitted WEB stage short-circuits both SIF and outbox
+[PASS] external SIF transaction blocked
+[PASS] external transaction prevents side effects
+[PASS] external WEB transaction blocked
+[PASS] external WEB transaction prevents any service
+[PASS] invalid actor and request rejected
+[PASS] invalid identity triggers no service calls
+[PASS] initial post-DONE uncertain enqueue
+[PASS] idempotent reconciling a committed outbox succeeds
+[PASS] failed queue recovered without replaying WEB
+[PASS] post-DONE notification reconciliation skips both WEB and price finalizer
+[PASS] notification-only recovery requires explicitly configured outbox
+[PASS] missing outbox has no effects
+[PASS] notification-only recovery does not borrow a possibly blocked payment finalizer
+[PASS] notification-only recovery propagates uncertain outbox as 409
+[PASS] failed notification-only recovery never runs WEB or finalize
+[PASS] notification-only recovery refuses external WEB transaction
+[PASS] notification-only recovery validates actor and request
+[FAIL] notification-only response is restricted and does not claim mail delivered
+[FAIL] outbox result must bind request and completed case
+[PASS] invalid recovery identity does not invoke notifier
+[PASS] mismatched outbox confirmation never repeats WEB CAS
+[FAIL] outbox result must bind request and completed case
+[FAIL] outbox result must bind request and completed case
+[FAIL] outbox result must bind request and completed case
+[FAIL] notification-only recovery refuses foreign request result
+[PASS] mismatched outbox confirmation never repeats WEB CAS
+[PASS] mismatched outbox confirmation never repeats WEB CAS
+[PASS] mismatched outbox confirmation never repeats WEB CAS
+[PASS] notification-only binding failure never calls price finalizer
+UC020b post-DONE outbox coordinator: 50 PASS / 7 FAIL
