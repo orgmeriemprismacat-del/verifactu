@@ -166,16 +166,18 @@ final class CreditBalancePayloadBuilder
 
     private function amount(mixed $value): string
     {
-        if (!is_numeric($value)) {
+        // Do not pass fiscal amounts through floating point or round unknown
+        // precision. Reuse the SIF exact-cent parser (including for UC-090).
+        try {
+            $cents = \Prisma\Sif\Domain\DecimalAmount::cents($value);
+        } catch (\Throwable) {
+            throw SifException::validation('Invalid credit amount');
+        }
+        if ($cents <= 0) {
             throw SifException::validation('Invalid credit amount');
         }
 
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
-            throw SifException::validation('Invalid credit amount');
-        }
-
-        return number_format($amount, 2, '.', '');
+        return \Prisma\Sif\Domain\DecimalAmount::format($cents);
     }
 
     private function requiredString(array $data, array $keys, string $label): string
