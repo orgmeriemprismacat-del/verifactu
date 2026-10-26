@@ -128,5 +128,57 @@
     ]
   },
   "release_builder_require_complete": "NOT_EXECUTED",
-  "main_merge_status": "NOT_MERGED"
+  "main_merge_status": "NOT_MERGED",
+  "later_main_reconciliation": {
+    "source_main_sha": "33f16191f1d8006c94a742e011ddd04162a02a90",
+    "previous_main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "main_commits_integrated_in_draft": 40,
+    "merge_commit": "b30a74b604488f8381e861b1b4babcf231e8d5e6",
+    "draft_branch_parent_shas": [
+      "81c22fc5cc255b057ea42f31a2759753e4a3fc99",
+      "33f16191f1d8006c94a742e011ddd04162a02a90"
+    ],
+    "overlap_files_since_previous_main": 1,
+    "overlap": "sif/config/pay-domain-deployment.json",
+    "main_only_sif_added": [
+      "src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "src/Service/AeatQueueOperationalAlerts.php",
+      "src/Service/AeatReconciliationRecordGuard.php",
+      "src/Service/AeatTerminalResponseConsistency.php",
+      "src/Service/AeatQueueIdInput.php",
+      "src/Service/AeatQueueHeadJsonProjection.php"
+    ],
+    "resolved_manifest_sha": "7e3c1019c7d56f4627f74b5e0907491f0bd6d162",
+    "resolved_manifest_counts": {
+      "sifFiles": 1082,
+      "webFiles": 128,
+      "webRuntimeFiles": 687
+    },
+    "compare_with_main_at_revalidation": {
+      "ahead": 8,
+      "behind": 0,
+      "changed_paths": 293,
+      "deleted_paths": 0,
+      "mergeable": true,
+      "draft": true
+    },
+    "physical_git_trees": {
+      "sif": "def023ff891cf520e36223a4b5cc3500dae4c712",
+      "web": "88a2f2eb5cacee61042510e23c3a78af4b3a33df",
+      "truncated": false,
+      "sif_missing_declared": 0,
+      "web_missing_declared": 0,
+      "runtime_missing_declared": 0,
+      "undeclared_sif_runtime": 0,
+      "private_pay_dependencies_missing": 0,
+      "cross_web_private_duplicates": 0
+    },
+    "status": "CODE_TREE_VALIDATED_STATICALLY_NO_MERGE_TO_MAIN_NO_DEPLOY",
+    "unexecuted": [
+      "PHP full lint of combined intent",
+      "Full fifth PHP projector runner",
+      "Native Node builder --require-complete",
+      "MySQL/Redsys/SMTP/AEAT/E2E"
+    ]
+  }
 }
