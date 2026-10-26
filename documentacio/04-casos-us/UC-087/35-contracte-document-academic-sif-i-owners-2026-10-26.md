@@ -1,5 +1,7 @@
 # UC087 · Contracte pendent: capacitat del document acadèmic a SIF
 
+> **SUPERADA PARCIALMENT PER [dossier38](38-tres-pendents-pack-grup-capacitat-sif-2026-10-26.md):** corregits a la mateixa branca els tres defectes de codi de composició PACK, confirmació acadèmica GRUP i capacitat SIF. Es conserva aquesta fotografia històrica. Migracions, proves natives/entorn i fiscalitat propietària continuen pendents.
+
 26/10/2026. Revisió read-only; **cap canvi de producció, DDL o execució nativa**.
 
 Baseline UC087 `575f20227d06c35308c08a8db44a8fa2ef32020f`; main nou `c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45`; tall local reconciliat `0535247e631076138a50cf99b12d5fb47bb18ccc`.

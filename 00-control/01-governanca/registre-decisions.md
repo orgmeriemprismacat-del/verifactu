@@ -4,6 +4,8 @@
 
 La resposta literal «fes» després d’enumerar consumidor GRUP, composició PACK i capacitat SIF es concreta en [DEC-UC087-TRES-PENDENTS-TECNICS-2026-10-26-02](DEC-UC087-TRES-PENDENTS-TECNICS-2026-10-26-02.md). Es preparen correccions selectives a #1307, sense nova política d’identitat/fiscalitat, activació o desplegament. Aclariment opcional demanat; no es considera el silenci aprovació. Proves natives i d’entorn ajornades, IDOtro OFF i fronts econòmics preservats.
 
+**Execució acotada del 26/10:** PACK 7c90d55cec2f63b252c7d8ee15d141476dc710e2, SIF 51550e89307dc570e9001186a98eab6d2d7e83ac i GRUP ed47df4becd1542c22854cdd368171d625e1c83d. [Dossier UC087/38](../../documentacio/04-casos-us/UC-087/38-tres-pendents-pack-grup-capacitat-sif-2026-10-26.md). DOCUMENTAT/IMPLEMENTAT en branca; 13 suites JS/fonts/models V8, Python 9 i 39 controls de font. Migració nova NO EXECUTADA; no PHP/Node natius, BD, main ni deploy. Les tres mancances de codi del dossier 37 queden superades parcialment; resta dels fronts/decisions conservada.
+
 ## 2026-10-26 · UC087/37: respostes de confirmació i replays de producte
 
 Aplicació de les decisions existents UC087/UC107/UC106: no s'aprova una nova identitat, classificació fiscal o protocol criptogràfic.

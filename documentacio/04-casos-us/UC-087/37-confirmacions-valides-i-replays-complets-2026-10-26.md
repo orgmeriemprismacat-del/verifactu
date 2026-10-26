@@ -1,5 +1,7 @@
 # UC-087/37 · Respostes de confirmació i replays PACK/GRUP
 
+> **SUPERADA PARCIALMENT PER [dossier38](38-tres-pendents-pack-grup-capacitat-sif-2026-10-26.md):** corregits a la mateixa branca els tres defectes de codi de composició PACK, confirmació acadèmica GRUP i capacitat SIF. Es conserva aquesta fotografia històrica. Migracions, proves natives/entorn i fiscalitat propietària continuen pendents.
+
 26/10/2026. Continuació sobre [PR #1307](https://github.com/orgmeriemprismacat-del/verifactu/pull/1307), mateixa branca.
 Baseline 6378229427299112771f1141ef10ca1357e3a2ad; main inicial c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45.
 Main ha avançat durant el torn a 33f16191f1d8006c94a742e011ddd04162a02a90. Codi propi 7a032a6c4a8cf56f367184a47d0ed5a39078af2d, reconciliat amb aquell main al merge 8dd7ed4869f67a6033b6308e3a613bad8a04dde6.
