@@ -218,16 +218,19 @@ final class CommercialOwnerCheckout
      * REVIEW guards separately before any economic operation. */
     private function hasReviewedOverlap(string $groupId,array $ids): bool
     {
-        $rows=$this->query("SELECT group_id,payload_hash,snapshot_json FROM uc130_payment_handoff WHERE group_id=? AND state='REVIEW'",[$groupId])->fetchAll(\PDO::FETCH_ASSOC);
+        $rows=$this->query("SELECT group_id,commercial_version,payload_hash,snapshot_json FROM uc130_payment_handoff WHERE group_id=? AND state='REVIEW'",[$groupId])->fetchAll(\PDO::FETCH_ASSOC);
         foreach($rows as $review) {
             try {$snapshot=json_decode($review['snapshot_json'],true,64,JSON_THROW_ON_ERROR);}
             catch(\Throwable) { return true; }
             $selected=is_array($snapshot)?($snapshot['enrollment_ids']??null):null;
             if(!is_array($snapshot)||($snapshot['group_id']??null)!==$groupId
+                ||($snapshot['commercial_version']??null)!==(int)($review['commercial_version']??0)
                 ||!is_string($review['payload_hash']??null)
                 ||!hash_equals($review['payload_hash'],CommercialValue::hash($snapshot))
                 ||!is_array($selected)||!array_is_list($selected)||$selected===[]||count($selected)>200) return true;
             foreach($selected as $id) if(!is_int($id)||$id<1) return true;
+            $ordered=$selected;sort($ordered,SORT_NUMERIC);
+            if($ordered!==$selected||count(array_unique($selected))!==count($selected))return true;
             if(array_intersect($ids,$selected)!==[])return true;
         }
         return false;
