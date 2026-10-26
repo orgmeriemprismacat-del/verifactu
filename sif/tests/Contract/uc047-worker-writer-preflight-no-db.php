@@ -11,7 +11,7 @@ namespace Prisma\Sif\Service {
         }
         public function syncAfterSifSuccess(\PDO $writer, array $relations, string $invoice, string $number,
             string $state, ?\PDO $sif=null, ?string $payment=null): array {
-            StubEvents::$events[]='summary'; return ['status'=>'VERIFIED'];
+            StubEvents::$events[]=$sif === null ? 'legacy-summary' : 'summary'; return ['status'=>'VERIFIED'];
         }
         public function syncPackFullPayment(...$unused): void { StubEvents::$events[]='pack-money'; }
         public function syncGroupPaymentProjection(...$unused): void { StubEvents::$events[]='group-money'; }
@@ -38,6 +38,8 @@ namespace {
         public function __construct(public bool $active=false) {}
         public function inTransaction():bool {return $this->active;}
     }
+    $originalUc047Flag = getenv('SIF_UC047_WEB_WRITE_ENABLED');
+    putenv('SIF_UC047_WEB_WRITE_ENABLED=1');
     $passed=0;$failed=0;
     function testIt(string $name, callable $action, int $code, array $events=[]): void {
         global $passed, $failed;
@@ -125,6 +127,58 @@ namespace {
     checkIt('CURS keeps monetary, summary, notification in that order',
         StubEvents::$events===['course-money','summary','notification']
         && ($courseOk['legacy_sync_executed']??false)===true);
+    // The legacy PACK/GRUP/CURS money path must remain available when the
+    // UC-047 summary writer is explicitly OFF, without requiring a third PDO.
+    putenv('SIF_UC047_WEB_WRITE_ENABLED=0');
+    StubEvents::reset();
+    $packOff = (new RedsysLegacySyncingProcessor(
+        new FakeInner($pack), $reader, new LegacySyncService()
+    ))->process($sif, ['SOURCE_TYPE'=>'PACK']);
+    checkIt('OFF PACK keeps existing money then legacy summary, no dedicated writer',
+        StubEvents::$events === ['pack-money','legacy-summary']
+        && ($packOff['legacy_sync_executed'] ?? false) === true
+        && !array_key_exists('legacy_summary_projection', $packOff));
+
+    StubEvents::reset();
+    $sharedOff = (new RedsysLegacySyncingProcessor(
+        new FakeInner($shared), $reader, new LegacySyncService()
+    ))->process($sif, ['SOURCE_TYPE'=>'SHARED_RECEIPT']);
+    checkIt('OFF shared receipt does not demand writer or trigger UC-047 summary',
+        StubEvents::$events === ['shared-money']
+        && ($sharedOff['legacy_sync_executed'] ?? false) === true
+        && !array_key_exists('legacy_summary_projection', $sharedOff));
+
+    StubEvents::reset();
+    $withdrawnOff = (new RedsysLegacySyncingProcessor(
+        new FakeInner($withdrawn), $reader, new LegacySyncService()
+    ))->process($sif, $withdrawnJob);
+    checkIt('OFF withdrawn debt does not demand UC-047 summary writer',
+        StubEvents::$events === ['withdrawn-money']
+        && ($withdrawnOff['legacy_sync_executed'] ?? false) === true
+        && !array_key_exists('legacy_summary_projection', $withdrawnOff));
+
+    StubEvents::reset();
+    $courseOff = (new RedsysLegacySyncingProcessor(
+        new FakeInner($course), $reader, new LegacySyncService(),
+        new \Prisma\Sif\Service\CourseLegacyPaymentSyncService(),
+        new \Prisma\Sif\Service\CoursePaymentNotificationService()
+    ))->process($sif, $courseJob);
+    checkIt('OFF CURS preserves existing money and outbox without summary writer',
+        StubEvents::$events === ['course-money','notification']
+        && ($courseOff['legacy_sync_executed'] ?? false) === true
+        && !array_key_exists('legacy_summary_projection', $courseOff));
+
+    putenv('SIF_UC047_WEB_WRITE_ENABLED=yes');
+    StubEvents::reset();
+    $packTruthyOff = (new RedsysLegacySyncingProcessor(
+        new FakeInner($pack), $reader, new LegacySyncService()
+    ))->process($sif, ['SOURCE_TYPE'=>'PACK']);
+    checkIt('Truthy value other than literal 1 never enables UC-047 cutover',
+        StubEvents::$events === ['pack-money','legacy-summary']
+        && !array_key_exists('legacy_summary_projection', $packTruthyOff));
+
+    if ($originalUc047Flag === false) putenv('SIF_UC047_WEB_WRITE_ENABLED');
+    else putenv('SIF_UC047_WEB_WRITE_ENABLED=' . $originalUc047Flag);
     echo "UC047 worker preflight exact-code: $passed PASS / $failed FAIL\n";
     exit($failed===0?0:1);
 }
