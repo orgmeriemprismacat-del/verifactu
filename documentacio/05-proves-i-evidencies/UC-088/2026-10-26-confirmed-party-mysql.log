@@ -1,0 +1,28 @@
+PASS: OFF does not bind recipient
+PASS: only confirmed subset is bound
+PASS: arbitrary valid checkout recipient differs from pupil and creates no bank intent
+PASS: unselected pupil retains original party
+PASS: partial payment never changes immutable product prices
+PASS: same confirmation replay does not duplicate recipient
+PASS: changed confirmed name cannot overwrite frozen party
+PASS: foreign enrollment rejected
+PASS: expired checkout confirmation rejected
+PASS: SQL failure rolls back owned transaction
+PASS: inserted recipient rolls back with failed line
+PASS: first line update rolls back when second line fails
+PASS: reader collects actual invoice history without authorizing payment
+PASS: already invoiced pupil cannot be rebound
+PASS: incoming payment from another IDPAG is not silently omitted
+PASS: matching invoice-level payment history is collected
+PASS: outgoing allocation to another invoice is not silently omitted
+PASS: orphan link is not hidden by an inner join
+PASS: legacy invoice without modern link remains visible
+PASS: pending bank intent is retained, not filtered out
+PASS: pending bank intent blocks recipient rebinding
+PASS: bank order with wrong notification IDPAG rejects
+PASS: missing payer reference cannot authorize a binding
+PASS: concurrent operation lock blocks a second binder and rolls back
+PASS: blocked concurrent binder writes no party
+PASS: 501 enrollment family is rejected rather than silently truncated
+PASS: failures leave no owned transaction active
+UC088 confirmed party and complete history: 27 PASS / 0 FAIL (MySQL fixtures only)

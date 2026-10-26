@@ -1,0 +1,44 @@
+{
+  "date": "2026-10-26",
+  "scope": "UC088 authenticated checkout recipient commercial binding, not banking execution",
+  "sourceCommit": "c0ccab3e6fd38704579e708ac4fe9be38af00cee",
+  "baseMain": "9755203d58a6b87092844288e8d2b1c0d07a75b4",
+  "decision": "DEC-UC088-RECEPTOR-CHECKOUT-2026-10-26-02",
+  "php": "8.4.27",
+  "mysql": "8.4.13",
+  "results": {
+    "dedicatedMysqlFixtureAssertions": 27,
+    "dedicatedMysqlFixtureFailures": 0,
+    "uc015OfflineChecks": 57,
+    "uc015OfflineFailures": 0,
+    "strictPayBuilder": true,
+    "phpWebInspector": true,
+    "phpSifInspector": true,
+    "packageFiles": 2854,
+    "policyScriptsPassed": 12,
+    "policyScriptsTotal": 12
+  },
+  "gitBlobs": {
+    "sif/src/Service/PackRecipientConfirmedPartyService.php": "f4a87893d60e1cefbc9ef5ad6813f228794266b1",
+    "sif/src/Repository/PackRecipientLockedHistoryRepository.php": "f5c405ddefcc62d74aa810367daecc98416d08b0",
+    "sif/tests/run-uc088-confirmed-party-mysql.php": "e98539ee825a8fe31e35d5cd08906dedf975d642",
+    "web/pagina_confirmar_facturacio_pack.php": "674ef9a8ad1d252c13982a891d70aefa3dc3dead",
+    "sif/config/pay-domain-deployment.json": "58386a479c2523f9079bcf425ebb8ab26183557c"
+  },
+  "logSha256": {
+    "2026-10-26-confirmed-party-mysql.log": "6daf5babc32ddd068108cd86bb57acfbaedeeba31a783412ca58a8d3c8bc48a6",
+    "2026-10-26-confirmed-party-pack-gate.log": "9d9497bc33fe918c83b855bb31462111518c09ba7bf6147e92acbc5f27afd6e8",
+    "2026-10-26-confirmed-party-policies.log": "343dc78327032bd998dfcc1407ab74fdd5d7b393daf39608a7c1dd4aef75ecc7"
+  },
+  "limits": [
+    "no API caller wired yet",
+    "no per-recipient bank intent or settlement connected",
+    "history rows are not proof of bank signature",
+    "first binding refuses existing bank/fiscal history",
+    "subsequent/multiline allocation executor remains pending"
+  ],
+  "deployed": false,
+  "runtimeFlagsActivated": false,
+  "realPayments": false,
+  "hostingVerified": false
+}
