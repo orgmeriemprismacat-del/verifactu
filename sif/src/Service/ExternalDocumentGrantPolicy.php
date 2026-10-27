@@ -116,7 +116,7 @@ final class ExternalDocumentGrantPolicy
             'source_channel' => 'EXTERNAL_PORTAL',
             'invoice_scope' => ['invoices' => [$invoiceUuid => 'FULL']],
             'invoice_scope_source' => 'UC080_DOCUMENT_GRANT',
-            'token_fingerprint' => null,
+            'token_fingerprint' => $grant['TOKEN_HASH'] ?? null,
         ];
     }
 
