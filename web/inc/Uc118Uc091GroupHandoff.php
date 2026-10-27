@@ -183,7 +183,7 @@ final class Uc118Uc091GroupHandoff
             || preg_match('/^[a-f0-9]{64}$/D', $finalPayloadHash) !== 1
             || $idpag <= 0
             || count($insertedIds) < 3
-            || count($insertedIds) > 2000
+            || count($insertedIds) > 500
             || !array_is_list($insertedIds)
             || count(array_unique($insertedIds, SORT_REGULAR)) !== count($insertedIds)
         ) {
@@ -223,7 +223,7 @@ final class Uc118Uc091GroupHandoff
             || !preg_match('/^[A-Za-z0-9]{1,2}$/D', $context['month'])
             || !is_int($context['price_id'] ?? null) || $context['price_id'] < 1
             || !is_int($context['member_count'] ?? null)
-            || $context['member_count'] < 3 || $context['member_count'] > 2000
+            || $context['member_count'] < 3 || $context['member_count'] > 500
             || !is_string($context['unit_base'] ?? null)
             || !is_string($context['unit_group'] ?? null)
         ) {
