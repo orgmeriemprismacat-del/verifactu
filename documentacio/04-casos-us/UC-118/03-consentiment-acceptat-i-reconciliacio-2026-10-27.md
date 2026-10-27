@@ -8,7 +8,7 @@ Encàrrec vigent de la responsable: «continua amb la implementacio fins a acaba
 
 La PR #1328 està fixada a `8ad37e6e294126876b9a737428d325653d5b95b7`. La #1365 s'havia començat a revisar a `6bf380b6bc0687819a945cbb973305a9a213c7fd`, però un altre front ja hi havia incorporat el pare: HEAD reconsultat `c6ab674b99577671a8a128b840156e0864dc4f14`, arbre `ceeb18cf8a315502e1b76b3a947a6ca93dd35eb7`. Aquesta continuació parteix d'aquest segon HEAD i conserva la reconciliació, el dossier conjunt i les evidències anteriors. No s'atribueix aquella sincronització a aquest lot.
 
-`main` observat: `85f5205795b3e4051810d6a3d2fc499ae1733cfb`. Les PR #1328, #1291 i #1364 no es modifiquen. El manifest i els lectors SMTP/encoder V1 incorporats pel pare queden intactes.
+`main` observat: `85f5205795b3e4051810d6a3d2fc499ae1733cfb`. Les PR #1328, #1291 i #1364 no es modifiquen. El manifest i els lectors SMTP/encoder V1 incorporats pel pare queden intactes. Implementació publicada en `2e51e84fe673ee6bf68f8666d42dc0f1a25e51a9`; contracte addicional de GET en `f6a9edf6f2c6516b6062dd24804691927c57ac61`.
 
 ## Defectes tècnics resolts
 
@@ -41,9 +41,9 @@ S'ha treballat sobre un conjunt de fonts amb totes les dependències necessàrie
 | `uc118_group_presented_quote_gate_pure.php` | 22 | Compatibilitat amb el bearer GET/POST |
 | `uc118_group_summary_html_escaping_pure.php` | 22 | Render acadèmic i escapament |
 
-**158 casos PHP correctes, 0 errors.** Addicionalment: `php -l` de 19 fitxers locals, **19/19**; Node 22.16.0 executa el nou contracte de fonts, **30/30**; sintaxi del gate natiu revisat correcta. HTTP local sobre el controlador real: GET **405** i POST sense CSRF **403**, dues proves negatives abans de carregar DB/SMTP. No són proves d'una alta HTTP autoritzada.
+**158 casos PHP correctes, 0 errors.** Addicionalment: `php -l` de 20 fitxers locals, **20/20**, inclosos els dos controladors GET/POST; Node 22.16.0 executa el nou contracte de fonts, **40/40**; sintaxi del gate natiu revisat correcta. HTTP local sobre el controlador real: GET **405** i POST sense CSRF **403**, dues proves negatives abans de carregar DB/SMTP. No són proves d'una alta HTTP autoritzada.
 
-El runner central incorpora les dues regressions fake i el nou contracte Node, conserva els tests SMTP/V1 del pare i compta les feines correctes separadament dels errors del manifest. El contracte de cablejat antic es conserva en la versió del pare (`64ae3c1fa57ddf822744d2b6775eaae086cd6451`): les comprovacions del bloc substituït passen al nou `uc118_group_accepted_consent_contract.cjs`.
+El runner central incorpora les dues regressions fake i el nou contracte Node, conserva els tests SMTP/V1 del pare i compta les feines correctes separadament dels errors del manifest. El contracte de cablejat antic es conserva en la versió del pare (`64ae3c1fa57ddf822744d2b6775eaae086cd6451`): les comprovacions del bloc substituït passen al nou `uc118_group_accepted_consent_contract.cjs`. Aquest nou test conserva explícitament també la cobertura GET: invalidació prèvia, lectura acadèmica real, substitució de les dates visibles abans d'emetre qualsevol token, mateixa fila al render i fingerprint, escapament i absència d'IDPAG/SMTP al resum.
 
 [Evidència nativa, ordres, SHA i límits](../../05-proves-i-evidencies/UC-118/2026-10-27-accepted-consent-native-reconciliation.json). Les evidències anteriors són històriques i no certifiquen aquests nous blobs.
 
