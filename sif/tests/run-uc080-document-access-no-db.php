@@ -26,9 +26,15 @@ final class Uc080FakePDO extends PDO
     public array $auditRows = [];
     public bool $failAuditPrepare = false;
     public bool $failAuditExecute = false;
+    public bool $activeTransaction = false;
 
     public function __construct()
     {
+    }
+
+    public function inTransaction(): bool
+    {
+        return $this->activeTransaction;
     }
 
     public function prepare(string $query, array $options = []): PDOStatement|false
@@ -146,15 +152,9 @@ try {
     $check($service->download($actor, 1)['bytes'] === $bytes, 'ARCHIVED PDF remains available');
     $db->document['ESTAT'] = 'READY';
 
-    // The legacy metadata table may contain XML/QR: do not mistake READY for
-    // the recipient-format approval in DEC-UC078-FORMATS-2026-10-16-01.
-    foreach (['XML', 'QR', 'OTHER', ''] as $type) {
-        $db->document['TIPUS'] = $type;
-        $expectError(fn () => $service->download($actor, 1), 403, 'unapproved format denied: ' . ($type ?: 'EMPTY'));
-        $check($lastAudit()['result'] === 'DENIED'
-            && $lastAudit()['reason'] === 'DOCUMENT_FORMAT_NOT_APPROVED', 'format denial audited');
-    }
-    $db->document['TIPUS'] = 'PDF';
+    // The recipient PDF-only policy belongs to UC-078 PR #1362; this runner
+    // deliberately does not duplicate its format tests or guard.
+
 
     $db->document['ESTAT'] = 'CREATED';
     $expectError(fn () => $service->download($actor, 1), 503, 'CREATED is not available');
@@ -165,6 +165,15 @@ try {
     $minimal['invoice_scope'] = ['all' => true, 'projection' => 'MINIMAL'];
     $expectError(fn () => $service->download($minimal, 1), 403, 'MINIMAL cannot download PDF');
     $check($lastAudit()['result'] === 'DENIED' && $lastAudit()['reason'] === 'INVOICE_SCOPE', 'scope denial audited');
+
+    $db->activeTransaction = true;
+    $expectError(fn () => $service->download($actor, 1), 503, 'open PDO transaction cannot promise a durable audit');
+    $db->activeTransaction = false;
+
+    $db->document['HASH_FITXER'] = hash('sha256', 'other bytes');
+    $expectError(fn () => $service->download($actor, 1), 409, 'mismatched custody hash fails closed');
+    $check($lastAudit()['result'] === 'FAILED' && $lastAudit()['reason'] === 'HASH_MISMATCH', 'tamper failure is audited');
+    $db->document['HASH_FITXER'] = hash('sha256', $bytes);
 
     foreach (['failAuditPrepare', 'failAuditExecute'] as $property) {
         $before = count($db->auditRows);
