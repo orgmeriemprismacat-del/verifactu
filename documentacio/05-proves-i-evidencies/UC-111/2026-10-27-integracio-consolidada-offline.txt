@@ -1,6 +1,8 @@
 UC-111 #1109 - 2026-10-27 Europe/Madrid - canonical dependency consolidation
 Starting head 2655681eb236a6be426605b3eb43613176c88009
-Main baseline 0d5b08197dd7e6683f7cd8f1ba5e721f71e2190f, merged only into owner branch 9f5c0123e.
+Initial main baseline 0d5b08197dd7e6683f7cd8f1ba5e721f71e2190f -> 9f5c0123e.
+Final main incorporated 1232ce6906fa06949d88aa495093e66599af4a8a.
+Final reconciled source tree 6168edac45587c811836fb64c19943bd81dafb45; complete suite rerun exit 0.
 Decision DEC-UC111-INTEGRACIO-DEPENDENCIES-2026-10-27-02.
 Integrated by ancestry, one canonical path each:
 #1018 81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560 -> 875ef6beb
@@ -200,7 +202,7 @@ web/tests/course_registration_price_guard_wiring_test.cjs -> 7627b9476d7b1a7baf3
 web/tests/uc020d_base_tariff_wiring_contract_test.cjs -> 3866020d2e3a1bb99c4afad3f1d3fcad7e62d2c4
 web/tests/uc111_portal_evidence_contract.cjs -> c1a3db8e4265e995241a8d65ca2be5fb44b13168
 
-Actual stdout (trailing spaces stripped for text storage):
+Actual final stdout (trailing spaces stripped for text storage):
 Raw stdout SHA256: a938b5c5f3f2393f4e61e333bf2022d4313811f9214fb2989b89037af62abe24
 No syntax errors detected in web/inc/Uc111JasomApprovedSourceFactory.php
 No syntax errors detected in web/inc/Uc111JasomCommercialPriceSnapshot.php

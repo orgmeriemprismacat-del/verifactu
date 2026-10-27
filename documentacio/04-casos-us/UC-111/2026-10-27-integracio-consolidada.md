@@ -5,6 +5,12 @@ integracions pendents. [Decisió i restriccions](../../../00-control/01-governan
 Main incorporat: `0d5b08197dd7e6683f7cd8f1ba5e721f71e2190f`, dins de la branca
 propietària a `9f5c0123e`. Mai s'ha fusionat la candidata a main.
 
+**Reconciliació final:** main avança a `1232ce6906fa06949d88aa495093e66599af4a8a`
+amb UC005/UC088. Incorporat dins de la candidata a `6168edac4`; únic conflicte al
+registre documental, conservant ambdós fronts. S'ha repetit la suite completa:
+150 lints i totes les proves seleccionades tornen a passar. Una única cua, client,
+API i storage canònics; les autoritzacions de merge dels altres UC no s'apliquen a UC111.
+
 ## Codi integrat, amb procedència
 
 | Front | HEAD font revisat | Merge dins #1109 | Resultat |
@@ -106,7 +112,8 @@ CI remota no és PASS. L'estat del HEAD publicat es comprova separadament a la P
 No hi ha cap altra dada pendent per al proveïdor inicial de persona/preu/IVA.
 La integració a main i l'activació d'entorn no estan autoritzades.
 
-- Migracions UC111/UC087/journal/evidències/concessions preparades, no executades.
+- Migracions UC111/UC087/journal/evidències/concessions preparades; cap executada
+  en aquest encàrrec, sense afirmar quin és l'estat físic del hosting.
   Cal verificar esquema efectiu, InnoDB, índexs, permisos i Performance Schema.
 - Els gates de stage, lookup, portal, ingress, SMTP i concessions continuen OFF.
   El handler HTTP de Secretaria manté expressament el **503 incondicional** de

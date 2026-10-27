@@ -411,14 +411,14 @@
       "main_blob_before": null,
       "priority": "P0",
       "state": "DOCUMENTACIO_CONSERVADA",
-      "action": "BLOB_CANONIC_CONSERVAT",
+      "action": "CONCILIAT_AMB_MAIN_O_CORRECCIO_REVISADA",
       "dependencies": [
         "UC111 #1109",
         "main vigent",
         "esquema i gates no activats"
       ],
       "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
-      "destination_blob": "9198a7b58c8515dd0dacd7382f8cb4809c4c69cb"
+      "destination_blob": "5efe8b9e3bc29a416ae476900d0e4ad65376286f"
     },
     {
       "pr": 915,
@@ -1397,5 +1397,7 @@
     "915": "4e82ce8ae",
     "1046": "cd95f68e6"
   },
-  "verification_scope": "offline; cap hosting/SQL real ni activació"
+  "verification_scope": "offline; cap hosting/SQL real ni activació",
+  "main_after_reconciliation": "1232ce6906fa06949d88aa495093e66599af4a8a",
+  "reconciliation_commit": "6168edac45587c811836fb64c19943bd81dafb45"
 }
