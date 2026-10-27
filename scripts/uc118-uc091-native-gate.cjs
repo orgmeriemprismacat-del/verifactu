@@ -95,6 +95,9 @@ const jobs = [
   ...phpPureRunners.map(file => ({type:'PHP_PURE',bin:'php',args:[file],file})),
   ...phpNoExtensionRunners.map(file => ({type:'PHP_FAKE_MYSQLI',bin:'php',args:['-n',file],file})),
   ...nodePureRunners.map(file => ({type:'NODE_SOURCE',bin:process.execPath,args:[file],file})),
+  // UC091 belongs to the same eventual offline contract suite as UC118.
+  // This child gate is never interpreted as MySQL/HTTP/SMTP/Redsys approval.
+  {type:'SIF_OFFLINE',bin:process.execPath,args:['scripts/uc091-sif-native-gate.cjs'],file:'scripts/uc091-sif-native-gate.cjs'},
 ];
 let failed = 0;
 let passed = 0;
@@ -143,6 +146,13 @@ const inventory = path.join(root, 'sif/config/pay-domain-deployment.json');
 try {
   const manifest = JSON.parse(fs.readFileSync(inventory, 'utf8'));
   const all = [...(manifest.webFiles || []), ...(manifest.webRuntimeFiles || [])];
+  const requiredSif = ["src/Repository/Uc091FrozenGroupQuoteReader.php","src/Service/Uc091FrozenGroupQuoteContract.php","src/Service/Uc091FrozenGroupSnapshotEnricher.php","src/Service/Uc091GroupCommercialPreflight.php","src/Service/Uc091GroupInvoicePayloadVerifier.php","src/Service/Uc091GroupLockedPreIntentBoundary.php"];
+  for (const item of requiredSif) {
+    if (!Array.isArray(manifest.sifFiles) || !manifest.sifFiles.includes(item)
+        || !fs.existsSync(path.join(root, 'sif', item))) {
+      throw new Error('Missing SIF trusted quote dependency: ' + item);
+    }
+  }
   if (new Set(all).size !== all.length) {
     throw new Error('Duplicate WEB paths in deployment manifest');
   }
