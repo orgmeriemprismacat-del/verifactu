@@ -22,9 +22,9 @@ final class Uc118GroupCurrentPriceGuard
         $lockSuffix = $lockRows ? ' FOR UPDATE' : '';
 
         $courseRows = $this->rows($db,
-            'SELECT ID_PREU FROM curs WHERE CURS = ? AND ANY = ? AND MES = ? AND PUBLIC = 1 ' .
+            'SELECT ID_PREU, HORES FROM curs WHERE CURS = ? AND ANY = ? AND MES = ? AND PUBLIC = 1 ' .
             "AND ESTAT NOT IN ('0','T') LIMIT 2" . $lockSuffix,
-            'sis', [$course, $year, $edition], 1);
+            'sis', [$course, $year, $edition], 2);
         if (count($courseRows) !== 1) {
             throw new RuntimeException('UC118_GROUP_COURSE_NOT_AVAILABLE');
         }
@@ -36,6 +36,7 @@ final class Uc118GroupCurrentPriceGuard
             throw new RuntimeException('UC118_GROUP_PRICE_SOURCE_INVALID');
         }
         $priceId = (int) $priceRaw;
+        $courseHours = $courseRows[0][1];
 
         $baseRows = $this->rows($db,
             'SELECT IMPORT FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP '
@@ -46,16 +47,23 @@ final class Uc118GroupCurrentPriceGuard
         }
 
         $tierRows = $this->rows($db,
-            'SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU FROM descomptes_grup '
+            'SELECT CURS, MES, NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU FROM descomptes_grup '
             . 'WHERE ID_PREU = ? AND NUM_ALUMN_MIN <= ? '
             . 'AND (NUM_ALUMN_MAX IS NULL OR NUM_ALUMN_MAX = 0 OR NUM_ALUMN_MAX >= ?) '
             . 'AND DATAI <= CURRENT_TIMESTAMP '
             . 'AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP) LIMIT 2' . $lockSuffix,
-            'iii', [$priceId, $members, $members], 3);
+            'iii', [$priceId, $members, $members], 5);
         if (count($tierRows) !== 1) {
             throw new RuntimeException('UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS');
         }
-        [$min, $max, $unitPrice] = $tierRows[0];
+        [$tierCourse, $tierEdition, $min, $max, $unitPrice] = $tierRows[0];
+        // Never select an unrelated legacy CURS/MES scope by ID_PREU alone.
+        // A TOTS rule is eligible, but if more than one row applies the
+        // count==1 guard above rejects ambiguity without inventing priority.
+        require_once __DIR__ . '/Uc118GroupTierScopeGuard.php';
+        Uc118GroupTierScopeGuard::assertApplicable(
+            $tierCourse, $tierEdition, $course, $edition, $courseHours
+        );
         return [
             'priceId' => $priceId,
             'min' => self::bound($min),
