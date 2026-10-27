@@ -41,6 +41,10 @@ final class LateDiscountNotificationWorker
         // Locating the enrollment before BEGIN is only a mutex locator. It
         // is re-read and checked after the enrollment lock is acquired.
         $located = (new LateDiscountPayerContext())->locate($this->db, $caseId);
+        // UC102 principal resolution requires NO active transaction. Only
+        // discover the intended binding here; the live mandate, identity and
+        // revocation are checked again under the enrollment/identity locks.
+        $identity = $this->preflightIdentity($caseId);
         $token = bin2hex(random_bytes(16));
         $recipient = null;
         $claim = null;
@@ -94,7 +98,7 @@ final class LateDiscountNotificationWorker
             if ($locked !== $located) {
                 throw new \DomainException('UC090 notification enrollment context changed.');
             }
-            $recipient = $this->recipient($locked);
+            $recipient = $this->recipient($locked, $identity);
             $claim = $journal->claim($this->db, $caseId, $eventType, $token);
             if (($claim['should_send'] ?? null) !== true) {
                 if ($sendReal) $this->commit();
@@ -161,8 +165,25 @@ final class LateDiscountNotificationWorker
         }
     }
 
+    /** Resolve one verified fiscal principal before opening any SIF transaction. */
+    private function preflightIdentity(string $caseId): LateDiscountPayerIdentity
+    {
+        if ($this->db->inTransaction()) {
+            throw new \LogicException('UC090 identity preflight must occur outside transaction.');
+        }
+        $rows = $this->rows(
+            "SELECT IDENTITY_BINDING_ID FROM uc090_payer_mandate "
+            . "WHERE CASE_ID=? AND STATUS='ACTIVE' AND REVOKED_AT IS NULL "
+            . "AND EXPIRES_AT>UTC_TIMESTAMP(6) LIMIT 2", [$caseId]);
+        if (count($rows)!==1 || !is_string($rows[0]['IDENTITY_BINDING_ID']??null)) {
+            throw new \DomainException('UC090 customer notification identity not uniquely bound.');
+        }
+        return LateDiscountPayerIdentity::forAdministration(
+            $this->db, $rows[0]['IDENTITY_BINDING_ID']);
+    }
+
     /** Evidence must come from the live, lock-verified SIF mandate; no user POST. */
-    private function recipient(array $context): array
+    private function recipient(array $context, LateDiscountPayerIdentity $identity): array
     {
         $rows = $this->rows(
             "SELECT * FROM uc090_payer_mandate WHERE CASE_ID=? AND STATUS='ACTIVE' "
@@ -172,19 +193,12 @@ final class LateDiscountNotificationWorker
             throw new \DomainException('UC090 notification needs exactly one active payer mandate.');
         }
         $m = $rows[0];
-        $idRows = $this->rows('SELECT IDENTITY_BINDING_ID,PROVIDER,PROVIDER_ORIGIN,PROVIDER_SUBJECT_ID '
-            . 'FROM fiscal_document_identity_binding WHERE IDENTITY_BINDING_ID=? LIMIT 2 FOR UPDATE',
-            [$m['IDENTITY_BINDING_ID']]);
-        if (count($idRows) !== 1) {
-            throw new \DomainException('UC090 notified principal identity not available.');
+        // Recheck the unlocked preflight identity with the live mandate
+        // BEFORE the message can be claimed. A concurrent replacement or
+        // revocation must fail closed, never inherit another payer's address.
+        if (($m['IDENTITY_BINDING_ID']??null)!==$identity->bindingId()) {
+            throw new \DomainException('UC090 SMTP payer identity changed after preflight.');
         }
-        $r=$idRows[0];
-        $identity=LateDiscountPayerIdentity::fromCampus($this->db, [
-            'identity_binding_id'=>$r['IDENTITY_BINDING_ID'],
-            'provider'=>$r['PROVIDER'],
-            'origin'=>$r['PROVIDER_ORIGIN'],
-            'provider_subject_id'=>$r['PROVIDER_SUBJECT_ID'],
-        ]);
         $principal=$identity->lockCurrent($this->db);
         $identity->assertControlsPayerKey($context['payer_party_key']);
         if (($m['IDENTITY_HASH'] ?? null) !== $identity->fingerprint()) {
