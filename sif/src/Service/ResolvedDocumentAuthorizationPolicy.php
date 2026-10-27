@@ -35,9 +35,26 @@ final class ResolvedDocumentAuthorizationPolicy implements DocumentAuthorization
             return false;
         }
 
-        if (isset($scope['invoices']) && is_array($scope['invoices'])
-            && array_key_exists($uuid, $scope['invoices'])) {
-            return strtoupper((string) $scope['invoices'][$uuid]) === 'FULL';
+        if (array_key_exists('invoices', $scope)) {
+            // An explicit per-invoice scope must not be silently discarded
+            // in favor of global FULL when its shape is corrupt. UUIDs are
+            // case-insensitive identities, but scope map keys are exact.
+            // A differently-cased alias (even alongside an exact key) is
+            // ambiguous and therefore denies access rather than bypassing
+            // a possible MINIMAL restriction.
+            if (!is_array($scope['invoices'])) {
+                return false;
+            }
+            foreach ($scope['invoices'] as $scopedUuid => $_projection) {
+                if (is_string($scopedUuid)
+                    && $scopedUuid !== $uuid
+                    && strcasecmp($scopedUuid, $uuid) === 0) {
+                    return false;
+                }
+            }
+            if (array_key_exists($uuid, $scope['invoices'])) {
+                return strtoupper((string) $scope['invoices'][$uuid]) === 'FULL';
+            }
         }
 
         if (($scope['all'] ?? false) === true) {
