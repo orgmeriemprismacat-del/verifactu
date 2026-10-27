@@ -233,4 +233,19 @@ const uc091Handoff = read('web/inc/Uc118Uc091GroupHandoff.php');
 assert.match(uc091Handoff, /static function assertVerifiedBeforeEffects\(/);
 assert.match(uc091Handoff, /Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary\(/);
 assert.doesNotMatch(uc091Handoff, /'secret' => \$secret/);
+// Explicit 2000-member cap matches the authoritative UC091 reader and
+// forbids mutating the session before returning HTTP 422.
+const memberAppend = group.slice(
+  group.indexOf('public function afegirDadesAlumne('),
+  group.indexOf('private function groupQuoteFingerprint(')
+);
+assert.match(memberAppend, /count\(\$this->dadesGrup\) >= 2000/);
+assert.ok(memberAppend.indexOf("UC118_GROUP_MEMBER_LIMIT_EXCEEDED") <
+          memberAppend.indexOf('$this->dadesGrup[]'));
+assert.match(upload.slice(0, upload.indexOf('new ConnexioBBDDSTMT()')),
+             /UC118_GROUP_MEMBER_LIMIT_EXCEEDED/);
+assert.match(addMemberEndpoint, /UC118_GROUP_MEMBER_LIMIT_EXCEEDED/);
+assert.match(previewEndpoint, /UC118_GROUP_MEMBER_LIMIT_EXCEEDED/);
+assert.match(endpoint, /UC118_GROUP_MEMBER_LIMIT_EXCEEDED/);
+assert.match(browser, /includes\("2000 participants"\)/);
 console.log('UC-118 and UC-091 frozen WEB quote source contract PASS (static, no DB/SMTP)');
