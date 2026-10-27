@@ -101,6 +101,18 @@ $bad=$input;$bad['requested_discount_type']=6;
 $reject(fn()=>$svc->open($db,$roles,$bad),'replay payload mismatch');
 $bad=$input;$bad['request_id']='55555555-5555-4555-8555-555555555555';
 $reject(fn()=>$svc->open($db,$roles,$bad),'same source second request denied');
+$newPayment='66666666-6666-4666-8666-666666666666';
+$oldCharge=$db->charge; $oldFunds=$db->funds;
+$db->charge['UUID_PAYMENT']=$newPayment;
+$db->funds[0]['UUID_PAYMENT']=$newPayment;
+$db->funds[0]['UUID_MOVEMENT']='77777777-7777-4777-8777-777777777777';
+$otherFraction=$input;
+$otherFraction['request_id']='88888888-8888-4888-8888-888888888888';
+$otherFraction['uuid_payment']=$newPayment;
+$reject(fn()=>$svc->open($db,$roles,$otherFraction),
+    'a second confirmed fraction cannot claim same enrollment discount twice');
+$db->charge=$oldCharge; $db->funds=$oldFunds;
+
 $db->requests[$req]['SOURCE_SNAPSHOT_JSON']='{}';
 $reject(fn()=>$svc->status($db,$roles,$req),'tampered evidence rejected');
 $db->requests[$req]['SOURCE_SNAPSHOT_JSON']=json_encode(['original'=>'mismatch']);
