@@ -27,15 +27,20 @@ const runners = [
   'sif/tests/run-uc091-locked-pre-intent-boundary-pure.php',
 ];
 const files = [...runtime.map(p => 'sif/' + p), ...runners];
+const intentWriter = 'sif/src/Service/RedsysGroupPaymentIntentService.php';
+const wiringTest = 'sif/tests/uc091_group_intent_wiring_contract.cjs';
 const jobs = [
   ...files.map(file => ({kind:'PHP_LINT', file, args:['-l', file]})),
   ...runners.map(file => ({kind:'PHP_PURE', file, args:[file]})),
+  {kind:'PHP_LINT', file:intentWriter, args:['-l',intentWriter]},
+  {kind:'NODE_SOURCE', bin:process.execPath, file:wiringTest, args:[wiringTest]},
 ];
 
 function descriptorsValid() {
   return files.length === new Set(files).size
     && runtime.length === 6 && runners.length === 8
-    && jobs.length === 22 && jobs.every(j => j.file.startsWith('sif/'));
+    && jobs.length === 24 && jobs.every(j => j.file.startsWith('sif/'))
+    && new Set(jobs.map(j => j.kind + ':' + j.file)).size === jobs.length;
 }
 if (!descriptorsValid()) {
   process.stderr.write('UC091 SIF offline gate: duplicate/malformed job descriptor.\n');
@@ -71,7 +76,7 @@ if (!descriptorsValid()) {
         failed++;
         continue;
       }
-      const result = spawnSync('php',job.args,{cwd:root,stdio:'inherit',
+      const result = spawnSync(job.bin || 'php',job.args,{cwd:root,stdio:'inherit',
         shell:false,windowsHide:true,timeout:120000,env:process.env});
       if (result.error || result.status !== 0) {
         process.stderr.write('FAIL ' + job.kind + ' ' + job.file +
@@ -83,7 +88,7 @@ if (!descriptorsValid()) {
     }
   }
   process.stdout.write('UC091 SIF local gate: ' + passed + '/' + jobs.length +
-    ' PHP jobs passed; failures=' + failed +
+    ' offline jobs passed; failures=' + failed +
     '. NOT MySQL/WEB-PAY-SIF/Redsys/SMTP/AEAT/deployment GO.\n');
   process.exitCode = failed ? 1 : 0;
 }
