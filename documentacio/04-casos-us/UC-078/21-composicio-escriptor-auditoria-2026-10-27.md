@@ -1,5 +1,7 @@
 # UC-078/21 — font conjunta reconciliada amb el writer d'auditoria UC-080 (27/10/2026)
 
+> **HISTÒRIC / SUPERADA PER [dossier 22](22-qa-tipus-projeccions-i-consultes-sql-2026-10-27.md) per a l'estat del codi i les proves actuals:** policy tipada #1362 `4044d82d` i guards SQL #1363 `45ffbc09`/`f3f1336b` es troben ara junts en la branca QA; les set regressions nadiues reexecutades al mateix tall són **131/131 PASS, 18/18 lint PHP**. El `418/418` d'aquest dossier documenta blobs anteriors i **no** es pot considerar PASS del HEAD actual. Les suites completes checkout/Node/MySQL continuen NO EXECUTADES.
+
 > **ESTAT VIGENT D'AQUESTA QA · NO ÉS MERGE NI RELEASE.** [Dossier 20](20-hmac-real-http-composicio-2026-10-27.md) explica la prova de signatura HTTP del tall previ; la seva xifra **327/327** queda **SUPERADA PER les execucions de 418/418 del tall intermedi**. Aquest dossier diferencia explícitament l'últim canvi de font i **NO diu que s'hagin executat 440 casos sobre el nou arbre**. [Evidència actual](../../05-proves-i-evidencies/UC-078/2026-10-27-composicio-escriptor-auditoria-418-mes-22.json).
 
 ## 1. Fonts, propietat i integració real
