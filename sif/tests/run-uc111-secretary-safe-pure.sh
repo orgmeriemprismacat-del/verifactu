@@ -5,6 +5,9 @@ php -n intranet/tests/uc111-secretary-disabled-http-test.php
 php -n intranet/tests/uc111-novice-client-host-contract.php
 php -n sif/tests/run-uc111-secretary-mail-template-pure.php
 php -n sif/tests/run-uc111-secretary-mail-worker-disabled.php
+php -n intranet/tests/uc111-secretary-runtime-gate-pure.php
+php -n intranet/tests/uc111-secretary-cutover-gated-http-test.php
+php -n intranet/tests/uc111-secretary-offline-orchestration-test.php
 php -n intranet/tests/uc111-secretary-cutover-guard-test.php
 php -n intranet/tests/uc111-intra-request-id-pure.php
 php -n intranet/tests/uc111-legacy-decision-writer-runtime-test.php
