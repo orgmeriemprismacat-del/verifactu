@@ -64,3 +64,11 @@ El `POST /api/documents/download.php` arribava a `JsonResponse::fromThrowable`, 
 - Postpublicació autoritzada: revisar `SIF_UC080_DOCUMENT_ENABLED`, key/secret HMAC per entorn, URL del servei, `SIF_DOCUMENT_ROOT` privat, permisos 0600/0700, esquema `internal_api_request`/`fiscal_document_access`, PHP 8.4, MySQL 8, error_reporting/display_errors, logs privats i no-store. **No activar el flag** ni fer FTP/migracions sense autorització separada.
 
 **Conclusió:** implementació additiva del perímetre tècnic d'UC-080 en branca, no una declaració de UC finalitzada o validada al hosting. Proves sintètiques locals correctes i verificacions integrades encara pendents.
+
+## 6. Contrast nou de dependències sense activar res
+
+- **Esquema versionat (inspecció estàtica):** `sif/database/migrations/2026_09_29_000009_add_internal_api_replay_guard.sql@3ceb5aea757ce007dd45afda509cee33b998fd61` declara `internal_api_request` amb `UNIQUE KEY uq_internal_api_request_id (REQUEST_ID)` i motor `InnoDB`. És el requisit físic del 409 per replay; **no s'ha comprovat que la migració existeixi al MySQL desplegat**, ni s'ha executat.
+- **Composició parcial amb UC-078:** `#1362@d41ad866322e40b9d7fab9b84ded91bcd5953b18`, política `ResolvedDocumentAuthorizationPolicy.php@e621acd99ff446c56468b4180df55cc8ecbebcd7`. Sobreposada temporalment a un subconjunt local de fonts exactes UC-080: `run-uc080-document-access-no-db.php` **17/17 PASS** i cinc controls de PDF, XML, QR, UUID aliè i clau scope amb majúscules/minúscules ambiguës **5/5 PASS**. Després s'ha restaurat el blob main `6a98804ccda22444475253631369e042809510ea`. **No s'ha fet merge ni s'ha alterat cap branca #1362/#1363 per aquesta prova.** Revalidar el HEAD propietari al moment d'integració.
+- **CI observada:** [run 40447166057](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40447166057), conclusió `failure` però job `document-access-no-db` amb `steps=[]`; no existeix prova PHP començada. Continua sent un bloqueig d'infraestructura, no un FAIL de lògica executada.
+
+Aquest contrast addicional **no eleva l'estat de la UC a VERIFICADA** en MySQL, HTTP/ACL, navegador o hosting.
