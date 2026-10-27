@@ -85,7 +85,7 @@
       "action": "ADD_OR_UPDATE_ON_AUTHORIZED_RELEASE",
       "priority": "required",
       "status": "IMPLEMENTED_TESTED_LOCAL",
-      "sha256": "f15514ba5cffcb2e588bbd67e10584ee25dab6fa0f2b5444cdd7450feed14ff9"
+      "sha256": "5b8fc362010c2cdd1384961871eb0e72a16e8b691c987b47b53875bfa563233c"
     },
     {
       "source": "sif/src/Service/CreditBalanceService.php",
@@ -243,5 +243,6 @@
       "sha256": "3c1dc6517d86c7312178f722eb5cd70d431fc6d3d112352f46649ffb362c4192"
     }
   ],
-  "evidence": "documentacio/05-proves-i-evidencies/UC-029a/2026-10-27-complet.md"
+  "evidence": "documentacio/05-proves-i-evidencies/UC-029a/2026-10-27-complet.md",
+  "reconciled_main": "0250a89b0"
 }

@@ -33,7 +33,9 @@ check('reject bank callback before considering first split',
 check('reject prior IDPAG receipts', adapter.includes('Existing PACK IDPAG receipt requires fiscal reconciliation'));
 check('reject prior operation fiscal links', adapter.includes('PACK fiscal links require previous-invoice reconciliation'));
 check('reject PACK legacy invoice relations', adapter.includes('PACK legacy fiscal origin requires reconciliation'));
-check('require explicit BILLING_RECIPIENT', adapter.includes("!== 'BILLING_RECIPIENT'"));
+check('strict reader requires explicit BILLING_RECIPIENT for the full family',
+  adapter.includes('return $this->lockCompleteScope($db, $uuidOperation, $idpag, null, null);')
+  && adapter.includes("$selectedIds === null ? ['BILLING_RECIPIENT'] : ['BILLING_RECIPIENT', 'PAYER'], true)"));
 check('reject PAYER/participant guessing', adapter.includes('PACK split cannot infer a recipient from payer or learner'));
 check('require full bounded operation membership', adapter.includes('count($lines) < 2 || count($lines) > 500'));
 check('enrollment UUID and ordinal canonical', adapter.includes('isset($seenLines[$lineUuid])') && adapter.includes("preg_match('/^[1-9][0-9]*$/D', $line['ORDRE'])"));

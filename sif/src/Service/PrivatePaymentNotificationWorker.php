@@ -20,6 +20,7 @@ final class PrivatePaymentNotificationWorker
         'PACK_PAYMENT_CONFIRMED',
         'PACK_RECEIPT_CONFIRMED',
         'GROUP_RECEIPT_CONFIRMED',
+        'RECIPIENT_SCOPED_RECEIPT_CONFIRMED',
         'GIFT_PAYMENT_CONFIRMED',
         'COURSE_CHANGE_CONFIRMED',
     ];
