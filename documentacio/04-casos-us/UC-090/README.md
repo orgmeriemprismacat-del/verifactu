@@ -1,5 +1,9 @@
 # UC-090 — Descompte validat després de la compra
 
+## 27/10/2026 · Permís d'aprovació revocable i normes retroactives
+
+[Dossier 17 — normes i drets per expedient](17-permisos-expedient-i-normes-retroactives-2026-10-27.md): nous readers SIF de rol + grant per cas i registre privat de norma comercial aprovada, integrats en el factory de decisió. 20 PASS + 11 PASS amb PDO simulat, 32 PASS a l'intake existent; 5 lints, fonts i tests verificats per SHA. La migració additiva 000095 està **preparada però no aplicada**, sense cap regla ni rol per defecte. **Falten fonts autoritatives de quote i prova privada, i no hi ha aprovació comercial operativa ni GO global**.
+
 ## 27/10/2026 · Política de concessió postcobrament
 
 [Dossier 16 — validador comercial retroactiu i lector autenticat](16-politica-concessio-comercial-2026-10-27.md): classes noves `LateDiscountPostpaymentCommercialDecisionPolicy` i `LateDiscountPostpaymentVerifiedDecisionReader`, que exigeixen regla autoritzada, preu congelat, evidència privada i permís per expedient. Es conserva la frontera intake → concessió → fiscal → diners. **Les proves 46+16 PASS corresponen al prototip local, no als blobs nous de GitHub, que encara requereixen regressió exacta.** Productors autoritatius de regla/preu/prova pendents; sense GO, merge ni desplegament.
