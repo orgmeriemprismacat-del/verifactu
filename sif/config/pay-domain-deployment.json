@@ -1236,7 +1236,13 @@
     "scripts/review-sif-legacy.php",
     "src/Service/LegacyReconciliationComparisonService.php",
     "src/Service/LegacyReconciliationWorkflow.php",
-    "src/Domain/CreditCompensationReceiptIdentity.php"
+    "src/Domain/CreditCompensationReceiptIdentity.php",
+    "src/Repository/Uc091FrozenGroupQuoteReader.php",
+    "src/Service/Uc091FrozenGroupQuoteContract.php",
+    "src/Service/Uc091FrozenGroupSnapshotEnricher.php",
+    "src/Service/Uc091GroupInvoicePayloadVerifier.php",
+    "src/Service/Uc091GroupCommercialPreflight.php",
+    "src/Service/Uc091GroupLockedPreIntentBoundary.php"
   ],
   "webFiles": [
     ".htaccess",
