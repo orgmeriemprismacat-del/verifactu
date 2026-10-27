@@ -12,6 +12,10 @@ on:
       - "sif/tests/run-uc049-notification-read-failclosed-no-db.php"
       - "sif/src/Service/NotificationMailComposer.php"
       - "sif/src/Service/Uc049QaDeliveryStatusService.php"
+      - "sif/src/Service/Uc049QaCancellationService.php"
+      - "sif/public/api/notifications/uc049-cancel-dev.php"
+      - "sif/tests/run-uc049-qa-cancel-no-db.php"
+      - "intranet/ajax/alumnes/sifUc049QaCancel.php"
       - "sif/public/api/notifications/uc049-status-dev.php"
       - "sif/tests/run-uc049-qa-delivery-status-no-db.php"
       - "intranet/ajax/alumnes/sifUc049QaStatus.php"
@@ -50,6 +54,10 @@ jobs:
           php -l sif/src/Service/Uc049InvoiceEmailPreflight.php
           php -l sif/src/Service/Uc049InvoiceMailInspectionService.php
           php -l sif/src/Service/Uc049QaDeliveryStatusService.php
+          php -l sif/src/Service/Uc049QaCancellationService.php
+          php -l sif/public/api/notifications/uc049-cancel-dev.php
+          php -l intranet/ajax/alumnes/sifUc049QaCancel.php
+          php -l sif/tests/run-uc049-qa-cancel-no-db.php
           php -l sif/public/api/notifications/uc049-status-dev.php
           php -l intranet/ajax/alumnes/sifUc049QaStatus.php
           php -l intranet/SifInternalApiClient.php
@@ -84,6 +92,7 @@ jobs:
           php sif/tests/run-uc049-shared-pdf-custody-no-db.php
           php sif/tests/run-uc049-notification-read-failclosed-no-db.php
           php sif/tests/run-uc049-qa-delivery-status-no-db.php
+          php sif/tests/run-uc049-qa-cancel-no-db.php
           node sif/tests/Contract/uc049-mail-boundary-no-db.cjs --strict
           php sif/tests/run-uc049-preview-input-pure.php
           php sif/tests/run-uc049-preview-api-no-db.php
