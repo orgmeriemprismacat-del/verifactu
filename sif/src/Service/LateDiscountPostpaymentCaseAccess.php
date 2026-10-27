@@ -11,11 +11,21 @@ namespace Prisma\Sif\Service;
  */
 final class LateDiscountPostpaymentCaseAccess
 {
-    private const ACTION = 'UC090_APPROVE_POSTPAY';
+    private const ACTIONS = [
+        'UC090_APPROVE_POSTPAY',
+        'UC090_AUTHORIZE_PRICE',
+        'UC090_ATTACH_PROOF',
+        'UC090_REVIEW_PROOF',
+    ];
 
     /** @param list<string> $approvalRoles Trusted, explicitly configured role names. */
-    public function __construct(private array $approvalRoles)
-    {
+    public function __construct(
+        private array $approvalRoles,
+        private string $action = 'UC090_APPROVE_POSTPAY'
+    ) {
+        if (!in_array($action, self::ACTIONS, true)) {
+            throw new \InvalidArgumentException('UC090 approval action not configured.');
+        }
         if ($approvalRoles === [] || !array_is_list($approvalRoles)) {
             throw new \LogicException('UC090 reviewer roles are not configured.');
         }
@@ -78,11 +88,11 @@ final class LateDiscountPostpaymentCaseAccess
             . 'FROM uc090_postpayment_reviewer_grant '
             . 'WHERE REQUEST_ID=? AND ACTOR_ID=? AND ACTION_CODE=? '
             . 'AND REVOKED_AT IS NULL AND EXPIRES_AT>UTC_TIMESTAMP() '
-            . 'LIMIT 2 FOR UPDATE', [$request, $actor, self::ACTION]);
+            . 'LIMIT 2 FOR UPDATE', [$request, $actor, $this->action]);
         if (count($grants) !== 1
             || ($grants[0]['REQUEST_ID'] ?? null) !== $request
             || ($grants[0]['ACTOR_ID'] ?? null) !== $actor
-            || ($grants[0]['ACTION_CODE'] ?? null) !== self::ACTION
+            || ($grants[0]['ACTION_CODE'] ?? null) !== $this->action
             || !is_string($grants[0]['GRANTED_BY'] ?? null)
             || trim($grants[0]['GRANTED_BY']) === '') {
             throw new \DomainException('UC090 case-specific approval grant absent or revoked.');
