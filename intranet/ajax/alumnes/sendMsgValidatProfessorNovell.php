@@ -77,7 +77,9 @@ try {
 
 	$idInscRaw = $_POST['idInsc'] ?? null;
 	$verificatRaw = $_POST['verificat'] ?? null;
-	$requestId = trim((string) ($_POST['requestId'] ?? ''));
+	// Mirror PAY/SIF's durable journal identity before the INTRA session memo.
+	// Never coerce an array/boolean or strip CR/LF into an existing key.
+	$requestId = NoviceValidationRequestMemo::canonicalRequestId($_POST['requestId'] ?? null);
 
 	if (filter_var($idInscRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
 		http_response_code(422);
@@ -87,15 +89,6 @@ try {
 	if (!in_array((string) $verificatRaw, ['0', '1'], true)) {
 		http_response_code(422);
 		throw new Exception('Error: decisió de validació no vàlida.');
-	}
-
-	if (
-		$requestId === ''
-		|| strlen($requestId) > 120
-		|| preg_match('/^[A-Za-z0-9._:-]+$/D', $requestId) !== 1
-	) {
-		http_response_code(422);
-		throw new Exception('Error: requestId no vàlid.');
 	}
 
 	if (!isset($_SESSION['validar_docent_novell_requests']) || !is_array($_SESSION['validar_docent_novell_requests'])) {
