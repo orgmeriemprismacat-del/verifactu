@@ -48,6 +48,7 @@ jobs:
           php -l sif/tests/run-uc078-document-invoice-binding-no-db.php
           php -l sif/tests/run-uc078-recipient-pdf-only-no-db.php
           php -l sif/tests/run-uc078-invoice-scope-aliases-no-db.php
+          php -l sif/tests/run-uc078-scope-projection-types-no-db.php
           php -l sif/tests/run-uc078-internal-role-download-no-db.php
           php -l sif/tests/run-uc078-pdf-backfill-lock-no-db.php
           php -l sif/src/Service/InvoicePdfJobRecoveryService.php
@@ -93,6 +94,8 @@ jobs:
         run: php sif/tests/run-uc078-recipient-pdf-only-no-db.php
       - name: UC-078 explicit per-invoice MINIMAL and UUID case alias cannot bypass FULL (no DB)
         run: php sif/tests/run-uc078-invoice-scope-aliases-no-db.php
+      - name: UC-078 projected scope values must be real strings, not coercible objects or arrays (no DB)
+        run: php sif/tests/run-uc078-scope-projection-types-no-db.php
       - name: Authenticated internal roles cannot escalate invoice PDF scope (no DB)
         run: php sif/tests/run-uc078-internal-role-download-no-db.php
       - name: Recheck PDF backfill eligibility under invoice lock (fake PDO)

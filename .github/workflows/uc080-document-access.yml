@@ -37,6 +37,7 @@ jobs:
       - name: Check PHP syntax on exact checkout
         run: |
           php -l sif/src/Repository/FiscalDocumentAccessRepository.php
+          php -l sif/src/Repository/DocumentAccessRepository.php
           php -l sif/src/Repository/InternalApiRequestRepository.php
           php -l sif/src/Service/InternalApiAuthenticator.php
           php -l sif/src/Service/InternalInvoiceScopeResolver.php
