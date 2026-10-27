@@ -112,6 +112,24 @@ $check(count($db->persisted)===2 && $db->persisted[0][0]==='GRANT'
 $check($db->persisted[0][1][1]===hash('sha256',$result['token'])
     && !in_array($result['token'],$db->persisted[0][1],true),
     'only token hash persisted; bearer not logged');
+$company = array_replace($principal, [
+    'subject_type'=>'ENTITY_REPRESENTATIVE',
+    'subject_id'=>'representative-11',
+    'identity_binding_id'=>'binding-11',
+    'represented_entity_id'=>'entity-10',
+    'representation_verified'=>true,
+    'representation_current'=>true,
+    'verified_represented_entity_nif'=>'12345678Z',
+]);
+$companyResult = $make()->issue($operator,$company,7,600,'evidence-company-1');
+$check(strlen($companyResult['token']) === 64,
+    'current verified company representative may receive receiver-bound grant');
+$expect(static fn()=>$make()->issue($operator,
+    array_replace($company,['representation_current'=>false]),7,600,'evidence-company-2'),403,
+    'revoked representation cannot issue a new document grant');
+$expect(static fn()=>$make()->issue($operator,
+    array_replace($company,['verified_represented_entity_nif'=>'OTHER-CIF']),7,600,'evidence-company-3'),403,
+    'another company fiscal receiver cannot obtain document');
 $db->persisted=[];
 $db->failGrantInsert=true;
 $expect(static fn()=>$make()->issue($operator,$principal,7,600,'evidence-8'),503,
