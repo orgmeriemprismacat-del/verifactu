@@ -201,24 +201,9 @@ function assertNoviceManageRole(array $actor, array $allowedRoles): void
 
 function requiredRequestId(mixed $value): string
 {
-    // Never coerce an array, boolean, number or object into a durable
-    // idempotency key. "Array" and "1" otherwise pass the ID regex.
-    if (!is_string($value)
-        || preg_match('/[\x00-\x1F\x7F]/', $value) !== 0) {
-        throw SifException::validation('Invalid novice decision request id');
-    }
-    // Preserve established trimming of harmless outer spaces, but never
-    // collapse control characters into an existing durable request ID.
-    $requestId = trim($value);
-    if (
-        $requestId === ''
-        || strlen($requestId) > 120
-        || preg_match('/^[A-Za-z0-9._:-]+$/D', $requestId) !== 1
-    ) {
-        throw SifException::validation('Invalid novice decision request id');
-    }
-
-    return $requestId;
+    // Same contract as the journal write/replay boundary: no conversion of
+    // booleans, arrays or control characters to an existing idempotency key.
+    return NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($value);
 }
 
 function positiveInt(mixed $value, string $message): int
