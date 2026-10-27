@@ -35,6 +35,25 @@ final class SharedPaymentFractionIngressBoundary
         'payment_inscription_ids',
         'fraction_inscription_ids',
         'fiscal_payment_recipient',
+        // A partial/multiple fiscal recipient map is also a selected scope.
+        // Even when hidden in unrelated metadata, the ordinary GRUP/PACK
+        // writer may not silently drop it and charge the full operation.
+        // UC088_V1 has its own separate recipient-scoped command.
+        'uc088_scope',
+        'recipient_scoped_protocol',
+        'confirmed_pack_recipients',
+        'confirmed_group_recipients',
+        'confirmed_recipients',
+        'confirmed_fiscal_recipients',
+        'group_recipients',
+        'pack_recipients',
+        'billing_recipients',
+        'recipient_partitions',
+        'recipient_map',
+        'fiscal_recipients',
+        'billing_by_inscription',
+        'recipient_by_inscription',
+        'recipient_key',
     ];
 
     public static function assertNoIgnoredSelection(array $input): void
