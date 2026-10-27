@@ -1,5 +1,10 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC058-INTEGRACIO-MAIN-2026-10-27-01 — fusió de codi condicionada
+
+**ACORDADA expressament per la responsable:** «REVISA SI EL CODI ESTÀ IMPLEMENTAT COMPLET. SI HO ESTÀ INTEGRA-HO AMB EL MAIN». Per a la PR conjunta #1331, s'autoritza la fusió del desenvolupament del perímetre UC-058, UC-002/023/047 postcommit després de la reconciliació selectiva amb main. No és autorització de desplegament ni substitut de les proves ajornades #1239; mantenir 503/410, flags OFF i cap SMTP/DDL/FTP. [Abast, revisió i límits](DEC-UC058-INTEGRACIO-MAIN-2026-10-27-01.md).
+
+
 ## 2026-10-27 · DEC-UC111-CUTOVER-CONDICIONAL-2026-10-27-04
 
 Encàrrec exprés de completar la implementació de Secretaria i preparar #1109
