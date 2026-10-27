@@ -20,3 +20,19 @@ Les funcionalitats reals i límits són els del README d'aquesta UC: diagnòstic
 versionat per inscripcions, resolució de causes verificables i reparació acotada de
 resums amb UC047; altres accions fiscals/econòmiques conserven els seus productors.
 No s'autoritza aquí cap deploy, flag, grant o migració de hosting.
+
+## Reconciliació i verificació de la candidata
+
+Main preservat: `48cd7d634a67a2279645f9f2f78b033a6ce5272c`. Merge local: `9805afbc0f9636ad2bf547508d3fbd4b635a727e`.
+Conflictes de documentació resolts conservant totes dues entrades; manifest PAY
+conservat íntegrament i ampliat amb vuit rutes UC082. El delta respecte main no
+modifica productors UC029/029a/088 ni serveis UC081; del panell d'incidències
+només s'afegeix l'enllaç a conciliació. El mètode de saldo individual consumit
+es conserva sense canvis a main.
+
+Revalidació executada després del merge i del canvi de nom del comparador:
+**69 PASS MySQL/HTTP/CLI**, **13 PASS DOM/fetch simulats** i contracte de manifest
+UC047 PASS. No hi ha regressions detectades en aquestes comprovacions focals.
+No equival a suite global, CI remot o desplegament.
+
+[Evidència de la candidata](../../05-proves-i-evidencies/UC-082/2026-10-27-integracio-main.md).

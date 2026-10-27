@@ -208,8 +208,9 @@ sequenceDiagram
   no s'afirma que s'hagi executat remotament.
 
 [Evidència local i hashes](../../05-proves-i-evidencies/UC-082/2026-10-27-local.md).
-DOCUMENTAT, IMPLEMENTAT i PROVAT localment. No fusionat, verificat al hosting,
-activat ni desplegat. Les fixtures no acrediten permisos/grants reals, navegació
+DOCUMENTAT, IMPLEMENTAT i PROVAT localment. [Integració a main autoritzada i
+reconciliada](2026-10-27-integracio-main.md); estat remot a la PR corresponent.
+No verificat al hosting, activat ni desplegat. Les fixtures no acrediten permisos/grants reals, navegació
 en un navegador real ni durabilitat davant caiguda física de MySQL.
 
 Fonts: [fitxa històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-082.md),
