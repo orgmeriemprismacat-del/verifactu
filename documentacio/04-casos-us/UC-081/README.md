@@ -1,5 +1,9 @@
 # UC-081 · Cicle complet d'una incidència
 
+**Continuació implementada, 27/10/2026:** [versió d'expedient exigida al panell,
+control optimista, journal atòmic i proves de concurrència](02-implementacio-control-versio-2026-10-27.md).
+Aquest increment completa el control de versió pendent del tall inicial següent.
+
 Auditoria i correcció sobre `main` local `159745089`, 27/10/2026.
 UC-081 comparteix implementació amb [UC-008](../UC-008/README.md):
 no té un servei, una cua de reparació o un ledger econòmic paral·lel.

@@ -38,6 +38,87 @@ final class IncidentLifecycleRecoveryTest
     {
         $v=$this->view($db,$id); Assert::same($status,$v['incident']['ESTAT']); Assert::same($actions,count($v['actions']));
     }
+    public function testViewVersionIsStableAndChangesWithEvidence(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db);
+        $before=$this->view($db,$id)['version'];
+        Assert::same(64,strlen($before)); Assert::same($before,$this->view($db,$id)['version']);
+        $s->addEvidence($this->actor(),$id,['reason_code'=>'CHECK','idempotency_key'=>'VERSION|evidence',
+            'expected_version'=>$before,'evidence'=>['reference'=>'new-information']]);
+        Assert::same(false,hash_equals($before,$this->view($db,$id)['version']));
+        $this->assertState($db,$id,'OPEN',2);
+    }
+    public function testStaleVersionRejectsEveryActiveMutationWithoutJournal(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db);
+        $before=$this->view($db,$id)['version'];
+        $s->addEvidence($this->actor(),$id,['reason_code'=>'CHECK','idempotency_key'=>'VERSION|winner',
+            'evidence'=>['reference'=>'concurrent-investigation']]);
+        foreach (['assign','addEvidence','resolve','dismiss'] as $method) {
+            $payload=array_merge($this->closePayload('stale-'.$method),[
+                'expected_version'=>$before,'assignee_id'=>'manager']);
+            Assert::throws(SifException::class,fn()=>$s->$method($this->actor(),$id,$payload),409);
+            $this->assertState($db,$id,'OPEN',2);
+        }
+        $payload['expected_version']=$this->view($db,$id)['version'];
+        Assert::same(false,$s->dismiss($this->actor(),$id,$payload)['reused']);
+        $this->assertState($db,$id,'DISMISSED',3);
+    }
+    public function testStaleReopenVersionCannotCrossAClosedCycle(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db);
+        $s->resolve($this->actor(),$id,$this->closePayload('first-close'));
+        $before=$this->view($db,$id)['version'];
+        $this->reopen($db,$id); $s->resolve($this->actor(),$id,$this->closePayload('second-close'));
+        Assert::throws(SifException::class,fn()=>$s->reopen($this->actor(),$id,[
+            'reason_code'=>'REVIEW','idempotency_key'=>'VERSION|stale-reopen','expected_version'=>$before]),409);
+        $this->assertState($db,$id,'RESOLVED',4);
+    }
+    public function testVersionedRetryReusesOriginalActionAfterItsOwnVersionChange(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db);
+        $payload=['assignee_id'=>'manager','reason_code'=>'TRIAGE','idempotency_key'=>'VERSION|assign',
+            'expected_version'=>$this->view($db,$id)['version']];
+        $first=$s->assign($this->actor(),$id,$payload);
+        $retry=$s->assign($this->actor(),$id,$payload);
+        Assert::same(true,$retry['reused']); Assert::same($first['uuid_action'],$retry['uuid_action']);
+        $this->assertState($db,$id,'IN_PROGRESS',2);
+    }
+    public function testStrictPanelModeRequiresVersionWithoutChangingLegacyCallers(): void
+    {
+        $db=$this->db(); $id=$this->open($db);
+        $s=new IncidentLifecycleService($db,new TransactionRunner($db),new IncidentRepository(),
+            new IncidentActionRepository(),['AUDITOR_FISCAL'],['SIF_ADMIN'],null,null,true);
+        $payload=['assignee_id'=>'manager','reason_code'=>'TRIAGE','idempotency_key'=>'VERSION|required'];
+        Assert::throws(SifException::class,fn()=>$s->assign($this->actor(),$id,$payload),422);
+        Assert::throws(SifException::class,fn()=>$s->assign([
+            'actor_id'=>'reader','roles'=>['AUDITOR_FISCAL']],$id,$payload),403);
+        $this->assertState($db,$id,'OPEN',1);
+        $payload['expected_version']=$this->view($db,$id)['version'];
+        Assert::same(false,$s->assign($this->actor(),$id,$payload)['reused']);
+        $this->assertState($db,$id,'IN_PROGRESS',2);
+    }
+    public function testMalformedVersionsFailBeforeMutation(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db);
+        foreach ([null,[],true,1,'',str_repeat('A',64),str_repeat('a',63)] as $version) {
+            Assert::throws(SifException::class,fn()=>$s->assign($this->actor(),$id,[
+                'assignee_id'=>'manager','reason_code'=>'TRIAGE','idempotency_key'=>'VERSION|invalid',
+                'expected_version'=>$version]),422);
+        }
+        $this->assertState($db,$id,'OPEN',1);
+    }
+    public function testVersionAlsoDetectsUnjournaledChangeToViewedDetails(): void
+    {
+        $db=$this->db(); $id=$this->open($db); $s=$this->service($db);
+        $version=$this->view($db,$id)['version'];
+        if ($db instanceof Uc081MemoryPdo) $db->incidents[$id]['DETAILS']='Changed external context';
+        else $db->prepare('UPDATE errors_verifactu SET DETAILS = ? WHERE ID = ?')
+            ->execute(['Changed external context',$id]);
+        Assert::throws(SifException::class,fn()=>$s->resolve($this->actor(),$id,
+            array_merge($this->closePayload(),['expected_version'=>$version])),409);
+        $this->assertState($db,$id,'OPEN',1);
+    }
     public function testOpenReplayRejectsChangedEvidenceWithoutAppending(): void
     {
         $db=$this->db(); $s=$this->service($db);

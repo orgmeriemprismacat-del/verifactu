@@ -2,6 +2,16 @@
 
 ## 2026-10-27 · UC081 — auditoria i implementació del contracte existent
 
+**Continuació expressa «implementa»:** es completa el requisit existent de versió
+consultada abans de mutar l'expedient (UC81-PRE-001/002). Panell amb versió
+obligatòria, comparació sota lock, rollback de decisions superades, preservació
+del replay i vinculació al rebut atòmic UC008. Compatibilitat dels callers
+legacy preservada; cap DDL ni activació. Alternativa descartada: considerar
+que serialitzar escriptures ja impedeix decisions sobre una vista antiga.
+Es corregeix l'assertion desfasada SENT del test de rebuig AEAT d'acord amb
+el contracte UC077 ja integrat (DEAD_LETTER + incidència); worker intacte.
+[Implementació, límits i evidències](../../documentacio/04-casos-us/UC-081/02-implementacio-control-versio-2026-10-27.md).
+
 **EXEC-UC081-2026-10-27-01.** Encàrrec explícit de la responsable:
 «audita i implementa el cas uc-081». Autoritza auditar, corregir i provar
 el codi existent; no aprova noves polítiques fiscals, SLA o rols productius.

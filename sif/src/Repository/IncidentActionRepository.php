@@ -187,7 +187,7 @@ final class IncidentActionRepository
         return false;
     }
 
-    public function listForIncident(\PDO $db, int $incidentId): array
+    public function listForIncident(\PDO $db, int $incidentId, bool $currentRead = false): array
     {
         if ($incidentId < 1) {
             throw SifException::validation('Invalid incident id');
@@ -196,7 +196,7 @@ final class IncidentActionRepository
         $stmt = $db->prepare(
             'SELECT * FROM sif_incident_action
              WHERE INCIDENT_ID = ?
-             ORDER BY CREATED_AT ASC, ID ASC'
+             ORDER BY CREATED_AT ASC, ID ASC' . ($currentRead ? ' FOR UPDATE' : '')
         );
         $stmt->execute([$incidentId]);
 
