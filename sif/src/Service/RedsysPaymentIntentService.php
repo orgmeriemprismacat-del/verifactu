@@ -294,6 +294,29 @@ final class RedsysPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
+        $snapshot = $input['snapshot'] ?? null;
+        if (is_array($snapshot) && array_key_exists('recipient_scoped_protocol', $snapshot)) {
+            throw SifException::conflict('Recipient-scoped bank intent requires its dedicated SIF command owner');
+        }
+        return $this->createInternal($db, $input, false);
+    }
+
+    /** The dedicated UC-088 owner already holds the full commercial lock. */
+    public function createRecipientScoped(\PDO $db, array $input): array
+    {
+        $runtime = new RecipientScopedPaymentRuntimePolicy();
+        $runtime->assertEnabled();
+        $runtime->assertDatabase($db);
+        if (!$db->inTransaction()
+            || ($input['snapshot']['recipient_scoped_protocol'] ?? null) !== 'UC088_V1'
+            || !in_array($input['source_type'] ?? null, ['PACK', 'GRUP'], true)) {
+            throw SifException::conflict('Recipient bank intent requires a locked canonical UC-088 command');
+        }
+        return $this->createInternal($db, $input, true);
+    }
+
+    private function createInternal(\PDO $db, array $input, bool $recipientScoped): array
+    {
         $snapshot = $input['snapshot'] ?? [];
         if (!is_array($snapshot) || $snapshot === []) {
             throw SifException::validation('Redsys payment intent snapshot is required');
@@ -336,7 +359,7 @@ final class RedsysPaymentIntentService
         if ($sourceType === 'CURS') {
             $this->courseSnapshots->validate($snapshot, $idpag, $sourceId, $expectedAmount);
         } elseif ($sourceType === 'PACK') {
-            $this->validatePackSnapshot($snapshot, $idpag, $sourceId, $expectedAmount);
+            $this->validatePackSnapshot($snapshot, $idpag, $sourceId, $expectedAmount, $recipientScoped);
         } elseif ($sourceType === 'REGAL') {
             $this->validateGiftSnapshot($db, $snapshot, $sourceId, $expectedAmount);
         }
@@ -363,6 +386,16 @@ final class RedsysPaymentIntentService
             'created_by' => isset($input['created_by']) ? trim((string) $input['created_by']) : null,
             'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
         ];
+        if ($recipientScoped) {
+            // Validate the exact downstream worker/status/document contract
+            // with the real generated bank identity BEFORE its first INSERT.
+            RecipientScopedReceiptEvidence::frozenScope([
+                'UUID_INTENT' => $intent['uuid_intent'], 'DS_ORDER' => $intent['ds_order'],
+                'SOURCE_TYPE' => $sourceType, 'SOURCE_ID' => $sourceId, 'IDPAG' => $idpag,
+                'EXPECTED_AMOUNT' => $expectedAmount, 'CURRENCY' => $currency,
+                'TERMINAL' => $terminal, 'EXPIRES_AT' => $intent['expires_at'],
+            ], $snapshot);
+        }
         if ($intent['source_type'] === 'REGAL' && !ctype_digit($intent['source_id'])) {
             throw SifException::validation('Redsys gift payment intent source ID must be numeric');
         }
@@ -379,42 +412,52 @@ final class RedsysPaymentIntentService
             'terminal' => $intent['terminal'],
         ];
 
-        // The generic CURS/USOC entrypoint must apply the same review fence
-        // as specialized checkout, including on idempotent DS_ORDER replay.
-        // Other products keep their own staged participant-scoped gates.
-        $persist = function () use ($db, $intent, $responseContract): array {
-            $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
-            if ($existing !== null) {
-                // A plain first read may precede a newly archived signed Redsys
-                // callback. Replay must always reread the intent under a lock.
-                return $this->reuseExistingIntent($db, $intent, $responseContract);
-            }
-
-            // Do not persist a new bank authorization whose supplied deadline has
-            // already passed; null/empty is retained for explicit legacy callers.
-            $this->assertValidNewExpiry($intent['expires_at']);
-
-            try {
-                return $this->intents->insert($db, $intent) + $responseContract;
-            } catch (\PDOException $exception) {
-                // Two concurrent requests can both miss the initial SELECT.
-                // Recover only MySQL's duplicate-key result (not all SQL errors).
-                if (!$this->isDuplicateKeyViolation($exception)) {
-                    throw $exception;
-                }
-
-                // A duplicate-key recovery has the SAME bank-custody gate as
-                // normal idempotent replay. Never turn a concurrent callback
-                // into a fresh PAY authorization by recovering the winning row.
-                return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);
-            }
-        };
-        if (in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)) {
-            return (new LateDiscountCourseIntentReviewBoundary())->issue(
-                $db, (int) $sourceId, $persist
-            );
+        $ownsTransaction=!$db->inTransaction();
+        if($ownsTransaction&&$db->beginTransaction()!==true)throw SifException::unavailable('Bank intent transaction unavailable.');
+        try{
+            SensitiveDiscountPaymentFence::beforeIntent($db,[
+                'source_type'=>$sourceType,'source_id'=>$sourceId,'idpag'=>$idpag,'snapshot'=>$snapshot]);
+            // Preserve UC090's older-enrollment review gate as well as the
+            // canonical UC020b price-projection fence. Both cover replays.
+            $persist = fn(): array => $this->persistFencedIntent($db,$intent,$responseContract);
+            $result = in_array($sourceType, ['CURS','USOC_ALUMNE'], true)
+                ? (new LateDiscountCourseIntentReviewBoundary())->issue($db,(int)$sourceId,$persist)
+                : $persist();
+            if($ownsTransaction)SensitiveDiscountCommitAcknowledgement::commit($db,'Bank intent commit requires reconciliation.');
+            return $result;
+        }catch(\Throwable $error){
+            if($ownsTransaction)SensitiveDiscountCommitAcknowledgement::rollbackBestEffort($db);
+            throw $error;
         }
-        return $persist();
+    }
+
+    private function persistFencedIntent(\PDO $db,array $intent,array $responseContract):array
+    {
+        $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
+        if ($existing !== null) {
+            // A plain first read may precede a newly archived signed Redsys
+            // callback. Replay must always reread the intent under a lock.
+            return $this->reuseExistingIntent($db, $intent, $responseContract);
+        }
+
+        // Do not persist a new bank authorization whose supplied deadline has
+        // already passed; null/empty is retained for explicit legacy callers.
+        $this->assertValidNewExpiry($intent['expires_at']);
+
+        try {
+            return $this->intents->insert($db, $intent) + $responseContract;
+        } catch (\PDOException $exception) {
+            // Two concurrent requests can both miss the initial SELECT.
+            // Recover only MySQL's duplicate-key result (not all SQL errors).
+            if (!$this->isDuplicateKeyViolation($exception)) {
+                throw $exception;
+            }
+
+            // A duplicate-key recovery has the SAME bank-custody gate as
+            // normal idempotent replay. Never turn a concurrent callback
+            // into a fresh PAY authorization by recovering the winning row.
+            return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);
+        }
     }
 
     /**
@@ -601,7 +644,8 @@ final class RedsysPaymentIntentService
         array $snapshot,
         ?int $idpag,
         string $sourceId,
-        string $expectedAmount
+        string $expectedAmount,
+        bool $recipientScoped = false
     ): void {
         if ($idpag === null) {
             throw SifException::validation('Redsys pack payment intent requires IDPAG');
@@ -687,7 +731,7 @@ final class RedsysPaymentIntentService
         $sumAmount = intdiv($sumCents, 100)
             . '.'
             . str_pad((string) ($sumCents % 100), 2, '0', STR_PAD_LEFT);
-        if ((new SharedReceiptRuntimePolicy())->enabled()) {
+        if ($recipientScoped || (new SharedReceiptRuntimePolicy())->enabled()) {
             if ($this->amount($expectedAmount) !== $expectedAmount
                 || $this->centsExact($expectedAmount) > $sumCents) {
                 throw SifException::conflict('PACK fractional receipt exceeds frozen full contract');
