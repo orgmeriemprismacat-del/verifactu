@@ -58,3 +58,9 @@ la bateria global ni es declara verda la CI remota.
 **ACCEPTACIÓ AL HOSTING / DESPLEGAMENT:** pendents. Flags OFF, sense DDL de
 hosting, banc, SMTP o AEAT reals. UC023/047/058/087 i els controls UC130/UC020b
 es conserven. Aquesta conciliació no altera regles fiscals ni publica una release.
+
+
+**Composició final:** main ha avançat a `7628fd5ef` per #1351 (UC029a).
+S'ha preservat íntegrament; l'únic conflicte és l'addenda del registre, resolta
+conservant els dos encàrrecs. La diferència final d'aquesta PR respecte d'aquest
+main continua limitada a documentació i evidència.
