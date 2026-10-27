@@ -1,3 +1,5 @@
+> **ADDENDA DE CONSOLIDACIÓ 27/10/2026:** la descripció inferior del writer transversal `SifAuditEventRepository` com a classe de main sense canvis és la fotografia de la fase anterior. La PR #1363 l'ha **adaptat mínimament** perquè cap `INSERT` que retorni `false` en mode PDO silenciós es presenti com a audit confirmat. [Dossier 06](06-auditoria-transversal-pdo-failclosed-2026-10-27.md) i [evidència 22+263 proves locals](../../05-proves-i-evidencies/UC-080/2026-10-27-writer-audit-silent-failure.json). **No** és un canvi d'esquema, de permís o de la DEC-UC080. Sense merge i pendent MySQL/hosting.
+
 # UC-080 · Auditoria de denegacions abans de resoldre la factura (27/10/2026)
 
 **Estat del lliurament:** codi i proves en [PR #1363](https://github.com/orgmeriemprismacat-del/verifactu/pull/1363), **OPEN/DRAFT**, no a `main`, no desplegat. **Baseline de `main`:** `85f5205795b3e4051810d6a3d2fc499ae1733cfb`.

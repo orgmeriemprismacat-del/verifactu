@@ -6,6 +6,7 @@ on:
       - '.github/workflows/uc080-document-access.yml'
       - 'sif/src/Repository/FiscalDocumentAccessRepository.php'
       - 'sif/src/Repository/InternalApiRequestRepository.php'
+      - 'sif/src/Repository/SifAuditEventRepository.php'
       - 'sif/src/Repository/DocumentAccessRepository.php'
       - 'sif/src/Repository/InvoiceReadRepository.php'
       - 'sif/src/Service/InvoiceDocumentAccessService.php'
@@ -44,10 +45,13 @@ jobs:
           php -l sif/tests/run-uc080-document-access-no-db.php
           php -l sif/tests/run-uc080-hmac-claim-no-db.php
           php -l sif/tests/run-uc080-real-hmac-no-db.php
+          php -l sif/tests/run-uc080-sif-audit-writer-no-db.php
           php -l sif/tests/run-uc080-signed-denial-http-no-db.php
           php -l sif/tests/run-uc080-http-errors-no-db.php
           php -l sif/tests/run-uc080-unresolved-attempt-http-no-db.php
           php -l sif/src/Repository/SifAuditEventRepository.php
+      - name: Shared audit event writer rejects silent SQL failures (no DB)
+        run: php sif/tests/run-uc080-sif-audit-writer-no-db.php
       - name: Signed request replay is always claimed (no DB)
         run: php sif/tests/run-uc080-hmac-claim-no-db.php
       - name: Actual HMAC authenticator signs body, actor, roles and path (fake PDO only)
