@@ -47,3 +47,20 @@ El workflow `.github/workflows/uc016-grup-funds-and-projection-no-db.yml` s'ha a
 **NO EXECUTAT en aquest tall:** cap invocació nativa de Node/PHP sobre el checkout complet del HEAD fusionat, ni el builder `--require-complete`, MySQL 8, transaccions/locks, Redsys, HTTP WEB-DEV→PAY-DEV, worker, projector real contra WEB, SMTP/PDF/AEAT o desplegament FTP. Els **79/79 PHP + 35/35 Node** documentats anteriorment pertanyen a la candidata antiga #1334 i a arbres/fixtures acotats, **no** al HEAD actual #1350.
 
 **Criteri pendent de GO de release DEV:** executar workflow amb passos reals (Actions històric fallava sense `steps`), comprovar `--require-complete` sobre HEAD exacte i, després d'un desplegament DEV autoritzat, verificar MySQL/Redsys TEST/HTTP/callback/projecció amb evidència. Cap GO PROD implícit.
+
+## 4. Composició UC-088 de main sobre UC-016 (nou tall del 27/10)
+
+Amb main avançat a `1232ce6906fa06949d88aa495093e66599af4a8a` (tres commits nous des de `a1479e8`), el contrast de tres arbres complets ha identificat **12 rutes modificades per main, 8 independents i 4 realment divergents**. Els vuit fitxers independents s'han portat literalment des de main, incloent la decisió `DEC-UC088-CONCILIACIO-GUARDS-2026-10-27-03` i el runner nou de consentiment.
+
+Els quatre conflictes s'han resolt **per composició de codi**, no triant una còpia antiga ni descartant la implementació UC-088 aprovada:
+
+- `GroupBillingConfirmationPolicy.php`: conserva `SharedPaymentFractionIngressBoundary`, els controls de fiscalitat F-01 i els IDs/quantitats exactes UC-016; incorpora `SharedSingleRecipientWorkerBoundary` tant sobre l'entrada i el `group_scope` com sobre el snapshot font abans de normalitzar.
+- `RedsysGroupPaymentIntentService.php`: manté `Uc130LegacyCheckoutOwnershipGuard`, el `createRecipientScoped()` de protocol separat UC-088 i el guard profund de fraccions UC-016; incorpora el guard PACK/GRUP sobre l'entrada ordinària i el snapshot autoritatiu.
+- `SharedSingleRecipientWorkerBoundary.php`: amplia selectors prohibits a arrel, scope, item i inscripció **en tots dos tipus PACK i GRUP** (incloses marques `uc088_scope` i `recipient_scoped_protocol`); conserva la comprovació més estricta de la candidata quan la clau `inscription` està present però és NULL.
+- `run-uc088-worker-single-recipient-boundary-no-db.php`: incorpora literalment els nous casos de main per selectors NULL i protocol separat; conserva els casos de la candidata per wrapper `inscription` absent versus NULL.
+
+La composició es va auditar sobre l'arbre Git complet, amb **0 fonts del candidat perdudes fora dels quatre fitxers compostos** i **0 nous fitxers independents de main perduts**. Es va publicar amb merge Git de dos pares `f2d867da0a1d9ede70febb967339b54550494f9f` dins #1350; cap merge de #1350 a main.
+
+Al workflow `uc016-grup-funds-and-projection-no-db.yml`, commit `1d18ff5be1ac4a960ed1946bcfd7252051bad50c`, s'han afegit els lint i runners **`run-uc088-group-consent-boundary-no-db.php`** i **`run-uc088-worker-single-recipient-boundary-no-db.php`**, que permetran verificar nativament la composició, al costat dels tests UC-016 i del builder estricte. Estan **versionats però NO executats** amb PHP sobre aquesta composició.
+
+**Auditoria posterior estàtica**, sobre `1d18ff5be1ac4a960ed1946bcfd7252051bad50c`: arbre Git complet de 23.227 blobs; 1.236 SIF, 135 WEB i 706 WEB-runtime sense cap font absent; 1.004 fonts runtime PHP/SQL cobertes, 90/90 dependències PAY; 0 invariants estructurals absents. PR #1350 `mergeable=true`, DRAFT, 173 commits ahead / 0 behind en el tall consultat. Les 24 suites PHP, 16 JS i 7 MySQL descrites al dossier de la UC-088 sobre la seva pròpia candidata **no** demostren l'execució d'aquesta composició nova. No activació de flags ni deploy.
