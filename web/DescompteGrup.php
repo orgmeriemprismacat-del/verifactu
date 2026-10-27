@@ -1936,30 +1936,15 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		//buscar el username i el password d'autentificació de prisma
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-
-		$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$usernameInsc = $autentificacioInscripcio[0];
-		$passwordInsc = $autentificacioInscripcio[1];
-		$nameUserInsc = $autentificacioInscripcio[2];
-
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$nameUser = $autentificacioInscripcio[2];
-
-		$connexio->closeStmt();
+		// Both active SMTP identities must be read once and validated before
+		// any UC107 receipt claim or IDPAG reservation. Keep legacy fields.
+		require_once __DIR__ . '/inc/Uc118GroupSmtpCredentialsReader.php';
+		$uc118SmtpConfig = Uc118GroupSmtpCredentialsReader::read($connexio->connexio);
+		[$usernameInsc, $passwordInsc, $nameUserInsc] =
+			$uc118SmtpConfig['autentificacioInscripcioCopiaInscripcions'];
+		[$username, $password, $nameUser] =
+			$uc118SmtpConfig['autentificacioInscripcio'];
+		unset($uc118SmtpConfig);
 
       // echo "autentificacioInscripcioCopiaInscripcions<br />";
 		/* ######################################################################### */
@@ -2618,18 +2603,9 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		//buscar el username i el password d'autentificació de prisma
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$connexio->closeStmt();
+		// Reuse the same validated SMTP identity after COMMIT. A fresh
+		// unchecked params read could switch accounts or fail after the
+		// enrollment is already durable; mail failure remains REVIEW_REQUIRED.
 
 		/* ############# Envio el missatge llarg a la persona de contacte ############# */
 		$nomFromHead = $nameUser;
