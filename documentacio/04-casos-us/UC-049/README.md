@@ -4,6 +4,8 @@
 
 [Dossier vigent: implementació, política, contractes i proves](28-enviament-fiscal-confirmat-i-ui-2026-10-27.md).
 
+Branca reconciliada amb `main@5e5a7f90c21bed9f7ed574969fbda4fc57389e81` després de UC080/#1377, conservant-ne els canvis i les mateixes fonts UC049 verificades. No s’ha fusionat la PR a main.
+
 ## Comportament implementat
 
 - **Enviar factura per correu:** l’operador revisa la plantilla i ordena enviar el PDF immutable amb QR al contacte fiscal confirmat de la factura. El navegador no tria ni modifica l’adreça.

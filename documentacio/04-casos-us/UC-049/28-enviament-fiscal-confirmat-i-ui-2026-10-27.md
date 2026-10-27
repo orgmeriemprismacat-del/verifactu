@@ -4,6 +4,8 @@
 
 Continuació de l’encàrrec «CTINUA LA IMPLEMENTACIO DEL CAS UC-049», a la mateixa [PR #1188](https://github.com/orgmeriemprismacat-del/verifactu/pull/1188), branca `audit/uc049-mail-boundary-20261020`. Tall inicial de treball: `90944cbfc42cce298a3357034d88fcdcb003221f`, base de la PR `39901472e3092d98e775ed0377c510d1c5bb7c55`.
 
+**Reconciliació final de main:** després de publicar el commit d’implementació `28428eac6e1f8bd32bdd84c9dfb16514f9bae96b`, main havia avançat fins a `5e5a7f90c21bed9f7ed574969fbda4fc57389e81` per UC080/#1377. S’incorporen els onze paths no solapats exactes de main i es conserven conjuntament les entrades UC080/UC049 del registre, l’únic solapament. Cap font, test, manifest o workflow UC049 provat canvia en aquesta reconciliació. És una actualització de la branca; no és fusió de la PR a main.
+
 **IMPLEMENTAT EN BRANCA:** circuit manual complet de previsualització, comanda, estat i cancel·lació per factura emesa al contacte fiscal confirmat; variant QA de DEV; interfície Intranet; productor i consumidor compartits amb UC058; manifests i suite offline.
 
 **PROVAT LOCALMENT:** 109 invocacions natives correctes, sense fallades, amb PHP 8.3.6 i Node 24.22.1. **VERIFICACIÓ D’ENTORN PENDENT:** [#1378](https://github.com/orgmeriemprismacat-del/verifactu/issues/1378), amb MySQL, HMAC/sessió HTTP, navegador i SMTP QA. Aquest tall no acredita merge a main ni desplegament. La conciliació econòmica GRUP continua al front UC016/[#1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017), encara obert; no se’n declara la integració des d’aquesta UC.

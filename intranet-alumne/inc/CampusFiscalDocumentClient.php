@@ -19,7 +19,8 @@ final class CampusFiscalDocumentClient
         if (getenv('SIF_UC080_EXTERNAL_ENABLED') !== '1'
             || !is_string($url) || !is_string($key) || !is_string($secret)
             || !is_string($approved) || $approved === ''
-            || $origin !== $approved || strlen($secret) < 32 || $key === ''
+            || $origin !== $approved || strlen($secret) < 32
+            || preg_match('/^[A-Za-z0-9._:-]{1,64}$/D', $key) !== 1
             || preg_match('/^[1-9][0-9]{0,18}$/D', $userId) !== 1
             || $documentId <= 0 || $documentId > 2147483647
             || preg_match('/^[a-f0-9]{64}$/D', $token) !== 1) {
@@ -32,6 +33,16 @@ final class CampusFiscalDocumentClient
             || isset($parts['fragment']) || isset($parts['port'])
             || ($parts['path'] ?? null) !== self::PATH
             || $url !== 'https://' . $parts['host'] . self::PATH) {
+            throw new RuntimeException('UC080 SIF host unavailable', 503);
+        }
+        // The private canonical helper is loaded by the authenticated campus
+        // boundary. Bind PAY to SIF_ENV before constructing any signed request.
+        try {
+            if (!class_exists('PrismaPayUrls', false)
+                || $url !== PrismaPayUrls::url(self::PATH)) {
+                throw new RuntimeException('UC080 SIF host unavailable', 503);
+            }
+        } catch (\Throwable $error) {
             throw new RuntimeException('UC080 SIF host unavailable', 503);
         }
         if (!function_exists('curl_init')) {
