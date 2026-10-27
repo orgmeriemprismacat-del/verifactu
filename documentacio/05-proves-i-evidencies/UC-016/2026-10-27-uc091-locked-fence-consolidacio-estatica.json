@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-27",
+  "uc": "UC-016",
+  "feature": "UC091 frozen quote / locked SIF pre-DS_ORDER",
+  "branch": "integration/uc016-uc091-locked-reconcile-20261027",
+  "parent": "fix/uc016-legacy-source-type-before-uc130-20261027@8c42a739afa8b3d2d0c821c25970e94700d8bdf2",
+  "observed_compare": "20 ahead, 0 behind parent, 19 changed paths before evidence files",
+  "source_sha": {
+    "sif/src/Service/RedsysGroupPaymentIntentService.php": "c89366675bb884aaf02c21a71222536a08fb2e28",
+    "sif/src/Service/Uc091FrozenGroupSnapshotEnricher.php": "d6ef79e3d63c38da7712b074f45abb02ff52bb16",
+    "sif/src/Service/Uc091GroupLockedPreIntentBoundary.php": "63a39c617f0a40a8d9c44b76f07c3597fa26cfea",
+    "sif/src/Service/Uc091GroupCommercialPreflight.php": "1526f08164fd43380175c5012db2d1fe76fd109a",
+    "sif/config/pay-domain-deployment.json": "c2c459bcbe07c5964949a769db36143a99ba603f",
+    "sif/scripts/uc016-predeploy-gate.cjs": "7e174ab74f8d4c2f04135cd3d039ae2605781758"
+  },
+  "verification_type": "V8 static contract over exact GitHub blobs, NOT native PHP/Node executing original checkout",
+  "passed": 19,
+  "failed": 0,
+  "verified": [
+    "UC091 activation checks precede UC130 ownership",
+    "fiscal recipient guard precedes UC130",
+    "authoritative WEB RR preview precedes staging",
+    "SIF staging precedes coverage lock",
+    "SIF lock and fiscal verifier precede Redsys DS_ORDER",
+    "WEB read and SIF staged rollback are present",
+    "separate UC088 recipient-scoped path kept",
+    "mismatched paid-before alias rejected",
+    "PAY manifest declares exactly six new UC091 runtime source files with zero duplicate sifFiles",
+    "UC016 gate includes eight new PHP runners and Node wiring test",
+    "static mutant with removed verifier fails sequencing contract"
+  ],
+  "not_executed": [
+    "PHP lint of full native checkout",
+    "all PHP/Node runners with original project autoload",
+    "strict builder --require-complete",
+    "MySQL8 transactional concurrence",
+    "Redsys TEST bank signing/callback/worker",
+    "WEB quote acceptance HTTP and PHP monolith",
+    "WEB/PAY-DEV/SMTP/AEAT/FTP"
+  ],
+  "known_blocker": "WEB UC118/091 accepted-quote producer remains in separate DRAFT branch; DescompteGrup.php has seven concurrent method-level differences with main, 24 overlapping line hunks; no safe wholesale replacement.",
+  "decision": "SIF code fence implemented on draft, end-to-end UC016 NOT DEVELOPMENT COMPLETE; no merge or activation."
+}

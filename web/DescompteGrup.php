@@ -21,11 +21,15 @@ class DescompteGrup {
    private $nomCurs; /** Text Nom del curs que s'aplicarà el descompte */
    private $preuSenseDescompte; /** Numero Preu del curs sense descomptes */
    private $preus; /** Array Llista  on cada element és un array que conté el nombre mínim de participants, el nombre màxim de participnts i el preu amb descompte que s'aplica en aquest tram */
+	private $dadesContacte = null;
+	private $estat = null;
 	private $dadesGrup; /** Array Llista  on cada element és un array que conté les dades de l'alumne */
 	private $dates; /** String Les dates de l'edició que es vol inscriure */
 	private $edicio; /** Array Llistat de dos posicions on la primera posicio indica l'any i la segona posicio el mes de l'edició escollida  */
 	private $conegut; /** String Com has conegut a PrisMa */
 	private $groupEnrollmentRequestKey;
+	private $groupQuotedPriceId = null; // Tarifa acceptada al resum de l'edicio
+	private $groupQuotedSnapshotHash = null; // Composicio/dades/preus revisats al resum
 	private $groupEnrollmentCommitted = false;
 
 	/*********************************** FUNCIONS CONSTRUCTORS ***********************************/
@@ -42,6 +46,8 @@ class DescompteGrup {
 		$this->conegut = null;
 		$this->edicio = [];
 		$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
+		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
 	}
 
 	/*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -92,7 +98,7 @@ class DescompteGrup {
 
 	/*
    * @brief Obtens les dates de la edició del curs
-   * @return Si existeixen les dates de la edició del curs, retorna un Text amb les dates de la edició. Altrament, null.
+   * @return Si existeixen les dates de la edició, retorna un Text amb les dates de la edició. Altrament, null.
    * @throws Si no existeix les dates de la edició, envia l'excepció 2104
    */
 	private function obtenirDates() {
@@ -207,7 +213,7 @@ class DescompteGrup {
 
 		//Es busca el nº de descomptes diferents per nombre de participants
 		$cnsGrupsPart="SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX FROM descomptes_grup
-		WHERE DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)
+		WHERE DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)
 		GROUP BY NUM_ALUMN_MIN, NUM_ALUMN_MAX";
 		$stmtGrupsPart = $connexio->prepare($cnsGrupsPart);
 		$stmtGrupsPart->execute();
@@ -222,7 +228,7 @@ class DescompteGrup {
 
 		// Es calculen les hores disponibles
       $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-      DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+      DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ?";
       $stmtParam = $connexio->prepare($cnsParams);
       $stmtParam->bind_param("ss", $tipus, $orderBy);
       $tipus='dies-inscriu-cursos';
@@ -275,7 +281,7 @@ class DescompteGrup {
       }
 
       $cnsPreu = "SELECT IMPORT FROM preu WHERE ID=? AND
-        DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+        DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
       $stmtPreu=$connexio2->prepare($cnsPreu);
       $stmtPreu->bind_param("d", $idPreu);
 
@@ -350,13 +356,13 @@ class DescompteGrup {
 			for ($j=0; $j<count($idsPreus); $j++) {
 				if ($numeroParticipants[$i][1]=='' or $numeroParticipants[$i][1]==null) {
 					$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX IS NULL AND
-					  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+					  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 					$stmtPreu=$connexio->prepare($cnsPreu);
 					$stmtPreu->bind_param("dd", $idPreu, $numAlumnMin);
 				}
 				else {
 					$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX=? AND
-					  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+					  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 					$stmtPreu=$connexio->prepare($cnsPreu);
 					$stmtPreu->bind_param("ddd", $idPreu, $numAlumnMin, $numAlumnMax);
 
@@ -464,6 +470,11 @@ class DescompteGrup {
 	* té la classe marcat.
    */
    public function mostraFormulariInscripcionsGrup($codi, $tipusInsc) {
+		// Qualsevol canvi de curs descarta la tarifa antiga de sessio,
+		// fins i tot si el curs nou no existeix o una consulta falla.
+		$this->preus = [];
+		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
 		// Una altra compra, després d'una alta confirmada, obté una clau nova.
 		if ($this->groupEnrollmentCommitted) {
 			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
@@ -503,7 +514,7 @@ class DescompteGrup {
             $connexio->closeStmt();
 
             $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-            DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) ORDER BY ?";
+            DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) ORDER BY ?";
             $stmtParam = $connexio->prepare($cnsParams);
             $stmtParam->bind_param("ss", $tipus, $orderBy);
             $tipus='dies-inscriu-cursos';
@@ -543,7 +554,7 @@ class DescompteGrup {
          $hores = $codi;
 
          $cnsParams="SELECT VALOR FROM params WHERE TIPUS LIKE ? AND
-         DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF) AND VALOR LIKE ?";
+         DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF) AND VALOR LIKE ?";
          $stmtParam = $connexio->prepare($cnsParams);
          $stmtParam->bind_param("ss", $tipus, $valorInd);
          $tipus='dies-inscriu-cursos';
@@ -567,6 +578,10 @@ class DescompteGrup {
          $connexio->closeStmt();
       }
 
+		if (!isset($idPreu) || !ctype_digit((string) $idPreu) || (int) $idPreu <= 0) {
+			$connexio->desconectarBD();
+			throw new RuntimeException('UC118_GROUP_COURSE_NOT_AVAILABLE');
+		}
 		$this->curs = new Text($codi);
 		$this->hores = new Numero($hores);
 		$this->nomCurs = new Text($nomCurs);
@@ -578,7 +593,7 @@ class DescompteGrup {
 		$thSenseDescompte = "<td scope='col'>Sense descompte</td>";
 
 		$cnsPreu = "SELECT IMPORT FROM preu WHERE ID=? AND
-		  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
+		  DATAI<=CURRENT_TIMESTAMP AND (DATAF IS NULL OR CURRENT_TIMESTAMP<=DATAF)";
 		$stmtPreu=$connexio->prepare($cnsPreu);
 		$stmtPreu->bind_param("d", $idPreu);
 		$stmtPreu->execute();
@@ -593,63 +608,39 @@ class DescompteGrup {
 
 		$thSenseDescompte .= "<td scope='col'>".$preu." €</td>";
 
-		//Es busca el nº de descomptes diferents per nombre de participants
-		$cnsGrupsPart="SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX FROM descomptes_grup
-		WHERE DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)
-		GROUP BY NUM_ALUMN_MIN, NUM_ALUMN_MAX";
+		// UC-118: cada curs mostra nomes els trams vigents del seu ID_PREU.
+		// L'oferta de sessio ja s'ha reinicialitzat en entrar al formulari.
+		$cnsGrupsPart = "SELECT NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU
+		FROM descomptes_grup
+		WHERE ID_PREU = ? AND DATAI <= CURRENT_TIMESTAMP
+		AND (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)
+		ORDER BY NUM_ALUMN_MIN, NUM_ALUMN_MAX, ID";
 		$stmtGrupsPart = $connexio->prepare($cnsGrupsPart);
-		$stmtGrupsPart->execute();
-		$stmtGrupsPart->bind_result($numAlumnMin, $numAlumnMax);
+		if (!$stmtGrupsPart) {
+			throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
+		}
+		$stmtGrupsPart->bind_param('i', $idPreu);
+		if (!$stmtGrupsPart->execute()) {
+			throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
+		}
+		$stmtGrupsPart->bind_result($numAlumnMin, $numAlumnMax, $preuGrup);
+		$tramsActius = [];
 		while ($stmtGrupsPart->fetch()) {
-			$numeroParticipants[] = [$numAlumnMin, $numAlumnMax];
+			$tramsActius[] = [$numAlumnMin, $numAlumnMax, $preuGrup];
 		}
 		$connexio->closeStmt();
+		require_once __DIR__ . '/inc/Uc118GroupCurrentPriceGuard.php';
+		$this->preus = Uc118GroupCurrentPriceGuard::normalizeActiveTiers($tramsActius);
 
-		/* Es calcula els imports per cada tram de participants  */
 		$trTrams = "";
-		for ($i=0; $i<count($numeroParticipants); $i++) {
-			$trTrams .= "<tr>";
-
-			//primera columna
-			$trTrams .= "<td>";
-			if ( $numeroParticipants[$i][1] == null or $numeroParticipants[$i][1] == '' ) {
-				$trTrams .= ">".$numeroParticipants[$i][0];
-			}
-			else {
-				$trTrams .= "".$numeroParticipants[$i][0]."-".$numeroParticipants[$i][1];
-			}
-			$trTrams .= " persones</td>";
-			//fi de la primera columna
-
-			if ($numeroParticipants[$i][1]=='' or $numeroParticipants[$i][1]==null) {
-				$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX IS NULL AND
-				  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
-				$stmtPreu=$connexio->prepare($cnsPreu);
-				$stmtPreu->bind_param("dd", $idPreu, $numAlumnMin);
-			}
-			else {
-				$cnsPreu = "SELECT preu FROM descomptes_grup WHERE ID_PREU=? AND NUM_ALUMN_MIN=? AND NUM_ALUMN_MAX=? AND
-				  DATAI<=CURRENT_TIME AND (DATAF IS NULL OR CURRENT_TIME<=DATAF)";
-				$stmtPreu=$connexio->prepare($cnsPreu);
-				$stmtPreu->bind_param("ddd", $idPreu, $numAlumnMin, $numAlumnMax);
-
-			}
-			$numAlumnMin = $numeroParticipants[$i][0];
-			$numAlumnMax = $numeroParticipants[$i][1];
-			$stmtPreu->execute();
-			$stmtPreu->bind_result($preu);
-			$stmtPreu->fetch();
-			$connexio->closeStmt();
-
-			$objPreu = new Numero($preu);
+		foreach ($this->preus as $tram) {
+			$minim = $tram[0];
+			$maxim = $tram[1];
+			$preuGrup = $tram[2];
+			$interval = $maxim === null ? ">".$minim : $minim."-".$maxim;
+			$objPreu = new Numero($preuGrup);
 			$preuFormatCorrecte = $objPreu->mostrarNumeroDecimalsSense0();
-
-			$trTrams .= "<td>".$preuFormatCorrecte." €</td>";
-
-			$trTrams .= "</tr>";
-
-			$this->preus[$i] = [$numeroParticipants[$i][0], $numeroParticipants[$i][1], $preu];
-
+			$trTrams .= "<tr><td>".$interval." persones</td><td>".$preuFormatCorrecte." €</td></tr>";
 		}
 
 		//Es prepara la taula dels descomptes
@@ -708,7 +699,7 @@ class DescompteGrup {
    */
 	public function mostraFormulariDadesContacte($codi, $tipusInsc, $nomCentre,
 	$nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio) {
-		// Escape this view only: the browser reads the original decoded field values.
+		// Preserve the UC087 view-only escaping: raw session values remain unchanged.
 		[$nomCentre, $nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio] = array_map(
 			static fn($value) => self::groupHtml($value),
 			[$nomCentre, $nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio]
@@ -918,13 +909,91 @@ class DescompteGrup {
    */
 	public function afegirDadesAlumne($nom, $cog, $dni, $tel,
 	$email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris,
-	$tipusDocument = null, $paisEmissor = null){
-        $document = Uc087StudentDocument::fromRequest([
-            'dni'=>$dni, 'tipus_document'=>$tipusDocument, 'pais_emissor_document'=>$paisEmissor,
-        ]);
-        // Append metadata without shifting the historical participant fields.
-		$this->dadesGrup[] = [$nom, $cog, $document['number'], $tel, $email, $adreca, $cp,
-            $poble, $perfil, $titulacio, $comentaris, $document['type'], $document['country']];
+	$tipusDocument = null, $paisEmissor = null) {
+		if ($this->groupEnrollmentCommitted) {
+			throw new DomainException('UC118_GROUP_ENROLLMENT_ALREADY_COMMITTED');
+		}
+		// Actual UC107 batch boundary is 500, regardless of the broader
+		// UC091 pure pricing reader's theoretical range.
+		if (count($this->dadesGrup) >= 500) {
+			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
+		}
+		$document = Uc087StudentDocument::fromRequest([
+			'dni' => $dni,
+			'tipus_document' => $tipusDocument,
+			'pais_emissor_document' => $paisEmissor,
+		]);
+		$normalizedNumber = $document['number'];
+		foreach ($this->dadesGrup as $participant) {
+			if (isset($participant[2])
+				&& strtoupper(trim((string) $participant[2])) === $normalizedNumber) {
+				throw new DomainException('UC118_GROUP_DUPLICATE_MEMBER');
+			}
+		}
+		// Keep the first 11 historical positions stable for UC107/legacy.
+		// Type and issuing country are academic metadata, NOT fiscal consent.
+		$this->dadesGrup[] = [
+			$nom, $cog, $normalizedNumber, $tel, $email, $adreca, $cp,
+			$poble, $perfil, $titulacio, $comentaris,
+			$document['type'], $document['country']
+		];
+		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
+	}
+
+	/**
+	 * Hash de la proposta mostrada: no exposa dades personals al client.
+	 * La comparacio a POST es fa a l'entrada, abans de normalitzar Text.
+	 */
+	private function groupQuoteFingerprint() {
+		return hash('sha256', serialize(array(
+			($this->dadesContacte ?? null), $this->dadesGrup, $this->curs,
+			$this->edicio, $this->dates, $this->conegut,
+			$this->groupQuotedPriceId, $this->preuSenseDescompte,
+			$this->preus
+		)));
+	}
+
+	/** Return only the commercial fingerprint of an actual previously shown summary. */
+	public function obtenirEmpremtaOfertaGrup(): string {
+		$actual = $this->groupQuoteFingerprint();
+		if (!is_string($this->groupQuotedSnapshotHash)
+			|| !preg_match('/^[a-f0-9]{64}$/D', $this->groupQuotedSnapshotHash)
+			|| !hash_equals($this->groupQuotedSnapshotHash, $actual)) {
+			throw new DomainException('UC118_GROUP_QUOTE_CHANGED');
+		}
+		return $actual;
+	}
+
+	/**
+	 * Scalar-only server context for the group offer already displayed by UC118.
+	 * Never send it to the browser or serialize an HMAC secret in this object.
+	 */
+	public function obtenirContextComercialUc091(): array {
+		$commercialHash = $this->obtenirEmpremtaOfertaGrup();
+		if (!is_int($this->groupQuotedPriceId) || $this->groupQuotedPriceId <= 0
+			|| !is_array($this->preus) || count($this->preus) !== 1
+			|| !is_array($this->preus[0]) || count($this->preus[0]) !== 3
+			|| !($this->preuSenseDescompte instanceof Numero)
+			|| !is_string($this->groupEnrollmentRequestKey)) {
+			throw new DomainException('UC118_UC091_CONTEXT_INVALID');
+		}
+		$base = $this->preuSenseDescompte->obtenirNumero();
+		$group = $this->preus[0][2];
+		if (!is_string($base) || !is_string($group)) {
+			throw new DomainException('UC118_UC091_CONTEXT_INVALID');
+		}
+		return [
+			'request_key' => $this->groupEnrollmentRequestKey,
+			'commercial_sha256' => $commercialHash,
+			'course' => $this->obtenirCodiCurs()->obtenirText(),
+			'year' => $this->obtenirAnyEdicio(),
+			'month' => $this->obtenirMesEdicio(),
+			'price_id' => $this->groupQuotedPriceId,
+			'member_count' => count($this->dadesGrup),
+			'unit_base' => $base,
+			'unit_group' => $group,
+		];
 	}
 
    /*
@@ -936,6 +1005,7 @@ class DescompteGrup {
    private function alertaInformacio() {
       $textCodiCurs = new Text($this->obtenirCodiCurs()->obtenirText());
       $codiCurs = $textCodiCurs->convertirMaj();
+
 
       require_once 'ConnexioBBDD_PreparedStatment.php';
       $connexio = new ConnexioBBDDSTMT();
@@ -1027,54 +1097,56 @@ class DescompteGrup {
 	* Per cada element de dadesGrup, es mostra un tr  a la taula amb un td per cada
 	* element de dadesGrup[i];
    */
+	/**
+	 * One server-authored marker is required by the UC087 single-flight JS.
+	 * This counter never comes from a browser-supplied GET argument.
+	 */
+	private function groupParticipantCountMarker(string $state): string {
+		if (!in_array($state, ['initialized','staged'], true)) {
+			throw new InvalidArgumentException('UC118_GROUP_COUNT_MARKER_INVALID');
+		}
+		return "<input type='hidden' id='grup-participant-count' data-state='" .
+			$state . "' value='" . count($this->dadesGrup) . "'>";
+	}
+
+
+	/** View-only escaping; never mutate the commercial fingerprint inputs. */
 	private static function groupHtml($value): string {
 		return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 	}
 
-	private function groupParticipantCountMarker(string $state): string {
-		return "<input type='hidden' id='grup-participant-count' data-state='" . $state .
-			"' value='" . count($this->dadesGrup) . "'>";
-	}
-
+	/** Preserve UC087's eight public columns, regardless of typed metadata. */
 	private function renderGroupParticipants(): string {
-		if ( $this->dadesGrup==[] ) {
-			$alumnesInscrits = "<p>No hi ha alumnes inscrits en el grup.</p>";
+		if ($this->dadesGrup === []) {
+			return "<p>No hi ha alumnes inscrits en el grup.</p>";
 		}
-		else {
-			$dadesAlumnesInscrits = "";
-			for ($i = 0; $i < count($this->dadesGrup); $i++) {
-				$dadesAlumnesInscrits .= "<tr>";
-				for ($j = 0; $j < 8; $j++) {
-					$dadesAlumnesInscrits .= "<td>".self::groupHtml($this->dadesGrup[$i][$j])."</td>";
-				}
-				$dadesAlumnesInscrits .= "</tr>";
+		$rows = '';
+		foreach ($this->dadesGrup as $participant) {
+			$rows .= '<tr>';
+			for ($column = 0; $column < 8; $column++) {
+				$rows .= '<td>' . self::groupHtml($participant[$column] ?? '') . '</td>';
 			}
-
-			$alumnesInscrits = "<table class='table table-striped table-hover w-100 mb-4'>
-				<thead>
-					<tr>
-						<th scope='col'>Nom</th>
-						<th scope='col'>Cognoms</th>
-						<th scope='col'>Document</th>
-						<th scope='col'>Telèfon</th>
-						<th scope='col'>Correu electrònic</th>
-						<th scope='col'>Adreça</th>
-						<th scope='col'>Codi postal</th>
-						<th scope='col'>Població</th>
-					</tr>
-				</thead>
-				<tbody>
-					".$dadesAlumnesInscrits."
-				</tbody>
-			</table>";
+			$rows .= '</tr>';
 		}
-
-		return $alumnesInscrits;
+		return "<table class='table table-striped table-hover w-100 mb-4'><thead><tr>"
+			. "<th scope='col'>Nom</th><th scope='col'>Cognoms</th>"
+			. "<th scope='col'>Document</th><th scope='col'>Telèfon</th>"
+			. "<th scope='col'>Correu electrònic</th><th scope='col'>Adreça</th>"
+			. "<th scope='col'>Codi postal</th><th scope='col'>Població</th>"
+			. '</tr></thead><tbody>' . $rows . '</tbody></table>';
 	}
 
 	public function mostraFormulariDadesCursIGrup($codi, $numAlumnes, $dadesContacte) {
 		$this->dadesContacte = $dadesContacte;
+		// Comptador de membres sempre autoritatiu des de la sessio:
+		// un POST que hagi arribat malgrat un timeout no es perd al GET.
 		$numAlumnes = count($this->dadesGrup);
+
+		// Tornar a editar responsable o curs invalida la proposta anterior.
+		$this->groupQuotedPriceId = null;
+		$this->groupQuotedSnapshotHash = null;
+		// Mostrar dades preexistents des de sessió sense executar HTML aportat pel client.
+		require_once __DIR__ . '/inc/Uc118GroupSummaryHtml.php';
 
       require_once 'Curs.php';
       $curs = new Curs($codi, 'ordinador');
@@ -1083,7 +1155,7 @@ class DescompteGrup {
       $this->hores = $curs->obtenirHores();
 
 		$dadesCurs = "<h2>Dades del curs</h2>
-		<p>Nom del curs: <strong>".self::groupHtml($this->obtenirNomCurs()->obtenirText())."</strong></p>
+		<p>Nom del curs: <strong>".Uc118GroupSummaryHtml::escape($this->obtenirNomCurs()->obtenirText())."</strong></p>
 		<p>Total alumnes: <span id='num-alumnes' class='font-weight-bold'>".$numAlumnes."</span></p>
       ".$this->alertaInscripcio()."
 		<div class='form-dades' id='dates_curs'>
@@ -1121,6 +1193,7 @@ class DescompteGrup {
 		<div class='' id='comHasConegut_altres'></div>";
 
 		$alumnesInscrits = $this->renderGroupParticipants();
+
 		$dadesGrup = "<h2>Dades del grup</h2>
 		<p>A partir del botó «Afegeix un alumne» per anar afegint els diferents alumnes i omplir les dades de l'alumne. </p>
 		<div class='d-flex flex-column flex-lg-row justify-content-start'>
@@ -1238,40 +1311,73 @@ class DescompteGrup {
 	* @return Mostra el resum de les dades
 	*/
 	public function mostraResumDades($codi, $numAlumnes, $tipusInsc, $dates, $any, $edicio, $conegut) {
+		// UC-118: el navegador no decideix el nombre d'inscrits ni el total comercial.
+		$numAlumnes = count($this->dadesGrup);
+		if ($numAlumnes < 3) {
+			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
+		}
+		if ($numAlumnes > 500) {
+			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
+		}
+		// La tarifa de la pantalla anterior podia ser d'una altra edicio.
+		// El resum constitueix la proposta de l'edicio escollida: llegim
+		// les dades comercials autoritatives abans de mostrar-les. Només
+		// el POST posterior pot confirmar aquesta proposta.
+		require_once __DIR__ . '/inc/Uc118GroupCurrentPriceGuard.php';
+		Uc118GroupCurrentPriceGuard::assertSelectedEdition(
+			$this->obtenirCodiCurs()->obtenirText(), $codi, $any, $edicio
+		);
+		$previewConnexio = new ConnexioBBDDSTMT();
+		$previewConnexio->connectarBD();
+		try {
+			$previewGuard = new Uc118GroupCurrentPriceGuard();
+			$currentPreview = $previewGuard->loadCurrent(
+				$previewConnexio->connexio, (string) $codi,
+				(int) $any, (string) $edicio, $numAlumnes
+			);
+		} finally {
+			$previewConnexio->desconectarBD();
+		}
+		// Normalitzem abans de mutar el contingut de la sessio.
+		// La resposta inclou un sol tram: l'aplicable a aquest recompte.
+		$basePreview = (string) $currentPreview['base'];
+		$unitPreview = (string) $currentPreview['price'];
+		$totalPreuSenseDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$basePreview, $numAlumnes
+		);
+		$totalPreuDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$unitPreview, $numAlumnes
+		);
 		$this->dates = new Text($dates);
 		$this->edicio = [intval($any), $edicio];
 		$this->conegut = new Text($conegut);
+		$this->preuSenseDescompte = new Numero($basePreview);
+		$this->groupQuotedPriceId = $currentPreview['priceId'];
+		$this->preus = [[
+			$currentPreview['min'], $currentPreview['max'], $unitPreview
+		]];
+		$preuSenseDescompte = $basePreview;
+		$i = 0;
+		$this->groupQuotedSnapshotHash = $this->groupQuoteFingerprint();
+		// Escapem únicament la representació HTML: la sessió i el hash es mantenen originals.
+		require_once __DIR__ . '/inc/Uc118GroupSummaryHtml.php';
+		$contacteVisuals = array_map([Uc118GroupSummaryHtml::class, 'escape'], $this->dadesContacte[0]);
+		$nomCursVisual = Uc118GroupSummaryHtml::escape($this->obtenirNomCurs()->obtenirText());
 
-		$numAlumnes = count($this->dadesGrup);
-		$preuSenseDescompte = $this->obtenirPreuSenseDescompte()->obtenirNumero();
-		$objTotalPreuSenseDescompte = new Numero(floatval( floatval($preuSenseDescompte) * intval($numAlumnes) ));
-		$totalPreuSenseDescompte = $objTotalPreuSenseDescompte->mostrarNumeroDecimalsSense0();
-
-		$i = 0; $trobat = false; $numAlumnes = count($this->dadesGrup);
-		while ( $i < count($this->preus) && !$trobat ) {
-			if ( 	intval($numAlumnes) >= floatval($this->preus[$i][0]) &&
-					( $this->preus[$i][1] == null || intval($numAlumnes) <= floatval($this->preus[$i][1] ) ) )
-				$trobat = true;
-			else
-				$i++;
-		}
-
-		if (!$trobat || $numAlumnes < 1) {
-			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
-		}
-		$objTotalPreuDescompte =  new Numero(floatval( floatval($this->preus[$i][2]) * intval($numAlumnes) ));
-		$totalPreuDescompte = $objTotalPreuDescompte->mostrarNumeroDecimalsSense0();
-
+		// GET conté textos informatius: escapem el HTML sense canviar-ne
+		// el valor comercial o el format que es guarda a la sessio.
+		$datesVisuals = htmlspecialchars((string) $dates, ENT_QUOTES, 'UTF-8');
+		$conegutVisual = htmlspecialchars((string) $conegut, ENT_QUOTES, 'UTF-8');
 		$dadesCurs = "<h3>Dades del curs</h3>
-			<p>Nom del curs: <strong>".self::groupHtml($this->obtenirNomCurs()->obtenirText())."</strong></p>
+			<p>Nom del curs: <strong>".$nomCursVisual."</strong></p>
 			<p>Total alumnes: ".$numAlumnes."</p>
+			<p>Els imports s'han revisat per a l'edició seleccionada. Comprova el preu abans de prémer «Envia dades».</p>
 			<p>Preu total: <span class='tatxat'>".$totalPreuSenseDescompte." euros</span> <span class='font-weight-bold preu_descompte'>".$totalPreuDescompte." euros</span></p>
-			<p>Dates: <strong>".self::groupHtml($dates)."</strong></p>
-			<p>Com has conegut el curs: <strong>".self::groupHtml($conegut)."</strong></p>
+			<p>Dates: <strong>".$datesVisuals."</strong></p>
+			<p>Com has conegut el curs: <strong>".$conegutVisual."</strong></p>
          ".$this->alertaInscripcio()."
 		";
 
-		$contacteVista = array_map(static fn($value) => self::groupHtml($value), $this->dadesContacte[0]);
 		$pos = 1;
 
 		$dadesNomCognoms = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
@@ -1280,7 +1386,7 @@ class DescompteGrup {
 					<label  class='position-absolute mb-0 active'>
 						<span class='camp'>Nom</span>
 					</label>
-					<input type='text' class='form-control' id='nom' name='nom' disabled value=\"".$contacteVista[$pos]."\">
+					<input type='text' class='form-control' id='nom' name='nom' disabled value=\"".$contacteVisuals[$pos]."\">
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
@@ -1288,7 +1394,7 @@ class DescompteGrup {
 					<label class='position-absolute mb-0 active'>
 						<span class='camp'>Cognoms</span>
 					</label>
-					<input type='text' class='form-control' id='cog' name='cog' disabled value=\"".$contacteVista[$pos+1]."\">
+					<input type='text' class='form-control' id='cog' name='cog' disabled value=\"".$contacteVisuals[$pos+1]."\">
 				</div>
 			</div>
 		</div>";
@@ -1297,13 +1403,13 @@ class DescompteGrup {
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2' id='input_doc'>
 				<div class='form-group field-wrap position-relative'>
 					<label class='active'><span class='fons'></span><span class='camp'>DNI amb lletra</span></label>
-					<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVista[$pos+2]."\">
+					<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVisuals[$pos+2]."\">
 				</div>
 			</div>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative w-100'>
 					<label class='position-absolute mb-0 active'><span class='camp'>Telèfon de contacte</span></label>
-					<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$contacteVista[$pos+3]."\">
+					<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$contacteVisuals[$pos+3]."\">
 				</div>
 			</div>
 		</div>";
@@ -1315,7 +1421,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Nom del centre</span></label>
-						<input type='text' class='form-control w-100' id='desti' name='desti' autofocus='' disabled value=\"".$contacteVista[0]."\">
+						<input type='text' class='form-control w-100' id='desti' name='desti' autofocus='' disabled value=\"".$contacteVisuals[0]."\">
 					</div>
 				</div>
 			</div>";
@@ -1324,13 +1430,13 @@ class DescompteGrup {
 				<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2' id='input_doc'>
 					<div class='form-group field-wrap position-relative'>
 						<label class='active'><span class='fons'></span><span class='camp'>CIF</span></label>
-						<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVista[$pos+2]."\">
+						<input type='text' class='form-control' id='nif' name='nif' maxlength='150' disabled value=\"".$contacteVisuals[$pos+2]."\">
 					</div>
 				</div>
 				<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Telèfon de contacte</span></label>
-						<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$contacteVista[$pos+3]."\">
+						<input type='tel' class='form-control' id='telf' name='telf' pattern='[6-9]{1}[0-9]{8}' maxlength='9' disabled value=\"".$contacteVisuals[$pos+3]."\">
 					</div>
 				</div>
 			</div>";
@@ -1349,7 +1455,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Correu electrònic</span></label>
-						<input type='email' class='form-control' id='email' name='email' disabled value=\"".$contacteVista[$pos+4]."\">
+						<input type='email' class='form-control' id='email' name='email' disabled value=\"".$contacteVisuals[$pos+4]."\">
 					</div>
 				</div>
 			</div>
@@ -1358,7 +1464,7 @@ class DescompteGrup {
 				<div class='col-12 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative w-100'>
 						<label class='position-absolute mb-0 active'><span class='camp'>Adreça (carrer, número,...)</span></label>
-						<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' disabled value=\"".$contacteVista[$pos+5]."\">
+						<input type='text' class='form-control' id='adreca' name='adreca' maxlength='150' disabled value=\"".$contacteVisuals[$pos+5]."\">
 					</div>
 				</div>
 			</div>
@@ -1366,19 +1472,20 @@ class DescompteGrup {
 				<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap position-relative' id='cp_box'>
 						<label class='active'><span class='fons'></span><span class='camp'>Codi postal</span></label>
-						<input type='text' class='form-control' id='cp' name='cp' maxlength='5' disabled value=\"".$contacteVista[$pos+6]."\">
+						<input type='text' class='form-control' id='cp' name='cp' maxlength='5' disabled value=\"".$contacteVisuals[$pos+6]."\">
 					</div>
 				</div>
 				<div class='col-12 col-md-9 pl-0 pr-0 pr-md-2'>
 					<div class='form-group field-wrap' id='poble_box'>
 						<label class='active'><span class='camp'>Població</span></label>
-						<input type='text' class='form-control' id='poble' name='poble' maxlength='50' disabled value=\"".$contacteVista[$pos+7]."\">
+						<input type='text' class='form-control' id='poble' name='poble' maxlength='50' disabled value=\"".$contacteVisuals[$pos+7]."\">
 					</div>
 				</div>
 			</div>
 		</div>";
 
 		$alumnesInscrits = $this->renderGroupParticipants();
+
 		$dadesGrup = "<h3>Dades del grup</h3>".$alumnesInscrits;
 
 		$rebreMailing = "<div class='' id='txtHint_mailing'></div>";
@@ -1416,7 +1523,12 @@ class DescompteGrup {
 		}
 		$csrfInput = "<input type='hidden' id='grup-inscripcio-csrf' value='" .
 			htmlspecialchars($_SESSION['group_enrollment_csrf'], ENT_QUOTES, 'UTF-8') . "'>";
-		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$csrfInput.$containerSequencia;
+		$confirmacioOferta = "<div class='form-check my-3'>"
+			. "<input class='form-check-input' type='checkbox' id='uc118_confirmar_oferta' value='1'>"
+			. "<label class='form-check-label' for='uc118_confirmar_oferta'>"
+			. "He revisat la composicio del grup i confirmo expressament els imports mostrats."
+			. "</label></div>";
+		$pagina .= $dadesCurs.$dadesContacte.$dadesGrup.$rebreMailing.$comentari.$csrfInput.$confirmacioOferta.$containerSequencia;
 
 		return $pagina;
 	}
@@ -1430,7 +1542,7 @@ class DescompteGrup {
 	 * Només les altes confirmades són visibles (journal + inscripcions al mateix COMMIT).
 	 * No es pot reutilitzar una clau per a participants/dades comercials diferents.
 	 */
-	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash) {
+	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash, $legacyPayloadHash = null) {
 		$stmt = $connexio->prepare(
 			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ? LIMIT 2"
 		);
@@ -1452,7 +1564,9 @@ class DescompteGrup {
 				|| !is_string($previousHash) || !is_string($previousToken) || $previousToken === '') {
 				throw new RuntimeException('UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE', 503);
 			}
-			if (!hash_equals($previousHash, (string) $payloadHash)) {
+			if (!hash_equals($previousHash, (string) $payloadHash)
+				&& ($legacyPayloadHash === null
+					|| !hash_equals($previousHash, (string) $legacyPayloadHash))) {
 				throw new RuntimeException('Clau GRUP reutilitzada amb dades diferents');
 			}
 			// A stored token is returned only after a complete, unique read.
@@ -1491,18 +1605,114 @@ class DescompteGrup {
 		}
 	}
 
+	/**
+	 * Hashes byte-for-byte identical to the historical and current enrollment
+	 * journal. This pure helper is shared by the writer and read-only recovery;
+	 * never use a commercial HMAC digest as a substitute for PAYLOAD_SHA256.
+	 */
+	private function groupEnrollmentPayloadHashes(
+		$codiCurs, $any, $edicio, $datesRealitzacio, $unitPrice,
+		$tipusInsc, $comentaris, $mailing
+	): array {
+		$fields = array(
+			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
+			$datesRealitzacio, $unitPrice, $tipusInsc, $comentaris, $mailing
+		);
+		$legacyHash = hash('sha256', serialize($fields));
+		if (is_int($this->groupQuotedPriceId) && $this->groupQuotedPriceId > 0) {
+			$fields[] = array('uc118_quoted_price_id' => $this->groupQuotedPriceId);
+		}
+		return [$legacyHash, hash('sha256', serialize($fields))];
+	}
+
+	/**
+	 * A separate EXPLICIT CSRF-protected recovery request may look up an
+	 * already COMMITTED identical enrollment. It has no INSERT/IDPAG/SMTP,
+	 * does not issue a new quote and never authorizes a new registration.
+	 * Returns null for no completed attempt: that result can still be uncertain
+	 * after a prior SMTP, so callers MUST NOT automatically submit again.
+	 */
+	public function consultarInscripcioConfirmada($comentaris, $mailing, $tipusInsc): ?string {
+		if (!is_string($comentaris) || !is_string($mailing)
+			|| !in_array($tipusInsc, ['grup', 'centre-escolar'], true)
+			|| !is_string($this->groupEnrollmentRequestKey)
+			|| preg_match('/^[a-f0-9]{32}$/D', $this->groupEnrollmentRequestKey) !== 1) {
+			throw new DomainException('UC118_GROUP_RECOVERY_CONTEXT_INVALID');
+		}
+		$n = count($this->dadesGrup);
+		if ($n < 3 || $n > 500 || !is_array($this->preus)) {
+			throw new DomainException('UC118_GROUP_RECOVERY_CONTEXT_INVALID');
+		}
+		$i = 0;
+		while ($i < count($this->preus)) {
+			$entry = $this->preus[$i];
+			if (is_array($entry) && count($entry) === 3
+				&& intval($n) >= floatval($entry[0])
+				&& ($entry[1] === null || intval($n) <= floatval($entry[1]))) break;
+			$i++;
+		}
+		if ($i >= count($this->preus)) {
+			throw new DomainException('UC118_GROUP_RECOVERY_CONTEXT_INVALID');
+		}
+		// Clone the same Text inputs used at enrollment, avoiding mutation of
+		// the deserialized session while computing the original journal hash.
+		$course = clone $this->obtenirCodiCurs();
+		$dates = clone $this->obtenirDates();
+		$course->arreglarParaulaBD('text_maj');
+		$dates->arreglarParaulaBD('text_min');
+		$edition = new Text($this->obtenirMesEdicio());
+		$year = (new Numero($this->obtenirAnyEdicio()))->obtenirNumero();
+		[$legacy, $current] = $this->groupEnrollmentPayloadHashes(
+			$course->obtenirText(), $year, $edition->obtenirText(),
+			$dates->obtenirText(), $this->preus[$i][2],
+			$tipusInsc, $comentaris, $mailing
+		);
+		require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
+		$conn = new ConnexioBBDDSTMT();
+		$conn->connectarBD();
+		try {
+			$token = $this->groupEnrollmentCommittedToken(
+				$conn, $this->groupEnrollmentRequestKey, $current, $legacy
+			);
+			if ($token !== null) {
+				$this->groupEnrollmentCommitted = true;
+			}
+			return $token;
+		} finally {
+			$conn->desconectarBD();
+		}
+	}
+
+	/**
+	 * Runtime invariant: no group SMTP object can be constructed on a path
+	 * where its enrollment has not been acknowledged by WEB COMMIT.
+	 * Source tests additionally assert every call immediately precedes SMTP.
+	 */
+	private function groupAssertCommittedBeforeSmtp(): void {
+		if ($this->groupEnrollmentCommitted !== true) {
+			throw new LogicException('UC118_GROUP_SMTP_BEFORE_COMMIT_FORBIDDEN');
+		}
+	}
+
 	private function groupRequireSmtpAccepted($mail) {
 		if (!($mail instanceof MailSMTPComvive) || $mail->enviat() !== true) {
 			throw new RuntimeException('SMTP GRUP no acceptat; revisio manual necessaria');
 		}
 	}
 
-	public function enviarDades($comentaris, $mailing, $tipusInsc) {
+	public function enviarDades($comentaris, $mailing, $tipusInsc, $uc118PresentedQuoteVerified = false, $uc091Handoff = null) {
 
 		$numAlumnes = count($this->dadesGrup);
-		if ($numAlumnes < 1) {
-			throw new InvalidArgumentException('GRUP requereix almenys un participant');
+		if ($numAlumnes < 3) {
+			// UC-118: el minim comercial es comprova tambe al servidor, abans de BD/IDPAG/SMTP.
+			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
 		}
+		if ($numAlumnes > 500) {
+			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
+		}
+		// La composicio ha de coincidir amb la vista confirmada. Es
+		// captura abans de les normalitzacions Text del legacy.
+		$quoteFingerprintAtEntry = $this->groupQuoteFingerprint();
 		$dataInsc = date('d')."-".date('m')."-".date('Y')." ".date('H').":".date('i');
 
 		/* ######## Càlcul del preu amb descompte segons el nombre de participants ######## */
@@ -1518,6 +1728,21 @@ class DescompteGrup {
 		if (!$trobat) {
 			throw new RuntimeException('No hi ha un preu GRUP valid per als participants');
 		}
+		// Even a future internal caller must not skip the GET/POST proof.
+		// Only the verified HTTP entry point passes true, BEFORE opening the DB.
+		if ($uc118PresentedQuoteVerified !== true) {
+			throw new DomainException('UC118_GROUP_PRESENTATION_REQUIRED');
+		}
+		if (!is_array($uc091Handoff)) {
+			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+		}
+		// Prevent internal callers from relying on the legacy boolean proof:
+		// validate the HMAC and the actually accepted UC118 offer BEFORE
+		// opening a DB, reserving IDPAG, or sending any SMTP.
+		require_once __DIR__ . '/inc/Uc118Uc091GroupHandoff.php';
+		Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects(
+			$uc091Handoff, $this->obtenirContextComercialUc091(), time()
+		);
 
 		/* ############# Obtinc les dades del curs per la inscripció ############# */
 		$textTitolCurs = $this->obtenirNomCurs();
@@ -1527,7 +1752,7 @@ class DescompteGrup {
 		$textEdicio = new Text($this->obtenirMesEdicio());
 		$textConegut = $this->obtenirConegut();
 		$numPreuSenseDescompte = $this->obtenirPreuSenseDescompte();
-		$numPreuDescompte = new Numero( floatval($this->preus[$i][2]) );
+		$numPreuDescompte = new Numero($this->preus[$i][2]);
 
 		$textCodiCurs->arreglarParaulaBD('text_maj');
 		$textTitolCurs->arreglarParaulaBD('text_no_mod');
@@ -1547,65 +1772,100 @@ class DescompteGrup {
 			$this->groupEnrollmentRequestKey = bin2hex(random_bytes(16));
 		}
 		$groupRequestKey = $this->groupEnrollmentRequestKey;
-		$groupPayloadHash = hash('sha256', serialize(array(
-			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
-			$datesRealitzacio, $this->preus[$i][2], $tipusInsc, $comentaris, $mailing
-		)));
+		if (!is_string($uc091Handoff['request_key'] ?? null)
+			|| !hash_equals($groupRequestKey, $uc091Handoff['request_key'])
+			|| !is_string($uc091Handoff['commercial_sha256'] ?? null)
+			|| !is_string($this->groupQuotedSnapshotHash)
+			|| !hash_equals($this->groupQuotedSnapshotHash, $uc091Handoff['commercial_sha256'])) {
+			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+		}
+		[$groupLegacyPayloadHash, $groupPayloadHash] = $this->groupEnrollmentPayloadHashes(
+			$codiCurs, $any, $edicio, $datesRealitzacio,
+			$this->preus[$i][2], $tipusInsc, $comentaris, $mailing
+		);
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
-		// El rollback de GRUP nomes es fiable amb taules transaccionals.
-		// Rebutgem el legacy MyISAM abans de reservar IDPAG o enviar cap correu.
-		$engineResult = $connexio->connexio->query(
-			"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
-			"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN " .
-			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts')"
-		);
-		if (!$engineResult) {
-			throw new RuntimeException('No es poden validar els motors de les taules GRUP');
-		}
-		$engines = array();
-		try {
-			while ($engineRow = $engineResult->fetch_assoc()) {
-				$engines[$engineRow['TABLE_NAME']] = $engineRow['ENGINE'];
-			}
-		} finally {
-			$engineResult->free();
-		}
-		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts') as $tableName) {
-			if (!isset($engines[$tableName]) || strcasecmp($engines[$tableName], 'InnoDB') !== 0) {
-				throw new RuntimeException('GRUP requereix taules InnoDB abans de registrar');
-			}
-		}
+		// UC-118: cal garantir InnoDB tant per l'alta com per les files
+		// comercials bloquejades amb SELECT ... FOR UPDATE. Sense aixo,
+		// la revalidacio transaccional no protegeix les tarifes vigents.
+		// Rebutgem motors no transaccionals abans d'IDPAG o SMTP.
+		require_once __DIR__ . '/inc/Uc118GroupStorageEngineGuard.php';
+		Uc118GroupStorageEngineGuard::assertReady($connexio->connexio);
 
+		// This connection must run the immutable UC091 stage inside REPEATABLE READ.
+		// Check/set isolation before the first SMTP, IDPAG or enrollment INSERT.
+		if (!$connexio->connexio->query('SET SESSION TRANSACTION ISOLATION LEVEL REPEATABLE READ')) {
+			throw new RuntimeException('UC091_GROUP_TRANSACTION_ISOLATION_UNAVAILABLE');
+		}
       // Si el COMMIT anterior es va efectuar, retorna el token sense nou IDPAG ni SMTP.
 		$completedGroupToken = $this->groupEnrollmentCommittedToken(
-			$connexio, $groupRequestKey, $groupPayloadHash
+			$connexio, $groupRequestKey, $groupPayloadHash, $groupLegacyPayloadHash
 		);
 		if ($completedGroupToken !== null) {
 			$this->groupEnrollmentCommitted = true;
 			$connexio->desconectarBD();
 			return $completedGroupToken;
 		}
-        // A historical committed replay above keeps its original hash/token.
-        // New attempts require typed, canonical metadata for EVERY participant.
-        $uc087GroupDocuments = Uc087GroupStudentDocument::map($this->dadesGrup);
-        Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
-        Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
-        $uc087GroupAccounts = [];
-        foreach ($this->dadesGrup as $uc087Index => $uc087Participant) {
-            $uc087GroupAccounts[$uc087Index] = Uc087LegacyStudentAccount::fromDocument($uc087Participant[2]);
-        }
+		// UC087 is already on main. New enrollments require typed academic
+		// documents and the actual WEB schema, all before reserveIdPag/SMTP.
+		// Historical completed replay was read above without rewriting evidence.
+		$uc087GroupDocuments = Uc087GroupStudentDocument::map($this->dadesGrup);
+		Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
+		Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+		$uc087GroupAccounts = [];
+		foreach ($this->dadesGrup as $uc087Index => $uc087Participant) {
+			$uc087GroupAccounts[$uc087Index] = Uc087LegacyStudentAccount::fromDocument(
+				(string) $uc087Participant[2]
+			);
+		}
+		// Mai acceptar una inscripcio nova si hi ha hagut una alta,
+		// edicio o modificacio del responsable posterior al resum.
+		if (!is_string($this->groupQuotedSnapshotHash) ||
+			!preg_match('/^[a-f0-9]{64}$/D', $this->groupQuotedSnapshotHash) ||
+			!hash_equals($this->groupQuotedSnapshotHash, $quoteFingerprintAtEntry)) {
+			$connexio->desconectarBD();
+			throw new DomainException('UC118_GROUP_QUOTE_CHANGED');
+		}
+		// UC-118: l'oferta a la sessio es compara amb curs/edicio i tarifes
+		// VIGENTS abans de reservar IDPAG o enviar SMTP. No recalcular ni
+		// substituir preus pactats silenciosament. Una alta confirmada arriba
+		// al replay anterior sense revalidar una tarifa que pot haver caducat.
+		require_once __DIR__ . '/inc/Uc118GroupCurrentPriceGuard.php';
+		try {
+			$priceGuard = new Uc118GroupCurrentPriceGuard();
+			$currentOffer = $priceGuard->loadCurrent(
+				$connexio->connexio, (string) $codiCurs, (int) $any,
+				(string) $edicio, $numAlumnes
+			);
+			Uc118GroupCurrentPriceGuard::assertSamePriceId(
+				$this->groupQuotedPriceId, $currentOffer['priceId']
+			);
+			$offeredGroupPrice = [
+				'min' => $this->preus[$i][0],
+				'max' => $this->preus[$i][1],
+				'price' => $this->preus[$i][2],
+				'base' => $numPreuSenseDescompte->obtenirNumero(),
+			];
+			Uc118GroupCurrentPriceGuard::assertSameOffer(
+				$offeredGroupPrice, $currentOffer, $numAlumnes
+			);
+		} catch (Throwable $priceError) {
+			$connexio->desconectarBD();
+			throw $priceError;
+		}
+
 		// echo "Obtinc les dades del curs per la inscripció";
 
 		/* ######################################################################### */
 
-		$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=? AND ANY=? AND MES=?";
-		$stmt=$connexio->prepare($cnsDatesCurs);
-		$stmt->bind_param("sds", $codiCurs, $any, $edicio);
-		$stmt->execute();
-		$stmt->bind_result($datai, $dataf, $hores, $data_resol);
-		$stmt->fetch();
-		$connexio->closeStmt();
+		// Reuse the EXACT edition + ID_PREU already validated by UC118.
+		// False, duplicate, missing or malformed mysqli data is never an EOF.
+		require_once __DIR__ . '/inc/Uc118GroupEditionDetailsReader.php';
+		$uc118AcceptedCourseDetails = Uc118GroupEditionDetailsReader::read(
+			$connexio->connexio, (string) $codiCurs, (int) $any,
+			(string) $edicio, $currentOffer['priceId']
+		);
+		[$datai, $dataf, $hores, $data_resol] = $uc118AcceptedCourseDetails;
 
 		/* ######################################################################### */
 
@@ -1639,38 +1899,25 @@ class DescompteGrup {
 
 		$preuSenseDescompte = $numPreuSenseDescompte->obtenirNumero();
 		$preuDescompte = $numPreuDescompte->obtenirNumero();
-		$numTotalPreuSenseDescompte = new Numero(floatval( floatval($preuSenseDescompte) * intval($numAlumnes) ));
-		$numTotalPreuDescompte =  new Numero(floatval( floatval($preuDescompte) * intval($numAlumnes) ));
-		$totalPreuSenseDescompte = $numTotalPreuSenseDescompte->mostrarNumeroDecimalsSense0();
-		$totalPreuDescompte = $numTotalPreuDescompte->mostrarNumeroDecimalsSense0();
+		$totalPreuSenseDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$preuSenseDescompte, $numAlumnes
+		);
+		$totalPreuDescompte = Uc118GroupCurrentPriceGuard::formatGroupTotal(
+			$preuDescompte, $numAlumnes
+		);
 
 		/* ######################################################################### */
 
 		//buscar el username i el password d'autentificació de prisma
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-
-		$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$usernameInsc = $autentificacioInscripcio[0];
-		$passwordInsc = $autentificacioInscripcio[1];
-		$nameUserInsc = $autentificacioInscripcio[2];
-
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$nameUser = $autentificacioInscripcio[2];
-
-		$connexio->closeStmt();
+		// Both active SMTP identities must be read once and validated before
+		// any UC107 receipt claim or IDPAG reservation. Keep legacy fields.
+		require_once __DIR__ . '/inc/Uc118GroupSmtpCredentialsReader.php';
+		$uc118SmtpConfig = Uc118GroupSmtpCredentialsReader::read($connexio->connexio);
+		[$usernameInsc, $passwordInsc, $nameUserInsc] =
+			$uc118SmtpConfig['autentificacioInscripcioCopiaInscripcions'];
+		[$username, $password, $nameUser] =
+			$uc118SmtpConfig['autentificacioInscripcio'];
+		unset($uc118SmtpConfig);
 
       // echo "autentificacioInscripcioCopiaInscripcions<br />";
 		/* ######################################################################### */
@@ -1726,6 +1973,14 @@ class DescompteGrup {
 			$uc107GroupIdentities[] = ['dni' => $uc107Document->obtenirText(),
 				'curs' => $codiCurs, 'any' => $any, 'mes' => $edicio];
 		}
+		// Do not reserve even a durable UC107/IDPAG claim if the existing
+		// confirmation secret is absent, ambiguous or partially read.
+		require_once __DIR__ . '/inc/Uc118GroupConfirmationKeyReader.php';
+		$keyEncr = Uc118GroupConfirmationKeyReader::read($connexio->connexio);
+		// Verify OpenSSL and obtain a strong random IV before reserving IDPAG.
+		// Its bytes are consumed only once by the eventual V1 journal token.
+		require_once __DIR__ . '/inc/Uc118GroupLegacyConfirmationEncoder.php';
+		$uc118ConfirmationIv = Uc118GroupLegacyConfirmationEncoder::prepareIv();
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
 			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);
@@ -1738,26 +1993,18 @@ class DescompteGrup {
       $uc107GroupBatch->recordIdpag((int) $idPag);
       // El comptador ja s'ha confirmat i el lock ja s'ha alliberat a reserveIdPag().
 
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'keyEncriptar';
-		$stmt->execute();
-		$stmt->bind_result($keyEncr);
-		$stmt->fetch();
-		$connexio->closeStmt();
+		// The exact keyEncriptar value was read and checked above, before
+		// the UC107 receipt claim and IDPAG reservation. Never use a new or
+		// fallback key here: historic confirmation and journal must agree.
 
 		// This legacy token remains the *enrollment confirmation* identity.
 		// It is returned to the existing /descompte-curs-grup/confirmacio/
 		// browser and kept in group_enrollment_attempts.RETURN_TOKEN.
 		// Do NOT replace it with gp2: that confirmation consumer is separate.
-		$cipher = "AES-128-CBC";
-		$ivlen = openssl_cipher_iv_length($cipher);
-		$iv = openssl_random_pseudo_bytes($ivlen);
-		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-		$hashIdPag = base64_encode($iv . $hmac . $ciphertext_raw);
+		$hashIdPag = Uc118GroupLegacyConfirmationEncoder::issue(
+			$idPag, $keyEncr, $uc118ConfirmationIv
+		);
+		unset($uc118ConfirmationIv);
 
 		// Only the PAY *payment invitation link* is eligible for gp2.
 		// This keeps the confirmation and idempotent enrollment journal stable.
@@ -1773,7 +2020,7 @@ class DescompteGrup {
 		// The separate V1 enrollment-confirmation token/journal is unchanged.
 		$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $paymentToken;
 
-		// El responsable es guardara atomicament amb els alumnes DESPRES del correu intern.
+		// El responsable es guarda atomicament amb els alumnes ABANS de qualsevol correu.
 
 		/* ############# Preparo la part del missatge de dades de contacte ############# */
       if ($mailing=='Registred') $constMailing = 'Ja està subscrit';
@@ -1831,31 +2078,12 @@ class DescompteGrup {
 		$msgPersonaContactCurt = $msgPersContInsc.$msgCursInsc.$msgPersAlumnInsc;
       // echo " Preparo el missatge curt que rebrà PrisMa <br />";
 
-		/* ############# Envio el missatge curt que rep PrisMa ############# */
-		$nomFromHead = 'Inscripcions PrisMa';
-		$correuFromHead = 'inscripcions@prisma.cat';
-		$nomReplyHead = $nomCogPersonaContacte;
-		$correuReplyHead = $emailPersonaContacte;
-
-		$nomTo = 'Inscripcions PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
-      // $correuTo = 'meriem.prisma.cat@gmail.com';
-
-		$mailInscripcions = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
-											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-											$subjectMailPersContInsc, $msgPersonaContactCurt);
-                                 // echo "Envio el missatge curt que rep PrisMa <br />";
-
 		/* #############      Preparo el missatge llarg que     ############# */
 		/* ############# hauria de rebre la persona de contacte ############# */
 		/* ######################################################################### */
-		$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=? AND ANY=? AND MES=?";
-		$stmt=$connexio->prepare($cnsDatesCurs);
-		$stmt->bind_param("sds", $codiCurs, $any, $edicio);
-		$stmt->execute();
-		$stmt->bind_result($datai, $dataf, $hores, $data_resol);
-		$stmt->fetch();
-		$connexio->closeStmt();
+		// Keep the original validated course details for both post-COMMIT
+		// notification templates. A second free-running DB read here could
+		// silently switch dates or select another edition after IDPAG reserve.
 
 		/* ######################################################################### */
 		$dadesAlumnesInscrits = "";
@@ -1939,7 +2167,7 @@ class DescompteGrup {
       // echo "getTemplate_Dades_RequadreDadesPersonals <br />";
 
       $msg = $templates->getTemplate_Inscripcions_EnviamentContacteDescompteGrup(
-         $data_resol, $titolDocencia, $mailing);
+         $data_resol, 0, $mailing);
       $names_template = array("[NOM]", "[NUM_ALUMN]", "[TITOL]", "[DATAI_DATAF]", "[HORES]",
          "[PAY_ORIG]", "[PAY_DESC]", "[TEXT_DADES_CONTACTE]", "[TEXT_ALERT_CONF_INSCR]",
          "[TEXT_ALUMNES]", "[TEXT_MANERES_PAGAR]");
@@ -1949,93 +2177,46 @@ class DescompteGrup {
       $msgPersonaContactLlarg = str_replace($names_template, $names_function, $msg);
       // echo "getTemplate_Inscripcions_EnviamentContacteDescompteGrup <br />";
 
-		/* ############# Preparo el subjtect del missatge llarg que ############# */
-		/* #############   hauria de rebre la persona de contacte   ############# */
-		$subjectMailPersCont= "Inscripció grupal al curs ".$titolCurs;
-		$subjectMailPersCont2= "Inscripció grupal al curs ".$titolCurs." ".$dataInsc;
-
-		/* #############         Envio el missatge llarg que        ############# */
-		/* #############   hauria de rebre la persona de contacte   ############# */
-		$nomFromHead = 'Secretaria PrisMa';
-		$correuFromHead = 'secretaria@prisma.cat';
-		$nomReplyHead = $nomCogPersonaContacte;
-		$correuReplyHead = $emailPersonaContacte;
-
-		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
-      // $correuTo = 'meriem.prisma.cat@gmail.com';
-
-		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-											$subjectMailPersCont2, $msgPersonaContactLlarg);
-
-		$nomTo = 'Secretaria PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
-      // $correuTo = 'meriem.prisma.cat@gmail.com';
-
-		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-											$subjectMailPersCont, $msgPersonaContactLlarg);
-		// echo "envia missatge llarg de la persona de contacte a inscripcions@prisma.cat<br />";
-
-		/* ############# Preparo el subjtect del missatge llarg que ############# */
-		/* #############        hauria de rebre cada alumne        ############# */
-		$subjectMailAlumne = "Inscripció al curs ".$titolCurs;
-		$subjectMailAlumne2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;;
-
-		for ($i = 0; $i < $numAlumnes; $i++) {
-			$nom = $this->dadesGrup[$i][0];
-			$cog= $this->dadesGrup[$i][1];
-			$dni= $this->dadesGrup[$i][2];
-			$tel= $this->dadesGrup[$i][3];
-			$email= $this->dadesGrup[$i][4];
-			$adreca= $this->dadesGrup[$i][5];
-			$cp= $this->dadesGrup[$i][6];
-			$poble= $this->dadesGrup[$i][7];
-			$perfil= $this->dadesGrup[$i][8];
-			$titulacio= $this->dadesGrup[$i][9];
-			$comentaris= $this->dadesGrup[$i][10];
-
-         // echo "enviamentMissatges<br />";
-
-			/* #############        Preparo el missatge llarg que      ############# */
-			/* #############        hauria de rebre cada alumne        ############# */
-			$msgAlumneLlarg = $this->__prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs,
-			$any, $edicio, $hores, $nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble,
-			$perfil, $titulacio, $comentaris, $nomCogPersonaContacte, $emailPersonaContacte);
-
-			/* #############         Envio el missatge llarg que        ############# */
-			/* #############        hauria de rebre cada alumne        ############# */
-			$nomFromHead = 'Secretaria PrisMa';
-			$correuFromHead = 'secretaria@prisma.cat';
-			$nomReplyHead = $nom." ".$cog;
-			$correuReplyHead = $email;
-
-			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
-         // $correuTo = 'meriem.prisma.cat@gmail.com';
-
-			$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
-
-			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-												$subjectMailAlumne2, $msgAlumneLlarg);
-                                    // echo "enviamentMissatgeCopia<br />";
-
-			$nomTo = 'Secretaria PrisMa';
-			$correuTo = 'inscripcions@prisma.cat';
-         // $correuTo = 'meriem.prisma.cat@gmail.com';
-
-			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-												$subjectMailAlumne, $msgAlumneLlarg);
-			// echo "envia missatge llarg de cada alumne a inscripcions@prisma.cat<br />";
-		}
-
-		// El primer SMTP intern i les copies internes ja han estat preparats/enviats.
-		// Responsable i tots els participants han de persistir en UNA transaccio.
+		// UC118: no SMTP before a committed WEB enrollment. Any email failure
+		// belongs to the post-COMMIT notification journal, never the transaction
+		// which seals the exact UC091 quote and the group members.
 		$connexio->beginTransaction();
 		try {
+			// UC118: locking recheck BEFORE any SMTP and before commercial INSERT. Course/price/tier row locks
+			// remain held by this WEB transaction until COMMIT or ROLLBACK.
+			// No email or external call may occur while these locks are held.
+			try {
+				$lockedCurrentGroupPrice = $priceGuard->loadCurrent(
+					$connexio->connexio, (string) $codiCurs, (int) $any,
+					(string) $edicio, $numAlumnes, true
+				);
+				Uc118GroupCurrentPriceGuard::assertSamePriceId(
+					$this->groupQuotedPriceId, $lockedCurrentGroupPrice['priceId']
+				);
+				Uc118GroupCurrentPriceGuard::assertSameOffer(
+					$offeredGroupPrice, $lockedCurrentGroupPrice, $numAlumnes
+				);
+				// Prevent a concurrent editor from changing academic dates,
+				// duration or resolution while prices alone remain unchanged.
+				// Recheck the exact row within the SAME RR enrollment transaction;
+				// priceGuard already holds its course FOR UPDATE lock.
+				$uc118LockedCourseDetails = Uc118GroupEditionDetailsReader::read(
+					$connexio->connexio, (string) $codiCurs, (int) $any,
+					(string) $edicio, $lockedCurrentGroupPrice['priceId'], true
+				);
+				Uc118GroupEditionDetailsReader::assertUnchanged(
+					$uc118AcceptedCourseDetails, $uc118LockedCourseDetails
+				);
+			} catch (Throwable $changedAfterEmail) {
+				// A reserved IDPAG or academic receipt may already exist.
+				// Do not mistake any locked price/SQL error for proof of safe retry.
+				// No personal details or sensitive SQL are written to diagnostics.
+				error_log('UC118_GROUP_LOCKED_RECHECK_PRE_NOTIFICATION key_sha256=' .
+					hash('sha256', $groupRequestKey) . '; manual_review_required');
+				throw new RuntimeException(
+					'UC118_GROUP_LOCKED_RECHECK_REVIEW_REQUIRED', 0, $changedAfterEmail
+				);
+			}
 			// UNIQUE REQUEST_KEY i alta transaccional: no hi ha duplicacio amb reintents.
 			$requestStmt = $connexio->prepare(
 				"INSERT INTO group_enrollment_attempts (REQUEST_KEY, PAYLOAD_SHA256, IDPAG, RETURN_TOKEN) VALUES (?, ?, ?, ?)"
@@ -2079,15 +2260,17 @@ class DescompteGrup {
 						 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 						 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
 						 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, reclamat, pag_observacions, TIPUS_INSC)
-						 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)";
+						 VALUES (?,?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)";
 
 		$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 		$insertPoblacions = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 
+		$uc091InsertedIds = [];
 		for ($i = 0; $i < $numAlumnes; $i++) {
-            $uc087GroupStudent = Uc087GroupStudentDocument::fromParticipant($this->dadesGrup[$i]);
-            $uc087StudentType = $uc087GroupStudent['type'];
-            $uc087Issuer = $uc087GroupStudent['country'];
+			// UC087 academic document was validated and frozen before any SMTP.
+			$uc087GroupStudent = Uc087GroupStudentDocument::fromParticipant($this->dadesGrup[$i]);
+			$uc087StudentType = $uc087GroupStudent['type'];
+			$uc087Issuer = $uc087GroupStudent['country'];
 			$nomAlumnes  = $this->dadesGrup[$i][0];
 			$cogAlumnes = $this->dadesGrup[$i][1];
 			$dniAlumnes = $this->dadesGrup[$i][2];
@@ -2136,10 +2319,10 @@ class DescompteGrup {
 			if ( $comentarisAlumnes != '' ) $comentarisAlumne = $objComentaris->obtenirText();
 			else $comentarisAlumne = "";
 
-			// Reuse exact mapping validated for every participant before IDPAG/SMTP.
+			// UC087 already checked the exact existing WEB.USUARI INT range.
 			$usuariAlumne = $uc087GroupAccounts[$i];
 
-			$tipusInsc = 'G';
+			$tipusInscAlumne = 'G';
 
 			$stmt=$connexio->prepare($insertBD);
 			if (!$stmt) {
@@ -2149,7 +2332,7 @@ class DescompteGrup {
 			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $uc087StudentType, $uc087Issuer, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
-			$idPag, $perenne, $conegut, $reclamatAlumne, $obsPagAlumne, $tipusInsc);
+			$idPag, $perenne, $conegut, $reclamatAlumne, $obsPagAlumne, $tipusInscAlumne);
 
 			$uc107GroupBatch->assertOwned();
 			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
@@ -2160,6 +2343,10 @@ class DescompteGrup {
 				['dni'=>$dniAlumne,'curs'=>$codiCurs,'any'=>$any,'mes'=>$edicio],
 				$uc107LastGroupId
 			);
+			if ($uc107LastGroupId <= 0) {
+				throw new RuntimeException('UC091_GROUP_INSERT_ID_MISSING');
+			}
+			$uc091InsertedIds[] = $uc107LastGroupId;
 			$stmt->fetch();
 			$connexio->closeStmt();
 
@@ -2184,6 +2371,21 @@ class DescompteGrup {
 		}
 
 			$uc107GroupBatch->assertOwned();
+			// Stage quote and exact newly inserted IDs within the existing
+			// commercial COMMIT, before any bank intent or post-COMMIT SMTP.
+			try {
+				require_once __DIR__ . '/inc/Uc118Uc091GroupHandoff.php';
+				Uc118Uc091GroupHandoff::stageBeforeCommit(
+					$connexio->connexio, $uc091Handoff, (int) $idPag,
+					$groupRequestKey, $groupPayloadHash, $uc091InsertedIds
+				);
+			} catch (Throwable $uc091StageError) {
+				// No emails yet, but IDPAG/UC107 may be reserved. Fail closed
+				// and require review rather than a second implicit enrollment.
+				throw new RuntimeException('UC091_GROUP_STAGE_REVIEW_REQUIRED', 0, $uc091StageError);
+			}
+			// The UC107 group lease must still be held after all UC091 SQL reads.
+			$uc107GroupBatch->assertOwned();
 			$connexio->commitTransaction();
 			$this->groupEnrollmentCommitted = true;
 			$uc107GroupBatch->confirmPersisted($uc107LastGroupId);
@@ -2195,7 +2397,7 @@ class DescompteGrup {
 			}
 			// Pot ser un altre worker que acaba de confirmar aquesta mateixa clau.
 			$completedAfterConflict = $this->groupEnrollmentCommittedToken(
-				$connexio, $groupRequestKey, $groupPayloadHash
+				$connexio, $groupRequestKey, $groupPayloadHash, $groupLegacyPayloadHash
 			);
 			if ($completedAfterConflict !== null) {
 				$this->groupEnrollmentCommitted = true;
@@ -2209,6 +2411,117 @@ class DescompteGrup {
 
 		// Despres del COMMIT, les notificacions no han de fer repetir la inscripcio.
 		try {
+		// SMTP is post-COMMIT only. The journal already contains the
+		// unchanged enrollment, its IDPAG, the UC107 receipts and UC091 quote.
+		// A partial mail delivery is REVIEW_REQUIRED, never a second enrollment.
+		/* ############# Envio el missatge curt que rep PrisMa ############# */
+		$nomFromHead = 'Inscripcions PrisMa';
+		$correuFromHead = 'inscripcions@prisma.cat';
+		$nomReplyHead = $nomCogPersonaContacte;
+		$correuReplyHead = $emailPersonaContacte;
+
+		$nomTo = 'Inscripcions PrisMa';
+		$correuTo = 'inscripcions@prisma.cat';
+      // $correuTo = 'meriem.prisma.cat@gmail.com';
+
+		$this->groupAssertCommittedBeforeSmtp();
+		$mailInscripcions = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
+											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+											$subjectMailPersContInsc, $msgPersonaContactCurt);
+		$this->groupRequireSmtpAccepted($mailInscripcions);
+                                 // echo "Envio el missatge curt que rep PrisMa <br />";
+
+		/* ############# Preparo el subjtect del missatge llarg que ############# */
+		/* #############   hauria de rebre la persona de contacte   ############# */
+		$subjectMailPersCont= "Inscripció grupal al curs ".$titolCurs;
+		$subjectMailPersCont2= "Inscripció grupal al curs ".$titolCurs." ".$dataInsc;
+
+		/* #############         Envio el missatge llarg que        ############# */
+		/* #############   hauria de rebre la persona de contacte   ############# */
+		$nomFromHead = 'Secretaria PrisMa';
+		$correuFromHead = 'secretaria@prisma.cat';
+		$nomReplyHead = $nomCogPersonaContacte;
+		$correuReplyHead = $emailPersonaContacte;
+
+		$nomTo = "PrisMa Secretaria";
+		$correuTo = "resguard.secretaria@prisma.cat";
+      // $correuTo = 'meriem.prisma.cat@gmail.com';
+
+		$this->groupAssertCommittedBeforeSmtp();
+		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+											$subjectMailPersCont2, $msgPersonaContactLlarg);
+			$this->groupRequireSmtpAccepted($mailCopiaSecre);
+
+		$nomTo = 'Secretaria PrisMa';
+		$correuTo = 'inscripcions@prisma.cat';
+      // $correuTo = 'meriem.prisma.cat@gmail.com';
+
+		$this->groupAssertCommittedBeforeSmtp();
+		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+											$subjectMailPersCont, $msgPersonaContactLlarg);
+			$this->groupRequireSmtpAccepted($mailCopiaSecre);
+		// echo "envia missatge llarg de la persona de contacte a inscripcions@prisma.cat<br />";
+
+		/* ############# Preparo el subjtect del missatge llarg que ############# */
+		/* #############        hauria de rebre cada alumne        ############# */
+		$subjectMailAlumne = "Inscripció al curs ".$titolCurs;
+		$subjectMailAlumne2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;;
+
+		for ($i = 0; $i < $numAlumnes; $i++) {
+			$nom = $this->dadesGrup[$i][0];
+			$cog= $this->dadesGrup[$i][1];
+			$dni= $this->dadesGrup[$i][2];
+			$tel= $this->dadesGrup[$i][3];
+			$email= $this->dadesGrup[$i][4];
+			$adreca= $this->dadesGrup[$i][5];
+			$cp= $this->dadesGrup[$i][6];
+			$poble= $this->dadesGrup[$i][7];
+			$perfil= $this->dadesGrup[$i][8];
+			$titulacio= $this->dadesGrup[$i][9];
+			$comentarisParticipant = $this->dadesGrup[$i][10];
+
+         // echo "enviamentMissatges<br />";
+
+			/* #############        Preparo el missatge llarg que      ############# */
+			/* #############        hauria de rebre cada alumne        ############# */
+			$msgAlumneLlarg = $this->__prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs,
+			$any, $edicio, $hores, $nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble,
+			$perfil, $titulacio, $comentarisParticipant, $nomCogPersonaContacte, $emailPersonaContacte);
+
+			/* #############         Envio el missatge llarg que        ############# */
+			/* #############        hauria de rebre cada alumne        ############# */
+			$nomFromHead = 'Secretaria PrisMa';
+			$correuFromHead = 'secretaria@prisma.cat';
+			$nomReplyHead = $nom." ".$cog;
+			$correuReplyHead = $email;
+
+			$nomTo = "PrisMa Secretaria";
+			$correuTo = "resguard.secretaria@prisma.cat";
+         // $correuTo = 'meriem.prisma.cat@gmail.com';
+
+			$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
+
+			$this->groupAssertCommittedBeforeSmtp();
+			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+												$subjectMailAlumne2, $msgAlumneLlarg);
+			$this->groupRequireSmtpAccepted($mailCopiaSecre);
+                                    // echo "enviamentMissatgeCopia<br />";
+
+			$nomTo = 'Secretaria PrisMa';
+			$correuTo = 'inscripcions@prisma.cat';
+         // $correuTo = 'meriem.prisma.cat@gmail.com';
+
+			$this->groupAssertCommittedBeforeSmtp();
+			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+												$subjectMailAlumne, $msgAlumneLlarg);
+			$this->groupRequireSmtpAccepted($mailCopiaSecre);
+			// echo "envia missatge llarg de cada alumne a inscripcions@prisma.cat<br />";
+		}
+
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
 		$nomFromHead = $nameUser;
 		$correuFromHead = $username;
@@ -2219,6 +2532,7 @@ class DescompteGrup {
 		$correuTo = "inscripcions.prisma@gmail.com";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$this->groupAssertCommittedBeforeSmtp();
 		$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectMailPersContInsc, $msgPersonaContactCurt);
@@ -2264,18 +2578,9 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		//buscar el username i el password d'autentificació de prisma
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$connexio->closeStmt();
+		// Reuse the same validated SMTP identity after COMMIT. A fresh
+		// unchecked params read could switch accounts or fail after the
+		// enrollment is already durable; mail failure remains REVIEW_REQUIRED.
 
 		/* ############# Envio el missatge llarg a la persona de contacte ############# */
 		$nomFromHead = $nameUser;
@@ -2287,6 +2592,7 @@ class DescompteGrup {
 		$correuTo = "resguard.secretaria@prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$this->groupAssertCommittedBeforeSmtp();
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
 												$correuTo, $subjectMailPersCont2, $msgPersonaContactLlarg);
@@ -2295,6 +2601,7 @@ class DescompteGrup {
 		$nomTo = $nomCogPersonaContacte;
 		$correuTo = $emailPersonaContacte;
 
+		$this->groupAssertCommittedBeforeSmtp();
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
 												$correuTo, $subjectMailPersCont, $msgPersonaContactLlarg);
@@ -2314,12 +2621,12 @@ class DescompteGrup {
 			$poble= $this->dadesGrup[$i][7];
 			$perfil= $this->dadesGrup[$i][8];
 			$titulacio= $this->dadesGrup[$i][9];
-			$comentaris= $this->dadesGrup[$i][10];
+			$comentarisParticipant = $this->dadesGrup[$i][10];
 
 			/* #############        Preparo el missatge llarg que      ############# */
 			/* #############        hauria de rebre cada alumne        ############# */
 			$msgAlumneLlarg = $this->__prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs, $any, $edicio, $hores, $nom, $cog, $dni, $tel, $email,
-			$adreca, $cp, $poble, $perfil, $titulacio, $comentaris, $nomCogPersonaContacte, $emailPersonaContacte);
+			$adreca, $cp, $poble, $perfil, $titulacio, $comentarisParticipant, $nomCogPersonaContacte, $emailPersonaContacte);
 
 
 			$nomFromHead = $nameUser;
@@ -2331,6 +2638,7 @@ class DescompteGrup {
 			$correuTo = "resguard.secretaria@prisma.cat";
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+			$this->groupAssertCommittedBeforeSmtp();
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne2, $msgAlumneLlarg);
@@ -2339,6 +2647,7 @@ class DescompteGrup {
 			$nomTo = $nom." ".$cog;
 			$correuTo = $email;
 
+			$this->groupAssertCommittedBeforeSmtp();
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne, $msgAlumneLlarg);
@@ -2692,6 +3001,7 @@ class DescompteGrup {
    * @return Retorna un modal d'afegir alumne
    */
    private function __modalAfegirAlumne() {
+		$nom = $cognoms = $dni = $telefon = $email = $adreca = $cp = $poblacio = '';
 		$dadesPersonals = "";
 		$formNomCognoms = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
