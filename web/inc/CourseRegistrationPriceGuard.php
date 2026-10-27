@@ -167,14 +167,15 @@ final class CourseRegistrationPriceGuard
             throw new RuntimeException('COURSE_BASE_PRICE_QUERY_FAILED');
         }
         try {
-            $stmt->bind_param('i', $idPrice);
-            $stmt->execute();
-            $stmt->store_result();
+            if (!$stmt->bind_param('i', $idPrice) || !$stmt->execute() || !$stmt->store_result()) {
+                throw new RuntimeException('COURSE_BASE_PRICE_QUERY_FAILED');
+            }
             if ($stmt->num_rows !== 1) {
                 throw new RuntimeException('COURSE_BASE_PRICE_NOT_UNIQUE');
             }
-            $stmt->bind_result($baseValue, $baseStarts, $baseEnds);
-            $stmt->fetch();
+            if (!$stmt->bind_result($baseValue, $baseStarts, $baseEnds) || $stmt->fetch() !== true) {
+                throw new RuntimeException('COURSE_BASE_PRICE_QUERY_FAILED');
+            }
         } finally {
             $stmt->close();
         }
@@ -233,14 +234,16 @@ final class CourseRegistrationPriceGuard
                     throw new RuntimeException('COURSE_DISCOUNT_QUERY_FAILED');
                 }
                 try {
-                    $stmt->bind_param('iisss', $idPrice, $type, $courseCode, $courseHours, $edition);
-                    $stmt->execute();
-                    $stmt->store_result();
+                    if (!$stmt->bind_param('iisss', $idPrice, $type, $courseCode, $courseHours, $edition)
+                        || !$stmt->execute() || !$stmt->store_result()) {
+                        throw new RuntimeException('COURSE_DISCOUNT_QUERY_FAILED');
+                    }
                     if ($stmt->num_rows !== 1) {
                         throw new RuntimeException('COURSE_DISCOUNT_NOT_UNIQUE');
                     }
-                    $stmt->bind_result($discountValue);
-                    $stmt->fetch();
+                    if (!$stmt->bind_result($discountValue) || $stmt->fetch() !== true) {
+                        throw new RuntimeException('COURSE_DISCOUNT_QUERY_FAILED');
+                    }
                 } finally {
                     $stmt->close();
                 }
@@ -331,6 +334,23 @@ final class CourseRegistrationPriceGuard
             // A_PAGAR is returned separately as net. No browser authority.
             'temporal_net' => $temporalNetCents === null
                 ? null : self::amount($temporalNetCents),
+            // Server provenance for consumers which persist the accepted
+            // quote. Never reconstruct these fields from a browser amount.
+            'quote_source' => [
+                'authority' => 'WEB_COURSE_PRICE_GUARD_V1',
+                'price_id' => $idPrice,
+                'base_amount' => self::amount($baseCents),
+                'net_amount' => self::amount($netCents),
+                'discount_type' => $type,
+                'valid_from' => $baseStarts,
+                'valid_until' => $baseEnds,
+                'base_tariff_sha256' => self::baseTariffProof(
+                    $idPrice, $baseValue, $baseStarts, $baseEnds
+                ),
+                'course' => $courseCode,
+                'hours' => $courseHours,
+                'edition' => $edition,
+            ],
         ];
     }
 
@@ -378,13 +398,14 @@ final class CourseRegistrationPriceGuard
             }
             try {
                 if ($type === 1) {
-                    $stmt->bind_param('s', $document);
+                    $bound=$stmt->bind_param('s', $document);
                 } else {
                     $pattern = $courseCode . '%0%';
-                    $stmt->bind_param('ss', $pattern, $document);
+                    $bound=$stmt->bind_param('ss', $pattern, $document);
                 }
-                $stmt->execute();
-                $stmt->store_result();
+                if (!$bound || !$stmt->execute() || !$stmt->store_result()) {
+                    throw new RuntimeException('COURSE_DISCOUNT_HISTORY_QUERY_FAILED');
+                }
                 if ($stmt->num_rows < 1) {
                     throw new RuntimeException('COURSE_DISCOUNT_NOT_ELIGIBLE');
                 }

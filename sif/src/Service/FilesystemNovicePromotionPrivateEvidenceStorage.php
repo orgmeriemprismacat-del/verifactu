@@ -9,9 +9,9 @@ use Prisma\Sif\Exception\SifException;
 /**
  * Local private-filesystem implementation for UC-111 evidence.
  *
- * The configured root must live outside the public web tree. The service
- * accepts only opaque UC-111 storage references and writes atomically with
- * restrictive permissions.
+ * The trusted root must be outside every HTTP DocumentRoot. A private
+ * subdirectory and exclusive hard-link publication protect immutable blobs
+ * against accidental overwrite by concurrent attempts/retries.
  */
 final class FilesystemNovicePromotionPrivateEvidenceStorage implements NovicePromotionPrivateEvidenceStorageInterface
 {
@@ -34,12 +34,12 @@ final class FilesystemNovicePromotionPrivateEvidenceStorage implements NovicePro
         string $expectedSha256,
         int $expectedSizeBytes
     ): void {
+        $this->assertStorageRef($storageRef);
         $source = realpath($sourceLocalPath);
         if ($source === false || !is_file($source) || !is_readable($source)) {
             throw SifException::unavailable('Evidence source bytes are unavailable.');
         }
 
-        $this->assertStorageRef($storageRef);
         $expectedSha256 = strtolower(trim($expectedSha256));
         if (preg_match('/^[a-f0-9]{64}$/D', $expectedSha256) !== 1 || $expectedSizeBytes < 1) {
             throw SifException::validation('Evidence integrity metadata is invalid.');
@@ -54,32 +54,30 @@ final class FilesystemNovicePromotionPrivateEvidenceStorage implements NovicePro
             throw SifException::conflict('Evidence source does not match the expected immutable snapshot.');
         }
 
+        $directory = $this->privateDirectory(true);
         $destination = $this->pathFor($storageRef);
-        $directory = dirname($destination);
-        if (!is_dir($directory) && !mkdir($directory, 0700, true) && !is_dir($directory)) {
-            throw SifException::unavailable('Could not create private evidence directory.');
+        if ($this->existingMatches($destination, $expectedSha256, $expectedSizeBytes)) {
+            return;
         }
-
-        if (is_file($destination)) {
-            $existingSize = filesize($destination);
-            $existingHash = hash_file('sha256', $destination);
-            if ($existingSize === $expectedSizeBytes
-                && is_string($existingHash)
-                && hash_equals($expectedSha256, strtolower($existingHash))
-            ) {
-                return;
-            }
-
+        if (file_exists($destination) || is_link($destination)) {
             throw SifException::conflict('Private evidence reference already contains different bytes.');
         }
 
-        $temporary = $destination . '.tmp-' . bin2hex(random_bytes(8));
-        try {
-            if (!copy($source, $temporary)) {
-                throw SifException::unavailable('Could not write private evidence bytes.');
+        // tempnam() creates a new same-filesystem inode, by default mode 0600.
+        // link() publishes only when the destination does NOT exist. Unlike
+        // rename(), it never replaces an object written by another worker.
+        $temporary = tempnam($directory, '.uc111-');
+        if ($temporary === false || dirname($temporary) !== $directory) {
+            if ($temporary !== false) {
+                @unlink($temporary);
             }
-            @chmod($temporary, 0600);
+            throw SifException::unavailable('Could not reserve a private evidence temporary object.');
+        }
 
+        try {
+            if (!copy($source, $temporary) || !@chmod($temporary, 0600)) {
+                throw SifException::unavailable('Could not write restricted evidence bytes.');
+            }
             $writtenSize = filesize($temporary);
             $writtenHash = hash_file('sha256', $temporary);
             if ($writtenSize === false || $writtenHash === false
@@ -89,24 +87,87 @@ final class FilesystemNovicePromotionPrivateEvidenceStorage implements NovicePro
                 throw SifException::conflict('Private evidence integrity verification failed.');
             }
 
-            if (!rename($temporary, $destination)) {
-                throw SifException::unavailable('Could not commit private evidence object.');
+            if (!@link($temporary, $destination)) {
+                // A competing attempt may have published exactly the same
+                // content. Reuse only if bytes AND restricted mode match.
+                if ($this->existingMatches($destination, $expectedSha256, $expectedSizeBytes)) {
+                    return;
+                }
+                if (file_exists($destination) || is_link($destination)) {
+                    throw SifException::conflict('Private evidence reference was occupied by different bytes.');
+                }
+                throw SifException::unavailable('Could not publish immutable private evidence.');
             }
-            @chmod($destination, 0600);
+
+            if (!$this->existingMatches($destination, $expectedSha256, $expectedSizeBytes)) {
+                throw SifException::conflict('Published evidence failed integrity verification.');
+            }
         } finally {
-            if (is_file($temporary)) {
-                @unlink($temporary);
-            }
+            @unlink($temporary);
         }
     }
 
     public function deletePrivate(string $storageRef): void
     {
         $this->assertStorageRef($storageRef);
+        if ($this->privateDirectory(false) === null) {
+            return;
+        }
         $path = $this->pathFor($storageRef);
-        if (is_file($path) && !unlink($path)) {
+        if (is_link($path) || (file_exists($path) && !is_file($path))) {
+            throw SifException::conflict('Private evidence destination is not a regular file.');
+        }
+        if (is_file($path) && !@unlink($path)) {
             throw SifException::unavailable('Could not delete private evidence object.');
         }
+    }
+
+    private function privateDirectory(bool $create): ?string
+    {
+        $directory = $this->root . DIRECTORY_SEPARATOR . 'novice-evidence';
+        if (is_link($directory)) {
+            throw SifException::conflict('Private evidence directory must not be a symbolic link.');
+        }
+        if (!is_dir($directory)) {
+            if (!$create && !file_exists($directory)) {
+                return null;
+            }
+            if (!$create || !@mkdir($directory, 0700, false)) {
+                throw SifException::unavailable('Could not create private evidence directory.');
+            }
+        }
+
+        clearstatcache(true, $directory);
+        $permissions = @fileperms($directory);
+        if (is_link($directory) || !is_dir($directory)
+            || realpath($directory) !== $directory
+            || !is_writable($directory)
+            || $permissions === false
+            || (($permissions & 0077) !== 0)
+        ) {
+            throw SifException::conflict('Private evidence directory must be private and canonical.');
+        }
+        return $directory;
+    }
+
+    private function existingMatches(string $path, string $sha256, int $size): bool
+    {
+        clearstatcache(true, $path);
+        if (is_link($path)) {
+            throw SifException::conflict('Private evidence storage reference must not be a symbolic link.');
+        }
+        if (!is_file($path)) {
+            return false;
+        }
+        $permissions = @fileperms($path);
+        if ($permissions === false || (($permissions & 0077) !== 0)) {
+            throw SifException::conflict('Private evidence object has unsafe filesystem permissions.');
+        }
+        $existingSize = filesize($path);
+        $existingHash = hash_file('sha256', $path);
+        return $existingSize === $size
+            && is_string($existingHash)
+            && hash_equals($sha256, strtolower($existingHash));
     }
 
     private function assertStorageRef(string $storageRef): void

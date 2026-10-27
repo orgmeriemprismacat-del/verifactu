@@ -47,8 +47,13 @@ class SifInternalDocumentClient
 
         $actorId = trim($actorId);
         $roles = $this->normalizeRoles($roles);
-        if ($actorId === '' || $roles === []) {
-            throw new InvalidArgumentException('Missing SIF actor identity');
+        // Header values must be plain validated scalar identities. A CR/LF
+        // in a session-derived actor would be interpreted as a second HTTP
+        // header by some transports, bypassing the intended HMAC envelope.
+        if ($actorId === '' || $roles === []
+            || strlen($actorId) > 480 || preg_match('//u', $actorId) !== 1
+            || preg_match('/[\\x00-\\x1f\\x7f]/', $actorId) === 1) {
+            throw new InvalidArgumentException('Invalid SIF actor identity', 403);
         }
 
         $body = json_encode(
@@ -75,7 +80,8 @@ class SifInternalDocumentClient
 
         $headers = [
             'Content-Type: application/json; charset=utf-8',
-            'Accept: application/octet-stream, application/pdf, application/xml, image/png',
+            // DEC-UC078: only the fiscal PDF with embedded QR is deliverable.
+            'Accept: application/pdf',
             'X-SIF-Key-Id: ' . $this->keyId,
             'X-SIF-Timestamp: ' . $timestamp,
             'X-SIF-Request-Id: ' . $requestId,
@@ -215,8 +221,18 @@ class SifInternalDocumentClient
     {
         $normalized = [];
         foreach ($roles as $role) {
-            $value = strtoupper(trim((string) $role));
+            // Values must already be roles provided by the refreshed session.
+            // Never coerce arrays or objects and never let embedded commas or
+            // control bytes smuggle another signed role into the header.
+            if (!is_string($role) || preg_match('//u', $role) !== 1
+                || preg_match('/[\\x00-\\x1f\\x7f,]/', $role) === 1) {
+                throw new InvalidArgumentException('Invalid SIF actor role', 403);
+            }
+            $value = strtoupper(trim($role));
             if ($value !== '') {
+                if (strlen($value) > 80) {
+                    throw new InvalidArgumentException('Invalid SIF actor role', 403);
+                }
                 $normalized[$value] = true;
             }
         }
