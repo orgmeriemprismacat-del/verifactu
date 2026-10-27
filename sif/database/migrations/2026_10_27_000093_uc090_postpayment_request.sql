@@ -17,6 +17,8 @@ CREATE TABLE IF NOT EXISTS uc090_postpayment_request (
     STATUS VARCHAR(40) NOT NULL DEFAULT 'PENDING_COMMERCIAL_REVIEW',
     CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     UNIQUE KEY uq_uc090_request_source (SOURCE_REF),
+    -- Never open another application of the same discount for a later fraction.
+    UNIQUE KEY uq_uc090_request_enrollment_type (ID_INSC, REQUESTED_DISCOUNT_TYPE),
     KEY idx_uc090_request_enrollment (ID_INSC, CREATED_AT),
     KEY idx_uc090_request_payment (UUID_PAYMENT),
     CONSTRAINT fk_uc090_request_payment FOREIGN KEY (UUID_PAYMENT)
