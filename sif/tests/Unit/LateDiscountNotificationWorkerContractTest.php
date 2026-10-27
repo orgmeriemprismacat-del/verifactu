@@ -19,7 +19,13 @@ namespace Prisma\Sif\Service {
         }
     }
     final class LateDiscountPayerIdentity {
-        public static function fromCampus(\PDO $db,array $claims):self {return new self();}
+        public static function forAdministration(\PDO $db,string $binding):self {
+            if($db->inTransaction() || $binding!=='binding1') {
+                throw new \LogicException('UC102 must resolve before worker transaction.');
+            }
+            return new self();
+        }
+        public function bindingId():string{return 'binding1';}
         public function lockCurrent(\PDO $db):array {return ['subject_type'=>'ENTITY_REPRESENTATIVE'];}
         public function assertControlsPayerKey(string $key):void {if($key!=='payer-key-123456')throw new \DomainException('payer');}
         public function fingerprint():string{return str_repeat('e',64);}
@@ -79,6 +85,7 @@ namespace {
         public int $rollbacks=0;
         public bool $commitUnknown=false;
         public bool $badRecipient=false;
+        public bool $foreignMandate=false;
         public function __construct(){}
         public function inTransaction():bool{return $this->active;}
         public function beginTransaction():bool { if($this->active)throw new \LogicException('double begin');$this->active=true;return true; }
@@ -92,7 +99,9 @@ namespace {
         public function fetchAll(int $mode=\PDO::FETCH_DEFAULT,mixed ...$args):array {
             if(str_contains($this->sql,'uc090_payer_mandate'))return [[
                 'CASE_ID'=>'UC090-NOTIFY-CASE','PAYER_PARTY_KEY'=>'payer-key-123456',
-                'IDENTITY_BINDING_ID'=>'binding1','IDENTITY_HASH'=>str_repeat('e',64),
+                'IDENTITY_BINDING_ID'=>($this->db->foreignMandate
+                    && str_contains($this->sql,'FOR UPDATE'))?'foreign':'binding1',
+                'IDENTITY_HASH'=>str_repeat('e',64),
                 'EVIDENCE_REF'=>'private/verified','EVIDENCE_HASH'=>str_repeat('d',64),
                 'EVIDENCE_SIZE'=>'100','RECIPIENT_EMAIL'=>$this->db->badRecipient?'bad':'sample@example.test',
                 'SNAPSHOT_HASH'=>str_repeat('c',64),
@@ -162,6 +171,12 @@ namespace {
     $db->badRecipient=true;
     $deny(fn()=>$worker->process('UC090-NOTIFY-CASE','CHOICE_REQUESTED',true),'bad mandate recipient denies mail');
     $ok($mail->calls===$before,'malformed source no SMTP');
+    $db->badRecipient=false;
+    $db->foreignMandate=true;
+    $deny(fn()=>$worker->process('UC090-NOTIFY-CASE','CHOICE_REQUESTED',true),
+        'mandate substituted after unlocked identity preflight');
+    $ok($mail->calls===$before,'new payer may not inherit original SMTP claim');
+    $db->foreignMandate=false;
     putenv('SIF_UC090_NOTIFICATION_WORKER_DEV_ENABLED=0');
     $deny(fn()=>$worker->process('UC090-NOTIFY-CASE','CHOICE_REQUESTED',true),'worker OFF default');
     echo "$count PASS / 0 FAIL\n";
