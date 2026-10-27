@@ -16,8 +16,6 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require dirname(__DIR__) . '/src/autoload.php';
-require dirname(__DIR__) . '/config/load-runtime-secrets.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\NotificationMailComposer;
@@ -30,6 +28,8 @@ use Prisma\Sif\Service\PrivatePaymentNotificationWorker;
 $limit = 25;
 $uuid = null;
 $sendReal = false;
+$explicitSendReal = false;
+$explicitDryRun = false;
 $retryPreSend = null;
 $operator = '';
 $reason = '';
@@ -40,8 +40,10 @@ $evidenceRef = '';
 foreach (array_slice($argv, 1) as $arg) {
     if ($arg === '--send-real') {
         $sendReal = true;
+        $explicitSendReal = true;
     } elseif ($arg === '--dry-run') {
         $sendReal = false;
+        $explicitDryRun = true;
     } elseif (preg_match('/^--limit=(\d{1,3})$/D', $arg, $m)) {
         $limit = (int) $m[1];
     } elseif (str_starts_with($arg, '--uuid=')) {
@@ -66,6 +68,10 @@ foreach (array_slice($argv, 1) as $arg) {
     }
 }
 if ($limit < 1 || $limit > 100
+    // Contradictory send modes and dry-run combined with a write action
+    // must be rejected regardless of CLI argument ordering.
+    || ($explicitSendReal && $explicitDryRun)
+    || ($explicitDryRun && ($retryPreSend !== null || $reconcileAccepted !== null))
     || ($uuid !== null && !PrivatePaymentNotificationWorker::validNotificationUuid($uuid))
     || ($retryPreSend === null && $reconcileAccepted === null
         && ($operator !== '' || $reason !== '' || $attempt !== ''
@@ -84,6 +90,10 @@ if ($limit < 1 || $limit > 100
     fwrite(STDERR, "Invalid notification runner scope.\n");
     exit(2);
 }
+
+// Validate the requested action BEFORE loading private runtime secrets.
+// Invalid CLI scopes never read configuration, connect to PDO or send mail.
+require dirname(__DIR__) . '/config/load-runtime-secrets.php';
 
 try {
     $config = require dirname(__DIR__) . '/config/sif.php';
@@ -161,6 +171,8 @@ try {
         in_array($entry['status'] ?? '', [
             'REVIEW_REQUIRED', 'FAILED_PRE_SEND',
             'AMBIGUOUS_REVIEW', 'ACCEPTED_UNRECORDED_REVIEW',
+            'UNSUPPORTED_TEMPLATE_REVIEW', 'NOT_FOUND',
+            'SENDING', 'FAILED', 'CANCELLED',
         ], true));
     exit($blocked ? 1 : 0);
 } catch (Throwable $error) {
