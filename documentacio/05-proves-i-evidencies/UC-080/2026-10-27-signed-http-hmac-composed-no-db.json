@@ -120,5 +120,14 @@
     "flags",
     "SMTP",
     "AEAT"
-  ]
+  ],
+  "ci_current_head": {
+    "head_sha": "7edecc391fc25efe807d0286777ba3997eea928b",
+    "workflow_run_id": 40452342834,
+    "workflow": "UC-080 signed document access and durable audit (offline)",
+    "conclusion": "failure",
+    "job_id": 122017726386,
+    "executed_steps": 0,
+    "interpretation": "Infrastructure blocked: no checkout, PHP lint or project assertion executed in this GitHub Actions job; do not mark PASS or functional FAIL based on this run."
+  }
 }
