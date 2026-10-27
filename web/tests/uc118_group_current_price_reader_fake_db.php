@@ -93,6 +93,14 @@ $missingCourse = new Uc118FakePriceDb([[]]);
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($missingCourse, 'CURS-A', 2026, '10', 4), 'UC118_GROUP_COURSE_NOT_AVAILABLE'), 'missing/public=false edition rejected');
 $multipleCourses = new Uc118FakePriceDb([[['15'],['16']]]);
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($multipleCourses, 'CURS-A', 2026, '10', 4), 'UC118_GROUP_COURSE_NOT_AVAILABLE'), 'ambiguous editions rejected');
+// The DB tariff identity is an INT, not a best-effort cast of PHP text.
+foreach (['0', '015', '-15', '15e0', '99999999999999999999999999999'] as $badId) {
+    $badDb = new Uc118FakePriceDb([[[$badId]]]);
+    assertUc118(raisesUc118(
+        fn()=>$guard->loadCurrent($badDb,'CURS-A',2026,'10',4),
+        'UC118_GROUP_PRICE_SOURCE_INVALID'
+    ), 'malformed or overflowing price ID rejected: '.$badId);
+}
 $duplicateTiers = new Uc118FakePriceDb([[['15']], [['100']], [['3','5','80'],['4','8','80']]]);
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($duplicateTiers, 'CURS-A', 2026, '10', 4), 'UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS'), 'overlapping tiers rejected');
 $missingBase = new Uc118FakePriceDb([[['15']], []]);
