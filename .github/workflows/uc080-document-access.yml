@@ -11,6 +11,10 @@ on:
       - 'sif/src/Repository/InvoiceReadRepository.php'
       - 'sif/src/Service/InvoiceDocumentAccessService.php'
       - 'sif/src/Service/ResolvedDocumentAuthorizationPolicy.php'
+      - 'sif/src/Service/ExternalDocumentGrantPolicy.php'
+      - 'sif/src/Service/ExternalDocumentAccessService.php'
+      - 'sif/src/Repository/ExternalDocumentGrantRepository.php'
+      - 'sif/database/migrations/2026_10_27_000080_external_fiscal_document_grants.sql'
       - 'sif/src/Service/PrivateDocumentStore.php'
       - 'sif/src/Service/InternalApiAuthenticator.php'
       - 'sif/public/api/documents/download.php'
@@ -47,6 +51,11 @@ jobs:
           php -l sif/src/Service/InternalApiAuthenticator.php
           php -l sif/src/Service/InternalInvoiceScopeResolver.php
           php -l sif/src/Service/InvoiceDocumentAccessService.php
+          php -l sif/src/Service/ExternalDocumentGrantPolicy.php
+          php -l sif/src/Service/ExternalDocumentAccessService.php
+          php -l sif/src/Repository/ExternalDocumentGrantRepository.php
+          php -l sif/tests/run-uc080-external-document-grant-policy-no-db.php
+          php -l sif/tests/run-uc080-external-document-grant-repository-no-db.php
           php -l sif/public/api/documents/download.php
           php -l sif/tests/run-uc080-document-access-no-db.php
           php -l sif/tests/run-uc080-pdf-signature-no-db.php
@@ -110,5 +119,9 @@ jobs:
             if (!manifest.sifFiles.includes(path)) throw new Error('Missing PAY document boundary: ' + path);
           }
           NODE
+      - name: External grants strictly require fresh verified identity and live representation
+        run: php sif/tests/run-uc080-external-document-grant-policy-no-db.php
+      - name: External grant tokens are hashed, scoped and revocable (fake PDO)
+        run: php sif/tests/run-uc080-external-document-grant-repository-no-db.php
       - name: Existing ACL, custody and journal regression (synthetic SQLite only)
         run: php sif/tests/run-uc036-document-access-sqlite.php
