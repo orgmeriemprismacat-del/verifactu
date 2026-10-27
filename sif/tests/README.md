@@ -1,5 +1,9 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-058 · Regressió real de productor outbox i idempotència (27/10/2026)
+
+`SIF_ENV=local php sif/tests/run-uc058-outbox-enqueue-idempotency-no-db.php` s'ha executat amb PHP 8.4.24 sobre **cinc fitxers idèntics als blobs GitHub**: **24/24 PASS**, PDO sintètic, sense MySQL, SMTP, HTTP ni diners. Prova consultes que fallen silenciosament, duplicats SQLSTATE 23000, identitat immutable post-`INSERT`, UUID, `fetch` sense fila versus error i normalització de camps; inclou dues variants d'outbox compartit amb UC-111 (sense provar el seu journal). **5 mutacions negatives** detectades i restauració SHA verificada. Gate `run-uc058-implementation-offline.php`: **20 suites preparades, NO executades sobre checkout complet**. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-enqueue-idempotency-silent-pdo.md), [evidència exacta](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-enqueue-idempotency-native-php84.json). Resta acceptació #1239.
+
 ## UC-058 · Ledger central: ACK de SELECT, ATTEMPT_NO i INSERT/UPDATE (27/10/2026)
 
 `php sif/tests/run-uc058-outbox-pdo-guards-no-db.php` exercita per reflexió el servei real `NotificationOutboxDeliveryService` amb PDO sintètic; rebutja `prepare/execute=false`, comptadors invàlids i actualitzacions de zero/múltiples files. Està inclòs al gate `run-uc058-implementation-offline.php`, ara **19 suites preparades**. La prova versionada **no s'ha executat sobre checkout complet**: localment s'han executat **21/21 assercions dels mètodes exactes en una classe reduïda**, amb FNV concordant amb GitHub, i 3 mutacions negatives. Cap MySQL/SMTP/HTTP/DEV. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-core-outbox-pdo-ack-guards.md), [evidència](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-core-outbox-pdo-ack-guards.json), [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
