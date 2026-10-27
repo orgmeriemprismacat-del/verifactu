@@ -39,6 +39,10 @@ const phpSources = [
   'sif/src/Service/Uc049PreviewAuditService.php',
   'sif/src/Service/Uc049FiscalContactEvidenceReader.php',
   'sif/src/Service/Uc049PreviewSummaryPolicy.php',
+  'sif/src/Service/Uc049DevQaSendRequest.php',
+  'sif/src/Service/Uc049DevQaSendService.php',
+  'sif/src/Service/Uc049DevQaInvoiceMailComposer.php',
+  'sif/public/api/notifications/uc049-send-dev.php',
   'sif/public/api/notifications/uc049-preview.php',
   'sif/scripts/inspect-uc049-invoice-email.php',
 ];
@@ -51,6 +55,7 @@ const phpTests = [
   'sif/tests/run-uc049-preview-input-pure.php',
   'sif/tests/run-uc049-preview-api-no-db.php',
   'sif/tests/run-uc049-preview-audit-no-db.php',
+  'sif/tests/run-uc049-dev-qa-input-pure.php',
 ];
 const nodeTests = [
   'sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs',
@@ -58,6 +63,7 @@ const nodeTests = [
   'sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs',
   'sif/tests/Contract/uc049-mail-boundary-no-db.cjs',
   'sif/tests/Contract/uc049-preview-manifest-readonly.cjs',
+  'sif/tests/Contract/uc049-dev-qa-boundary-no-db.cjs',
 ];
 
 function run(label, binary, argv) {
