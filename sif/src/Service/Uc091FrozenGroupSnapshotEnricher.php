@@ -37,8 +37,9 @@ final class Uc091FrozenGroupSnapshotEnricher
         }
         // The locked fiscal paid-before total is an economic identity, not a
         // projection of legacy student PAGAMENT. Reject a conflicting alias.
-        $priorPaid = $candidate['payment']['paid_before'] ?? null;
-        if ($priorPaid !== null && self::amount($priorPaid) !== $verified['paid_before']) {
+        // Present NULL is invalid evidence, not an absent optional alias.
+        if (array_key_exists('paid_before', $candidate['payment'])
+            && self::amount($candidate['payment']['paid_before']) !== $verified['paid_before']) {
             throw new DomainException('UC091 legacy payment conflicts with locked SIF coverage');
         }
         $candidate['payment']['paid_before'] = $verified['paid_before'];
