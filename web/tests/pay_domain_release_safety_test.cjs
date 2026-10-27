@@ -160,6 +160,49 @@ check('PAY group returns remain outside public WEB and HTTP webroot', () => fixt
         assert.equal(fs.existsSync(path.join(output, 'pay-dev/htdocs/public', file)), false, file);
     }
 }));
+// These four GRUP read/return handlers must remain PAY-private even if a
+// future manifest accidentally includes them in the general WEB inventory.
+// Unlike them, enrollment token helpers are required on the WEB producer.
+const groupReturnPrivatePaths = [
+    'inc/PayGroupReturnContext.php',
+    'inc/PayGroupStatusClient.php',
+    'ajax/consultar_estat_pagament_grup.php',
+    'js1619773569/pay-group-return.js',
+];
+for (const [catalog, option] of [
+    ['broad webFiles', 'extraWebFiles'],
+    ['broad webRuntimeFiles', 'extraWebRuntimeFiles'],
+]) check('GRUP return never leaks through ' + catalog, () =>
+    fixture({[option]:groupReturnPrivatePaths}, ({result, output}) => {
+        assert.equal(result.status, 0, result.stderr);
+        for (const file of groupReturnPrivatePaths) {
+            assert.ok(fs.existsSync(path.join(output,
+                'pay-dev/htdocs/private/checkout-release', file)), file);
+            assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);
+            assert.equal(fs.existsSync(path.join(output, 'pay-dev/htdocs/public', file)), false, file);
+        }
+    })
+);
+check('shared GRUP token helpers remain on WEB producer', () => fixture({
+    extraWebRuntimeFiles:[
+        'inc/GroupedPaymentAccessToken.php',
+        'inc/GroupedPaymentLegacyCompatibility.php',
+        'inc/GroupedPaymentTokenPolicy.php',
+        'inc/RedsysGroupIntentSourceIdGuard.php',
+    ],
+}, ({result, output}) => {
+    assert.equal(result.status, 0, result.stderr);
+    for (const file of [
+        'inc/GroupedPaymentAccessToken.php',
+        'inc/GroupedPaymentLegacyCompatibility.php',
+        'inc/GroupedPaymentTokenPolicy.php',
+        'inc/RedsysGroupIntentSourceIdGuard.php',
+    ]) {
+        assert.ok(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), file);
+        assert.ok(fs.existsSync(path.join(output,
+            'pay-dev/htdocs/private/checkout-release', file)), file);
+    }
+}));
 check('PAY PACK return remains in private checkout, not WEB-DEV or HTTP', () => fixture({}, ({result, output}) => {
     assert.equal(result.status, 0, result.stderr);
     for (const file of [
