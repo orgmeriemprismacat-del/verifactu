@@ -202,19 +202,19 @@ S'han corregit les fixtures fake-`mysqli` antigues que simulaven erròniament EO
 **Implementat exclusivament en la branca filla** `fix/uc118-academic-get-post-freeze-20261027`, derivada de la candidata DRAFT #1328 (`f0ba8553ef9b04aa413ec2e88d067c4d4bbb9248`). **No és a `main`, no s'ha fusionat ni desplegat.**
 
 ### Forat corregit
-La candidata prèvia llegia `curs.DATAI`, `DATAF`, `HORES` i `DATA_RESOL` dues vegades al POST (abans d'IDPAG i, amb locks, abans del COMMIT), però **no les vinculava a l'oferta que realment s'havia servit al GET**. Un editor podia modificar la durada, resolució o dates entre GET i POST sense tocar `ID_PREU` ni l'import; les revalidacions dins del POST comparaven una versió ja modificada amb ella mateixa.
+La candidata prèvia llegia `curs.DATAI`, `DATAF`, `HORES` i `DATA_RESOL` dues vegades al POST (abans d'IDPAG i, amb locks, abans del COMMIT), però **no les vinculava al GET anterior**. Un editor podia modificar durada, resolució o dates sense tocar `ID_PREU` o import; les revalidacions del POST comparaven una versió ja modificada amb ella mateixa. **També es mostrava la cadena `dates` arribada del navegador**, potencialment diferent de les dates reals de la fila `curs`. Les dues discontinuïtats queden corregides sense reescriure el hash històric d'idempotència.
 
 ### Contracte de codi aplicat
 - `Uc118GroupPresentedQuoteGate::fingerprint` vincula el SHA comercial existent, tipus `grup/centre-escolar` i les quatre dades acadèmiques validades amb un hash SHA-256 canònic, sense dades personals ni secrets. Manté el bearer aleatori i la prova de sessió GET→POST de 900 segons.
-- `ajax/mostrar_resum_dades_descompte_grup.php` obté la mateixa edició autoritativa de WEB amb `Uc118GroupEditionDetailsReader` **abans de presentar el bearer**. No reserva IDPAG ni fa SMTP en GET.
+- `ajax/mostrar_resum_dades_descompte_grup.php` obté l'edició autoritativa WEB amb `Uc118GroupEditionDetailsReader`, substitueix **el text visible `Dates` originat a `$_GET`** per `Inici/Final/Durada/Resolució` exactes de WEB i només després presenta el bearer. `Uc118GroupSummaryHtml::withAuthoritativeAcademicDates` falla si falta o es duplica el marcador HTML legacy, i escapa tot el contingut. L'oferta acceptada és la que l'usuari pot veure; cap IDPAG ni SMTP al GET.
 - `ajax/enviaDades_DescompteGrup.php` comprova POST+CSRF, rellegeix les quatre dades i rebutja la confirmació anterior si han canviat, **fins i tot sense variació de preu**; només després verifica l'HMAC UC091 i entrega el bearer validat a l'escriptor.
 - `DescompteGrup::enviarDades` torna a validar el bearer GET contra la seva lectura real anterior a l'IDPAG. Les crides internes amb un booleà/HMAC comercial no poden ometre el consentiment acadèmic. Continua la tercera comprovació sota bloqueig de `curs` abans del COMMIT; la recuperació read-only no exigeix nova oferta.
 - No canvia la política de trams `CURS/MES`, imports, qualificació fiscal, pagaments ni el ventilador SMTP post-COMMIT.
 
 ### Evidència real, distingida de les comprovacions estàtiques
 
-- **PHP 8.4.24 natiu:** `php -l` del helper i runner pur PASS (2/2), i `web/tests/uc118_group_presented_quote_gate_pure.php` **22/22 PASS**, comprovats els SHA exactes dels dos fitxers executats.
-- **Comprovació de contracte estructural V8 sobre fonts GitHub:** **19/19 PASS**; inclou ordre GET→POST→escriptor, comprovació final amb lock, absència d'SMTP abans del COMMIT i inscripció dels dos runners al gate.
+- **PHP 8.4.24 natiu:** `php -l` de **quatre** fitxers PHP aïllats PASS (4/4), `web/tests/uc118_group_presented_quote_gate_pure.php` **22/22 PASS** i `web/tests/uc118_group_summary_html_escaping_pure.php` **22/22 PASS** (**44/44 assercions**). Els quatre fitxers executats coincideixen byte a byte amb els blobs GitHub.
+- **Comprovació estructural V8 sobre fonts GitHub:** **30/30 PASS**; inclou ordre lectura→HTML autoritatiu→bearer GET→POST→escriptor, verificació sota lock, absència SMTP abans COMMIT i presència dels dos runners PHP i el JS al gate.
 - `web/tests/uc118_group_locked_price_wiring_test.cjs` ampliat; **no s'ha executat nativament amb Node** el runner sencer sobre un checkout complet.
 - [Evidència JSON exacta](../../05-proves-i-evidencies/UC-118/2026-10-27-academic-get-post-immutability.json).
 
