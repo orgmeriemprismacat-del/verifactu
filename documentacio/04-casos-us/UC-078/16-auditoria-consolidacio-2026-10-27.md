@@ -37,8 +37,8 @@ Consultats `AGENTS.md@8ece6077a291e927a528219a3fc70a4564fadaef`, `00-control/01-
 
 | Destí canònic / conjunt | Origen contrastat | Estat al tall / acció |
 | --- | --- | --- |
-| `sif/src/Service/ResolvedDocumentAuthorizationPolicy.php` | `main@6a98804c`; decisió DEC-UC078 | **ADAPTAT en aquesta branca**, no a main; guard PDF-only |
-| `sif/tests/run-uc078-recipient-pdf-only-no-db.php` | regressió pròpia sobre API de la política canònica | **NOU en branca**, no a main; sense implementar un segon servei |
+| `sif/src/Service/ResolvedDocumentAuthorizationPolicy.php` | `main@6a98804c`; decisió DEC-UC078 | **ADAPTAT en aquesta branca**, no a main; invariant document.UUID_FACTURA=factura.UUID_FACTURA, formats #1363 |
+| `sif/tests/run-uc078-document-invoice-binding-no-db.php` | regressió pròpia sobre API de la política canònica | **NOU en branca**, no a main; sense implementar un segon servei |
 | `.github/workflows/uc078-pdf-custody.yml` | workflow main `e19b2decd09eecd16522dac4e5be8d0cd846f8c4` | **ADAPTAT en branca**; no substituir el workflow #1288 |
 | Worker, renderer, `PrivateDocumentWriter`, processor, recovery | #928 → #1170; `sif/` | **JA CONSOLIDATS a main**, no copiar de nou |
 | Reader, metadades/jobs, `DocumentDownloadId`, endpoint HMAC | #876/#921/#923 → #1177; `sif/` | **JA CONSOLIDATS a main**, conservar els guards |
@@ -57,8 +57,9 @@ Consultats `AGENTS.md@8ece6077a291e927a528219a3fc70a4564fadaef`, `00-control/01-
 
 | Àmbit | Estat | Evidència |
 | --- | --- | --- |
-| Reproducció baseline de D1 amb PHP 8.4.24, 4 negatives | **FAIL PRE-FIX esperat** | `ResolvedDocumentAuthorizationPolicy.php@6a98804c` + contracte `00782073` |
-| Regressió nova després de corregir, PHP 8.4.24 local | **PASS 16/16** | nou runner sobre política corregida, sense BD |
+| Baseline D2 de desalineació document/factura sobre política main | **11 PASS / 9 FAIL esperats** | blob `6a98804c`, no prova HTTP |
+| Regressió D2 corregida, PHP 8.4.24 local | **PASS 20/20** | runner `run-uc078-document-invoice-binding-no-db.php`, política `a2eac7cc` |
+| Correcció D1 formats del primer tall | **HISTÒRICA / SUPERADA PER #1363** | antigues 16/16 proves conservades documentalment; runner retirat d'aquesta branca |
 | Regressió canònica `run-uc078-download-scope-no-db.php`, blob `8f21ed8743584e2675fb9b2aba53ffd5b684dbb0` idèntic a main | **PASS 15/15** | mateix PHP 8.4.24 local, sense BD; scope FULL/MINIMAL i destinatari aliè |
 | `php -l` del contracte, política i dos runners | **PASS 4/4** | mateix substrat local PHP 8.4.24 |
 | Contractes/inspecció de repositori, manifest i rutes | **REVISIÓ ESTÀTICA** | `main@85f520...` + SHA de blobs de la taula |
@@ -70,7 +71,7 @@ Les proves noves exerciten una **política de dues classes reals** amb PHP CLI s
 
 ## 6. Pendents de consolidació final i checklist postpujada
 
-- Revisar i, si s'autoritza, integrar **aquesta PR**; conservar #1288 per a QA sense duplicar-la; tornar a calcular els SHAs de main i branques quan s'apliqui cap merge.
+- Revisar i, si s'autoritza, integrar **aquesta PR** per a coherència UUID; validar la composició amb **#1363** (propietària del format i auditoria) i conservar **#1288** per a QA. Cal recalcular SHA i passar les proves conjuntes abans de cada merge.
 - Després de publicar autoritzadament, confirmar configuració efectiva `SIF_DOCUMENT_ROOT` **fora del DocumentRoot HTTP**, permisos estrictes, root real, renderer/QR, `SIF_ENV`, secret HMAC i URL específica per cada entorn, incloent `SIF_UC080_DOCUMENT_ENABLED` sense activar-lo implícitament.
 - Verificar MySQL 8 i schema (`factura_documents`, `document_job`, `fiscal_document_access`), workers/lease/incident, reintents i bytes/hash amb fixtures **només** de TEST aïllat i autorització. Executar POST signat positiu PDF i negatives XML/QR+FULL, ID, role MINIMAL, CREATED, symlink, tamper i audit failure; comprovar `no-store`.
 - Comprovar descàrrega exacta del PDF final custodiat i **llegibilitat òptica del QR des del mateix PDF**, no del PNG font; validar receptor fiscal / dades congelades, no enviar res a AEAT. Revisar UC-049/058/080 només com a consumidor READY, sense activar SMTP.
@@ -99,7 +100,7 @@ Aquest annex desglossa les agrupacions de la taula anterior; `ja consolidat` ind
 | `sif/src/Repository/InvoiceReadRepository.php` | `f6760847` | Ja consolidat: factura i relacions per a ACL; no tocar |
 | `sif/src/Service/InternalApiAuthenticator.php` | `23b43d84` | Ja consolidat: HMAC + anti-replay, no tocar |
 | `sif/src/Service/InternalInvoiceScopeResolver.php` | `9b684ed9` | Ja consolidat: FULL/MINIMAL de rols autenticats; no tocar |
-| `sif/src/Service/ResolvedDocumentAuthorizationPolicy.php` | `6a98804c` | **Adaptat en aquesta branca**: tipus PDF-only, blob nou `f651bb6a`, pendent de merge |
+| `sif/src/Service/ResolvedDocumentAuthorizationPolicy.php` | `6a98804c` | **Adaptat en aquesta branca**: vinculació UUID document/factura, blob nou `a2eac7cc`, pendent de merge; formats #1363 |
 | `sif/src/Service/InvoiceDocumentAccessService.php` | `b9d7641f` | Ja consolidat: ACL, READY/ARCHIVED, hash, audit; consumeix política adaptada |
 | `sif/src/Service/PrivateDocumentStore.php` | `903738a2` | Ja consolidat: lector privat, symlinks, SHA-256; no tocar |
 | `sif/src/Repository/FiscalDocumentAccessRepository.php` | `63e0f4e1` | Ja consolidat: auditoria durable de descàrrega; no tocar |
@@ -113,12 +114,13 @@ Aquest annex desglossa les agrupacions de la taula anterior; `ja consolidat` ind
 | `intranet/js/alumnes-factura.js` | `daf5fe96` | Adaptat/ja consolidat: acció de descàrrega només amb READY+ID |
 | `intranet/ajax/alumnes/descarregaFactura.php` | `a5c495f4` | Substituït (410) en lloc de PDF legacy de codi-drive/original |
 | `sif/tests/run-uc078-download-scope-no-db.php` | `8f21ed87` | Ja consolidat, executat 15/15 amb blob idèntic contra política nova |
-| `sif/tests/run-uc078-recipient-pdf-only-no-db.php` | no existia | **Nou en branca**: executat 16/16, pendent de promoció |
-| `.github/workflows/uc078-pdf-custody.yml` | `e19b2dec` | **Adaptat en branca**: lint/runner PDF-only, pendent de promoció |
+| `sif/tests/run-uc078-document-invoice-binding-no-db.php` | no existia | **Nou en branca**: executat 20/20, pendent de promoció |
+| `.github/workflows/uc078-pdf-custody.yml` | `e19b2dec` | **Adaptat en branca**: lint/runner doc/factura, pendent de promoció |
 | `documentacio/04-casos-us/UC-078/README.md` | `763d14e2` | **Adaptat en branca**: estat real, prova/pendent i SUPERADA PER |
 | `documentacio/04-casos-us/UC-078/16-auditoria-consolidacio-2026-10-27.md` | no existia | **Nou en branca**: auditoria/reconciliació, pendent de promoció |
-| `documentacio/05-proves-i-evidencies/UC-078/2026-10-27-pdf-only-access-no-db.json` | no existia | **Nou en branca**: evidència de font i resultats purs |
+| `documentacio/05-proves-i-evidencies/UC-078/2026-10-27-document-invoice-binding-no-db.json` | no existia | **Nou en branca**: evidència vigent 9 FAIL esperats, 20+15 PASS | 
+| `documentacio/05-proves-i-evidencies/UC-078/2026-10-27-pdf-only-access-no-db.json` | no existia | **Històric en branca**: SUPERADA PER #1363 i aquest dossier; el runner ja no forma part de la PR |
 | Fitxers de QA composta de #1288 (11 paths) | `HEAD cf83a734` | **Pendent de promoció per altre front**. Sense copiar ni comparar com a integrats |
 | Consumidors SMTP UC-049/058/080 del lliurament READY | múltiples fronts | **Pendent de determinar** per a notificació real; sense modificar aquests fronts |
 
-Els blobs de `sif/` de creació moderna no es promocionen des de la còpia PAY de `codi-drive`, que no té una estructura SIF homòloga. Per als fitxers d'INTRANET s'han confrontat versions amb (diferents SHA; no implica error); les millores de seguretat i el tombstone 410 prevalen sobre qualsevol versió llegada. Es manté la procedència #1170/#1177/#1289/#1361.
+Els blobs de `sif/` de creació moderna no es promocionen des de la còpia PAY de `codi-drive`, que no té una estructura SIF homòloga. Per als fitxers d'INTRANET s'han confrontat versions amb diferents SHA (no implica error); les millores de seguretat i el tombstone 410 prevalen sobre qualsevol versió llegada. Es manté la procedència #1170/#1177/#1289/#1361.
