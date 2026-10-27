@@ -2946,6 +2946,9 @@ La responsable indica «continua fins a acabar amb la implementació del cas». 
 
 **Addenda final UC087/40:** main ha avançat fins 1cd9bfc12737c71e136ea03cd64bdfa88291f2b4, preservat amb 9e094624ddeda676a4c8866a4cef13c3e86a64b4. L’adaptació bbe249748 conserva document/tipus/emissor i fingerprintWEB→SIF del nou pending, sense activar-lo. [Revisió final](../../documentacio/04-casos-us/UC-087/40-revisio-i-integracio-main-2026-10-26.md), 19 suites V8 sobre 107 fonts i 51+13+19 tests Python de fonts/models; GO d’integració ordinària amb SHA esperat, no GO operatiu. Proves natives/DDL/desplegament i decisions no aprovades continuen pendents.
 
+## 2026-10-27 · UC087/UC130: document acadèmic al checkout
+
+La responsable indica «continua la implementacip» després de concretar l'ajust UC130. [EXEC-UC087-UC130-DOCUMENT-2026-10-27-01](EXEC-UC087-UC130-DOCUMENT-2026-10-27-01.md): transport autoritatiu dels tres camps i revalidació immutable de reintents, amb compatibilitat legacy. Sense nova identitat, consentiment, fiscalitat o activació. [Dossier41](../../documentacio/04-casos-us/UC-087/41-document-academic-uc130-2026-10-27.md) fixa resultats i límits; natives/BD/entorn/desplegament ajornats.
 ## 2026-10-27 · DEC-UC029-AUDITORIA-2026-10-27-01 · Alta de saldo monetari
 
 **Encàrrec exprés de la responsable:** «audita i implementa el cas d'us 029».
