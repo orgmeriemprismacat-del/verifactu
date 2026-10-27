@@ -112,8 +112,18 @@ $test('bad-quoted-unit',static function() use($reject,$context,$quote,$mutate):v
 $secret=str_repeat('s',48);
 putenv('UC091_GROUP_QUOTE_HMAC_SECRET='.$secret);
 $_SERVER['REQUEST_METHOD']='GET';
+// Real synthetic PHP session: the writer must not trust a caller-owned copy.
+session_id('test-session');
+if (!session_start()) throw new RuntimeException('Test session unavailable');
+$session =& $_SESSION;
 $session=[];
 $token=Uc118Uc091GroupHandoff::present($session,$context,$quote,'test-session',100);
+$academic=['2026-11-01','2027-01-31','30',null];
+$academicToken=Uc118GroupPresentedQuoteGate::present(
+    $session, Uc118GroupPresentedQuoteGate::fingerprint(
+        $context['commercial_sha256'],'grup',$academic
+    ), 'test-session',100
+);
 $_SERVER['REQUEST_METHOD']='POST';
 $test('signed-two-request-handoff',static function()use($session,$context,$quote,$token,$secret):void{
     $received=Uc118Uc091GroupHandoff::verifyPost(
@@ -129,6 +139,18 @@ $test('signed-two-request-handoff',static function()use($session,$context,$quote
 $verified=Uc118Uc091GroupHandoff::verifyPost(
     $session,$context,$quote,$token,'test-session',101
 );
+$verified['uc118_consent']=Uc118GroupPresentedQuoteGate::captureAccepted(
+    $session,$context,$academic,'grup',$academicToken,'1','test-session',101
+);
+$test('missing-accepted-academic-proof',static function()use($verified,$context,$reject):void {
+    $changed=$verified;unset($changed['uc118_consent']);
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects($changed,$context,102));
+});
+$test('year-2200-rejected',static function()use($context,$quote,$reject):void {
+    $badContext=$context;$badContext['year']=2200;
+    $badQuote=$quote;$badQuote['edition']['year']=2200;
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity($badContext,$badQuote));
+});
 $test('internal-ingress-reverifies-prior-GET',static fn()=>
     Uc118Uc091GroupHandoff::assertVerifiedBeforeEffects($verified,$context,102));
 $test('internal-ingress-no-boolean-bypass',static fn()=>$reject(static fn()=>
@@ -192,6 +214,7 @@ $test('no-signing-secret-fails-closed',static function():void{
     throw new RuntimeException('HMAC missing secret was accepted');
 });
 
+session_destroy();
 echo 'UC118 / UC091 WEB handoff: '.$passed.' PASS / '.count($failed).' FAIL'.PHP_EOL;
 foreach($failed as $error){echo 'FAIL '.$error.PHP_EOL;}
 exit($failed ? 1 : 0);
