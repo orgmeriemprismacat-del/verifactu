@@ -1632,6 +1632,84 @@ class DescompteGrup {
 		}
 	}
 
+	/**
+	 * Hashes byte-for-byte identical to the historical and current enrollment
+	 * journal. This pure helper is shared by the writer and read-only recovery;
+	 * never use a commercial HMAC digest as a substitute for PAYLOAD_SHA256.
+	 */
+	private function groupEnrollmentPayloadHashes(
+		$codiCurs, $any, $edicio, $datesRealitzacio, $unitPrice,
+		$tipusInsc, $comentaris, $mailing
+	): array {
+		$fields = array(
+			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
+			$datesRealitzacio, $unitPrice, $tipusInsc, $comentaris, $mailing
+		);
+		$legacyHash = hash('sha256', serialize($fields));
+		if (is_int($this->groupQuotedPriceId) && $this->groupQuotedPriceId > 0) {
+			$fields[] = array('uc118_quoted_price_id' => $this->groupQuotedPriceId);
+		}
+		return [$legacyHash, hash('sha256', serialize($fields))];
+	}
+
+	/**
+	 * A separate EXPLICIT CSRF-protected recovery request may look up an
+	 * already COMMITTED identical enrollment. It has no INSERT/IDPAG/SMTP,
+	 * does not issue a new quote and never authorizes a new registration.
+	 * Returns null for no completed attempt: that result can still be uncertain
+	 * after a prior SMTP, so callers MUST NOT automatically submit again.
+	 */
+	public function consultarInscripcioConfirmada($comentaris, $mailing, $tipusInsc): ?string {
+		if (!is_string($comentaris) || !is_string($mailing)
+			|| !in_array($tipusInsc, ['grup', 'centre-escolar'], true)
+			|| !is_string($this->groupEnrollmentRequestKey)
+			|| preg_match('/^[a-f0-9]{32}$/D', $this->groupEnrollmentRequestKey) !== 1) {
+			throw new DomainException('UC118_GROUP_RECOVERY_CONTEXT_INVALID');
+		}
+		$n = count($this->dadesGrup);
+		if ($n < 3 || $n > 500 || !is_array($this->preus)) {
+			throw new DomainException('UC118_GROUP_RECOVERY_CONTEXT_INVALID');
+		}
+		$i = 0;
+		while ($i < count($this->preus)) {
+			$entry = $this->preus[$i];
+			if (is_array($entry) && count($entry) === 3
+				&& intval($n) >= floatval($entry[0])
+				&& ($entry[1] === null || intval($n) <= floatval($entry[1]))) break;
+			$i++;
+		}
+		if ($i >= count($this->preus)) {
+			throw new DomainException('UC118_GROUP_RECOVERY_CONTEXT_INVALID');
+		}
+		// Clone the same Text inputs used at enrollment, avoiding mutation of
+		// the deserialized session while computing the original journal hash.
+		$course = clone $this->obtenirCodiCurs();
+		$dates = clone $this->obtenirDates();
+		$course->arreglarParaulaBD('text_maj');
+		$dates->arreglarParaulaBD('text_min');
+		$edition = new Text($this->obtenirMesEdicio());
+		$year = (new Numero($this->obtenirAnyEdicio()))->obtenirNumero();
+		[$legacy, $current] = $this->groupEnrollmentPayloadHashes(
+			$course->obtenirText(), $year, $edition->obtenirText(),
+			$dates->obtenirText(), $this->preus[$i][2],
+			$tipusInsc, $comentaris, $mailing
+		);
+		require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
+		$conn = new ConnexioBBDDSTMT();
+		$conn->connectarBD();
+		try {
+			$token = $this->groupEnrollmentCommittedToken(
+				$conn, $this->groupEnrollmentRequestKey, $current, $legacy
+			);
+			if ($token !== null) {
+				$this->groupEnrollmentCommitted = true;
+			}
+			return $token;
+		} finally {
+			$conn->desconectarBD();
+		}
+	}
+
 	private function groupRequireSmtpAccepted($mail) {
 		if (!($mail instanceof MailSMTPComvive) || $mail->enviat() !== true) {
 			throw new RuntimeException('SMTP GRUP no acceptat; revisio manual necessaria');
@@ -1717,20 +1795,10 @@ class DescompteGrup {
 			|| !hash_equals($this->groupQuotedSnapshotHash, $uc091Handoff['commercial_sha256'])) {
 			throw new DomainException('UC118_UC091_HANDOFF_INVALID');
 		}
-		$groupPayloadFields = array(
-			$this->dadesContacte, $this->dadesGrup, $codiCurs, $any, $edicio,
-			$datesRealitzacio, $this->preus[$i][2], $tipusInsc, $comentaris, $mailing
+		[$groupLegacyPayloadHash, $groupPayloadHash] = $this->groupEnrollmentPayloadHashes(
+			$codiCurs, $any, $edicio, $datesRealitzacio,
+			$this->preus[$i][2], $tipusInsc, $comentaris, $mailing
 		);
-		// Manté l'empremta legacy només per recuperar una alta ja
-		// CONFIRMADA (sense repetir operacions), mai per crear-ne una de nova.
-		$groupLegacyPayloadHash = hash('sha256', serialize($groupPayloadFields));
-		// Per a les propostes noves, l'ID de tarifa forma part de
-		// la identitat idempotent. Els replays legacy sense proposta
-		// conserven el seu hash historic, sense repetir SMTP/INSERT.
-		if (is_int($this->groupQuotedPriceId) && $this->groupQuotedPriceId > 0) {
-			$groupPayloadFields[] = array('uc118_quoted_price_id' => $this->groupQuotedPriceId);
-		}
-		$groupPayloadHash = hash('sha256', serialize($groupPayloadFields));
 		$connexio = new ConnexioBBDDSTMT();
 		$connexio->connectarBD();
 		// UC-118: cal garantir InnoDB tant per l'alta com per les files
