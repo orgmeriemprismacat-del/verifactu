@@ -23,6 +23,7 @@ use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\NoviceSecretaryNotificationTemplate;
+use Prisma\Sif\Service\NoviceSecretaryPendingNotificationSelector;
 use Prisma\Sif\Service\NoviceSecretarySmtpRecipientGuard;
 
 $requested = strtolower(trim((string) ($argv[1] ?? '')));
@@ -34,7 +35,7 @@ if ($requested !== '' && preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{1
 try {
     $config = require dirname(__DIR__) . '/config/sif.php';
     $db = ConnectionFactory::make($config);
-    $uuid = $requested !== '' ? $requested : uc111NextNotification($db);
+    $uuid = $requested !== '' ? $requested : NoviceSecretaryPendingNotificationSelector::next($db);
     if ($uuid === '') {
         echo json_encode(['ok' => true, 'status' => 'IDLE']), PHP_EOL;
         exit(0);
@@ -140,24 +141,6 @@ try {
         'reason' => 'UC111_SECRETARY_WORKER_FAILED',
     ]), PHP_EOL;
     exit(1);
-}
-
-function uc111NextNotification(PDO $db): string
-{
-    $stmt = $db->query(
-        "SELECT UUID_NOTIFICATION FROM notification_outbox
-         WHERE STATUS = 'PENDING'
-           AND TEMPLATE_CODE IN (
-             'NOVICE_DECISION_VALIDATED_ALUMNE',
-             'NOVICE_DECISION_REJECTED_ALUMNE',
-             'NOVICE_DECISION_VALIDATED_SECRETARIA',
-             'NOVICE_DECISION_REJECTED_SECRETARIA'
-           )
-           AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6))
-         ORDER BY CREATED_AT, ID LIMIT 1"
-    );
-    $value = $stmt === false ? false : $stmt->fetchColumn();
-    return is_string($value) ? strtolower(trim($value)) : '';
 }
 
 function uc111LoadNotification(PDO $db, string $uuid): array
