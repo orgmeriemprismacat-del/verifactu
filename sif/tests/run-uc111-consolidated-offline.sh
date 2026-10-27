@@ -41,6 +41,9 @@ for file in intranet/tests/uc111-legacy-decision-writer-runtime-test.php \
     intranet/tests/uc111-decision-request-memo-test.php \
     intranet/tests/uc111-intra-request-id-pure.php \
     intranet/tests/uc111-decision-request-memo-unit-test.php \
+    intranet/tests/uc111-secretary-runtime-gate-pure.php \
+    intranet/tests/uc111-secretary-cutover-gated-http-test.php \
+    intranet/tests/uc111-secretary-offline-orchestration-test.php \
     intranet/tests/uc111-secretary-cutover-guard-test.php \
     intranet/tests/uc111-secretary-disabled-http-test.php \
     intranet/tests/uc111-novice-client-host-contract.php \
