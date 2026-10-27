@@ -57,6 +57,9 @@ final class PaymentLinkService
             if ($operation === null) {
                 throw SifException::notFound('Commercial operation not found for payment link');
             }
+            (new LateDiscountPendingReviewFence())->assertReady(
+                $db, (string) $operation['UUID_OPERATION']
+            );
             $this->assertSchoolTakeoverNotCommitted($db, $operation);
             $this->assertPayableOperation($operation);
 
@@ -147,6 +150,9 @@ final class PaymentLinkService
             if ($operation === null) {
                 throw SifException::notFound('Commercial operation for payment link not found');
             }
+            (new LateDiscountPendingReviewFence())->assertReady(
+                $db, (string) $operation['UUID_OPERATION']
+            );
             $this->assertSchoolTakeoverNotCommitted($db, $operation);
             $this->assertPayableOperation($operation);
 
