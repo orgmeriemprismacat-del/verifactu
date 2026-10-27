@@ -1,0 +1,87 @@
+{
+  "uc": "UC-080",
+  "decision": "DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01",
+  "status": "implemented on draft PR #1363 only; not main/deployed",
+  "main_sha": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "branch": "audit/uc080-access-failclosed-20261027",
+  "execution": {
+    "date": "2026-10-27",
+    "runtime": "PHP 8.4.24 CLI in isolated local subset",
+    "bound_network": "127.0.0.1 only",
+    "test": "php sif/tests/run-uc080-unresolved-attempt-http-no-db.php",
+    "assertions": {
+      "pass": 87,
+      "fail": 0
+    },
+    "other_regressions": [
+      {
+        "runner": "run-uc080-hmac-claim-no-db.php",
+        "pass": 19,
+        "fail": 0
+      },
+      {
+        "runner": "run-uc080-document-access-no-db.php",
+        "pass": 17,
+        "fail": 0
+      },
+      {
+        "runner": "run-uc080-http-errors-no-db.php",
+        "pass": 15,
+        "fail": 0
+      }
+    ],
+    "lint": {
+      "php_files": 9,
+      "pass": 9,
+      "fail": 0
+    },
+    "setup": "Actual endpoint and SifAuditEventRepository + canonical autoload blobs matched Git hashes; synthetic config, PDO/PDOStatement, HMAC authenticator and document service; no live DB, SMTP or external network",
+    "covers": [
+      "405 GET and 413 oversized body short-circuit without touching SQL",
+      "401 and 503 authentication refusal recorded as UNAUTHENTICATED with server-generated request ID",
+      "422 malformed JSON and invalid document ID after simulated trusted actor",
+      "403/503 invoice scope denial and unavailability before document lookup",
+      "404 missing document without fiscal UUID",
+      "no duplicate transversal journal entry for service-owned known-document 403",
+      "untrusted actor/request-id header values absent from audit",
+      "audited attempt with trusted actor/request-id retains verified identity",
+      "PDO silent mode, SQL exception and explicit/implicit reversible transaction deny access and return generic 503"
+    ]
+  },
+  "exact_git_blobs": {
+    "sif/public/api/documents/download.php": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
+    "sif/src/Repository/SifAuditEventRepository.php": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/run-uc080-unresolved-attempt-http-no-db.php": "26bf2194cceb114ac58d0f33865aec56cfca0436",
+    "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+    "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+    "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php": "6a98804ccda22444475253631369e042809510ea"
+  },
+  "implementation": [
+    "Existing SifAuditEventRepository reused without modifying shared writer or schema",
+    "SIF audit only for pre-resource denials; fiscal_document_access remains owner of known-document access",
+    "HMAC-trust boundary preserved; no identity from unsigned headers",
+    "PDO ERRMODE_EXCEPTION and no reversible transactions required for audit persistence"
+  ],
+  "not_executed": [
+    "full GitHub checkout CI",
+    "MySQL 8 with actual SIF tables and grants",
+    "real signed HMAC request with production InternalApiAuthenticator",
+    "hosting PAY-DEV/TEST",
+    "browser sessions and external student/company permissions",
+    "real invoice PDF/QR download"
+  ],
+  "expressly_deferred": [
+    "physical PDF crash test #696"
+  ],
+  "prohibited_actions_not_taken": [
+    "merge",
+    "deploy",
+    "FTP",
+    "database migrations",
+    "flags",
+    "AEAT",
+    "SMTP"
+  ],
+  "note": "Local HTTP exercises actual copied endpoint PHP, but authentication and database access are replaced by explicit fixtures, not a complete E2E."
+}

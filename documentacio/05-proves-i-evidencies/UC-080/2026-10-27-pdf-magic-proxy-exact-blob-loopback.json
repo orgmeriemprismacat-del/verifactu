@@ -1,0 +1,68 @@
+{
+  "schema": "uc080_offline_evidence_v1",
+  "date": "2026-10-27",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pull_request": 1363,
+  "tested_source": {
+    "path": "intranet/ajax/alumnes/sifDocument.php",
+    "git_blob_sha": "92e3b38b57c9db8f62f93b0f42b804b5894e63c6",
+    "reconstructed_local_file_git_hash_object": "92e3b38b57c9db8f62f93b0f42b804b5894e63c6"
+  },
+  "published_regression": {
+    "path": "intranet/tests/run-uc080-pdf-proxy-http-no-db.php",
+    "git_blob_sha": "cb341ced51beb3aecfab20ff26354bf211a53ec6",
+    "status": "VERSIONED_NOT_RUN_AS_WHOLE",
+    "new_cases": [
+      18,
+      19
+    ]
+  },
+  "runtime": {
+    "php": "8.4.24",
+    "transport": "HTTP 127.0.0.1 PHP built-in server",
+    "runtime_data": "synthetic PAY client and synthetic auth; no DB"
+  },
+  "checks": [
+    {
+      "name": "php_l_exact_proxy",
+      "result": "PASS"
+    },
+    {
+      "name": "HTTP POST 1 legitimate PDF %PDF-",
+      "expected_status": 200,
+      "actual_status": 200,
+      "bytes_returned": true,
+      "result": "PASS"
+    },
+    {
+      "name": "HTTP POST 18 XML with matching PDF headers",
+      "expected_status": 502,
+      "actual_status": 502,
+      "upstream_bytes_returned": false,
+      "result": "PASS"
+    },
+    {
+      "name": "HTTP POST 19 PNG with matching PDF headers",
+      "expected_status": 502,
+      "actual_status": 502,
+      "upstream_bytes_returned": false,
+      "result": "PASS"
+    }
+  ],
+  "http_assertions": {
+    "passed": 3,
+    "failed": 0
+  },
+  "not_executed": [
+    "versioned full PHP HTTP runner",
+    "complete checkout combined QA",
+    "GitHub Actions with executed steps",
+    "MySQL8",
+    "real session and fiscal ACL",
+    "cross-host signed PAY API",
+    "production PDF and QR optical validity",
+    "DEV/TEST or production deployment"
+  ],
+  "reproduction": "Reconstruct exactly the GitHub blob into an isolated Intranet fixture; use PHP -S 127.0.0.1 on an ephemeral port; stub SifInvoiceReadContext and SifInternalDocumentClient and POST IDs 1/18/19. Match status, positive PDF bytes and absence of rejected XML/PNG bodies.",
+  "status": "UC-080_INTERNAL_SUBFLOW_IMPLEMENTED_EXTERNAL_AND_COMPOSITION_PENDING"
+}

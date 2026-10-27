@@ -1,0 +1,148 @@
+{
+  "uc": "UC-080",
+  "date": "2026-10-27",
+  "pr": 1363,
+  "branch": "audit/uc080-access-failclosed-20261027",
+  "main_base": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "status": "Internal code implementation candidate on OPEN/DRAFT PR only; NOT integrated, verified at hosting or deployed",
+  "decision_refs": [
+    "DEC-UC078-FORMATS-2026-10-16-01",
+    "DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01"
+  ],
+  "production_sources": {
+    "sif/src/Service/InvoiceDocumentAccessService.php": "4199c2929930975a8509d13362ee2e9b912ee61f",
+    "sif/public/api/documents/download.php": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
+    "sif/src/Repository/SifAuditEventRepository.php": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+    "sif/src/Repository/DocumentAccessRepository.php": "45ffbc09e0d3c5e518c1aa51fa06996f7fbc1834",
+    "intranet/ajax/alumnes/sifDocument.php": "94832b60873c1cbf5a63280b5a09fadf943869d5",
+    "intranet/js/alumnes-factura.js": "bf2bf0c56edf8b5c0dd56fd3dae83f3185a74710",
+    "intranet/SifInternalDocumentClient.php": "1265da735442185f891752d4d5032cfa95ced904"
+  },
+  "tests": {
+    "local_runtime": {
+      "php": "8.4.24",
+      "node": "22.16.0",
+      "network": "127.0.0.1 only",
+      "storage": "Synthetic fixtures",
+      "mysql_driver": false
+    },
+    "sif": [
+      {
+        "test": "run-uc080-document-access-no-db.php",
+        "blob": "85f5b3527bcb8b317fe6bb51553f0aa64e406b7e",
+        "pass": 31,
+        "fail": 0,
+        "notes": "Owner-like PDF-only policy fake used only to assert DENIED audit reasons; checks XML/QR/BIN and valid-hash nonPDF bytes."
+      },
+      {
+        "test": "run-uc080-hmac-claim-no-db.php",
+        "pass": 19,
+        "fail": 0
+      },
+      {
+        "test": "run-uc080-http-errors-no-db.php",
+        "pass": 15,
+        "fail": 0
+      },
+      {
+        "test": "run-uc080-real-hmac-no-db.php",
+        "pass": 34,
+        "fail": 0
+      },
+      {
+        "test": "run-uc080-sif-audit-writer-no-db.php",
+        "pass": 22,
+        "fail": 0
+      },
+      {
+        "test": "run-uc080-signed-denial-http-no-db.php",
+        "pass": 91,
+        "fail": 0
+      },
+      {
+        "test": "run-uc080-unresolved-attempt-http-no-db.php",
+        "pass": 87,
+        "fail": 0
+      }
+    ],
+    "sif_total": {
+      "pass": 299,
+      "fail": 0
+    },
+    "intranet": [
+      {
+        "test": "run-uc080-pdf-proxy-http-no-db.php",
+        "runner_blob": "1600eeb56b0ff49215d8c5369ec83bf01c9c2766",
+        "production_proxy_blob": "94832b60873c1cbf5a63280b5a09fadf943869d5",
+        "pass": 38,
+        "fail": 0,
+        "execution": "Actual byte-identical proxy + test over loopback with fake auth and PAY client"
+      },
+      {
+        "test": "SIF_UC080_DOCUMENT_ENABLED=0 GET + POST",
+        "pass": 2,
+        "fail": 0,
+        "execution": "Exact source included directly with flag OFF"
+      },
+      {
+        "test": "uc080-pdf-download-ui.test.cjs",
+        "runner_blob": "8d93a86a10b075cdc044c02f0c611f043a1f855e",
+        "pass": 22,
+        "fail": 0,
+        "execution": "Node runner exact; locally reproduced source snippet and stubbed Accept source; NOT entire JS or client PHP"
+      }
+    ],
+    "intranet_total": {
+      "pass": 62,
+      "fail": 0
+    },
+    "total": {
+      "pass": 361,
+      "fail": 0
+    },
+    "integrity": "git hash-object of edited service and runner matched GitHub sha; proxy and its HTTP runner also exact hash. All counts refer to synthetic local tests and independent suites, never a production E2E."
+  },
+  "owner_refs": {
+    "UC-078": "PR #1362 - recipient PDF-only/UUID authorization, OPEN/DRAFT and not in main",
+    "UC-001": "PR #936 - SifInternalDocumentClient candidate byte-identical to main before the PDF Accept change. Must preserve both on later integration."
+  },
+  "outstanding_implementation": "Authenticated external student/company/representative channel with verified ownership/representation and revocable grants; dependencies of portal UCs, not enabled or invented in this branch",
+  "not_tested": [
+    "Full native GitHub checkout",
+    "Actual MySQL 8/PDO_SQLITE",
+    "Real two-host HMAC+MySQL integration",
+    "Browser on full 41kB JS",
+    "PAY/INTRANET DEV or TEST hosting",
+    "External company/student identity authorization",
+    "Final PDF optical QR"
+  ],
+  "no_operations": [
+    "merge",
+    "deployment",
+    "FTP",
+    "migrations/DDL",
+    "flags",
+    "SMTP",
+    "AEAT",
+    "production data"
+  ],
+  "go_no_go": "NO-GO for full UC completion, public external access, merge or deployment until dependency and environment checks",
+  "owner_policy_probe": {
+    "pr": 1362,
+    "observed_head": "d37db305dbae9241ae14da105ad23651f7d21566",
+    "source_blob": "4044d82d5f908e7110de404be353c1b9c7ea6cdc",
+    "execution": "Temporary exact-blob overlay in locally reconstructed SIF subset; php sif/tests/run-uc080-document-access-no-db.php",
+    "pass": 31,
+    "fail": 0,
+    "restored_main_policy": "6a98804ccda22444475253631369e042809510ea",
+    "scope": "Compatibility test only; not a GitHub branch merge or complete checkout; 31 cases not added again to SIF 299 count"
+  },
+  "ci_current": {
+    "head": "72862c32b17fd1a4578532fa2602d5571e5c1faa",
+    "run_id": 40460348288,
+    "conclusion": "failure",
+    "job": "document-access-no-db",
+    "steps_executed": 0,
+    "interpretation": "CI infrastructure blocked; no PHP assertions or checkout step actually executed; not a functional PASS/FAIL."
+  }
+}
