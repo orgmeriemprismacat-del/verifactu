@@ -1,0 +1,121 @@
+{
+  "task": "UC-078 joined QA with concurrent UC-080 audit writer fix",
+  "date": "2026-10-27",
+  "provenance": {
+    "repo": "orgmeriemprismacat-del/verifactu",
+    "branch": "qa/uc078-uc080-1288-composed-20261027",
+    "main": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+    "owners": {
+      "PR #1362": "d41ad866322e40b9d7fab9b84ded91bcd5953b18",
+      "PR #1363": "4225405e45ca444dcdf29e8a7986da661b9a7a0c",
+      "PR #1288": "cf83a7342489aebb0f5b21fe64afca345a5ce0a9"
+    },
+    "owner_source_files": 50,
+    "qa_only_files_before_evidence": 8,
+    "overlapping_file_paths": 0,
+    "missing_owner_paths_in_QA": [],
+    "branch_is_test_only": true,
+    "not_merged_into_main": true
+  },
+  "current_owner_runtime": {
+    "audit_writer": {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "blob": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "earlier_main_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2"
+    },
+    "regression": {
+      "path": "sif/tests/run-uc080-sif-audit-writer-no-db.php",
+      "blob": "dbd3c7b77decc792d3c6e5bdf60791a5aab6da07"
+    },
+    "exact_dependencies": {
+      "autoload": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "exception": "666b776e462322f5112b52908a178e9a026cc979",
+      "uuid": "7576a02193023ac92b6385964a7a40986fac3d23"
+    }
+  },
+  "current_execution": {
+    "php_version": "8.4.24 CLI",
+    "runner": "php sif/tests/run-uc080-sif-audit-writer-no-db.php",
+    "source": "new isolated local subset reconstructed from exact Git blobs; hash-object checks passed",
+    "status": "PASS",
+    "checks_passed": 22,
+    "checks_failed": 0,
+    "exit_code": 0,
+    "lint_passed": 5,
+    "covers": [
+      "successful event binding",
+      "anonymous actor and no invented fiscal resource",
+      "PDO prepare=false => SifException 503",
+      "PDO execute=false => SifException 503",
+      "PDO exception propagation",
+      "required field validation",
+      "subsequent valid insert"
+    ],
+    "limitations": [
+      "PDO/Statement synthetic, not MySQL8",
+      "not complete PHP checkout",
+      "other consumers of shared audit writer not tested under MySQL"
+    ]
+  },
+  "prior_snapshot_history": {
+    "PHP_test_gate": {
+      "checks_passed": 418,
+      "checks_failed": 0,
+      "php_version": "8.4.24 CLI",
+      "src": "before latest owner shared SifAuditEventRepository fix",
+      "status": "PREVIOUS_CUT_ONLY_NOT_RERUN_AFTER_NEW_WRITER"
+    },
+    "PHP_lint": {
+      "checks_passed": 32,
+      "checks_failed": 0,
+      "status": "PREVIOUS_CUT_ONLY"
+    },
+    "owner_static_preflight": {
+      "checks_passed": 40,
+      "status": "V8_GITHUB_BACKED_SOURCE_SHIM"
+    },
+    "owner_negative_mutations": {
+      "checks_passed": 6,
+      "status": "V8_GITHUB_BACKED_SOURCE_SHIM"
+    },
+    "owner_manifest": {
+      "checks_passed": 1,
+      "status": "V8_GITHUB_BACKED_SOURCE_SHIM"
+    },
+    "current_gate_source_coverage": {
+      "checks_passed": 11,
+      "checks_failed": 0,
+      "gate_blob": "0d3fa8d6cd0538e4057e12dadd9ac7a6fb332dd7",
+      "script_blob": "abb91687c61df252f3025af79276e8df7318d405",
+      "status": "V8_GITHUB_BACKED_SOURCE_SHIM"
+    },
+    "no_combined_440_pass_claim": true
+  },
+  "gate_implementation": {
+    "script": "sif/tests/run-uc078-uc080-composition-gate.sh",
+    "current_blob": "0d3fa8d6cd0538e4057e12dadd9ac7a6fb332dd7",
+    "partial_mode": "--php-only executes 14 synthetic PHP runners including 91-case HTTP, 22-case shared audit",
+    "full_mode": "--full adds all 18 exact owner PR #1288 PHP runners and 3 native Node scripts plus 11-case source contract",
+    "full_mode_executed": false,
+    "owner_qa_script_lists_verified": true,
+    "non_destructive": true
+  },
+  "remaining": [
+    "Run current 14-runner PHP gate again on complete current owner source after shared audit writer fix",
+    "Run all 18 #1288 owner no-DB PHP runners in complete checkout",
+    "Run actual Node 22 preflight, mutations, manifest and own gate coverage from full checkout",
+    "Run real MySQL8 audit durability, locks, grants and rollback",
+    "Run actual deployed signed HMAC INTRANET-to-PAY/ACL/document bytes",
+    "Verify final immutable PDF and optical QR on target environment",
+    "Verify hosting PATH roots, flags OFF; no SMTP/AEAT actions"
+  ],
+  "excluded": [
+    "crash experiment #696 expressly postponed",
+    "merge",
+    "deployment",
+    "FTP",
+    "DDL",
+    "flag activation",
+    "production data"
+  ]
+}
