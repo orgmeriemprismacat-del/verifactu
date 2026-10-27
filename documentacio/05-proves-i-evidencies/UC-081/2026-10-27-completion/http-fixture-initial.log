@@ -1,0 +1,16 @@
+PASS anonymous request rejected before any mutation
+PASS GET actions rejected
+AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+200 !== 401
+
+    at /workspace/verifactu/sif/tests/browser/incident-panel-http.cjs:62:24
+    at async check (/workspace/verifactu/sif/tests/browser/incident-panel-http.cjs:30:36)
+    at async /workspace/verifactu/sif/tests/browser/incident-panel-http.cjs:59:9 {
+  generatedMessage: true,
+  code: 'ERR_ASSERTION',
+  actual: 200,
+  expected: 401,
+  operator: 'strictEqual',
+  diff: 'simple'
+}

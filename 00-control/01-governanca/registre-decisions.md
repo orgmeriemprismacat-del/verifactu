@@ -1,5 +1,45 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC081-INTEGRACIO-MAIN-2026-10-27-02
+
+**ACORDADA expressament per la responsable:** «integra amb el main doncs»,
+després de confirmar implementació i proves locals acabades. Autoritza publicar
+i integrar els commits UC081 `9d8af4e8a` i `9cba5e8c4` pel circuit ordinari de PR,
+preservant les proteccions del repositori i la resta de main. Main reconsultat
+`1597450897953a9b8f4252aebec943292a21376b`, ancestre directe de la candidata,
+sense solapaments nous. Hashes exactes de les fonts provades contrastats abans
+de publicar; no es converteix CI pendent en PASS.
+SUPERADA només la situació d'integració pendent d'aquest lot. Sense desplegament,
+activació del recovery, migracions de hosting, nous rols/SLA o aprovació fiscal.
+Alternativa descartada: deixar el desenvolupament local sense integrar després
+de l'encàrrec explícit; tampoc s'importen les branques històriques #920/#1176.
+[Revisió i resultat efectiu](../../documentacio/04-casos-us/UC-081/03-integracio-main-2026-10-27.md).
+
+## 2026-10-27 · UC081 — auditoria i implementació del contracte existent
+
+**Continuació expressa «implementa»:** es completa el requisit existent de versió
+consultada abans de mutar l'expedient (UC81-PRE-001/002). Panell amb versió
+obligatòria, comparació sota lock, rollback de decisions superades, preservació
+del replay i vinculació al rebut atòmic UC008. Compatibilitat dels callers
+legacy preservada; cap DDL ni activació. Alternativa descartada: considerar
+que serialitzar escriptures ja impedeix decisions sobre una vista antiga.
+Es corregeix l'assertion desfasada SENT del test de rebuig AEAT d'acord amb
+el contracte UC077 ja integrat (DEAD_LETTER + incidència); worker intacte.
+[Implementació, límits i evidències](../../documentacio/04-casos-us/UC-081/02-implementacio-control-versio-2026-10-27.md).
+
+**EXEC-UC081-2026-10-27-01.** Encàrrec explícit de la responsable:
+«audita i implementa el cas uc-081». Autoritza auditar, corregir i provar
+el codi existent; no aprova noves polítiques fiscals, SLA o rols productius.
+S'apliquen els contractes de journal append-only i idempotència ja vigents:
+el replay OPEN valida també actor/evidència originals i no reconstrueix
+un journal absent. Lectura current/locking per preservar obertures simultànies.
+Alternatives descartades: ignorar evidència divergent, afegir un OPEN històric
+o duplicar el lifecycle compartit UC008. #920 reconsultada OPEN/DRAFT;
+#1336 MERGED; port del nucli ja present al HEAD local `159745089`.
+[Auditoria, canvi, proves i pendents](../../documentacio/04-casos-us/UC-081/README.md).
+DOCUMENTAT/IMPLEMENTAT localment; proves segons dossier. Sense desplegament,
+activació, migracions operatives o modificació de les PR existents.
+
 ## 2026-10-26 · UC075 — integració efectiva a main verificada
 
 [DEC-UC075-INTEGRACIO-MAIN-2026-10-26-02](DEC-UC075-INTEGRACIO-MAIN-2026-10-26-02.md).
