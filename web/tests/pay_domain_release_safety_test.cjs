@@ -39,7 +39,8 @@ function fixture(options, test) {
         for (const directory of ['sif/src', 'sif/public/api', 'sif/database/migrations']) {
             fs.mkdirSync(path.join(source, directory), {recursive:true});
         }
-        put('sif/scripts/build-pay-dev-overlay.cjs', builderBytes);
+        put('sif/scripts/build-pay-dev-overlay.cjs', options.builderTransform
+            ? options.builderTransform(builderBytes.toString('utf8')) : builderBytes);
         put('sif/src/Fixture.php', '<?php // synthetic, never executed\n');
         put('web/index.php', '<?php // synthetic, never executed\n');
         // Synthetic PAY-private CURS, GRUP and PACK returns: no PHP/JS is executed.
@@ -203,6 +204,27 @@ check('shared GRUP token helpers remain on WEB producer', () => fixture({
             'pay-dev/htdocs/private/checkout-release', file)), file);
     }
 }));
+// Negative mutation controls: deliberately bypass an earlier WEB copy
+// filter in an isolated builder fixture. The final PAY-private invariant must
+// still fail the release, instead of emitting a misleading successful package.
+for (const [catalog, option, original, bypassed] of [
+    ['webFiles', 'extraWebFiles',
+      '!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)',
+      '!privatePackReturnDependencies.has(file)'],
+    ['webRuntimeFiles', 'extraWebRuntimeFiles',
+      '&& !privateGroupReturnDependencies.has(file)) {', ') {'],
+]) check('GRUP last-defense rejects a bypassed ' + catalog + ' filter', () =>
+    fixture({
+        [option]:groupReturnPrivatePaths,
+        builderTransform: source => {
+            assert.ok(source.includes(original), 'Original private copy filter missing');
+            return source.replace(original, bypassed);
+        },
+    }, ({result}) => {
+        assert.notEqual(result.status, 0, 'Modified builder must not produce an accepted release');
+        assert.match(result.stderr, /PAY GRUP return was copied outside private checkout/);
+    })
+);
 check('PAY PACK return remains in private checkout, not WEB-DEV or HTTP', () => fixture({}, ({result, output}) => {
     assert.equal(result.status, 0, result.stderr);
     for (const file of [
