@@ -17,9 +17,16 @@ final class Uc080ClaimPdo extends PDO
     public string $failure = '';
     public array $claims = [];
     public int $prepares = 0;
+    public bool $transactionActive = false;
+    public bool $transactionBeginsOnInsert = false;
 
     public function __construct()
     {
+    }
+
+    public function inTransaction(): bool
+    {
+        return $this->transactionActive;
     }
 
     public function prepare(string $query, array $options = []): PDOStatement|false
@@ -65,6 +72,9 @@ final class Uc080ClaimStatement extends PDOStatement
         if (isset($this->db->claims[$params[0]])) {
             $this->state = '23000';
             return false;
+        }
+        if ($this->db->transactionBeginsOnInsert) {
+            $this->db->transactionActive = true;
         }
         $this->db->claims[$params[0]] = $params;
         return true;
@@ -126,6 +136,19 @@ try {
     $assert($exception->getCode() === 9000, 'non-duplicate PDO exception remains a failure');
 }
 $db->failure = '';
+$db->transactionActive = true;
+$before = $db->prepares;
+$expect(fn () => $claim('req-in-tx'), 503, 'claim refuses uncommitted existing PDO transaction');
+$assert($db->prepares === $before, 'claim rejects before prepare on existing transaction');
+$db->transactionActive = false;
+$db->transactionBeginsOnInsert = true;
+$expect(fn () => $claim('req-implicit-tx'), 503, 'implicit transaction after INSERT blocks HMAC authentication');
+$assert(isset($db->claims['req-implicit-tx']), 'mock INSERT is still uncommitted at refusal');
+// Simulate the caller rolling back the transaction. Never mistake the
+// transient mock row for a durable anti-replay claim.
+unset($db->claims['req-implicit-tx']);
+$db->transactionBeginsOnInsert = false;
+$db->transactionActive = false;
 $claim('req-second');
 $assert(count($db->claims) === 2, 'journal remains operational after isolated rejected claims');
 echo "UC-080 HMAC replay claim: {$passed} PASS, 0 FAIL" . PHP_EOL;
