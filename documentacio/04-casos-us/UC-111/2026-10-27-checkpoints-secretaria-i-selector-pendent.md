@@ -41,3 +41,17 @@ PHP 8.4.24 local, amb còpies exactes dels blobs publicats (calculat `SHA1("blob
 ## 4. Estat de cutover
 
 El guard HTTP de Secretaria continua retornant 503, cap bandera pot activar-lo per si sola. El worker SMTP i les concessions es mantenen OFF. Falta qualificar permisos, sessions, esquemes, claus HMAC, DB real, SMTP i E2E, i després autoritzar explícitament el cutover. Les decisions de benefici JASOM, preu original i IVA no es reobren en aquesta correcció.
+
+## 5. Continuació posterior — PDO silenciós i dependència real PAY
+
+**Defecte reproduït amb PHP abans de corregir-lo:** `fetchColumn() === false` no prova sempre que l'outbox està buit amb `PDO::ERRMODE_SILENT`: pot coexistir amb un SQLSTATE d'error. El primer runner ampliat va fallar en el cas `false + HY000` perquè `next()` retornava `''`, i el worker publicava potencialment `IDLE`.
+
+**Correcció executable:** `NoviceSecretaryPendingNotificationSelector::next()` valida `$stmt->errorCode() === '00000'` després de `fetchColumn()`. Només `false + SQLSTATE 00000` es considera `IDLE`; `false + HY000`, fila amb UUID aparentment vàlid i error pendent, lectura malformada i excepció de PDO es converteixen en error estable 503, mai èxit fictici. Manté la consulta única i sense efectes, i no reintenta ni envia missatges.
+
+**Regressions realment executades localment:** `php sif/tests/run-uc111-secretary-pending-selector-offline.php` **29 PASS / 0 FAIL** i dos `php -l` **PASS**, PHP 8.4.24 amb classes PDO/PDOStatement simulades i sense credencials, BD ni SMTP. Els blobs executats coincideixen amb GitHub: selector `daf935a7b5332208a744c39dc8dba0538671b9ff` i test `dd88ca195ac493f88f286f07457fb07c5ec82bb2`. El resultat substitueix només els antics 27 casos del mateix runner; NO s'ha executat tota la suite consolidada d'aquest nou HEAD.
+
+**Defecte de dependència PAY detectat al manifest:** `sif/config/pay-domain-deployment.json` contenia `scripts/process-uc111-secretary-outbox.php` però no la classe `src/Service/NoviceSecretaryPendingNotificationSelector.php` que el worker invoca. S'ha afegit **una sola vegada** a `sifFiles`, al costat d'altres `NoviceSecretary*`, sense copiar paquets ni desplegar. Manifest canònic vàlid JSON, blob `0f65c26e028b59ad94266be07f3044212bf4043e`, amb selector i worker presents.
+
+El runner `sif/tests/run-uc111-secretary-mail-worker-disabled.php` (blob `9f55c50bed6bf04b7714d292ff0da9b9c365bd8d`) ara comprova explícitament el manifest, la unicitat de l'entrada, la presència del fitxer i que el worker cridi la classe canònica i no la selecció inline obsoleta. **La nova comprovació del manifest no s'ha executat en checkout complet:** s'ha verificat estàticament el contingut JSON publicat i la crida del worker; cal reexecutar el runner sobre la PR íntegra abans del GO.
+
+**Estat de seguretat:** Secretaria HTTP continua en 503 incondicional, el worker SMTP està OFF, sense cap credencial o missatge real. Sense migracions, merge a main, FTP o activació d'entorn. `main` ha avançat i el canvi `00-control/01-governanca/registre-decisions.md` se solapa amb la branca; NO reconstruir automàticament l'HEAD per sobreescriure decisions d'altres UC.
