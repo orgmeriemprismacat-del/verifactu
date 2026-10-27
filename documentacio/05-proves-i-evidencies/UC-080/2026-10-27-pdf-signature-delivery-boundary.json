@@ -68,5 +68,27 @@
     "AEAT",
     "physical crash test #696"
   ],
-  "scope": "Internal authenticated recipient PDF channel; external student/employer token access remains separate."
+  "scope": "Internal authenticated recipient PDF channel; external student/employer token access remains separate.",
+  "terminal_eof_followup": {
+    "date": "2026-10-27",
+    "status": "IMPLEMENTED_IN_PR_1363_NOT_MAIN",
+    "service_blob": "138cf2ff6b9d8a08e5c61285a8f84256e4a7247a",
+    "regression_blob": "c63a28a166ce907083d9c8ea62338d81f56fb928",
+    "condition": "starts_with(%PDF-) AND final %%EOF followed only by whitespace",
+    "reason_code": "PDF_SIGNATURE_INVALID",
+    "planned_assertions": 35,
+    "previous_planned_assertions": 21,
+    "synthetic_regex_php84": {
+      "status": "PASS",
+      "total": 7,
+      "failed": 0,
+      "scope": "isolated PHP regex/body predicate, not actual full service"
+    },
+    "native_runner_complete": {
+      "status": "NOT_RUN",
+      "reason": "No full owner-branch checkout; GitHub Actions execution not evidenced"
+    },
+    "no_additional_ddl": true,
+    "historical_status": "Supersedes header-only validation; does not claim optical QR or PDF parser"
+  }
 }
