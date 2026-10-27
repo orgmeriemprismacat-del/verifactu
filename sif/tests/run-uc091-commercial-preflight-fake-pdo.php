@@ -12,6 +12,7 @@ final class SyntheticStmt extends PDOStatement {
     public function __construct(private array $rows){}
     public function execute(?array $params=null):bool{return $params===null||$params===[77];}
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{return $this->rows[$this->i++]??false;}
+    public function errorCode():?string{return '00000';}
 }
 final class SyntheticWebDb extends PDO {
     public bool $active=true;
