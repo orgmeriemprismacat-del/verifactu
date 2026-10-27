@@ -74,3 +74,47 @@ Les proves noves exerciten una **política de dues classes reals** amb PHP CLI s
 - La documentació històrica dels dossiers 12/13 i decisions es manté; els seus estats de candidat estan **SUPERATS PER #1170/#1177** per al codi, **NO** per a proves i desplegament. Aquest dossier no substitueix aquestes fonts.
 
 **Límit:** codi de correcció a la branca, implementació funcional en main del circuit base, sense certificat de productiu. No declarar UC-078 acabada només per tenir aquest informe.
+
+
+## Annex A — classificació fitxer a fitxer al SHA de main auditat
+
+Aquest annex desglossa les agrupacions de la taula anterior; `ja consolidat` indica **present a main com a codi**, no PASS d'entorn. SHA de blob Git de la revisió `main@85f5205795b3e4051810d6a3d2fc499ae1733cfb`.
+
+| Fitxer canònic | Blob main (abreujat) | Classificació / tractament |
+| --- | --- | --- |
+| `sif/src/Service/InvoiceService.php` | `ab21d7df` | Ja consolidat: emissió i outbox transaccional, no tocar |
+| `sif/src/Repository/DocumentJobRepository.php` | `315c94c9` | Ja consolidat: job idempotent, retries, leases; no tocar |
+| `sif/scripts/run-document-worker.php` | `adfe7bc0` | Ja consolidat: worker CLI PDF-only, root privat; no tocar |
+| `sif/src/Service/FiscalDocumentJobProcessor.php` | `9092da23` | Ja consolidat: render, custòdia i completion/recovery; no tocar |
+| `sif/src/Service/VerifactuFiscalPdfRenderer.php` | `540bee64` | Ja consolidat: PDF/QR amb dades fiscals congelades; no tocar |
+| `sif/src/Service/PrivateDocumentWriter.php` | `7f571161` | Ja consolidat: publicació privada immutable; no tocar |
+| `sif/src/Repository/DocumentRepository.php` | `adfc5aeb` | Ja consolidat: metadades PDF/històriques; no canviar tipus BD |
+| `sif/src/Service/InvoicePdfJobRecoveryService.php` | `46774a52` | Ja consolidat: backfill condicionat a factura vàlida; no tocar |
+| `sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php` | `a911b34c` | Ja consolidat per #1289: CREATED no READY; no tocar |
+| `sif/src/Repository/DocumentAccessRepository.php` | `e9e95814` | Ja consolidat: lookup de document per ID; no tocar |
+| `sif/src/Repository/InvoiceReadRepository.php` | `f6760847` | Ja consolidat: factura i relacions per a ACL; no tocar |
+| `sif/src/Service/InternalApiAuthenticator.php` | `23b43d84` | Ja consolidat: HMAC + anti-replay, no tocar |
+| `sif/src/Service/InternalInvoiceScopeResolver.php` | `9b684ed9` | Ja consolidat: FULL/MINIMAL de rols autenticats; no tocar |
+| `sif/src/Service/ResolvedDocumentAuthorizationPolicy.php` | `6a98804c` | **Adaptat en aquesta branca**: tipus PDF-only, blob nou `f651bb6a`, pendent de merge |
+| `sif/src/Service/InvoiceDocumentAccessService.php` | `b9d7641f` | Ja consolidat: ACL, READY/ARCHIVED, hash, audit; consumeix política adaptada |
+| `sif/src/Service/PrivateDocumentStore.php` | `903738a2` | Ja consolidat: lector privat, symlinks, SHA-256; no tocar |
+| `sif/src/Repository/FiscalDocumentAccessRepository.php` | `63e0f4e1` | Ja consolidat: auditoria durable de descàrrega; no tocar |
+| `sif/src/Service/DocumentDownloadId.php` | `cf176e66` | Ja consolidat: ID canònic signat; no tocar |
+| `sif/public/api/documents/download.php` | `c5f40c25` | Ja consolidat: POST+HMAC, 128 KiB, ACL; no duplicar endpoint |
+| `sif/config/pay-domain-deployment.json` | `e94a10e1` | Ja consolidat: includes totes les dependències clau; no editar manifest en paral·lel |
+| `intranet/ajax/alumnes/sifFactures.php` | `fa0a3174` | Adaptat/ja consolidat respecte codi-drive: consulta SIF; no restaurar SQL legacy |
+| `intranet/ajax/alumnes/sifDocument.php` | `d25ced18` | Adaptat/ja consolidat respecte codi-drive: gate, signatura i ID estricte |
+| `intranet/SifInternalDocumentClient.php` | `319f0d42` | Adaptat/ja consolidat respecte codi-drive: URL de l'entorn, HMAC, buffer límit |
+| `intranet/alumnes-factura.php` | `ce488674` | Adaptat/ja consolidat respecte codi-drive/original, UI UC-036 #1361 |
+| `intranet/js/alumnes-factura.js` | `daf5fe96` | Adaptat/ja consolidat: acció de descàrrega només amb READY+ID |
+| `intranet/ajax/alumnes/descarregaFactura.php` | `a5c495f4` | Substituït (410) en lloc de PDF legacy de codi-drive/original |
+| `sif/tests/run-uc078-download-scope-no-db.php` | `8f21ed87` | Ja consolidat, executat 15/15 amb blob idèntic contra política nova |
+| `sif/tests/run-uc078-recipient-pdf-only-no-db.php` | no existia | **Nou en branca**: executat 16/16, pendent de promoció |
+| `.github/workflows/uc078-pdf-custody.yml` | `e19b2dec` | **Adaptat en branca**: lint/runner PDF-only, pendent de promoció |
+| `documentacio/04-casos-us/UC-078/README.md` | `763d14e2` | **Adaptat en branca**: estat real, prova/pendent i SUPERADA PER |
+| `documentacio/04-casos-us/UC-078/16-auditoria-consolidacio-2026-10-27.md` | no existia | **Nou en branca**: auditoria/reconciliació, pendent de promoció |
+| `documentacio/05-proves-i-evidencies/UC-078/2026-10-27-pdf-only-access-no-db.json` | no existia | **Nou en branca**: evidència de font i resultats purs |
+| Fitxers de QA composta de #1288 (11 paths) | `HEAD cf83a734` | **Pendent de promoció per altre front**. Sense copiar ni comparar com a integrats |
+| Consumidors SMTP UC-049/058/080 del lliurament READY | múltiples fronts | **Pendent de determinar** per a notificació real; sense modificar aquests fronts |
+
+Els blobs de `sif/` de creació moderna no es promocionen des de la còpia PAY de `codi-drive`, que no té una estructura SIF homòloga. Per als fitxers d'INTRANET s'han confrontat versions amb (diferents SHA; no implica error); les millores de seguretat i el tombstone 410 prevalen sobre qualsevol versió llegada. Es manté la procedència #1170/#1177/#1289/#1361.
