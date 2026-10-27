@@ -56,7 +56,10 @@ namespace {
                 throw new \PDOException('private SQL SENTINEL-PDO');
             }
             if (($_SERVER['HTTP_X_UC080_AUDIT_MODE'] ?? '') === 'implicit-tx') {
+                // A pending INSERT can appear successful but is not durable.
+                // Simulate rollback by never publishing it to the committed journal.
                 $this->pdo->markTransactionStarted();
+                return true;
             }
             file_put_contents(getenv('UC080_SYNTHETIC_AUDIT_PATH'),
                 json_encode($params, JSON_THROW_ON_ERROR) . "\n", FILE_APPEND | LOCK_EX);
@@ -178,7 +181,7 @@ try {
         $check(($payload['ok'] ?? null) === false, 'response has safe failure shape');
         $after = $allRows();
         $new = count($after) - count($before);
-        $check($new === ($reason !== null || $mode === 'implicit-tx' ? 1 : 0), 'correct transversal event count');
+        $check($new === ($reason !== null ? 1 : 0), 'only committed transversal events counted');
         if ($reason !== null) {
             $row = end($after);
             $check(($row[13] ?? null) === $reason, 'classified reason: ' . $reason);
