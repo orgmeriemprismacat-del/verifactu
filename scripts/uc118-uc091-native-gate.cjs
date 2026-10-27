@@ -102,9 +102,9 @@ try {
       }
     }
   }
-  process.stdout.write('UC118/091 WEB manifest: complete candidate file inventory; no deploy validated.\\n');
+  process.stdout.write('UC118/091 WEB manifest: complete candidate file inventory; no deploy validated.\n');
 } catch (error) {
-  process.stderr.write('FAIL UC118/091 WEB manifest: ' + error.message + '\\n');
+  process.stderr.write('FAIL UC118/091 WEB manifest: ' + error.message + '\n');
   failed++;
 }
 
