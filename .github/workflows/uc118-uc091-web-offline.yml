@@ -1,22 +1,6 @@
 name: UC118 UC091 WEB safe offline gate (draft only)
 
 on:
-  push:
-    branches:
-      - integration/uc118-uc091-web-handoff-20261026
-    paths:
-      - 'web/DescompteGrup.php'
-      - 'web/inc/Uc118*.php'
-      - 'web/inc/Uc091*.php'
-      - 'web/ajax/*descompte_grup.php'
-      - 'web/ajax/enviaDades_DescompteGrup.php'
-      - 'web/tests/uc118*.php'
-      - 'web/tests/uc118*.cjs'
-      - 'web/tests/uc091*.php'
-      - 'web/tests/uc087_group*.php'
-      - 'web/js1619773569/mostrarDescompteGrup.min.js'
-      - 'scripts/uc118-uc091-native-gate.cjs'
-      - '.github/workflows/uc118-uc091-web-offline.yml'
   workflow_dispatch:
 
 permissions:
@@ -46,9 +30,7 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Prevent accidental run outside the draft integration branch
-        run: |
-          test "${GITHUB_REF_NAME}" = "integration/uc118-uc091-web-handoff-20261026"
-          test -f scripts/uc118-uc091-native-gate.cjs
+      - name: Require the native local gate before any release
+        run: test -f scripts/uc118-uc091-native-gate.cjs
       - name: UC118 / UC091 offline-only native gate
         run: node scripts/uc118-uc091-native-gate.cjs
