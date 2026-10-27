@@ -69,10 +69,19 @@ const enginePreflight = upload.indexOf('Uc118GroupStorageEngineGuard::assertRead
 assert.ok(enginePreflight >= 0 && enginePreflight < reserve,
   'writer must check all WEB InnoDB engines before reserving IDPAG');
 const editionRead = upload.indexOf('Uc118GroupEditionDetailsReader::read(');
+const editionLocked = upload.indexOf('Uc118GroupEditionDetailsReader::read(', editionRead + 1);
+const editionCompare = upload.indexOf('Uc118GroupEditionDetailsReader::assertUnchanged(');
 assert.ok(editionRead > preflight && editionRead < reserve,
-  'unique authoritative course edition read must precede IDPAG');
-assert.equal((upload.match(/Uc118GroupEditionDetailsReader::read\(/g) || []).length, 1,
-  'course details are read only once per group enrollment');
+  'initial authoritative course edition read must precede IDPAG');
+assert.ok(editionLocked > begin && editionLocked < insert
+  && editionCompare > editionLocked && editionCompare < insert,
+  'academic dates/hours/resolution must be checked under RR locks before quote stage');
+assert.equal((upload.match(/Uc118GroupEditionDetailsReader::read\(/g) || []).length, 2,
+  'one pre-IDPAG read and one locked pre-COMMIT recheck, never two unrelated legacy selects');
+assert.match(upload.slice(editionLocked, editionCompare), /\['priceId'\], true/);
+assert.match(editionDetails, /bool \$lockRow = false/);
+assert.match(editionDetails, /\$lockRow \? ' FOR SHARE' : ''/);
+assert.match(editionDetails, /public static function assertUnchanged\(/);
 assert.doesNotMatch(upload, /SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=\?/,
   'legacy unchecked course detail SQL was removed');
 assert.match(editionDetails, /AND ID_PREU = \?/);
