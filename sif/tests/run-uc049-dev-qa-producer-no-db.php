@@ -85,7 +85,7 @@ namespace {
     use Prisma\Sif\Repository\SifAuditEventRepository;
 
     final class Uc049QaFakePdo extends PDO {
-        public bool $tx=false, $startFail=false, $commitFail=false;
+        public bool $tx=false, $startFail=false, $startUncertain=false, $commitFail=false;
         public int $errmode=PDO::ERRMODE_EXCEPTION, $commits=0, $begins=0, $rollbacks=0;
         public array $rows=[], $pending=[];
         public function __construct() {}
@@ -95,6 +95,7 @@ namespace {
         }
         public function beginTransaction(): bool {
             if ($this->startFail) return false;
+            if ($this->startUncertain) {$this->tx=true;return false;}
             $this->tx=true;++$this->begins;return true;
         }
         public function commit(): bool {
@@ -172,7 +173,12 @@ namespace {
         $reject(409,static fn()=>$service->queue($db,$actor,$new),'outer transaction rejected');
         $db->tx=false;$db->startFail=true;
         $reject(503,static fn()=>$service->queue($db,$actor,$new),'unconfirmed begin rejected');
-        $db->startFail=false;$db->commitFail=true;
+        $db->startFail=false;$db->startUncertain=true;
+        $before=$db->rollbacks;
+        $reject(503,static fn()=>$service->queue($db,$actor,$new),'ambiguous BEGIN denied');
+        $check(!$db->tx && $db->pending===[] && $db->rollbacks===$before+1,
+            'ambiguous BEGIN connection rolled back before returning');
+        $db->startUncertain=false;$db->commitFail=true;
         $reject(503,static fn()=>$service->queue($db,$actor,$new),'unconfirmed commit rejected');
         $check(!$db->tx && $db->pending===[],'commit failure rolls back pending writes');
     } finally {
