@@ -1,0 +1,20 @@
+PASS ACCEPTED UC076 recovers lost durable COMMIT acknowledgement
+PASS ACCEPTED recovery retains one subsanation and queue item
+PASS ACCEPTED recovery retains one execution audit
+PASS ACCEPTED explicit replay never issues again
+PASS REJECTED UC076 recovers lost durable COMMIT acknowledgement
+PASS REJECTED recovery retains one subsanation and queue item
+PASS REJECTED recovery retains one execution audit
+PASS REJECTED explicit replay never issues again
+PASS PENDING UC076 recovers lost durable COMMIT acknowledgement
+PASS PENDING recovery retains one subsanation and queue item
+PASS PENDING recovery retains one execution audit
+PASS PENDING explicit replay never issues again
+PASS UC076 approval_enabled is mandatory before fiscal mutation
+PASS UC076 execution_enabled is mandatory before fiscal mutation
+PASS UC076 approval_roles is mandatory before fiscal mutation
+PASS UC076 execution_roles is mandatory before fiscal mutation
+PASS UC076 allowed_record_types is mandatory before fiscal mutation
+PASS UC076 subsanacio_reason_codes is mandatory before fiscal mutation
+PASS UC076 stale source creates neither approval nor registration
+{"checks":19,"failed":0,"real_mysql":false,"deployed":false}

@@ -59,12 +59,20 @@ final class Uc074ApprovalSnapshotPdo extends PDO
         $this->invoice = ['ID' => 17, 'UUID_FACTURA' => $uuid, 'NUM_VISIBLE' => 'A/2026/17',
             'TIPUS_SERIE' => 'A', 'TIPUS_FACTURA' => 'F1', 'ANY_FACT' => 2026, 'NUM_SEQ' => 17,
             'ESTAT_FACTURA' => 'ISSUED', 'ESTAT_AEAT' => 'ACCEPTED', 'TOTAL' => '100.00',
-            'BILLING_NOM_RAO' => 'CLIENT SINTÈTIC', 'BILLING_NIF_CIF' => '12345678Z'];
-        // Only fingerprint/source guards are exercised; this is deliberately
-        // not an accredited AEAT issuance/registration fixture.
+            'BILLING_NOM_RAO' => 'CLIENT SINTÈTIC', 'BILLING_NIF_CIF' => '12345678Z',
+            'DATA_EMISSIO'=>'2026-10-01 10:00:00','DATA_OPERACIO'=>'2026-10-01',
+            'BILLING_ADRECA'=>'Carrer Sintètic 17','BILLING_CP'=>'08001','BILLING_POBLACIO'=>'Barcelona',
+            'BILLING_PROVINCIA'=>'Barcelona','BILLING_PAIS'=>'ES','BILLING_EMAIL'=>'synthetic@example.invalid',
+            'IMPORT_BASE'=>'100.00','BASE_IMPOSABLE'=>'100.00','IVA_REGIM'=>'EXEMPT',
+            'IVA_PCT'=>'0.00','IVA_IMPORT'=>'0.00','CAUSA_EXEMPCIO_NO_SUBJECTA'=>'E1'];
+        // Complete preflight source; still synthetic storage and no accredited issuance.
         $this->record = ['UUID_FACTURA' => $uuid, 'TIPUS_REGISTRE' => 'ALTA',
             'ESTAT_AEAT' => 'ACCEPTED', 'FISCAL_ORDER' => 1, 'HASH_FACT' => str_repeat('a', 64),
-            'PAYLOAD_JSON' => '{"synthetic_immutable_source":true}'];
+            'PAYLOAD_JSON' => json_encode(['aeat'=>['type'=>'RegistroAlta',
+                'header'=>['ObligadoEmision'=>['NombreRazon'=>'Emissor sintètic','NIF'=>'89890001K']],
+                'record'=>['IDFactura'=>['IDEmisorFactura'=>'89890001K','NumSerieFactura'=>'A/2026/17','FechaExpedicionFactura'=>'01-10-2026'],
+                    'TipoFactura'=>'F1','Desglose'=>['DetalleDesglose'=>[['Impuesto'=>'01','ClaveRegimen'=>'01','OperacionExenta'=>'E1','BaseImponibleOimporteNoSujeto'=>'100.00']]],
+                    'ImporteTotal'=>'100.00','CuotaTotal'=>'0.00']]],JSON_THROW_ON_ERROR)];
     }
     public function prepare(string $query, array $options = []): PDOStatement|false
     { return new Uc074ApprovalSnapshotStatement($this, $query); }
@@ -223,9 +231,9 @@ $tests = [];
 $tests['actual alternate approval stores exact correction and reader validates it'] = static function (): void {
     $db = new Uc074ApprovalSnapshotPdo(); $result = snapshotApprove($db); $event = $db->classifiedEvent();
     $stored = json_decode($event['CHANGESET_JSON'], true, 64, JSON_THROW_ON_ERROR); $view = snapshotProject($event);
-    snapshotAssert($stored['correction'] === snapshotCorrection(), 'Producer must persist actual correction input');
+    snapshotAssert($stored['correction'] === \Prisma\Sif\Service\FiscalCorrectionClassifier::normalizeCorrection(snapshotCorrection()), 'Producer must persist actual correction input');
     snapshotAssert($view['ready_for_uc005_ui'] === true && $view['correction_fingerprint_valid'] === true, 'Real reader accepts actual producer output');
-    snapshotAssert($view['correction'] === snapshotCorrection() && $view['event_uuid'] === $result['decision_event_uuid'], 'Immutable reader identity and correction');
+    snapshotAssert($view['correction'] === \Prisma\Sif\Service\FiscalCorrectionClassifier::normalizeCorrection(snapshotCorrection()) && $view['event_uuid'] === $result['decision_event_uuid'], 'Immutable reader identity and correction');
     snapshotAssert($db->commits === 1 && $db->locks === [], 'Model transaction committed and lock released');
 };
 $tests['actual alternate replay reuses immutable event without a second write'] = static function (): void {
@@ -298,6 +306,17 @@ $tests['legacy unavailable verifier remains a real no-effect approval fence'] = 
     snapshotReject(409, static fn () => snapshotNoEffectService(true)->approve($db, snapshotActor(),
         $db->invoice['UUID_FACTURA'], snapshotNoEffectInput(), 'NFE-unavailable-17'));
     snapshotAssert($db->audits === [] && $db->operations === [], 'Unavailable route creates no evidence');
+};
+
+$tests['alternate source guard remains bound to the reviewed fingerprint'] = static function (): void {
+    $db=new Uc074ApprovalSnapshotPdo();
+    snapshotReject(409,static fn()=>snapshotApproval()->approve($db,snapshotActor(),$db->invoice['UUID_FACTURA'],snapshotCorrection(),snapshotClassification(),snapshotEvidence(),'strict-source-17',str_repeat('0',64)));
+    snapshotAssert($db->audits===[] && !$db->inTransaction(),'No approval written for a mismatched reviewed source');
+};
+$tests['equivalent classification key order reuses the original event'] = static function (): void {
+    $db=new Uc074ApprovalSnapshotPdo();$first=snapshotApprove($db);
+    $again=snapshotApproval()->approve($db,snapshotActor(),$db->invoice['UUID_FACTURA'],snapshotCorrection(),array_reverse(snapshotClassification(),true),snapshotEvidence(),'snapshot-functional-17');
+    snapshotAssert($again['decision_event_uuid']===$first['decision_event_uuid'] && count($db->audits)===1,'Equivalent legal classification is order independent');
 };
 
 $passed = 0; $failed = 0;

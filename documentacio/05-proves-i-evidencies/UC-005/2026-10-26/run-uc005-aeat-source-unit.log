@@ -1,0 +1,12 @@
+[PASS] testAcceptsOriginalAccepted
+[PASS] testAcceptsOriginalAcceptedWithErrors
+[PASS] testNormalizesConsistentCaseAndWhitespace
+[PASS] testRejectsPendingOriginal
+[PASS] testRejectsRejectedOriginal
+[PASS] testRejectsDivergentAeatStates
+[PASS] testRejectsAbsentAeatStates
+[PASS] testRejectsOnlyOneAeatStatusPresent
+[PASS] testRejectsNoVerifactuHistorical
+[PASS] testRejectsNonAltaFiscalRecord
+
+UC-005 AEAT source policy: 10 passed, 0 failed

@@ -1,0 +1,27 @@
+[
+  {
+    "path": "sif/src/Service/RectificationCommandService.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/src/Service/RectificationCommandService.php\n"
+  },
+  {
+    "path": "sif/tests/Integration/RectificationCommandServiceTest.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/tests/Integration/RectificationCommandServiceTest.php\n"
+  },
+  {
+    "path": "sif/tests/Unit/FiscalIssuerAddressSnapshotTest.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/tests/Unit/FiscalIssuerAddressSnapshotTest.php\n"
+  },
+  {
+    "path": "sif/tests/run-uc005-document-handoff-no-db.php",
+    "exit": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc005-document-handoff-no-db.php\n"
+  },
+  {
+    "runner": "run-uc005-document-handoff-no-db.php",
+    "exit": 0,
+    "output": "[PASS] first: same issuer evidence\n[PASS] first: no second enqueue\n[PASS] replay: same issuer evidence\n[PASS] replay: no second enqueue\n[PASS] error: same issuer evidence\n[PASS] error: no second enqueue\n[PASS] historical-ready: same issuer evidence\n[PASS] historical-ready: no second enqueue\nUC-005 exact callback document block: 8 passed, 0 failed (no DB; not full confirm)\n"
+  }
+]

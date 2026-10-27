@@ -48,7 +48,7 @@ final class FiscalCorrectionCaseSource implements FiscalCorrectionCaseSourceInte
                     ? ['billing'] : ['invoice_type', 'correction']);
                 if ($cause === 'RECIPIENT_CORRECTION') {
                     $correction = ['reason' => $cause, 'mode' => 'SUBSTITUCIO',
-                        'amount' => (string) $invoice['TOTAL'],
+                        'amount' => $invoice['TOTAL'],
                         'billing' => $details['billing'] ?? null];
                     $invoiceType = 'R4';
                 } else {

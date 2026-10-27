@@ -1,0 +1,41 @@
+[PASS] canonical target permission RECTIFICATION
+[PASS] canonical target permission ANULACIO
+[PASS] canonical target permission SUBSANACIO
+[PASS] canonical target permission NO_FISCAL_EFFECT
+[PASS] canonical target permission NEW_INVOICE
+[PASS] disabled workflow rejected before DB
+[PASS] wrong owner rejected before DB
+[PASS] wrong environment rejected before DB
+[PASS] stale policy rejected before DB
+[PASS] forged browser fiscal scope rejected before DB
+[PASS] record executor role missing rejected before DB
+[PASS] target cannot be relabelled by a proposal
+[PASS] independent executor role RECTIFICATION
+[PASS] independent executor role NO_FISCAL_EFFECT
+[PASS] independent executor role NEW_INVOICE
+[PASS] independent transaction required
+[PASS] queue recovery precedes policy/source drift and reuses the same key
+[PASS] same queue reference with changed evidence is rejected
+[PASS] record plan cannot execute payment
+[PASS] record plan cannot execute refund_amount
+[PASS] record plan cannot execute credit
+[PASS] record plan cannot execute payment_allocations
+[PASS] rectification recovery matches the canonical complete payload hash
+[PASS] committed invoice key cannot recover a different payload
+[PASS] tampered frozen rectification rejected before canonical lookup
+[PASS] no-effect recovery retains documentary evidence after current policy drift
+[PASS] no-effect recovery rejects unrelated RESOURCE_ID
+[PASS] no-effect recovery rejects unrelated ACTOR_ID
+[PASS] no-effect recovery rejects unrelated SOURCE_ENVIRONMENT
+[PASS] no-effect source cannot attest a course cancellation
+[PASS] new record rejects stale source under invoice and record lock, before writes
+[PASS] record replay survives own mutation before expected-source validation
+[PASS] UC-075 real canonical creation appends record, chain and queue in one transaction
+[PASS] UC-076 real canonical creation appends record, chain and queue in one transaction
+[PASS] no-effect real canonical approval writes evidence without fiscal or payment mutation
+[PASS] canonical rectification proposal validates exact payload without an approval write
+[PASS] UC005 command adapter rejects malformed source evidence before preview/audit
+[PASS] UC005 adapter reaches real approval, strict resolver, preview and issuer disappearance guard
+[PASS] UC005 actual issue stores frozen hash, recovers its mutation and rejects locked source drift
+
+UC-074 concrete executor: 39 passed, 0 failed; SQL-only PDO double, no MySQL/transport execution

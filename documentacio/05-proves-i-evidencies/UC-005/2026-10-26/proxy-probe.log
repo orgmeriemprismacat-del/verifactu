@@ -1,0 +1,7 @@
+{
+    "probe": "exact canonical normalizeCorrection; no request\/session\/HTTP\/DB",
+    "input_has_fiscal_lines": true,
+    "output_has_fiscal_lines": false,
+    "status": "FAIL_CONTRACT_FIELD_DROPPED",
+    "owner": 880
+}

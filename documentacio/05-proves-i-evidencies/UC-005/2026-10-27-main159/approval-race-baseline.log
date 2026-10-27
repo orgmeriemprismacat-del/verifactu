@@ -1,0 +1,108 @@
+[PASS] canonical target permission RECTIFICATION
+[PASS] canonical target permission ANULACIO
+[PASS] canonical target permission SUBSANACIO
+[PASS] canonical target permission NO_FISCAL_EFFECT
+[PASS] canonical target permission NEW_INVOICE
+[PASS] disabled workflow rejected before DB
+[PASS] wrong owner rejected before DB
+[PASS] wrong environment rejected before DB
+[PASS] stale policy rejected before DB
+[PASS] forged browser fiscal scope rejected before DB
+[PASS] record executor role missing rejected before DB
+[PASS] target cannot be relabelled by a proposal
+[PASS] independent executor role RECTIFICATION
+[PASS] independent executor role NO_FISCAL_EFFECT
+[PASS] independent executor role NEW_INVOICE
+[PASS] independent transaction required
+[PASS] queue recovery precedes policy/source drift and reuses the same key
+[PASS] same queue reference with changed evidence is rejected
+[PASS] record plan cannot execute payment
+[PASS] record plan cannot execute refund_amount
+[PASS] record plan cannot execute credit
+[PASS] record plan cannot execute payment_allocations
+[PASS] rectification recovery matches the canonical complete payload hash
+[PASS] committed invoice key cannot recover a different payload
+[PASS] tampered frozen rectification rejected before canonical lookup
+[PASS] no-effect recovery retains documentary evidence after current policy drift
+[PASS] no-effect recovery rejects unrelated RESOURCE_ID
+[PASS] no-effect recovery rejects unrelated ACTOR_ID
+[PASS] no-effect recovery rejects unrelated SOURCE_ENVIRONMENT
+[PASS] no-effect source cannot attest a course cancellation
+[PASS] new record rejects stale source under invoice and record lock, before writes
+[PASS] record replay survives own mutation before expected-source validation
+[PASS] UC-075 real canonical creation appends record, chain and queue in one transaction
+[PASS] UC-076 real canonical creation appends record, chain and queue in one transaction
+[PASS] no-effect real canonical approval writes evidence without fiscal or payment mutation
+[PASS] canonical rectification proposal validates exact payload without an approval write
+[FAIL] UC005 common approval rejects source drift after its last proposal read before any approval write: Unexpected result array (
+  0 =>
+  array (
+    0 => 'INSERT INTO operational_event (
+                UUID_OPERATIONAL_EVENT, OPERATION_TYPE, SOURCE_TYPE, SOURCE_ID,
+                UUID_FACTURA, UUID_PAYMENT, FISCAL_IMPACT, ECONOMIC_IMPACT,
+                STATUS, REASON_CODE, BEFORE_SNAPSHOT_JSON, AFTER_SNAPSHOT_JSON,
+                BEFORE_HASH, AFTER_HASH, ACTOR_TYPE, ACTOR_ID, ACTOR_ROLE,
+                SOURCE_CHANNEL, CORRELATION_ID, OCCURRED_AT
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    1 =>
+    array (
+      0 => '09508584-a747-4ec9-b039-ae063f208ef5',
+      1 => 'FISCAL_CORRECTION_CLASSIFICATION',
+      2 => 'FACTURA',
+      3 => 1,
+      4 => '22222222-2222-4222-8222-222222222222',
+      5 => NULL,
+      6 => 'RECTIFICATION',
+      7 => 'NONE',
+      8 => 'APPROVED',
+      9 => 'DOCUMENTED_MANUAL_RECTIFICATION',
+      10 => '{"uuid_factura":"22222222-2222-4222-8222-222222222222","num_visible":"12345678/G33","invoice_type":"F1","invoice_status":"ISSUED","aeat_status":"ACCEPTED","total":"121.00"}',
+      11 => '{"classification":{"decision":"RECTIFICATION","source_uc":"UC-74","reason_code":"DOCUMENTED_MANUAL_RECTIFICATION","policy_version":"synthetic-v1","invoice_type":"R1","rectification_mode":"DIFERENCIES"},"correction_fingerprint":"b53d54629ad6ffdb52a4c7f328f301e9bab06d18229e7d48fe3e5c90acf17a3e","source_fingerprint":"3eaa25951cebdc54df9c0821201dec7043b0353bc30765c5fbe6ff9d0c51227a"}',
+      12 => '936e7a3c62057efdafa0f9447960335ec81b9c55f2f834a70f94fcc11f7edb54',
+      13 => '231aaee50a29ff61798e8d2cda9e20e29323f18f9f36de6601172779064a43fb',
+      14 => 'HUMAN',
+      15 => 'synthetic-secretaria',
+      16 => 'SECRETARIA',
+      17 => 'INTERNAL_API',
+      18 => '11111111-1111-4111-8111-111111111111',
+      19 => '2026-10-27 00:52:48',
+    ),
+  ),
+  1 =>
+  array (
+    0 => 'INSERT INTO sif_audit_event (
+                UUID_EVENT, REQUEST_ID, CORRELATION_ID, CAUSATION_ID,
+                ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID,
+                SOURCE_ENVIRONMENT, SOURCE_CHANNEL, ACTOR_TYPE, ACTOR_ID,
+                ACTOR_ROLE, REASON_CODE, BEFORE_HASH, AFTER_HASH,
+                CHANGESET_JSON, ERROR_CODE, OCCURRED_AT
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+    1 =>
+    array (
+      0 => 'd8b0c4e9-c223-40e8-8d95-955d68bcc8ec',
+      1 => '10000000-0000-4000-8000-000000000001',
+      2 => '11111111-1111-4111-8111-111111111111',
+      3 => NULL,
+      4 => 'FISCAL_CORRECTION_CLASSIFIED',
+      5 => 'SUCCEEDED',
+      6 => 'FACTURA',
+      7 => '22222222-2222-4222-8222-222222222222',
+      8 => 'TEST',
+      9 => 'INTERNAL_API',
+      10 => 'HUMAN',
+      11 => 'synthetic-secretaria',
+      12 => 'SECRETARIA',
+      13 => 'DOCUMENTED_MANUAL_RECTIFICATION',
+      14 => '936e7a3c62057efdafa0f9447960335ec81b9c55f2f834a70f94fcc11f7edb54',
+      15 => NULL,
+      16 => '{"classification":{"decision":"RECTIFICATION","source_uc":"UC-74","reason_code":"DOCUMENTED_MANUAL_RECTIFICATION","policy_version":"synthetic-v1","invoice_type":"R1","rectification_mode":"DIFERENCIES"},"correction_fingerprint":"b53d54629ad6ffdb52a4c7f328f301e9bab06d18229e7d48fe3e5c90acf17a3e","source_fingerprint":"3eaa25951cebdc54df9c0821201dec7043b0353bc30765c5fbe6ff9d0c51227a","correction":{"amount":"-12.10","reason":"DOCUMENTED_MANUAL_RECTIFICATION","mode":"DIFERENCIES","reference":"UC074:11111111-1111-4111-8111-111111111111","fiscal":{"import_base":"-10.00","taxable_base":"-10.00","iva_regim":"TAXABLE","iva_pct":"21.00","iva_import":"-2.10","total":"-12.10"}},"approval":{"mode":"HUMAN_AUTHORIZED","validated_executable_for_uc005":true}}',
+      17 => NULL,
+      18 => '2026-10-27 00:52:48.734524',
+    ),
+  ),
+)
+[PASS] UC005 command adapter rejects malformed source evidence before preview/audit
+[PASS] UC005 adapter reaches real approval, strict resolver, preview and issuer disappearance guard
+[PASS] UC005 actual issue stores frozen hash, recovers its mutation and rejects locked source drift
+
+UC-074 concrete executor: 39 passed, 1 failed; SQL PDO doubles/SQLite memory, no MySQL/transport execution

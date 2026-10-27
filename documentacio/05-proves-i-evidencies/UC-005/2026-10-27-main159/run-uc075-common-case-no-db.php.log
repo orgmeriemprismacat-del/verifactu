@@ -1,0 +1,20 @@
+[PASS] UC-075 ACCEPTED real common case creates one approved record and recovers it
+[PASS] UC-075 REJECTED real common case creates one approved record and recovers it
+[PASS] UC-075 PENDING real common case creates one approved record and recovers it
+[PASS] UC-076 ACCEPTED real common case creates one approved record and recovers it
+[PASS] UC-076 REJECTED real common case creates one approved record and recovers it
+[PASS] UC-076 PENDING real common case creates one approved record and recovers it
+[PASS] common case recovers a rejected cancellation from the exact earlier immutable ALTA
+[PASS] record role, type, reason and both independent gates remain mandatory
+[PASS] source drift after common proposal cannot create an approval or fiscal write
+[PASS] lost fiscal COMMIT acknowledgement recovers immutable result without a second write
+[PASS] read-only executor recovery survives policy drift and rejects a forged mutable queue
+[PASS] common recovery refuses missing execution audit evidence without another writer
+[PASS] common recovery refuses actor execution audit evidence without another writer
+[PASS] common recovery refuses request execution audit evidence without another writer
+[PASS] common recovery refuses environment execution audit evidence without another writer
+[PASS] common recovery refuses record_order execution audit evidence without another writer
+[PASS] common recovery refuses queue_key execution audit evidence without another writer
+[PASS] common recovery refuses approval execution audit evidence without another writer
+UC075 common approved pipeline: 18 PASS / 0 FAIL
+NO EXECUTAT: MySQL locking/concurrency/durability, real hosting/session/HMAC, AEAT transport or activation.
