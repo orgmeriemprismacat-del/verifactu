@@ -12,7 +12,8 @@ use Prisma\Sif\Service\NoviceSecretaryPendingNotificationSelector as Selector;
 
 final class Uc111SelectorStmt extends PDOStatement
 {
-    public function __construct(private mixed $answer, private bool $throwOnFetch = false) {}
+    public function __construct(private mixed $answer, private bool $throwOnFetch = false, private string $statementError = '00000') {}
+    public function errorCode(): ?string { return $this->statementError; }
     public function fetchColumn(int $column = 0): mixed
     {
         if ($this->throwOnFetch) throw new RuntimeException('private SELECT failure');
@@ -69,6 +70,8 @@ $ok(str_contains($db->queries[0],'NOVICE_DECISION_REJECTED_SECRETARIA'),'four ex
 $db=new Uc111SelectorDb(new Uc111SelectorStmt(false));
 $ok(Selector::next($db)==='','no pending row is IDLE');
 $denied(static fn()=>Selector::next(new Uc111SelectorDb(false)),'failed SQL is not IDLE');
+$denied(static fn()=>Selector::next(new Uc111SelectorDb(new Uc111SelectorStmt(false,false,'HY000'))),'silent failed fetch must not be IDLE');
+$denied(static fn()=>Selector::next(new Uc111SelectorDb(new Uc111SelectorStmt($uuid,false,'HY000'))),'unexpected statement failure after UUID');
 $denied(static fn()=>Selector::next(new Uc111SelectorDb(new Uc111SelectorStmt($uuid),true)),'query throw is not IDLE');
 $denied(static fn()=>Selector::next(new Uc111SelectorDb(new Uc111SelectorStmt($uuid,true))),'fetch throw is not IDLE');
 $denied(static fn()=>Selector::next(new Uc111SelectorDb(new Uc111SelectorStmt('not-a-uuid'))),'bad persisted UUID not IDLE');
