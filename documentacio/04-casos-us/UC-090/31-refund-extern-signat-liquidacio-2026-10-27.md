@@ -23,9 +23,17 @@ Flags OFF per defecte, tots DEV: `SIF_UC090_REFUND_IMPORT_DEV_ENABLED=0`, `SIF_U
 
 **No activat ni executat:** cap firma amb clau productiva, import bancari, pagament, factura, saldo, correu SMTP, migració o CLI. La font external no està connectada a cap API bancària automàtica; es requereix un col·lector independent verificat. Sense col·lector i configuració privada correctes, el recorregut resta **fail-closed**.
 
+## Normalització horària i prova de procedència del moviment
+
+El justificant Ed25519 conserva `movement_date` en **UTC**. `PaymentPayloadValidator` / UC028 conserva `DATA_MOVIMENT` en la zona de negoci de SIF (`SIF_BUSINESS_TIMEZONE`, habitualment `Europe/Madrid`). La classe nova `LateDiscountBankSettlementClock` transforma l'instant signat a l'hora local abans d'enregistrar-lo i rebutja timestamps malformats, dates impossibles o zones desconegudes; en relectura compara **el segon exacte enregistrat**, la forma de pagament (`REDSYS`/`TRANSFERENCIA`) i el nom de banc amb l'atestat. El timestamp original en UTC continua custodiat i vinculat al hash de la prova independent; no es reinterpreta com a hora local.
+
+Proves PHP 8.4.24 **executades sobre blobs exactes de GitHub**: `LateDiscountExternalRefundAttestationPureTest` **22 PASS** (Ed25519), `LateDiscountRefundSettlementHttpPolicyPureTest` **16 PASS**, `intranet/tests/Uc090RefundHmacContractTest` **16 PASS**, `LateDiscountBankSettlementClockPureTest` **15 PASS** (hivern/estiu, salt i solapament DST), i `LateDiscountExternalRefundLockedSourceFakePdoTest` **22 PASS** (immutable signed row, FOR UPDATE, replays, signer i hash). **TOTAL 91 PASS / 0 FAIL** en 5 runners locals. Els 5 tests i els 5 fitxers de codi que corresponen a les proves pures passen `php -l` en el contenidor, amb hashes `git hash-object` contrastats contra la PR. PDO és simulat per a la lectura bloquejada; el servei complet d'enregistrament UC028 no s'ha executat amb MySQL.
+
+Aquesta evidència substitueix per a aquests cinc runners la frase «no executats» del tall inicial: **els tres tests originals del REFUND ara sí estan executats**. No representa prova de MySQL8, de signatura real d'un banc, de PSP, de provider HMAC interhost ni del `LateDiscountAttestedRefundSettlementService` complet.
+
 ## Proves i estat real
 
-Versionats però **no executats en aquesta continuació**:
+Proves inicialment versionades sense execució, **posteriorment executades** en el tall de normalització horària descrit més amunt:
 - `sif/tests/Unit/LateDiscountExternalRefundAttestationPureTest.php`: genera clau Ed25519 temporal i prova mutacions d'import, pagador, font fiscal, referència, verificació, reordre i emissor.
 - `sif/tests/Unit/LateDiscountRefundSettlementHttpPolicyPureTest.php`: rebutja import, pagador, referència, flags i aprovació bancària inventats per HTTP.
 - `intranet/tests/Uc090RefundHmacContractTest.php`: payload signat immutable, transport intern i petició estable.
