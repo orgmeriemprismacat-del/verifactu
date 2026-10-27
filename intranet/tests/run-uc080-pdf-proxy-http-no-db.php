@@ -79,7 +79,7 @@ final class SifInternalDocumentClient {
             case 19: return ['status' => 200, 'headers' => $headers, 'bytes' => "\x89PNG\r\n\x1a\n"];
             case 20: return ['status' => 200, 'headers' => $headers, 'bytes' => '%PDF-1.7 truncated-no-eof'];
             case 21: return ['status' => 200, 'headers' => $headers, 'bytes' => '%PDF-1.7 %%EOF trailing-malware'];
-            case 22: return ['status' => 200, 'headers' => $headers, 'bytes' => "%PDF-1.7\\n%%EOF\\r\\n  "];
+            case 22: return ['status' => 200, 'headers' => $headers, 'bytes' => "%PDF-1.7\n%%EOF\r\n  "];
 
             default: return ['status' => 500, 'headers' => [], 'bytes' => 'internal backend stack trace'];
         }
