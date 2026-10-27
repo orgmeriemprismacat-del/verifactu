@@ -156,7 +156,7 @@ final class CreditBalanceActionServiceTest
         )->fetchColumn());
     }
 
-    public function testFailedAuditedCompensationRollsBackAndWritesFailed(): void
+    public function testRejectedAuditedCompensationRollsBackAndWritesRejected(): void
     {
         $db = TestDatabase::fresh();
         $origin = $this->paidEnrollmentWithFunds($db, 'COMP-AUDIT-FAIL-ORIGIN');
@@ -200,7 +200,7 @@ final class CreditBalanceActionServiceTest
 
         Assert::same(2, count($events));
         Assert::same('REQUESTED', $events[0]['RESULT']);
-        Assert::same('FAILED', $events[1]['RESULT']);
+        Assert::same('REJECTED', $events[1]['RESULT']);
         Assert::same(0, (int) $db->query(
             "SELECT COUNT(*) FROM payment_transaction
              WHERE TIPUS_MOVIMENT = 'COMPENSATION'"
@@ -212,6 +212,18 @@ final class CreditBalanceActionServiceTest
         Assert::same('80.00', (string) $db->query(
             'SELECT IMPORT_DISPONIBLE FROM credit_balance'
         )->fetchColumn());
+    }
+
+    public function testUnkeyedAuditedCreditIsRejectedWithoutCreatingValue(): void
+    {
+        $db = TestDatabase::fresh();
+        Assert::throws(SifException::class, fn () => $this->actionService($db)->createCredit(
+            $this->audit('uc029-no-key', 'uc029-no-key-correlation'),
+            ['holder_type' => 'STUDENT', 'holder_name' => 'Client Exemple',
+                'source_type' => 'BAIXA', 'amount' => '80.00']
+        ), 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
+        Assert::same(['REQUESTED', 'REJECTED'], $db->query('SELECT RESULT FROM payment_action_event ORDER BY ID')->fetchAll(\PDO::FETCH_COLUMN));
     }
 
     private function actionService(\PDO $db): CreditBalanceActionService

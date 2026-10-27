@@ -257,3 +257,27 @@ vegades els tests d'un fitxer inclòs com a dependència d'un altre.
 amb bootstrap/BD sintètics en subprocessos; no connecta a MySQL. Aquesta prova
 no substitueix l'execució completa amb una BD aïllada. La comparació amb main
 instrumentat utilitza el mateix carregador i les mateixes fixtures d'infraestructura.
+
+## UC-029 — alta de saldo monetari (27/10/2026)
+
+`php sif/tests/run-uc029-tests.php --unit` valida el builder sense BD.
+`php sif/tests/run-uc029-tests.php` requereix la BD sintètica SIF test segura;
+neteja fixtures amb TestDatabase i usa el lock compartit amb la suite global.
+Inclou creació/reintents, auditoria, separació de lots de factura, rollback i
+regressions de compensació/rebuts. `--extended` afegeix la classe bancària UC002;
+consultar els errors preexistents a l'[evidència del tall](../../documentacio/05-proves-i-evidencies/UC-029/2026-10-27.md).
+No executar aquests tests contra dades operatives.
+
+### Compleció UC029 — circuit d’alta i revisió
+
+El runner focal ara també prova `CreditCreationWorkflow`, API HTTP signada,
+client Intranet real, CLI real i dues confirmacions simultànies amb connexions
+MySQL independents. `node intranet/tests/credit-creation.browser.cjs` prova el
+formulari real en Chromium, amb transport simulat; es pot indicar `CHROMIUM_PATH`.
+`php sif/tests/run-uc029-upstream.php` reprodueix la regressió dirigida dels
+consumidors canònics de baixa/canvi/USOC; les sis fallades heretades d’aquest tall
+es distingeixen del runner focal, segons l’evidència de compleció.
+
+El procés CLI ja no admet alta genèrica: preview amb proves i consentiment,
+confirmació amb `case_id`/hash i recuperació utilitzen el mateix journal que UI/API.
+Veure [contracte i configuració](../../documentacio/04-casos-us/UC-029/02-implementacio-completa-2026-10-27.md).

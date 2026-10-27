@@ -343,7 +343,11 @@ final class PaymentRepository
         }
 
         $providerRef = trim((string) ($payload['provider_ref'] ?? ''));
-        if ($providerRef !== '') {
+        // For credit compensation PROVIDER_REF is the reusable credit UUID,
+        // not a one-use external bank receipt. Each partial application has K.
+        $isCreditCompensation = strtoupper((string) ($payload['movement_type'] ?? '')) === 'COMPENSATION'
+            && strtoupper((string) ($payload['method'] ?? '')) === 'COMPENSACIO';
+        if ($providerRef !== '' && !$isCreditCompensation) {
             $receipts[] = [
                 'key' => 'PROVIDER_REF|' . $providerRef,
                 'aliases' => ['PROVIDER_REF|' . $providerRef],

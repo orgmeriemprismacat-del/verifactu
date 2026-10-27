@@ -94,6 +94,33 @@ final class CreditBalanceServiceTest
         Assert::matchesRegularExpression('/^[a-f0-9]{64}$/', (string) $stored['IDEMPOTENCY_PAYLOAD_HASH']);
     }
 
+    public function testSameOriginKeyCannotBeReassignedToAnotherHolder(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $input = ['idempotency_key' => 'UC029|HOLDER|ONE', 'holder_type' => 'ENTITY',
+            'holder_name' => 'Empresa original', 'holder_nif_cif' => 'B12345678',
+            'amount' => '80.00', 'source_type' => 'BAIXA'];
+        $first = $service->createCredit($input);
+        $input['holder_nif_cif'] = '12345678Z';
+        Assert::throws(SifException::class, fn () => $service->createCredit($input), 409);
+        Assert::same('B12345678', $db->query('SELECT HOLDER_NIF_CIF FROM credit_balance')->fetchColumn());
+        Assert::same($first['uuid_credit'], $db->query('SELECT UUID_CREDIT FROM credit_balance')->fetchColumn());
+    }
+
+    public function testPastReviewDateDoesNotExpireMonetaryCredit(): void
+    {
+        $db = TestDatabase::fresh();
+        $result = $this->service($db)->createCredit([
+            'idempotency_key' => 'UC029|OLD|REVIEW', 'holder_type' => 'STUDENT',
+            'holder_name' => 'Client Exemple', 'amount' => '80.00',
+            'source_type' => 'BAIXA', 'review_after' => '2020-01-01',
+        ]);
+        Assert::same('ACTIVE', $result['estat']);
+        Assert::same('80.00', $result['import_disponible']);
+        Assert::same('2020-01-01', $db->query('SELECT REVIEW_AFTER FROM credit_balance')->fetchColumn());
+    }
+
     public function testRejectsSameCreditIdempotencyKeyWithDifferentPayload(): void
     {
         $db = TestDatabase::fresh();
@@ -352,6 +379,7 @@ final class CreditBalanceServiceTest
         Assert::same('60.00', $movement['IMPORT']);
 
         $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+        $db->beginTransaction();
         $reconciled = $funds->insertOrReuseCreditCompensationAllocation(
             $db,
             [
@@ -368,6 +396,7 @@ final class CreditBalanceServiceTest
                 'correlation_id' => 'RECON|ALT|COMP',
             ]
         );
+        $db->commit();
         Assert::same(true, $reconciled['idempotency_reused']);
         Assert::same(
             3,

@@ -95,4 +95,47 @@ final class CreditBalancePayloadBuilderTest
             ]);
         }, 422);
     }
+    public function testRejectsAmountsThatWouldRoundOrOverflow(): void
+    {
+        foreach (['0.001', '1.005', '1e2', '10000000000.00', '-1', '0', INF, NAN, true, []] as $amount) {
+            Assert::throws(SifException::class, static fn () => (new CreditBalancePayloadBuilder())->forCreditBalance([
+                'holder_type' => 'STUDENT', 'holder_name' => 'Client',
+                'amount' => $amount, 'source_type' => 'BAIXA',
+            ]), 422);
+        }
+    }
+
+    public function testPreservesExactCentAndMaximumCredit(): void
+    {
+        foreach (['0.01', '9999999999.99', '80.10'] as $amount) {
+            $payload = (new CreditBalancePayloadBuilder())->forCreditBalance([
+                'holder_type' => 'STUDENT', 'holder_name' => 'Client',
+                'amount' => $amount, 'source_type' => 'BAIXA',
+            ]);
+            Assert::same($amount, $payload['amount']);
+        }
+    }
+
+    public function testRejectsIdentifiersInsteadOfTruncatingThem(): void
+    {
+        foreach (['holder_id', 'source_id', 'source_enrollment_id'] as $field) {
+            foreach (['10junk', '1.9', '1e2', -1, 0, true, 1.5, '999999999999999999999'] as $value) {
+                Assert::throws(SifException::class, static fn () => (new CreditBalancePayloadBuilder())->forCreditBalance([
+                    'holder_type' => 'STUDENT', 'holder_name' => 'Client',
+                    'amount' => '1.00', 'source_type' => 'BAIXA', $field => $value,
+                ]), 422);
+            }
+        }
+    }
+
+    public function testRejectsUnsupportedCurrencyAndInvalidReviewDate(): void
+    {
+        foreach ([['currency' => 'USD'], ['currency' => null], ['review_after' => '2026-02-31'], ['review_after' => 'tomorrow']] as $extra) {
+            Assert::throws(SifException::class, static fn () => (new CreditBalancePayloadBuilder())->forCreditBalance(array_merge([
+                'holder_type' => 'STUDENT', 'holder_name' => 'Client',
+                'amount' => '1.00', 'source_type' => 'BAIXA',
+            ], $extra)), 422);
+        }
+    }
+
 }

@@ -8,6 +8,12 @@ final class CreditBalancePayloadBuilder
 {
     public function forCreditBalance(array $input): array
     {
+        if (array_key_exists('currency', $input)
+            && (!is_string($input['currency']) || strtoupper(trim($input['currency'])) !== 'EUR')
+        ) {
+            throw SifException::validation('Credit balance supports EUR only');
+        }
+
         $payload = [
             'holder_type' => strtoupper($this->requiredString($input, ['holder_type', 'tipus_titular'], 'holder_type')),
             'holder_name' => $this->requiredString($input, ['holder_name', 'holder_nom', 'nom_titular'], 'holder_name'),
@@ -22,6 +28,12 @@ final class CreditBalancePayloadBuilder
         ] as $key => $keys) {
             $value = $this->optional($input, $keys);
             if ($value !== null && $value !== '') {
+                if ((!is_string($value) && !is_int($value))
+                    || preg_match('/^[1-9][0-9]*$/D', (string) $value) !== 1
+                    || filter_var($value, FILTER_VALIDATE_INT) === false
+                ) {
+                    throw SifException::validation('Invalid credit identifier ' . $key);
+                }
                 $payload[$key] = (int) $value;
             }
         }
@@ -38,6 +50,13 @@ final class CreditBalancePayloadBuilder
             $value = $this->optionalString($input, $keys);
             if ($value !== null) {
                 $payload[$key] = $value;
+            }
+        }
+
+        if (isset($payload['review_after'])) {
+            $date = \DateTimeImmutable::createFromFormat('!Y-m-d', $payload['review_after']);
+            if ($date === false || $date->format('Y-m-d') !== $payload['review_after']) {
+                throw SifException::validation('Invalid credit review date');
             }
         }
 
@@ -166,16 +185,7 @@ final class CreditBalancePayloadBuilder
 
     private function amount(mixed $value): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid credit amount');
-        }
-
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
-            throw SifException::validation('Invalid credit amount');
-        }
-
-        return number_format($amount, 2, '.', '');
+        return ManualCliMoneyAmount::normalize($value);
     }
 
     private function requiredString(array $data, array $keys, string $label): string

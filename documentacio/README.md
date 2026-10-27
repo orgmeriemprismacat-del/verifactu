@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-029 · auditoria i correccions locals (27/10/2026):** [dossier, proves i pendents](04-casos-us/UC-029/README.md). Circuit d’alta amb titularitat comptable aprovada, consentiment, pantalla/API/CLI, recuperació i revisió manual. Desenvolupament provat localment; hosting i activació pendents.
+
 **UC-086 · desenvolupament completat localment:** [tancament, inventari i evidència](04-casos-us/UC-086/08-tancament-desenvolupament-2026-10-26.md). Cobertura dels canals PAY revisats, consultes/exportacions, parelles exactes i cobrament amb factura atòmic amb el terminal. Hosting i desplegament pendents.
 
 **Tall anterior UC-086, cancel·lacions USOC:** [auditoria del procés i devolucions per pagador, 224 proves dirigides correctes](04-casos-us/UC-086/07-cancellacions-usoc-2026-10-26.md). Commits fiscals preservats, recuperació idempotent i gates econòmics sense activar. Sense desplegament.
