@@ -102,8 +102,15 @@ final class LateDiscountPostpaymentApprovedPriceReader
             || !hash_equals($hash, $row['SNAPSHOT_HASH'])) {
             throw new \DomainException('UC090 approved price fingerprint was altered.');
         }
-        // An F1 with precisely one product line has no embedded discounts.
-        // This asserts only the ORIGINAL composition, not commercial eligibility.
+        // A one-line issued F1 is not evidence that no discount was already
+        // included in its NET. Without a separately frozen prior-discount
+        // provenance reader, only an explicitly stacking-permissive rule can
+        // enter this simple-F1 path. Nonstackable cases require review.
+        if (($rule['allows_stacking'] ?? null) !== true) {
+            throw new \DomainException(
+                'UC090 nonstackable price needs verified historic discount provenance.'
+            );
+        }
         return [
             'origin' => 'LOCKED_PRICING_AUTHORITY',
             'confirmed' => true,
@@ -119,6 +126,7 @@ final class LateDiscountPostpaymentApprovedPriceReader
             'after_net_cents' => $after,
             'applied_discount_codes' => [],
             'stacking_compatibility_verified' => true,
+            'historical_discount_codes_verified' => false,
             'approved_price_fingerprint' => $hash,
             'approved_at' => $approvedAt->format('Y-m-d H:i:s'),
             'fiscal_effect_authorized' => false,
