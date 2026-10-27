@@ -1862,6 +1862,7 @@
     "uc116-acceptar-oferta.php",
     "inc/Uc118GroupCurrentPriceGuard.php",
     "inc/Uc118GroupStorageEngineGuard.php",
+    "inc/Uc118GroupEditionDetailsReader.php",
     "inc/Uc118GroupPresentedQuoteGate.php",
     "inc/Uc118GroupSummaryHtml.php",
     "inc/Uc118GroupTierScopeGuard.php",
