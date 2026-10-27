@@ -1177,7 +1177,11 @@
     "ajax/enviaDades_DescompteGrup.php",
     "ajax/mostrar_resum_dades_descompte_grup.php",
     "ajax/mostra_dades_curs_i_grup.php",
-    "js1619773569/mostrarDescompteGrup.min.js"
+    "js1619773569/mostrarDescompteGrup.min.js",
+    "pagina_descompte_grup.php",
+    "pagina_confirmacio_inscripcio_grup.php",
+    "ajax/mostrar_confirmacio_inscripcio_grup.php",
+    "js1619773569/mostrarConfirmacioInscripcioGrup.js"
   ],
   "webRuntimeFiles": [
     "Article.php",
@@ -1867,7 +1871,12 @@
     "inc/Uc091GroupTierQuotePolicy.php",
     "inc/Uc091GroupTierEnrollmentBridge.php",
     "inc/Uc091GroupTierQuoteSeal.php",
-    "inc/Uc091GroupTierQuoteJournal.php"
+    "inc/Uc091GroupTierQuoteJournal.php",
+    "inc/GroupEnrollmentConfirmation.php",
+    "inc/Uc087GroupStudentDocument.php",
+    "inc/Uc087LegacyStudentAccount.php",
+    "inc/Uc087StudentDocument.php",
+    "inc/Uc087EnrollmentSchemaGuard.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"
