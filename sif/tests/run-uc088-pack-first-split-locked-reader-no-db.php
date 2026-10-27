@@ -194,7 +194,7 @@ foreach ([
     'not in transaction' => static function (Uc088SplitFakePdo $db): void { $db->active = false; },
     'pending PACK intent' => static function (Uc088SplitFakePdo $db): void { $db->intents = [['UUID_INTENT'=>OP]]; },
     'orphan signed callback' => static function (Uc088SplitFakePdo $db): void { $db->callbacks = [['DS_ORDER'=>'123456789012']]; },
-    'existing CHARGE' => static function (Uc088SplitFakePdo $db): void { $db->receipt = [['UUID_PAYMENT'=>OP]]; }
+    'existing CHARGE' => static function (Uc088SplitFakePdo $db): void { $db->receipt = [['UUID_PAYMENT'=>OP]]; },
     'existing fiscal materialization' => static function (Uc088SplitFakePdo $db): void { $db->links = [['UUID_LINE'=>OP]]; },
     'legacy PACK invoice' => static function (Uc088SplitFakePdo $db): void { $db->packOrigins = [['UUID_FACTURA'=>OP]]; },
     'legacy enrollment invoice' => static function (Uc088SplitFakePdo $db): void { $db->fiscalLines['701'] = [['UUID_FACTURA'=>OP]]; },

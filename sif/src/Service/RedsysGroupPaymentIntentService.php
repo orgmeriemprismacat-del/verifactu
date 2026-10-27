@@ -39,6 +39,20 @@ final class RedsysGroupPaymentIntentService
         );
     }
 
+    /** Separate UC-088 command; legacy group checkout retains its contract. */
+    public function createRecipientScoped(
+        \PDO $sifDb, \PDO $legacyDb, array $input, array $authoritativeSnapshot
+    ): array {
+        if (($input['source_type'] ?? null) !== 'GRUP') {
+            throw SifException::validation('GRUP recipient intent requires source_type GRUP');
+        }
+        return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
+            $sifDb, $legacyDb, $input['idpag'] ?? null,
+            fn (): array => (new SharedRecipientPaymentIntentService($this->intents))
+                ->create($sifDb, $input, $authoritativeSnapshot)
+        );
+    }
+
     private function createInternal(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'group IDPAG');

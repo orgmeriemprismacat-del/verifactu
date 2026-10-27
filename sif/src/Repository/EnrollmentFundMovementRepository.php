@@ -1798,6 +1798,10 @@ final class EnrollmentFundMovementRepository
         // contract; the generic FIFO allocator cannot authorize those.
         $isRefund = strtoupper((string) ($consumer['MOVEMENT_TYPE'] ?? ''))
             === 'REFUND_EXIT';
+        $scopedCredit = ($consumer['MOVEMENT_TYPE'] ?? '') === 'CREDIT_CREATE'
+            && !empty($consumer['UUID_FACTURA']);
+        $creditInvoice = $scopedCredit
+            ? strtolower(trim((string) $consumer['UUID_FACTURA'])) : '';
         $scopedTransfer = ($consumer['MOVEMENT_TYPE'] ?? '') === 'INTERNAL_TRANSFER'
             && !empty($consumer['SOURCE_UUID_FACTURA']);
         $transferInvoice = $scopedTransfer ? strtolower((string) $consumer['SOURCE_UUID_FACTURA']) : '';
@@ -1841,6 +1845,13 @@ final class EnrollmentFundMovementRepository
                     throw SifException::conflict(
                         'Refund provenance references funds of a different invoice or unverified transfer'
                     );
+                }
+                if ($scopedCredit) {
+                    $invoiceScope = $sourceType === 'INTERNAL_TRANSFER'
+                        ? ($row['SOURCE_DESTINATION_UUID_FACTURA'] ?? '') : ($row['SOURCE_UUID_FACTURA'] ?? '');
+                    if (strtolower(trim((string) $invoiceScope)) !== $creditInvoice) {
+                        throw SifException::conflict('Credit provenance belongs to another payer invoice');
+                    }
                 }
                 if ($scopedTransfer) {
                     $invoiceScope = $sourceType === 'INTERNAL_TRANSFER'
@@ -1931,6 +1942,12 @@ final class EnrollmentFundMovementRepository
                     !== $refundInvoice
             )) {
                 continue;
+            }
+
+            if ($scopedCredit) {
+                $invoiceScope = $source['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER'
+                    ? ($source['DESTINATION_UUID_FACTURA'] ?? '') : ($source['UUID_FACTURA'] ?? '');
+                if (strtolower(trim((string) $invoiceScope)) !== $creditInvoice) continue;
             }
 
             if ($scopedTransfer) {

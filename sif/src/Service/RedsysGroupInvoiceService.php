@@ -39,6 +39,12 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
+        $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+        $frozen = is_array($intent) ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+        if (RecipientScopedReceiptContract::isScoped($snapshot)
+            || (is_array($frozen) && RecipientScopedReceiptContract::isScoped($frozen))) {
+            return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $snapshot);
+        }
         $notification = $this->validatedNotification($sifDb, $dsOrder);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $basePayload = $this->stageCommercialPayload($sifDb, $snapshot, $basePayload);
@@ -53,6 +59,11 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     public function issueFromValidatedNotification(\PDO $sifDb, \PDO $legacyDb, string $dsOrder): array
     {
+        $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+        $frozen = is_array($intent) ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+        if (is_array($frozen) && RecipientScopedReceiptContract::isScoped($frozen)) {
+            return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $frozen);
+        }
         $notification = $this->validatedNotification($sifDb, $dsOrder);
         $idpag = $this->idpag($notification);
         $amount = $this->amount($notification);

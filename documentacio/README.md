@@ -1,6 +1,11 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
 **UC-006 · desenvolupament ordinari completat localment (27/10/2026):** [pantalla i backend canònics, recuperació econòmica/acadèmica i proves](04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md). 184/184 selectius MySQL/SIF, 23/23 HTTP i 5/5 Chromium; hosting, desplegament i gates de variants separats.
+**UC-029 · auditoria i correccions locals (27/10/2026):** [dossier, proves i pendents](04-casos-us/UC-029/README.md). Circuit d’alta amb titularitat comptable aprovada, consentiment, pantalla/API/CLI, recuperació i revisió manual. Desenvolupament provat localment; hosting i activació pendents.
+
+**UC-029a · auditoria i correccions 27/10/2026:** [contracte, UML, backend i pendents](04-casos-us/UC-029a/README.md). Circuit Intranet–SIF, revisió, idempotència i recuperació implementats; proves PHP/MySQL/HTTP, concurrència i Chromium locals. Hosting i desplegament pendents.
+**UC-088 · implementació local completada (27/10/2026):** [circuit complet, proves i límits de release](04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Checkout PACK/GRUP amb selecció i receptor, intents independents, callback i liquidació atòmica, recuperació, documents i notificacions. Verificació del hosting, fusió i desplegament separats.
+**UC-081 · implementació local completada (27/10/2026):** [lifecycle compartit amb UC008, versió obligatòria al panell, replays i concurrència MySQL](04-casos-us/UC-081/02-implementacio-control-versio-2026-10-27.md). 169 MySQL + 24 atòmiques + 19 HTTP + 10 recovery HTTP correctes; panell 59/59. Assertion AEAT desfasada corregida segons el contracte UC077 integrat. Canvi en branca, sense desplegament.
 
 **UC-086 · desenvolupament completat localment:** [tancament, inventari i evidència](04-casos-us/UC-086/08-tancament-desenvolupament-2026-10-26.md). Cobertura dels canals PAY revisats, consultes/exportacions, parelles exactes i cobrament amb factura atòmic amb el terminal. Hosting i desplegament pendents.
 
