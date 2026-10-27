@@ -1,5 +1,7 @@
 # UC-029a · Aplicar compensació
 
+[Integració autoritzada, PR #1351 i proves sobre main reconciliat](03-integracio-main-2026-10-27.md). Els estats sense commit/main següents corresponen al tall inicial.
+
 Auditoria i correccions del 27/10/2026 sobre baseline `159745089`.
 **IMPLEMENTACIÓ COMPLETADA I PROVADA LOCALMENT, amb circuit Intranet–SIF. No desplegat.**
 
