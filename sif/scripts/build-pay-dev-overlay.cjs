@@ -100,11 +100,22 @@ const packReturnFiles = [
     'respostaPagamentPack.php',
 ];
 const privatePackReturnDependencies = new Set(packReturnFiles);
+// PAY-only GRUP status/return helpers must remain private even if a later
+// broad WEB manifest accidentally lists them. Other shared GRUP helpers
+// (token creation and checkout identity) still belong on WEB.
+const privateGroupReturnDependencies = new Set([
+    'inc/PayGroupReturnContext.php',
+    'inc/PayGroupStatusClient.php',
+    'ajax/consultar_estat_pagament_grup.php',
+    'js1619773569/pay-group-return.js',
+]);
 for (const file of manifest.sifFiles) copy('sif/'+file,'pay-dev/htdocs/'+file);
 for (const file of manifest.webFiles) {
     // The private PAY copy never becomes a public DocumentRoot.
     if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
-    if (!privatePackReturnDependencies.has(file)) copy('web/'+file,'web-dev/htdocs/'+file);
+    if (!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)) {
+        copy('web/'+file,'web-dev/htdocs/'+file);
+    }
 }
 const privateCourseDependencies = new Set(['CourseCheckoutToken.php','CourseCheckoutPostGuard.php','SifRedsysCourseIntentClient.php','inc/JasomNovicePaymentGate.php']);
 // A reviewed WEB helper may belong to both the catalog and PAY runtime
@@ -121,7 +132,8 @@ function copySharedWebRuntime(file, destination) {
 }
 for (const file of manifest.webRuntimeFiles || []) {
     copySharedWebRuntime(file,'pay-dev/htdocs/private/checkout-release/'+file);
-    if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)) {
+    if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)
+        && !privateGroupReturnDependencies.has(file)) {
         copySharedWebRuntime(file,'web-dev/htdocs/'+file);
     }
 }
