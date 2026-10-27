@@ -14,6 +14,7 @@ final class mysqli {
     public string $expectedEdition = '10';
     public array $sql = [];
     public bool $failQuery = false;
+    public array $fetchFaults = []; // keyed by transaction, clock, edition, tiers
     public bool $inTransaction = true;
     public bool $transactionInstrumented = true;
     public string $isolation = 'REPEATABLE-READ';
@@ -61,7 +62,19 @@ final class Uc091FakeStmt {
     }
     public int $errno = 0;
     public function fetch(): ?bool {
-        if ($this->i >= count($this->rows)) return null;
+        $stage = str_contains($this->sql, 'events_transactions_current') ? 'transaction'
+            : (str_contains($this->sql, 'CURRENT_TIMESTAMP') ? 'clock'
+                : (str_contains($this->sql, 'INNER JOIN preu') ? 'edition' : 'tiers'));
+        $fault = $this->db->fetchFaults[$stage] ?? [];
+        if (($fault['at'] ?? null) === $this->i) {
+            ++$this->i;
+            $this->errno = (int) ($fault['errno'] ?? 0);
+            return false;
+        }
+        if ($this->i >= count($this->rows)) {
+            $this->errno = (int) ($fault['eof_errno'] ?? 0);
+            return null;
+        }
         foreach ($this->rows[$this->i++] as $idx => $v) $this->result[$idx] = $v;
         return true;
     }
@@ -106,6 +119,31 @@ $cases=[
     'invalid-date'=>static function($db){$db->clock='2026-13-24 12:00:00';},
     'preflight-unavailable'=>static function($db){$db->failQuery=true;},
 ];
+// A truncated server result is not a valid quote even when mysqli errno is
+// unexpectedly zero. Exercise the real reader and its locked transaction.
+foreach (['clock'=>1,'edition'=>1,'tiers'=>2] as $stage=>$rowCount) {
+    foreach ([0,$rowCount] as $at) {
+        $run('fetch-false-'.$stage.'-'.$at,static function()use($quote,$reject,$stage,$at){
+            $db=new mysqli();$db->fetchFaults[$stage]=['at'=>$at,'errno'=>0];
+            $reject(static fn()=>$quote($db));
+        });
+    }
+    $run('null-eof-errno-'.$stage,static function()use($quote,$reject,$stage){
+        $db=new mysqli();$db->fetchFaults[$stage]=['eof_errno'=>2013];
+        $reject(static fn()=>$quote($db));
+    });
+}
+foreach ([0,1] as $at) {
+    $run('locking-transaction-fetch-false-'.$at,static function()use($reject,$at){
+        $db=new mysqli();$db->fetchFaults['transaction']=['at'=>$at,'errno'=>0];
+        $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
+    });
+}
+$run('locking-transaction-eof-error',static function()use($reject){
+    $db=new mysqli();$db->fetchFaults['transaction']=['eof_errno'=>2013];
+    $reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3,true));
+});
+
 foreach($cases as $name=>$change)$run('reject-'.$name,static function()use($change,$quote,$reject){
     $db=new mysqli();$change($db);$reject(static fn()=>$quote($db));
 });
