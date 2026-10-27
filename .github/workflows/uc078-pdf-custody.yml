@@ -5,6 +5,7 @@ on:
     paths:
       - 'sif/scripts/run-document-worker.php'
       - 'sif/src/Service/PrivateDocumentWriter.php'
+      - 'sif/src/Service/ResolvedDocumentAuthorizationPolicy.php'
       - 'sif/src/Service/VerifactuFiscalPdfRenderer.php'
       - 'sif/tests/Integration/PrivateDocumentWriterTest.php'
       - 'sif/tests/Unit/VerifactuFiscalPdfRendererTest.php'
@@ -43,6 +44,8 @@ jobs:
           php -l sif/tests/run-uc078-render-custody-no-db.php
           php -l sif/tests/run-uc078-pdf-recovery-envelope-no-db.php
           php -l sif/tests/run-uc078-download-scope-no-db.php
+          php -l sif/src/Service/ResolvedDocumentAuthorizationPolicy.php
+          php -l sif/tests/run-uc078-recipient-pdf-only-no-db.php
           php -l sif/tests/run-uc078-internal-role-download-no-db.php
           php -l sif/tests/run-uc078-pdf-backfill-lock-no-db.php
           php -l sif/src/Service/InvoicePdfJobRecoveryService.php
@@ -82,6 +85,8 @@ jobs:
         run: php sif/tests/run-uc078-pdf-recovery-envelope-no-db.php
       - name: Authorized PDF download scope (no DB, no HTTP)
         run: php sif/tests/run-uc078-download-scope-no-db.php
+      - name: PDF-only recipient document download is fail-closed (no DB)
+        run: php sif/tests/run-uc078-recipient-pdf-only-no-db.php
       - name: Authenticated internal roles cannot escalate invoice PDF scope (no DB)
         run: php sif/tests/run-uc078-internal-role-download-no-db.php
       - name: Recheck PDF backfill eligibility under invoice lock (fake PDO)
