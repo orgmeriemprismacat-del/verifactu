@@ -110,6 +110,7 @@ final class ExternalDocumentGrantIssuer
             'IDENTITY_BINDING_ID' => $verifiedRecipient['identity_binding_id'] ?? null,
             'FACTURA_DOCUMENT_ID' => $documentId,
             'UUID_FACTURA' => $uuidFactura,
+            'RECIPIENT_NIF_HASH' => hash('sha256', strtoupper(trim($billingNif))),
             'REPRESENTED_ENTITY_ID' => ($verifiedRecipient['subject_type'] ?? null) === 'ENTITY_REPRESENTATIVE'
                 ? ($verifiedRecipient['represented_entity_id'] ?? null) : null,
             'EXPIRES_AT' => $expiresAt,
@@ -125,13 +126,13 @@ final class ExternalDocumentGrantIssuer
             $stmt = $this->db->prepare(
                 'INSERT INTO fiscal_document_access_grant (
                     UUID_GRANT, TOKEN_HASH, FACTURA_DOCUMENT_ID, UUID_FACTURA,
-                    SUBJECT_TYPE, SUBJECT_ID, IDENTITY_BINDING_ID, REPRESENTED_ENTITY_ID,
+                    RECIPIENT_NIF_HASH, SUBJECT_TYPE, SUBJECT_ID, IDENTITY_BINDING_ID, REPRESENTED_ENTITY_ID,
                     STATUS, EXPIRES_AT, ISSUED_BY, ISSUANCE_EVIDENCE_ID
-                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
+                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
             );
             if ($stmt === false || !$stmt->execute([
                 $grantUuid, hash('sha256', $token), $documentId, $uuidFactura,
-                $grant['SUBJECT_TYPE'], $grant['SUBJECT_ID'], $grant['IDENTITY_BINDING_ID'],
+                $grant['RECIPIENT_NIF_HASH'], $grant['SUBJECT_TYPE'], $grant['SUBJECT_ID'], $grant['IDENTITY_BINDING_ID'],
                 $grant['REPRESENTED_ENTITY_ID'], 'ACTIVE', $expiresAt, $operatorId, $evidenceId,
             ])) {
                 throw SifException::unavailable('Document grant issue persistence failed');
