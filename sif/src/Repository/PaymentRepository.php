@@ -196,6 +196,7 @@ final class PaymentRepository
 
     public function createPayment(\PDO $db, array $payload): array
     {
+        (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db, $payload);
         $this->assertAllocationsWithinOutstanding($db, $payload);
         $this->assertInstallmentAllocationsAllowed($db, $payload);
         $uuid = $this->uuidGenerator->generate();

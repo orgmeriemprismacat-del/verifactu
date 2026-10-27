@@ -1,0 +1,880 @@
+{
+  "generated_at_utc": "2026-10-26T23:02:53.231170+00:00",
+  "baseline_commit": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "runtimes": {
+    "php": "PHP 8.4.27 (cli) (built: Oct 21 2026 15:53:07) (NTS)",
+    "node": "v24.19.0",
+    "mysql": "8.4.13"
+  },
+  "uc088_contracts": {
+    "runner_count": 34,
+    "php_no_db_runners": 19,
+    "static_js_runners": 15,
+    "passed_runners": 34,
+    "failed_runners": 0,
+    "native_assertions": 576,
+    "static_checks": 348,
+    "runners": [
+      {
+        "test": "sif/tests/run-uc088-first-split-with-unconfirmed-recipients-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 selected first PACK split with future fiscal recipients unconfirmed: 24 PASS (pure, no DB)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-first-split-with-unconfirmed-recipients-no-db.php.final.log",
+        "checks_passed": 24,
+        "kind": "php_no_db",
+        "log_sha256": "c47afa7bd0cee949d06d112030b74e0d90405abdea9bb26bf4030550c053a564"
+      },
+      {
+        "test": "sif/tests/run-uc088-fiscal-document-reader-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "PASS non-issued invoice aborts settlement",
+          "PASS bad invoice UUID rejected",
+          "UC-088 precommit fiscal reader: 10 PASS / 0 FAIL (simulated PDO, no DB)"
+        ],
+        "log": "/workspace/work/uc088/run-uc088-fiscal-document-reader-no-db.php.final.log",
+        "checks_passed": 10,
+        "kind": "php_no_db",
+        "log_sha256": "27fd0b7c8520b3655161c9e4d5dbd7d56672ad5e5ebd69188ddb4d5913314256"
+      },
+      {
+        "test": "sif/tests/run-uc088-historical-allocation-projection-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 invoice-to-line payment projection: 18/18 PASS (pure, no DB)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-historical-allocation-projection-no-db.php.final.log",
+        "checks_passed": 18,
+        "kind": "php_no_db",
+        "log_sha256": "2c8388f36f41a740abf8a676114475089540af2c8554f73555f23f01e9b01ad1"
+      },
+      {
+        "test": "sif/tests/run-uc088-multiconcept-decision-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC-088 multiconcept decision and central boundaries: 80 PASS (no database/network)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-multiconcept-decision-no-db.php.final-stable.log",
+        "checks_passed": 80,
+        "kind": "php_no_db",
+        "log_sha256": "04df4c86e1b1e4ea55c6d4c63cd93a2e5f5412522516607f81ac7191f1dc2b75"
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 SIF locked first PACK split: 50 checks PASS (fake PDO, no bank)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-pack-first-split-locked-reader-no-db.php.final.log",
+        "checks_passed": 50,
+        "kind": "php_no_db",
+        "log_sha256": "e3ccbb8e57b4bc9324b2a0dc7befda0f2b175f19d47d6ef8afb8a3ae2e9af599"
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-old-intent-scoped-consent-rejection-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 legacy PACK writer rejects recipient-scoped fields: 14/14 PASS; PDO untouched."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-pack-old-intent-scoped-consent-rejection-no-db.php.final.log",
+        "checks_passed": 14,
+        "kind": "php_no_db",
+        "log_sha256": "f212e3b2d58c3a87bd087eff82f3b578bb248938c2c99e5bb80724014db7b755"
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-party-reference-integrity-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 complete SIF-locked payer/recipient references: 26 PASS (no DB)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-pack-party-reference-integrity-no-db.php.final.log",
+        "checks_passed": 26,
+        "kind": "php_no_db",
+        "log_sha256": "915d8bff10ddde7ed8818845f3b999fc10c59ef2c43a29463c690ea50f9c72e5"
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-recipient-binding-mutation-guard-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 fiscal binding mutation guard: 33 PASS (real pure PHP, no DB)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-pack-recipient-binding-mutation-guard-no-db.php.final.log",
+        "checks_passed": 33,
+        "kind": "php_no_db",
+        "log_sha256": "0ee1b3b5bb027c2b84a590db255d612c9da578aa1f81f8e12ef4716b3afb649a"
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-recipient-commercial-party-preparation-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 selected fiscal commercial party preparation: 32 PASS (pure; NO DB/writes)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-pack-recipient-commercial-party-preparation-no-db.php.final.log",
+        "checks_passed": 32,
+        "kind": "php_no_db",
+        "log_sha256": "12ef2d4a3c5a2ec3ec4292c9ed32a73c5de15e2c99a4c0f956af8ff17953e7f4"
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-recipient-scoped-consent-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 one fiscal recipient per confirmed payment: 31 PASS (pure/no DB)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-pack-recipient-scoped-consent-no-db.php.final.log",
+        "checks_passed": 31,
+        "kind": "php_no_db",
+        "log_sha256": "b7d35cdb03da0a47447ed9c466f43bbad1148bdc17e6d37e148277aa8d3d01a4"
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-subsequent-recipient-ledger-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 subsequent single-recipient ledger: 43 PASS (pure, no DB/bank)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-pack-subsequent-recipient-ledger-no-db.php.final.log",
+        "checks_passed": 43,
+        "kind": "php_no_db",
+        "log_sha256": "0ea20339cb55aa247f6cbd344d7d5d4d3d95410ff24e7b42789a2a48691fc369"
+      },
+      {
+        "test": "sif/tests/run-uc088-party-locked-preview-integrity-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 locked complete commercial party reference preview: 28 PASS (fake PDO, no DB)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-party-locked-preview-integrity-no-db.php.final.log",
+        "checks_passed": 28,
+        "kind": "php_no_db",
+        "log_sha256": "c1ca6df50c196d4b1d8e456d1a3571658c7aa3cf7b27f8874845df6cf066ef1b"
+      },
+      {
+        "test": "sif/tests/run-uc088-payment-single-recipient-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "[PASS] Empty replay allocation family cannot hide stored recipient assignments",
+          "",
+          "33 passed, 0 failed"
+        ],
+        "log": "/workspace/work/uc088/run-uc088-payment-single-recipient-no-db.php.final-stable.log",
+        "checks_passed": 33,
+        "kind": "php_no_db",
+        "log_sha256": "996520a7eb96528c727e15d494bd4f11b8715edd33df366a7b3d16517a646566"
+      },
+      {
+        "test": "sif/tests/run-uc088-recipient-separated-payment-slices-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "DEC-UC088 separated PACK payment slice pure: 51 PASS (no DB/REDSYS)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-recipient-separated-payment-slices-no-db.php.final.log",
+        "checks_passed": 51,
+        "kind": "php_no_db",
+        "log_sha256": "e0dc6d4680b7a095ffd42de79d58dde149c29ceaad5a100b41956a2b351089cf"
+      },
+      {
+        "test": "sif/tests/run-uc088-retired-one-charge-multirecipient-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 retired single-CHARGE multi-recipient planner: 4/4 PASS (no SQL)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-retired-one-charge-multirecipient-no-db.php.final.log",
+        "checks_passed": 4,
+        "kind": "php_no_db",
+        "log_sha256": "bae1b0918b90bb5a61393fb5ca4ada77aadcc6d08e72a490fb70efdf6bf99bd5"
+      },
+      {
+        "test": "sif/tests/run-uc088-shared-fiscal-documents-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "PASS duplicate fiscal document rejected",
+          "PASS canonical uppercase UUID projection",
+          "UC-088 fiscal document projection: 21 PASS, 0 FAIL (pure, no DB)"
+        ],
+        "log": "/workspace/work/uc088/run-uc088-shared-fiscal-documents-no-db.php.final.log",
+        "checks_passed": 21,
+        "kind": "php_no_db",
+        "log_sha256": "494dddb284be5748d0e09d76870c162eed925be4326c9515143ebaf3bf8e6dfb"
+      },
+      {
+        "test": "sif/tests/run-uc088-subsequent-invoice-level-bridge-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "UC088 subsequent receipt from SIF invoice-level history: 15/15 PASS (pure/no DB)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-subsequent-invoice-level-bridge-no-db.php.final.log",
+        "checks_passed": 15,
+        "kind": "php_no_db",
+        "log_sha256": "8d79ce7a89ec3de2878823e92afd966587f07e12113ae76668a1f61cf43509f5"
+      },
+      {
+        "test": "sif/tests/run-uc088-worker-result-classifier-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "PASS retry string terminal contract stays available",
+          "PASS success without UUID payment still rejected",
+          "UC-088 Redsys terminal + fiscal projection: 9 PASS, 0 FAIL (pure no DB)"
+        ],
+        "log": "/workspace/work/uc088/run-uc088-worker-result-classifier-no-db.php.final.log",
+        "checks_passed": 9,
+        "kind": "php_no_db",
+        "log_sha256": "d941210716cc00c9708d247fef66fae5e079df3f0dca3a322f32cd3a488aa0f1"
+      },
+      {
+        "test": "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+        "exit_code": 0,
+        "tail": [
+          "PASS nested inscription recipient_key",
+          "PASS malformed nested inscription",
+          "UC-088 worker fiscal scope guard: 54 PASS, 0 FAIL (pure, no DB)"
+        ],
+        "log": "/workspace/work/uc088/run-uc088-worker-single-recipient-boundary-no-db.php.final.log",
+        "checks_passed": 54,
+        "kind": "php_no_db",
+        "log_sha256": "202f931823cfd2c837152e95b0c64be5c2212ac3d9e3b257afa2ecbab697f974"
+      },
+      {
+        "test": "sif/tests/run-uc088-binding-mutation-guard-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 collision: native runner covers unselected complete family and conflicting recipient",
+          "PASS UC088 collision: no DS_ORDER nor UUID_PAYMENT emitted",
+          "UC088 fiscal party mutation collision guard static: 21/21 PASS (no native PHP)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-binding-mutation-guard-static.cjs.final.log",
+        "checks_passed": 21,
+        "kind": "static_js",
+        "log_sha256": "d681e0e766571cfbf68a23705f0a36d3586ddeee71749521ec26ab2734a8875c"
+      },
+      {
+        "test": "sif/tests/run-uc088-frozen-fiscal-name-parity-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC087/088: one Unicode name rejected",
+          "PASS UC087/088: never rewrites fiscal name",
+          "UC087/088 fiscal frozen name parity: 8/8 PASS (static only)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-frozen-fiscal-name-parity-static.cjs.final.log",
+        "checks_passed": 8,
+        "kind": "static_js",
+        "log_sha256": "e081b803b90f6562f8dab9c924caa5dd7c2ffb6d877344490a665065a18d0857"
+      },
+      {
+        "test": "sif/tests/run-uc088-historical-allocation-projection-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 historical allocation: test catches unknown invoice and duplicate bank allocation",
+          "PASS UC088 historical allocation: native test checks idempotent order",
+          "UC088 historical allocation projection static: 19/19 PASS (native PHP not run by this JS)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-historical-allocation-projection-static.cjs.final.log",
+        "checks_passed": 19,
+        "kind": "static_js",
+        "log_sha256": "54fb1867946524263ad6fb21328ad37ec97036e4be9a5aa13e7e0a75f9f2af51"
+      },
+      {
+        "test": "sif/tests/run-uc088-legacy-pack-scoped-bypass-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 scope bypass: reject on 409 not silent acceptance",
+          "PASS UC088 scope bypass: recipient-specific planner not wired into old intent",
+          "UC088 legacy PACK scoped bypass static: 21/21 PASS (not native PHP)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-legacy-pack-scoped-bypass-static.cjs.final.log",
+        "checks_passed": 21,
+        "kind": "static_js",
+        "log_sha256": "ca1d8e330eb09e74434866a53c79555c96d75fae77e22345b72998423b247fcf"
+      },
+      {
+        "test": "sif/tests/run-uc088-locked-first-split-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 first split static: fake PDO refuses unlocked or write SQL",
+          "PASS UC088 first split static: fake PDO allows SELECT FOR UPDATE without false positive",
+          "UC088 first PACK split static: 23/23 PASS (no native PHP/PDO executed)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-locked-first-split-static.cjs.final.log",
+        "checks_passed": 23,
+        "kind": "static_js",
+        "log_sha256": "2ed6c4cf35e63aa6c3fc23479ec409cb743978647fabfaed9ef041e0e7cb458c"
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-recipient-commercial-party-preparation-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 party stage: pure test covers fake frozen SHA with recomputed consistency",
+          "PASS UC088 party stage: pure test covers duplicate IDs and pending overdraw",
+          "UC088 commercial recipient preparation static: 37/37 PASS (not native PHP)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-pack-recipient-commercial-party-preparation-static.cjs.final.log",
+        "checks_passed": 37,
+        "kind": "static_js",
+        "log_sha256": "a292a8f6611487834be90b46698577b3c34b2cb212d2f5f02096920717acec54"
+      },
+      {
+        "test": "sif/tests/run-uc088-pack-subsequent-ledger-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 ledger: native runner exercises second charge other receiver",
+          "PASS UC088 ledger: native runner prevents replay, F1 mismatch and past double coverage",
+          "UC088 subsequent installment ledger static: 32/32 PASS (PHP/MySQL not executed)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-pack-subsequent-ledger-static.cjs.final.log",
+        "checks_passed": 32,
+        "kind": "static_js",
+        "log_sha256": "18dd7196cbe685ed36422d94826e2810515b96f89f2d7435b145672c2f768ecb"
+      },
+      {
+        "test": "sif/tests/run-uc088-party-locked-preview-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 locked preview: not an issuer or bank writer",
+          "PASS UC088 locked preview: no flag can turn preview into writer",
+          "UC088 locked preview source: 19/19 PASS; PHP/SQL not executed."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-party-locked-preview-static.cjs.final.log",
+        "checks_passed": 19,
+        "kind": "static_js",
+        "log_sha256": "ed0148d6101656384e16d30349d44ed481366a48aa4d1a847e8110013c3e266c"
+      },
+      {
+        "test": "sif/tests/run-uc088-party-reference-locked-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 party reference: fake PDO only accepts locked SELECTs",
+          "PASS UC088 party reference: fake PDO detects invalid historical bank exposure",
+          "UC088 locked fiscal party reference static: 30/30 PASS (no native PHP/MySQL)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-party-reference-locked-static.cjs.final.log",
+        "checks_passed": 30,
+        "kind": "static_js",
+        "log_sha256": "8ba139964ae6bc38852016951a271327a05013818b3ec29c891fb3c843f72076"
+      },
+      {
+        "test": "sif/tests/run-uc088-recipient-payment-consent-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 consent: per-receiver overspend negative",
+          "PASS UC088 consent: original planner rejects cross-receiver overspend",
+          "UC088 confirmed receiver-scoped PACK payment static: 23/23 PASS (no native PHP)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-recipient-payment-consent-static.cjs.final.log",
+        "checks_passed": 23,
+        "kind": "static_js",
+        "log_sha256": "d2126b5e2a5363c176174df2d0b5278e35bb4b1585724fe128109bb23b2e141a"
+      },
+      {
+        "test": "sif/tests/run-uc088-selected-enrollment-post1208-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 selected subset: binder test rejects cross receiver, excess and missing list",
+          "PASS UC088 selected subset: no SQL, bank call or state writes in pure planner/binder",
+          "UC088 selected enrollment payment composite static: 27/27 PASS (PHP native not executed)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-selected-enrollment-post1208-static.cjs.final.log",
+        "checks_passed": 27,
+        "kind": "static_js",
+        "log_sha256": "d58d5684cf27d41898435ba257740223ebe4986e7ff40b5d3e48e7387eebb58e"
+      },
+      {
+        "test": "sif/tests/run-uc088-selected-first-split-reader-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 reader: native pure runner protects missing receiver from charging",
+          "PASS UC088 reader: no SIF side effects in reader",
+          "UC088 selected SIF-locked first split reader static: 29/29 PASS (native PHP/MySQL deferred)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-selected-first-split-reader-static.cjs.final.log",
+        "checks_passed": 29,
+        "kind": "static_js",
+        "log_sha256": "194d93c413330d00353d713f045da54a1c32384e725a1f4864b099d90194ca02"
+      },
+      {
+        "test": "sif/tests/run-uc088-subsequent-invoice-level-bridge-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 next bridge: runner rejects cross-recipient past CHARGE",
+          "PASS UC088 next bridge: runner refuses bank unassigned cents",
+          "UC088 next SIF invoice-level reconciliation bridge: 16/16 PASS (static only)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-subsequent-invoice-level-bridge-static.cjs.final.log",
+        "checks_passed": 16,
+        "kind": "static_js",
+        "log_sha256": "22732a57a0010421ee3edd58e0e5ab326d32bfc5222077af8b0daf0cf2f0da79"
+      },
+      {
+        "test": "sif/tests/run-uc088-unconfirmed-member-first-split-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 unconfirmed: selected reader verifies fiscal ownership before the selected planner",
+          "PASS UC088 unconfirmed: pure factory never touches bank, SQL or issuer",
+          "UC088 selected first split while other recipient not known: 26/26 PASS (native PHP/SQL not run)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-unconfirmed-member-first-split-static.cjs.final.log",
+        "checks_passed": 26,
+        "kind": "static_js",
+        "log_sha256": "3faa84c395d149dd9e39ead59ce571045dbae095f0478c0a6ea01ba20ea04766"
+      },
+      {
+        "test": "sif/tests/run-uc088-worker-frozen-scoped-receiver-static.cjs",
+        "exit_code": 0,
+        "tail": [
+          "PASS UC088 worker: intent ingress already blocks per-slice fields",
+          "PASS UC088 worker: guard is pure and cannot issue/charge",
+          "UC088 worker frozen scoped-receiver static: 17/17 PASS (native PHP deferred)."
+        ],
+        "log": "/workspace/work/uc088/run-uc088-worker-frozen-scoped-receiver-static.cjs.final.log",
+        "checks_passed": 17,
+        "kind": "static_js",
+        "log_sha256": "3e8ebd7d780ed729534e37027c998a763ae5d291ee81b09dfabfa541a54e9e86"
+      }
+    ]
+  },
+  "mysql_single_recipient": {
+    "exit_code": 0,
+    "passed": 6,
+    "failed": 0,
+    "minimal_ci_environment": true,
+    "test_methods": [
+      {
+        "test": "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testDifferentRecipientsAreRejectedBeforeAnyPaymentWrite",
+        "result": "PASS",
+        "message": null
+      },
+      {
+        "test": "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testDirectRepositoryCannotBypassRecipientRule",
+        "result": "PASS",
+        "message": null
+      },
+      {
+        "test": "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testOneRecipientCanPaySeveralInvoicesAndReplay",
+        "result": "PASS",
+        "message": null
+      },
+      {
+        "test": "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testDifferentRecipientsCanUseSeparatePaymentsWithinOneIdpag",
+        "result": "PASS",
+        "message": null
+      },
+      {
+        "test": "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testLegacyMixedReceiptCannotReplayOrAcquireNewAliases",
+        "result": "PASS",
+        "message": null
+      },
+      {
+        "test": "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testPublicInvoiceIssuerCannotDropExplicitPaymentRecipientScope",
+        "result": "PASS",
+        "message": null
+      }
+    ],
+    "log": "/workspace/work/uc088/run-uc088-payment-single-recipient-mysql.php.final-stable.log"
+  },
+  "baseline_full_suite": {
+    "exit_code": 1,
+    "pass": 3271,
+    "fail": 367,
+    "completed": true,
+    "log": "/workspace/work/uc088/baseline-full-suite.log",
+    "failures_json": "/workspace/work/uc088/baseline-failures.json"
+  },
+  "focal_validation": {
+    "initial_28_class_run": {
+      "passed": 157,
+      "failed": 58,
+      "log": "/workspace/work/uc088/final-focal.log"
+    },
+    "targeted_payment_recheck": {
+      "pass": 67,
+      "fail": 10,
+      "log": "/workspace/work/uc088/final-payment-recheck.log"
+    },
+    "merged_latest_results": {
+      "pass": 158,
+      "fail": 58
+    },
+    "baseline_common_results": {
+      "pass": 152,
+      "fail": 58
+    },
+    "final_common_results": {
+      "pass": 152,
+      "fail": 58
+    },
+    "new_tests": {
+      "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testDifferentRecipientsAreRejectedBeforeAnyPaymentWrite": {
+        "result": "PASS",
+        "message": null
+      },
+      "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testDirectRepositoryCannotBypassRecipientRule": {
+        "result": "PASS",
+        "message": null
+      },
+      "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testOneRecipientCanPaySeveralInvoicesAndReplay": {
+        "result": "PASS",
+        "message": null
+      },
+      "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testDifferentRecipientsCanUseSeparatePaymentsWithinOneIdpag": {
+        "result": "PASS",
+        "message": null
+      },
+      "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testLegacyMixedReceiptCannotReplayOrAcquireNewAliases": {
+        "result": "PASS",
+        "message": null
+      },
+      "Prisma\\Sif\\Tests\\Integration\\PaymentSingleRecipientTest::testPublicInvoiceIssuerCannotDropExplicitPaymentRecipientScope": {
+        "result": "PASS",
+        "message": null
+      }
+    },
+    "new_failures": {},
+    "resolved_failures": {},
+    "changed_failure_messages": {},
+    "unchanged_failures": {
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testValidInvoicePayloadPasses": {
+        "result": "FAIL",
+        "message": "Missing mandatory full invoice recipient field: billing.address"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testAcceptsRectificationTypeInRectificationSeries": {
+        "result": "FAIL",
+        "message": "Missing mandatory full invoice recipient field: billing.address"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testPermitsInScopeR1R3R4AtThePayloadBoundaryOnly": {
+        "result": "FAIL",
+        "message": "Missing mandatory full invoice recipient field: billing.address"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsMissingVatQuotaNeededByFinalPdf": {
+        "result": "FAIL",
+        "message": "Expected string to contain 'iva_import'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsMissingVatClassificationNeededByFinalPdf": {
+        "result": "FAIL",
+        "message": "Expected string to contain 'totals.iva_regim'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testInvoiceRequiresAtLeastOneLine": {
+        "result": "FAIL",
+        "message": "Expected 'Invoice requires at least one line', got 'Missing mandatory full invoice recipient field: billing.address'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testNormalizesIdempotencyKeyAndSourceChannel": {
+        "result": "FAIL",
+        "message": "Missing mandatory full invoice recipient field: billing.address"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderTotalThatDoesNotMatchLines": {
+        "result": "FAIL",
+        "message": "Expected 'Invoice total does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderDiscountThatDoesNotMatchLines": {
+        "result": "FAIL",
+        "message": "Expected 'Invoice discount does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderTaxableBaseThatDoesNotMatchLines": {
+        "result": "FAIL",
+        "message": "Expected 'Invoice taxable_base does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderImportBaseThatDoesNotMatchLines": {
+        "result": "FAIL",
+        "message": "Expected 'Invoice import_base does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsHeaderVatThatDoesNotMatchLines": {
+        "result": "FAIL",
+        "message": "Expected 'Invoice iva_import does not match line totals', got 'Missing mandatory full invoice recipient field: billing.address'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testNormalizesBillingIdentityAndLineConcept": {
+        "result": "FAIL",
+        "message": "Missing mandatory full invoice recipient field: billing.address"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsBlankLineConcept": {
+        "result": "FAIL",
+        "message": "Expected 'Invalid invoice line concept 0', got 'Missing mandatory full invoice recipient field: billing.address'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsCommercialOperationLineWithoutOperationUuid": {
+        "result": "FAIL",
+        "message": "Expected 'Commercial operation line requires commercial operation UUID', got 'Missing mandatory full invoice recipient field: billing.address'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testNormalizesCommercialOperationUuid": {
+        "result": "FAIL",
+        "message": "Missing mandatory full invoice recipient field: billing.address"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testAcceptsCanonicalTraceMetadata": {
+        "result": "FAIL",
+        "message": "Missing mandatory full invoice recipient field: billing.address"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testExemptionCodeValidationDoesNotInferEligibility": {
+        "result": "FAIL",
+        "message": "Missing mandatory full invoice recipient field: billing.address"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsSubcentTotalsIncludingOptionalDiscount": {
+        "result": "FAIL",
+        "message": "Expected 'Invalid invoice monetary value', got 'Missing mandatory full invoice recipient field: billing.address'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testRejectsSubcentLineAmountsIncludingFieldsOutsideReconciliation": {
+        "result": "FAIL",
+        "message": "Expected 'Invalid invoice monetary value', got 'Missing mandatory full invoice recipient field: billing.address'"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\InvoicePayloadValidatorTest::testAcceptsExactIntegerAndOneDecimalMoneyWithoutRewritingIt": {
+        "result": "FAIL",
+        "message": "Missing mandatory full invoice recipient field: billing.address"
+      },
+      "Prisma\\Sif\\Tests\\Unit\\FiscalIssuerAddressSnapshotTest::testIssuerPostalAddressIsFrozenAndDoesNotFollowLaterEnvironmentChanges": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\GiftAeatInvoicePayloadEnricherTest::testPreproductionGiftBuildsOfficialAeatSnapshotAndPersistsIt": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\GiftAeatInvoicePayloadEnricherTest::testQualifiedRedsysGiftKeepsCommercialCoverageAndReplay": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\GiftAeatInvoicePayloadEnricherTest::testConfiguredManualGiftComposesWithCentralMapper": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\GiftAeatInvoicePayloadEnricherTest::testMissingRuntimeIdentityCannotBeSuppliedByGiftConfiguration": {
+        "result": "FAIL",
+        "message": "Expected string to contain 'SIF_ISSUER_NIF'"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoicePayloadBuilderTest::testBuildsIssueInvoicePaymentPayloadForManualCourseTransfer": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\ManualCourseInvoicePayloadBuilderTest::testBuildsFallbackIdempotencyWhenManualTransferHasNoReference": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\ManualPackInvoicePayloadBuilderTest::testBuildsIssueInvoicePaymentPayloadForManualPackTransfer": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\ManualPackInvoicePayloadBuilderTest::testBuildsFallbackIdempotencyWhenManualPackTransferHasNoReference": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\ManualGroupInvoicePayloadBuilderTest::testBuildsIssueInvoicePaymentPayloadForManualGroupTransfer": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\ManualGroupInvoicePayloadBuilderTest::testBuildsFallbackIdempotencyWhenManualGroupTransferHasNoReference": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testBuildsBasePayloadFromLegacyCourseSnapshot": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testPropagatesCommercialOperationContextFromTrustedSnapshot": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testFreezesPromotionalCodeDiscountSnapshotOnCourseLine": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testPersistsPromotionalCodeDiscountFieldsWhenIssuedWithRedsys": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\LegacyCourseInvoicePayloadBuilderTest::testFreezesTemporaryPromotionDiscountIdFromSnapshot": {
+        "result": "FAIL",
+        "message": "Temporal course fiscal origin/type mismatch"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\LegacyPackInvoicePayloadBuilderTest::testBuildsBasePayloadFromLegacyPackSnapshot": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\LegacyPackInvoicePayloadBuilderTest::testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\LegacyGroupInvoicePayloadBuilderTest::testBuildsBasePayloadFromLegacyGroupSnapshot": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\LegacyGroupInvoicePayloadBuilderTest::testComposesWithValidatedRedsysNotificationAndIssueInvoicePayment": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\ManualPackInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualPackTransfer": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\ManualGroupInvoiceServiceTest::testIssuesInvoiceAndPaymentFromManualGroupTransfer": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\RedsysPackInvoiceServiceTest::testIssuesInvoiceAndPaymentFromValidatedRedsysPackNotification": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\RedsysPackInvoiceServiceTest::testIntentSnapshotCreatesOneDurableNotificationAcrossRetry": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\RedsysGroupInvoiceServiceTest::testIssuesInvoiceAndPaymentFromValidatedRedsysGroupNotification": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\RedsysGroupInvoiceServiceTest::testSecondRedsysOrderCannotCreateSecondInvoiceForSameGroup": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\SharedReceiptAtomicSettlementTest::testThreeFractionsHaveThreeF1AndOneChargeEachWithoutDuplicates": {
+        "result": "FAIL",
+        "message": "Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\SharedReceiptAtomicSettlementTest::testMixedThirtyPreviouslyIssuedPlusTwentyNewUsesOneCharge": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\SharedReceiptAtomicSettlementTest::testSharedGroupInvoiceWorkerRoutesMixedReceiptAndReplay": {
+        "result": "FAIL",
+        "message": "Full ES invoice recipient requires billing.province"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\SharedReceiptAtomicSettlementTest::testOptInWorkerNeedsVerifiedOwnerRecordsAndReturnsRetryableSifResult": {
+        "result": "FAIL",
+        "message": "Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\SharedReceiptAtomicSettlementTest::testUnverifiedOwnershipRollsBackInvoiceNumberPaymentAndFunds": {
+        "result": "FAIL",
+        "message": "Redsys payment intent DS_ORDER must be 4-12 alphanumeric characters and start with four digits"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\BankReceiptPaymentServiceTest::testClaimChannelReconcilesSameBankReceiptInsteadOfDuplicatingCharge": {
+        "result": "FAIL",
+        "message": "UC002 bank transfer replay differs from original bank"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\BankReceiptPaymentServiceTest::testProviderRefIsGloballyClaimedAcrossDifferentIdempotencyKeys": {
+        "result": "FAIL",
+        "message": "External receipt already exists with different invoice allocation semantics"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\BankReceiptPaymentServiceTest::testHistoricalBankRefClaimAliasStillProtectsSameReceipt": {
+        "result": "FAIL",
+        "message": "UC002 bank transfer replay differs from original bank"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\ManualInstallmentPaymentServiceTest::testReconcilesExistingTransferInsteadOfCreatingSecondManualCharge": {
+        "result": "FAIL",
+        "message": "UC002 replay payment source or method changed"
+      },
+      "Prisma\\Sif\\Tests\\Integration\\ManualInstallmentPaymentServiceTest::testReconcilesExistingRedsysLikeDsOrderInsteadOfCreatingSecondCharge": {
+        "result": "FAIL",
+        "message": "UC002 replay payment source or method changed"
+      }
+    },
+    "new_regressions": 0,
+    "scope_files": [
+      "Unit/InvoicePayloadValidatorTest.php",
+      "Unit/FiscalIssuerAddressSnapshotTest.php",
+      "Unit/FiscalPdfPreissueValidationTest.php",
+      "Integration/AeatCentralFiscalMapperFlowTest.php",
+      "Integration/GiftAeatInvoicePayloadEnricherTest.php",
+      "Integration/FiscalDocumentJobProcessorTest.php",
+      "Integration/IssueInvoiceTest.php",
+      "Integration/ManualInvoiceServiceTest.php",
+      "Integration/ManualCourseInvoicePayloadBuilderTest.php",
+      "Integration/ManualPackInvoicePayloadBuilderTest.php",
+      "Integration/ManualGroupInvoicePayloadBuilderTest.php",
+      "Integration/LegacyCourseInvoicePayloadBuilderTest.php",
+      "Integration/LegacyPackInvoicePayloadBuilderTest.php",
+      "Integration/LegacyGroupInvoicePayloadBuilderTest.php",
+      "Integration/ManualPackInvoiceServiceTest.php",
+      "Integration/ManualGroupInvoiceServiceTest.php",
+      "Integration/RedsysPackInvoiceServiceTest.php",
+      "Integration/RedsysGroupInvoiceServiceTest.php",
+      "Integration/SharedReceiptAtomicSettlementTest.php",
+      "Integration/BankReceiptPaymentServiceTest.php",
+      "Integration/ManualPaymentServiceTest.php",
+      "Integration/ManualInstallmentPaymentServiceTest.php",
+      "Integration/InvoiceBeforePaymentServiceTest.php",
+      "Integration/PaymentSingleRecipientTest.php",
+      "Integration/CommercialCourseInstallmentInvoiceCoverageTest.php",
+      "Integration/RegisterPaymentTest.php",
+      "Integration/SharedCommercialInvoiceCoverageRepositoryTest.php",
+      "Unit/SharedCommercialInvoiceCoverageRepositoryTest.php"
+    ]
+  },
+  "checks": {
+    "php_lint": {
+      "check": "php_lint",
+      "exit_code": 0,
+      "count": 15,
+      "log": "/workspace/work/uc088/changed-php-lint.log"
+    },
+    "yaml_parse": {
+      "exit_code": 0,
+      "file": "/workspace/verifactu/.github/workflows/uc088-shared-worker-failclosed.yml",
+      "jobs": [
+        "uc088-contracts",
+        "uc088-mysql"
+      ]
+    },
+    "git_diff_check": {
+      "exit_code": 0,
+      "output": ""
+    }
+  },
+  "stability": {
+    "last_recheck_source_changes": [],
+    "manifest_log": "/workspace/work/uc088/last-stable-results.json",
+    "earlier_focal_changed_sources": true,
+    "affected_paths_rechecked_after_changes": [
+      "sif/tests/run-uc088-multiconcept-decision-no-db.php",
+      "sif/tests/run-uc088-payment-single-recipient-no-db.php",
+      "sif/tests/run-uc088-payment-single-recipient-mysql.php"
+    ]
+  },
+  "excluded_runs": [
+    {
+      "log": "/workspace/work/uc088/full-suite.log",
+      "status": "ABORTED exploratory run on changing working tree; not treated as validation"
+    }
+  ],
+  "limits": [
+    "Full baseline suite is not green: 367 pre-existing failures.",
+    "Final validation is focal, not a complete final suite. All 58 focal failures also fail identically at baseline.",
+    "PHP no-DB contracts and static checks do not prove concurrent MySQL writers or external HTTP/Redsys/AEAT/hosting.",
+    "No external deployment, operational feature activation, or production data used."
+  ],
+  "cleanup": {
+    "generated_untracked_tfpdf_caches_removed": 5,
+    "baseline_worktree_removed": true,
+    "baseline_mysql_container_and_own_volume_removed": true,
+    "existing_mysql_container_restored_to_state": "exited",
+    "logs_preserved": true
+  },
+  "scope": "local_implementation_and_focal_regression_validation",
+  "source_sha256": {
+    ".github/workflows/uc088-shared-worker-failclosed.yml": "65bf8946fc0263ecc0ae27a1cea72dfd5b8a663af4084dad36b7d6581a6aa4c0",
+    "sif/config/pay-domain-deployment.json": "28e73e026d91d1dc3da99944412cfd089ffa83f1147e3610042840a4fa5551aa",
+    "sif/src/Aeat/FiscalMapper.php": "d79a7707539af7b2c8314fe0ed6e12b5f9f5cd883fdd1075af86adda62d1b210",
+    "sif/src/Aeat/FiscalSnapshotFactory.php": "1558036b41d22fc8b063d3c2ea39e90a91c20e417794182535c70d4b0e3af916",
+    "sif/src/Aeat/RegistrationSnapshot.php": "b037638110b5579a9a672b66c996b59cdd05ea00d0a494677a033db65b0a2f2c",
+    "sif/src/Repository/PaymentRepository.php": "d85e9da734e9024df5556062bb548b6e1e1c95cb7ffc1f788d34c4928c781676",
+    "sif/src/Service/InvoicePayloadValidator.php": "309880355bd72280bed9b08372ad9b8105f57dcdb8c246701b8d73484a5c077c",
+    "sif/src/Service/InvoiceService.php": "a75d6493a835da13177c5e4644e14f700d3ef68ba560987f44fe696b6c4368ec",
+    "sif/src/Service/MultiConceptInvoiceDecisionService.php": "5fdc647c48383adb08bb52e634182b43b679e2f75b5b08cc7d251414d084f3a2",
+    "sif/src/Service/PaymentService.php": "e41809b082fd5c13564f690adc9fbd107ba6c6565a72a39d163bc4c8d9f64d5d",
+    "sif/src/Service/PaymentSingleRecipientGuard.php": "3bfd4c27cd5443dd033157c7210c052bd6556fc53bee967c8d6769bd60fde57f",
+    "sif/tests/Integration/PaymentSingleRecipientTest.php": "d93a2c3a9958561e3cff55a81eb58da1a28377329078b2a4b098dede8b254542",
+    "sif/tests/README.md": "9d477dc806c39eb1a3640d40657f12d92695504365398138df7469a55626e5ec",
+    "sif/tests/run-uc088-locked-first-split-static.cjs": "e9cfb59a239d6045bb68838b7272396cbc2fab376310024fac98363b10b7d8cf",
+    "sif/tests/run-uc088-multiconcept-decision-no-db.php": "4ed40c590f7da70d0c243495fab1913ce64b53806020cbe8f3fc3537bbca1fbe",
+    "sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php": "f94e2cd9551901023edec05a5e993f40d0e903a0b1ad7febbcb8263543418248",
+    "sif/tests/run-uc088-pack-party-reference-integrity-no-db.php": "2e4ceecedac4ed9ccae8841ac29e69908e563df6bbb32e4fee5f93358cbadf76",
+    "sif/tests/run-uc088-payment-single-recipient-mysql.php": "22c17d7e17b5a70ed0d33ed39c04449b819dbf968f7a6d7737ba853a653862a6",
+    "sif/tests/run-uc088-payment-single-recipient-no-db.php": "bdff047d5caeb561596bfb1fc96bd75ff024ab42d0ec644abf5c5424c6377e31",
+    "sif/tests/run-uc088-recipient-payment-consent-static.cjs": "41e6f40351906c45a373574e1ec27834a59faabb6d0bab4310f3b2c43d59d58b",
+    "sif/tests/run-uc088-unconfirmed-member-first-split-static.cjs": "19a4e60637ebdd1bb0f48de8c06625905af714bc7ad6c293097a2a1cd7693ba9"
+  },
+  "delivery_status": {
+    "documented": "local_changes",
+    "implemented": "local_changes_not_merged",
+    "tested": "local_native_and_mysql_focal",
+    "verified_on_hosting": false,
+    "deployed": false,
+    "uc088_global": "PARTIAL: independent recipient checkout and authoritative fiscal entitlement remain pending"
+  }
+}

@@ -201,6 +201,40 @@ final class InvoiceService
 
 
     /**
+     * One independently reserved PACK/GRUP payment for a confirmed fiscal
+     * recipient. Reuses the central fiscal/payment repositories and commits
+     * invoices, net links, CHARGE, fund ownership and outbox atomically.
+     */
+    public function settleRecipientScopedConfirmedReceipt(
+        string $uuidOperation,
+        string $dsOrder,
+        ?callable $beforeCommit = null
+    ): array {
+        if ($this->paymentValidator === null || $this->payments === null) {
+            throw new \RuntimeException('Recipient settlement requires atomic payment dependencies');
+        }
+        return (new RecipientScopedReceiptSettlementService(
+            $this->transactions, $this->validator, $this->sequences, $this->invoices,
+            $this->paymentValidator, $this->payments, $this->commercialOperations, $this->fiscalYears,
+            function (\PDO $db, array $payload, array $result): void {
+                $audit = $this->withStatusProjection($db, $result);
+                $this->appendIssueAudit($db, $payload, $audit, false);
+            },
+            function (\PDO $db, array $result): array {
+                $jobs = [];
+                foreach ($result['invoice_allocations'] as $allocation) {
+                    $job = $this->withPdfJob($db, [
+                        'uuid_factura' => $allocation['uuid_factura'],
+                        'idempotency_reused' => (bool) $result['idempotency_reused'],
+                    ]);
+                    $jobs[] = ['uuid_factura' => $allocation['uuid_factura']] + $job;
+                }
+                return $jobs;
+            }
+        ))->settle($uuidOperation, $dsOrder, $beforeCommit);
+    }
+
+    /**
      * ONE atomic, opt-in settlement of an authenticated PACK/GRUP Redsys
      * receipt. This method owns the transaction and its only COMMIT.
      *
@@ -916,6 +950,11 @@ final class InvoiceService
     private function buildInitialPaymentPayload(array $payload, string $uuidFactura): array
     {
         $payment = $payload['payment'];
+        // Check the original block before the canonical allocation builder
+        // can discard unsupported checkout selectors, including on replays.
+        PaymentSingleRecipientGuard::assertSupportedRequest(
+            $payment + ['movement_type' => 'CHARGE']
+        );
         $firstRelation = $payload['relations'][0] ?? [];
 
         $allocations = $payload['course_receipt_existing_allocations'] ?? [];
@@ -1325,6 +1364,10 @@ final class InvoiceService
         if ($normalize($actual, true) !== $normalize($paymentPayload['allocations'], false)) {
             throw SifException::conflict('Invoice retry receipt allocations differ from the original');
         }
+        // The atomic invoice issuer reuses its initial payment directly,
+        // without PaymentService. Apply the same UC-088 recipient boundary
+        // after proving that the stored allocation family is unchanged.
+        (new PaymentSingleRecipientGuard())->assertLocked($db, $paymentPayload);
     }
 
     private function moneyEquals(mixed $left, mixed $right): bool

@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/inc/RecipientScopedCheckout.php';
 /**
 * @class PagamentGrupAutomatic
 * @brief Conté tota la informació relacionada amb una pagament.
@@ -695,14 +696,16 @@ class PagamentGrupAutomatic {
       $groupCheckoutToken = '';
       $packCheckoutToken = '';
       if ($this->tipusInsc === 'G'
-          && filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+          && (filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+              || RecipientScopedCheckout::enabled())) {
          require_once __DIR__ . '/GroupCheckoutToken.php';
          $groupCheckoutToken = GroupCheckoutToken::issue((int) $this->obtenirIdPag());
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioGrup/');
       }
 
       if ($this->tipusInsc === 'P'
-          && filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+          && (filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+              || RecipientScopedCheckout::enabled())) {
          require_once __DIR__ . '/PackCheckoutToken.php';
          $packCheckoutToken = PackCheckoutToken::issue((int) $this->obtenirIdPag());
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioPack/');

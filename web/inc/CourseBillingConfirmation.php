@@ -186,6 +186,11 @@ final class CourseBillingConfirmation
         return null;
     }
 
+    public static function normalizePayer(array $data): array
+    {
+        return self::payer($data);
+    }
+
     private static function payer(array $data): array
     {
         // Never turn array-valued POST inputs into the literal word "Array".

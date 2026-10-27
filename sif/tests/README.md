@@ -1,5 +1,7 @@
 # Proves locals SIF (PHP/MySQL)
 
+**UC-088 completada localment (27/10/2026):** [acceptació i límits](../../documentacio/04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Els runners `run-uc088-*-mysql.php` cobreixen persistència, intents, scope, callback real amb MAC sintètica, notificacions, HTTP local i concurrència multiprocés; usen únicament MySQL `sif_test*`. Els contracts purs/estàtics es descobreixen amb `run-uc088-*-no-db.php` i `run-uc088-*-static.cjs`; el checkout té proves PHP i JS a `web/tests/uc088_recipient_*`. La CI UC-088 executa tots aquests grups. Les proves activen/restauren el flag només dins les fixtures; les plantilles romanen OFF.
+
 
 > **Bases de dades (confirmació 10/10/2026):** [Matriu de bases de dades per entorn](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
 
@@ -15,6 +17,31 @@ Windows global. MySQL escolta només a `127.0.0.1:3307`, amb MySQL X desactivat.
 Les instruccions d'execució són vives. En canvi, els recomptes i execucions datades que apareixen més avall són **evidència històrica del commit/tall indicat** i no s'han d'usar com a resultat de `main` actual.
 
 Per validar un PR o desplegament cal executar la suite/checks sobre el commit objectiu i conservar la nova evidència. No s'ha de traslladar automàticament un “passed” antic a codi posterior.
+
+## UC-088: contractes natius i comprovacions estàtiques
+
+El workflow `uc088-shared-worker-failclosed.yml` descobreix tots els runners
+`run-uc088-*-no-db.php` i `run-uc088-*-static.cjs`, també els nous que es vagin
+afegint. Un job separat executa `run-uc088-*-mysql.php` sobre una instància
+MySQL 8.4 sintètica i prescindible. Amb PHP 8.4 i Node 24 disponibles, els
+contractes sense BD es poden executar des de l'arrel
+del repositori amb Bash:
+
+```bash
+for test_file in sif/tests/run-uc088-*-no-db.php; do
+  php -l "$test_file" && php -d date.timezone=Europe/Madrid "$test_file" || exit 1
+done
+for test_file in sif/tests/run-uc088-*-static.cjs; do
+  node "$test_file" || exit 1
+done
+```
+
+Els runners PHP exerceixen els serveis reals amb dades sintètiques i, quan
+cal, dobles de PDO. Els runners JavaScript contrasten contractes del codi
+font; no substitueixen l'execució PHP. Aquest grup no connecta a MySQL,
+Redsys ni AEAT, i no acredita concurrència ni desplegament. Les proves amb
+MySQL es mantenen separades i requereixen l'entorn `sif_test*` aïllat i les
+proteccions descrites més avall.
 
 ## Execució en aquest ordinador
 
