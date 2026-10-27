@@ -42,18 +42,18 @@ final class LegacyNoviceDecisionWriter
             }
 
             try {
-                $stmt->bind_param('i', $idInsc);
-                if (!$stmt->execute()) {
+                if (!$stmt->bind_param('i', $idInsc) || !$stmt->execute()) {
                     throw new RuntimeException('Cannot query JASOM novice decision.');
                 }
 
-                $stmt->store_result();
+                if (!$stmt->store_result()) {
+                    throw new RuntimeException('Cannot buffer locked JASOM novice decision.');
+                }
                 if ($stmt->num_rows !== 1) {
                     throw new DomainException('Exactly one JASOM novice validation row is required.', 409);
                 }
 
-                $stmt->bind_result($current);
-                if ($stmt->fetch() !== true) {
+                if (!$stmt->bind_result($current) || $stmt->fetch() !== true) {
                     throw new RuntimeException('Cannot read locked novice decision.');
                 }
             } finally {
@@ -89,7 +89,9 @@ final class LegacyNoviceDecisionWriter
             }
 
             try {
-                $update->bind_param('ii', $desired, $idInsc);
+                if (!$update->bind_param('ii', $desired, $idInsc)) {
+                    throw new RuntimeException('Cannot bind JASOM decision update.');
+                }
                 if (!$update->execute() || $update->affected_rows !== 1) {
                     throw new DomainException('JASOM decision changed concurrently.', 409);
                 }
