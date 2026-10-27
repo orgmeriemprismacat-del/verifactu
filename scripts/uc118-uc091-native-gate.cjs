@@ -19,6 +19,15 @@ const phpSources = [
   'web/ajax/enviaDades_DescompteGrup.php',
   'web/ajax/mostrar_resum_dades_descompte_grup.php',
   'web/inc/Uc118GroupCurrentPriceGuard.php',
+  'web/inc/Uc087StudentDocument.php',
+  'web/inc/Uc087GroupStudentDocument.php',
+  'web/inc/Uc087LegacyStudentAccount.php',
+  'web/inc/Uc087EnrollmentSchemaGuard.php',
+  'web/inc/Uc107EnrollmentMutex.php',
+  'web/inc/Uc107EnrollmentReceipt.php',
+  'web/inc/Uc107MysqliEnrollmentMutexStore.php',
+  'web/inc/GroupEnrollmentConfirmation.php',
+  'web/pagina_confirmacio_inscripcio_grup.php',
   'web/inc/Uc118GroupTierScopeGuard.php',
   'web/inc/Uc118GroupPresentedQuoteGate.php',
   'web/inc/Uc118GroupSummaryHtml.php',
@@ -32,6 +41,9 @@ const phpSources = [
   'web/inc/Uc091GroupTierQuotePolicy.php',
 ];
 const phpPureRunners = [
+  'web/tests/uc087_group_student_document_no_db.php',
+  'web/tests/uc087_legacy_student_account_no_db.php',
+  'web/tests/uc087_student_schema_guard_no_db.php',
   'web/tests/uc118_group_current_price_guard_test.php',
   'web/tests/uc118_group_current_price_reader_fake_db.php',
   'web/tests/uc118_group_tier_scope_guard_pure.php',
@@ -46,8 +58,13 @@ const phpPureRunners = [
 const phpNoExtensionRunners = [
   // Uses a fake mysqli class; must run PHP without actual mysqli loaded.
   'web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php',
+  'web/tests/uc087_group_confirmation_read_no_db.php',
 ];
 const nodePureRunners = [
+  'web/tests/group_enrollment_channel_contract_test.cjs',
+  'web/tests/uc087_group_document_browser_pure.cjs',
+  'web/tests/uc087_group_staging_browser_pure.cjs',
+  'web/tests/uc087_group_confirmation_browser_pure.cjs',
   'web/tests/uc118_group_locked_price_wiring_test.cjs',
   'web/tests/uc118_group_html_rendering_wiring_test.cjs',
 ];
@@ -63,6 +80,10 @@ let failed = 0;
 const requiredManifest = {
   webFiles: [
     'DescompteGrup.php',
+    'pagina_descompte_grup.php',
+    'pagina_confirmacio_inscripcio_grup.php',
+    'ajax/mostrar_confirmacio_inscripcio_grup.php',
+    'js1619773569/mostrarConfirmacioInscripcioGrup.js',
     'ajax/afegirAlumne_desompteGrup.php',
     'ajax/enviaDades_DescompteGrup.php',
     'ajax/mostrar_resum_dades_descompte_grup.php',
@@ -71,6 +92,11 @@ const requiredManifest = {
   ],
   webRuntimeFiles: [
     'inc/Uc118GroupCurrentPriceGuard.php',
+    'inc/GroupEnrollmentConfirmation.php',
+    'inc/Uc087StudentDocument.php',
+    'inc/Uc087GroupStudentDocument.php',
+    'inc/Uc087LegacyStudentAccount.php',
+    'inc/Uc087EnrollmentSchemaGuard.php',
     'inc/Uc118GroupPresentedQuoteGate.php',
     'inc/Uc118GroupSummaryHtml.php',
     'inc/Uc118GroupTierScopeGuard.php',
