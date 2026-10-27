@@ -52,3 +52,17 @@ El gate `php sif/tests/run-uc058-implementation-offline.php` amb 12 suites ja é
 **GO DE MERGE / SMTP / FTP / DDL / FLAGS / COBRAMENT / AEAT: NO.**
 
 La següent fase és la validació de l'arbre complet amb les suites versionades i la publicació controlada a DEV quan s'autoritzi. No ampliar el perímetre d'UC-058 amb altres notificacions sense decisió canònica.
+
+
+## 6. Continuació de validació offline acotada · 27/10/2026
+
+**PHP real disponible en un entorn aïllat:** 8.4.24, sense checkout complet del repositori privat. S'han copiat i comparat amb el blob GitHub exacte els mètodes `ManualCourseReceiptNoticeService::queue`, `Uc023PostcommitManualNoticeRuntime::verifiedUc023Projection`, `verifiedUc047Summary` i `confirmedQueueResult` (FNV1a32 de cada cos i SHA de blob). En harnesses sintètics:
+- BEGIN incert, rollback, propietat de transacció, absència d'escriptures: **29/29 assercions PHP PASS**.
+- Identitat fiscal original, import/UUID/inscripció, resum UC-047, ACK outbox i estats reutilitzats: **31/31 assercions PHP PASS**.
+- Els dos harnesses fan `php -l` PASS, sense PDO real/MySQL/SMTP/HTTP.
+
+[Registre de prova, hashes, evidències i límits](../../05-proves-i-evidencies/UC-058/2026-10-27-php84-ack-smoke-60-assertions.json). **No és l'execució del gate de 12 suites ni del codi complet amb autoload**; no transferir el PASS a altres serveis.
+
+**Gate de 12 suites:** verificats a GitHub els 12 fitxers del runner, però **no executats nativament al checkout**. Els subrunners UC-047 utilitzen `proc_open` per a contractes offline addicionals; cal avaluar-ne la sortida completa. El CI remot comprovat ([run 40421480955](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40421480955)) té dos jobs `failure` amb `steps=[]`; és un bloqueig d'execució no classificable com a regressió o PASS del codi.
+
+Es preserva la decisió d'ajornar MySQL8, concurrència, HTTP, Redsys i SMTP/DEV fins a la fase conjunta de [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). Cap merge, canvi de flags, FTP, DDL, pagament, correu real o AEAT.
