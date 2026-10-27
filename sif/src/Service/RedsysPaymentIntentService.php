@@ -417,7 +417,12 @@ final class RedsysPaymentIntentService
         try{
             SensitiveDiscountPaymentFence::beforeIntent($db,[
                 'source_type'=>$sourceType,'source_id'=>$sourceId,'idpag'=>$idpag,'snapshot'=>$snapshot]);
-            $result=$this->persistFencedIntent($db,$intent,$responseContract);
+            // Preserve UC090's older-enrollment review gate as well as the
+            // canonical UC020b price-projection fence. Both cover replays.
+            $persist = fn(): array => $this->persistFencedIntent($db,$intent,$responseContract);
+            $result = in_array($sourceType, ['CURS','USOC_ALUMNE'], true)
+                ? (new LateDiscountCourseIntentReviewBoundary())->issue($db,(int)$sourceId,$persist)
+                : $persist();
             if($ownsTransaction)SensitiveDiscountCommitAcknowledgement::commit($db,'Bank intent commit requires reconciliation.');
             return $result;
         }catch(\Throwable $error){
