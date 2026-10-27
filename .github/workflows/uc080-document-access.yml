@@ -14,6 +14,11 @@ on:
       - 'sif/src/Service/PrivateDocumentStore.php'
       - 'sif/src/Service/InternalApiAuthenticator.php'
       - 'sif/public/api/documents/download.php'
+      - 'intranet/ajax/alumnes/sifDocument.php'
+      - 'intranet/SifInternalDocumentClient.php'
+      - 'intranet/js/alumnes-factura.js'
+      - 'intranet/tests/uc080-*.cjs'
+      - 'intranet/tests/run-uc080-*.php'
       - 'sif/tests/run-uc080-*.php'
       - 'documentacio/04-casos-us/UC-080/**'
   workflow_dispatch:
@@ -44,6 +49,7 @@ jobs:
           php -l sif/src/Service/InvoiceDocumentAccessService.php
           php -l sif/public/api/documents/download.php
           php -l sif/tests/run-uc080-document-access-no-db.php
+          php -l sif/tests/run-uc080-pdf-signature-no-db.php
           php -l sif/tests/run-uc080-hmac-claim-no-db.php
           php -l sif/tests/run-uc080-real-hmac-no-db.php
           php -l sif/tests/run-uc080-sif-audit-writer-no-db.php
@@ -51,6 +57,9 @@ jobs:
           php -l sif/tests/run-uc080-http-errors-no-db.php
           php -l sif/tests/run-uc080-unresolved-attempt-http-no-db.php
           php -l sif/src/Repository/SifAuditEventRepository.php
+          php -l intranet/ajax/alumnes/sifDocument.php
+          php -l intranet/SifInternalDocumentClient.php
+          php -l intranet/tests/run-uc080-pdf-proxy-http-no-db.php
       - name: Shared audit event writer rejects silent SQL failures (no DB)
         run: php sif/tests/run-uc080-sif-audit-writer-no-db.php
       - name: Signed request replay is always claimed (no DB)
@@ -59,12 +68,24 @@ jobs:
         run: php sif/tests/run-uc080-real-hmac-no-db.php
       - name: Access/denial audit is durable before bytes (no DB)
         run: php sif/tests/run-uc080-document-access-no-db.php
+      - name: Recipient PDF metadata must match actual verified PDF bytes (no DB)
+        run: php sif/tests/run-uc080-pdf-signature-no-db.php
       - name: Document endpoint redacts internal failures (synthetic config, no DB)
         run: php sif/tests/run-uc080-http-errors-no-db.php
       - name: Unresolved document access uses existing audit journal (loopback, fake PDO)
         run: php sif/tests/run-uc080-unresolved-attempt-http-no-db.php
       - name: Signed HTTP HMAC, scope and transversal audit (127.0.0.1 and fake PDO)
         run: php sif/tests/run-uc080-signed-denial-http-no-db.php
+      - name: Existing UC-036 Intranet disabled document gates (no DB)
+        run: php intranet/tests/run-uc036-document-disabled-gates-pure.php
+      - name: Real Intranet OFF HTTP routes remain safe
+        run: php intranet/tests/run-uc036-entrypoints-http-offline.php
+      - name: Intranet recipient PDF proxy over local HTTP (synthetic PAY)
+        run: php intranet/tests/run-uc080-pdf-proxy-http-no-db.php
+      - name: Existing invoice document action (Node DOM-free)
+        run: node intranet/tests/uc036-document-download-ui.test.cjs
+      - name: Only published PDF appears downloadable, signed client Accept=PDF
+        run: node intranet/tests/uc080-pdf-download-ui.test.cjs
       - name: Release manifest contains every required UC-080 production boundary
         run: |
           node - <<'NODE'

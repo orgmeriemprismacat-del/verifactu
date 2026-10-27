@@ -83,6 +83,16 @@ final class InvoiceDocumentAccessService
             throw $exception;
         }
 
+        // DEC-UC078-FORMATS: authorization and SHA-256 integrity alone are
+        // insufficient when a legacy metadata row is mislabeled as PDF.
+        // The PDF producer emits an exact %PDF- prefix; do not deliver XML,
+        // PNG or arbitrary bytes with application/pdf even if their stored
+        // hash matches. Never rewrite or regenerate immutable custody here.
+        if (!str_starts_with($bytes, '%PDF-')) {
+            $this->audit($actor, $document, 'FAILED', 'PDF_SIGNATURE_INVALID');
+            throw SifException::conflict('Stored fiscal document is not a PDF');
+        }
+
         $this->audit($actor, $document, 'ALLOWED', 'OK');
 
         return [
