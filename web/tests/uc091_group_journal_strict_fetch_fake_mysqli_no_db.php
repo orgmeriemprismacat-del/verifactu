@@ -61,13 +61,22 @@ require_once dirname(__DIR__).'/inc/Uc091GroupTierQuoteJournal.php';
 $pass = 0;
 $fail = [];
 $call = static function(string $method, mysqli $db, mixed ...$arguments): mixed {
-    $result = (new ReflectionMethod(Uc091GroupTierQuoteJournal::class, $method))
-        ->invoke(null, $db, ...$arguments);
+    $result = null;
+    $failure = null;
+    try {
+        $result = (new ReflectionMethod(Uc091GroupTierQuoteJournal::class, $method))
+            ->invoke(null, $db, ...$arguments);
+    } catch (Throwable $e) {
+        $failure = $e;
+    }
+    // Check cleanup even when a fetch/query/binding throws. LogicException
+    // is intentionally NOT caught by $deny(), so broken cleanup cannot pass.
     if (!($db->last instanceof mysqli_stmt) || !$db->last->closed
         || count($db->queries) !== 1 || !str_contains($db->queries[0], 'SELECT ')
         || preg_match('/\\b(?:UPDATE|INSERT|DELETE)\\b/i', $db->queries[0])) {
-        throw new RuntimeException('UC091 fake lookup must be read-only and closed');
+        throw new LogicException('UC091 fake lookup must be read-only and closed');
     }
+    if ($failure !== null) throw $failure;
     return $result;
 };
 $ok = static function(string $name, callable $fn) use (&$pass,&$fail): void {
