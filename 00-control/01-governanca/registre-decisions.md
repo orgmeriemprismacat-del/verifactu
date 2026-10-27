@@ -1,5 +1,15 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03 — fusió de codi amb QA postpujada
+
+**ACORDADA EXPRESSAMENT** per la responsable: «JA HEM DIT QUE LES PROVES I VALIDACIONS ES FARAN DESPRÉS DE PENJAR EL CODI. CREA UNA ISSUE PER A AIXÒ I SI ESTÀ TOT IMPLEMENTAT FUSIONA AMB EL MAIN». Autoritza fusionar el codi complet UC-080 de PR #1373 sense esperar els tests postpujada, registrats a [issue #1376](https://github.com/orgmeriemprismacat-del/verifactu/issues/1376). [Decisió expressa, límits i procedència](DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03.md). **No autoritza** activar flags, aplicar DDL/FTP, dades reals, SMTP, AEAT ni qualificar d'executades proves ajornades. Supera exclusivament la restricció anterior «no fusionar abans de QA».
+
+
+## 2026-10-27 · DEC-UC080-GRANTS-EXTERNS-2026-10-27-02 — PENDENT DE DECISIÓ
+
+**PROPOSADA, NO APROVADA PER A ACTIVACIÓ:** la responsable ha encarregat expressament aplicar les integracions de UC-080. El codi preparatori de la PR #1373 ara inclou emissió/revocació amb auditoria atòmica, resolutor privat d'identitat UC-102/126 per evidència aprovada, API administrativa i de campus HMAC i portal Moodle amb CSRF; **totes les rutes continuen OFF per defecte**. El procediment de verificació fiscal i representació, rol d'issuer i autorització de l'activació encara són decisions pendents. No s'admet permís per email/IDPAG/UUID. [Decisió pendent i criteris de seguretat](DEC-UC080-GRANTS-EXTERNS-2026-10-27-02.md). Branca `feat/uc080-external-access-grants-20261027`; no compleix encara el criteri global `DESENVOLUPAMENT COMPLET` ni autoritza executar DDL/activar flags.
+
+
 ## 2026-10-27 · DEC-UC078-INTEGRACIO-MAIN-2026-10-27-01 — integració de codi al main
 
 **ACORDADA EXPRESSAMENT** («SI ESTÀ COMPLET, INTEGRA-HO AMB EL MAIN»): #1362 integrada amb commit `b97250c3007ea6686fef71985165450e91dea53e` i #1369 integrada amb `3b9dadb5014a99cb8006ab7ed13ee553b8e04c01`. Desenvolupament complet del perímetre **intern** de PDF amb QR, custòdia, HMAC, accés i auditoria al codi de main, amb blobs propietaris seleccionats de #1363 i QA #1288. No equival a CI/E2E/MySQL/host/QR òptic verificats, ni a accés extern, flags, DDL, FTP, SMTP, AEAT, desplegament o validació fiscal. [Decisió canònica](DEC-UC078-INTEGRACIO-MAIN-2026-10-27-01.md).

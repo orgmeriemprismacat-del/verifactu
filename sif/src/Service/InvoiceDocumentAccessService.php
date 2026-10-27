@@ -136,6 +136,7 @@ final class InvoiceDocumentAccessService
             'uuid_factura' => (string) $document['UUID_FACTURA'],
             'action' => 'DOWNLOAD',
             'result' => $result,
+            'token_fingerprint' => $actor['token_fingerprint'] ?? null,
             'actor_type' => $actor['actor_type'] ?? 'INTERNAL_USER',
             'actor_id' => $actor['actor_id'] ?? null,
             'actor_role' => $role,

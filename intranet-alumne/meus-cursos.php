@@ -113,6 +113,9 @@ $uc106LegacyCampusScriptsAllowed = $uc106RuntimeCanLoadLegacy
 			<div class="mainpanel h-100 position-relative float-right ps active">
 				<nav data-uc106-navigation="1" aria-label="Pagaments dels cursos">
 					<a href="/intranet-alumnes/pagaments-cursos.php">Pagaments dels meus cursos</a>
+                    <?php if (getenv('SIF_UC080_EXTERNAL_ENABLED') === '1'): ?>
+                    <a href="/intranet-alumnes/meus-documents.php">Documents fiscals</a>
+                    <?php endif; ?>
 				</nav>
 			</div>
 		</div>
