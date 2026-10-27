@@ -25,6 +25,8 @@ final class Uc080FakePDO extends PDO
     public array $invoice = [];
     public array $auditRows = [];
     public bool $failAuditPrepare = false;
+    public bool $failDocumentPrepare = false;
+    public bool $failDocumentExecute = false;
     public bool $failAuditExecute = false;
     public bool $activeTransaction = false;
     public bool $startTransactionOnAudit = false;
@@ -43,6 +45,9 @@ final class Uc080FakePDO extends PDO
         if ($this->failAuditPrepare && str_contains($query, 'INSERT INTO fiscal_document_access')) {
             return false; // Simulate PDO::ERRMODE_SILENT.
         }
+        if ($this->failDocumentPrepare && str_contains($query, 'FROM factura_documents')) {
+            return false; // Document lookup must fail closed, not return 404.
+        }
         return new Uc080FakeStatement($this, $query);
     }
 }
@@ -55,6 +60,9 @@ final class Uc080FakeStatement extends PDOStatement
 
     public function execute(?array $params = null): bool
     {
+        if ($this->database->failDocumentExecute && str_contains($this->sql, 'FROM factura_documents')) {
+            return false; // A silently failed SELECT is not proof of 404.
+        }
         if (str_contains($this->sql, 'INSERT INTO fiscal_document_access')) {
             if ($this->database->failAuditExecute) {
                 return false; // Simulate a silent failed INSERT.
@@ -188,6 +196,15 @@ try {
         $db->$property = true;
         $expectAuditFailure(fn () => $service->download($actor, 1), 'silent audit SQL failure blocks delivery: ' . $property);
         $check(count($db->auditRows) === $before, 'failed audit cannot be recorded as successful');
+        $db->$property = false;
+    }
+
+    // A failed SQL SELECT is NOT the same as an absent document: preserve 503.
+    foreach (['failDocumentPrepare', 'failDocumentExecute'] as $property) {
+        $before = count($db->auditRows);
+        $db->$property = true;
+        $expectError(fn () => $service->download($actor, 1), 503, 'failed document SELECT is unavailable: ' . $property);
+        $check(count($db->auditRows) === $before, 'failed SELECT does not invent a fiscal audit row');
         $db->$property = false;
     }
 
