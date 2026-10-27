@@ -42,6 +42,11 @@ final class PrivatePaymentNotificationWorker
         if ($limit < 1 || $limit > 100) {
             throw new \InvalidArgumentException('Notification batch limit must be 1..100');
         }
+        // Batch entrypoint has the same pre-I/O safety fence as processOne().
+        // A bad real-send configuration must not even enumerate outbox rows.
+        if ($sendReal && $this->transport === null) {
+            throw new \LogicException('Real notification delivery has no configured transport');
+        }
         $eligible = self::APPROVED_CODES;
         $codes = implode(', ', array_map(
             static fn(string $code): string => "'" . $code . "'",
