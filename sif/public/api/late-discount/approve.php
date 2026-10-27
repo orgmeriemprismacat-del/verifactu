@@ -45,7 +45,7 @@ try {
     }
     $keys = array_keys($p);sort($keys,SORT_STRING);
     if ($keys !== ['action','approval_id','approval_request_id','intake_request_id']
-        || ($p['action'] ?? null) !== 'approve') {
+        || !in_array($p['action'] ?? null, ['preview','approve'], true)) {
         throw SifException::validation('UC090 action must be an exact approval command.');
     }
     $request = $p['intake_request_id'] ?? null;
@@ -89,6 +89,32 @@ try {
     if ($db->inTransaction()) throw SifException::conflict('UC090 approval transaction unavailable.');
     $db->beginTransaction();
     try {
+        if ($p['action'] === 'preview') {
+            // Lock in the same order as approval; do not mutate any commercial,
+            // fiscal or money ledger. A later approve always rechecks all data.
+            (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())
+                ->lockInscription($db, $enrollment);
+            $intake = (new \Prisma\Sif\Service\LateDiscountPostpaymentRequestEvidenceReader())
+                ->inspect($db, $request, $enrollment, $payment);
+            $decision = $source($db, $approvalId, $approvalRequestId,
+                $intake['source_ref'], $enrollment, $payment);
+            $db->rollBack();
+            JsonResponse::send(['ok'=>true,'result'=>[
+                'status'=>'COMMERCIAL_PREVIEW_REVIEW_ONLY',
+                'approval_id'=>$approvalId,
+                'request_id'=>$request,
+                'before_net_cents'=>$decision['before_net_cents'],
+                'after_net_cents'=>$decision['after_net_cents'],
+                'candidate_reduction_cents'=>$decision['before_net_cents'] - $decision['after_net_cents'],
+                'rule_ref'=>$decision['rule_ref'],
+                'rule_version'=>$decision['rule_version'],
+                'private_review_verified'=>true,
+                'commercial_approval_granted'=>false,
+                'fiscal_effect_authorized'=>false,
+                'financial_effect_authorized'=>false,
+            ]]);
+            return;
+        }
         $result = (new LateDiscountPostpaymentApprovalJournal(Closure::fromCallable($source)))
             ->recordFromIntakeWithCoverage($db,$request,$approvalId,$approvalRequestId,
                 $enrollment,$payment);
