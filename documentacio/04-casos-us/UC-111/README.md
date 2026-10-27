@@ -1,6 +1,11 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
-**Tall vigent · cinc fronts consolidats:** [integració #1018/#915/#965/#1044/#1046,
+**Tall vigent · fases durables:** [Secretaria/outbox/concessions, 726 comprovacions
+noves, 156 lints i regressions compartides](2026-10-27-fases-durables-i-concessions.md).
+BEGIN/SQL/COMMIT comprovats, fonts unívoques, WEB confirmat i lot interromput si
+el rollback deixa una transacció oberta. 503 i gates OFF preservats.
+
+**Tall anterior · cinc fronts consolidats:** [integració #1018/#915/#965/#1044/#1046,
 correccions, 150 lints i suite offline completa](2026-10-27-integracio-consolidada.md).
 Una única implementació canònica per path; dependències presents a la candidata.
 Quarantena HTTP de Secretaria, gates OFF i qualificació d'entorn pendents.

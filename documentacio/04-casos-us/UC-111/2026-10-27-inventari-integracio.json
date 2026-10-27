@@ -145,14 +145,16 @@
       "main_blob_before": "68b96c759bfafa6d76d4c88aa2dfe7956597e5b2",
       "priority": "P0",
       "state": "INTEGRAT_PROVAT_OFFLINE",
-      "action": "BLOB_CANONIC_CONSERVAT",
+      "action": "CORRECCIO_DURABILITAT_POST_INTEGRACIO",
       "dependencies": [
         "UC111 #1109",
         "main vigent",
         "esquema i gates no activats"
       ],
-      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
-      "destination_blob": "f088d5ade0c5cb2ae139862750ea3de443d9628e"
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-fases-durables-i-concessions-offline.txt",
+      "destination_blob": "e0d913276fbe4e2f2e34eaf5ed1a6a53c4392fbd",
+      "destination_blob_before_durable_followup": "f088d5ade0c5cb2ae139862750ea3de443d9628e",
+      "evidence_before_durable_followup": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt"
     },
     {
       "pr": 1018,
@@ -221,14 +223,16 @@
       "main_blob_before": "4d560e663c148f399dd9996b14bd85f5e059b7f0",
       "priority": "P0",
       "state": "INTEGRAT_PROVAT_OFFLINE",
-      "action": "BLOB_CANONIC_CONSERVAT",
+      "action": "CORRECCIO_DURABILITAT_POST_INTEGRACIO",
       "dependencies": [
         "UC111 #1109",
         "main vigent",
         "esquema i gates no activats"
       ],
-      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
-      "destination_blob": "afce182e3c694ffd388699eeae9b5cdf40411f27"
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-fases-durables-i-concessions-offline.txt",
+      "destination_blob": "5130f927d4a4cd2fdbb4dddfb1ec0826851b8e31",
+      "destination_blob_before_durable_followup": "afce182e3c694ffd388699eeae9b5cdf40411f27",
+      "evidence_before_durable_followup": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt"
     },
     {
       "pr": 1018,
@@ -240,14 +244,16 @@
       "main_blob_before": "c3e1b2d479d273f8e44a6e4114b71226e199c620",
       "priority": "P0",
       "state": "INTEGRAT_PROVAT_OFFLINE",
-      "action": "BLOB_CANONIC_CONSERVAT",
+      "action": "CORRECCIO_DURABILITAT_POST_INTEGRACIO",
       "dependencies": [
         "UC111 #1109",
         "main vigent",
         "esquema i gates no activats"
       ],
-      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
-      "destination_blob": "e9b33fa8aa6c1e216361a7d07057cb0a469a50ce"
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-fases-durables-i-concessions-offline.txt",
+      "destination_blob": "0d3473d848e2fb9090b8f3ea0cb24893429e7263",
+      "destination_blob_before_durable_followup": "e9b33fa8aa6c1e216361a7d07057cb0a469a50ce",
+      "evidence_before_durable_followup": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt"
     },
     {
       "pr": 1018,
@@ -449,14 +455,16 @@
       "main_blob_before": "8e2595ba5622dd705be619b56079759317226efd",
       "priority": "P0",
       "state": "DOCUMENTACIO_CONSERVADA",
-      "action": "CONCILIAT_AMB_MAIN_O_CORRECCIO_REVISADA",
+      "action": "DOCUMENTACIO_CONTINUACIO_DURABILITAT",
       "dependencies": [
         "UC111 #1109",
         "main vigent",
         "esquema i gates no activats"
       ],
-      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
-      "destination_blob": "e14dd3ce101660df9842fdfe798833e92a97bd41"
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-fases-durables-i-concessions-offline.txt",
+      "destination_blob": "6f42285343ef06db334f64f27e048a50c7ee4518",
+      "destination_blob_before_durable_followup": "e14dd3ce101660df9842fdfe798833e92a97bd41",
+      "evidence_before_durable_followup": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt"
     },
     {
       "pr": 915,
@@ -1399,5 +1407,10 @@
   },
   "verification_scope": "offline; cap hosting/SQL real ni activació",
   "main_after_reconciliation": "1232ce6906fa06949d88aa495093e66599af4a8a",
-  "reconciliation_commit": "6168edac45587c811836fb64c19943bd81dafb45"
+  "reconciliation_commit": "6168edac45587c811836fb64c19943bd81dafb45",
+  "durable_followup": {
+    "decision": "DEC-UC111-CONTINUACIO-TRANSACCIONS-2026-10-27-03",
+    "starting_head": "b82a23e77e66b7b66e6a0c776e55867eb80d4775",
+    "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-fases-durables-i-concessions-offline.txt"
+  }
 }

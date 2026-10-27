@@ -85,6 +85,10 @@ final class Uc019OutboxSpyStmt extends PDOStatement
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         if ($this->kind === 'web') return [$this->db->web];
+        if ($this->kind === 'lookup') {
+            $row = $this->fetch($mode);
+            return is_array($row) ? [$row] : [];
+        }
         throw new RuntimeException('Unexpected fetchAll');
     }
     public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed

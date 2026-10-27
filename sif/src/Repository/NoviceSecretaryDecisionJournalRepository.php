@@ -128,6 +128,7 @@ final class NoviceSecretaryDecisionJournalRepository
         string $requestId,
         string $actorId
     ): array {
+        $this->assertCommittedLegacy($legacyDb);
         return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId): array {
             $row = $this->owned($sifDb, $requestId, $actorId);
             $status = $this->matchingLegacyStatus($sifDb, $legacyDb, $row);
@@ -156,6 +157,7 @@ final class NoviceSecretaryDecisionJournalRepository
         string $requestId,
         string $actorId
     ): array {
+        $this->assertCommittedLegacy($legacyDb);
         return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId): array {
             $row = $this->owned($sifDb, $requestId, $actorId);
             $desired = (int) $row['DESIRED_VALIDAT'];
@@ -187,6 +189,7 @@ final class NoviceSecretaryDecisionJournalRepository
         string $actorId,
         string $secretaryEmail
     ): array {
+        $this->assertCommittedLegacy($legacyDb);
         // The secretary address must come from trusted server configuration,
         // never a browser-controlled field. Both recipient hashes are checked.
         $secretaryHash = $this->normalizedEmailHash($secretaryEmail);
@@ -341,8 +344,9 @@ final class NoviceSecretaryDecisionJournalRepository
              ORDER BY REQUESTED_AT, UUID_JOURNAL
              LIMIT ?"
         );
-        $stmt->bindValue(1, $limit, \PDO::PARAM_INT);
-        $stmt->execute();
+        if ($stmt === false || !$stmt->bindValue(1, $limit, \PDO::PARAM_INT) || !$stmt->execute()) {
+            throw SifException::unavailable('Secretary journal candidate read failed.');
+        }
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
@@ -503,20 +507,38 @@ final class NoviceSecretaryDecisionJournalRepository
 
     private function one(\PDO $db, string $sql, array $parameters): ?array
     {
-        return $this->many($db, $sql, $parameters)[0] ?? null;
+        $rows = $this->many($db, $sql, $parameters);
+        if (count($rows) > 1) {
+            throw SifException::conflict('Ambiguous secretary journal source.');
+        }
+        return $rows[0] ?? null;
     }
 
     private function many(\PDO $db, string $sql, array $parameters): array
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($parameters);
+        if ($stmt === false || !$stmt->execute($parameters)) {
+            throw SifException::unavailable('Secretary journal source read failed.');
+        }
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
     private function exec(\PDO $db, string $sql, array $parameters): void
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($parameters);
+        if ($stmt === false || !$stmt->execute($parameters)) {
+            throw SifException::unavailable('Secretary journal write failed.');
+        }
+        if ($stmt->rowCount() !== 1) {
+            throw SifException::conflict('Secretary journal phase did not update exactly one row.');
+        }
+    }
+
+    private function assertCommittedLegacy(\PDO $db): void
+    {
+        if ($db->inTransaction()) {
+            throw new \LogicException('Secretary journal requires committed WEB observations.');
+        }
     }
 
     private function transaction(\PDO $db, callable $callback): array
@@ -524,10 +546,14 @@ final class NoviceSecretaryDecisionJournalRepository
         if ($db->inTransaction()) {
             throw new \LogicException('Secretary decision journal owns its SIF transaction.');
         }
-        $db->beginTransaction();
+        if (!$db->beginTransaction()) {
+            throw SifException::unavailable('Could not start secretary decision journal.');
+        }
         try {
             $result = $callback();
-            $db->commit();
+            if (!$db->commit()) {
+                throw SifException::unavailable('Secretary journal commit outcome requires review.');
+            }
             return $result;
         } catch (\Throwable $e) {
             if ($db->inTransaction()) {

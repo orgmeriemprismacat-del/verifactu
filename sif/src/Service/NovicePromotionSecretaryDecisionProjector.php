@@ -35,8 +35,8 @@ final class NovicePromotionSecretaryDecisionProjector
         string $secretaryActor,
         ?\DateTimeImmutable $decidedAt = null
     ): array {
-        if ($sifDb->inTransaction()) {
-            throw new \LogicException('Decision projection must start its own SIF transaction.');
+        if ($sifDb->inTransaction() || $legacyDb->inTransaction()) {
+            throw new \LogicException('Decision projection requires committed WEB and its own SIF transaction.');
         }
 
         $secretaryActor = trim($secretaryActor);
@@ -44,7 +44,9 @@ final class NovicePromotionSecretaryDecisionProjector
             throw SifException::validation('Origin operation and authenticated actor are required.');
         }
 
-        $sifDb->beginTransaction();
+        if (!$sifDb->beginTransaction()) {
+            throw SifException::unavailable('Could not start secretary decision projection.');
+        }
         try {
             $operation = $this->one(
                 $sifDb,
@@ -139,7 +141,7 @@ final class NovicePromotionSecretaryDecisionProjector
                         throw SifException::conflict('Projected decision is inconsistent with payment gate.');
                     }
 
-                    $sifDb->commit();
+                    $this->commit($sifDb);
                     return [
                         'uuid_validation' => (string) $existing[0]['UUID_VALIDATION'],
                         'decision' => $status,
@@ -158,7 +160,7 @@ final class NovicePromotionSecretaryDecisionProjector
                          VALIDATED_AT = ?, VALIDATED_BY = ?, REJECTION_REASON = ?
                      WHERE UUID_VALIDATION = ? AND STATUS = ?'
                 );
-                $updatedValidation->execute([
+                if ($updatedValidation === false || !$updatedValidation->execute([
                     $status,
                     NovicePromotionGrantService::RULE_VERSION,
                     $ruleSnapshot,
@@ -167,7 +169,9 @@ final class NovicePromotionSecretaryDecisionProjector
                     $approved ? null : 'SECRETARY_DENIED',
                     $uuidValidation,
                     'PENDING',
-                ]);
+                ])) {
+                    throw SifException::unavailable('Secretary validation update failed.');
+                }
                 if ($updatedValidation->rowCount() !== 1) {
                     throw SifException::conflict('Novice validation changed while recording secretary decision.');
                 }
@@ -210,12 +214,14 @@ final class NovicePromotionSecretaryDecisionProjector
                      CLASSIFICATION_REASON = 'NOVICE_DECIDED'
                  WHERE UUID_OPERATION = ? AND STATUS = 'PENDING_VALIDATION'"
             );
-            $updated->execute([$uuidOperation]);
+            if ($updated === false || !$updated->execute([$uuidOperation])) {
+                throw SifException::unavailable('Secretary operation update failed.');
+            }
             if ($updated->rowCount() !== 1) {
                 throw SifException::conflict('JASOM state changed while recording secretary decision.');
             }
 
-            $sifDb->commit();
+            $this->commit($sifDb);
             return [
                 'uuid_validation' => $uuidValidation,
                 'decision' => $status,
@@ -236,19 +242,34 @@ final class NovicePromotionSecretaryDecisionProjector
 
     private function one(\PDO $db, string $sql, array $parameters): ?array
     {
-        return $this->many($db, $sql, $parameters)[0] ?? null;
+        $rows = $this->many($db, $sql, $parameters);
+        if (count($rows) > 1) {
+            throw SifException::conflict('Ambiguous secretary operation source.');
+        }
+        return $rows[0] ?? null;
     }
 
     private function many(\PDO $db, string $sql, array $parameters): array
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($parameters);
+        if ($stmt === false || !$stmt->execute($parameters)) {
+            throw SifException::unavailable('Secretary projection source read failed.');
+        }
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
     private function execute(\PDO $db, string $sql, array $parameters): void
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($parameters);
+        if ($stmt === false || !$stmt->execute($parameters)) {
+            throw SifException::unavailable('Secretary projection write failed.');
+        }
+    }
+
+    private function commit(\PDO $db): void
+    {
+        if (!$db->commit()) {
+            throw SifException::unavailable('Secretary projection commit outcome requires review.');
+        }
     }
 }

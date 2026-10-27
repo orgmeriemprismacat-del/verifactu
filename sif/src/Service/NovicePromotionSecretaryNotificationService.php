@@ -29,8 +29,8 @@ final class NovicePromotionSecretaryNotificationService
         \PDO $legacyDb,
         string $uuidOperation
     ): array {
-        if ($sifDb->inTransaction()) {
-            throw new \LogicException('Secretary notification enqueue owns its SIF transaction.');
+        if ($sifDb->inTransaction() || $legacyDb->inTransaction()) {
+            throw new \LogicException('Secretary notification requires committed WEB and its own SIF transaction.');
         }
 
         $uuidOperation = strtolower(trim($uuidOperation));
@@ -38,7 +38,9 @@ final class NovicePromotionSecretaryNotificationService
             throw SifException::validation('A staged JASOM operation is required for secretary notification.');
         }
 
-        $sifDb->beginTransaction();
+        if (!$sifDb->beginTransaction()) {
+            throw SifException::unavailable('Could not start secretary notification enqueue.');
+        }
         try {
             // Lock the operation and validation against concurrent notification
             // attempts. The outbox enforces UNIQUE idempotency across workers.
@@ -126,7 +128,9 @@ final class NovicePromotionSecretaryNotificationService
                 ];
             }
 
-            $sifDb->commit();
+            if (!$sifDb->commit()) {
+                throw SifException::unavailable('Secretary notification commit outcome requires review.');
+            }
             return ['decision' => (string) $sif['DECISION_STATUS'], 'notifications' => $results];
         } catch (\Throwable $exception) {
             if ($sifDb->inTransaction()) {
@@ -139,7 +143,9 @@ final class NovicePromotionSecretaryNotificationService
     private function many(\PDO $db, string $query, array $params): array
     {
         $stmt = $db->prepare($query);
-        $stmt->execute($params);
+        if ($stmt === false || !$stmt->execute($params)) {
+            throw SifException::unavailable('Secretary notification source read failed.');
+        }
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 

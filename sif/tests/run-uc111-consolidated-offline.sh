@@ -12,8 +12,12 @@ for file in web/inc/Uc111*.php web/inc/SifNovice*.php web/inc/CourseRegistration
     web/tests/uc111*.php web/tests/support/Uc111Jasom*.php \
     sif/src/Service/NovicePromotion*.php sif/src/Service/NoviceSecretary*.php \
     sif/src/Service/FilesystemNovice*.php sif/src/Repository/NoviceSecretary*.php \
+    sif/src/Repository/NotificationOutboxRepository.php \
     sif/public/api/novice-promotion/*.php sif/scripts/process-novice-grants.php \
     sif/scripts/process-uc111-secretary-outbox.php sif/config/sif.php sif/tests/run-uc111*.php \
+    sif/tests/support/Uc111FaultPdo.php \
+    sif/tests/run-uc019-secretaria-outbox-no-db.php sif/tests/run-uc019-secretaria-request-boundary-no-db.php \
+    sif/tests/run-uc002-manual-notice-offline.php \
     intranet/*Novice*.php intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php \
     intranet/tests/*uc111*.php intranet-alumne/titulacio-docent-novell.php \
     intranet-alumne/ajax/cursos/enviarTitulacioNovell.php intranet-alumne/tests/uc111*.php; do
@@ -27,6 +31,9 @@ for file in sif/tests/run-uc111*.php; do
         "$storage_php" "$file"
     else "$runtime_php" "$file"; fi
 done
+for file in sif/tests/run-uc019-secretaria-outbox-no-db.php \
+    sif/tests/run-uc019-secretaria-request-boundary-no-db.php \
+    sif/tests/run-uc002-manual-notice-offline.php; do "$runtime_php" "$file"; done
 for file in intranet/tests/uc111-legacy-decision-writer-runtime-test.php \
     intranet/tests/uc111-legacy-decision-writer-structural-test.php \
     intranet/tests/uc111-novice-lookup-source-test.php \

@@ -1,5 +1,12 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC111-CONTINUACIO-TRANSACCIONS-2026-10-27-03
+
+Encàrrec exprés «continua amb la implementacio»: completar les correccions de
+durabilitat de Secretaria/outbox/concessions i provar errors de BEGIN/SQL/COMMIT
+amb PDO simulat. Mateixes regles aprovades i gates OFF; 503 HTTP preservat.
+[Contracte, restriccions i traça](DEC-UC111-CONTINUACIO-TRANSACCIONS-2026-10-27-03.md).
+
 ## 2026-10-27 · DEC-UC111-INTEGRACIO-DEPENDENCIES-2026-10-27-02
 
 Encàrrec exprés «fes»: consolidar els fronts #1018/#915/#965/#1044/#1046 revisats
