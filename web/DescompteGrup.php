@@ -2223,27 +2223,25 @@ class DescompteGrup {
 			// BEFORE the first commercial INSERT. Course/price/tier row locks
 			// remain held by this WEB transaction until COMMIT or ROLLBACK.
 			// No email or external call may occur while these locks are held.
-			$lockedCurrentGroupPrice = $priceGuard->loadCurrent(
-				$connexio->connexio, (string) $codiCurs, (int) $any,
-				(string) $edicio, $numAlumnes, true
-			);
 			try {
+				$lockedCurrentGroupPrice = $priceGuard->loadCurrent(
+					$connexio->connexio, (string) $codiCurs, (int) $any,
+					(string) $edicio, $numAlumnes, true
+				);
 				Uc118GroupCurrentPriceGuard::assertSamePriceId(
 					$this->groupQuotedPriceId, $lockedCurrentGroupPrice['priceId']
 				);
 				Uc118GroupCurrentPriceGuard::assertSameOffer(
 					$offeredGroupPrice, $lockedCurrentGroupPrice, $numAlumnes
 				);
-			} catch (DomainException $changedAfterEmail) {
-				// The pre-INSERT internal email may already have been accepted.
-				// Keep only an irreversible key fingerprint, never student details.
-				// This log is diagnostic, NOT a durable recovery journal.
-				error_log('UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL key_sha256=' .
+			} catch (Throwable $changedAfterEmail) {
+				// SQL, scope, tier and amount errors can all occur here AFTER SMTP.
+				// Never let a newly introduced DomainException escape as HTTP 409.
+				// No personal details or sensitive SQL are written to diagnostics.
+				error_log('UC118_GROUP_LOCKED_RECHECK_AFTER_INTERNAL_MAIL key_sha256=' .
 					hash('sha256', $groupRequestKey) . '; manual_review_required');
-				// Return an uncertain-outcome error, never a safe-to-retry 409.
 				throw new RuntimeException(
-					'UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL', 0,
-					$changedAfterEmail
+					'UC118_GROUP_LOCKED_RECHECK_REVIEW_REQUIRED', 0, $changedAfterEmail
 				);
 			}
 			// UNIQUE REQUEST_KEY i alta transaccional: no hi ha duplicacio amb reintents.
