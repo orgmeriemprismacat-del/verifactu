@@ -20,6 +20,7 @@ const phpSources = [
   'web/ajax/mostrar_resum_dades_descompte_grup.php',
   'web/inc/Uc118GroupCurrentPriceGuard.php',
   'web/inc/Uc118GroupStorageEngineGuard.php',
+  'web/inc/Uc118GroupEditionDetailsReader.php',
   'web/inc/Uc087StudentDocument.php',
   'web/inc/Uc087GroupStudentDocument.php',
   'web/inc/Uc087LegacyStudentAccount.php',
@@ -63,6 +64,7 @@ const phpNoExtensionRunners = [
   'web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php',
   'web/tests/uc091_group_journal_strict_fetch_fake_mysqli_no_db.php',
   'web/tests/uc118_group_storage_engine_fake_mysqli_no_db.php',
+  'web/tests/uc118_group_edition_details_fake_mysqli_no_db.php',
   'web/tests/uc091_group_quote_journal_fake_mysqli_no_db.php',
   'web/tests/uc091_group_quote_journal_native_no_db.php',
   'web/tests/uc087_group_confirmation_read_no_db.php',
@@ -104,6 +106,7 @@ const requiredManifest = {
   webRuntimeFiles: [
     'inc/Uc118GroupCurrentPriceGuard.php',
     'inc/Uc118GroupStorageEngineGuard.php',
+    'inc/Uc118GroupEditionDetailsReader.php',
     'inc/GroupEnrollmentConfirmation.php',
     'inc/Uc087StudentDocument.php',
     'inc/Uc087GroupStudentDocument.php',
