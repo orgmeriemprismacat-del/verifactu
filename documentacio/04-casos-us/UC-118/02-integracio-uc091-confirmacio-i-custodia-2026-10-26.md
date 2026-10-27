@@ -61,3 +61,27 @@ Executar `php -l` als cinc PHP nous/modificats, `php web/tests/uc118_group_prese
 S'ha reforçat el traspàs de les inscripcions efectivament inserides cap al journal UC-091: `Uc118Uc091GroupHandoff::stageBeforeCommit` rebutja **identificadors de matrícula repetits** abans d'invocar cap consulta o escriptor del journal. La seqüència continua exigint IDs en forma de llista i recompte entre 3 i 2.000; el guard intern de UC-091 comprova després els IDs contra les files bloquejades, la tarifa, `IDPAG` i `PAYLOAD_SHA256`. S'ha afegit un cas de regressió al runner PHP `web/tests/uc118_uc091_handoff_pure.php`.
 
 **Evidència del torn:** 5/5 comprovacions estructurals sobre blobs GitHub (unicitat pre-DB, cas de test, ordre abans del COMMIT, verificació POST abans de l'alta i absència de secret HMAC serialitzat). **No és execució del runner PHP ni prova MySQL.** Es conserva el NO-GO de la migració, concurrència, proves natives i decisió de precedència `descomptes_grup.CURS/MES`. Sense merge, DDL, FTP ni desplegament.
+
+
+## Reconciliació efectiva amb UC-087 de main (27/10/2026) — tall nou, encara DRAFT/NO-GO
+
+**Codi preservat selectivament, sense fusionar main:** font de la UC-087 integrada a `main@1232ce6906fa06949d88aa495093e66599af4a8a`, incloent `Uc087StudentDocument`, `Uc087GroupStudentDocument`, `Uc087LegacyStudentAccount`, `Uc087EnrollmentSchemaGuard`, les versions tipades `Uc107MysqliEnrollmentMutexStore`, `Uc107EnrollmentMutex`, `Uc107EnrollmentReceipt`, les pantalles de document acadèmic i el lector de confirmació de grup. No s'ha copiat un directori original ni creat un segon writer.
+
+### Canvis coordinats
+
+1. **Alta participant:** `DescompteGrup::afegirDadesAlumne` reté el guard de grup ja COMMITTED, límit actual 500 (real UC107), deduplicació del document normalitzat i invalidació immediata de la proposta UC118; a continuació normalitza `tipus_document`, `pais_emissor_document`, document, i desa les posicions 11/12 sense desplaçar les 11 històriques. El POST `afegirAlumne_desompteGrup.php` exigeix els dos camps nous i conserva POST+CSRF.
+2. **Idempotència i preflight:** el lector `groupEnrollmentCommittedToken` s'ha reconciliat amb `main`: `LIMIT 2`, `store_result`, `num_rows`, EOF exacte i `errno`, amb hash antic només en recuperació d'una fila ja confirmada. Les altes **noves** exigeixen `Uc087GroupStudentDocument::map`, migració documental i estructura `USUARI INT` compatible, i càlcul del valor acadèmic sense truncaments abans d'IDPAG o correus. `Uc107MysqliEnrollmentMutexStore` rep el mapa de documents per acreditar col·lisions de tipus/país sota el lock preexistent.
+3. **INSERT transaccional:** les inscripcions guarden `TIPUS_DOCUMENT` i `PAIS_EMISSOR_DOCUMENT`, `USUARI` verificat i `DATA_INSC=CURRENT_TIMESTAMP` sense alterar la transacció WEB ni l'estadi de la quota UC091. Contracte font: **27 placeholders = 27 tipus mysqli = 27 variables**. Els IDs físics realment inserits arriben al journal comercial abans d'un únic COMMIT.
+4. **Navegador i recuperació:** el JS prové de la versió segura UC087 (single-flight, validació acadèmica, marcador numèric de sessió, prohibició de repetir un POST de participant amb ACK desconegut). S'hi incorpora la casella i els tokens UC118/UC091 només del GET previ. El token de confirmació d'inscripció es lliura a PAY per `POST confirmationToken`, amb ruta `sif/config/pay-web-routes.php` reconciliada; mai com a URL llegat o token fiscal improvisat.
+5. **Inventari WEB/PAY candidat:** `sif/config/pay-domain-deployment.json` declara 137 `webFiles` i 693 `webRuntimeFiles`, únics. `sif/config/pay-web-dependencies.json` inclou els nous lectors i els components UC087. Es conserva el manifest **només a la branca DRAFT**, no equival a cap paquet FTP o runtime verificat.
+
+### Proves i evidència reals d'aquest treball
+
+- Contracte de font UC118 amb adaptadors de fitxers V8: **175/175 PASS**.
+- Contracte de canal WEB / ruta PAY amb adaptadors V8: **47/47 PASS**.
+- Contracte de presentació HTML amb adaptadors V8: **14/14 PASS**.
+- Nou contracte integrat UC118/UC087/UC091, codi exacte de la branca amb adaptadors V8: **53/53 PASS**; guardat a `web/tests/uc118_uc087_integrated_contract_test.cjs`.
+- Les quantitats anteriors són **comprovacions estructurals V8, NO Node CLI, ni PHP natiu o E2E**. El runner `scripts/uc118-uc091-native-gate.cjs` inclou aquests contractes, lint PHP, proves acadèmiques i fake-`mysqli`, i ha superat només l'anàlisi de sintaxi V8 del propi script. **El conjunt natiu encara no s'ha executat contra el checkout complet**.
+- La prova PHP pura de l'àmbit de tarifes UC118, amb fitxers de procedència exacta, sí que va donar **20/20 PASS PHP8.4.24**, de manera estrictament aïllada; no valida els canvis posteriors del monòlit, MySQL ni PAY.
+
+**NO-GO persistent:** aquesta PR continua divergida del `main` actual i no s'ha fet merge d'altres deltes recents. El preflight WEB MySQL8 `descomptes_grup.CURS/MES` encara necessita dades reals i protocol d'editors per a phantoms; la precedència general/específica no s'inventa. Pendent migració i permisos quote UC091, secret HMAC d'entorn, proves natives PHP/Node en checkout complet, HTTP/CSRF, SMTP incert, PAY/SIF/UC016, receptor fiscal, DS_ORDER. Sense DDL, FTP, desplegament o activacions.
