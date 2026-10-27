@@ -213,7 +213,7 @@ final class Uc118Uc091GroupHandoff
             || !is_string($context['commercial_sha256'] ?? null)
             || preg_match('/^[a-f0-9]{64}$/D', $context['commercial_sha256']) !== 1
             || !is_string($context['course'] ?? null)
-            || !preg_match('/^[A-Za-z0-9_-]{1,40}$/D', $context['course'])
+            || !preg_match('/^[A-Za-z0-9_-]{1,10}$/D', $context['course'])
             || !is_int($context['year'] ?? null)
             || $context['year'] < 2000 || $context['year'] > 2200
             || !is_string($context['month'] ?? null)
