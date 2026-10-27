@@ -1,0 +1,89 @@
+{
+  "uc": "UC-078",
+  "date": "2026-10-27",
+  "title": "Independent authorization policy binds fiscal document UUID to resolved invoice UUID",
+  "branch": "audit/uc078-pdf-only-document-delivery-20261027",
+  "main_reviewed": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "source_blobs": {
+    "main_policy": "6a98804ccda22444475253631369e042809510ea",
+    "branch_policy": "a2eac7cc481d5c99d3db992f65a42a6d995b27fb",
+    "interface": "0078207355e5c70f2a0c8a4f76830e59721c670a",
+    "new_runner": "75dd8d67c98b3d03ebcb115a6aa4ddba602a53f0",
+    "existing_scope_runner": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0"
+  },
+  "runtime": "PHP 8.4.24 CLI, local isolated exact Git blobs; no PHP DB extensions, MySQL, HTTP, HMAC, SMTP, AEAT, or host",
+  "before_fix": {
+    "command": "php sif/tests/run-uc078-document-invoice-binding-no-db.php",
+    "baseline_policy": "6a98804ccda22444475253631369e042809510ea",
+    "status": "EXPECTED_FAIL_REPRODUCED",
+    "passing": 11,
+    "failing": 9,
+    "total": 20,
+    "exit_code": 1,
+    "failures": [
+      "different document UUID with invoice FULL",
+      "different document UUID with global FULL",
+      "document UUID missing",
+      "document UUID null",
+      "document UUID empty",
+      "document UUID whitespace",
+      "document UUID numeric",
+      "document UUID array",
+      "invoice UUID numeric"
+    ]
+  },
+  "after_fix": {
+    "status": "PASS",
+    "command": "php sif/tests/run-uc078-document-invoice-binding-no-db.php",
+    "passing": 20,
+    "failing": 0,
+    "total": 20,
+    "exit_code": 0,
+    "assertion": "type-safe invoice/document UUID identity case-insensitive; FULL/MINIMAL scope preserved"
+  },
+  "existing_regression": {
+    "status": "PASS",
+    "command": "php sif/tests/run-uc078-download-scope-no-db.php",
+    "passing": 15,
+    "failing": 0,
+    "total": 15,
+    "exit_code": 0,
+    "exact_source": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0"
+  },
+  "lint": {
+    "status": "PASS",
+    "passing": 4,
+    "total": 4,
+    "exit_code": 0,
+    "paths": [
+      "sif/src/Contract/DocumentAuthorizationPolicyInterface.php",
+      "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
+      "sif/tests/run-uc078-document-invoice-binding-no-db.php",
+      "sif/tests/run-uc078-download-scope-no-db.php"
+    ]
+  },
+  "compatibility": {
+    "UC-080 PR #1363": "owns InvoiceDocumentAccessService format denial and FiscalDocumentAccessRepository fail-closed audit",
+    "UC-078 PR #1362": "does NOT implement PDF-only format denial within ResolvedDocumentAuthorizationPolicy; scope/identity consistency only",
+    "reason": "Avoid conflict: #1363 service audits XML/QR denial as DOCUMENT_FORMAT_NOT_APPROVED; earlier policy guard preempted it as INVOICE_SCOPE.",
+    "historical_evidence": "2026-10-27-pdf-only-access-no-db.json SUPERADA PER this boundary split; original historic 4 baseline failures/16 PASS retained in Git history and evidence only"
+  },
+  "scope_limitations": [
+    "Synthetic policy contract only; not demonstrated as an HTTP exploit",
+    "Live InvoiceDocumentAccessService ordinarily resolves invoice by document.UUID_FACTURA; this is defense in depth",
+    "UC-080 PR #1363 remains in branch: its D1 PDF-only guard and audit fix not integrated to main",
+    "PR #1288 still owns composed UC-078 offline QA; unexecuted in this turn",
+    "No full PHP checkout test, MySQL, HTTP, QR optical, real identities, email, AEAT or hosting"
+  ],
+  "prohibited_actions": [
+    "merge",
+    "FTP",
+    "deploy",
+    "DDL",
+    "flags",
+    "real SMTP",
+    "payment",
+    "AEAT"
+  ],
+  "deferred": "Physical PDF crash/recovery #696 expressly deferred"
+}
