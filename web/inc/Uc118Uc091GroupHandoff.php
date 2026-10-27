@@ -183,6 +183,7 @@ final class Uc118Uc091GroupHandoff
             || count($insertedIds) < 3
             || count($insertedIds) > 2000
             || !array_is_list($insertedIds)
+            || count(array_unique($insertedIds, SORT_REGULAR)) !== count($insertedIds)
         ) {
             throw new DomainException('UC118_UC091_HANDOFF_INVALID');
         }
