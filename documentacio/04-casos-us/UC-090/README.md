@@ -1,5 +1,11 @@
 # UC-090 — Descompte validat després de la compra
 
+## 27/10/2026 · Preparació atòmica i diagnòstic per Secretaria
+
+[Dossier 20 — preparació del preu i del justificant més diagnòstic](20-preparacio-atomica-i-diagnostic-secretaria-2026-10-27.md) i [evidència de proves locals](../../05-proves-i-evidencies/UC-090/2026-10-27-preparacio-atomica-diagnostic.md): escriptor SIF que desa conjuntament el preu i el justificant privat a partir de dues fonts fiables independents; enllaç de preparació + concessió + cobertura dins una única transacció; acció HMAC de diagnòstic que mostra a Secretaria el primer requisit pendent sense mostrar preus ni documents.
+
+**56 comprovacions locals superades**, de les quals 35 corresponen a tests ja versionats i 21 a un test ampli que encara és només local. Els nous PHP i JS inspeccionats coincideixen per SHA amb GitHub. **La nova preparació no està connectada a cap font operativa de decisions humanes** i el journal no s'ha executat sobre MySQL real; manca tancar P0-A i P0-B/C/D/E. Flags OFF, DDL no aplicada, PR DRAFT/NO-GO.
+
 ## 27/10/2026 · Nou preu autoritzat, prova privada i concessió per Secretaria
 
 [Dossier 19 — circuit comercial postcobrament](19-preu-aprovat-prova-privada-aprovacio-secretaria-2026-10-27.md) i [evidència local](../../05-proves-i-evidencies/UC-090/2026-10-27-aprovacio-comercial-endpoint-local.md): lector de preu nou lligat a F1 + norma i actor, verificació dels bytes del justificant amb el servei privat existent, data humana congelada per reintents, endpoint HMAC `preview/approve`, nova pantalla Intranet amb sessió/rol/CSRF i dues migracions preparades. **26 + 18 + 12 PASS exactes** en proves locals; 8 PASS addicionals de replay amb dependències preparatòries diferents del HEAD final; lints PHP/JS PASS.
