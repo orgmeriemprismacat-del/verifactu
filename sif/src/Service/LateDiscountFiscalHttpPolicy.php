@@ -11,13 +11,14 @@ final class LateDiscountFiscalHttpPolicy
     {
         if (strlen($raw) > 32768) throw new \InvalidArgumentException('UC090 fiscal command too large.');
         $p = json_decode($raw, true, 32, JSON_THROW_ON_ERROR);
-        if (!is_array($p) || array_is_list($p) || !in_array($p['action'] ?? null, ['preview','confirm','status'], true)) {
+        if (!is_array($p) || array_is_list($p) || !in_array($p['action'] ?? null, ['preview','confirm','status','settlement-preview','open-choice'], true)) {
             throw new \InvalidArgumentException('UC090 fiscal action invalid.');
         }
         $expected = ['action','approval_id','classification_event_uuid','correction','intake_request_id','invoice_uuid'];
         if ($p['action'] === 'confirm') {
             $expected[] = 'expected_fingerprint'; $expected[] = 'expected_binding_fingerprint';
         }
+        if ($p['action'] === 'open-choice') $expected[] = 'expected_reconciliation_fingerprint';
         $keys = array_keys($p); sort($keys, SORT_STRING); sort($expected, SORT_STRING);
         if ($keys !== $expected || !is_array($p['correction']) || array_is_list($p['correction'])
             || $p['correction'] === []) throw new \InvalidArgumentException('UC090 fiscal command fields invalid.');
@@ -36,6 +37,11 @@ final class LateDiscountFiscalHttpPolicy
                     throw new \InvalidArgumentException('UC090 confirm requires the exact displayed preview and grant binding.');
                 }
             }
+        }
+        if ($p['action'] === 'open-choice'
+            && (!is_string($p['expected_reconciliation_fingerprint'])
+                || preg_match('/^[a-f0-9]{64}$/D', $p['expected_reconciliation_fingerprint']) !== 1)) {
+            throw new \InvalidArgumentException('UC090 opening requires the exact displayed reconciliation.');
         }
         return $p;
     }

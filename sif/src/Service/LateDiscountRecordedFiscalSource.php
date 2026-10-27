@@ -43,14 +43,20 @@ final class LateDiscountRecordedFiscalSource
         return $this->locked($approvalId, $invoiceUuid, false);
     }
 
-    private function locked(string $approvalId, string $invoiceUuid, bool $current): array
+    /** Internal settlement reader: retain ACL, enrollment and fiscal locks until caller commit. */
+    public function historicalInTransaction(string $approvalId, string $invoiceUuid): array
+    {
+        return $this->locked($approvalId, $invoiceUuid, false, true);
+    }
+
+    private function locked(string $approvalId, string $invoiceUuid, bool $current, bool $borrowed = false): array
     {
         $invoiceUuid = self::uuid($invoiceUuid);
         if (preg_match('/^[A-Za-z0-9._:-]{8,100}$/D', $approvalId) !== 1) {
             throw new \InvalidArgumentException('UC090 fiscal grant ID invalid.');
         }
-        if ($this->db->inTransaction()) {
-            throw new \LogicException('UC090 fiscal source owns its short SIF read transaction.');
+        if ($this->db->inTransaction() !== $borrowed) {
+            throw new \LogicException('UC090 fiscal source transaction ownership mismatch.');
         }
         // Locate only. Authoritative data is read again after the flow mutex.
         $located = $this->one('SELECT REQUEST_ID,ID_INSC,UUID_PAYMENT FROM uc090_postpayment_request '
@@ -61,10 +67,10 @@ final class LateDiscountRecordedFiscalSource
         }
         $id = (int)$located['ID_INSC'];
         $payment = self::uuid($located['UUID_PAYMENT'] ?? null);
-        if ($this->db->beginTransaction() !== true || !$this->db->inTransaction()) {
-            throw new \RuntimeException('UC090 fiscal source transaction not started.');
-        }
         try {
+            if (!$borrowed && ($this->db->beginTransaction() !== true || !$this->db->inTransaction())) {
+                throw new \RuntimeException('UC090 fiscal source transaction not started.');
+            }
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($this->db, $id);
             $intake = (new LateDiscountPostpaymentRequestEvidenceReader())
                 ->inspect($this->db, $this->intakeRequestId, $id, $payment);
@@ -196,12 +202,17 @@ final class LateDiscountRecordedFiscalSource
                 'classification'=>$classification, 'decision_event_uuid'=>$this->decisionEventUuid,
                 'source_environment'=>strtoupper($this->environment),
             ];
-            if ($this->db->commit() !== true || $this->db->inTransaction()) {
+            if ($borrowed) {
+                // Internal evidence only. Never forward these private objects to HTTP.
+                $result['locked_intake'] = $intake;
+                $result['locked_grant'] = $grant;
+            }
+            if (!$borrowed && ($this->db->commit() !== true || $this->db->inTransaction())) {
                 throw new \RuntimeException('UC090 fiscal source commit ACK unknown; do not execute.');
             }
             return $result;
         } catch (\Throwable $error) {
-            if ($this->db->inTransaction()) $this->db->rollBack();
+            if (!$borrowed && $this->db->inTransaction()) $this->db->rollBack();
             throw $error;
         }
     }

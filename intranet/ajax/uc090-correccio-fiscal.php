@@ -16,7 +16,11 @@ try {
     [$actor, $roles] = UC090SecretaryFiscalAccess::actor((bool)($configOk ?? false));
     UC090SecretaryFiscalAccess::assertCsrf($_POST['csrf'] ?? null);
     $action = $_POST['action'] ?? null;
-    if (!in_array($action, ['preview','confirm','status'], true)) throw new RuntimeException('INVALID_ACTION', 422);
+    if (!in_array($action, ['preview','confirm','status','settlement-preview','open-choice'], true)) throw new RuntimeException('INVALID_ACTION', 422);
+    if (in_array($action, ['settlement-preview','open-choice'], true)
+        && getenv('SIF_UC090_CHOICE_OPEN_DEV_ENABLED') !== '1') {
+        throw new RuntimeException('UC090_CHOICE_OPEN_DISABLED', 503);
+    }
     $p = ['action'=>$action];
     foreach (['intake_request_id','invoice_uuid','classification_event_uuid'] as $key) {
         $v = $_POST[$key] ?? null;
@@ -46,12 +50,26 @@ try {
         $p['expected_fingerprint'] = $saved['fingerprint'];
         $p['expected_binding_fingerprint'] = $saved['binding_fingerprint'];
     }
+    require_once dirname(__DIR__) . '/UC090SecretarySettlementPreview.php';
+    if ($action === 'open-choice') {
+        $p['expected_reconciliation_fingerprint'] = UC090SecretarySettlementPreview::proofForOpen(
+            $_SESSION, $sourceHash, $_POST['open_choice'] ?? null, time()
+        );
+    }
     require_once dirname(__DIR__) . '/SifInternalLateDiscountFiscalClient.php';
     $result = (new SifInternalLateDiscountFiscalClient(
         (string)(getenv('SIF_INTERNAL_API_KEY_ID') ?: ''),
         (string)(getenv('SIF_INTERNAL_API_SECRET') ?: '')
     ))->call($actor, $roles, $p);
     if (($result['financial_effect_authorized'] ?? null) !== false) throw new RuntimeException('INVALID_FINANCIAL_ACK', 503);
+    if (in_array($action, ['settlement-preview','open-choice'], true)) {
+        $safe = UC090SecretarySettlementPreview::safeResult($result, $grant, $p['invoice_uuid'], $action);
+        if ($action === 'settlement-preview') {
+            UC090SecretarySettlementPreview::remember($_SESSION, $sourceHash, $result, time());
+        }
+        echo json_encode(['ok'=>true,'result'=>$safe], JSON_THROW_ON_ERROR);
+        return;
+    }
     if ($action === 'preview') {
         if (($result['uc090_case_id'] ?? null) !== $grant || ($result['uuid_factura_rectificada'] ?? null) !== $p['invoice_uuid']
             || !is_int($result['approved_reduction_cents'] ?? null) || $result['approved_reduction_cents'] < 1) {

@@ -37,6 +37,10 @@ try {
         ->authenticate($_SERVER, $raw, 'POST', '/api/late-discount/fiscal.php');
     try { $input = LateDiscountFiscalHttpPolicy::parse($raw); }
     catch (InvalidArgumentException|JsonException) { throw SifException::validation('UC090 fiscal command malformed.'); }
+    if (in_array($input['action'], ['settlement-preview','open-choice'], true)
+        && getenv('SIF_UC090_CHOICE_OPEN_DEV_ENABLED') !== '1') {
+        throw SifException::unavailable('UC090 post-fiscal reconciliation/opening is disabled.');
+    }
     // Canonical fiscal ACL and case-specific UC090 ACL are both mandatory.
     (new InternalRectificationScopeResolver((array)($config['rectification']['write_roles'] ?? [])))
         ->resolve($actor);
@@ -48,6 +52,16 @@ try {
         throw SifException::unavailable('UC090 fiscal bridge requires the isolated SIF DEV database.');
     }
     $workflow = LateDiscountFiscalRuntime::make($db, $config, $actor, $roles, $input);
+    if (in_array($input['action'], ['settlement-preview','open-choice'], true)) {
+        $choices = new \Prisma\Sif\Service\LateDiscountPostFiscalChoiceApplication($db,
+            new \Prisma\Sif\Service\LateDiscountPostFiscalReconciliation($db, $workflow));
+        $result = $input['action'] === 'settlement-preview'
+            ? $choices->preview($input['approval_id'], $input['invoice_uuid'])
+            : $choices->open($input['approval_id'], $input['invoice_uuid'],
+                $input['expected_reconciliation_fingerprint']);
+        JsonResponse::send(['ok'=>true,'result'=>$result]);
+        return;
+    }
     $result = match ($input['action']) {
         'preview' => $workflow->preview($actor, $input['approval_id'], $input['invoice_uuid']),
         'confirm' => $workflow->confirm($actor, $input['approval_id'], $input['invoice_uuid'],

@@ -1,0 +1,37 @@
+{
+  "date": "2026-10-27",
+  "base_commit": "654123aa8f71995f88fbaf8c88c881ca43a1dfe1",
+  "branch": "audit/uc090-late-discount-line-preview-20261024",
+  "publication": "GitHub tree and commit; verify branch ref after publication",
+  "environment": {"php": "8.4.24", "node": "22.16.0", "mysql": "NOT_EXECUTED"},
+  "runs": [
+    {"file": "sif/tests/Unit/LateDiscountPostFiscalHttpPolicyPureTest.php", "assertions": 51, "failures": 0},
+    {"file": "sif/tests/Unit/LateDiscountPostFiscalOpeningFakePdoTest.php", "assertions": 150, "failures": 0},
+    {"file": "sif/tests/Unit/LateDiscountPostFiscalTransactionContractTest.php", "assertions": 24, "failures": 0},
+    {"file": "intranet/tests/Uc090PostFiscalOpeningUiTest.cjs", "assertions": 26, "failures": 0}
+  ],
+  "total_assertions": 251,
+  "total_failures": 0,
+  "scope": "Reexecution of the prior local patch, not additional independent scenarios; upstream PDO/fiscal/ownership doubles, simulated DOM. No real database, network, money or external delivery.",
+  "git_blobs": {
+    "intranet/SifInternalLateDiscountFiscalClient.php": "25271bdb768794eead1e0eb45143d48aad519bae",
+    "intranet/UC090SecretarySettlementPreview.php": "fe982ec6559d94f5a9a7e1a2fcb9aaa2c65ec06c",
+    "intranet/ajax/uc090-correccio-fiscal.php": "46fb1818ba17c142cb91f2a30c9e07f1cd3cb0ed",
+    "intranet/js/uc090-correccio-fiscal.js": "0e4afe524e76e1a747500b89b875734c45a69e8c",
+    "intranet/tests/Uc090PostFiscalOpeningUiTest.cjs": "ced9c9fbf3f78c537131652d3f6e52f33a3e21c9",
+    "intranet/uc090-correccio-fiscal.php": "ee21333754f795c4c004c5f219542e00699a99ca",
+    "sif/public/api/late-discount/fiscal.php": "721b0445ff0f52dc94bf6f9b07eb13d000e680e4",
+    "sif/src/Service/LateDiscountChoiceJournal.php": "39e61b66940655cb55a4f32e7c63dae83029517c",
+    "sif/src/Service/LateDiscountFiscalHttpPolicy.php": "4b8385fec046852eb41c7ba4f9c37cad27563182",
+    "sif/src/Service/LateDiscountFiscalWorkflow.php": "a369eb2bf56805298bf7706012ccda21bbcca48e",
+    "sif/src/Service/LateDiscountPostFiscalChoiceApplication.php": "1d040fbc558d3eed9ba7e0e2c85da4b963b47acb",
+    "sif/src/Service/LateDiscountPostFiscalReconciliation.php": "4d2c470777229cbcde2b5cd7d03a05658bd7d610",
+    "sif/src/Service/LateDiscountRecordedCoverageSource.php": "d78d98b809a1cccf0d7c07e4aded3d8a013dcb0d",
+    "sif/src/Service/LateDiscountRecordedFiscalSource.php": "30df7f58a955fd0689e7540437b1dc40447db52f",
+    "sif/tests/Unit/LateDiscountPostFiscalHttpPolicyPureTest.php": "5a7d6fe8371eecd79c120db00c107779350d139b",
+    "sif/tests/Unit/LateDiscountPostFiscalOpeningFakePdoTest.php": "d528746cd7d34eac36a714559b9018aec7aa2773",
+    "sif/tests/Unit/LateDiscountPostFiscalTransactionContractTest.php": "cacc946651632e6cd6b5a30de2013c91b62598c4"
+  },
+  "unchanged_dependency": {"sif/src/Service/LateDiscountNotificationOutbox.php": "670e414292a19359a010c2b96ddca2da33551dba"},
+  "not_executed": ["MySQL8", "physical concurrency", "hosting HTTP/HMAC", "real browser", "SMTP", "bank", "AEAT", "full repository regression", "deployment"]
+}

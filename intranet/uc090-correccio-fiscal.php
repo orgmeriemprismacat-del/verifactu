@@ -37,6 +37,17 @@ header('Content-Type: text/html; charset=utf-8');
 <section id="f-review" hidden><h2>Previsualització fiscal</h2><p id="f-summary"></p>
 <label><input id="f-ack" type="checkbox"> Confirmo l'execució de la correcció fiscal mostrada.</label>
 <button id="f-confirm" type="button" disabled>Emetre la rectificativa canònica</button></section>
+<section id="f-settlement" data-enabled="<?= getenv('SIF_UC090_CHOICE_OPEN_DEV_ENABLED') === '1' ? '1' : '0' ?>">
+<h2>Conciliar després de la correcció fiscal</h2>
+<p>Es comproven de nou els cobraments, el deute restant i els lots sense consumir. Un import positiu exigeix titularitat verificada del pagador. No s'atribueixen imports entre titulars diferents automàticament.</p>
+<button id="f-settlement-preview" type="button" disabled>Consultar deute i superàvit verificats</button>
+<section id="f-settlement-review" hidden>
+<p id="f-settlement-summary"></p>
+<label><input id="f-open-ack" type="checkbox"> Vull obrir la petició d'elecció per al pagador verificat. No estic escollint ni devolució ni saldo en nom seu.</label>
+<button id="f-open-choice" type="button" disabled>Registrar elecció pendent i intenció de notificació</button>
+</section>
+<p>La petició no envia cap correu ni registra el consentiment del pagador. Sense superàvit només es mostra el deute restant; no es crea cap saldo ni devolució. Aquest tram està desactivat si no té autorització de configuració pròpia.</p>
+</section>
 <p id="f-message" role="status" aria-live="polite"></p>
 <p>Una rectificativa registrada no acredita l'acceptació AEAT, el consentiment del pagador ni cap moviment de diners. En cas de resposta incerta, consulteu el resultat abans de repetir l'operació.</p>
 <p><a href="uc090-aprovar-descompte.php">Tornar a la concessió comercial</a></p>

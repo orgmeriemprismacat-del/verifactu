@@ -66,82 +66,11 @@ final class LateDiscountFiscalWorkflow
         // demand pre-rectification coverage after the legitimate fiscal write.
         $binding = $this->source->historical($case, $invoice);
         if ($this->db->inTransaction()) throw new \LogicException('UC090 fiscal ACK reader owns its transaction.');
-        if ($this->db->beginTransaction() !== true || !$this->db->inTransaction()) {
-            throw new \RuntimeException('UC090 fiscal ACK read could not start.');
-        }
         try {
-            $events = $this->rows('SELECT UUID_EVENT,RESOURCE_ID,SOURCE_ENVIRONMENT,ACTOR_TYPE,CHANGESET_JSON '
-                . 'FROM sif_audit_event WHERE CORRELATION_ID=? '
-                . "AND ACTION='RECTIFICATION_CONFIRM' AND RESULT IN ('SUCCEEDED','REUSED') "
-                . "AND RESOURCE_TYPE='FACTURA' ORDER BY ID LIMIT 2 FOR UPDATE",
-                [LateDiscountFiscalRectificationHandoff::correlation($case, $invoice)]);
-            if ($events === []) {
-                $result = ['status'=>'FISCAL_NOT_RECORDED', 'case_id'=>$case,
-                    'invoice_uuid'=>$invoice, 'financial_effect_authorized'=>false];
-            } else {
-                if (count($events) !== 1) throw new \DomainException('UC090 fiscal ACK is ambiguous.');
-                $event = $events[0];
-                $change = self::decode($event['CHANGESET_JSON'] ?? null);
-                $classification = $change['classification'] ?? [];
-                $expected = $binding['classification'];
-                $rectification = self::uuid($event['RESOURCE_ID'] ?? null);
-                self::sha($change['fingerprint'] ?? null);
-                if (($event['ACTOR_TYPE'] ?? null) !== 'INTERNAL_USER'
-                    || ($event['SOURCE_ENVIRONMENT'] ?? null) !== $binding['source_environment']
-                    || ($classification['decision_event_uuid'] ?? null) !== $binding['decision_event_uuid']
-                    || ($classification['decision'] ?? null) !== 'RECTIFICATION'
-                    || ($classification['source_uc'] ?? null) !== 'UC-74') {
-                    throw new \DomainException('UC090 fiscal ACK is not its approved UC074 command.');
-                }
-                foreach (['invoice_type','rectification_mode','reason_code','policy_version'] as $key) {
-                    if (!is_string($expected[$key] ?? null)
-                        || ($classification[$key] ?? null) !== $expected[$key]) {
-                        throw new \DomainException('UC090 confirmed classification binding changed.');
-                    }
-                }
-                $linked = $this->rows('SELECT UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA,MODE_RECTIFICACIO '
-                    . 'FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 2 FOR UPDATE', [$rectification]);
-                if (count($linked) !== 1 || ($linked[0]['UUID_FACTURA_RECTIFICATIVA'] ?? null) !== $rectification
-                    || ($linked[0]['UUID_FACTURA_RECTIFICADA'] ?? null) !== $invoice
-                    || ($linked[0]['MODE_RECTIFICACIO'] ?? null) !== $classification['rectification_mode']) {
-                    throw new \DomainException('UC090 fiscal ACK lacks the canonical correction relation.');
-                }
-                $repo = new ManualPaymentInvoiceRepository();
-                $original = $repo->findByUuid($this->db, $invoice, true);
-                $originalRecord = $repo->findLatestFiscalRecordByUuid($this->db, $invoice, true);
-                $corrector = $repo->findByUuid($this->db, $rectification, true);
-                $correctorRecord = $repo->findLatestFiscalRecordByUuid($this->db, $rectification, true);
-                if (!is_array($original) || !is_array($originalRecord)
-                    || !is_array($corrector) || !is_array($correctorRecord)
-                    || ($original['ESTAT_FACTURA'] ?? null) !== 'RECTIFIED'
-                    || ($corrector['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
-                    || ($corrector['TIPUS_FACTURA'] ?? null) !== $classification['invoice_type']) {
-                    throw new \DomainException('UC090 fiscal original/corrector is incomplete or changed.');
-                }
-                $guard = new FiscalCorrectionSourceGuard();
-                $guard->assertUsable($original, $originalRecord);
-                $guard->assertUsable($corrector, $correctorRecord);
-                $sourceHash = (new FiscalCorrectionSourceFingerprint())->calculate($original, $originalRecord);
-                if (($classification['source_fingerprints'][$invoice] ?? null) !== $sourceHash) {
-                    throw new \DomainException('UC090 fiscal confirmation original evidence changed.');
-                }
-                $before = self::cents($original['TOTAL'] ?? null);
-                $total = self::cents($corrector['TOTAL'] ?? null);
-                $effect = $classification['rectification_mode'] === 'DIFERENCIES' ? $total : $total - $before;
-                if ($before !== $binding['before_net_cents'] || $effect !== -$binding['approved_reduction_cents']) {
-                    throw new \DomainException('UC090 recorded fiscal amount differs from its commercial grant.');
-                }
-                $result = [
-                    'status'=>'FISCAL_CORRECTION_RECORDED', 'case_id'=>$case,
-                    'invoice_uuid'=>$invoice, 'rectification_uuid'=>$rectification,
-                    'fiscal_event_uuid'=>self::uuid($event['UUID_EVENT'] ?? null),
-                    'fingerprint'=>$change['fingerprint'],
-                    'uc090_binding_fingerprint'=>LateDiscountFiscalRectificationHandoff::bindingFingerprint($binding, $change['fingerprint']),
-                    'fiscal_effect_cents'=>$effect, 'reused'=>false,
-                    'aeat_status'=>(string)($correctorRecord['ESTAT_AEAT'] ?? ''),
-                    'customer_choice_authorized'=>false, 'financial_effect_authorized'=>false,
-                ];
+            if ($this->db->beginTransaction() !== true || !$this->db->inTransaction()) {
+                throw new \RuntimeException('UC090 fiscal ACK read could not start.');
             }
+            $result = $this->readLockedStatus($case, $invoice, $binding);
             if ($this->db->commit() !== true || $this->db->inTransaction()) {
                 throw new \RuntimeException('UC090 fiscal ACK read commit unknown.');
             }
@@ -150,6 +79,104 @@ final class LateDiscountFiscalWorkflow
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $error;
         }
+    }
+
+    /** Internal source for settlement; does not release the caller's enrollment/ACL locks. */
+    public function statusInTransaction(string $case, string $invoice): array
+    {
+        if (!$this->db->inTransaction()) {
+            throw new \LogicException('UC090 settlement fiscal read needs a caller-owned transaction.');
+        }
+        $binding = $this->source->historicalInTransaction($case, $invoice);
+        $result = $this->readLockedStatus($case, $invoice, $binding);
+        $result['locked_intake'] = $binding['locked_intake'];
+        $result['locked_grant'] = $binding['locked_grant'];
+        return $result;
+    }
+
+    private function readLockedStatus(string $case, string $invoice, array $binding): array
+    {
+        if (!$this->db->inTransaction()) {
+            throw new \LogicException('UC090 fiscal ACK evidence must remain locked.');
+        }
+        $events = $this->rows('SELECT UUID_EVENT,RESOURCE_ID,SOURCE_ENVIRONMENT,ACTOR_TYPE,CHANGESET_JSON '
+            . 'FROM sif_audit_event WHERE CORRELATION_ID=? '
+            . "AND ACTION='RECTIFICATION_CONFIRM' AND RESULT IN ('SUCCEEDED','REUSED') "
+            . "AND RESOURCE_TYPE='FACTURA' ORDER BY ID LIMIT 2 FOR UPDATE",
+            [LateDiscountFiscalRectificationHandoff::correlation($case, $invoice)]);
+        if ($events === []) {
+            $result = ['status'=>'FISCAL_NOT_RECORDED', 'case_id'=>$case,
+                'invoice_uuid'=>$invoice, 'financial_effect_authorized'=>false];
+        } else {
+            if (count($events) !== 1) throw new \DomainException('UC090 fiscal ACK is ambiguous.');
+            $event = $events[0];
+            $change = self::decode($event['CHANGESET_JSON'] ?? null);
+            $classification = $change['classification'] ?? [];
+            $expected = $binding['classification'];
+            $rectification = self::uuid($event['RESOURCE_ID'] ?? null);
+            self::sha($change['fingerprint'] ?? null);
+            if (($event['ACTOR_TYPE'] ?? null) !== 'INTERNAL_USER'
+                || ($event['SOURCE_ENVIRONMENT'] ?? null) !== $binding['source_environment']
+                || ($classification['decision_event_uuid'] ?? null) !== $binding['decision_event_uuid']
+                || ($classification['decision'] ?? null) !== 'RECTIFICATION'
+                || ($classification['source_uc'] ?? null) !== 'UC-74') {
+                throw new \DomainException('UC090 fiscal ACK is not its approved UC074 command.');
+            }
+            foreach (['invoice_type','rectification_mode','reason_code','policy_version'] as $key) {
+                if (!is_string($expected[$key] ?? null)
+                    || ($classification[$key] ?? null) !== $expected[$key]) {
+                    throw new \DomainException('UC090 confirmed classification binding changed.');
+                }
+            }
+            $linked = $this->rows('SELECT UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA,MODE_RECTIFICACIO '
+                . 'FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA=? LIMIT 2 FOR UPDATE', [$rectification]);
+            if (count($linked) !== 1 || ($linked[0]['UUID_FACTURA_RECTIFICATIVA'] ?? null) !== $rectification
+                || ($linked[0]['UUID_FACTURA_RECTIFICADA'] ?? null) !== $invoice
+                || ($linked[0]['MODE_RECTIFICACIO'] ?? null) !== $classification['rectification_mode']) {
+                throw new \DomainException('UC090 fiscal ACK lacks the canonical correction relation.');
+            }
+            $repo = new ManualPaymentInvoiceRepository();
+            $original = $repo->findByUuid($this->db, $invoice, true);
+            $originalRecord = $repo->findLatestFiscalRecordByUuid($this->db, $invoice, true);
+            $corrector = $repo->findByUuid($this->db, $rectification, true);
+            $correctorRecord = $repo->findLatestFiscalRecordByUuid($this->db, $rectification, true);
+            if (!is_array($original) || !is_array($originalRecord)
+                || !is_array($corrector) || !is_array($correctorRecord)
+                || ($original['ESTAT_FACTURA'] ?? null) !== 'RECTIFIED'
+                || ($corrector['ESTAT_FACTURA'] ?? null) !== 'ISSUED'
+                || ($corrector['TIPUS_FACTURA'] ?? null) !== $classification['invoice_type']) {
+                throw new \DomainException('UC090 fiscal original/corrector is incomplete or changed.');
+            }
+            $guard = new FiscalCorrectionSourceGuard();
+            $guard->assertUsable($original, $originalRecord);
+            $guard->assertUsable($corrector, $correctorRecord);
+            $sourceHash = (new FiscalCorrectionSourceFingerprint())->calculate($original, $originalRecord);
+            if (($classification['source_fingerprints'][$invoice] ?? null) !== $sourceHash) {
+                throw new \DomainException('UC090 fiscal confirmation original evidence changed.');
+            }
+            $before = self::cents($original['TOTAL'] ?? null);
+            $total = self::cents($corrector['TOTAL'] ?? null);
+            $effect = $classification['rectification_mode'] === 'DIFERENCIES' ? $total : $total - $before;
+            if ($before !== $binding['before_net_cents'] || $effect !== -$binding['approved_reduction_cents']) {
+                throw new \DomainException('UC090 recorded fiscal amount differs from its commercial grant.');
+            }
+            $result = [
+                'status'=>'FISCAL_CORRECTION_RECORDED', 'case_id'=>$case,
+                'invoice_uuid'=>$invoice, 'rectification_uuid'=>$rectification,
+                'fiscal_event_uuid'=>self::uuid($event['UUID_EVENT'] ?? null),
+                'fingerprint'=>$change['fingerprint'],
+                'uc090_binding_fingerprint'=>LateDiscountFiscalRectificationHandoff::bindingFingerprint($binding, $change['fingerprint']),
+                'fiscal_proof_hash'=>hash('sha256', json_encode([
+                    $event['UUID_EVENT'], $change,
+                    $sourceHash,
+                    (new FiscalCorrectionSourceFingerprint())->calculate($corrector, $correctorRecord),
+                ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES)),
+                'fiscal_effect_cents'=>$effect, 'reused'=>false,
+                'aeat_status'=>(string)($correctorRecord['ESTAT_AEAT'] ?? ''),
+                'customer_choice_authorized'=>false, 'financial_effect_authorized'=>false,
+            ];
+        }
+        return $result;
     }
 
     private function query(string $sql, array $args): \PDOStatement

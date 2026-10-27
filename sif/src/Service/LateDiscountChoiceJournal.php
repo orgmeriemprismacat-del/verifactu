@@ -9,7 +9,9 @@ namespace Prisma\Sif\Service;
  * The two callbacks MUST be wired to server-owned readers: a locked,
  * reconciled source (payments/allocations/invoices/adjustments/payer) and
  * an authorization verifier for the actual payer or their representative.
- * No controller is wired in this PR; do not expose through an HTTP route.
+ * Opening is wired only through LateDiscountPostFiscalChoiceApplication.
+ * choose() still requires a separate authenticated payer-consent source;
+ * never expose that method with browser-supplied reconciliation/identity.
  */
 final class LateDiscountChoiceJournal
 {

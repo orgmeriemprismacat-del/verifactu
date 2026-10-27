@@ -16,7 +16,7 @@ final class SifInternalLateDiscountFiscalClient
     public function prepare(string $actor, array $roles, array $payload): array
     {
         if (preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D', $actor) !== 1
-            || !in_array($payload['action'] ?? null, ['preview','confirm','status'], true)) {
+            || !in_array($payload['action'] ?? null, ['preview','confirm','status','settlement-preview','open-choice'], true)) {
             throw new InvalidArgumentException('UC090_FISCAL_REQUEST_INVALID', 422);
         }
         $canonical = [];
