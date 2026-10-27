@@ -8,6 +8,7 @@ for test in \
   sif/tests/run-uc078-recipient-pdf-only-no-db.php \
   sif/tests/run-uc078-document-invoice-binding-no-db.php \
   sif/tests/run-uc078-invoice-scope-aliases-no-db.php \
+  sif/tests/run-uc078-scope-projection-types-no-db.php \
   sif/tests/run-uc078-download-scope-no-db.php \
   sif/tests/run-uc078-download-composed-no-db.php \
   sif/tests/run-uc080-document-access-no-db.php \
