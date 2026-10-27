@@ -45,6 +45,9 @@ final class Uc091GroupCommercialPreflight
             || !is_array($payload['relations'] ?? null)) {
             throw new DomainException('UC091 commercial stage has no bounded fiscal payload');
         }
+        // Validate the actual staged commercial amounts and membership before
+        // any provisional SIF row is written. No synthetic zero-paid event.
+        Uc091GroupInvoicePayloadVerifier::assertCommercialMatches($commercial, $payload);
         return ['snapshot' => $commercial, 'invoice_payload' => $payload];
     }
 
