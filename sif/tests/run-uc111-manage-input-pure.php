@@ -62,7 +62,7 @@ foreach ([
     null, false, true, 0, 1, 1.0, 1.2, INF, NAN,
     [], ['req-111'], ['id' => 'req-111'], new stdClass(),
     '', '  ', '1 2', "abc\\n", 'invalid/email', 'éclair',
-    str_repeat('a', 121),
+    str_repeat('a', 121), "abc\n", "\nabc", "abc\r\n", "\tabc",
 ] as $index => $value) {
     $test('reject nonstring/malformed secretary journal request ID ' . $index, static function () use ($check, $value): void {
         try {
