@@ -77,7 +77,7 @@ $check($svc->revokeGrant($actor,$id)===true && count($db->persisted)===2,
     'grant revocation and audit committed together');
 $db->persisted=[];
 $db->affected=0;
-$check($svc->revokeGrant($actor,$id)===false && $db->persisted!==[],
+$check($svc->revokeGrant($actor,$id)===false && $db->persisted===[],
     'idempotent revocation produces no duplicate audit');
 $db->affected=1;$db->failIdentity=true;
 $expect(static fn()=>$svc->verifyBinding($actor,$data),503,
