@@ -48,6 +48,38 @@ jobs:
         run: |
           node --check sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs
           node sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs
+      - name: Native release builder safety regression (synthetic tree)
+        run: |
+          node --check web/tests/pay_domain_release_safety_test.cjs
+          node web/tests/pay_domain_release_safety_test.cjs
+      - name: Real PAY overlay strict dependency inspectors (local CI artifact only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "${RUNNER_TEMP:-/tmp}/uc016-pay-release.XXXXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          output="$scratch/overlay"
+          if ! PHP_BINARY="$(command -v php)" node sif/scripts/build-pay-dev-overlay.cjs "$output" --require-complete; then
+            echo 'UC-016 NO-GO: the complete WEB/PAY/SIF copy or PHP inspector failed' >&2
+            for report in dependency-report.json sif-code-report.json; do
+              if [ -f "$output/$report" ]; then
+                echo "$report:" >&2
+                node -e 'const fs=require("node:fs"); const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); console.log(JSON.stringify({code_dependencies_complete:x.code_dependencies_complete,inspector_execution_failed:x.inspector_execution_failed,inspector_exit_code:x.inspector_exit_code,error:x.error,missing_dependencies:x.missing_dependencies},null,2))' "$output/$report"
+              fi
+            done
+            exit 1
+          fi
+          node - "$output/manifest.json" <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const manifest = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          assert.equal(manifest.codeDependenciesComplete, true, 'Strict PHP inspectors did not certify completeness');
+          assert.deepEqual(manifest.missingRuntimeDependencies, [], 'Undelivered private PAY dependencies');
+          assert.equal(manifest.sourceWorkingTreeModified, false, 'Release build must use a clean checkout');
+          assert.equal(manifest.readyToActivate, false, 'An offline release build must not activate PAY');
+          assert.ok(typeof manifest.sourceCommit === 'string' && /^[a-f0-9]{40}$/.test(manifest.sourceCommit));
+          console.log('UC-016 strict PAY overlay complete at commit ' + manifest.sourceCommit + ' (no deploy)');
+          NODE
       - name: Require PDO for the synthetic postcommit test
         run: |
           php -r 'if (!extension_loaded("PDO")) { fwrite(STDERR, "PDO unavailable\n"); exit(1); }'
