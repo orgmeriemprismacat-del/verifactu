@@ -1,3 +1,11 @@
+> **UC-006 · baixa ordinària completada localment (27/10/2026):**
+> `alumnes-baixa-sif.php`, JS i dos endpoints canònics; petició conservada,
+> economia SIF abans de l'acadèmic, baixa WEB i retirada dels dos campus amb
+> recuperació. 184/184 selectius MySQL/SIF, 23/23 HTTP i 5/5 navegador.
+> [Contracte, dependències i configuració](../documentacio/04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md).
+> Flag sense activar; hosting i desplegament pendents. F-03/finançament USOC
+> conserven els seus circuits i gates.
+
 > **UC130 · Continuació 25/10/2026 en revisió:** confirmació fiscal inicial, pont al consumidor canònic CURS, intents/enllaços i fraccions amb requestId estable; paquet explícit, plantilles privades i preflight. [Dossier 19](../documentacio/04-casos-us/UC-130/19-consum-economic-consentiment-i-enllacos-2026-10-25.md) · [paquet/hosting 18](../documentacio/04-casos-us/UC-130/18-hosting-package-preflight-2026-10-25.md). El consumidor és una dependència en PR acompanyant basada en #976, encara no integrat a main. SUPERADES PARCIALMENT les notes de consumidor sense implementar que segueixen; es conserva l'històric. Proves locals acotades, sense certificació del release PAY complet, hosting ni desplegament.
 
 > **UC130 · checkout selectiu sobre main (26/10/2026):** [consumidor CURS, consentiment, fraccions/replay i launch PAY dins el mateix arbre de fonts](../documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md). Preparat/provat localment, desactivat i pendent de validació DEV; no requereix importar tot #1099/#1319.
@@ -176,3 +184,16 @@ El preflight de `alumnes-factura.php` NO accepta simplement una còpia no buida 
 ## UC-008 · Candidata sobre main amb entrades desactivades
 
 La consolidació de #315 conserva client signat sense redireccions, token de launch, pàgina, dos AJAX, CSS/JS i proves. `SifIncidentPanelRuntimeGate` retorna **503 abans de carregar sessió** amb flag absent/0 o fora de DEV; flag exacta 1 i bootstrap present són requisits tècnics, no aprovació per activar. **Preparació desactivada; NO-GO d'activació/desplegament**. Lint de 7 PHP i runner aïllat: 44 PASS / 0 FAIL en PHP 8.3.6; blobs comprovats. JavaScript syntax passa; sessió/HTTP/E2E pendents. [Procedència, gate i bloquejos](../00-control/04-auditories/2026-10-12-pr-315-overlay-disabled.md).
+
+
+## UC-029 — alta de saldo monetari i revisió manual (27/10/2026)
+
+`saldos-crear.php`, enllaçada des de `factura-tractament.php` quan el canal està
+habilitat, ofereix previsualització, confirmació, recuperació i revisió de saldos
+antics. Reutilitza sessió/permisos de factura i afegeix CSRF de finalitat pròpia;
+`ajax/alumnes/sifCrearSaldo.php` firma el contracte SIF fix amb actor/rol servidor.
+[Contracte, límits i evidències](../documentacio/04-casos-us/UC-029/README.md).
+Manifest de fonts/dependències: `config/credit-creation-deployment.json`.
+Configuració inerta: `config/credit-creation.runtime.example.ini`; UI/API OFF.
+No s’ha desplegat ni activat. Les proves de navegador no substitueixen la
+verificació de la sessió corporativa real, les evidències comptables ni DEV/PRE.

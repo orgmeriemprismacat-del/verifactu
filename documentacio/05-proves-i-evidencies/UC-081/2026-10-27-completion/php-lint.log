@@ -1,0 +1,9 @@
+No syntax errors detected in sif/public/sif/incidencies/actions.php
+No syntax errors detected in sif/src/Repository/IncidentActionRepository.php
+No syntax errors detected in sif/src/Service/IncidentCommandReceipt.php
+No syntax errors detected in sif/src/Service/IncidentLifecycleService.php
+No syntax errors detected in sif/tests/Integration/FiscalLifecycleCoverageTest.php
+No syntax errors detected in sif/tests/Integration/IncidentAtomicCommandTest.php
+No syntax errors detected in sif/tests/Integration/IncidentConcurrencyTest.php
+No syntax errors detected in sif/tests/Integration/IncidentLifecycleRecoveryTest.php
+No syntax errors detected in sif/tests/Support/ConcurrentIncidentWorker.php

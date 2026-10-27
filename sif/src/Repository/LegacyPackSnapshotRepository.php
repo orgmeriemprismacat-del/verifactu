@@ -8,6 +8,17 @@ final class LegacyPackSnapshotRepository
 {
     public function loadByIdpag(\PDO $legacyDb, int $idpag, mixed $currentPaymentAmount): array
     {
+        return $this->load($legacyDb, $idpag, $currentPaymentAmount, false);
+    }
+
+    /** Commercial read for a scoped checkout; no fictitious receipt amount. */
+    public function loadCommercialByIdpag(\PDO $legacyDb, int $idpag): array
+    {
+        return $this->load($legacyDb, $idpag, null, true);
+    }
+
+    private function load(\PDO $legacyDb, int $idpag, mixed $currentPaymentAmount, bool $commercialOnly): array
+    {
         if ($idpag <= 0) {
             throw SifException::validation('Invalid legacy pack IDPAG');
         }
@@ -60,9 +71,8 @@ final class LegacyPackSnapshotRepository
         return [
             'pack' => array_replace(['ID_PACK' => $packId], $pack),
             'items' => $items,
-            'payment' => [
-                'amount' => $this->money($currentPaymentAmount),
-                'idpag' => $idpag,
+            'payment' => $commercialOnly ? ['idpag' => $idpag] : [
+                'amount' => $this->money($currentPaymentAmount), 'idpag' => $idpag,
             ],
         ];
     }

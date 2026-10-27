@@ -588,3 +588,14 @@ Els canvis són de repositori/PR; cap test PHP/MySQL o AEAT TEST s'ha executat a
 ### Estat de la revisió i PR candidata (11/10/2026)
 
 Els canvis de l'àrea USOC i devolucions estan reagrupats a **PR #608** (branca `sync/uc013-uc006-main-2026-10-11`) contra `main`. Les PR antigues #545 i #557 estan tancades; #608 conserva les 38 modificacions funcionals i els tests. Aquest document enumera variables futures, **no acredita** que s'hagin habilitat ni que hi hagi validació MySQL/AEAT o un deploy real. Els flags de baixa/REFUND es mantenen apagats fins a signoff.
+
+## UC-082 — comparació i resolució SIF/llegat
+
+Panell `/sif/reconciliacio/` amb sessió signada existent del panell d'incidències,
+CSRF i TTL de 30 minuts. `SIF_RECONCILIATION_READ_ROLES` i
+`SIF_RECONCILIATION_MANAGE_ROLES` són llistes de rols separades, buides per defecte.
+Configurar els rols reals als dos àmbits per operar; la UI no concedeix permisos.
+La comparació només llegeix WEB. Reparar el resum exigeix el writer separat i els
+gates UC047 existents, sense promoure el compte lector a escriptor. Adaptadors
+bloquejats a producció. Migració additiva del checkpoint de comandaments preparada
+al manifest, aplicada només a fixtures locals. [Contracte, CLI i recuperació](../../documentacio/04-casos-us/UC-082/README.md).

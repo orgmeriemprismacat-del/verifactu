@@ -1,0 +1,241 @@
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testCourseChangeMigrationsPreserveLegacySchemaAndCreateOrchestrator
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testConfirmRejectsAuthenticatedActorWithoutWriteRole
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testLegacyPaidAmountWithoutSifProvenanceCannotConfirm
+[FAIL] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testFingerprintCoversHolderAndSourceFunds: UC020b payment fence requires an owning transaction.
+[FAIL] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testLedgerPaidMismatchBlocksBeforeCourseChangeEvent: UC020b payment fence requires an owning transaction.
+[FAIL] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testEconomicCompleteRejectsLedgerDriftAfterConfirmation: UC020b payment fence requires an owning transaction.
+[FAIL] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testEconomicCompleteReallocatesFundsBeforeAcademic: UC020b payment fence requires an owning transaction.
+[FAIL] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testLedgerBackedExcessCreatesCreditWithoutSifInvoice: UC020b payment fence requires an owning transaction.
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testCourseChangeRejectsRedsysRefundWithoutAuthoritativeProviderEvidence
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testCourseChangeBankRefundRequiresBankIdentity
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testCourseChangeBankRefundPersistsEvidenceClaimAndExactProvenance
+[FAIL] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testSameIdempotencyKeyCannotChangeExcessResolution: UC020b payment fence requires an owning transaction.
+[FAIL] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testSecondChangeIsBlockedWhileFirstEventIsPending: UC020b payment fence requires an owning transaction.
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testSharedInvoicePaymentRequiresAttributedLedgerBeforeConfirm
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testFiscalCompletionRejectsRectificationWithoutUc005TerminalEvidence
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testIssuedInvoiceBlocksAcademicUntilFiscalEvidence
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testPreviewUsesFiscalBillingPartyForAvailableCredit
+[FAIL] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testCreditCompensationBindsReplacementInvoiceToTarget: UC020b payment fence requires an owning transaction.
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeCommandServiceTest::testSuccessiveChangeLinksPreviousCompletedEvent
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testCourseChangeUsesServerSideSourceAndPricing
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testSifEconomicExecutionOccursBeforeAcademicAndMoodle
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testFiscalPendingCannotMutateEnrollmentOrMoodle
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testLegacyAdapterRunsWithInlineCommunicationsDisabled
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testLegacyProjectionUsesOnlyFundsAssignedToTarget
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testProjectionFindOrCreateIsSerializedByMysqlLock
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testEconomicRetryAcceptsAlreadyCompletedEvent
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testAcademicFinalizationRechecksProjectionUnderLock
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testStagedDestinationHasNoMoneyUntilEconomicCommit
+[FAIL] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testPostEconomicLegacyFailureOpensIdempotentIncident: Expected true, got false
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testPrepareOnlyReturnsBeforeLegacyMoodleEffects
+[PASS] Prisma\Sif\Tests\Integration\LegacyPrismaStudentCourseChangeBoundaryTest::testRefundRequiresExplicitExternalEvidenceInUi
+[PASS] Prisma\Sif\Tests\Unit\SifInternalApiClientTest::testDevelopedIntranetClientContainsSignedCourseChangeActions
+[PASS] Prisma\Sif\Tests\Unit\SifInternalApiClientTest::testDerivedPaymentEndpointsPreserveConfiguredBasePath
+[PASS] Prisma\Sif\Tests\Unit\SifInternalApiClientTest::testExplicitEndpointUrlStillWinsOverDerivedUrl
+[PASS] Prisma\Sif\Tests\Integration\CourseEnrollmentFundAllocationServiceTest::testAllocatesOneCoursePaymentToItsInscriptionAndReusesOnRetry
+[FAIL] Prisma\Sif\Tests\Integration\CourseEnrollmentFundAllocationServiceTest::testEquivalentExternalAllocationReusesBusinessMovementAcrossKeys: UC020b payment fence requires an owning transaction.
+[FAIL] Prisma\Sif\Tests\Integration\CourseEnrollmentFundAllocationServiceTest::testExternalAllocationsCannotExceedConfirmedCharge: UC020b payment fence requires an owning transaction.
+[PASS] Prisma\Sif\Tests\Integration\CourseEnrollmentFundAllocationServiceTest::testEachFractionCreatesItsOwnMovementAgainstItsOwnInvoiceLine
+[PASS] Prisma\Sif\Tests\Integration\CourseEnrollmentFundAllocationServiceTest::testTwoSeparateChargesFundOneFullInvoiceWithoutCreatingAnotherInvoice
+[PASS] Prisma\Sif\Tests\Integration\CourseEnrollmentFundAllocationServiceTest::testRejectsAllocationWhenPaymentAmountDoesNotMatchSnapshot
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testTransfersFundsBetweenEnrollmentsAndReusesWithNewCorrelation
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testSplitsTransferProvenanceAcrossMultipleSources
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testRejectsTransferAboveAvailableAmountWithoutPartialMovement
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testRejectsSameTransferKeyWithDifferentEconomicPayload
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testSupportsChainedTransferWithoutCreatingNewCashMovement
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testReversesInternalTransferIdempotentlyWhenDestinationStillHasFunds
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testRejectsTransferReversalAfterDestinationSpentPartOfFunds
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testRejectsReversalWhenOriginalTransferWasConsumedEvenIfDestinationWasReplenished
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testRejectsReversingExternalAllocationWithTransferService
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testNonReturnExitConsumesExactSourceProvenance
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferServiceTest::testRejectsTransferToSameEnrollment
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferActionServiceTest::testAuditedTransferWritesRequestedSucceededAndReused
+[FAIL] Prisma\Sif\Tests\Integration\EnrollmentFundTransferActionServiceTest::testFailedAuditedTransferRollsBackAndWritesFailed: Expected 'FAILED', got 'REJECTED'
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferActionServiceTest::testLongLedgerKeyIsHashedForPaymentAuditField
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferActionServiceTest::testAuditedReversalUsesUnallocateAction
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferPreviewScriptTest::testPreviewBuildsTransferPayloadWithoutDatabaseMutation
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferPreproductionScriptTest::testProcessBuildsTransferServiceWithoutCreatingCashMovement
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferReversalPreviewScriptTest::testPreviewBuildsTransferReversalPayloadWithoutDatabaseMutation
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentFundTransferReversalPreproductionScriptTest::testProcessBuildsTransferReversalServiceWithoutCashMutation
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testCreatesCreditBalanceWithoutFiscalOrPaymentSideEffects
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testCreatesCreditBalanceIdempotentlyWhenCallerProvidesAKey
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testRejectsSameCreditIdempotencyKeyWithDifferentPayload
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testCreatesCreditFromEnrollmentFundsAndConsumesAvailabilityOnce
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testCreditRetryMayChangeCorrelationMetadataWithoutDuplicatingFundExit
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testRollsBackSecondCreditWhenEnrollmentFundsAreInsufficient
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testAppliesCreditAsCompensationAndConsumesAvailableBalanceOnce
+[FAIL] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testAppliesCreditToEnrollmentAndRecordsCompensationAllocation: UC020b payment fence requires an owning transaction.
+[FAIL] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testAllowsTwoLegitimateSameAmountCompensationsWithDifferentExplicitKeys: External receipt is already claimed by another payment
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testRejectsEnrollmentAllocationForCreditWithoutMoneyBacking
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testRollsBackCompensationWhenTargetEnrollmentIsNotOnInvoice
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testRejectsSameCompensationKeyWithDifferentPayload
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testAppliesFullCreditByVisibleInvoiceNumberAndMarksCreditUsed
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testRejectsApplyingCreditToDifferentFiscalHolder
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testOriginInvoiceIdentityBackfillsLegacyCreditHolderNif
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testRejectsApplyingMoreThanAvailableCredit
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceServiceTest::testRejectsApplyingMoreThanInvoiceOutstandingAmount
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceActionServiceTest::testAuditedCreditCreationWritesRequestedSucceededAndReused
+[PASS] Prisma\Sif\Tests\Integration\CreditBalanceActionServiceTest::testAuditedCompensationWritesRequestedSucceededAndReused
+[FAIL] Prisma\Sif\Tests\Integration\CreditBalanceActionServiceTest::testFailedAuditedCompensationRollsBackAndWritesFailed: Expected 'FAILED', got 'REJECTED'
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRegistersManualRefundAgainstExistingInvoiceByUuid
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testUsesExplicitRefundIdempotencyKeyAndReusesIt
+[FAIL] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testSameExternalRefundReferenceReusesAcrossDifferentKeys: Expected 1, got 0
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRegistersRefundExitAgainstEnrollmentFundsIdempotently
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRollsBackRefundWhenCreditAlreadyConsumedTheEnrollmentFunds
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRegistersFullRefundByVisibleInvoiceNumber
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRejectsUnknownInvoiceBeforeRegisteringRefund
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRefundUsesStudentInvoiceFundsEvenWhenUsocEntityFundsWereReceivedFirst
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRefundCannotConsumeEntityMoneyWhenStudentInvoiceFundsAreInsufficient
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundServiceTest::testRefundOfTransferredMoneyRequiresApprovedSourceOwnerFlow
+[PASS] Prisma\Sif\Tests\Integration\RefundInvoiceLotIsolationTest::testEntityRefundConsumesEntityInvoiceAndNotEarlierStudentPayment
+[PASS] Prisma\Sif\Tests\Integration\RefundInvoiceLotIsolationTest::testRefundAboveEntityMoneyRollsBackEvenIfStudentHasEnough
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundActionServiceTest::testAuditedRefundWritesRequestedSucceededAndReused
+[FAIL] Prisma\Sif\Tests\Integration\ManualRefundActionServiceTest::testFailedAuditedRefundRollsBackPaymentAndWritesFailed: Expected 'FAILED', got 'REJECTED'
+[FAIL] Prisma\Sif\Tests\Integration\ManualRefundActionServiceTest::testAuditedRefundRejectsMissingSourceWithFailedAuditAndNoEconomicSideEffects: Expected array (
+  0 => 'REQUESTED',
+  1 => 'FAILED',
+), got array (
+  0 => 'REQUESTED',
+  1 => 'REJECTED',
+)
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentCancellationPreviewServiceTest::testIssuedUnpaidInvoiceIsDetectedWithZeroPayments
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentCancellationPreviewServiceTest::testRectificativeInReadModelStaysInSameFiscalFamily
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentCancellationPreviewServiceTest::testPreviewRegistersAdministrativeCaseBeforeDecision
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentCancellationPreviewServiceTest::testPendingPreviewRefreshesAfterLatePayment
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentCancellationPreviewServiceTest::testSameRequestReusesFrozenCanonicalSnapshot
+[FAIL] Prisma\Sif\Tests\Integration\EnrollmentCancellationFinalizeServiceTest::testMoodleFailureBecomesRecoverableAcademicReview: SQLSTATE[22001]: String data, right truncated: 1406 Data too long for column 'ACTION' at row 1
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentCancellationFinalizeServiceTest::testCommunicationFailureDoesNotReplayAcademicPhase
+[PASS] Prisma\Sif\Tests\Integration\EnrollmentCancellationCaseRepositoryTest::testReviewDecisionCanBeReplacedAndKeepsRevisionHistory
+[PASS] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testEconomicHttpPermissionDenialsAreAudited
+[PASS] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testRequestedOutagePreventsBothCompositeCommands
+[PASS] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testCourseRefundAndProvenanceRollbackWithTerminalThenReplayOnce
+[PASS] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testCancellationCreditIncludesFallbackReconciliationInAtomicCommit
+[PASS] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testReviewDecisionCannotCommitWithoutItsPartialTerminal
+[PASS] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testCancellationStillRequiresOriginalOwnerAndFiscalEvidence
+[PASS] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testExplicitTransactionMethodsNeverCommitTheirCallersTransaction
+[PASS] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testCancellationOwnedTransactionCompatibilityIsPreserved
+[FAIL] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testCancellationReplayRejectsChangedDecisionWithoutDuplicatingEffects: Expected array (
+  'administrative_reason' => 'Synthetic cancellation',
+  'economic_action' => 'CREDIT',
+  'return_amount' => '0.00',
+  'credit_amount' => '120.00',
+  'compensation_amount' => '0.00',
+  'non_return_amount' => '0.00',
+  'target_enrollment_id' => NULL,
+  'economic_reason' => NULL,
+  'refund_confirmed' => false,
+  'refund_method' => NULL,
+  'refund_reference' => NULL,
+  'refund_movement_date' => NULL,
+  'fiscal_action' => 'NO_FISCAL_EFFECT',
+  'classification_event_uuid' => '14d404ee-7cd3-46cd-9a9b-20971164eab2',
+  'uuid_rectifying_invoice' => NULL,
+  'fiscal_reason' => NULL,
+  'requires_review' => false,
+), got array (
+  'credit_amount' => '120.00',
+  'fiscal_action' => 'NO_FISCAL_EFFECT',
+  'fiscal_reason' => NULL,
+  'refund_method' => NULL,
+  'return_amount' => '0.00',
+  'economic_action' => 'CREDIT',
+  'economic_reason' => NULL,
+  'requires_review' => false,
+  'refund_confirmed' => false,
+  'refund_reference' => NULL,
+  'non_return_amount' => '0.00',
+  'compensation_amount' => '0.00',
+  'refund_movement_date' => NULL,
+  'target_enrollment_id' => NULL,
+  'administrative_reason' => 'Synthetic cancellation',
+  'uuid_rectifying_invoice' => NULL,
+  'classification_event_uuid' => '14d404ee-7cd3-46cd-9a9b-20971164eab2',
+)
+[FAIL] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testStandaloneCancellationRollsBackFallbackReconciliationOnAuditFailure: Expected array (
+), got array (
+  0 =>
+  array (
+    'ID' => 1,
+    'UUID_MOVEMENT' => 'f2820d5a-a321-4f57-8a4a-135e69ad96f6',
+    'IDEMPOTENCY_KEY' => 'RECON|CANCEL|EXT|PAY:ba50d7ec-f024-49d0-8788-2dd1cfdd17d7|FACT:b45ca74e-bbe4-434c-8a4c-b6353bcf3120|LINE:1',
+    'MOVEMENT_TYPE' => 'EXTERNAL_ALLOCATION',
+    'ORDRE' => 1,
+    'UUID_PAYMENT' => 'ba50d7ec-f024-49d0-8788-2dd1cfdd17d7',
+    'UUID_CREDIT' => NULL,
+    'UUID_FACTURA' => 'b45ca74e-bbe4-434c-8a4c-b6353bcf3120',
+    'ID_FACTURA_LINIA' => 1,
+    'ID_INSC_ORIGEN' => NULL,
+    'ID_INSC_DESTI' => 10,
+    'IMPORT' => '120.00',
+    'CURRENCY' => 'EUR',
+    'UUID_OPERATION' => NULL,
+    'CORRELATION_ID' => 'CANCELLATION|uc086-composite-cancellation',
+    'REVERSES_UUID_MOVEMENT' => NULL,
+    'NOTES' => 'Cancellation reconciliation from confirmed SIF allocation',
+    'CREATED_AT' => '2026-10-27 00:09:37.038346',
+    'SOURCE_UUID_FACTURA' => NULL,
+    'DESTINATION_UUID_FACTURA' => NULL,
+  ),
+)
+[FAIL] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testEconomicReplayAfterMoodleFailureDoesNotConsumeFundsAgain: SQLSTATE[22001]: String data, right truncated: 1406 Data too long for column 'ACTION' at row 1
+[PASS] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testUntrustedHmacCannotStartAnEconomicAuditAttempt
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testSameDecisionReplaysEveryAppliedStateUnderLock: Expected 'SELECT * FROM enrollment_cancellation_case WHERE REQUEST_ID = ? FOR UPDATE', got 'SELECT * FROM enrollment_cancellation_case WHERE REQUEST_ID = ?'
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testChangedEconomicDecisionConflictsInEveryAppliedState: Expected exception Prisma\Sif\Exception\SifException, got RuntimeException
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testChangedAdministrativeOrFiscalEvidenceConflicts: Expected exception Prisma\Sif\Exception\SifException, got RuntimeException
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testEquivalentInputReplaysUsingOriginalSnapshotAfterFundsWereConsumed: Expected 'SELECT * FROM enrollment_cancellation_case WHERE REQUEST_ID = ? FOR UPDATE', got 'SELECT * FROM enrollment_cancellation_case WHERE REQUEST_ID = ?'
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testMissingOrCorruptStoredEvidenceNeverReturnsSuccess: Expected exception Prisma\Sif\Exception\SifException, got RuntimeException
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testDatabaseJsonObjectKeyOrderDoesNotBreakReplay: Expected 'SELECT * FROM enrollment_cancellation_case WHERE REQUEST_ID = ? FOR UPDATE', got 'SELECT * FROM enrollment_cancellation_case WHERE REQUEST_ID = ?'
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testOtherActorAndMissingCaseRemainRejected: Expected exception Prisma\Sif\Exception\SifException, got RuntimeException
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testCallerOwnsTransactionForBothSuccessfulAndRejectedReplay: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testStandaloneMethodRejectsNestedTransactionWithoutTouchingIt: Expected exception LogicException, got RuntimeException
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testSharedMethodRequiresActiveTransaction
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testBeginFailureDoesNotReadOrWriteTheCase: Expected exception Prisma\Sif\Exception\SifException, got RuntimeException
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testUnconfirmedCommitNeverReturnsSuccess: Expected exception Prisma\Sif\Exception\SifException, got RuntimeException
+[FAIL] Prisma\Sif\Tests\Unit\EnrollmentCancellationExecutionReplayTest::testRollbackFailurePreservesOriginalConflict: Expected exception Prisma\Sif\Exception\SifException, got RuntimeException
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testIssuedUnpaidInvoiceStillRequiresFiscalReview
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testUnpaidInvoiceCannotCreateRefundOrCredit
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testInvoiceCannotBeIgnoredBecausePaymentIsZero
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testPartialDecisionMustResolveAllCanonicalFunds
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testCompensationCannotPointToSameEnrollment
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testSharedInvoiceAttributionForcesPendingEconomicDecision
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testReturnRequiresConfirmedExternalEvidence
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testConfirmedRedsysReturnCanBeRegistered
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testCompletedRectificationRequiresItsUc74ClassificationEvent
+[PASS] Prisma\Sif\Tests\Unit\EnrollmentCancellationDecisionValidatorTest::testNoInvoiceAndNoFundsCanResolveWithoutFiscalMutation
+[PASS] Prisma\Sif\Tests\Integration\CourseChangeTargetInvoiceBindingServiceTest::testRejectsExistingTargetRelationThatOnlyCoversPartialInvoice
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testDetailedOpenReturnsStableIdentityAndReusesSameIdempotencyKey
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testDetailedOpenRejectsChangedPayloadForSameIdempotencyKey
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testDetailedOpenRejectsUnknownInvoiceInsteadOfPersistingOrphanReference
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testLifecycleAssignsAddsEvidenceAndResolvesWithImmutableActionHistory
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testLifecycleRetriesAreIdempotentAfterStateChanges
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testActionIdempotencyRejectsDifferentAssigneeForSameKey
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testOpenOnlyRoleCanReportButCannotManageIncident
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testMultiRoleManagerJournalRecordsEffectiveManageRole
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testReadOnlyActorCanViewButCannotMutateIncident
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testResolveRequiresClosureEvidence
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testLegacyOpenStillCreatesOpenIncidentWithIdentity
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testDetailedOpenAcceptsExistingPaymentAndRejectsUnknownPayment
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testDetailedOpenRequiresResourceTypeAndIdTogether
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testManagerDismissesAndReopensOnlyClosedIncident
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testListFiltersByStatusSeverityTypeAndAssignee
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testSummaryReturnsExactOpenAndCriticalCounts
+[PASS] Prisma\Sif\Tests\Integration\IncidentLifecycleTest::testClosureReplayRejectsChangedCriteriaAndReopenedLifecycle
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelPreflightScriptTest::testConfiguredPanelPreflightReturnsGoWithoutMutatingData
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelPreflightScriptTest::testPanelPreflightFailsClosedForMissingRolesAndWeakSecrets
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelPreflightScriptTest::testPanelPreflightRejectsManagerRoleWithoutReadPermission
+[PASS] Prisma\Sif\Tests\Integration\IncidentPanelPreflightScriptTest::testPanelPreflightIsReadOnlyAndChecksRequiredSurface
+[PASS] Prisma\Sif\Tests\Unit\CourseChangeEconomicPlannerTest::testPartialPaymentMovesCollectedFundsAndLeavesReceivable
+[PASS] Prisma\Sif\Tests\Unit\CourseChangeEconomicPlannerTest::testHigherPriceCanUseBalanceAndCollectRemainder
+[PASS] Prisma\Sif\Tests\Unit\CourseChangeEconomicPlannerTest::testLowerPriceRequiresExplicitExcessResolutionOnConfirmation
+[PASS] Prisma\Sif\Tests\Unit\CourseChangeEconomicPlannerTest::testCreditExcessRejectsMissingAuthoritativeHolder
+[PASS] Prisma\Sif\Tests\Unit\CourseChangeEconomicPlannerTest::testRefundExcessRejectsMissingInvoiceContext
+[PASS] Prisma\Sif\Tests\Unit\CourseChangeEconomicPlannerTest::testCompensationRejectsMissingInvoiceContext
+[PASS] Prisma\Sif\Tests\Unit\CourseChangeEconomicPlannerTest::testCompensationRejectsCreditOutsideCurrentBalance
+[PASS] Prisma\Sif\Tests\Integration\CreditBalancePreviewScriptTest::testPreviewBuildsCreditBalancePayloadWithoutCreatingCredit
+[PASS] Prisma\Sif\Tests\Integration\CreditBalancePreproductionScriptTest::testScriptBuildsCreditBalanceCreatorWithoutIssuingInvoices
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundPreviewScriptTest::testPreviewBuildsRefundPayloadWithoutRegisteringRefund
+[PASS] Prisma\Sif\Tests\Integration\ManualRefundPreproductionScriptTest::testScriptBuildsManualRefundPreproductionProcessor
+[PASS] Prisma\Sif\Tests\Integration\CreditCompensationPreviewScriptTest::testPreviewBuildsCompensationPayloadWithoutApplyingCredit
+[PASS] Prisma\Sif\Tests\Integration\CreditCompensationPreproductionScriptTest::testScriptBuildsCreditCompensationProcessorWithoutIssuingInvoices
+
+UC-006 selective suite: 138 passed, 34 failed

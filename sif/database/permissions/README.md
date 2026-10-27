@@ -1,5 +1,7 @@
 # Permisos de persistència funcional i auditoria
 
+UC-088 afegeix drets definits per `commercial_operation_line_recipient` i `shared_recipient_payment_request`. El binding i la identitat de petició només admeten INSERT/SELECT; UPDATE es limita a les quatre columnes de resultat de liquidació, sense DELETE. És una plantilla administrativa, sense aplicació implícita al hosting. Els grants heretats més amplis s'han de revisar per separat.
+
 `functional-audit-roles.sql` és una plantilla administrativa per a MySQL 8. No
 s'executa des de `run-migrations.php`: l'ha d'aplicar una persona administradora
 després de seleccionar la base SIF i abans d'assignar els rols als comptes reals.

@@ -1,0 +1,1 @@
+UC006 readonly pure: 12 PASS / 0 FAIL

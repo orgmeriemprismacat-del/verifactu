@@ -181,7 +181,12 @@ final class IncidentCommandReceipt
             'resolve','dismiss'=>['reason_code','closure_criteria','resolution_notes','evidence'],
             'reopen'=>['reason_code','details','evidence'],
         };
-        $allowed=array_merge(['action','incident_id','idempotency_key','correlation_id'],$fields);
+        $allowed=array_merge(['action','incident_id','idempotency_key','correlation_id'],
+            $action === 'open' ? [] : ['expected_version'], $fields);
+        if (array_key_exists('expected_version', $command)
+            && (!is_string($command['expected_version']) || !preg_match('/^[a-f0-9]{64}$/D', $command['expected_version']))) {
+            throw SifException::validation('Invalid incident command version');
+        }
         foreach ($command as $field=>$value) {
             if (!in_array($field,$allowed,true)) throw SifException::validation('Unsupported incident command field');
             if ($field==='evidence') {
