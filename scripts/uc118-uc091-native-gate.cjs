@@ -67,6 +67,7 @@ const nodePureRunners = [
   'web/tests/uc087_group_document_browser_pure.cjs',
   'web/tests/uc087_group_staging_browser_pure.cjs',
   'web/tests/uc087_group_confirmation_browser_pure.cjs',
+  'web/tests/uc118_group_postcommit_smtp_contract.cjs',
   'web/tests/uc118_group_locked_price_wiring_test.cjs',
   'web/tests/uc118_group_html_rendering_wiring_test.cjs',
 ];
