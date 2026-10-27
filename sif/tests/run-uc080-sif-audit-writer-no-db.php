@@ -42,7 +42,7 @@ final class Uc080AuditWriterStatement extends PDOStatement
             return false; // PDO::ERRMODE_SILENT
         }
         if ($this->pdo->throwExecute) {
-            throw new PDOException('Synthetic SQL fault', 'HY000');
+            throw new PDOException('Synthetic SQL fault', 9000);
         }
         if ($params === null || count($params) !== 19) {
             throw new RuntimeException('Wrong SIF audit binding count');
@@ -112,7 +112,7 @@ try {
     $writer->append($db, $event);
     throw new RuntimeException('[FAIL] PDO failure swallowed');
 } catch (PDOException $e) {
-    $check($e->getCode() === 'HY000', 'PDO exception propagates for caller to redact');
+    $check($e->getCode() === 9000, 'PDO exception propagates for caller to redact');
 }
 $check(count($db->writes) === 1, 'thrown execute never appended an audit');
 $db->throwExecute = false;
