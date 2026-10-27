@@ -352,8 +352,8 @@ final class CreditBalanceServiceTest
         Assert::same('60.00', $movement['IMPORT']);
 
         $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
-        $reconciled = $funds->insertOrReuseCreditCompensationAllocation(
-            $db,
+        $reconciled = (new TransactionRunner($db))->run(fn (\PDO $txDb): array => $funds->insertOrReuseCreditCompensationAllocation(
+            $txDb,
             [
                 'idempotency_key' =>
                     'RECON|ALT|COMP|' . $first['uuid_payment'],
@@ -367,7 +367,7 @@ final class CreditBalanceServiceTest
                 'currency' => 'EUR',
                 'correlation_id' => 'RECON|ALT|COMP',
             ]
-        );
+        ));
         Assert::same(true, $reconciled['idempotency_reused']);
         Assert::same(
             3,
@@ -449,6 +449,10 @@ final class CreditBalanceServiceTest
         Assert::same(true, $aRetry['idempotency_reused']);
         Assert::notSame($a['uuid_payment'], $b['uuid_payment']);
         Assert::same($a['uuid_payment'], $aRetry['uuid_payment']);
+        Assert::same('40.00', $aRetry['import_disponible']);
+        $claims = $db->prepare('SELECT COUNT(*) FROM payment_external_receipt_claim WHERE RECEIPT_VALUE = ?');
+        $claims->execute([$credit['uuid_credit']]);
+        Assert::same(0, (int) $claims->fetchColumn());
         Assert::same('40.00', (string) $db->query(
             'SELECT IMPORT_DISPONIBLE FROM credit_balance'
         )->fetchColumn());
