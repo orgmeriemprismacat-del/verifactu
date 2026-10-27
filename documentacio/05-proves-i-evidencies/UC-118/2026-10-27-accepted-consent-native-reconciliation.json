@@ -5,6 +5,8 @@
   "request": "continua amb la implementacio fins a acabar la uc",
   "branch": "fix/uc118-academic-get-post-freeze-20261027",
   "base_child_head": "c6ab674b99577671a8a128b840156e0864dc4f14",
+  "implementation_commit": "2e51e84fe673ee6bf68f8666d42dc0f1a25e51a9",
+  "get_source_contract_commit": "f6a9edf6f2c6516b6062dd24804691927c57ac61",
   "parent_1328_head": "8ad37e6e294126876b9a737428d325653d5b95b7",
   "main_observed": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
   "concurrent_reconciliation": "Parent sync was already present in c6ab674; preserved, not claimed as newly done here.",
@@ -60,10 +62,11 @@
   ],
   "native_php_case_total": 158,
   "php_lint": {
-    "passed_files": 19,
+    "passed_files": 20,
     "failed_files": 0,
     "paths": [
       "web/ajax/enviaDades_DescompteGrup.php",
+      "web/ajax/mostrar_resum_dades_descompte_grup.php",
       "web/inc/Uc091GroupQuoteAcceptance.php",
       "web/inc/Uc091GroupQuotePresentationGate.php",
       "web/inc/Uc091GroupTierEnrollmentBridge.php",
@@ -86,8 +89,9 @@
   },
   "native_node_source_contract": {
     "command": "node web/tests/uc118_group_accepted_consent_contract.cjs",
-    "passed_cases": 30,
+    "passed_cases": 40,
     "failed_cases": 0,
+    "includes": "Actual GET invalidation/read/display/token ordering, authoritative academic HTML replacement and escaping, POST/entry/locked stage consent graph",
     "not_equivalent_to": "HTTP or MySQL integration"
   },
   "native_gate_syntax": {
@@ -104,6 +108,7 @@
   "source_git_blobs": {
     "scripts/uc118-uc091-native-gate.cjs": "a46987b6ff4270de3072d04900529462a727ad37",
     "web/ajax/enviaDades_DescompteGrup.php": "1ccc8cf05b9137301b4caf24ecd76c0a7d2aca77",
+    "web/ajax/mostrar_resum_dades_descompte_grup.php": "de5867702524fdebd67005e1e89a14e972dd46af",
     "web/inc/Uc091GroupQuoteAcceptance.php": "601bc97b7d4492a48f21944c0942a5ec59b7411d",
     "web/inc/Uc091GroupQuotePresentationGate.php": "a43bac862441a75359abd4f17576c7ce08e7624f",
     "web/inc/Uc091GroupTierEnrollmentBridge.php": "c85f2b2dd9407b2876542f0d750b196ff1307b0d",
@@ -118,7 +123,7 @@
     "web/inc/Uc118GroupTierScopeGuard.php": "84d43863de43369e9f901f5b3dc95b5ca9aa9f16",
     "web/inc/Uc118Uc091GroupHandoff.php": "27fed586c8a5b3befc7c494e6417c255c044da75",
     "web/tests/uc118_group_academic_consent_fake_mysqli_no_db.php": "930bbd208022ef1d597e704d072077b4096d6283",
-    "web/tests/uc118_group_accepted_consent_contract.cjs": "e734f4fcc9e9b0230ac70da8d4fad17469fdd994",
+    "web/tests/uc118_group_accepted_consent_contract.cjs": "c6c7d8f1871a7f95a0e01030fda2c4f6eb56652f",
     "web/tests/uc118_group_presented_quote_gate_pure.php": "cc51476aa5b8bfcf350360c7e932aa6008fb435a",
     "web/tests/uc118_group_summary_html_escaping_pure.php": "0ee62fb0d5f95e695aef4775d497a5ab79284e01",
     "web/tests/uc118_uc091_accepted_stage_fake_mysqli_no_db.php": "d6c69597bbe0cef0c4220553c827b5d35bfa6587",
