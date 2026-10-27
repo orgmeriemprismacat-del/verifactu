@@ -1,5 +1,13 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC078-INTEGRACIO-MAIN-2026-10-27-01 — integració de codi al main
+
+**ACORDADA EXPRESSAMENT** («SI ESTÀ COMPLET, INTEGRA-HO AMB EL MAIN»): #1362 integrada amb commit `b97250c3007ea6686fef71985165450e91dea53e` i #1369 integrada amb `3b9dadb5014a99cb8006ab7ed13ee553b8e04c01`. Desenvolupament complet del perímetre **intern** de PDF amb QR, custòdia, HMAC, accés i auditoria al codi de main, amb blobs propietaris seleccionats de #1363 i QA #1288. No equival a CI/E2E/MySQL/host/QR òptic verificats, ni a accés extern, flags, DDL, FTP, SMTP, AEAT, desplegament o validació fiscal. [Decisió canònica](DEC-UC078-INTEGRACIO-MAIN-2026-10-27-01.md).
+
+## 2026-10-27 · DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01 — intents sense factura fiscal resolta
+
+**ACORDADA UC080:** auditar intents de descàrrega interns sense UUID fiscal resolt a `sif_audit_event`, sense inventar factures ni confiar en identitat no validada per HMAC; abans del PDO no es promet fila d'auditoria. [Decisió i límits](DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01.md). No aprova drets externs d'alumne/empresa/representació. PR #1363 segueix DRAFT per al cas global.
+
 ## 2026-10-27 · DEC-UC058-INTEGRACIO-MAIN-2026-10-27-01 — fusió de codi condicionada
 
 **ACORDADA expressament per la responsable:** «REVISA SI EL CODI ESTÀ IMPLEMENTAT COMPLET. SI HO ESTÀ INTEGRA-HO AMB EL MAIN». Per a la PR conjunta #1331, s'autoritza la fusió del desenvolupament del perímetre UC-058, UC-002/023/047 postcommit després de la reconciliació selectiva amb main. No és autorització de desplegament ni substitut de les proves ajornades #1239; mantenir 503/410, flags OFF i cap SMTP/DDL/FTP. [Abast, revisió i límits](DEC-UC058-INTEGRACIO-MAIN-2026-10-27-01.md).
