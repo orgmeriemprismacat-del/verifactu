@@ -117,7 +117,9 @@ final class LateDiscountPostpaymentRequestService
             ];
         }
         ksort($frozenFunds, SORT_STRING);
-        $sourceRef = 'UC090.REQUEST.' . hash('sha256', $enrollment . '|' . $payment . '|' . $type);
+        // One commercial claim per enrollment/discount type, even across N fractions.
+        // UUID_PAYMENT remains the immutable historical anchor in its snapshot.
+        $sourceRef = 'UC090.REQUEST.' . hash('sha256', $enrollment . '|' . $type);
         $snapshot = [
             'version' => 'UC090_POSTPAY_REQUEST_V1',
             'id_insc' => $enrollment,
