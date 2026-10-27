@@ -1,0 +1,96 @@
+{
+  "case": "UC-016 GRUP PAY return privacy / release manifest robustness",
+  "date": "2026-10-27",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 1350,
+  "branch": "integration/uc016-main-safe-merge-20261027",
+  "base_main_sha": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "candidate_commit_before_evidence": "f57b64237fdc0522e52bc852976ac6569edf5529",
+  "status": "IMPLEMENTED_IN_DRAFT_STATIC_AND_EXACT_FRAGMENT_V8_TESTS_PASS_NOT_FULL_NATIVE_BUILDER",
+  "source_blobs": {
+    "sif/scripts/build-pay-dev-overlay.cjs": "1d1f13f44911d980a8878b1353bc3e8d034db4be",
+    "web/tests/pay_domain_release_safety_test.cjs": "10d01b20980096b84cb3113eb3787ea9156e0383",
+    "sif/config/pay-domain-deployment.json": "cb42b66bd71c19bfb310e159ff9e53fe4c166519"
+  },
+  "risk": "Four GRUP PAY-only status/return files were absent from both broad WEB manifest arrays at this baseline, so NO active public-copy leak was evidenced; however earlier builder filtering only excluded PACK and some CURS files, and a later broad WEB manifest entry would have copied these GRUP return sources to WEB public.",
+  "protected_private_group_returns": [
+    "inc/PayGroupReturnContext.php",
+    "inc/PayGroupStatusClient.php",
+    "ajax/consultar_estat_pagament_grup.php",
+    "js1619773569/pay-group-return.js"
+  ],
+  "shared_helpers_intentionally_not_blocked": [
+    "inc/GroupedPaymentAccessToken.php",
+    "inc/GroupedPaymentLegacyCompatibility.php",
+    "inc/GroupedPaymentTokenPolicy.php",
+    "inc/RedsysGroupIntentSourceIdGuard.php"
+  ],
+  "changes": [
+    "Builder explicitly prevents WEB public copy of PAY-only GRUP return/status files in both broad manifest loops.",
+    "Builder performs a final fail-closed destination scan to catch accidental WEB or PAY public copies even if the first filter is removed.",
+    "Existing Node safety runner extended with webFiles and webRuntimeFiles negative fixtures, positive shared-helper preservation and two filter-mutation cases.",
+    "PACK handling, GRUP protected PHP application endpoints and protocol UC088_V1 are unchanged."
+  ],
+  "verified": {
+    "source_fragment_execution": "Exact immutable builder-source declaration/loop/guard fragments compiled and executed in V8 with a synthetic copy sink; not the full Node builder or filesystem.",
+    "tests": [
+      {
+        "name": "Group PAY-only return files remain private when listed under webFiles",
+        "result": "PASS"
+      },
+      {
+        "name": "Group PAY-only return files remain private when listed under webRuntimeFiles",
+        "result": "PASS"
+      },
+      {
+        "name": "Shared GRUP enrollment token helpers remain WEB/public when needed",
+        "result": "PASS"
+      },
+      {
+        "name": "PACK private returns remain private from webFiles",
+        "result": "PASS"
+      },
+      {
+        "name": "PACK private returns remain private from webRuntimeFiles",
+        "result": "PASS"
+      },
+      {
+        "name": "Final guard accepts private-only destinations",
+        "result": "PASS"
+      },
+      {
+        "name": "Final guard rejects leaked WEB/public GRUP return",
+        "result": "PASS"
+      },
+      {
+        "name": "Final guard rejects leaked PAY/public GRUP return",
+        "result": "PASS"
+      },
+      {
+        "name": "Mutated webFiles filter leaks in test and is blocked by final guard",
+        "result": "PASS"
+      },
+      {
+        "name": "Mutated webRuntimeFiles filter leaks in test and is blocked by final guard",
+        "result": "PASS"
+      }
+    ],
+    "pass": 10,
+    "fail": 0,
+    "syntax": {
+      "builder": "PASS V8 compile without execution",
+      "test": "PASS V8 compile without execution"
+    },
+    "current_manifest_group_private_broad_entries": 0,
+    "current_manifest_shared_group_helper_entries_in_webRuntime": 4,
+    "git_blob_provenance": "SHA values returned by GitHub connector on PR #1350 head"
+  },
+  "release_requirements_not_run": [
+    "Original complete web/tests/pay_domain_release_safety_test.cjs under native Node with full private repository checkout",
+    "Actual build-pay-dev-overlay.cjs --require-complete with native PHP inspectors",
+    "UC016 predeploy-gate positive full-checkout run",
+    "MySQL8/Redsys signed callback/WEB-DEV PAY-DEV end-to-end, outbox and fiscal validation",
+    "Deployment to DEV, flags, FTP, DDL or live bank activity"
+  ],
+  "no_go": "PR #1350 remains DRAFT; no merge to main and no release/deploy authorization."
+}

@@ -1,5 +1,4 @@
 <?php
-require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/RecipientScopedCheckout.php';
 if (RecipientScopedCheckout::enabled()) {
     header('Cache-Control: private, no-store, max-age=0');
@@ -7,12 +6,46 @@ if (RecipientScopedCheckout::enabled()) {
     http_response_code(409);
     exit('Torna a obrir la confirmació de la compra per seleccionar les inscripcions i el destinatari d’aquest pagament.');
 }
+require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 require_once __DIR__ . '/inc/RedsysExactMoney.php';
 require_once __DIR__ . '/inc/RedsysGroupIntentSourceIdGuard.php';
-// Validate the direct callback origin before any SIF intent can be created.
-if (trim((string) getenv('SIF_REDSYS_CALLBACK_URL')) !== '') {
-    PrismaPayUrls::assertPayUrl(trim((string) getenv('SIF_REDSYS_CALLBACK_URL')));
+require_once __DIR__ . '/inc/GroupBillingScopeReader.php';
+// The PAY route receives a POST handoff, never a browser GET payment request.
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    exit('Method not allowed');
+}
+// The PACK/GRUP handoff is a browser POST on the configured PAY host.
+// Reject foreign Host/Origin/Fetch-Site before the *shared* enrollment-type
+// SELECT, not only inside the PACK/GRUP intent builders. Reuse the GRUP
+// capability's established predicate, which is equivalent to PACK's and is
+// checked again when the return capability is written.
+try {
+    require_once __DIR__ . '/inc/PayGroupReturnContext.php';
+    PayGroupReturnContext::assertSameOriginPost();
+} catch (Throwable $error) {
+    error_log('PAY grouped checkout origin denied: ' . get_class($error));
+    http_response_code($error->getCode() === 403 ? 403 : 503);
+    exit('Aquest pagament no està disponible. Contacta amb secretaria.');
+}
+// Resolve ALL PAY/WEB origins and the Redsys gateway before creating an
+// SIF intent. In particular, PAY-TEST has no approved independent WEB origin;
+// discovering that only while rendering HTML would strand a pending intent.
+// Never leak internal configuration or DSNs in the public error response.
+try {
+    $configuredCallback = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
+    if ($configuredCallback === '') {
+        throw new RuntimeException('SIF_REDSYS_CALLBACK_URL_NOT_CONFIGURED');
+    }
+    PrismaPayUrls::assertSignedRedsysCallbackUrl($configuredCallback);
+    $webAssetBase = PrismaPayUrls::webBase();
+    $packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();
+} catch (Throwable $error) {
+    error_log('PAY grouped checkout runtime origin unavailable: ' . get_class($error));
+    http_response_code(503);
+    exit('El pagament no està disponible temporalment.');
 }
 // UC-015: prepare PACK checkouts from server-side data and create the SIF intent
 // before building any Redsys merchant parameters.
@@ -27,7 +60,6 @@ $groupReturnView = null;
 $redsysMerchantKey = trim((string) getenv('SIF_REDSYS_MERCHANT_KEY'));
 $packMerchantCode = trim((string) getenv('REDSYS_MERCHANT_CODE'));
 $packTerminal = trim((string) (getenv('REDSYS_TERMINAL') ?: '1'));
-$packPaymentUrl = CourseRedsysGatewayGuard::fromEnvironment();
 $groupCutoverEnabled = filter_var(
     getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0',
     FILTER_VALIDATE_BOOLEAN
@@ -39,37 +71,33 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         exit('El pagament no està disponible temporalment.');
     }
 
-    $preflightIdpag = trim((string) ($_POST['idPag'] ?? ''));
-    if ($preflightIdpag === '' || !ctype_digit($preflightIdpag)
-        || (int) $preflightIdpag < 1) {
+    try {
+        $preflightIdpag = GroupBillingScopeReader::canonicalIdpag($_POST['idPag'] ?? null);
+    } catch (RuntimeException) {
         http_response_code(409);
         exit('Identificador de pagament no autoritzat.');
     }
-    if ((int) $preflightIdpag > 0) {
+    if ($preflightIdpag > 0) {
         require_once __DIR__ . '/ConnexioBBDD_PreparedStatment.php';
 
-        $preflightDb = new ConnexioBBDDSTMT();
-        $preflightDb->connectarBD();
+        try {
+            $preflightDb = new ConnexioBBDDSTMT();
+            $preflightDb->connectarBD();
+        } catch (Throwable $error) {
+            // No intent or bank order has been created yet. Never disclose
+            // DSNs or private DB configuration in the public checkout.
+            error_log('PAY shared group/pack DB preflight unavailable: ' . get_class($error));
+            http_response_code(503);
+            exit('El pagament no està disponible temporalment.');
+        }
         $preflightTypes = [];
 
         try {
-            $stmtPreflight = $preflightDb->prepare(
-                "SELECT TIPUS_INSC
-                 FROM inscripcions
-                 WHERE IDPAG=?
-                   AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
-                 GROUP BY TIPUS_INSC"
+            // A single source owns the bounded, complete member-type query;
+            // it closes its mysqli statement even if any SQL step fails.
+            $preflightTypes[] = GroupBillingScopeReader::activePaymentType(
+                $preflightDb->connexio, $preflightIdpag
             );
-            if (!$stmtPreflight) {
-                throw new RuntimeException('PAYMENT_NOT_AVAILABLE');
-            }
-            $stmtPreflight->bind_param('d', $preflightIdpag);
-            $stmtPreflight->execute();
-            $stmtPreflight->bind_result($preflightType);
-            while ($stmtPreflight->fetch()) {
-                $preflightTypes[] = (string) $preflightType;
-            }
-            $preflightDb->closeStmt();
 
             // This handler is a PACK/GRUP-only payment route. Unknown/mixed
             // enrollments cannot fall through to a synthetic legacy DS_ORDER.
@@ -96,6 +124,24 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     throw new RuntimeException('PACK_PAYMENT_NOT_AVAILABLE');
                 }
 
+                // Validate the browser's typed fiscal capability BEFORE the
+                // PACK member SELECT; never turn a forged PHP array into "Array"
+                // or prepare a new bank intent after a malformed nonce.
+                $packBillingConfirmationEnabled = filter_var(
+                    getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0',
+                    FILTER_VALIDATE_BOOLEAN
+                );
+                // Billing confirmation is mandatory for every NEW PACK bank
+                // intent. Flag OFF is a temporary unavailability, not a
+                // permission to bypass UC-112 by posting directly to Redsys.
+                if (!$packBillingConfirmationEnabled) {
+                    $preflightDb->desconectarBD();
+                    http_response_code(503);
+                    exit('Aquest pagament no està disponible. Contacta amb secretaria.');
+                }
+                require_once __DIR__ . '/inc/PackPaymentConfirmationPost.php';
+                $packConfirmedPost = PackPaymentConfirmationPost::requireFields($_POST);
+
                 require_once __DIR__ . '/inc/PackPaymentGate.php';
                 require_once __DIR__ . '/inc/SifPaymentIntentClient.php';
 
@@ -104,28 +150,18 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     $_POST
                 );
 
-                // PACK confirmation is mandatory for a NEW bank intent.
-                // Leave historic callbacks and other channels unchanged.
-                $packBillingConfirmationEnabled = filter_var(
-                    getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0',
-                    FILTER_VALIDATE_BOOLEAN
-                );
-                if (!$packBillingConfirmationEnabled) {
-                    $preflightDb->desconectarBD();
-                    http_response_code(503);
-                    exit('Aquest pagament no està disponible. Contacta amb secretaria.');
+                $packBillingConfirmation = null;
+                if ($packBillingConfirmationEnabled) {
+                    require_once __DIR__ . '/PackCheckoutToken.php';
+                    require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
+                    require_once __DIR__ . '/inc/PackBillingScope.php';
+                    require_once __DIR__ . '/inc/PackBillingConfirmation.php';
+                    $packBillingConfirmation = PackBillingConfirmation::requireConfirmed(
+                        PackBillingScope::fromApproved($validatedPackCheckout),
+                        $packConfirmedPost['checkout_token'],
+                        $packConfirmedPost['billing_nonce']
+                    );
                 }
-                require_once __DIR__ . '/inc/PackPaymentConfirmationPost.php';
-                $packConfirmedPost = PackPaymentConfirmationPost::requireFields($_POST);
-                require_once __DIR__ . '/PackCheckoutToken.php';
-                require_once __DIR__ . '/inc/CourseBillingConfirmation.php';
-                require_once __DIR__ . '/inc/PackBillingScope.php';
-                require_once __DIR__ . '/inc/PackBillingConfirmation.php';
-                $packBillingConfirmation = PackBillingConfirmation::requireConfirmed(
-                    PackBillingScope::fromApproved($validatedPackCheckout),
-                    $packConfirmedPost['checkout_token'],
-                    $packConfirmedPost['billing_nonce']
-                );
 
                 $packOrder = (string) random_int(100000000000, 999999999999);
                 $intent = (new SifPaymentIntentClient())->create([
@@ -140,8 +176,9 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     'billing_confirmation' => $packBillingConfirmation,
                 ]);
 
-                // Validate the entire signed SIF response, not just DS_ORDER,
-                // before bank handoff or any PAY return capability.
+                // The HTTPS SIF response to our HMAC-authenticated request is untrusted JSON
+                // until every typed identity, UUID, amount and Redsys field
+                // matches the frozen WEB/PAY request. No PHP numeric aliases.
                 require_once __DIR__ . '/inc/PackIntentResponseGuard.php';
                 $canonicalPackOrder = PackIntentResponseGuard::canonicalOrder(
                     $intent,
@@ -150,7 +187,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                     (string) $validatedPackCheckout['payment_amount'],
                     $packTerminal
                 );
-
                 $packOrder = $canonicalPackOrder;
 
                 $packCallbackUrl = trim((string) getenv('SIF_REDSYS_CALLBACK_URL'));
@@ -182,9 +218,21 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 if ($preflightTypes !== ['G']) {
                     throw new RuntimeException('GROUP_PAYMENT_NOT_AVAILABLE');
                 }
+                // A forged/foreign POST must be rejected BEFORE reserving an
+                // SIF intent. remember() rechecks the same invariant later.
+                require_once __DIR__ . '/inc/PayGroupReturnContext.php';
+                PayGroupReturnContext::assertSameOriginPost();
 
+                // Reject malformed PHP POST types before string casts. The
+                // amount keeps its original format for the canonical money
+                // parser; token and nonce remain the exact submitted strings.
+                $groupFields = GroupBillingScopeReader::groupFormFields(
+                    $_POST['importPagare'] ?? null,
+                    $_POST['group_checkout_token'] ?? null,
+                    $_POST['group_billing_nonce'] ?? null
+                );
                 $requestedGroupAmount = RedsysExactMoney::canonicalizeRequest(
-                    (string) ($_POST['importPagare'] ?? '')
+                    $groupFields['amount']
                 );
                 if (RedsysExactMoney::cents($requestedGroupAmount) <= 0) {
                     throw new RuntimeException('GROUP_PAYMENT_AMOUNT_INVALID');
@@ -199,8 +247,8 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 );
                 $validatedGroupBilling = GroupBillingConfirmation::requireConfirmed(
                     $verifiedScope,
-                    (string) ($_POST['group_checkout_token'] ?? ''),
-                    (string) ($_POST['group_billing_nonce'] ?? '')
+                    $groupFields['checkout_token'],
+                    $groupFields['billing_nonce']
                 );
 
                 require_once __DIR__ . '/inc/SifRedsysGroupIntentClient.php';
@@ -216,16 +264,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 RedsysGroupIntentSourceIdGuard::assertMatches(
                     (int) $preflightIdpag, $validatedGroupIntent
                 );
-                // Validate the immutable SIF contract before preparing Redsys.
-                if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $groupOrder)
-                    || trim((string) ($validatedGroupIntent['uuid_intent'] ?? '')) === ''
-                    || (int) ($validatedGroupIntent['idpag'] ?? 0) !== (int) $preflightIdpag
-                    || (string) ($validatedGroupIntent['source_type'] ?? '') !== 'GRUP'
-                    || (string) ($validatedGroupIntent['expected_amount'] ?? '') !== $requestedGroupAmount
-                    || (string) ($validatedGroupIntent['amount'] ?? '') !== $requestedGroupAmount
-                    || (string) ($validatedGroupIntent['currency'] ?? '') !== 'EUR'
-                    || (string) ($validatedGroupIntent['terminal'] ?? '') !== $packTerminal
-                    || (string) ($validatedGroupIntent['status'] ?? '') !== 'PENDING') {
+                // Independently check exact SIF echo identity and all bank
+                // fields without lossy numeric/array-to-string casts. The
+                // signed client already verifies balances and amount cents.
+                if (!GroupBillingScopeReader::groupIntentEchoMatches(
+                    $validatedGroupIntent, $preflightIdpag,
+                    $requestedGroupAmount, $packTerminal
+                )) {
                     throw new RuntimeException('GROUP_INTENT_CONTRACT_MISMATCH');
                 }
 
@@ -250,43 +295,65 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
                 }
                 // Browser return remains read-only. Create its opaque PAY session
                 // BEFORE emitting HTML and only after validating the signed intent.
-                require_once __DIR__ . '/inc/PayGroupReturnContext.php';
                 $groupReturnView = PayGroupReturnContext::remember(
                     $validatedGroupIntent, (int) $preflightIdpag
                 );
             }
         } catch (Throwable $exception) {
-            if (in_array('P', $preflightTypes, true)) {
+            // Critical: if type classification itself failed, preflightTypes
+            // is still empty. Never fall through into the legacy fallback
+            // order based on a later DB read or browser POST.
+            try {
                 $preflightDb->desconectarBD();
-                http_response_code(409);
-                exit('Aquest pagament de pack no està disponible. Contacta amb secretaria.');
+            } catch (Throwable) {
+                // Preserve the original fail-closed outcome.
             }
-            if ($groupCutoverEnabled && in_array('G', $preflightTypes, true)) {
-                $preflightDb->desconectarBD();
-                http_response_code(409);
-                exit('Aquest pagament de grup no està disponible. Contacta amb secretaria.');
-            }
+            error_log('PAY grouped checkout preflight denied: ' . get_class($exception));
+            $knownType = in_array('P', $preflightTypes, true)
+                || in_array('G', $preflightTypes, true);
+            // Preserve explicit 403 for foreign Host/Origin; other validated
+            // preflight conflicts remain 409 and unknown SQL state stays 503.
+            $denialStatus = $exception->getCode() === 403
+                ? 403 : ($knownType ? 409 : 503);
+            http_response_code($denialStatus);
+            exit('Aquest pagament no està disponible. Contacta amb secretaria.');
         }
 
         $preflightDb->desconectarBD();
     }
 }
-// UC087/015: only an authorized read-only cutover may create the
-// opaque PACK return capability, AFTER SIF verified its canonical intent.
-// Never change the bank return for legacy or flag-OFF PACK checkouts.
+// This endpoint is PACK/GRUP only: a new bank form must have exactly ONE
+// SIF-validated intent bound to the authoritative preflight type. Never
+// manufacture a legacy time()-based Redsys order if an intent is missing.
+$authorizedType = $preflightTypes[0] ?? null;
+try {
+    GroupBillingScopeReader::assertPreparedIntent(
+        $authorizedType, $validatedPackCheckout, $validatedGroupIntent
+    );
+} catch (RuntimeException) {
+    http_response_code(409);
+    exit('Aquest pagament requereix una intenció SIF verificada.');
+}
+$hasPackIntent = is_array($validatedPackCheckout);
+$hasGroupIntent = is_array($validatedGroupIntent);
+// Display values must derive exclusively from the validated SIF checkout
+// and the confirmed payer. Array-valued browser fields are untrusted and
+// must not trigger warnings or reach the HTML, even transiently.
+// UC-015: PACK's browser return is a read-only capability for exactly one
+// frozen, SIF-verified intent. The PAY origin/session check runs BEFORE any
+// bank form is generated; never use URLOK alone to mark a payment settled.
 $packReturnView = null;
-if (getenv('SIF_REDSYS_PACK_RETURN_READ_ENABLED') === '1'
-    && $validatedPackCheckout !== null && $packBillingConfirmation !== null) {
+if ($hasPackIntent && $packBillingConfirmation !== null) {
     require_once __DIR__ . '/inc/PayPackReturnContext.php';
     $packReturnView = PayPackReturnContext::remember(
         $intent, (int) $validatedPackCheckout['idpag']
     );
 }
-$checkoutDisplayDni = (string) ($_POST['dni'] ?? '');
-$checkoutDisplayName = (string) ($_POST['nom-titular'] ?? '');
-$checkoutDisplayImport = (string) ($_POST['import'] ?? '');
-$checkoutDisplayPaid = (string) ($_POST['importPagat'] ?? '');
-$checkoutDisplayEmail = (string) ($_POST['email'] ?? '');
+$checkoutDisplayDni = '';
+$checkoutDisplayName = '';
+$checkoutDisplayImport = '';
+$checkoutDisplayPaid = '';
+$checkoutDisplayEmail = '';
 
 if ($validatedPackCheckout !== null) {
     $checkoutDisplayDni = (string) ($packBillingConfirmation['payer']['document']
@@ -318,9 +385,9 @@ if ($validatedGroupIntent !== null) {
    <meta name="viewport" content="width=device-width, initial-scale=1">
    <?php include("./inc/buscarMetaTags.php");flush();?>
    <style>.url-no-mostrar{display:none}</style>
-   <link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/estructura.min.css?ver=5.0' />
+   <link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/estructura.min.css?ver=5.0' />
    <script src="/js1619773569/jquery-3.5.1.min.js"></script>
-   <link rel='shortcut icon' type='image/x-icon' href='<?= PrismaPayUrls::webBase() ?>/favicon.ico'/>
+   <link rel='shortcut icon' type='image/x-icon' href='<?= $webAssetBase ?>/favicon.ico'/>
 
 </head>
 <body class="index">
@@ -334,51 +401,22 @@ if ($validatedGroupIntent !== null) {
       <div id='email' style='display:none'><?php echo htmlspecialchars($checkoutDisplayEmail, ENT_QUOTES, 'UTF-8'); ?></div>
 
       <?php
-      include("./ConnexioBBDD_PreparedStatment.php");
-      include("./inc/buscarPaginaStmt.php");
-      include("./inc/missatgesError.php");
-      include("./inc/apiRedsys.php");
-      include("./Mail.php");
-
-      $idPag = $_POST['idPag'];
-
-      //Buscar el curs i el nom del titol del cursos
-      $connexio = new ConnexioBBDDSTMT();
-   	$connexio->connectarBD();
-
-      $cns = "SELECT c.NOM_CURS, c.CURS, i.TIPUS_INSC FROM inscripcions as i INNER JOIN curs as c
-       ON c.ANY = i.ANY AND c.MES = i.MES AND c.CURS = i.CURS WHERE IDPAG=? ORDER BY A_PAGAR DESC LIMIT 1";
-		if ( $stmt=$connexio->prepare($cns) ) {
-   		$stmt->bind_param("d", $idPag);
-   		$stmt->execute();
-   		$stmt->store_result();
-   		if ( $stmt->num_rows() > 0 ) {
-   			$stmt->bind_result($titolPag, $cursPag, $tipusInsc);
-            $stmt->fetch();
-         }
-      }
-      $connexio->closeStmt();
-      $connexio->desconectarBD();
-
-      // No direct fallback after an incomplete/missing SIF GRUP preflight.
-      if ($tipusInsc === 'G' && $validatedGroupIntent === null) {
-         http_response_code(503);
-         exit('Aquest pagament de grup requereix autorització SIF.');
-      }
-
-      $dniTitularPag = trim((string) ($_POST['dni'] ?? ''));
-      $nomTitularPag = (string) ($_POST['nom-titular'] ?? '');
-      $email = (string) ($_POST['email'] ?? '');
-      $importAPagar = (string) ($_POST['import'] ?? '');
-      $importPagare = (string) ($_POST['importPagare'] ?? '');
-      $importPagat = (string) ($_POST['importPagat'] ?? '');
-      $frac = (string) ($_POST['frac'] ?? '0');
+      require_once __DIR__ . '/inc/apiRedsys.php';
+      // The authoritative preflight has already classified every participant,
+      // and SIF has confirmed the complete intent. A second legacy SQL SELECT
+      // here could fail after intent creation or replace a validated group type
+      // with an arbitrary enrollment's course. Never re-read it for a bank form.
+      $idPag = $preflightIdpag;
+      $dniTitularPag = '';
+      $nomTitularPag = '';
+      $email = '';
+      $importAPagar = '';
+      $importPagare = '';
+      $importPagat = '';
+      $frac = 0;
 
       if ($validatedPackCheckout !== null) {
          $idPag = (int) $validatedPackCheckout['idpag'];
-         $tipusInsc = 'P';
-         $cursPag = 'P' . (string) $validatedPackCheckout['pack_id'];
-         $titolPag = (string) $validatedPackCheckout['pack_title'];
          $dniTitularPag = trim((string) ($packBillingConfirmation['payer']['document']
              ?? $validatedPackCheckout['snapshot']['billing']['nif'] ?? ''));
          $nomTitularPag = (string) ($packBillingConfirmation['payer']['name']
@@ -395,7 +433,6 @@ if ($validatedGroupIntent !== null) {
       }
       if ($validatedGroupIntent !== null) {
          $idPag = (int) $validatedGroupIntent['idpag'];
-         $tipusInsc = 'G';
          $dniTitularPag = trim((string) ($validatedGroupBilling['payer']['document'] ?? ''));
          $nomTitularPag = (string) ($validatedGroupBilling['payer']['name'] ?? '');
          $email = (string) ($validatedGroupIntent['billing']['email'] ?? '');
@@ -410,43 +447,34 @@ if ($validatedGroupIntent !== null) {
             > RedsysExactMoney::cents($importPagare) ? 1 : 0;
       }
 
-      $titular=stripslashes($nomTitularPag);
-      $alumn=stripslashes($nomAlumnePag);
-
+      // The signed SIF checkout already determines the displayed card payer.
+      // Do not reference obsolete/uninitialized legacy student-name variables.
       $miObj = new RedsysAPI;
 
       // Valores de entrada
-      $fuc="11250743";
-      $terminal="1";
-      if ($validatedPackCheckout !== null || $validatedGroupIntent !== null) {
-         $fuc = $packMerchantCode;
-         $terminal = $packTerminal;
-      }
+      // No legacy merchant defaults in the canonical PACK/GRUP SIF-only route.
+      $fuc = $packMerchantCode;
+      $terminal = $packTerminal;
       $moneda="978";
       $trans="0";
-      if ($validatedPackCheckout !== null) {
-         $order = (string) $packOrder;
-         $id = $order;
+      $order = $hasPackIntent ? (string) $packOrder : (string) $groupOrder;
+      if (preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $order) !== 1) {
+         http_response_code(409);
+         exit('Ordre SIF no disponible.');
       }
-      else if ($validatedGroupIntent !== null) {
-         $order = (string) $groupOrder;
-         $id = $order;
-      }
-      else {
-         $id = time();
-         $order = strval($id);
-      }
-
-      $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
       $urlOK=PrismaPayUrls::url('/respostaOkPagamentAutomatic.php');
       $urlKO=PrismaPayUrls::url('/respostaKoPagamentAutomatic.php');
-if ($packReturnView !== null) {
-    // A bank return proves neither a charge nor an invoice; both URLs
-    // point to the same opaque read-only reconciliation page.
-    $returnUrl = PrismaPayUrls::url('/respostaPagamentPack.php?view=' . $packReturnView);
-    $urlOK = $returnUrl;
-    $urlKO = $returnUrl;
-}
+      if ($packReturnView !== null) {
+         if (!$hasPackIntent || !is_string($packReturnView)
+             || preg_match('/^[a-f0-9]{32}$/D', $packReturnView) !== 1) {
+            throw new RuntimeException('PACK_RETURN_CONTEXT_UNAVAILABLE');
+         }
+         // Both bank return directions lead to the same conservative reader.
+         // Settlement is performed only by signed SIF callback/worker.
+         $packStatusReturnUrl = PrismaPayUrls::url('/respostaPagamentPack.php?view=' . $packReturnView);
+         $urlOK = $packStatusReturnUrl;
+         $urlKO = $packStatusReturnUrl;
+      }
       if ($validatedGroupIntent !== null) {
          // One selector per DS_ORDER/IDPAG held privately in the PAY session.
          // Do not expose the bank order, participant or recipient to the URL.
@@ -456,25 +484,14 @@ if ($packReturnView !== null) {
          $urlOK .= '?groupview=' . $groupReturnView;
          $urlKO .= '?groupview=' . $groupReturnView;
       }
-      if ($validatedPackCheckout === null) {
-
-
-      }
-
-      if ( $tipusInsc == 'G' ) {
-         if ($groupCutoverEnabled) {
-            if ($validatedGroupIntent === null || $groupCallbackUrl === null) {
-               http_response_code(409);
-               exit('Aquest pagament de grup no està disponible.');
-            }
-            $url = $groupCallbackUrl;
+      if ($hasGroupIntent) {
+         if (!$groupCutoverEnabled || !is_string($groupCallbackUrl) || $groupCallbackUrl === '') {
+            http_response_code(409);
+            exit('Aquest pagament de grup no està disponible.');
          }
-         else {
-            $url=PrismaPayUrls::url('/realitzaPagamentGrupAutomatic.php?idPag=').$idPag."&dni=".$dniTitularPag."&order=".$order."&import=".$importPagare."&tipusInsc=".$tipusInsc;
-         }
-      }
-      if ( $tipusInsc == 'P' ) {
-         if ($validatedPackCheckout === null || $packCallbackUrl === null) {
+         $url = $groupCallbackUrl;
+      } else {
+         if (!is_string($packCallbackUrl) || $packCallbackUrl === '') {
             http_response_code(409);
             exit('Aquest pagament de pack no està disponible.');
          }
@@ -491,23 +508,16 @@ if ($packReturnView !== null) {
          throw new RuntimeException('REDSYS_CHECKOUT_AMOUNT_INVALID');
       }
 
-      $redsysPaymentUrl = ($validatedPackCheckout !== null || $validatedGroupIntent !== null)
-         ? $packPaymentUrl
-         : $packPaymentUrl;
+      $redsysPaymentUrl = $packPaymentUrl;
 
       $name='Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa';
 
-      if ($validatedPackCheckout !== null) {
+      if ($hasPackIntent) {
          $producto = 'Pack P' . (string) $validatedPackCheckout['pack_id'];
          $redsysTitular = trim($nomTitularPag);
-      }
-      else if ($validatedGroupIntent !== null) {
+      } else {
          $producto = 'Grup ' . (int) $idPag;
          $redsysTitular = $nomTitularPag;
-      }
-      else {
-         $producto = $dniTitularPag." | ".stripslashes($titolPag);
-         $redsysTitular = $dniTitularPag;
       }
 
       // Se Rellenan los campos
@@ -548,7 +558,7 @@ if ($packReturnView !== null) {
          </div>
          <form id='frm' name='frm' action='<?php echo htmlspecialchars($redsysPaymentUrl, ENT_QUOTES, 'UTF-8'); ?>' method='post'>
    		   <input type="hidden" name="producto" value="<?php echo htmlspecialchars((string) $producto, ENT_QUOTES, 'UTF-8'); ?>"/>
-            <input type="hidden" name="rebut" value="<?php echo htmlspecialchars((string) $id, ENT_QUOTES, 'UTF-8'); ?>"/>
+            <input type="hidden" name="rebut" value="<?php echo htmlspecialchars((string) $order, ENT_QUOTES, 'UTF-8'); ?>"/>
             <input type="hidden" name="Ds_SignatureVersion" value="<?php echo $version; ?>"/>
             <input type="hidden" name="Ds_MerchantParameters" value="<?php echo $params; ?>"/>
             <input type="hidden" name="Ds_Signature" value="<?php echo $signature; ?>"/>
@@ -566,21 +576,21 @@ if ($packReturnView !== null) {
    </div>
    <footer class="prisma-footer"></footer>
    <script async>
-      var headerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header.min.css?ver=5.2' />";
+      var headerCSS = "<link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/header.min.css?ver=5.2' />";
       if(/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)) {
-         headerCSS += "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
+         headerCSS += "<link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
       }
       else {
-         headerCSS += "<link rel='stylesheet' media='screen and (min-width: 769px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_wind.min.css?ver=5.0' />";
-         headerCSS += "<link rel='stylesheet' media='screen and (max-width: 768px)' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
+         headerCSS += "<link rel='stylesheet' media='screen and (min-width: 769px)' href='<?= $webAssetBase ?>/css1619773569/header_wind.min.css?ver=5.0' />";
+         headerCSS += "<link rel='stylesheet' media='screen and (max-width: 768px)' href='<?= $webAssetBase ?>/css1619773569/header_mbl.min.css?ver=5.0' />";
       }
-      var footerCSS = "<link rel='stylesheet' href='<?= PrismaPayUrls::webBase() ?>/css1619773569/footer.min.css?ver=6.0' />";
+      var footerCSS = "<link rel='stylesheet' href='<?= $webAssetBase ?>/css1619773569/footer.min.css?ver=6.0' />";
       $('head').append(headerCSS);
       $('head').append(footerCSS);
    </script>
-   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/efectuarPagamentGrup.min.css?ver=5.0"/>
+   <link rel="stylesheet" href="<?= $webAssetBase ?>/css1619773569/efectuarPagamentGrup.min.css?ver=5.0"/>
    <script async src="/js1619773569/mostrarEfectuarPagamentGrupAutomatic.min.js?ver=pay-privacy-1"></script>
-   <link rel="stylesheet" href="<?= PrismaPayUrls::webBase() ?>/css1619773569/404.min.css?ver=1.0"/>
+   <link rel="stylesheet" href="<?= $webAssetBase ?>/css1619773569/404.min.css?ver=1.0"/>
    <script async src="/js1619773569/bootstrap-4.5.0.min.js"></script>
 </body>
 </html>

@@ -1286,7 +1286,12 @@
     "src/Service/Uc091GroupInvoicePayloadVerifier.php",
     "src/Service/Uc091GroupLockedPreIntentBoundary.php",
     "config/uc091-runtime-manifest.cjs",
-    "src/Service/SharedPaymentFractionIngressBoundary.php"
+    "src/Service/SharedPaymentFractionIngressBoundary.php",
+    "src/Repository/SharedPaymentFirstUnbilledScopeRepository.php",
+    "src/Service/PackMultiRecipientFrozenRecipientGuard.php",
+    "src/Service/SharedPaymentFiscalRecipientScopePolicy.php",
+    "src/Service/GroupReceiptMailPolicy.php",
+    "src/Domain/CreditCompensationReceiptIdentity.php"
   ],
   "webFiles": [
     ".htaccess",

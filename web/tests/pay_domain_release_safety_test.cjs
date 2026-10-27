@@ -39,22 +39,36 @@ function fixture(options, test) {
         for (const directory of ['sif/src', 'sif/public/api', 'sif/database/migrations']) {
             fs.mkdirSync(path.join(source, directory), {recursive:true});
         }
-        put('sif/scripts/build-pay-dev-overlay.cjs', builderBytes);
+        put('sif/scripts/build-pay-dev-overlay.cjs', options.builderTransform
+            ? options.builderTransform(builderBytes.toString('utf8')) : builderBytes);
         put('sif/src/Fixture.php', '<?php // synthetic, never executed\n');
         put('web/index.php', '<?php // synthetic, never executed\n');
-        // Synthetic PAY-private CURS and GRUP return files: no PHP/JS is executed.
+        // Synthetic PAY-private CURS, GRUP and PACK returns: no PHP/JS is executed.
         const returnPaths = [
             'inc/PayCourseReturnContext.php',
             'inc/PayCourseStatusClient.php',
             'ajax/consultar_estat_pagament_curs.php',
             'js1619773569/pay-course-return.js',
+            'inc/GroupedPaymentAccessToken.php',
+            'inc/GroupedPaymentLegacyCompatibility.php',
+            'inc/GroupedPaymentTokenPolicy.php',
             'inc/RedsysGroupIntentSourceIdGuard.php',
             'inc/PayGroupReturnContext.php',
             'inc/PayGroupStatusClient.php',
             'ajax/consultar_estat_pagament_grup.php',
             'js1619773569/pay-group-return.js',
+            'inc/PayPackReturnContext.php',
+            'inc/PayPackStatusClient.php',
+            'ajax/consultar_estat_pagament_pack.php',
+            'respostaPagamentPack.php',
+            'js1619773569/pay-pack-return.js',
         ];
         for (const file of returnPaths) put('web/' + file, '// synthetic, not executed\n');
+        // Extra manifest entries are not implicitly present on disk: a missing
+        // source must remain missing in the negative regression.
+        for (const file of options.fixtureExtraWebSources || []) {
+            put('web/' + file, '// additional broad-manifest fixture, never executed\n');
+        }
         // .php doubles are executed by Node, not included by the application.
         put('sif/scripts/inspect-web-pay-release.php', inspector('web'));
         put('sif/scripts/inspect-sif-code-release.php', inspector('sif'));
@@ -62,7 +76,8 @@ function fixture(options, test) {
         put('sif/config/pay-web-dependencies.json', JSON.stringify([...returnPaths, ...(options.dependencies || ['index.php'])]));
         put('sif/config/pay-domain-deployment.json', JSON.stringify({sifFiles:[
             'src/Fixture.php', 'scripts/inspect-web-pay-release.php', 'scripts/inspect-sif-code-release.php',
-        ], webFiles:['index.php', ...(options.extraWebFiles || [])], webRuntimeFiles:[]}));
+        ], webFiles:['index.php', ...(options.extraWebFiles || [])],
+            webRuntimeFiles:[...(options.extraWebRuntimeFiles || [])]}));
         put(guideRelative, options.guide ?? '# Synthetic release\n\nNot authorized for activation.\n');
         if (options.missingGuide) fs.unlinkSync(path.join(source, guideRelative));
         if (options.guideLink) {
@@ -144,6 +159,116 @@ check('PAY group returns remain outside public WEB and HTTP webroot', () => fixt
         assert.ok(fs.existsSync(path.join(output, 'pay-dev/htdocs/private/checkout-release', file)), file);
         assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);
         assert.equal(fs.existsSync(path.join(output, 'pay-dev/htdocs/public', file)), false, file);
+    }
+}));
+// These four GRUP read/return handlers must remain PAY-private even if a
+// future manifest accidentally includes them in the general WEB inventory.
+// Unlike them, enrollment token helpers are required on the WEB producer.
+const groupReturnPrivatePaths = [
+    'inc/PayGroupReturnContext.php',
+    'inc/PayGroupStatusClient.php',
+    'ajax/consultar_estat_pagament_grup.php',
+    'js1619773569/pay-group-return.js',
+];
+for (const [catalog, option] of [
+    ['broad webFiles', 'extraWebFiles'],
+    ['broad webRuntimeFiles', 'extraWebRuntimeFiles'],
+]) check('GRUP return never leaks through ' + catalog, () =>
+    fixture({[option]:groupReturnPrivatePaths}, ({result, output}) => {
+        assert.equal(result.status, 0, result.stderr);
+        for (const file of groupReturnPrivatePaths) {
+            assert.ok(fs.existsSync(path.join(output,
+                'pay-dev/htdocs/private/checkout-release', file)), file);
+            assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);
+            assert.equal(fs.existsSync(path.join(output, 'pay-dev/htdocs/public', file)), false, file);
+        }
+    })
+);
+check('shared GRUP token helpers remain on WEB producer', () => fixture({
+    extraWebRuntimeFiles:[
+        'inc/GroupedPaymentAccessToken.php',
+        'inc/GroupedPaymentLegacyCompatibility.php',
+        'inc/GroupedPaymentTokenPolicy.php',
+        'inc/RedsysGroupIntentSourceIdGuard.php',
+    ],
+}, ({result, output}) => {
+    assert.equal(result.status, 0, result.stderr);
+    for (const file of [
+        'inc/GroupedPaymentAccessToken.php',
+        'inc/GroupedPaymentLegacyCompatibility.php',
+        'inc/GroupedPaymentTokenPolicy.php',
+        'inc/RedsysGroupIntentSourceIdGuard.php',
+    ]) {
+        assert.ok(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), file);
+        assert.ok(fs.existsSync(path.join(output,
+            'pay-dev/htdocs/private/checkout-release', file)), file);
+    }
+}));
+// Negative mutation controls: deliberately bypass an earlier WEB copy
+// filter in an isolated builder fixture. The final PAY-private invariant must
+// still fail the release, instead of emitting a misleading successful package.
+for (const [catalog, option, original, bypassed] of [
+    ['webFiles', 'extraWebFiles',
+      '!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)',
+      '!privatePackReturnDependencies.has(file)'],
+    ['webRuntimeFiles', 'extraWebRuntimeFiles',
+      '&& !privateGroupReturnDependencies.has(file)) {', ') {'],
+]) check('GRUP last-defense rejects a bypassed ' + catalog + ' filter', () =>
+    fixture({
+        [option]:groupReturnPrivatePaths,
+        builderTransform: source => {
+            assert.ok(source.includes(original), 'Original private copy filter missing');
+            return source.replace(original, bypassed);
+        },
+    }, ({result}) => {
+        assert.notEqual(result.status, 0, 'Modified builder must not produce an accepted release');
+        assert.match(result.stderr, /PAY GRUP return was copied outside private checkout/);
+    })
+);
+check('PAY PACK return remains in private checkout, not WEB-DEV or HTTP', () => fixture({}, ({result, output}) => {
+    assert.equal(result.status, 0, result.stderr);
+    for (const file of [
+        'inc/PayPackReturnContext.php', 'inc/PayPackStatusClient.php',
+        'ajax/consultar_estat_pagament_pack.php', 'respostaPagamentPack.php',
+        'js1619773569/pay-pack-return.js',
+    ]) {
+        assert.ok(fs.existsSync(path.join(output, 'pay-dev/htdocs/private/checkout-release', file)), file);
+        assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);
+        assert.equal(fs.existsSync(path.join(output, 'pay-dev/htdocs/public', file)), false, file);
+    }
+}));
+const packReturnPrivatePaths = [
+    'inc/PayPackReturnContext.php',
+    'inc/PayPackStatusClient.php',
+    'ajax/consultar_estat_pagament_pack.php',
+    'respostaPagamentPack.php',
+    'js1619773569/pay-pack-return.js',
+];
+for (const [catalog, option] of [
+    ['broad webFiles', 'extraWebFiles'],
+    ['broad webRuntimeFiles', 'extraWebRuntimeFiles'],
+]) check('PACK private return cannot leak through ' + catalog, () =>
+    fixture({[option]:packReturnPrivatePaths}, ({result, output}) => {
+        assert.equal(result.status, 0, result.stderr);
+        for (const file of packReturnPrivatePaths) {
+            assert.ok(fs.existsSync(path.join(output, 'pay-dev/htdocs/private/checkout-release', file)), file);
+            assert.equal(fs.existsSync(path.join(output, 'web-dev/htdocs', file)), false, file);
+        }
+    })
+);
+check('same canonical URL helper in two WEB manifests copies once', () => fixture({
+    extraWebFiles:['inc/PrismaPayUrls.php'],
+    extraWebRuntimeFiles:['inc/PrismaPayUrls.php'],
+    fixtureExtraWebSources:['inc/PrismaPayUrls.php'],
+}, ({result, output, read}) => {
+    assert.equal(result.status, 0, result.stderr);
+    const records = read('manifest.json').files;
+    for (const destination of [
+        'pay-dev/htdocs/private/checkout-release/inc/PrismaPayUrls.php',
+        'web-dev/htdocs/inc/PrismaPayUrls.php',
+    ]) {
+        assert.equal(records.filter(x => x.destination === destination).length, 1, destination);
+        assert.ok(fs.existsSync(path.join(output, destination)), destination);
     }
 }));
 check('existing output is never overwritten', () => fixture({outputExists:true}, ({result, output}) => {

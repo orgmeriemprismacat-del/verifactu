@@ -1,0 +1,58 @@
+name: UC-015 PACK enrollment boundaries (no DB or SMTP)
+
+on:
+  pull_request:
+    paths:
+      - 'web/ajax/enviarInscripcioPack.php'
+      - 'web/inc/PackEnrollmentMoneyAllocator.php'
+      - 'web/inc/PackEnrollmentRequestFingerprint.php'
+      - 'web/inc/PackEnrollmentPostCommitMailer.php'
+      - 'web/tests/uc015_pack_enrollment_money_no_db.php'
+      - 'web/tests/uc015_pack_postcommit_mail_no_db.php'
+      - 'web/tests/uc015_pack_enrollment_money_property_no_db.php'
+      - 'web/tests/uc015_pack_enrollment_writer_contract.cjs'
+      - 'web/tests/uc015_pack_canonical_seam_static_test.cjs'
+      - 'web/PagamentGrupAutomatic.php'
+      - 'web/pagina_efectuar_pagament_grup_automatic.php'
+      - 'sif/public/api/redsys/intents/create.php'
+      - 'sif/tests/run-uc015-single-recipient-offline.cjs'
+      - 'web/tests/uc015_pack_request_fingerprint_no_db.php'
+      - '.github/workflows/uc015-pack-enrollment-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc015-enrollment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP for deterministic commercial logic
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax (including the real procedural writer)
+        run: |
+          php -l web/ajax/enviarInscripcioPack.php
+          php -l web/inc/PackEnrollmentMoneyAllocator.php
+          php -l web/inc/PackEnrollmentRequestFingerprint.php
+          php -l web/inc/PackEnrollmentPostCommitMailer.php
+          php -l web/tests/uc015_pack_enrollment_money_no_db.php
+          php -l web/tests/uc015_pack_postcommit_mail_no_db.php
+          php -l web/tests/uc015_pack_request_fingerprint_no_db.php
+          php -l web/tests/uc015_pack_enrollment_money_property_no_db.php
+      - name: Exact-cents and postcommit unit tests (no DB or SMTP)
+        run: |
+          php -n web/tests/uc015_pack_enrollment_money_no_db.php
+          php -n web/tests/uc015_pack_postcommit_mail_no_db.php
+          php -n web/tests/uc015_pack_request_fingerprint_no_db.php
+          php -n web/tests/uc015_pack_enrollment_money_property_no_db.php
+      - name: Real writer wiring (source-only regression)
+        run: node web/tests/uc015_pack_enrollment_writer_contract.cjs
+      - name: Whole PACK single-recipient regression (offline; never DB)
+        run: |
+          node --check sif/tests/run-uc015-single-recipient-offline.cjs
+          node sif/tests/run-uc015-single-recipient-offline.cjs

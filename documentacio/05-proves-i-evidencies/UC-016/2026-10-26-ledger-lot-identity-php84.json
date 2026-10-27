@@ -1,0 +1,58 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-26",
+  "branch": "integration/uc016-ledger-projection-reconciled-20261024",
+  "pr": 1312,
+  "scope": "Postcommit GRUP/PACK verified fiscal lot identity, no database",
+  "sha_verified": {
+    "SharedReceiptLegacyLedgerPolicy.php": "b35818c2047d26192b94dc2561cd806deaa5dab9",
+    "SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "changes": {
+    "SharedReceiptLegacyProjectionService.php": "3a2277c453895b87bd6732d5da35fde256777aa5",
+    "SharedReceiptLegacyLedgerPolicy.php": "b35818c2047d26192b94dc2561cd806deaa5dab9",
+    "run-uc016-grup-postcommit-ledger-no-db.php": "8b3612b225f0af3a6655089a57bd143d1395ad10"
+  },
+  "verified_on": "Local PHP 8.4.24 CLI; source file contents copied byte-identically from connected GitHub fetch, verified with git hash-object; exception similarly exact",
+  "php_lint": {
+    "source": "PASS",
+    "local_harness": "PASS"
+  },
+  "direct_production_policy_tests": {
+    "status": "PASS",
+    "count": 43,
+    "failed": 0,
+    "command": "php check_ledger.php (isolated harness outside repository)",
+    "scope": "Real policy class with synthetic arrays (not the existing repository runner); includes 3 receipts and 3 enrollments, 2 canonical positives, 36 alias failures, 5 ledger failures",
+    "note": "Number of cases is 43 total (2 positive, 36 bad variants, 5 ledger negative)."
+  },
+  "negative_control": {
+    "status": "EXPECTED_FAILURE",
+    "passed": 26,
+    "failed": 17,
+    "method": "Local reconstructed previous casts and guard (not an exact historic Git blob), using the same isolated fixtures",
+    "interpretation": "At least 17 alias inputs were silently accepted by old cast-based checks; new policy rejects all"
+  },
+  "repo_runner_extension": {
+    "status": "PASS",
+    "new_cases": 4,
+    "total_cases": 16,
+    "passed": 16,
+    "failed": 0,
+    "php_lint": "PASS",
+    "runner_blob": "8b3612b225f0af3a6655089a57bd143d1395ad10",
+    "execution": "Original runner and four original production source files, exact Git hashes, minimal local autoload",
+    "further_evidence": "2026-10-26-native-four-runners-php84.json"
+  },
+  "limits": {
+    "mysql": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED",
+    "worker": "NOT_EXECUTED",
+    "ftp": "NOT_EXECUTED",
+    "builder": "NOT_EXECUTED",
+    "e2e": "NOT_EXECUTED",
+    "merge": "NOT_MERGED"
+  },
+  "release": "DRAFT / NO-GO until owner integration and DEV acceptance",
+  "status": "EXACT GIT LEDGER POLICY AND EXACT EXTENDED REPOSITORY RUNNER PASS LOCALLY; NO DB/E2E"
+}
