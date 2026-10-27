@@ -95,6 +95,12 @@ final class InvoiceDocumentAccessService
 
     private function audit(array $actor, array $document, string $result, string $reason): void
     {
+        // Recheck just before the INSERT: even a SELECT may start an implicit
+        // transaction on a connection with autocommit disabled.
+        if ($this->db->inTransaction()) {
+            throw SifException::unavailable('Document access audit requires autocommit');
+        }
+
         $roles = is_array($actor['roles'] ?? null) ? $actor['roles'] : [];
         $scopeRole = trim((string) ($actor['invoice_scope_role'] ?? ''));
         $role = $scopeRole !== ''
@@ -114,5 +120,11 @@ final class InvoiceDocumentAccessService
             'correlation_id' => $actor['correlation_id'] ?? ($actor['request_id'] ?? 'UNTRACKED'),
             'reason_code' => $reason,
         ]);
+
+        // Never hand off bytes if the INSERT silently opened an implicit
+        // transaction whose later rollback would erase ALLOWED/DENIED/FAILED.
+        if ($this->db->inTransaction()) {
+            throw SifException::unavailable('Document access audit was not committed');
+        }
     }
 }
