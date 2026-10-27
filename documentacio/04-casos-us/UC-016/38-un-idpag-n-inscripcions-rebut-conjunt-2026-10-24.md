@@ -225,3 +225,14 @@ La nova regressió `sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db
 **Evidència d'aquest tall:** sis comprovacions **estàtiques del codi i manifest Git PASS**; **NO** executat encara el nou runner PHP complet de sis casos ni provades transaccions MySQL/locks de la UC-130. No sumar aquests sis casos als **79/79 PASS** anteriors fins a una execució efectiva. Evidència `documentacio/05-proves-i-evidencies/UC-016/2026-10-26-grup-uc130-uc088-gate-composition.json`.
 
 La integració és una preservació dels guards aprovats en fronts diferents, no una autorització nova de multireceptor, ni canvi de la configuració `PRISMA_UC130_ENABLED`. La #1099 continua per reconciliar amb main, especialment composer de correus UC-130/USOC i cinc proves UC-002/UC-023. **No merge, no DDL, ni FTP, flags o desplegament.**
+
+
+## Addenda 27/10/2026 — selectors fiscals profunds del GRUP ordinari (PR #1350)
+
+**Defecte reproduït en PHP natiu sobre fonts Git exactes:** l'entrada ordinària i el worker de receptor únic no rebutjaven mapes fiscals (recipient_map, billing_by_inscription, recipient_scoped_protocol, etc.) amagats dins metadades arbitràriament imbricades. Els guards anteriors cobrien altres selectors a qualsevol nivell i mapes a arrel/scope/items, però no aquest supòsit. Test de prepatch: **5 PASS / 14 FAIL** en l'ingress i **2 PASS / 6 FAIL** en el worker congelat; no és evidència d'un cobrament bancari efectuat.
+
+**Implementació en DRAFT, no a main:** SharedPaymentFractionIngressBoundary amplia únicament el rebuig de seleccions fiscals explícites; SharedSingleRecipientWorkerBoundary aplica el mateix escàner profund al snapshot signat abans dels guards històrics. Es conserva íntegrament createRecipientScoped() / protocol UC088_V1 a la ruta separada, sense generar nous CHARGE ni alterar autoritat fiscal. Un GRUP/PACK d'un únic receptor i metadades no fiscals segueixen admesos. Aquest canvi **aplica** DEC-UC088-RECEPTOR-UNIC-PER-PAGAMENT i DEC-FRAC, **no introdueix una nova decisió**.
+
+Regressió versionada sif/tests/run-uc016-nested-recipient-map-ingress-no-db.php: **27/27 PASS PHP 8.4.24**, lint PASS en fixture aïllada de blobs exactes. El test complementari run-uc016-group-ownership-and-fraction-gates-no-db.php s'amplia per comprovar create() + PDO fals, però **encara no s'ha executat nativament contra el checkout complet**; workflow l'hi incorpora. Evidència i hashes: [2026-10-27-nested-recipient-ingress-native-php84.json](../../05-proves-i-evidencies/UC-016/2026-10-27-nested-recipient-ingress-native-php84.json).
+
+**NO-GO:** no donar per superats el builder --require-complete, la resta de suites PHP, MySQL8/locks, Redsys TEST, callback, projector WEB, outbox, HTTP WEB/PAY-DEV, SMTP/PDF/AEAT o FTP. Els jobs Actions consultats tenen zero passos (problema d'infraestructura) i no certifiquen el gate. PR #1350 DRAFT; no merge a main ni activació de flags.
