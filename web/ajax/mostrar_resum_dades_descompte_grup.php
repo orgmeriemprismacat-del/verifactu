@@ -1,6 +1,16 @@
 <?php
+/**
+ * UC-118: resum de GRUP d'un sol curs. GET sense efectes econòmics.
+ * Preus i curs/edició es revaliden server-side abans de mostrar totals.
+ */
 header('Cache-Control: no-store');
-if (session_status() !== PHP_SESSION_ACTIVE) { session_start(); }
+header('X-Content-Type-Options: nosniff');
+header('Content-Type: text/html; charset=utf-8');
+if (session_status() !== PHP_SESSION_ACTIVE && !session_start()) {
+    http_response_code(503);
+    echo 'No es pot carregar el resum del grup';
+    exit;
+}
 include("../ConnexioBBDD_PreparedStatment.php");
 include('../Text.php');
 include('../Url.php');
@@ -11,26 +21,85 @@ include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
 
 try {
-	$codi = $_GET['codi'];
-	$tipusInsc = $_GET['tipusInsc'];
-	$numAlumnes = $_GET['numAlumnes'];
-	$dates = $_GET['dates'];
-	$conegut = $_GET['conegut'];
-	$any = $_GET['any'];
-	$edicio = $_GET['edicio'];
+    $keys = array('codi','tipusInsc','numAlumnes','dates','conegut','any','edicio');
+    foreach ($keys as $key) {
+        if (!array_key_exists($key, $_GET) || !is_string($_GET[$key])) {
+            throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
+        }
+    }
+    $descompteGrup = unserialize($_SESSION['descompteGrup'] ?? 'N;', array('allowed_classes' => true));
+    if (!($descompteGrup instanceof DescompteGrup)) {
+        throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
+    }
 
-	$descompteGrup = unserialize($_SESSION['descompteGrup'] ?? 'N;', ['allowed_classes' => true]);
-	$mostrar = $descompteGrup->mostraResumDades($codi, $numAlumnes, $tipusInsc, $dates, $any, $edicio, $conegut);
+    // Enrollment type is commercially relevant and must not be switched in POST.
+    if (!in_array($_GET['tipusInsc'], ['grup', 'centre-escolar'], true)) {
+        throw new DomainException('UC118_GROUP_EDITION_SELECTION_INVALID');
+    }
+    // Invalidate any earlier presentation even if the new quote cannot be read.
+    require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
+    require_once __DIR__ . '/../inc/Uc118Uc091GroupHandoff.php';
+    Uc118GroupPresentedQuoteGate::invalidate($_SESSION);
+    Uc118Uc091GroupHandoff::invalidate($_SESSION);
 
-	$_SESSION['descompteGrup'] = serialize($descompteGrup);
-
-	echo $mostrar;
+    $mostrar = $descompteGrup->mostraResumDades(
+        $_GET['codi'], $_GET['numAlumnes'], $_GET['tipusInsc'], $_GET['dates'],
+        $_GET['any'], $_GET['edicio'], $_GET['conegut']
+    );
+    $quoteContext = $descompteGrup->obtenirContextComercialUc091();
+    $quoteDb = new ConnexioBBDDSTMT();
+    $quoteDb->connectarBD();
+    try {
+        $uc091ServerQuote = Uc118Uc091GroupHandoff::readCurrentQuote(
+            $quoteDb->connexio, $quoteContext
+        );
+    } finally {
+        $quoteDb->desconectarBD();
+    }
+    // UC091 HMAC bound to the real GET; the final enrollment hash does not exist yet.
+    $uc091Token = Uc118Uc091GroupHandoff::present(
+        $_SESSION, $quoteContext, $uc091ServerQuote, session_id(), time()
+    );
+    // The summary must be served on a distinct GET before the accepting POST.
+    // A random bearer is shown to the session, but only its digest is retained server-side.
+    require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
+    $quoteToken = Uc118GroupPresentedQuoteGate::present(
+        $_SESSION,
+        hash('sha256', $descompteGrup->obtenirEmpremtaOfertaGrup() . "\\0" . $_GET['tipusInsc']),
+        session_id(), time()
+    );
+    $_SESSION['descompteGrup'] = serialize($descompteGrup);
+    echo $mostrar . "<input type='hidden' id='uc118_quote_token' value='" .
+        htmlspecialchars($quoteToken, ENT_QUOTES, 'UTF-8') . "'>" .
+        "<input type='hidden' id='uc091_quote_token' value='" .
+        htmlspecialchars($uc091Token, ENT_QUOTES, 'UTF-8') . "'>";
+} catch (DomainException $error) {
+    // GET està completament abans d'IDPAG, SMTP i INSERT. Nova selecció necessària.
+    http_response_code(409);
+    echo '<p>El curs, l\'edició o el preu del grup ha canviat. Torna a seleccionar el curs i revisa el resum.</p>';
+} catch (InvalidArgumentException $error) {
+    if ($error->getMessage() === 'GRUP requereix almenys tres participants') {
+        http_response_code(422);
+        echo '<p>El grup requereix almenys tres participants.</p>';
+    } elseif ($error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') {
+        http_response_code(422);
+        echo '<p>El grup no pot superar 500 participants.</p>';
+    } else {
+        http_response_code(503);
+        echo '<p>No es pot carregar el resum del grup.</p>';
+    }
+} catch (RuntimeException $error) {
+    if ($error->getMessage() === 'UC118_GROUP_COURSE_NOT_AVAILABLE') {
+        // Resum GET: cap SMTP, IDPAG ni alta. Permet tornar a triar edició.
+        http_response_code(409);
+        echo '<p>El curs o l\'edició ja no està disponible. Torna a seleccionar el curs.</p>';
+    } else {
+        error_log('UC118 group preview failed; type=' . get_class($error));
+        http_response_code(503);
+        echo '<p>No es pot carregar el resum del grup. Contacta amb Secretaria si el problema continua.</p>';
+    }
+} catch (Throwable $error) {
+    error_log('UC118 group preview failed; type=' . get_class($error));
+    http_response_code(503);
+    echo '<p>No es pot carregar el resum del grup. Contacta amb Secretaria si el problema continua.</p>';
 }
-catch(Throwable $e) {
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
-}
-
-?>

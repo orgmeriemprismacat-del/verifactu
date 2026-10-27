@@ -69,27 +69,107 @@ try {
         exit;
     }
 
-    // En un replay confirmat, enviarDades torna el mateix token sense repetir l'alta.
-    $token = $descompteGrup->enviarDades($comentaris, $mailing, $tipusInsc);
+    // Explicit, READ-ONLY lookup after an uncertain response. A successful
+    // historical enrollment can be recovered even if its original quote has
+    // expired; no new IDPAG, email, enrollment or acceptance is allowed here.
+    // CSRF and the server-owned serialized group were validated above.
+    if (($_POST['recuperar_confirmada'] ?? null) === '1') {
+        $completedToken = $descompteGrup->consultarInscripcioConfirmada(
+            $comentaris, $mailing, $tipusInsc
+        );
+        if ($completedToken === null) {
+            // Could be SMTP-before-INSERT or an in-flight COMMIT: do NOT
+            // declare the operation absent or authorize a second POST.
+            http_response_code(202);
+            echo 'PENDENT_REVISIO';
+            exit;
+        }
+        $_SESSION['descompteGrup'] = serialize($descompteGrup);
+        echo $completedToken;
+        exit;
+    }
+
+    // UC118: reject a quote that was not actually presented in a PRIOR GET.
+    // The comments/mailing fields belong to the later idempotency payload, not
+    // to the immutable commercial composition/price fingerprint displayed in GET.
+    // This guard precedes any DB read, reserveIdPag, SMTP or enrollment INSERT.
+    require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
+    Uc118GroupPresentedQuoteGate::verify(
+        $_SESSION, $_POST['quote_token'] ?? null,
+        $_POST['confirmacio_oferta'] ?? null,
+        hash('sha256', $descompteGrup->obtenirEmpremtaOfertaGrup() . "\\0" . $tipusInsc),
+        session_id(), time()
+    );
+
+    // UC091: read authoritative WEB pricing and verify the HMAC from a
+    // PREVIOUS GET. This is pre-IDPAG / pre-SMTP; any changed quote is a 409.
+    require_once __DIR__ . '/../inc/Uc118Uc091GroupHandoff.php';
+    try {
+        $commercialContext = $descompteGrup->obtenirContextComercialUc091();
+        $quoteDb = new ConnexioBBDDSTMT();
+        $quoteDb->connectarBD();
+        try {
+            $currentUc091Quote = Uc118Uc091GroupHandoff::readCurrentQuote(
+                $quoteDb->connexio, $commercialContext
+            );
+        } finally {
+            $quoteDb->desconectarBD();
+        }
+        $uc091Handoff = Uc118Uc091GroupHandoff::verifyPost(
+            $_SESSION, $commercialContext, $currentUc091Quote,
+            $_POST['uc091_quote_token'] ?? null, session_id(), time()
+        );
+    } catch (DomainException $quoteError) {
+        // Only PRE-transaction/pre-mail mismatches may be safely reviewed.
+        throw new DomainException('UC118_UC091_OFFER_STALE', 0, $quoteError);
+    }
+
+    // The existing enrollment transaction stages UC091 atomically, not here.
+    // A COMMITTED replay continues returning the original enrollment token.
+    $token = $descompteGrup->enviarDades(
+        $comentaris, $mailing, $tipusInsc, true, $uc091Handoff
+    );
     if (!is_string($token) || $token === '') {
         throw new RuntimeException('Token del grup no valid');
     }
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
     echo $token;
 } catch (Throwable $error) {
-    // No exposar detalls SMTP, dades personals ni SQL al navegador.
-    error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
-    if ($error instanceof InvalidArgumentException && $error->getCode() === 422
+    // Nomes el llindar verificat ABANS d'obrir BD pot retornar 422 amb seguretat.
+    // Altres excepcions poden ocorrer post-SMTP/post-COMMIT: no assumir rollback.
+    if ($error instanceof InvalidArgumentException
+        && $error->getMessage() === 'GRUP requereix almenys tres participants') {
+        http_response_code(422);
+        echo 'Error: el grup requereix almenys tres participants';
+    } elseif ($error instanceof InvalidArgumentException
+        && $error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') {
+        http_response_code(422);
+        echo 'Error: el grup no pot superar 500 participants';
+    } elseif ($error instanceof InvalidArgumentException && $error->getCode() === 422
         && $error->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        // UC087 rejects the unrepresentable historic USUARI before IDPAG / SMTP.
         http_response_code(422);
-        echo 'Error: el format del document és vàlid, però supera la capacitat numèrica del sistema actual. No s’ha creat cap nova inscripció. Contacta amb PrisMa per resoldre la incidència.';
-    } elseif ($error instanceof InvalidArgumentException) {
-        http_response_code(422);
-        echo 'Error: revisa el document de cada alumne (tipus, número i país emissor)';
-    } elseif ($error->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+        echo 'Error: el document supera la capacitat numerica del sistema academic. Contacta amb Secretaria.';
+    } elseif ($error instanceof RuntimeException
+        && $error->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+        // UC107 typed collision is detected while acquiring the pre-effect
+        // student identity locks, never after the commercial commit.
         http_response_code(409);
-        echo 'Error: hi ha una coincidència documental incompatible; revisa les dades introduïdes';
+        echo 'Error: les dades documentals d un participant entren en conflicte amb una matricula existent.';
+    } elseif ($error instanceof DomainException
+        && in_array($error->getMessage(), array(
+            'UC118_GROUP_OFFER_STALE',
+            'UC118_GROUP_QUOTE_CHANGED',
+            'UC118_GROUP_PRESENTATION_REQUIRED',
+            'UC118_UC091_OFFER_STALE',
+            'UC118_UC091_HANDOFF_INVALID'
+        ), true)) {
+        // Canvi verificat abans d'IDPAG/SMTP/INSERT: nova acceptacio necessaria.
+        http_response_code(409);
+        echo 'Error: cal tornar a revisar el resum i confirmar expressament els imports del grup';
     } else {
+        // No exposar detalls SMTP, dades personals ni SQL al navegador.
+        error_log('UC-015 GRUP endpoint error; type=' . get_class($error));
         http_response_code(503);
         echo 'Error: no es pot confirmar la inscripcio; revisa el seu estat abans de repetir-la';
     }
