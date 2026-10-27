@@ -2,10 +2,10 @@
   "status": "HISTORICAL_SUPERSEDED",
   "superseded_on": "2026-10-27",
   "superseded_by": [
-    "documentacio/05-proves-i-evidencies/UC-078/2026-10-27-document-invoice-binding-no-db.json",
-    "PR #1363 UC-080 owns the recipient PDF-only format denial and audit persistence"
+    "documentacio/05-proves-i-evidencies/UC-078/2026-10-27-document-invoice-binding-no-db.json (current 51/51 combined guard, blob f5d9172e)",
+    "PR #1362 current owner PDF-only and document/invoice binding; PR #1363 current owner durable audit and HMAC claim"
   ],
-  "notice": "The earlier 16/16 PHP tests ran on a previous intermediate branch blob, not the current PR #1362 HEAD. Its runner was removed from the proposed diff to avoid duplicated business enforcement and conflicting audit reasons. Evidence retained only for dated provenance; do not count as a test of the current implementation.",
+  "notice": "Historical snapshot from the earlier policy blob f651bb6a; the PDF-only guard was restored to PR #1362 after UC-080 #1363 removed its duplicate service guard. The same PDF-only runner is now in PR #1362 and was reexecuted 16/16 against new policy blob f5d9172e. Use the current combined evidence instead of treating this intermediate snapshot as its test result.",
   "historical_snapshot": {
     "uc": "UC-078",
     "date": "2026-10-27",
