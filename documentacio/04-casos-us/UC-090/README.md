@@ -1,5 +1,9 @@
 # UC-090 — Descompte validat després de la compra
 
+## 27/10/2026 · Preu original de factura F1 simple
+
+[Dossier 18 — preu original immutable](18-font-preu-original-f1-2026-10-27.md): nou reader de factura SIF F1 emesa, una línia INSCRIPCIO i relació ORIGIN, amb imports exactes i hash; rebutja factures compartides/multifactura, rectificació i dubtes de procedència. **21 PASS locals / 0 FAIL sobre blobs exactes**. No calcula la nova tarifa descomptada, ni certifica pagador, elegibilitat o fiscalitat. Manté NO-GO global.
+
 ## 27/10/2026 · Permís d'aprovació revocable i normes retroactives
 
 [Dossier 17 — normes i drets per expedient](17-permisos-expedient-i-normes-retroactives-2026-10-27.md): nous readers SIF de rol + grant per cas i registre privat de norma comercial aprovada, integrats en el factory de decisió. 20 PASS + 11 PASS amb PDO simulat, 32 PASS a l'intake existent; 5 lints, fonts i tests verificats per SHA. La migració additiva 000095 està **preparada però no aplicada**, sense cap regla ni rol per defecte. **Falten fonts autoritatives de quote i prova privada, i no hi ha aprovació comercial operativa ni GO global**.
