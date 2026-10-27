@@ -38,6 +38,7 @@ header('Content-Type: text/html; charset=utf-8');
 <input id="uc090-approval-id" type="text" spellcheck="false" maxlength="36"></p>
 <p><label for="uc090-approval-request-id">UUID estable de la petició d'aprovació (conservar-lo per a reintents)</label>
 <input id="uc090-approval-request-id" type="text" spellcheck="false" maxlength="36"></p>
+<button id="uc090-approval-readiness" type="button">Comprovar requisits al SIF</button>
 <button id="uc090-approval-preview" type="button">Consultar preu i prova autoritzats</button>
 </section>
 <section id="uc090-approval-review" hidden aria-labelledby="uc090-review-summary">
