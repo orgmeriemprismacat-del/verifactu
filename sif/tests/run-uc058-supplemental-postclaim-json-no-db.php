@@ -99,6 +99,23 @@ if ($claim === false || $refresh === false || $statusCheck === false
 }
 ++$assertions;
 
+// An externally changed terminal row must be observed, not completed as
+// FAILED_PRE_SEND by this sender. Verify the early return in the exact
+// postclaim branch, before re-rendering or any SMTP invocation.
+$stateEnd = $statusCheck === false ? false
+    : strpos($source, "\n            }", $statusCheck);
+$stateBranch = ($statusCheck !== false && $stateEnd !== false)
+    ? substr($source, $statusCheck, $stateEnd - $statusCheck) : '';
+if ($stateBranch === ''
+    || !str_contains($stateBranch, "return [")
+    || !str_contains($stateBranch, "'status' => 'REVIEW_REQUIRED'")
+    || !str_contains($stateBranch, "'reason' => 'POSTCLAIM_STATUS_CHANGED'")
+    || str_contains($stateBranch, '->complete(')
+    || str_contains($stateBranch, '->send(')) {
+    throw new RuntimeException('UC-058 terminal postclaim state must remain untouched for review');
+}
+++$assertions;
+
 $identityStart = strpos($source, "foreach ([", $refresh);
 $identityEnd = $identityStart === false
     ? false : strpos($source, "] as \$field)", $identityStart);
