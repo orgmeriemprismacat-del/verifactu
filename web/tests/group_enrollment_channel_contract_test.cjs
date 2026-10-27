@@ -9,7 +9,7 @@ const js = read('web/js1619773569/mostrarDescompteGrup.min.js');
 const css = read('web/css1619773569/descompte-grup.min.css');
 const routes = read('web/.htaccess');
 assert.ok(css.length > 1000, 'GRUP CSS real required');
-assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-uc091-uc087-20261027/);
+assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-uc091-uc087-recovery-20261027/);
 assert.doesNotMatch(page, /https:\/\/www\.prisma\.cat\//, 'WEB page must not use PROD assets');
 assert.match(routes, /THE_REQUEST[\s\S]{0,100}pagina_descompte_grup/, 'Direct PHP guard must not break friendly rewrite');
 assert.match(routes, /\^descompte-curs-grup \/pagina_descompte_grup\.php/);
