@@ -27,6 +27,7 @@ final class Uc080FakePDO extends PDO
     public bool $failAuditPrepare = false;
     public bool $failAuditExecute = false;
     public bool $activeTransaction = false;
+    public bool $startTransactionOnAudit = false;
 
     public function __construct()
     {
@@ -57,6 +58,9 @@ final class Uc080FakeStatement extends PDOStatement
         if (str_contains($this->sql, 'INSERT INTO fiscal_document_access')) {
             if ($this->database->failAuditExecute) {
                 return false; // Simulate a silent failed INSERT.
+            }
+            if ($this->database->startTransactionOnAudit) {
+                $this->database->activeTransaction = true;
             }
             $this->database->auditRows[] = [
                 'document_id' => $params[1] ?? null,
@@ -168,6 +172,10 @@ try {
 
     $db->activeTransaction = true;
     $expectError(fn () => $service->download($actor, 1), 503, 'open PDO transaction cannot promise a durable audit');
+    $db->activeTransaction = false;
+    $db->startTransactionOnAudit = true;
+    $expectError(fn () => $service->download($actor, 1), 503, 'implicit transaction begun during audit blocks bytes');
+    $db->startTransactionOnAudit = false;
     $db->activeTransaction = false;
 
     $db->document['HASH_FITXER'] = hash('sha256', 'other bytes');
