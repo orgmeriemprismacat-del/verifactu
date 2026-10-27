@@ -107,6 +107,9 @@ $ok($posted['reused']===false && $db->inserts===1,'one immutable link');
 $ok($posted['financial_effect_authorized']===false,'no monetary effects');
 $reused=$link->record($db,$intake,$approval,true);
 $ok($reused['reused']===true && $db->inserts===1,'ACK replay never writes again');
+$checked=$link->inspect($db,$intake,$approval);
+$ok($checked['reused']===true && $db->inserts===1,
+    'fiscal consumer revalidates original binding without writes');
 $bad=$approval;$bad['source_ref']='UC090.REQUEST.'.str_repeat('b',64);
 $reject(fn()=>$link->record($db,$intake,$bad,true),'foreign source cannot be bound');
 $bad=$approval;$bad['id_insc']=99;
@@ -141,6 +144,8 @@ $db->links[$approvalId]['INTAKE_SOURCE_HASH']=str_repeat('0',64);
 $reject(fn()=>$link->record($db,$intake,$approval,true),'link hash tamper denied');
 unset($db->links[$approvalId]);
 $reject(fn()=>$link->record($db,$intake,$approval,true),'legacy approval cannot be silently linked');
+$reject(fn()=>$link->inspect($db,$intake,$approval),
+    'missing intake grant link blocks fiscal consumer');
 $db->active=false;
 $reject(fn()=>$reader->inspect($db,$request,42,$payment),'reader needs transaction');
 $reject(fn()=>$link->record($db,$intake,$approval,false),'link needs transaction');
