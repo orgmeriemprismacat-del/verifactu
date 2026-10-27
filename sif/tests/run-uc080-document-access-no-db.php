@@ -1,0 +1,187 @@
+<?php
+
+declare(strict_types=1);
+
+// UC-080: exercise the actual service/repositories with a synthetic PDO
+// double, without connecting to MySQL, invoking HTTP, or touching fiscal data.
+if (PHP_SAPI !== 'cli') {
+    http_response_code(404);
+    exit(2);
+}
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\DocumentAccessRepository;
+use Prisma\Sif\Repository\FiscalDocumentAccessRepository;
+use Prisma\Sif\Repository\InvoiceReadRepository;
+use Prisma\Sif\Service\InvoiceDocumentAccessService;
+use Prisma\Sif\Service\PrivateDocumentStore;
+use Prisma\Sif\Service\ResolvedDocumentAuthorizationPolicy;
+
+final class Uc080FakePDO extends PDO
+{
+    public array $document = [];
+    public array $invoice = [];
+    public array $auditRows = [];
+    public bool $failAuditPrepare = false;
+    public bool $failAuditExecute = false;
+
+    public function __construct()
+    {
+    }
+
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        if ($this->failAuditPrepare && str_contains($query, 'INSERT INTO fiscal_document_access')) {
+            return false; // Simulate PDO::ERRMODE_SILENT.
+        }
+        return new Uc080FakeStatement($this, $query);
+    }
+}
+
+final class Uc080FakeStatement extends PDOStatement
+{
+    public function __construct(private Uc080FakePDO $database, private string $sql)
+    {
+    }
+
+    public function execute(?array $params = null): bool
+    {
+        if (str_contains($this->sql, 'INSERT INTO fiscal_document_access')) {
+            if ($this->database->failAuditExecute) {
+                return false; // Simulate a silent failed INSERT.
+            }
+            $this->database->auditRows[] = [
+                'document_id' => $params[1] ?? null,
+                'action' => $params[3] ?? null,
+                'result' => $params[4] ?? null,
+                'actor_role' => $params[8] ?? null,
+                'request_id' => $params[10] ?? null,
+                'reason' => $params[12] ?? null,
+            ];
+        }
+        return true;
+    }
+
+    public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
+    {
+        if (str_contains($this->sql, 'FROM factura_documents')) {
+            return $this->database->document ?: false;
+        }
+        if (str_contains($this->sql, 'FROM factura WHERE')) {
+            return $this->database->invoice ?: false;
+        }
+        return false;
+    }
+
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        return [];
+    }
+}
+
+$passed = 0;
+$check = static function (bool $value, string $description) use (&$passed): void {
+    if (!$value) {
+        throw new RuntimeException('[FAIL] ' . $description);
+    }
+    $passed++;
+    echo '[PASS] ' . $description . PHP_EOL;
+};
+$expectError = static function (callable $call, int $status, string $description) use ($check): void {
+    try {
+        $call();
+    } catch (SifException $exception) {
+        $check($exception->getCode() === $status, $description);
+        return;
+    }
+    throw new RuntimeException('[FAIL] expected denial: ' . $description);
+};
+$expectAuditFailure = static function (callable $call, string $description) use ($check): void {
+    try {
+        $call();
+    } catch (RuntimeException $exception) {
+        $check(str_contains($exception->getMessage(), 'Document access audit persistence failed'), $description);
+        return;
+    }
+    throw new RuntimeException('[FAIL] unaudited delivery: ' . $description);
+};
+
+$root = sys_get_temp_dir() . '/uc080-private-' . bin2hex(random_bytes(7));
+if (!mkdir($root, 0700) && !is_dir($root)) {
+    throw new RuntimeException('Could not create synthetic private directory');
+}
+$path = $root . '/sample.pdf';
+$bytes = '%PDF-1.4 synthetic UC-080 immutable bytes %%EOF';
+file_put_contents($path, $bytes);
+
+$db = new Uc080FakePDO();
+$db->invoice = ['UUID_FACTURA' => 'test-invoice', 'NUM_VISIBLE' => 'TEST-080'];
+$db->document = [
+    'ID' => 1, 'UUID_FACTURA' => 'test-invoice', 'TIPUS' => 'PDF',
+    'PATH_FITXER' => 'sample.pdf', 'STORAGE_REF' => null,
+    'HASH_FITXER' => hash('sha256', $bytes), 'ESTAT' => 'READY',
+];
+$service = new InvoiceDocumentAccessService(
+    $db, new DocumentAccessRepository(), new InvoiceReadRepository(),
+    new ResolvedDocumentAuthorizationPolicy(), new PrivateDocumentStore($root, 1024),
+    new FiscalDocumentAccessRepository(new UuidGenerator())
+);
+$actor = [
+    'actor_id' => 'uc080-operator', 'roles' => ['SUPORT', 'FACTURACIO'],
+    'invoice_scope_role' => 'FACTURACIO', 'source_channel' => 'INTRANET',
+    'request_id' => 'uc080-fake-request',
+    'invoice_scope' => ['invoices' => ['test-invoice' => 'FULL']],
+];
+$lastAudit = static fn () => end($db->auditRows);
+
+try {
+    $download = $service->download($actor, 1);
+    $check($download['bytes'] === $bytes, 'READY PDF returns original verified bytes');
+    $check($lastAudit()['result'] === 'ALLOWED' && $lastAudit()['reason'] === 'OK', 'allowed access audited');
+    $check($lastAudit()['actor_role'] === 'FACTURACIO', 'effective scope-granting role audited');
+
+    $db->document['ESTAT'] = 'ARCHIVED';
+    $check($service->download($actor, 1)['bytes'] === $bytes, 'ARCHIVED PDF remains available');
+    $db->document['ESTAT'] = 'READY';
+
+    // The legacy metadata table may contain XML/QR: do not mistake READY for
+    // the recipient-format approval in DEC-UC078-FORMATS-2026-10-16-01.
+    foreach (['XML', 'QR', 'OTHER', ''] as $type) {
+        $db->document['TIPUS'] = $type;
+        $expectError(fn () => $service->download($actor, 1), 403, 'unapproved format denied: ' . ($type ?: 'EMPTY'));
+        $check($lastAudit()['result'] === 'DENIED'
+            && $lastAudit()['reason'] === 'DOCUMENT_FORMAT_NOT_APPROVED', 'format denial audited');
+    }
+    $db->document['TIPUS'] = 'PDF';
+
+    $db->document['ESTAT'] = 'CREATED';
+    $expectError(fn () => $service->download($actor, 1), 503, 'CREATED is not available');
+    $check($lastAudit()['result'] === 'FAILED' && $lastAudit()['reason'] === 'DOCUMENT_STATUS', 'status failure audited');
+    $db->document['ESTAT'] = 'READY';
+
+    $minimal = $actor;
+    $minimal['invoice_scope'] = ['all' => true, 'projection' => 'MINIMAL'];
+    $expectError(fn () => $service->download($minimal, 1), 403, 'MINIMAL cannot download PDF');
+    $check($lastAudit()['result'] === 'DENIED' && $lastAudit()['reason'] === 'INVOICE_SCOPE', 'scope denial audited');
+
+    foreach (['failAuditPrepare', 'failAuditExecute'] as $property) {
+        $before = count($db->auditRows);
+        $db->$property = true;
+        $expectAuditFailure(fn () => $service->download($actor, 1), 'silent audit SQL failure blocks delivery: ' . $property);
+        $check(count($db->auditRows) === $before, 'failed audit cannot be recorded as successful');
+        $db->$property = false;
+    }
+
+    // Lack of matching document UUID means fiscal_document_access (FK) cannot
+    // capture this denial; the signed request is claimed in internal_api_request.
+    $db->document = [];
+    $expectError(fn () => $service->download($actor, 1), 404, 'unknown document fails closed');
+    echo "UC-080 document access pure: {$passed} PASS, 0 FAIL" . PHP_EOL;
+} finally {
+    if (is_file($path)) {
+        unlink($path);
+    }
+    rmdir($root);
+}
