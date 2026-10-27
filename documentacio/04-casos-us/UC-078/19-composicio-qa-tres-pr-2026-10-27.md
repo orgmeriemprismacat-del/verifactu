@@ -7,7 +7,7 @@
 | Propietària | HEAD de referència | Files/estat |
 | --- | --- | --- |
 | [UC-078 #1362](https://github.com/orgmeriemprismacat-del/verifactu/pull/1362) | `d41ad866322e40b9d7fab9b84ded91bcd5953b18` | 12 paths; política PDF-only, document/factura, scopes i proves; DRAFT / no main |
-| [UC-080 #1363](https://github.com/orgmeriemprismacat-del/verifactu/pull/1363) | `928cb5e5af96ff8f6e06069a81f86bdd10a0e79c` | 15 paths documentals/operatius i decisió/registre (total 15? veure manifest per deltes); DRAFT / no main |
+| [UC-080 #1363](https://github.com/orgmeriemprismacat-del/verifactu/pull/1363) | `928cb5e5af96ff8f6e06069a81f86bdd10a0e79c` | 15 paths totals (13 codi/docs inicials i 2 de governança), incloent endpoint actualitzat posteriorment dins del mateix path; DRAFT / no main |
 | [QA #1288](https://github.com/orgmeriemprismacat-del/verifactu/pull/1288) | `cf83a7342489aebb0f5b21fe64afca345a5ce0a9` | 11 fitxers QA; 428 commits per darrere de main, import de **blobs**, no rebase de la branca |
 
 **Composició original verificada:** commit `d55496b5336ebf8ea451393fae0628ef309aba8e`, tree `fdaea28697d5e7b5f6075be92d274e5ce5f797ed` = **36 paths exactes, 0 col·lisions**, sobre main amb un sol pare. Després s'han incorporat els dos blobs de governança que #1363 va publicar i, posteriorment, el nou blob del seu endpoint `sif/public/api/documents/download.php@1ae94a0698c8d1cfe714922bdb13e73b270d8cd0`, més dos fitxers exclusivament de QA i aquesta evidència. `original/` i `codi-drive/` no han estat tocats.
