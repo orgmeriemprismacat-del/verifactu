@@ -122,14 +122,28 @@ assert.match(preview, /htmlspecialchars\(\(string\) \$dates, ENT_QUOTES, 'UTF-8'
 assert.match(preview, /htmlspecialchars\(\(string\) \$conegut, ENT_QUOTES, 'UTF-8'\)/);
 assert.match(preview, /\$datesVisuals/);
 assert.match(preview, /\$conegutVisual/);
-const hashBlock = upload.slice(
-  upload.indexOf('$groupPayloadFields = array('),
-  upload.indexOf('$connexio = new ConnexioBBDDSTMT();')
+const hashBlock = group.slice(
+  group.indexOf('private function groupEnrollmentPayloadHashes('),
+  group.indexOf('public function consultarInscripcioConfirmada(')
 );
 assert.match(hashBlock, /is_int\(\$this->groupQuotedPriceId\)/);
 assert.match(hashBlock, /uc118_quoted_price_id/);
-assert.match(hashBlock, /hash\('sha256', serialize\(\$groupPayloadFields\)\)/);
-assert.match(hashBlock, /\$groupLegacyPayloadHash = hash\('sha256', serialize\(\$groupPayloadFields\)\)/);
+assert.match(hashBlock, /hash\('sha256', serialize\(\$fields\)\)/);
+assert.match(hashBlock, /\$legacyHash = hash\('sha256', serialize\(\$fields\)\)/);
+assert.match(upload, /\[\$groupLegacyPayloadHash, \$groupPayloadHash\] = \$this->groupEnrollmentPayloadHashes\(/);
+const recovery = group.slice(
+  group.indexOf('public function consultarInscripcioConfirmada('),
+  group.indexOf('private function groupRequireSmtpAccepted(')
+);
+assert.match(recovery, /\$this->groupEnrollmentPayloadHashes\(/);
+assert.match(recovery, /\$this->groupEnrollmentCommittedToken\(/);
+assert.match(recovery, /UC118_GROUP_RECOVERY_CONTEXT_INVALID/);
+assert.doesNotMatch(recovery, /INSERT INTO|reserveIdPag\(|new MailSMTPComvive|commitTransaction\(/);
+assert.ok(endpoint.indexOf("($_POST['recuperar_confirmada'] ?? null) === '1'") <
+          endpoint.indexOf('Uc118GroupPresentedQuoteGate::verify('));
+assert.match(endpoint, /http_response_code\(202\)/);
+assert.match(browser, /recuperar_confirmada: "1"/);
+assert.match(browser, /function consultarAltaGrupConfirmada\(/);
 assert.match(upload, /\$completedGroupToken = \$this->groupEnrollmentCommittedToken\([\s\S]*?\$groupLegacyPayloadHash\s*\)/);
 assert.match(upload, /\$completedAfterConflict = \$this->groupEnrollmentCommittedToken\([\s\S]*?\$groupLegacyPayloadHash\s*\)/);
 const replayPolicy = group.slice(
