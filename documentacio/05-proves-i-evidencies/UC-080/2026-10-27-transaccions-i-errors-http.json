@@ -98,5 +98,42 @@
     "no database migrations",
     "no flags toggled",
     "no production data or real secrets"
-  ]
+  ],
+  "db_schema_static": {
+    "sif/database/migrations/2026_09_29_000009_add_internal_api_replay_guard.sql": {
+      "blob": "3ceb5aea757ce007dd45afda509cee33b998fd61",
+      "table": "internal_api_request",
+      "requires": [
+        "ENGINE=InnoDB",
+        "UNIQUE KEY uq_internal_api_request_id (REQUEST_ID)"
+      ],
+      "result": "PASS static, physical target DB not verified"
+    }
+  },
+  "uc078_composition_probe": {
+    "owner_pr": 1362,
+    "owner_head_seen": "d41ad866322e40b9d7fab9b84ded91bcd5953b18",
+    "owner_policy_blob": "e621acd99ff446c56468b4180df55cc8ecbebcd7",
+    "execution": "Temporary overlay of exact owner policy blob in the UC-080 local subset, then restored original main policy; no repository changes",
+    "results": [
+      {
+        "suite": "run-uc080-document-access-no-db.php",
+        "checks": 17,
+        "status": "PASS"
+      },
+      {
+        "suite": "PDF/XML/QR, other invoice UUID, ambiguous case alias",
+        "checks": 5,
+        "status": "PASS"
+      }
+    ],
+    "limit": "Isolated subset, no combined GitHub checkout, MySQL or HTTP HMAC real; owner head may change"
+  },
+  "ci_observed": {
+    "run_id": 40447166057,
+    "job": "document-access-no-db",
+    "conclusion": "failure",
+    "steps": [],
+    "classification": "CI infrastructure blocked, no PHP tests started"
+  }
 }
