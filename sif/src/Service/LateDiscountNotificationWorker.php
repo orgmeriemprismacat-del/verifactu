@@ -185,6 +185,10 @@ final class LateDiscountNotificationWorker
     /** Evidence must come from the live, lock-verified SIF mandate; no user POST. */
     private function recipient(array $context, LateDiscountPayerIdentity $identity): array
     {
+        // Preserve UC090 payer authority lock order: FLOW -> CONTEXT ->
+        // VERIFIED IDENTITY -> MANDATE -> OUTBOX. Never invert identity/mandate.
+        $principal=$identity->lockCurrent($this->db);
+        $identity->assertControlsPayerKey($context['payer_party_key']);
         $rows = $this->rows(
             "SELECT * FROM uc090_payer_mandate WHERE CASE_ID=? AND STATUS='ACTIVE' "
             . "AND REVOKED_AT IS NULL AND EXPIRES_AT>UTC_TIMESTAMP(6) "
@@ -199,8 +203,6 @@ final class LateDiscountNotificationWorker
         if (($m['IDENTITY_BINDING_ID']??null)!==$identity->bindingId()) {
             throw new \DomainException('UC090 SMTP payer identity changed after preflight.');
         }
-        $principal=$identity->lockCurrent($this->db);
-        $identity->assertControlsPayerKey($context['payer_party_key']);
         if (($m['IDENTITY_HASH'] ?? null) !== $identity->fingerprint()) {
             throw new \DomainException('UC090 SMTP mandate no longer belongs to verified principal.');
         }
