@@ -28,7 +28,8 @@ namespace {
 
     final class Uc111GrantCandidateStatement extends PDOStatement
     {
-        public function __construct(private array $rows) {}
+        public function __construct(private array $rows, private string $sqlState = '00000') {}
+        public function errorCode(): ?string { return $this->sqlState; }
         public function bindValue(string|int $param, mixed $value, int $type = PDO::PARAM_STR): bool
         {
             return $param === 1 && $type === PDO::PARAM_INT && is_int($value);
@@ -43,7 +44,7 @@ namespace {
     final class Uc111GrantCandidateDb extends PDO
     {
         public int $queries = 0;
-        public function __construct(private array $rows) {}
+        public function __construct(private array $rows, private string $sqlState = '00000') {}
         public function inTransaction(): bool { return false; }
         public function prepare(string $query, array $options = []): PDOStatement|false
         {
@@ -52,7 +53,7 @@ namespace {
                 || !str_contains($query, "invoice.ESTAT_COBRAMENT = 'PAID'")) {
                 throw new RuntimeException('Candidate SELECT contract changed');
             }
-            return new Uc111GrantCandidateStatement($this->rows);
+            return new Uc111GrantCandidateStatement($this->rows, $this->sqlState);
         }
     }
 
@@ -98,6 +99,22 @@ namespace {
         } catch (SifException $error) {
             $check(in_array($error->getCode(), [409,503], true), 'real runner denied ' . $i);
             $check($grant->calls === 0 && $db->queries === 1, 'no grant before complete preflight ' . $i);
+        }
+    }
+    // PDO ERRMODE_SILENT: a plausible [] or UUID list plus SQLSTATE
+    // HY000 or a SQL warning must never be processed as success/IDLE.
+    foreach ([[], [$uuidA], [$uuidA, $uuidB]] as $i => $candidateRows) {
+        foreach (['HY000', '01000'] as $sqlState) {
+            $grant = new NovicePromotionGrantService();
+            $db = new Uc111GrantCandidateDb($candidateRows, $sqlState);
+            try {
+                (new NovicePromotionGrantReconciler($grant))->run($db, 2);
+                throw new LogicException('Silent fetch error accepted: ' . $i . '/' . $sqlState);
+            } catch (SifException $error) {
+                $check($error->getCode() === 503, 'silent PDO error rejected ' . $i . '/' . $sqlState);
+                $check($grant->calls === 0 && $db->queries === 1,
+                    'no rights issued on untrusted fetch ' . $i . '/' . $sqlState);
+            }
         }
     }
     $grant = new NovicePromotionGrantService();
