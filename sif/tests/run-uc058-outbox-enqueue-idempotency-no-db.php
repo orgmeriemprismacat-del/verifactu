@@ -195,6 +195,28 @@ foreach ([
     ++$checks;
 }
 
+// The repository is also the persistence primitive for UC-111. This probe
+// tests only outbox idempotency, NOT the separate journal/SMTP gate.
+$uc111 = $message;
+$uc111['idempotency_key'] = 'NOTIFY|UC111|DECISION|12345678-1234-4234-8234-123456789abc|ALUMNE';
+$uc111['template_code'] = 'NOVICE_DECISION_VALIDATED_ALUMNE';
+$uc111['correlation_id'] = 'NOVICE|DECISION|12345678-1234-4234-8234-123456789abc';
+$uc111['payload'] = [
+    'source_type' => 'CURS', 'course_code' => 'JASOM', 'inscription_id' => 123,
+    'decision' => 'VALIDATED', 'recipient_resolution' => 'LEGACY_JASOM_EMAIL_HASH',
+    'contains_secret_or_code' => false,
+];
+foreach (['created_success' => false, 'duplicate_silent' => true] as $scenario => $reused) {
+    $db = new Uc058EnqueueProbePdo($scenario);
+    $result = $repository->enqueue($db, $uc111);
+    if (($result['idempotency_reused'] ?? null) !== $reused
+        || ($result['status'] ?? null) !== 'PENDING'
+        || $db->inserts !== 1) {
+        throw new RuntimeException('Shared UC-111 outbox enqueue drift: ' . $scenario);
+    }
+    ++$checks;
+}
+
 foreach (['idempotency_key', 'template_code', 'template_version',
           'recipient_type', 'correlation_id'] as $field) {
     $invalid = $message;
