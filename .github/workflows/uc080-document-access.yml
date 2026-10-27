@@ -44,5 +44,25 @@ jobs:
         run: php sif/tests/run-uc080-hmac-claim-no-db.php
       - name: Access/denial audit is durable before bytes (no DB)
         run: php sif/tests/run-uc080-document-access-no-db.php
+      - name: Release manifest contains every required UC-080 production boundary
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('sif/config/pay-domain-deployment.json', 'utf8'));
+          if (!Array.isArray(manifest.sifFiles)) throw new Error('Missing PAY SIF file allowlist');
+          for (const path of [
+            'public/api/documents/download.php',
+            'src/Repository/FiscalDocumentAccessRepository.php',
+            'src/Repository/InternalApiRequestRepository.php',
+            'src/Repository/DocumentAccessRepository.php',
+            'src/Repository/InvoiceReadRepository.php',
+            'src/Service/InvoiceDocumentAccessService.php',
+            'src/Service/InternalApiAuthenticator.php',
+            'src/Service/PrivateDocumentStore.php',
+            'src/Service/ResolvedDocumentAuthorizationPolicy.php'
+          ]) {
+            if (!manifest.sifFiles.includes(path)) throw new Error('Missing PAY document boundary: ' + path);
+          }
+          NODE
       - name: Existing ACL, custody and journal regression (synthetic SQLite only)
         run: php sif/tests/run-uc036-document-access-sqlite.php
