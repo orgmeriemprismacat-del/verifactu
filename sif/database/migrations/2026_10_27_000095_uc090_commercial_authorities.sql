@@ -15,7 +15,8 @@ CREATE TABLE IF NOT EXISTS uc090_postpayment_reviewer_grant (
     CONSTRAINT fk_uc090_review_request FOREIGN KEY (REQUEST_ID)
         REFERENCES uc090_postpayment_request(REQUEST_ID),
     CONSTRAINT chk_uc090_review_action CHECK
-        (ACTION_CODE='UC090_APPROVE_POSTPAY')
+        (ACTION_CODE IN ('UC090_APPROVE_POSTPAY',
+          'UC090_AUTHORIZE_PRICE','UC090_ATTACH_PROOF','UC090_REVIEW_PROOF'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS uc090_postpayment_rule_registry (
