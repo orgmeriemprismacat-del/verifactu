@@ -123,6 +123,20 @@ assertUc118(raisesUc118(fn()=>$guard->loadCurrent($missingBase, 'CURS-A', 2026, 
 $missingTier = new Uc118FakePriceDb([[['15','30']], [['100']], []]);
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($missingTier, 'CURS-A', 2026, '10', 4), 'UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS'), 'missing tier rejected');
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($valid, 'CURS-A', 2026, '10', 2), 'UC118_GROUP_COURSE_SCOPE_INVALID'), 'less than three rejected before DB');
+foreach ([
+    ['CURS-A',2026,'10',2001],
+    [str_repeat('X',11),2026,'10',3],
+    ['CURS-A',2200,'10',3],
+    ['CURS-A',2026,'ABC',3],
+] as [$badCode,$badYear,$badEdition,$badMembers]) {
+    $before=count($valid->calls);
+    assertUc118(raisesUc118(
+        fn()=>$guard->loadCurrent($valid,$badCode,$badYear,$badEdition,$badMembers),
+        'UC118_GROUP_COURSE_SCOPE_INVALID'
+    ), 'invalid scope rejected before DB');
+    assertUc118(count($valid->calls)===$before, 'invalid scope must not query DB');
+}
+
 // Final transaction mode must lock each source (course, base and tier),
 // whereas the pre-SMTP read must remain nonlocking.
 $locked = new Uc118FakePriceDb([[['15','30']], [['100.00']], [['TOTS','TOTS','3','0','79.99']]]);
