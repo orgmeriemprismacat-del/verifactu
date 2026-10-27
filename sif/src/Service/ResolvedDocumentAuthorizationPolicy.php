@@ -8,11 +8,15 @@ final class ResolvedDocumentAuthorizationPolicy implements DocumentAuthorization
 {
     public function canDownload(array $actor, array $invoice, array $relations, array $document): bool
     {
-        // DEC-UC078-FORMATS-2026-10-16-01: the recipient download channel
-        // delivers only a PDF with its QR embedded. An AEAT XML record, QR PNG
-        // or legacy/unknown document type must not inherit FULL invoice scope.
-        $type = $document['TIPUS'] ?? null;
-        if (!is_string($type) || strtoupper($type) !== 'PDF') {
+        // This policy authorizes one document of the resolved fiscal invoice,
+        // not merely any document handed to it with a FULL invoice scope.
+        // Document format delivery is checked by InvoiceDocumentAccessService
+        // (UC-080); do not duplicate that format guard or its audit reason here.
+        $invoiceUuid = $invoice['UUID_FACTURA'] ?? null;
+        $documentUuid = $document['UUID_FACTURA'] ?? null;
+        if (!is_string($invoiceUuid) || $invoiceUuid === ''
+            || !is_string($documentUuid) || $documentUuid === ''
+            || strtolower($invoiceUuid) !== strtolower($documentUuid)) {
             return false;
         }
 
