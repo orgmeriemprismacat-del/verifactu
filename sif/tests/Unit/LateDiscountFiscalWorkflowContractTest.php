@@ -131,6 +131,8 @@ namespace Prisma\Sif\Service {
     }
 }
 namespace {
+    require_once __DIR__.'/../../src/Exception/SifException.php';
+    require_once __DIR__.'/../../src/Service/CourseCommercialReceiptScope.php';
     require_once __DIR__.'/../../src/Service/LateDiscountRecordedFiscalSource.php';
     require_once __DIR__.'/../../src/Service/LateDiscountFiscalRectificationHandoff.php';
     require_once __DIR__.'/../../src/Service/LateDiscountFiscalWorkflow.php';
@@ -146,6 +148,7 @@ namespace {
         public bool $beginFails=false,$commitFails=false,$prepareFails=false,$executeFails=false,$lockGranted=true,$releaseGranted=true;
         public bool $beforeCommitFailure=false,$loseAck=false,$omitAudit=false,$coverageFlag=true;
         public int $begins=0,$commits=0,$rollbacks=0,$resolverCalls=0,$previews=0,$issues=0,$releases=0;
+        public array $contractOperations=[];
         public array $intake=[],$grant=[],$quote=[],$link=[],$approvedEvent=[],$events=[],$relations=[],$invoices=[],$records=[],$trace=[];
         public string $previewHash,$corrector='44444444-4444-4444-8444-444444444444',$effect='-20.00',$correctorTotal='-20.00',$lastCorrelation='';
         public function __construct() {$this->previewHash=str_repeat('9',64);}
@@ -168,6 +171,8 @@ namespace {
             elseif(str_contains($this->sql,'FROM uc090_postpayment_request')){
                 $i=$this->db->intake;
                 $this->rows=$args[0]===$i['request_id']?[['REQUEST_ID'=>$i['request_id'],'ID_INSC'=>'42','UUID_PAYMENT'=>$i['uuid_payment']]]:[];
+            }elseif(str_contains($this->sql,'FROM operation_line_invoice_link')){
+                $this->rows=$this->db->contractOperations;
             }elseif(str_contains($this->sql,'WHERE UUID_EVENT=')){
                 $this->rows=$args[0]===$this->db->approvedEvent['UUID_EVENT']?[$this->db->approvedEvent]:[];
             }elseif(str_contains($this->sql,'WHERE CORRELATION_ID=')){
@@ -189,9 +194,11 @@ namespace {
         $case='UC090-GRANT-42';$hash=str_repeat('a',64);
         $correction=['mode'=>'DIFERENCIES','amount'=>'-20.00'];
         $actor=['actor_id'=>'fiscal-secretaria','roles'=>['FISCAL'],'request_id'=>'transport-request-1'];
-        $db->intake=['request_id'=>$request,'id_insc'=>42,'uuid_payment'=>$payment,
+        $db->intake=['request_id'=>$request,'id_insc'=>42,'idpag'=>70,'frozen_payment_cents'=>10000,'uuid_payment'=>$payment,
             'source_ref'=>'UC090.REQUEST.'.str_repeat('0',64),'source_fingerprint'=>$hash,
             'snapshot'=>['funds'=>[['uuid_factura'=>$invoice,'invoice_line_id'=>7]]]];
+        $db->contractOperations=[['UUID_OPERATION'=>'77777777-7777-4777-8777-777777777777',
+            'SOURCE_TYPE'=>'CURS','SOURCE_ID'=>'42','CURRENCY'=>'EUR','NET_AMOUNT'=>'100.00','PRICE_SNAPSHOT_JSON'=>'{}']];
         $db->grant=['approval_id'=>$case,'status'=>'COMMERCIAL_APPROVAL_RECORDED_FISCAL_REVIEW',
             'source_snapshot_hash'=>$hash,'snapshot_fingerprint'=>str_repeat('b',64),
             'before_net_cents'=>10000,'after_net_cents'=>8000,'candidate_reduction_cents'=>2000,'line_ref'=>'UC090.LINIA.7'];
@@ -255,6 +262,11 @@ namespace {
     // Every input/evidence failure must be rejected by the REAL source/workflow.
     $mutations=[
         'case ACL false'=>static function($d){$d->authorized=false;},
+        'missing frozen contract'=>static function($d){$d->contractOperations=[];},
+        'ambiguous frozen contract'=>static function($d){$d->contractOperations[]=$d->contractOperations[0];},
+        'wrong commercial enrollment'=>static function($d){$d->contractOperations[0]['SOURCE_ID']='43';},
+        'floating point contract'=>static function($d){$d->contractOperations[0]['NET_AMOUNT']=100.0;},
+        'invoice not full contract price'=>static function($d){$d->contractOperations[0]['NET_AMOUNT']='120.00';},
         'coverage diff returned by reader'=>static function($d){$d->coverageFlag=false;},
         'missing grant link'=>static function($d){$d->link=['status'=>'UNBOUND'];},
         'grant source changed'=>static function($d){$d->grant['source_snapshot_hash']=str_repeat('f',64);},
@@ -322,5 +334,16 @@ namespace {
         $reject(fn()=>$flow->status($case,$invoice),$label);
         $ok($db->issues===1 && !$db->active,$label.' recovery has no second issue');
     }
+    [$db,$source,$flow,$actor,$case,$invoice]=fixture();
+    $db->intake['frozen_payment_cents']=5000;
+    $db->grant['before_net_cents']=5000;$db->grant['after_net_cents']=3000;
+    $db->quote['before_net_cents']=5000;
+    $db->invoices[$invoice]['TOTAL']='50.00';
+    $reject(fn()=>$flow->preview($actor,$case,$invoice),'50 EUR first F1 cannot masquerade as full 100 EUR contract');
+    $ok($db->issues===0,'partial receipt ambiguity cannot emit wrong discount');
+    [$db,$source,$flow,$actor,$case,$invoice]=fixture();
+    $db->intake['frozen_payment_cents']=5000;
+    $ok($flow->preview($actor,$case,$invoice)['approved_reduction_cents']===2000,
+        'full 100 EUR F1 with 50 EUR paid remains a valid fiscal reduction, not a refund');
     echo "$passes PASS / 0 FAIL\n";
 }

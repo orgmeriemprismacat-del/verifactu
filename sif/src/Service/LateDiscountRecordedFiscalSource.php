@@ -121,6 +121,29 @@ final class LateDiscountRecordedFiscalSource
                     throw new \DomainException('UC090 original F1 price changed.');
                 }
             }
+            // A first instalment F1 is not the full commercial course price.
+            // Require the actual immutable operation-line materialisation;
+            // neither current WEB price nor invoice TOTAL alone establishes it.
+            $operation = $this->one('SELECT o.UUID_OPERATION,o.SOURCE_TYPE,o.SOURCE_ID,o.CURRENCY,'
+                . 'o.NET_AMOUNT,o.PRICE_SNAPSHOT_JSON '
+                . 'FROM operation_line_invoice_link l '
+                . 'JOIN commercial_operation_line cl ON cl.UUID_LINE=l.UUID_LINE '
+                . 'JOIN commercial_operation o ON o.UUID_OPERATION=cl.UUID_OPERATION '
+                . "WHERE l.FACTURA_LINE_ID=? AND l.LINK_TYPE='MATERIALISED_AS' LIMIT 2 FOR UPDATE", [$line]);
+            $idpag = $intake['idpag'] ?? null;
+            $receipt = $intake['frozen_payment_cents'] ?? null;
+            if (!is_int($idpag) || $idpag < 1 || !is_int($receipt) || $receipt < 1
+                || !is_string($operation['NET_AMOUNT'] ?? null)
+                || preg_match('/^(0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $operation['NET_AMOUNT']) !== 1) {
+                throw new \DomainException('UC090 full commercial course price is not verified.');
+            }
+            $scope = (new CourseCommercialReceiptScope())->resolve($operation, $id, $idpag,
+                intdiv($receipt, 100) . '.' . str_pad((string)($receipt % 100), 2, '0', STR_PAD_LEFT));
+            $full = $scope['contract_total'] ?? null;
+            if (!is_string($full) || preg_match('/^(0|[1-9][0-9]{0,9})\.([0-9]{2})$/D', $full, $parts) !== 1
+                || (int)$parts[1] * 100 + (int)$parts[2] !== $grant['before_net_cents']) {
+                throw new \DomainException('UC090 partial invoice must not replace full course price; a fraction-aware plan is required.');
+            }
             // A business discount or a supplied classification array is not
             // a fiscal approval. Require the canonical persisted human event.
             $event = $this->one('SELECT UUID_EVENT,ACTION,RESULT,RESOURCE_TYPE,RESOURCE_ID,'
