@@ -11,7 +11,9 @@ final class NoviceSecretaryCutoverGuard
     public static function requirePreclaim(array $reply, string $requestId, int $observed, int $desired): void
     {
         $journal = $reply['journal'] ?? null;
-        if (($reply['_http_status'] ?? null) !== 200
+        if (!in_array($desired, [1, 2], true)
+            || !in_array($observed, [0, 1, 2], true)
+            || ($reply['_http_status'] ?? null) !== 200
             || ($reply['ok'] ?? null) !== true
             || !is_array($journal)
             || ($journal['request_id'] ?? null) !== $requestId
@@ -34,7 +36,8 @@ final class NoviceSecretaryCutoverGuard
     {
         $journal = $reply['journal'] ?? null;
         $decision = $reply['decision'] ?? null;
-        if (($reply['_http_status'] ?? null) !== 200
+        if (!in_array($desired, [1, 2], true)
+            || ($reply['_http_status'] ?? null) !== 200
             || ($reply['ok'] ?? null) !== true
             || !is_array($journal)
             || ($journal['request_id'] ?? null) !== $requestId
