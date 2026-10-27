@@ -29,6 +29,7 @@ final class Uc080FakePDO extends PDO
     public bool $failDocumentExecute = false;
     public bool $failAuditExecute = false;
     public bool $activeTransaction = false;
+    public int $errorMode = PDO::ERRMODE_EXCEPTION;
     public bool $startTransactionOnAudit = false;
 
     public function __construct()
@@ -38,6 +39,14 @@ final class Uc080FakePDO extends PDO
     public function inTransaction(): bool
     {
         return $this->activeTransaction;
+    }
+
+    public function getAttribute(int $attribute): mixed
+    {
+        if ($attribute === PDO::ATTR_ERRMODE) {
+            return $this->errorMode;
+        }
+        throw new RuntimeException('Unexpected PDO attribute');
     }
 
     public function prepare(string $query, array $options = []): PDOStatement|false
@@ -177,6 +186,12 @@ try {
     $minimal['invoice_scope'] = ['all' => true, 'projection' => 'MINIMAL'];
     $expectError(fn () => $service->download($minimal, 1), 403, 'MINIMAL cannot download PDF');
     $check($lastAudit()['result'] === 'DENIED' && $lastAudit()['reason'] === 'INVOICE_SCOPE', 'scope denial audited');
+
+    $db->errorMode = PDO::ERRMODE_SILENT;
+    $before = count($db->auditRows);
+    $expectError(fn () => $service->download($actor, 1), 503, 'silent PDO mode cannot silently misclassify invoice scope');
+    $check(count($db->auditRows) === $before, 'silent PDO mode does not invent an audit decision');
+    $db->errorMode = PDO::ERRMODE_EXCEPTION;
 
     $db->activeTransaction = true;
     $expectError(fn () => $service->download($actor, 1), 503, 'open PDO transaction cannot promise a durable audit');
