@@ -55,3 +55,16 @@ El guard HTTP de Secretaria continua retornant 503, cap bandera pot activar-lo p
 El runner `sif/tests/run-uc111-secretary-mail-worker-disabled.php` (blob `9f55c50bed6bf04b7714d292ff0da9b9c365bd8d`) ara comprova explícitament el manifest, la unicitat de l'entrada, la presència del fitxer i que el worker cridi la classe canònica i no la selecció inline obsoleta. **La nova comprovació del manifest no s'ha executat en checkout complet:** s'ha verificat estàticament el contingut JSON publicat i la crida del worker; cal reexecutar el runner sobre la PR íntegra abans del GO.
 
 **Estat de seguretat:** Secretaria HTTP continua en 503 incondicional, el worker SMTP està OFF, sense cap credencial o missatge real. Sense migracions, merge a main, FTP o activació d'entorn. `main` ha avançat i el canvi `00-control/01-governanca/registre-decisions.md` se solapa amb la branca; NO reconstruir automàticament l'HEAD per sobreescriure decisions d'altres UC.
+
+
+## 6. Continuació 27/10 — prova explícita del doble checkpoint de Secretaria
+
+**Font real del contracte:** `sif/public/api/novice-promotion/manage.php` envia `notification_outbox_queued=true` després que `NovicePromotionSecretaryNotificationService::enqueueConfirmedDecision()` i `NoviceSecretaryDecisionJournalRepository::confirmOutbox()` hagin finalitzat; el `journal` incorpora `request_id`, `state` i `idempotency_reused` booleà (vegeu `summary()`). L'endpoint de la intranet segueix un **503 incondicional** abans de carregar dependències i no s'ha alterat.
+
+**Defecte real a la candidata #1109:** `NoviceSecretaryCutoverGuard::requireCompleted()` acceptava un JSON `ok=true`, `journal.state=OUTBOX_QUEUED` i `decision=VALIDATED/REJECTED` encara que faltés l'indicador independent `notification_outbox_queued`, fos fals o tingués tipus incorrecte. `requirePreclaim()` també tolerava `journal.idempotency_reused` absent/textual quan la decisió WEB observada encara era pendent, i no exigia reutilització per acceptar una fase de journal ja avançada.
+
+**Correcció publicada a la mateixa PR:** el guard exigeix `notification_outbox_queued === true` per al checkpoint final; al preclaim exigeix `idempotency_reused` de tipus `bool` i `true` si la fase és posterior a `REQUESTED`. Els estats interns de decisió continuen estrictament 1/2 i la verificació d'actor/payload es manté al SIF. No s'ha afegit cap concessió, pagament, SMTP, DDL, flag ni activació del handler.
+
+**Prova real local reproduïble amb PHP 8.4.24:** `php -n -l` dels dos fitxers **2 PASS**; `php -n intranet/tests/uc111-secretary-cutover-guard-test.php` **37 PASS / 0 FAIL** (abans 26). Regressions negatives: outbox absent, false, zero, `"true"`, 1; marker de replay absent, text, int; fase avançada sense reutilització; replay avançat vàlid. Verificats contra SHA de blobs Git executats: guard `bb3912845aefa67a9352c1322bdc202ebcebafec`, runner `07daf1fead6d1233c73650d6edb0260e7249d39b`.
+
+**Qualificació:** únicament proves PHP de contracte pur i revisió de payload de l'API; no equival a MySQL real, sessió autenticada, signatura HMAC real, enviament SMTP ni cutover. La suite consolidada UC111 del nou HEAD i CI remota **no executades en aquest tall**. La PR continua OPEN/DRAFT, sense merge a main ni desplegament.
