@@ -31,6 +31,12 @@ final class RedsysGroupPaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        // This legacy entrypoint is GRUP-only. An explicit different source
+        // type must never acquire UC-130 ownership locks or be silently
+        // transformed into a GRUP bank instruction.
+        if (array_key_exists('source_type', $input) && $input['source_type'] !== 'GRUP') {
+            throw SifException::validation('GRUP legacy payment intent requires source_type GRUP');
+        }
         // Reject an unsupported fiscal selection before UC-130 takes owner
         // locks or connects to its commercial authority. This validation does
         // not select a fiscal recipient or bypass the UC-130 ownership gate.
