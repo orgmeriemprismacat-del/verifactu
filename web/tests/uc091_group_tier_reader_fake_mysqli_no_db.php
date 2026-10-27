@@ -59,8 +59,9 @@ final class Uc091FakeStmt {
         foreach ($values as &$v) $this->result[] =& $v;
         return true;
     }
-    public function fetch(): bool {
-        if ($this->i >= count($this->rows)) return false;
+    public int $errno = 0;
+    public function fetch(): ?bool {
+        if ($this->i >= count($this->rows)) return null;
         foreach ($this->rows[$this->i++] as $idx => $v) $this->result[$idx] = $v;
         return true;
     }
