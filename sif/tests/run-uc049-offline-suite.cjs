@@ -56,6 +56,7 @@ const phpTests = [
   'sif/tests/run-uc049-preview-api-no-db.php',
   'sif/tests/run-uc049-preview-audit-no-db.php',
   'sif/tests/run-uc049-dev-qa-input-pure.php',
+  'sif/tests/run-uc049-dev-qa-producer-no-db.php',
 ];
 const nodeTests = [
   'sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs',
