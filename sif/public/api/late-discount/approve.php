@@ -45,7 +45,7 @@ try {
     }
     $keys = array_keys($p);sort($keys,SORT_STRING);
     if ($keys !== ['action','approval_id','approval_request_id','intake_request_id']
-        || !in_array($p['action'] ?? null, ['readiness','preview','approve'], true)) {
+        || !in_array($p['action'] ?? null, ['readiness','preview','approve','reviewed-preview','prepare-and-approve'], true)) {
         throw SifException::validation('UC090 action must be an exact approval command.');
     }
     $request = $p['intake_request_id'] ?? null;
@@ -86,6 +86,39 @@ try {
     $source = LateDiscountPostpaymentApprovalSourceFactory::withApprovedPriceAndPrivateReview(
         $request,$actor,$roles,$storage
     );
+    $documentaryActions=['reviewed-preview','prepare-and-approve'];
+    if (in_array($p['action'], $documentaryActions, true)) {
+        $priceRoles=array_values(array_unique(array_filter(array_map('trim',
+            explode(',',(string)(getenv('SIF_UC090_PRICE_ALLOWED_ROLES')?:''))))));
+        $attachRoles=array_values(array_unique(array_filter(array_map('trim',
+            explode(',',(string)(getenv('SIF_UC090_PROOF_ATTACH_ROLES')?:''))))));
+        $reviewRoles=array_values(array_unique(array_filter(array_map('trim',
+            explode(',',(string)(getenv('SIF_UC090_PROOF_REVIEW_ROLES')?:''))))));
+        if ($priceRoles===[]||$attachRoles===[]||$reviewRoles===[]) {
+            throw SifException::unavailable('UC090 documentary approval roles are missing.');
+        }
+        if ($p['action']==='prepare-and-approve') {
+            // A single owned transaction seals price + human review + grant,
+            // frozen payment coverage and intake link. Actor and amounts come
+            // exclusively from previously authorized SIF rows.
+            $prepared=\Prisma\Sif\Service\LateDiscountPostpaymentTrustedPreparationFactory::withStoredHumanReview(
+                $actor,$roles,$priceRoles,$attachRoles,$reviewRoles,$storage
+            );
+            $ack=(new \Prisma\Sif\Service\LateDiscountPostpaymentCommercialGrantApplication(
+                $prepared,new LateDiscountPostpaymentApprovalJournal(Closure::fromCallable($source))
+            ))->execute($db,$request,$approvalId,$approvalRequestId,$enrollment,$payment);
+            JsonResponse::send(['ok'=>true,'result'=>[
+                'approval_id'=>$ack['approval_id'],
+                'status'=>'COMMERCIAL_APPROVAL_RECORDED_FISCAL_REVIEW',
+                'candidate_reduction_cents'=>$ack['candidate_reduction_cents'],
+                'reused'=>$ack['reused'],
+                'intake_status'=>'BOUND_PENDING_FISCAL',
+                'fiscal_effect_authorized'=>false,
+                'financial_effect_authorized'=>false,
+            ]]);
+            return;
+        }
+    }
     if ($db->inTransaction()) throw SifException::conflict('UC090 approval transaction unavailable.');
     $db->beginTransaction();
     try {
@@ -104,6 +137,16 @@ try {
                 'fiscal_effect_authorized'=>false,
                 'financial_effect_authorized'=>false,
             ]]);
+            return;
+        }
+        if ($p['action'] === 'reviewed-preview') {
+            // Pure, locked diagnostic of the independently stored human price
+            // and reviewed proof. No commercial, fiscal or financial writes.
+            $quote=(new \Prisma\Sif\Service\LateDiscountPostpaymentDocumentaryGrantPreflight(
+                $storage,$roles,$priceRoles,$attachRoles,$reviewRoles
+            ))->inspect($db,$actor,$request,$enrollment,$payment);
+            $db->rollBack();
+            JsonResponse::send(['ok'=>true,'result'=>['approval_id'=>$approvalId]+$quote]);
             return;
         }
         if ($p['action'] === 'preview') {
