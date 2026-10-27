@@ -21,7 +21,8 @@ final class Uc091GroupTierQuotePolicy
         string $baseValidFrom,
         ?string $baseValidTo,
         array $tierRows,
-        string $quotedAt
+        string $quotedAt,
+        ?array $selectedScope = null
     ): array {
         if ($priceId <= 0 || $participants < 1 || $participants > 2000) {
             throw new InvalidArgumentException('Invalid group pricing scope');
@@ -37,6 +38,12 @@ final class Uc091GroupTierQuotePolicy
             throw new DomainException('Group base tariff must be positive');
         }
 
+        if ($selectedScope !== null
+            && (!is_string($selectedScope['course'] ?? null)
+                || !is_string($selectedScope['edition'] ?? null)
+                || !array_key_exists('hours', $selectedScope))) {
+            throw new DomainException('UC118_GROUP_TIER_SCOPE_INVALID');
+        }
         $eligible = [];
         foreach ($tierRows as $row) {
             if (!is_array($row)
@@ -68,8 +75,20 @@ final class Uc091GroupTierQuotePolicy
                 && $now >= $from
                 && ($until === null || $now <= $until)
             ) {
+                // Applied only to the effective participant count/time;
+                // unrelated or future edition rows are never given priority.
+                $scopeCourse = $row['CURS'] ?? null;
+                $scopeEdition = $row['MES'] ?? null;
+                if ($selectedScope !== null) {
+                    require_once __DIR__ . '/Uc118GroupTierScopeGuard.php';
+                    Uc118GroupTierScopeGuard::assertApplicable(
+                        $scopeCourse, $scopeEdition, $selectedScope['course'],
+                        $selectedScope['edition'], $selectedScope['hours']
+                    );
+                }
                 $eligible[] = ['min' => $min, 'max' => $max,
-                    'price' => $tierCents, 'from' => $from, 'to' => $until];
+                    'price' => $tierCents, 'from' => $from, 'to' => $until,
+                    'scope_course' => $scopeCourse, 'scope_edition' => $scopeEdition];
             }
         }
         if (count($eligible) !== 1) {
@@ -90,6 +109,12 @@ final class Uc091GroupTierQuotePolicy
             'tier_valid_from' => $tier['from'],
             'tier_valid_to' => $tier['to'],
         ];
+        if ($selectedScope !== null) {
+            // The precise legacy scope that was shown is part of the
+            // immutable pricing identity, even if euros are unchanged.
+            $pricing['tier_scope_curs'] = $tier['scope_course'];
+            $pricing['tier_scope_mes'] = $tier['scope_edition'];
+        }
         $canonical = $pricing;
         ksort($canonical, SORT_STRING);
         $pricing['rule_hash'] = hash('sha256', json_encode(
