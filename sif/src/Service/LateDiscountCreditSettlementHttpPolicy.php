@@ -40,7 +40,8 @@ final class LateDiscountCreditSettlementHttpPolicy
                 throw new \InvalidArgumentException('UC090 staff confirmation lacks matched preview.');
             }
         }
-        // No amount, NIF, payer key, source/owner or financial choice in HTTP.
+        // In particular there is NO amount, NIF, payer key, source/owner or
+        // financial choice in HTTP; these come only from locked SIF evidence.
         return $p;
     }
 }
