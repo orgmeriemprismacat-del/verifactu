@@ -6,8 +6,8 @@
  *   node sif/tests/run-uc049-offline-suite.cjs
  *   node sif/tests/run-uc049-offline-suite.cjs --strict
  *
- * The --strict mode includes release blockers (PACK/GRUP invoice PDFs and PAY
- * manifest). A non-strict green run NEVER means GO for preview, SMTP or deploy.
+ * The --strict mode checks PACK/GRUP PDF/recipient boundaries and PAY packaging.
+ * Neither strict nor non-strict success means GO for SMTP, MySQL or deployment.
  *
  * Requires local PHP 8.4+ CLI and Node 22+, not GitHub Actions or MySQL.
  * Executes PHP fixture scripts that create only isolated temporary PDFs.
@@ -129,5 +129,5 @@ for (const source of nodeTests) {
 }
 console.log('UC049 OFFLINE QA: ' + passed + ' PASS / ' + failed + ' FAIL; '
   + 'PHP/MySQL/HMAC/SMTP/hosting E2E not represented by this suite');
-console.log('Strict mode intentionally fails while fiscal PDF recipient/manifest release blockers remain.');
+console.log('Strict mode checks known release boundaries; MySQL, HTTP, SMTP and real recipient authorization remain separate.');
 process.exit(failed === 0 ? 0 : 1);
