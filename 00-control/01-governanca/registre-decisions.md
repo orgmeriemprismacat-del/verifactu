@@ -1,5 +1,13 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC078-INTEGRACIO-MAIN-2026-10-27-01
+
+**ACORDADA expressament:** «SI ESTÀ COMPLET, INTEGRA-HO AMB EL MAIN». Integració selectiva de la UC-078 en el perímetre intern PDF amb QR, custòdia i descàrrega HMAC auditada, preservant main i els fronts independents: #1362 ja fusionada; completar només els fitxers revisats #1363 i QA #1288. **Sense accés extern, 503/flags, DDL, FTP, SMTP, AEAT o desplegament.** [Decisió, riscos i proves pendents](DEC-UC078-INTEGRACIO-MAIN-2026-10-27-01.md). Cap PASS CI/MySQL real inferit.
+
+## 2026-10-27 · DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01
+
+**ACORDADA per al subflux intern UC-080:** auditar intents sense UUID fiscal a `sif_audit_event` quan existeix connexió SIF, sense inventar factures ni prendre identitat de cap header abans d'HMAC. [Contracte i límits](DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01.md). Cap permís nou d'alumne, empresa o representant ni activació.
+
 ## 2026-10-27 · DEC-UC111-CUTOVER-CONDICIONAL-2026-10-27-04
 
 Encàrrec exprés de completar la implementació de Secretaria i preparar #1109

@@ -1,0 +1,105 @@
+{
+  "uc": "UC-080",
+  "date": "2026-10-27",
+  "pr": 1363,
+  "branch": "audit/uc080-access-failclosed-20261027",
+  "base_main": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "source_changes": {
+    "intranet/ajax/alumnes/sifDocument.php": {
+      "main": "d25ced18f9fc9e6973d2e0d614b222e5c0608f52",
+      "branch": "94832b60873c1cbf5a63280b5a09fadf943869d5",
+      "purpose": "Only PDF with matching SIF response ID, media type and safe .pdf disposition"
+    },
+    "intranet/js/alumnes-factura.js": {
+      "main": "daf5fe96eaaafc4fa964873181ef10512a23c21c",
+      "branch": "bf2bf0c56edf8b5c0dd56fd3dae83f3185a74710",
+      "purpose": "Download button only when published PDF and canonical ID"
+    },
+    "intranet/SifInternalDocumentClient.php": {
+      "main": "319f0d4235afb3638ecffacb35dd73e966627150",
+      "branch": "1265da735442185f891752d4d5032cfa95ced904",
+      "purpose": "Accept only application/pdf"
+    }
+  },
+  "tests": {
+    "local_php_exact": {
+      "runner": "intranet/tests/run-uc080-pdf-proxy-http-no-db.php",
+      "runner_blob": "1600eeb56b0ff49215d8c5369ec83bf01c9c2766",
+      "proxy_blob": "94832b60873c1cbf5a63280b5a09fadf943869d5",
+      "exact_blob_verification": "Both reproduced files matched git hash-object against GitHub blob SHA",
+      "runtime": "PHP 8.4.24 CLI built-in HTTP 127.0.0.1",
+      "pass": 38,
+      "fail": 0,
+      "exit_code": 0,
+      "fixtures": "Isolated fake session/origin/PAY client only; no credentials, database, HMAC, PDF renderer or external network",
+      "covered": [
+        "200 PDF correct response ID and MIME",
+        "200 PDF charset parameter",
+        "noncanonical IDs and invalid JSON rejected",
+        "XML, PNG QR, BIN or mismatched type rejected",
+        "missing or mismatched X-SIF-Document-Id rejected",
+        "unsafe content-disposition extension replaced with safe PDF name",
+        "404/503/error body handled without leaking details",
+        "no-store and nosniff"
+      ]
+    },
+    "disabled_gate": {
+      "source_blob": "94832b60873c1cbf5a63280b5a09fadf943869d5",
+      "execution": "php -r include canonical proxy with SIF_UC080_DOCUMENT_ENABLED=0",
+      "GET": {
+        "status": 503,
+        "response": "SIF document delivery is disabled",
+        "pass": 1
+      },
+      "POST": {
+        "status": 503,
+        "response": "SIF document delivery is disabled",
+        "pass": 1
+      },
+      "note": "Flag NOT enabled in any actual environment"
+    },
+    "local_node_reconstructed_slice": {
+      "runner": "intranet/tests/uc080-pdf-download-ui.test.cjs",
+      "exact_runner_blob": "8d93a86a10b075cdc044c02f0c611f043a1f855e",
+      "runtime": "Node.js v22.16.0",
+      "pass": 22,
+      "fail": 0,
+      "exit_code": 0,
+      "limitation": "Executed against a faithfully hand-reproduced document-action excerpt, not the complete exact 41.8 kB canonical JS; Accept check used a one-line stub. The versioned runner is designed to read complete canonical JS/client and has not been executed in full checkout."
+    },
+    "php_lint": {
+      "files": [
+        "intranet/ajax/alumnes/sifDocument.php",
+        "intranet/tests/run-uc080-pdf-proxy-http-no-db.php"
+      ],
+      "status": "PASS"
+    }
+  },
+  "expected_pairing": {
+    "uc078_pr": 1362,
+    "uc078_current_status": "OPEN/DRAFT; its SIF PDF-only authorization is not merged into main",
+    "uc001_pr": 936,
+    "uc001_note": "Open PR also names client, but candidate blob is byte-identical to current main. Preserve PDF-only Accept delta at merge."
+  },
+  "total_local_checks_this_increment": 62,
+  "total_local_checks_breakdown": "38 exact-PHP loopback + 2 disabled gate exact-PHP + 22 Node excerpt/stub",
+  "not_completed": [
+    "full GitHub repo checkout",
+    "UC078 + UC080 combined on original tree",
+    "MySQL8 and HTTP HMAC between actual services",
+    "live enrolled student and company authorization",
+    "full browser/DOM runner on complete JS source",
+    "PAY-DEV/TEST hosting"
+  ],
+  "no_mutations": [
+    "merge",
+    "FTP",
+    "deployment",
+    "migrations",
+    "flags",
+    "SMTP",
+    "AEAT",
+    "real data"
+  ],
+  "decision": "Existing DEC-UC078-FORMATS-2026-10-16-01 reused; no new fiscal rule"
+}
