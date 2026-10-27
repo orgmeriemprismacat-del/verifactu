@@ -2128,21 +2128,6 @@ class DescompteGrup {
 		$msgPersonaContactCurt = $msgPersContInsc.$msgCursInsc.$msgPersAlumnInsc;
       // echo " Preparo el missatge curt que rebrà PrisMa <br />";
 
-		/* ############# Envio el missatge curt que rep PrisMa ############# */
-		$nomFromHead = 'Inscripcions PrisMa';
-		$correuFromHead = 'inscripcions@prisma.cat';
-		$nomReplyHead = $nomCogPersonaContacte;
-		$correuReplyHead = $emailPersonaContacte;
-
-		$nomTo = 'Inscripcions PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
-      // $correuTo = 'meriem.prisma.cat@gmail.com';
-
-		$mailInscripcions = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
-											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-											$subjectMailPersContInsc, $msgPersonaContactCurt);
-                                 // echo "Envio el missatge curt que rep PrisMa <br />";
-
 		/* #############      Preparo el missatge llarg que     ############# */
 		/* ############# hauria de rebre la persona de contacte ############# */
 		/* ######################################################################### */
@@ -2246,95 +2231,12 @@ class DescompteGrup {
       $msgPersonaContactLlarg = str_replace($names_template, $names_function, $msg);
       // echo "getTemplate_Inscripcions_EnviamentContacteDescompteGrup <br />";
 
-		/* ############# Preparo el subjtect del missatge llarg que ############# */
-		/* #############   hauria de rebre la persona de contacte   ############# */
-		$subjectMailPersCont= "Inscripció grupal al curs ".$titolCurs;
-		$subjectMailPersCont2= "Inscripció grupal al curs ".$titolCurs." ".$dataInsc;
-
-		/* #############         Envio el missatge llarg que        ############# */
-		/* #############   hauria de rebre la persona de contacte   ############# */
-		$nomFromHead = 'Secretaria PrisMa';
-		$correuFromHead = 'secretaria@prisma.cat';
-		$nomReplyHead = $nomCogPersonaContacte;
-		$correuReplyHead = $emailPersonaContacte;
-
-		$nomTo = "PrisMa Secretaria";
-		$correuTo = "resguard.secretaria@prisma.cat";
-      // $correuTo = 'meriem.prisma.cat@gmail.com';
-
-		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-											$subjectMailPersCont2, $msgPersonaContactLlarg);
-
-		$nomTo = 'Secretaria PrisMa';
-		$correuTo = 'inscripcions@prisma.cat';
-      // $correuTo = 'meriem.prisma.cat@gmail.com';
-
-		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-											$subjectMailPersCont, $msgPersonaContactLlarg);
-		// echo "envia missatge llarg de la persona de contacte a inscripcions@prisma.cat<br />";
-
-		/* ############# Preparo el subjtect del missatge llarg que ############# */
-		/* #############        hauria de rebre cada alumne        ############# */
-		$subjectMailAlumne = "Inscripció al curs ".$titolCurs;
-		$subjectMailAlumne2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;;
-
-		for ($i = 0; $i < $numAlumnes; $i++) {
-			$nom = $this->dadesGrup[$i][0];
-			$cog= $this->dadesGrup[$i][1];
-			$dni= $this->dadesGrup[$i][2];
-			$tel= $this->dadesGrup[$i][3];
-			$email= $this->dadesGrup[$i][4];
-			$adreca= $this->dadesGrup[$i][5];
-			$cp= $this->dadesGrup[$i][6];
-			$poble= $this->dadesGrup[$i][7];
-			$perfil= $this->dadesGrup[$i][8];
-			$titulacio= $this->dadesGrup[$i][9];
-			$comentaris= $this->dadesGrup[$i][10];
-
-         // echo "enviamentMissatges<br />";
-
-			/* #############        Preparo el missatge llarg que      ############# */
-			/* #############        hauria de rebre cada alumne        ############# */
-			$msgAlumneLlarg = $this->__prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs,
-			$any, $edicio, $hores, $nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble,
-			$perfil, $titulacio, $comentaris, $nomCogPersonaContacte, $emailPersonaContacte);
-
-			/* #############         Envio el missatge llarg que        ############# */
-			/* #############        hauria de rebre cada alumne        ############# */
-			$nomFromHead = 'Secretaria PrisMa';
-			$correuFromHead = 'secretaria@prisma.cat';
-			$nomReplyHead = $nom." ".$cog;
-			$correuReplyHead = $email;
-
-			$nomTo = "PrisMa Secretaria";
-			$correuTo = "resguard.secretaria@prisma.cat";
-         // $correuTo = 'meriem.prisma.cat@gmail.com';
-
-			$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
-
-			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-												$subjectMailAlumne2, $msgAlumneLlarg);
-                                    // echo "enviamentMissatgeCopia<br />";
-
-			$nomTo = 'Secretaria PrisMa';
-			$correuTo = 'inscripcions@prisma.cat';
-         // $correuTo = 'meriem.prisma.cat@gmail.com';
-
-			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-												$subjectMailAlumne, $msgAlumneLlarg);
-			// echo "envia missatge llarg de cada alumne a inscripcions@prisma.cat<br />";
-		}
-
-		// El primer SMTP intern i les copies internes ja han estat preparats/enviats.
-		// Responsable i tots els participants han de persistir en UNA transaccio.
+		// UC118: no SMTP before a committed WEB enrollment. Any email failure
+		// belongs to the post-COMMIT notification journal, never the transaction
+		// which seals the exact UC091 quote and the group members.
 		$connexio->beginTransaction();
 		try {
-			// UC-118: short locking recheck AFTER legacy internal SMTP, but
-			// BEFORE the first commercial INSERT. Course/price/tier row locks
+			// UC118: locking recheck BEFORE any SMTP and before commercial INSERT. Course/price/tier row locks
 			// remain held by this WEB transaction until COMMIT or ROLLBACK.
 			// No email or external call may occur while these locks are held.
 			try {
@@ -2349,10 +2251,10 @@ class DescompteGrup {
 					$offeredGroupPrice, $lockedCurrentGroupPrice, $numAlumnes
 				);
 			} catch (Throwable $changedAfterEmail) {
-				// SQL, scope, tier and amount errors can all occur here AFTER SMTP.
-				// Never let a newly introduced DomainException escape as HTTP 409.
+				// A reserved IDPAG or academic receipt may already exist.
+				// Do not mistake any locked price/SQL error for proof of safe retry.
 				// No personal details or sensitive SQL are written to diagnostics.
-				error_log('UC118_GROUP_LOCKED_RECHECK_AFTER_INTERNAL_MAIL key_sha256=' .
+				error_log('UC118_GROUP_LOCKED_RECHECK_PRE_NOTIFICATION key_sha256=' .
 					hash('sha256', $groupRequestKey) . '; manual_review_required');
 				throw new RuntimeException(
 					'UC118_GROUP_LOCKED_RECHECK_REVIEW_REQUIRED', 0, $changedAfterEmail
@@ -2521,9 +2423,9 @@ class DescompteGrup {
 					$groupRequestKey, $groupPayloadHash, $uc091InsertedIds
 				);
 			} catch (Throwable $uc091StageError) {
-				// An internal email may already exist. Never classify this as
-				// a safe-to-retry preflight 409: return review-required 503.
-				throw new RuntimeException('UC091_GROUP_STAGE_POST_SMTP_REVIEW_REQUIRED', 0, $uc091StageError);
+				// No emails yet, but IDPAG/UC107 may be reserved. Fail closed
+				// and require review rather than a second implicit enrollment.
+				throw new RuntimeException('UC091_GROUP_STAGE_REVIEW_REQUIRED', 0, $uc091StageError);
 			}
 			// The UC107 group lease must still be held after all UC091 SQL reads.
 			$uc107GroupBatch->assertOwned();
@@ -2552,6 +2454,112 @@ class DescompteGrup {
 
 		// Despres del COMMIT, les notificacions no han de fer repetir la inscripcio.
 		try {
+		// SMTP is post-COMMIT only. The journal already contains the
+		// unchanged enrollment, its IDPAG, the UC107 receipts and UC091 quote.
+		// A partial mail delivery is REVIEW_REQUIRED, never a second enrollment.
+		/* ############# Envio el missatge curt que rep PrisMa ############# */
+		$nomFromHead = 'Inscripcions PrisMa';
+		$correuFromHead = 'inscripcions@prisma.cat';
+		$nomReplyHead = $nomCogPersonaContacte;
+		$correuReplyHead = $emailPersonaContacte;
+
+		$nomTo = 'Inscripcions PrisMa';
+		$correuTo = 'inscripcions@prisma.cat';
+      // $correuTo = 'meriem.prisma.cat@gmail.com';
+
+		$mailInscripcions = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
+											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+											$subjectMailPersContInsc, $msgPersonaContactCurt);
+		$this->groupRequireSmtpAccepted($mailInscripcions);
+                                 // echo "Envio el missatge curt que rep PrisMa <br />";
+
+		/* ############# Preparo el subjtect del missatge llarg que ############# */
+		/* #############   hauria de rebre la persona de contacte   ############# */
+		$subjectMailPersCont= "Inscripció grupal al curs ".$titolCurs;
+		$subjectMailPersCont2= "Inscripció grupal al curs ".$titolCurs." ".$dataInsc;
+
+		/* #############         Envio el missatge llarg que        ############# */
+		/* #############   hauria de rebre la persona de contacte   ############# */
+		$nomFromHead = 'Secretaria PrisMa';
+		$correuFromHead = 'secretaria@prisma.cat';
+		$nomReplyHead = $nomCogPersonaContacte;
+		$correuReplyHead = $emailPersonaContacte;
+
+		$nomTo = "PrisMa Secretaria";
+		$correuTo = "resguard.secretaria@prisma.cat";
+      // $correuTo = 'meriem.prisma.cat@gmail.com';
+
+		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+											$subjectMailPersCont2, $msgPersonaContactLlarg);
+			$this->groupRequireSmtpAccepted($mailCopiaSecre);
+
+		$nomTo = 'Secretaria PrisMa';
+		$correuTo = 'inscripcions@prisma.cat';
+      // $correuTo = 'meriem.prisma.cat@gmail.com';
+
+		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+											$subjectMailPersCont, $msgPersonaContactLlarg);
+			$this->groupRequireSmtpAccepted($mailCopiaSecre);
+		// echo "envia missatge llarg de la persona de contacte a inscripcions@prisma.cat<br />";
+
+		/* ############# Preparo el subjtect del missatge llarg que ############# */
+		/* #############        hauria de rebre cada alumne        ############# */
+		$subjectMailAlumne = "Inscripció al curs ".$titolCurs;
+		$subjectMailAlumne2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;;
+
+		for ($i = 0; $i < $numAlumnes; $i++) {
+			$nom = $this->dadesGrup[$i][0];
+			$cog= $this->dadesGrup[$i][1];
+			$dni= $this->dadesGrup[$i][2];
+			$tel= $this->dadesGrup[$i][3];
+			$email= $this->dadesGrup[$i][4];
+			$adreca= $this->dadesGrup[$i][5];
+			$cp= $this->dadesGrup[$i][6];
+			$poble= $this->dadesGrup[$i][7];
+			$perfil= $this->dadesGrup[$i][8];
+			$titulacio= $this->dadesGrup[$i][9];
+			$comentaris= $this->dadesGrup[$i][10];
+
+         // echo "enviamentMissatges<br />";
+
+			/* #############        Preparo el missatge llarg que      ############# */
+			/* #############        hauria de rebre cada alumne        ############# */
+			$msgAlumneLlarg = $this->__prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs,
+			$any, $edicio, $hores, $nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble,
+			$perfil, $titulacio, $comentaris, $nomCogPersonaContacte, $emailPersonaContacte);
+
+			/* #############         Envio el missatge llarg que        ############# */
+			/* #############        hauria de rebre cada alumne        ############# */
+			$nomFromHead = 'Secretaria PrisMa';
+			$correuFromHead = 'secretaria@prisma.cat';
+			$nomReplyHead = $nom." ".$cog;
+			$correuReplyHead = $email;
+
+			$nomTo = "PrisMa Secretaria";
+			$correuTo = "resguard.secretaria@prisma.cat";
+         // $correuTo = 'meriem.prisma.cat@gmail.com';
+
+			$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
+
+			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+												$subjectMailAlumne2, $msgAlumneLlarg);
+			$this->groupRequireSmtpAccepted($mailCopiaSecre);
+                                    // echo "enviamentMissatgeCopia<br />";
+
+			$nomTo = 'Secretaria PrisMa';
+			$correuTo = 'inscripcions@prisma.cat';
+         // $correuTo = 'meriem.prisma.cat@gmail.com';
+
+			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
+												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
+												$subjectMailAlumne, $msgAlumneLlarg);
+			$this->groupRequireSmtpAccepted($mailCopiaSecre);
+			// echo "envia missatge llarg de cada alumne a inscripcions@prisma.cat<br />";
+		}
+
 		/* ############# Envio el missatge curt que rep PrisMa ############# */
 		$nomFromHead = $nameUser;
 		$correuFromHead = $username;
