@@ -23,3 +23,5 @@ No inclou credencials operatives. Executar php sif/tests/run-uc006-tests.php;
 TestDatabase verifica nom/host i fresh() esborra dades només del test autoritzat.
 
 Dossier: documentacio/04-casos-us/UC-006/15-auditoria-implementacio-2026-10-27.md
+
+Nota d’integració: retirat un espai final de la sortida var_export del log baseline; resultats i missatges preservats.

@@ -153,7 +153,7 @@
 )
 [FAIL] Prisma\Sif\Tests\Integration\CompositePaymentAuditTest::testStandaloneCancellationRollsBackFallbackReconciliationOnAuditFailure: Expected array (
 ), got array (
-  0 => 
+  0 =>
   array (
     'ID' => 1,
     'UUID_MOVEMENT' => 'f2820d5a-a321-4f57-8a4a-135e69ad96f6',
