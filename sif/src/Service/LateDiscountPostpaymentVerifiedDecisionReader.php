@@ -54,7 +54,36 @@ final class LateDiscountPostpaymentVerifiedDecisionReader
         if(!is_array($quote))throw new \DomainException('UC090 trusted quote unavailable.');
         $proof=($this->verifyPrivateProof)($db,$intake,$rule,$quote);
         if(!is_array($proof))throw new \DomainException('UC090 private proof unavailable.');
+        // A replay MUST derive the approval time from immutable evidence.
+        // Reading the current wall clock each time changed the grant digest
+        // and made a valid business-idempotent retry fail after one second.
+        $approvedAt = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        if (array_key_exists('approved_price_fingerprint', $quote)) {
+            $priceRaw = $quote['approved_at'] ?? null;
+            $reviewRaw = $proof['reviewed_at'] ?? null;
+            $priceAt = self::frozenUtc($priceRaw);
+            $reviewAt = self::frozenUtc($reviewRaw);
+            $approvedAt = $priceAt > $reviewAt ? $priceAt : $reviewAt;
+            if ($approvedAt > new \DateTimeImmutable('now', new \DateTimeZone('UTC'))) {
+                throw new \DomainException('UC090 future commercial approval cannot be replayed.');
+            }
+        }
         return $this->policy->decide($intake,$rule,$quote,$proof,$reviewer,
-            $approvalId,$approvalRequestId,new \DateTimeImmutable('now',new \DateTimeZone('UTC')));
+            $approvalId,$approvalRequestId,$approvedAt);
+    }
+
+    private static function frozenUtc(mixed $value): \DateTimeImmutable
+    {
+        if (!is_string($value)
+            || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $value) !== 1) {
+            throw new \DomainException('UC090 canonical human approval timestamp missing.');
+        }
+        $datetime = \DateTimeImmutable::createFromFormat(
+            '!Y-m-d H:i:s', $value, new \DateTimeZone('UTC')
+        );
+        if (!$datetime || $datetime->format('Y-m-d H:i:s') !== $value) {
+            throw new \DomainException('UC090 invalid frozen human approval timestamp.');
+        }
+        return $datetime;
     }
 }
