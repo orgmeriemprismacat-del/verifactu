@@ -34,6 +34,7 @@ function runHarness(options = {}) {
     return {
       val: () => fields[selector] ?? '',
       is: () => selector === '#uc118_confirmar_oferta',
+      html: () => '300 euros',
       modal: value => { modals.push([selector, value]); return this; },
       prop: () => this
     };
