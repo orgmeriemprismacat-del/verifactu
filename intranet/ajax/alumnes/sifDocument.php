@@ -95,20 +95,26 @@ try {
         return;
     }
 
-    $contentType = strtolower(trim(explode(';', (string) ($headers['content-type'] ?? 'application/octet-stream'))[0]));
-    if (!in_array($contentType, ['application/pdf', 'application/xml', 'image/png', 'application/octet-stream'], true)) {
-        throw new RuntimeException('Unexpected document media type', 502);
+    // DEC-UC078-FORMATS-2026-10-16-01: recipient delivery is exclusively
+    // a fiscal PDF with its QR embedded. Do not trust a READY metadata row,
+    // Accept header or the upstream policy alone to authorize XML/QR/BIN.
+    $contentType = strtolower(trim(explode(';', (string) ($headers['content-type'] ?? ''))[0]));
+    $documentType = $headers['x-sif-document-type'] ?? null;
+    $returnedId = $headers['x-sif-document-id'] ?? null;
+    if ($contentType !== 'application/pdf'
+        || !is_string($documentType) || strtoupper($documentType) !== 'PDF'
+        || (string) $returnedId !== (string) $documentId) {
+        throw new RuntimeException('Unexpected fiscal PDF response', 502);
     }
     if ($bytes === '' || strlen($bytes) > 20971520) throw new RuntimeException('Invalid document response size', 502);
 
-    $documentType = strtoupper(trim((string) ($headers['x-sif-document-type'] ?? 'BIN')));
-    $extension = $documentType === 'PDF' ? 'pdf' : ($documentType === 'XML' ? 'xml' : ($documentType === 'QR' ? 'png' : 'bin'));
-    $filename = 'factura-document-' . $documentId . '.' . $extension;
+    $filename = 'factura-document-' . $documentId . '.pdf';
     $upstreamDisposition = trim((string) ($headers['content-disposition'] ?? ''));
     if ($upstreamDisposition !== ''
         && preg_match('/filename="?([^";]+)"?/i', $upstreamDisposition, $matches) === 1) {
         $candidate = preg_replace('/[^A-Za-z0-9._-]+/', '-', basename((string) $matches[1]));
-        if (is_string($candidate) && $candidate !== '' && strlen($candidate) <= 180) {
+        if (is_string($candidate) && strlen($candidate) <= 180
+            && preg_match('/^[A-Za-z0-9._-]+\.pdf$/iD', $candidate) === 1) {
             $filename = $candidate;
         }
     }

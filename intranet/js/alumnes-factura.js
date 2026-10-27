@@ -601,7 +601,12 @@ function uc007RenderFacturaSif(res) {
 			var validId = /^[1-9][0-9]{0,9}$/.test(documentId) &&
 				(documentId.length < 10 || documentId <= '2147483647');
 			var documentState = String(doc.ESTAT || '').toUpperCase();
-			var downloadable = ['READY', 'ARCHIVED'].indexOf(documentState) !== -1;
+			// Recipient policy (DEC-UC078): READY XML/QR/BIN is not a
+			// downloadable fiscal document. The SIF independently enforces ACL.
+			var fiscalPdf = typeof doc.TIPUS === 'string' &&
+				doc.TIPUS.toUpperCase() === 'PDF';
+			var downloadable = fiscalPdf &&
+				['READY', 'ARCHIVED'].indexOf(documentState) !== -1;
 			html += '<li>' + uc007EscapeHtml(doc.TIPUS || '') + ' · ' +
 				uc007EscapeHtml(documentState);
 			if (downloadable && validId) {
