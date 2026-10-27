@@ -30,3 +30,9 @@ No es modifiquen `createRecipientScoped`, `SharedRecipientPaymentIntentService`,
 [Evidència amb sortides i hashes dels fitxers](../../05-proves-i-evidencies/UC-088/2026-10-27-local-main-reconciliation.json). MySQL descartable 8.4 i PHP 8.4; dades sintètiques, sense banc real, AEAT o SMTP. Els runners d'integració s'han reexecutat sobre la candidata; no s'han reutilitzat les proves de la variant descartada. La bateria global no s'ha repetit.
 
 **IMPLEMENTAT:** correccions sobre la base actual de main. **PROVAT/VERIFICAT:** comprovacions locals indicades. **FUSIÓ:** consultar PR/SHA de la candidata; no confondre la preparació amb una fusió ja executada. **DESPLEGAT:** no. S'aplica l'autorització expressa d'integració; no activa hosting, flags o criteris fiscals pendents.
+
+## Publicació i observació de CI remota
+
+La candidata s'ha publicat a [PR #1359](https://github.com/orgmeriemprismacat-del/verifactu/pull/1359), head de codi `f79d6f25739c653c0b513a3331c96c41188e1d2c`. GitHub retorna 27 check-runs amb conclusió failure. Els jobs `uc088-contracts` i `uc088-mysql` consten completats amb failure, però sense passos observables ni URL de logs; la lectura dels logs retorna 404 BlobNotFound. El connector no permet consultar les anotacions d'aquests check-runs. **No s'acredita una execució de proves remota ni se n'inventa la causa.**
+
+[Evidència de CI remota](../../05-proves-i-evidencies/UC-088/2026-10-27-local-main-remote-ci.json). Es manté separada de les 24/16/7 suites locals correctes. L'encàrrec exprés de fusió continua vigent; s'utilitza la fusió ordinària amb comprovació del SHA del head, sense desactivar checks, modificar proteccions ni activar cap runtime. L'estat final s'ha de comprovar a la PR i al remot.
