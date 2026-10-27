@@ -25,9 +25,9 @@
       "document_access": {
         "command": "php sif/tests/run-uc080-document-access-no-db.php",
         "status": "PASS",
-        "checks": 16,
+        "checks": 17,
         "failures": 0,
-        "notes": "Actual service + audit repository + policy/private store exact blobs; InvoiceReadRepository limited to two method equivalents; synthetic PDO. Covers READY/ARCHIVED, CREATED, MINIMAL, SHA mismatch, audited failures, autocommit required, silent PDO audit INSERT errors and missing document."
+        "notes": "Actual service + audit repository + policy/private store exact blobs; InvoiceReadRepository limited to two method equivalents; synthetic PDO. Covers READY/ARCHIVED, CREATED, MINIMAL, SHA mismatch, audited failures, active caller-owned transaction and implicit transaction begun during audit, silent PDO audit INSERT errors and missing document."
       },
       "replay": {
         "command": "php sif/tests/run-uc080-hmac-claim-no-db.php",
@@ -47,8 +47,8 @@
   "exact_blobs": {
     "sif/src/Repository/FiscalDocumentAccessRepository.php": "cff17f5b7b12e48ee994543d4d757f0a7ad30856",
     "sif/src/Repository/InternalApiRequestRepository.php": "a5d0ff91152416d3c8692439c20767cddf87078e",
-    "sif/src/Service/InvoiceDocumentAccessService.php": "1871e9f90bff2a7ebe5c16f0e12c67c252b85219",
-    "sif/tests/run-uc080-document-access-no-db.php": "e244b97b5e72b6348f5f9a4af497101f2c507e19",
+    "sif/src/Service/InvoiceDocumentAccessService.php": "bb7b6d220841dfe3f349304e77dba3832124927f",
+    "sif/tests/run-uc080-document-access-no-db.php": "6a837aac5fbd528caa2afad38b7ee353eb0e223f",
     "sif/tests/run-uc080-hmac-claim-no-db.php": "277fe36e92efac74b8ed1d441639d3e1cfb3cb2b",
     "sif/src/Service/PrivateDocumentStore.php": "903738a2ce356cc0ea37dddfd47c9f257a855202",
     "sif/src/Repository/DocumentAccessRepository.php": "e9e958148620bfd04ac9ddbdb8b4c84b98ddbd8c",
