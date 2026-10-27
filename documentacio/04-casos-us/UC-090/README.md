@@ -1,5 +1,11 @@
 # UC-090 — Descompte validat després de la compra
 
+## 27/10/2026 · Tramitació de sol·licituds postcobrament des de Secretaria
+
+[Dossier 14 — registre i recuperació de sol·licituds](14-intake-secretaria-postcobrament-2026-10-27.md) i [evidència exacta local](../../05-proves-i-evidencies/UC-090/2026-10-27-secretaria-intake-local.md): nou circuit **Intranet (sessió/rol/CSRF) → HMAC/HTTPS PAY-DEV → SIF CHARGE/atribucions → journal pendent**, amb SQL additiu preparat, reintent segur i consulta d'estat per UUID. **31 PASS SIF + 12 PASS client, 8 lints PHP i JS check**, sense MySQL/HTTP real.
+
+**Abast completat en aquest lot:** alta i recuperació de sol·licitud `PENDING_COMMERCIAL_REVIEW`, no aprovació comercial ni factura, saldo o devolució. P0-A millora però **continua PENDENT** de productor d'aprovació amb norma/elegibilitat/retroactivitat, i P0-B/C/D/E continuen parcials o pendents. Flag DEV desactivat per defecte; migració `2026_10_27_000093_uc090_postpayment_request.sql` NO aplicada; PR DRAFT/NO-GO. No merge, FTP, AEAT, SMTP ni banca.
+
 ## Continuació addicional del 26/10/2026 — cobertura, diners exactes i ACK terminal
 
 [Dossier 13 — pont SIF i resultat canònic](13-pont-conciliacio-i-resultat-canonic-2026-10-26.md): fix de cèntims exactes al servei de saldo canònic, nou adaptador d'evidència de lots SIF, coordinació al planificador i confirmació/recuperació immutable del resultat **ja efectuat**. Nova migració UC090 `2026_10_26_000092_uc090_canonical_outcome.sql` preparada però no aplicada. Nou codi i runners versionats; **no s'han reexecutat els tests nous en aquesta continuació**. El flux encara no és executable de punta a punta perquè resten productor de concessió, canal pagador, fiscal UC074/UC005 i executor/outbox. **PR #1295 continua DRAFT / NO-GO**.
