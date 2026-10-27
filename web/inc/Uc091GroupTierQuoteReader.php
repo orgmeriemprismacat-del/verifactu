@@ -46,10 +46,17 @@ final class Uc091GroupTierQuoteReader
                 if (!$preflight->execute()) {
                     throw new RuntimeException('UC-091 locking preflight failed');
                 }
-                $preflight->bind_result($transactionState, $isolation);
-                if (!$preflight->fetch() || strtoupper((string) $transactionState) !== 'ACTIVE'
+                if (!$preflight->bind_result($transactionState, $isolation)) {
+                    throw new RuntimeException('UC-091 locking preflight binding failed');
+                }
+                $first = $preflight->fetch();
+                if ($first !== true || $preflight->errno !== 0
+                    || strtoupper((string) $transactionState) !== 'ACTIVE'
                     || strtoupper(str_replace(' ', '-', (string) $isolation)) !== 'REPEATABLE-READ') {
                     throw new DomainException('UC-091 requires an active REPEATABLE READ enrollment transaction');
+                }
+                if ($preflight->fetch() !== null || $preflight->errno !== 0) {
+                    throw new RuntimeException('UC-091 locking preflight incomplete');
                 }
             } finally {
                 $preflight->close();
@@ -64,9 +71,15 @@ final class Uc091GroupTierQuoteReader
             if (!$query->execute()) {
                 throw new RuntimeException('UC-091 database clock read failed');
             }
-            $query->bind_result($quotedAt);
-            if (!$query->fetch() || !is_string($quotedAt)) {
+            if (!$query->bind_result($quotedAt)) {
+                throw new RuntimeException('UC-091 database clock binding failed');
+            }
+            $clockRow = $query->fetch();
+            if ($clockRow !== true || $query->errno !== 0 || !is_string($quotedAt)) {
                 throw new RuntimeException('UC-091 database clock missing');
+            }
+            if ($query->fetch() !== null || $query->errno !== 0) {
+                throw new RuntimeException('UC-091 database clock result incomplete');
             }
         } finally {
             $query->close();
@@ -83,14 +96,19 @@ final class Uc091GroupTierQuoteReader
             throw new RuntimeException('UC-091 course price query unavailable');
         }
         try {
-            $edition->bind_param('sis', $courseCode, $year, $month);
-            if (!$edition->execute()) {
+            if (!$edition->bind_param('sis', $courseCode, $year, $month)
+                || !$edition->execute()) {
                 throw new RuntimeException('UC-091 course price read failed');
             }
-            $edition->bind_result($priceId, $courseHours, $basePrice, $baseFrom, $baseTo);
+            if (!$edition->bind_result($priceId, $courseHours, $basePrice, $baseFrom, $baseTo)) {
+                throw new RuntimeException('UC-091 course price binding failed');
+            }
             $rows = [];
-            while ($edition->fetch()) {
+            while (($fetched = $edition->fetch()) === true) {
                 $rows[] = [$priceId, $courseHours, $basePrice, $baseFrom, $baseTo];
+            }
+            if ($fetched !== null || $edition->errno !== 0) {
+                throw new RuntimeException('UC-091 course price result incomplete');
             }
             if (count($rows) !== 1) {
                 throw new DomainException('UC-091 course edition does not have one authoritative base price');
@@ -121,13 +139,14 @@ final class Uc091GroupTierQuoteReader
             throw new RuntimeException('UC-091 group tier query unavailable');
         }
         try {
-            $tiers->bind_param('i', $priceId);
-            if (!$tiers->execute()) {
+            if (!$tiers->bind_param('i', $priceId) || !$tiers->execute()) {
                 throw new RuntimeException('UC-091 group tier read failed');
             }
-            $tiers->bind_result($rowId, $scopeCourse, $scopeEdition, $min, $max, $price, $from, $to);
+            if (!$tiers->bind_result($rowId, $scopeCourse, $scopeEdition, $min, $max, $price, $from, $to)) {
+                throw new RuntimeException('UC-091 group tier binding failed');
+            }
             $tariffs = [];
-            while ($tiers->fetch()) {
+            while (($fetched = $tiers->fetch()) === true) {
                 $tariffs[] = [
                     'ID_PREU' => $rowId,
                     'CURS' => $scopeCourse,
@@ -141,6 +160,9 @@ final class Uc091GroupTierQuoteReader
                 if (count($tariffs) > 2000) {
                     throw new DomainException('UC-091 tier catalog unexpectedly large');
                 }
+            }
+            if ($fetched !== null || $tiers->errno !== 0) {
+                throw new RuntimeException('UC-091 group tier result incomplete');
             }
         } finally {
             $tiers->close();
