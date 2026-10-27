@@ -123,7 +123,7 @@ final class EnrollmentFundMovementRepository
     public function lockPayment(\PDO $db, string $uuidPayment): array
     {
         $stmt = $db->prepare(
-            'SELECT UUID_PAYMENT, TIPUS_MOVIMENT, IMPORT, ESTAT, PROVIDER_REF
+            'SELECT UUID_PAYMENT, IDEMPOTENCY_KEY, TIPUS_MOVIMENT, IMPORT, ESTAT, PROVIDER_REF
              FROM payment_transaction
              WHERE UUID_PAYMENT = ?
              FOR UPDATE'
@@ -479,7 +479,7 @@ final class EnrollmentFundMovementRepository
         $payment = $this->lockPayment($db, $normalized['uuid_payment']);
         if ((string) $payment['TIPUS_MOVIMENT'] !== 'COMPENSATION'
             || (string) $payment['ESTAT'] !== 'CONFIRMED'
-            || (string) ($payment['PROVIDER_REF'] ?? '') !== $normalized['uuid_credit']
+            || !\Prisma\Sif\Domain\CreditCompensationReceiptIdentity::matches($payment, $normalized['uuid_credit'])
         ) {
             throw SifException::conflict(
                 'Compensation allocation requires a confirmed compensation for the credit balance'

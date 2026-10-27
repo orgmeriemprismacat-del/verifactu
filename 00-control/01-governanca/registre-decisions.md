@@ -2898,3 +2898,81 @@ La responsable indica «continua fins a acabar amb la implementació del cas». 
 **ACORDADA per la responsable:** «revisa i integra-la amb el main si ja esta implementada». [Autorització i revisió condicionada](DEC-UC087-INTEGRACIO-MAIN-2026-10-26-04.md), [dossier 40](../../documentacio/04-casos-us/UC-087/40-revisio-i-integracio-main-2026-10-26.md). HEAD revisat 5e41adb5014d585a86ebf5ac609446f600ad544d contra main 46da43261aa29de0360ac4d99bf7830c6a7c5e6a; revisions independents sense bloqueig de codi, 18 suites V8/fonts/models amb 81 hashes exactes i 40 tests Python de font/model. SUPERADA PER aquesta decisió només la prohibició anterior de merge UC087; proves natives, DDL, desplegament, flags i aprovació fiscal continuen separats. CI failure sense passos en els cinc jobs inspeccionats; no PASS remot atribuït. Fusió ordinària de #1307 amb SHA esperat i controls vigents; estat/SHA efectiu consultables a la PR.
 
 **Addenda final UC087/40:** main ha avançat fins 1cd9bfc12737c71e136ea03cd64bdfa88291f2b4, preservat amb 9e094624ddeda676a4c8866a4cef13c3e86a64b4. L’adaptació bbe249748 conserva document/tipus/emissor i fingerprintWEB→SIF del nou pending, sense activar-lo. [Revisió final](../../documentacio/04-casos-us/UC-087/40-revisio-i-integracio-main-2026-10-26.md), 19 suites V8 sobre 107 fonts i 51+13+19 tests Python de fonts/models; GO d’integració ordinària amb SHA esperat, no GO operatiu. Proves natives/DDL/desplegament i decisions no aprovades continuen pendents.
+
+
+## 2026-10-27 — REV-UC006-2026-10-27-01: idempotència, transacció i recuperació
+
+**Revalidació tècnica de regles existents; cap decisió funcional/fiscal nova.**
+Encàrrec de la responsable en aquesta sessió: «audita i implementa el cas d'us uc-006».
+Aplica DEC-FRAC-2026-10-11-05 i el contracte UC006: mateixa petició/decisió,
+conservació de fons i separació economia–acadèmica. No substitueix decisions
+anteriors ni interpreta l'encàrrec com a autorització fiscal o de desplegament.
+
+Quatre correccions locals: replay compara la decisió normalitzada i el hash
+persistit; entrada directa amb transacció completa des del lock del cas;
+esdeveniment de revisió d'accés compatible amb VARCHAR(40); replay econòmic
+també en ACADEMIC_REVIEW_REQUIRED. Es conserva el contracte transaccional del
+caller/API UC086 i l'ordre JSON normalitzat per MySQL. Alternatives descartades:
+acceptar qualsevol payload en replay, confirmar fallback abans de l'economia,
+reexecutar diners després d'un error Moodle, ampliar SQL històric per un literal
+sense consumidor. No es modifica titularitat ni criteri de facturació.
+
+[Auditoria, fonts, seqüència, proves i 18 bloquejos reproduïts](../../documentacio/04-casos-us/UC-006/15-auditoria-implementacio-2026-10-27.md).
+DOCUMENTAT/IMPLEMENTAT en arbre local, sense merge afirmat. PROVAT: mateixa
+suite ampliada MySQL 8/HTTP local, baseline 138 PASS/34 FAIL → candidat
+154 PASS/18 FAIL, 16 fallades resoltes i cap nova; 23/23 replay/validador i
+runners purs dirigits. Consumidor Intranet de baixa encara absent de la carpeta
+canònica (JS i dos endpoints), amb promoció/dependències pendents. VERIFICAT només aquest contrast local, no la UC completa.
+DESPLEGAT: no. #702/#739/#826, concurrència E2E i fiscalitat per variant continuen
+amb els seus límits; UC006 NO-GO operatiu, sense DDL de hosting, flags, FTP,
+AEAT, Redsys, banc o correus reals.
+
+
+## 2026-10-27 — REV-UC006-2026-10-27-02: completar el flux ordinari
+
+**Revalidació i implementació de contractes existents, sense decisió fiscal nova.**
+Font: continuació expressa de la responsable «acaba la implementacio».
+Aplica la separació economia/acadèmic i la traçabilitat DEC-FRAC-2026-10-11-05,
+la idempotència existent i el permís d'edició canònic de Consulta alumne.
+
+SUPERADES PARCIALMENT les afirmacions del tall REV-UC006-2026-10-27-01 sobre
+18 fallades i manca del consumidor Intranet: s'han resolt els tests/compensacions,
+implementat pantalla autònoma, JS, dos endpoints, workflow i writer acadèmic
+WEB amb retirada dels dos campus i recuperació durable. La referència d'una
+compensació identifica l'aplicació; el crèdit conserva la identitat i procedència.
+Replay històric amb UUID_CREDIT mantingut només per lookup de clau exacta.
+No es relaxa la unicitat dels rebuts ni s'actualitzen pagaments/factures antics.
+
+El finalitzador bloqueja el cas abans de consultar-ne l'estat: dos processos
+concurrents produeixen un sol esdeveniment i una sola notificació. L'origen WEB
+manté A_PAGAR/PAGAMENT/IDPAG i el deute; el navegador no assigna actor, rols o
+request ID. Alternatives descartades: copiar adaptadors/credencials legacy en
+bloc, retirar el fence UC020b, reutilitzar una referència de rebut per tot el
+crèdit, actualitzar economia després d'una fallada Moodle o reemetre documents.
+
+[Implementació, procedència i validació](../../documentacio/04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md).
+DOCUMENTAT/IMPLEMENTAT localment; PROVAT 184/184 selectius MySQL/SIF, 23/23 HTTP,
+5/5 Chromium, deu runners dirigits i lint. VERIFICAT només a l'entorn sintètic
+local; CI remot, hosting i DESPLEGAMENT no. Conservats gates #702 i F-03,
+finançament USOC específic i PENDENT VALIDACIÓ FISCAL per les variants que
+correspongui. Cap aprovació operativa, flag habilitada, DDL remot, FTP, banc,
+SMTP, AEAT o merge a main implícits.
+
+
+## 2026-10-27 — DEC-UC006-FUSIO-2026-10-27-03
+
+**ACORDADA quant a la fusió del desenvolupament ordinari.** Responsable: Meriem.
+Font expressa en aquesta sessió: «si la implementacio esta acabada, fusiona amb
+el main». L'autorització es condiciona a reconciliar el main vigent i verificar
+la implementació; no és una aprovació fiscal ni de desplegament.
+
+Abast: candidata UC006 ordinària, interfície/coordincació Intranet, compensacions
+per operació amb replay històric i finalització transaccional. Conservar les
+millores UC029/029a i els altres canvis ja integrats a main. Alternativa descartada:
+fusionar sobre una baseline antiga o sobreescriure saldo/revisió/context canònics.
+
+Traça: dossier UC006 16 i registre d'integració que es completa després de la
+reconciliació. PROVAT inicialment 184/184 SIF/MySQL, 23/23 HTTP i 5/5 navegador;
+revalidació de la candidata reconciliada obligatòria abans de fusionar.
+Hosting, activació, F-03, finançament USOC i gates fiscals conserven els seus
+límits. DESPLEGAT: no; cap canvi de flags, dades operatives, FTP o emissió.

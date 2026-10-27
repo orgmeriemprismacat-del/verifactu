@@ -1,5 +1,26 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-006 — baixa econòmica i recuperació (27/10/2026)
+
+`php sif/tests/run-uc006-cancellation-replay-no-db.php` executa 23 mètodes de
+validador/replay amb repositori real i doble PDO; no obre BD ni certifica locks
+MySQL. `php sif/tests/run-uc006-tests.php` exigeix una BD MySQL local descartable
+`sif_test*`, aplica migracions i buida dades mitjançant els guards existents.
+Inclou ara casos/replay i auditoria composta amb HTTP local.
+
+**Tall final de compleció: 184 PASS / 0 FAIL.** A més del SIF local, la suite
+requereix les BDs acadèmiques sintètiques locals `sif_test_uc006_web`,
+`sif_test_uc006_moodle` i `sif_test_uc006_moodle_previous`, amb grants de l'usuari
+de proves. Comprova el client Intranet real amb HMAC/cURL, WEB, els dos campus,
+recuperació i dos processos concurrents. Els subprocessos han d'heretar les
+mateixes extensions PHP (`PHPRC` si s'usa un php.ini privat).
+
+La frontera HTTP d'Intranet es prova amb
+`php intranet/tests/uc006-endpoint-http-test.php` (23/23) i la UI amb
+`node intranet/tests/uc006-cancellation-browser.test.cjs` (5/5, Playwright/Chromium).
+[Reproducció, configuració i límits](../../documentacio/04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md).
+El tall anterior 154/18 es conserva a l'auditoria històrica; no és l'estat final.
+
 ## UC-076 — consumidor real i proves locals d'Intranet (26/10/2026)
 
 `php intranet/tests/test-uc076-subsanation-workflow.php` des de l'arrel executa

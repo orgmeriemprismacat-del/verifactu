@@ -156,7 +156,7 @@ final class CreditBalanceActionServiceTest
         )->fetchColumn());
     }
 
-    public function testFailedAuditedCompensationRollsBackAndWritesFailed(): void
+    public function testRejectedAuditedCompensationRollsBackAndWritesRejected(): void
     {
         $db = TestDatabase::fresh();
         $origin = $this->paidEnrollmentWithFunds($db, 'COMP-AUDIT-FAIL-ORIGIN');
@@ -200,7 +200,7 @@ final class CreditBalanceActionServiceTest
 
         Assert::same(2, count($events));
         Assert::same('REQUESTED', $events[0]['RESULT']);
-        Assert::same('FAILED', $events[1]['RESULT']);
+        Assert::same('REJECTED', $events[1]['RESULT']);
         Assert::same(0, (int) $db->query(
             "SELECT COUNT(*) FROM payment_transaction
              WHERE TIPUS_MOVIMENT = 'COMPENSATION'"
