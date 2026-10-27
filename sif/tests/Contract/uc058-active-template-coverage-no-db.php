@@ -89,7 +89,7 @@ $checks = [
         && $has($src['genericComposer'], "'RECIPIENT_SCOPED_RECEIPT_CONFIRMED'")
         && $has($src['recipientComposer'], 'RecipientScopedReceiptNotificationService::message('),
     'UC-088: recipient-scoped SMTP revalidates committed receipt and private PDFs' =>
-        $has($src['recipientComposer'], "($evidence['request']['STATUS'] ?? null) !== 'SETTLED'")
+        $has($src['recipientComposer'], "(\$evidence['request']['STATUS'] ?? null) !== 'SETTLED'")
         && $has($src['recipientComposer'], 'new RecipientScopedReceiptEvidence()')
         && $has($src['recipientComposer'], 'new PrivateDocumentStore(')
         && $has($src['recipientComposer'], 'readVerified(')
