@@ -8,6 +8,10 @@ if (PHP_SAPI !== 'cli') {
     exit(2);
 }
 
+// Keep test progress buffered: the included endpoint sets response codes and
+// headers repeatedly while each synthetic request is captured separately.
+ob_start();
+
 $source = dirname(__DIR__) . '/public/api/documents/download.php';
 if (!is_file($source)) {
     throw new RuntimeException('Missing canonical document endpoint');
@@ -120,4 +124,5 @@ try {
             rmdir($dir);
         }
     }
+    ob_end_flush();
 }
