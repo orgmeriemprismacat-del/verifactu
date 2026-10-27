@@ -18,6 +18,10 @@ use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceScopeResolver;
+use Prisma\Sif\Service\NotificationMailComposer;
+use Prisma\Sif\Service\NotificationOutboxDeliveryService;
+use Prisma\Sif\Service\NotificationPhpMailerTransport;
+use Prisma\Sif\Service\PrivatePaymentNotificationWorker;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\Uc049DevQaSendRequest;
 use Prisma\Sif\Service\Uc049DevQaSendService;
@@ -101,21 +105,52 @@ try {
         new FiscalDocumentAccessRepository(new UuidGenerator()),
         $inspection
     );
+    // Check private SMTP configuration before creating any new outbox row.
+    // No browser-supplied recipient and no fallback to production addresses.
+    $transport = new NotificationPhpMailerTransport([
+        'env' => (string) ($config['env'] ?? ''),
+        'host' => getenv('SIF_SMTP_HOST') ?: '',
+        'port' => getenv('SIF_SMTP_PORT') ?: '587',
+        'security' => getenv('SIF_SMTP_ENCRYPTION') ?: 'tls',
+        'username' => getenv('SIF_SMTP_USERNAME') ?: '',
+        'password' => getenv('SIF_SMTP_PASSWORD') ?: '',
+        'from_email' => getenv('SIF_SMTP_FROM_EMAIL') ?: '',
+        'from_name' => getenv('SIF_SMTP_FROM_NAME') ?: 'Secretaria PrisMa',
+        'reply_to' => getenv('SIF_SMTP_REPLY_TO') ?: '',
+        'timeout_seconds' => getenv('SIF_SMTP_TIMEOUT') ?: '15',
+        'dev_test_recipient' => getenv('SIF_DEV_SMTP_TEST_RECIPIENT') ?: '',
+    ]);
     $result = (new Uc049DevQaSendService(
         $preview,
         new NotificationOutboxRepository(new UuidGenerator()),
         new SifAuditEventRepository(new UuidGenerator())
     ))->queue($db, $actor, $command);
 
-    // No PDF, email, fiscal UUID/hash, address, signed URL or token.
+    // The producer has ALREADY committed. Reuse UC-058's claim, two
+    // private-PDF revalidations, SMTP and delivery-attempt ACK. This same
+    // message cannot be sent twice on HTTP retry, crash or SMTP uncertainty.
+    // The QA composer does not use legacy WEB PDO: SIF serves both slots.
+    $worker = new PrivatePaymentNotificationWorker(
+        new NotificationOutboxDeliveryService(new UuidGenerator()),
+        new NotificationMailComposer(),
+        $transport
+    );
+    $delivery = $worker->processOne(
+        $db, $db, $result['uuid_notification'], $docRoot, true
+    );
+    $deliveryStatus = (string) ($delivery['status'] ?? 'REVIEW_REQUIRED');
+    $delivered = $deliveryStatus === 'SENT';
+
+    // Never equate a transport timeout or missing ACK with confirmed SENT.
+    // No PDF, email, fiscal UUID/hash, address, signed URL or token in HTTP.
     JsonResponse::send([
         'ok' => true,
-        'status' => $result['status'],
+        'status' => $deliveryStatus,
         'uuid_notification' => $result['uuid_notification'],
         'idempotency_reused' => $result['idempotency_reused'],
         'delivery_scope' => 'DEV_QA_REDIRECT_ONLY',
         'real_recipient_authorized' => false,
-    ], $result['idempotency_reused'] ? 200 : 202);
+    ], $delivered ? 200 : 202);
 } catch (\Throwable $error) {
     $status = $error instanceof SifException ? (int) $error->getCode() : 503;
     if (!in_array($status, [401, 403, 404, 409, 422, 503], true)) {
