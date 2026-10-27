@@ -324,9 +324,24 @@ final class NotificationMailComposer
     private function find(\PDO $db, string $sql, array $params): ?array
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($params);
+        // With ERRMODE_SILENT, a failed SELECT must not masquerade as a
+        // missing document/payment/recipient and trigger unsafe fallbacks.
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute($params)) {
+            throw new \RuntimeException('Fiscal notification source lookup unavailable');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        return is_array($row) ? $row : null;
+        $state = $stmt->errorCode();
+        if ($state !== null && $state !== ''
+            && !in_array($state, ['00000', '02000'], true)) {
+            throw new \RuntimeException('Fiscal notification source fetch failed');
+        }
+        if ($row === false) {
+            return null;
+        }
+        if (!is_array($row)) {
+            throw new \RuntimeException('Fiscal notification source returned invalid row');
+        }
+        return $row;
     }
 
     private function id(mixed $value): int
