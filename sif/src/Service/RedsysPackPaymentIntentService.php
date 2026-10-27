@@ -27,6 +27,12 @@ final class RedsysPackPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
+        // Preserve createInternal()'s accepted PACK spelling, but reject a
+        // foreign/invalid source type before UC-130 consults owner authority.
+        if (!is_string($input['source_type'] ?? null)
+            || strtoupper(trim($input['source_type'])) !== 'PACK') {
+            throw SifException::validation('PACK payment intent requires source_type PACK');
+        }
         // Ordinary PACK cannot defer rejection of a selected recipient until
         // after UC-130 has acquired ownership/checkout locks.
         SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
