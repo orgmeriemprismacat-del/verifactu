@@ -99,6 +99,13 @@ namespace {
     $check($call,200,'failure is not delivery','FAILED_REVIEW');
     $repo->row['STATUS']='CANCELLED';$check($call,200,'cancellation is not delivery','CANCELLED');
     $repo->row['STATUS']='PENDING';$db->attempts=[array_replace($attempt,['STATUS'=>'SENDING'])];$check($call,409,'pending while sending denied');
+    $db->attempts=[$attempt];$check($call,409,'pending despite SMTP acceptance denied');
+    $repo->row['STATUS']='CANCELLED';$db->attempts=[array_replace($attempt,['STATUS'=>'SENDING'])];
+    $check($call,409,'cancelled despite in-flight SMTP denied');
+    $db->attempts=[$attempt];$check($call,409,'cancelled despite accepted SMTP denied');
+    $repo->row['STATUS']='FAILED';$db->attempts=[array_replace($attempt,['STATUS'=>'SENDING'])];
+    $check($call,409,'failed despite in-flight SMTP denied');
+    $db->attempts=[$attempt];$check($call,409,'failed despite accepted SMTP denied');
     $db->attempts=[];
     $repo->row['STATUS']='UNKNOWN';$check($call,409,'unrecognized state denied');
     $repo->row=$row;
