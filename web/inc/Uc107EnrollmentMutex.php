@@ -178,7 +178,9 @@ final class Uc107EnrollmentMutex
             throw new InvalidArgumentException('UC107_INVALID_ANY');
         }
         // Match WEB's DNI / CURS / MES source fields, not email or IDPAG.
-        if (strlen($data['dni']) > 10 || strlen($data['curs']) > 10 || strlen($data['mes']) > 2) {
+        // UC087: inscripcions.DNI is widened to VARCHAR(30) by a versioned
+        // WEB migration. Keep the other academic identity bounds unchanged.
+        if (strlen($data['dni']) > 30 || strlen($data['curs']) > 10 || strlen($data['mes']) > 2) {
             throw new InvalidArgumentException('UC107_INVALID_LENGTH');
         }
         return [
