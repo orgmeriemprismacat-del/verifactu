@@ -17,9 +17,14 @@ final class NoviceSecretaryCutoverGuard
             || ($reply['ok'] ?? null) !== true
             || !is_array($journal)
             || ($journal['request_id'] ?? null) !== $requestId
+            || !is_bool($journal['idempotency_reused'] ?? null)
             || !in_array($journal['state'] ?? null, [
                 'REQUESTED', 'LEGACY_COMMITTED', 'SIF_PROJECTED', 'OUTBOX_QUEUED',
             ], true)
+            // A prior journal phase can only come from the same idempotent
+            // request, not a new request that reports a progressed state.
+            || (($journal['state'] ?? null) !== 'REQUESTED'
+                && $journal['idempotency_reused'] !== true)
             || !in_array($observed, [0, $desired], true)
         ) {
             throw new DomainException('JASOM decision has no matching durable SIF preclaim.', 409);
@@ -42,6 +47,10 @@ final class NoviceSecretaryCutoverGuard
             || !is_array($journal)
             || ($journal['request_id'] ?? null) !== $requestId
             || ($journal['state'] ?? null) !== 'OUTBOX_QUEUED'
+            // The signed manage.php completion explicitly asserts that the
+            // pair of UC-111 notices was committed. Do not infer it from a
+            // journal label alone when the accompanying proof is missing.
+            || ($reply['notification_outbox_queued'] ?? null) !== true
             || !is_array($decision)
             || ($decision['decision'] ?? null) !== ($desired === 1 ? 'VALIDATED' : 'REJECTED')
         ) {
