@@ -15,6 +15,10 @@ const composer = read('sif/src/Service/Uc049DevQaInvoiceMailComposer.php');
 const routing = read('sif/src/Service/NotificationMailComposer.php');
 const worker = read('sif/src/Service/PrivatePaymentNotificationWorker.php');
 const transport = read('sif/src/Service/NotificationPhpMailerTransport.php');
+const statusService = read('sif/src/Service/Uc049QaDeliveryStatusService.php');
+const statusApi = read('sif/public/api/notifications/uc049-status-dev.php');
+const statusBridge = read('intranet/ajax/alumnes/sifUc049QaStatus.php');
+const statusClient = read('intranet/SifInternalApiClient.php');
 const manifest = JSON.parse(read('sif/config/pay-domain-deployment.json'));
 let passed = 0, failed = 0;
 function check(ok,label){if(ok){++passed;console.log('PASS '+label);}else{++failed;console.error('FAIL '+label);}}
@@ -55,5 +59,12 @@ const required=[
 ];
 check(required.every(x=>manifest.sifFiles.includes(x)), 'PAY manifest includes every UC049 QA entrypoint');
 check(required.every(x=>manifest.sifFiles.filter(y=>y===x).length===1), 'manifest paths unique');
+check(statusService.includes('NotificationOutboxRepository') && statusService.includes('notification_delivery_attempt'), 'status reads same outbox and attempt ledger');
+check(statusService.includes("($payload['command_id'] ?? null) !== $commandId") && statusService.includes("hash_equals($actorHash, $payload['actor_sha256'])"), 'status proof bound to original command and actor');
+check(statusService.includes("($latest['STATUS'] ?? null) === 'SENT'") && statusService.includes("'smtp_accepted' => $accepted"), 'accepted SMTP only with attempt');
+check(statusService.includes("'SENDING' => 'AMBIGUOUS_REVIEW'") && !statusService.includes('->send(') && !statusService.includes('->claim('), 'unknown delivery never retried from status reader');
+check(statusApi.includes("'/api/notifications/uc049-status-dev.php'") && statusApi.includes('InternalApiAuthenticator') && statusApi.includes("getenv('SIF_ENV') !== 'development'"), 'status endpoint HMAC and DEV hard gate');
+check(statusBridge.includes('assertCsrf') && statusBridge.includes('assertSameOrigin') && statusClient.includes('readUc049DevInvoiceQaStatus('), 'intranet status uses session controls and signed PAY client');
+check(['public/api/notifications/uc049-status-dev.php','src/Service/Uc049QaDeliveryStatusService.php'].every(p=>manifest.sifFiles.includes(p)), 'PAY release includes status endpoint and service');
 console.log('UC049 QA boundary: '+passed+' PASS / '+failed+' FAIL (structural only)');
 process.exit(failed?1:0);
