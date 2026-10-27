@@ -53,6 +53,29 @@ foreach ([0, -1, '0', '-1', '01', '+1', ' 1', '1 ', 1.5, 1.0, INF, NAN,
         throw new RuntimeException('Invalid ID was converted to ' . $result);
     });
 }
+foreach (['req-111', 'A_0:z', 'a.b-c:9', str_repeat('a', 120), '  req-111  '] as $index => $value) {
+    $test('valid secretary journal request ID ' . $index, static function () use ($check, $value): void {
+        $check(requiredRequestId($value) === trim($value), 'Canonical request ID changed.');
+    });
+}
+foreach ([
+    null, false, true, 0, 1, 1.0, 1.2, INF, NAN,
+    [], ['req-111'], ['id' => 'req-111'], new stdClass(),
+    '', '  ', '1 2', "abc\\n", 'invalid/email', 'éclair',
+    str_repeat('a', 121),
+] as $index => $value) {
+    $test('reject nonstring/malformed secretary journal request ID ' . $index, static function () use ($check, $value): void {
+        try {
+            $result = requiredRequestId($value);
+        } catch (Prisma\\Sif\\Exception\\SifException $error) {
+            $check($error->getCode() === 422
+                && $error->getMessage() === 'Invalid novice decision request id',
+                'Wrong request ID denial.');
+            return;
+        }
+        throw new RuntimeException('Invalid request ID accepted: ' . $result);
+    });
+}
 $test('authorized role preserved', static function (): void {
     assertNoviceManageRole(['roles' => ['secretaria']], ['SECRETARIA']);
 });
