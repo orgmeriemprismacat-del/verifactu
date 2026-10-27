@@ -155,8 +155,10 @@ final class FiscalCorrectionClassifier
                 $originalFiscalRecord
             );
 
-            if (isset($context['expected_source_fingerprint'])
-                && !hash_equals((string) $context['expected_source_fingerprint'], $sourceFingerprint)) {
+            if (array_key_exists('expected_source_fingerprint', $context)
+                && (!is_string($context['expected_source_fingerprint'])
+                    || preg_match('/^[a-f0-9]{64}$/D', $context['expected_source_fingerprint']) !== 1
+                    || !hash_equals($context['expected_source_fingerprint'], $sourceFingerprint))) {
                 throw SifException::conflict('Original source changed after proposal');
             }
             if (isset($context['proposal_expires_at']) && $context['proposal_expires_at'] < time()) {

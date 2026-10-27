@@ -118,13 +118,13 @@ final class FiscalCorrectionCaseSource implements FiscalCorrectionCaseSourceInte
                 } else {
                     $input['subsanation_kind'] = $rejected ? 'RECHAZO_PREVIO' : ($neverSent ? 'SIN_REGISTRO_PREVIO' : 'SUBSANACION');
                     $input['correction_summary'] = $this->text($details['correction_summary'] ?? '', 2000, 12);
-                    $snapshot = json_decode((string) $record['PAYLOAD_JSON'], true, 64, JSON_THROW_ON_ERROR);
-                    // Rebuild the registration from its immutable issued data.
-                    // Correcting the issued commercial document is UC-005.
-                    if (($snapshot['aeat']['type'] ?? null) !== 'RegistroAlta') {
-                        throw SifException::conflict('Subsanation requires a complete immutable alta');
-                    }
-                    $input['corrected_fields'] = $snapshot['aeat']['record'];
+                    // Reuse UC076's authoritative immutable-invoice resolver,
+                    // including source/hash/queue evidence revalidated by its writer.
+                    $previous = $record + ['QUEUE_STATUS' => $queue['status'] ?? null,
+                        'QUEUE_ATTEMPTS' => $queue['attempts'] ?? null];
+                    $input += (new TransactionRunner($this->db))->run(function (PDO $db) use ($invoice, $previous): array {
+                        return (new FiscalSubsanationFrozenInvoiceSource())->resolve($db, $invoice, $previous);
+                    });
                 }
                 $type = $cancellation ? 'ANULACIO' : 'SUBSANACIO';
                 $preview = $this->records()->previewByUuid($request['uuid_factura'], $type, $input);
