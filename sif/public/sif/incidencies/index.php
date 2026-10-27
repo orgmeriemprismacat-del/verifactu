@@ -100,6 +100,7 @@ $csrf = $session->csrfToken();
     <section class="hero">
         <div>
             <h1>Gestió d’incidències</h1>
+            <p><a href="../reconciliacio/">Conciliació SIF i llegat</a></p>
             <p>Font oficial del cicle d’incidències SIF. Les reparacions fiscals o econòmiques es fan al cas d’ús corresponent.</p>
         </div>
         <button id="refresh" class="button primary" type="button">Actualitzar</button>

@@ -3023,6 +3023,9 @@ reconciliació. PROVAT inicialment 184/184 SIF/MySQL, 23/23 HTTP i 5/5 navegador
 revalidació de la candidata reconciliada obligatòria abans de fusionar.
 Hosting, activació, F-03, finançament USOC i gates fiscals conserven els seus
 límits. DESPLEGAT: no; cap canvi de flags, dades operatives, FTP o emissió.
+## 2026-10-27 · UC087/UC130: document acadèmic al checkout
+
+La responsable indica «continua la implementacip» després de concretar l'ajust UC130. [EXEC-UC087-UC130-DOCUMENT-2026-10-27-01](EXEC-UC087-UC130-DOCUMENT-2026-10-27-01.md): transport autoritatiu dels tres camps i revalidació immutable de reintents, amb compatibilitat legacy. Sense nova identitat, consentiment, fiscalitat o activació. [Dossier41](../../documentacio/04-casos-us/UC-087/41-document-academic-uc130-2026-10-27.md) fixa resultats i límits; natives/BD/entorn/desplegament ajornats.
 ## 2026-10-27 · DEC-UC029-AUDITORIA-2026-10-27-01 · Alta de saldo monetari
 
 **Encàrrec exprés de la responsable:** «audita i implementa el cas d'us 029».
@@ -3118,3 +3121,61 @@ commits i proves històrics es conserven, sense portar un segon executor/flag.
 23 runners PHP i 16 JavaScript PASS sobre main; arbre idèntic al head de #1349.
 No hi ha modificacions productives ni nova regla fiscal. Hosting i desplegament
 pendents; cap activació, DDL operatiu o pagament real.
+
+## 2026-10-27 · UC-082 — comparador SIF/llegat per inscripcions
+
+**DEC-UC082-IMPLEMENTACIO-2026-10-27-01 · ACORDADA pel que fa a l'encàrrec de
+desenvolupament**, instrucció de la responsable: «implemena el cas d'us uc-082».
+S'implementa la comparació versionada sense reparacions automàtiques, segons
+les regles existents d'immutabilitat, identificació per origen i auditoria UC-086.
+Concreció tècnica: abast explícit d'inscripcions, dues lectures READ ONLY, hash de
+snapshots mínims persistits, run/items en una única transacció i lock per clau.
+L'alternativa d'inferir diners/atribució individual del resum llegat queda descartada;
+tampoc es crea un motor nou de reparació que substitueixi UC-053/047. Els codis
+són diagnòstics pendents, sense canviar estats fiscals ni donar-los per resolts.
+[Contracte, classes, seqüència, CLI, 29 proves MySQL locals i límits](../../documentacio/04-casos-us/UC-082/README.md).
+No acredita tancament de tota la fitxa històrica, panell, verificació al hosting,
+merge, desplegament ni autorització d'operació real. No s'aprova cap criteri fiscal nou.
+
+### Continuació UC-082 — acabar la implementació (27/10/2026)
+
+El nou encàrrec explícit «acaba la implementacio» amplia el lliurament local del
+mateix DEC-UC082-IMPLEMENTACIO-2026-10-27-01 al panell i a la resolució traçada.
+S'afegeixen previsualització amb fingerprint, consultes per rol, sessió/CSRF i TTL,
+reparació del resum per la via UC-047 existent i verificació de correccions externes.
+La nova taula de comandaments preserva la reserva abans de WEB i permet recuperar
+un commit independent sense duplicar-lo. El tancament exigeix fonts presents,
+causa desapareguda i revalidació sota locks; no hi ha tancament manual incondicional.
+Es reutilitza el ledger individual existent i es limita la reparació al participant
+seleccionat del grup. Regla tècnica versionada `UC082-ENROLLMENT-2`.
+**SUPERADA PARCIALMENT PER aquest lliurament** la limitació anterior a comparador/CLI:
+panell i resolució estan implementats i provats localment. No s'aproven criteris
+fiscals nous, ni es canvien rols efectius, flags UC047, credencials o permisos de hosting.
+[Contracte final, migració additiva, CLI, manifest i proves](../../documentacio/04-casos-us/UC-082/README.md).
+Sense merge, CI remot acreditat, activació, migració al hosting o desplegament.
+
+## 2026-10-27 · DEC-UC082-INTEGRACIO-MAIN-2026-10-27-02
+
+**ACORDADA per la responsable**, instrucció expressa al mateix fil: «si esta
+completada, integra en el main». Autoritza integrar a main la implementació local
+UC082 provada (comparador, panell, resolució, recuperació, CLI i tests), conciliant
+el main vigent i comprovant la candidata abans de fusionar. No autoritza desplegar,
+activar rols/flags, executar DDL de hosting ni fer operacions reals.
+
+En revisar GitHub s'han localitzat les PR històriques obertes/draft #992
+(`9d9d57158a987315f205c2c7c480add019081c8c`, lots) i #918
+(`80a78582d1559a8941e136a38f432acba16ea1ee`, UC053), no integrades. Els seus plans,
+contracts LEGACY_IDENTITY i NO-GO global no són dependències runtime d'aquest
+lliurament provat; no s'hi importa cap branca ni es declaren equivalents els seus
+items/evidències. La classe del comparador local passa a
+`LegacyReconciliationComparisonService` per preservar el nom/contracte pendent
+`SifLegacyReconciliationService` de #918. El panell canònic `/sif/reconciliacio/`
+d'aquest lliurament coincideix amb la ruta candidata de #992: una futura promoció
+de #992 requerirà reconciliar-la explícitament, sense sobreescriure el panell
+integrat. Les PR històriques es conserven obertes; no s'infereix aprovació dels
+seus criteris o de la conciliació financera global.
+
+Abast completat del lliurament: [contracte i proves locals UC082](../../documentacio/04-casos-us/UC-082/README.md).
+Alternativa descartada: fusió massiva de les PR antigues i les seves dependències
+no integrades. Es promociona únicament el delta de treball d'aquest fil, mantenint
+els avenços de main. Integració efectiva i CI remot s'acreditaran separadament.

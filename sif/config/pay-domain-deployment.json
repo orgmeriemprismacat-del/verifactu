@@ -1222,7 +1222,15 @@
     "public/api/credits/create.php",
     "src/Service/CreditCreationRequest.php",
     "src/Service/CreditCreationSourceResolver.php",
-    "src/Service/CreditCreationWorkflow.php"
+    "src/Service/CreditCreationWorkflow.php",
+    "database/migrations/2026_10_27_000001_add_legacy_reconciliation_commands.sql",
+    "public/sif/reconciliacio/index.php",
+    "public/sif/reconciliacio/actions.php",
+    "public/sif/reconciliacio/app.js",
+    "scripts/reconcile-sif-legacy.php",
+    "scripts/review-sif-legacy.php",
+    "src/Service/LegacyReconciliationComparisonService.php",
+    "src/Service/LegacyReconciliationWorkflow.php"
   ],
   "webFiles": [
     ".htaccess",

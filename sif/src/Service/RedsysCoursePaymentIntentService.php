@@ -159,6 +159,9 @@ final class RedsysCoursePaymentIntentService
                     throw SifException::conflict('Pending course intent snapshot is unavailable');
                 }
                 CourseBillingConfirmationPolicy::assertSameFrozen($storedSnapshot, $confirmation);
+                if (array_key_exists('uc130_commercial_snapshot', $context)) {
+                    Uc130CourseCheckoutContext::assertSameAcademicDocument($storedSnapshot['inscription'] ?? [], $context['inscription']);
+                }
                 if (array_key_exists('uc130_commercial_snapshot', $context)
                     && ($this->canonicalJson($storedSnapshot['uc130_commercial_snapshot'] ?? [])
                         !== $this->canonicalJson($context['uc130_commercial_snapshot'])

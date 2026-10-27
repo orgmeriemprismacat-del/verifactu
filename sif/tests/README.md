@@ -24,6 +24,16 @@ El tall anterior 154/18 es conserva a l'auditoria històrica; no és l'estat fin
 UC-029a: `php sif/tests/run-uc029a-tests.php` executa 12 fitxers amb lock MySQL i processos aïllats, incloent HTTP local. Requereix BD local dedicada `sif_test*` i restaura fixtures. [Resultats i límits del 27/10/2026](../../documentacio/05-proves-i-evidencies/UC-029a/2026-10-27-complet.md).
 
 **UC-088 completada localment (27/10/2026):** [acceptació i límits](../../documentacio/04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Els runners `run-uc088-*-mysql.php` cobreixen persistència, intents, scope, callback real amb MAC sintètica, notificacions, HTTP local i concurrència multiprocés; usen únicament MySQL `sif_test*`. Els contracts purs/estàtics es descobreixen amb `run-uc088-*-no-db.php` i `run-uc088-*-static.cjs`; el checkout té proves PHP i JS a `web/tests/uc088_recipient_*`. La CI UC-088 executa tots aquests grups. Les proves activen/restauren el flag només dins les fixtures; les plantilles romanen OFF.
+
+## UC-082 — conciliació, panell i resolucions (27/10/2026)
+
+`php sif/tests/run-uc082-mysql.php` executa comparació, permisos, reparació UC047,
+recuperació després del commit WEB, verificació i adaptadors HTTP/CLI reals.
+Requereix `SIF_ENV=test`, MySQL 8.4 local amb DSN explícit de `sif_test`,
+PHP 8.4 amb PDO MySQL/mbstring i permisos per crear/eliminar únicament les
+fixtures efímeres amb sufix aleatori. No buida `sif_test` ni carrega migracions
+sobre dades d'aplicació. `node sif/tests/uc082-panel.test.cjs` comprova la
+interfície amb DOM/fetch simulats. [Contracte i evidència](../../documentacio/04-casos-us/UC-082/README.md).
 ## UC-076 — consumidor real i proves locals d'Intranet (26/10/2026)
 
 `php intranet/tests/test-uc076-subsanation-workflow.php` des de l'arrel executa
