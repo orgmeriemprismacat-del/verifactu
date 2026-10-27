@@ -756,11 +756,11 @@ final class CreditBalanceService
 
     private function cents(string $amount): int
     {
-        return \Prisma\Sif\Domain\DecimalAmount::cents($amount);
+        return \Prisma\Sif\Domain\StrictMoneyCents::parse($amount);
     }
 
     private function amount(int $cents): string
     {
-        return \Prisma\Sif\Domain\DecimalAmount::format($cents);
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }
