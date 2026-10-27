@@ -1,3 +1,5 @@
+> **SUPERADA PARCIALMENT PER [2026-10-27-reconciliacio-main159-owner880.md](2026-10-27-reconciliacio-main159-owner880.md)** la composició vigent i l'atribució de proves al main actual. Es conserva aquest tall com a història; no acredita main159 ni desplegament.
+
 # UC005-OPDATE-05 — data de l’operació original, front #880
 
 Main revisat cf062bcf0260d551f0c0f2d6dfd4471adfbc718c; #880 base a565d4e3c4a6a158896f66ce94ed458f298d2b63. AGENTS/registre/protocol i contracte negoci→mapper del 10/10 preservats. La matriu de tipus ja exigia verificar la data efectiva original al registre final; no s’aprova una regla fiscal nova.

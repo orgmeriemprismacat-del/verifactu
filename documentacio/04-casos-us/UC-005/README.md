@@ -1,3 +1,5 @@
+> **27/10/2026 · UC005 reconciliada amb main159, en candidates:** [canvis, fonts i límits](2026-10-27-reconciliacio-main159-owner880.md). 43 runners locals PASS en composició selectiva; font revisada vinculada sota lock, un únic formulari i aportacions UC075/076 preservades. SUPERADA PER aquest tall l'acreditació de main46 per al main nou. No integrat aquest lot ni desplegat; entorn i CI separats.
+
 > **Continuació 26/10 — data original al registre fiscal:** [correcció UC005-OPDATE-05](2026-10-26-data-operacio-owner.md), 8 PASS purs; font immutable i drift bloquejat. Builder al mateix #880; proves conjuntes a #1322. No integrat ni activat.
 
 > **CONTINUACIÓ 26/10 — #880 propietària:** [fiscal_lines al proxy, prova 44/44 i dependència UC074](2026-10-26-fiscal-lines-owner.md). Correcció en aquesta branca, no a main. SUPERADA PARCIALMENT la manca de traspàs de línies al proxy; la composició amb #1296 i #1322 i les proves completes segueixen pendents. Cap merge/DDL/flags/deploy.
