@@ -101,6 +101,7 @@ if (failures.length) {
         'sif/tests/run-uc091-commercial-preflight-fake-pdo.php',
         'sif/tests/run-uc091-built-payload-guard-pure.php',
         'sif/tests/run-uc091-locked-pre-intent-boundary-pure.php',
+        'sif/tests/run-uc016-paid-before-presence-no-db.php',
     ];
     const jsTests = [
         'sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs',
@@ -114,6 +115,14 @@ if (failures.length) {
     } else {
         for (const file of phpTests) run(php, [file], `PHP test ${file}`);
         for (const file of jsTests) run(node, [file], `Node test ${file}`);
+        // This unified source/WEB/academic gate is independent of MySQL/TPV.
+        // Never package PAY unless GET→POST academic consent, UC091 SIF and
+        // the exact helper methods all pass in the same checked-out HEAD.
+        if (failures.length === 0) {
+            run(node, ['scripts/uc118-uc091-native-gate.cjs'],
+                'UC016 WEB academic / UC118 / UC091 native integration gate',
+                {timeout:600000, maxBuffer:16 * 1024 * 1024});
+        }
         if (failures.length) {
             fatal('Offline regressions failed. No release bundle generated.');
         } else {
