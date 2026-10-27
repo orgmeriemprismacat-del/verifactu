@@ -16,10 +16,18 @@
     "sif/src/Service/SharedSingleRecipientWorkerBoundary.php": {
       "before": "b8331bdf0e9a54948b21cc32bde258a96209d0d",
       "after": "58b424a4e911df41c9ece7ff80afc354d9dfc4cc"
+    },
+    "sif/src/Service/PackBillingConfirmationPolicy.php": {
+      "before": "339309962037ae02b5c07b659174b668977dd345",
+      "after": "ef3b7e07e017187b3a2701574db758b752dd4c88"
+    },
+    "sif/src/Service/RedsysPackPaymentIntentService.php": {
+      "before": "0754c453e925c228e002a56c2288c59a2a931b5c",
+      "after": "f1f32c63538a343d8abdb7d2b731777c37a8eb95"
     }
   },
   "regression_blobs": {
-    "sif/tests/run-uc016-nested-recipient-map-ingress-no-db.php": "23473931f763a9726e9531e59e9adaac3290c4c3",
+    "sif/tests/run-uc016-nested-recipient-map-ingress-no-db.php": "c92c647b0707546e3512e93d1551cf86f5ef897c",
     "sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php": "aea46ce19f818c1b66d25566a323016367fa5189"
   },
   "workflow": ".github/workflows/uc016-grup-funds-and-projection-no-db.yml",
@@ -41,7 +49,7 @@
     },
     "after_patch": {
       "versioned_pure_runner": {
-        "pass": 27,
+        "pass": 28,
         "fail": 0,
         "exit_code": 0
       },
@@ -53,7 +61,8 @@
       "php_lint": [
         "SharedPaymentFractionIngressBoundary.php",
         "SharedSingleRecipientWorkerBoundary.php",
-        "run-uc016-nested-recipient-map-ingress-no-db.php"
+        "run-uc016-nested-recipient-map-ingress-no-db.php",
+        "PackBillingConfirmationPolicy.php"
       ],
       "note": "The supplementary worker probe overlaps eight assertions in the versioned runner; do not add it to its 27 PASS total."
     }
@@ -63,13 +72,15 @@
     "Frozen single-recipient worker applies the same recursive guard before its existing snapshot-specific checks.",
     "Normal whole-GRUP/whole-PACK confirmation and unrelated commercial metadata remain accepted in pure tests.",
     "Excessive input nesting still fails with 422; detected unsupported fiscal selections fail with 409.",
-    "Separate createRecipientScoped UC088_V1 path and fiscal/transactional behaviour unchanged; no flags enabled."
+    "Separate createRecipientScoped UC088_V1 path and fiscal/transactional behaviour unchanged; no flags enabled.",
+    "Legacy PACK intent and PACK billing normalization invoke the exact same deep ingress guard before snapshot selection or fiscal confirmation; the UC088_V1 separate command is left unchanged."
   ],
   "not_run": [
     "Updated run-uc016-group-ownership-and-fraction-gates-no-db.php on full checkout with real RedsysGroupPaymentIntentService and fake PDO",
     "Native whole-repo PHP lint, UC016+UC088 regression suite and builder --require-complete",
     "MySQL8 locking/transactions, Redsys TEST signed callback, WEB-DEV PAY-DEV E2E",
-    "Actual postcommit WEB projection, outbox SMTP, AEAT, DDL, FTP and deployment"
+    "Actual postcommit WEB projection, outbox SMTP, AEAT, DDL, FTP and deployment",
+    "Native full-file RedsysPackPaymentIntentService::create() with PDO fake and receiver scope, UC-015 regression suites"
   ],
   "ci_infrastructure": {
     "sample_run_ids": [
@@ -89,5 +100,15 @@
     ],
     "interpretation": "These failing Actions jobs ran zero steps; they do not establish a PHP failure or passing release gate."
   },
-  "go_no_go": "NO-GO main merge/release until full checkout, owner reviews, strict builder and DEV validation; no merge to main, DDL, flags, FTP or bank."
+  "go_no_go": "NO-GO main merge/release until full checkout, owner reviews, strict builder and DEV validation; no merge to main, DDL, flags, FTP or bank.",
+  "code_candidate_after_pack_extension_before_evidence": "45178ebd8628d6a73dd86ddacd489f09520e49d8",
+  "pack_extension": {
+    "problem": "Existing UC088 full-checkout ingress regression demanded five deep guard bindings, but PACK intent and PACK confirmation had no call (3/5 before candidate patch).",
+    "validation": "The five source-order contract inspections now report 5/5 present in PR #1350. Static only for whole-PACK intent path, not native executable checkout.",
+    "isolated_pack_confirmation_negative_before": "ClassNotFound for CourseBillingConfirmationPolicy in the minimal fixture before guard; no early 409 on recipient_map.",
+    "isolated_pack_confirmation_negative_after": "SifException 409 raised by exact PackBillingConfirmationPolicy PHP source, before calling CourseBillingConfirmationPolicy.",
+    "isolated_pack_confirmation_php_lint": "PASS",
+    "full_checkout_pack_intent_php": "NOT RUN",
+    "owner_reviewer": "UC-015/UC-088; no updates made to main"
+  }
 }
