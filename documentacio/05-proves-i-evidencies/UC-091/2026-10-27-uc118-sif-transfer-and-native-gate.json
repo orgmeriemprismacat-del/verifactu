@@ -57,7 +57,14 @@
       "sif_runner_included": true,
       "pass_accounting_corrected": true
     },
-    "php_gate_execution": "NOT_EXECUTED_ON_REPOSITORY_CHECKOUT"
+    "php_gate_execution": "NOT_EXECUTED_ON_REPOSITORY_CHECKOUT",
+    "native_node_negative_missing_manifest": {
+      "result": "PASS_FAIL_CLOSED",
+      "exit_code": 1,
+      "output": "UC091 SIF manifest FAIL ...; UC091 SIF local gate: 0/19 PHP jobs passed; failures=1",
+      "scenario": "Exact SHA-identical CLI source executed from a local directory WITHOUT the full repository/manifest. No PHP jobs attempted.",
+      "verified_source_sha": "a43ebc10d8f54cdbf221877d254296f2ad1a1bfc"
+    }
   },
   "static_contract": {
     "method": "V8 read-only assertions on exact GitHub sources",
