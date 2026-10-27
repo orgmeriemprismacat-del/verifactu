@@ -62,6 +62,8 @@ done
 node --check sif/tests/uc078-composed-runtime-preflight.test.cjs
 node --check sif/tests/uc078-composed-preflight-mutations.test.cjs
 node --check sif/tests/uc036-manifest-coverage.test.cjs
+node --check sif/tests/uc078-uc080-gate-coverage.test.cjs
 node sif/tests/uc078-composed-runtime-preflight.test.cjs
 node sif/tests/uc078-composed-preflight-mutations.test.cjs
 node sif/tests/uc036-manifest-coverage.test.cjs
+node sif/tests/uc078-uc080-gate-coverage.test.cjs
