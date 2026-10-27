@@ -10,7 +10,7 @@ declare(strict_types=1);
 final class Uc118GroupEditionDetailsReader
 {
     /** @return array{0:string,1:string,2:int|float|string,3:?string} */
-    public static function read(mysqli $db, string $course, int $year, string $edition, int $priceId): array
+    public static function read(mysqli $db, string $course, int $year, string $edition, int $priceId, bool $lockRow = false): array
     {
         if (preg_match('/^[A-Za-z0-9_-]{1,10}$/D', $course) !== 1
             || $year < 2000 || $year > 2199
@@ -22,6 +22,7 @@ final class Uc118GroupEditionDetailsReader
             'SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs '
             . "WHERE CURS = ? AND ANY = ? AND MES = ? AND ID_PREU = ? "
             . "AND PUBLIC = 1 AND ESTAT NOT IN ('0','T') LIMIT 2"
+            . ($lockRow ? ' FOR SHARE' : '')
         );
         if (!$stmt) {
             throw new RuntimeException('UC118_GROUP_EDITION_DETAILS_UNAVAILABLE');
@@ -51,6 +52,31 @@ final class Uc118GroupEditionDetailsReader
             return [$from, $to, $hours, $resolution];
         } finally {
             $stmt->close();
+        }
+    }
+
+    /** Reject academic details changed between pre-IDPAG and the locked COMMIT.
+     *  Both arrays must come from read(); this does not authorize price changes. */
+    public static function assertUnchanged(array $presented, array $locked): void
+    {
+        if (!array_is_list($presented) || !array_is_list($locked)
+            || count($presented) !== 4 || count($locked) !== 4) {
+            throw new DomainException('UC118_GROUP_EDITION_DETAILS_CHANGED');
+        }
+        foreach ([0, 1, 2, 3] as $field) {
+            $before = $presented[$field];
+            $after = $locked[$field];
+            if ($before === null || $after === null) {
+                if ($before !== $after) {
+                    throw new DomainException('UC118_GROUP_EDITION_DETAILS_CHANGED');
+                }
+                continue;
+            }
+            if (!(is_string($before) || is_int($before) || is_float($before))
+                || !(is_string($after) || is_int($after) || is_float($after))
+                || (string) $before !== (string) $after) {
+                throw new DomainException('UC118_GROUP_EDITION_DETAILS_CHANGED');
+            }
         }
     }
 
