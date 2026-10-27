@@ -40,6 +40,16 @@ final class InvoiceDocumentAccessService
             throw SifException::forbidden('Document access denied');
         }
 
+        // DEC-UC078-FORMATS-2026-10-16-01 authorizes only the fiscal PDF
+        // with its embedded QR for recipient delivery. Do not expose XML
+        // (AEAT records/Facturae) or a standalone QR just because a legacy
+        // metadata row is READY.
+        $documentType = strtoupper(trim((string) ($document['TIPUS'] ?? '')));
+        if ($documentType !== 'PDF') {
+            $this->audit($actor, $document, 'DENIED', 'DOCUMENT_FORMAT_NOT_APPROVED');
+            throw SifException::forbidden('Document format is not enabled for delivery');
+        }
+
         $status = strtoupper((string) ($document['ESTAT'] ?? ''));
         // CREATED is persisted metadata, not a published downloadable file.
         // READY is the worker's committed state; ARCHIVED remains readable
