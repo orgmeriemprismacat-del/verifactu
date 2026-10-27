@@ -140,7 +140,7 @@ else {
     ++$fail;
     fwrite(STDERR, "FAIL: changed group composition did not change quote fingerprint\n");
 }
-// UC091/UC118 both cap the commercial group at 2000 members.
+// UC118/UC107 cap new WEB group enrollment at 500 members; UC091's pure pricing helper has a broader theoretical range.
 // Check the boundary without any database or browser.
 $group = $reflection->newInstanceWithoutConstructor();
 $members->setValue($group, array_fill(0, 499, []));
@@ -165,7 +165,7 @@ $members->setValue($group, array_fill(0, 501, []));
 foreach (['enviarDades', 'mostraResumDades'] as $operation) {
     try {
         if ($operation === 'enviarDades') $group->enviarDades('', '', 'grup');
-        else $group->mostraResumDades('CURS', 2001, 'grup', '', 2026, '10', '');
+        else $group->mostraResumDades('CURS', 501, 'grup', '', 2026, '10', '');
         ++$fail;
         fwrite(STDERR, "FAIL: oversize academic group accepted by $operation\n");
     } catch (InvalidArgumentException $error) {
