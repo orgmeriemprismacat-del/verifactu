@@ -60,6 +60,9 @@ const phpPureRunners = [
 const phpNoExtensionRunners = [
   // Uses a fake mysqli class; must run PHP without actual mysqli loaded.
   'web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php',
+  'web/tests/uc091_group_journal_strict_fetch_fake_mysqli_no_db.php',
+  'web/tests/uc091_group_quote_journal_fake_mysqli_no_db.php',
+  'web/tests/uc091_group_quote_journal_native_no_db.php',
   'web/tests/uc087_group_confirmation_read_no_db.php',
 ];
 const nodePureRunners = [
@@ -68,6 +71,7 @@ const nodePureRunners = [
   'web/tests/uc087_group_document_browser_pure.cjs',
   'web/tests/uc087_group_staging_browser_pure.cjs',
   'web/tests/uc087_group_confirmation_browser_pure.cjs',
+  'web/tests/uc091_group_journal_strict_fetch_contract.cjs',
   'web/tests/uc118_group_postcommit_smtp_contract.cjs',
   'web/tests/uc118_group_locked_price_wiring_test.cjs',
   'web/tests/uc118_group_html_rendering_wiring_test.cjs',
