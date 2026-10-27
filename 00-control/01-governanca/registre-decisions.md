@@ -1,5 +1,15 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC111-CUTOVER-CONDICIONAL-2026-10-27-04
+
+Encàrrec exprés de completar la implementació de Secretaria i preparar #1109
+per a revisió de merge: substitució del 503 incondicional per un runtime gate
+**OFF per defecte**, amb doble autorització en TEST/DEV/PRE i una tercera porta
+per a producció. Els permisos utilitzen els objectes de sessió autenticats,
+els errors conserven 403/409/422 i WEB exigeix utf8mb4. No equival a activar
+el servei, autoritzar el cutover, executar DDL o fusionar a main.
+[Contracte i traça](DEC-UC111-CUTOVER-CONDICIONAL-2026-10-27-04.md).
+
 ## 2026-10-27 · DEC-UC111-CONTINUACIO-TRANSACCIONS-2026-10-27-03
 
 Encàrrec exprés «continua amb la implementacio»: completar les correccions de
