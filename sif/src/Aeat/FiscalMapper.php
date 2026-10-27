@@ -100,6 +100,12 @@ final class FiscalMapper
         ];
     }
 
+    /** Validate composition with the same tax rules used for official mapping. */
+    public function assertQualifiedInvoiceLines(array $lines, array $totals): void
+    {
+        $this->desglose($lines, $totals);
+    }
+
     private function desglose(array $lines, array $totals): array
     {
         if ($lines === [] || !array_is_list($lines)) {

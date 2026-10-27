@@ -21,7 +21,8 @@ final class IncidentLifecycleService
         array $readRoles,
         array $manageRoles,
         ?array $openRoles = null,
-        private ?IncidentCommandReceipt $commandReceipt = null
+        private ?IncidentCommandReceipt $commandReceipt = null,
+        private bool $requireVersion = false
     ) {
         $this->readRoles = $this->normalizeRoles($readRoles);
         $this->manageRoles = $this->normalizeRoles($manageRoles);
@@ -68,19 +69,18 @@ final class IncidentLifecycleService
     public function view(array $actor, int $incidentId): array
     {
         $this->assertRead($actor);
-        $incident = $this->incidents->findById($this->db, $incidentId);
-        if ($incident === null) {
-            throw SifException::notFound('Incident not found');
-        }
-
-        return [
-            'ok' => true,
-            'incident' => $this->publicIncident($incident),
-            'actions' => array_map(
-                fn (array $row): array => $this->publicAction($row),
-                $this->actions->listForIncident($this->db, $incidentId)
-            ),
-        ];
+        $read = function (\PDO $db) use ($incidentId): array {
+            // Hold the same row lock as writers while reading header+journal.
+            $incident = $this->requireIncident($db, $incidentId, true);
+            $actions = $this->actions->listForIncident($db, $incidentId, true);
+            return [
+                'ok' => true,
+                'version' => $this->version($incident, $actions),
+                'incident' => $this->publicIncident($incident),
+                'actions' => array_map(fn (array $row): array => $this->publicAction($row), $actions),
+            ];
+        };
+        return $this->db->inTransaction() ? $read($this->db) : $this->transactions->run($read);
     }
 
     public function open(array $actor, array $payload): array
@@ -110,24 +110,24 @@ final class IncidentLifecycleService
                 'reason_code' => $payload['reason_code'] ?? 'MANUAL_OPEN',
             ]);
 
-            if (!$result['reused']) {
-                $incident = $this->requireIncident($db, (int) $result['incident_id'], true);
-                $this->actions->append($db, [
-                    'incident_id' => (int) $incident['ID'],
-                    'action_type' => 'OPEN',
-                    'previous_status' => null,
-                    'new_status' => 'OPEN',
-                    'severity' => (string) $incident['SEVERITY'],
-                    'assignee_id' => null,
-                    'actor_id' => $actor['actor_id'] ?? null,
-                    'actor_role' => $this->primaryOpenRole($actor),
-                    'reason_code' => $payload['reason_code'] ?? 'MANUAL_OPEN',
-                    'details' => $payload['message'] ?? null,
-                    'evidence' => $payload['evidence'] ?? null,
-                    'correlation_id' => $correlationId,
-                    'idempotency_key' => $this->actionKey('OPEN', $idempotencyKey),
-                ]);
-            }
+            // Lock even on replay. The OPEN event binds evidence and the
+            // authorizing actor, which the incident header hash omits.
+            $incident = $this->requireIncident($db, (int) $result['incident_id'], true);
+            $this->actions->append($db, [
+                'incident_id' => (int) $incident['ID'],
+                'action_type' => 'OPEN',
+                'previous_status' => null,
+                'new_status' => 'OPEN',
+                'severity' => $payload['severity'] ?? 'MEDIUM',
+                'assignee_id' => null,
+                'actor_id' => $actor['actor_id'] ?? null,
+                'actor_role' => $this->primaryOpenRole($actor),
+                'reason_code' => $payload['reason_code'] ?? 'MANUAL_OPEN',
+                'details' => $payload['message'] ?? null,
+                'evidence' => $payload['evidence'] ?? null,
+                'correlation_id' => $correlationId,
+                'idempotency_key' => $this->actionKey('OPEN', $idempotencyKey),
+            ], (bool) $result['reused']);
 
             return $result;
         };
@@ -151,6 +151,7 @@ final class IncidentLifecycleService
     public function assign(array $actor, int $incidentId, array $payload): array
     {
         $this->assertManage($actor);
+        $this->validateVersion($payload);
         $assigneeId = $this->requiredString($payload, 'assignee_id', 120);
         $idempotencyKey = $this->requiredString($payload, 'idempotency_key', 140);
         $reasonCode = strtoupper($this->requiredString($payload, 'reason_code', 80));
@@ -166,6 +167,9 @@ final class IncidentLifecycleService
             $correlationId
         ): array {
             $incident = $this->requireIncident($db, $incidentId, true);
+            $version = isset($payload['expected_version'])
+                ? $this->version($incident, $this->actions->listForIncident($db, $incidentId, true))
+                : null;
 
             $severity = strtoupper(trim((string) ($payload['severity'] ?? $incident['SEVERITY'] ?? 'MEDIUM')));
             if (!in_array($severity, ['LOW', 'MEDIUM', 'HIGH', 'CRITICAL'], true)) {
@@ -189,6 +193,7 @@ final class IncidentLifecycleService
             ]);
 
             if (!$action['reused']) {
+                $this->assertVersion($payload, $version);
                 $this->assertActive($incident);
                 $this->incidents->updateLifecycle(
                     $db,
@@ -228,6 +233,7 @@ final class IncidentLifecycleService
     public function addEvidence(array $actor, int $incidentId, array $payload): array
     {
         $this->assertManage($actor);
+        $this->validateVersion($payload);
         $idempotencyKey = $this->requiredString($payload, 'idempotency_key', 140);
         $reasonCode = strtoupper($this->requiredString($payload, 'reason_code', 80));
         $correlationId = $this->correlationId($actor, $payload);
@@ -246,6 +252,9 @@ final class IncidentLifecycleService
             $evidence
         ): array {
             $incident = $this->requireIncident($db, $incidentId, true);
+            $version = isset($payload['expected_version'])
+                ? $this->version($incident, $this->actions->listForIncident($db, $incidentId, true))
+                : null;
 
             $action = $this->actions->append($db, [
                 'incident_id' => $incidentId,
@@ -264,6 +273,7 @@ final class IncidentLifecycleService
             ]);
 
             if (!$action['reused']) {
+                $this->assertVersion($payload, $version);
                 $this->assertActive($incident);
             } else {
                 // An old evidence command must not claim success after another
@@ -298,6 +308,7 @@ final class IncidentLifecycleService
     public function reopen(array $actor, int $incidentId, array $payload): array
     {
         $this->assertManage($actor);
+        $this->validateVersion($payload);
         $idempotencyKey = $this->requiredString($payload, 'idempotency_key', 140);
         $reasonCode = strtoupper($this->requiredString($payload, 'reason_code', 80));
         $correlationId = $this->correlationId($actor, $payload);
@@ -311,6 +322,9 @@ final class IncidentLifecycleService
             $correlationId
         ): array {
             $incident = $this->requireIncident($db, $incidentId, true);
+            $version = isset($payload['expected_version'])
+                ? $this->version($incident, $this->actions->listForIncident($db, $incidentId, true))
+                : null;
 
             $action = $this->actions->append($db, [
                 'incident_id' => $incidentId,
@@ -329,6 +343,7 @@ final class IncidentLifecycleService
             ]);
 
             if (!$action['reused']) {
+                $this->assertVersion($payload, $version);
                 if (!in_array((string) $incident['ESTAT'], ['RESOLVED', 'DISMISSED'], true)) {
                     throw SifException::conflict('Only closed incidents can be reopened');
                 }
@@ -371,6 +386,7 @@ final class IncidentLifecycleService
         string $actionType
     ): array {
         $this->assertManage($actor);
+        $this->validateVersion($payload);
         $idempotencyKey = $this->requiredString($payload, 'idempotency_key', 140);
         $reasonCode = strtoupper($this->requiredString($payload, 'reason_code', 80));
         $closureCriteria = $this->requiredString($payload, 'closure_criteria', 4000);
@@ -396,6 +412,9 @@ final class IncidentLifecycleService
             $evidence
         ): array {
             $incident = $this->requireIncident($db, $incidentId, true);
+            $version = isset($payload['expected_version'])
+                ? $this->version($incident, $this->actions->listForIncident($db, $incidentId, true))
+                : null;
 
             $action = $this->actions->append($db, [
                 'incident_id' => $incidentId,
@@ -415,6 +434,7 @@ final class IncidentLifecycleService
             ]);
 
             if (!$action['reused']) {
+                $this->assertVersion($payload, $version);
                 $this->assertActive($incident);
                 $this->incidents->updateLifecycle(
                     $db,
@@ -465,6 +485,40 @@ final class IncidentLifecycleService
             if ($this->db->inTransaction()) $this->db->rollBack();
             throw $error;
         }
+    }
+
+    private function validateVersion(array $payload): void
+    {
+        if (!array_key_exists('expected_version', $payload)) {
+            if ($this->requireVersion) throw SifException::validation('Incident version is required; reload the incident');
+            return;
+        }
+        if (!is_string($payload['expected_version'])
+            || !preg_match('/^[a-f0-9]{64}$/D', $payload['expected_version'])) {
+            throw SifException::validation('Invalid incident version');
+        }
+    }
+
+    private function assertVersion(array $payload, ?string $current): void
+    {
+        if (isset($payload['expected_version'])
+            && ($current === null || !hash_equals($current, $payload['expected_version']))) {
+            throw SifException::conflict('Incident changed; reload it before starting a new action');
+        }
+    }
+
+    private function version(array $incident, array $actions): string
+    {
+        $header = [];
+        foreach (['ID', 'UUID_INCIDENT', 'ESTAT', 'SEVERITY', 'ASSIGNED_TO',
+            'RESOLVED_AT', 'RESOLUTION_NOTES', 'CLOSURE_CRITERIA', 'UUID_FACTURA',
+            'UUID_PAYMENT', 'RESOURCE_TYPE', 'RESOURCE_ID', 'SOURCE_TYPE', 'SOURCE_ID',
+            'TIPUS_INCIDENCIA', 'DETAILS', 'CORRELATION_ID', 'CREATED_AT', 'UPDATED_AT'] as $field) {
+            $header[$field] = isset($incident[$field]) ? (string) $incident[$field] : null;
+        }
+        $lastAction = 0;
+        foreach ($actions as $action) $lastAction = max($lastAction, (int) $action['ID']);
+        return hash('sha256', json_encode([$header, $lastAction], JSON_THROW_ON_ERROR));
     }
 
     private function publicIncident(array $incident): array

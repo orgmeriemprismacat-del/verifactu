@@ -1,0 +1,415 @@
+{
+  "base_main": "4bf225b1eb70abbe2de52aef6d44050dcdab1028",
+  "implementation_commit": "8f462ca98",
+  "local_logs": [
+    {
+      "runner": "run-uc088-binding-mutation-guard-static.cjs.log",
+      "sha256": "d681e0e766571cfbf68a23705f0a36d3586ddeee71749521ec26ab2734a8875c",
+      "tail": [
+        "PASS UC088 collision: native runner also covers above-commercial-price allocations",
+        "PASS UC088 collision: native runner covers unselected complete family and conflicting recipient",
+        "PASS UC088 collision: no DS_ORDER nor UUID_PAYMENT emitted",
+        "UC088 fiscal party mutation collision guard static: 21/21 PASS (no native PHP)."
+      ]
+    },
+    {
+      "runner": "run-uc088-first-split-with-unconfirmed-recipients-no-db.php.log",
+      "sha256": "c47afa7bd0cee949d06d112030b74e0d90405abdea9bb26bf4030550c053a564",
+      "tail": [
+        "UC088 selected first PACK split with future fiscal recipients unconfirmed: 24 PASS (pure, no DB)."
+      ]
+    },
+    {
+      "runner": "run-uc088-fiscal-document-reader-no-db.php.log",
+      "sha256": "27fd0b7c8520b3655161c9e4d5dbd7d56672ad5e5ebd69188ddb4d5913314256",
+      "tail": [
+        "PASS duplicate invoice aborts settlement",
+        "PASS non-issued invoice aborts settlement",
+        "PASS bad invoice UUID rejected",
+        "UC-088 precommit fiscal reader: 10 PASS / 0 FAIL (simulated PDO, no DB)"
+      ]
+    },
+    {
+      "runner": "run-uc088-frozen-fiscal-name-parity-static.cjs.log",
+      "sha256": "e081b803b90f6562f8dab9c924caa5dd7c2ffb6d877344490a665065a18d0857",
+      "tail": [
+        "PASS UC087/088: 121 Unicode name rejected",
+        "PASS UC087/088: one Unicode name rejected",
+        "PASS UC087/088: never rewrites fiscal name",
+        "UC087/088 fiscal frozen name parity: 8/8 PASS (static only)."
+      ]
+    },
+    {
+      "runner": "run-uc088-historical-allocation-projection-no-db.php.log",
+      "sha256": "2c8388f36f41a740abf8a676114475089540af2c8554f73555f23f01e9b01ad1",
+      "tail": [
+        "UC088 invoice-to-line payment projection: 18/18 PASS (pure, no DB)."
+      ]
+    },
+    {
+      "runner": "run-uc088-historical-allocation-projection-static.cjs.log",
+      "sha256": "54fb1867946524263ad6fb21328ad37ec97036e4be9a5aa13e7e0a75f9f2af51",
+      "tail": [
+        "PASS UC088 historical allocation: test rejects 81c exceeding 80c coverage",
+        "PASS UC088 historical allocation: test catches unknown invoice and duplicate bank allocation",
+        "PASS UC088 historical allocation: native test checks idempotent order",
+        "UC088 historical allocation projection static: 19/19 PASS (native PHP not run by this JS)."
+      ]
+    },
+    {
+      "runner": "run-uc088-legacy-pack-scoped-bypass-static.cjs.log",
+      "sha256": "ca1d8e330eb09e74434866a53c79555c96d75fae77e22345b72998423b247fcf",
+      "tail": [
+        "PASS UC088 scope bypass: legacy tests never connect PDO",
+        "PASS UC088 scope bypass: reject on 409 not silent acceptance",
+        "PASS UC088 scope bypass: recipient-specific planner not wired into old intent",
+        "UC088 legacy PACK scoped bypass static: 21/21 PASS (not native PHP)."
+      ]
+    },
+    {
+      "runner": "run-uc088-locked-first-split-static.cjs.log",
+      "sha256": "2ed6c4cf35e63aa6c3fc23479ec409cb743978647fabfaed9ef041e0e7cb458c",
+      "tail": [
+        "PASS UC088 first split static: synthetic tests exercise historical conflicts",
+        "PASS UC088 first split static: fake PDO refuses unlocked or write SQL",
+        "PASS UC088 first split static: fake PDO allows SELECT FOR UPDATE without false positive",
+        "UC088 first PACK split static: 23/23 PASS (no native PHP/PDO executed)."
+      ]
+    },
+    {
+      "runner": "run-uc088-multiconcept-decision-no-db.php.log",
+      "sha256": "04df4c86e1b1e4ea55c6d4c63cd93a2e5f5412522516607f81ac7191f1dc2b75",
+      "tail": [
+        "UC-088 multiconcept decision and central boundaries: 80 PASS (no database/network)."
+      ]
+    },
+    {
+      "runner": "run-uc088-pack-first-split-locked-reader-no-db.php.log",
+      "sha256": "e3ccbb8e57b4bc9324b2a0dc7befda0f2b175f19d47d6ef8afb8a3ae2e9af599",
+      "tail": [
+        "UC088 SIF locked first PACK split: 50 checks PASS (fake PDO, no bank)."
+      ]
+    },
+    {
+      "runner": "run-uc088-pack-old-intent-scoped-consent-rejection-no-db.php.log",
+      "sha256": "f212e3b2d58c3a87bd087eff82f3b578bb248938c2c99e5bb80724014db7b755",
+      "tail": [
+        "UC088 legacy PACK writer rejects recipient-scoped fields: 14/14 PASS; PDO untouched."
+      ]
+    },
+    {
+      "runner": "run-uc088-pack-party-reference-integrity-no-db.php.log",
+      "sha256": "915d8bff10ddde7ed8818845f3b999fc10c59ef2c43a29463c690ea50f9c72e5",
+      "tail": [
+        "UC088 complete SIF-locked payer/recipient references: 26 PASS (no DB)."
+      ]
+    },
+    {
+      "runner": "run-uc088-pack-recipient-binding-mutation-guard-no-db.php.log",
+      "sha256": "0ee1b3b5bb027c2b84a590db255d612c9da578aa1f81f8e12ef4716b3afb649a",
+      "tail": [
+        "UC088 fiscal binding mutation guard: 33 PASS (real pure PHP, no DB)."
+      ]
+    },
+    {
+      "runner": "run-uc088-pack-recipient-commercial-party-preparation-no-db.php.log",
+      "sha256": "12ef2d4a3c5a2ec3ec4292c9ed32a73c5de15e2c99a4c0f956af8ff17953e7f4",
+      "tail": [
+        "UC088 selected fiscal commercial party preparation: 32 PASS (pure; NO DB/writes)."
+      ]
+    },
+    {
+      "runner": "run-uc088-pack-recipient-commercial-party-preparation-static.cjs.log",
+      "sha256": "a292a8f6611487834be90b46698577b3c34b2cb212d2f5f02096920717acec54",
+      "tail": [
+        "PASS UC088 party stage: pure test covers only selected 702 and unselected 701/703",
+        "PASS UC088 party stage: pure test covers fake frozen SHA with recomputed consistency",
+        "PASS UC088 party stage: pure test covers duplicate IDs and pending overdraw",
+        "UC088 commercial recipient preparation static: 37/37 PASS (not native PHP)."
+      ]
+    },
+    {
+      "runner": "run-uc088-pack-recipient-scoped-consent-no-db.php.log",
+      "sha256": "b7d35cdb03da0a47447ed9c466f43bbad1148bdc17e6d37e148277aa8d3d01a4",
+      "tail": [
+        "UC088 one fiscal recipient per confirmed payment: 31 PASS (pure/no DB)."
+      ]
+    },
+    {
+      "runner": "run-uc088-pack-subsequent-ledger-static.cjs.log",
+      "sha256": "18dd7196cbe685ed36422d94826e2810515b96f89f2d7435b145672c2f768ecb",
+      "tail": [
+        "PASS UC088 ledger: native runner uses legal PHP unpacking",
+        "PASS UC088 ledger: native runner exercises second charge other receiver",
+        "PASS UC088 ledger: native runner prevents replay, F1 mismatch and past double coverage",
+        "UC088 subsequent installment ledger static: 32/32 PASS (PHP/MySQL not executed)."
+      ]
+    },
+    {
+      "runner": "run-uc088-pack-subsequent-recipient-ledger-no-db.php.log",
+      "sha256": "0ea20339cb55aa247f6cbd344d7d5d4d3d95410ff24e7b42789a2a48691fc369",
+      "tail": [
+        "UC088 subsequent single-recipient ledger: 43 PASS (pure, no DB/bank)."
+      ]
+    },
+    {
+      "runner": "run-uc088-party-locked-preview-integrity-no-db.php.log",
+      "sha256": "c1ca6df50c196d4b1d8e456d1a3571658c7aa3cf7b27f8874845df6cf066ef1b",
+      "tail": [
+        "UC088 locked complete commercial party reference preview: 28 PASS (fake PDO, no DB)."
+      ]
+    },
+    {
+      "runner": "run-uc088-party-locked-preview-static.cjs.log",
+      "sha256": "ed0148d6101656384e16d30349d44ed481366a48aa4d1a847e8110013c3e266c",
+      "tail": [
+        "PASS UC088 locked preview: guard prevents partial replay",
+        "PASS UC088 locked preview: not an issuer or bank writer",
+        "PASS UC088 locked preview: no flag can turn preview into writer",
+        "UC088 locked preview source: 19/19 PASS; PHP/SQL not executed."
+      ]
+    },
+    {
+      "runner": "run-uc088-party-reference-locked-static.cjs.log",
+      "sha256": "8ba139964ae6bc38852016951a271327a05013818b3ec29c891fb3c843f72076",
+      "tail": [
+        "PASS UC088 party reference: native fake PDO test exercises actual repository",
+        "PASS UC088 party reference: fake PDO only accepts locked SELECTs",
+        "PASS UC088 party reference: fake PDO detects invalid historical bank exposure",
+        "UC088 locked fiscal party reference static: 30/30 PASS (no native PHP/MySQL)."
+      ]
+    },
+    {
+      "runner": "run-uc088-payment-single-recipient-mysql.php.log",
+      "sha256": "00961d98369a9fa4ea47d173238f60871fc59948e1eea4cb92965b4b4138159b",
+      "tail": [
+        "[PASS] testLegacyMixedReceiptCannotReplayOrAcquireNewAliases",
+        "[PASS] testPublicInvoiceIssuerCannotDropExplicitPaymentRecipientScope",
+        "",
+        "6 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "run-uc088-payment-single-recipient-no-db.php.log",
+      "sha256": "996520a7eb96528c727e15d494bd4f11b8715edd33df366a7b3d16517a646566",
+      "tail": [
+        "[PASS] Even matching fingerprint cannot hide a second stored invoice allocation",
+        "[PASS] Empty replay allocation family cannot hide stored recipient assignments",
+        "",
+        "33 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "run-uc088-recipient-api-no-db.php.log",
+      "sha256": "5163bb4e16ccb44383ed89832bc174a03cad9f856ebe9f1b2a6f2a0c0eb671ff",
+      "tail": [
+        "UC088 authenticated recipient API contracts: 28 PASS (no DB/network)."
+      ]
+    },
+    {
+      "runner": "run-uc088-recipient-notification-mysql.php.log",
+      "sha256": "16f50b854a3fe7bdd042d1cfc3a44fb611398f85abe503a804b19f20d57e3b05",
+      "tail": [
+        "[PASS] testFiscalContactAndDocumentsAreScopedToEachOriginalReceipt",
+        "[PASS] testConfirmedMoneyRemainsConfirmedBeforePostcommitWorkerProjection",
+        "",
+        "2 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "run-uc088-recipient-notification-no-db.php.log",
+      "sha256": "441469af399aaf94cd33ddb0dce53425e77134c67fd3b065eb2451097b1b0639",
+      "tail": [
+        "UC088 scoped recipient notifications and return status: 69 PASS (synthetic PDO, no SMTP/network)."
+      ]
+    },
+    {
+      "runner": "run-uc088-recipient-pay-browser-http-mysql.php.log",
+      "sha256": "e23fba0d756fe1c9ca7a5a7d6101e6d1c65ca68ce9ca7f4a1f23a96306539d00",
+      "tail": [
+        "[PASS] PAY router, form consent, lost-response recovery, signed SIF, two recipients/two receipts, return and completed balance",
+        "1 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "run-uc088-recipient-payment-consent-static.cjs.log",
+      "sha256": "d2126b5e2a5363c176174df2d0b5278e35bb4b1585724fe128109bb23b2e141a",
+      "tail": [
+        "PASS UC088 consent: payer spoofing and stale consent negative",
+        "PASS UC088 consent: per-receiver overspend negative",
+        "PASS UC088 consent: original planner rejects cross-receiver overspend",
+        "UC088 confirmed receiver-scoped PACK payment static: 23/23 PASS (no native PHP)."
+      ]
+    },
+    {
+      "runner": "run-uc088-recipient-scoped-flow-mysql.php.log",
+      "sha256": "0a56443d65b6a94cd750b924e5f20fe8875e4eb05b80668e2be9f08e21bcd72f",
+      "tail": [
+        "[PASS] testConcurrentConflictingRequestsCannotDoubleReserveOneBalance",
+        "[PASS] testConcurrentCallbackReplaysDoNotDuplicateFiscalOrEconomicGraph",
+        "",
+        "18 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "run-uc088-recipient-scoped-intent-mysql.php.log",
+      "sha256": "d3761c9619437cb1ad5284ab7e6102d1873ed32db1dbd99efbb51577d1e9191e",
+      "tail": [
+        "[PASS] testPackWithDifferentLearnersCanSelectOneFiscalRecipient",
+        "[PASS] testOldGenericWriterCannotAcceptTheNewProtocol",
+        "",
+        "9 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "run-uc088-recipient-separated-payment-slices-no-db.php.log",
+      "sha256": "e0dc6d4680b7a095ffd42de79d58dde149c29ceaad5a100b41956a2b351089cf",
+      "tail": [
+        "DEC-UC088 separated PACK payment slice pure: 51 PASS (no DB/REDSYS)."
+      ]
+    },
+    {
+      "runner": "run-uc088-recipient-signed-http-mysql.php.log",
+      "sha256": "11c734a73394f9da985ecd9a4cd9c39e76e00527527cbac32f87c033bf6ed90f",
+      "tail": [
+        "[PASS] Signed HTTP scope/intent/status, permissions, nonce, authoritative WEB and actual bank worker",
+        "1 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "run-uc088-retired-one-charge-multirecipient-no-db.php.log",
+      "sha256": "bae1b0918b90bb5a61393fb5ca4ada77aadcc6d08e72a490fb70efdf6bf99bd5",
+      "tail": [
+        "UC088 retired single-CHARGE multi-recipient planner: 4/4 PASS (no SQL)."
+      ]
+    },
+    {
+      "runner": "run-uc088-scoped-settlement-contract-no-db.php.log",
+      "sha256": "dab94b2c5ecc99a9076839bf41ade8fead42f05cc1eb21140499cc3d5121584e",
+      "tail": [
+        "PASS ownership provenance covers only this receipt selection",
+        "PASS money owner follows declared payer, not invoice identity",
+        "PASS owner evidence is stable under frozen JSON object ordering",
+        "UC088 scoped settlement contract: 45 PASS (native PHP, no database/bank)."
+      ]
+    },
+    {
+      "runner": "run-uc088-selected-enrollment-post1208-static.cjs.log",
+      "sha256": "d58d5684cf27d41898435ba257740223ebe4986e7ff40b5d3e48e7387eebb58e",
+      "tail": [
+        "PASS UC088 selected subset: binder native test covers 702 alone",
+        "PASS UC088 selected subset: binder test rejects cross receiver, excess and missing list",
+        "PASS UC088 selected subset: no SQL, bank call or state writes in pure planner/binder",
+        "UC088 selected enrollment payment composite static: 27/27 PASS (PHP native not executed)."
+      ]
+    },
+    {
+      "runner": "run-uc088-selected-first-split-reader-static.cjs.log",
+      "sha256": "194d93c413330d00353d713f045da54a1c32384e725a1f4864b099d90194ca02",
+      "tail": [
+        "PASS UC088 reader: native runner checks historic invoices on unselected members",
+        "PASS UC088 reader: native pure runner protects missing receiver from charging",
+        "PASS UC088 reader: no SIF side effects in reader",
+        "UC088 selected SIF-locked first split reader static: 29/29 PASS (native PHP/MySQL deferred)."
+      ]
+    },
+    {
+      "runner": "run-uc088-shared-fiscal-documents-no-db.php.log",
+      "sha256": "494dddb284be5748d0e09d76870c162eed925be4326c9515143ebaf3bf8e6dfb",
+      "tail": [
+        "PASS missing AEAT status rejected",
+        "PASS duplicate fiscal document rejected",
+        "PASS canonical uppercase UUID projection",
+        "UC-088 fiscal document projection: 21 PASS, 0 FAIL (pure, no DB)"
+      ]
+    },
+    {
+      "runner": "run-uc088-shared-recipient-scope-mysql.php.log",
+      "sha256": "d0d5020c139f71c4d44bc07dec03082082b73fc21013bcd81ca7a8ae6651512e",
+      "tail": [
+        "[PASS] testSelectionUsesOnlyConfirmedSelectedEnrollmentCapacity",
+        "[PASS] testSingleParticipantGroupIsAValidCompleteFamily",
+        "",
+        "4 passed, 0 failed"
+      ]
+    },
+    {
+      "runner": "run-uc088-subsequent-invoice-level-bridge-no-db.php.log",
+      "sha256": "8d79ce7a89ec3de2878823e92afd966587f07e12113ae76668a1f61cf43509f5",
+      "tail": [
+        "UC088 subsequent receipt from SIF invoice-level history: 15/15 PASS (pure/no DB)."
+      ]
+    },
+    {
+      "runner": "run-uc088-subsequent-invoice-level-bridge-static.cjs.log",
+      "sha256": "22732a57a0010421ee3edd58e0e5ab326d32bfc5222077af8b0daf0cf2f0da79",
+      "tail": [
+        "PASS UC088 next bridge: runner includes exact invoice coverage mismatch",
+        "PASS UC088 next bridge: runner rejects cross-recipient past CHARGE",
+        "PASS UC088 next bridge: runner refuses bank unassigned cents",
+        "UC088 next SIF invoice-level reconciliation bridge: 16/16 PASS (static only)."
+      ]
+    },
+    {
+      "runner": "run-uc088-unconfirmed-member-first-split-static.cjs.log",
+      "sha256": "3faa84c395d149dd9e39ead59ce571045dbae095f0478c0a6ea01ba20ea04766",
+      "tail": [
+        "PASS UC088 unconfirmed: strict reader and explicit selected mode remain separate",
+        "PASS UC088 unconfirmed: selected reader verifies fiscal ownership before the selected planner",
+        "PASS UC088 unconfirmed: pure factory never touches bank, SQL or issuer",
+        "UC088 selected first split while other recipient not known: 26/26 PASS (native PHP/SQL not run)."
+      ]
+    },
+    {
+      "runner": "run-uc088-worker-frozen-scoped-receiver-static.cjs.log",
+      "sha256": "3e8ebd7d780ed729534e37027c998a763ae5d291ee81b09dfabfa541a54e9e86",
+      "tail": [
+        "PASS UC088 worker: synthetic runner covers null item list",
+        "PASS UC088 worker: intent ingress already blocks per-slice fields",
+        "PASS UC088 worker: guard is pure and cannot issue/charge",
+        "UC088 worker frozen scoped-receiver static: 17/17 PASS (native PHP deferred)."
+      ]
+    },
+    {
+      "runner": "run-uc088-worker-result-classifier-no-db.php.log",
+      "sha256": "d941210716cc00c9708d247fef66fae5e079df3f0dca3a322f32cd3a488aa0f1",
+      "tail": [
+        "PASS incident string terminal contract stays available",
+        "PASS retry string terminal contract stays available",
+        "PASS success without UUID payment still rejected",
+        "UC-088 Redsys terminal + fiscal projection: 9 PASS, 0 FAIL (pure no DB)"
+      ]
+    },
+    {
+      "runner": "run-uc088-worker-single-recipient-boundary-no-db.php.log",
+      "sha256": "202f931823cfd2c837152e95b0c64be5c2212ac3d9e3b257afa2ecbab697f974",
+      "tail": [
+        "PASS nested inscription fiscal_recipient",
+        "PASS nested inscription recipient_key",
+        "PASS malformed nested inscription",
+        "UC-088 worker fiscal scope guard: 54 PASS, 0 FAIL (pure, no DB)"
+      ]
+    },
+    {
+      "runner": "uc088_recipient_return_browser_test.cjs.log",
+      "sha256": "0b90300a137d54ca32707e76abf75ccfd4a776a1013dfd0948836dc23d37b12a",
+      "tail": [
+        "UC088 recipient return browser: 40 PASS (DOM and transport doubles; no network)."
+      ]
+    },
+    {
+      "runner": "web.log",
+      "sha256": "2ad0cadbc10f42c084f80399dd769f91c3ded8e333d00f4e0778a4a3819f8cfa",
+      "tail": [
+        "UC088 recipient checkout: 69 PASS (sessions, signed client, selection and return; no network/database)."
+      ]
+    }
+  ],
+  "mysql_tests_passed": 41,
+  "mysql_runners": 7,
+  "native_runners": 22,
+  "static_runners": 16,
+  "web_php_assertions": 69,
+  "external_services": false,
+  "deployed": false
+}
