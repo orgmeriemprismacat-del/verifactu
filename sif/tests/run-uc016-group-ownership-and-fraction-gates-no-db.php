@@ -96,6 +96,28 @@ $tests = [
         ), 409);
         if ($sif->queries !== 0 || $web->queries !== 0) throw new RuntimeException('Nested selector reached SQL');
     },
+    'UC-088: hidden recipient maps never reach GRUP SQL or a Redsys order' => static function (): void {
+        putenv('PRISMA_UC130_ENABLED=0');
+        foreach ([
+            'recipient_map' => [],
+            'recipient_partitions' => null,
+            'billing_by_inscription' => false,
+            'recipient_scoped_protocol' => 'UC088_V1',
+        ] as $field => $value) {
+            $sif = new Uc016GroupBoundaryPdo();
+            $web = new Uc016GroupBoundaryPdo();
+            uc016GateConflict(static fn () => uc016BoundaryService()->create(
+                $sif, $web, [
+                    'idpag' => 1500,
+                    'requested_amount' => '80.00',
+                    'audit_context' => ['signed_input' => ['fiscal_selection' => [$field => $value]]],
+                ]
+            ), 409);
+            if ($sif->queries !== 0 || $web->queries !== 0) {
+                throw new RuntimeException('Hidden recipient map reached SQL for ' . $field);
+            }
+        }
+    },
     'UC-088: excessive input nesting fails before any Redsys or repository access' => static function (): void {
         putenv('PRISMA_UC130_ENABLED=0');
         $sif = new Uc016GroupBoundaryPdo();
