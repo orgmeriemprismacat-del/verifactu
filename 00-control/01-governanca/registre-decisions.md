@@ -1,5 +1,12 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC088-FUSIO-2026-10-27-02 — integració autoritzada
+
+**ACORDADA expressament:** «integra-la amb el main». Autoritza publicar i fusionar la implementació local UC-088 preservant main, els controls UC020b/UC087/UC130 i les proteccions del repositori. Supera únicament la restricció de fusió del desenvolupament anterior; sense desplegament, flags ni migracions de hosting. [Decisió, reconciliació i proves](DEC-UC088-FUSIO-2026-10-27-02.md).
+
+## 2026-10-27 · DEC-UC088-IMPLEMENTACIO-2026-10-27-01 — completar el desenvolupament
+
+**ACORDADA: encàrrec exprés de la responsable**, «continua implementant fins acabar la implementacio del cas», després del lliurament parcial UC-088. Es completa el circuit tècnic de selecció i consentiment, binding fiscal, intents independents, callback i liquidació atòmica, notificacions i recuperació. S'aplica DEC-UC088 de 20/10, sense nova qualificació fiscal ni revisió manual addicional. Desenvolupament i proves locals; verificació de hosting, fusió, flags i desplegament són estats separats. [Abast, criteris tècnics i traçabilitat](DEC-UC088-IMPLEMENTACIO-2026-10-27-01.md).
 ## 2026-10-27 · DEC-UC081-INTEGRACIO-MAIN-2026-10-27-02
 
 **ACORDADA expressament per la responsable:** «integra amb el main doncs»,

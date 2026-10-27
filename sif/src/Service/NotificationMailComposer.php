@@ -16,6 +16,7 @@ final class NotificationMailComposer
     public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot): array
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
+        if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);
         if ($code === 'COURSE_CHANGE_CONFIRMED') return (new UsocCourseChangeNoticeComposer())->prepare($sif,$legacy,$row);
         $version = (string) ($row['TEMPLATE_VERSION'] ?? '');
         if (!in_array($version, ['1', 'v1'], true)) {

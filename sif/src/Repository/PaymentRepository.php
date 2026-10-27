@@ -196,6 +196,7 @@ final class PaymentRepository
 
     public function createPayment(\PDO $db, array $payload): array
     {
+        (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db, $payload);
         // Includes canonical issuers and credit compensation that call the
         // repository directly instead of the generic PaymentService facade.
         \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$payload);
