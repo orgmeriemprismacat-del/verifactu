@@ -5,6 +5,10 @@ const path = require('node:path');
 const root = path.resolve(__dirname, '../..');
 const journal = fs.readFileSync(path.join(root, 'web/inc/Uc091GroupTierQuoteJournal.php'), 'utf8');
 const negative = fs.readFileSync(path.join(root, 'web/tests/uc091_group_journal_strict_fetch_fake_mysqli_no_db.php'), 'utf8');
+const priceReader = fs.readFileSync(path.join(root, 'web/inc/Uc091GroupTierQuoteReader.php'), 'utf8');
+const priceGuard = fs.readFileSync(path.join(root, 'web/inc/Uc118GroupCurrentPriceGuard.php'), 'utf8');
+const fakeReader = fs.readFileSync(path.join(root, 'web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php'), 'utf8');
+const fakePrice = fs.readFileSync(path.join(root, 'web/tests/uc118_group_current_price_reader_fake_db.php'), 'utf8');
 let pass = 0;
 const ok = (v, label) => { assert.ok(v,label); ++pass; };
 const section = (start, next) => {
@@ -47,4 +51,35 @@ ok(negative.includes("members-incomplete-clean-eof") &&
   negative.includes("members-extra-row"), 'fake mysqli covers missing/extra enrollment rows');
 ok(!/new MailSMTPComvive|reserveIdPag\(|commitTransaction\(/.test(journal),
   'UC091 journal never performs irreversible financial or messaging effects');
+// The quote *reader* also runs before SMTP and must never mistake false
+// (error) for null (clean EOF) at its transaction, clock, edition or tier reads.
+ok(priceReader.includes("$first !== true || $preflight->errno !== 0"),
+  'quote reader rejects failed active transaction lookup');
+ok(priceReader.includes("$preflight->fetch() !== null || $preflight->errno !== 0"),
+  'quote reader requires clean transaction EOF');
+ok(priceReader.includes("$clockRow !== true || $query->errno !== 0"),
+  'server database clock requires one verified row');
+ok(priceReader.includes("$query->fetch() !== null || $query->errno !== 0"),
+  'server database clock requires complete EOF');
+ok(priceReader.includes("while (($fetched = $edition->fetch()) === true)"),
+  'quote reader rejects failed edition reads');
+ok(priceReader.includes("$fetched !== null || $edition->errno !== 0"),
+  'quote reader edition read cannot silently truncate');
+ok(priceReader.includes("while (($fetched = $tiers->fetch()) === true)"),
+  'quote reader rejects failed scoped-tier reads');
+ok(priceReader.includes("$fetched !== null || $tiers->errno !== 0"),
+  'quote reader tier catalog cannot silently truncate');
+ok(priceReader.includes("!$tiers->bind_result(") && priceReader.includes("!$edition->bind_result("),
+  'both authoritative quote result bindings checked');
+ok(!/while\s*\(\$(?:edition|tiers)->fetch\(\)\)/.test(priceReader),
+  'legacy ambiguous quote read loops absent');
+ok(priceGuard.includes("while (($fetched = $stmt->fetch()) === true)"),
+  'UC118 locked tier recheck only accepts successful rows');
+ok(priceGuard.includes("$fetched !== null || $stmt->errno !== 0"),
+  'UC118 locked tier recheck rejects failed reads even with errno=0');
+ok(fakeReader.includes("public function fetch(): ?bool") &&
+  fakeReader.includes("public int $errno = 0"), 'UC091 fake reader models real null EOF');
+ok(fakePrice.includes("public function fetch(): ?bool") &&
+  fakePrice.includes("public int $errno = 0"), 'UC118 fake reader models real null EOF');
+
 console.log('UC091 strict mysqli fetch source contract: ' + pass + ' PASS / 0 FAIL (no DB)');
