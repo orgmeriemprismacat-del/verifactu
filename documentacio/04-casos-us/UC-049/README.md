@@ -1,5 +1,7 @@
 # UC-049 · Enviar factura, document o avís per correu
 
+> **27/10 · Coherència de correu iniciat o acceptat:** [27 — PENDING/FAILED/CANCELLED no poden ocultar un intent SMTP SENDING/SENT](27-coherencia-intents-smtp-2026-10-27.md). Lector d'estat i cancel·lació QA ara fallen tancats davant intents contradictoris; cinc regressions addicionals escrites però no executades nativament en aquest HEAD. No s'ha autoritzat cap enviament real a destinataris externs ni superat el bloqueig #1374.
+
 > **27/10 · Cancel·lar només avisos QA no enviats:** [26 — HMAC actor original, lock de cua i auditoria](26-cancelacio-qa-pendent-2026-10-27.md). Implementats servei, API privada DEV, bridge intranet amb CSRF, client signat, manifest i test de fake PDO. `PENDING → CANCELLED` o replay; `SENDING/SENT/FAILED` bloquejats, cap segon SMTP. **24/24 comprovacions estàtiques** sobre les fonts Git; runner PHP natiu i MySQL/HMAC E2E pendents. No habilita enviaments a clients reals ni resol la política pendent #1374.
 
 > **27/10 · Integritat de PDF automàtic i SQL segur:** [25 — Custòdia canònica i errors de PDO](25-custodia-adjunts-i-errors-pdo-2026-10-27.md). PACK/REGAL llegeixen els PDF amb `PrivateDocumentStore::readVerified()`, amb control de symlinks i bytes; les consultes de factura, responsable GRUP i correu QA rebutgen errors `prepare/execute/fetch` silenciosos. Proves pures afegides i lints/runner declarats; **21/21 comprovacions estructurals de fonts exactes**, no suites natives executades. No s'ha activat correu a receptors reals ni canviat el contracte de #1374.
