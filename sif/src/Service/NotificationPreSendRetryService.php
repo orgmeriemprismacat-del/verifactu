@@ -15,7 +15,7 @@ final class NotificationPreSendRetryService
     {
         $operator = trim($operator);
         $reason = strtoupper(trim($reason));
-        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $uuid) !== 1)
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $uuid) !== 1
             || preg_match('/^[A-Za-z0-9._@-]{3,80}$/D', $operator) !== 1
             || preg_match('/^[A-Z0-9._:-]{4,80}$/D', $reason) !== 1) {
             throw new \InvalidArgumentException('Invalid manual notification retry authorization');
