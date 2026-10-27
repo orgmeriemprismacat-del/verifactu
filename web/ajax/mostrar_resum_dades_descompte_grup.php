@@ -81,6 +81,9 @@ try {
     if ($error->getMessage() === 'GRUP requereix almenys tres participants') {
         http_response_code(422);
         echo '<p>El grup requereix almenys tres participants.</p>';
+    } elseif ($error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') {
+        http_response_code(422);
+        echo '<p>El grup no pot superar 2.000 participants.</p>';
     } else {
         http_response_code(503);
         echo '<p>No es pot carregar el resum del grup.</p>';
