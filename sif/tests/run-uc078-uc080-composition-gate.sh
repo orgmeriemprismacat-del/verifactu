@@ -72,5 +72,7 @@ node sif/tests/uc078-uc080-gate-coverage.test.cjs
 
 # New QA-only cross-layer check; never edit the owner #1363 JS/proxy here.
 node --check intranet/js/alumnes-factura.js
+node --check intranet/tests/uc080-pdf-download-ui.test.cjs
 node --check sif/tests/uc078-uc080-recipient-pdf-contract.test.cjs
+node intranet/tests/uc080-pdf-download-ui.test.cjs
 node sif/tests/uc078-uc080-recipient-pdf-contract.test.cjs
