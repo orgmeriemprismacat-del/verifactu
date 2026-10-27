@@ -43,7 +43,7 @@ const checks = [
   ['UC049-03', 'delivery', ['ALREADY_SENT', 'FAILED_REQUIRES_REVIEW', 'CANCELLED_OBSOLETE', 'function cancelPending(', 'function complete(']],
   ['UC049-04', 'composer', ['PACK_PAYMENT_CONFIRMED', 'PACK_RECEIPT_CONFIRMED', 'GROUP_RECEIPT_CONFIRMED', 'GIFT_PAYMENT_CONFIRMED']],
   ['UC049-05', 'composer', ['hash_equals(', 'CHARGE', 'CONFIRMED', 'recipient', 'RECIPIENT_HASH']],
-  ['UC049-06', 'composer', ["TIPUS = 'PDF' AND ESTAT = 'READY'", 'HASH_FITXER', 'file_get_contents(', 'realpath(', 'WAIT_DOCUMENT']],
+  ['UC049-06', 'composer', ["TIPUS = 'PDF' AND ESTAT = 'READY'", 'STORAGE_REF', 'HASH_FITXER', 'PrivateDocumentStore($root)', 'readVerified($path, $storedHash)', 'WAIT_DOCUMENT']],
   ['UC049-07', 'worker', ['APPROVED_CODES', 'SIMULATED_READY', 'FAILED_PRE_SEND', 'AMBIGUOUS_REVIEW', 'ACCEPTED_UNRECORDED_REVIEW']],
   ['UC049-08', 'worker', ['$this->delivery->claim(', '$this->transport->send(']],
   ['UC049-09', 'transport', ['dev_test_recipient', 'addStringAttachment(', 'MessageID', 'SMTPAuth', '$mail->send()']],
@@ -87,6 +87,21 @@ if (sources.course !== undefined) {
   } else {
     console.log('PASS UC049-15: COURSE terminal read before claim and SMTP');
     passed++;
+  }
+}
+// Fiscal PDF bytes must never be opened via a second unsafe file reader.
+if (sources.composer !== undefined) {
+  const c = sources.composer;
+  const begin = c.indexOf('private function readyInvoicePdf(');
+  const end = c.indexOf('private function find(', begin);
+  const read = begin >= 0 && end > begin ? c.slice(begin, end) : '';
+  if (read.includes('new PrivateDocumentStore($root)')
+      && read.includes('->readVerified($path, $storedHash)')
+      && !read.includes('file_get_contents(')
+      && !read.includes('realpath(')) {
+    ++passed; console.log('PASS UC049-CUSTODY: canonical private read, no parallel filesystem bypass');
+  } else {
+    ++failed; console.error('FAIL UC049-CUSTODY: fiscal attachment bypasses canonical private custody');
   }
 }
 // The historical GROUP branch empties invoiceIds but the shared tail adds
