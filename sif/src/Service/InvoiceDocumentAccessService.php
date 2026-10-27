@@ -50,7 +50,13 @@ final class InvoiceDocumentAccessService
         $relations = $this->invoices->findRelations($this->db, $uuidFactura);
 
         if ($invoice === null || !$this->authorization->canDownload($actor, $invoice, $relations, $document)) {
-            $this->audit($actor, $document, 'DENIED', 'INVOICE_SCOPE');
+            // UC-078 owns the PDF-only authorization policy; UC-080 owns the
+            // audit reason. Distinguish a forbidden delivery format from an
+            // invoice-scope denial without changing the generic HTTP 403.
+            $type = $document['TIPUS'] ?? null;
+            $formatApproved = is_string($type) && strtoupper($type) === 'PDF';
+            $this->audit($actor, $document, 'DENIED',
+                $formatApproved ? 'INVOICE_SCOPE' : 'DOCUMENT_FORMAT_NOT_APPROVED');
             throw SifException::forbidden('Document access denied');
         }
 
