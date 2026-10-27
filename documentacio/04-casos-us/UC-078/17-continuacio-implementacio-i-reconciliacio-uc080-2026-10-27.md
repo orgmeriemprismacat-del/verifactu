@@ -53,6 +53,10 @@ Els serveis SIF nous de document no provenen d'una còpia desplegable `codi-driv
 
 **TOTAL ACTUAL ACREDITAT: 51/51 PASS de contractes purs i 5/5 sintaxi**. [Evidència del tall actual](../../05-proves-i-evidencies/UC-078/2026-10-27-document-invoice-binding-no-db.json). L'[evidència PDF-only inicial](../../05-proves-i-evidencies/UC-078/2026-10-27-pdf-only-access-no-db.json) és històrica (blob intermedi anterior a `f5d9172e`); no sumar-la dues vegades. No es confonen proves locals independents d'UC-036 amb execucions actuals.
 
+## Compatibilitat posterior coordinada amb UC-080 (mateix dia)
+
+La [PR #1363](https://github.com/orgmeriemprismacat-del/verifactu/pull/1363) ha avançat a HEAD `55ad3737407c323bbcaea962d5689ed3315c8a52`, **sense reintroduir cap guard PDF-only al servei**. El seu propi registre acredita una comprovació puntual del blob exacte de política UC-078 `f5d9172e6ea0e3d789aee0f0f338f5c5c199592f` sobreposat a un subconjunt UC-080: **17/17 regressions UC-080 i 4/4 smoke de formats/UUID PASS**. **Evidència d'un altre front, no una reexecució local de #1362 ni un checkout compost complet**; no sumar aquests 21 casos als 51 de la suite UC-078. Aquesta comprovació resol la contradicció de propietat dels talls intermedis, però **no resol el gate de MySQL/HTTP/ACL/host**. El workflow UC-080 [run 40444777420](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40444777420) informa failure amb `steps=null`/sense passos detallats en el connector, de manera que **no acredita una fallada PHP funcional ni un PASS CI**.
+
 ## Pendents de codi, decisions, configuració i proves d'entorn
 
 - **Codi no integrat:** #1362 PDF-only + coherència UUID; #1363 durabilitat audit/claim HMAC; #1288 QA composta. Revisar HEADs simultanis i executar conjunt sobre checkout complet abans de considerar la integració. No duplicar les PR.
