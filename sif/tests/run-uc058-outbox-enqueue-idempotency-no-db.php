@@ -114,7 +114,7 @@ final class Uc058EnqueueProbeStatement extends PDOStatement
             || ($this->db->scenario === 'created_fetch_error' && $this->db->inserts > 0)) {
             return false;
         }
-        if ($this->db->scenario === 'existing') {
+        if (in_array($this->db->scenario, ['existing', 'existing_multiple'], true)) {
             return $this->db->existingRow();
         }
         if ($this->db->inserts === 0
@@ -122,6 +122,21 @@ final class Uc058EnqueueProbeStatement extends PDOStatement
             return false;
         }
         return $this->db->existingRow();
+    }
+
+    #[\ReturnTypeWillChange]
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args)
+    {
+        $row = $this->fetch($mode);
+        if ($row === false) {
+            // A failed fetch may be reported as [] by PDO in SILENT mode;
+            // the repository must inspect the SQLSTATE separately.
+            return [];
+        }
+        if ($this->db->scenario === 'existing_multiple') {
+            return [$row, $row];
+        }
+        return [$row];
     }
 
     public function errorCode(): ?string
@@ -164,6 +179,7 @@ foreach ([
     'insert_row_zero', 'insert_row_two',
     'created_missing', 'created_read_failed', 'created_fetch_error',
     'created_mismatch', 'created_uuid_mismatch',
+    'existing_multiple',
     'duplicate_missing', 'duplicate_mismatch',
 ] as $scenario) {
     $db = new Uc058EnqueueProbePdo($scenario);
