@@ -2978,3 +2978,15 @@ hosting, flags ni nova fiscalitat. Traça, resolució de conflictes i comprovaci
 al dossier UC-029a i a la PR d'integració; el SHA efectiu es verifica després de
 la fusió. SUPERADA la limitació anterior de no haver fet commit/merge, no els
 límits operatius o fiscals.
+
+## 27/10/2026 — EXEC-UC015-UC088-CONCILIACIO-PR1346-2026-10-27-03
+
+La responsable demana «llavors podem fer la integracio amb el main?». En
+reconsultar GitHub, #1349 ja consta MERGED per `0250a89b0`, amb el circuit
+PACK/GRUP per receptor de DEC-UC088-FUSIO-2026-10-27-02. Es conserva aquesta
+implementació canònica i es retira #1346 com a alternativa superada; els seus
+commits i proves històrics es conserven, sense portar un segon executor/flag.
+[Conciliació, cobertura i evidència](../../documentacio/04-casos-us/UC-088/22-conciliacio-pr1346-main-2026-10-27.md).
+23 runners PHP i 16 JavaScript PASS sobre main; arbre idèntic al head de #1349.
+No hi ha modificacions productives ni nova regla fiscal. Hosting i desplegament
+pendents; cap activació, DDL operatiu o pagament real.
