@@ -1,26 +1,11 @@
 <?php
-// Preparatory endpoint: canonical Moodle/Date dependencies and HTTP cutover remain unverified.
-// Keep every method blocked until the audited writer/journal cutover replaces
-// this candidate. No environment flag can enable the unsafe legacy path.
-http_response_code(503);
-header('Content-Type: application/json; charset=utf-8');
-header('Cache-Control: private, no-store, max-age=0');
-header('X-Content-Type-Options: nosniff');
-echo json_encode([
-    'ok' => false,
-    'error_code' => 'UC111_SECRETARY_CUTOVER_PENDING',
-    'mutation_performed' => false,
-    'notification_queued' => false,
-]);
-return;
+// UC-111: the candidate is installed but disabled by default.
+// Both the qualified cutover and the decision flag are required. A separate
+// production flag prevents an accidental PROD activation when testing DEV.
+$root = dirname(__DIR__, 2);
+require_once $root . '/NoviceSecretaryRuntimeGate.php';
 
-
-// UC-111 candidate A111-03 retained below the unconditional main 503.
-// No flag can enable this path: cutover requires separate authorization,
-// dependency reconciliation, MySQL and real HTTP/HMAC/SMTP evidence.
-// UC-111: candidate A111-03 remains OFF until a separate, authorized
-// deployment/cutover. A flag definition here does NOT activate the route.
-if (getenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED') !== '1') {
+if (!NoviceSecretaryRuntimeGate::fromEnvironment()) {
     http_response_code(503);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: private, no-store, max-age=0');
@@ -33,12 +18,22 @@ if (getenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED') !== '1') {
     ]);
     return;
 }
+
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    http_response_code(405);
+    header('Allow: POST');
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, no-store, max-age=0');
+    echo json_encode(['ok' => false, 'error_code' => 'METHOD_NOT_ALLOWED']);
+    return;
+}
+
 // UC-111: secretary decision cutover.
 // The legacy mutation is mail-free; the SIF projection/journal is awaited
 // before reporting complete success. SMTP is deliberately decoupled.
 // The canonical session bootstrap revalidates the current DB credentials,
 // roles and serialized-class allowlist before any WEB/SIF operation.
-$root = dirname(__DIR__, 2);
+try {
 require_once $root . '/LegacyInvoiceReadContext.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/LegacyConnexioWeb.php';
@@ -48,13 +43,6 @@ require_once $root . '/LegacyNoviceValidationLookup.php';
 require_once $root . '/SifAuthenticatedActor.php';
 require_once $root . '/SifInternalNovicePromotionClient.php';
 require_once $root . '/NoviceValidationRequestMemo.php';
-
-try {
-	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
-		header('Allow: POST');
-		http_response_code(405);
-		throw new Exception('Error: mètode no permès.');
-	}
 
 	[$secretaryUser, $secretaryIntranet] = LegacyInvoiceReadContext::open('/alumnes/validar-descomptes/');
 	LegacyInvoiceMutationAuthorization::assertSameOrigin();
@@ -69,8 +57,8 @@ try {
 		throw new Exception('Error: token CSRF no vàlid.');
 	}
 
-	$rolsEdicio = (string) $_SESSION['intranet']->consultaRolsEdiicio('/alumnes/validar-descomptes/');
-	if ($rolsEdicio === '' || !$_SESSION['usuari']->tePermisVisualitzacio($rolsEdicio)) {
+	$rolsEdicio = (string) $secretaryIntranet->consultaRolsEdiicio('/alumnes/validar-descomptes/');
+	if ($rolsEdicio === '' || !$secretaryUser->tePermisVisualitzacio($rolsEdicio)) {
 		http_response_code(403);
 		throw new Exception('Error: no tens permisos per validar docents novells.');
 	}
@@ -86,7 +74,7 @@ try {
 		throw new Exception('Error: inscripció no vàlida.');
 	}
 
-	if (!in_array((string) $verificatRaw, ['0', '1'], true)) {
+	if (!in_array($verificatRaw, ['0', '1', 0, 1], true)) {
 		http_response_code(422);
 		throw new Exception('Error: decisió de validació no vàlida.');
 	}
@@ -130,11 +118,16 @@ try {
 
 	if ($currentLegacyStatus === 0) {
 		$web = new LegacyConnexioWeb();
-		$web->connectarBD();
 		try {
+			$web->connectarBD();
+			if (!$web->connexio instanceof mysqli || !$web->connexio->set_charset('utf8mb4')) {
+				throw new RuntimeException('UC111_WEB_CONNECTION_UNTRUSTED', 503);
+			}
 			$write = (new LegacyNoviceDecisionWriter())->apply($web->connexio, $idInsc, $verificat);
 		} finally {
-			$web->desconectarBD();
+			if ($web->connexio instanceof mysqli) {
+				$web->desconectarBD();
+			}
 		}
 		$resultat = $write['status'] === 'REUSED'
 			? 'La decisió de docent novell ja constava aplicada al sistema WEB.'
@@ -164,6 +157,9 @@ try {
 		$requestId, $idInsc, $verificat, $actorId, $resultat
 	);
 
+	header('Content-Type: text/plain; charset=utf-8');
+	header('Cache-Control: private, no-store, max-age=0');
+	header('X-Content-Type-Options: nosniff');
 	echo $resultat;
 
 } catch (Throwable $error) {
