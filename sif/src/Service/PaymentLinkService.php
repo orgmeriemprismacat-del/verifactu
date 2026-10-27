@@ -53,13 +53,8 @@ final class PaymentLinkService
             $plainToken,
             $tokenHash
         ): array {
-            $operation = $this->operations->findByUuid($db, $uuidOperation, true);
-            if ($operation === null) {
-                throw SifException::notFound('Commercial operation not found for payment link');
-            }
-            (new LateDiscountPendingReviewFence())->assertReady(
-                $db, (string) $operation['UUID_OPERATION']
-            );
+            $operation = (new LateDiscountPaymentLinkReviewBoundary())
+                ->lockAndAssert($db, $this->operations, $uuidOperation);
             $this->assertSchoolTakeoverNotCommitted($db, $operation);
             $this->assertPayableOperation($operation);
 
@@ -129,9 +124,21 @@ final class PaymentLinkService
         $tokenHash = hash('sha256', $plainToken);
 
         return $this->transactions->run(function (\PDO $db) use ($tokenHash, $accessedAt): array {
-            $link = $this->links->findByTokenHash($db, $tokenHash, true);
-            if ($link === null) {
+            // Do NOT lock the bearer link first: enrollment/payment writers
+            // lock FLOW -> OPERATION -> LINK. Discover only the operation ID,
+            // then acquire the enrollment mutex and recheck the locked link.
+            $prior = $this->links->findByTokenHash($db, $tokenHash, false);
+            if ($prior === null) {
                 throw SifException::notFound('Payment link not found');
+            }
+            $operation = (new LateDiscountPaymentLinkReviewBoundary())
+                ->lockAndAssert($db, $this->operations,
+                    (string)($prior['UUID_OPERATION'] ?? ''));
+            $link = $this->links->findByTokenHash($db, $tokenHash, true);
+            if ($link === null
+                || ($link['UUID_PAYMENT_LINK'] ?? null) !== ($prior['UUID_PAYMENT_LINK'] ?? null)
+                || ($link['UUID_OPERATION'] ?? null) !== ($prior['UUID_OPERATION'] ?? null)) {
+                throw SifException::conflict('UC090 payment link changed after enrollment review lock');
             }
             if ((string) $link['STATUS'] !== 'ACTIVE') {
                 throw SifException::forbidden('Payment link is not active');
@@ -142,17 +149,8 @@ final class PaymentLinkService
                 throw SifException::forbidden('Payment link has expired');
             }
 
-            $operation = $this->operations->findByUuid(
-                $db,
-                (string) $link['UUID_OPERATION'],
-                true
-            );
-            if ($operation === null) {
-                throw SifException::notFound('Commercial operation for payment link not found');
-            }
-            (new LateDiscountPendingReviewFence())->assertReady(
-                $db, (string) $operation['UUID_OPERATION']
-            );
+            // The commercial operation and all relevant review sources
+            // have already been re-read under the enrollment-first lock.
             $this->assertSchoolTakeoverNotCommitted($db, $operation);
             $this->assertPayableOperation($operation);
 
