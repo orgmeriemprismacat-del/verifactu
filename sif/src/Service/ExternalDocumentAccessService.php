@@ -55,6 +55,11 @@ final class ExternalDocumentAccessService
                 (string) ($grant['UUID_FACTURA'] ?? ''),
                 new \DateTimeImmutable('now', new \DateTimeZone('UTC'))
             );
+            // The durable CAS claim serializes authorization with revocation
+            // and expiry. A stale SELECT cannot by itself release PDF bytes.
+            $this->grants->claimDownload(
+                $this->db, $grant, (string) $verifiedPrincipal['identity_binding_id'], $requestId
+            );
             $actor['request_id'] = $requestId;
             $actor['correlation_id'] = $requestId;
             $actor['roles'] = []; // Never promote an external user to staff.
