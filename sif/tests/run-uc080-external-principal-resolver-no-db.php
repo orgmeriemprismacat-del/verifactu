@@ -52,7 +52,7 @@ $deny=static function(callable $f,int $code,string $name)use($check):void{
 $a=$call();
 $check(($a['identity_source']??null)==='UC102_VERIFIED' && $a['subject_id']==='person-1',
     'current verified fiscal identity resolved');
-$check($db->bound===['MOODLE','https://campus.example.test','123'],
+$check($db->bound===['MOODLE','https://campus.example.test','123',null,null],
     'principal query binds HMAC-derived campus id and origin');
 $db->rows=[];
 $deny($call,403,'unknown Moodle account denies fiscal access');
