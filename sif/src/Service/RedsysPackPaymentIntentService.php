@@ -27,6 +27,9 @@ final class RedsysPackPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
+        // Ordinary PACK cannot defer rejection of a selected recipient until
+        // after UC-130 has acquired ownership/checkout locks.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag($db,$input['idpag']??null,
             fn():array=>$this->createInternal($db,$input));
     }
