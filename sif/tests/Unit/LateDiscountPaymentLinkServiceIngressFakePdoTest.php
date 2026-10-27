@@ -48,7 +48,6 @@ namespace Prisma\Sif\Repository {
         public function findByTokenHash(\PDO $db,string $hash,bool $lock=false):?array {
             $db->events[]=$lock?'LINK_LOCK':'LINK_PREFLIGHT';
             if($db->link===null)return null;
-            if($lock && $db->mutateLink) return $db->link+['UUID_OPERATION'=>'FOREIGN'];
             return $lock && $db->mutateLink
                 ? array_replace($db->link,['UUID_OPERATION'=>'FOREIGN'])
                 : $db->link;
