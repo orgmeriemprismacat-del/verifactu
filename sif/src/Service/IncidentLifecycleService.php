@@ -110,24 +110,24 @@ final class IncidentLifecycleService
                 'reason_code' => $payload['reason_code'] ?? 'MANUAL_OPEN',
             ]);
 
-            if (!$result['reused']) {
-                $incident = $this->requireIncident($db, (int) $result['incident_id'], true);
-                $this->actions->append($db, [
-                    'incident_id' => (int) $incident['ID'],
-                    'action_type' => 'OPEN',
-                    'previous_status' => null,
-                    'new_status' => 'OPEN',
-                    'severity' => (string) $incident['SEVERITY'],
-                    'assignee_id' => null,
-                    'actor_id' => $actor['actor_id'] ?? null,
-                    'actor_role' => $this->primaryOpenRole($actor),
-                    'reason_code' => $payload['reason_code'] ?? 'MANUAL_OPEN',
-                    'details' => $payload['message'] ?? null,
-                    'evidence' => $payload['evidence'] ?? null,
-                    'correlation_id' => $correlationId,
-                    'idempotency_key' => $this->actionKey('OPEN', $idempotencyKey),
-                ]);
-            }
+            // Lock even on replay. The OPEN event binds evidence and the
+            // authorizing actor, which the incident header hash omits.
+            $incident = $this->requireIncident($db, (int) $result['incident_id'], true);
+            $this->actions->append($db, [
+                'incident_id' => (int) $incident['ID'],
+                'action_type' => 'OPEN',
+                'previous_status' => null,
+                'new_status' => 'OPEN',
+                'severity' => $payload['severity'] ?? 'MEDIUM',
+                'assignee_id' => null,
+                'actor_id' => $actor['actor_id'] ?? null,
+                'actor_role' => $this->primaryOpenRole($actor),
+                'reason_code' => $payload['reason_code'] ?? 'MANUAL_OPEN',
+                'details' => $payload['message'] ?? null,
+                'evidence' => $payload['evidence'] ?? null,
+                'correlation_id' => $correlationId,
+                'idempotency_key' => $this->actionKey('OPEN', $idempotencyKey),
+            ], (bool) $result['reused']);
 
             return $result;
         };

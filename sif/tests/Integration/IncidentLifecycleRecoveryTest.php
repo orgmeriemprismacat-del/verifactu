@@ -38,6 +38,61 @@ final class IncidentLifecycleRecoveryTest
     {
         $v=$this->view($db,$id); Assert::same($status,$v['incident']['ESTAT']); Assert::same($actions,count($v['actions']));
     }
+    public function testOpenReplayRejectsChangedEvidenceWithoutAppending(): void
+    {
+        $db=$this->db(); $s=$this->service($db);
+        $payload=['type'=>'REVIEW','message'=>'Synthetic opening','idempotency_key'=>'OPEN|evidence',
+            'evidence'=>['reference'=>'original']];
+        $first=$s->open($this->actor(),$payload);
+        $payload['evidence']=['reference'=>'contradictory'];
+        Assert::throws(SifException::class,fn()=>$s->open($this->actor(),$payload),409);
+        $this->assertState($db,$first['incident_id'],'OPEN',1);
+        $payload['evidence']=['reference'=>'original'];
+        Assert::same(true,$s->open($this->actor(),$payload)['reused']);
+    }
+    public function testOpenReplayRejectsMalformedEvidence(): void
+    {
+        $db=$this->db(); $s=$this->service($db);
+        $payload=['type'=>'REVIEW','message'=>'Synthetic opening','idempotency_key'=>'OPEN|invalid'];
+        $first=$s->open($this->actor(),$payload);
+        $payload['evidence']='not-an-object';
+        Assert::throws(SifException::class,fn()=>$s->open($this->actor(),$payload),422);
+        $this->assertState($db,$first['incident_id'],'OPEN',1);
+    }
+    public function testOpenReplayRemainsValidAfterLifecycleChanges(): void
+    {
+        $db=$this->db(); $s=$this->service($db);
+        $payload=['type'=>'REVIEW','message'=>'Synthetic opening','idempotency_key'=>'OPEN|later',
+            'severity'=>'LOW','evidence'=>['reference'=>'original']];
+        $first=$s->open($this->actor(),$payload); $id=$first['incident_id'];
+        $s->assign($this->actor(),$id,['assignee_id'=>'manager','severity'=>'CRITICAL',
+            'reason_code'=>'TRIAGE','idempotency_key'=>'ASSIGN|later']);
+        $s->resolve($this->actor(),$id,$this->closePayload());
+        $retry=$s->open($this->actor(),$payload);
+        Assert::same(true,$retry['reused']); Assert::same($first['uuid_incident'],$retry['uuid_incident']);
+        Assert::same('RESOLVED',$retry['status']);
+        $this->assertState($db,$id,'RESOLVED',3);
+    }
+    public function testOpenReplayBindsActorEvenWithExplicitSource(): void
+    {
+        $db=$this->db(); $s=$this->service($db);
+        $payload=['type'=>'REVIEW','message'=>'Synthetic opening','idempotency_key'=>'OPEN|actor',
+            'source_id'=>'shared-detector'];
+        $first=$s->open($this->actor(),$payload);
+        $actor=array_replace($this->actor(),['actor_id'=>'different-manager']);
+        Assert::throws(SifException::class,fn()=>$s->open($actor,$payload),409);
+        $this->assertState($db,$first['incident_id'],'OPEN',1);
+    }
+    public function testOpenReplayDoesNotInventMissingHistoricalJournal(): void
+    {
+        $db=$this->db(); $s=$this->service($db);
+        $payload=['type'=>'REVIEW','message'=>'Synthetic opening','idempotency_key'=>'OPEN|no-journal',
+            'source_type'=>'SIF_PANEL','source_id'=>$this->actor()['actor_id'],
+            'reason_code'=>'MANUAL_OPEN'];
+        $first=(new IncidentRepository())->openDetailed($db,$payload);
+        Assert::throws(SifException::class,fn()=>$s->open($this->actor(),$payload),409);
+        $this->assertState($db,$first['incident_id'],'OPEN',0);
+    }
     public function testResolveReplayAfterReopenConflictsWithoutChangingState(): void
     {
         $db=$this->db(); $id=$this->open($db); $s=$this->service($db); $p=$this->closePayload();

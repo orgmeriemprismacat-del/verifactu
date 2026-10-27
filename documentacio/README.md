@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-081 · auditoria i correcció local (27/10/2026):** [cicle d'incidència compartit amb UC008, replay OPEN amb evidència/actor i concurrència MySQL](04-casos-us/UC-081/README.md). Recuperació 41/41, atòmiques/concurrència 25/25 i panell 57/57; conjunt ampli 160 PASS / 1 fallada AEAT preexistent reproduïda. Canvi en branca, sense desplegament.
+
 **UC-086 · desenvolupament completat localment:** [tancament, inventari i evidència](04-casos-us/UC-086/08-tancament-desenvolupament-2026-10-26.md). Cobertura dels canals PAY revisats, consultes/exportacions, parelles exactes i cobrament amb factura atòmic amb el terminal. Hosting i desplegament pendents.
 
 **Tall anterior UC-086, cancel·lacions USOC:** [auditoria del procés i devolucions per pagador, 224 proves dirigides correctes](04-casos-us/UC-086/07-cancellacions-usoc-2026-10-26.md). Commits fiscals preservats, recuperació idempotent i gates econòmics sense activar. Sense desplegament.

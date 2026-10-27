@@ -1,5 +1,20 @@
 # Registre de decisions
 
+## 2026-10-27 · UC081 — auditoria i implementació del contracte existent
+
+**EXEC-UC081-2026-10-27-01.** Encàrrec explícit de la responsable:
+«audita i implementa el cas uc-081». Autoritza auditar, corregir i provar
+el codi existent; no aprova noves polítiques fiscals, SLA o rols productius.
+S'apliquen els contractes de journal append-only i idempotència ja vigents:
+el replay OPEN valida també actor/evidència originals i no reconstrueix
+un journal absent. Lectura current/locking per preservar obertures simultànies.
+Alternatives descartades: ignorar evidència divergent, afegir un OPEN històric
+o duplicar el lifecycle compartit UC008. #920 reconsultada OPEN/DRAFT;
+#1336 MERGED; port del nucli ja present al HEAD local `159745089`.
+[Auditoria, canvi, proves i pendents](../../documentacio/04-casos-us/UC-081/README.md).
+DOCUMENTAT/IMPLEMENTAT localment; proves segons dossier. Sense desplegament,
+activació, migracions operatives o modificació de les PR existents.
+
 ## 2026-10-26 · UC075 — integració efectiva a main verificada
 
 [DEC-UC075-INTEGRACIO-MAIN-2026-10-26-02](DEC-UC075-INTEGRACIO-MAIN-2026-10-26-02.md).
