@@ -36,6 +36,10 @@
 
 **Limitacions:** el subconjunt local substitueix només els dos mètodes necessaris d'`InvoiceReadRepository` per a una prova fake PDO; **no és** un checkout complet ni una execució MySQL/SQLite real. Els tests HTTP són locals a `127.0.0.1`, no sobre el hosting. No declarar MySQL, rollback físic, QR òptic, navegador o CI com a PASS si no s'han executat.
 
+## Compatibilitat revalidada amb la política UC-078 actual (sense integrar-la)
+
+La PR #1362 ha avançat mentre es treballava aquest lot. S'ha llegit al HEAD `690a33ea313c9cb64645524cfaa2aabf298b6ce6` i s'ha extret el blob exacte de política PDF-only/UUID/projecció `ResolvedDocumentAuthorizationPolicy.php@4044d82d5f908e7110de404be353c1b9c7ea6cdc`. Superposat **només en una còpia temporal local** al lector/servei UC-080 actual: `run-uc080-document-access-no-db.php` **23/23 PASS**; després restaurat el blob de política de `main@6a98804ccda22444475253631369e042809510ea`, SHA verificat. **No s'ha modificat cap de les dues branques per aquesta prova ni s'ha fet un checkout Git combinat**. Aquests 23 controls de compatibilitat són addicionals i no se sumen als 291 PASS de les set suites originals.
+
 ## Fonts, propietat i pendents
 
 El lector de documents i servei estan editats **només a PR #1363**, no a main. S'han revalidat les PR obertes directament relacionades (UC-078 #1362, QA #1288, UC-049 #1188 i integracions UC-069) sense solapament de fitxers amb aquests dos canvis. El contracte aprovat `DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01` continua vigent: les denegacions sense UUID real s'enregistren a `sif_audit_event` on SQL és possible, no a cap factura inventada. **No es modifica la decisió fiscal de format** `DEC-UC078-FORMATS-2026-10-16-01`, que pertany a [#1362](https://github.com/orgmeriemprismacat-del/verifactu/pull/1362) encara DRAFT.
