@@ -5,10 +5,10 @@ declare(strict_types=1);
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
 if (extension_loaded('mysqli')) { throw new RuntimeException('Run with php -n to avoid real MySQL'); }
 final class mysqli {
-    public array $edition = [['33','120.00','2026-01-01',null]];
+    public array $edition = [['33','30','120.00','2026-01-01',null]];
     public array $tiers = [
-        ['33','3','4','100.00','2026-01-01',null],
-        ['33','5',null,'90.00','2026-01-01',null],
+        ['33','TOTS','TOTS','3','4','100.00','2026-01-01',null],
+        ['33','TOTS','TOTS','5',null,'90.00','2026-01-01',null],
     ];
     public string $clock = '2026-10-24 12:00:00';
     public string $expectedEdition = '10';
@@ -93,12 +93,15 @@ $cases=[
     'ambiguous-edition'=>static function($db){$db->edition[]=$db->edition[0];},
     'missing-tier'=>static function($db){$db->tiers=[];},
     'ambiguous-tier'=>static function($db){$db->tiers[]=$db->tiers[0];},
-    'subcent'=>static function($db){$db->tiers[0][3]='100.003';},
-    'inactive-tier'=>static function($db){$db->tiers[0][5]='2026-01-02';},
+    'subcent'=>static function($db){$db->tiers[0][5]='100.003';},
+    'inactive-tier'=>static function($db){$db->tiers[0][7]='2026-01-02';},
     'wrong-tier-id'=>static function($db){$db->tiers[0][0]='44';},
-    'negative-price'=>static function($db){$db->tiers[0][3]='-1.00';},
-    'base-expired'=>static function($db){$db->edition[0][3]='2026-01-02';},
-    'incomplete-price'=>static function($db){$db->edition[0][1]=null;},
+    'wrong-course-scope'=>static function($db){$db->tiers[0][1]='OTHER';},
+    'wrong-edition-scope'=>static function($db){$db->tiers[0][2]='OTHER';},
+    'wrong-hours-scope'=>static function($db){$db->tiers[0][1]='31';},
+    'negative-price'=>static function($db){$db->tiers[0][5]='-1.00';},
+    'base-expired'=>static function($db){$db->edition[0][4]='2026-01-02';},
+    'incomplete-price'=>static function($db){$db->edition[0][2]=null;},
     'invalid-date'=>static function($db){$db->clock='2026-13-24 12:00:00';},
     'preflight-unavailable'=>static function($db){$db->failQuery=true;},
 ];
@@ -116,7 +119,7 @@ foreach ([1999,2200,2201] as $year) {
         if($db->sql!==[])throw new RuntimeException('Invalid academic year reached SQL');
     });
 }
-foreach (['G01;DROP TABLE x','',str_repeat('A',41)] as $bad)$run('bad-code-'.$bad,static function()use($bad,$reject){
+foreach (['G01;DROP TABLE x','',str_repeat('A',11)] as $bad)$run('bad-code-'.$bad,static function()use($bad,$reject){
     $db=new mysqli();$reject(static fn()=>Uc091GroupTierQuoteReader::preview($db,$bad,2026,'10',3));
     if($db->sql!==[])throw new RuntimeException('Bad code reached SQL');
 });
@@ -166,7 +169,7 @@ $run('reader-time-advances-no-false-drift',static function()use($quote){
 });
 $run('reader-tariff-update-block',static function()use($quote,$reject){
     $db=new mysqli();$sealed=Uc091GroupTierQuoteSeal::seal($quote($db),[101,102,103]);
-    $db->tiers[0][3]='95.00';
+    $db->tiers[0][5]='95.00';
     $reject(static fn()=>Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$quote($db),[101,102,103]));
 });
 $run('reader-member-substitution-block',static function()use($quote,$reject){
@@ -177,13 +180,31 @@ $run('reader-member-addition-block',static function()use($quote,$reject){
     $db=new mysqli();$sealed=Uc091GroupTierQuoteSeal::seal($quote($db),[101,102,103]);
     $reject(static fn()=>Uc091GroupTierQuoteSeal::assertCurrentMatches($sealed,$quote($db,4),[101,102,103,104]));
 });
+$run('exact-course-scope-hash-is-frozen',static function()use($quote,$assert){
+    $db=new mysqli();$before=$quote($db);
+    $db->tiers[0][1]='G01';$after=$quote($db);
+    $assert($before['participant']['TOTAL']===$after['participant']['TOTAL'],
+        'unit price unexpectedly changed');
+    $assert($before['pricing']['rule_hash']!==$after['pricing']['rule_hash'],
+        'changed course scope did not change frozen tariff hash');
+});
+$run('hours-scoped-rule-supported',static function()use($quote,$assert){
+    $db=new mysqli();$db->tiers[0][1]='30';
+    $q=$quote($db);
+    $assert($q['pricing']['tier_scope_curs']==='30','hours scope not retained');
+});
+$run('exact-edition-rule-supported',static function()use($quote,$assert){
+    $db=new mysqli();$db->tiers[0][2]='10';
+    $q=$quote($db);
+    $assert($q['pricing']['tier_scope_mes']==='10','MES scope not retained');
+});
 $run('deterministic-hash',static function()use($quote,$assert){
     $q1=$quote(new mysqli());$q2=$quote(new mysqli());
     $assert($q1['pricing']['rule_hash']===$q2['pricing']['rule_hash'],'unexpected hash drift');
 });
 $run('tariff-revision-changes-hash',static function()use($quote,$assert){
     $db=new mysqli();$before=$quote($db);
-    $db->tiers[0][3]='95.00';$after=$quote($db);
+    $db->tiers[0][5]='95.00';$after=$quote($db);
     $assert($before['pricing']['rule_hash']!==$after['pricing']['rule_hash'],'tariff changed but hash identical');
 });
 echo json_encode(['scope'=>'UC091_GROUP_TIER_SQL_READER_FAKE_MYSQLI','passed'=>$pass,
