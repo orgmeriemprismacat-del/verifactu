@@ -81,10 +81,9 @@ final class ExternalDocumentGrantPolicy
             $expiry = new \DateTimeImmutable($expires, new \DateTimeZone('UTC'));
             // PHP accepts some invalid calendar dates by normalizing them.
             // Only the exact persisted UTC timestamp is an acceptable grant.
-            $original = str_contains($expires, '.')
-                ? rtrim(rtrim($expiry->format('Y-m-d H:i:s.u'), '0'), '.')
-                : $expiry->format('Y-m-d H:i:s');
-            if ($original !== $expires) {
+            $parts = explode('.', $expires, 2);
+            $canonical = $parts[0] . '.' . str_pad($parts[1] ?? '0', 6, '0');
+            if ($expiry->format('Y-m-d H:i:s.u') !== $canonical) {
                 $this->deny();
             }
         } catch (\Exception $e) {
