@@ -93,6 +93,24 @@ check(enroll.includes('UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') &&
   enroll.includes('UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION'), 'pre-effect UC087 error boundaries retained');
 check(enroll.includes('http_response_code(503)'), 'uncertain result remains REVIEW/503');
 check(preview.includes('Uc118Uc091GroupHandoff::present('), 'HMAC token issued only on prior GET');
+check(order(enroll, "($_POST['recuperar_confirmada'] ?? null) === '1'",
+  'Uc118GroupPresentedQuoteGate::verify('), 'only explicit recovery may precede new-offer acceptance');
+const recovery = functionBlock('public function consultarInscripcioConfirmada(',
+  'private function groupRequireSmtpAccepted(');
+check(recovery.includes('groupEnrollmentPayloadHashes(') &&
+  recovery.includes('groupEnrollmentCommittedToken('), 'recovery uses EXACT existing journal hashes');
+check(recovery.includes('return $token;') &&
+  !/INSERT INTO|reserveIdPag\(|MailSMTPComvive|commitTransaction\(/.test(recovery),
+  'recovery cannot issue invoices, email, IDPAG or enrollment SQL');
+check(enroll.includes("http_response_code(202)") && enroll.includes("'PENDENT_REVISIO'"),
+  'unconfirmed recovery does not authorize retry of the original enrollment POST');
+check(js.includes("recuperar_confirmada: \"1\"") &&
+  js.includes("function consultarAltaGrupConfirmada(") &&
+  js.includes(".on('click', '#comprovar-alta-grup'"),
+  'explicit browser action for read-only recovery, no automatic submission retry');
+check(js.includes("form.method = 'POST'") &&
+  js.includes("field.name = 'confirmationToken'"), 'only recovered original bearer goes to PAY');
+
 
 check(js.includes("recompteParticipantsGrup(page, 'staged')") &&
   js.includes('grupParticipantsPerRevisar = true') && js.includes('grupParticipantEnviant = true'),
