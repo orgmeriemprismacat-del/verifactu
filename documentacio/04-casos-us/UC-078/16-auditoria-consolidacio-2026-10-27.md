@@ -55,7 +55,8 @@ Consultats `AGENTS.md@8ece6077a291e927a528219a3fc70a4564fadaef`, `00-control/01-
 | --- | --- | --- |
 | Reproducció baseline de D1 amb PHP 8.4.24, 4 negatives | **FAIL PRE-FIX esperat** | `ResolvedDocumentAuthorizationPolicy.php@6a98804c` + contracte `00782073` |
 | Regressió nova després de corregir, PHP 8.4.24 local | **PASS 16/16** | nou runner sobre política corregida, sense BD |
-| `php -l` del contracte, política i runner | **PASS 3/3** | mateix substrat local PHP 8.4.24 |
+| Regressió canònica `run-uc078-download-scope-no-db.php`, blob `8f21ed8743584e2675fb9b2aba53ffd5b684dbb0` idèntic a main | **PASS 15/15** | mateix PHP 8.4.24 local, sense BD; scope FULL/MINIMAL i destinatari aliè |
+| `php -l` del contracte, política i dos runners | **PASS 4/4** | mateix substrat local PHP 8.4.24 |
 | Contractes/inspecció de repositori, manifest i rutes | **REVISIÓ ESTÀTICA** | `main@85f520...` + SHA de blobs de la taula |
 | Runners de #1288 i workflow Actions, sobre HEAD compost | **NO EXECUTAT** | no atribuir PASS als registres JSON històrics |
 | MySQL, HTTP HMAC/ACL, PDF final òptic i concurrència d'aquest nou HEAD | **NO EXECUTAT** | UC-036 documenta proves **locals històriques pròpies** (41 MySQL, 24 HTTP/worker, 8/8 QR òptic), no són reexecució del nou lot |
