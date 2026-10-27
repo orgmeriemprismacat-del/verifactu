@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\SharedPaymentFractionIngressBoundary as Boundary;
+
+// UC-016 ordinary GRUP/PACK one-recipient ingress. No SQL, TPV, flags or real money.
+$pass = 0;
+$fail = 0;
+$check = static function (string $label, callable $probe) use (&$pass, &$fail): void {
+    try { $probe(); ++$pass; echo "[PASS] {$label}\n"; }
+    catch (Throwable $error) { ++$fail; echo "[FAIL] {$label}: {$error->getMessage()}\n"; }
+};
+$reject = static function (array $payload, int $status): void {
+    try { Boundary::assertNoIgnoredSelection($payload); }
+    catch (SifException $error) {
+        if ($error->getCode() !== $status) {
+            throw new RuntimeException("Expected {$status}, received {$error->getCode()}");
+        }
+        return;
+    }
+    throw new RuntimeException('Unsupported nested fiscal recipient selection was accepted');
+};
+
+$base = [
+    'source_type' => 'GRUP', 'idpag' => 1500, 'requested_amount' => '80.00',
+    'billing_confirmation' => [
+        'group_scope' => ['idpag' => 1500, 'inscription_ids' => [701, 702]],
+        'billing' => ['name' => 'Company', 'nif' => 'A11111111'],
+    ],
+];
+$check('legitimate full GRUP scope remains accepted', static fn () => Boundary::assertNoIgnoredSelection($base));
+$pack = $base;
+$pack['source_type'] = 'PACK';
+$pack['billing_confirmation']['pack_scope'] = $pack['billing_confirmation']['group_scope'];
+unset($pack['billing_confirmation']['group_scope']);
+$check('legitimate full PACK scope remains accepted', static fn () => Boundary::assertNoIgnoredSelection($pack));
+$check('ordinary unrelated nested metadata remains accepted', static function () use ($base): void {
+    $safe = $base;
+    $safe['audit_context'] = ['route' => ['node' => ['discount' => '0.00', 'language' => 'ca']]];
+    Boundary::assertNoIgnoredSelection($safe);
+});
+
+foreach (['GRUP' => $base, 'PACK' => $pack] as $type => $input) {
+    foreach ([
+        'recipient_map' => [],
+        'recipient_partitions' => null,
+        'billing_by_inscription' => false,
+        'recipient_by_inscription' => [],
+        'confirmed_fiscal_recipients' => null,
+        'recipient_scoped_protocol' => 'UC088_V1',
+        'uc088_scope' => [],
+    ] as $field => $value) {
+        $check($type . ' nested ' . $field . ' never silently discarded', static function () use ($input, $field, $value, $reject): void {
+            $candidate = $input;
+            $candidate['audit_context']['signed_input']['fiscal_selection'][$field] = $value;
+            $reject($candidate, 409);
+        });
+    }
+}
+$check('existing nested payment selector remains rejected', static function () use ($base, $reject): void {
+    $candidate = $base;
+    $candidate['audit_context']['signed_input']['fiscal_selection']['selected_payment_scope'] = null;
+    $reject($candidate, 409);
+});
+$check('deep input still fails closed 422', static function () use ($base, $reject): void {
+    $nested = ['unrelated' => true];
+    for ($i = 0; $i < 22; ++$i) $nested = ['nested' => $nested];
+    $candidate = $base;
+    $candidate['metadata'] = $nested;
+    $reject($candidate, 422);
+});
+
+echo "UC-016 nested recipient-map preflight: {$pass} PASS / {$fail} FAIL (pure PHP, no DB)\n";
+exit($fail === 0 ? 0 : 1);
