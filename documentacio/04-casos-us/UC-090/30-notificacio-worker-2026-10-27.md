@@ -18,6 +18,14 @@ El CLI recupera secrets a través de `config/load-runtime-secrets.php` abans d'a
 - Sintaxi PHP: els sis fitxers del lot passen `php -l` (plantilles, worker, batch, CLI i dos tests; comprovació segons el tall del codi).
 - SHA blobs contrastats amb els fitxers publicats a la branca. **No executat**: BD MySQL 8, integració SMTP amb proveïdor, concurrència física, HTTP, configuració del hosting ni E2E. `SENDING` incert continua necessitant recuperació amb evidència externa; cap reintent automàtic.
 
+## Correcció de dependència i ordre de locks, 27/10 al vespre
+
+**S'ha corregit un bloqueig real, separat de les proves de notificació anteriors.** `LateDiscountPayerIdentity::fromCampus()` requereix `ExternalDocumentPrincipalResolver` UC102, que prohibeix executar-se amb una transacció PDO oberta. El primer worker executava aquesta resolució **dins** la transacció, per la qual cosa un missatge no podia arribar al transport. El fitxer canònic `sif/src/Service/ExternalDocumentPrincipalResolver.php` s'ha importat **byte-idèntic des de main** (blob `3a44bec808bc626f5431b60bb4517d0bd47fe630`).
+
+Ara el worker resol el principal verificat **abans de BEGIN**, només com a identitat candidata, i després sota la transacció de matrícula torna a bloquejar la identitat viva **abans del mandat**, seguint l'ordre de `LateDiscountPayerAuthority`. El mandat es revalida contra la mateixa vinculació, hash, titular i prova privada; una revocació o canvi entre prelectura i lock es rebutja abans de reclamar `SENDING`. El test `LateDiscountNotificationWorkerContractTest.php` s'ha actualitzat amb un doble PDO que rebutja resolució d'identitat dins transacció, inversió de locks i substitució del mandat.
+
+**Evidència d'aquest sublot:** codi i test publicats, comparats a GitHub, **regressió del worker modificat encara no executada** en aquesta continuació. Els **24 PASS** del worker citats a l'apartat anterior corresponen al **blob anterior**, no es poden adjudicar al blob nou. MySQL8 i SMTP real ajornats.
+
 ## Límits funcionals que continuen pendents
 
 Aquest lot tanca la **implementació de dispatch SMTP DEV intern** per als tres esdeveniments, no la totalitat UC-090. Encara requereix: completitud P0-B per a tots els ingressos WEB/PAY, conciliació i fiscalitat multifactura/compartida P0-C/D, execució de REFUND sobre efecte bancari real i la seva acreditació canònica P0-E, recuperació manual amb prova externa de l'ACK i anàlisi d'integració amb `main`. La part de saldo i canal autenticat de pagador ja existeixen en PR, però només admeten el perímetre comercial/fiscal verificat (F1 d'un sol curs complet i pagador directe); no inferir suport N:M.
