@@ -49,8 +49,13 @@ final class Uc058OutboxGuardProbeStatement extends PDOStatement
         int $cursorOrientation = PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ) {
-        return $this->db->scenario === 'fetch_empty'
+        return in_array($this->db->scenario, ['fetch_empty', 'fetch_error'], true)
             ? false : ['STATUS' => 'PENDING'];
+    }
+
+    public function errorCode(): ?string
+    {
+        return $this->db->scenario === 'fetch_error' ? 'HY000' : '02000';
     }
 
     public function fetchColumn(int $column = 0): mixed
@@ -117,6 +122,7 @@ if ($probe('one', 'fetch_empty', false) !== null) {
     throw new RuntimeException('No-row SELECT must remain NOT_FOUND');
 }
 ++$checks;
+$probe('one', 'fetch_error', true);
 
 foreach ([
     'scalar_false', 'scalar_null', 'scalar_zero', 'scalar_string_zero',
