@@ -93,7 +93,19 @@ final class Uc058OperatorTxProbeStatement extends PDOStatement
 
     public function execute(?array $params = null): bool
     {
-        return true;
+        $scenario = $this->pdo->scenario;
+        $failures = [
+            'retry_status_execute_false' => 'SELECT STATUS FROM notification_outbox',
+            'retry_history_execute_false' => 'SELECT COUNT(*) FROM notification_delivery_attempt',
+            'retry_audit_execute_false' => 'UPDATE notification_delivery_attempt',
+            'retry_reset_execute_false' => 'UPDATE notification_outbox',
+            'reconcile_outbox_execute_false' => 'SELECT STATUS FROM notification_outbox',
+            'reconcile_attempt_execute_false' => 'AS STALE_FOR_REVIEW',
+            'reconcile_update_attempt_execute_false' => 'UPDATE notification_delivery_attempt',
+            'reconcile_update_outbox_execute_false' => 'UPDATE notification_outbox',
+        ];
+        return !isset($failures[$scenario])
+            || !str_contains($this->query, $failures[$scenario]);
     }
 
     public function fetchColumn(int $column = 0): mixed
@@ -103,7 +115,7 @@ final class Uc058OperatorTxProbeStatement extends PDOStatement
         }
         if ($this->pdo->workflow === 'retry'
             && str_contains($this->query, 'SELECT COUNT(*) FROM notification_delivery_attempt')) {
-            return 0;
+            return $this->pdo->scenario === 'retry_history_fetch_false' ? false : 0;
         }
         throw new RuntimeException('Unexpected fake-PDO fetchColumn SQL');
     }
@@ -134,6 +146,18 @@ final class Uc058OperatorTxProbeStatement extends PDOStatement
 
     public function rowCount(): int
     {
+        if ($this->pdo->scenario === 'retry_audit_rowcount_zero'
+            && str_contains($this->query, 'UPDATE notification_delivery_attempt')) {
+            return 0;
+        }
+        if ($this->pdo->scenario === 'retry_reset_rowcount_zero'
+            && str_contains($this->query, 'UPDATE notification_outbox')) {
+            return 0;
+        }
+        if ($this->pdo->scenario === 'reconcile_update_attempt_rowcount_zero'
+            && str_contains($this->query, 'UPDATE notification_delivery_attempt')) {
+            return 0;
+        }
         return 1;
     }
 }
@@ -143,10 +167,22 @@ $attempt = '12345678-1234-4234-8234-123456789abc';
 $assertions = 0;
 
 foreach (['retry', 'reconcile'] as $workflow) {
-    foreach ([
+    $scenarios = [
         'begin_false_open', 'begin_throw_open',
         'commit_false', 'commit_throw', 'success',
-    ] as $scenario) {
+    ];
+    $scenarios = array_merge($scenarios, $workflow === 'retry' ? [
+        'retry_status_execute_false',
+        'retry_history_execute_false', 'retry_history_fetch_false',
+        'retry_audit_execute_false', 'retry_audit_rowcount_zero',
+        'retry_reset_execute_false', 'retry_reset_rowcount_zero',
+    ] : [
+        'reconcile_outbox_execute_false', 'reconcile_attempt_execute_false',
+        'reconcile_update_attempt_execute_false',
+        'reconcile_update_attempt_rowcount_zero',
+        'reconcile_update_outbox_execute_false',
+    ]);
+    foreach ($scenarios as $scenario) {
         $db = new Uc058OperatorTxProbePdo($workflow, $scenario);
         $threw = false;
         $result = null;
@@ -169,8 +205,35 @@ foreach (['retry', 'reconcile'] as $workflow) {
                 || $db->commits !== 0 || $db->rollbacks !== 1) {
                 throw new RuntimeException('Unsafe failed-BEGIN path: ' . $workflow . '/' . $scenario);
             }
-        } elseif ($db->begins !== 1 || $db->statements < 3 || $db->commits !== 1) {
-            throw new RuntimeException('UC-058 operator transaction not exercised: ' . $workflow . '/' . $scenario);
+        } else {
+            $expectedCommit = in_array($scenario, ['commit_false', 'commit_throw', 'success'], true) ? 1 : 0;
+            if ($db->begins !== 1 || $db->statements < 1
+                || $db->commits !== $expectedCommit
+                || (!$expectedCommit && $db->rollbacks !== 1)) {
+                throw new RuntimeException('UC-058 operator transaction not exercised: ' . $workflow . '/' . $scenario);
+            }
+            // Silent audit/history errors must not reach the subsequent
+            // outbox UPDATE. In all scenarios, no SMTP is constructed.
+            if (in_array($scenario, [
+                'retry_history_execute_false', 'retry_history_fetch_false',
+                'retry_audit_execute_false', 'retry_audit_rowcount_zero',
+            ], true)) {
+                foreach ($db->sql as $sql) {
+                    if (str_contains($sql, 'UPDATE notification_outbox')) {
+                        throw new RuntimeException('Retry reset after unverified history/audit');
+                    }
+                }
+            }
+            if (in_array($scenario, [
+                'reconcile_update_attempt_execute_false',
+                'reconcile_update_attempt_rowcount_zero',
+            ], true)) {
+                foreach ($db->sql as $sql) {
+                    if (str_contains($sql, 'UPDATE notification_outbox')) {
+                        throw new RuntimeException('SMTP reconciled without accepted-attempt audit');
+                    }
+                }
+            }
         }
         if ($scenario === 'success') {
             $expected = $workflow === 'retry' ? 'PENDING' : 'SENT';
