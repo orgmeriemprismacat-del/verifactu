@@ -79,6 +79,11 @@ final class Uc111FaultStatement extends PDOStatement
         return true;
     }
 
+    public function errorCode(): ?string
+    {
+        return $this->plan['sql_state'] ?? '00000';
+    }
+
     public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
     {
         $rows = $this->plan['rows'] ?? [];
