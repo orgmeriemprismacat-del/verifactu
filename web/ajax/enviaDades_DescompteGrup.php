@@ -89,18 +89,8 @@ try {
         exit;
     }
 
-    // UC118: reject a quote that was not actually presented in a PRIOR GET.
-    // The comments/mailing fields belong to the later idempotency payload, not
-    // to the immutable commercial composition/price fingerprint displayed in GET.
-    // This guard precedes any DB read, reserveIdPag, SMTP or enrollment INSERT.
-    require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
-    Uc118GroupPresentedQuoteGate::verify(
-        $_SESSION, $_POST['quote_token'] ?? null,
-        $_POST['confirmacio_oferta'] ?? null,
-        hash('sha256', $descompteGrup->obtenirEmpremtaOfertaGrup() . "\\0" . $tipusInsc),
-        session_id(), time()
-    );
-
+    // UC118 requires a fresh read-only academic edition check before
+    // verifying the GET bearer. Only then can it detect unchanged-price edits.
     // UC091: read authoritative WEB pricing and verify the HMAC from a
     // PREVIOUS GET. This is pre-IDPAG / pre-SMTP; any changed quote is a 409.
     require_once __DIR__ . '/../inc/Uc118Uc091GroupHandoff.php';
@@ -112,6 +102,22 @@ try {
             $currentUc091Quote = Uc118Uc091GroupHandoff::readCurrentQuote(
                 $quoteDb->connexio, $commercialContext
             );
+            require_once __DIR__ . '/../inc/Uc118GroupEditionDetailsReader.php';
+            require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
+            $uc118Academic = Uc118GroupEditionDetailsReader::read(
+                $quoteDb->connexio, $commercialContext['course'], $commercialContext['year'],
+                $commercialContext['month'], $commercialContext['price_id']
+            );
+            // Any change to actual DATAI/DATAF/HORES/DATA_RESOL since the
+            // previous GET requires a new summary, even with identical euros.
+            Uc118GroupPresentedQuoteGate::verify(
+                $_SESSION, $_POST['quote_token'] ?? null,
+                $_POST['confirmacio_oferta'] ?? null,
+                Uc118GroupPresentedQuoteGate::fingerprint(
+                    $descompteGrup->obtenirEmpremtaOfertaGrup(), $tipusInsc, $uc118Academic
+                ),
+                session_id(), time()
+            );
         } finally {
             $quoteDb->desconectarBD();
         }
@@ -119,6 +125,9 @@ try {
             $_SESSION, $commercialContext, $currentUc091Quote,
             $_POST['uc091_quote_token'] ?? null, session_id(), time()
         );
+        // Forward the *verified* opaque bearer so the writer can enforce
+        // the same academic GET->POST check before IDPAG or INSERT.
+        $uc091Handoff['uc118_quote_token'] = $_POST['quote_token'];
     } catch (DomainException $quoteError) {
         // Only PRE-transaction/pre-mail mismatches may be safely reviewed.
         throw new DomainException('UC118_UC091_OFFER_STALE', 0, $quoteError);
