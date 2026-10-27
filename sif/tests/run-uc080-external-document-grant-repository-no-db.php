@@ -87,6 +87,19 @@ $db->transaction = true;
 $expect(static fn () => $repo->findForDocument($db, $token, 7), 503,
     'reversible transaction cannot claim durable grant');
 $db->transaction = false;
+$claimGrant = ['UUID_GRANT'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'];
+$claimId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+$repo->claimDownload($db, $claimGrant, 'binding-1', $claimId);
+$check($db->parameters === [$claimId, $claimGrant['UUID_GRANT'], 'binding-1'],
+    'live grant claim locks revocation ordering on exact grant/binding/request');
+$db->affected = 0;
+$expect(static fn () => $repo->claimDownload($db, $claimGrant, 'binding-1', $claimId), 403,
+    'revoke or expiry winning before claim prevents bytes');
+$db->affected = 1;
+$db->executeFailure = true;
+$expect(static fn () => $repo->claimDownload($db, $claimGrant, 'binding-1', $claimId), 503,
+    'failed grant CAS write fails closed');
+$db->executeFailure = false;
 $id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 $check($repo->revoke($db, $id, 'staff-4') === true, 'active grant revoked');
 $check($db->parameters === ['staff-4', $id], 'revoke uses stable ID and operator');
