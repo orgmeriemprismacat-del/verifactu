@@ -69,3 +69,8 @@ node sif/tests/uc078-composed-runtime-preflight.test.cjs
 node sif/tests/uc078-composed-preflight-mutations.test.cjs
 node sif/tests/uc036-manifest-coverage.test.cjs
 node sif/tests/uc078-uc080-gate-coverage.test.cjs
+
+# New QA-only cross-layer check; never edit the owner #1363 JS/proxy here.
+node --check intranet/js/alumnes-factura.js
+node --check sif/tests/uc078-uc080-recipient-pdf-contract.test.cjs
+node sif/tests/uc078-uc080-recipient-pdf-contract.test.cjs
