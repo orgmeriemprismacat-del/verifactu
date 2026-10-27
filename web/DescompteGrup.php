@@ -1558,26 +1558,37 @@ class DescompteGrup {
 	 */
 	private function groupEnrollmentCommittedToken($connexio, $requestKey, $payloadHash, $legacyPayloadHash = null) {
 		$stmt = $connexio->prepare(
-			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ?"
+			"SELECT PAYLOAD_SHA256, RETURN_TOKEN FROM group_enrollment_attempts WHERE REQUEST_KEY = ? LIMIT 2"
 		);
 		if (!$stmt) {
 			throw new RuntimeException('No es pot consultar la idempotencia GRUP');
 		}
 		try {
-			$stmt->bind_param('s', $requestKey);
-			if (!$stmt->execute()) {
+			if (!$stmt->bind_param('s', $requestKey) || !$stmt->execute() || !$stmt->store_result()) {
 				throw new RuntimeException('Error en consulta idempotencia GRUP');
 			}
-			$stmt->bind_result($previousHash, $previousToken);
-			if (!$stmt->fetch()) {
+			if (!$stmt->bind_result($previousHash, $previousToken)) {
+				throw new RuntimeException('UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE', 503);
+			}
+			$fetched = $stmt->fetch();
+			if ($fetched === null && $stmt->num_rows === 0 && $stmt->errno === 0) {
 				return null;
 			}
-			if (!hash_equals((string) $previousHash, (string) $payloadHash) &&
-				($legacyPayloadHash === null ||
-				 !hash_equals((string) $previousHash, (string) $legacyPayloadHash))) {
+			if ($fetched !== true || $stmt->num_rows !== 1 || $stmt->errno !== 0
+				|| !is_string($previousHash) || !is_string($previousToken) || $previousToken === '') {
+				throw new RuntimeException('UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE', 503);
+			}
+			if (!hash_equals($previousHash, (string) $payloadHash)
+				&& ($legacyPayloadHash === null
+					|| !hash_equals($previousHash, (string) $legacyPayloadHash))) {
 				throw new RuntimeException('Clau GRUP reutilitzada amb dades diferents');
 			}
-			return (string) $previousToken;
+			// A stored token is returned only after a complete, unique read.
+			$completedToken = $previousToken;
+			if ($stmt->fetch() !== null || $stmt->errno !== 0) {
+				throw new RuntimeException('UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE', 503);
+			}
+			return $completedToken;
 		} finally {
 			$stmt->close();
 		}
@@ -1749,6 +1760,18 @@ class DescompteGrup {
 			$this->groupEnrollmentCommitted = true;
 			$connexio->desconectarBD();
 			return $completedGroupToken;
+		}
+		// UC087 is already on main. New enrollments require typed academic
+		// documents and the actual WEB schema, all before reserveIdPag/SMTP.
+		// Historical completed replay was read above without rewriting evidence.
+		$uc087GroupDocuments = Uc087GroupStudentDocument::map($this->dadesGrup);
+		Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
+		Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+		$uc087GroupAccounts = [];
+		foreach ($this->dadesGrup as $uc087Index => $uc087Participant) {
+			$uc087GroupAccounts[$uc087Index] = Uc087LegacyStudentAccount::fromDocument(
+				(string) $uc087Participant[2]
+			);
 		}
 		// Mai acceptar una inscripcio nova si hi ha hagut una alta,
 		// edicio o modificacio del responsable posterior al resum.
