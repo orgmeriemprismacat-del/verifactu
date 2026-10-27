@@ -1943,7 +1943,7 @@ class DescompteGrup {
 				'curs' => $codiCurs, 'any' => $any, 'mes' => $edicio];
 		}
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
-			new Uc107MysqliEnrollmentMutexStore($connexio->connexio), $uc107GroupIdentities
+			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);
 		$uc107GroupFailure = null;
 		try {
@@ -2317,16 +2317,20 @@ class DescompteGrup {
 		$obsPagAlumne = "Paga ".$nomCogPersonaContacte;
 
 		$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
-						 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
+						 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 						 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
 						 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, reclamat, pag_observacions, TIPUS_INSC)
-						 VALUES (?,?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)";
+						 VALUES (?,?,?,CURRENT_TIMESTAMP,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?)";
 
 		$cnsPoble = "SELECT ID FROM poblacions WHERE CP=? AND POBLE=?";
 		$insertPoblacions = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
 
 		$uc091InsertedIds = [];
 		for ($i = 0; $i < $numAlumnes; $i++) {
+			// UC087 academic document was validated and frozen before any SMTP.
+			$uc087GroupStudent = Uc087GroupStudentDocument::fromParticipant($this->dadesGrup[$i]);
+			$uc087StudentType = $uc087GroupStudent['type'];
+			$uc087Issuer = $uc087GroupStudent['country'];
 			$nomAlumnes  = $this->dadesGrup[$i][0];
 			$cogAlumnes = $this->dadesGrup[$i][1];
 			$dniAlumnes = $this->dadesGrup[$i][2];
@@ -2375,10 +2379,8 @@ class DescompteGrup {
 			if ( $comentarisAlumnes != '' ) $comentarisAlumne = $objComentaris->obtenirText();
 			else $comentarisAlumne = "";
 
-			$usuariAlumne = '';
-			$clean = preg_replace('~[^0-9]+~', '', $dniAlumne);
-			preg_match_all('!\d+!', $clean, $numero);
-			$usuariAlumne = implode(' ', $numero[0]);
+			// UC087 already checked the exact existing WEB.USUARI INT range.
+			$usuariAlumne = $uc087GroupAccounts[$i];
 
 			$tipusInsc = 'G';
 
@@ -2386,8 +2388,8 @@ class DescompteGrup {
 			if (!$stmt) {
 				throw new RuntimeException('No es pot preparar la inscripcio GRUP');
 			}
-			$stmt->bind_param("dsssssssssssdssdsdddsssss", $any, $edicio, $codiCurs,
-			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $adrecaAlumne, $cpAlumne,
+			$stmt->bind_param("dsssssssssssssdssdsdsdsssss", $any, $edicio, $codiCurs,
+			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $uc087StudentType, $uc087Issuer, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
 			$idPag, $perenne, $conegut, $reclamatAlumne, $obsPagAlumne, $tipusInsc);
