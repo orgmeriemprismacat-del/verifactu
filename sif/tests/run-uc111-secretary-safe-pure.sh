@@ -9,6 +9,8 @@ php -n intranet/tests/uc111-secretary-cutover-guard-test.php
 php -n intranet/tests/uc111-legacy-decision-writer-runtime-test.php
 php -n intranet/tests/uc111-legacy-validation-lookup-runtime-test.php
 php -n sif/tests/run-uc111-manage-input-pure.php
+# Requires PDO types but deliberately opens no database or network.
+php sif/tests/run-uc111-journal-request-id-pure.php
 php -l sif/scripts/process-uc111-secretary-outbox.php
 php -l sif/src/Service/NoviceSecretaryNotificationTemplate.php
 php -l intranet/NoviceSecretaryCutoverGuard.php
