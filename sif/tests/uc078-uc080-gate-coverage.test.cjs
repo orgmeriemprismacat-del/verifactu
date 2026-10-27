@@ -48,6 +48,15 @@ assert(nativeNode.every(x => fs.statSync(path.join(root, x)).isFile()),
 assert(gate.includes('run-uc080-signed-denial-http-no-db.php')
   && gate.includes('run-uc078-uc080-real-hmac-http-no-db.php'),
   'both independent signed HTTP paths remain in local gate');
+const uc078OwnerRunners = [
+  'run-uc078-recipient-pdf-only-no-db.php',
+  'run-uc078-document-invoice-binding-no-db.php',
+  'run-uc078-invoice-scope-aliases-no-db.php',
+  'run-uc078-scope-projection-types-no-db.php',
+  'run-uc078-download-scope-no-db.php'
+];
+assert(uc078OwnerRunners.every(x => gate.includes('sif/tests/' + x)),
+  'all five UC078 format, UUID and typed-scope regressions are scheduled');
 const uc080OwnerRunners = [
   'run-uc080-document-access-no-db.php',
   'run-uc080-hmac-claim-no-db.php',
@@ -63,4 +72,4 @@ assert(!/(^|\n)\s*(?:php|bash|sh)\s+[^\n]*--apply\b/m.test(gate)
   && !/(^|\n)\s*(?:mysql|mysqldump|migrate|ftp)\b/m.test(gate),
   'no destructive or data-mutating commands in executable gate');
 assert(gate.includes('set -euo pipefail'), 'gate stops on first failing test');
-console.log('UC-078 combined owner QA gate contract: 11 PASS, 0 FAIL');
+console.log('UC-078 combined owner QA gate contract: 12 PASS, 0 FAIL');
