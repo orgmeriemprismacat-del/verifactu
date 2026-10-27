@@ -23,6 +23,11 @@ final class SharedSingleRecipientWorkerBoundary
             throw SifException::validation('Unsupported shared receipt source');
         }
 
+        // A frozen legacy snapshot must not hide UC088_V1 or fiscal selection
+        // maps inside arbitrary nested metadata after the PAY ingress gate.
+        // The separate recipient-scoped worker has its own protocol boundary.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($snapshot);
+
         foreach ([
             'uc088_scope', 'recipient_scoped_protocol',
             'confirmed_pack_recipients',
