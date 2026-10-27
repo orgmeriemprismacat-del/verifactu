@@ -140,5 +140,39 @@ else {
     ++$fail;
     fwrite(STDERR, "FAIL: changed group composition did not change quote fingerprint\n");
 }
+// UC091/UC118 both cap the commercial group at 2000 members.
+// Check the boundary without any database or browser.
+$group = $reflection->newInstanceWithoutConstructor();
+$members->setValue($group, array_fill(0, 1999, []));
+$group->afegirDadesAlumne(...$person);
+if (count($members->getValue($group)) === 2000) ++$pass;
+else {
+    ++$fail;
+    fwrite(STDERR, "FAIL: member 2000 was unexpectedly rejected\n");
+}
+try {
+    $newMember = $person;
+    $newMember[2] = '87654321X';
+    $group->afegirDadesAlumne(...$newMember);
+    ++$fail;
+    fwrite(STDERR, "FAIL: 2001st member was added to session\n");
+} catch (InvalidArgumentException $error) {
+    if ($error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED'
+        && count($members->getValue($group)) === 2000) ++$pass;
+    else ++$fail;
+}
+$members->setValue($group, array_fill(0, 2001, []));
+foreach (['enviarDades', 'mostraResumDades'] as $operation) {
+    try {
+        if ($operation === 'enviarDades') $group->enviarDades('', '', 'grup');
+        else $group->mostraResumDades('CURS', 2001, 'grup', '', 2026, '10', '');
+        ++$fail;
+        fwrite(STDERR, "FAIL: oversize group accepted by $operation\n");
+    } catch (InvalidArgumentException $error) {
+        if ($error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') ++$pass;
+        else ++$fail;
+    }
+}
+
 echo "UC-118 group minimum: $pass PASS, $fail FAIL (no DB/SMTP/TPV)\n";
 exit($fail === 0 ? 0 : 1);
