@@ -1042,7 +1042,12 @@
     "public/api/payments/uc023-first-manual-settlement.php",
     "src/Service/Uc023FirstManualSettlementDispatcher.php",
     "src/Service/Uc023PostcommitManualNoticeRuntime.php",
-    "src/Service/Uc047PostcommitInvoiceSummaryRuntime.php"
+    "src/Service/Uc047PostcommitInvoiceSummaryRuntime.php",
+    "src/Repository/Uc091FrozenGroupQuoteReader.php",
+    "src/Service/Uc091FrozenGroupQuoteContract.php",
+    "src/Service/Uc091FrozenGroupSnapshotEnricher.php",
+    "src/Service/Uc091GroupInvoicePayloadVerifier.php",
+    "src/Service/Uc091GroupCommercialPreflight.php"
   ],
   "webFiles": [
     ".htaccess",

@@ -1,0 +1,65 @@
+{
+  "id": "UC118_UC091_CONSOLIDATION_STATIC_2026_10_27",
+  "date": "2026-10-27",
+  "branch": "integration/uc118-uc091-consolidated-academic-sif-20261027",
+  "commit": "8497f58a2a63cd6ea06ad23769e2645d8142c7c1",
+  "parents": {
+    "uc118": "c6ab674b99577671a8a128b840156e0864dc4f14",
+    "uc091": "fcc69c7e0185f66875a79bfdc8b77d8a61212a62"
+  },
+  "source_blobs": {
+    "web/ajax/mostrar_resum_dades_descompte_grup.php": "de5867702524fdebd67005e1e89a14e972dd46af",
+    "web/ajax/enviaDades_DescompteGrup.php": "1b173bac6abdc14b288fd9da7df4c4c427de4555",
+    "web/DescompteGrup.php": "09cb374082785825cf1e03b40922e348b315efc6",
+    "web/inc/Uc118GroupPresentedQuoteGate.php": "157fa02d0f73fd2aad88ecad58b213b84fb9ce13",
+    "sif/src/Repository/Uc091FrozenGroupQuoteReader.php": "9d7efe8c0b0bc73921eb5683eba6ec9629950a34",
+    "sif/src/Service/Uc091FrozenGroupSnapshotEnricher.php": "22876e91c1c18538152f9e9eb3f1653d62056e78",
+    "sif/src/Service/Uc091GroupInvoicePayloadVerifier.php": "78b61587ed9c8f73dc86e4c3f1c09be28895af73",
+    "scripts/uc118-uc091-native-gate.cjs": "2189fa39bc6a60de48f79de54ac2af5ca06d92e9",
+    "scripts/uc091-sif-native-gate.cjs": "a43ebc10d8f54cdbf221877d254296f2ad1a1bfc",
+    "sif/config/pay-domain-deployment.json": "3373d6dd25e4b766ff894a40a336b3d9cf015f6e"
+  },
+  "method": "Read exact GitHub blob contents using connected GitHub tool; JavaScript V8 source-pattern checks and JSON inventory consistency only. NO PHP compiler, no Node runner execution, no MySQL, browser or E2E.",
+  "checks": {
+    "manifest_sif_count": 1047,
+    "manifest_web_count": 137,
+    "manifest_web_runtime_count": 698,
+    "manifest_unique_each_section": true,
+    "manifest_5_sif_helpers": true,
+    "manifest_4_uc118_web_helpers": true,
+    "get_academic_before_bearer": true,
+    "get_signed_quote": true,
+    "post_csrf_hash_equals": true,
+    "post_academic_before_hmac": true,
+    "post_readonly_recovery": true,
+    "writer_get_post_bearer_verification": true,
+    "writer_edition_locked_recheck": true,
+    "writer_sif_stage_before_commit": true,
+    "writer_smtp_after_commit_guard": true,
+    "sif_reader_strict": true,
+    "sif_enricher_paid_before": true,
+    "sif_invoice_group_enrollment_relations": true,
+    "combined_gate_executes_sif_gate": true,
+    "combined_gate_keeps_latest_web_tests": true,
+    "combined_gate_counts_real_passes": true,
+    "sif_gate_has_19_jobs": true
+  },
+  "result": {
+    "passed": 22,
+    "failed": 0,
+    "classification": "STATIC_STRUCTURE_ONLY",
+    "full_development_certified": false,
+    "deploy_authorized": false
+  },
+  "pending": [
+    "native PHP lint and tests",
+    "native Node integrated gate",
+    "MySQL8 RR/two sessions",
+    "CURS/MES scope policy",
+    "UC091 migration/HMAC",
+    "HTTP CSRF/session/recovery",
+    "SMTP load/outbox",
+    "UC016 locked fiscal saldo plus PAY/SIF E2E",
+    "selective reconciliation with main"
+  ]
+}
