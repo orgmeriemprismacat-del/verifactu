@@ -27,6 +27,7 @@ $grant = [
     'FACTURA_DOCUMENT_ID' => 7,
     'UUID_FACTURA' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
     'RECIPIENT_NIF_HASH' => hash('sha256', '12345678Z'),
+    'TOKEN_HASH' => hash('sha256', str_repeat('a', 64)),
     'REPRESENTED_ENTITY_ID' => null,
     'EXPIRES_AT' => '2026-10-27 10:00:00',
 ];
