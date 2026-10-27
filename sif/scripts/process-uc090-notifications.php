@@ -23,6 +23,7 @@ if (PHP_SAPI !== 'cli') {
 require dirname(__DIR__).'/src/autoload.php';
 
 try {
+    require dirname(__DIR__).'/config/load-runtime-secrets.php';
     if (getenv('SIF_ENV') !== 'development'
         || getenv('SIF_UC090_NOTIFICATION_WORKER_DEV_ENABLED') !== '1') {
         throw new \LogicException('UC090 notification worker is not enabled.');
