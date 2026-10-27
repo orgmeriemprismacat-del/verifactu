@@ -20,6 +20,7 @@ final class ExternalDocumentAccessService
         private \PDO $db,
         private ExternalDocumentGrantRepository $grants,
         private ExternalDocumentGrantPolicy $policy,
+        private ExternalDocumentPrincipalResolver $principals,
         private InvoiceDocumentAccessService $documents,
         private SifAuditEventRepository $audit,
         private UuidGenerator $uuid,
@@ -28,11 +29,21 @@ final class ExternalDocumentAccessService
     }
 
     /** @return array<string,mixed> */
-    public function download(array $verifiedPrincipal, string $token, int $documentId): array
-    {
+    public function download(
+        string $campusOrigin,
+        string $authenticatedMoodleUserId,
+        string $token,
+        int $documentId
+    ): array {
         $requestId = $this->uuid->generate();
-        $phase = 'GRANT';
+        $phase = 'IDENTITY';
         try {
+            // Required live authoritative SIF read. No caller may pass
+            // identity_verified or representation_current flags.
+            $verifiedPrincipal = $this->principals->resolve(
+                $this->db, 'MOODLE', $campusOrigin, $authenticatedMoodleUserId
+            );
+            $phase = 'GRANT';
             $grant = $this->grants->findForDocument($this->db, $token, $documentId);
             if ($grant === null) {
                 throw SifException::forbidden('Fiscal document access denied');
@@ -55,7 +66,7 @@ final class ExternalDocumentAccessService
             // A known document denial belongs to fiscal_document_access.
             // Do not log the opaque token, signature, email, fiscal identifiers
             // or private filename in the pre-document denial journal.
-            if ($phase === 'GRANT' && $e->getCode() === 403) {
+            if (in_array($phase, ['IDENTITY', 'GRANT'], true) && $e->getCode() === 403) {
                 $this->auditUnresolved($requestId);
             } elseif ($phase === 'DOCUMENT' && $e->getCode() === 404) {
                 $this->auditUnresolved($requestId);
