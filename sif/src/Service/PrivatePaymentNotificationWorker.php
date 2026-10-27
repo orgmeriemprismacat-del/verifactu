@@ -153,7 +153,11 @@ final class PrivatePaymentNotificationWorker
                 // A failed postpone is not a confirmed WAIT_DOCUMENT delay.
                 // Keep this outside the SMTP claim, and alert the operator.
                 if (!$postpone instanceof \PDOStatement
-                    || !$postpone->execute([$nextAttempt, $uuid])) {
+                    || !$postpone->execute([$nextAttempt, $uuid])
+                    || $postpone->rowCount() !== 1) {
+                    // STATUS may have transitioned out of PENDING while the
+                    // PDF was inspected. Do not claim a scheduled retry when
+                    // the conditional UPDATE affected no row.
                     throw new \RuntimeException('Notification document postponement failed');
                 }
             }
