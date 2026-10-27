@@ -14,11 +14,11 @@ const summary = source.slice(summaryStart, summaryEnd);
 
 assert.match(form, /require_once __DIR__ \. '\/inc\/Uc118GroupSummaryHtml\.php'/);
 assert.match(form, /Uc118GroupSummaryHtml::escape\(\$this->obtenirNomCurs\(\)->obtenirText\(\)\)/);
-assert.match(form, /Uc118GroupSummaryHtml::escape\(\$this->dadesGrup\[\$i\]\[\$j\]\)/);
+assert.match(form, /\$this->renderGroupParticipants\(\)/);
 assert.match(summary, /require_once __DIR__ \. '\/inc\/Uc118GroupSummaryHtml\.php'/);
 assert.match(summary, /array_map\(\[Uc118GroupSummaryHtml::class, 'escape'\], \$this->dadesContacte\[0\]\)/);
 assert.match(summary, /\$nomCursVisual/);
-assert.match(summary, /Uc118GroupSummaryHtml::escape\(\$this->dadesGrup\[\$i\]\[\$j\]\)/);
+assert.match(summary, /\$this->renderGroupParticipants\(\)/);
 assert.equal((summary.match(/\$contacteVisuals\[[^\]]+\]/g) || []).length, 11);
 assert.doesNotMatch(summary, /\$this->dadesContacte\[0\]\[[^\]]+\]/);
 assert.doesNotMatch(form, /"\.\$this->dadesGrup\[\$i\]\[\$j\]\."<\/td>/);
@@ -26,5 +26,17 @@ assert.doesNotMatch(summary, /"\.\$this->dadesGrup\[\$i\]\[\$j\]\."<\/td>/);
 assert.ok(summary.indexOf('$this->groupQuotedSnapshotHash = $this->groupQuoteFingerprint();')
     < summary.indexOf("array_map([Uc118GroupSummaryHtml::class, 'escape']"));
 assert.match(summary, /group_enrollment_csrf/);
+// The UC-016 main renderer owns the shared, fixed-width participant table.
+// UC-118 still escapes all other commercial/contact output; no hidden typed
+// identity fields may become table columns when a group member is extended.
+const rendererStart = source.indexOf('private function renderGroupParticipants(');
+assert.ok(rendererStart > 0);
+const renderer = source.slice(rendererStart);
+assert.match(renderer, /\$j < 8/);
+assert.match(renderer, /self::groupHtml\(\$this->dadesGrup\[\$i\]\[\$j\]\)/);
+assert.match(source, /ENT_QUOTES \| ENT_SUBSTITUTE/);
+assert.doesNotMatch(form, /count\(\$this->dadesGrup\[\$i\]\)-3/);
+assert.doesNotMatch(summary, /count\(\$this->dadesGrup\[\$i\]\)-3/);
 
-console.log('UC118 HTML rendering structural contract: 14 PASS / 0 FAIL');
+
+console.log('UC118 HTML rendering structural contract: 19 PASS / 0 FAIL');
