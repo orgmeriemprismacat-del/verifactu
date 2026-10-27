@@ -21,7 +21,7 @@ try {
     $request=$_POST['intake_request_id'] ?? null;
     $approval=$_POST['approval_id'] ?? null;
     $ack=$_POST['approval_request_id'] ?? null;
-    if (!in_array($action,['readiness','preview','approve','reviewed-preview','prepare-and-approve'],true)
+    if (!in_array($action,['readiness','preview','approve','reviewed-preview','prepare-and-approve','economic-review'],true)
         || !is_string($request)
         || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$request)!==1
         || !is_string($approval)||preg_match('/^[A-Za-z0-9._:-]{8,100}$/D',$approval)!==1
@@ -56,6 +56,37 @@ try {
         echo json_encode(['ok'=>true,'result'=>[
             'status'=>$result['status'],
             'commercial_grant_recorded'=>false,
+        ]],JSON_THROW_ON_ERROR);
+        return;
+    }
+    if ($action === 'economic-review') {
+        foreach (['approved_reduction_cents','remaining_debt_cents','candidate_surplus_cents',
+            'shared_line_surplus_cents'] as $key) {
+            if (!is_int($result[$key] ?? null) || $result[$key] < 0) {
+                throw new RuntimeException('UC090_ECONOMIC_REVIEW_AMOUNT_INVALID',503);
+            }
+        }
+        if (($result['approval_id'] ?? null) !== $approval
+            || ($result['request_id'] ?? null) !== strtolower($request)
+            || ($result['status'] ?? null) !== 'PAYER_AND_FISCAL_REVIEW_REQUIRED'
+            || !in_array($result['candidate_status'] ?? null,
+                ['CANDIDATE_ONLY_REVIEW','SHARED_LINE_PAYER_ALLOCATION_REVIEW'], true)
+            || ($result['reconciliation_complete'] ?? null) !== false
+            || ($result['bank_payer_verified'] ?? null) !== false
+            || ($result['customer_choice_authorized'] ?? null) !== false
+            || ($result['financial_effect_authorized'] ?? null) !== false
+            || ($result['fiscal_effect_authorized'] ?? null) !== false) {
+            throw new RuntimeException('UC090_ECONOMIC_REVIEW_ACK_INVALID',503);
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok'=>true,'result'=>[
+            'status'=>'PAYER_AND_FISCAL_REVIEW_REQUIRED',
+            'approved_reduction_cents'=>$result['approved_reduction_cents'],
+            'remaining_debt_cents'=>$result['remaining_debt_cents'],
+            'candidate_surplus_cents'=>$result['candidate_surplus_cents'],
+            'shared_line_surplus_cents'=>$result['shared_line_surplus_cents'],
+            'candidate_status'=>$result['candidate_status'],
+            'customer_choice_authorized'=>false,
         ]],JSON_THROW_ON_ERROR);
         return;
     }

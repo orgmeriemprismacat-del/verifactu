@@ -7,6 +7,7 @@
   const request = byId('uc090-approval-request-id');
   const previewButton = byId('uc090-approval-preview');
   const readinessButton = byId('uc090-approval-readiness');
+  const economicButton = byId('uc090-economic-review');
   const submit = byId('uc090-approval-submit');
   const confirmed = byId('uc090-approval-confirmed');
   const section = byId('uc090-approval-review');
@@ -15,7 +16,11 @@
   let acceptedScope = null;
   let busy = false;
   const scope = () => [intake.value.trim().toLowerCase(), approval.value.trim().toLowerCase(), request.value.trim().toLowerCase()].join('|');
-  const cents = n => (n / 100).toFixed(2) + ' €';
+  const cents = n => {
+    if (!Number.isSafeInteger(n) || n < 0) throw new Error('BAD_MONEY');
+    const c = BigInt(n);
+    return String(c / 100n) + ',' + String(c % 100n).padStart(2, '0') + ' €';
+  };
   function invalidate() {
     acceptedScope = null;
     section.hidden = true;
@@ -28,7 +33,7 @@
   });
   async function call(action) {
     if (!csrf || busy) return;
-    if (action === 'reviewed-preview' || action === 'readiness') {
+    if (action === 'reviewed-preview' || action === 'readiness' || action === 'economic-review') {
       if (!approval.value.trim()) approval.value = crypto.randomUUID();
       if (!request.value.trim()) request.value = crypto.randomUUID();
       invalidate();
@@ -44,6 +49,7 @@
     submit.disabled = true;
     previewButton.disabled = true;
     readinessButton.disabled = true;
+    economicButton.disabled = true;
     status.textContent = 'Revalidant l’expedient al SIF…';
     try {
       const body = new URLSearchParams({
@@ -57,7 +63,17 @@
       const data = await response.json();
       if (!response.ok || data?.ok !== true || !data?.result) throw new Error('UNKNOWN_RESPONSE');
       const value = data.result;
-      if (action === 'readiness') {
+      if (action === 'economic-review') {
+        if (scope() !== expectedScope || value.status !== 'PAYER_AND_FISCAL_REVIEW_REQUIRED'
+            || value.customer_choice_authorized !== false) throw new Error('BAD_ECONOMIC_PREVIEW');
+        invalidate();
+        const shared = value.candidate_status === 'SHARED_LINE_PAYER_ALLOCATION_REVIEW';
+        status.textContent = 'Reducció comercial: ' + cents(value.approved_reduction_cents)
+          + ' · Deute candidat pendent: ' + cents(value.remaining_debt_cents)
+          + ' · Superàvit candidat NO liquidable: ' + cents(value.candidate_surplus_cents)
+          + (shared ? ' · Línia amb diversos pagadors; requereix assignació independent.' : '')
+          + ' Cal verificar el titular bancari, la correcció fiscal i el consentiment del pagador. No es pot fer cap devolució ni saldo.';
+      } else if (action === 'readiness') {
         if (scope() !== expectedScope) throw new Error('STALE_READINESS');
         const labels = {
           RULE_REVIEW_REQUIRED: 'Cal revisar o registrar la norma retroactiva aprovada.',
@@ -95,10 +111,12 @@
       busy = false;
       previewButton.disabled = false;
       readinessButton.disabled = false;
+      economicButton.disabled = false;
       submit.disabled = !confirmed.checked || acceptedScope !== scope();
     }
   }
   readinessButton?.addEventListener('click', () => void call('readiness'));
+  economicButton?.addEventListener('click', () => void call('economic-review'));
   previewButton?.addEventListener('click', () => void call('reviewed-preview'));
   submit?.addEventListener('click', () => void call('prepare-and-approve'));
 })();

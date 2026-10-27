@@ -45,7 +45,7 @@ try {
     }
     $keys = array_keys($p);sort($keys,SORT_STRING);
     if ($keys !== ['action','approval_id','approval_request_id','intake_request_id']
-        || !in_array($p['action'] ?? null, ['readiness','preview','approve','reviewed-preview','prepare-and-approve'], true)) {
+        || !in_array($p['action'] ?? null, ['readiness','preview','approve','reviewed-preview','prepare-and-approve','economic-review'], true)) {
         throw SifException::validation('UC090 action must be an exact approval command.');
     }
     $request = $p['intake_request_id'] ?? null;
@@ -122,6 +122,37 @@ try {
     if ($db->inTransaction()) throw SifException::conflict('UC090 approval transaction unavailable.');
     $db->beginTransaction();
     try {
+        if ($p['action'] === 'economic-review') {
+            // Never interpret the commercial reduction as money owed. The
+            // immutable SIF graph and every original CHARGE are re-read.
+            // The declared payer is NOT a verified bank or fund owner.
+            (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())
+                ->lockInscription($db, $enrollment);
+            $intake = (new \Prisma\Sif\Service\LateDiscountPostpaymentRequestEvidenceReader())
+                ->inspect($db, $request, $enrollment, $payment);
+            (new \Prisma\Sif\Service\LateDiscountPostpaymentCaseAccess($roles))
+                ->allowed($db, $actor['actor_id'], $actor['roles'], $intake);
+            $review = \Prisma\Sif\Service\LateDiscountPostpaymentEconomicReviewService
+                ::withCanonicalDeclaredPayerSource()
+                ->inspect($db, $request, $approvalId, $enrollment, $payment);
+            $db->rollBack();
+            JsonResponse::send(['ok'=>true,'result'=>[
+                'approval_id'=>$approvalId,
+                'request_id'=>$request,
+                'status'=>'PAYER_AND_FISCAL_REVIEW_REQUIRED',
+                'approved_reduction_cents'=>$review['approved_reduction_cents'],
+                'remaining_debt_cents'=>$review['remaining_debt_cents'],
+                'candidate_surplus_cents'=>$review['candidate_surplus_cents'],
+                'shared_line_surplus_cents'=>$review['shared_line_surplus_cents'],
+                'candidate_status'=>$review['candidate_status'],
+                'reconciliation_complete'=>false,
+                'bank_payer_verified'=>false,
+                'customer_choice_authorized'=>false,
+                'fiscal_effect_authorized'=>false,
+                'financial_effect_authorized'=>false,
+            ]]);
+            return;
+        }
         if ($p['action'] === 'readiness') {
             // Case-specific live grants are checked before exposing even the
             // generic missing-source state. No price, file ref or PII returned.

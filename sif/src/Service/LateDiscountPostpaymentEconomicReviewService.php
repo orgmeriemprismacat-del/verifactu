@@ -23,6 +23,16 @@ final class LateDiscountPostpaymentEconomicReviewService
      */
     public function __construct(private \Closure $readDeclaredPayerForCharge) {}
 
+    /** Use SIF-frozen payment/intent lineage, never user-entered payer IDs. */
+    public static function withCanonicalDeclaredPayerSource(): self
+    {
+        $reader = new LateDiscountChargeDeclaredPayerSource();
+        return new self(
+            static fn(\PDO $db,string $charge,array $coverage):array =>
+                $reader->inspect($db,$charge)
+        );
+    }
+
     public function inspect(
         \PDO $db, string $intakeRequestId, string $approvalId,
         int $idInsc, string $uuidPayment
