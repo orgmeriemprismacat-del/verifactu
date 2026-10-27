@@ -1,5 +1,9 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-058 · Historial i auditoria fail-closed davant d'errors SQL silenciosos (27/10/2026)
+
+`SIF_ENV=local php sif/tests/run-uc058-operator-transaction-fences-no-db.php` cobreix ara **24/24 casos PASS natius de PHP 8.4.24** amb PDO sintètic, inclosos `execute()===false`, `fetchColumn()===false` i `rowCount()===0` a l'historial, auditoria i conciliació SMTP. Tres mutacions negatives del codi han activat els errors esperats; els **18/18 casos del CLI aïllat** també passen. [Dossier i evidència](../../documentacio/04-casos-us/UC-058/2026-10-27-retry-silent-pdo-audit.md). El gate de **17 suites segueix sense executar-se sobre un checkout complet** i no hi ha MySQL8/SMTP/HTTP/DEV verificats (#1239).
+
 ## UC-058 · ACK transaccional de requeue/conciliació (27/10/2026)
 
 `php sif/tests/run-uc058-operator-transaction-fences-no-db.php` conté regressions amb PDO fals per al reintent pre-SMTP i la conciliació manual d'acceptació: `BEGIN` fals/amb excepció després d'obrir transacció, `COMMIT` fals/amb excepció, camí confirmat i UUID no canònics rebutjats abans de SQL. Cap correu, BD ni cobrament real. El CLI valida també l'UUID de `--attempt` i evita canvis d'estat en modes contradictoris. `php sif/tests/run-uc058-implementation-offline.php` inclou **17 suites preparades**; encara **no executades sobre checkout complet de la candidata #1331**. L'acceptació conjunta MySQL8/HTTP/SMTP/DEV continua a [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). No activar flags ni merge/deploy per aquestes verificacions de codi.
