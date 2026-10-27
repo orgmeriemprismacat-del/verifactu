@@ -6,6 +6,7 @@
   const approval = byId('uc090-approval-id');
   const request = byId('uc090-approval-request-id');
   const previewButton = byId('uc090-approval-preview');
+  const readinessButton = byId('uc090-approval-readiness');
   const submit = byId('uc090-approval-submit');
   const confirmed = byId('uc090-approval-confirmed');
   const section = byId('uc090-approval-review');
@@ -27,7 +28,7 @@
   });
   async function call(action) {
     if (!csrf || busy) return;
-    if (action === 'preview') {
+    if (action === 'preview' || action === 'readiness') {
       if (!approval.value.trim()) approval.value = crypto.randomUUID();
       if (!request.value.trim()) request.value = crypto.randomUUID();
       invalidate();
@@ -42,6 +43,7 @@
     busy = true;
     submit.disabled = true;
     previewButton.disabled = true;
+    readinessButton.disabled = true;
     status.textContent = 'Revalidant l’expedient al SIF…';
     try {
       const body = new URLSearchParams({
@@ -55,7 +57,19 @@
       const data = await response.json();
       if (!response.ok || data?.ok !== true || !data?.result) throw new Error('UNKNOWN_RESPONSE');
       const value = data.result;
-      if (action === 'preview') {
+      if (action === 'readiness') {
+        if (scope() !== expectedScope) throw new Error('STALE_READINESS');
+        const labels = {
+          RULE_REVIEW_REQUIRED: 'Cal revisar o registrar la norma retroactiva aprovada.',
+          FISCAL_SOURCE_REVIEW_REQUIRED: 'Cal revisar l’origen fiscal de la factura; aquest recorregut només accepta F1 simple.',
+          PRICE_REVIEW_REQUIRED: 'Falta una decisió de preu autoritzada i vinculada a la factura original.',
+          PRIVATE_EVIDENCE_REVIEW_REQUIRED: 'Falta la revisió privada verificable del justificant.',
+          SOURCES_VERIFIED_NOT_GRANTED: 'Les fonts del SIF es poden verificar. Cal consultar la previsualització abans de confirmar.'
+        };
+        if (typeof labels[value.status] !== 'string') throw new Error('UNKNOWN_READINESS');
+        invalidate();
+        status.textContent = labels[value.status] + ' No s’ha concedit cap descompte.';
+      } else if (action === 'preview') {
         if (value.status !== 'COMMERCIAL_PREVIEW_REVIEW_ONLY' || scope() !== expectedScope) {
           throw new Error('INVALID_OR_STALE_PREVIEW');
         }
@@ -80,9 +94,11 @@
     } finally {
       busy = false;
       previewButton.disabled = false;
+      readinessButton.disabled = false;
       submit.disabled = !confirmed.checked || acceptedScope !== scope();
     }
   }
+  readinessButton?.addEventListener('click', () => void call('readiness'));
   previewButton?.addEventListener('click', () => void call('preview'));
   submit?.addEventListener('click', () => void call('approve'));
 })();
