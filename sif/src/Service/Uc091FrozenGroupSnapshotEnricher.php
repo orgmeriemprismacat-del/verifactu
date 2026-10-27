@@ -110,6 +110,16 @@ final class Uc091FrozenGroupSnapshotEnricher
                 throw new DomainException('UC091 SIF quote preflight evidence mismatch');
             }
         }
+        // The SIF-locked cumulative amount is a separate economic fact from
+        // the current installment and from legacy per-student PAGAMENT.
+        // Preserve it on the verified handoff; never accept a contradictory
+        // paid-before alias already supplied by a legacy caller.
+        $lockedPaidBefore = $verified['paid_before'];
+        if (array_key_exists('paid_before', $payment)
+            && self::amount($payment['paid_before']) !== $lockedPaidBefore) {
+            throw new DomainException('UC091 legacy payment conflicts with SIF-locked coverage');
+        }
+        $candidate['payment']['paid_before'] = $lockedPaidBefore;
         $candidate['pricing'] = $quote['pricing'];
         $candidate['uc091_accepted_quote_sha256'] = $verified['quote_sha256'];
         $candidate['uc091_group_payload_sha256'] = $quote['group_payload_sha256'];
