@@ -10,6 +10,7 @@ $claim = ['_http_status' => 200, 'ok' => true, 'journal' => [
 $completed = ['_http_status' => 200, 'ok' => true,
     'journal' => ['request_id' => 'req-111', 'state' => 'OUTBOX_QUEUED'],
     'decision' => ['decision' => 'VALIDATED'],
+    'notification_outbox_queued' => true,
 ];
 $good = static function (callable $test) use (&$pass): void { $test(); ++$pass; };
 $bad = static function (callable $test) use (&$pass): void {
@@ -53,6 +54,25 @@ $bad(static fn () => NoviceSecretaryCutoverGuard::requirePreclaim(
 $bad(static fn () => NoviceSecretaryCutoverGuard::requirePreclaim(
     $replayZero, 'req-111', -1, 1
 ));
+// The SIF API returns the boolean outbox proof and the idempotency
+// marker. Neither may be omitted or altered in a signed reply.
+foreach ([null, 0, false, 'true', 1] as $unsafeOutbox) {
+    $reply=$completed;
+    if ($unsafeOutbox === null) unset($reply['notification_outbox_queued']);
+    else $reply['notification_outbox_queued']=$unsafeOutbox;
+    $bad(static fn() => NoviceSecretaryCutoverGuard::requireCompleted($reply,'req-111',1));
+}
+foreach ([null, 'true', 1, 0] as $unsafeReuse) {
+    $reply=$claim;
+    if ($unsafeReuse === null) unset($reply['journal']['idempotency_reused']);
+    else $reply['journal']['idempotency_reused']=$unsafeReuse;
+    $bad(static fn() => NoviceSecretaryCutoverGuard::requirePreclaim($reply,'req-111',0,1));
+}
+$advanced=$claim;
+$advanced['journal']['state']='LEGACY_COMMITTED';
+$bad(static fn() => NoviceSecretaryCutoverGuard::requirePreclaim($advanced,'req-111',0,1));
+$advanced['journal']['idempotency_reused']=true;
+$good(static fn() => NoviceSecretaryCutoverGuard::requirePreclaim($advanced,'req-111',0,1));
 $good(static fn () => NoviceSecretaryCutoverGuard::requireCompleted($completed, 'req-111', 1));
 $bad(static fn () => NoviceSecretaryCutoverGuard::requireCompleted($claim, 'req-111', 1));
 $bad(static fn () => NoviceSecretaryCutoverGuard::requireCompleted(array_replace($completed, ['journal' => ['request_id' => 'req-111', 'state' => 'SIF_PROJECTED']]), 'req-111', 1));
