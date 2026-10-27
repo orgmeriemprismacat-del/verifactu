@@ -102,7 +102,7 @@ $test('two-members',static function() use($reject,$context,$quote,$mutate):void 
 });
 $test('too-many-members',static function() use($reject,$context,$quote,$mutate):void {
     $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity(
-        $mutate($context,'member_count',2001),$quote));
+        $mutate($context,'member_count',501),$quote));
 });
 $test('bad-quoted-unit',static function() use($reject,$context,$quote,$mutate):void {
     $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity(
