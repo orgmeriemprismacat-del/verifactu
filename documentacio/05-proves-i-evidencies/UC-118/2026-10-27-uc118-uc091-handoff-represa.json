@@ -1,0 +1,66 @@
+{
+  "case": "UC-118 / UC-091",
+  "date": "2026-10-27",
+  "scope": "One WEB course/edition group: displayed quote GET, signed POST, commercial snapshot before COMMIT",
+  "integration_pull_request": 1328,
+  "tested_branch_head_before_evidence": "79ee61147069547348a5c031b6ccea5a04757f19",
+  "uc118_source_pr": 1287,
+  "uc118_source_head": "3a9d8c625165f2f71d19b20efe42631ad4c7165f",
+  "uc091_source_pr": 1291,
+  "uc091_parent_head": "11a84148e7d592b583220c54c43ad310252af510",
+  "state": "IMPLEMENTED_ON_DRAFT_BRANCH_ONLY__NO_GO",
+  "executed": [
+    {
+      "kind": "source_contract",
+      "path": "web/tests/uc118_group_locked_price_wiring_test.cjs",
+      "runner": "V8 with read-only fs/path/assert adapters and exact current GitHub source blobs",
+      "passed": 152,
+      "failed": 0,
+      "native_node_cli": false
+    },
+    {
+      "kind": "HTML_source_contract",
+      "path": "web/tests/uc118_group_html_rendering_wiring_test.cjs",
+      "runner": "V8 with read-only fs/path/assert adapters and real WEB monolith blob",
+      "passed": 14,
+      "failed": 0,
+      "native_node_cli": false
+    },
+    {
+      "kind": "script_parse",
+      "path": "scripts/uc118-uc091-native-gate.cjs",
+      "runner": "V8 JavaScript parse after removing the Node-supported hashbang",
+      "result": "PASS",
+      "native_node_cli": false
+    }
+  ],
+  "new_source_controls": [
+    "Reverify signed GET/POST HMAC for internal legacy enrollment callers before opening DB or sending SMTP",
+    "Never transport the signing secret as a field of the handoff object",
+    "Anchor accepted time to verified POST so slow DB locks do not retroactively invalidate it",
+    "Require exactly STAGED_UNCOMMITTED before group COMMIT; reacquire UC107 lease check before commit",
+    "Refuse participant 2001 before session mutation and map to clear HTTP 422",
+    "Reject noncanonical or overflowing ID_PREU and course identity longer than WEB CURS varchar(10)",
+    "Read-only CURS/MES tier scope diagnostic, without making an unapproved business precedence decision"
+  ],
+  "new_or_updated_test_code": [
+    "web/tests/uc118_uc091_handoff_pure.php",
+    "web/tests/uc118_group_minimum_no_db.php",
+    "web/tests/uc118_group_current_price_reader_fake_db.php",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs",
+    "scripts/uc118-uc091-native-gate.cjs"
+  ],
+  "not_executed": [
+    "php -l in full checked-out repository",
+    "php CLI pure test suites on the current integration head",
+    "native Node CLI contract tests",
+    "actual MySQL8 web schemas and REPEATABLE READ / phantom test",
+    "browser HTTP GET->POST with session and CSRF",
+    "SMTP ambiguity and replay idempotency",
+    "WEB-DEV -> PAY-DEV -> SIF / fiscal recipient before DS_ORDER",
+    "DDL, migration, FTP, deployment, real payments or AEAT"
+  ],
+  "unresolved_business_rule": "descomptes_grup.CURS/MES supports generic and scoped rows; precedence not approved. Run diagnostic on real WEB DEV data and decide before release.",
+  "release_decision": "NO_GO",
+  "main_modified": false
+}

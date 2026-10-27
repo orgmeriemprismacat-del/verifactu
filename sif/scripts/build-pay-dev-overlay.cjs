@@ -27,7 +27,9 @@ if (conflict) {
 }
 const releaseGuide = {source:releaseGuideSource, destination:'LLEGIU-ABANS-DE-PUJAR.md',
     sha256:crypto.createHash('sha256').update(releaseGuideBytes).digest('hex')};
-const manifest = require('../config/pay-domain-deployment.json');
+// Keep the current owner's PAY/WEB inventory intact. UC091 adds only reviewed files.
+const manifest = require('../config/uc091-runtime-manifest.cjs')
+    .extend(require('../config/pay-domain-deployment.json'));
 const dependencies = require('../config/pay-web-dependencies.json');
 // Refuse to package a stale manifest when SIF adds runtime PHP or SQL.
 // Files under tools/ and tests/ are intentionally not published automatically.

@@ -78,6 +78,7 @@ const phpNoExtensionRunners = [
   'web/tests/uc087_group_confirmation_read_no_db.php',
 ];
 const nodePureRunners = [
+  'scripts/uc091-uc016-locked-native-gate.cjs',
   'web/tests/uc118_group_accepted_consent_contract.cjs',
   'web/tests/group_enrollment_channel_contract_test.cjs',
   'web/tests/uc118_uc087_integrated_contract_test.cjs',

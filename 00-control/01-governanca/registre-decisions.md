@@ -1,5 +1,10 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC091-INTEGRACIO-MAIN-2026-10-27-01
+
+**ACORDADA expressament**: completar i integrar el desenvolupament ordinari UC-091, amb reconciliació selectiva sobre `main` sense perdre UC-087/088/107/118/130. Es conserva l'oferta acceptada i la verificació de saldo SIF bloquejat abans de `DS_ORDER`; manifests additius, flags OFF, QA ajornada a issue posterior a publicació. No s'aproven regles noves `CURS/MES`, multireceptor, DDL, TPV, SMTP, AEAT o desplegament. [Decisió](DEC-UC091-INTEGRACIO-MAIN-2026-10-27-01.md) i [dossier](../../documentacio/04-casos-us/UC-091/06-integracio-main-2026-10-27.md).
+
+
 ## 2026-10-27 · DEC-UC118-INTEGRACIO-MAIN-2026-10-27-02 — candidata neta sobre main
 
 **ACORDADA expressament** per la responsable: «SI LA IMPLEMENTACIÓ ESTA COMPLETA INTEGRA-LA AL MAIN», després de «RECONCILIA I completa la impelementacio fins a tenir-lo en l'estat DESENVOLUPAMENT COMPLET». Abast: UC-118, alta de grup WEB d'un curs/edició amb el consumidor UC-091/SIF sota el servei UC-016. [Decisió canònica i SHA](DEC-UC118-INTEGRACIO-MAIN-2026-10-27-02.md). Autoritza la fusió del **codi complet i reconciliat** sense esperar la validació d'entorn ajornada a [issue #1368](https://github.com/orgmeriemprismacat-del/verifactu/issues/1368), preservant les altres UC de main. No autoritza migracions, activació de flags, SMTP real, diners, AEAT ni desplegament. No pressuposa executades les proves pendents.

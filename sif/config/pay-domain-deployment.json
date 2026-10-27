@@ -1284,7 +1284,9 @@
     "src/Service/Uc091FrozenGroupSnapshotEnricher.php",
     "src/Service/Uc091GroupCommercialPreflight.php",
     "src/Service/Uc091GroupInvoicePayloadVerifier.php",
-    "src/Service/Uc091GroupLockedPreIntentBoundary.php"
+    "src/Service/Uc091GroupLockedPreIntentBoundary.php",
+    "config/uc091-runtime-manifest.cjs",
+    "src/Service/SharedPaymentFractionIngressBoundary.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -2175,7 +2177,11 @@
     "inc/Uc118GroupStorageEngineGuard.php",
     "inc/Uc118GroupSummaryHtml.php",
     "inc/Uc118GroupTierScopeGuard.php",
-    "inc/Uc118Uc091GroupHandoff.php"
+    "inc/Uc118Uc091GroupHandoff.php",
+    "inc/GroupBillingHandoffPolicy.php",
+    "inc/GroupedPaymentAccessToken.php",
+    "inc/GroupedPaymentLegacyCompatibility.php",
+    "inc/GroupedPaymentTokenPolicy.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"

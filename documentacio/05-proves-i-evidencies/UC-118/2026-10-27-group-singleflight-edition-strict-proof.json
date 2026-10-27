@@ -1,0 +1,68 @@
+{
+  "uc": "UC-118",
+  "date": "2026-10-27",
+  "branch": "integration/uc118-uc091-web-handoff-20261026",
+  "pr": 1328,
+  "status": "DRAFT_NO_GO",
+  "claim_scope": "WEB group UI single-flight plus unique bounded selected academic edition details read",
+  "implementation": {
+    "web/js1619773569/mostrarDescompteGrup.min.js": "3fc0d04f5b6db8d5a0946b99c8772e9ac7b462bd",
+    "web/DescompteGrup.php": "ec11ceda547c4b11d4d40989f66a6a1e007a428d",
+    "web/inc/Uc118GroupEditionDetailsReader.php": "a1fb47254a202b6bfcff1491df8dd88350ff13f7",
+    "web/tests/uc118_group_edition_details_fake_mysqli_no_db.php": "a6e94faf70f5ca7b40da944626e4954c1ea4e9ea",
+    "web/inc/Uc118GroupStorageEngineGuard.php": "2f05ec00315a54dc0771ba2d0d8fcc9da36b6a57",
+    "web/tests/uc118_group_submission_singleflight_contract.cjs": "ad4525b2f6c2733575d1a13f66b5b416e078dbfc",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "b2d73f6fb033537d4884af34840438dafcd85fdd",
+    "scripts/uc118-uc091-native-gate.cjs": "9f2a7cc1534fdcba52efd40ae4a85805c9d9877c",
+    "sif/config/pay-domain-deployment.json": "455d41ec180930ee259d1c53e6ffe772dd0f21a0"
+  },
+  "native_evidence": {
+    "runtime": "PHP 8.4.24 CLI; no mysql extension for fake runner",
+    "commands": [
+      "php -l web/inc/Uc118GroupEditionDetailsReader.php",
+      "php -l web/tests/uc118_group_edition_details_fake_mysqli_no_db.php",
+      "php -n web/tests/uc118_group_edition_details_fake_mysqli_no_db.php"
+    ],
+    "reported_results": [
+      "No syntax errors detected",
+      "No syntax errors detected",
+      "UC118 edition details strict fake mysqli: 22 PASS / 0 FAIL"
+    ],
+    "source_verification": "Local git hash-object of each of the two PHP files matches the subsequently fetched GitHub blob SHA exactly",
+    "mysql_used": false,
+    "http_used": false,
+    "email_sent": false
+  },
+  "source_review": {
+    "kind": "JavaScript assertions over exact GitHub blobs; not node CLI",
+    "passed": 12,
+    "total": 12,
+    "description": "writer reader once/before IDPAG, no legacy course reads, strict unique course SELECT, js fake result stub, native gate paths and release manifest no duplicates"
+  },
+  "not_executed": [
+    "Native Node tests on full checkout",
+    "php -l of full web/DescompteGrup.php",
+    "full PHP native gate",
+    "MySQL8 transaction/concurrency",
+    "real browser/HTTP CSRF and recovery",
+    "SMTP fanout/outbox",
+    "UC091 HMAC secret and WEB DDL",
+    "WEB→PAY→SIF E2E",
+    "deploy/activation"
+  ],
+  "dependencies": {
+    "uc091_base_at_check": "11a84148e7d592b583220c54c43ad310252af510",
+    "uc091_new_head_at_check": "ed5072f746a34da114eddc54e16125c86159deb3",
+    "behind_uc091_commits": 12,
+    "main_at_check": "85f5205795b3e4051810d6a3d2fc499ae1733cfb"
+  },
+  "disallowed_claims": [
+    "NO_GO",
+    "NO_MERGE",
+    "NO_DEPLOY",
+    "NO_DDL",
+    "NO_REAL_MAIL",
+    "NO_REDSYS",
+    "NO_AEAT"
+  ]
+}

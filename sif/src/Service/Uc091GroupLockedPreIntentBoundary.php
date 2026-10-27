@@ -50,8 +50,16 @@ final class Uc091GroupLockedPreIntentBoundary
         if (!$schema) {
             throw new DomainException('UC091 authoritative WEB database unavailable');
         }
-        $webName = $schema->fetchColumn();
-        $schema->closeCursor();
+        try {
+            $webName = $schema->fetchColumn();
+            if ($schema->fetch(PDO::FETCH_NUM) !== false || $schema->errorCode() !== '00000') {
+                throw new DomainException('UC091 WEB schema evidence is ambiguous or incomplete');
+            }
+        } finally {
+            if (!$schema->closeCursor()) {
+                throw new DomainException('UC091 WEB schema cursor could not be closed');
+            }
+        }
         if (!is_string($webName)
             || preg_match('/^web_(?:dev|test)(?:_[a-z0-9_]+)?$/D', $webName) !== 1) {
             throw new DomainException('UC091 requires authorized WEB DEV/TEST database');
@@ -86,6 +94,12 @@ final class Uc091GroupLockedPreIntentBoundary
         $operation = $stagedInvoice['uuid_operation'] ?? null;
         if (!is_array($verified) || !is_array($rebuilt)
             || $idpag < 1 || !is_string($operation) || $operation === ''
+            || !is_array($verified['payment'] ?? null)
+            || (!is_int($verified['payment']['idpag'] ?? null)
+                && !is_string($verified['payment']['idpag'] ?? null))
+            || (string) $verified['payment']['idpag'] !== (string) $idpag
+            || !is_array($rebuilt['billing'] ?? null) || $rebuilt['billing'] === []
+            || !is_array($rebuilt['totals'] ?? null) || $rebuilt['totals'] === []
             || ($lockedFiscal['source_type'] ?? null) !== 'GRUP'
             || ($lockedFiscal['uuid_operation'] ?? null) !== $operation
             || ($lockedFiscal['contract_total'] ?? null) !== ($verified['uc091_commercial_total'] ?? null)

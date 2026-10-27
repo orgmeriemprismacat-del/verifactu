@@ -1,0 +1,51 @@
+{
+  "case": "UC-118/UC-091",
+  "date": "2026-10-26",
+  "state": "BRANCH_IMPLEMENTED_NO_GO",
+  "branch": "integration/uc118-uc091-web-handoff-20261026",
+  "original_uc118_head": "3a9d8c625165f2f71d19b20efe42631ad4c7165f",
+  "uc091_integration_base": "c5eda30a1214a14c7e0107cfc457067aa9b75194",
+  "audit_method": "read-only assertions against exact fetched GitHub sources in the integration branch; NOT php-lint, Node CLI, database or E2E",
+  "static_assertions_total": 21,
+  "static_assertions_passed": 21,
+  "static_assertions_failed": 0,
+  "verified_boundaries": [
+    "GET must invalidate previous UC118 and UC091 presentation, build authoritative edition quote then issue HMAC before HTML response",
+    "GET HMAC and UC118 quote tokens are distinct and bound to prior GET",
+    "POST must verify CSRF + UC118 proof + UC091 HMAC before invoking enrollment",
+    "UC118/UC091 quote comparator checks exact cents, member count, year/month, course and ID_PREU",
+    "WEB transaction has an 8-table InnoDB preflight and repeatable-read isolation setting",
+    "fresh inserted membership IDs are passed to the UC091 stage before the existing group COMMIT",
+    "the post-GET final enrollment SHA is staged separately and is checked by the existing UC091 journal",
+    "post-SMTP stage error returns review-required runtime failure, never automatic retry code",
+    "session only stores token hash and commercial proof, not the signing secret",
+    "separate pure PHP runner prepared but not executed"
+  ],
+  "not_executed": [
+    "php -l",
+    "php CLI regression of full checkout",
+    "node CLI regression",
+    "MySQL8 transaction and concurrency",
+    "real session/CSRF HTTP",
+    "SMTP/idempotent replay",
+    "WEB-DEV/PAY-DEV/SIF",
+    "Redsys/AEAT",
+    "DDL/FTP/deployment"
+  ],
+  "release_blockers": [
+    "UC091_GROUP_QUOTE_HMAC_SECRET configured independently for environment",
+    "uc091_group_quote_snapshot migration explicitly approved/applied",
+    "read/grant ability to verify repeatable-read transaction and all 8 InnoDB tables",
+    "native checkout lint/regressions and browser+DB validation",
+    "WEB deploy manifest including UC118 and UC091 dependencies",
+    "UC091/016 fiscal preflight to DS_ORDER and recipient/payment workflow owners"
+  ],
+  "prohibited_actions_taken": {
+    "main_merge": false,
+    "ddl": false,
+    "ftp": false,
+    "flags_enabled": false,
+    "real_payment": false,
+    "aeat_send": false
+  }
+}

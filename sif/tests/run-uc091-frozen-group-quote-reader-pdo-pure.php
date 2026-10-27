@@ -67,6 +67,17 @@ $test=static function(string $name,callable $fn)use(&$passed,&$errors):void{try{
 $reject=static function(callable $fn):void{try{$fn();}catch(DomainException $e){return;}throw new RuntimeException('Unexpected success');};
 $read=static fn(QuoteFakeDb $db,string $amount='75.00',string $paid='0.00',string $source='IDPAG:77|PAID_BEFORE:0')
     =>(new Uc091FrozenGroupQuoteReader())->read($db,77,$amount,$paid,$source);
+$test('commercial-stage-reads-accepted-quote-without-bank-identity',static function():void{
+    $db=makeFixture();
+    $commercial=(new Uc091FrozenGroupQuoteReader())->readCommercial($db,77);
+    if($commercial['scope']['commercial_total']!=='300.00'
+        ||isset($commercial['scope']['paid_before'])
+        ||isset($commercial['scope']['event_source_id'])
+        ||count($commercial['items'])!==3
+        ||count($db->sql)!==3) {
+        throw new RuntimeException('Commercial-only WEB reader unexpectedly authorizes a charge');
+    }
+});
 $test('valid-first-fraction',static function()use($read):void{$r=$read(makeFixture());if($r['scope']['commercial_total']!=='300.00')throw new RuntimeException('Wrong total');});
 $test('acceptance-reference-is-digest-not-token',static function()use($read):void{
     $r=$read(makeFixture());

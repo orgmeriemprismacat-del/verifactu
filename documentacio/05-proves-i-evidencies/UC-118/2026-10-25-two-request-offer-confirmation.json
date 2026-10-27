@@ -1,0 +1,49 @@
+{
+  "case_use": "UC-118",
+  "date": "2026-10-25",
+  "result": "BRANCH_IMPLEMENTATION_ONLY_NOT_E2E",
+  "branch": "audit/uc118-prebilling-minimum-20261024",
+  "native_php": {
+    "version": "8.4.24",
+    "command": "php web/tests/uc118_group_presented_quote_gate_pure.php",
+    "passed": 14,
+    "failed": 0,
+    "php_lint": "PASS on gate and isolated runner",
+    "git_object_sha_verified": {
+      "web/inc/Uc118GroupPresentedQuoteGate.php": "b7cdca1992dc3438395385d9d49683fd78c557fc",
+      "web/tests/uc118_group_presented_quote_gate_pure.php": "b629fc1e387aeba112b95a31f866a3206e97bc1b"
+    }
+  },
+  "github_source_review": {
+    "checks_passed": 14,
+    "checks_failed": 0,
+    "scope": "GET display, POST precedes effects, CSRF order, session fingerprint, JS checkbox and token, 409 refusal, 900 sec TTL; enrollment writer requires verified fourth parameter before opening DB",
+    "kind": "14 direct static contract inspections on updated GitHub blobs; extended Node CLI test not executed"
+  },
+  "not_executed": [
+    "php -l web/DescompteGrup.php full monolith",
+    "Node CLI structural runner with full checkout",
+    "real HTTP sessions/CSRF/browser interactions",
+    "multi-connection MySQL8 and locking/phantoms",
+    "SMTP",
+    "Redsys",
+    "PAY/SIF fiscal consumer and billing PDF/QR/AEAT",
+    "FTP or deployment"
+  ],
+  "caveats": [
+    "Not a substitute for UC-091 HMAC/persistent commercial journal or UC-016 fiscal preflight.",
+    "GET quote fingerprint intentionally differs from final POST idempotency PAYLOAD_SHA256 that includes mailing/comments.",
+    "Separate Intranet UC-130 remains out of scope.",
+    "No merge, no DB migration, no production effects."
+  ],
+  "ownership": [
+    "#1287 WEB display and enrollment",
+    "#1291 UC-091 HMAC/quote journal",
+    "#1099/#976 PAY-SIF group payment and invoice"
+  ],
+  "additional_changes": {
+    "writer_requires_verified_quote": true,
+    "web/DescompteGrup.php_sha": "84201a19f701619f2a4473da0c984d4b8d66c3a7",
+    "web/ajax/enviaDades_DescompteGrup.php_sha": "078f9950b769ceee7a6ac0e3e64eb49079cc3787"
+  }
+}

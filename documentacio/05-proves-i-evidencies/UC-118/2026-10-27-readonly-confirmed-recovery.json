@@ -1,0 +1,103 @@
+{
+  "date": "2026-10-27",
+  "scope": "UC118 / UC087 / UC091 - completed enrollment read-only recovery",
+  "branch": "integration/uc118-uc091-web-handoff-20261026",
+  "pr": 1328,
+  "prior_head": "d89c5dfa451930570a7ca823f1f6e026facc7343",
+  "source_main_observed": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "code_sha": {
+    "web/DescompteGrup.php": "e9697b7e1c7d5212825329b0f8f4627b4587df8b",
+    "web/ajax/enviaDades_DescompteGrup.php": "2d60d230b13141deb0b115c8aff39531aaa4c077",
+    "web/js1619773569/mostrarDescompteGrup.min.js": "03e9e58bdbb97e1107bdef5b4ef5cb1c8d91ead3",
+    "web/pagina_descompte_grup.php": "10188b2af86f758bf2c3cc564f0a9afd7c00bcd3",
+    "web/tests/uc118_group_readonly_recovery_pure.php": "261a8ec77101fd944aeb8faf762898ef088fa318",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "7d857a348912852141058a294e19abce5a583688",
+    "web/tests/uc118_uc087_integrated_contract_test.cjs": "db8f72ed1cb0bd7826925a36ea47388a1f0a6b3e",
+    "web/tests/group_enrollment_channel_contract_test.cjs": "746ddc32b859fdd7437cbb5319ba0a809126782b",
+    "web/tests/uc118_group_html_rendering_wiring_test.cjs": "579aa4125ea04e750d068bf2463192b53d0abb27",
+    "scripts/uc118-uc091-native-gate.cjs": "05f84c214e317ca86ac145a804179ffee467d607"
+  },
+  "implementation": [
+    "Exact legacy and price-id extended hashes computed by one shared helper used by writer and read-only recovery",
+    "Explicit CSRF-protected recovery POST bypasses expired GET HMAC only to READ an already committed identical journal attempt",
+    "No new enrollment, IDPAG, SMTP, SIF or fiscal operation from recovery",
+    "No proven commit results HTTP 202 PENDENT_REVISIO; database ambiguity remains review-required/503",
+    "Original stored confirmation bearer returned unchanged to PAY by POST when row uniquely committed",
+    "Strict row count/EOF/query failure and mismatched payload forbid false success",
+    "Browser recovery is explicit click from stale quote / uncertain response; never an automatic re-submission",
+    "Separate visible document 422, CSRF 403, limit 500 and uncertain handling",
+    "Browser cache-busting version is uc118-uc091-uc087-recovery-20261027"
+  ],
+  "tests": [
+    {
+      "kind": "structural",
+      "runner": "V8 read-only Node file/path/assert adapters",
+      "file": "web/tests/uc118_group_locked_price_wiring_test.cjs",
+      "passed": 186,
+      "failed": 0,
+      "native_node": false
+    },
+    {
+      "kind": "structural",
+      "runner": "V8 read-only Node file/path/assert adapters",
+      "file": "web/tests/uc118_uc087_integrated_contract_test.cjs",
+      "passed": 60,
+      "failed": 0,
+      "native_node": false
+    },
+    {
+      "kind": "structural",
+      "runner": "V8 read-only Node file/path/assert adapters",
+      "file": "web/tests/group_enrollment_channel_contract_test.cjs",
+      "passed": 47,
+      "failed": 0,
+      "native_node": false
+    },
+    {
+      "kind": "structural",
+      "runner": "V8 read-only Node file/path/assert adapters",
+      "file": "web/tests/uc118_group_html_rendering_wiring_test.cjs",
+      "passed": 14,
+      "failed": 0,
+      "native_node": false
+    },
+    {
+      "kind": "native_php_excerpt",
+      "runner": "PHP 8.4.24 CLI, EXACT 2930-byte source excerpt from WEB monolith + synthetic collaborators",
+      "passed": 8,
+      "failed": 0,
+      "full_checkout": false,
+      "method_excerpts": "groupEnrollmentPayloadHashes,consultarInscripcioConfirmada",
+      "php_lint": "PASS"
+    },
+    {
+      "kind": "browser_javascript_parse",
+      "runner": "V8 JS compiler; not browser",
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "kind": "scope_pure_php",
+      "runner": "PHP 8.4.24 CLI, unchanged exact UC118 tier scope class/tests",
+      "passed": 20,
+      "failed": 0,
+      "full_checkout": false
+    }
+  ],
+  "unexecuted": [
+    "php -l web/DescompteGrup.php against full HEAD checkout",
+    "php web/tests/uc118_group_readonly_recovery_pure.php on full checkout",
+    "node scripts/uc118-uc091-native-gate.cjs on full checkout",
+    "MySQL8 group_enrollment_attempts two-connection concurrency",
+    "Real WEB-DEV CSRF and session response loss simulation",
+    "Actual HMAC environment configuration and UC091 migration",
+    "SMTP and PAY/SIF verification of original confirmation bearer"
+  ],
+  "release_status": "DRAFT_NO_GO",
+  "main_merge": false,
+  "ftp": false,
+  "ddl": false,
+  "real_smtp": false,
+  "redsys": false,
+  "aeat": false
+}

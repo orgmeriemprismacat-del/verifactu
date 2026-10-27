@@ -1,0 +1,69 @@
+{
+  "scope": "UC-091 verified frozen WEB quote versus SIF group installments (pure)",
+  "date": "2026-10-24",
+  "baseline_pr": 1291,
+  "environment": "PHP 8.4.24 CLI; synthetic data; no MySQL, Redsys, FTP or AEAT",
+  "pinned_sha": {
+    "web/inc/Uc091GroupTierQuotePolicy.php": "6a02c98d525941ae97c7f446e9076db95dd925ac",
+    "web/inc/Uc091GroupTierQuoteSeal.php": "8dacef15f4ab67a7f1e60383368ed486eac52a53",
+    "sif/src/Service/Uc091FrozenGroupQuoteContract.php": "23d6fd32de749091a0dc4f1d115aceec2ed76c99",
+    "sif/tests/run-uc091-frozen-group-quote-pure.php": "d672b752b14049c56599a0ad0ffaef4a8e1f528d",
+    "sif/tests/run-uc091-web-sif-quote-interoperability-pure.php": "6beebeeeddd949bd65e89bea9631c99923f664ab"
+  },
+  "executed": [
+    {
+      "command": "php sif/tests/run-uc091-frozen-group-quote-pure.php",
+      "result": "PASS",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "command": "php sif/tests/run-uc091-web-sif-quote-interoperability-pure.php",
+      "result": "PASS",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "command": "php -l sif/src/Service/Uc091FrozenGroupQuoteContract.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l sif/tests/run-uc091-frozen-group-quote-pure.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l sif/tests/run-uc091-web-sif-quote-interoperability-pure.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l web/inc/Uc091GroupTierQuotePolicy.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l web/inc/Uc091GroupTierQuoteSeal.php",
+      "result": "PASS"
+    }
+  ],
+  "assertions": {
+    "passed": 36,
+    "failed": 0
+  },
+  "integration_status": {
+    "native_php_pure": "PASS",
+    "actual_web_to_sif_authenticated_transport": "NOT_IMPLEMENTED",
+    "uc118_quote_persistence_in_real_enrollment": "NOT_WIRED",
+    "sif_group_intent_handler": "NOT_WIRED",
+    "schema_migration": "NOT_APPLIED",
+    "native_new_web_journal_php_tests": "NOT_EXECUTED",
+    "mysql_and_concurrency": "NOT_EXECUTED",
+    "redsys_and_fiscal_receipts": "NOT_EXECUTED",
+    "deployment": "NOT_EXECUTED"
+  },
+  "guardrails": [
+    "Quote digest SHA-256 establishes only integrity; SIF must authenticate the source and validate actor/consent.",
+    "Paid-before amount must come from locked authoritative SIF coverage; never trust a WEB POST.",
+    "Fractions use IDPAG:n|PAID_BEFORE:cents, not simply numeric IDPAG.",
+    "Full commercial group price is not necessarily the charged installment.",
+    "Classes are inert until explicitly wired by PR owners. No merge, DDL, FTP or flags."
+  ]
+}
