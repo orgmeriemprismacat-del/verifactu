@@ -52,7 +52,7 @@ final class LateDiscountExternalRefundAttestation
                 ['BANK_STATEMENT_VERIFIED','REDSYS_PROVIDER_VERIFIED'], true)
             || !self::reference($values['external_reference'] ?? null)
             || !self::amount($values['amount'] ?? null)
-            || !self::reference($values['bank_name'] ?? null)
+            || !self::bankName($values['bank_name'] ?? null)
             || !self::hex($values['payer_account_proof_sha256'] ?? null, 64)
             || !self::hex($values['bank_receipt_sha256'] ?? null, 64)
             || !self::token($values['verified_by'] ?? null, 120)
@@ -156,6 +156,13 @@ final class LateDiscountExternalRefundAttestation
         }
         $t=\DateTimeImmutable::createFromFormat('!Y-m-d H:i:s',$value,new \DateTimeZone('UTC'));
         return $t!==false && $t->format('Y-m-d H:i:s')===$value;
+    }
+
+    private static function bankName(mixed $value): bool
+    {
+        return is_string($value) && strlen($value)>=2 && strlen($value)<=120
+            && $value===trim($value)
+            && preg_match('/^[A-Za-z0-9 ._-]+$/D',$value)===1;
     }
 
     private static function reference(mixed $value): bool
