@@ -8,6 +8,8 @@ No s'ha accedit a cap servidor de DEV ni a dades personals reals. Repositori: PR
 | Fitxer | Blob SHA Git |
 |---|---|
 | sif/src/Service/LateDiscountPostpaymentEvidencePreparationService.php | 8f62de7e0cb513769bd0e347e10e0623072a62e7 |
+| sif/src/Service/LateDiscountPostpaymentCommercialGrantApplication.php | f7ed95836158c6513acb34b9418ff81e07fb2f91 |
+| sif/tests/Unit/LateDiscountPostpaymentCommercialGrantApplicationFakePdoTest.php | 350adadb03b18c27ef09b4719db7a6c7bedba053 |
 | sif/src/Service/LateDiscountPostpaymentApprovalReadinessService.php | 2e0e8bde8cb6b684d13464cbd168b8a4fb5cfd99 |
 | sif/public/api/late-discount/approve.php | 885a3fe179afec508e4e22aeb2c2137eae3eb398 |
 | intranet/SifInternalLateDiscountApprovalClient.php | 4699b0517cac3300c30b0d3ceda9dc87a8ae803a |
@@ -36,6 +38,7 @@ node --check intranet/js/uc090-aprovar-descompte.js
 php sif/tests/Unit/LateDiscountPostpaymentEvidencePreparationFakePdoTest.php
 php sif/tests/Unit/LateDiscountPostpaymentEvidencePreparationContractTest.php
 php sif/tests/Unit/LateDiscountPostpaymentApprovalReadinessFakePdoTest.php
+php sif/tests/Unit/LateDiscountPostpaymentCommercialGrantApplicationFakePdoTest.php
 ~~~
 
 Tots els lints PHP i el check JS de la llista: **PASS**.
@@ -43,8 +46,9 @@ Tots els lints PHP i el check JS de la llista: **PASS**.
 - Preparació de 2 files amb fake PDO, byte verificat, reintents i deriva: **21 PASS / 0 FAIL**. És un runner de workspace local amb SHA 95fbb9078e3ce0e8d2d7bb8ba1ee14bb20aeff57, **encara no publicat com a fitxer de la PR**. La classe productiva i les seves dependències verificades són exactes de GitHub.
 - Test de contracte temporal versionat i byte-idèntic: **14 PASS / 0 FAIL**.
 - Test de diagnòstic amb classes font simulades, versionat i byte-idèntic: **21 PASS / 0 FAIL**.
+- Test d'aplicació propietària de transacció amb PDO/journal simulats, versionat i byte-idèntic: **16 PASS / 0 FAIL** (commit, rollback per fallada de preu/grant, ACK incomplet, commit incert i rollback no verificable).
 
-**Total de les execucions observades: 56 PASS / 0 FAIL**. D'aquestes, 35 són en runners versionats en aquesta PR; 21 en runner local. No comptar un fake PDO com prova de l'atomicitat física MySQL ni un stub de política com a font real de permisos o elegibilitat.
+**Total de les execucions observades: 72 PASS / 0 FAIL**. D'aquestes, 51 són en runners versionats en aquesta PR; 21 en runner local. Els tests del coordinador simulen el journal i NO certifiquen una transacció MySQL real. No comptar un fake PDO com prova de l'atomicitat física MySQL ni un stub de política com a font real de permisos o elegibilitat.
 
 ## Pendent de verificació
 
