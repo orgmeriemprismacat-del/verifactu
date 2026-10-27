@@ -1885,13 +1885,13 @@ class DescompteGrup {
 
 		/* ######################################################################### */
 
-		$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=? AND ANY=? AND MES=?";
-		$stmt=$connexio->prepare($cnsDatesCurs);
-		$stmt->bind_param("sds", $codiCurs, $any, $edicio);
-		$stmt->execute();
-		$stmt->bind_result($datai, $dataf, $hores, $data_resol);
-		$stmt->fetch();
-		$connexio->closeStmt();
+		// Reuse the EXACT edition + ID_PREU already validated by UC118.
+		// False, duplicate, missing or malformed mysqli data is never an EOF.
+		require_once __DIR__ . '/inc/Uc118GroupEditionDetailsReader.php';
+		[$datai, $dataf, $hores, $data_resol] = Uc118GroupEditionDetailsReader::read(
+			$connexio->connexio, (string) $codiCurs, (int) $any,
+			(string) $edicio, $currentOffer['priceId']
+		);
 
 		/* ######################################################################### */
 
@@ -2122,13 +2122,9 @@ class DescompteGrup {
 		/* #############      Preparo el missatge llarg que     ############# */
 		/* ############# hauria de rebre la persona de contacte ############# */
 		/* ######################################################################### */
-		$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=? AND ANY=? AND MES=?";
-		$stmt=$connexio->prepare($cnsDatesCurs);
-		$stmt->bind_param("sds", $codiCurs, $any, $edicio);
-		$stmt->execute();
-		$stmt->bind_result($datai, $dataf, $hores, $data_resol);
-		$stmt->fetch();
-		$connexio->closeStmt();
+		// Keep the original validated course details for both post-COMMIT
+		// notification templates. A second free-running DB read here could
+		// silently switch dates or select another edition after IDPAG reserve.
 
 		/* ######################################################################### */
 		$dadesAlumnesInscrits = "";
