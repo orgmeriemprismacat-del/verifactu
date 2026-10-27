@@ -257,3 +257,12 @@ vegades els tests d'un fitxer inclòs com a dependència d'un altre.
 amb bootstrap/BD sintètics en subprocessos; no connecta a MySQL. Aquesta prova
 no substitueix l'execució completa amb una BD aïllada. La comparació amb main
 instrumentat utilitza el mateix carregador i les mateixes fixtures d'infraestructura.
+
+## UC-036 — MySQL i circuit PDF/HTTP signat local (27/10/2026)
+
+`php sif/tests/run-uc036-documents-mysql.php` i
+`php sif/tests/run-uc036-signed-download-mysql-http.php` exigeixen una BD local
+exclusiva `sif_test_uc036*` i `SIF_ENV=test`; reinicialitzen les fixtures sota lock.
+El segon necessita GD, Poppler i zbarimg: genera un PDF fiscal amb el worker i
+verifica òpticament els bytes descarregats de l'endpoint HTTP amb HMAC real.
+[Configuració, resultats i límits](../../documentacio/04-casos-us/UC-036/2026-10-27-mysql-http-pdf.md).
