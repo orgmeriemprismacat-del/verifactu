@@ -101,6 +101,13 @@ try {
             (new LateDiscountPostpaymentCaseAccess($allowed,'UC090_AUTHORIZE_PRICE'))
                 ->allowed($db,$actor['actor_id'],$actor['roles'],$intake);
             $rule=(new LateDiscountPostpaymentRuleRegistryReader())->inspect($db,$intake);
+            // An F1 with one line is not proof of no prior discounts.
+            // The manual price writer applies the same fail-closed rule.
+            if (($rule['allows_stacking'] ?? null) !== true) {
+                throw new DomainException(
+                    'UC090 original discount provenance required for nonstackable price.'
+                );
+            }
             $original=(new LateDiscountPostpaymentOriginalInvoiceQuoteReader())
                 ->inspect($db,$intake);
             $result=[
