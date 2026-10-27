@@ -45,7 +45,7 @@ try {
     }
     $keys = array_keys($p);sort($keys,SORT_STRING);
     if ($keys !== ['action','approval_id','approval_request_id','intake_request_id']
-        || !in_array($p['action'] ?? null, ['preview','approve'], true)) {
+        || !in_array($p['action'] ?? null, ['readiness','preview','approve'], true)) {
         throw SifException::validation('UC090 action must be an exact approval command.');
     }
     $request = $p['intake_request_id'] ?? null;
@@ -89,6 +89,23 @@ try {
     if ($db->inTransaction()) throw SifException::conflict('UC090 approval transaction unavailable.');
     $db->beginTransaction();
     try {
+        if ($p['action'] === 'readiness') {
+            // Case-specific live grants are checked before exposing even the
+            // generic missing-source state. No price, file ref or PII returned.
+            $ready = (new \Prisma\Sif\Service\LateDiscountPostpaymentApprovalReadinessService(
+                $roles, $storage
+            ))->inspect($db, $actor, $request, $enrollment, $payment);
+            $db->rollBack();
+            JsonResponse::send(['ok'=>true,'result'=>[
+                'approval_id'=>$approvalId,
+                'request_id'=>$request,
+                'status'=>$ready['status'],
+                'commercial_grant_recorded'=>false,
+                'fiscal_effect_authorized'=>false,
+                'financial_effect_authorized'=>false,
+            ]]);
+            return;
+        }
         if ($p['action'] === 'preview') {
             // Lock in the same order as approval; do not mutate any commercial,
             // fiscal or money ledger. A later approve always rechecks all data.
