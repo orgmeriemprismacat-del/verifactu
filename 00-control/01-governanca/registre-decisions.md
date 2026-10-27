@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC118-INTEGRACIO-MAIN-2026-10-27-02 — candidata neta sobre main
+
+**ACORDADA expressament** per la responsable: «SI LA IMPLEMENTACIÓ ESTA COMPLETA INTEGRA-LA AL MAIN», després de «RECONCILIA I completa la impelementacio fins a tenir-lo en l'estat DESENVOLUPAMENT COMPLET». Abast: UC-118, alta de grup WEB d'un curs/edició amb el consumidor UC-091/SIF sota el servei UC-016. [Decisió canònica i SHA](DEC-UC118-INTEGRACIO-MAIN-2026-10-27-02.md). Autoritza la fusió del **codi complet i reconciliat** sense esperar la validació d'entorn ajornada a [issue #1368](https://github.com/orgmeriemprismacat-del/verifactu/issues/1368), preservant les altres UC de main. No autoritza migracions, activació de flags, SMTP real, diners, AEAT ni desplegament. No pressuposa executades les proves pendents.
+
 ## 2026-10-27 · DEC-UC049-INTEGRACIO-MAIN-2026-10-27-01 — fusió del codi complet
 
 **ACORDADA EXPRESSAMENT** per la responsable: «SI ESTA TTOT IMPLEMENTAT, INTEGRAHO EN EL MAIN». Revisat el perímetre UC049 de #1188: factura al contacte fiscal confirmat, QA, UI, preview/send/status/cancel, permisos i motor UC058. **DESENVOLUPAMENT COMPLET del perímetre documentat**; s'autoritza la fusió normal a main. [Decisió, revisió i límits](DEC-UC049-INTEGRACIO-MAIN-2026-10-27-01.md). **SUPERADA PER aquest acord** la permanència en DRAFT/sense merge per manca d'autorització o només per QA d'entorn ajornada. [#1378](https://github.com/orgmeriemprismacat-del/verifactu/issues/1378) continua oberta; #1017/ledger UC016 no es dona per integrada. No acredita desplegament, CI verda ni activació.
