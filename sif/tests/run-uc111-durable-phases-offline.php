@@ -243,6 +243,16 @@ foreach (['journal replay', 'project 1 pending', 'grant replay', 'notifications 
 }
 
 $reconciler = new NovicePromotionGrantReconciler($grant);
+// A successful fetchAll([]) in ERRMODE_SILENT may conceal an SQLSTATE error.
+// Zero grant candidates must only be reported from a clean statement.
+foreach (['HY000', '01000'] as $sqlState) {
+    $sif = new Uc111FaultPdo([[
+        'sql' => 'SELECT op.UUID_OPERATION', 'rows' => [], 'sql_state' => $sqlState,
+    ]]);
+    refuses(static fn() => $reconciler->run($sif), 503);
+    verify(count($sif->queries) === 1 && $sif->begins === 0,
+        'silent grant selection fault did not issue or open a transaction');
+}
 foreach (['prepare_ok', 'bind_ok', 'execute_ok'] as $fault) {
     $sif = new Uc111FaultPdo([['sql' => 'SELECT op.UUID_OPERATION', $fault => false]]);
     refuses(static fn() => $reconciler->run($sif));
