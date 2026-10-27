@@ -14,13 +14,17 @@ function fixture(): array {
         'import_base'=>'120.00','discount_amount'=>'20.00',
         'taxable_base'=>'100.00','total'=>'100.00'
     ],[101,102,103]);
+    $relations = [['source_type'=>'GRUP','source_id'=>77,'idpag'=>77,'visible_alumne'=>0]];
+    foreach ([101,102,103] as $id) {
+        $relations[] = ['source_type'=>'INSCRIPCIO','source_id'=>$id,'idpag'=>77,'visible_alumne'=>0];
+    }
     return [
         ['items'=>$rows,'uc091_payment_source_id'=>'IDPAG:77|PAID_BEFORE:0',
          'uc091_accepted_quote_sha256'=>str_repeat('a',64),
          'uc091_group_quoted_snapshot_sha256'=>str_repeat('c',64),
          'uc091_group_payload_sha256'=>str_repeat('f',64),
          'uc091_commercial_total'=>'300.00','payment'=>['idpag'=>77,'amount'=>'75.00']],
-        ['source_type'=>'GRUP','lines'=>$invoiceLines,
+        ['source_type'=>'GRUP','lines'=>$invoiceLines,'relations'=>$relations,
          'totals'=>['import_base'=>'360.00','discount'=>'60.00','total'=>'300.00']]
     ];
 }
@@ -35,6 +39,7 @@ $deny=static function(callable $run):void {
 $check=static fn(array $a,array $b)=>Guard::assertMatches($a,$b);
 $test('matched-group-invoice',static function()use($check):void{[$a,$b]=fixture();$check($a,$b);});
 $test('permuted-fiscal-line-order',static function()use($check):void{[$a,$b]=fixture();$b['lines']=array_reverse($b['lines']);$check($a,$b);});
+$test('permuted-fiscal-relation-order',static function()use($check):void{[$a,$b]=fixture();$b['relations']=array_reverse($b['relations']);$check($a,$b);});
 $test('legitimate-second-installment',static function()use($check):void{[$a,$b]=fixture();$a['uc091_payment_source_id']='IDPAG:77|PAID_BEFORE:7500';$check($a,$b);});
 $test('legitimate-final-installment',static function()use($check):void{[$a,$b]=fixture();$a['uc091_payment_source_id']='IDPAG:77|PAID_BEFORE:7500';$a['payment']['amount']='225.00';$check($a,$b);});
 $mutations=[
@@ -63,6 +68,18 @@ $mutations=[
  'commercial-amount-drift'=>static function(&$a,&$b){$a['items'][1]['inscription']['A_PAGAR']='99.99';},
  'extra-items'=>static function(&$a,&$b){$a['items'][]=['inscription'=>['ID'=>104,'IMPORT_BASE'=>'120.00','DESC_IMPORT'=>'20.00','TOTAL'=>'100.00']];},
  'duplicate-commercial-id'=>static function(&$a,&$b){$a['items'][2]['inscription']['ID']=101;},
+ 'missing-relations'=>static function(&$a,&$b){unset($b['relations']);},
+ 'non-list-relations'=>static function(&$a,&$b){$b['relations']=['group'=>$b['relations'][0]];},
+ 'duplicate-group-relation'=>static function(&$a,&$b){$b['relations'][1]=$b['relations'][0];},
+ 'wrong-group-relation-id'=>static function(&$a,&$b){$b['relations'][0]['source_id']=78;},
+ 'wrong-member-relation-id'=>static function(&$a,&$b){$b['relations'][1]['source_id']=999;},
+ 'wrong-member-relation-idpag'=>static function(&$a,&$b){$b['relations'][2]['idpag']=78;},
+ 'wrong-group-relation-idpag'=>static function(&$a,&$b){$b['relations'][0]['idpag']=78;},
+ 'duplicate-member-relation-id'=>static function(&$a,&$b){$b['relations'][3]['source_id']=101;},
+ 'member-relation-missing'=>static function(&$a,&$b){array_pop($b['relations']);},
+ 'extra-relation'=>static function(&$a,&$b){$b['relations'][]=['source_type'=>'INSCRIPCIO','source_id'=>104,'idpag'=>77];},
+ 'wrong-relation-source-type'=>static function(&$a,&$b){$b['relations'][1]['source_type']='PACK';},
+ 'noncanonical-relation-id'=>static function(&$a,&$b){$b['relations'][1]['source_id']='0101';},
  'line-deleted'=>static function(&$a,&$b){array_pop($b['lines']);},
  'line-extra'=>static function(&$a,&$b){$b['lines'][]=$b['lines'][0];},
  'line-duplicate'=>static function(&$a,&$b){$b['lines'][2]['source_id']=101;},

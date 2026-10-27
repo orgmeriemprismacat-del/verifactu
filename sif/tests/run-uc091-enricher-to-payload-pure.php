@@ -7,11 +7,13 @@ require_once dirname(__DIR__) . '/src/Service/FiscalYearResolver.php';
 require_once dirname(__DIR__) . '/src/Service/LegacyGroupInvoicePayloadBuilder.php';
 require_once dirname(__DIR__) . '/src/Service/Uc091FrozenGroupQuoteContract.php';
 require_once dirname(__DIR__) . '/src/Service/Uc091FrozenGroupSnapshotEnricher.php';
+require_once dirname(__DIR__) . '/src/Service/Uc091GroupInvoicePayloadVerifier.php';
 
 use Prisma\Sif\Service\LegacyGroupInvoicePayloadBuilder;
 use Prisma\Sif\Service\FiscalYearResolver;
 use Prisma\Sif\Service\Uc091FrozenGroupQuoteContract;
 use Prisma\Sif\Service\Uc091FrozenGroupSnapshotEnricher;
+use Prisma\Sif\Service\Uc091GroupInvoicePayloadVerifier;
 
 // Fixture deliberately has a 300.00 commercial obligation and 75.00 charge.
 $prices=['source'=>'descomptes_grup','id_preu'=>33,'participant_count'=>3,
@@ -57,6 +59,22 @@ foreach($payload['lines'] as $i=>$line){
  $check('line-'.$i.'-id',static fn()=>$assert((int)$line['source_id']===101+$i,'incorrect enrollment source ID'));
 }
 $check('one-charge-identity-multiple-enrolments',static fn()=>$assert($payload['source_type']==='GRUP' && count($payload['relations'])===4,'group relations mismatch'));
+$check('actual-builder-payload-passes-uc091-final-guard',static function()use($enriched,$payload):void{
+    Uc091GroupInvoicePayloadVerifier::assertMatches($enriched,$payload);
+});
+$denyAlteredRelation=static function(array $changed)use($enriched):void{
+    try {Uc091GroupInvoicePayloadVerifier::assertMatches($enriched,$changed);}
+    catch (DomainException $e) {return;}
+    throw new RuntimeException('UC091 final guard accepted a misattributed fiscal relation');
+};
+$check('actual-builder-cross-group-relation-denied',static function()use($payload,$denyAlteredRelation):void{
+    $changed=$payload;$changed['relations'][1]['idpag']=78;
+    $denyAlteredRelation($changed);
+});
+$check('actual-builder-extraneous-member-relation-denied',static function()use($payload,$denyAlteredRelation):void{
+    $changed=$payload;$changed['relations'][1]['source_id']=999;
+    $denyAlteredRelation($changed);
+});
 $check('origin-audited-without-PII-token',static fn()=>$assert($enriched['uc091_acceptance_token_sha256']===str_repeat('a',64) && !array_key_exists('acceptanceToken',$payload),'token privacy'));
 $check('fiscal-exemption-maintained',static fn()=>$assert($payload['totals']['iva_regim']==='EXEMPT','exemption lost'));
 echo json_encode(['scope'=>'UC091_VERIFIED_QUOTE_TO_REAL_LEGACY_GROUP_INVOICE_BUILDER','passed'=>$pass,

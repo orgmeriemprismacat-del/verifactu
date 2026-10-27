@@ -31,11 +31,17 @@ final class Uc091FrozenGroupQuoteReader
             || strtoupper(str_replace(' ', '-', (string) ($evidence['ISOLATION_LEVEL'] ?? ''))) !== 'REPEATABLE-READ') {
             throw new DomainException('UC091 WEB transaction is not active REPEATABLE READ');
         }
+        // The performance_schema probe must be a unique, complete server-side row.
+        // PDO fetch(false) may also indicate an error; never treat a broken
+        // transaction-evidence read as a clean end of results.
+        if ($tx->fetch(PDO::FETCH_ASSOC) !== false || $tx->errorCode() !== '00000') {
+            throw new DomainException('UC091 WEB transaction evidence is ambiguous or incomplete');
+        }
         $stmt = $web->prepare('SELECT q.REQUEST_KEY, q.SNAPSHOT_SHA256, q.SNAPSHOT_JSON, q.ACCEPTANCE_TOKEN_SHA256, a.PAYLOAD_SHA256 '
             . 'FROM uc091_group_quote_snapshot AS q '
             . 'INNER JOIN group_enrollment_attempts AS a '
             . 'ON a.IDPAG=q.IDPAG AND a.REQUEST_KEY=q.REQUEST_KEY '
-            . 'WHERE q.IDPAG=? AND q.REVISION=1 FOR SHARE');
+            . 'WHERE q.IDPAG=? AND q.REVISION=1 LIMIT 2 FOR SHARE');
         if (!$stmt || !$stmt->execute([$idpag])) {
             throw new DomainException('UC091 accepted quote read unavailable');
         }
@@ -45,6 +51,12 @@ final class Uc091FrozenGroupQuoteReader
             || !is_string($row['SNAPSHOT_JSON'] ?? null)
             || !is_string($row['SNAPSHOT_SHA256'] ?? null)) {
             throw new DomainException('UC091 accepted quote is absent or malformed');
+        }
+        // Even if the intended migration has (IDPAG, REVISION) as PK,
+        // fail closed if an incorrect schema/join returns multiple rows.
+        // With PDO in silent mode a failed fetch can also return false.
+        if ($stmt->fetch(PDO::FETCH_ASSOC) !== false || $stmt->errorCode() !== '00000') {
+            throw new DomainException('UC091 accepted quote query is ambiguous or incomplete');
         }
         // The writer preserves a SHA256 *reference* to the first verified HMAC
         // commercial acceptance. It is not customer identity or fiscal consent.
@@ -102,6 +114,11 @@ final class Uc091FrozenGroupQuoteReader
                 ],
                 'course' => ['ID_PREU' => $member['ID_PREU'] ?? null],
             ];
+        }
+        // A PDO fetch() === false is not sufficient evidence of clean EOF:
+        // check SQLSTATE before certifying the full enrollment set.
+        if ($rows->errorCode() !== '00000') {
+            throw new DomainException('UC091 current group member read ended with a database error');
         }
         $verified = Uc091FrozenGroupQuoteContract::verify(
             $quote, $items, $idpag, $requested, $paidBefore, $sourceId
