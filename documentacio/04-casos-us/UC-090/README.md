@@ -1,5 +1,11 @@
 # UC-090 — Descompte validat després de la compra
 
+## 27/10/2026 · Productor autenticat de preu postcobrament
+
+[Dossier 21 — fixació del nou preu per expedient](21-productor-autoritzacio-preu-postcobrament-2026-10-27.md): servei LateDiscountPostpaymentPriceAuthorizationJournal, migració 000098 preparada i no aplicada, API signada de previsualització/autorització en PAY-DEV, pantalla de Secretaria i adaptador que llegeix aquest preu congelat des del preparador atòmic. Autorització UC090_AUTHORIZE_PRICE independent de la concessió final i reintents idempotents.
+
+**100 comprovacions PHP locals superades, 0 errors** (79 sobre runners versionats i 21 sobre runner local encara no publicat); el servei de preu, la prova de permisos, el lector de F1 i el client HMAC s'han comprovat contra blobs GitHub exactes. Es rebutgen les normes que prohibeixen acumular descomptes mentre no hi hagi prova històrica suficient de la composició del preu original. El canal continua OFF; falta la revisió humana i vinculació del document privat, els casos complexos, la fiscalitat i l'execució del diner. **DRAFT / NO-GO global.**
+
 ## 27/10/2026 · Preparació atòmica i diagnòstic per Secretaria
 
 [Dossier 20 — preparació del preu i del justificant més diagnòstic](20-preparacio-atomica-i-diagnostic-secretaria-2026-10-27.md) i [evidència de proves locals](../../05-proves-i-evidencies/UC-090/2026-10-27-preparacio-atomica-diagnostic.md): escriptor SIF que desa conjuntament el preu i el justificant privat a partir de dues fonts fiables independents; enllaç de preparació + concessió + cobertura dins una única transacció; acció HMAC de diagnòstic que mostra a Secretaria el primer requisit pendent sense mostrar preus ni documents.
