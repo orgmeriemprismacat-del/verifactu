@@ -1,0 +1,67 @@
+[
+  {
+    "suite": "run-uc074-case-source-no-db.php",
+    "exit": 0,
+    "summary": [
+      "UC-074 concrete source composition: 37 PASS / 0 FAIL",
+      "NO EXECUTAT: real MySQL locking/commit durability, fiscal mutation executors, HTTP/HMAC, AEAT delivery and hosting."
+    ]
+  },
+  {
+    "suite": "run-uc074-case-executor-no-db.php",
+    "exit": 0,
+    "summary": [
+      "UC-074 concrete executor: 39 passed, 0 failed; SQL-only PDO double, no MySQL/transport execution"
+    ]
+  },
+  {
+    "suite": "run-uc074-typed-reader-no-db.php",
+    "exit": 0,
+    "summary": [
+      "UC-074 typed approval reader: 26 passed, 0 failed; pure projection, no DB/producer execution"
+    ]
+  },
+  {
+    "suite": "run-uc074-approval-snapshot-no-db.php",
+    "exit": 0,
+    "summary": [
+      "UC-074 actual approval snapshots: 13 PASS / 0 FAIL"
+    ]
+  },
+  {
+    "suite": "run-uc074-case-workflow-no-db.php",
+    "exit": 0,
+    "summary": [
+      "UC-074 case workflow: 48 PASS / 0 FAIL",
+      "NO EXECUTAT: MySQL persistence/advisory locks, HTTP/HMAC, hosting and fiscal executor integration."
+    ]
+  },
+  {
+    "suite": "run-uc074-recipient-proposal-no-db.php",
+    "exit": 0,
+    "summary": [
+      "UC074 recipient proposal: 22 passed, 0 failed (real service, FakePDO; no MySQL/HTTP)"
+    ]
+  },
+  {
+    "suite": "run-uc074-rectification-snapshot-no-db.php",
+    "exit": 0,
+    "summary": [
+      "UC074 actual approval/reader snapshot: 26 passed, 0 failed (FakePDO, no MySQL/HTTP)"
+    ]
+  },
+  {
+    "suite": "run-uc005-confirm-path-no-db.php",
+    "exit": 0,
+    "summary": [
+      "UC005 actual confirm path: 183 passed, 0 failed (in-memory SQL outcomes, no MySQL/HTTP; no durability or concurrency proof)"
+    ]
+  },
+  {
+    "suite": "run-uc005-approved-context-no-db.php",
+    "exit": 0,
+    "summary": [
+      "UC005 approved context: 38 passed, 0 failed (real services, synthetic SQL; no fiscal issuance or legal cause qualification)"
+    ]
+  }
+]

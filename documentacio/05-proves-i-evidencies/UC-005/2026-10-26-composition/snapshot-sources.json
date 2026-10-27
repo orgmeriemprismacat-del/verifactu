@@ -1,0 +1,696 @@
+{
+  "base_local": "0c7449ca7bbe28617bc52069cd2c8d7279f95809",
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "files": [
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "00-control/01-governanca/DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md",
+      "blob": "8e8301cec8b1be6b7c581d0a76c7e9f8cef0b04b"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "blob": "91e55a6602308ed40211d2565303a2a1516d982b"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "documentacio/04-casos-us/UC-130/23-revisio-tecnica-integracio-local-2026-10-25.md",
+      "blob": "304a08687b76cbf98ddc73462c23643db04284f7"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md",
+      "blob": "19d365936ed4d197a64a7287eaf34eb796dc402c"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "documentacio/05-proves-i-evidencies/UC-130/2026-10-26-selective-checkout-intranet-package.json",
+      "blob": "c66589f0fe58af14d44e9ada1456271374044e9e"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "documentacio/05-proves-i-evidencies/UC-130/2026-10-26-selective-checkout-main-bridge.json",
+      "blob": "0872c30ac2208b967d9d797f511ec2dffe517536"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "documentacio/05-proves-i-evidencies/UC-130/2026-10-26-selective-checkout-main-results.json",
+      "blob": "a544ad5aa4b7aeb3983ab1ca0a25740994a19519"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "documentacio/05-proves-i-evidencies/UC-130/2026-10-26-selective-checkout-main-review.json",
+      "blob": "23f794db14f7a291b858ab40987ef2c4ebba8211"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "intranet/README.md",
+      "blob": "811960e2567539034b1f99be166f85ee4f62612f"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "intranet/config/uc130-deployment-manifest.json",
+      "blob": "8d680edd3d85ea2942d7361ca382c74fe3576c6e"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "intranet/config/uc130-pay-manifest-delta.json",
+      "blob": "f98d508b77b71dfc9781e021617eacd5e089f191"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/README.md",
+      "blob": "85ede1024097b3d808c14f8f69a16ef36cd0dd00"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/config/pay-domain-deployment.json",
+      "blob": "1f7275932d5d82f162a2c9b657c4e6250f5b38bd"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+      "blob": "27b6d659da4ffdfa100603f678e84d847da9d134"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/database/schema-candidates/uc130_billing_consent_mysql8.sql",
+      "blob": "2208e12060ca25b5df079a948f16b10a8280d4c3"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/public/.htaccess",
+      "blob": "e99fec312418527b2c37e3fc3efdb13692e910a3"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/public/uc130-checkout.php",
+      "blob": "978b99aa6b45f62bc2dc94c40155e18fe328b4f1"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "blob": "9551ab2cc46385187a23d47cbd8d04af6bc20ca2"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Database/MigrationRunner.php",
+      "blob": "7ac19dbb2341a75bc75a53caab89ea851d954164"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+      "blob": "df53c9f2fd957c41245f03df56e6ac2f7c4d235a"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "blob": "86fa4c1697b06deb8c4eb6aa0c3b7837f13c553c"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/CourseLegacyPaymentSyncService.php",
+      "blob": "14026a7c67f4f7c1a8217d7df33b73c2c6536360"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "blob": "8868c79343555f97232e7d550dd13c547676c132"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "blob": "bb406577e1cc4f5715a43c913af44b7815176769"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/RedsysCourseSifBalanceGuard.php",
+      "blob": "b3d1f1e74ecdf5cba40981066ae01dae7eec1b34"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "blob": "09781547d87027a0a42ff11467c766ef10fb73b6"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/RedsysLegacySyncingProcessor.php",
+      "blob": "f05578c22790bea12f3dc08a3070034a0610460a"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "blob": "cd401dc7565cb3f69d4a6deb75e7f52c2462c45f"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/Uc130BillingConsentService.php",
+      "blob": "4215ac52ba3a769fe1b30bb3ff26c6213c9fcd28"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/Uc130CheckoutLaunch.php",
+      "blob": "fe2abb82a23ee07300f9de34c6341a859ff84deb"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/Uc130CheckoutWaitLimits.php",
+      "blob": "97dae0a5a2f11cd09bb25d6c91b44abdaaad31be"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/Uc130CourseCheckoutConsumer.php",
+      "blob": "da3ef62deccf3d19acbabaf65bac6cc542fb2764"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/Uc130CourseCheckoutContext.php",
+      "blob": "3631df5c97f2efabf6d027597ea9d38a937e2b92"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/Uc130CourseReceiptScope.php",
+      "blob": "993405094b52efcbc8ba77cfd45efc6f28ef9d45"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php",
+      "blob": "8a41b2a03922076969a29fb3f5e61ad1c4b33f6c"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/Unit/Uc130CourseFiscalProjectionTest.php",
+      "blob": "101583ac61495526d233790b4a19d2c424bf30f7"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/run-uc130-billing-consent-mysql.php",
+      "blob": "9a7294a928c2ec52a45a60ae7031b7bbb4e8df2e"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/run-uc130-checkout-launch-pure.php",
+      "blob": "757cf2c07822da56c651e62afdecde1926f3d3f8"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/run-uc130-checkout-wait-limits-mysql.php",
+      "blob": "4adc04a80c95d06c53d58ecdb43f1bf4a8e14f86"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/run-uc130-fiscal-projection-pure.php",
+      "blob": "9e21da5ca3ff55221c7880fcc7c5e86da3421449"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/run-uc130-fractions-review-mysql.php",
+      "blob": "2d1b8b18c81411bb5daf4f6531159b7dfada72cd"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/run-uc130-legacy-checkout-ownership-mysql.php",
+      "blob": "9127eded89aeaa35158285ba4b3365940580a305"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/run-uc130-native-pay-http.cjs",
+      "blob": "1bfc90a4ca73240744eb427d4056fc06f6cf9506"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/run-uc130-owner-consumer-mysql.php",
+      "blob": "692ccb2f6ee16984793efd0d0b72779152e9e946"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/run-uc130-pay-package-routes-pure.php",
+      "blob": "ee3ef43410334acfb408ac78474fdb0525ef4f83"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/run-web-outbox-migration-compat-mysql.php",
+      "blob": "1ac2e6928607040f2e9a8d01f06174e3adb770a7"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/uc130-native-pay-http-fixture.php",
+      "blob": "691c45dbfd5baed14950b45594e5687d6429fbec"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "sif/tests/uc130-pay-review-package.test.cjs",
+      "blob": "815bdfdfcb09645f933fa723f0cf29e53b667023"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/Edicio.php",
+      "blob": "b8cdcc8f19fb19fea20798d2961f7e50a72fab44"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/EdicioPack.php",
+      "blob": "0f62523b7b08733b057f10724f6471ad35c564c4"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/inc/FiscalRecipientIdentification.php",
+      "blob": "734079d3f0c827bb294afbab4760e8bb6eb56ddc"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/js1619773569/mostrarCursPostLoad.min.js",
+      "blob": "90469d17f3427db5f7eacadd12478617aaaf7cdc"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/js1619773569/mostrarPackPostLoad.min.js",
+      "blob": "5bc979c9d5830c338d91b5016bc0f1412ee00d2e"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/js1619773569/mostrarTallerPostLoad.min.js",
+      "blob": "90469d17f3427db5f7eacadd12478617aaaf7cdc"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/pagina_curs.php",
+      "blob": "c6c098d77469b2ab5d3901875d695c08d435d408"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/pagina_pack.php",
+      "blob": "6dd21190d3b567a6e736d6e23e2b0cf309d6c116"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/pagina_taller.php",
+      "blob": "349bd299140dda66941814245d17e26a295e5257"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/tests/pay_domain_frontend_test.cjs",
+      "blob": "51172969e24967c9a6f71cf8e695a02966414536"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/tests/uc115_paused_forms_render_test.php",
+      "blob": "9ef6aa1f5e37d8d0dd38e32136cdb8ac3ac5b836"
+    },
+    {
+      "source": "main",
+      "sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+      "path": "web/tests/web_pay_route_recovery_frontend_test.cjs",
+      "blob": "08d6716a733d14fdccc3418e3434769fa9d5ab0c"
+    },
+    {
+      "source": "880",
+      "sha": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "path": "intranet/ajax/alumnes/sifRectificarFactura.php",
+      "blob": "57aa8b2a38938f0920d91536792174d1a2b8fe02"
+    },
+    {
+      "source": "880",
+      "sha": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "path": "sif/scripts/preview-manual-rectification.php",
+      "blob": "7e701e2b685a5b94c9a446ade0aa6f8b6b41b0f4"
+    },
+    {
+      "source": "880",
+      "sha": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "path": "sif/scripts/process-manual-rectification.php",
+      "blob": "e0495acea2d6164662605e5da1eacf57698b9aa4"
+    },
+    {
+      "source": "880",
+      "sha": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "path": "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+      "blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180"
+    },
+    {
+      "source": "880",
+      "sha": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "path": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b"
+    },
+    {
+      "source": "880",
+      "sha": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+      "blob": "f8e4ca27f4505986587ab8a4737076a78d2622fc"
+    },
+    {
+      "source": "880",
+      "sha": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "path": "sif/tests/run-uc005-fiscal-lines-proxy-no-db.php",
+      "blob": "f1203589f766dbe9980ac1797b02cae5db75993a"
+    },
+    {
+      "source": "880",
+      "sha": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "path": "sif/tests/run-uc005-money-boundaries-no-db.php",
+      "blob": "847842216870c6303cc6208c556ef177ae459843"
+    },
+    {
+      "source": "880",
+      "sha": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "path": "sif/tests/run-uc087-rectification-identity-no-db.php",
+      "blob": "652b399d1b05a979548631dba2d90a60c8e8d7ad"
+    },
+    {
+      "source": "1296",
+      "sha": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238",
+      "path": "sif/public/api/factures/rectify.php",
+      "blob": "0c0d630db0c7146e66cfe863f532dd89c1b288c9"
+    },
+    {
+      "source": "1296",
+      "sha": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238",
+      "path": "sif/src/Service/FiscalCorrectionApprovalService.php",
+      "blob": "cfd2369a3e227a5915c59230f03015b73d391b4f"
+    },
+    {
+      "source": "1296",
+      "sha": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238",
+      "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+      "blob": "e835819a3a1f5d387a9e4af2e5708f919e5ba246"
+    },
+    {
+      "source": "1296",
+      "sha": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238",
+      "path": "sif/src/Service/FiscalCorrectionPolicyVersionGuard.php",
+      "blob": "5adb8a5bd0b0fd8df9570744910261e6c40bee54"
+    },
+    {
+      "source": "1296",
+      "sha": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238",
+      "path": "sif/src/Service/InvoiceQueryService.php",
+      "blob": "03d0b80ef8df30db71bc36867b828b00f02efdce"
+    },
+    {
+      "source": "1296",
+      "sha": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238",
+      "path": "sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php",
+      "blob": "9f4d88cfb47679490ede099b040affc08de334f4"
+    },
+    {
+      "source": "1296",
+      "sha": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238",
+      "path": "sif/tests/run-uc074-policy-version-no-db.php",
+      "blob": "8541158c416ccfc17980765744f05d2b3141dc19"
+    },
+    {
+      "source": "1296",
+      "sha": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238",
+      "path": "sif/tests/run-uc074-recipient-proposal-no-db.php",
+      "blob": "2f051bf8100e38008a5414bf4e3bb7c4f88f8532"
+    },
+    {
+      "source": "1296",
+      "sha": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238",
+      "path": "sif/tests/run-uc074-rectification-snapshot-no-db.php",
+      "blob": "361799a9a6eb7d41ed9dd28ef6ce6486a56abeac"
+    },
+    {
+      "source": "1322",
+      "sha": "c16f379bd970d8293571fa31cf5cd9f857a459b0",
+      "path": "sif/src/Service/RectificationCommandService.php",
+      "blob": "adacf7bfa1db01ffef12e00c64c488d3fa812d74"
+    },
+    {
+      "source": "1322",
+      "sha": "c16f379bd970d8293571fa31cf5cd9f857a459b0",
+      "path": "sif/tests/Integration/RectificationCommandServiceTest.php",
+      "blob": "3617501751d455e516e95bff98aeac2437e35913"
+    },
+    {
+      "source": "1322",
+      "sha": "c16f379bd970d8293571fa31cf5cd9f857a459b0",
+      "path": "sif/tests/Unit/FiscalIssuerAddressSnapshotTest.php",
+      "blob": "1d2a3795caf5f98a579fd31c8c2d2bbc06d4e181"
+    },
+    {
+      "source": "1322",
+      "sha": "c16f379bd970d8293571fa31cf5cd9f857a459b0",
+      "path": "sif/tests/run-uc005-document-handoff-no-db.php",
+      "blob": "827cd6699e63ec4d4d75df932a12d8b698c4deb8"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/InvoiceTreatmentContextProjection.php",
+      "blob": "caef832b697c5c64d2647249d985f6e4da7593b1"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/InvoiceTreatmentReview.php",
+      "blob": "b32f99fdb33e3a0e19572c8d09901b551a8a6c84"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/InvoiceTreatmentReviewRuntime.php",
+      "blob": "51deae526717fa233265a39c8a3dd305184a0c67"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/InvoiceTreatmentWorkflow.php",
+      "blob": "38fc673cb7d4bdd006c7003eb09b5c96838dd12e"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/InvoiceTreatmentWorkflowRuntime.php",
+      "blob": "c42690d4b0aed16fd0bdd08a4955071d6e8c9ae3"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/Uc001InvoicePageView.php",
+      "blob": "f6ce04664b1fdb056c3b04e890df99a2b9ab0830"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/ajax/alumnes/sifTractamentFactura.php",
+      "blob": "fbff3e8fab33593fedade4b00875153d64609b29"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/ajax/alumnes/sifTractamentFacturaAccio.php",
+      "blob": "45698b9a3bedb0f13892d7cd767914ff6b57d95d"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/css/invoice-treatment-review.css",
+      "blob": "770e1e1f375e88362f47ae0f019abb633f2735ca"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/factura-tractament.php",
+      "blob": "9c5b92d712b6d79f38e5ad515ecb1c2ddb5b259f"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/js/invoice-treatment-review.js",
+      "blob": "450579908c71fdb00c12114a3a635fbcc3a1f841"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/js/invoice-treatment-workflow.js",
+      "blob": "4faf424538abc2ced0b72282b1796bc7d2d0ff04"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/invoice-treatment-documents.test.cjs",
+      "blob": "36b7cf102b535512800bb2972c98105652793a8b"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/invoice-treatment-review.test.cjs",
+      "blob": "38ed207ad5c7197558e34e9090144b916779f202"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/invoice-treatment-status.test.cjs",
+      "blob": "4e9e2583fb1639408604b3583f2b034be242ed63"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/invoice-treatment-workflow-browser.test.cjs",
+      "blob": "dce9cda8d45e050a1717e72a67bde652e6fb843f"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/invoice-treatment-workflow.test.cjs",
+      "blob": "43d11f9f75bec8953c3ee85cba9cb04ee52b810d"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/test-business-method-source-inventory.php",
+      "blob": "57cd5cf3c350b46f132ebcded2aadbd0b835117e"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/test-invoice-treatment-context.php",
+      "blob": "a98b0ae23a3e9736906bbd5aa6b745b9b440c1b0"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/test-invoice-treatment-documents.php",
+      "blob": "03588b41202c64af698623f5cd6fe86fe6b94a3a"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/test-invoice-treatment-family.php",
+      "blob": "ed8e22c1521d6b1dae6fefd707a06a9cb18d8722"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/test-invoice-treatment-review-http.py",
+      "blob": "51213bddd362053f937e3b301fb6d6164cac856c"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/test-invoice-treatment-review.php",
+      "blob": "af9e273e082390519187b706b0b0d70575408277"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/test-invoice-treatment-status.php",
+      "blob": "638379a4ab06ee29e2d9bbf2983fe3c3282826a1"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/test-invoice-treatment-workflow-http.py",
+      "blob": "02da68b4fc71d50be87d8b71787351a967117103"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tests/test-invoice-treatment-workflow.php",
+      "blob": "a2957f2503c077ebf74b539e4e36b949f579df7f"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tools/business-method-audit/SourceInventory.php",
+      "blob": "e6f73d8665ba9e719cdc1068a02df0e5f7ef941b"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tools/business-method-audit/inventory.php",
+      "blob": "c3036bba246e581a14323eb333317257dcf133fd"
+    },
+    {
+      "source": "1333",
+      "sha": "756858770288101617bcbf0338956fb5245917f4",
+      "path": "intranet/tools/business-method-audit/uc074-reader-contract.php",
+      "blob": "887d96dc069eb93f95eba470ecbc22d3f947be8e"
+    }
+  ],
+  "verified_unmodified_files": 107,
+  "candidate_replacements": [
+    {
+      "path": "intranet/InvoiceTreatmentWorkflow.php",
+      "blob": "5f6899e59ee8b9c9dbee89cff920763f21603f37"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-workflow.php",
+      "blob": "c08c82cb255ea4057644240131565d4b1274c46b"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+      "blob": "ac7f69b3fcbdc446aee8ae25fc6c69cff7b5f0a6"
+    },
+    {
+      "path": "sif/tests/run-uc074-recipient-proposal-no-db.php",
+      "blob": "50a613f873f51fdbd3a7da718e15a1606029864e"
+    }
+  ],
+  "new_runner": {
+    "path": "sif/tests/run-uc005-recipient-composition-no-db.php",
+    "blob": "2b98e8fbb4ae5006a08107d057293ae4fcfe63fa"
+  },
+  "no_merge_no_db": true
+}

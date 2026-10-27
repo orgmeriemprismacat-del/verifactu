@@ -3191,3 +3191,10 @@ protegits exactes. [Dossier17 i evidència](../../documentacio/04-casos-us/UC-00
 Fusió de desenvolupament autoritzada a #1357; estat efectiu segons GitHub i
 ancestre verificat de main. CI remot i DESPLEGAT no acreditats; flags/gates
 operatius i fiscals preservats.
+
+
+## 2026-10-27 · DEC-UC005-INTEGRACIO-MAIN-2026-10-27-02
+
+ACORDADA expressament per la responsable: «integra en el main». Autoritza integrar selectivament la composició UC005 provada, preservant els avanços de main i les PR propietàries #880/#1296/#1322/#1333. SUPERADA només la restricció anterior de merge de DEC-UC005-CONSOLIDACIO-2026-10-27-01; no desplegament, migracions, flags/pins ni serveis reals. Base revalidada 0d5b08197dd7e6683f7cd8f1ba5e721f71e2190f. Es descarta fusionar les quatre branques històriques en bloc; es publica una candidata d'integració amb els mateixos blobs propietaris i adaptació de la pàgina actual. [Fonts, proves i límits](../../documentacio/04-casos-us/UC-005/2026-10-27-integracio-main.md). PENDENT VALIDACIÓ FISCAL dels casos reals; proves locals i integració no acrediten hosting.
+
+Decisió de rols ordinària UC074 preservada de la font propietària: [DEC-UC074-APROVACIO-ROLS-2026-10-24-01](DEC-UC074-APROVACIO-ROLS-2026-10-24-01.md). No activa allowlists ni atorga permisos executors UC005/075/076.

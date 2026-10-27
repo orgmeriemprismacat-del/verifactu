@@ -384,6 +384,29 @@ $check('canonical rectification proposal validates exact payload without an appr
     $same((new PayloadIdempotencyValidator())->calculateHash($realCandidate['invoice_payload']),$realCandidate['payload_hash']);
     $same([],$db->writes);$same(1,$db->commits);$same([],$db->responses);
 });
+$check('UC005 common approval rejects source drift after its last proposal read before any approval write', static function () use ($actor,$config,$case,$rectificationOriginal,$officialRecord,$approval,$same,&$realCandidate):void {
+    if ($realCandidate===null) throw new RuntimeException('Canonical proposal control did not succeed');
+    $c=$case; $c['proposal']['decision']='RECTIFICATION'; $c['proposal']['target_uc']='UC-005';
+    $c['proposal']['source_fingerprint']=$realCandidate['source_fingerprint'];
+    $c['proposal']['plan']=['correction'=>$realCandidate['correction'],'approval'=>$approval,
+        'invoice_payload'=>$realCandidate['invoice_payload'],'payload_hash'=>$realCandidate['payload_hash'],
+        'payload_idempotency_key'=>$realCandidate['payload_idempotency_key']];
+    $changedRecord=array_replace($officialRecord,['HASH_FACT'=>str_repeat('c',64)]);
+    // Recovery is empty; propose sees the reviewed source; approval's locked
+    // read sees a different source. This models ordering, not MySQL concurrency.
+    $db=new CaseExecutorSelectPdo([[],[$rectificationOriginal],[$officialRecord],
+        [$rectificationOriginal],[$changedRecord],[]],true);
+    $failure=null;
+    try { (new FiscalCorrectionCaseExecutor($db,$config))->execute($actor,$c); }
+    catch (Throwable $error) { $failure=$error; }
+    $same([], $db->writes);
+    $same(true, $failure instanceof SifException);
+    $same(409, $failure->getCode());
+    $same('Original source changed after proposal', $failure->getMessage());
+    $same(true, str_contains($db->queries[3][0],'FOR UPDATE'));
+    $same(true, str_contains($db->queries[4][0],'FOR UPDATE'));
+    $same(1, $db->commits); $same(1, $db->rollbacks);
+});
 $check('UC005 command adapter rejects malformed source evidence before preview/audit', static function () use ($actor,$config,$rectificationOriginal,$same,$reject,&$realCandidate):void {
     if($realCandidate===null)throw new RuntimeException('Canonical proposal control did not succeed');
     foreach([str_repeat('x',64),[],null] as $malformed){

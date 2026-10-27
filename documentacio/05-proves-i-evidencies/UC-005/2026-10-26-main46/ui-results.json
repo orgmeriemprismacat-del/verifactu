@@ -1,0 +1,74 @@
+[
+  {
+    "command": [
+      "node",
+      "intranet/tests/invoice-fiscal-case.test.cjs"
+    ],
+    "exit": 0,
+    "tail": "despite forged read capabilities\nPASS an existing UC074 approval remains reachable with common workflow enabled, through one selected form and no browser fiscal identifiers\nPASS valid bootstrap enables a case request; missing facts and justification never reach transport\nPASS request freezes exact strings and canonical modes; proposal amounts render safely without private server fields\nPASS common workflow and legacy asset coexist with one form; an uncertain execution blocks clearing or navigating\nPASS confirmation is explicit and single; lost ACK locks edits and recovers the same case by status without a second execution\nPASS page recovery retains only case/invoice identifiers and reads the durable result without replaying a mutation\nPASS editing facts invalidates the proposal, explicit confirmation and functional request identity\nPASS retry after a lost proposal response reuses the exact same functional request and review-only details\nPASS policy/source conflict invalidates permission; a server review result remains non-executable even after user acknowledgment\nPASS recipient correction submits billing only and leaves amount/type/mode derivation to the canonical server\nPASS ordinary and subsanation requests carry operation/summary evidence without arbitrary invoice or AEAT payloads\nPASS changing the invoice aborts and discards a stale proposal response instead of enabling an action for another invoice\nPASS legal-only draft participates in the native discard guard and survives a rejected discard\nPASS explicit renewal of an expired unexecuted case preserves facts and uses a fresh functional UUID only on the next request\nPASS confirmed, started, uncertain and completed cases retain their recovery identity and never expose proposal renewal\nPASS 16 workflow browser groups\n"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/invoice-treatment-review.test.cjs"
+    ],
+    "exit": 0,
+    "tail": "UUID-only request contract\nPASS changing mode aborts lookup and rejects late old number response; fresh UUID lookup stays isolated\nPASS relation graph displays exact references and inherited origin safely in an accessible table without academic inference\nPASS repeated movement allocations preserve zero and negative decimals without totals, deduplication, private fields or new actions\nPASS empty authorized projections do not assert that relations or economic movements do not exist\nPASS missing, redacted and malformed context stays unavailable instead of becoming invented rows or balances\nPASS clearing a review removes both context sections without persisting them\nPASS a failed replacement lookup removes the previous invoice context and hides raw failure data\nPASS criterion change preserves context when discard is declined and removes it when confirmed\nPASS a late response cannot restore origin or movement context after review clear\nPASS fiscal family renders both endpoints, multi-hop and sibling rows safely with accessible markup and current-invoice markers\nPASS declining a linked-invoice read preserves number mode, input, family and unsent draft without HTTP\nPASS accepted linked-invoice read asks once, switches to UUID and sends no facts or fiscal action\nPASS original and sibling navigation uses each endpoint UUID rather than assuming every edge touches the current invoice\nPASS linked invoice access denial clears the previous family and does not leak raw details or reuse related-invoice access\nPASS missing, minimal or malformed family data creates no inferred absence, unsafe target or fiscal authority\nPASS a stale linked-invoice response cannot overwrite a fresh authorized read even if transport ignores abort\n40 PASS / 0 FAIL; real Chromium DOM with synthetic HTTP only\n"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/invoice-treatment-workflow.test.cjs"
+    ],
+    "exit": 0,
+    "tail": "Invoice treatment browser workflow: 27 PASS (DOM/fetch fixtures; no real HTTP)\n"
+  },
+  {
+    "command": [
+      "node",
+      "intranet/tests/invoice-treatment-workflow-browser.test.cjs"
+    ],
+    "exit": 0,
+    "tail": "{\"suite\":\"actual Chromium treatment workflow\",\"checks\":20,\"result\":\"PASS\",\"scope\":\"real parent/module DOM; intercepted synthetic HTTP only; no PHP/DB/issue\"}\n"
+  },
+  {
+    "command": [
+      "python3",
+      "intranet/tests/test-invoice-fiscal-case-http.py"
+    ],
+    "exit": 0,
+    "tail": "76 PASS / 0 FAIL; real page/proxy/origin/CSRF/fixed HMAC transport; fixture session/policy/SIF domain, no DB\n"
+  },
+  {
+    "command": [
+      "python3",
+      "intranet/tests/test-invoice-treatment-workflow-http.py"
+    ],
+    "exit": 0,
+    "tail": "{\"suite\": \"actual PHP workflow route + real HMAC transport\", \"checks\": 64, \"result\": \"PASS\", \"signed_requests\": 8, \"fiscal_confirm_gateway_calls\": 1, \"scope\": \"loopback; fixture session/read authority and SIF responses; no DB, bank, AEAT or fiscal issue\"}\n"
+  },
+  {
+    "command": [
+      "python3",
+      "intranet/tests/test-invoice-treatment-review-http.py"
+    ],
+    "exit": 0,
+    "tail": "PASS real Chromium + PHP page/proxy/gate/document download composition; fixture session and upstream\n65 PASS / 0 FAIL; real HTTP, real read gate; fixture identity/SIF, no DB or fiscal mutation\n"
+  },
+  {
+    "command": [
+      "/workspace/cloud-setup/bin/php",
+      "intranet/tests/test-invoice-treatment-workflow.php"
+    ],
+    "exit": 0,
+    "tail": "\n[PASS] stale view never reaches fiscal gateway\n[PASS] separate UC005 execution gate\n[PASS] preview uses only server-held approved snapshot\n[PASS] browser fingerprint injection rejected\n[PASS] preview expiry enforced\n[PASS] failed refresh invalidates previous preview\n[PASS] stale previous preview cannot confirm\n[PASS] lost response is surfaced\n[PASS] uncertain result is retained\n[PASS] must inspect status before retry\n[PASS] no blind fiscal retry\n[PASS] status recovers the correlated committed result\n[PASS] double confirm never re-sends after known success\n[PASS] per-invoice permission rechecked on recovery\n[PASS] denied object never reaches fiscal gateway\n[PASS] proposal-specific recovery works independently of latest read execution\n[PASS] proposal-specific recovery prevents another confirm\n[PASS] recovery keeps fiscal decision identifier private\n[PASS] a mismatched execution cannot mark this proposal committed\n[PASS] invalid recovery cannot clear uncertain state\n[PASS] requested audit is not committed execution\n[PASS] explicitly load existing canonical approval without creating a proposal\n[PASS] existing approval context remains private\n[PASS] resume the selected existing approval instead of latest unrelated proposal\n[PASS] browser cannot choose a fiscal approval identifier\n[PASS] loading an approved context cannot fabricate a new proposal approval\n[PASS] UC005 executor can initialize without UC074 approval capability\n[PASS] permission-change fallback keeps the uncertain decision pinned\nInvoice treatment workflow: 35 passed, 0 failed (gateway fixtures; no HTTP/SIF issue)\n"
+  },
+  {
+    "command": [
+      "/workspace/cloud-setup/bin/php",
+      "intranet/tests/test-invoice-fiscal-case-consumer.php"
+    ],
+    "exit": 0,
+    "tail": ": null\nPASS a confirmation cannot replace the proposal facts or fiscal type\nPASS case status requires only its case UUID\nPASS real page edit policy is parameterized and matched to authenticated role identifiers\nPASS missing ambiguous or unauthorized edit policy fails closed #0\nPASS missing ambiguous or unauthorized edit policy fails closed #1\nPASS missing ambiguous or unauthorized edit policy fails closed #2\nPASS missing ambiguous or unauthorized edit policy fails closed #3\nPASS missing ambiguous or unauthorized edit policy fails closed #4\nPASS missing authenticated identity is not a page capability\nPASS dedicated client safely derives PAY-DEV from the existing canonical query endpoint\nPASS dedicated client accepts only an explicitly configured canonical workflow path\nPASS loopback HTTP is available only in the explicit test environment\nPASS unsafe workflow endpoint or identity rejected #0\nPASS unsafe workflow endpoint or identity rejected #1\nPASS unsafe workflow endpoint or identity rejected #2\nPASS unsafe workflow endpoint or identity rejected #3\nPASS unsafe workflow endpoint or identity rejected #4\nPASS unsafe workflow endpoint or identity rejected #5\nPASS unsafe workflow endpoint or identity rejected #6\nPASS unsafe workflow endpoint or identity rejected #7\nPASS unsafe workflow endpoint or identity rejected #8\nPASS unsafe workflow endpoint or identity rejected #9\nPASS unsafe workflow endpoint or identity rejected #10\nPASS disabled workflow bootstrap mints no new capability or token\nFiscal case consumer: 62 PASS / 0 FAIL; DTO, edit policy and transport configuration only\n"
+  }
+]

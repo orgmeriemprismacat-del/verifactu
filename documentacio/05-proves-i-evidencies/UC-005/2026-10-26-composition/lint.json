@@ -1,0 +1,27 @@
+[
+  {
+    "root": "uc005",
+    "path": "sif/tests/run-uc005-recipient-composition-no-db.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005-ui",
+    "path": "intranet/InvoiceTreatmentWorkflow.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005-ui",
+    "path": "intranet/tests/test-invoice-treatment-workflow.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "path": "sif/tests/run-uc074-recipient-proposal-no-db.php",
+    "exit": 0
+  }
+]
