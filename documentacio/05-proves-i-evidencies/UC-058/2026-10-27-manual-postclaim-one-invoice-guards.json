@@ -1,0 +1,89 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc002-023-047-058-postcommit-20261026",
+  "source_base": "main@1232ce6906fa06949d88aa495093e66599af4a8a",
+  "scope": "Narrow implementation correction for manual receipt claim and UC047 summary; no fiscal or business write",
+  "decisions": [
+    "DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01",
+    "DEC-FRAC-2026-10-11-01",
+    "DEC-FRAC-2026-10-11-05"
+  ],
+  "commits": {
+    "manual_worker": "c1300b06b6f732a179e62ff003bf681af0a1b0b6",
+    "manual_test": "59cd2a7e78ae9ac3cb7bbad7e7e4dc6ff8d7aed0",
+    "gate": "64a9c6f9832629084dddc46134fdf3480d34a6b1",
+    "single_invoice_guard": "dc6c907af47b22b3f74c5a434f3982e7080fd45d",
+    "invoice_negative_tests": "d1b83af95baf7b321accd73e33e3efe6baab8ce0"
+  },
+  "source_blobs": {
+    "manual_worker": "68ac000c53146d25742043335661c3843a0426e3",
+    "manual_regression": "e4247986086fdc3085493050d38db2557232c1b4",
+    "uc023_notice": "773bd1ef44e4060312a9dfb393c9b26ff6aeeeac",
+    "summary_regression": "ea1829e2ab8a4d08845e50eb79d5cf2acdab12ce",
+    "offline_gate": "6593604cacbe9a4787940a62e3b1ba515f50da9d"
+  },
+  "native_execution": {
+    "php": "8.4.24 CLI",
+    "mode": "isolated copy of exact production PHP methods with FNV-1a32 source comparison; no full project checkout",
+    "summary_guide": {
+      "case_count": 34,
+      "passed": 34,
+      "failed": 0,
+      "method_fingerprint": "8908f8d3",
+      "php_lint": "PASS"
+    },
+    "manual_state": {
+      "case_count": 10,
+      "passed": 10,
+      "failed": 0,
+      "method_fingerprint": "4624c7ac",
+      "php_lint": "PASS"
+    },
+    "source_checks": [
+      {
+        "name": "Manual receipt worker rejects terminal/missing postclaim before SMTP",
+        "result": "PASS",
+        "mode": "GitHub code inspection"
+      },
+      {
+        "name": "Existing PRE_SEND_CONFLICT and SMTP ambiguity branches retained",
+        "result": "PASS",
+        "mode": "GitHub code inspection"
+      },
+      {
+        "name": "UC-047 typed summary requires exactly one original invoice",
+        "result": "PASS",
+        "mode": "GitHub code inspection"
+      },
+      {
+        "name": "UC-023 negative tests include invoice_count 2, -1 and decimal 1.0",
+        "result": "PASS",
+        "mode": "GitHub source inspection"
+      },
+      {
+        "name": "Manual postclaim test file is registered once in 14-suite gate",
+        "result": "PASS",
+        "mode": "GitHub source inspection"
+      }
+    ],
+    "source_checks_pass": 5,
+    "source_checks_fail": 0,
+    "full_offline_gate": {
+      "suites": 14,
+      "exists": true,
+      "executed": false
+    },
+    "mysql": false,
+    "web_http": false,
+    "smtp": false,
+    "two_workers": false,
+    "redsys": false,
+    "aeat": false,
+    "ftp": false,
+    "deployed": false
+  },
+  "status": "CODE_CHANGED_AND_LIMITED_NATIVE_METHOD_TESTS_PASS; FULL_GATE_PENDING",
+  "notes": "No claim of real SMTP delivery or end-to-end verification. Manual outbox review is independent of settlement acknowledgement."
+}
