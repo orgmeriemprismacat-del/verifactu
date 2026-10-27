@@ -16,6 +16,9 @@ const routing = read('sif/src/Service/NotificationMailComposer.php');
 const worker = read('sif/src/Service/PrivatePaymentNotificationWorker.php');
 const transport = read('sif/src/Service/NotificationPhpMailerTransport.php');
 const statusService = read('sif/src/Service/Uc049QaDeliveryStatusService.php');
+const cancellation = read('sif/src/Service/Uc049QaCancellationService.php');
+const cancelApi = read('sif/public/api/notifications/uc049-cancel-dev.php');
+const cancelBridge = read('intranet/ajax/alumnes/sifUc049QaCancel.php');
 const statusApi = read('sif/public/api/notifications/uc049-status-dev.php');
 const statusBridge = read('intranet/ajax/alumnes/sifUc049QaStatus.php');
 const statusClient = read('intranet/SifInternalApiClient.php');
@@ -66,5 +69,14 @@ check(statusService.includes("'SENDING' => 'AMBIGUOUS_REVIEW'") && !statusServic
 check(statusApi.includes("'/api/notifications/uc049-status-dev.php'") && statusApi.includes('InternalApiAuthenticator') && statusApi.includes("getenv('SIF_ENV') !== 'development'"), 'status endpoint HMAC and DEV hard gate');
 check(statusBridge.includes('assertCsrf') && statusBridge.includes('assertSameOrigin') && statusClient.includes('readUc049DevInvoiceQaStatus('), 'intranet status uses session controls and signed PAY client');
 check(['public/api/notifications/uc049-status-dev.php','src/Service/Uc049QaDeliveryStatusService.php'].every(p=>manifest.sifFiles.includes(p)), 'PAY release includes status endpoint and service');
+check(cancellation.includes('cancelPending($db, $uuid,') && cancellation.includes('UC049_QA_OPERATOR_CANCEL'), 'QA cancellation delegates to canonical UC058 outbox');
+check(cancellation.includes("'AMBIGUOUS_REVIEW'") && cancellation.includes("'SENT'") && cancellation.includes("'FAILED_REVIEW'"), 'QA cancellation refuses attempted/ambiguous SMTP');
+check(cancellation.indexOf('$this->reader->read(') < cancellation.indexOf('$this->delivery->cancelPending('), 'actor-bound HMAC status read before cancellation');
+check(!cancellation.includes('->send(') && !cancellation.includes('->requeue('), 'cancel does not send or requeue SMTP');
+check(cancelApi.includes("'/api/notifications/uc049-cancel-dev.php'") && cancelApi.includes('InternalApiAuthenticator'), 'cancel route authenticated by exact HMAC path');
+check(cancelApi.includes("'CANCEL_UNSENT_DEV_QA'") && cancelApi.includes("getenv('SIF_ENV') !== 'development'"), 'cancel request strict confirmation and DEV-only');
+check(cancelBridge.includes('assertSameOrigin()') && cancelBridge.includes('assertCsrf($_SERVER)')
+  && cancelBridge.includes('cancelUc049DevInvoiceQa('), 'intranet cancel CSRF and canonical signed client');
+check(['public/api/notifications/uc049-cancel-dev.php','src/Service/Uc049QaCancellationService.php'].every(p=>manifest.sifFiles.includes(p)), 'PAY manifest includes QA cancellation');
 console.log('UC049 QA boundary: '+passed+' PASS / '+failed+' FAIL (structural only)');
 process.exit(failed?1:0);
