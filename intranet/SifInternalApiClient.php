@@ -213,6 +213,22 @@ class SifInternalApiClient
         ]);
     }
 
+    /** Cancel an unsent, actor-owned UC049 DEV QA outbox notification. */
+    public function cancelUc049DevInvoiceQa(
+        string $actorId, array $roles, string $commandId
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 invalid cancel command', 422);
+        }
+        $path = '/api/notifications/uc049-cancel-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'command_id' => strtolower($commandId),
+            'confirmation' => 'CANCEL_UNSENT_DEV_QA',
+        ]);
+    }
+
     public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
     {
         return $this->request($actorId, $roles, [
