@@ -6,8 +6,6 @@ declare(strict_types=1);
  * UC049 QA producer native fixture using exact source service + fake PDO and
  * read-only preview/outbox/audit doubles. No MySQL/SMTP/HTTP/HMAC.
  */
-if (PHP_SAPI !== 'cli') exit(2);
-
 namespace Prisma\Sif\Service {
     use Prisma\Sif\Exception\SifException;
     final class Uc049InvoiceEmailPreflight {
@@ -78,6 +76,7 @@ namespace Prisma\Sif\Repository {
     }
 }
 namespace {
+    if (PHP_SAPI !== 'cli') exit(2);
     require dirname(__DIR__) . '/src/autoload.php';
     use Prisma\Sif\Exception\SifException;
     use Prisma\Sif\Service\Uc049DevQaSendService;
