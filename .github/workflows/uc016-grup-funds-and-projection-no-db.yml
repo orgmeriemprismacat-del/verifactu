@@ -11,6 +11,11 @@ on:
       - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
       - 'sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php'
       - 'sif/src/Service/SharedPaymentFractionIngressBoundary.php'
+      - 'sif/src/Service/GroupBillingConfirmationPolicy.php'
+      - 'sif/src/Service/SharedSingleRecipientWorkerBoundary.php'
+      - 'sif/src/Service/RedsysPackPaymentIntentService.php'
+      - 'sif/tests/run-uc088-group-consent-boundary-no-db.php'
+      - 'sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php'
       - 'sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php'
       - 'sif/tests/run-uc016-grup-postcommit-ledger-no-db.php'
       - 'sif/tests/run-uc016-group-fiscal-source-id-no-db.php'
@@ -95,12 +100,17 @@ jobs:
           php -l sif/src/Service/RedsysGroupPaymentIntentService.php
           php -l sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php
           php -l sif/src/Service/SharedPaymentFractionIngressBoundary.php
+          php -l sif/src/Service/GroupBillingConfirmationPolicy.php
+          php -l sif/src/Service/SharedSingleRecipientWorkerBoundary.php
+          php -l sif/src/Service/RedsysPackPaymentIntentService.php
           php -l sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
           php -l sif/tests/run-uc016-grup-postcommit-ledger-no-db.php
           php -l sif/tests/run-uc016-group-fiscal-source-id-no-db.php
           php -l sif/tests/run-uc016-group-attribution-exact-money-no-db.php
           php -l sif/tests/run-uc016-shared-projection-caller-no-db.php
           php -l sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php
+          php -l sif/tests/run-uc088-group-consent-boundary-no-db.php
+          php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
       - name: One commercial IDPAG and N enrollment allocations
         run: php sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
       - name: Confirmed CHARGE and immutable enrollment fund lots
@@ -113,3 +123,7 @@ jobs:
         run: php sif/tests/run-uc016-shared-projection-caller-no-db.php
       - name: GRUP UC-130 owner admission and UC-088 rejected fiscal fractions (no DB)
         run: php sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php
+      - name: UC-088 GRUP fiscal confirmation rejects discarded recipient scopes
+        run: php sif/tests/run-uc088-group-consent-boundary-no-db.php
+      - name: UC-088 PACK and GRUP shared worker rejects recipient maps and null selectors
+        run: php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
