@@ -25,6 +25,13 @@ check(!before.includes('new MailSMTPComvive('), 'no irreversible SMTP before COM
 check(!before.includes('groupRequireSmtpAccepted('), 'no mail acceptance required before COMMIT');
 check((after.match(/new MailSMTPComvive\(/g)||[]).length === 10,
     'legacy ten SMTP copies and confirmations preserved after COMMIT');
+check((after.match(/groupAssertCommittedBeforeSmtp\\(\\);/g)||[]).length === 10,
+    'runtime commit guard invoked before all ten emails');
+check((after.match(/groupAssertCommittedBeforeSmtp\\(\\);\\s*\\$\\w+\\s*=\\s*new MailSMTPComvive\\(/g)||[]).length === 10,
+    'runtime commit guard directly precedes each SMTP construction');
+check(source.includes('private function groupAssertCommittedBeforeSmtp(): void') &&
+    source.includes("throw new LogicException('UC118_GROUP_SMTP_BEFORE_COMMIT_FORBIDDEN')"),
+    'guard fails closed until WEB COMMIT acknowledged');
 check((after.match(/groupRequireSmtpAccepted\(/g)||[]).length === 10,
     'all ten SMTP results are checked');
 check(after.includes("groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'SMTP_ACCEPTED')"),
