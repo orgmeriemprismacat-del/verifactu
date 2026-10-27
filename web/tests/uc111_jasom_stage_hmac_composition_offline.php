@@ -11,10 +11,11 @@ if (extension_loaded('curl') || extension_loaded('mysqli')) {
     fwrite(STDERR,"Requires php -n, no tests executed\n"); exit(2);
 }
 $arguments=$argv;array_shift($arguments);
-if (count($arguments)!==1 || !str_starts_with($arguments[0],'--client-file=')) {
+if (count($arguments)>1 || (count($arguments)===1&&!str_starts_with($arguments[0],'--client-file='))) {
     fwrite(STDERR,"Requires --client-file from PR #1018, no tests executed\n"); exit(2);
 }
-$clientFile=substr($arguments[0],strlen('--client-file='));
+$clientFile=$arguments===[]?dirname(__DIR__).'/inc/SifNoviceEnrollmentStageClient.php'
+    :substr($arguments[0],strlen('--client-file='));
 $contents=is_file($clientFile)?file_get_contents($clientFile):false;
 // Reviewed #1018 head 81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560.
 $expectedBlob='db91b5a17196239670b53f40d73ed09f0285af14';

@@ -1,10 +1,12 @@
-name: UC111 JASOM enrollment and HMAC composition (offline)
+name: UC111 consolidated canonical sources (offline)
 
 on:
   pull_request:
     branches: [main]
     paths:
       - 'web/inc/Uc111*.php'
+      - 'web/inc/SifNovice*.php'
+      - 'web/ajax/uc111PortalEvidenceInternal.php'
       - 'web/inc/CourseRegistrationPriceGuard.php'
       - 'web/inc/Uc087StudentDocument.php'
       - 'web/inc/uc087/AeatRecipientCountryCatalog.php'
@@ -18,6 +20,20 @@ on:
       - 'web/tests/uc020d_base_tariff*'
       - 'web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql'
       - '.github/workflows/uc111-jasom-academic-witness-offline.yml'
+      - 'sif/src/**/Novice*.php'
+      - 'sif/src/Service/FilesystemNovice*.php'
+      - 'sif/public/api/novice-promotion/*.php'
+      - 'sif/scripts/process-novice-grants.php'
+      - 'sif/scripts/process-uc111-secretary-outbox.php'
+      - 'sif/tests/*uc111*'
+      - 'sif/tests/Unit/Novice*'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'intranet/*Novice*.php'
+      - 'intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php'
+      - 'intranet/tests/*uc111*'
+      - 'intranet-alumne/**/uc111*'
+      - 'intranet-alumne/titulacio-docent-novell.php'
+      - 'intranet-alumne/ajax/cursos/enviarTitulacioNovell.php'
   workflow_dispatch:
 
 permissions:
@@ -29,42 +45,10 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - name: Read-only pinned dependency from PR 1018 (no canonical copy)
-        uses: actions/checkout@v4
-        with:
-          ref: 81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560
-          path: work/uc111-pr1018
-          sparse-checkout: web/inc/SifNoviceEnrollmentStageClient.php
-          sparse-checkout-cone-mode: false
-          persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.4'
+          extensions: ctype, fileinfo, pdo, pcntl
           coverage: none
-      - name: Syntax check actual source and runner files
-        run: |
-          for file in web/inc/Uc111*.php web/inc/CourseRegistrationPriceGuard.php web/inc/Uc087StudentDocument.php web/inc/uc087/AeatRecipientCountryCatalog.php web/scripts/process-uc111-jasom-stage.php web/scripts/inspect-uc111-jasom-recovery.php web/ajax/enviarInscripcio.php web/tests/uc111*.php web/tests/support/Uc111Jasom*.php; do
-            php -n -l "$file"
-          done
-      - name: All standalone WEB UC111 offline runners
-        run: |
-          for file in web/tests/uc111*.php; do
-            if [ "$file" = web/tests/uc111_jasom_stage_hmac_composition_offline.php ]; then continue; fi
-            php -n "$file"
-          done
-      - name: Real coordinator with pinned HMAC client and simulated I/O
-        run: php -n web/tests/uc111_jasom_stage_hmac_composition_offline.php --client-file=work/uc111-pr1018/web/inc/SifNoviceEnrollmentStageClient.php
-      - name: Reused academic document validator (no database)
-        run: php -n web/tests/uc087_student_document_no_db.php
-      - name: Shared pricing regressions (no database)
-        run: |
-          php -n web/tests/course_registration_price_guard_test.php
-          php -n web/tests/uc020d_base_tariff_proof_test.php
-          php -n web/tests/uc020d_pricing_rollback_pure_test.php
-          php -n web/tests/uc020d_unique_promotion_note_pure_test.php
-          node web/tests/course_registration_price_guard_wiring_test.cjs
-          node web/tests/uc020d_base_tariff_wiring_contract_test.cjs
-      - name: SIF pure journal and recipient gates (no SMTP)
-        run: |
-          php sif/tests/run-uc111-pure-tests.php
-          php sif/tests/run-uc111-smtp-recipient-pure.php
+      - name: Canonical WEB PAY INTRA portal and custody offline suite
+        run: bash sif/tests/run-uc111-consolidated-offline.sh

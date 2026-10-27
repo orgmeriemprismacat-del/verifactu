@@ -43,13 +43,19 @@ final class Uc111PortalEvidencePrivateClient
         unset($bytes);
         // Validate the exact signed representation before calling WEB.
         Uc111PortalEvidenceSignedProtocol::validate($data);
+        $body=json_encode($data,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES);
+        return $this->postValidatedBody($body);
+    }
+
+    /** Transport is isolated for direct offline checks; callers use send(). */
+    private function postValidatedBody(string $body): array
+    {
         $origin = trim((string)getenv('UC111_EVIDENCE_WEB_BASE_URL'));
         Uc111PortalEvidenceSignedProtocol::webOrigin($origin, (string)getenv('SIF_ENV'));
         $secret = getenv('UC111_PORTAL_EVIDENCE_HMAC_SECRET');
         if (!is_string($secret) || !function_exists('curl_init')) {
             throw new RuntimeException('UC111_EVIDENCE_PORTAL_UNAVAILABLE', 503);
         }
-        $body = json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         $headers = Uc111PortalEvidenceSignedProtocol::sign($body, $secret);
         $headerLines=[];
         foreach ($headers as $name=>$value) $headerLines[] = $name . ': ' . $value;
@@ -57,7 +63,7 @@ final class Uc111PortalEvidencePrivateClient
         if ($curl===false) throw new RuntimeException('UC111_EVIDENCE_PORTAL_UNAVAILABLE',503);
         $reply='';
         try {
-            curl_setopt_array($curl,[
+            if (!curl_setopt_array($curl,[
                 CURLOPT_POST=>true, CURLOPT_POSTFIELDS=>$body,
                 CURLOPT_HTTPHEADER=>$headerLines,
                 CURLOPT_CONNECTTIMEOUT=>5, CURLOPT_TIMEOUT=>25,
@@ -67,9 +73,10 @@ final class Uc111PortalEvidencePrivateClient
                     if (strlen($reply)+strlen($part)>4096) return 0;
                     $reply.=$part; return strlen($part);
                 },
-            ]);
+            ])) throw new RuntimeException('UC111_EVIDENCE_PORTAL_UNAVAILABLE',503);
             if (defined('CURLOPT_PROTOCOLS') && defined('CURLPROTO_HTTPS')) {
-                curl_setopt($curl, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS);
+                if (!curl_setopt($curl, CURLOPT_PROTOCOLS, CURLPROTO_HTTPS))
+                    throw new RuntimeException('UC111_EVIDENCE_PORTAL_UNAVAILABLE',503);
             }
             $ok=curl_exec($curl); $status=(int)curl_getinfo($curl,CURLINFO_RESPONSE_CODE);
             if ($ok===false || $status!==200) {

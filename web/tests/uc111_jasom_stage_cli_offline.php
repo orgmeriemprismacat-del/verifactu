@@ -5,8 +5,8 @@ declare(strict_types=1);
 /**
  * Runs the exact CLI from this checkout, without MySQL, HMAC or PAY traffic.
  * Usage: php -n web/tests/uc111_jasom_stage_cli_offline.php
- * The approved source and the signed client are deliberately absent from
- * #1109, so even explicit DEV/TEST flags must fail before opening WEB.
+ * Source and signed client are integrated. Without the mysqli extension the
+ * explicit DEV/TEST path must still fail before opening WEB.
  */
 $script = dirname(__DIR__) . '/scripts/process-uc111-jasom-stage.php';
 if (!is_file($script) || !function_exists('proc_open')) {
@@ -15,6 +15,8 @@ if (!is_file($script) || !function_exists('proc_open')) {
 }
 
 $pass = 0;
+$missingDependency=!is_file(dirname(__DIR__).'/inc/SifNoviceEnrollmentStageClient.php');
+$dependencyError=$missingDependency?'UC111_STAGE_CLI_DEPENDENCIES_UNAVAILABLE':'UC111_STAGE_CLI_UNAVAILABLE';
 $cases = [
     ['no arguments', [], [], 3, 'UC111_STAGE_CLI_DISABLED'],
     ['explicit run but no flags', ['--execute'], [], 3, 'UC111_STAGE_CLI_DISABLED'],
@@ -32,14 +34,14 @@ $cases = [
         'SIF_ENV'=>'preproduction','UC111_STAGE_OUTBOX_DISPATCH_ENABLED'=>'1',
         'SIF_NOVICE_ENROLLMENT_STAGE_ENABLED'=>'1'
     ], 3, 'UC111_STAGE_CLI_DISABLED'],
-    ['test environment but no approved provider', ['--execute'], [
+    ['test environment without mysqli runtime', ['--execute'], [
         'SIF_ENV'=>'test','UC111_STAGE_OUTBOX_DISPATCH_ENABLED'=>'1',
         'SIF_NOVICE_ENROLLMENT_STAGE_ENABLED'=>'1'
-    ], 3, 'UC111_STAGE_CLI_DEPENDENCIES_UNAVAILABLE'],
-    ['dev environment but no approved provider', ['--execute','--limit=1'], [
+    ], 3, $dependencyError],
+    ['dev environment without mysqli runtime', ['--execute','--limit=1'], [
         'SIF_ENV'=>'development','UC111_STAGE_OUTBOX_DISPATCH_ENABLED'=>'1',
         'SIF_NOVICE_ENROLLMENT_STAGE_ENABLED'=>'1'
-    ], 3, 'UC111_STAGE_CLI_DEPENDENCIES_UNAVAILABLE'],
+    ], 3, $dependencyError],
 ];
 
 $invalid = [
