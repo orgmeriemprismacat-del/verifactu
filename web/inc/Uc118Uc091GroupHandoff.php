@@ -138,6 +138,8 @@ final class Uc118Uc091GroupHandoff
             || !is_string($handoff['token'] ?? null)
             || !is_string($handoff['session_id'] ?? null)
             || $handoff['session_id'] === ''
+            || (session_status() === PHP_SESSION_ACTIVE
+                && !hash_equals(session_id(), $handoff['session_id']))
             || !is_int($handoff['verified_at'] ?? null)
             || $handoff['verified_at'] < 1
             || $handoff['verified_at'] > $now
