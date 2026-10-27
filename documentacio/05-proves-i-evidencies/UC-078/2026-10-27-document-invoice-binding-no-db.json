@@ -1,0 +1,116 @@
+{
+  "uc": "UC-078",
+  "date": "2026-10-27",
+  "title": "UC-078 recipient PDF-only + invoice/document UUID integrity, owning format guard per UC-080 #1363 current HEAD",
+  "branch": "audit/uc078-pdf-only-document-delivery-20261027",
+  "main_reviewed": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "source_blobs": {
+    "main_policy": "6a98804ccda22444475253631369e042809510ea",
+    "branch_policy": "f5d9172e6ea0e3d789aee0f0f338f5c5c199592f",
+    "interface": "0078207355e5c70f2a0c8a4f76830e59721c670a",
+    "new_runner": "75dd8d67c98b3d03ebcb115a6aa4ddba602a53f0",
+    "existing_scope_runner": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0",
+    "pdf_only_runner": "b4701fd322d44d8479d631f9d3a3121cb6d7601f"
+  },
+  "runtime": "PHP 8.4.24 CLI, local isolated exact Git blobs; no PHP DB extensions, MySQL, HTTP, HMAC, SMTP, AEAT, or host",
+  "before_fix": {
+    "command": "php sif/tests/run-uc078-document-invoice-binding-no-db.php",
+    "baseline_policy": "6a98804ccda22444475253631369e042809510ea",
+    "status": "EXPECTED_FAIL_REPRODUCED",
+    "passing": 11,
+    "failing": 9,
+    "total": 20,
+    "exit_code": 1,
+    "failures": [
+      "different document UUID with invoice FULL",
+      "different document UUID with global FULL",
+      "document UUID missing",
+      "document UUID null",
+      "document UUID empty",
+      "document UUID whitespace",
+      "document UUID numeric",
+      "document UUID array",
+      "invoice UUID numeric"
+    ]
+  },
+  "after_fix": {
+    "status": "PASS",
+    "command": "php sif/tests/run-uc078-document-invoice-binding-no-db.php",
+    "passing": 20,
+    "failing": 0,
+    "total": 20,
+    "exit_code": 0,
+    "assertion": "type-safe invoice/document UUID identity case-insensitive; FULL/MINIMAL scope preserved"
+  },
+  "existing_regression": {
+    "status": "PASS",
+    "command": "php sif/tests/run-uc078-download-scope-no-db.php",
+    "passing": 15,
+    "failing": 0,
+    "total": 15,
+    "exit_code": 0,
+    "exact_source": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0"
+  },
+  "lint": {
+    "status": "PASS",
+    "passing": 5,
+    "total": 5,
+    "exit_code": 0,
+    "paths": [
+      "sif/src/Contract/DocumentAuthorizationPolicyInterface.php",
+      "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
+      "sif/tests/run-uc078-document-invoice-binding-no-db.php",
+      "sif/tests/run-uc078-download-scope-no-db.php",
+      "sif/tests/run-uc078-recipient-pdf-only-no-db.php"
+    ]
+  },
+  "compatibility": {
+    "UC-078 PR #1362": "owns PDF-only recipient document format check and UUID document/invoice binding inside ResolvedDocumentAuthorizationPolicy",
+    "UC-080 PR #1363": "latest HEAD 531d31f6daa9b843d9e6bd9ad92eb3ba3305d473 removed duplicate type guard in InvoiceDocumentAccessService; owns durable audit and HMAC anti-replay repository",
+    "UC-078 PR #1288": "owns independent composed QA tests",
+    "historical_evidence": "2026-10-27-pdf-only-access-no-db.json records previous blob f651 before UUID binding; current PDF runner rerun 16/16 against f5d policy; no source duplicate or earlier audit reason conflict"
+  },
+  "scope_limitations": [
+    "Synthetic policy contract only; not demonstrated as an HTTP exploit",
+    "Live InvoiceDocumentAccessService ordinarily resolves invoice by document.UUID_FACTURA; this is defense in depth",
+    "UC-080 #1363 owns audit and replay, not PDF-only; neither PR integrated to main yet",
+    "PR #1288 still owns composed UC-078 offline QA; unexecuted in this turn",
+    "No full PHP checkout test, MySQL, HTTP, QR optical, real identities, email, AEAT or hosting",
+    "Combined #1362 + #1363 actual service and audit tests not executed on a single checkout; guard ownership coordinated, not release verified"
+  ],
+  "prohibited_actions": [
+    "merge",
+    "FTP",
+    "deploy",
+    "DDL",
+    "flags",
+    "real SMTP",
+    "payment",
+    "AEAT"
+  ],
+  "deferred": "Physical PDF crash/recovery #696 expressly deferred",
+  "pdf_only_after_fix": {
+    "status": "PASS",
+    "command": "php sif/tests/run-uc078-recipient-pdf-only-no-db.php",
+    "passing": 16,
+    "total": 16,
+    "exit_code": 0,
+    "policy_blob": "f5d9172e6ea0e3d789aee0f0f338f5c5c199592f"
+  },
+  "baseline_pdf_formats": {
+    "status": "EXPECTED_FAIL_REPRODUCED_IN_EARLIER_CUT",
+    "failing": 4,
+    "source_blob": "6a98804ccda22444475253631369e042809510ea",
+    "note": "PDF/QR/XML without format restriction; early historical evidence preserved separately"
+  },
+  "pure_regression_total": {
+    "status": "PASS",
+    "passing": 51,
+    "total": 51,
+    "executed_commands": [
+      "php sif/tests/run-uc078-recipient-pdf-only-no-db.php",
+      "php sif/tests/run-uc078-document-invoice-binding-no-db.php",
+      "php sif/tests/run-uc078-download-scope-no-db.php"
+    ]
+  }
+}
