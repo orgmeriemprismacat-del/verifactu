@@ -169,6 +169,15 @@ for (const file of packReturnFiles) {
     if (!dependencies.includes(file)) throw new Error('Missing declared PACK return dependency: ' + file);
     if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
 }
+// Last defense: a future manifest/copy path must not publish a GRUP
+// receipt status reader or return capability. Fail the local release build
+// instead of emitting a public WEB copy, even if an earlier filter regresses.
+for (const file of privateGroupReturnDependencies) {
+    if (destinations.has('web-dev/htdocs/' + file)
+        || destinations.has('pay-dev/htdocs/public/' + file)) {
+        throw new Error('PAY GRUP return was copied outside private checkout: ' + file);
+    }
+}
 const delivered = new Set(files.filter(file => file.destination.startsWith(payPrefix))
     .map(file => file.destination.slice(payPrefix.length)));
 const missingRuntimeDependencies = dependencies.filter(file => !delivered.has(file));
