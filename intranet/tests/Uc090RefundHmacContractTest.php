@@ -42,8 +42,8 @@ $deny(fn()=>$client->prepare($actor,$roles,
     'browser amount cannot be signed');
 $deny(fn()=>$client->prepare($actor,$roles,
     ['action'=>'refund','case_id'=>$case]),'no bank transfer request supported');
-$deny(fn()=>$client->prepare($actor,['PUBLIC'],['action'=>'preview','case_id'=>$case]),
-    'unprivileged role is not sufficient') ;
+$deny(fn()=>$client->prepare($actor,['lowercase-role'],['action'=>'preview','case_id'=>$case]),
+    'untrusted or malformed transported role denied');
 $deny(fn()=>$client->prepare($actor,[],['action'=>'preview','case_id'=>$case]),
     'no anonymous staff');
 $deny(fn()=>$client->prepare($actor,$roles,
