@@ -73,7 +73,7 @@ jobs:
           node sif/tests/Contract/uc049-mail-boundary-no-db.cjs
           node sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs
           node sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs
-          node sif/tests/Contract/uc049-preview-manifest-readonly.cjs
+          node sif/tests/Contract/uc049-preview-manifest-readonly.cjs --strict
       - name: Inspector must remain disabled by default
         run: |
           set -eu
