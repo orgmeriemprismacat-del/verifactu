@@ -2004,6 +2004,10 @@ class DescompteGrup {
 		// confirmation secret is absent, ambiguous or partially read.
 		require_once __DIR__ . '/inc/Uc118GroupConfirmationKeyReader.php';
 		$keyEncr = Uc118GroupConfirmationKeyReader::read($connexio->connexio);
+		// Verify OpenSSL and obtain a strong random IV before reserving IDPAG.
+		// Its bytes are consumed only once by the eventual V1 journal token.
+		require_once __DIR__ . '/inc/Uc118GroupLegacyConfirmationEncoder.php';
+		$uc118ConfirmationIv = Uc118GroupLegacyConfirmationEncoder::prepareIv();
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
 			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);
@@ -2024,12 +2028,10 @@ class DescompteGrup {
 		// It is returned to the existing /descompte-curs-grup/confirmacio/
 		// browser and kept in group_enrollment_attempts.RETURN_TOKEN.
 		// Do NOT replace it with gp2: that confirmation consumer is separate.
-		$cipher = "AES-128-CBC";
-		$ivlen = openssl_cipher_iv_length($cipher);
-		$iv = openssl_random_pseudo_bytes($ivlen);
-		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-		$hashIdPag = base64_encode($iv . $hmac . $ciphertext_raw);
+		$hashIdPag = Uc118GroupLegacyConfirmationEncoder::issue(
+			$idPag, $keyEncr, $uc118ConfirmationIv
+		);
+		unset($uc118ConfirmationIv);
 
 		// Only the PAY *payment invitation link* is eligible for gp2.
 		// This keeps the confirmation and idempotent enrollment journal stable.
