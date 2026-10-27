@@ -11,13 +11,13 @@ A més, el ramal `WAIT_DOCUMENT` ignorava el resultat de l'`UPDATE NEXT_ATTEMPT_
 **Canvis:**
 - `runBatch()`: comprovar `PDOStatement`, `execute()===true` i `fetchAll()` de tipus array; una consulta fallida llança excepció, no retorna `[]`.
 - `processOne()`: comprovar `PDOStatement` i `execute()===true` abans de `fetch()`. `NOT_FOUND` queda reservat al `SELECT` confirmat sense fila.
-- `WAIT_DOCUMENT`: rebutjar `prepare()/execute()` fallits en el `UPDATE` d'ajornament. No hi ha cap `claim()`, `complete()` ni SMTP en aquesta branca.
+- `WAIT_DOCUMENT`: rebutjar `prepare()/execute()` fallits o `rowCount() !== 1` en el `UPDATE` d'ajornament; una transició concurrent de `PENDING` no es confon amb un ajornament confirmat. No hi ha cap `claim()`, `complete()` ni SMTP en aquesta branca.
 - No canvia el catàleg de plantilles, les fonts immutables, la numeració fiscal, les transaccions de pagament ni els estats de `SENDING/SENT`.
 
 ## Regressions i límits verificats
 
-`sif/tests/run-uc058-private-read-silent-pdo-no-db.php` és un test **nou** per executar en un checkout complet. Conté 11 comprovacions: error `prepare/execute/fetchAll` de lot (3), `prepare/execute` de consulta individual (2), lots buits i UUID inexistents legítims (2), UUID invàlid abans de SQL (1), i ajornament PDF amb `prepare/execute` fallits i cas positiu (3). Les dependències de compositor, claim i transport SMTP s'aïllen amb dobles de prova; no hi ha xarxa ni BD real.
+`sif/tests/run-uc058-private-read-silent-pdo-no-db.php` és un test **nou** per executar en un checkout complet. Conté 12 comprovacions: error `prepare/execute/fetchAll` de lot (3), `prepare/execute` de consulta individual (2), lots buits i UUID inexistents legítims (2), UUID invàlid abans de SQL (1), i ajornament PDF amb `prepare/execute` fallits, `rowCount=0` i cas positiu (4). Les dependències de compositor, claim i transport SMTP s'aïllen amb dobles de prova; no hi ha xarxa ni BD real.
 
-**Execució local acotada:** PHP 8.4.24: **8/8** comprovacions del fragment de mètodes d'entrada reproduïts en una classe local reduïda, més **3/3** del fragment `WAIT_DOCUMENT` amb dobles PDO/compositor/transport. No són execucions de l'arxiu complet del worker ni del runner nou; no publicar-les com a `11/11 PASS` del gate oficial. El nou runner inclou les mateixes situacions per a la font real quan es disposi d'un checkout.
+**Execució local acotada:** PHP 8.4.24: **8/8** comprovacions del fragment de mètodes d'entrada reproduïts en una classe local reduïda, més **4/4** del fragment `WAIT_DOCUMENT` amb dobles PDO/compositor/transport. No són execucions de l'arxiu complet del worker ni del runner nou; no publicar-les com a `12/12 PASS` del gate oficial. El nou runner inclou les mateixes situacions per a la font real quan es disposi d'un checkout.
 
 **Gate preparat:** `php sif/tests/run-uc058-implementation-offline.php` conté ara **18 suites**. Sense execució conjunta del checkout complet. MySQL8, locks, HTTP, SMTP QA, Redsys, E2E i DEV continuen ajornats a [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). **OPEN/DRAFT/NO-GO** per integrar, FTP, DDL i flags ON. Cap canvi a `main`.
