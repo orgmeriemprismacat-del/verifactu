@@ -16,6 +16,8 @@ final class NotificationMailComposer
     public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot): array
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
+        if ($code === 'UC049_DEV_INVOICE_QA') return (new Uc049DevQaInvoiceMailComposer())->prepare($sif, $row, $documentRoot);
+        if ($code === 'UC049_FISCAL_INVOICE') return (new Uc049DevQaInvoiceMailComposer(Uc049InvoiceMailScope::FISCAL))->prepare($sif, $row, $documentRoot);
         if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);
         if ($code === 'COURSE_CHANGE_CONFIRMED') return (new UsocCourseChangeNoticeComposer())->prepare($sif,$legacy,$row);
         $version = (string) ($row['TEMPLATE_VERSION'] ?? '');
@@ -89,6 +91,10 @@ final class NotificationMailComposer
                 || ($payload['confirmation_scope'] ?? '') !== 'RECEIPT_ONLY'
                 || ($payload['recipient_resolution'] ?? '') !== 'LEGACY_RESP_GRUPS_IDPAG_EMAIL_HASH'
                 || (string) ($payload['uuid_payment'] ?? '') !== (string) ($row['UUID_PAYMENT'] ?? '')
+                // A group responsible must never inherit a participant's fiscal PDF
+                // through the shared invoice attachment tail. Ledger guard #1017
+                // remains separately owned by its UC-016 integration front.
+                || trim((string) ($row['UUID_FACTURA'] ?? '')) !== ''
             ) {
                 throw new \RuntimeException('Group receipt notification scope mismatch');
             }
@@ -112,8 +118,16 @@ final class NotificationMailComposer
             $statement = $legacy->prepare(
                 'SELECT CORREU FROM respGrups WHERE IDPAG = ? LIMIT 2'
             );
-            $statement->execute([$idpag]);
+            if (!$statement instanceof \PDOStatement
+                || !$statement->execute([$idpag])) {
+                throw new \RuntimeException('Group receipt responsible lookup failed');
+            }
             $responsibles = $statement->fetchAll(\PDO::FETCH_ASSOC);
+            $sqlState = $statement->errorCode();
+            if (!is_array($responsibles) || ($sqlState !== null && $sqlState !== ''
+                && !in_array($sqlState, ['00000', '02000'], true))) {
+                throw new \RuntimeException('Group receipt responsible data unavailable');
+            }
             if (count($responsibles) !== 1) {
                 throw new \RuntimeException('Group receipt responsible is missing or ambiguous');
             }
@@ -228,6 +242,14 @@ final class NotificationMailComposer
             throw new \RuntimeException('Too many invoice attachments for notification');
         }
 
+        // Validate EVERY frozen fiscal receiver before touching private PDF
+        // bytes. Payment/inscription contact and outbox hash alone are not
+        // authorization to transmit a different person's fiscal invoice.
+        // The UC-058 worker re-runs this composer after its durable claim.
+        $fiscalAttachmentGuard = new Uc049FiscalAttachmentRecipientGuard();
+        foreach ($invoiceIds as $uuid) {
+            $fiscalAttachmentGuard->assertCanAttach($sif, $uuid, $recipient);
+        }
         $attachments = [];
         foreach ($invoiceIds as $uuid) {
             $attachment = $this->readyInvoicePdf($sif, $uuid, $documentRoot);
@@ -266,9 +288,12 @@ final class NotificationMailComposer
 
     private function readyInvoicePdf(\PDO $sif, string $uuid, string $root): ?array
     {
+        if (preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $uuid) !== 1) {
+            throw new \RuntimeException('Fiscal PDF invoice identity is invalid');
+        }
         $doc = $this->find(
             $sif,
-            "SELECT PATH_FITXER, HASH_FITXER FROM factura_documents
+            "SELECT STORAGE_REF, PATH_FITXER, HASH_FITXER FROM factura_documents
              WHERE UUID_FACTURA = ? AND TIPUS = 'PDF' AND ESTAT = 'READY'
              ORDER BY ID DESC LIMIT 1",
             [$uuid]
@@ -276,35 +301,56 @@ final class NotificationMailComposer
         if ($doc === null) {
             return null;
         }
-        $canonicalRoot = realpath($root);
-        if ($canonicalRoot === false || !is_dir($canonicalRoot)) {
-            throw new \RuntimeException('Private invoice document root unavailable');
-        }
-        $key = str_replace('\\', '/', (string) $doc['PATH_FITXER']);
-        if ($key === '' || str_starts_with($key, '/') || str_contains($key, '..')
-            || preg_match('~^[A-Za-z0-9._/-]+$~D', $key) !== 1) {
-            throw new \RuntimeException('Unsafe fiscal PDF storage key');
-        }
-        $file = realpath(rtrim($canonicalRoot, DIRECTORY_SEPARATOR) . '/' . $key);
-        if ($file === false || !str_starts_with($file, rtrim($canonicalRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
-            || !is_file($file)) {
-            throw new \RuntimeException('Fiscal PDF escapes custody or is missing');
-        }
-        $bytes = file_get_contents($file);
-        if (!is_string($bytes) || strlen($bytes) < 1 || strlen($bytes) > 20971520
-            || !hash_equals(strtolower((string) $doc['HASH_FITXER']), hash('sha256', $bytes))) {
-            throw new \RuntimeException('Fiscal PDF checksum verification failed');
-        }
 
-        return ['name' => 'factura-' . preg_replace('/[^0-9a-z-]/i', '', $uuid) . '.pdf', 'bytes' => $bytes];
+        // Reuse the same private custody reader as the signed document API:
+        // reject all symlink ancestors, traversal outside custody, mutations
+        // during IO, unreadable/oversized bytes and incorrect SHA-256.
+        $storedRef = $doc['STORAGE_REF'] ?? null;
+        $legacyRef = $doc['PATH_FITXER'] ?? null;
+        $storedHash = $doc['HASH_FITXER'] ?? null;
+        if ($storedRef !== null && !is_string($storedRef)) {
+            throw new \RuntimeException('Fiscal PDF storage reference has invalid type');
+        }
+        $path = is_string($storedRef) && trim($storedRef) !== '' ? $storedRef : $legacyRef;
+        if (!is_string($path) || trim($path) === ''
+            || !is_string($storedHash)
+            || preg_match('/^[a-f0-9]{64}$/iD', trim($storedHash)) !== 1
+        ) {
+            throw new \RuntimeException('Fiscal PDF custody metadata incomplete');
+        }
+        $bytes = (new PrivateDocumentStore($root))->readVerified($path, $storedHash);
+        if (!str_starts_with($bytes, '%PDF-')
+            || !str_contains(substr($bytes, -1024), '%%EOF')
+        ) {
+            throw new \RuntimeException('Verified fiscal attachment is not a PDF');
+        }
+        return [
+            'name' => 'factura-' . strtolower($uuid) . '.pdf',
+            'bytes' => $bytes,
+        ];
     }
 
     private function find(\PDO $db, string $sql, array $params): ?array
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($params);
+        // With ERRMODE_SILENT, a failed SELECT must not masquerade as a
+        // missing document/payment/recipient and trigger unsafe fallbacks.
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute($params)) {
+            throw new \RuntimeException('Fiscal notification source lookup unavailable');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        return is_array($row) ? $row : null;
+        $state = $stmt->errorCode();
+        if ($state !== null && $state !== ''
+            && !in_array($state, ['00000', '02000'], true)) {
+            throw new \RuntimeException('Fiscal notification source fetch failed');
+        }
+        if ($row === false) {
+            return null;
+        }
+        if (!is_array($row)) {
+            throw new \RuntimeException('Fiscal notification source returned invalid row');
+        }
+        return $row;
     }
 
     private function id(mixed $value): int

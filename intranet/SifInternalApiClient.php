@@ -173,6 +173,135 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $request);
     }
 
+    /** Read the audited UC049 summary over its own exact signed route. */
+    public function previewUc049InvoiceMail(
+        string $actorId, array $roles, int $documentId
+    ): array {
+        if ($documentId < 1 || $documentId > 2147483647) {
+            throw new InvalidArgumentException('UC049 invalid preview document', 422);
+        }
+        $path = '/api/notifications/uc049-preview.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'document_id' => $documentId,
+        ]);
+    }
+
+    public function previewUc049FiscalInvoiceMail(string $actorId, array $roles, int $documentId): array
+    {
+        if ($documentId < 1 || $documentId > 2147483647) {
+            throw new InvalidArgumentException('UC049 invalid invoice document', 422);
+        }
+        return $this->requestUc049Fiscal($actorId, $roles, 'preview', ['document_id' => $documentId]);
+    }
+
+    public function requestUc049InvoiceMail(
+        string $actorId, array $roles, int $documentId, string $commandId
+    ): array {
+        if ($documentId < 1 || $documentId > 2147483647) {
+            throw new InvalidArgumentException('UC049 invalid invoice document', 422);
+        }
+        return $this->requestUc049Fiscal($actorId, $roles, 'send', [
+            'document_id' => $documentId,
+            'command_id' => $this->uc049CommandId($commandId),
+            'confirmation' => 'SEND_CONFIRMED_FISCAL_CONTACT',
+        ]);
+    }
+
+    public function readUc049InvoiceMailStatus(string $actorId, array $roles, string $commandId): array
+    {
+        return $this->requestUc049Fiscal($actorId, $roles, 'status', [
+            'command_id' => $this->uc049CommandId($commandId),
+        ]);
+    }
+
+    public function cancelUc049InvoiceMail(string $actorId, array $roles, string $commandId): array
+    {
+        return $this->requestUc049Fiscal($actorId, $roles, 'cancel', [
+            'command_id' => $this->uc049CommandId($commandId),
+            'confirmation' => 'CANCEL_UNSENT_FISCAL_INVOICE',
+        ]);
+    }
+
+    private function uc049CommandId(string $commandId): string
+    {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 command must be UUIDv4', 422);
+        }
+        return strtolower($commandId);
+    }
+
+    private function requestUc049Fiscal(string $actorId, array $roles, string $action, array $payload): array
+    {
+        $path = match ($action) {
+            'preview' => '/api/notifications/uc049-preview-fiscal.php',
+            'send' => '/api/notifications/uc049-send-fiscal.php',
+            'status' => '/api/notifications/uc049-status-fiscal.php',
+            'cancel' => '/api/notifications/uc049-cancel-fiscal.php',
+            default => throw new InvalidArgumentException('UC049 invalid fiscal action', 422),
+        };
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $payload);
+    }
+
+    /**
+     * UC-049: sign the exact DEV-QA fiscal mail command. This method does not
+     * choose a recipient or send email. SIF checks the real environment/actor.
+     */
+    public function requestUc049DevInvoiceQa(
+        string $actorId, array $roles, int $documentId, string $commandId
+    ): array {
+        if ($documentId < 1 || $documentId > 2147483647
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1
+        ) {
+            throw new InvalidArgumentException('UC049 invalid QA document command', 422);
+        }
+        $path = '/api/notifications/uc049-send-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'document_id' => $documentId,
+            'command_id' => strtolower($commandId),
+            'confirmation' => 'SEND_DEV_TEST_ONLY',
+        ]);
+    }
+
+    /**
+     * Read UC049 DEV QA SMTP state without re-sending or claiming the outbox.
+     * Only the original HMAC actor may see the status in PAY.
+     */
+    public function readUc049DevInvoiceQaStatus(
+        string $actorId, array $roles, string $commandId
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 invalid status command', 422);
+        }
+        $path = '/api/notifications/uc049-status-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'command_id' => strtolower($commandId),
+        ]);
+    }
+
+    /** Cancel an unsent, actor-owned UC049 DEV QA outbox notification. */
+    public function cancelUc049DevInvoiceQa(
+        string $actorId, array $roles, string $commandId
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 invalid cancel command', 422);
+        }
+        $path = '/api/notifications/uc049-cancel-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'command_id' => strtolower($commandId),
+            'confirmation' => 'CANCEL_UNSENT_DEV_QA',
+        ]);
+    }
+
     public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
     {
         return $this->request($actorId, $roles, [
@@ -1125,3 +1254,4 @@ class SifInternalApiClient
         );
     }
 }
+

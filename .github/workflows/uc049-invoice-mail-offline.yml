@@ -1,0 +1,79 @@
+name: UC-049 scoped invoice email (offline, no DB or SMTP)
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/Uc049*.php"
+      - "sif/src/Service/InternalInvoice*ScopeResolver.php"
+      - "sif/src/Service/InternalApiAuthenticator.php"
+      - "sif/src/Service/Notification*.php"
+      - "sif/src/Service/PrivatePaymentNotificationWorker.php"
+      - "sif/src/Service/PrivateDocumentStore.php"
+      - "sif/src/Repository/NotificationOutboxRepository.php"
+      - "sif/src/Repository/InvoiceDocumentSnapshotRepository.php"
+      - "sif/src/Repository/InvoiceReadRepository.php"
+      - "sif/src/Repository/DocumentAccessRepository.php"
+      - "sif/src/Repository/FiscalDocumentAccessRepository.php"
+      - "sif/src/Repository/SifAuditEventRepository.php"
+      - "sif/public/api/notifications/uc049-*.php"
+      - "sif/scripts/inspect-uc049-invoice-email.php"
+      - "sif/scripts/run-payment-notifications.php"
+      - "sif/tests/run-uc049-*"
+      - "sif/tests/Contract/uc049-*.cjs"
+      - "sif/config/sif.php"
+      - "sif/config/pay-domain-deployment.json"
+      - "intranet/SifInternalApiClient.php"
+      - "intranet/SifRectificationAccess.php"
+      - "intranet/LegacyInvoiceMutationAuthorization.php"
+      - "intranet/LegacyInvoiceReadContext.php"
+      - "intranet/SifAuthenticatedActor.php"
+      - "intranet/Uc001InvoicePageCutoverGate.php"
+      - "intranet/Uc049*.php"
+      - "intranet/alumnes-factura.php"
+      - "intranet/ajax/alumnes/sifUc049*.php"
+      - "intranet/js/alumnes-factura.js"
+      - "intranet/js/uc049-invoice-mail.js"
+      - "intranet/css/uc049-invoice-mail.css"
+      - "intranet/config/uc049-invoice-mail-deployment.json"
+      - "intranet/tests/uc049-*"
+      - "intranet/tests/test-uc001-invoice-page-cutover.php"
+      - "documentacio/04-casos-us/UC-049/**"
+      - ".github/workflows/uc049-invoice-mail-offline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    env:
+      SIF_ENV: test
+      SIF_UC049_PREVIEW_ENABLED: '0'
+      SIF_UC049_INSPECTOR_ENABLED: '0'
+      SIF_NOTIFICATION_SMTP_ENABLED: '0'
+      SIF_NOTIFICATION_ALLOW_PRODUCTION: '0'
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP 8.4 without services (suite supports PHP 8.3+)
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Node 22 for the native controller and contract fixtures
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: All scoped native fixtures and strict additive inventories
+        run: node sif/tests/run-uc049-offline-suite.cjs --strict
+      - name: Inspector must remain disabled by default
+        run: |
+          set -eu
+          set +e
+          SIF_ENV=development php sif/scripts/inspect-uc049-invoice-email.php --document-id=1 --actor-id=qa --actor-role=FACTURACIO > /tmp/uc049-stdout 2> /tmp/uc049-stderr
+          code=$?
+          set -e
+          test "$code" -eq 2
+          test ! -s /tmp/uc049-stdout
+          grep -qx 'UC049_INSPECTOR_DISABLED' /tmp/uc049-stderr

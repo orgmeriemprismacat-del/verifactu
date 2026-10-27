@@ -1,0 +1,33 @@
+{
+  "date": "2026-10-27",
+  "title": "UC049 canonical custody and fail-closed notification SELECT",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "assertions": {
+    "source_content_checks": 21,
+    "passed": 21,
+    "failed": 0,
+    "kind": "JavaScript checks on exact GitHub fetched files, NOT native PHP/Node/SQL execution"
+  },
+  "key_blobs": {
+    "sif/src/Service/NotificationMailComposer.php": "c6c54b32a7276c19132bd96acc90d71e12ce7b14",
+    "sif/src/Service/Uc049DevQaInvoiceMailComposer.php": "0ea7b07b6e1f8221dc196b0457722a714fd6f2d9",
+    "sif/src/Service/PrivateDocumentStore.php": "903738a2ce356cc0ea37dddfd47c9f257a855202",
+    "sif/tests/Contract/uc049-mail-boundary-no-db.cjs": "e586c5a6e41e1646963c510857ea786bab568cab",
+    "sif/tests/run-uc049-shared-pdf-custody-no-db.php": "78b3d73e224a3d6625490f3e6b58937117bce64c",
+    "sif/tests/run-uc049-notification-read-failclosed-no-db.php": "cbe8107e9cc27964815adeb407d0b4495bd84bab"
+  },
+  "implemented": [
+    "reuse PrivateDocumentStore verified custody for PACK/GIFT fiscal attachments",
+    "PDF header EOF after verified read",
+    "reject silent PDO prepare/execute/fetch SQLSTATE errors",
+    "reject failed group recipient SQL",
+    "reject failed QA billing SQL"
+  ],
+  "real_execution": [
+    "No native PHP runner execution",
+    "No MySQL, SMTP, HMAC/HTTP, deployment"
+  ],
+  "change_scope": "PR #1188 only; not main, no SMTP or flag change",
+  "uc_global_development_complete": false,
+  "blocking_decision": "https://github.com/orgmeriemprismacat-del/verifactu/issues/1374"
+}

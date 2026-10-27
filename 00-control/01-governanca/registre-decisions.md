@@ -1,8 +1,23 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC049-INTEGRACIO-MAIN-2026-10-27-01 — fusió del codi complet
+
+**ACORDADA EXPRESSAMENT** per la responsable: «SI ESTA TTOT IMPLEMENTAT, INTEGRAHO EN EL MAIN». Revisat el perímetre UC049 de #1188: factura al contacte fiscal confirmat, QA, UI, preview/send/status/cancel, permisos i motor UC058. **DESENVOLUPAMENT COMPLET del perímetre documentat**; s'autoritza la fusió normal a main. [Decisió, revisió i límits](DEC-UC049-INTEGRACIO-MAIN-2026-10-27-01.md). **SUPERADA PER aquest acord** la permanència en DRAFT/sense merge per manca d'autorització o només per QA d'entorn ajornada. [#1378](https://github.com/orgmeriemprismacat-del/verifactu/issues/1378) continua oberta; #1017/ledger UC016 no es dona per integrada. No acredita desplegament, CI verda ni activació.
+
+## 2026-10-27 · UC-049 — reconciliació tècnica de les decisions existents
+
+**IMPLEMENTACIÓ EN BRANCA, sense nova decisió funcional.** L’encàrrec «CTINUA LA IMPLEMENTACIO DEL CAS UC-049» continua a la PR #1188 el circuit manual de factura al contacte fiscal confirmat. [Dossier 28](../../documentacio/04-casos-us/UC-049/28-enviament-fiscal-confirmat-i-ui-2026-10-27.md): PDF immutable amb QR, contacte de l’ALTA i confirmació UC069 vinculada a la factura, operador amb permisos existents d’escriptura de factures, cua/worker UC058, preview/estat/cancel·lació i UI.
+
+Fonts vigents: [DEC-UC069-CONFIRM-2026-10-16-01](DEC-UC069-CONFIRM-2026-10-16-01.md), [DEC-UC078-FORMATS-2026-10-16-01](DEC-UC078-FORMATS-2026-10-16.md), [dossier UC049/08, §§2 i 5.4](../../documentacio/04-casos-us/UC-049/08-reconciliacio-main-receptors-correus-2026-10-24.md). **SUPERADA PER aquesta reconciliació** la interpretació de #1374 que exigia una decisió genèrica nova o titularitat de bústia per tots els enviaments fiscals; no hi ha una aprovació nova inventada, ni un destinatari lliure. [#1378](https://github.com/orgmeriemprismacat-del/verifactu/issues/1378) conserva les proves postpujada. El codi en branca i les proves natives no acrediten merge, SMTP real ni desplegament.
+
+## 2026-10-26 · DEC-DEV-MAIL-REDIRECT-2026-10-26-01 — índex reconciliat el 27/10
+
+**ACORDADA EXPRESSAMENT, document ja existent.** DEV ha de permetre provar el funcionament amb tots els correus redirigits a la bústia privada `SIF_DEV_SMTP_TEST_RECIPIENT`, sense una segona aprovació genèrica o per missatge. Una bústia absent és un error de configuració. TEST/PRE/PROD conserven els controls que els corresponen. [Decisió canònica i procedència](DEC-DEV-MAIL-REDIRECT-2026-10-26-01.md). Aquesta entrada n’afegeix la traçabilitat a l’índex; no altera la decisió ni la configuració efectiva.
+
 ## 2026-10-27 · UC-080 — continuació correctiva després de #1373
 
 La [PR #1373](https://github.com/orgmeriemprismacat-del/verifactu/pull/1373) està fusionada a main amb SHA `39901472e3092d98e775ed0377c510d1c5bb7c55`. L'encàrrec «CONTINUA AMB LA IMPLEMENTACIO DEL UC-080» aplica els contractes ja acordats: loader privat abans de flags, auditoria amb identitat autenticada, replay/JSON classificats, credencials separades i PAY del mateix entorn. [Correccions i estat de l'increment](../../documentacio/04-casos-us/UC-080/16-continuacio-postmerge-fronteres-externes-2026-10-27.md). No és una nova aprovació fiscal o d'activació. Proves/lint ajornats a #1376 segons decisió 03; els dos runners nous estan escrits, no executats.
+
 
 ## 2026-10-27 · DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03 — fusió de codi amb QA postpujada
 
