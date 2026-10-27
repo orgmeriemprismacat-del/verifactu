@@ -39,6 +39,7 @@ for file in intranet/tests/uc111-legacy-decision-writer-runtime-test.php \
     intranet/tests/uc111-novice-lookup-source-test.php \
     intranet/tests/uc111-legacy-validation-lookup-runtime-test.php \
     intranet/tests/uc111-decision-request-memo-test.php \
+    intranet/tests/uc111-intra-request-id-pure.php \
     intranet/tests/uc111-decision-request-memo-unit-test.php \
     intranet/tests/uc111-secretary-cutover-guard-test.php \
     intranet/tests/uc111-secretary-disabled-http-test.php \
