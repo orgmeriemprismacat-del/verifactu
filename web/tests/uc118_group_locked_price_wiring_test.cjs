@@ -32,6 +32,7 @@ assert.match(upload.slice(begin, insert), /'UC118_GROUP_OFFER_CHANGED_AFTER_INTE
 assert.match(upload.slice(begin, insert), /Uc118GroupCurrentPriceGuard::assertSameOffer/);
 assert.match(upload.slice(second, insert), /, true\s*\)/);
 assert.match(guard, /bool \$lockRows = false/);
+assert.match(guard, /\(string\) \(int\) \$priceRaw !== \(string\) \$priceRaw/);
 assert.match(guard, /\$lockSuffix = \$lockRows \? ' FOR UPDATE' : ''/);
 const selects = [...guard.matchAll(/'SELECT /g)];
 assert.equal(selects.length, 3, 'guard must query only three sources');
