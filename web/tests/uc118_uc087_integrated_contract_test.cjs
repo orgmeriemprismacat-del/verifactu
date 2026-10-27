@@ -154,9 +154,9 @@ for (const [section, file] of manifestPaths) {
 const commitPosition=upload.indexOf('$connexio->commitTransaction();');
 check(commitPosition > 0 && !upload.slice(0,commitPosition).includes('new MailSMTPComvive('),
   'no group enrollment SMTP before immutable WEB/UC091 COMMIT');
-check((upload.slice(commitPosition).match(/new MailSMTPComvive\\(/g)||[]).length===10,
+check((upload.slice(commitPosition).match(/new MailSMTPComvive\(/g)||[]).length===10,
   'all ten legacy email notifications retained after successful COMMIT');
-check((upload.slice(commitPosition).match(/groupRequireSmtpAccepted\\(/g)||[]).length===10,
+check((upload.slice(commitPosition).match(/groupRequireSmtpAccepted\(/g)||[]).length===10,
   'all ten postcommit email deliveries explicitly acknowledged');
 check(upload.slice(commitPosition).includes("groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'REVIEW_REQUIRED')"),
   'postcommit SMTP failure is manual review, never an enrollment retry');
