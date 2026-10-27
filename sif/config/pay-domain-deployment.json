@@ -1865,6 +1865,7 @@
     "inc/Uc118GroupEditionDetailsReader.php",
     "inc/Uc118GroupConfirmationKeyReader.php",
     "inc/Uc118GroupSmtpCredentialsReader.php",
+    "inc/Uc118GroupLegacyConfirmationEncoder.php",
     "inc/Uc118GroupPresentedQuoteGate.php",
     "inc/Uc118GroupSummaryHtml.php",
     "inc/Uc118GroupTierScopeGuard.php",
