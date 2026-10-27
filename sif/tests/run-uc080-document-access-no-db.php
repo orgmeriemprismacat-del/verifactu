@@ -173,9 +173,32 @@ try {
     $check($service->download($actor, 1)['bytes'] === $bytes, 'ARCHIVED PDF remains available');
     $db->document['ESTAT'] = 'READY';
 
-    // The recipient PDF-only policy belongs to UC-078 PR #1362; this runner
-    // deliberately does not duplicate its format tests or guard.
-
+    // UC-078 owns the decision to deny unapproved formats. Simulate the
+    // owner policy without copying its implementation: UC-080 must audit
+    // a format denial differently from a missing invoice/role grant.
+    $recipientPolicy = new class implements \Prisma\Sif\Contract\DocumentAuthorizationPolicyInterface {
+        public function canDownload(array $actor, array $invoice, array $relations, array $document): bool
+        {
+            $type = $document['TIPUS'] ?? null;
+            return is_string($type) && strtoupper($type) === 'PDF'
+                && (new ResolvedDocumentAuthorizationPolicy())
+                    ->canDownload($actor, $invoice, $relations, $document);
+        }
+    };
+    $recipientService = new InvoiceDocumentAccessService(
+        $db, new DocumentAccessRepository(), new InvoiceReadRepository(),
+        $recipientPolicy, new PrivateDocumentStore($root, 1024),
+        new FiscalDocumentAccessRepository(new UuidGenerator())
+    );
+    foreach (['XML', 'QR', 'BIN'] as $deniedType) {
+        $db->document['TIPUS'] = $deniedType;
+        $expectError(fn () => $recipientService->download($actor, 1), 403,
+            'owner policy rejects ' . $deniedType . ' with HTTP 403');
+        $check($lastAudit()['result'] === 'DENIED'
+            && $lastAudit()['reason'] === 'DOCUMENT_FORMAT_NOT_APPROVED',
+            'UC-080 records true denied format cause: ' . $deniedType);
+    }
+    $db->document['TIPUS'] = 'PDF';
 
     $db->document['ESTAT'] = 'CREATED';
     $expectError(fn () => $service->download($actor, 1), 503, 'CREATED is not available');
