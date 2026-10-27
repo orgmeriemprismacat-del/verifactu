@@ -26,8 +26,20 @@ const begin = location('$connexio->beginTransaction()');
 const second = upload.indexOf('$priceGuard->loadCurrent(', preflight + 1);
 const insert = location('INSERT INTO group_enrollment_attempts');
 const committed = location('$connexio->commitTransaction()');
-assert.ok(replay < preflight && preflight < reserve && reserve < smtp);
-assert.ok(smtp < begin && begin < second && second < insert && insert < committed);
+assert.ok(replay < preflight && preflight < reserve && reserve < begin);
+assert.ok(begin < second && second < insert && insert < committed && committed < smtp,
+  'All SMTP must follow the single enrollment/UC091 COMMIT');
+const beforeCommit = upload.slice(0, committed);
+const afterCommit = upload.slice(committed);
+assert.doesNotMatch(beforeCommit, /new MailSMTPComvive\(/,
+  'A rolled back WEB enrollment must never send a group email');
+assert.equal((afterCommit.match(/new MailSMTPComvive\(/g) || []).length, 10,
+  'All ten legacy notifications still exist only after commit');
+assert.equal((afterCommit.match(/\$this->groupRequireSmtpAccepted\(/g) || []).length, 10,
+  'Every SMTP acknowledgement is checked after the WEB commit');
+assert.match(afterCommit, /groupEnrollmentNotificationStatus\(\$connexio, \$groupRequestKey, 'SMTP_ACCEPTED'\)/);
+assert.match(afterCommit, /groupEnrollmentNotificationStatus\(\$connexio, \$groupRequestKey, 'REVIEW_REQUIRED'\)/);
+assert.doesNotMatch(beforeCommit, /\$this->groupRequireSmtpAccepted\(/);
 assert.match(upload.slice(begin, insert), /'UC118_GROUP_LOCKED_RECHECK_REVIEW_REQUIRED'/);
 const lockedRecheckSection = upload.slice(begin, insert);
 assert.ok(lockedRecheckSection.indexOf('try {') <
@@ -279,7 +291,7 @@ const uc091Handoff = read('web/inc/Uc118Uc091GroupHandoff.php');
 assert.match(uc091Handoff, /static function assertVerifiedBeforeEffects\(/);
 assert.match(uc091Handoff, /Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary\(/);
 assert.doesNotMatch(uc091Handoff, /'secret' => \$secret/);
-// Explicit 2000-member cap matches the authoritative UC091 reader and
+// The real UC107 500-member cap is stricter than the pure UC091 reader and
 // forbids mutating the session before returning HTTP 422.
 const memberAppend = group.slice(
   group.indexOf('public function afegirDadesAlumne('),
