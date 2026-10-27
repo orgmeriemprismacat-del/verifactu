@@ -31,6 +31,9 @@ final class RedsysGroupPaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        if (array_key_exists('source_type', $input) && $input['source_type'] !== 'GRUP') {
+            throw SifException::validation('GRUP legacy payment intent requires source_type GRUP');
+        }
         return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
             $sifDb,
             $legacyDb,
@@ -67,6 +70,23 @@ final class RedsysGroupPaymentIntentService
         }
         $createdBy = trim((string) ($input['created_by'] ?? 'pay-prisma-cat'));
 
+        // UC118/091 accepted WEB quote, explicitly DEV/TEST and OFF by default.
+        // Preserve the existing UC016/088/130 checkout owner and bank fences.
+        $uc091Enabled = Uc091GroupLockedPreIntentBoundary::enabled();
+        $ownsWebRead = false;
+        if ($uc091Enabled) {
+            if ($sifDb === $legacyDb) {
+                throw SifException::conflict('UC091 requires distinct SIF and WEB connections');
+            }
+            if (!$legacyDb->inTransaction()) {
+                if ($legacyDb->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ') === false
+                    || !$legacyDb->beginTransaction()) {
+                    throw SifException::conflict('UC091 WEB read transaction unavailable');
+                }
+                $ownsWebRead = true;
+            }
+        }
+        try {
         $snapshot = $this->legacySnapshots->loadByIdpag(
             $legacyDb,
             $idpag,
@@ -83,7 +103,17 @@ final class RedsysGroupPaymentIntentService
             $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
             $snapshot['confirmed_group_scope'] = $confirmation['group_scope'];
         }
-        $invoicePayload = $this->legacyPayloads->build($snapshot);
+        if ($uc091Enabled) {
+            // Stage-only commercial authority: cannot infer the SIF paid_before.
+            $preStage = Uc091GroupCommercialPreflight::previewAndBuild(
+                $legacyDb, $snapshot, $idpag, $requestedAmount,
+                fn (array $verified): array => $this->legacyPayloads->build($verified)
+            );
+            $snapshot = $preStage['snapshot'];
+            $invoicePayload = $preStage['invoice_payload'];
+        } else {
+            $invoicePayload = $this->legacyPayloads->build($snapshot);
+        }
 
         $totalCents = $this->moneyToCents(
             (string) ($invoicePayload['totals']['total'] ?? '0.00')
@@ -176,6 +206,15 @@ final class RedsysGroupPaymentIntentService
                 if ($this->moneyToCents($fiscal['contract_total']) !== $totalCents
                     || $this->moneyToCents($fiscal['paid_before']) !== $paidBeforeCents) {
                     throw SifException::conflict('Legacy and locked SIF group balances differ before Redsys');
+                }
+                // Validate the WEB accepted price/relations against the
+                // ACTUAL SIF locked paid-before before allocating DS_ORDER.
+                if ($uc091Enabled) {
+                    $snapshot = Uc091GroupLockedPreIntentBoundary::verify(
+                        $sifDb, $legacyDb, $snapshot, $invoicePayload, $fiscal,
+                        $idpag, $requestedAmount,
+                        fn (array $verified): array => $this->legacyPayloads->build($verified)
+                    );
                 }
                 // The operation's historical PAYER is a fiscal recipient,
                 // never the PAY-declared bank payer. Reject conflicts before
@@ -356,6 +395,13 @@ final class RedsysGroupPaymentIntentService
                 $sifDb->rollBack();
             }
             throw $exception;
+        }
+        } finally {
+            // READ-ONLY WEB RR transaction is independent of fiscal SIF writes.
+            // Never commit another database on behalf of the fiscal owner.
+            if ($ownsWebRead && $legacyDb->inTransaction()) {
+                $legacyDb->rollBack();
+            }
         }
     }
 
