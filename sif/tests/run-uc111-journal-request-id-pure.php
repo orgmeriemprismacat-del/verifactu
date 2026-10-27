@@ -64,6 +64,16 @@ foreach (['', ' ', "\nfoo", "foo\n", "foo\r\n", "foo\t", "foo\0",
         "begin bad {$i}");
     $invalid(static fn() => $owned->invoke($repo, $db, $bad, 'secretary'),
         "replay bad {$i}");
+    // These public phase boundaries must reject malformed IDs before any
+    // SIF BEGIN or WEB read, not merely inside owned() after BEGIN.
+    $invalid(static fn() => $repo->confirmLegacy($db, $db, $bad, 'secretary'),
+        "confirmLegacy bad {$i}");
+    $invalid(static fn() => $repo->confirmProjection($db, $db, $bad, 'secretary'),
+        "confirmProjection bad {$i}");
+    $invalid(static fn() => $repo->confirmOutbox($db, $db, $bad, 'secretary', 'secretary@example.invalid'),
+        "confirmOutbox bad {$i}");
+    $invalid(static fn() => $repo->requireManualReview($db, $bad, 'secretary', 'UC111_REVIEW'),
+        "requireManualReview bad {$i}");
 }
 
 foreach ([null, true, false, 1, 1.0, [], ['x'], new stdClass()] as $i => $bad) {
