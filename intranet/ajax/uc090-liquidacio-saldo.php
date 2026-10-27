@@ -19,9 +19,12 @@ try {
     $action=$_POST['action']??null;
     $case=$_POST['case_id']??null;
     $holder=$_POST['holder_name']??null;
-    $fields=$action==='preview'
-        ? ['action','case_id','holder_name','csrf']
-        : ['action','case_id','holder_name','csrf','request_id','confirmed'];
+    $fields=match($action) {
+        'preview'=>['action','case_id','holder_name','csrf'],
+        'status'=>['action','case_id','holder_name','csrf','request_id'],
+        'confirm'=>['action','case_id','holder_name','csrf','request_id','confirmed'],
+        default=>[],
+    };
     $keys=array_keys($_POST);sort($fields,SORT_STRING);sort($keys,SORT_STRING);
     if (!in_array($action,['preview','confirm'],true)
         || $keys!==$fields
@@ -52,6 +55,14 @@ try {
         $p['request_id']=$request;
         $p['expected_fingerprint']=$saved['fingerprint'];
     }
+    if ($action==='status') {
+        $request=$_POST['request_id']??null;
+        if (!is_string($request)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$request)!==1) {
+            throw new RuntimeException('UC090_CREDIT_STATUS_REQUEST_INVALID',422);
+        }
+        $p['request_id']=$request;
+    }
     require_once dirname(__DIR__).'/SifInternalLateDiscountCreditClient.php';
     $result=(new SifInternalLateDiscountCreditClient(
         (string)(getenv('SIF_INTERNAL_API_KEY_ID')?:''),
@@ -74,6 +85,14 @@ try {
             'source_hash'=>$sourceHash, 'fingerprint'=>$result['preview_fingerprint'],'at'=>time()];
         $safe=['status'=>'CREDIT_READY_PREVIEW','amount_cents'=>$result['amount_cents'],
             'holder_name'=>$holder,'currency'=>'EUR','credit_recorded'=>false];
+    } elseif ($action==='status'
+        && ($result['status']??null)==='CHOICE_RECORDED_PENDING_SETTLEMENT') {
+        if (($result['choice']??null)!=='CREDIT_BALANCE'
+            || ($result['credit_recorded']??null)!==false) {
+            throw new RuntimeException('UC090_CREDIT_PENDING_STATUS_INVALID',503);
+        }
+        $safe=['status'=>'CHOICE_RECORDED_PENDING_SETTLEMENT',
+            'credit_recorded'=>false];
     } else {
         if (($result['status']??null)!=='CANONICAL_EFFECTS_RECORDED'
             || ($result['choice']??null)!=='CREDIT_BALANCE'
