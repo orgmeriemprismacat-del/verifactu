@@ -123,7 +123,7 @@ check(js.includes('uc091_quote_token: uc091QuoteToken') &&
 check(js.includes('respostaConfirmacioGrupValida(page)') &&
   js.includes("PrismaPay.url('/descompte-curs-grup/confirmacio/')") &&
   js.includes("formConfirmacio.method = 'POST'"), 'PAY confirmation uses signed original bearer POST');
-check(groupPage.includes('uc118-uc091-uc087-20261027'), 'browser bundle revision actually referenced');
+check(groupPage.includes('uc118-uc091-uc087-recovery-20261027'), 'browser bundle revision actually referenced');
 check(confirmPage.includes('GroupEnrollmentConfirmation::validEnvelope'), 'PAY confirmation page requires original journal bearer');
 check(confirm.includes('WHERE BINARY RETURN_TOKEN = BINARY ? LIMIT 2'), 'original confirmation bearer compared in binary with bounded rows');
 check(payRoutes.includes("'descompte-curs-grup/confirmacio' => 'pagina_confirmacio_inscripcio_grup.php'"),
