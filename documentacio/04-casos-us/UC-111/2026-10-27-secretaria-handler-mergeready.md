@@ -35,7 +35,7 @@ Els errors funcionals ara conserven 403, 409 i 422 en el gestor central d'excepc
 Runners **incorporats a #1109**:
 - `intranet/tests/uc111-secretary-runtime-gate-pure.php`: **69 PASS** (matriu d'entorns/flags + lectura de getenv).
 - `intranet/tests/uc111-secretary-cutover-gated-http-test.php`: **16 PASS** (503 per defecte, production kill switch, 405 GET/PUT, absència de sessió, coherència estàtica del handler).
-- `intranet/tests/uc111-secretary-offline-orchestration-test.php`: **12 PASS** (handler real amb dependències d'E/S simulades, bootstrap, 403, CSRF, confirmació SIF i recuperació).
+- `intranet/tests/uc111-secretary-offline-orchestration-test.php`: **18 PASS** (handler real amb dependències d'E/S simulades, bootstrap, 403, CSRF, confirmació SIF i recuperació).
 - Cinc `php -n -l` del handler/gate/tres runners: PASS.
 - Els fitxers del handler, gate, actor, memo i guard sotmesos a la prova de dos fases són els **blobs exactes versionats**; no còpies reimplementades.
 
