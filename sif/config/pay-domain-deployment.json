@@ -1236,7 +1236,13 @@
     "scripts/review-sif-legacy.php",
     "src/Service/LegacyReconciliationComparisonService.php",
     "src/Service/LegacyReconciliationWorkflow.php",
-    "src/Domain/CreditCompensationReceiptIdentity.php"
+    "src/Domain/CreditCompensationReceiptIdentity.php",
+    "src/Repository/Uc091FrozenGroupQuoteReader.php",
+    "src/Service/Uc091FrozenGroupQuoteContract.php",
+    "src/Service/Uc091FrozenGroupSnapshotEnricher.php",
+    "src/Service/Uc091GroupInvoicePayloadVerifier.php",
+    "src/Service/Uc091GroupCommercialPreflight.php",
+    "src/Service/Uc091GroupLockedPreIntentBoundary.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -2081,7 +2087,24 @@
     "inc/GroupBillingHandoffPolicy.php",
     "inc/GroupedPaymentAccessToken.php",
     "inc/GroupedPaymentLegacyCompatibility.php",
-    "inc/GroupedPaymentTokenPolicy.php"
+    "inc/GroupedPaymentTokenPolicy.php",
+    "inc/Uc091GroupQuoteAcceptance.php",
+    "inc/Uc091GroupQuotePresentationGate.php",
+    "inc/Uc091GroupTierEnrollmentBridge.php",
+    "inc/Uc091GroupTierQuoteJournal.php",
+    "inc/Uc091GroupTierQuotePolicy.php",
+    "inc/Uc091GroupTierQuoteReader.php",
+    "inc/Uc091GroupTierQuoteSeal.php",
+    "inc/Uc118GroupConfirmationKeyReader.php",
+    "inc/Uc118GroupCurrentPriceGuard.php",
+    "inc/Uc118GroupEditionDetailsReader.php",
+    "inc/Uc118GroupLegacyConfirmationEncoder.php",
+    "inc/Uc118GroupPresentedQuoteGate.php",
+    "inc/Uc118GroupSmtpCredentialsReader.php",
+    "inc/Uc118GroupStorageEngineGuard.php",
+    "inc/Uc118GroupSummaryHtml.php",
+    "inc/Uc118GroupTierScopeGuard.php",
+    "inc/Uc118Uc091GroupHandoff.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"
