@@ -62,6 +62,7 @@ const phpTests = [
   'sif/tests/run-uc049-fiscal-attachment-recipient-pure.php',
   'sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php',
   'sif/tests/run-uc049-shared-pdf-custody-no-db.php',
+  'sif/tests/run-uc049-notification-read-failclosed-no-db.php',
   'sif/tests/run-uc049-preview-summary-pure.php',
   'sif/tests/run-uc049-preview-input-pure.php',
   'sif/tests/run-uc049-preview-api-no-db.php',
