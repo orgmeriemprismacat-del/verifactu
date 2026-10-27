@@ -1,3 +1,12 @@
+> **CONTINUACIÓ VIGENT · 27/10/2026 — PR #1363 DRAFT, NO MAIN.** Correccions selectives: `FiscalDocumentAccessRepository::append()` valida `PDO::prepare/execute`; `InvoiceDocumentAccessService::download()` rebutja transaccions obertes que permetrien rollback de l'auditoria després de servir bytes; `InternalApiRequestRepository::claim()` rebutja retorns `false` i classifica replay `23000` en PDO silenciós. No s'ha modificat ni desplegat la BD, els secrets, les flags ni cap canal extern.
+>
+> **Coordinació de fronts:** la PR #1362 (UC-078) ja implementa el guard PDF-only al `ResolvedDocumentAuthorizationPolicy`, però és OPEN/DRAFT i **no és a `main` ni a aquesta branca**. El guard duplicat que #1363 havia proposat al servei s'ha retirat expressament. La descàrrega de tipus XML/QR continua com a **risc de main fins a integrar autoritzadament #1362**. Cap prova d'aquesta PR acredita ara el PDF-only a l'entorn.
+>
+> **Proves d'aquesta continuació:** reproducció pre-fix de bypass del replay sobre el blob **exacte** de main `c83cc6d...` (**FAIL esperat / exit 255**); amb la correcció, PHP 8.4.24 local sobre fonts exactes: **16/16 PASS** (document/ACL/audit/transacció), **15/15 PASS** (claim HMAC/replay), **8/8 lints PASS**. Aquestes són proves **de subconjunt reproduït**, no checkout GitHub complet. [Evidència JSON del tall](../../05-proves-i-evidencies/UC-080/2026-10-27-continuacio-audit-hmac.json). GitHub Actions, MySQL/HTTP i hosting **NO EXECUTATS**; crash PDF #696 **AJORNAT EXPRESSAMENT**.
+
+**SUPERADA PER aquesta continuació:** les afirmacions inferiors que la branca UC-080 conté un guard PDF-only propi o que els antics **21/21 PASS** són una reexecució del HEAD actual. Es conserven aquestes dades com a històric del primer tall (27/10), no com a validació de la implementació revisada.
+
+---
 # UC-080 · Servir document fiscal immutable i registrar-ne l'accés
 
 **Auditoria i consolidació delimitada — 27/10/2026. No és acta de posada en marxa.**
