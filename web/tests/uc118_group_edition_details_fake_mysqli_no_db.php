@@ -106,6 +106,36 @@ foreach ([
     if ($reject && $db->queries === []) ++$pass;
     else $failures[]='invalid-scope-'.json_encode([$course,$year,$edition,$priceId]);
 }
+// After a first unlocked pre-IDPAG read, the SAME edition must still be
+// unchanged under the final transaction's row lock before any COMMIT.
+$lockedDb = new mysqli($valid);
+try {
+    $locked = Uc118GroupEditionDetailsReader::read($lockedDb, 'CURS-A', 2026, 'B2', 33, true);
+    if ($locked === $valid[0]
+        && count($lockedDb->queries) === 1
+        && str_ends_with($lockedDb->queries[0], ' FOR SHARE')
+        && $lockedDb->last->closed) ++$pass;
+    else $failures[] = 'locked-exact-read';
+} catch (Throwable $error) { $failures[] = 'locked-exact-read:' . $error->getMessage(); }
+try { Uc118GroupEditionDetailsReader::assertUnchanged($valid[0], $valid[0]); ++$pass; }
+catch (Throwable $error) { $failures[] = 'unchanged-accepted'; }
+foreach ([
+    'date-start' => ['2026-11-02', $valid[0][1], $valid[0][2], $valid[0][3]],
+    'date-end' => [$valid[0][0], '2027-02-01', $valid[0][2], $valid[0][3]],
+    'hours' => [$valid[0][0], $valid[0][1], '40', $valid[0][3]],
+    'resolution' => [$valid[0][0], $valid[0][1], $valid[0][2], '2026-11-20'],
+    'truncated' => [$valid[0][0], $valid[0][1]],
+    'field-order' => [2 => $valid[0][2], 0 => $valid[0][0], 1 => $valid[0][1], 3 => $valid[0][3]],
+    'bad-field-type' => [[], $valid[0][1], $valid[0][2], $valid[0][3]],
+] as $scenario => $changed) {
+    try {
+        Uc118GroupEditionDetailsReader::assertUnchanged($valid[0], $changed);
+        $failures[] = 'accepted-mutated-'.$scenario;
+    } catch (DomainException $error) {
+        if ($error->getMessage() === 'UC118_GROUP_EDITION_DETAILS_CHANGED') ++$pass;
+        else $failures[] = 'unexpected-error-'.$scenario;
+    }
+}
 echo 'UC118 edition details strict fake mysqli: '.$pass.' PASS / '.count($failures).' FAIL'.PHP_EOL;
 foreach ($failures as $failure) fwrite(STDERR, 'FAIL '.$failure.PHP_EOL);
 exit($failures ? 1 : 0);
