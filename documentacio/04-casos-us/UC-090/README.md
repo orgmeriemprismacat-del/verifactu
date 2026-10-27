@@ -32,6 +32,14 @@ S'ha incorporat sense modificar-lo el `CreditCreationSourceResolver.php` canòni
 
 Els tres nous tests de firma Ed25519, política HTTP i client HMAC estan **versionats però no executats** en aquesta sessió, ni es disposa de proves de registre/rollback amb MySQL8. No sumar-los als 35 PASS simulats de notificacions d'un tall anterior ni declarar verificació global.
 
+## Continuació del 27/10 · regressió executable, hora bancària i identitat SMTP
+
+La via de devolució ja converteix l'hora UTC del justificant bancari signat a `SIF_BUSINESS_TIMEZONE` abans del registre UC028, i la relectura verifica data/hora exacta, mètode i banc. `LateDiscountBankSettlementClock` està coberta per proves d'hivern/estiu, canvi d'hora i dates invàlides. `LateDiscountExternalRefundAttestation::locked()` s'ha contrastat amb PDO simulat incloent modificacions de signatura, capçalera, hash i cas.
+
+S'ha eliminat un bloqueig d'execució SMTP: el lector canònic UC102 `ExternalDocumentPrincipalResolver` prohibeix la consulta dins la transacció. S'ha incorporat **sense canvis** des de main (SHA blob `3a44bec808bc626f5431b60bb4517d0bd47fe630`), s'identifica el principal fora de `BEGIN` i s'exigeix la mateixa identitat real **sota bloqueig abans del mandat**. El worker comprova el mandat actual abans de reclamar enviament; cap confiança en el resultat del preflight no bloquejat. La regressió inclou revocació/substitució i ordenació dels locks.
+
+**Proves locals executades (6 runners, 117 PASS / 0 FAIL, PHP 8.4.24):** Ed25519 22, política HTTP refund 16, HMAC Intranet 16, zona horària 15, font bancària bloquejada 22, worker SMTP corregit 26. En cada test s'han fet coincidir els hashes locals amb els fitxers de la PR; sintaxi PHP comprovada dels fitxers recuperats. PDO i SMTP simulats en els seus contractes; **cap prova real MySQL8, HTTP interhost, banca ni SMTP de proveïdor**. No sumar aquest recompte als tests històrics de la mateixa UC com si fos una suite global única. Vegeu [dossier 31](31-refund-extern-signat-liquidacio-2026-10-27.md) i [dossier 30](30-notificacio-worker-2026-10-27.md).
+
 ## Mancances de codi que continuen obertes
 
 | Bloc | Estat real |
