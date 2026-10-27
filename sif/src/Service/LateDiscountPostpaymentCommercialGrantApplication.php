@@ -40,7 +40,9 @@ final class LateDiscountPostpaymentCommercialGrantApplication
                 || ($result['intake_binding']['status'] ?? null) !== 'BOUND_PENDING_FISCAL'
                 || ($result['prepared_evidence']['commercial_grant_recorded'] ?? null) !== true
                 || ($result['fiscal_effect_authorized'] ?? null) !== false
-                || ($result['financial_effect_authorized'] ?? null) !== false) {
+                || ($result['financial_effect_authorized'] ?? null) !== false
+                || !is_int($result['candidate_reduction_cents'] ?? null)
+                || $result['candidate_reduction_cents'] < 1) {
                 throw new \DomainException('UC090 commercial grant has no complete ACK.');
             }
             if ($db->commit() !== true) {
@@ -53,6 +55,7 @@ final class LateDiscountPostpaymentCommercialGrantApplication
                 'intake_request_id' => $intakeRequestId,
                 'reused' => $result['reused'] ?? false,
                 'prepared_evidence_reused' => $result['prepared_evidence']['reused'] ?? false,
+                'candidate_reduction_cents' => $result['candidate_reduction_cents'],
                 'fiscal_effect_authorized' => false,
                 'financial_effect_authorized' => false,
             ];
