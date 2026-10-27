@@ -92,3 +92,18 @@ El runner `sif/tests/run-uc111-secretary-mail-worker-disabled.php` (blob `9f55c5
 **Suite d'integració de proves:** `sif/tests/run-uc111-consolidated-offline.sh` i `sif/tests/run-uc111-secretary-safe-pure.sh` ara inclouen el nou runner (SHA respectivament `a0af7ecb6278456b31ec28a0f7f5a8d2853cec3f`, `2c416cfab7b9b1047d8e10cbca09b9df87760583`). No s'ha executat **tota** la suite consolidada amb aquests canvis. S'han executat amb els blobs exactes **75 comprovacions locals en dos conjunts diferenciats i tres lints**, sense credencials, PDO/MySQL, HTTP/TLS/SMTP reals ni cutover.
 
 **Estat:** CODE EN BRANCA / PROVES OFFLINE ACOTADES; Secretaria HTTP segueix amb 503 incondicional. No es pot inferir GO d'aquestes proves, ni s'ha fet merge, DDL, activació, SMTP, Redsys o desplegament. La conciliació global amb `main` continua separada perquè comparteix `registre-decisions.md` amb altres fronts.
+
+
+## 9. Continuació 27/10 — `request_id` canònic de Secretaria sense coercions
+
+**Defecte:** `sif/public/api/novice-promotion/manage.php::requiredRequestId()` feia `trim((string)$value)`. Dades JSON internes signades però mal formades com `true` o un array es podien convertir en `"1"` o `"Array"`, que superaven la regex d'un identificador durable. A més, els salts de línia/control als extrems podien desaparèixer amb `trim()`, provocant col·lisions semàntiques de claus d'idempotència.
+
+**Correcció:** exigeix `is_string($value)` abans de validar, rebutja qualsevol byte de control `0x00–0x1F` o `0x7F` **abans** de `trim` i conserva només el trimming històric d'espais exteriors. Mantenim el límit de 120 bytes i el conjunt `[A-Za-z0-9._:-]`. Cap canvi al format de les peticions correctes, actors, estats, facturació o concessions.
+
+**Proves publicades:** ampliat el runner canònic `sif/tests/run-uc111-manage-input-pure.php` amb cinc valors positius i 24 negatius de la nova validació, inclosos booleans, arrays, objectes, float, CR/LF/TAB, nul, noms Unicode i longitud. Els tests nous continuen lligats a la resta del runner GET/no-DB existent. `SifException::validation()` del nucli real retorna 422 (blob `666b776e462322f5112b52908a178e9a026cc979`).
+
+**Prova local executada:** PHP 8.4.24 `php -n -l` i funció real de `requiredRequestId` extreta del controlador amb una classe `SifException` mínima compatible; **29/29 comprovacions PASS** (5 positives, 24 negatives) i lint PASS. **Això no és l'execució sencera del runner publicat ni un check HTTP/HMAC**: no hem materialitzat el checkout complet al contenidor d'aquesta auditoria. L'antic contracte acceptava coercions dels tipus esmentats i salt de línia exterior; el nou no.
+
+**SHA de blobs Git exactes finals:** controlador `sif/public/api/novice-promotion/manage.php` `ab74ae05bc93887fe99bfb0967aa1ec0e723a531`; runner `sif/tests/run-uc111-manage-input-pure.php` `386f5e69a1b53d6390b284c32eece92a43151e5d`. La prova local aïllada és una reproducció del cos de la funció, **no s'afirma identitat completa de blob entre fitxer local i controlador**.
+
+**Estat:** IMPLEMENTAT EN #1109, PROVAT amb contracte pur aïllat; CI completa, MySQL, HTTP real i cutover de Secretaria NO-GO. L'endpoint INTRANET conserva 503 incondicional i cap flag, SMTP, DDL, Redsys ni pagament s'ha activat.
