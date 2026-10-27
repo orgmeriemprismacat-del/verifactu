@@ -110,6 +110,10 @@ final class Uc058EnqueueProbeStatement extends PDOStatement
         if ($this->kind !== 'select') {
             throw new RuntimeException('Unexpected fetch on INSERT');
         }
+        if ($this->db->scenario === 'select_fetch_error'
+            || ($this->db->scenario === 'created_fetch_error' && $this->db->inserts > 0)) {
+            return false;
+        }
         if ($this->db->scenario === 'existing') {
             return $this->db->existingRow();
         }
@@ -122,8 +126,11 @@ final class Uc058EnqueueProbeStatement extends PDOStatement
 
     public function errorCode(): ?string
     {
-        return $this->kind === 'insert' && str_starts_with($this->db->scenario, 'duplicate_')
-            ? '23000' : 'HY000';
+        if ($this->kind === 'select') {
+            return in_array($this->db->scenario, ['select_fetch_error', 'created_fetch_error'], true)
+                ? 'HY000' : '00000';
+        }
+        return str_starts_with($this->db->scenario, 'duplicate_') ? '23000' : 'HY000';
     }
 
     public function rowCount(): int
@@ -149,10 +156,10 @@ $repository = new NotificationOutboxRepository(new UuidGenerator());
 $checks = 0;
 
 foreach ([
-    'select_prepare_false', 'select_execute_false',
+    'select_prepare_false', 'select_execute_false', 'select_fetch_error',
     'insert_prepare_false', 'insert_execute_false',
     'insert_row_zero', 'insert_row_two',
-    'created_missing', 'created_read_failed',
+    'created_missing', 'created_read_failed', 'created_fetch_error',
     'created_mismatch', 'created_uuid_mismatch',
     'duplicate_missing', 'duplicate_mismatch',
 ] as $scenario) {
