@@ -11,25 +11,29 @@
       "fnv1a32": "5cc8a813",
       "assertions_pass": 29,
       "assertions_fail": 0,
-      "syntax": "PASS"
+      "syntax": "PASS",
+      "method_sha256_verified_against_local_harness": "30c7c18b5ea0afb8055f83d7ef1a490dbaa6bf6521eb1da4b5c5e5f55da49729"
     },
     {
       "file": "sif/src/Service/Uc023PostcommitManualNoticeRuntime.php",
       "github_blob_sha": "4f7b40d964964a14847be78c349d1e6733651b7c",
       "method": "verifiedUc023Projection",
-      "fnv1a32": "fe520c70"
+      "fnv1a32": "fe520c70",
+      "method_sha256_verified_against_local_harness": "27fb5b7e0b8cef1b38480c7692c13969d2871acdea34069035277a8b908b84d5"
     },
     {
       "file": "sif/src/Service/Uc023PostcommitManualNoticeRuntime.php",
       "github_blob_sha": "4f7b40d964964a14847be78c349d1e6733651b7c",
       "method": "verifiedUc047Summary",
-      "fnv1a32": "836908a0"
+      "fnv1a32": "836908a0",
+      "method_sha256_verified_against_local_harness": "28edb4ed3c8ac0d6e1548a2fcf6dfe7b7be7cb2e139a787bbdc0f4ad8d21c41e"
     },
     {
       "file": "sif/src/Service/Uc023PostcommitManualNoticeRuntime.php",
       "github_blob_sha": "4f7b40d964964a14847be78c349d1e6733651b7c",
       "method": "confirmedQueueResult",
-      "fnv1a32": "78361a75"
+      "fnv1a32": "78361a75",
+      "method_sha256_verified_against_local_harness": "0f093f0aa3b422ec6d1b79e9daa1f9f3643311f3e8aa943a0e50fb806dcf6a50"
     }
   ],
   "native_harnesses": [
@@ -89,5 +93,6 @@
     "payments",
     "AEAT"
   ],
-  "result": "ISOLATED_METHOD_SMOKE_PASS_BUT_FULL_GATE_NOT_EXECUTED"
+  "result": "ISOLATED_METHOD_SMOKE_PASS_BUT_FULL_GATE_NOT_EXECUTED",
+  "method_exact_source_comparison": "Each exact extracted method's SHA-256 was independently computed from GitHub content and the isolated PHP harness; all four match in bytes and length."
 }
