@@ -93,6 +93,15 @@ if ($transportAt === false || !($guardCall < $transportAt && $transportAt < $fir
 }
 ++$assertions;
 
+$batchEntry = strpos($workerSource, 'public function runBatch(');
+$batchGuard = strpos($workerSource, 'if ($sendReal && $this->transport === null)', $batchEntry === false ? 0 : $batchEntry);
+$batchSelect = strpos($workerSource, '$query = $sif->prepare(', $batchEntry === false ? 0 : $batchEntry);
+if ($batchEntry === false || $batchGuard === false || $batchSelect === false
+    || !($batchEntry < $batchGuard && $batchGuard < $batchSelect)) {
+    throw new RuntimeException('Batch real SMTP transport guard must precede SELECT');
+}
+++$assertions;
+
 // Verify a malformed UUID is blocked before even a synthetic PDO prepare.
 // Do not construct transports or delivery-service objects in this test.
 final class Uc058UuidGuardProbePdo extends PDO
@@ -134,6 +143,16 @@ try {
 }
 if (!$blockedTransport || $sif->queries !== 0 || $legacy->queries !== 0) {
     throw new RuntimeException('Missing transport must not reach SELECT/claim');
+}
+++$assertions;
+$blockedBatch = false;
+try {
+    $worker->runBatch($sif, $legacy, '', 25, true);
+} catch (LogicException $error) {
+    $blockedBatch = str_contains($error->getMessage(), 'no configured transport');
+}
+if (!$blockedBatch || $sif->queries !== 0 || $legacy->queries !== 0) {
+    throw new RuntimeException('Missing batch transport must not enumerate outbox');
 }
 ++$assertions;
 
