@@ -53,5 +53,8 @@ header('Content-Type: text/html; charset=utf-8');
 <?php if (getenv('SIF_UC090_PAYER_ADMIN_DEV_ENABLED') === '1'): ?>
 <p><a href="uc090-autoritzar-pagador.php">Revisar i autoritzar la identitat del pagador o representant</a> (permís i prova privada independents).</p>
 <?php endif; ?>
+<?php if (getenv('SIF_UC090_CREDIT_SETTLEMENT_DEV_ENABLED') === '1'): ?>
+<p><a href="uc090-liquidacio-saldo.php">Revisar i liquidar a saldo el consentiment verificat del pagador</a> (permís econòmic independent; no devolució bancària).</p>
+<?php endif; ?>
 <p><a href="uc090-aprovar-descompte.php">Tornar a la concessió comercial</a></p>
 </main><script defer src="/js/uc090-correccio-fiscal.js"></script></body></html>
