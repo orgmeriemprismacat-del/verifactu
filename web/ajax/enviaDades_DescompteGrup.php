@@ -125,6 +125,17 @@ try {
         && $error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') {
         http_response_code(422);
         echo 'Error: el grup no pot superar 2000 participants';
+    } elseif ($error instanceof InvalidArgumentException && $error->getCode() === 422
+        && $error->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        // UC087 rejects the unrepresentable historic USUARI before IDPAG / SMTP.
+        http_response_code(422);
+        echo 'Error: el document supera la capacitat numerica del sistema academic. Contacta amb Secretaria.';
+    } elseif ($error instanceof RuntimeException
+        && $error->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+        // UC107 typed collision is detected while acquiring the pre-effect
+        // student identity locks, never after the commercial commit.
+        http_response_code(409);
+        echo 'Error: les dades documentals d un participant entren en conflicte amb una matricula existent.';
     } elseif ($error instanceof DomainException
         && in_array($error->getMessage(), array(
             'UC118_GROUP_OFFER_STALE',
