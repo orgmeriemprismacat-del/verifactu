@@ -2015,6 +2015,10 @@ class DescompteGrup {
 			$uc107GroupIdentities[] = ['dni' => $uc107Document->obtenirText(),
 				'curs' => $codiCurs, 'any' => $any, 'mes' => $edicio];
 		}
+		// Do not reserve even a durable UC107/IDPAG claim if the existing
+		// confirmation secret is absent, ambiguous or partially read.
+		require_once __DIR__ . '/inc/Uc118GroupConfirmationKeyReader.php';
+		$keyEncr = Uc118GroupConfirmationKeyReader::read($connexio->connexio);
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
 			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);
@@ -2027,15 +2031,9 @@ class DescompteGrup {
       $uc107GroupBatch->recordIdpag((int) $idPag);
       // El comptador ja s'ha confirmat i el lock ja s'ha alliberat a reserveIdPag().
 
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'keyEncriptar';
-		$stmt->execute();
-		$stmt->bind_result($keyEncr);
-		$stmt->fetch();
-		$connexio->closeStmt();
+		// The exact keyEncriptar value was read and checked above, before
+		// the UC107 receipt claim and IDPAG reservation. Never use a new or
+		// fallback key here: historic confirmation and journal must agree.
 
 		// This legacy token remains the *enrollment confirmation* identity.
 		// It is returned to the existing /descompte-curs-grup/confirmacio/
