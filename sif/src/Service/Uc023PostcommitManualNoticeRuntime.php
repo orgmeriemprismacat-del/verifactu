@@ -125,8 +125,10 @@ final class Uc023PostcommitManualNoticeRuntime
         ) === 1
             && ($summary['status'] ?? null) === 'VERIFIED'
             && ($summary['uuid_payment'] ?? null) === $uuidPayment
-            && is_int($summary['invoice_count'] ?? null)
-            && $summary['invoice_count'] > 0
+            // UC-023 first F1 and UC-002 ordinary receipts require exactly
+            // ONE original invoice. A second verified summary item may be a
+            // sibling fiscal operation and cannot authorize this notice.
+            && ($summary['invoice_count'] ?? null) === 1
             && ($summary['retry_payment'] ?? null) === false
             && ($summary['invoice_issued'] ?? null) === false
             && ($summary['payment_created'] ?? null) === false;
