@@ -124,7 +124,7 @@ $missingTier = new Uc118FakePriceDb([[['15','30']], [['100']], []]);
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($missingTier, 'CURS-A', 2026, '10', 4), 'UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS'), 'missing tier rejected');
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($valid, 'CURS-A', 2026, '10', 2), 'UC118_GROUP_COURSE_SCOPE_INVALID'), 'less than three rejected before DB');
 foreach ([
-    ['CURS-A',2026,'10',2001],
+    ['CURS-A',2026,'10',501],
     [str_repeat('X',11),2026,'10',3],
     ['CURS-A',2200,'10',3],
     ['CURS-A',2026,'ABC',3],
