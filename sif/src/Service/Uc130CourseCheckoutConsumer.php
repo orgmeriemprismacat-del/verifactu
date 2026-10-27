@@ -92,6 +92,7 @@ final class Uc130CourseCheckoutConsumer
         if(!is_array($stored) || Uc130CourseCheckoutContext::hash($stored['uc130_checkout'] ?? null)!==Uc130CourseCheckoutContext::hash($context['uc130_checkout'])) {
             throw \Prisma\Sif\Exception\SifException::conflict('UC130 original checkout request receipt changed');
         }
+        Uc130CourseCheckoutContext::assertSameAcademicDocument($stored['inscription'] ?? [], $context['inscription']);
         $status=(new RedsysCoursePaymentStatusService($records,new \Prisma\Sif\Repository\RedsysNotificationRepository(),
             new \Prisma\Sif\Repository\RedsysCallbackQueueRepository(new \Prisma\Sif\Domain\UuidGenerator())))
             ->status($sif,(string)$row['DS_ORDER'],(int)$row['IDPAG']);

@@ -7,6 +7,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
 const reader = fs.readFileSync(path.join(__dirname, '../js/invoice-treatment-review.js'), 'utf8');
+const legacyWorkflow = fs.readFileSync(path.join(__dirname, '../js/invoice-treatment-workflow.js'), 'utf8');
 const workflow = fs.readFileSync(path.join(__dirname, '../js/invoice-fiscal-case.js'), 'utf8');
 const A = '11111111-1111-4111-8111-111111111111';
 const B = '22222222-2222-4222-8222-222222222222';
@@ -36,12 +37,20 @@ function proposal(extra = {}) {
         const context = await browser.newContext({serviceWorkers: 'block'});
         const page = await context.newPage();
         let enabled = false, mode = 'proposal', response = proposal(), delayed = null;
-        const calls = [];
+        const calls = [], approvedCalls = [];
         await page.route('**/*', async route => {
             const req = route.request();
             if (req.url() === ROOT + '/') return route.fulfill({status: 200, contentType: 'text/html', body: (enabled ? metas : '') + markup});
             if (req.url() === ROOT + '/ajax/alumnes/sifTractamentFactura.php') {
                 return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify(view(req.postDataJSON().uuid_factura))});
+            }
+            if (req.url() === ROOT + '/ajax/alumnes/sifTractamentFacturaAccio.php') {
+                const input = req.postDataJSON(); approvedCalls.push(input);
+                return route.fulfill({status: 200, contentType: 'application/json', body: JSON.stringify({
+                    ok: true, state: input.action === 'load_approved' ? 'APPROVED' : 'NONE',
+                    csrf: TOKEN, view_token: HASH, can_execute: true,
+                    classification: {decision: 'RECTIFICATION', invoice_type: 'R1', rectification_mode: 'DIFERENCIES'}, totals: {total: '-10.00'}
+                })});
             }
             if (req.url() === ROOT + '/ajax/alumnes/sifCasFiscal.php') {
                 calls.push({payload: req.postDataJSON(), headers: req.headers(), method: req.method()});
@@ -53,9 +62,16 @@ function proposal(extra = {}) {
             return route.abort();
         });
         async function scripts() {
-            await page.evaluate(() => { window.confirm = () => true; });
+            await page.evaluate(() => {
+                window.confirm = () => true;
+                window.Uc076InvoiceSelection = {mount: function (host, options) {
+                    window.testBeforeUc076 = options.beforeNavigate;
+                    return {destroy: function () {}};
+                }};
+            });
             await page.addScriptTag({content: reader});
             await page.addScriptTag({content: workflow});
+            if (enabled) await page.addScriptTag({content: legacyWorkflow});
         }
         async function load(clearStorage = true) {
             await page.goto(ROOT + '/');
@@ -98,11 +114,23 @@ function proposal(extra = {}) {
 
         enabled = true; await load();
         assert.ok(await page.locator('#treatment-request-proposal').isEnabled());
+        assert.equal(await page.locator('#treatment-workflow-propose').count(), 0, 'Common workflow owns the active form');
         assert.ok(await page.locator('#treatment-confirm-classification').isDisabled());
         assert.equal(await page.locator('#treatment-operation').count(), 0);
         await ask();
         assert.equal(calls.length, 0);
         assert.match(await page.locator('#uc074-case-status').textContent(), /mínim de 12/);
+        await page.locator('#treatment-switch-workflow').click();
+        await page.waitForFunction(() => !document.querySelector('#treatment-workflow-load_approved').disabled);
+        assert.equal(await page.locator('#uc074-cause').count(), 0);
+        await page.locator('#treatment-workflow-load_approved').click();
+        await page.waitForFunction(() => !document.querySelector('#treatment-workflow-preview').disabled);
+        assert.deepEqual(approvedCalls, [{action: 'context', uuid_factura: A}, {action: 'load_approved', uuid_factura: A}]);
+        assert.equal(calls.length, 0, 'Resuming an approval does not create a common case');
+        await page.locator('#treatment-switch-workflow').click();
+        assert.equal(await page.locator('#treatment-workflow-propose').count(), 0);
+        assert.equal(await page.locator('#uc074-cause').count(), 1);
+        pass('an existing UC074 approval remains reachable with common workflow enabled, through one selected form and no browser fiscal identifiers');
         pass('valid bootstrap enables a case request; missing facts and justification never reach transport');
 
         await facts('RECTIFICATION');
@@ -153,6 +181,14 @@ function proposal(extra = {}) {
         assert.ok(!(await page.locator('#uc074-confirm-reviewed').isChecked()));
         assert.ok(await page.locator('#uc074-confirm-reviewed').isDisabled());
         assert.ok(await page.locator('#uc074-case-renew').isHidden());
+        assert.equal(await page.evaluate(() => window.InvoiceFiscalCase.mount(document).canLeave()), false);
+        assert.equal(await page.evaluate(() => window.testBeforeUc076()), false);
+        const beforeUncertainClear = calls.length;
+        await page.locator('#treatment-clear').click();
+        await page.locator('#treatment-switch-workflow').click();
+        assert.equal(await page.locator('#uc074-case-recover').count(), 1);
+        assert.equal(calls.length, beforeUncertainClear);
+        pass('common workflow and legacy asset coexist with one form; an uncertain execution blocks clearing or navigating');
         mode = 'proposal'; response = proposal({state: 'COMPLETED', capabilities: {confirm: false}, result: {status: 'CREATED', uuid_factura: B, private: 'DO_NOT_RENDER_RESULT'}});
         await page.locator('#uc074-case-recover').click(); await completed();
         assert.deepEqual(calls.at(-1).payload, {action: 'case_status', case_uuid: C});
@@ -161,6 +197,8 @@ function proposal(extra = {}) {
         assert.ok(!(await page.locator('#uc074-case-summary').textContent()).includes('DO_NOT_RENDER_RESULT'));
         assert.ok(await page.locator('#treatment-confirm-classification').isDisabled());
         assert.ok(await page.locator('#uc074-case-renew').isHidden());
+        assert.equal(await page.evaluate(() => window.InvoiceFiscalCase.mount(document).canLeave()), true);
+        assert.equal(await page.evaluate(() => window.testBeforeUc076()), true);
         pass('confirmation is explicit and single; lost ACK locks edits and recovers the same case by status without a second execution');
 
         const beforeReload = calls.length;

@@ -1,0 +1,45 @@
+name: UC-082 legacy reconciliation
+on:
+  pull_request:
+    paths:
+      - 'sif/**'
+      - '.github/workflows/uc082-legacy-reconciliation.yml'
+permissions:
+  contents: read
+jobs:
+  uc082:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_ROOT_HOST: '%'
+          MYSQL_DATABASE: sif_test
+        ports:
+          - 3307:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: 'mysql:host=127.0.0.1;port=3307;dbname=sif_test;charset=utf8mb4'
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: ''
+      SIF_RUNTIME_SECRETS_FILE: '${{ github.workspace }}/sif/tests/uc082-no-private-file.ini'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, openssl
+          coverage: none
+      - name: MySQL and HTTP integration in disposable fixture databases
+        run: php sif/tests/run-uc082-mysql.php
+      - name: Panel preview and recovery behavior
+        run: node sif/tests/uc082-panel.test.cjs

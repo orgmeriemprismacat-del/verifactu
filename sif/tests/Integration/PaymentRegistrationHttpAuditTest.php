@@ -28,6 +28,154 @@ final class PaymentRegistrationHttpAuditTest
     private const TPV = '/api/payments/reconcile.php';
     private const PATHS = [self::REGISTER, self::BANK, self::CREDIT, self::TPV];
 
+    public function testCompensationRejectsInactiveInvoiceWithoutConsumingCredit(): void
+    {
+        $db = TestDatabase::fresh(); [$credit, $invoice] = $this->credit($db);
+        $db->prepare('UPDATE factura SET ESTAT_FACTURA = ? WHERE UUID_FACTURA = ?')->execute(['CANCELLED', $invoice]);
+        PaymentApiHttpServer::run(function (PaymentApiHttpServer $http) use ($db, $credit, $invoice): void {
+            foreach (['preview_credit', 'apply_credit'] as $action) {
+                [$status] = $http->post(self::CREDIT, ['action' => $action, 'uuid_credit' => $credit, 'uuid_factura' => $invoice,
+                    'payment' => ['idempotency_key' => 'UC029A|INACTIVE', 'amount' => '20.00', 'movement_date' => '2026-10-26', 'target_enrollment_id' => 20]]);
+                Assert::same(409, $status);
+            }
+            Assert::same('80.00', $db->query('SELECT IMPORT_DISPONIBLE FROM credit_balance')->fetchColumn());
+            Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='COMPENSATION'")->fetchColumn());
+        });
+    }
+
+    public function testConcurrentCompensationRetriesAndCompetingOrdersSerializeOnCredit(): void
+    {
+        foreach ([true, false] as $sameOrder) {
+            $db = TestDatabase::fresh(); [$credit, $invoice] = $this->credit($db);
+            $workers = [];
+            $db->beginTransaction();
+            $lock = $db->prepare('SELECT UUID_CREDIT FROM credit_balance WHERE UUID_CREDIT = ? FOR UPDATE');
+            $lock->execute([$credit]);
+            try {
+                for ($i = 0; $i < 2; $i++) {
+                    $job = ['credit' => $credit, 'invoice' => $invoice, 'payment' => [
+                        'idempotency_key' => 'UC029A|RACE|' . ($sameOrder ? 'SAME' : $i),
+                        'amount' => '60.00', 'movement_date' => '2026-10-26', 'target_enrollment_id' => 20,
+                    ]];
+                    $process = proc_open([PHP_BINARY, dirname(__DIR__) . '/Support/credit-compensation-worker.php', base64_encode(json_encode($job, JSON_THROW_ON_ERROR))],
+                        [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes);
+                    if (!is_resource($process)) throw new \RuntimeException('Could not start compensation worker');
+                    fclose($pipes[0]); stream_set_timeout($pipes[1], 20);
+                    $workers[] = [$process, $pipes[1]];
+                    Assert::same("READY\n", fgets($pipes[1]));
+                }
+                $db->commit(); // Two independent sessions proceed against the same locked credit.
+                $responses = [];
+                foreach ($workers as [$process, $output]) {
+                    $responses[] = json_decode(stream_get_contents($output), true, 512, JSON_THROW_ON_ERROR);
+                    fclose($output); Assert::same(0, proc_close($process));
+                }
+                $workers = [];
+                $statuses = array_column($responses, 'status'); sort($statuses);
+                Assert::same($sameOrder ? [200, 200] : [200, 422], $statuses);
+                if ($sameOrder) Assert::same($responses[0]['result']['uuid_payment'], $responses[1]['result']['uuid_payment']);
+                Assert::same('20.00', $db->query('SELECT IMPORT_DISPONIBLE FROM credit_balance')->fetchColumn());
+                Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='COMPENSATION'")->fetchColumn());
+                Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE='COMPENSATION_ALLOCATION'")->fetchColumn());
+            } finally {
+                if ($db->inTransaction()) $db->rollBack();
+                foreach ($workers as [$process, $output]) {
+                    if (is_resource($process)) { proc_terminate($process); proc_close($process); }
+                    if (is_resource($output)) fclose($output);
+                }
+            }
+        }
+    }
+
+    public function testCompensationPreviewReviewAndStaleSnapshot(): void
+    {
+        $db = TestDatabase::fresh(); [$credit, $invoice] = $this->credit($db);
+        $db->prepare('UPDATE credit_balance SET REVIEW_AFTER = ? WHERE UUID_CREDIT = ?')->execute(['2020-01-01', $credit]);
+        PaymentApiHttpServer::run(function (PaymentApiHttpServer $http) use ($db, $credit, $invoice): void {
+            $payload = ['action' => 'preview_credit', 'uuid_credit' => $credit, 'uuid_factura' => $invoice,
+                'payment' => ['idempotency_key' => 'UC029A|REVIEW', 'amount' => '20.00',
+                    'movement_date' => '2026-10-26', 'target_enrollment_id' => 20]];
+            [$status, $preview] = $http->post(self::CREDIT, $payload);
+            Assert::same(200, $status); Assert::same(false, $preview['mutation_performed']);
+            Assert::same(true, $preview['review_required']);
+            Assert::same('80.00', $preview['import_disponible']);
+            Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_action_event')->fetchColumn());
+            $payload['action'] = 'apply_credit';
+            $payload['payment']['expected_context_hash'] = $preview['context_hash'];
+            [$status] = $http->post(self::CREDIT, $payload);
+            Assert::same(422, $status); $this->assertLastPair($db, 'REJECTED');
+            $payload['payment']['credit_review_confirmed'] = true;
+            [$status, $a] = $http->post(self::CREDIT, $payload);
+            Assert::same(200, $status); $this->assertLastPair($db, 'SUCCEEDED');
+            [$status, $replay] = $http->post(self::CREDIT, $payload);
+            Assert::same(200, $status); Assert::same($a['uuid_payment'], $replay['uuid_payment']);
+            Assert::same('60.00', $replay['import_disponible']);
+            $payload['payment']['idempotency_key'] = 'UC029A|STALE';
+            [$status, $rejected] = $http->post(self::CREDIT, $payload);
+            Assert::same(409, $status); Assert::same(true, $rejected['command_rejected']);
+            Assert::same(false, $rejected['mutation_performed']);
+            $this->assertLastPair($db, 'REJECTED');
+            Assert::same('60.00', $db->query('SELECT IMPORT_DISPONIBLE FROM credit_balance')->fetchColumn());
+            $event = $db->query("SELECT CHANGESET_JSON FROM payment_action_event WHERE RESULT='SUCCEEDED' ORDER BY ID DESC LIMIT 1")->fetchColumn();
+            Assert::same(true, json_decode($event, true)['credit_review_confirmed']);
+        });
+    }
+
+    public function testCompensationPreviewRequiresSignedAuthorizedCallerAndValidDestination(): void
+    {
+        $db = TestDatabase::fresh(); [$credit, $invoice] = $this->credit($db);
+        PaymentApiHttpServer::run(function (PaymentApiHttpServer $http) use ($db, $credit, $invoice): void {
+            $p = ['action' => 'preview_credit', 'uuid_credit' => $credit, 'uuid_factura' => $invoice,
+                'payment' => ['idempotency_key' => 'UC029A|PREVIEW', 'amount' => '20.00', 'movement_date' => '2026-10-26']];
+            [$status] = $http->post(self::CREDIT, $p, 'SUPORT'); Assert::same(403, $status);
+            [$status] = $http->post(self::CREDIT, $p, 'FACTURACIO', false); Assert::same(401, $status);
+            foreach ([['target_enrollment_id' => 999], ['allocation_type' => 'INVOICE_PAYMENT'], ['expected_context_hash' => []]] as $invalid) {
+                $p['payment'] = $invalid + ['idempotency_key' => 'UC029A|PREVIEW', 'amount' => '20.00', 'movement_date' => '2026-10-26'];
+                [$status] = $http->post(self::CREDIT, $p); Assert::same(true, in_array($status, [409, 422], true));
+            }
+            Assert::same('80.00', $db->query('SELECT IMPORT_DISPONIBLE FROM credit_balance')->fetchColumn());
+            Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='COMPENSATION'")->fetchColumn());
+        });
+    }
+
+    public function testCompensationRequiresOrderIdentityAndRejectsCoercedInputs(): void
+    {
+        $db = TestDatabase::fresh(); [$credit, $invoice] = $this->credit($db);
+        PaymentApiHttpServer::run(function (PaymentApiHttpServer $http) use ($db, $credit, $invoice): void {
+            foreach ([[], ['idempotency_key' => ''], ['idempotency_key' => 'INVALID-ID', 'target_enrollment_id' => '20.5'],
+                ['idempotency_key' => 'INVALID-AMOUNT', 'amount' => '20.009']] as $invalid) {
+                [$status] = $http->post(self::CREDIT, ['action' => 'apply_credit',
+                    'uuid_credit' => $credit, 'uuid_factura' => $invoice,
+                    'payment' => $invalid + ['amount' => '20.00', 'movement_date' => '2026-10-26']]);
+                Assert::same(422, $status); $this->assertLastPair($db, 'REJECTED');
+            }
+            Assert::same('80.00', $db->query('SELECT IMPORT_DISPONIBLE FROM credit_balance')->fetchColumn());
+            Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='COMPENSATION'")->fetchColumn());
+        });
+    }
+
+    public function testTwoCompensationOrdersAndReplayPreserveCurrentBalance(): void
+    {
+        $db = TestDatabase::fresh(); [$credit, $invoice] = $this->credit($db);
+        PaymentApiHttpServer::run(function (PaymentApiHttpServer $http) use ($db, $credit, $invoice): void {
+            $payload = ['action' => 'apply_credit', 'uuid_credit' => $credit, 'uuid_factura' => $invoice,
+                'payment' => ['idempotency_key' => 'UC029A|A', 'amount' => '20.00',
+                    'movement_date' => '2026-10-26', 'target_enrollment_id' => 20]];
+            [$status, $a] = $http->post(self::CREDIT, $payload);
+            Assert::same(200, $status); $this->assertLastPair($db, 'SUCCEEDED');
+            $second = $payload; $second['payment']['idempotency_key'] = 'UC029A|B';
+            [$status, $b] = $http->post(self::CREDIT, $second);
+            Assert::same(200, $status); $this->assertLastPair($db, 'SUCCEEDED');
+            Assert::notSame($a['uuid_payment'], $b['uuid_payment']);
+            [$status, $replay] = $http->post(self::CREDIT, $payload);
+            Assert::same(200, $status); $this->assertLastPair($db, 'REUSED');
+            Assert::same($a['uuid_payment'], $replay['uuid_payment']);
+            Assert::same('40.00', $replay['import_disponible']);
+            Assert::same(2, (int) $db->query("SELECT COUNT(*) FROM payment_transaction WHERE TIPUS_MOVIMENT='COMPENSATION'")->fetchColumn());
+            Assert::same(2, (int) $db->query("SELECT COUNT(*) FROM enrollment_fund_movement WHERE MOVEMENT_TYPE='COMPENSATION_ALLOCATION'")->fetchColumn());
+        });
+    }
+
     public function testAuthenticatedPermissionDenialsHaveRequestedAndRejectedPairs(): void
     {
         $db = TestDatabase::fresh();

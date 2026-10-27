@@ -20,6 +20,43 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class CreditBalanceServiceTest
 {
+    public function testHistoricalCompensationReferenceReplaysWithoutConsumingCreditAgain(): void
+    {
+        $db = TestDatabase::fresh();
+        $origin = $this->paidEnrollmentWithFunds($db, 'HISTORICAL-COMP-ORIGIN');
+        $target = $this->pendingInvoiceForEnrollment($db, 20, 'HISTORICAL-COMP-TARGET');
+        $service = $this->service($db);
+        $credit = $service->createCredit(['idempotency_key' => 'HISTORICAL-CREDIT', 'holder_type' => 'STUDENT',
+            'holder_id' => 10, 'holder_name' => 'Client Exemple', 'amount' => '80.00', 'source_type' => 'CANVI_CURS',
+            'source_enrollment_id' => 10, 'uuid_factura_origen' => $origin['uuid_factura']]);
+        $input = ['idempotency_key' => 'HISTORICAL-APPLICATION', 'amount' => '20.00', 'movement_date' => '2026-10-04 02:20:00', 'target_enrollment_id' => 20];
+        $invoice = (new ManualPaymentInvoiceRepository())->findByUuid($db, $target['uuid_factura']);
+        $payload = (new PaymentPayloadValidator())->validate((new CreditBalancePayloadBuilder())->forCompensation(
+            $credit['uuid_credit'], $target['uuid_factura'], $input, $invoice));
+        $payload['provider_ref'] = $credit['uuid_credit']; // Exact historical payload format.
+        $historical = (new TransactionRunner($db))->run(function (\PDO $db) use ($payload, $credit, $target): array {
+            $payment = (new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()))->createPayment($db, $payload);
+            $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
+            $line = $funds->findInvoiceLineForInscription($db, $target['uuid_factura'], 20);
+            $funds->insertOrReuseCreditCompensationAllocation($db, ['idempotency_key' => 'FUND|COMPENSATION|'
+                . hash('sha256', $payload['idempotency_key']) . '|INSC:20', 'order' => (int) $line['ORDRE'],
+                'uuid_payment' => $payment['uuid_payment'], 'uuid_credit' => $credit['uuid_credit'], 'uuid_factura' => $target['uuid_factura'],
+                'invoice_line_id' => (int) $line['ID'], 'id_insc' => 20, 'amount' => '20.00', 'currency' => 'EUR',
+                'correlation_id' => 'HISTORICAL-COMPENSATION']);
+            (new CreditBalanceRepository(new UuidGenerator()))->updateAvailableAmount($db, $credit['uuid_credit'], '60.00', 'ACTIVE');
+            return $payment;
+        });
+        $replay = $service->applyCreditByUuid($credit['uuid_credit'], $target['uuid_factura'], $input);
+        Assert::same(true, $replay['idempotency_reused']);
+        Assert::same($historical['uuid_payment'], $replay['uuid_payment']);
+        Assert::same('60.00', $db->query('SELECT IMPORT_DISPONIBLE FROM credit_balance')->fetchColumn());
+        $input['idempotency_key'] = 'NEW-INDEPENDENT-APPLICATION';
+        $new = $service->applyCreditByUuid($credit['uuid_credit'], $target['uuid_factura'], $input);
+        Assert::same(false, $new['idempotency_reused']);
+        Assert::notSame($historical['uuid_payment'], $new['uuid_payment']);
+        Assert::same('40.00', $db->query('SELECT IMPORT_DISPONIBLE FROM credit_balance')->fetchColumn());
+    }
+
     public function testCreatesCreditBalanceWithoutFiscalOrPaymentSideEffects(): void
     {
         $db = TestDatabase::fresh();
@@ -92,6 +129,33 @@ final class CreditBalanceServiceTest
 
         Assert::same('CREDIT|BAIXA|INSC:44|PART:1', $stored['IDEMPOTENCY_KEY']);
         Assert::matchesRegularExpression('/^[a-f0-9]{64}$/', (string) $stored['IDEMPOTENCY_PAYLOAD_HASH']);
+    }
+
+    public function testSameOriginKeyCannotBeReassignedToAnotherHolder(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $input = ['idempotency_key' => 'UC029|HOLDER|ONE', 'holder_type' => 'ENTITY',
+            'holder_name' => 'Empresa original', 'holder_nif_cif' => 'B12345678',
+            'amount' => '80.00', 'source_type' => 'BAIXA'];
+        $first = $service->createCredit($input);
+        $input['holder_nif_cif'] = '12345678Z';
+        Assert::throws(SifException::class, fn () => $service->createCredit($input), 409);
+        Assert::same('B12345678', $db->query('SELECT HOLDER_NIF_CIF FROM credit_balance')->fetchColumn());
+        Assert::same($first['uuid_credit'], $db->query('SELECT UUID_CREDIT FROM credit_balance')->fetchColumn());
+    }
+
+    public function testPastReviewDateDoesNotExpireMonetaryCredit(): void
+    {
+        $db = TestDatabase::fresh();
+        $result = $this->service($db)->createCredit([
+            'idempotency_key' => 'UC029|OLD|REVIEW', 'holder_type' => 'STUDENT',
+            'holder_name' => 'Client Exemple', 'amount' => '80.00',
+            'source_type' => 'BAIXA', 'review_after' => '2020-01-01',
+        ]);
+        Assert::same('ACTIVE', $result['estat']);
+        Assert::same('80.00', $result['import_disponible']);
+        Assert::same('2020-01-01', $db->query('SELECT REVIEW_AFTER FROM credit_balance')->fetchColumn());
     }
 
     public function testRejectsSameCreditIdempotencyKeyWithDifferentPayload(): void
@@ -287,7 +351,9 @@ final class CreditBalanceServiceTest
         Assert::same('COMPENSACIO', $payment['METODE']);
         Assert::same('INTRANET', $payment['SOURCE_CHANNEL']);
         Assert::same('60.00', $payment['IMPORT']);
-        Assert::same($credit['uuid_credit'], $payment['PROVIDER_REF']);
+        Assert::same(\Prisma\Sif\Domain\CreditCompensationReceiptIdentity::reference(
+            $credit['uuid_credit'], $payment['IDEMPOTENCY_KEY']
+        ), $payment['PROVIDER_REF']);
 
         $allocationType = (string) $db->query('SELECT TIPUS_ASSIGNACIO FROM payment_allocation')->fetchColumn();
         Assert::same('CREDIT_COMPENSATION', $allocationType);
@@ -352,8 +418,8 @@ final class CreditBalanceServiceTest
         Assert::same('60.00', $movement['IMPORT']);
 
         $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
-        $reconciled = $funds->insertOrReuseCreditCompensationAllocation(
-            $db,
+        $reconciled = (new TransactionRunner($db))->run(fn (\PDO $txDb): array => $funds->insertOrReuseCreditCompensationAllocation(
+            $txDb,
             [
                 'idempotency_key' =>
                     'RECON|ALT|COMP|' . $first['uuid_payment'],
@@ -367,7 +433,7 @@ final class CreditBalanceServiceTest
                 'currency' => 'EUR',
                 'correlation_id' => 'RECON|ALT|COMP',
             ]
-        );
+        ));
         Assert::same(true, $reconciled['idempotency_reused']);
         Assert::same(
             3,
@@ -449,6 +515,10 @@ final class CreditBalanceServiceTest
         Assert::same(true, $aRetry['idempotency_reused']);
         Assert::notSame($a['uuid_payment'], $b['uuid_payment']);
         Assert::same($a['uuid_payment'], $aRetry['uuid_payment']);
+        Assert::same('40.00', $aRetry['import_disponible']);
+        $claims = $db->prepare('SELECT COUNT(*) FROM payment_external_receipt_claim WHERE RECEIPT_VALUE = ?');
+        $claims->execute([$credit['uuid_credit']]);
+        Assert::same(0, (int) $claims->fetchColumn());
         Assert::same('40.00', (string) $db->query(
             'SELECT IMPORT_DISPONIBLE FROM credit_balance'
         )->fetchColumn());

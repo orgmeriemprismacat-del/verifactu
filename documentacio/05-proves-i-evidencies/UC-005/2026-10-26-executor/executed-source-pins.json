@@ -1,0 +1,496 @@
+{
+  "main": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+  "scope": "actual PHP files loaded during full confirm runner; no complete checkout/release claim",
+  "files": [
+    {
+      "path": "sif/tests/run-uc005-confirm-path-no-db.php",
+      "blob": "e907534c2bf719c3afe13eb93d8c80ba34cf43f9",
+      "source": "candidate",
+      "match": true
+    },
+    {
+      "path": "sif/tests/Support/RectificationCompositionFixture.php",
+      "blob": "a976059428355b0b3b44a137438453928c43d17f",
+      "source": "candidate",
+      "match": true
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "blob": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "match": true
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+      "blob": "e6a5de69d37de56c8057170c3401aac8294a9e3a",
+      "source": "candidate",
+      "match": true
+    },
+    {
+      "path": "intranet/InvoiceTreatmentWorkflow.php",
+      "blob": "d0aa1bb4221a54e880712fbdce45ca7ba7dcbed4",
+      "source": "candidate",
+      "match": true
+    },
+    {
+      "path": "sif/tests/Unit/ManualRectificationPayloadBuilderTest.php",
+      "blob": "3b9eee68f894f81f81520ef57661e81af866e0b0",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "3b9eee68f894f81f81520ef57661e81af866e0b0",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryService.php",
+      "blob": "03d0b80ef8df30db71bc36867b828b00f02efdce",
+      "source": "PR1296",
+      "ref": "b5043da18d8606cb1fcf8df1dedcc3c78a2fcdff",
+      "expected": "03d0b80ef8df30db71bc36867b828b00f02efdce",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "blob": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+      "blob": "b93d7fc44749d679393f749b077cd68ab7f69e27",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "b93d7fc44749d679393f749b077cd68ab7f69e27",
+      "match": true
+    },
+    {
+      "path": "sif/src/Contract/InvoiceVisibilityPolicyInterface.php",
+      "blob": "69ea0a2978feab19974e69612c238c2d4c5209b8",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "69ea0a2978feab19974e69612c238c2d4c5209b8",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+      "blob": "28fe1668e7d509004cddb8f370b818bfd08f4872",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "28fe1668e7d509004cddb8f370b818bfd08f4872",
+      "match": true
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "blob": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "blob": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalCorrectionDecisionRepository.php",
+      "blob": "13ec3287b613e59f77fb8395cf9188f855958797",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "13ec3287b613e59f77fb8395cf9188f855958797",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+      "match": true
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionDecisionGuard.php",
+      "blob": "eb0a8d4bcd903fd083ee40d2448e52e4b661eef2",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "eb0a8d4bcd903fd083ee40d2448e52e4b661eef2",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+      "blob": "4d362803e3a07c6bf4c96b3bea9215f755df5d9b",
+      "source": "candidate",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalYearResolver.php",
+      "blob": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/RectificationDecisionFingerprint.php",
+      "blob": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "match": true
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "blob": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceFingerprint.php",
+      "blob": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "7abf37ab3b6c38e56efd99a9b579d970388dbd44",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionSourceGuard.php",
+      "blob": "24df774570dd05f78227ee933fb13df90d284450",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "24df774570dd05f78227ee933fb13df90d284450",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRectificationTypeCompatibility.php",
+      "blob": "10b87d318df76f9c346484c1870edd0dc2b287e6",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "10b87d318df76f9c346484c1870edd0dc2b287e6",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionDecisionResolver.php",
+      "blob": "31256756865cbff56d00ce1c27e368308518b781",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "31256756865cbff56d00ce1c27e368308518b781",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/RectificationCommandService.php",
+      "blob": "32dd328584aae3324c62a0dd25809fb835a6586a",
+      "source": "candidate",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/ManualRectificationService.php",
+      "blob": "f920994c7667b7fd1c650a4d71ba9a6f62ab080e",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "f920994c7667b7fd1c650a4d71ba9a6f62ab080e",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/RectificationRepository.php",
+      "blob": "cfde6630d028dbc3f78f826f9f94f1198c04ab39",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "cfde6630d028dbc3f78f826f9f94f1198c04ab39",
+      "match": true
+    },
+    {
+      "path": "sif/tests/Integration/IssueInvoiceTest.php",
+      "blob": "cbcfcad5a519838b9b52638a73b8288ea16ddd24",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "cbcfcad5a519838b9b52638a73b8288ea16ddd24",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/InvoiceService.php",
+      "blob": "a00aad30f5e1f9768c989f8b39d1e9677742a80d",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "a00aad30f5e1f9768c989f8b39d1e9677742a80d",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "blob": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalSequenceRepository.php",
+      "blob": "ee1520a1df3ce62baf1869801ddbe6407d649f5a",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "ee1520a1df3ce62baf1869801ddbe6407d649f5a",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/InvoiceRepository.php",
+      "blob": "00638065ba0d4d29d428172a344ccf1dbe3d0232",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "00638065ba0d4d29d428172a344ccf1dbe3d0232",
+      "match": true
+    },
+    {
+      "path": "sif/src/Domain/HashCalculator.php",
+      "blob": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "da961c77daca03a625e0cc70aa05241b5685df08",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/OperationLineInvoiceLinkRepository.php",
+      "blob": "a26f0e243ee7c55b85a55cdf91ec99645018704c",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "a26f0e243ee7c55b85a55cdf91ec99645018704c",
+      "match": true
+    },
+    {
+      "path": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "blob": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "28fd61aab304e9d01e9e3276759ccc0abaf6da0d",
+      "match": true
+    },
+    {
+      "path": "sif/src/Aeat/RegistrationSnapshot.php",
+      "blob": "add111be29912d637bf6a1350acb7d26f799d164",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "add111be29912d637bf6a1350acb7d26f799d164",
+      "match": true
+    },
+    {
+      "path": "sif/src/Aeat/FiscalMapper.php",
+      "blob": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/PaymentPayloadValidator.php",
+      "blob": "b27292b18847b1bcac4a00513e8c445e14a5a573",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "b27292b18847b1bcac4a00513e8c445e14a5a573",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/PaymentRepository.php",
+      "blob": "7a8b75116df29c76967e74d6f632f25f130b673e",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "7a8b75116df29c76967e74d6f632f25f130b673e",
+      "match": true
+    },
+    {
+      "path": "sif/src/Domain/PaymentStatusCalculator.php",
+      "blob": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/InvoiceBeforePaymentCoverageRepository.php",
+      "blob": "fd530d7a0d6fbf72572cdd23ee87e4f3d96f83cd",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "fd530d7a0d6fbf72572cdd23ee87e4f3d96f83cd",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/OperationalEventRepository.php",
+      "blob": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/CommercialOperationRepository.php",
+      "blob": "7899f61db1eac5074719925edbf2002a4990b0c1",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "7899f61db1eac5074719925edbf2002a4990b0c1",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "blob": "f32d4647c90c19405ee48b23640cee689ec396ff",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "f32d4647c90c19405ee48b23640cee689ec396ff",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/InvoiceBeforePaymentRedsysGuardRepository.php",
+      "blob": "f146497485dd2aec17dd95b17f15433206513078",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "f146497485dd2aec17dd95b17f15433206513078",
+      "match": true
+    },
+    {
+      "path": "sif/src/Repository/DocumentJobRepository.php",
+      "blob": "315c94c9b6dca04d276b0fba1eebb4ef790d7052",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "315c94c9b6dca04d276b0fba1eebb4ef790d7052",
+      "match": true
+    },
+    {
+      "path": "sif/tests/Support/RectificationIssuerMemoryFixture.php",
+      "blob": "bf2707d2474fadd2d203248def01b8c76af84199",
+      "source": "candidate",
+      "match": true
+    },
+    {
+      "path": "sif/tests/Support/Fixtures.php",
+      "blob": "eb2e2fbc4dd7ef711757222c6c3dd9b14efae925",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "eb2e2fbc4dd7ef711757222c6c3dd9b14efae925",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalTextXmlGuard.php",
+      "blob": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "source": "PR880",
+      "ref": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "expected": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "match": true
+    },
+    {
+      "path": "sif/src/Aeat/AeatRecipientCountryCatalog.php",
+      "blob": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "source": "PR880",
+      "ref": "a565d4e3c4a6a158896f66ce94ed458f298d2b63",
+      "expected": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+      "match": true
+    },
+    {
+      "path": "sif/src/Aeat/RecordFactory.php",
+      "blob": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "117624bf4614d40a2feecc786317d62bff22ffb4",
+      "match": true
+    },
+    {
+      "path": "sif/src/Aeat/RecordHash.php",
+      "blob": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "234a557dbf571bfd2d79287bd3c22bbf78561a18",
+      "match": true
+    },
+    {
+      "path": "sif/src/Aeat/XmlCodec.php",
+      "blob": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "098def05cd90f0b1446a5603b42fba219f82fbbd",
+      "match": true
+    },
+    {
+      "path": "sif/src/Aeat/SchemaManifest.php",
+      "blob": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "e8a96f465827c5a8ae1cef1ed15a88cb9afde76f",
+      "match": true
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/RectificationFiscalEffectCalculator.php",
+      "blob": "98ae518156c4bb218db976765c436c391ec5767e",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "98ae518156c4bb218db976765c436c391ec5767e",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/RectificationConfirmationSourceEvidence.php",
+      "blob": "7d7c2f0a0404a32240de2d585c745c5f55650e9c",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "7d7c2f0a0404a32240de2d585c745c5f55650e9c",
+      "match": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "666b776e462322f5112b52908a178e9a026cc979",
+      "match": true
+    },
+    {
+      "path": "sif/src/Service/NormalizedRectificationLinesBuilder.php",
+      "blob": "298408047dc77adcf35a8e394b4146cd4aa97160",
+      "source": "main",
+      "ref": "cf062bcf0260d551f0c0f2d6dfd4471adfbc718c",
+      "expected": "298408047dc77adcf35a8e394b4146cd4aa97160",
+      "match": true
+    }
+  ]
+}

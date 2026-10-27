@@ -207,7 +207,9 @@ final class FiscalCorrectionCaseExecutor implements FiscalCorrectionCaseExecutor
             throw SifException::conflict('UC-074 rectification source or executable proposal changed');
         }
         $approval = $classifier->approveRectification($fiscalActor, $case['uuid_factura'], $correction,
-            (array) $plan['approval'], ['correlation_id' => $case['case_uuid']]);
+            (array) $plan['approval'], ['correlation_id' => $case['case_uuid'],
+                // Bind the human-reviewed source again inside approval's lock.
+                'expected_source_fingerprint' => $case['proposal']['source_fingerprint']]);
         $classification = (new FiscalCorrectionDecisionResolver(
             new FiscalCorrectionDecisionRepository(), new FiscalCorrectionDecisionGuard(), null,
             (string) $case['policy_version'], (string) $case['environment'], true

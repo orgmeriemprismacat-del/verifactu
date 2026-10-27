@@ -1,7 +1,39 @@
 # Proves locals SIF (PHP/MySQL)
 
-> **UC-058 · gate de codi (26/10/2026):** `php sif/tests/run-uc058-implementation-offline.php` agrega 12 scripts per separat, només contractes de font i PDO simulat. Inclou la nova [matriu de propietat de plantilles](Contract/uc058-active-template-coverage-no-db.php) i els contracts UC-047 ja integrats. **Preparat però NO EXECUTAT en PHP** en aquest tall; 23/23 controls de font JS/V8 no substitueixen la prova nativa. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-26-tancament-implementacio-candidata.md).
+## UC-006 — baixa econòmica i recuperació (27/10/2026)
 
+`php sif/tests/run-uc006-cancellation-replay-no-db.php` executa 23 mètodes de
+validador/replay amb repositori real i doble PDO; no obre BD ni certifica locks
+MySQL. `php sif/tests/run-uc006-tests.php` exigeix una BD MySQL local descartable
+`sif_test*`, aplica migracions i buida dades mitjançant els guards existents.
+Inclou ara casos/replay i auditoria composta amb HTTP local.
+
+**Tall final de compleció: 184 PASS / 0 FAIL.** A més del SIF local, la suite
+requereix les BDs acadèmiques sintètiques locals `sif_test_uc006_web`,
+`sif_test_uc006_moodle` i `sif_test_uc006_moodle_previous`, amb grants de l'usuari
+de proves. Comprova el client Intranet real amb HMAC/cURL, WEB, els dos campus,
+recuperació i dos processos concurrents. Els subprocessos han d'heretar les
+mateixes extensions PHP (`PHPRC` si s'usa un php.ini privat).
+
+La frontera HTTP d'Intranet es prova amb
+`php intranet/tests/uc006-endpoint-http-test.php` (23/23) i la UI amb
+`node intranet/tests/uc006-cancellation-browser.test.cjs` (5/5, Playwright/Chromium).
+[Reproducció, configuració i límits](../../documentacio/04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md).
+El tall anterior 154/18 es conserva a l'auditoria històrica; no és l'estat final.
+
+UC-029a: `php sif/tests/run-uc029a-tests.php` executa 12 fitxers amb lock MySQL i processos aïllats, incloent HTTP local. Requereix BD local dedicada `sif_test*` i restaura fixtures. [Resultats i límits del 27/10/2026](../../documentacio/05-proves-i-evidencies/UC-029a/2026-10-27-complet.md).
+
+**UC-088 completada localment (27/10/2026):** [acceptació i límits](../../documentacio/04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Els runners `run-uc088-*-mysql.php` cobreixen persistència, intents, scope, callback real amb MAC sintètica, notificacions, HTTP local i concurrència multiprocés; usen únicament MySQL `sif_test*`. Els contracts purs/estàtics es descobreixen amb `run-uc088-*-no-db.php` i `run-uc088-*-static.cjs`; el checkout té proves PHP i JS a `web/tests/uc088_recipient_*`. La CI UC-088 executa tots aquests grups. Les proves activen/restauren el flag només dins les fixtures; les plantilles romanen OFF.
+
+## UC-082 — conciliació, panell i resolucions (27/10/2026)
+
+`php sif/tests/run-uc082-mysql.php` executa comparació, permisos, reparació UC047,
+recuperació després del commit WEB, verificació i adaptadors HTTP/CLI reals.
+Requereix `SIF_ENV=test`, MySQL 8.4 local amb DSN explícit de `sif_test`,
+PHP 8.4 amb PDO MySQL/mbstring i permisos per crear/eliminar únicament les
+fixtures efímeres amb sufix aleatori. No buida `sif_test` ni carrega migracions
+sobre dades d'aplicació. `node sif/tests/uc082-panel.test.cjs` comprova la
+interfície amb DOM/fetch simulats. [Contracte i evidència](../../documentacio/04-casos-us/UC-082/README.md).
 ## UC-076 — consumidor real i proves locals d'Intranet (26/10/2026)
 
 `php intranet/tests/test-uc076-subsanation-workflow.php` des de l'arrel executa
@@ -27,22 +59,6 @@ Inclou errors de BEGIN/COMMIT/rollback simulats; no és una prova de durabilitat
 o concurrència MySQL. [Tall, resultats i límits](../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md).
 
 
-> **UC-002 ordinària / ACK perdut (candidata #1331):** el contracte estàtic `sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php` comprovarà també que `recover-uc002-web-payment.php` passa per `OrdinaryEnrollmentPaymentProjection::sync` abans de recuperar el mateix rebut original a `Uc002OrdinaryManualReceiptPostcommitRuntime`. El runner existent `run-uc002-web-projection-cli-offline.php` preserva les barreres SELECT-only i de `--apply` però **no ha estat reexecutat** contra aquest HEAD. El nou runner pure de notificació segueix pendent d'execució PHP (#1239); mai executar cap TEST que esborri `sif_dev` o `web_dev`.
-
-
-
-## Regressió UC-002/047/058, rebut manual ordinari (candidata #1331)
-
-`php sif/tests/run-uc002-ordinary-postcommit-notice-no-db.php` és un **runner preparat** amb PDO sentinella i callbacks purs. Cobreix flags OFF, ACK de CHARGE original, validació de referència de transferència, import i assignació exactes, un sol receptor, resum UC-047 versionat, replay `SENT` sense SMTP, rebut `SENDING` inconsistent i aïllament d'excepcions postcommit. `php sif/tests/run-uc002-manual-notice-offline.php` incorpora també F1/A ordinària i factura rectificada. `php sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php` comprova el manifest i ordre del consumidor. **Tots tres pendents d'execució PHP nativa** a la fase conjunta #1239; les comprovacions estructurals per lectura de GitHub no són prova funcional ni acreditació de correu.
-
-
-
-## Contracte de composició UC-002/023/047/058 (candidata #1331)
-
-`php sif/tests/Contract/uc002-023-047-058-code-wiring-pure.php` és **un contracte només de codi**, sense connexió SQL ni cap efecte econòmic. Quan es reprenguin les proves sota #1239, ha de verificar ruta Intranet→SIF HMAC, recuperació original→resum→outbox, manifest PAY i barreres 503. No autoritza retirar-les. `php sif/tests/run-uc023-family-postcommit-recovery-no-db.php` prepara les regressions PDO fake d'IDPAG/UUID/DECIMAL i els replays. **Execució PHP de tots dos runners ajornada**, no un PASS. La [traça de font actual](../../documentacio/05-proves-i-evidencies/UC-002/2026-10-26-uc023-047-058-wiring-1331-structural.json) només acredita 24 predicats JS/V8 verificats amb els SHA originals.
-
-
-
 > **Bases de dades (confirmació 10/10/2026):** [Matriu de bases de dades per entorn](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
 
 > Les bases de dades `sif_legacy_test` i `sif_legacy_intranet_test` citades més avall són fixtures locals de la suite SIF, **no** bases WEB/INTRANET TEST de l'arquitectura desplegada.
@@ -57,6 +73,31 @@ Windows global. MySQL escolta només a `127.0.0.1:3307`, amb MySQL X desactivat.
 Les instruccions d'execució són vives. En canvi, els recomptes i execucions datades que apareixen més avall són **evidència històrica del commit/tall indicat** i no s'han d'usar com a resultat de `main` actual.
 
 Per validar un PR o desplegament cal executar la suite/checks sobre el commit objectiu i conservar la nova evidència. No s'ha de traslladar automàticament un “passed” antic a codi posterior.
+
+## UC-088: contractes natius i comprovacions estàtiques
+
+El workflow `uc088-shared-worker-failclosed.yml` descobreix tots els runners
+`run-uc088-*-no-db.php` i `run-uc088-*-static.cjs`, també els nous que es vagin
+afegint. Un job separat executa `run-uc088-*-mysql.php` sobre una instància
+MySQL 8.4 sintètica i prescindible. Amb PHP 8.4 i Node 24 disponibles, els
+contractes sense BD es poden executar des de l'arrel
+del repositori amb Bash:
+
+```bash
+for test_file in sif/tests/run-uc088-*-no-db.php; do
+  php -l "$test_file" && php -d date.timezone=Europe/Madrid "$test_file" || exit 1
+done
+for test_file in sif/tests/run-uc088-*-static.cjs; do
+  node "$test_file" || exit 1
+done
+```
+
+Els runners PHP exerceixen els serveis reals amb dades sintètiques i, quan
+cal, dobles de PDO. Els runners JavaScript contrasten contractes del codi
+font; no substitueixen l'execució PHP. Aquest grup no connecta a MySQL,
+Redsys ni AEAT, i no acredita concurrència ni desplegament. Les proves amb
+MySQL es mantenen separades i requereixen l'entorn `sif_test*` aïllat i les
+proteccions descrites més avall.
 
 ## Execució en aquest ordinador
 
@@ -252,50 +293,56 @@ El runner de generació no declara PASS òptic pel seu compte. No accedeix
 al hosting ni envia dades a AEAT. Evidència inicial completa:
 `documentacio/05-proves-i-evidencies/2026-10-14-pdf-worker-sql-e2e.json`.
 
+## Aïllament del carregador (UC-044, 26/10/2026)
 
+`run-tests.php` conserva el guard d'entorn/BD, les migracions i el lock global.
+Executa seqüencialment cada fitxer `*Test.php` en un procés PHP independent
+mitjançant `run-test-file.php`. El worker verifica la BD de test i que la
+connexió del pare encara sigui propietària del lock, abans de carregar el fitxer.
+No s'executen dos fitxers simultàniament sobre la mateixa BD.
 
-### UC-058 · JSON del rebut després del claim (font, no execució)
+Un error de càrrega, constructor, sintaxi, redeclaració fatal o sortida prematura
+continua sent una fallada i fa retornar exit 1, però permet obtenir els resultats
+dels altres fitxers. Un fitxer amb càrrega parcial no s'executa com si estigués
+complet. El pare només accepta recomptes estructurats d'un worker finalitzat;
+la sortida d'un test no decideix els recomptes. Un fitxer interromput compta com
+una fallada de procés; els seus recomptes incomplets no s'afegeixen al total.
 
-`php sif/tests/Contract/uc058-manual-postclaim-json-pure.php` és un contracte **només estructural** que inspecciona la relectura d'outbox després de `claim`, la comparació estricta de les identitats persistents, la revalidació semàntica del JSON per `ManualCourseReceiptMailComposer` i el fail-closed `PRE_SEND_CONFLICT` abans de `send`. La inspecció JS/V8 sobre els blobs GitHub vigents de #1221 és **8/8 PASS estructurals**, no prova PHP. Per #1239, `php -l`, aquest contracte, `run-uc002-manual-notice-offline.php`, el claim real amb MySQL8 i SMTP **NO EXECUTATS**. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-26-postclaim-json-revalidation.md).
+Els dobles compartits entre fitxers han de declarar `require_once` explícit
+(o residir a `Support/` amb autoload). El filtre de classes evita executar dues
+vegades els tests d'un fitxer inclòs com a dependència d'un altre.
 
-## UC-058 — regressions del replay CURS (candidata #1221)
+`php sif/tests/run-test-runner-no-db.php` executa 12 contractes del carregador
+amb bootstrap/BD sintètics en subprocessos; no connecta a MySQL. Aquesta prova
+no substitueix l'execució completa amb una BD aïllada. La comparació amb main
+instrumentat utilitza el mateix carregador i les mateixes fixtures d'infraestructura.
 
-`Unit/CoursePaymentNotificationContractTest.php` incorpora els cinc casos canònics existents i **tres casos additius** sobre `CoursePaymentNotificationService`: fotografia immutable quan hi ha una fracció posterior, rebuig de canvi en identitat fiscal immutable i rebuig de projecció històrica corrupta. Els cinc mètodes previs són byte-idèntics als de `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`. No s'han canviat servei ni repositori; el test usa dobles PDO sense MySQL/SMTP real.
+## UC-029 — alta de saldo monetari (27/10/2026)
 
-El contracte de propietat dels consumidors té punt d'entrada independent `php sif/tests/run-uc058-contracts-no-db.php`; `run-tests.php` pot reinicialitzar bases `sif_test*`, i **no** s'ha d'executar com a substitut indiscriminat d'un contracte. El lint PHP i les suites natives/BD del nou HEAD romanen **NO EXECUTATS**, expressament ajornats per [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). No inferir PASS ni preparar cap SMTP real. Comparar sempre SHA, HEAD, resultat i entorn en reprendre l'acceptació conjunta.
+`php sif/tests/run-uc029-tests.php --unit` valida el builder sense BD.
+`php sif/tests/run-uc029-tests.php` requereix la BD sintètica SIF test segura;
+neteja fixtures amb TestDatabase i usa el lock compartit amb la suite global.
+Inclou creació/reintents, auditoria, separació de lots de factura, rollback i
+regressions de compensació/rebuts. `--extended` afegeix la classe bancària UC002;
+consultar els errors preexistents a l'[evidència del tall](../../documentacio/05-proves-i-evidencies/UC-029/2026-10-27.md).
+No executar aquests tests contra dades operatives.
 
+### Compleció UC029 — circuit d’alta i revisió
 
-## UC-058 · gate de resum postcommit (font preparada, execució ajornada)
+El runner focal ara també prova `CreditCreationWorkflow`, API HTTP signada,
+client Intranet real, CLI real i dues confirmacions simultànies amb connexions
+MySQL independents. `node intranet/tests/credit-creation.browser.cjs` prova el
+formulari real en Chromium, amb transport simulat; es pot indicar `CHROMIUM_PATH`.
+`php sif/tests/run-uc029-upstream.php` reprodueix la regressió dirigida dels
+consumidors canònics de baixa/canvi/USOC; les sis fallades heretades d’aquest tall
+es distingeixen del runner focal, segons l’evidència de compleció.
 
-`php sif/tests/run-uc058-postcommit-summary-guard-no-db.php` comprovarà amb PDO fals i outbox injectat que una projecció WEB sense resum UC-047 `VERIFIED`, amb `UUID_PAYMENT` divergent o `invoice_count` invàlid, **no encola**; també cobreix l'èxit sintètic tipificat i un resultat de cua inconsistent, sense enviar SMTP ni escriure diners. El runner canvia flags només dins el seu procés i els restaura en acabar; **NO EXECUTAT** en aquest tall per ajornament #1239. Les 24 suites UC-002, MySQL8, HTTP i E2E també segueixen ajornades. No executar la suite destructiva genèrica contra cap BD real.
+El procés CLI ja no admet alta genèrica: preview amb proves i consentiment,
+confirmació amb `case_id`/hash i recuperació utilitzen el mateix journal que UI/API.
+Veure [contracte i configuració](../../documentacio/04-casos-us/UC-029/02-implementacio-completa-2026-10-27.md).
 
+## UC-058 — Postclaim compartit i consumidor per receptor (27/10/2026)
 
-**UC-058 · ACK UC-023 complet:** el runner `run-uc058-postcommit-summary-guard-no-db.php` inclou negatius de `PROJECTED` sense UUID factura/ID inscripció/import exacte o amb `retry_payment=true`. `php -l` i execució PHP natives continuen expressament **NO EXECUTADES** per #1239; comprovació de fonts/contracte no equival a E2E.
+La candidata [#1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331) conserva els contractes i les regressions d'UC-002/023/047/058 (rebut manual ordinari, primera fracció, ACK original i recuperació de 100 rebuts com a màxim). El gate offline `php sif/tests/run-uc058-implementation-offline.php` conté **13 suites sense MySQL ni SMTP**, inclosa `run-uc058-supplemental-postclaim-json-no-db.php`: compara objectes JSON amb ordre de claus variable però amb camps, tipus i llistes estrictes, i exigeix equivalència de l'HTML després del claim. El contracte `Contract/uc058-active-template-coverage-no-db.php` inclou el consumidor de rebut per receptor fiscal UC-088 sense duplicar el worker i manté fora el transport de l'UC-020b sense aprovació.
 
-
-### UC-058 · contenció d'excepcions postcommit (preparada, no executada)
-
-`php sif/tests/run-uc058-postcommit-exception-boundary-no-db.php` és una verificació estàtica de font que revisa separació dels `try/catch` de WEB, UC-047 i UC-058, manté el COMMIT fiscal previ i els fallbacks `PENDING` sense nou CHARGE/F1/SMTP. El test no obre bases de dades ni envia correus, però la seva execució PHP, el lint i les regressions de flux continuen **NO EXECUTATS** per l'ajornament #1239. No usar aquest contracte per declarar el recorregut conjunt GO.
-
-
-**Regressions UC-058 de correlació fiscal original (sense executar):** `run-uc058-postcommit-summary-guard-no-db.php` cobreix l'absència o canvi de `uuid_payment`, `uuid_factura` o `inscription_id` originals i saldo WEB projectat zero; cap cas negatiu no ha d'encolar ni intentar SMTP. És font versionada, **NO EXECUTADA** per ajornament #1239. No executar la suite destructiva de proves contra entorns reals.
-
-
-## UC-058 · Guard BEGIN ambigu de la cua manual (26/10/2026)
-
-El cobrament i la factura ja estan confirmats abans de la cua manual. Per tant,
-un `beginTransaction()` d'outbox que torna `false` o llança excepció
-**no** autoritza cap reintent econòmic. El servei intenta tancar una transacció
-que s'hagi pogut obrir malgrat la manca d'ACK i retorna `unavailable`;
-si el rollback també falla, la connexió es considera insegura i s'ha de descartar.
-
-Prova sintètica preparada (sense connexió, pagament, WEB o SMTP):
-
-```sh
-php sif/tests/run-uc058-manual-notice-begin-no-db.php
-```
-
-Inclou `false` sense transacció, `false` amb transacció oberta,
-excepció després d'obrir, fallada del rollback i transacció d'un altre
-propietari. **No executada** en aquesta revisió; les validacions natives,
-MySQL8, SMTP i DEV continuen dins la fase ajornada #1239.
+Les validacions natives del checkout complet, MySQL8, HTTP, concurrència, SMTP, Redsys i DEV són independents i continuen pendents d'acceptació conjunta (#1239). Els controls acotats i els documents històrics estan versionats als dossiers UC-058 i UC-002 de la PR, i la branca d'arxiu anterior conserva les anotacions detallades d'implementació. No activar flags ni suprimir els 503/410 per un PASS de font.

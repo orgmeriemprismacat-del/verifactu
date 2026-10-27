@@ -41,3 +41,7 @@ El paquet de revisió Intranet inclou ara també la candidata de consentiment SI
 Codi preparat, provat localment i revisat independentment; publicació/integració es registra a la PR selectiva normal contra main. Aquesta preparació dona continuïtat a la petició de fusionar l’apartat i a l’aclariment que el checkout també en forma part, mantenint-lo inactiu. No s’ha fusionat #1099 ni #1319. Es manté la petició expressa de deixar DEV per després i els criteris d’integració de codi inactiu de -10/-11, amb GitHub normal i SHA esperat; la CI remota no es dona per superada per proves locals.
 
 No hi ha configuració privada efectiva ni flags modificats. L’acceptació real de càrrega/permisos del protocol -05, la fiscalitat postcobrament i les17proves UC107 ajornades conserven els seus estats. No es declara suport global de tots els circuits fiscals ni una garantia acadèmica de places. **Sense desplegament, DDL/grants operatius, FTP, banc, correu o AEAT.**
+
+## Continuació documental UC087 · 27/10/2026
+
+El [dossier UC087/41](../UC-087/41-document-academic-uc130-2026-10-27.md) completa a la branca de continuació el transport de tipus i país emissor al snapshot i la comparació dels tres valors en reintents. No duplica aquest checkout ni canvia consentiment, imports o guards REVIEW. Fonts/models PASS; proves natives preparades, no executades en aquest encàrrec. Estat d’integració separat de #1307 i del port UC130 original.

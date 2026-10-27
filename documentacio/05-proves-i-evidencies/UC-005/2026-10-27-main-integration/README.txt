@@ -1,0 +1,1 @@
+43/43 runners PASS sobre main0d5 + deltes selectius UC005. PHP8.4.27, Node24/Chromium, SQL modelat/SQLite i transports sintètics. 27 PHP lint, 4 JS syntax PASS. No TestDatabase::fresh, MySQL/hosting/serveis reals, deploy, migracions o flags. Fonts exactes selected-sources.json; resultats results.json. Autorització expressa de merge registrada.

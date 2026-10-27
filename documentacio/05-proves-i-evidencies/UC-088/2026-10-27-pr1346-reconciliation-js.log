@@ -1,0 +1,380 @@
+RUN sif/tests/run-uc088-binding-mutation-guard-static.cjs
+PASS UC088 collision: whole operation source and READY state
+PASS UC088 collision: no issued, bank intent or payment
+PASS UC088 collision: canonical recipient party hash
+PASS UC088 collision: recipient NIF and XML-safe name
+PASS UC088 collision: bounded complete lines
+PASS UC088 collision: commercial net immutable
+PASS UC088 collision: partial allocation cannot exceed commercial full net
+PASS UC088 collision: exact receipt amount is mandatory
+PASS UC088 collision: selected allocations exactly equal receipt amount
+PASS UC088 collision: every enrollment source verified from frozen JSON
+PASS UC088 collision: whole family conservation
+PASS UC088 collision: foreign recipient conflict
+PASS UC088 collision: partial applied state requires review
+PASS UC088 collision: same-party replay no updates
+PASS UC088 collision: previous party freeze hash consistent
+PASS UC088 collision: explicit legacy payer association only
+PASS UC088 collision: pure guard contains zero PDO/SQL writes
+PASS UC088 collision: native runner covers replays and price tampering
+PASS UC088 collision: native runner also covers above-commercial-price allocations
+PASS UC088 collision: native runner covers unselected complete family and conflicting recipient
+PASS UC088 collision: no DS_ORDER nor UUID_PAYMENT emitted
+UC088 fiscal party mutation collision guard static: 21/21 PASS (no native PHP).
+RUN sif/tests/run-uc088-frozen-fiscal-name-parity-static.cjs
+PASS UC087/088: fiscal confirmation has 2..120 Unicode limit
+PASS UC087/088: frozen recipient XML guard retained
+PASS UC087/088: frozen recipient rejects below 2 chars
+PASS UC087/088: frozen recipient rejects above 120 chars
+PASS UC087/088: invalid XML test retained
+PASS UC087/088: 121 Unicode name rejected
+PASS UC087/088: one Unicode name rejected
+PASS UC087/088: never rewrites fiscal name
+UC087/088 fiscal frozen name parity: 8/8 PASS (static only).
+RUN sif/tests/run-uc088-historical-allocation-projection-static.cjs
+PASS UC088 historical allocation: real SIF allocations are invoice-level, no commercial UUID_LINE
+PASS UC088 historical allocation: commercial UUID_LINE maps through invoice link
+PASS UC088 historical allocation: pure expansion has no PDO or writes
+PASS UC088 historical allocation: invoice and line UUIDs validated
+PASS UC088 historical allocation: bank payment UUID validated
+PASS UC088 historical allocation: canonical exact cents guard
+PASS UC088 historical allocation: duplicate fiscal commercial line linkage rejected
+PASS UC088 historical allocation: more than one line per invoice fail-closed
+PASS UC088 historical allocation: partial receipt cannot be prorated
+PASS UC088 historical allocation: unlinked invoice allocation rejected
+PASS UC088 historical allocation: duplicate payment+invoice rejected
+PASS UC088 historical allocation: allocated cents cannot exceed line coverage
+PASS UC088 historical allocation: returns exact commercial line UUID
+PASS UC088 historical allocation: results sorted deterministically
+PASS UC088 historical allocation: test checks two historical receipts across invoice
+PASS UC088 historical allocation: test rejects multiline invoice
+PASS UC088 historical allocation: test rejects 81c exceeding 80c coverage
+PASS UC088 historical allocation: test catches unknown invoice and duplicate bank allocation
+PASS UC088 historical allocation: native test checks idempotent order
+UC088 historical allocation projection static: 19/19 PASS (native PHP not run by this JS).
+RUN sif/tests/run-uc088-legacy-pack-scoped-bypass-static.cjs
+PASS UC088 scope bypass: legacy confirmation rejects recipient_payment_scope
+PASS UC088 scope bypass: legacy intent root rejects recipient_payment_scope
+PASS UC088 scope bypass: native regression for recipient_payment_scope
+PASS UC088 scope bypass: legacy confirmation rejects confirmed_recipient_payment_scope
+PASS UC088 scope bypass: legacy intent root rejects confirmed_recipient_payment_scope
+PASS UC088 scope bypass: native regression for confirmed_recipient_payment_scope
+PASS UC088 scope bypass: legacy confirmation rejects selected_inscription_ids
+PASS UC088 scope bypass: legacy intent root rejects selected_inscription_ids
+PASS UC088 scope bypass: native regression for selected_inscription_ids
+PASS UC088 scope bypass: legacy confirmation rejects recipient_key
+PASS UC088 scope bypass: legacy intent root rejects recipient_key
+PASS UC088 scope bypass: native regression for recipient_key
+PASS UC088 scope bypass: confirmation fails before normalization
+PASS UC088 scope bypass: intent root refuses before snapshot
+PASS UC088 scope bypass: snapshot flags before PACK read
+PASS UC088 scope bypass: nested item and inscription fields refused
+PASS UC088 scope bypass: existing payer stays separate
+PASS UC088 scope bypass: current main fiscal recipient name 120
+PASS UC088 scope bypass: legacy tests never connect PDO
+PASS UC088 scope bypass: reject on 409 not silent acceptance
+PASS UC088 scope bypass: recipient-specific planner not wired into old intent
+UC088 legacy PACK scoped bypass static: 21/21 PASS (not native PHP).
+RUN sif/tests/run-uc088-locked-first-split-static.cjs
+PASS UC088 first split static: reader requires active SIF transaction
+PASS UC088 first split static: reader validates UUID operation identity
+PASS UC088 first split static: reader validates immutable PACK IDPAG source
+PASS UC088 first split static: reader rejects issued or pending operation identities
+PASS UC088 first split static: lock operation before checking payments
+PASS UC088 first split static: reject pending bank intent under same IDPAG before existing CHARGE
+PASS UC088 first split static: reject bank callback before considering first split
+PASS UC088 first split static: reject prior IDPAG receipts
+PASS UC088 first split static: reject prior operation fiscal links
+PASS UC088 first split static: reject PACK legacy invoice relations
+PASS UC088 first split static: strict reader requires explicit BILLING_RECIPIENT for the full family
+PASS UC088 first split static: reject PAYER/participant guessing
+PASS UC088 first split static: require full bounded operation membership
+PASS UC088 first split static: enrollment UUID and ordinal canonical
+PASS UC088 first split static: reconciled exact line discounts and totals
+PASS UC088 first split static: no external invoice per inscription
+PASS UC088 first split static: all invoice and payment reads locked
+PASS UC088 first split static: read only SELECT and no bank calls
+PASS UC088 first split static: pure output marked locked/reconciled
+PASS UC088 first split static: planner cannot choose another receiver balance
+PASS UC088 first split static: synthetic tests exercise historical conflicts
+PASS UC088 first split static: fake PDO refuses unlocked or write SQL
+PASS UC088 first split static: fake PDO allows SELECT FOR UPDATE without false positive
+UC088 first PACK split static: 23/23 PASS (no native PHP/PDO executed).
+RUN sif/tests/run-uc088-pack-recipient-commercial-party-preparation-static.cjs
+PASS UC088 party stage: no new schema required
+PASS UC088 party stage: SIF operation UUID canonical
+PASS UC088 party stage: IDPAG strictly positive
+PASS UC088 party stage: only complete 2..500 locked commercial rows
+PASS UC088 party stage: fiscal NIF typed 9 ASCII
+PASS UC088 party stage: recipient fiscal NIF matches canonical billing
+PASS UC088 party stage: payer identity separately declared
+PASS UC088 party stage: frozen candidate hash recomputed
+PASS UC088 party stage: canonical NIF identification required
+PASS UC088 party stage: XML 1.0 and AEAT name limit reused
+PASS UC088 party stage: full commercial lines require INSCRIPCIO
+PASS UC088 party stage: commercial lines cannot repeat UUID or enrollment ID
+PASS UC088 party stage: requires exact pending amount for every locked enrollment
+PASS UC088 party stage: full net commercial amount is required separately from pending
+PASS UC088 party stage: frozen commercial net cannot be overwritten with partial receipt
+PASS UC088 party stage: pending fiscal balance may never exceed line NET_AMOUNT
+PASS UC088 party stage: native fixture distinguishes commercial 0.40 from paid 0.20
+PASS UC088 party stage: native tests reject missing or excessive commercial net
+PASS UC088 party stage: all members equal signed complete pack membership
+PASS UC088 party stage: selected enrollment subset must be canonical
+PASS UC088 party stage: selected subset may not include foreign enrollment
+PASS UC088 party stage: stable distinct fiscal party key, not legacy payer
+PASS UC088 party stage: unselected enrollments deliberately left unresolved
+PASS UC088 party stage: no allocation may use unselected member
+PASS UC088 party stage: no allocation may substitute another locked line
+PASS UC088 party stage: duplicate allocations fail closed
+PASS UC088 party stage: selected amount limited by per-line SIF pending cap
+PASS UC088 party stage: selected exact aggregate reconciled
+PASS UC088 party stage: producer envelope retains separate exact receipt total
+PASS UC088 party stage: command order deterministic
+PASS UC088 party stage: producer contains no writes or bank effects
+PASS UC088 party stage: real binder still verifies only selected lines
+PASS UC088 party stage: planner ensures no other-recipient money is consumed
+PASS UC088 party stage: XML guard checks invisible controls
+PASS UC088 party stage: pure test covers only selected 702 and unselected 701/703
+PASS UC088 party stage: pure test covers fake frozen SHA with recomputed consistency
+PASS UC088 party stage: pure test covers duplicate IDs and pending overdraw
+UC088 commercial recipient preparation static: 37/37 PASS (not native PHP).
+RUN sif/tests/run-uc088-pack-subsequent-ledger-static.cjs
+PASS UC088 ledger: ledger is pure service, no SQL/charge writer
+PASS UC088 ledger: requires full locked commercial family
+PASS UC088 ledger: requires at least one past final CHARGE
+PASS UC088 ledger: rejects any pending bank intents
+PASS UC088 ledger: canonical recipient identity
+PASS UC088 ledger: money exact two decimals
+PASS UC088 ledger: scope IDPAG per commercial row
+PASS UC088 ledger: commercial UUID uniqueness
+PASS UC088 ledger: commercial enrollment uniqueness
+PASS UC088 ledger: fiscal invoices only valid nonrectified
+PASS UC088 ledger: invoice NIF must equal commercial owner
+PASS UC088 ledger: one invoice cannot span recipients
+PASS UC088 ledger: invoice double-coverage limited by commercial net
+PASS UC088 ledger: only final verified physical charges
+PASS UC088 ledger: DS_ORDER reuse forbidden
+PASS UC088 ledger: one charge cannot allocate other recipient invoice
+PASS UC088 ledger: every historic allocation refers to issued F1
+PASS UC088 ledger: allocation duplicate payment/invoice/line forbidden
+PASS UC088 ledger: invoice allocated cannot exceed covered
+PASS UC088 ledger: line paid cannot exceed commercial net
+PASS UC088 ledger: each physical charge amount matches all allocations
+PASS UC088 ledger: selected ids must belong to commercial scope
+PASS UC088 ledger: only selected pending of requested receiver counts
+PASS UC088 ledger: partial amount cannot consume other recipient or unselected enrollment
+PASS UC088 ledger: selected enrollment must receive positive cents
+PASS UC088 ledger: deterministic sorted line distribution
+PASS UC088 ledger: selected IDs canonical sorted
+PASS UC088 ledger: source code cannot invent DS_ORDER or UUID_PAYMENT
+PASS UC088 ledger: existing canonical invoice timing policy retained
+PASS UC088 ledger: native runner uses legal PHP unpacking
+PASS UC088 ledger: native runner exercises second charge other receiver
+PASS UC088 ledger: native runner prevents replay, F1 mismatch and past double coverage
+UC088 subsequent installment ledger static: 32/32 PASS (PHP/MySQL not executed).
+RUN sif/tests/run-uc088-party-locked-preview-static.cjs
+PASS UC088 locked preview: requires transaction
+PASS UC088 locked preview: validates operation UUID and IDPAG
+PASS UC088 locked preview: validates deterministic fiscal party key
+PASS UC088 locked preview: locks commercial operation
+PASS UC088 locked preview: locks whole ordered commercial family
+PASS UC088 locked preview: checks pending PACK intents
+PASS UC088 locked preview: checks callbacks
+PASS UC088 locked preview: checks prior charges
+PASS UC088 locked preview: checks PACK relation origin
+PASS UC088 locked preview: checks all existing operation fiscal links
+PASS UC088 locked preview: checks per enrollment historical invoices
+PASS UC088 locked preview: checks per enrollment historical relations
+PASS UC088 locked preview: locks recipient commercial party rows
+PASS UC088 locked preview: all reads use FOR UPDATE
+PASS UC088 locked preview: calls existing canonical collision guard
+PASS UC088 locked preview: guard compares full SIF commercial lines
+PASS UC088 locked preview: guard prevents partial replay
+PASS UC088 locked preview: not an issuer or bank writer
+PASS UC088 locked preview: no flag can turn preview into writer
+UC088 locked preview source: 19/19 PASS; PHP/SQL not executed.
+RUN sif/tests/run-uc088-party-reference-locked-static.cjs
+PASS UC088 party reference: entire party family fetched under same transaction
+PASS UC088 party reference: whole SIF parties read rather than browser map
+PASS UC088 party reference: complete guard called before collision preview
+PASS UC088 party reference: all existing lines checked, not just selected
+PASS UC088 party reference: operation identity matches for every fiscal party
+PASS UC088 party reference: only PAYER and BILLING_RECIPIENT accepted
+PASS UC088 party reference: legacy payer keys must be canonical SHA256
+PASS UC088 party reference: PAYER key hash verified against normalized actual stored NIF
+PASS UC088 party reference: PAYER NIF normalization matches stager punctuation rule
+PASS UC088 party reference: PAYER invalid UTF8 fails closed
+PASS UC088 party reference: spoofed historical PAYER rejected
+PASS UC088 party reference: equivalent punctuation allowed for same legacy hash
+PASS UC088 party reference: fiscal key SHA256 must match stored NIF
+PASS UC088 party reference: fiscal NIF must be 9 ASCII
+PASS UC088 party reference: fiscal XML name guarded
+PASS UC088 party reference: missing historical PAYER cannot silently pass
+PASS UC088 party reference: party key cannot carry contradictory roles
+PASS UC088 party reference: duplicated party role rejected
+PASS UC088 party reference: two or more lines required
+PASS UC088 party reference: all line UUIDs uniquely checked
+PASS UC088 party reference: all line keys require matching role
+PASS UC088 party reference: pure helper has no SQL or payment/invoice writers
+PASS UC088 party reference: read-only preview has no INSERT/UPDATE
+PASS UC088 party reference: existing canonical collision guard still consulted
+PASS UC088 party reference: native pure test includes orphan PAYER
+PASS UC088 party reference: native pure test includes foreign operation
+PASS UC088 party reference: native pure test includes role and NIF mismatches
+PASS UC088 party reference: native fake PDO test exercises actual repository
+PASS UC088 party reference: fake PDO only accepts locked SELECTs
+PASS UC088 party reference: fake PDO detects invalid historical bank exposure
+UC088 locked fiscal party reference static: 30/30 PASS (no native PHP/MySQL).
+RUN sif/tests/run-uc088-recipient-payment-consent-static.cjs
+PASS UC088 consent: bind accepts typed locked planner object
+PASS UC088 consent: SIF PAY confirmation validator reused
+PASS UC088 consent: Course validator retains canonical fiscal name length
+PASS UC088 consent: Course validator retains separately declared payer
+PASS UC088 consent: SIF full-pack scope still uses canonical hash
+PASS UC088 consent: selected recipient must be a typed NIF
+PASS UC088 consent: selection matches normalized fiscal NIF exactly
+PASS UC088 consent: selection enforces fiscal classification NIF
+PASS UC088 consent: only planner can generate the explicitly selected allocation slice
+PASS UC088 consent: locked and signed IDPAG must match
+PASS UC088 consent: selected member IDs must belong to PAY full pack
+PASS UC088 consent: selected amount, member IDs and hash fixed
+PASS UC088 consent: opaque whole IDPAG-wide consent is insufficient
+PASS UC088 consent: immutability hash is not legal signature
+PASS UC088 consent: no SQL, bank, AEAT or persistent changes
+PASS UC088 consent: independent payer and receiver positive case
+PASS UC088 consent: full-pack scope mismatch negative
+PASS UC088 consent: mixed receiver selected scope negative
+PASS UC088 consent: scope amount and hash tampering negative
+PASS UC088 consent: recipient spoof and Unicode attacks negative
+PASS UC088 consent: payer spoofing and stale consent negative
+PASS UC088 consent: per-receiver overspend negative
+PASS UC088 consent: original planner rejects cross-receiver overspend
+UC088 confirmed receiver-scoped PACK payment static: 23/23 PASS (no native PHP).
+RUN sif/tests/run-uc088-selected-enrollment-post1208-static.cjs
+PASS UC088 selected subset: old writer rejects selected scopes (no new bank intent)
+PASS UC088 selected subset: new policy uses only validated base fiscal confirmation
+PASS UC088 selected subset: new policy rejects other root selectors
+PASS UC088 selected subset: no fallback when scoped payment absent
+PASS UC088 selected subset: no fallback when selected IDs absent
+PASS UC088 selected subset: exact selected enrollment list passed to locked planner
+PASS UC088 selected subset: recipient NIF compared with approved billing
+PASS UC088 selected subset: signed commercial membership checked
+PASS UC088 selected subset: independent payment scope equality required
+PASS UC088 selected subset: planner keeps old callers backward compatible
+PASS UC088 selected subset: planner requires list and bound count
+PASS UC088 selected subset: planner requires canonical positive selected IDs
+PASS UC088 selected subset: planner filters only selected enrollments
+PASS UC088 selected subset: foreign or fully paid selected enrollment rejected
+PASS UC088 selected subset: selected-only cents cannot exceed own balance
+PASS UC088 selected subset: selected enrollment needs positive applied cents
+PASS UC088 selected subset: global receipt cannot consume another recipient debt
+PASS UC088 selected subset: remaining selected payment uses ordered locked entries
+PASS UC088 selected subset: PAY billing validator keeps 120 Unicode AEAT name
+PASS UC088 selected subset: PAY billing keeps declared payer provenance separate
+PASS UC088 selected subset: native test covers selecting 702 only
+PASS UC088 selected subset: native test covers cross-recipient selected enrollment
+PASS UC088 selected subset: native test covers overselected, duplicate and noncanonical IDs
+PASS UC088 selected subset: binder test compares separate route with legacy rejection
+PASS UC088 selected subset: binder native test covers 702 alone
+PASS UC088 selected subset: binder test rejects cross receiver, excess and missing list
+PASS UC088 selected subset: no SQL, bank call or state writes in pure planner/binder
+UC088 selected enrollment payment composite static: 27/27 PASS (PHP native not executed).
+RUN sif/tests/run-uc088-selected-first-split-reader-static.cjs
+PASS UC088 reader: legacy all-receiver entry preserved
+PASS UC088 reader: new exact selected-only entry
+PASS UC088 reader: new entry requires confirmed canonical fiscal recipient
+PASS UC088 reader: new entry requires selected list
+PASS UC088 reader: new entry forbids duplicate selected IDs
+PASS UC088 reader: both entry points share SAME locked read path
+PASS UC088 reader: legacy passes null/null into full reader
+PASS UC088 reader: new entry passes confirmed selection to full reader
+PASS UC088 reader: new reader still requires real SIF transaction
+PASS UC088 reader: new reader still locks original commercial operation
+PASS UC088 reader: new reader rejects any earlier bank intent
+PASS UC088 reader: new reader rejects existing bank notification
+PASS UC088 reader: new reader rejects registered charge
+PASS UC088 reader: new reader rejects earlier SIF invoice links
+PASS UC088 reader: new reader locks whole bounded line family
+PASS UC088 reader: PAYER allowed ONLY when new selection active
+PASS UC088 reader: real BILLING_RECIPIENT still needs canonical 9 NIF
+PASS UC088 reader: PAYER never used to infer fiscal recipient
+PASS UC088 reader: selected member must have matching fiscal role and receiver
+PASS UC088 reader: all lines remain fiscally audited for earlier invoices
+PASS UC088 reader: all commercial gross/discount/net reconciled
+PASS UC088 reader: legacy reader uses full multi receiver planner
+PASS UC088 reader: new reader uses selected and unconfirmed planner
+PASS UC088 reader: planner allows other members to remain unconfirmed
+PASS UC088 reader: native runner checks unselected PAYER is not inferred
+PASS UC088 reader: native runner rejects old complete reader on PAYER lines
+PASS UC088 reader: native runner checks historic invoices on unselected members
+PASS UC088 reader: native pure runner protects missing receiver from charging
+PASS UC088 reader: no SIF side effects in reader
+UC088 selected SIF-locked first split reader static: 29/29 PASS (native PHP/MySQL deferred).
+RUN sif/tests/run-uc088-subsequent-invoice-level-bridge-static.cjs
+PASS UC088 next bridge: new bridge is additive, old planNext remains
+PASS UC088 next bridge: requires bounded invoice links
+PASS UC088 next bridge: requires whole matching fiscal coverage
+PASS UC088 next bridge: rejects duplicate fiscal invoice coverage
+PASS UC088 next bridge: checks invoice-link exact amount parity
+PASS UC088 next bridge: rejects omitted fiscal invoices
+PASS UC088 next bridge: uses canonical unambiguous expansion
+PASS UC088 next bridge: runs existing verified subsequent ledger
+PASS UC088 next bridge: does not create fiscal/bank movements
+PASS UC088 next bridge: projector refuses multi-line invoice
+PASS UC088 next bridge: existing SIF allocations are invoice-level
+PASS UC088 next bridge: runner checks payment under second fiscal recipient
+PASS UC088 next bridge: runner includes multi-line invoice negative
+PASS UC088 next bridge: runner includes exact invoice coverage mismatch
+PASS UC088 next bridge: runner rejects cross-recipient past CHARGE
+PASS UC088 next bridge: runner refuses bank unassigned cents
+UC088 next SIF invoice-level reconciliation bridge: 16/16 PASS (static only).
+RUN sif/tests/run-uc088-unconfirmed-member-first-split-static.cjs
+PASS UC088 unconfirmed: new selected-only unbilled factory
+PASS UC088 unconfirmed: commercial scope bounded and complete
+PASS UC088 unconfirmed: canonical IDPAG requirement
+PASS UC088 unconfirmed: canonical receiver NIF
+PASS UC088 unconfirmed: explicit unique selected enrollment IDs
+PASS UC088 unconfirmed: complete scope UUID unique
+PASS UC088 unconfirmed: complete scope enrollment unique
+PASS UC088 unconfirmed: complete scope locked reconciled
+PASS UC088 unconfirmed: full family must have NO past fiscal invoice
+PASS UC088 unconfirmed: recipient can be null for unselected enrollment
+PASS UC088 unconfirmed: selected member must match confirmed fiscal receiver
+PASS UC088 unconfirmed: selected enrollment membership covered completely
+PASS UC088 unconfirmed: other enrollments never become payable in this plan
+PASS UC088 unconfirmed: selected-only cèntim sum
+PASS UC088 unconfirmed: selected allocations remain deterministic
+PASS UC088 unconfirmed: keeps existing full multi-recipient factory for known scope
+PASS UC088 unconfirmed: new constructor yields only selected recipient
+PASS UC088 unconfirmed: binder requires exact selected enrollment list
+PASS UC088 unconfirmed: prepared fiscal commercial commands preserve unselected
+PASS UC088 unconfirmed: real PHP runner binds selected 702
+PASS UC088 unconfirmed: runner confirms no fiscal assignment for 701 or 703
+PASS UC088 unconfirmed: runner rejects prior invoices even on unselected
+PASS UC088 unconfirmed: runner rejects inference from PAYER
+PASS UC088 unconfirmed: strict reader and explicit selected mode remain separate
+PASS UC088 unconfirmed: selected reader verifies fiscal ownership before the selected planner
+PASS UC088 unconfirmed: pure factory never touches bank, SQL or issuer
+UC088 selected first split while other recipient not known: 26/26 PASS (native PHP/SQL not run).
+RUN sif/tests/run-uc088-worker-frozen-scoped-receiver-static.cjs
+PASS UC088 worker: worker invoked on frozen intent before invoice
+PASS UC088 worker: new recipient scope rejected at root
+PASS UC088 worker: explicit selected ids forbidden before executor exists
+PASS UC088 worker: raw recipient_key selector forbidden
+PASS UC088 worker: fiscal recipient list forbidden
+PASS UC088 worker: top-level presence uses array_key_exists (including null)
+PASS UC088 worker: nested fiscal scope enforced
+PASS UC088 worker: per-item and nested inscription fields enforced
+PASS UC088 worker: item fields include all scoped bypass keys
+PASS UC088 worker: null item list not silently absent
+PASS UC088 worker: invalid item entry is a validation exception
+PASS UC088 worker: fiscal worker semantics updated to separate charges
+PASS UC088 worker: synthetic runner keeps legacy PACK and GRUP positive
+PASS UC088 worker: synthetic runner includes all 4 locations
+PASS UC088 worker: synthetic runner covers null item list
+PASS UC088 worker: intent ingress already blocks per-slice fields
+PASS UC088 worker: guard is pure and cannot issue/charge
+UC088 worker frozen scoped-receiver static: 17/17 PASS (native PHP deferred).
+RUN web/tests/uc088_recipient_return_browser_test.cjs
+UC088 recipient return browser: 40 PASS (DOM and transport doubles; no network).

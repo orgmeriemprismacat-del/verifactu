@@ -6,6 +6,7 @@ namespace Prisma\Sif\Aeat;
 
 use Prisma\Sif\Service\FiscalRecipientIdentificationBoundary;
 use Prisma\Sif\Service\FiscalTextXmlGuard;
+use Prisma\Sif\Service\MultiConceptInvoiceDecisionService;
 use Prisma\Sif\Exception\SifException;
 
 /**
@@ -32,6 +33,7 @@ final class FiscalSnapshotFactory
 
         $identity = $this->runtimeIdentity();
         self::assertCompleteRecipientBeforeRegistration($payload);
+        MultiConceptInvoiceDecisionService::assertSingleDocument($payload);
         $this->assertPdfTaxHeaderBeforeFreezing($payload);
 
         return [
@@ -213,21 +215,12 @@ final class FiscalSnapshotFactory
             true
         );
 
-        $issuerNif = $this->runtimeValue(
-            'SIF_ISSUER_NIF',
-            'G00000000',
-            $qualified
-        );
+        $issuerNif = self::runtimeIssuerNif();
         $issuerName = $this->runtimeValue(
             'SIF_ISSUER_NAME',
             'Associacio PrisMa',
             $qualified
         );
-        if ($qualified && strtoupper($issuerNif) === 'G00000000') {
-            throw SifException::validation(
-                'Placeholder issuer NIF is forbidden in qualified AEAT environments'
-            );
-        }
         // Freeze the fiscal postal address at issuance, never at PDF output.
         $issuerPostal = [
             'address' => trim((string) (getenv('SIF_ISSUER_ADDRESS') ?: '')),
@@ -297,6 +290,24 @@ final class FiscalSnapshotFactory
                 'installation_id' => $installationId,
             ],
         ];
+    }
+
+    /** Shared by immutable freeze and UC-088's explicit issuer intake guard. */
+    public static function runtimeIssuerNif(): string
+    {
+        $qualified = in_array(
+            strtoupper(trim((string) (getenv('SIF_ENV') ?: 'DEVELOPMENT'))),
+            ['PROD', 'PRODUCTION', 'PRE', 'PREPROD', 'PREPRODUCTION'], true
+        );
+        $nif = trim((string) (getenv('SIF_ISSUER_NIF') ?: ''));
+        if ($nif === '') {
+            if ($qualified) throw SifException::validation('Missing required AEAT runtime setting SIF_ISSUER_NIF');
+            $nif = 'G00000000';
+        }
+        if ($qualified && strtoupper($nif) === 'G00000000') {
+            throw SifException::validation('Placeholder issuer NIF is forbidden in qualified AEAT environments');
+        }
+        return $nif;
     }
 
     private function runtimeValue(string $name, string $developmentDefault, bool $required): string

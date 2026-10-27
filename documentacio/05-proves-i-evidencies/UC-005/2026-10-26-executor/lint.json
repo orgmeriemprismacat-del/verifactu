@@ -1,0 +1,72 @@
+[
+  {
+    "root": "uc005-owner880",
+    "file": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005-owner880",
+    "file": "sif/tests/run-uc005-original-operation-date-no-db.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005",
+    "file": "sif/src/Service/RectificationCommandService.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005",
+    "file": "sif/tests/Integration/RectificationCommandServiceTest.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005",
+    "file": "sif/tests/Support/RectificationCompositionFixture.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005",
+    "file": "sif/tests/Support/RectificationIssuerMemoryFixture.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005",
+    "file": "sif/tests/run-uc005-approved-context-no-db.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005",
+    "file": "sif/tests/run-uc005-confirm-path-no-db.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005",
+    "file": "sif/tests/run-uc005-recipient-composition-no-db.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "file": "sif/src/Service/FiscalCorrectionClassifier.php",
+    "exit": 0
+  },
+  {
+    "root": "uc074-owner1296",
+    "file": "sif/public/api/factures/rectify.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005-ui",
+    "file": "intranet/InvoiceTreatmentWorkflow.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005-ui",
+    "file": "intranet/factura-tractament.php",
+    "exit": 0
+  },
+  {
+    "root": "uc005-ui",
+    "file": "intranet/tests/test-invoice-treatment-workflow.php",
+    "exit": 0
+  }
+]
