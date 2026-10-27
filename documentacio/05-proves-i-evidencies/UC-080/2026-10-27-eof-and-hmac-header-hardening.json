@@ -1,0 +1,52 @@
+{
+  "schema": "uc080_evidence_v1",
+  "date": "2026-10-27",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 1363,
+  "changes": [
+    {
+      "path": "intranet/ajax/alumnes/sifDocument.php",
+      "blob": "5c6a5ff8f1ee5eefc331b4eda4451f2d965ee5f8",
+      "description": "PDF EOF + magic required at delivery boundary"
+    },
+    {
+      "path": "intranet/SifInternalDocumentClient.php",
+      "blob": "8f17775d2ed985028e0628d782c4dc42b83f06d6",
+      "description": "deny control bytes, invalid UTF8, non-string, role delimiters before HMAC"
+    },
+    {
+      "path": "intranet/tests/run-uc080-pdf-proxy-http-no-db.php",
+      "blob": "cb2682cc38411177dcc8bd60c2e1c23431ab18cb",
+      "status": "VERSIONED_NOT_EXECUTED"
+    },
+    {
+      "path": "intranet/tests/run-uc080-signed-client-header-hygiene-no-db.php",
+      "blob": "436601876084b383c49f9c6f82d3ebfba0fd16fd",
+      "status": "VERSIONED_NOT_EXECUTED"
+    },
+    {
+      "path": ".github/workflows/uc080-document-access.yml",
+      "blob": "4b6037ba1dff75aeda5547c64bfae477febd8e2d",
+      "status": "CONFIGURED_NOT_EXECUTED"
+    }
+  ],
+  "checks": [
+    {
+      "name": "Isolated PHP 8.4.24 PDF envelope and signed-header regex equivalent predicates",
+      "passed": 12,
+      "failed": 0,
+      "source": "local isolated equivalent predicates; NOT exact checkout",
+      "scope": "7 PDF and 5 role cases"
+    }
+  ],
+  "not_executed": [
+    "SIF + Intranet full checkout",
+    "new exact PHP runners",
+    "GitHub Actions with actual steps",
+    "MySQL8/production PDO",
+    "real identity and representative authorization",
+    "DEV/TEST",
+    "real PDF visual/QR optical"
+  ],
+  "status": "PARTIAL_CODE_INTERNAL_BRANCH_EXTERNAL_IDENTITY_DEPENDENCIES_OPEN"
+}
