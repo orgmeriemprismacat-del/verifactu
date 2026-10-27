@@ -137,7 +137,10 @@ const replayPolicy = group.slice(
   group.indexOf('private function groupEnrollmentNotificationStatus(')
 );
 assert.match(replayPolicy, /\$legacyPayloadHash === null/);
-assert.match(replayPolicy, /hash_equals\(\(string\) \$previousHash, \(string\) \$legacyPayloadHash\)/);
+assert.match(replayPolicy, /hash_equals\(\$previousHash, \(string\) \$legacyPayloadHash\)/);
+assert.match(replayPolicy, /LIMIT 2/);
+assert.match(replayPolicy, /\$stmt->num_rows !== 1/);
+assert.match(replayPolicy, /UC087_GROUP_REPLAY_LOOKUP_UNAVAILABLE/);
 assert.doesNotMatch(replayPolicy, /INSERT INTO|new MailSMTPComvive|reserveIdPag/);
 
 assert.match(preview, /\$this->groupQuotedPriceId = \$currentPreview\['priceId'\]/);
@@ -155,7 +158,7 @@ const memberMutation = group.slice(memberStart, memberEnd);
 const appendMember = memberMutation.indexOf('$this->dadesGrup[] = ');
 assert.ok(memberMutation.indexOf('UC118_GROUP_ENROLLMENT_ALREADY_COMMITTED') < appendMember);
 assert.ok(memberMutation.indexOf('UC118_GROUP_DUPLICATE_MEMBER') < appendMember);
-assert.ok(memberMutation.indexOf('UC118_GROUP_MEMBER_DOCUMENT_REQUIRED') < appendMember);
+assert.ok(memberMutation.indexOf('Uc087StudentDocument::fromRequest') < appendMember);
 assert.ok(appendMember >= 0 && appendMember < memberMutation.indexOf('$this->groupQuotedPriceId = null'));
 assert.ok(appendMember < memberMutation.indexOf('$this->groupQuotedSnapshotHash = null'));
 const contactStart = group.indexOf('public function mostraFormulariDadesCursIGrup(');
@@ -174,12 +177,15 @@ assert.match(addMemberEndpoint, /http_response_code\(409\)/);
 assert.match(addMemberEndpoint, /http_response_code\(422\)/);
 const addRequest = browser.indexOf('var afegirAlumne = $.ajax(');
 const addDone = browser.indexOf('afegirAlumne.done(function(page)');
-const clientAppend = browser.indexOf('dadesGrup[numAlumnesGrup] = [', addRequest);
+const clientAppend = browser.indexOf('dadesGrup[numAlumnesGrup] = participantPendent;', addRequest);
 assert.ok(addRequest < addDone && addDone < clientAppend, 'client updates members only after ACK');
 assert.match(browser.slice(addDone, clientAppend), /page.trim\(\) !== 'OK'/);
+assert.match(browser, /tipus_document: tipusDocumentAlumneGrup/);
+assert.match(browser, /pais_emissor_document: paisDocumentAlumneGrup/);
+assert.match(addMemberEndpoint, /'tipus_document', 'pais_emissor_document'/);
 const addFail = browser.slice(browser.indexOf('afegirAlumne.fail(function'),browser.indexOf('afegirAlumne.fail(function')+840);
-assert.match(addFail, /jqXHR.status === 409/);
 assert.match(addFail, /jqXHR.status === 422/);
+assert.match(addFail, /errorAfegirAlumneGrup/);
 assert.doesNotMatch(addFail, /\$\.ajax\(/);
 const courseAndGroup = group.slice(
   group.indexOf('public function mostraFormulariDadesCursIGrup('),
@@ -192,15 +198,19 @@ const page4Ack = browser.slice(
   browser.indexOf('requestPagina4.done(function(page)'),
   browser.indexOf('requestPagina4.fail(function')
 );
-assert.match(page4Ack, /Number\(\$\("#num-alumnes"\)\.text\(\)\.trim\(\)\)/);
-assert.match(page4Ack, /Number\.isSafeInteger\(membresServidor\)/);
-assert.match(page4Ack, /numAlumnesGrup = membresServidor/);
-assert.match(page4Ack, /dadesGrup = new Array\(membresServidor\)/);
+assert.match(page4Ack, /recompteParticipantsGrup\(page, 'staged'\)/);
+assert.match(page4Ack, /if \(serverCount === null\)/);
+assert.match(page4Ack, /numAlumnesGrup = serverCount/);
+assert.match(page4Ack, /grupParticipantsPerRevisar = false/);
+assert.match(group, /groupParticipantCountMarker\('staged'\)/);
+assert.match(group, /groupParticipantCountMarker\('initialized'\)/);
 const uncertainAdd = browser.slice(
   browser.indexOf('afegirAlumne.fail(function'),
   browser.indexOf('afegirAlumne.fail(function') + 1400
 );
-assert.match(uncertainAdd, /mostrarPagina\(\)/);
+assert.match(uncertainAdd, /errorAfegirAlumneGrup/);
+assert.match(browser, /function errorConsultaGrup\(/);
+assert.match(browser, /grupParticipantsPerRevisar = true/);
 assert.doesNotMatch(uncertainAdd, /\$\.ajax\(/);
 // GET -> explicit user confirmation -> POST must happen before any enrollment effects.
 const presented = read('web/inc/Uc118GroupPresentedQuoteGate.php');
@@ -259,7 +269,7 @@ const memberAppend = group.slice(
   group.indexOf('public function afegirDadesAlumne('),
   group.indexOf('private function groupQuoteFingerprint(')
 );
-assert.match(memberAppend, /count\(\$this->dadesGrup\) >= 2000/);
+assert.match(memberAppend, /count\(\$this->dadesGrup\) >= 500/);
 assert.ok(memberAppend.indexOf("UC118_GROUP_MEMBER_LIMIT_EXCEEDED") <
           memberAppend.indexOf('$this->dadesGrup[]'));
 assert.match(upload.slice(0, upload.indexOf('new ConnexioBBDDSTMT()')),
@@ -267,5 +277,5 @@ assert.match(upload.slice(0, upload.indexOf('new ConnexioBBDDSTMT()')),
 assert.match(addMemberEndpoint, /UC118_GROUP_MEMBER_LIMIT_EXCEEDED/);
 assert.match(previewEndpoint, /UC118_GROUP_MEMBER_LIMIT_EXCEEDED/);
 assert.match(endpoint, /UC118_GROUP_MEMBER_LIMIT_EXCEEDED/);
-assert.match(browser, /includes\("2000 participants"\)/);
+assert.match(browser, /includes\('500 participants'\)/);
 console.log('UC-118 and UC-091 frozen WEB quote source contract PASS (static, no DB/SMTP)');
