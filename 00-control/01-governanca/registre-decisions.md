@@ -1,5 +1,56 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC111-CONTINUACIO-TRANSACCIONS-2026-10-27-03
+
+Encàrrec exprés «continua amb la implementacio»: completar les correccions de
+durabilitat de Secretaria/outbox/concessions i provar errors de BEGIN/SQL/COMMIT
+amb PDO simulat. Mateixes regles aprovades i gates OFF; 503 HTTP preservat.
+[Contracte, restriccions i traça](DEC-UC111-CONTINUACIO-TRANSACCIONS-2026-10-27-03.md).
+
+## 2026-10-27 · DEC-UC111-INTEGRACIO-DEPENDENCIES-2026-10-27-02
+
+Encàrrec exprés «fes»: consolidar els fronts #1018/#915/#965/#1044/#1046 revisats
+a la branca propietària #1109, preservant main i una única implementació per
+path. No merge a main ni activació, correus, DDL o fiscalitat real.
+[Abast, restriccions, alternatives i traça](DEC-UC111-INTEGRACIO-DEPENDENCIES-2026-10-27-02.md).
+
+## 2026-10-27 · DEC-UC111-CONTINUACIO-RECOVERY-2026-10-27-01
+
+Encàrrec exprés «continua amb la implementacio»: completar CLI de consulta de
+recuperació, sessió neta de remeses i compatibilitat amb USUARI zero de UC087.
+Sense reenviament/ACK automàtic, cap nova regla de saldo/IVA ni activació.
+[Abast, alternatives, límits i traça](DEC-UC111-CONTINUACIO-RECOVERY-2026-10-27-01.md).
+
+## 2026-10-26 · DEC-UC111-IVA-FORMACIO-2026-10-26-03
+
+**ACORDADA expressament:** la responsable confirma «Està exempt d’IVA com a
+formació» per a JASOM. Es configura la regla versionada EXEMPT/0.00/E1 amb
+procedència d'aquesta confirmació i el mapatge de formació existent. Supera
+el registre fiscal buit provisional; no reobre el saldo, no backfilleja
+snapshots ni autoritza activació o fiscalitat real.
+[Decisió, fonts, alternatives i límits fiscals](DEC-UC111-IVA-FORMACIO-2026-10-26-03.md).
+
+## 2026-10-26 · DEC-UC111-FONT-PREU-2026-10-26-02
+
+Encàrrec exprés **«fes»** per completar la font de preu JASOM. Conservar el
+càlcul existent del servidor i la seva procedència a l'outbox, dins de la
+transacció UC107; lector del snapshot original i factory de context real.
+No inferir IVA/exempció, no executar la migració preparada ni activar flags.
+[Contracte tècnic, alternatives i límit fiscal](DEC-UC111-FONT-PREU-2026-10-26-02.md).
+
+**Adaptació al main UC087 posterior:** font de persona amb tipus/país persistits,
+validador acadèmic existent i procedència v2; sense inferir documents històrics.
+[Fonts, tall i proves reexecutades](../../documentacio/04-casos-us/UC-111/2026-10-26-uc087-i-tall-final.md).
+
+## 2026-10-26 · DEC-UC111-IDENTITAT-DOCUMENT-COMPLET-2026-10-26-01
+
+**ACORDADA expressament:** «Sí, el DNI/NIE complet identifica la mateixa persona»,
+encara que variïn correu o compte del campus. Reutilitzar el document complet
+persistit i la clau `legacy-dni-sha256` ja existent; no deduir DNI des d'USUARI,
+ni crear un directori o vinculació manual de Secretaria. Supera només l'exigència
+interpretada de directori independent per a #1173/#1109; preu/fiscalitat segueixen
+pendents de font/fase autoritzada. [Decisió, abast i traça](DEC-UC111-IDENTITAT-DOCUMENT-COMPLET-2026-10-26-01.md).
+
 ## 2026-10-27 · UC-088: conciliació i fusió del treball local
 
 **ACORDADA expressament:** «fesho», després de concretar commit, publicació i integració. [DEC-UC088-CONCILIACIO-GUARDS-2026-10-27-03](DEC-UC088-CONCILIACIO-GUARDS-2026-10-27-03.md). Origin/main ja conté #1349; es conserva el circuit canònic i es promouen només els guards de consentiment que encara hi falten. La variant local anterior queda preservada sense importar un segon executor. Proves i estat efectiu de fusió al dossier vinculat; flags OFF, qualificació fiscal i hosting pendents, sense desplegament.

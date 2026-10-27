@@ -7,7 +7,7 @@ namespace Prisma\Sif\Service;
 /**
  * UC-111 post-payment orchestration over ALREADY PREPARED SIF records.
  *
- * The preparer (not implemented here) must create the canonical participant,
+ * The enrollment stager and secretary projector create the canonical participant,
  * JASOM commercial operation and secretary-validated discount_validation.
  * This reconciler reads only committed SIF invoices and cannot infer a
  * secretary's approval from a browser flag or a Redsys callback.
@@ -49,8 +49,9 @@ final class NovicePromotionGrantReconciler
              ORDER BY op.CREATED_AT, op.UUID_OPERATION
              LIMIT ?"
         );
-        $stmt->bindValue(1, $limit, \PDO::PARAM_INT);
-        $stmt->execute();
+        if ($stmt === false || !$stmt->bindValue(1, $limit, \PDO::PARAM_INT) || !$stmt->execute()) {
+            throw \Prisma\Sif\Exception\SifException::unavailable('Novice grant candidate read failed.');
+        }
         $operations = $stmt->fetchAll(\PDO::FETCH_COLUMN);
 
         $outcome = [
@@ -69,13 +70,20 @@ final class NovicePromotionGrantReconciler
             } catch (\Prisma\Sif\Exception\SifException $exception) {
                 // Do not silently grant or mark a candidate processed when
                 // the payer, academic eligibility or economic link conflicts.
-                $outcome['conflicts']++;
+                $outcome[$exception->getCode() === 409 ? 'conflicts' : 'errors']++;
                 $outcome['failed_operation_refs'][] = (string) $uuidOperation;
             } catch (\Throwable $exception) {
                 // Preserve the other candidates for later work. The calling
                 // script exits non-zero so the operator must inspect failures.
                 $outcome['errors']++;
                 $outcome['failed_operation_refs'][] = (string) $uuidOperation;
+            }
+
+            // A failed rollback may leave locks and uncommitted writes alive.
+            // Never use that transaction for another candidate or report a
+            // complete batch. The CLI must discard the connection and review.
+            if ($db->inTransaction()) {
+                throw \Prisma\Sif\Exception\SifException::unavailable('Novice grant connection requires review.');
             }
         }
 

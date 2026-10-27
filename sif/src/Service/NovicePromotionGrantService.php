@@ -38,7 +38,9 @@ final class NovicePromotionGrantService
         }
 
         $holder = null;
-        $db->beginTransaction();
+        if (!$db->beginTransaction()) {
+            throw SifException::unavailable('Could not start novice grant issuance.');
+        }
 
         try {
             $operation = $this->one(
@@ -63,7 +65,7 @@ final class NovicePromotionGrantService
                 [$uuidOperation]
             );
             if ($alreadyIssued !== null) {
-                $db->commit();
+                $this->commit($db);
 
                 return [
                     'uuid_entitlement' => (string) $alreadyIssued['UUID_ENTITLEMENT'],
@@ -135,7 +137,7 @@ final class NovicePromotionGrantService
                     throw SifException::conflict('Novice promotion already granted for this person.');
                 }
 
-                $db->commit();
+                $this->commit($db);
 
                 return [
                     'uuid_entitlement' => (string) $existing['UUID_ENTITLEMENT'],
@@ -314,12 +316,16 @@ final class NovicePromotionGrantService
                 'UPDATE discount_validation SET FUTURE_ENTITLEMENT_REF = ?
                  WHERE UUID_VALIDATION = ? AND FUTURE_ENTITLEMENT_REF IS NULL'
             );
-            $validationLink->execute([$uuidEntitlement, (string) $validation['UUID_VALIDATION']]);
+            if ($validationLink === false
+                || !$validationLink->execute([$uuidEntitlement, (string) $validation['UUID_VALIDATION']])
+            ) {
+                throw SifException::unavailable('Novice entitlement link failed.');
+            }
             if ($validationLink->rowCount() !== 1) {
                 throw SifException::conflict('Novice validation was already linked to another entitlement.');
             }
 
-            $db->commit();
+            $this->commit($db);
 
             return [
                 'uuid_entitlement' => $uuidEntitlement,
@@ -330,7 +336,9 @@ final class NovicePromotionGrantService
             ];
         } catch (\PDOException $exception) {
             if ($db->inTransaction()) {
-                $db->rollBack();
+                if (!$db->rollBack()) {
+                    throw SifException::unavailable('Novice grant rollback outcome requires review.');
+                }
             }
 
             // Concurrent workers may race after both see no grant. The UNIQUE
@@ -392,19 +400,33 @@ final class NovicePromotionGrantService
     private function one(\PDO $db, string $sql, array $params): ?array
     {
         $rows = $this->many($db, $sql, $params);
+        if (count($rows) > 1) {
+            throw SifException::conflict('Ambiguous novice grant source.');
+        }
         return $rows[0] ?? null;
     }
 
     private function many(\PDO $db, string $sql, array $params): array
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($params);
+        if ($stmt === false || !$stmt->execute($params)) {
+            throw SifException::unavailable('Novice grant source read failed.');
+        }
         return $stmt->fetchAll(\PDO::FETCH_ASSOC);
     }
 
     private function execute(\PDO $db, string $sql, array $params): void
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute($params);
+        if ($stmt === false || !$stmt->execute($params)) {
+            throw SifException::unavailable('Novice grant write failed.');
+        }
+    }
+
+    private function commit(\PDO $db): void
+    {
+        if (!$db->commit()) {
+            throw SifException::unavailable('Novice grant commit outcome requires review.');
+        }
     }
 }

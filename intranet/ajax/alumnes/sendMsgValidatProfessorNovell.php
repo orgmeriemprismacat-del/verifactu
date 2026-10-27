@@ -14,29 +14,40 @@ echo json_encode([
 ]);
 return;
 
+
+// UC-111 candidate A111-03 retained below the unconditional main 503.
+// No flag can enable this path: cutover requires separate authorization,
+// dependency reconciliation, MySQL and real HTTP/HMAC/SMTP evidence.
+// UC-111: candidate A111-03 remains OFF until a separate, authorized
+// deployment/cutover. A flag definition here does NOT activate the route.
+if (getenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED') !== '1') {
+    http_response_code(503);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: private, no-store, max-age=0');
+    header('X-Content-Type-Options: nosniff');
+    echo json_encode([
+        'ok' => false,
+        'error_code' => 'UC111_SECRETARY_CUTOVER_PENDING',
+        'mutation_performed' => false,
+        'notification_queued' => false,
+    ]);
+    return;
+}
 // UC-111: secretary decision cutover.
 // The legacy mutation is mail-free; the SIF projection/journal is awaited
 // before reporting complete success. SMTP is deliberately decoupled.
-include ('../../ConnexioIntranet.php');
-include ('../../ConnexioWeb.php');
-include ('../../LegacyConnexioWeb.php');
-include ('../../LegacyNoviceDecisionWriter.php');
-include ('../../ConnexioMoodle.php');
-include ('../../ConnexioMoodleAntic.php');
-include ('../../Text.php');
-include ('../../Date.php');
-include ('../../Usuari.php');
-include ('../../Intranet.php');
-include ('../../inc/missatgesError.php');
-include ('../../LegacyInvoiceMutationAuthorization.php');
-include ('../../LegacyNoviceValidationLookup.php');
-include ('../../SifAuthenticatedActor.php');
-include ('../../SifInternalNovicePromotionClient.php');
-include ('../../NoviceValidationRequestMemo.php');
-session_start();
-
-$usuariDeserialitzat = false;
-$intranetDeserialitzada = false;
+// The canonical session bootstrap revalidates the current DB credentials,
+// roles and serialized-class allowlist before any WEB/SIF operation.
+$root = dirname(__DIR__, 2);
+require_once $root . '/LegacyInvoiceReadContext.php';
+require_once $root . '/LegacyInvoiceMutationAuthorization.php';
+require_once $root . '/LegacyConnexioWeb.php';
+require_once $root . '/LegacyNoviceDecisionWriter.php';
+require_once $root . '/NoviceSecretaryCutoverGuard.php';
+require_once $root . '/LegacyNoviceValidationLookup.php';
+require_once $root . '/SifAuthenticatedActor.php';
+require_once $root . '/SifInternalNovicePromotionClient.php';
+require_once $root . '/NoviceValidationRequestMemo.php';
 
 try {
 	if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
@@ -45,22 +56,11 @@ try {
 		throw new Exception('Error: mètode no permès.');
 	}
 
-	if (!isset($_SESSION['usuari'], $_SESSION['intranet'])) {
-		http_response_code(401);
-		throw new Exception('Error: sessió no vàlida.');
-	}
-
-	$_SESSION['usuari'] = unserialize($_SESSION['usuari']);
-	$usuariDeserialitzat = true;
-	$_SESSION['intranet'] = unserialize($_SESSION['intranet']);
-	$intranetDeserialitzada = true;
-
-	if (!is_object($_SESSION['usuari']) || !is_object($_SESSION['intranet'])) {
-		http_response_code(401);
-		throw new Exception('Error: sessió no vàlida.');
-	}
-
+	[$secretaryUser, $secretaryIntranet] = LegacyInvoiceReadContext::open('/alumnes/validar-descomptes/');
 	LegacyInvoiceMutationAuthorization::assertSameOrigin();
+	LegacyInvoiceMutationAuthorization::assertCanEdit(
+		$secretaryUser, $secretaryIntranet, '/alumnes/validar-descomptes/'
+	);
 
 	$csrfSessio = (string) ($_SESSION['csrf_validar_descomptes'] ?? '');
 	$csrfRebut = (string) ($_POST['csrfToken'] ?? '');
@@ -104,7 +104,7 @@ try {
 
 	$idInsc = (int) $idInscRaw;
 	$verificat = (int) $verificatRaw;
-	[$actorId, $actorRoles] = SifAuthenticatedActor::fromUser($_SESSION['usuari']);
+	[$actorId, $actorRoles] = SifAuthenticatedActor::fromUser($secretaryUser);
 
 	try {
 		$cachedResponse = NoviceValidationRequestMemo::cachedResponse(
@@ -115,13 +115,26 @@ try {
 		http_response_code(409);
 		throw $exception;
 	}
-	if ($cachedResponse !== null) {
-		echo $cachedResponse;
-		return;
-	}
+	// A session memo detects request mismatches but never replaces a live
+	// SIF checkpoint or turns an ambiguous prior result into success.
 	$desiredLegacyStatus = $verificat === 1 ? 1 : 2;
 
 	$currentLegacyStatus = (new LegacyNoviceValidationLookup())->status($idInsc);
+	if ($currentLegacyStatus !== 0 && $currentLegacyStatus !== $desiredLegacyStatus) {
+		http_response_code(409);
+		throw new DomainException('JASOM decision already finalized differently.', 409);
+	}
+
+	// Two-phase cutover: commit the durable SIF REQUESTED entry before
+	// updating the authoritative WEB recent_titulat row.
+	$noviceClient = new SifInternalNovicePromotionClient();
+	$preclaim = $noviceClient->beginDecision(
+		$actorId, $actorRoles, $requestId, $idInsc, $desiredLegacyStatus
+	);
+	NoviceSecretaryCutoverGuard::requirePreclaim(
+		$preclaim, $requestId, $currentLegacyStatus, $desiredLegacyStatus
+	);
+
 	if ($currentLegacyStatus === 0) {
 		$web = new LegacyConnexioWeb();
 		$web->connectarBD();
@@ -140,32 +153,18 @@ try {
 		throw new Exception('Error: la decisió de docent novell entra en conflicte amb l’estat legacy existent.');
 	}
 
-	$sifResponse = (new SifInternalNovicePromotionClient())->projectDecision(
+	$sifResponse = $noviceClient->projectDecision(
 		$actorId,
 		$actorRoles,
 		$requestId,
 		$idInsc
 	);
 
-	$sifStatus = (int) ($sifResponse['_http_status'] ?? 0);
-	$sifDecision = $sifResponse['decision'] ?? null;
-	if (
-		$sifStatus < 200
-		|| $sifStatus >= 300
-		|| ($sifResponse['ok'] ?? false) !== true
-		|| !is_array($sifDecision)
-	) {
-		http_response_code(409);
-		throw new Exception(
-			'Error: la decisió legacy s’ha aplicat però la projecció UC-111 al SIF ha quedat pendent de reconciliació.'
-		);
-	}
-
-	$expectedDecision = $verificat === 1 ? 'VALIDATED' : 'REJECTED';
-	if ((string) ($sifDecision['decision'] ?? '') !== $expectedDecision) {
-		http_response_code(409);
-		throw new Exception('Error: la decisió projectada al SIF no coincideix amb la decisió legacy.');
-	}
+	// Success only after SIF projection AND both outbox messages were
+	// committed and validated against their recipients.
+	NoviceSecretaryCutoverGuard::requireCompleted(
+		$sifResponse, $requestId, $desiredLegacyStatus
+	);
 
 	NoviceValidationRequestMemo::rememberSuccess(
 		$_SESSION['validar_docent_novell_requests'],
@@ -174,19 +173,13 @@ try {
 
 	echo $resultat;
 
-} catch (Exception $e) {
-	if ($e->getCode() !== 0) {
-		echo missatgeError($e->getCode());
-	} else {
-		echo $e->getMessage();
-	}
-} finally {
-	if ($usuariDeserialitzat && is_object($_SESSION['usuari'] ?? null)) {
-		$_SESSION['usuari'] = serialize($_SESSION['usuari']);
-	}
-	if ($intranetDeserialitzada && is_object($_SESSION['intranet'] ?? null)) {
-		$_SESSION['intranet'] = serialize($_SESSION['intranet']);
-	}
+} catch (Throwable $error) {
+    $code = (int) $error->getCode();
+    http_response_code(in_array($code, [401, 403, 405, 409, 422, 503], true) ? $code : 503);
+    header('Content-Type: text/plain; charset=utf-8');
+    header('Cache-Control: private, no-store, max-age=0');
+    // Never echo SQL, actor credentials, signed requests or transport errors.
+    echo 'Error: la decisió JASOM no s’ha completat; conserva el mateix identificador de petició per recuperar-la.';
 }
 
 ?>

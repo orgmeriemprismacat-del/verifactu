@@ -1,0 +1,156 @@
+UC-111 #1109 - 2026-10-26 - original commercial quote and actual source factory
+Initial head: b97c6ae80ff0172eebac68282fcbc8e62c9fc569
+Main baseline: 46da43261aa29de0360ac4d99bf7830c6a7c5e6a
+PHP 8.4.24 CLI -n in local container, --network none, all mounts read-only
+Actual fiscal registry EMPTY: no actual VAT/exemption is approved by these tests.
+Factory positive composition uses an explicit synthetic fiscal authority double.
+No DDL/migration/MySQL/HTTP/TLS/SMTP/Redsys or fiscal operation executed.
+
+Commands actually executed:
+  /runtime/usr/bin/php8.4 -n -l FILE (44 PHP source/runner/fixture files)
+  /runtime/usr/bin/php8.4 -n RUNNER (20 standalone web/tests/uc111*.php, excluding composition)
+  /runtime/usr/bin/php8.4 -n web/tests/uc111_jasom_stage_hmac_composition_offline.php --client-file=/dependency/web/inc/SifNoviceEnrollmentStageClient.php
+  /runtime/usr/bin/php8.4 -n web/tests/course_registration_price_guard_test.php
+  /runtime/usr/bin/php8.4 -n web/tests/uc020d_base_tariff_proof_test.php
+  /runtime/usr/bin/php8.4 -n web/tests/uc020d_pricing_rollback_pure_test.php
+  /runtime/usr/bin/php8.4 -n web/tests/uc020d_unique_promotion_note_pure_test.php
+All final PHP commands exit 0. Outbox checks are shared by the delivery runner; do not sum duplicates.
+
+Actual tested blobs:
+web/ajax/enviarInscripcio.php -> f489c9b1a805a643b36bf9fdc001111f1a0b495b
+web/inc/CourseRegistrationPriceGuard.php -> 60e8861137e4a108e714539e152395544bdf7419
+web/inc/Uc111JasomApprovedSourceFactory.php -> dd5378d6e467578e71d671947f26fc42531e81dd
+web/inc/Uc111JasomCommercialPriceSnapshot.php -> cca299a248cc237251761a026e4f5e3a55589d74
+web/inc/Uc111JasomEnrollmentFacts.php -> 1e41bc1a3e0e23086bec0b1316569dc6b8334590
+web/inc/Uc111JasomEnrollmentLink.php -> 6609ca19b23108226edcd7b9670dc3f9f687853a
+web/inc/Uc111JasomEnrollmentPersonSource.php -> 9d454c69784e4fe4aa05e0b505e5477f159af304
+web/inc/Uc111JasomEnrollmentPriceSource.php -> bdb11a1b2a34914fbd16e53cd1473bd2bdd2ec70
+web/inc/Uc111JasomFiscalPolicy.php -> 21ef09c45153868f75999c226a039ebd833cc6f9
+web/inc/Uc111JasomStageBatchProcessor.php -> b786afee36c5038fc6edddd45c01479ab42360a6
+web/inc/Uc111JasomStageDispatchCoordinator.php -> 00d433c015071cfb477075f883a11a0750440ea6
+web/inc/Uc111JasomStageOutbox.php -> 989faba80742b6c29c87f6dd521ecdc5544e0af7
+web/inc/Uc111JasomStageOutboxDelivery.php -> ce9e1ef48d790ff30a14cfbaf05cc678e9a2c5dc
+web/inc/Uc111JasomStageRecoveryAssessment.php -> 543e29595194ccf69d9883431f8480402995ac00
+web/inc/Uc111JasomStageRecoveryPreview.php -> a5cb004c4605bfba64dad65ae7fbf6092396bcf0
+web/inc/Uc111JasomStageSessionGuard.php -> 42eff135ef7852baee44770a0a3abe3ee77934b0
+web/inc/Uc111JasomStageSourceInspector.php -> 7f72f5b0d5be0703a2d807a85881734451268696
+web/inc/Uc111JasomStageTrustedContext.php -> df3f4b682aeb226982061fd1a020f941addf5d94
+web/inc/Uc111JasomStageTrustedContextSource.php -> 9e2d3883eac135a8a79854f5cbfa26d480ee9a7a
+web/inc/Uc111JasomStageWebDbBoundary.php -> 16d9a6c3b57d003715f6fe10c0930584616487b9
+web/scripts/process-uc111-jasom-stage.php -> 54649939ac9f340423349f55fce2e6d57d8489d1
+web/tests/support/Uc111JasomDispatchFixtures.php -> 634a6da8347985fafd90520a661dd9381984cb7b
+web/tests/support/Uc111JasomPriceFixtures.php -> 37f086774c25e768147f8338036c6a50223b99cd
+web/tests/uc111_jasom_approved_source_fake_mysqli.php -> fecf227cd94a2b9775beff9a385653bd7f1c72cd
+web/tests/uc111_jasom_atomic_link_fake_mysqli_offline.php -> 7d5ab74a4e9e6d979352cc6231209469bf545dab
+web/tests/uc111_jasom_atomic_link_offline.php -> 944644f631769148f4f1159ff3267416b971638a
+web/tests/uc111_jasom_commercial_price_snapshot_fake_mysqli.php -> c881b143b6fa0a5da3df0123c3ddcbfec293dde4
+web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php -> 576212f70cc6aba6e96f5eb93b4fe262c9b915eb
+web/tests/uc111_jasom_enrollment_facts_fake_mysqli.php -> 794b4895444d9ebc4e9805c6d57492d105cd9239
+web/tests/uc111_jasom_enrollment_person_source_fake_mysqli.php -> abfc84bbbc55c7cdc6d504d68ed48f0060a8a962
+web/tests/uc111_jasom_fiscal_policy_offline.php -> 66551998c6eb02bfd2f241ce69bd8198bc834d57
+web/tests/uc111_jasom_recovery_origin_fake_mysqli.php -> c06a8aaa152b5ff8bf2e0ee43209e0f60872a3b7
+web/tests/uc111_jasom_recovery_preview_fake_mysqli.php -> 511c90a728078361df7329a31f665f6bf8a107b5
+web/tests/uc111_jasom_stage_batch_fake_mysqli.php -> 507f440b97061c98fd780bdc1c98654cffe7fb08
+web/tests/uc111_jasom_stage_cli_offline.php -> fd684ce55a860bb19569324b21c0d5ed989bba13
+web/tests/uc111_jasom_stage_dispatcher_offline.php -> 347d6cefbaf86301c5b0cab83dcf9c7ce612fda6
+web/tests/uc111_jasom_stage_hmac_composition_offline.php -> 87fbaf6e728e3360e25f6da98d9d59548e34e3f0
+web/tests/uc111_jasom_stage_outbox_delivery_fake_mysqli.php -> 81efd40368aed84b6186dc1f05f822f6f3c8b2f0
+web/tests/uc111_jasom_stage_outbox_fake_mysqli.php -> f50435f5746482afde2808a2779f9fc3aab3820d
+web/tests/uc111_jasom_stage_outbox_wiring.php -> 992942dd009f828575bac2e881921a8055b978c7
+web/tests/uc111_jasom_stage_recovery_assessment_offline.php -> f0e6d6a91f8359b20b84e71c0b8c89e24fbb9548
+web/tests/uc111_jasom_stage_session_guard_fake_mysqli.php -> 01813f89d6978c5e86ce42266c7a5387a9c673b9
+web/tests/uc111_jasom_stage_source_fake_mysqli.php -> 1eacf4b2952f392ca8ecef1668495db0c9a4f25e
+web/tests/uc111_jasom_stage_web_db_boundary_offline.php -> e1317d2751e93524b63da68c277ff56ad4836c58
+
+Actual final PHP stdout:
+PHP 8.4.24 (cli) (built: Jul 31 2026 05:11:11) (NTS)
+Copyright (c) The PHP Group
+Built by Debian
+Zend Engine v4.4.24, Copyright (c) Zend Technologies
+No syntax errors detected in web/inc/Uc111JasomApprovedSourceFactory.php
+No syntax errors detected in web/inc/Uc111JasomCommercialPriceSnapshot.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentFacts.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentLink.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentPersonSource.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentPriceSource.php
+No syntax errors detected in web/inc/Uc111JasomFiscalPolicy.php
+No syntax errors detected in web/inc/Uc111JasomStageBatchProcessor.php
+No syntax errors detected in web/inc/Uc111JasomStageDispatchCoordinator.php
+No syntax errors detected in web/inc/Uc111JasomStageOutbox.php
+No syntax errors detected in web/inc/Uc111JasomStageOutboxDelivery.php
+No syntax errors detected in web/inc/Uc111JasomStageRecoveryAssessment.php
+No syntax errors detected in web/inc/Uc111JasomStageRecoveryPreview.php
+No syntax errors detected in web/inc/Uc111JasomStageSessionGuard.php
+No syntax errors detected in web/inc/Uc111JasomStageSourceInspector.php
+No syntax errors detected in web/inc/Uc111JasomStageTrustedContext.php
+No syntax errors detected in web/inc/Uc111JasomStageTrustedContextSource.php
+No syntax errors detected in web/inc/Uc111JasomStageWebDbBoundary.php
+No syntax errors detected in web/inc/CourseRegistrationPriceGuard.php
+No syntax errors detected in web/scripts/process-uc111-jasom-stage.php
+No syntax errors detected in web/ajax/enviarInscripcio.php
+No syntax errors detected in web/tests/uc111_jasom_approved_source_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_atomic_link_fake_mysqli_offline.php
+No syntax errors detected in web/tests/uc111_jasom_atomic_link_offline.php
+No syntax errors detected in web/tests/uc111_jasom_commercial_price_snapshot_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_enrollment_facts_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_enrollment_person_source_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_fiscal_policy_offline.php
+No syntax errors detected in web/tests/uc111_jasom_recovery_origin_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_recovery_preview_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_batch_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_cli_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_dispatcher_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_hmac_composition_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_outbox_delivery_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_outbox_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_outbox_wiring.php
+No syntax errors detected in web/tests/uc111_jasom_stage_recovery_assessment_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_session_guard_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_source_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_web_db_boundary_offline.php
+No syntax errors detected in web/tests/support/Uc111JasomDispatchFixtures.php
+No syntax errors detected in web/tests/support/Uc111JasomPriceFixtures.php
+UC111 real source factory composition: 12 PASS / 0 FAIL; synthetic tax authority, no DB/PAY.
+UC111 fake mysqli (PHP -n): 71 PASS / 0 FAIL; synthetic statements, no database.
+UC111 JASOM atomic enrollment: 46 PASS / 0 FAIL; no MySQL/SMTP.
+UC111 authoritative commercial quote/outbox/reader: 94 PASS / 0 FAIL; no MySQL or tax inference.
+UC111 integrated fake-mysqli coordinator: 71 PASS / 0 FAIL; no real DB, HTTP, HMAC.
+UC111 academic-source continuity: 84 PASS / 0 FAIL; no real DB or fiscal identity.
+UC111 persisted DNI/NIE person source: 65 PASS / 0 FAIL; no DB, directory or fiscal approval.
+UC111 actual fiscal policy/factory availability: 9 PASS / 0 FAIL; no invented tax policy or DB.
+UC111 proof-backed recovery preview offline: 73 PASS / 0 FAIL (no DB/HTTP).
+UC111 WEB/PAY recovery preview: 64 PASS / 0 FAIL; offline, read-only.
+UC111 stage batch (offline): 62 PASS / 0 FAIL; no DB/HTTP.
+UC111 staging CLI offline: 20 PASS / 0 FAIL; no MySQL or HTTP.
+UC111 HMAC staging dispatch contract: 81 PASS / 0 FAIL, no DB/network.
+UC111 staging outbox fake mysqli: 134 PASS / 0 FAIL (no DB, HTTP or SMTP).
+UC111 stage claim/disposition fake mysqli: 95 PASS / 0 FAIL (no PAY/MySQL).
+UC111 staging outbox fake mysqli: 134 PASS / 0 FAIL (no DB, HTTP or SMTP).
+UC111 staging outbox writer contract: 25 PASS / 0 FAIL; static only.
+UC111 staging recovery assessment: 36 PASS / 0 FAIL (no DB/HTTP/state change).
+UC111 MySQL8 session guard fake-mysqli: 113 PASS / 0 FAIL; NO real MySQL or PAY.
+UC111 source inspector: 76 PASS / 0 FAIL (PHP fake mysqli, no real DB).
+UC111 staging selected WEB schema (offline): 41 PASS / 0 FAIL; no MySQL or PAY.
+UC111 #1109 + #1018 HMAC composition: 50 PASS / 0 FAIL; client blob db91b5a17196239670b53f40d73ed09f0285af14; fake cURL/mysqli only.
+CourseRegistrationPriceGuard: 33 offline checks PASS
+UC020dBaseTariffProof: 19 PASS
+UC020dPricingRollback: 10 PASS
+UC020dUniquePromotionNote: 21 PASS
+
+Node commands executed:
+  node web/tests/course_registration_price_guard_wiring_test.cjs
+  node web/tests/uc020d_base_tariff_wiring_contract_test.cjs
+Observed stdout:
+Course registration price wiring: 39 checks PASS (static; not MySQL/E2E)
+UC020dBaseTariffWiring: 27 structural PASS; MySQL NOT EXECUTED
+
+Earlier Node failures were stale structural detection: SQL whitespace and an old comment used as PHP branch boundary. The corrected matcher preserves owner/USED/ACUM and locates the actual branch.
+
+Additional source/script blobs:
+web/tests/course_registration_price_guard_wiring_test.cjs -> 730c410944920f16f07e056e07f94d94c68e0e74
+web/tests/uc020d_base_tariff_wiring_contract_test.cjs -> 3866020d2e3a1bb99c4afad3f1d3fcad7e62d2c4
+web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql -> f1ec28174fba62967ce955b3c5fa198200c69aa3
+
+Migration is PREPARED ONLY, not executed. Historical intents without original quote/fiscal authority remain unavailable; no live-tariff backfill.
+Data still required: actual JASOM VAT/exemption confirmation. No response/default was assumed.

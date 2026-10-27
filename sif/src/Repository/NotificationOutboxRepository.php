@@ -69,7 +69,7 @@ final class NotificationOutboxRepository
                      UUID_PAYMENT, STATUS, CORRELATION_ID)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'PENDING\', ?)'
             );
-            $stmt->execute([
+            if ($stmt === false || !$stmt->execute([
                 $normalized['uuid_notification'],
                 $normalized['idempotency_key'],
                 $normalized['template_code'],
@@ -80,7 +80,9 @@ final class NotificationOutboxRepository
                 $normalized['uuid_factura'],
                 $normalized['uuid_payment'],
                 $normalized['correlation_id'],
-            ]);
+            ])) {
+                throw SifException::unavailable('Notification outbox insert failed');
+            }
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() !== '23000') {
                 throw $exception;
@@ -111,10 +113,15 @@ final class NotificationOutboxRepository
              FROM notification_outbox
              WHERE IDEMPOTENCY_KEY = ?'
         );
-        $stmt->execute([$key]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if ($stmt === false || !$stmt->execute([$key])) {
+            throw SifException::unavailable('Notification outbox source read failed');
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) > 1) {
+            throw SifException::conflict('Ambiguous notification idempotency key');
+        }
 
-        return is_array($row) ? $row : null;
+        return $rows[0] ?? null;
     }
 
     private function assertSameMessage(array $existing, array $message): void
