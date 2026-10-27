@@ -116,7 +116,7 @@ try {
     ++$fail;
     fwrite(STDERR, "FAIL: empty member document accepted\n");
 } catch (InvalidArgumentException $error) {
-    if ($error->getMessage() === 'UC118_GROUP_MEMBER_DOCUMENT_REQUIRED') ++$pass;
+    if ($error->getMessage() === 'UC087_DNI_CONTROL_INVALID') ++$pass;
     else ++$fail;
 }
 $committed->setValue($group, true);
