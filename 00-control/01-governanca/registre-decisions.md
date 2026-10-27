@@ -2898,3 +2898,61 @@ La responsable indica «continua fins a acabar amb la implementació del cas». 
 **ACORDADA per la responsable:** «revisa i integra-la amb el main si ja esta implementada». [Autorització i revisió condicionada](DEC-UC087-INTEGRACIO-MAIN-2026-10-26-04.md), [dossier 40](../../documentacio/04-casos-us/UC-087/40-revisio-i-integracio-main-2026-10-26.md). HEAD revisat 5e41adb5014d585a86ebf5ac609446f600ad544d contra main 46da43261aa29de0360ac4d99bf7830c6a7c5e6a; revisions independents sense bloqueig de codi, 18 suites V8/fonts/models amb 81 hashes exactes i 40 tests Python de font/model. SUPERADA PER aquesta decisió només la prohibició anterior de merge UC087; proves natives, DDL, desplegament, flags i aprovació fiscal continuen separats. CI failure sense passos en els cinc jobs inspeccionats; no PASS remot atribuït. Fusió ordinària de #1307 amb SHA esperat i controls vigents; estat/SHA efectiu consultables a la PR.
 
 **Addenda final UC087/40:** main ha avançat fins 1cd9bfc12737c71e136ea03cd64bdfa88291f2b4, preservat amb 9e094624ddeda676a4c8866a4cef13c3e86a64b4. L’adaptació bbe249748 conserva document/tipus/emissor i fingerprintWEB→SIF del nou pending, sense activar-lo. [Revisió final](../../documentacio/04-casos-us/UC-087/40-revisio-i-integracio-main-2026-10-26.md), 19 suites V8 sobre 107 fonts i 51+13+19 tests Python de fonts/models; GO d’integració ordinària amb SHA esperat, no GO operatiu. Proves natives/DDL/desplegament i decisions no aprovades continuen pendents.
+
+## 2026-10-27 · UC-082 — comparador SIF/llegat per inscripcions
+
+**DEC-UC082-IMPLEMENTACIO-2026-10-27-01 · ACORDADA pel que fa a l'encàrrec de
+desenvolupament**, instrucció de la responsable: «implemena el cas d'us uc-082».
+S'implementa la comparació versionada sense reparacions automàtiques, segons
+les regles existents d'immutabilitat, identificació per origen i auditoria UC-086.
+Concreció tècnica: abast explícit d'inscripcions, dues lectures READ ONLY, hash de
+snapshots mínims persistits, run/items en una única transacció i lock per clau.
+L'alternativa d'inferir diners/atribució individual del resum llegat queda descartada;
+tampoc es crea un motor nou de reparació que substitueixi UC-053/047. Els codis
+són diagnòstics pendents, sense canviar estats fiscals ni donar-los per resolts.
+[Contracte, classes, seqüència, CLI, 29 proves MySQL locals i límits](../../documentacio/04-casos-us/UC-082/README.md).
+No acredita tancament de tota la fitxa històrica, panell, verificació al hosting,
+merge, desplegament ni autorització d'operació real. No s'aprova cap criteri fiscal nou.
+
+### Continuació UC-082 — acabar la implementació (27/10/2026)
+
+El nou encàrrec explícit «acaba la implementacio» amplia el lliurament local del
+mateix DEC-UC082-IMPLEMENTACIO-2026-10-27-01 al panell i a la resolució traçada.
+S'afegeixen previsualització amb fingerprint, consultes per rol, sessió/CSRF i TTL,
+reparació del resum per la via UC-047 existent i verificació de correccions externes.
+La nova taula de comandaments preserva la reserva abans de WEB i permet recuperar
+un commit independent sense duplicar-lo. El tancament exigeix fonts presents,
+causa desapareguda i revalidació sota locks; no hi ha tancament manual incondicional.
+Es reutilitza el ledger individual existent i es limita la reparació al participant
+seleccionat del grup. Regla tècnica versionada `UC082-ENROLLMENT-2`.
+**SUPERADA PARCIALMENT PER aquest lliurament** la limitació anterior a comparador/CLI:
+panell i resolució estan implementats i provats localment. No s'aproven criteris
+fiscals nous, ni es canvien rols efectius, flags UC047, credencials o permisos de hosting.
+[Contracte final, migració additiva, CLI, manifest i proves](../../documentacio/04-casos-us/UC-082/README.md).
+Sense merge, CI remot acreditat, activació, migració al hosting o desplegament.
+
+## 2026-10-27 · DEC-UC082-INTEGRACIO-MAIN-2026-10-27-02
+
+**ACORDADA per la responsable**, instrucció expressa al mateix fil: «si esta
+completada, integra en el main». Autoritza integrar a main la implementació local
+UC082 provada (comparador, panell, resolució, recuperació, CLI i tests), conciliant
+el main vigent i comprovant la candidata abans de fusionar. No autoritza desplegar,
+activar rols/flags, executar DDL de hosting ni fer operacions reals.
+
+En revisar GitHub s'han localitzat les PR històriques obertes/draft #992
+(`9d9d57158a987315f205c2c7c480add019081c8c`, lots) i #918
+(`80a78582d1559a8941e136a38f432acba16ea1ee`, UC053), no integrades. Els seus plans,
+contracts LEGACY_IDENTITY i NO-GO global no són dependències runtime d'aquest
+lliurament provat; no s'hi importa cap branca ni es declaren equivalents els seus
+items/evidències. La classe del comparador local passa a
+`LegacyReconciliationComparisonService` per preservar el nom/contracte pendent
+`SifLegacyReconciliationService` de #918. El panell canònic `/sif/reconciliacio/`
+d'aquest lliurament coincideix amb la ruta candidata de #992: una futura promoció
+de #992 requerirà reconciliar-la explícitament, sense sobreescriure el panell
+integrat. Les PR històriques es conserven obertes; no s'infereix aprovació dels
+seus criteris o de la conciliació financera global.
+
+Abast completat del lliurament: [contracte i proves locals UC082](../../documentacio/04-casos-us/UC-082/README.md).
+Alternativa descartada: fusió massiva de les PR antigues i les seves dependències
+no integrades. Es promociona únicament el delta de treball d'aquest fil, mantenint
+els avenços de main. Integració efectiva i CI remot s'acreditaran separadament.

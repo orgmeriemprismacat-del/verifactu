@@ -1,5 +1,15 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-082 — conciliació, panell i resolucions (27/10/2026)
+
+`php sif/tests/run-uc082-mysql.php` executa comparació, permisos, reparació UC047,
+recuperació després del commit WEB, verificació i adaptadors HTTP/CLI reals.
+Requereix `SIF_ENV=test`, MySQL 8.4 local amb DSN explícit de `sif_test`,
+PHP 8.4 amb PDO MySQL/mbstring i permisos per crear/eliminar únicament les
+fixtures efímeres amb sufix aleatori. No buida `sif_test` ni carrega migracions
+sobre dades d'aplicació. `node sif/tests/uc082-panel.test.cjs` comprova la
+interfície amb DOM/fetch simulats. [Contracte i evidència](../../documentacio/04-casos-us/UC-082/README.md).
+
 ## UC-076 — consumidor real i proves locals d'Intranet (26/10/2026)
 
 `php intranet/tests/test-uc076-subsanation-workflow.php` des de l'arrel executa
