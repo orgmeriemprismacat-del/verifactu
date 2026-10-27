@@ -9,3 +9,11 @@
 - **Alternatives descartades:** fusió massiva de la branca UC080 desfasada o sobreescriptura del registre de decisions actual de main, reimplementar els serveis owners, o presentar CI fallida sense passos com una prova executada de PHP.
 - **Traçabilitat:** branca `integration/uc078-pdf-hmac-main-20261027`, base `b97250c3007ea6686fef71985165450e91dea53e`; originals PR #1363 i #1288, proves/especificacions dins `documentacio/04-casos-us/UC-078/` i `UC-080/`, i manifests existents.
 - **Estats:** DOCUMENTAT sí; IMPLEMENTAT en codi intern sí; PROVAT suites locals amb limitacions documentades, no acreditat E2E conjunt; INTEGRAT només després de la confirmació de GitHub; VERIFICAT HOSTING no; DESPLEGAT no.
+
+## Confirmació d'integració postmerge (27/10/2026)
+
+- #1362 fusionada: `b97250c3007ea6686fef71985165450e91dea53e`.
+- #1369 fusionada: `3b9dadb5014a99cb8006ab7ed13ee553b8e04c01`, 57 paths.
+- Codi efectiu revisat al main: `ResolvedDocumentAuthorizationPolicy.php@4044d82d5f908e7110de404be353c1b9c7ea6cdc` i `InvoiceDocumentAccessService.php@138cf2ff6b9d8a08e5c61285a8f84256e4a7247a`.
+- #1288 QA tancada com a superada (11/11 blobs integrats); #1363 UC080 continua DRAFT (no és fusió global UC080 ni aprovació d'accés extern).
+- `DESENVOLUPAMENT_COMPLET_INTEGRAT_MAIN_PERIMETRE_INTERN`; CI real, MySQL/HTTP, QR òptic, host i desplegament pendents. [Dossier verificat](../../../documentacio/04-casos-us/UC-078/24-integracio-main-2026-10-27.md).
