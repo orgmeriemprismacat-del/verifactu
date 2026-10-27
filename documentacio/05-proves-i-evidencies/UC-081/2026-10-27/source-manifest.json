@@ -1,0 +1,15 @@
+{
+  "base": "1597450897953a9b8f4252aebec943292a21376b",
+  "date": "2026-10-27",
+  "scope": "UC081 local opening replay audit",
+  "files": {
+    "sif/src/Repository/IncidentActionRepository.php": "a3fc2fb1e8761c08a0a86bc7dded996a262f98a2bc5d69f83d527b9e34d99271",
+    "sif/src/Service/IncidentLifecycleService.php": "ee0f95ae0cd4d523aae4bfd63f31b01c39ee59f109207bb68484cf7cc67fe743",
+    "sif/tests/Integration/IncidentLifecycleRecoveryTest.php": "f3c9e89f24a838a59c6f3e606cbe2e0efe00e9ebb3c90ce3b03767087c0f365f"
+  },
+  "mysql": "8.4.13",
+  "php_final": "8.4.27",
+  "node": "24.19.0",
+  "hosting_verified": false,
+  "deployed": false
+}

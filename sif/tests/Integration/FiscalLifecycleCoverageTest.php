@@ -110,8 +110,16 @@ final class FiscalLifecycleCoverageTest
 
         Assert::same('REJECTED', $result['aeat_status']);
         Assert::same(true, $result['requires_review']);
-        Assert::same('SENT', (string) $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
+        // UC077's integrated terminal-rejection contract preserves REJECTED
+        // and stops the queue in DEAD_LETTER, with a review incident.
+        Assert::same('DEAD_LETTER', $result['queue_status']);
+        Assert::same('DEAD_LETTER', (string) $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
         Assert::same('REJECTED', (string) $db->query('SELECT ESTAT_AEAT FROM factura')->fetchColumn());
+        $incident=$db->query("SELECT ID, ESTAT FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_REJECTED'")
+            ->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('OPEN',$incident['ESTAT']);
+        Assert::same(1,(int)$db->query('SELECT COUNT(*) FROM sif_incident_action WHERE INCIDENT_ID = '
+            . (int)$incident['ID'] . " AND ACTION_TYPE = 'OPEN'")->fetchColumn());
     }
 
     public function testBatteryAcceptedWithErrors(): void

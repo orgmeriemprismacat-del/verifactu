@@ -313,6 +313,41 @@ final class IncidentAtomicCommandTest
             Assert::same(true,$receipt->status($this->actor())['cancel_authorized']);
         });
     }
+    public function testVersionIsBoundToPreparedCommandAndExactDispatch(): void
+    {
+        $this->fixture(function($db,$receipt,$service):void {
+            $id=$this->execute($receipt,$service,$this->command())['incident_id'];
+            $version=$service->view($this->actor(),$id)['version'];
+            $command=$this->command('assign',$id,['expected_version'=>$version]);
+            $receipt->prepare($this->actor(),$command);
+            Assert::throws(SifException::class,fn()=>$service->assign($this->actor(),$id,
+                array_replace($command,['expected_version'=>str_repeat('0',64)])),409);
+            $result=$service->assign($this->actor(),$id,$command);
+            Assert::same(true,$result['command_recorded']);
+            Assert::same('RECORDED',$receipt->status($this->actor(),$command)['command_status']);
+        });
+    }
+
+    public function testStalePreparedVersionRollsBackMutationAndCannotClaimSuccess(): void
+    {
+        $this->fixture(function($db,$receipt,$service):void {
+            $id=$this->execute($receipt,$service,$this->command())['incident_id'];
+            $command=$this->command('resolve',$id,[
+                'expected_version'=>$service->view($this->actor(),$id)['version']]);
+            $receipt->prepare($this->actor(),$command);
+            $legacy=$this->service($db,null);
+            $legacy->addEvidence($this->actor(),$id,[
+                'reason_code'=>'NEW_INFORMATION','idempotency_key'=>'ATOMIC|VERSION|winner',
+                'evidence'=>['reference'=>'concurrent-investigation']]);
+            Assert::throws(SifException::class,fn()=>$service->resolve($this->actor(),$id,$command),409);
+            $view=$service->view($this->actor(),$id);
+            Assert::same('OPEN',$view['incident']['ESTAT']); Assert::same(2,count($view['actions']));
+            $status=$receipt->status($this->actor(),$command);
+            Assert::same('REVIEW_REQUIRED',$status['command_status']);
+            Assert::same(false,$status['retry_authorized']);
+        });
+    }
+
     private function workers(string $mode,array $commands): array
     {
         $gate=tempnam(sys_get_temp_dir(),'uc008-atomic-'); unlink($gate); $jobs=[];

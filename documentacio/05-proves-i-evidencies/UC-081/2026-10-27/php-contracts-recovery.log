@@ -1,0 +1,85 @@
+No syntax errors detected in sif/src/Repository/IncidentActionRepository.php
+No syntax errors detected in sif/src/Service/IncidentLifecycleService.php
+No syntax errors detected in sif/tests/Integration/IncidentLifecycleRecoveryTest.php
+[PASS] Repository routes legacy open through journal
+[PASS] Repository atomic OPEN uses existing detailed validation
+[PASS] Repository owns transaction only when not already active
+[PASS] Repository commits owned transaction
+[PASS] Repository rolls back owned transaction on error
+[PASS] Repository appends one OPEN action to journal
+[PASS] Repository uses stable action idempotency key
+[PASS] Repository persists no extra OPEN on reuse
+[PASS] Service opens incident and OPEN journal inside one transaction
+[PASS] Service keeps privacy projections outside OPEN mutation
+[PASS] Service retains transaction runner and duplicate retry
+[PASS] Action lookup offers current read
+[PASS] Action duplicate-key recovery takes current read
+[PASS] Concurrent worker has same-key mode
+[PASS] Concurrency suite asserts one shared journal action
+[PASS] Database test provided: testLegacyOpenWritesExactlyOneOpenJournalInSameOperation
+[PASS] Database test provided: testJournalValidationFailureRollsBackIncidentAndAction
+[PASS] Database test provided: testCallerTransactionOwnsCommitAndRollback
+[PASS] Database test provided: testSameIdempotencyKeyReusesIncidentWithoutDuplicateOpenJournal
+[PASS] Database test provided: testManagedOpenPersistsEffectiveActorAndOneOpenJournal
+20 static contract checks passed; 0 failed
+PASS same bytes yield the existing action
+PASS no stored row returns null
+PASS collation-equivalent key conflicts, currentRead=0
+PASS collation-equivalent key conflicts, currentRead=1
+PASS missing stored key in fetched row fails closed
+PASS successful exact locking read retains FOR UPDATE
+PASS OPEN incident reuses exact stored bytes
+PASS OPEN incident missing key returns null
+PASS OPEN incident collation-equivalent key returns 409, currentRead=0
+PASS OPEN incident collation-equivalent key returns 409, currentRead=1
+PASS OPEN incident with missing returned key fails closed
+11 PASS / 0 FAIL / 11
+PASS testOpenReplayRejectsChangedEvidenceWithoutAppending
+PASS testOpenReplayRejectsMalformedEvidence
+PASS testOpenReplayRemainsValidAfterLifecycleChanges
+PASS testOpenReplayBindsActorEvenWithExplicitSource
+PASS testOpenReplayDoesNotInventMissingHistoricalJournal
+PASS testResolveReplayAfterReopenConflictsWithoutChangingState
+PASS testDismissReplayAfterReopenConflicts
+PASS testOldResolveConflictsEvenIfAnotherCycleIsResolved
+PASS testOldReopenCannotClaimOpenAfterSecondClosure
+PASS testAssignmentReplayIsAllowedAfterEvidenceButNotReassignment
+PASS testNewClosureCriterionIsHashedAndPreservedInJournal
+PASS testLegacyHashRemainsReplayableOnlyWithRetainedCriterion
+PASS testLegacyClosureEvidenceVersionMarkerDoesNotImpersonateV2Envelope
+PASS testLegacyClosureFullV2LookingEvidenceMustUseStoredLegacyHash
+PASS testEvidenceReplayWithinSameCycleRemainsIdempotent
+PASS testEvidenceReplayAfterReopenRejectsOldCycle
+PASS testEvidenceReplayAfterSameAssigneeReassignmentConflicts
+PASS testAssignmentReplayRejectsHeaderRegressionWithoutJournal
+PASS testClosureReplayRejectsChangedHeaderCriterionWithoutJournal
+PASS testReopenReplayRejectsHeaderRegressionWithoutJournal
+PASS testAssignmentReplayRejectsSeverityDriftWithSameAssignee
+PASS testAssignmentReplayRejectsResidualClosureFields
+PASS testReopenReplayRejectsUnjournaledAssignee
+PASS testReopenReplayRejectsResidualClosureFields
+PASS testReadOnlyActorCannotMutateAnyLifecycleOperation
+PASS testAeatClosureHasSystemJournalAndRetryCreatesNothing
+PASS testAeatReconciliationRequiresLiteralIncidentTypePrefix
+PASS testAeatReconciliationRejectsUnjournaledProgressState
+PASS testAeatReconciliationRejectsHeaderReopenWithoutJournal
+PASS testAeatBatchJournalDriftRollsBackEarlierClosure
+PASS testAeatNestedJournalDriftPreservesCallerTransaction
+PASS testAeatReconciliationPreservesHistoricIncidentWithoutOpenJournal
+PASS testOuterRollbackUndoesAeatHeaderAndJournal
+PASS testFailedHeaderUpdateRollsBackManualJournal
+PASS testAeatBatchRollsBackFirstClosureWhenSecondUpdateFails
+PASS testInvalidAssignmentToClosedIncidentLeavesNoAction
+PASS testNestedAeatFailureRollsBackToSavepointPreservingCaller
+PASS testAeatReconciliationPreservesCallerNamedSavepoint
+PASS testOpenJournalFailureInsideCallerTransactionRollsBackOnlyNewIncident
+PASS testOpenJournalSuccessRespectsCallerTransactionRollback
+PASS testOpenJournalReplayWithinCallerTransactionIsStillIdempotent
+{
+    "scope": "UC081 real service\/repositories with in-memory PDO model",
+    "passed": 41,
+    "failed": 0,
+    "mysql_verified": false,
+    "environment_verified": false,
+    "production_authorized": false
+}

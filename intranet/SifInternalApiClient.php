@@ -580,6 +580,14 @@ class SifInternalApiClient
         );
     }
 
+    public function previewCredit(string $actorId, array $roles, string $uuidCredit, string $uuidFactura, array $payment): array
+    {
+        return $this->requestTo($this->creditApplyUrl, $this->creditApplySignedPath, $actorId, $roles, [
+            'action' => 'preview_credit', 'uuid_credit' => $uuidCredit,
+            'uuid_factura' => $uuidFactura, 'payment' => $payment,
+        ]);
+    }
+
     public function applyCredit(
         string $actorId,
         array $roles,

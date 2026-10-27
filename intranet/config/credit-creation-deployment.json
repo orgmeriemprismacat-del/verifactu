@@ -1,0 +1,36 @@
+{
+  "use_case": "UC-029",
+  "state": "local_development_not_deployed",
+  "new_files": [
+    "CreditCreationAccess.php",
+    "CreditCreationClient.php",
+    "ajax/alumnes/sifCrearSaldo.php",
+    "saldos-crear.php",
+    "js/credit-creation.js",
+    "css/credit-creation.css",
+    "config/credit-creation.runtime.example.ini"
+  ],
+  "navigation_changed": [
+    "factura-tractament.php"
+  ],
+  "existing_entry_dependencies": [
+    "InvoiceFiscalCaseAccess.php",
+    "InvoiceTreatmentReviewRuntime.php",
+    "IntranetMutationCsrf.php",
+    "Uc001ReadChannelGate.php",
+    "SifInvoiceReadContext.php",
+    "LegacyInvoiceMutationAuthorization.php",
+    "LegacyInvoiceReadAuthorization.php",
+    "SifAuthenticatedActor.php",
+    "ConnexioIntranet.php",
+    "inc/comprovarSessio.php",
+    "SifInternalApiClient.php",
+    "InvoiceTreatmentContextProjection.php",
+    "InvoiceTreatmentReview.php",
+    "IntranetIdentityEnvironment.php"
+  ],
+  "pay_manifest": "sif/config/pay-domain-deployment.json",
+  "requires_existing_intranet_runtime": true,
+  "activation_authorized": false,
+  "source_provenance": "New UC029 sources; session, read, identity and permission boundaries reused from current canonical intranet. original/ and codi-drive/ untouched."
+}

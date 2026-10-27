@@ -46,6 +46,29 @@ final class PayBrowserPrivacy
     /** Returns true only after emitting a terminal response/redirect. */
     public static function exchange(array $route, string $uri, string $method): bool
     {
+        // UC-088 keeps one non-authorizing opaque selector. Provider fields
+        // are discarded before rendering; only the PAY session can resolve it.
+        if (($route['file'] ?? null) === 'respostaPagamentReceptor.php'
+            && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+            $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
+            $views = []; $invalidSelector = false;
+            foreach (explode('&', $query) as $part) {
+                [$key, $value] = array_pad(explode('=', $part, 2), 2, '');
+                $key = rawurldecode($key);
+                if ($key === 'view') $views[] = $value;
+                elseif (str_starts_with($key, 'view[')) $invalidSelector = true;
+            }
+            if ($invalidSelector || count($views) !== 1 || preg_match('/^[a-f0-9]{32}$/D', $views[0]) !== 1) {
+                http_response_code(410);
+                return true;
+            }
+            $allowed = 'view=' . $views[0];
+            if ($method === 'POST' || $query !== $allowed) {
+                header('Location: /respostaPagamentReceptor.php?' . $allowed, true, 303);
+                return true;
+            }
+            return false;
+        }
         // UC-015 PACK browser return: keep only one non-authorizing,
         // opaque view selector. Strip all Redsys POST fields via 303 and
         // never treat the provider's URLOK/URLKO as proof of payment.

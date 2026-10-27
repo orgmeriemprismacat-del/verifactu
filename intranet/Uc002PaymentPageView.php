@@ -23,6 +23,7 @@ final class Uc002PaymentPageView
     </section>
     <section id="resultats-cerca" aria-label="Resultats SIF" hidden></section>
     <section><h2>Altres circuits de cobrament</h2>
+        <p><a href="/alumnes-compensacio-saldo.php">Aplicar un saldo a una factura</a></p>
         <p>Els rebuts compartits PACK/GRUP tenen un repartiment i una comprovació de pagador propis.</p>
         <a href="/alumnes-pagaments-compartits.php">Obrir cobrament compartit PACK/GRUP</a>
         <p>La conciliació TPV, les reclamacions i les reassignacions es resolen pels seus circuits específics.</p>
