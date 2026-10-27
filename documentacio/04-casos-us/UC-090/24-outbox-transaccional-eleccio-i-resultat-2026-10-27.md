@@ -23,3 +23,12 @@ Fitxer sif/tests/Unit/LateDiscountNotificationOutboxFakePdoTest.php: **27 PASS /
 No existeixen encara els adaptadors de convocatòria i consentiment del pagador/representant, el lector de dret econòmic després de la correcció fiscal, el dispatcher idempotent (amb resolució verificada del destinatari i protecció contra enviaments tardans), el worker/outcome real d'UC028/029/105, ni el coordinador del flux fiscal. L'outbox només facilita fer **durable** la notificació quan existeixin aquests serveis. No activar flags ni enviar esdeveniments sense aquests guards.
 
 P0-B i P0-C/D també continuen pendents al tall 27/10: guards dels enllaços WEB/PAY, conciliació completa N:M, titularitat i acord UC074 per factura amb l'UC005. Una implementació provada en branca no significa desenvolupament complet, ni integració a main ni desplegament.
+
+
+## Addenda · coordinació atòmica dels journals (mateix 27/10)
+
+Publicat sif/src/Service/LateDiscountNotificationCoordinator.php amb tres entrades explícites: openAndQueue(), chooseAndQueue() i recordCanonicalAndQueue(). Cada entrada exigeix transacció oberta i només encola el seu esdeveniment després de l'ACK del journal real corresponent (LateDiscountChoiceJournal o LateDiscountCanonicalOutcomeJournal). Una excepció del journal o de l'outbox propaga l'error perquè el caller faci rollback. No crea ni valida una transacció bancària ni envia notificacions.
+
+Contracte de seqüenciació: sif/tests/Unit/LateDiscountNotificationCoordinatorContractTest.php, **16 PASS / 0 FAIL** locals amb dobles de journals i cua; comprova errors en verificació de consentiment, manca de certificat terminal i fallada d'encolat. **43 comprovacions locals** en total entre outbox i coordinador; 4 comprovacions de sintaxi PHP PASS. SHA de GitHub exactament iguals a les fonts provades: servei de coordinació bd7112e0f9f768bf1f6ee69ce63097e100e2ab05 i test f4492b56c6b3adeaba975e76c4fae8af2fc99181; servei outbox 670e414292a19359a010c2b96ddca2da33551dba i test 041b0e7d4556398e5c7de94e2d400772af441c88.
+
+Aquest coordinador **no està invocat per un productor/endpoint operatiu**: encara falten les fonts completes fiscal, monetària i d'identitat del pagador i el dispatcher; la integració E2E i el test amb PDO MySQL8 real continuen pendents. No activar res per aquest increment.
