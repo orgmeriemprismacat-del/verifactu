@@ -15,10 +15,10 @@
     },
     {
       "pr": 1363,
-      "head": "928cb5e5af96ff8f6e06069a81f86bdd10a0e79c",
-      "source_paths": 15,
+      "head": "6841be882d997ec0194707dd0fad595b0e65b8b0",
+      "source_paths": 19,
       "state": "OPEN/DRAFT/NOT_MERGED",
-      "note": "13 original PR changed paths (ca505), plus 2 governance paths at 1b778 = 15 unique paths; endpoint updated at 928cb5 without adding a path."
+      "note": "Historical 15 owner source paths at 928cb5; next +4 new paths at 6841be (HTTP unresolved runner and docs/evidence), workflow updated in-place; runtime endpoint blob unchanged."
     },
     {
       "pr": 1288,
@@ -35,7 +35,7 @@
     "latest_governance_adjustment": "3a4e07ba98a1307a0816bd4dc390ff482f73d449",
     "source_path_overlaps": 0,
     "source_files_from_initial_three_PRs": 36,
-    "current_owner_source_files": 38,
+    "current_owner_source_files": 42,
     "own_test_only_files": [
       "sif/tests/run-uc078-uc080-compose-smoke-no-db.php",
       "sif/tests/run-uc078-uc080-composition-gate.sh"
@@ -43,7 +43,14 @@
     "no_merge_commits": true,
     "no_runtime_reimplementation": true,
     "latest_runtime_adjustment": "960e0777c42dd86cd62e8fb1558cf2e831ef09e0",
-    "latest_http_endpoint_blob": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0"
+    "latest_http_endpoint_blob": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
+    "latest_owner_qa_source_sync": "112583b8170ef0f637c4ed836fce861a542ed7c5",
+    "latest_gate_commit": "097c4221fdc23386253cdf2284475268043b768c",
+    "newly_included_qa_gate_runner": {
+      "path": "sif/tests/run-uc080-unresolved-attempt-http-no-db.php",
+      "sha": "26bf2194cceb114ac58d0f33865aec56cfca0436"
+    },
+    "qa_gate_script_blob": "f261147558c75666543019e0cb7f9a1d4634c5ad"
   },
   "native_php_local": {
     "condition": "file-level exact Git blobs verified by git hash-object, with one synthetic InvoiceReadRepository fixture containing only its two actual unchanged main methods",
@@ -91,15 +98,22 @@
         "runtime_endpoint_blob": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0"
       },
       {
+        "path": "sif/tests/run-uc080-unresolved-attempt-http-no-db.php",
+        "blob": "26bf2194cceb114ac58d0f33865aec56cfca0436",
+        "pass": 87,
+        "method": "real PHP loopback HTTP + actual endpoint + SifAuditEventRepository + synthetic PDO/auth",
+        "scope": "auth rejection, ID, scope, no resource, logging, tamper/privacy and 503 on audit failure"
+      },
+      {
         "path": "sif/tests/run-uc078-uc080-compose-smoke-no-db.php",
         "blob": "b8a5851cb6d6b10a9d38a49b6694142c8192fc11",
         "pass": 17
       }
     ],
-    "total_pass": 163,
+    "total_pass": 250,
     "total_fail": 0,
-    "native_lint_files": 25,
-    "native_lint_pass": 25,
+    "native_lint_files": 27,
+    "native_lint_pass": 27,
     "php_errors_executed_on_full_checkout": false,
     "exploratory_extra_27_cases": "27/27 PASS for a local additional cross-service test not included in scripted gate; do not add to 163",
     "endpoint_redaction_test_repeated_after_latest_change": {
@@ -108,6 +122,20 @@
       "engine": "PHP 8.4.24",
       "exact_http_endpoint_blob": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
       "scope": "synthetic config throws pre-DB, NOT testing unresolved attempt audit once PDO exists"
+    },
+    "native_lint_scope": "27 local PHP sources in partial checkout; includes exact current owner PHP blobs and 2 main methods stub, not full repository",
+    "scripted_gate_status": "PASS exit=0 with --php-only; source SHA of staged gate f261147558c75666543019e0cb7f9a1d4634c5ad",
+    "native_php_loopback": {
+      "status": "PASS",
+      "assertions": 87,
+      "failed": 0,
+      "source_blob": "26bf2194cceb114ac58d0f33865aec56cfca0436",
+      "endpoint_blob": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
+      "audit_repo_blob": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+      "authentication": "synthetic",
+      "pdo": "synthetic",
+      "network": "loopback only",
+      "backend_database": "none"
     }
   },
   "static_source_gate": {
@@ -134,7 +162,7 @@
     "hosting PAY-DEV/TEST permissions and flags",
     "final custodied PDF QR optical read",
     "notification SMTP and AEAT",
-    "UC-080 newly approved unresolved-document attempt log to SifAuditEventRepository with real/synthetic PDO after successful DB bootstrap"
+    "real MySQL SifAuditEventRepository INSERT with durable transaction and actual authenticated HMAC, not covered by loopback mock"
   ],
   "deferred": [
     "physical crash test #696"
@@ -142,10 +170,11 @@
   "pending_decision_dependency": "UC-080 DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01 is approved only in PR #1363; endpoint code now in that PR HEAD 928cb5, but journal-specific native assertions not executed in this UC-078 subset.",
   "status": {
     "source_composition": "RESOLVED (Git tree verified, no path collisions, no merge)",
-    "selected_native_offline": "PASS",
+    "selected_native_offline": "PASS 250/250, PHP 8.4.24 partial checkout",
     "static_composition": "PASS",
-    "full_checkout_native": "NO EXECUTAT",
-    "release": "NO-GO"
+    "full_checkout_native": "NO EXECUTAT (CI steps absent, private full checkout unavailable)",
+    "release": "NO-GO",
+    "uc080_no_invoice_audit_loopback": "PASS 87/87, mocked PDO/HMAC, exact endpoint and journal implementation"
   },
   "restrictions": "No PR/main merge, FTP, deployment, database migrations, production records, flags, SMTP, AEAT or crash test"
 }
