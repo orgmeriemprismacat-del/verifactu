@@ -31,6 +31,7 @@ header('Content-Type: text/html; charset=utf-8');
 <p><label>Nom o raó social fiscal revisat del titular acreditat <input id="c-name" maxlength="180" autocomplete="off" required></label></p>
 <p><label>Identificador estable de petició (conservar per recuperar reintents) <input id="c-request" spellcheck="false" maxlength="36" required></label></p>
 <button id="c-preview" type="button">Revisar dret a saldo i titular</button>
+<button id="c-status-check" type="button">Consultar resultat amb la mateixa petició</button>
 <section id="c-review" hidden><h2>Confirmació econòmica</h2>
 <p id="c-summary"></p>
 <label><input id="c-consent" type="checkbox"> Confirmo el titular legal, el dret econòmic verificat i que el pagador ja va escollir saldo. Aquesta acció crea saldo real.</label>
