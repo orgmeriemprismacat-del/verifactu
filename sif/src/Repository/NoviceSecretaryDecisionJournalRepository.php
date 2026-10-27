@@ -128,6 +128,7 @@ final class NoviceSecretaryDecisionJournalRepository
         string $requestId,
         string $actorId
     ): array {
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
         $this->assertCommittedLegacy($legacyDb);
         return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId): array {
             $row = $this->owned($sifDb, $requestId, $actorId);
@@ -157,6 +158,7 @@ final class NoviceSecretaryDecisionJournalRepository
         string $requestId,
         string $actorId
     ): array {
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
         $this->assertCommittedLegacy($legacyDb);
         return $this->transaction($sifDb, function () use ($sifDb, $legacyDb, $requestId, $actorId): array {
             $row = $this->owned($sifDb, $requestId, $actorId);
@@ -189,6 +191,7 @@ final class NoviceSecretaryDecisionJournalRepository
         string $actorId,
         string $secretaryEmail
     ): array {
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
         $this->assertCommittedLegacy($legacyDb);
         // The secretary address must come from trusted server configuration,
         // never a browser-controlled field. Both recipient hashes are checked.
@@ -308,6 +311,7 @@ final class NoviceSecretaryDecisionJournalRepository
         string $actorId,
         string $reason
     ): array {
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
         $reason = strtoupper(trim($reason));
         if (!preg_match('/^[A-Z0-9_]{3,120}$/D', $reason)) {
             throw SifException::validation('Use a non-sensitive review reason code.');
