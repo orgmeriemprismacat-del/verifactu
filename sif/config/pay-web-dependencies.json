@@ -88,5 +88,9 @@
   "respostaPagamentPack.php",
   "inc/PackIntentResponseGuard.php",
   "inc/PackPaymentConfirmationPost.php",
-  "inc/GroupBillingHandoffPolicy.php"
+  "inc/GroupBillingHandoffPolicy.php",
+  "inc/Uc118GroupTierScopeGuard.php",
+  "inc/Uc118Uc091GroupHandoff.php",
+  "inc/Uc091GroupTierQuoteReader.php",
+  "inc/Uc091GroupTierQuotePolicy.php"
 ]
