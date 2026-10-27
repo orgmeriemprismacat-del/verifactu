@@ -1,0 +1,93 @@
+{
+  "use_case": "UC-016 GRUP, ordinary one-recipient payment, shared PACK boundary",
+  "date": "2026-10-27",
+  "state": "CODE_AND_OFFLINE_PHP_IMPLEMENTED_IN_DRAFT_NOT_MERGED",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1350,
+  "branch": "integration/uc016-main-safe-merge-20261027",
+  "baseline_main": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "baseline_candidate": "7252f8de382887e738a31d24110df7ab2fa198f6",
+  "code_candidate_before_evidence": "89cfc6fb4a77af964e21bb036ff4acb39aa0afe1",
+  "production_blobs": {
+    "sif/src/Service/SharedPaymentFractionIngressBoundary.php": {
+      "before": "5be28a7d33c89af5c2f8fe214779740428589c1b",
+      "after": "fc736033872592a7e548a6f04c76c67c1e64e33d"
+    },
+    "sif/src/Service/SharedSingleRecipientWorkerBoundary.php": {
+      "before": "b8331bdf0e9a54948b21cc32bde258a96209d0d",
+      "after": "58b424a4e911df41c9ece7ff80afc354d9dfc4cc"
+    }
+  },
+  "regression_blobs": {
+    "sif/tests/run-uc016-nested-recipient-map-ingress-no-db.php": "23473931f763a9726e9531e59e9adaac3290c4c3",
+    "sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php": "aea46ce19f818c1b66d25566a323016367fa5189"
+  },
+  "workflow": ".github/workflows/uc016-grup-funds-and-projection-no-db.yml",
+  "native_execution": {
+    "runtime": "PHP 8.4.24 CLI",
+    "environment": "isolated exact-Git-blob /mnt/data fixture, no full repository checkout",
+    "blob_verification": "git hash-object SHA-1 matches fetched GitHub blobs for the original and patched classes and test runner",
+    "external_actions": "none; no PDO connection, Redsys, SMTP, AEAT or HTTP",
+    "before_patch": {
+      "ordinary_ingress": {
+        "pass": 5,
+        "fail": 14
+      },
+      "frozen_worker_probe": {
+        "pass": 2,
+        "fail": 6
+      },
+      "note": "negative reproduction on original Git blobs; probes did not prove a real bank charge"
+    },
+    "after_patch": {
+      "versioned_pure_runner": {
+        "pass": 27,
+        "fail": 0,
+        "exit_code": 0
+      },
+      "supplementary_frozen_worker_probe": {
+        "pass": 8,
+        "fail": 0,
+        "exit_code": 0
+      },
+      "php_lint": [
+        "SharedPaymentFractionIngressBoundary.php",
+        "SharedSingleRecipientWorkerBoundary.php",
+        "run-uc016-nested-recipient-map-ingress-no-db.php"
+      ],
+      "note": "The supplementary worker probe overlaps eight assertions in the versioned runner; do not add it to its 27 PASS total."
+    }
+  },
+  "implemented_behaviour": [
+    "Ordinary PACK/GRUP input rejects hidden fiscal recipient maps, partitions and UC088_V1 markers under any nested array key, even when values are null/empty/false.",
+    "Frozen single-recipient worker applies the same recursive guard before its existing snapshot-specific checks.",
+    "Normal whole-GRUP/whole-PACK confirmation and unrelated commercial metadata remain accepted in pure tests.",
+    "Excessive input nesting still fails with 422; detected unsupported fiscal selections fail with 409.",
+    "Separate createRecipientScoped UC088_V1 path and fiscal/transactional behaviour unchanged; no flags enabled."
+  ],
+  "not_run": [
+    "Updated run-uc016-group-ownership-and-fraction-gates-no-db.php on full checkout with real RedsysGroupPaymentIntentService and fake PDO",
+    "Native whole-repo PHP lint, UC016+UC088 regression suite and builder --require-complete",
+    "MySQL8 locking/transactions, Redsys TEST signed callback, WEB-DEV PAY-DEV E2E",
+    "Actual postcommit WEB projection, outbox SMTP, AEAT, DDL, FTP and deployment"
+  ],
+  "ci_infrastructure": {
+    "sample_run_ids": [
+      40443290903,
+      40443291596,
+      40443291317
+    ],
+    "sample_job_ids": [
+      121988454503,
+      121988456282,
+      121988455077
+    ],
+    "sample_jobs_step_counts": [
+      0,
+      0,
+      0
+    ],
+    "interpretation": "These failing Actions jobs ran zero steps; they do not establish a PHP failure or passing release gate."
+  },
+  "go_no_go": "NO-GO main merge/release until full checkout, owner reviews, strict builder and DEV validation; no merge to main, DDL, flags, FTP or bank."
+}
