@@ -16,11 +16,12 @@ final class LateDiscountFiscalWorkflow
     public function __construct(
         private \PDO $db,
         private LateDiscountRecordedFiscalSource $source,
-        private LateDiscountFiscalRectificationHandoff $handoff
+        private ?LateDiscountFiscalRectificationHandoff $handoff
     ) {}
 
     public function preview(array $actor, string $case, string $invoice): array
     {
+        if ($this->handoff === null) throw new \LogicException('UC090 external payer cannot preview a new fiscal correction.');
         return $this->handoff->preview($actor, $case, $invoice);
     }
 
@@ -29,6 +30,7 @@ final class LateDiscountFiscalWorkflow
     {
         self::sha($fingerprint);
         self::sha($bindingFingerprint);
+        if ($this->handoff === null) throw new \LogicException('UC090 external payer cannot issue a fiscal correction.');
         if ($this->db->inTransaction()) throw new \LogicException('UC090 fiscal confirmation cannot borrow a transaction.');
         $lock = 'sif:uc090:fiscal:' . substr(hash('sha256', $case . '|' . $invoice), 0, 40);
         $stmt = $this->query('SELECT GET_LOCK(?, 5)', [$lock]);
@@ -91,6 +93,11 @@ final class LateDiscountFiscalWorkflow
         $result = $this->readLockedStatus($case, $invoice, $binding);
         $result['locked_intake'] = $binding['locked_intake'];
         $result['locked_grant'] = $binding['locked_grant'];
+        $result['locked_fiscal_context'] = [
+            'decision_event_uuid'=>$binding['decision_event_uuid'],
+            'correction'=>$binding['correction'],
+            'source_environment'=>$binding['source_environment'],
+        ];
         return $result;
     }
 
