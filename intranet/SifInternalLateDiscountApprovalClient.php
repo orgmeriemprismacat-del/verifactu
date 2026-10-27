@@ -21,7 +21,7 @@ final class SifInternalLateDiscountApprovalClient
     public function prepare(string $actor, array $roles, array $payload): array
     {
         if (preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D', $actor) !== 1
-            || !in_array($payload['action'] ?? null, ['readiness','preview','approve'], true)) {
+            || !in_array($payload['action'] ?? null, ['readiness','preview','approve','reviewed-preview','prepare-and-approve'], true)) {
             throw new InvalidArgumentException('UC090 signed approval is invalid.', 422);
         }
         $canonicalRoles = [];
