@@ -41,6 +41,10 @@ No es modifica `original/` ni `codi-drive/`, ni el model fiscal, numeració, fac
 
 **TOTAL actual reexecutat del perímetre pur UC-078: 69/69 PASS, 6/6 lint.** Els 51 controls previs s'han reexecutat sobre **el nou blob** `e621acd9`, no es tracta només de sumar resultats antics. Els 8 FAIL del baseline són reproduccions esperades, no FAIL pendents després de la correcció.
 
+## Comprovació de CI — sense resultat PHP atribuïble
+
+El commit d'aquest increment ha generat el workflow [UC-078 PDF custody run 40446698269](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40446698269): **`status=completed`, `conclusion=failure`**, job `uc078-pdf-custody` amb **`steps=null`** a la resposta GitHub disponible. Sense passos ni stdout/stderr de PHP no es pot afirmar que hagi fallat una prova ni declarar CI PASS; **EXECUCIÓ NADIUA DE GITHUB ACTIONS NO ACREDITADA**. Els 69/69 PASS i 6/6 lint precedents són execucions PHP locals sobre blobs exactes, no aquest run. No demanar ni forçar merge per aquest estat.
+
 ## Recorregut i dependències preservats
 
 **Emissió `InvoiceService`** → `document_job` PDF dins commit → **worker CLI només PDF** → renderer amb QR i snapshot → custòdia privada/hash immutables → metadata `READY/ARCHIVED` → **INTRANET autenticada i HMAC** → `DocumentDownloadId` estricte → policy PDF+identitat+scope sense àlies → lectura privada SHA-256 → auditoria durable (correcció #1363, no main) → bytes al client. Erros de permisos/document no reemeten ni refan PDF; els jobs terminalitzats segueixen el seu circuit de recuperació, amb crash #696 ajornat.
