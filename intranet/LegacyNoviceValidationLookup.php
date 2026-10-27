@@ -31,12 +31,10 @@ final class LegacyNoviceValidationLookup
         }
 
         $db = new mysqli($servidor, $usuari, $pw, $bbdd);
-        if ($db->connect_errno) {
-            throw new RuntimeException('Could not connect to legacy web database');
-        }
-
         try {
-            $db->set_charset('utf8mb4');
+            if ($db->connect_errno || !$db->set_charset('utf8mb4')) {
+                throw new RuntimeException('Could not establish a trusted UTF-8 WEB connection');
+            }
             $stmt = $db->prepare(
                 "SELECT r.VALIDAT
                  FROM recent_titulat r
@@ -49,18 +47,20 @@ final class LegacyNoviceValidationLookup
             }
 
             try {
-                $stmt->bind_param('i', $idInsc);
-                if (!$stmt->execute()) {
+                if (!$stmt->bind_param('i', $idInsc) || !$stmt->execute()) {
                     throw new RuntimeException('Could not execute novice validation lookup');
                 }
 
-                $stmt->store_result();
+                if (!$stmt->store_result()) {
+                    throw new RuntimeException('Could not buffer JASOM novice validation status');
+                }
                 if ($stmt->num_rows !== 1) {
                     throw new RuntimeException('A single JASOM novice validation row is required');
                 }
 
-                $stmt->bind_result($status);
-                $stmt->fetch();
+                if (!$stmt->bind_result($status) || $stmt->fetch() !== true) {
+                    throw new RuntimeException('Could not read JASOM novice validation status');
+                }
 
                 if (!in_array($status, [0, 1, 2, '0', '1', '2'], true)) {
                     throw new RuntimeException('Invalid novice validation status');
