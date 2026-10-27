@@ -81,6 +81,12 @@ final class Uc091GroupInvoicePayloadVerifier
                 }
             }
         }
+        // Relation metadata is also an economic/fiscal attribution surface.
+        // Matching invoice lines alone cannot prevent a separate relation from
+        // pointing to a different group or an unrelated enrollment.
+        self::assertFrozenRelations(
+            $payload['relations'] ?? null, $byInscription, self::id($sourceParts[1])
+        );
         if (count($seen) !== count($byInscription)
             || self::cents($totals['import_base'] ?? null) !== $expectedGross
             || self::cents($totals['discount'] ?? null) !== $expectedDiscount
@@ -102,6 +108,46 @@ final class Uc091GroupInvoicePayloadVerifier
             || (int) $paidDigits >= $expectedNet
             || $requested > $expectedNet - (int) $paidDigits) {
             throw new \DomainException('UC091 requested payment exceeds the frozen uncovered balance');
+        }
+    }
+
+    /**
+     * Validate that the fiscal provenance graph is exactly the accepted
+     * group plus its frozen enrollment set, independently of row order.
+     * Do not infer authorization of a payer or bank funds from this relation.
+     *
+     * @param array<int, array{0:int,1:int,2:int}> $byInscription
+     */
+    private static function assertFrozenRelations(mixed $relations, array $byInscription, int $idpag): void
+    {
+        if (!is_array($relations) || !array_is_list($relations)
+            || count($relations) !== count($byInscription) + 1) {
+            throw new \DomainException('UC091 fiscal relation count differs from frozen group membership');
+        }
+        $seenGroup = false;
+        $seenMembers = [];
+        foreach ($relations as $relation) {
+            if (!is_array($relation) || self::id($relation['idpag'] ?? null) !== $idpag) {
+                throw new \DomainException('UC091 fiscal relation targets a different group payment');
+            }
+            $relationId = self::id($relation['source_id'] ?? null);
+            $relationType = $relation['source_type'] ?? null;
+            if ($relationType === 'GRUP') {
+                if ($seenGroup || $relationId !== $idpag) {
+                    throw new \DomainException('UC091 fiscal group relation is missing or duplicated');
+                }
+                $seenGroup = true;
+                continue;
+            }
+            if ($relationType !== 'INSCRIPCIO'
+                || !isset($byInscription[$relationId])
+                || isset($seenMembers[$relationId])) {
+                throw new \DomainException('UC091 fiscal member relation differs from accepted enrollment');
+            }
+            $seenMembers[$relationId] = true;
+        }
+        if (!$seenGroup || count($seenMembers) !== count($byInscription)) {
+            throw new \DomainException('UC091 incomplete frozen group fiscal relations');
         }
     }
 
