@@ -17,6 +17,12 @@ final class InternalApiRequestRepository
         string $bodyHash,
         \DateTimeImmutable $requestedAt
     ): void {
+        // A replay claim must be durable before a signed action is allowed.
+        // Reject caller-owned transactions whose later rollback would erase it.
+        if ($db->inTransaction()) {
+            throw SifException::unavailable('Internal API replay journal requires autocommit');
+        }
+
         try {
             $statement = $db->prepare(
                 'INSERT INTO internal_api_request (
@@ -44,6 +50,11 @@ final class InternalApiRequestRepository
                     throw SifException::conflict('Internal API request replay detected');
                 }
                 throw SifException::unavailable('Internal API replay journal write failed');
+            }
+            // With autocommit disabled, INSERT may start an implicit
+            // transaction even when inTransaction() was initially false.
+            if ($db->inTransaction()) {
+                throw SifException::unavailable('Internal API replay journal is not committed');
             }
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() === '23000') {
