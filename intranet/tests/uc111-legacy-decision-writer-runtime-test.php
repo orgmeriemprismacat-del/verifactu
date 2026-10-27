@@ -82,7 +82,7 @@ final class Uc111WriterStatement
             throw new LogicException('Unexpected prepared parameter contract.');
         }
         $this->params = &$params;
-        return true;
+        return !isset($this->db->faults[$this->select ? 'bind_select' : 'bind_update']);
     }
     public function execute(): bool
     {
@@ -98,8 +98,11 @@ final class Uc111WriterStatement
         }
         return true;
     }
-    public function store_result(): bool { return true; }
-    public function bind_result(mixed &$result): bool { $this->result = &$result; return true; }
+    public function store_result(): bool { return !isset($this->db->faults['store_select']); }
+    public function bind_result(mixed &$result): bool {
+        $this->result = &$result;
+        return !isset($this->db->faults['bind_result_select']);
+    }
     public function fetch(): bool
     {
         if (isset($this->db->faults['fetch'])) { return false; }
@@ -170,8 +173,10 @@ foreach ([null, false, true, '', 'invalid', '1invalid', '2invalid', '01', '+1', 
         });
 }
 
-foreach ([['prepare_select' => true], ['execute_select' => true], ['rows' => 0], ['rows' => 2],
-    ['fetch' => true], ['prepare_update' => true], ['execute_update' => true], ['affected' => 0],
+foreach ([['prepare_select' => true], ['bind_select' => true], ['execute_select' => true],
+    ['store_select' => true], ['bind_result_select' => true], ['rows' => 0], ['rows' => 2],
+    ['fetch' => true], ['prepare_update' => true], ['bind_update' => true],
+    ['execute_update' => true], ['affected' => 0],
     ['affected' => 2], ['commit' => true]] as $faults) {
     $test('rollback ' . json_encode($faults), static function () use ($writer, $check, $closed, $faults): void {
         $db = new mysqli('0', $faults);
