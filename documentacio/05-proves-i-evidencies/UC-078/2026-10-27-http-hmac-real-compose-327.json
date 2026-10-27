@@ -1,0 +1,140 @@
+{
+  "uc": "UC-078 (QA dependency UC-080)",
+  "date": "2026-10-27",
+  "artifact": "Actual HMAC signed loopback end-to-end + canonical document service under synthetic PDO",
+  "branch": "qa/uc078-uc080-1288-composed-20261027",
+  "snapshot_sources": {
+    "main": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+    "pr_1362": "d41ad866322e40b9d7fab9b84ded91bcd5953b18",
+    "pr_1363": "ece05fb427379afc3014e7cc4872d64239510f25",
+    "pr_1288": "cf83a7342489aebb0f5b21fe64afca345a5ce0a9",
+    "note": "Subsequent UC-080 commits adding the separate owner 91-case runner are outside this pinned executable snapshot. No merge of PRs."
+  },
+  "exact_git_blobs": {
+    "signed_endpoint": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
+    "authenticator": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+    "scope_resolver": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+    "document_policy": "e621acd99ff446c56468b4180df55cc8ecbebcd7",
+    "document_service": "bb7b6d220841dfe3f349304e77dba3832124927f",
+    "anti_replay_repo": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+    "document_audit_repo": "cff17f5b7b12e48ee994543d4d757f0a7ad30856",
+    "unresolved_audit_repo": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+    "private_document_reader": "903738a2ce356cc0ea37dddfd47c9f257a855202",
+    "new_test": "1bb44560ea82bb95c9c7fa7ca4b300040b98b145",
+    "composed_runner": "8735386fd6b890930d30dc7238b146529840f020",
+    "owner_uc080_hmac_test": "d842ca727cd3567c14e62a8d83a0657e5721a7de",
+    "owner_uc080_rollback_test": "d3d4b1db863a7ddb514441001dcf58628bb19a3d"
+  },
+  "actual_execution": {
+    "system": "local PHP 8.4.24 CLI",
+    "transport": "real HTTP 1.1 loopback 127.0.0.1 / temporary PHP built-in server",
+    "auth": "actual InternalApiAuthenticator using fresh synthetic HMAC secret and signed request ID",
+    "audit": "real SifAuditEventRepository + FiscalDocumentAccessRepository with synthetic file-backed PDO and PDOStatement",
+    "identity": "actual InternalInvoiceScopeResolver + document authorization policy",
+    "storage": "real PrivateDocumentStore with temporary synthetic PDF bytes",
+    "database": "no database driver/server; InvoiceReadRepository fixture with its two exercised real methods only",
+    "command": "bash sif/tests/run-uc078-uc080-composition-gate.sh --php-only",
+    "exit_code": 0,
+    "suites": [
+      {
+        "runner": "run-uc078-recipient-pdf-only-no-db.php",
+        "pass": 16
+      },
+      {
+        "runner": "run-uc078-document-invoice-binding-no-db.php",
+        "pass": 20
+      },
+      {
+        "runner": "run-uc078-invoice-scope-aliases-no-db.php",
+        "pass": 18
+      },
+      {
+        "runner": "run-uc078-download-scope-no-db.php",
+        "pass": 15
+      },
+      {
+        "runner": "run-uc078-download-composed-no-db.php",
+        "pass": 26
+      },
+      {
+        "runner": "run-uc080-document-access-no-db.php",
+        "pass": 17
+      },
+      {
+        "runner": "run-uc080-hmac-claim-no-db.php",
+        "pass": 19
+      },
+      {
+        "runner": "run-uc080-real-hmac-no-db.php",
+        "pass": 34
+      },
+      {
+        "runner": "run-uc080-http-errors-no-db.php",
+        "pass": 15
+      },
+      {
+        "runner": "run-uc080-unresolved-attempt-http-no-db.php",
+        "pass": 87
+      },
+      {
+        "runner": "run-uc078-uc080-real-hmac-http-no-db.php",
+        "pass": 43
+      },
+      {
+        "runner": "run-uc078-uc080-compose-smoke-no-db.php",
+        "pass": 17
+      }
+    ],
+    "total_pass": 327,
+    "total_fail": 0,
+    "native_php_lint_partial_sources": {
+      "pass": 29,
+      "fail": 0,
+      "excluded": [
+        "two local exploratory scripts not in the QA branch"
+      ]
+    },
+    "new_http_hmac_covers": [
+      "GET 405 and POST >128KiB 413 before SQL/HMAC",
+      "signed valid PDF: 200 original SHA-verified bytes, PDF MIME, no-store",
+      "successful claim and fiscal_document_access ALLOWED; no duplicated transversal journal",
+      "exact signed request-id replay: 409 and classified unresolved audit",
+      "tampered HMAC 401 without actor or untrusted request-id leaked to audit",
+      "signed malformed JSON/identifier 422 and categorized audit",
+      "signed MINIMAL scope 403, XML/QR/BIN with FULL 403",
+      "CREATED document 503, changed hash 409",
+      "unknown document 404 with no invented fiscal UUID",
+      "failed claim, failed document audit, failed unresolved audit all fail-closed and redact 5xx"
+    ]
+  },
+  "historical_static_gate": {
+    "status": "PASS_HISTORICAL",
+    "checks": 40,
+    "scope": "V8 recomputation of PR #1288 static preflight over initial composition tree, not Node native on current complete checkout"
+  },
+  "not_executed": [
+    "full private GitHub checkout + entire PHP/Node suite of PR #1288",
+    "actual MySQL 8 PDO/integrity/grants/autocommit/concurrency",
+    "HTTP signed against real hosting and INTRANET end-user session",
+    "real company/student/representative ACL and token revocation",
+    "optical QR reading from final issued PDF in target environment",
+    "effective GitHub Actions CI (failed workflows had no steps, no PHP assertion diagnostics)",
+    "SMTP and AEAT end-to-end"
+  ],
+  "deferred": "physical crash recovery test #696, expressly deferred",
+  "owner_boundaries": {
+    "uc_078_pr_1362": "format/UUID/scope policy; this QA does not modify its code",
+    "uc_080_pr_1363": "HTTP/authentication/claim/audit; this QA does not modify its runtime code",
+    "pr_1288": "preflight/mutation and legacy offline runners, unchanged",
+    "own_branch": "only the new cross-service synthetic runner, QA gate and evidence"
+  },
+  "status": {
+    "local_signed_http_integration": "PASS 43/43",
+    "local_composed_pure_and_loopback": "PASS 327/327",
+    "local_lint": "PASS 29/29",
+    "full_checkout_node": "NO EXECUTAT",
+    "mysql_and_host": "NO EXECUTAT",
+    "main_merged": false,
+    "release_ready": false
+  }
+}
