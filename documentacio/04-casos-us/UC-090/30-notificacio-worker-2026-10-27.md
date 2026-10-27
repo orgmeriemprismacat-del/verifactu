@@ -24,7 +24,7 @@ El CLI recupera secrets a través de `config/load-runtime-secrets.php` abans d'a
 
 Ara el worker resol el principal verificat **abans de BEGIN**, només com a identitat candidata, i després sota la transacció de matrícula torna a bloquejar la identitat viva **abans del mandat**, seguint l'ordre de `LateDiscountPayerAuthority`. El mandat es revalida contra la mateixa vinculació, hash, titular i prova privada; una revocació o canvi entre prelectura i lock es rebutja abans de reclamar `SENDING`. El test `LateDiscountNotificationWorkerContractTest.php` s'ha actualitzat amb un doble PDO que rebutja resolució d'identitat dins transacció, inversió de locks i substitució del mandat.
 
-**Evidència d'aquest sublot:** codi i test publicats, comparats a GitHub, **regressió del worker modificat encara no executada** en aquesta continuació. Els **24 PASS** del worker citats a l'apartat anterior corresponen al **blob anterior**, no es poden adjudicar al blob nou. MySQL8 i SMTP real ajornats.
+**Evidència actualitzada d'aquest sublot:** la regressió del worker **modificat** s'ha executat localment amb PHP 8.4.24: **26 PASS / 0 FAIL**, sintaxi PHP PASS, blobs exactes de GitHub comprovats amb `git hash-object` (worker `01454c5aea93bd5abbe969c1d718a24634a5caba`, test `fb9f061377c2e6c27447e6905170968f512f3439`, plantilla SMTP `b9494f7e7a3b82d3161560007996da6d5284ef89`). Les 26 comprovacions substitueixen les 24 del worker antic; **no sumar 24+26** com si fossin tests independents. Identitat UC102 i mandat simulats amb FakePDO, no MySQL8 ni SMTP real. Distingir clarament `PROVAT LOCALMENT` de `VERIFICAT AL HOSTING`.
 
 ## Límits funcionals que continuen pendents
 
