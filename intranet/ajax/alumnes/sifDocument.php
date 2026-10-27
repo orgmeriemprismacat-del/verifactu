@@ -112,8 +112,12 @@ try {
     // response bytes are PDF. Do not hand mismatched or synthetic content to
     // a browser even if MIME, type and document ID claim a valid PDF.
     // Authoritative custody/hash/audit remain on PAY (UC-078/080).
-    if (!str_starts_with($bytes, '%PDF-')) {
-        throw new RuntimeException('Invalid fiscal PDF signature', 502);
+    if (!str_starts_with($bytes, '%PDF-')
+        || preg_match('/%%EOF[ \\t\\r\\n]*\\z/', $bytes) !== 1) {
+        // The PAY producer already validates the closing marker. Repeat this
+        // check at the browser proxy: a truncated/mislabeled upstream body
+        // must not escape as a seemingly complete fiscal invoice.
+        throw new RuntimeException('Invalid fiscal PDF envelope', 502);
     }
 
     $filename = 'factura-document-' . $documentId . '.pdf';
