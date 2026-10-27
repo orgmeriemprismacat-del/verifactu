@@ -75,7 +75,8 @@ class SifInternalDocumentClient
 
         $headers = [
             'Content-Type: application/json; charset=utf-8',
-            'Accept: application/octet-stream, application/pdf, application/xml, image/png',
+            // DEC-UC078: only the fiscal PDF with embedded QR is deliverable.
+            'Accept: application/pdf',
             'X-SIF-Key-Id: ' . $this->keyId,
             'X-SIF-Timestamp: ' . $timestamp,
             'X-SIF-Request-Id: ' . $requestId,
