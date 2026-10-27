@@ -66,18 +66,18 @@ foreach (array_slice($argv, 1) as $arg) {
     }
 }
 if ($limit < 1 || $limit > 100
-    || ($uuid !== null && preg_match('/^[0-9a-f-]{36}$/D', $uuid) !== 1)
+    || ($uuid !== null && !PrivatePaymentNotificationWorker::validNotificationUuid($uuid))
     || ($retryPreSend === null && $reconcileAccepted === null
         && ($operator !== '' || $reason !== '' || $attempt !== ''
             || $providerRef !== '' || $evidenceRef !== ''))
     || ($retryPreSend !== null && (
-        preg_match('/^[0-9a-f-]{36}$/D', $retryPreSend) !== 1
+        !PrivatePaymentNotificationWorker::validNotificationUuid($retryPreSend)
         || $reconcileAccepted !== null || $uuid !== null || $sendReal
         || $operator === '' || $reason === '' 
         || $attempt !== '' || $providerRef !== '' || $evidenceRef !== ''
     ))
     || ($reconcileAccepted !== null && (
-        preg_match('/^[0-9a-f-]{36}$/D', $reconcileAccepted) !== 1
+        !PrivatePaymentNotificationWorker::validNotificationUuid($reconcileAccepted)
         || $retryPreSend !== null || $uuid !== null || $sendReal || $operator === ''
         || $reason !== '' || $attempt === '' || $providerRef === '' || $evidenceRef === ''
     ))) {
