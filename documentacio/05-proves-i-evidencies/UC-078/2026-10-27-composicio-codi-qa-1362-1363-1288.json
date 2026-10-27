@@ -16,9 +16,9 @@
     {
       "pr": 1363,
       "head": "6841be882d997ec0194707dd0fad595b0e65b8b0",
-      "source_paths": 19,
+      "source_paths": 18,
       "state": "OPEN/DRAFT/NOT_MERGED",
-      "note": "Historical 15 owner source paths at 928cb5; next +4 new paths at 6841be (HTTP unresolved runner and docs/evidence), workflow updated in-place; runtime endpoint blob unchanged."
+      "note": "13 original paths +2 governance paths +3 new files (unresolved runner, dossier03, evidence); workflow and README updated in place. Current 1363 HEAD 6841be88."
     },
     {
       "pr": 1288,
@@ -35,7 +35,7 @@
     "latest_governance_adjustment": "3a4e07ba98a1307a0816bd4dc390ff482f73d449",
     "source_path_overlaps": 0,
     "source_files_from_initial_three_PRs": 36,
-    "current_owner_source_files": 42,
+    "current_owner_source_files": 41,
     "own_test_only_files": [
       "sif/tests/run-uc078-uc080-compose-smoke-no-db.php",
       "sif/tests/run-uc078-uc080-composition-gate.sh"
@@ -48,9 +48,20 @@
     "latest_gate_commit": "097c4221fdc23386253cdf2284475268043b768c",
     "newly_included_qa_gate_runner": {
       "path": "sif/tests/run-uc080-unresolved-attempt-http-no-db.php",
-      "sha": "26bf2194cceb114ac58d0f33865aec56cfca0436"
+      "sha": "26bf2194cceb114ac58d0f33865aec56cfca0436",
+      "path_owner_pr": 1363
     },
-    "qa_gate_script_blob": "f261147558c75666543019e0cb7f9a1d4634c5ad"
+    "qa_gate_script_blob": "f261147558c75666543019e0cb7f9a1d4634c5ad",
+    "qa_only_files_count": 4,
+    "qa_only_files": [
+      "sif/tests/run-uc078-uc080-compose-smoke-no-db.php",
+      "sif/tests/run-uc078-uc080-composition-gate.sh",
+      "documentacio/04-casos-us/UC-078/19-composicio-qa-tres-pr-2026-10-27.md",
+      "documentacio/05-proves-i-evidencies/UC-078/2026-10-27-composicio-codi-qa-1362-1363-1288.json"
+    ],
+    "current_total_changed_paths": 45,
+    "initial_owner_source_files": 36,
+    "new_owner_source_files_after_initial": 5
   },
   "native_php_local": {
     "condition": "file-level exact Git blobs verified by git hash-object, with one synthetic InvoiceReadRepository fixture containing only its two actual unchanged main methods",
