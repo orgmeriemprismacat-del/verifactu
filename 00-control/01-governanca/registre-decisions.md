@@ -2946,6 +2946,57 @@ La responsable indica «continua fins a acabar amb la implementació del cas». 
 
 **Addenda final UC087/40:** main ha avançat fins 1cd9bfc12737c71e136ea03cd64bdfa88291f2b4, preservat amb 9e094624ddeda676a4c8866a4cef13c3e86a64b4. L’adaptació bbe249748 conserva document/tipus/emissor i fingerprintWEB→SIF del nou pending, sense activar-lo. [Revisió final](../../documentacio/04-casos-us/UC-087/40-revisio-i-integracio-main-2026-10-26.md), 19 suites V8 sobre 107 fonts i 51+13+19 tests Python de fonts/models; GO d’integració ordinària amb SHA esperat, no GO operatiu. Proves natives/DDL/desplegament i decisions no aprovades continuen pendents.
 
+## 2026-10-27 · DEC-UC029-AUDITORIA-2026-10-27-01 · Alta de saldo monetari
+
+**Encàrrec exprés de la responsable:** «audita i implementa el cas d'us 029».
+Autoritza auditoria, correccions i proves locals; no una nova regla fiscal ni
+l'activació de saldo real. S'aplica la separació monetari/promocional de
+DEC-USOC-JASOM-SALDOS-2026-10-15-01. Contracte tècnic: alta auditada amb K,
+imports exactes, identificadors no truncats, procedència limitada a la factura
+origen declarada i UUID_CREDIT reutilitzable en aplicacions parcials.
+Alternatives descartades: arrodonir imports, consumir lots d'un altre pagador,
+tractar el saldo com un rebut bancari d'un sol ús o duplicar executors de baixa/canvi.
+[Dossier i pendents](../../documentacio/04-casos-us/UC-029/README.md).
+DOCUMENTAT/IMPLEMENTAT localment; PROVAT segons evidència del dossier;
+HOSTING/DESPLEGAMENT no. Titular bancari, consentiment, UI completa i dependència
+UC-090/#1295 no es declaren resolts; no s'inventa aprovació fiscal.
+
+## 2026-10-27 · DEC-UC029-COMPLECIO-2026-10-27-02 · Acabar el circuit d’alta
+
+**Encàrrec exprés de la responsable:** «acaba la implementacio», després de
+l’auditoria inicial. Es completa el desenvolupament local de previsualització,
+aprovació comptable del titular, consentiment, confirmació, recuperació i revisió
+manual, amb pantalla/API/CLI i rols configurats al servidor. Es reutilitzen les
+regles de diners reals i proves de titularitat de la fitxa UC029 i
+DEC-USOC-JASOM-SALDOS-2026-10-15-01: no deduir titular de receptor/alumne, no
+inventar verificació bancària, no convertir promocions en diners.
+
+Identitat de dret derivada de la liquidació fiscal autoritativa, K no lliure,
+proposta versionada i hash immutable després de confirmació. El journal reutilitza
+sif_audit_event i els locks MySQL; no crea un esquema paral·lel. Es retira la via
+operativa de CLI d’alta genèrica: també exigeix el workflow complet. Alternatives
+descartades: formulari que crida createCredit sense acreditació, consentiment per
+defecte, clau aleatòria de navegador o dues fonts econòmiques de saldo.
+[Dossier vigent](../../documentacio/04-casos-us/UC-029/02-implementacio-completa-2026-10-27.md).
+
+**SUPERADA PARCIALMENT PER -02** la nota de -01 que deixava pendents pantalla,
+autorització i acreditació comptable de titularitat/consentiment en aquest circuit.
+No supera la necessitat d’evidència privada real, la fiscalitat dels expedients,
+la dependència del consumidor UC090/#1295 ni l’aprovació d’activació/desplegament.
+DOCUMENTAT/IMPLEMENTAT localment; PROVAT segons evidència; no CI/hosting ni deploy.
+
+## 2026-10-27 · DEC-UC029-INTEGRACIO-MAIN-2026-10-27-03 · Fusió autoritzada condicionada
+
+**Aprovació expressa de la responsable:** «si esta tot implementat, fusiona amb
+el main». Autoritza revisar, preservar el main concurrent, repetir les proves
+pertinents i fusionar ordinàriament el circuit UC029 desenvolupat. No autoritza
+saltar proteccions de GitHub, forçar refs, activar gates, desplegar o operar diners.
+El tancament és del contracte UC029 documentat a -02; UC090 i els altres processos
+consumidors, evidències comptables reals, validació fiscal i hosting conserven
+els seus estats independents. [Revisió d’integració](../../documentacio/04-casos-us/UC-029/03-integracio-main-2026-10-27.md).
+La candidata i les proves del main reconciliat es registraran abans de la fusió;
+no es dedueix CI PASS de les proves locals ni es reclassifiquen errors previs.
+
 ## 2026-10-27 · UC-029a · Auditoria i correcció tècnica del contracte existent
 
 Encàrrec de la responsable: «audita i implementa el cas d'us uc-029a».

@@ -239,6 +239,18 @@ final class CreditBalanceActionServiceTest
         )->fetchColumn());
     }
 
+    public function testUnkeyedAuditedCreditIsRejectedWithoutCreatingValue(): void
+    {
+        $db = TestDatabase::fresh();
+        Assert::throws(SifException::class, fn () => $this->actionService($db)->createCredit(
+            $this->audit('uc029-no-key', 'uc029-no-key-correlation'),
+            ['holder_type' => 'STUDENT', 'holder_name' => 'Client Exemple',
+                'source_type' => 'BAIXA', 'amount' => '80.00']
+        ), 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
+        Assert::same(['REQUESTED', 'REJECTED'], $db->query('SELECT RESULT FROM payment_action_event ORDER BY ID')->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
     private function actionService(\PDO $db): CreditBalanceActionService
     {
         $credits = new CreditBalanceService(

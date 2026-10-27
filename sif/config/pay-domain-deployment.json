@@ -1218,7 +1218,11 @@
     "src/Service/FiscalNoEffectSourceVerifier.php",
     "src/Service/InternalFiscalNoEffectScopeResolver.php",
     "src/Service/FiscalCancellationWorkflow.php",
-    "src/Service/FiscalCancellationExecutionEvidence.php"
+    "src/Service/FiscalCancellationExecutionEvidence.php",
+    "public/api/credits/create.php",
+    "src/Service/CreditCreationRequest.php",
+    "src/Service/CreditCreationSourceResolver.php",
+    "src/Service/CreditCreationWorkflow.php"
   ],
   "webFiles": [
     ".htaccess",

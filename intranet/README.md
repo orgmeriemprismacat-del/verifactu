@@ -176,3 +176,16 @@ El preflight de `alumnes-factura.php` NO accepta simplement una còpia no buida 
 ## UC-008 · Candidata sobre main amb entrades desactivades
 
 La consolidació de #315 conserva client signat sense redireccions, token de launch, pàgina, dos AJAX, CSS/JS i proves. `SifIncidentPanelRuntimeGate` retorna **503 abans de carregar sessió** amb flag absent/0 o fora de DEV; flag exacta 1 i bootstrap present són requisits tècnics, no aprovació per activar. **Preparació desactivada; NO-GO d'activació/desplegament**. Lint de 7 PHP i runner aïllat: 44 PASS / 0 FAIL en PHP 8.3.6; blobs comprovats. JavaScript syntax passa; sessió/HTTP/E2E pendents. [Procedència, gate i bloquejos](../00-control/04-auditories/2026-10-12-pr-315-overlay-disabled.md).
+
+
+## UC-029 — alta de saldo monetari i revisió manual (27/10/2026)
+
+`saldos-crear.php`, enllaçada des de `factura-tractament.php` quan el canal està
+habilitat, ofereix previsualització, confirmació, recuperació i revisió de saldos
+antics. Reutilitza sessió/permisos de factura i afegeix CSRF de finalitat pròpia;
+`ajax/alumnes/sifCrearSaldo.php` firma el contracte SIF fix amb actor/rol servidor.
+[Contracte, límits i evidències](../documentacio/04-casos-us/UC-029/README.md).
+Manifest de fonts/dependències: `config/credit-creation-deployment.json`.
+Configuració inerta: `config/credit-creation.runtime.example.ini`; UI/API OFF.
+No s’ha desplegat ni activat. Les proves de navegador no substitueixen la
+verificació de la sessió corporativa real, les evidències comptables ni DEV/PRE.
