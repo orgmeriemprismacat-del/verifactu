@@ -9,6 +9,7 @@ const read = x => fs.readFileSync(path.join(root, x), 'utf8');
 const group = read('web/DescompteGrup.php');
 const guard = read('web/inc/Uc118GroupCurrentPriceGuard.php');
 const storageGuard = read('web/inc/Uc118GroupStorageEngineGuard.php');
+const editionDetails = read('web/inc/Uc118GroupEditionDetailsReader.php');
 const endpoint = read('web/ajax/enviaDades_DescompteGrup.php');
 const addMemberEndpoint = read('web/ajax/afegirAlumne_desompteGrup.php');
 const previewEndpoint = read('web/ajax/mostrar_resum_dades_descompte_grup.php');
@@ -67,6 +68,17 @@ assert.match(group, /uc107GroupBatch->assertOwned\(\)/);
 const enginePreflight = upload.indexOf('Uc118GroupStorageEngineGuard::assertReady(');
 assert.ok(enginePreflight >= 0 && enginePreflight < reserve,
   'writer must check all WEB InnoDB engines before reserving IDPAG');
+const editionRead = upload.indexOf('Uc118GroupEditionDetailsReader::read(');
+assert.ok(editionRead > preflight && editionRead < reserve,
+  'unique authoritative course edition read must precede IDPAG');
+assert.equal((upload.match(/Uc118GroupEditionDetailsReader::read\\(/g) || []).length, 1,
+  'course details are read only once per group enrollment');
+assert.doesNotMatch(upload, /SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=\\?/,
+  'legacy unchecked course detail SQL was removed');
+assert.match(editionDetails, /AND ID_PREU = \\?/);
+assert.match(editionDetails, /LIMIT 2/);
+assert.match(editionDetails, /\\$stmt->fetch\\(\\) !== null \\|\\| \\$stmt->errno !== 0/);
+
 assert.match(storageGuard, /private const REQUIRED_TABLES/);
 assert.match(storageGuard, /\\$result->fetch_assoc\\(\\)/);
 assert.match(storageGuard, /if \\(\\$row === null\\)/);
