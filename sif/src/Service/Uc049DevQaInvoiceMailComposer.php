@@ -128,8 +128,15 @@ final class Uc049DevQaInvoiceMailComposer
                 throw SifException::conflict('UC049 QA fiscal document has changed since enqueue');
             }
             $stmt = $db->prepare('SELECT BILLING_EMAIL, NUM_VISIBLE FROM factura WHERE UUID_FACTURA = ?');
-            $stmt->execute([$invoiceUuid]);
+            if (!$stmt instanceof \PDOStatement || !$stmt->execute([$invoiceUuid])) {
+                throw SifException::unavailable('UC049 QA billing contact read failed');
+            }
             $invoice = $stmt->fetch(\PDO::FETCH_ASSOC);
+            $state = $stmt->errorCode();
+            if ($state !== null && $state !== ''
+                && !in_array($state, ['00000', '02000'], true)) {
+                throw SifException::unavailable('UC049 QA billing contact fetch failed');
+            }
             $email = is_array($invoice) && is_string($invoice['BILLING_EMAIL'] ?? null)
                 ? strtolower(trim($invoice['BILLING_EMAIL'])) : '';
             if (!filter_var($email, FILTER_VALIDATE_EMAIL)
