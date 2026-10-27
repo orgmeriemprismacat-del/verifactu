@@ -1,5 +1,8 @@
 # UC-078 · Gate de composició de tres PR (test-only, 27/10/2026)
 
+> **ACTUALITZACIÓ EXECUTADA 27/10/2026 (VIGENT / SUPERADA PER AQUEST RESULTAT la fotografia 163 PASS inferior):** #1363 UC-080 ha publicat el runner [`run-uc080-unresolved-attempt-http-no-db.php`](../../../sif/tests/run-uc080-unresolved-attempt-http-no-db.php) (blob `26bf2194cceb114ac58d0f33865aec56cfca0436`), el workflow i el dossier sobre la decisió de registrar denegacions sense factura. Els seus fitxers exactes s'han actualitzat **selectivament** a aquesta branca QA, sense merge ni alterar cap front. Executat `bash sif/tests/run-uc078-uc080-composition-gate.sh --php-only` en PHP CLI 8.4.24, subset local amb blobs Git verificats: **10 runners, 250/250 PASS (inclou 87/87 HTTP loopback real sobre endpoint i `SifAuditEventRepository` reals, autenticació/PDO sintètics), 27/27 `php -l` PASS**. [Evidència actual](../../05-proves-i-evidencies/UC-078/2026-10-27-composicio-codi-qa-1362-1363-1288.json). Els **40/40 controls estructurals de QA #1288** continuen sent inspecció V8 sobre el tree de fonts, **no execució Node nativa**. Això **SUPERa la qualificació inferior «sense prova de denegacions sense UUID» només per als tests sintètics**; MySQL8 real, HMAC real i hosting encara NO EXECUTATS. No activar ni desplegar.
+
+
 > **Lliurament executable de QA, no candidat de release.** Branca `qa/uc078-uc080-1288-composed-20261027`. Aquest arbre té com a punt de partida `main@85f5205795b3e4051810d6a3d2fc499ae1733cfb` i incorpora selectivament els blobs originals de les PR obertes, amb commits **d'un únic pare**: cap `git merge`, cap modificació de `main`. **No convertir aquesta branca en una PR competidora ni fusionar-la**. Cap FTP, DDL, migracions, flags, SMTP o AEAT.
 
 ## Fonts i procedència exactes
@@ -22,7 +25,7 @@ En un checkout complet d'aquesta branca, amb PHP 8.4 i Node 22:
 bash sif/tests/run-uc078-uc080-composition-gate.sh
 ```
 
-El gate invoca nou runners PHP estrictament sense BD (UC-078, UC-080, QA original i prova transversal) més els scripts **propietaris de QA #1288** `uc078-composed-runtime-preflight.test.cjs`, `uc078-composed-preflight-mutations.test.cjs` i `uc036-manifest-coverage.test.cjs`. `--php-only` deixa els tests Node explícitament **NO EXECUTATS**, útil per a un subconjunt local parcial:
+El gate invoca deu runners PHP sense BD de servidor (el nou runner utilitza HTTP local a 127.0.0.1 amb PDO sintètic) (UC-078, UC-080, QA original i prova transversal) més els scripts **propietaris de QA #1288** `uc078-composed-runtime-preflight.test.cjs`, `uc078-composed-preflight-mutations.test.cjs` i `uc036-manifest-coverage.test.cjs`. `--php-only` deixa els tests Node explícitament **NO EXECUTATS**, útil per a un subconjunt local parcial:
 
 ```bash
 bash sif/tests/run-uc078-uc080-composition-gate.sh --php-only
@@ -35,12 +38,12 @@ La prova transversal nova `sif/tests/run-uc078-uc080-compose-smoke-no-db.php` é
 [**Evidència JSON detallada i blobs Git**](../../05-proves-i-evidencies/UC-078/2026-10-27-composicio-codi-qa-1362-1363-1288.json).
 
 - **PHP CLI 8.4.24 local sobre subconjunt d'arxius amb blobs Git exactes:** 9 scripts = **163/163 PASS**, amb `php -l` **25/25 PASS**. Per al `InvoiceReadRepository` s'han reproduït només els dos mètodes de main consumits pel servei, en un stub: **no equival a un checkout complet**. El script final de QA (17/17) és una regressió nova; una prova exploratòria local més llarga (27/27) no se suma al gate publicat.
-- **Regressió HTTP/Redacció UC-080 revalidada** després del nou endpoint `@1ae94a0698c8d1cfe714922bdb13e73b270d8cd0`: **15/15 PASS**, només amb config sintètica que falla abans de PDO. Això no prova la nova auditoria de denegacions amb PDO real.
+- **Regressió HTTP/Redacció UC-080 revalidada** després del nou endpoint `@1ae94a0698c8d1cfe714922bdb13e73b270d8cd0`: **15/15 PASS**, només amb config sintètica que falla abans de PDO. Això no prova la nova auditoria de denegacions **amb PDO real**; posteriorment la suite UC-080 87/87 comprova l'endpoint real amb PDO i HMAC sintètics (vegeu actualització superior).
 - **40/40 checks estàtics PASS** reproduint els predicats exactes del preflight #1288 en V8 contra fonts de GitHub del tree compost original. **No és una execució nativa Node al checkout físic**. La suite de mutacions Node tampoc s'ha executat nativament.
 - **GitHub Actions no acredita execució PHP**: runs previs amb `completed/failure`, jobs amb `steps=[]` i logs no recuperables (404 `BlobNotFound`); no atribuir-ho a fallades de codi ni declarar CI en verd.
 
 ## Pendent que NO pot donar-se per resolt
 
-**Bloqueig de composició de codi: RESOLT** (tree reproduïble, sense conflictes ni merge). **Bloqueig de validació completa: PARCIALMENT RESOLT**: 163 PASS de PHP sintètic i 40 PASS estàtics, però **NO EXECUTATS** checkout complet PHP/Node, MySQL8/transaccions reals/concurrència, peticions HTTP HMAC reals, permisos d'empresa/alumne/grup, custòdia amb permisos físics del hosting, QR òptic dels bytes finals, i auditories sense UUID fiscal amb PDO connectat. La prova de crash físic #696 continua **AJORNADA EXPRESSAMENT**.
+**Bloqueig de composició de codi: RESOLT** (tree reproduïble, sense conflictes ni merge). **Bloqueig de validació completa: PARCIALMENT RESOLT**: 250 PASS de PHP (incloent HTTP loopback sintètic), 27 lints i 40 PASS estàtics, però **NO EXECUTATS** checkout complet PHP/Node, MySQL8/transaccions reals/concurrència, peticions HTTP HMAC reals, permisos d'empresa/alumne/grup, custòdia amb permisos físics del hosting, QR òptic dels bytes finals, i auditories sense UUID fiscal **amb MySQL real i HMAC real**. La prova de crash físic #696 continua **AJORNADA EXPRESSAMENT**.
 
 La decisió sobre registres d'accés sense factura i la seva execució són responsabilitat UC-080 #1363; no crear una implementació competidora a #1362 ni en aquesta QA. Els finals de cada PR segueixen sense merge; **NO-GO per desplegar ni activar** sense autorització i proves d'entorn.
