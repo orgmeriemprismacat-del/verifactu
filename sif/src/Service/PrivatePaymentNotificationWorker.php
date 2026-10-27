@@ -160,6 +160,12 @@ final class PrivatePaymentNotificationWorker
             if (!is_array($current)) {
                 throw new \RuntimeException('Claimed notification disappeared');
             }
+            // An accepted claim must still own a SENDING row at the moment
+            // of dispatch. A concurrent reconciliation or an unexpected
+            // terminal transition cannot authorize another SMTP send.
+            if (!self::stillClaimedForDispatch($current)) {
+                throw new \RuntimeException('Claimed notification is no longer SENDING');
+            }
             foreach ([
                 'IDEMPOTENCY_KEY', 'TEMPLATE_CODE', 'TEMPLATE_VERSION',
                 'RECIPIENT_TYPE', 'RECIPIENT_HASH',
@@ -218,6 +224,15 @@ final class PrivatePaymentNotificationWorker
             // SMTP may have accepted and DB acknowledgement failed.
             return ['uuid_notification' => $uuid, 'status' => 'ACCEPTED_UNRECORDED_REVIEW', 'sent' => true];
         }
+    }
+
+    /**
+     * Pure guard re-evaluated after the exclusive claim. No transport can run
+     * if an external reconciliation changed the persisted delivery state.
+     */
+    private static function stillClaimedForDispatch(array $row): bool
+    {
+        return ($row['STATUS'] ?? null) === 'SENDING';
     }
 
     /**
