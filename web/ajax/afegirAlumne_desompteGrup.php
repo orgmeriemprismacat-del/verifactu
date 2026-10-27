@@ -37,7 +37,7 @@ require_once __DIR__ . '/../inc/buscarPaginaStmt.php';
 require_once __DIR__ . '/../inc/missatgesError.php';
 try {
     $fields = ['nom', 'cog', 'dni', 'tel', 'email', 'adreca', 'cp',
-        'poble', 'perfil', 'titulacio', 'comentaris'];
+        'poble', 'perfil', 'titulacio', 'comentaris', 'tipus_document', 'pais_emissor_document'];
     $values = [];
     foreach ($fields as $field) {
         $value = $_POST[$field] ?? null;
@@ -65,9 +65,9 @@ try {
 } catch (InvalidArgumentException $error) {
     http_response_code(422);
     if ($error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') {
-        echo 'Error: el grup no pot superar 2000 participants';
+        echo 'Error: el grup no pot superar 500 participants';
     } else {
-        echo 'Error: cal informar un document valid per al participant';
+        echo 'Error: revisa el tipus, número i país emissor del document de l’alumne';
     }
 } catch (Throwable $error) {
     error_log('UC-015 participant staging error; type=' . get_class($error));
