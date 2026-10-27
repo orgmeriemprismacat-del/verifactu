@@ -1,5 +1,20 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC081-INTEGRACIO-MAIN-2026-10-27-02
+
+**ACORDADA expressament per la responsable:** «integra amb el main doncs»,
+després de confirmar implementació i proves locals acabades. Autoritza publicar
+i integrar els commits UC081 `9d8af4e8a` i `9cba5e8c4` pel circuit ordinari de PR,
+preservant les proteccions del repositori i la resta de main. Main reconsultat
+`1597450897953a9b8f4252aebec943292a21376b`, ancestre directe de la candidata,
+sense solapaments nous. Hashes exactes de les fonts provades contrastats abans
+de publicar; no es converteix CI pendent en PASS.
+SUPERADA només la situació d'integració pendent d'aquest lot. Sense desplegament,
+activació del recovery, migracions de hosting, nous rols/SLA o aprovació fiscal.
+Alternativa descartada: deixar el desenvolupament local sense integrar després
+de l'encàrrec explícit; tampoc s'importen les branques històriques #920/#1176.
+[Revisió i resultat efectiu](../../documentacio/04-casos-us/UC-081/03-integracio-main-2026-10-27.md).
+
 ## 2026-10-27 · UC081 — auditoria i implementació del contracte existent
 
 **Continuació expressa «implementa»:** es completa el requisit existent de versió
