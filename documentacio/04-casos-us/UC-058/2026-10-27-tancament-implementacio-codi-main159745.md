@@ -66,3 +66,16 @@ La següent fase és la validació de l'arbre complet amb les suites versionades
 **Gate de 12 suites:** verificats a GitHub els 12 fitxers del runner, però **no executats nativament al checkout**. Els subrunners UC-047 utilitzen `proc_open` per a contractes offline addicionals; cal avaluar-ne la sortida completa. El CI remot comprovat ([run 40421480955](https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40421480955)) té dos jobs `failure` amb `steps=[]`; és un bloqueig d'execució no classificable com a regressió o PASS del codi.
 
 Es preserva la decisió d'ajornar MySQL8, concurrència, HTTP, Redsys i SMTP/DEV fins a la fase conjunta de [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). Cap merge, canvi de flags, FTP, DDL, pagament, correu real o AEAT.
+
+
+## 7. Continuació implementació UC-058 / receptor UC-088 (27/10/2026)
+
+Reconciliació selectiva amb `main@a1479e8ff1f309ab423f37f13edd19d4c4a82b05`, commit de composició `e56f740c37bc2eca8917788f152f8b6169141fb0`. S'ha conservat el consumidor `RECIPIENT_SCOPED_RECEIPT_CONFIRMED` integrat per UC-088, sense duplicar-lo ni portar versions anteriors del compositor o la liquidació. Manifest resultant: **1.232 SIF / 135 WEB / 702 WEB-runtime** (entrades úniques). Backup: `archive/uc058-1331-before-main-a147-20261027`.
+
+**Defecte de codi corregit:** `PrivatePaymentNotificationWorker` comparava `PAYLOAD_JSON` literalment després del claim. Dos objectes JSON equivalents amb claus en un altre ordre podien convertir-se en un fals `PRE_SEND_CONFLICT`, deixant la notificació en estat terminal `FAILED` abans d'SMTP. La branca aplica `samePayloadJson` i `canonicalJsonValue` estrictes (tipus, camps, llistes, objecte vs array, imports) i compara també l'**HTML** després de re-renderitzar, sempre abans de `send()`. No s'amplia cap plantilla ni se salta la relectura autoritativa SIF/WEB.
+
+**Cobertura i propietat:** el contracte `sif/tests/Contract/uc058-active-template-coverage-no-db.php` inclou el productor, el compositor i el consumidor **per receptor fiscal** d'UC-088, PDF del mateix receptor i protecció contra consumidor duplicat. `COURSE_PRICE_UPDATED_ALUMNE` d'UC-020b continua explícitament fora del worker genèric fins a autorització de transport propi; REGAL reserva/bescanvi, UC-111 i notes `SAVE_SEND` no s'atribueixen a aquesta implementació.
+
+**Regressió afegida:** `php sif/tests/run-uc058-supplemental-postclaim-json-no-db.php` aporta 21 fixtures semàntiques i dues comprovacions d'ordre/identitat. El gate de desenvolupament `php sif/tests/run-uc058-implementation-offline.php` passa de **12 a 13 suites preparades**. En l'entorn aïllat PHP 8.4.24, el helper equivalent ha passat **21/21** casos; no s'ha executat el runner complet de GitHub ni el gate de 13 suites sobre checkout complet. [Evidència específica, hashes i límits](../../05-proves-i-evidencies/UC-058/2026-10-27-postclaim-shared-json-html-offline.json).
+
+**Estat vigent:** implementació de codi acotada en candidata, independent de validació funcional. PR #1331 DRAFT/NO-GO; ni merge a `main`, ni flags, DDL, FTP, SMTP real, AEAT o cobrament. Proves natives completes, MySQL8, HTTP, concurrència, SMTP QA i DEV pendents dins #1239.
