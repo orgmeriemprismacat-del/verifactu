@@ -1,0 +1,21 @@
+uc020d_atomic_coupon_fingerprint_test.php: 24 PASS
+uc020d_timestamp_zone_model_test.php: 4 PASS
+uc020d_base_tariff_proof_test.php: 19 PASS
+uc020d_promotion_input_pure_test.php: 11 PASS
+uc020d_canonical_coupon_code_test.php: 19 PASS
+uc020d_single_coupon_acum_pure_test.php: 16 PASS
+uc020d_snapshot_provenance_pure_test.php: 18 PASS
+uc020d_mysql_isolation_policy_test.php: 14 PASS
+uc020d_meeting_claim_guard_pure_test.php: 19 PASS
+uc020d_meeting_canonical_scope_pure_test.php: 30 PASS
+uc020d_course_binding_pure_test.php: 20 PASS
+uc020d_unique_promotion_note_pure_test.php: 21 PASS
+uc020d_promotion_mail_description_pure_test.php: 28 PASS
+uc020d_promotion_email_template_pure_test.php: 18 PASS
+uc020d_pricing_rollback_pure_test.php: 10 PASS
+uc020d_zero_net_checkout_gate_pure_test.php: 22 PASS
+uc020d_course_engine_preflight_pure_test.php: 19 PASS
+uc020d_snapshot_readiness_pure_test.php: 29 PASS
+uc020d_meeting_madrid_clock_pure_test.php: 12 PASS
+uc020d_meeting_endpoint_offline_mock_test.php: 101 PASS
+UC020d offline pure: 454 PASS, 0 FAIL; MySQL/HTTP/E2E NO EXECUTAT

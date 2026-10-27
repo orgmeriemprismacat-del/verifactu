@@ -1,0 +1,119 @@
+{
+  "scope": "EXEC-UC087-COMPLETITUD-2026-10-26-03 bounded active GRUP completion",
+  "baseline_head": "6d6ebba9189ba542aed11cc5683bf28e5173fb48",
+  "execution": {
+    "checks": 73,
+    "passed": true,
+    "execution": "exact GRUP JS callbacks with memory DOM/AJAX plus PHP source contracts; native PHP/Node/DB/HTTP/browser deferred"
+  },
+  "modes": {
+    "isolated_v8": true,
+    "exact_selected_production_js_functions_callbacks": true,
+    "memory_only_dom_ajax": true,
+    "php_source_contracts": true,
+    "native_php": false,
+    "native_node": false,
+    "mysql": false,
+    "http": false,
+    "browser": false,
+    "smtp": false,
+    "payment_or_crypto_execution": false
+  },
+  "negative_controls": [
+    {
+      "id": "reject-non-OK-ack",
+      "file": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "before": "typeof page !== 'string' || page.trim() !== 'OK'",
+      "after": "false",
+      "detected": true,
+      "detection": "malformed ACK keeps original rows and requires list refresh"
+    },
+    {
+      "id": "no-optimistic-row",
+      "file": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "before": "const participantPendent = [",
+      "after": "dadesGrup[numAlumnesGrup] = [",
+      "detected": true,
+      "detection": "no optimistic participant before ACK"
+    },
+    {
+      "id": "fresh-group-reset",
+      "file": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "before": "dadesGrup = [];",
+      "after": "dadesGrup = dadesGrup;",
+      "detected": true,
+      "detection": "verified fresh server group clears old local rows/count"
+    },
+    {
+      "id": "doubleclick-guard",
+      "file": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "before": "$('.cntPage').on('click', '#form_afegir_alumne', function() {\n\t\t\t\tif (grupParticipantEnviant || grupParticipantsPerRevisar) return;",
+      "after": "$('.cntPage').on('click', '#form_afegir_alumne', function() {",
+      "detected": true,
+      "detection": "uncertain ACK cannot blindly append again"
+    },
+    {
+      "id": "retry-survives-removeEvents",
+      "file": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "before": "$('.cntPage').on('click', '#revisar-grup', function() {\n\t\tif (!grupParticipantEnviant && !grupConsultaEnCurs) mostrarPagina();\n\t});",
+      "after": "",
+      "detected": true,
+      "detection": "Missing active handler #revisar-grup"
+    },
+    {
+      "id": "escape-participant-html",
+      "file": "web/DescompteGrup.php",
+      "before": ".self::groupHtml($this->dadesGrup[$i][$j]).",
+      "after": ".$this->dadesGrup[$i][$j].",
+      "detected": true,
+      "detection": "participant HTML uses UTF8 quote-safe output escape"
+    }
+  ],
+  "original_execution_file_sha256": {
+    "web/js1619773569/mostrarDescompteGrup.min.js": "e56261b3321e10346ed5fbbed3beccfb8a130869163c617290b6ace95fdb3b75",
+    "web/DescompteGrup.php": "84701b1985d75c745f61b5a6c47a64e7b9e7d241b8a63abc0264ee4595939b77",
+    "web/tests/uc087_group_staging_browser_pure.cjs": "933da2a0e6721a9a57f8096605847c5c23ab52a4c378ac1edae7f56b1b87939a"
+  },
+  "prepared_only_fixtures": [
+    {
+      "path": "web/tests/uc087_group_staging_render_no_db.php",
+      "planned_checks": 8,
+      "execution": "PREPARED_ONLY; never run in this task"
+    }
+  ],
+  "implementation": [
+    "Only exact trimmed OK stages the pending local participant and increments once; pending guard blocks duplicate clicks.",
+    "Malformed/uncertain acknowledgment keeps existing form/CSRF/local rows and requires authoritative read before another mutation; HTTP422 can correct the retained form.",
+    "Server count markers come from actual session rows; verified fresh initialization resets local rows/count/edition metadata, and list refresh replaces authoritative count.",
+    "Read-only retry is delegated independently of success markup and survives removeEvents/failure; initial transition restores existing form and safe constant retry button.",
+    "Participant tables and contact/course/date/referral views use UTF8 quote-safe escaping without altering stored raw values or replay fingerprints.",
+    "No fiscal checkout, token producer, enrollment journal, payment protocol, parked feature or identity policy changed."
+  ],
+  "current_file_sha256": {
+    "web/js1619773569/mostrarDescompteGrup.min.js": "e56261b3321e10346ed5fbbed3beccfb8a130869163c617290b6ace95fdb3b75",
+    "web/DescompteGrup.php": "84701b1985d75c745f61b5a6c47a64e7b9e7d241b8a63abc0264ee4595939b77",
+    "web/pagina_descompte_grup.php": "ed0c0d78794d1dd8ec9cd7f5b8b3f3d36c5ac028e44f875e822f40a961131d8a",
+    "web/tests/uc087_group_staging_browser_pure.cjs": "933da2a0e6721a9a57f8096605847c5c23ab52a4c378ac1edae7f56b1b87939a",
+    "web/tests/uc087_group_staging_render_no_db.php": "11df56ae149ea89538933fbe253627640a40a0d806a92c206b0f62c5ebafc78c",
+    "web/tests/uc087_group_confirmation_browser_pure.cjs": "920a73a45d488415faaa19e9cf5db5e6e0fc23ab48941d8fc38c92cca45b8e4e",
+    "web/tests/group_enrollment_channel_contract_test.cjs": "3d6a8dd8533182be046b58a9249f91964d078fe310086d855663c1b13b05f889"
+  },
+  "original_execution_files_still_match": true,
+  "business_body_preservation": {
+    "afegirDadesAlumne": {
+      "unchanged": true,
+      "sha256": "c387fa825d8c32eb749ab93d5714570c498f05493e5616388e932bd8fda318d7"
+    },
+    "groupEnrollmentCommittedToken": {
+      "unchanged": true,
+      "sha256": "01c43ee20693216dfb3e41df52a4896b31068f3bbfc589d4c800d29b8f686fb3"
+    },
+    "enviarDades": {
+      "unchanged": true,
+      "sha256": "8d9ba0216f25b16e007def25a3f8e3602e833ed3f2830238c893301a242f9de5"
+    }
+  },
+  "artifact_created_utc": "2026-10-26T21:20:56.655590+00:00",
+  "peer_review": "read-only final peer accepted retry/reset/view-only escape fixes; no native execution",
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172"
+}

@@ -24,7 +24,7 @@ const template = source.slice(source.lastIndexOf('<!doctype html>')).replace(/<\
         let body = {ok:true};
         if (request.action === 'summary') body.summary = {};
         else if (request.action === 'list') body.incidents = [];
-        else if (request.action === 'view') body = {ok:true, incident:{ID:1, ESTAT:status, SEVERITY:'MEDIUM'}, actions:[]};
+        else if (request.action === 'view') body = {ok:true, version:'a'.repeat(64), incident:{ID:1, ESTAT:status, SEVERITY:'MEDIUM'}, actions:[]};
         else {
             requests.push(request);
             assert.equal(route.request().headers()['x-csrf-token'], '1');

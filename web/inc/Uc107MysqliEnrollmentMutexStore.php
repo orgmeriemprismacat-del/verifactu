@@ -6,7 +6,34 @@ require_once __DIR__ . '/Uc107EnrollmentMutex.php';
 /** WEB write connection adapter; no direct writes or finance side effects. */
 final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnectionBoundStore
 {
-    public function __construct(private mysqli $db) {}
+    /**
+     * Optional typed student identity for UC-087. Untyped legacy callers keep
+     * the exact UC-107 read/lock behavior. The academic key is still coarse,
+     * so documents with identical numbers cannot race past old writers.
+     *
+     * @param array{type:string,country:string,number:string}|null $student
+     * @param array<string,array{type:string,country:string,number:string}> $studentsByDocument GRUP only; same legacy keys.
+     */
+    public function __construct(private mysqli $db, private ?array $student = null, private array $studentsByDocument = [])
+    {
+        if ($student !== null) {
+            foreach (['type', 'country', 'number'] as $field) {
+                if (!is_string($student[$field] ?? null) || trim($student[$field]) === '') {
+                    throw new InvalidArgumentException('UC087_TYPED_IDENTITY_REQUIRED');
+                }
+            }
+        }
+        if (count($studentsByDocument) > 500 || ($student !== null && $studentsByDocument !== [])) {
+            throw new InvalidArgumentException('UC087_TYPED_IDENTITY_MAP_INVALID');
+        }
+        foreach ($studentsByDocument as $number => $entry) {
+            if (!is_array($entry) || ($entry['number'] ?? null) !== (string) $number
+                || !is_string($entry['type'] ?? null) || trim($entry['type']) === ''
+                || !is_string($entry['country'] ?? null) || trim($entry['country']) === '') {
+                throw new InvalidArgumentException('UC087_TYPED_IDENTITY_MAP_INVALID');
+            }
+        }
+    }
 
     /** Refuse a second mysqli handle even when both select the same WEB DB. */
     public function assertSameConnection(mysqli $db): void
@@ -97,6 +124,17 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
 
     public function hasMatchingEnrollment(array $key): bool
     {
+        $student = $this->student;
+        if ($this->studentsByDocument !== []) {
+            $student = $this->studentsByDocument[$key['dni']] ?? null;
+            if ($student === null) throw new RuntimeException('UC087_TYPED_IDENTITY_MAP_MISSING');
+        }
+        if ($student !== null) {
+            if ($student['number'] !== $key['dni']) {
+                throw new RuntimeException('UC087_TYPED_IDENTITY_NUMBER_CHANGED');
+            }
+            return $this->hasMatchingTypedEnrollment($key, $student);
+        }
         // A locking read sees the current committed state even if the caller's
         // connection already holds a REPEATABLE READ snapshot. No personal data returned.
         $stmt = $this->db->prepare(
@@ -120,6 +158,70 @@ final class Uc107MysqliEnrollmentMutexStore implements Uc107EnrollmentConnection
             return $stmt->num_rows > 0;
         } finally {
             $stmt->close();
+        }
+    }
+
+    /**
+     * Both typed and legacy writers use exactly the SAME old UC-107 lock.
+     * The typed path distinguishes a same-number type/country collision
+     * explicitly but does NOT authorize creating two academic identities
+     * with that number: UC-107 receipts still use the legacy key.
+     *
+     * Only call under an owned UC-107 named lock on this mysqli connection.
+     */
+    private function hasMatchingTypedEnrollment(array $key, array $student): bool
+    {
+        $stmt = $this->db->prepare(
+            "SELECT TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT FROM inscripcions " .
+            "WHERE DNI=? AND CURS=? AND ANY=? AND MES=? " .
+            "AND (`INSC CURS`='0' OR `INSC CURS`='1') " .
+            "LIMIT 2 FOR UPDATE"
+        );
+        if ($stmt === false) throw new RuntimeException('UC087_COLLISION_LOOKUP_PREPARE_FAILED');
+        try {
+            $dni = $key['dni'];
+            $course = $key['curs'];
+            $year = $key['any'];
+            $edition = $key['mes'];
+            if (!$stmt->bind_param('ssis', $dni, $course, $year, $edition)
+                || !$stmt->execute()) {
+                throw new RuntimeException('UC087_COLLISION_LOOKUP_FAILED');
+            }
+            $type = null; $issuer = null;
+            if (!$stmt->bind_result($type, $issuer)) {
+                throw new RuntimeException('UC087_COLLISION_LOOKUP_RESULT_FAILED');
+            }
+            $found = false;
+            while (($fetched = $stmt->fetch()) === true) {
+                $found = true;
+                self::assertDocumentCompatible($student, $type, $issuer);
+            }
+            // fetch() uses null for EOF and false for a failed read. A failed
+            // or partial result cannot authorize a new enrollment, even when
+            // the driver has not populated errno.
+            if ($fetched !== null || $stmt->errno !== 0) {
+                throw new RuntimeException('UC087_COLLISION_LOOKUP_RESULT_FAILED');
+            }
+            return $found;
+        } finally {
+            $stmt->close();
+        }
+    }
+
+    /**
+     * Pure classification; unknown legacy type/country retains legacy
+     * duplicate protection, never demands a physical ID review.
+     */
+    public static function assertDocumentCompatible(
+        array $declared,
+        mixed $storedType,
+        mixed $storedIssuer
+    ): void {
+        if ($storedType === null && $storedIssuer === null) return;
+        if (!is_string($storedType) || !is_string($storedIssuer)
+            || !hash_equals($declared['type'], $storedType)
+            || !hash_equals($declared['country'], $storedIssuer)) {
+            throw new RuntimeException('UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION');
         }
     }
 

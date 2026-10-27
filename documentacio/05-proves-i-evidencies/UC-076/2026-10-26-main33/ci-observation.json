@@ -1,0 +1,321 @@
+{
+  "checked_commit": "6a61c5c06622dbcaec608f653093a875c2f5e9bb",
+  "scope": "GitHub Actions read-only observation after publication; no workflow started or retried manually",
+  "runs": [
+    {
+      "id": 40291616547,
+      "name": "UC-014 SIF course checks",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616516,
+      "name": "UC-116 final consumers pure checks",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616599,
+      "name": "SIF PHP MySQL tests",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616559,
+      "name": "UC-111 integration verification",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616671,
+      "name": "UC-078 PDF custody pure contracts",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616541,
+      "name": "PAY domain boundary",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616596,
+      "name": "UC-051 Redsys signed callback offline regressions",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616578,
+      "name": "PAY-DEV GRUP monetary, payer and worker boundaries (no DB)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616587,
+      "name": "SIF checks",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616670,
+      "name": "UC-019 secretaria offline contracts",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616643,
+      "name": "UC-006 SIF economic flow checks",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616683,
+      "name": "Staged web and intranet route checks",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616665,
+      "name": "Course-change migration checks",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616777,
+      "name": "UC-054 AEAT queue read-only contracts",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616824,
+      "name": "F-03 school payer atomic staging (NO-GO)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616546,
+      "name": "UC-003 Redsys guard unit (no MySQL)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616884,
+      "name": "Reviewed course installment integration",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616560,
+      "name": "UC-001 historical document reader",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616640,
+      "name": "UC-036 document ID and PAY manifest",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616627,
+      "name": "UC069 integrated atomic V2 offline",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616635,
+      "name": "UC-069 shared signed client and central entry",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616779,
+      "name": "UC-009 AEAT audit",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616624,
+      "name": "UC020cd atomic stacked WEB to PAY offline",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616893,
+      "name": "UC-019 integrated WEB-PAY-SIF offline gate",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616695,
+      "name": "UC-055 document boundaries (no DB)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616693,
+      "name": "UC-112 selective verified bank recovery (no DB)",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616755,
+      "name": "UC-004 SIF secure flow checks",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616680,
+      "name": "UC-052 queue diagnostics without database",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616814,
+      "name": "UC-019 supplemental PACK-REGAL fake SMTP",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616591,
+      "name": "UC-009 consolidated offline gate",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616647,
+      "name": "Developed channels checks",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616513,
+      "name": "UC087 WEB PAY manifest composition offline",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616968,
+      "name": "UC-005 rectification checks",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616784,
+      "name": "UC-009 intranet AEAT overlay",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616770,
+      "name": "UC-015 SIF pack checks",
+      "status": "completed",
+      "conclusion": "failure"
+    },
+    {
+      "id": 40291616735,
+      "name": "UC-010 SIF version governance checks",
+      "status": "completed",
+      "conclusion": "failure"
+    }
+  ],
+  "jobs": [
+    {
+      "run_id": 40291616779,
+      "result": {
+        "jobs": [
+          {
+            "id": 121467764591,
+            "name": "uc009-aeat",
+            "status": "completed",
+            "conclusion": "failure",
+            "run_id": 40291616779,
+            "logs_url": null,
+            "steps": null
+          }
+        ]
+      }
+    },
+    {
+      "run_id": 40291616591,
+      "result": {
+        "jobs": [
+          {
+            "id": 121467767378,
+            "name": "uc009-offline",
+            "status": "completed",
+            "conclusion": "failure",
+            "run_id": 40291616591,
+            "logs_url": null,
+            "steps": null
+          }
+        ]
+      }
+    },
+    {
+      "run_id": 40291616777,
+      "result": {
+        "jobs": [
+          {
+            "id": 121467764716,
+            "name": "uc054-pure-and-source-contracts",
+            "status": "completed",
+            "conclusion": "failure",
+            "run_id": 40291616777,
+            "logs_url": null,
+            "steps": null
+          }
+        ]
+      }
+    },
+    {
+      "run_id": 40291616599,
+      "result": {
+        "jobs": [
+          {
+            "id": 121467764099,
+            "name": "sif-tests",
+            "status": "completed",
+            "conclusion": "failure",
+            "run_id": 40291616599,
+            "logs_url": null,
+            "steps": null
+          }
+        ]
+      }
+    }
+  ],
+  "steps": [
+    {
+      "job_id": 121467764591,
+      "result": {
+        "steps": []
+      }
+    },
+    {
+      "job_id": 121467767378,
+      "result": {
+        "steps": []
+      }
+    },
+    {
+      "job_id": 121467764716,
+      "result": {
+        "steps": []
+      }
+    },
+    {
+      "job_id": 121467764099,
+      "result": {
+        "steps": []
+      }
+    }
+  ],
+  "log_fetch": {
+    "job_id": 121467764591,
+    "is_error": true,
+    "error_code": "NOT_FOUND",
+    "error": "GitHub API error 404: ﻿<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:91f0ad45-101e-0007-7823-655d1b000000\nTime:2026-10-26T08:22:52.0553828Z</Message></Error>"
+  },
+  "conclusion": "Actions reports FAILURE; four relevant jobs expose zero steps, sample log retrieval failed. No executed code failure or test output established, root cause not exposed. Local 44 runners PASS remain separate. Deferred #1309 not run manually."
+}

@@ -1,0 +1,7 @@
+PASS common UC074 case and specialized UC005 recovery retain independent fields and both mount with the UC076 entry
+PASS saving the common case does not clear the independent UC005 unsaved-draft warning
+PASS lost UC075 confirmation blocks clear, invoice change, UC076 handoff and native exit until the same case is recovered
+PASS status-only recovery releases the case guard without a second fiscal confirmation
+PASS UC005 uncertainty remains protected beside the common UC074 consumer
+PASS the specialized consumer recovers its own result without replay and permits a later explicit clear
+6 PASS / 0 FAIL; actual Chromium, synthetic HTTP, no fiscal environment

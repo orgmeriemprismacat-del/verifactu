@@ -97,7 +97,7 @@ async function fixture(options = {}) {
             if (mutationCompleted && options.refreshError) return response({ok: false, error: 'Read unavailable'}, 503);
             if (body.action === 'summary') return response({ok: true, summary: {open_total: 1}});
             if (body.action === 'list') return response({ok: true, incidents: []});
-            if (body.action === 'view') return response({ok: true, incident: {ID: 7, ESTAT: 'OPEN', SEVERITY: 'MEDIUM',
+            if (body.action === 'view') return response({ok: true, version: Object.hasOwn(options, 'viewVersion') ? options.viewVersion : 'a'.repeat(64), incident: {ID: 7, ESTAT: 'OPEN', SEVERITY: 'MEDIUM',
                 UUID_FACTURA: '11111111-1111-4111-8111-111111111111', RESOURCE_TYPE: 'FISCAL_QUEUE', RESOURCE_ID: '9'}, actions: []});
             return response({ok: true});
         }
@@ -123,6 +123,21 @@ async function fixture(options = {}) {
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
+test('every mutation carries the version displayed to the operator', async () => {
+    for (const action of mutations) {
+        const f = await fixture();
+        await f.submit(action);
+        assert.equal(f.mutationCalls()[0].payload.expected_version, 'a'.repeat(64));
+    }
+});
+test('missing or malformed detail version prevents new mutations', async () => {
+    for (const viewVersion of [undefined, null, '', 'bad-version']) {
+        const f = await fixture({viewVersion});
+        await f.submit('assign');
+        assert.equal(f.mutationCalls().length, 0);
+        assert.match(f.el('alert').textContent, /versió/);
+    }
+});
 for (const action of mutations) {
     for (const status of [403, 409, 422, 500]) {
         test(`${action}: HTTP ${status} is visible, inputs retained, no retry`, async () => {

@@ -1,0 +1,2181 @@
+{
+  "main": "33f16191f1d8006c94a742e011ddd04162a02a90",
+  "candidate_base": "fff23b69d13cfc0bbbf27d2b228605492c64052f",
+  "source_1316": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+  "source_1297": "147145f699cfdd7422bbfc366459c9a261995c40",
+  "common_1333": "c98f7388d4f7d4d823066f674ad9b86e7502d0c6",
+  "policy_1296": "b5043da18d8606cb1fcf8df1dedcc3c78a2fcdff",
+  "scope": "refresh existing #1332 only; no competing executor/integrator or branch merges",
+  "files": [
+    {
+      "path": "intranet/Uc076SubsanationAccess.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "fbc0da9c756dedec9e83fe3dd4175fca9c6f9187",
+      "base_candidate_blob": null,
+      "candidate_blob": "fbc0da9c756dedec9e83fe3dd4175fca9c6f9187",
+      "sha256": "dcb924d1299b91828fe0b7ed701b17e35b7764432dfe86771c7208da2e8b7e0e",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/Uc076SubsanationConfig.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "ae6b5c1116caa1b05ed57ae822f8f8f1f72645a3",
+      "base_candidate_blob": null,
+      "candidate_blob": "ae6b5c1116caa1b05ed57ae822f8f8f1f72645a3",
+      "sha256": "4eb014d92ad84b4f10e579121da885afd8957ffba3604f71c2f1c8f58c94c865",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/Uc076SubsanationSessionTransport.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "20ecd76386b12a0270c303201ea2fadebd453718",
+      "base_candidate_blob": null,
+      "candidate_blob": "20ecd76386b12a0270c303201ea2fadebd453718",
+      "sha256": "c0f53655995ecab8245276325a651e33bb704c024957161d13c42797c1749959",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/Uc076SubsanationWorkflow.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "283fcb834030a9791913284644cf62ee3a9da9fd",
+      "base_candidate_blob": null,
+      "candidate_blob": "283fcb834030a9791913284644cf62ee3a9da9fd",
+      "sha256": "9be1f43eaffea8a3b31b353bfc463126d3e73d5cbf60da96f1e1fc6a02e82796",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc076-registre-subsanacio.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "0d517235ab1e7fe2b370339d82006e305120bf87",
+      "base_candidate_blob": null,
+      "candidate_blob": "0d517235ab1e7fe2b370339d82006e305120bf87",
+      "sha256": "9da7279c88a408f337b3d56f0a24f130710155beb66337c559b51b84b85635d6",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/css/uc076-registre-subsanacio.css",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "8f2ac0b337638ed7a5dc821b7c02917c65e08431",
+      "base_candidate_blob": null,
+      "candidate_blob": "8f2ac0b337638ed7a5dc821b7c02917c65e08431",
+      "sha256": "70b6f919ecd81d331e4646290e98f69c27f02293669018d34ce18a92919fc66a",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/js/uc076-registre-subsanacio.js",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "37dde9faae866b8843f044116e2ddf1107683e31",
+      "base_candidate_blob": null,
+      "candidate_blob": "37dde9faae866b8843f044116e2ddf1107683e31",
+      "sha256": "f05369fad62f841d96a089b858edf52459546c9e7ad95bb07a1423e37cb62aea",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/tests/test-uc076-entrypoint-gates.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "9d1e4b818f3dc36d011f72d21f5b49cfedfb0bb1",
+      "base_candidate_blob": null,
+      "candidate_blob": "9d1e4b818f3dc36d011f72d21f5b49cfedfb0bb1",
+      "sha256": "49f629961ebe75b1396c51e888c07493d6eb80411d221125e7143a5d79731c2d",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/tests/test-uc076-session-durability.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "6caaf7a28f755ecebdf28f1184e01be75636a8dc",
+      "base_candidate_blob": null,
+      "candidate_blob": "6caaf7a28f755ecebdf28f1184e01be75636a8dc",
+      "sha256": "22723dc2273cd58e06d9d357deb4c06b864b0c34d5c2de80c4ab36355645a769",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-access.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "7fc15ceb610109656a20786dd5de12db10d8d2fb",
+      "base_candidate_blob": null,
+      "candidate_blob": "7fc15ceb610109656a20786dd5de12db10d8d2fb",
+      "sha256": "f325942e0b704dc893b68cbae5acd91bed574b43e9049d51b7097ef312276648",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-browser.cjs",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "1edc511efe8736cafe51a52ec6ae758ff99b0598",
+      "base_candidate_blob": null,
+      "candidate_blob": "1edc511efe8736cafe51a52ec6ae758ff99b0598",
+      "sha256": "968e5784a895d957febcf40c1825456a1f42130937f0618c2b3459a54663dca9",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "00c4a09d50351888af11fe37fe47ad629f011aef",
+      "base_candidate_blob": null,
+      "candidate_blob": "00c4a09d50351888af11fe37fe47ad629f011aef",
+      "sha256": "c21b1419a1a597a00a909ae7bce44d6add473e1d819203297ecc14321e3ae423",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/uc076-registre-subsanacio.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "7585f251bffe07fe7b5aeab59ff9d999bc32a010",
+      "base_candidate_blob": null,
+      "candidate_blob": "7585f251bffe07fe7b5aeab59ff9d999bc32a010",
+      "sha256": "4ac4e32c6875b1d206643dc4ef900efa13db566cba6cb5ffb148ac3610c91f9c",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "87f5232ea9bae9d77b80af81f7eed5283ae720d4",
+      "base_candidate_blob": "665d7a25fb66b76917336376bfc843e9cf2a1f9a",
+      "candidate_blob": "6b3681a203a88f2b30ddebc56d3dc4e1e6edaa39",
+      "sha256": "2e1376c59cd228dabc824b6e008a3d13c5ae2e2a7a8d3622d3b9cc4ad64648ff",
+      "classification": "ADAPTAT_MANIFEST_ADDITIU_SOBRE_MAIN_ACTUAL",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original",
+      "previous_candidate_blob": "ede019351580d9a84a4017053de98df48edd2d0d"
+    },
+    {
+      "path": "sif/public/api/factures/fiscal-record-correction.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "e052fde5722d3523d6883c0272bc7520e61efe80",
+      "base_candidate_blob": "d161bc15fd61ed0c659a4566163b176e86813502",
+      "candidate_blob": "e052fde5722d3523d6883c0272bc7520e61efe80",
+      "sha256": "51eaa00ff5acda6fa0813148cac9a4a15d74d4c275eaa2d7cc3f479fa311f5f7",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "base_candidate_blob": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+      "candidate_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "sha256": "abb4e67062b9d1d41df6646f820ef78a10ad438f6a138a17470a8b211c113b7f",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+      "base_candidate_blob": "abc007d45b6b261bda1372408a123339977f1e11",
+      "candidate_blob": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+      "sha256": "7b0585c235a0bbe6ec6369a26946f9751743d14d145eabefb16bbdd1c220950f",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "base_candidate_blob": null,
+      "candidate_blob": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+      "sha256": "2df9b96e90da896c84617894f18c6bc5c4355d27c1cc0f3b97b7c33b9ee3929d",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "base_candidate_blob": null,
+      "candidate_blob": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+      "sha256": "994308ee41e928a0bc0b66d455d2b20cdb08f61ad64b61360d7872f74b89ec92",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+      "base_candidate_blob": "b0481a585290d0091a7a1fab49f9cdf36687d284",
+      "candidate_blob": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+      "sha256": "e327cccd7fef1db5532b757c8023cfa156f04ac23c682d8f3e1b48894b89dea1",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "91bb0cfcc3a223f144da5c9c1a2326f48745038a",
+      "base_candidate_blob": "7d285063887dd0b986b252f2df78bb45cafbada1",
+      "candidate_blob": "91bb0cfcc3a223f144da5c9c1a2326f48745038a",
+      "sha256": "95a30115ebaae2e664805eabac673e75649d0031831a7f70e4d1d4a5a7dd4e54",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+      "base_candidate_blob": "804d76f9087e88ea24e210e5e7dbc2f12321e990",
+      "candidate_blob": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+      "sha256": "343afa0f8dd4c06b95fc0e493eeb18d4a6aa6d504980b349e9ba13d780d806f7",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "d0e3a846373f2bb4e23d426cbfda2737fba474d4",
+      "base_candidate_blob": "da0f030b198126effc3b25c14fffd6f3609e8bc7",
+      "candidate_blob": "d0e3a846373f2bb4e23d426cbfda2737fba474d4",
+      "sha256": "23b230ec804df18ffb1e349881067381928c7f736f9eaf34e98a8ed75765e523",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "ec39103b4ce24c3e904fc47ddb1e8cd5b8cff3d9",
+      "base_candidate_blob": "e3515db49b7e01a2811b2b6471e931f384725099",
+      "candidate_blob": "ec39103b4ce24c3e904fc47ddb1e8cd5b8cff3d9",
+      "sha256": "d022e74e3ed5509725b76d21e28a720851dc1e104d42153fff33f340b0844568",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+      "base_candidate_blob": null,
+      "candidate_blob": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+      "sha256": "4b986075ba1d7bf35ea88a7d7b1d0e8107f596ac079370708f0193acff9883b4",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+      "base_candidate_blob": null,
+      "candidate_blob": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+      "sha256": "8746b1114ffb1dbd5a1eb1e76f981b10e3e20c55c7df9015931c5c74a655128a",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "base_candidate_blob": null,
+      "candidate_blob": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "sha256": "90834d6bc44aaab3d5c584a97002ba3a97f23eec86de1c544bd5cd4d43b02eff",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "2360fbbd72567cd154409738a6a282b7e487bfd3",
+      "base_candidate_blob": null,
+      "candidate_blob": "2360fbbd72567cd154409738a6a282b7e487bfd3",
+      "sha256": "5e5c680fbee587841414d193a0673c230771f5ae40ae745fbd54d7f041a5ff2f",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalRecordPayloadBuilderTest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "2d0911fe7baf944dba61e219cbe15c50b1dc9318",
+      "base_candidate_blob": null,
+      "candidate_blob": "2d0911fe7baf944dba61e219cbe15c50b1dc9318",
+      "sha256": "1b2e231db2a19490ab0e15efd6cd00b5d00f0f32d79c13658ff1a7fe76d6f187",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "9768270bb8a8bc234d010045b57915714a7f651e",
+      "base_candidate_blob": null,
+      "candidate_blob": "9768270bb8a8bc234d010045b57915714a7f651e",
+      "sha256": "1ed9ab873deda8db72a07a51308cbcf0c8ce250845e63ddad9407ce66858afb4",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/tests/Unit/SubsanationContractTest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "5eaaf50552063e0d9435f578144b0d3c339299da",
+      "base_candidate_blob": null,
+      "candidate_blob": "5eaaf50552063e0d9435f578144b0d3c339299da",
+      "sha256": "5af2a991188c35d01b4029eba42bf3136f7a133f0146bb1fd99c2d779f528f10",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/tests/Unit/TransactionRunnerFailureTest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "bf78767bfe7b6b050f7bf694e358bb16a972e0e8",
+      "base_candidate_blob": null,
+      "candidate_blob": "bf78767bfe7b6b050f7bf694e358bb16a972e0e8",
+      "sha256": "c87170050a5215d63a400d9fe68f5db5e22d907b7ee30f55a7e4a7458ab7895b",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "3506e760898ea5558914ce3a8545349b9e232c72",
+      "base_candidate_blob": "5a199b59f4e493e331060361b2625fbaa70cfb99",
+      "candidate_blob": "3506e760898ea5558914ce3a8545349b9e232c72",
+      "sha256": "105490b45769c78b6b492fe28b7a36fc1a1ba4125fc10de2f32f3b0405dda45f",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/tests/run-uc076-implementation.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "6fab4d0dd616755b5615a17a519d3c57fc18ce97",
+      "base_candidate_blob": null,
+      "candidate_blob": "6fab4d0dd616755b5615a17a519d3c57fc18ce97",
+      "sha256": "ae327ff08405f8c1125f2ed158e0ef658e06a76b43cf08b7bb28d7e758289b60",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/tests/run-uc076-offline.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "a4ff6ebe9757584ced91af0f0aa7ee93a7098553",
+      "base_candidate_blob": null,
+      "candidate_blob": "a4ff6ebe9757584ced91af0f0aa7ee93a7098553",
+      "sha256": "0be67c53dc02020b862193ed0752428cb8a83dd648c677db255b11f156c5e001",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+      "owner_pr": 1297,
+      "source_commit": "17016214f71e90b0eaa3a065fe5babfab5690ba0",
+      "source_blob": "c30aa2ae626a4444406082a07f3854bc039b0b8b",
+      "base_candidate_blob": "bd27bf14a3eef7502acf0c8420f597bbb542d73a",
+      "candidate_blob": "553a45bac61a116f0d9a05d5a26ddcc66d01a250",
+      "sha256": "bf6877072b9740dc1939852737c767524f8660b62db44293e5758be002e764b1",
+      "classification": "ADAPTAT_PIN_MAIN_REVISAT",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original",
+      "previous_candidate_blob": "c30aa2ae626a4444406082a07f3854bc039b0b8b",
+      "adaptation_reason": "Keep canonical guards and update reviewed-main identity to the integrated source."
+    },
+    {
+      "path": "intranet/js/sif-registres-aeat.js",
+      "owner_pr": 1297,
+      "source_commit": "17016214f71e90b0eaa3a065fe5babfab5690ba0",
+      "source_blob": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "base_candidate_blob": "af8b149677e0408a5fbcb067c7c377145f84675c",
+      "candidate_blob": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "sha256": "62a678c76c727b9bf1a1c6cbfe35b94ae7e26588d1ff5601f9b775f71d08092c",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
+      "owner_pr": 1297,
+      "source_commit": "17016214f71e90b0eaa3a065fe5babfab5690ba0",
+      "source_blob": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
+      "base_candidate_blob": "8d397c38752eda3d6e5fcb85c0ee7c0784d0be3c",
+      "candidate_blob": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
+      "sha256": "81633da5884b39d7848df8952dd1896f9d6c39fdaafa7d1ace0746a103bea9d4",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "owner_pr": 1297,
+      "source_commit": "33f16191f1d8006c94a742e011ddd04162a02a90",
+      "source_blob": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "base_candidate_blob": "232b604262d72451f93d9406439098f59214b0d5",
+      "candidate_blob": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "sha256": "06fc7460003302ff7fdd840dee1847ec2153ae7ff4cce868f22552132c051538",
+      "classification": "JA_INTEGRAT_MAIN_ACTUALITZAT",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original",
+      "previous_candidate_blob": "44fbc6471aea0511bb001e36c4198577e74e572e"
+    },
+    {
+      "path": "sif/tests/Integration/AeatIntranetUiContractTest.php",
+      "owner_pr": 1297,
+      "source_commit": "17016214f71e90b0eaa3a065fe5babfab5690ba0",
+      "source_blob": "286605babfd69363cf496047bd10ff4d2c91ddf6",
+      "base_candidate_blob": "b45e768d3e30d532923e679650a1c094e5e1e1ab",
+      "candidate_blob": "286605babfd69363cf496047bd10ff4d2c91ddf6",
+      "sha256": "1f4ca202eacaf9f409b2bf1c177e4fdfa891efb9ba5ae659b35044baef5d1391",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+      "owner_pr": 1297,
+      "source_commit": "17016214f71e90b0eaa3a065fe5babfab5690ba0",
+      "source_blob": "91d0e06073d6769ffe2a5dbc0e7d4af52461ad27",
+      "base_candidate_blob": "378901f284b80d83ad480b402b0778a9afcecb4b",
+      "candidate_blob": "91d0e06073d6769ffe2a5dbc0e7d4af52461ad27",
+      "sha256": "89fdfcb411604e0c6dacef40d7530a7e38f15695c192e151f9c1e0aa5df69119",
+      "classification": "PROMOGUT_IDENTIC",
+      "origin_reference": "canonical owner source; no changes in codi-drive or original"
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "194b799b2aa2f44de7f9074526a8f4cb9647c111",
+      "candidate_blob": "194b799b2aa2f44de7f9074526a8f4cb9647c111",
+      "sha256": "83df0a8573ec0acb80844bd10968dc43c734614e799457c2b4825e0db86b5c20",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/Uc075CancellationAccess.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "40c81f773ba5886bd6946c6133ba8bfc4368190b",
+      "candidate_blob": "40c81f773ba5886bd6946c6133ba8bfc4368190b",
+      "sha256": "b2723bbf7b06c144468537079618ce66995436300b1476c9fe6ef5b30df0049a",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/Uc075CancellationConfig.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "c9f673e38ad71af4cb9e7c4babca616116e34132",
+      "candidate_blob": "c9f673e38ad71af4cb9e7c4babca616116e34132",
+      "sha256": "e0e6b351af4b259adca1321f47f6149c9b646a6a65223dc3af8fee2521080806",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/Uc075CancellationWorkflow.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "734be96f028ed5de5e5555dd98913c05c8571f70",
+      "candidate_blob": "734be96f028ed5de5e5555dd98913c05c8571f70",
+      "sha256": "f5b436ef9be577e05bab9cd2ef862c2263dd1546933732b4973659a6816b1e1c",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc075-registre-anullacio.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "03a76a7c235cb3e7f30227f8e3ee37192c2688e9",
+      "candidate_blob": "03a76a7c235cb3e7f30227f8e3ee37192c2688e9",
+      "sha256": "bb6f256e8802baabe8c38a117c0502c5708a79f9b2703ebfa57a99e89c44daf0",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/css/uc075-registre-anullacio.css",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "72f06b1055135e0afb1cd2cfecfce5621f7cea23",
+      "candidate_blob": "72f06b1055135e0afb1cd2cfecfce5621f7cea23",
+      "sha256": "df31141d4a06415ed458ab29facd4e4c87f71a6f547248fc89fda7d6da436d3f",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/js/uc075-registre-anullacio.js",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "ed393f0d2df28b590f79cf3fc15f8c8772e3a699",
+      "candidate_blob": "ed393f0d2df28b590f79cf3fc15f8c8772e3a699",
+      "sha256": "c6738f0e11c3350515349a2cd1c3320c8ea608b1b9f88287f0d34f54382b220e",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/tests/test-uc075-cancellation-access.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "d3e27a7882188c71ee487b8c938c62d5a541efa3",
+      "candidate_blob": "d3e27a7882188c71ee487b8c938c62d5a541efa3",
+      "sha256": "7b4df4e8602824e11ab45b9621bc7d54f2199dc1cc9d8888b938231b77f2c101",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/tests/test-uc075-cancellation-browser.cjs",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "5f8a726ff85435e865f281edfcd83d07c2aed223",
+      "candidate_blob": "5f8a726ff85435e865f281edfcd83d07c2aed223",
+      "sha256": "a689ae12cb50550fc2320fe78a2d8d82efdacc9cf86efba0c5a6856c2ace0a79",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/tests/test-uc075-cancellation-workspace.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "3aefb07d39918884a3e5ce897953e4d867e2b679",
+      "candidate_blob": "3aefb07d39918884a3e5ce897953e4d867e2b679",
+      "sha256": "aeea514b3b3f2dc8475c7181bd67362e57702b48d5e634d3fc650f44f8bc0708",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/tests/test-uc075-client-loopback.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "caa395cb3f100258a5f943f42dabe85e19f7037d",
+      "candidate_blob": "caa395cb3f100258a5f943f42dabe85e19f7037d",
+      "sha256": "33bfb6a4bc5200d4ee56b931702ab221096a8cf1e452ddc32fb3a707d7297b70",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/tests/test-uc075-invoice-selection.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "6256c02a62f78ddba4e1e7f8a867ad2800b0921e",
+      "candidate_blob": "6256c02a62f78ddba4e1e7f8a867ad2800b0921e",
+      "sha256": "5b445e593fa8651f54798373cc77852ff11d552dc26d6d9099c0e51a25c77ecd",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/tests/test-uc075-session-durability.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "fdabd1869e50b0d31d54359dc40417a991914802",
+      "candidate_blob": "fdabd1869e50b0d31d54359dc40417a991914802",
+      "sha256": "cadcf2258c1e1fb481945f42fbada73e70c6a03846daba4464af3e017ba01dc6",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "intranet/uc075-registre-anullacio.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "cea11d3da7c4c0d600049f174edeb7d89217f3ca",
+      "candidate_blob": "cea11d3da7c4c0d600049f174edeb7d89217f3ca",
+      "sha256": "f505e62707696be62625da1c4b34355fa437e6b49bde48e633cdc0a776236688",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/config/uc074-fiscal-record.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "candidate_blob": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+      "sha256": "a54f69bddd59398c7d9f45fed47557aec57c7102e02083b09a9245d8e5adeddb",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/scripts/process-fiscal-record.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "candidate_blob": "8cc64aac36374507e55f6cb956d41c7c7632826f",
+      "sha256": "8c291064998e6d2f66d9a2529419491c078c0ea0fd3a4cbff1e7618ea3f1ed3a",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "candidate_blob": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+      "sha256": "a378f5debe223c186c853eafad63b8fb8e81dcc54cd6d27e2efdf1bd60248ebe",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "candidate_blob": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+      "sha256": "8891835dbf4f8914f7ca5245c3160db3a65dd0238c43b0777bc54cf1dad40988",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "candidate_blob": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+      "sha256": "7d5a5a2c6870288cef4fe66af052a11c097cb3b664ae2245a04bcaa9f2f02709",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "candidate_blob": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+      "sha256": "155df2efba3bc4706f28671d795125e2ffacc15ab9fa38e1496d110e68fa7bdf",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "candidate_blob": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+      "sha256": "7e9735ccdb6025943698c777900bdc9563aea82e9fd84b56e4ee25b1df93b29a",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "candidate_blob": "a5089caa010adc45a1fe752604434e1df0d74df2",
+      "sha256": "5998150270939ea4e40d621f272488a8175e839e2fec0e1866da6a47224689f0",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "candidate_blob": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+      "sha256": "cda4d01960cb3df8a572a1ea44b77c347656ca953707f3b997d60cc632b547b5",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "candidate_blob": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+      "sha256": "c76c6868ecc5a6d2b01fa0dc97b911ce3f856edcafb29e4222ed190ea340624e",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "candidate_blob": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+      "sha256": "24428664119d4f1672ff56f61577657d31ec473631f8f8e1b64c9a68a67f7fec",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "candidate_blob": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+      "sha256": "7ca54fd8f57d1845508fdf337d7e3f295aafd6ff52f828a7a0164bbe3cd66b51",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "candidate_blob": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+      "sha256": "b5421d829b6a0ca4092188748a640c0988693ca0740f1d4b3bac7772ca14e16b",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/Integration/AeatWorkflowTest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "fb65eba9c5216208b062f3a4bf838a581c7a2d61",
+      "candidate_blob": "fb65eba9c5216208b062f3a4bf838a581c7a2d61",
+      "sha256": "6f36857ebd8e5e4ed854b2d6073f1df076b57c8a048f538e93bbbab0fd224a0d",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "4f496b710ffb5e7d889ae4eb3b71a6b9970ebfcb",
+      "candidate_blob": "4f496b710ffb5e7d889ae4eb3b71a6b9970ebfcb",
+      "sha256": "8ab95dadafbc688d6e0586a120f1fd5543ddbf4cc058b6a3114a548c004c1a3e",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalRecordCliTest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "0f6eb115d5146f2bc3ee7006405eda2637b75cab",
+      "candidate_blob": "0f6eb115d5146f2bc3ee7006405eda2637b75cab",
+      "sha256": "261c4c19e975767107e95faef6e5e4c6037ddaffcbdd55f4b2237ff9ca07481f",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalRecordServiceTest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "candidate_blob": "cb81a4ef45ee7b78645d5df99ea313fcc462d1a2",
+      "sha256": "da9405c3b536028e839710fb33f960e751965ded8eb7c7b7f10195545d6d77c3",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/Integration/FiscalRecordUc074BoundaryTest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "2bfc27a20262fd054154baf92732703719d89134",
+      "candidate_blob": "2bfc27a20262fd054154baf92732703719d89134",
+      "sha256": "041c00339128fe970f01cbfba04f1a9f49ebe30ea37db2f6ca4ebbf9f9248de9",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/Support/Uc075ExecutionPdo.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "3acc70c218ee4da54470506874f0afe78fee0329",
+      "candidate_blob": "3acc70c218ee4da54470506874f0afe78fee0329",
+      "sha256": "c81f79ce891f634a3574160dd4e37859887ea35f5edd5ac1599cffcd27fb5eec",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalRecordCancellationTest.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "c27fa6593ec74eedb6747366c6df420e1897610f",
+      "candidate_blob": "c27fa6593ec74eedb6747366c6df420e1897610f",
+      "sha256": "87dc55785a0aa9ac80f7f810f516161fec43a39d2f38f4f0e48934e6a6b3e9b5",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc074-aeat-origin-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "7cbe302eca5177012fb23e23987ac68d133aa44f",
+      "candidate_blob": "7cbe302eca5177012fb23e23987ac68d133aa44f",
+      "sha256": "8d925a237fc9e6c5464cc011c1599fb947344ac8b99deacec0c7692a5741e391",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "b6ee6d70b2aeeea42252a0dec330e5e0a24ec11d",
+      "candidate_blob": "b6ee6d70b2aeeea42252a0dec330e5e0a24ec11d",
+      "sha256": "3aad3f9af445fc22db883479c760898fcf8d7c5c4ccfd8520a6bb60619ee3154",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "5ec68292ab94979fefce6ca3b08b21cafeaa7e57",
+      "candidate_blob": "5ec68292ab94979fefce6ca3b08b21cafeaa7e57",
+      "sha256": "43e8bc769862d73bf8e068cc3593a9ae8ddc3c6116aeaf55c5297a1b9a0c38f7",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc074-record-approval-mysql.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "c1d041daccef7c03b367cd29c9c8d4155c5af2a2",
+      "candidate_blob": "c1d041daccef7c03b367cd29c9c8d4155c5af2a2",
+      "sha256": "f09c9577c8590281f763cb52329d65aae1c8a59953daa28c23bd64ea0efd743a",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "9fc2c8d53f9fe466cd94fd44f6c907db2adf51dc",
+      "candidate_blob": "9fc2c8d53f9fe466cd94fd44f6c907db2adf51dc",
+      "sha256": "523eff99088f009e6a051e608d738f40afeff5094519536e95ba284b84f21f1e",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "636c35165b54bbab471caa0e85983f947491b78f",
+      "candidate_blob": "636c35165b54bbab471caa0e85983f947491b78f",
+      "sha256": "b07c9f14f4a28cafc4dbb126b956b5f313f7ea5c3edd70c48df25613cbcd6044",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc074-subsanation-source-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "c9b0162ce287949becf12d66fe7ae62d81e1b4ce",
+      "candidate_blob": "c9b0162ce287949becf12d66fe7ae62d81e1b4ce",
+      "sha256": "c258451151808f5112441f4a130d094de73f6d15500cf9aa5713ccb4f1d2c588",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc075-approved-command-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "1fc9014105cda521001c30f68c93479b188cd839",
+      "candidate_blob": "1fc9014105cda521001c30f68c93479b188cd839",
+      "sha256": "2e49eec209773e7508348bf0f1883d79984d6b3a131894532b46663191a52396",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc075-cancellation-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "871f6771af32357a5fe128b11ba3210a3b71645e",
+      "candidate_blob": "871f6771af32357a5fe128b11ba3210a3b71645e",
+      "sha256": "a31ad0f46b3b2a07f530d049a8ca24156f67ee5a111cac1e5608ec39209e1073",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc075-cancellation-origin-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "22299123970ed822d8038e99712add02dcf85db2",
+      "candidate_blob": "22299123970ed822d8038e99712add02dcf85db2",
+      "sha256": "ff008c0fcc892c5d5a752bfeea65709a9ab572804ee16e1a087fb6e57a3834c2",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc075-execution-context-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "0132eb591f1e52af9c85831537693a0c2f4b1444",
+      "candidate_blob": "0132eb591f1e52af9c85831537693a0c2f4b1444",
+      "sha256": "93a20febe704a3921b66d08ed8abd870b36d7bc30398e9ac4d0cc0f33f5dd117",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    },
+    {
+      "path": "sif/tests/run-uc075-shared-callers-no-db.php",
+      "owner_pr": 1316,
+      "source_commit": "2ee892600b5adea43c48f55e31f81acf25d29fad",
+      "source_blob": "efdff19f2c7728ef959985380113b66b53d93cd4",
+      "candidate_blob": "efdff19f2c7728ef959985380113b66b53d93cd4",
+      "sha256": "e1a38502d2a94d50514014236a2ae0321d2adf45a0542de43fbafeb768a41b9b",
+      "classification": "PROMOGUT_IDENTIC_1316_SOBRE_MAIN33",
+      "origin_reference": "canonical owner UC074/075/076 source; no copying from original/codi-drive"
+    }
+  ],
+  "manifest_counts": {
+    "sifFiles": 1097,
+    "webFiles": 128,
+    "webRuntimeFiles": 678
+  },
+  "critical_runtime_count": 878,
+  "undeclared_critical_runtime": [],
+  "protected_paths": {
+    "original": {
+      "main": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d",
+      "candidate": "identical to main; working-tree check in evidence"
+    },
+    "codi-drive": {
+      "main": "162bed8e8165308b0efb216d61ef85427d1901dd",
+      "candidate": "identical to main; working-tree check in evidence"
+    },
+    "sif/database": {
+      "main": "f7fa7b770af617c7ab7388fa4cfba416930794d1",
+      "candidate": "identical to main; working-tree check in evidence"
+    },
+    "sif/config/sif.php": {
+      "main": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
+      "candidate": "identical to main; working-tree check in evidence"
+    },
+    "sif/config/environments/production.runtime-secrets.example.ini": {
+      "main": "5a72752af8c1f1721c6dceedb6fcea445c983567",
+      "candidate": "identical to main; working-tree check in evidence"
+    },
+    "intranet/InvoiceReadDatabaseConnection.php": {
+      "main": "bf7e41629cb654bcf06f91af7b86f33c326efe63",
+      "candidate": "identical to main; working-tree check in evidence"
+    }
+  },
+  "resolution": "PAY manifest union; UC009 JSON semantic three-way merge preserving distinct source changes and old snapshots, then repin additive PAY manifest only",
+  "source_histories": "cherry-pick -x, remote owner heads unchanged; no force push",
+  "previous_main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "source_1297_previous": "17016214f71e90b0eaa3a065fe5babfab5690ba0",
+  "source_1297_state": "MERGED_IN_MAIN_33f16191f",
+  "main33_composition": {
+    "base": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+    "candidate_before": "8477ccf6884299344a84e2315802daedb41092ad",
+    "main": "33f16191f1d8006c94a742e011ddd04162a02a90",
+    "mutually_changed_paths": [
+      ".github/workflows/uc009-integration-offline.yml",
+      ".github/workflows/uc054-queue-preflight.yml",
+      "00-control/01-governanca/registre-decisions.md",
+      "documentacio/04-casos-us/UC-009/2026-10-18-manifest-integracio-selectiva.json",
+      "documentacio/04-casos-us/UC-009/2026-10-24-runner-offline-local.md",
+      "documentacio/04-casos-us/UC-054/README.md",
+      "documentacio/04-casos-us/UC-077/2026-10-26-recuperacio-rellotge-mysql.md",
+      "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+      "sif/config/pay-domain-deployment.json",
+      "sif/public/api/aeat/operations.php",
+      "sif/scripts/run-uc009-offline.php",
+      "sif/src/Repository/AeatOperationsReadRepository.php",
+      "sif/src/Service/FiscalQueueProcessor.php",
+      "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+      "sif/tests/run-uc009-offline-gate-selftest.php"
+    ],
+    "adaptations_against_main": [
+      {
+        "path": "00-control/01-governanca/DEC-UC075-IMPLEMENTACIO-2026-10-26-01.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "00-control/01-governanca/DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "resolution": "preserve all latest-main decisions, add only UC075/UC076 entries"
+      },
+      {
+        "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-075.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-076.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio-pendent-validacio/07-uml-integrat/uc-075-crear-registre-anullacio.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio-pendent-validacio/07-uml-integrat/uc-076-crear-registre-subsanacio.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-009/2026-10-18-manifest-integracio-selectiva.json",
+        "resolution": "latest canonical UC009 provenance with older candidate history retained"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-074/2026-10-24-03-aprovacio-registres-uc075-uc076.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-074/2026-10-24-04-api-registres-signada.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-074/2026-10-25-05-guard-aeat-i-cli-legacy.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-074/2026-10-25-06-identitat-aeat-original.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-074/2026-10-25-07-subsanacio-font-autoritativa.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-074/2026-10-25-08-legacy-service-default-deny.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-075/2026-10-26-auditoria-consolidacio.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-075/2026-10-26-candidata-integracio-main.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-075/2026-10-26-fonts-implementacio.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-075/2026-10-26-implementacio-recorregut.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-075/2026-10-26-integracio-main-fonts.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-075/2026-10-26-inventari.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-075/README.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-076/01-auditoria-consolidacio-2026-10-26.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-076/02-uml-revalidat-2026-10-26.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-076/03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-076/04-reconciliacio-uc075-2026-10-26.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-076/2026-10-26-integracio-candidata-fonts.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-076/README.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-approval-static.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-http-no-db.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-074/2026-10-25-legacy-service-capability.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-075/2026-10-26-execucio.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-075/2026-10-26-implementacio.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-075/2026-10-26-integracio-main.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/composed-files.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/composed-inspector.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/first-run.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/lint.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/lint.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/results.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc055-document-queue-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc055-invoice-queue-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc069-persistence-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc074-aeat-origin-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc074-fiscal-record-approval-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc074-fiscal-record-http-contract-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc074-legacy-cli-gate-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc074-service-legacy-default-deny-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc074-service-legacy-pdo-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc074-subsanation-source-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc076-implementation.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc076-offline.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc078-pdf-backfill-lock-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/run-uc087-issuance-boundaries-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/source-manifest.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/workflow.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/aeat-ui-static.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/builder-artifact.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/builder.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/document-links.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/lint.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/package-summary.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/results.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc009-latest-attempt-pure.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc009-prepared-browser-contract-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc009-queue-id-pure.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc009-record-binding-pure.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc009-terminal-response-pure.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc054-config-preflight-bootstrap-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc054-preflight-contract-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc054-recovery-clock-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc054-retry-config-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc054-worker-constructor-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc055-document-queue-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc055-invoice-queue-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc069-persistence-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc074-aeat-origin-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc074-fiscal-record-approval-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc074-fiscal-record-http-contract-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc074-legacy-cli-gate-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc074-service-legacy-default-deny-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc074-service-legacy-pdo-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc074-subsanation-source-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc075-approved-command-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc075-cancellation-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc075-cancellation-origin-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc075-execution-context-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc075-shared-callers-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc076-implementation.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc076-offline.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc077-recovery-clock-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc077-retry-clock-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc078-pdf-backfill-lock-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/run-uc087-issuance-boundaries-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/sif-inspector.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/static-consolidation.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc075-cancellation-access.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc075-cancellation-browser.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc075-cancellation-workspace.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc075-client-loopback.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc075-invoice-selection.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc075-session-durability.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc076-entrypoint-gates.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc076-session-durability.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc076-subsanation-access.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc076-subsanation-browser.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/test-uc076-subsanation-workflow.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/uc009-provenance.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/dependency-lint.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/dependency-load.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/document-links.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/external-front-review.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/inspector.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/lint.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/results.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc055-document-queue-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc055-invoice-queue-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc069-persistence-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc074-aeat-origin-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc074-fiscal-record-approval-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc074-fiscal-record-http-contract-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc074-legacy-cli-gate-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc074-service-legacy-default-deny-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc074-service-legacy-pdo-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc074-subsanation-source-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc075-approved-command-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc075-cancellation-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc075-cancellation-origin-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc075-execution-context-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc075-shared-callers-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc076-implementation.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc076-offline.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc078-pdf-backfill-lock-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/run-uc087-issuance-boundaries-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/source-manifest.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/static-checks.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/test-uc075-cancellation-access.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/test-uc075-cancellation-browser.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/test-uc075-cancellation-workspace.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/test-uc075-invoice-selection.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/test-uc075-session-durability.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/test-uc076-entrypoint-gates.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/test-uc076-session-durability.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/test-uc076-subsanation-access.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/test-uc076-subsanation-browser.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/test-uc076-subsanation-workflow.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/documentation.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/inspector.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/lint.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/lint.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/results.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc055-document-queue-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc055-invoice-queue-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc069-persistence-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc074-aeat-origin-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc074-fiscal-record-approval-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc074-fiscal-record-http-contract-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc074-legacy-cli-gate-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc074-service-legacy-default-deny-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc074-service-legacy-pdo-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc074-subsanation-source-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc075-approved-command-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc075-cancellation-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc075-cancellation-origin-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc075-execution-context-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc075-shared-callers-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc076-implementation.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc076-offline.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc078-pdf-backfill-lock-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/run-uc087-issuance-boundaries-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/source-manifest.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/test-uc075-cancellation-access.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/test-uc075-cancellation-workspace.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/test-uc075-invoice-selection.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/test-uc075-session-durability.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/uc075-browser.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/baseline.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/callers.txt",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/ci-observation.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/composed1316-final.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/composed1316-offline.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/composition-mount-error.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/documentation-check.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/existing-sif-inspector.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/lint.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/offline-final.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/offline.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/owner1316-files.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/owner1316-results.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/pr-snapshot.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/probe-owner1316.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/probe-owner1316.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/provenance.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc055-document-queue-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc055-invoice-queue-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc069-persistence-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc074-aeat-origin-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc074-fiscal-record-approval-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc074-fiscal-record-http-contract-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc074-legacy-cli-gate-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc074-service-legacy-default-deny-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc074-service-legacy-pdo-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc074-subsanation-source-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc078-pdf-backfill-lock-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/run-uc087-issuance-boundaries-no-db.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/shared-transaction-results.json",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/transaction-baseline.log",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/README.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/SifInternalApiClient.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/Uc075CancellationAccess.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/Uc075CancellationConfig.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/Uc075CancellationWorkflow.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/Uc076SubsanationAccess.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/Uc076SubsanationConfig.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/Uc076SubsanationSessionTransport.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/Uc076SubsanationWorkflow.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/ajax/alumnes/uc075-registre-anullacio.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/ajax/alumnes/uc076-registre-subsanacio.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/css/uc075-registre-anullacio.css",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/css/uc076-registre-subsanacio.css",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/js/uc075-registre-anullacio.js",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/js/uc076-registre-subsanacio.js",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc075-cancellation-access.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc075-cancellation-browser.cjs",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc075-cancellation-workspace.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc075-client-loopback.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc075-invoice-selection.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc075-session-durability.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc076-entrypoint-gates.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc076-session-durability.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc076-subsanation-access.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc076-subsanation-browser.cjs",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/uc075-registre-anullacio.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "intranet/uc076-registre-subsanacio.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/config/pay-domain-deployment.json",
+        "resolution": "additive union with latest-main release sources"
+      },
+      {
+        "path": "sif/config/uc074-fiscal-record.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/public/api/factures/fiscal-record-correction.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/scripts/process-fiscal-record.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Database/TransactionRunner.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Repository/FiscalRecordRepository.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordService.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Integration/AeatWorkflowTest.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+        "resolution": "file-level three-way: preserve latest main and UC075 test capability"
+      },
+      {
+        "path": "sif/tests/Integration/FiscalRecordCliTest.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Integration/FiscalRecordServiceTest.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Integration/FiscalRecordUc074BoundaryTest.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/README.md",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Support/SubsanationDatabase.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Support/Uc075ExecutionPdo.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Unit/FiscalRecordCancellationTest.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Unit/FiscalRecordPayloadBuilderTest.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Unit/SubsanationContractTest.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/Unit/TransactionRunnerFailureTest.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc074-aeat-origin-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc074-fiscal-record-approval-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc074-legacy-cli-gate-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc074-record-approval-mysql.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc074-service-legacy-default-deny-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc074-service-legacy-pdo-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc074-subsanation-source-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc075-approved-command-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc075-cancellation-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc075-cancellation-origin-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc075-execution-context-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc075-shared-callers-no-db.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc076-implementation.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      },
+      {
+        "path": "sif/tests/run-uc076-offline.php",
+        "resolution": "preserve canonical UC075/UC076 increment"
+      }
+    ],
+    "no_branch_merge": true
+  },
+  "source_history_note": "Original candidate history and cherry-picks retained in archive/uc075-main-candidate-before-main33-20261026 @8477ccf6884299344a84e2315802daedb41092ad; recomposed on main33 and existing PR updated only with expected-SHA force-with-lease.",
+  "runtime_test_paths_in_current_matrix": 87,
+  "common_1333_previous": "756858770288101617bcbf0338956fb5245917f4",
+  "policy_1296_previous": "a8e0cb0be880b84cdedf2fde1d108680c9a9c238"
+}

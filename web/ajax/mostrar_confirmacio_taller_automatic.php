@@ -31,18 +31,17 @@ try {
 	// Autenticar abans de desxifrar: rebutjar base64, MAC i ID invalids.
 	$original_id = Uc107ConfirmationTokenV2::decode($encr, (string) $keyEncr, 'TALLER');
 if ($original_id > 0) {
-		$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
+		$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=? LIMIT 2";
 		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("i", $original_id);
-		$stmt->execute();
-		$stmt->store_result();
-		if ( $stmt->num_rows > 0 ) {
-			$stmt->bind_result($idPag);
-			$stmt->fetch();
-			$pagamentInscripcio= new PagamentTallerAutomatic($idPag);
-			$mostrar = $pagamentInscripcio->mostrarPaginaConfirmacio();
-		}
+		if ($stmt === false || !$stmt->bind_param('i', $original_id)
+            || !$stmt->execute() || !$stmt->store_result()
+            || $stmt->num_rows !== 1 || !$stmt->bind_result($idPag)
+            || $stmt->fetch() !== true) {
+            throw new RuntimeException('UC107_TALLER_CONFIRMATION_UNAVAILABLE', 503);
+        }
 		$connexio->closeStmt();
+        $pagamentInscripcio= new PagamentTallerAutomatic($idPag, $original_id);
+        $mostrar = $pagamentInscripcio->mostrarPaginaConfirmacio();
    }
 	else {
 		$mostrar = missatgeError('1401');
@@ -59,6 +58,15 @@ catch(Throwable $e) {
     http_response_code($status === 404 ? 404 : ($status === 400 ? 400 : 503));
     if (isset($connexio) && is_object($connexio)) {
         try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
+    }
+    if ($e instanceof RuntimeException && in_array($e->getMessage(), [
+        'UC107_TALLER_CONFIRMATION_UNAVAILABLE',
+        'UC107_TALLER_CONFIRMATION_ENROLLMENT_INVALID',
+    ], true)) {
+        // Academic read denial must not invoke the legacy SMTP/log renderer.
+        http_response_code(503);
+        echo "<p>No s'ha pogut recuperar la confirmació. Conserva aquesta pestanya i contacta amb Secretaria.</p>";
+        return;
     }
     if ($e->getCode() === 404) echo mostrarPagina404();
     else echo missatgeError('1401');

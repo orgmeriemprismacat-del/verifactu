@@ -1,0 +1,5 @@
+[PASS] pay_disabled
+[PASS] pay_get_denied
+[PASS] proxy_disabled
+[PASS] page_disabled
+{"suite":"UC044_ENTRY_GATES_NO_DB","passed":4,"failed":0,"http_executed":false,"mysql_executed":false}

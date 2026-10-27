@@ -16,6 +16,9 @@ final class FiscalCorrectionCaseRuntime
         if (($cfg['enabled'] ?? false) !== true || ($cfg['workflow_enabled'] ?? false) !== true) {
             throw SifException::forbidden('UC-074 case workflow is disabled');
         }
+        // The common consumer uses the same independently configured record
+        // gates/roles/causes as the dedicated UC075/076 API.
+        $config['fiscal_record_correction'] ??= require dirname(__DIR__, 2) . '/config/uc074-fiscal-record.php';
         return new FiscalCorrectionCaseService(
             new FiscalCorrectionCaseRepository($db),
             new FiscalCorrectionCaseSource($db, $config),

@@ -22,6 +22,8 @@ class mysqli
 class mysqli_stmt
 {
     public int $affected_rows = 0;
+    public int $num_rows = 0;
+    public int $errno = 0;
     private array $params = [];
     private array $output = [];
     private array $result = [];
@@ -102,7 +104,7 @@ class mysqli_stmt
         } else throw new LogicException('unexpected statement in model');
         return true;
     }
-    public function store_result(): bool { return true; }
+    public function store_result(): bool { $this->num_rows = count($this->result); return true; }
     public function bind_result(mixed &...$output): bool { $this->output = &$output; return true; }
     public function fetch(): ?bool
     {

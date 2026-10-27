@@ -24,7 +24,7 @@ try {
    $stmt->bind_param("ss", $curs, $doc);
    $stmt->execute();
    $stmt->store_result();
-	if ($stmt->num_rows() > 0) {
+	if ($stmt->num_rows > 0) {
 		$stmt->bind_result($any, $mes);
 		$stmt->fetch();
 	   $connexio->closeStmt();
@@ -41,8 +41,10 @@ try {
 		$textMes = $objMes->obtenirMesLlarg();
 
 		$mostrar = $titol."|".$any."|".$textMes;
+	} else {
+		// The history-hit branch already closed both of its statements.
+		$connexio->closeStmt();
 	}
-   $connexio->closeStmt();
 	$connexio->desconectarBD();
 
 	echo $mostrar;

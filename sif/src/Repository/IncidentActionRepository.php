@@ -13,7 +13,7 @@ final class IncidentActionRepository
         $this->uuidGenerator ??= new UuidGenerator();
     }
 
-    public function append(\PDO $db, array $action): array
+    public function append(\PDO $db, array $action, bool $requireExisting = false): array
     {
         $incidentId = (int) ($action['incident_id'] ?? 0);
         $actionType = strtoupper(trim((string) ($action['action_type'] ?? '')));
@@ -83,7 +83,10 @@ final class IncidentActionRepository
         $idempotencyValidator = new PayloadIdempotencyValidator();
         $payloadHash = $idempotencyValidator->calculateHash($idempotencyPayload);
 
-        $existing = $this->findByIdempotencyKey($db, $idempotencyKey);
+        // An OPEN replay can follow a duplicate INSERT recovered through a
+        // current read. Its original transaction snapshot may predate the
+        // winner's journal, so read that journal under the same locking rules.
+        $existing = $this->findByIdempotencyKey($db, $idempotencyKey, $requireExisting);
         if ($existing !== null) {
             $this->assertReplayMatches($db, $existing, $idempotencyPayload, $legacyPayload, $closureCriteria);
 
@@ -92,6 +95,12 @@ final class IncidentActionRepository
                 'action_id' => (int) $existing['ID'],
                 'uuid_action' => (string) $existing['UUID_ACTION'],
             ];
+        }
+
+        // Replaying an opening must verify its original journal, never invent
+        // historical evidence when only the incident header has survived.
+        if ($requireExisting) {
+            throw SifException::conflict('Incident opening journal is missing; review the incident');
         }
 
         $uuidAction = $this->uuidGenerator->generate();
@@ -178,7 +187,7 @@ final class IncidentActionRepository
         return false;
     }
 
-    public function listForIncident(\PDO $db, int $incidentId): array
+    public function listForIncident(\PDO $db, int $incidentId, bool $currentRead = false): array
     {
         if ($incidentId < 1) {
             throw SifException::validation('Invalid incident id');
@@ -187,7 +196,7 @@ final class IncidentActionRepository
         $stmt = $db->prepare(
             'SELECT * FROM sif_incident_action
              WHERE INCIDENT_ID = ?
-             ORDER BY CREATED_AT ASC, ID ASC'
+             ORDER BY CREATED_AT ASC, ID ASC' . ($currentRead ? ' FOR UPDATE' : '')
         );
         $stmt->execute([$incidentId]);
 

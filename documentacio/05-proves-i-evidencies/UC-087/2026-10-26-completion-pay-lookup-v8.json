@@ -1,0 +1,82 @@
+{
+  "task": "UC087 active PAY academic lookup and field event lifecycle",
+  "authority": "EXEC-UC087-COMPLETITUD-2026-10-26-03",
+  "baseline": "6d6ebba9189ba542aed11cc5683bf28e5173fb48",
+  "main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "current_head": "0f6c8dc5fad7cf9035e053be5a0b4371430e0827",
+  "files": {
+    "web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js": {
+      "sha256": "8169e7aad31aac27b2d7d72118e13ff833ce8e8d7c4a2051ec7a67cdee9cce1e",
+      "bytes": 16135,
+      "bounded_reconstruction_equals_baseline": true,
+      "baseline_equals_main": true,
+      "baseline_sha256": "38bf48955164f74e64ef6bdf3cb6e55e647a25db978d416c15531f79669d18a6",
+      "main_sha256": "38bf48955164f74e64ef6bdf3cb6e55e647a25db978d416c15531f79669d18a6"
+    },
+    "web/js1619773569/mostrarPagamentAutomatic.min.js": {
+      "sha256": "e2979cc807422ceb88cb49dd95138a401a63344feb67d5b18332e4a55831cc39",
+      "bytes": 15153,
+      "bounded_reconstruction_equals_baseline": true,
+      "baseline_equals_main": true,
+      "baseline_sha256": "43b4a1406dfc7bc58c9e28607cc250e991e957e37cc18755a7d9c0613aa28205",
+      "main_sha256": "43b4a1406dfc7bc58c9e28607cc250e991e957e37cc18755a7d9c0613aa28205"
+    },
+    "web/pagina_confirmacio_inscripcio_automatic.php": {
+      "sha256": "f0df3aea98bc37d07be3913e602ce14ddde5220dd14bf7bd3f6344947a57339a",
+      "bytes": 2412,
+      "only_cache_version_changed": true,
+      "baseline_equals_main": true,
+      "baseline_sha256": "ff61a0386cb4c54ad478b0c502d1e956ab7bb598bd4ffde351b82c0c4c2d3430"
+    },
+    "web/pagina_pagament_automatic.php": {
+      "sha256": "f0944c158bec9acb495e16c115ba98d8a42943926d997e5ba350c2144211747f",
+      "bytes": 2372,
+      "only_cache_version_changed": true,
+      "baseline_equals_main": true,
+      "baseline_sha256": "3ab563bd692b778c9741d53921daaa3c9187929b9b0b821f0e3934773489e896"
+    },
+    "web/tests/uc087_pay_academic_lookup_browser_pure.cjs": {
+      "sha256": "d834338ea49f803a72cdf8747d8b512ec1cb2924e3ad2d818362535280b0b536",
+      "bytes": 12301
+    }
+  },
+  "counterparts": {
+    "original/web/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js": {
+      "sha256": "8a9b3d95a795d8ae7a448f884fcd65ed51d2f8c840a1baa41fb333456d783e1f",
+      "immutable": true
+    },
+    "codi-drive/web-actual/js1619773569/mostrarConfirmacioInscripcioAutomatic.min.js": {
+      "sha256": "e1a4bd97e809505a84e52c98094f4a2aeb1807ed81f9a053618fb3fdce6378cf",
+      "immutable": true
+    },
+    "original/web/js1619773569/mostrarPagamentAutomatic.min.js": {
+      "sha256": "46dbc017efe4f06102ee9389aec3db640196033c0f911857db4dc49942186732",
+      "immutable": true
+    },
+    "codi-drive/web-actual/js1619773569/mostrarPagamentAutomatic.min.js": {
+      "sha256": "5e3b0ca78eedd53df42511c08a79b4f5d931795b0fbd8570b90681b11d57000a",
+      "immutable": true
+    }
+  },
+  "isolated_v8": {
+    "checks": 384,
+    "lookup_checks": 174,
+    "lifecycle_checks": 210,
+    "negative_controls": 12,
+    "passed": true,
+    "execution": "exact academic lookup JS with memory-only fields and source contracts; no native PHP/Node/browser/HTTP/SQL/fiscal flow"
+  },
+  "scope": [
+    "Only explicit NIF/NIE selector uses approved checksum and canonical comparison",
+    "Other-document selector preserves full punctuation and internal spaces with ASCII casing",
+    "Only .uc087paydocument/#dni listeners are rebound; one current-mode change/blur/focus handler after repeated toggles",
+    "Saved Spanish and foreign callbacks consult the current explicit selector; documentacio remains raw",
+    "No form values, request payload, fingerprints, routes, amounts, fiscal recipient or stored identities changed",
+    "Two active loader cache versions changed only"
+  ],
+  "limitations": [
+    "Exact JS functions and source checks in isolated V8 only",
+    "Native PHP/Node, lint, browser, HTTP, SQL/DB, SMTP, payment and deployment not executed"
+  ],
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172"
+}

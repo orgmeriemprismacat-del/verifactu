@@ -28,6 +28,7 @@ final class DeliveryStmt extends PDOStatement {
     }
     public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0):mixed{return $this->rows[0]??false;}
     public function fetchAll(int $mode=PDO::FETCH_DEFAULT,...$args):array{return $this->rows;}
+    public function errorCode():?string{return '00000';}
 }
 $source=['SOURCE_ID'=>'42','IDPAG'=>'17','REQUEST_ID'=>'UC116:REQUEST:12345','SOURCE_TYPE'=>'UC116_DOC',
 'CLASSIFICATION'=>'NON_BILLABLE','UUID_INTENT'=>null,'UUID_FACTURA'=>null,'WORK_STATUS'=>'PROJECTED',

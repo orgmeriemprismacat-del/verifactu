@@ -1,5 +1,20 @@
 # UC-116 · Activitats per pàgina i apartat — ACTUAL main / FINAL objectiu
 
+**26/10/2026 · SUPERADA PER [DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03](../../00-control/01-governanca/DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03.md)** qualsevol transició dels diagrames anteriors que exigeixi acceptar una nova oferta, mantingui un hold indefinit o deixi el venciment sense resoldre a final de mes. La correcció de #1317 és en branca, no integrada a main. El recorregut vigent acordat és:
+
+```mermaid
+flowchart LR
+    Alta["Inscripció amb IDPAG"] --> Pendent["Justificant i revisió manual"]
+    Pendent --> Resultat["Aprovat o denegat amb explicació"]
+    Resultat --> Projeccio["Tarifa corresponent: documental, AP o ordinària"]
+    Projeccio --> Traça["Rebut WEB i finalització SIF"]
+    Traça --> Checkout["Checkout ordinari autoritzat"]
+    Resultat --> Termini["Tres mesos: mateix dia o últim del mes"]
+    Termini --> Eliminar["Eliminació física amb traça, sempre"]
+```
+
+No hi ha una nova acceptació de l’alumne entre resultat i projecció. Si vol deixar el curs, es tramita la baixa habitual. La responsable concedeix i revoca els permisos. La resta del document conserva la fotografia dels SHA antics; no acredita la regla nova ni el desplegament. [Fitxa reconciliada](../06-fitxes-funcionals/uc-116.md) · [Evidència de la correcció](../04-casos-us/UC-020b/64-validacio-sense-reacceptacio-idpag-retencio-2026-10-26.md).
+
 > **Actualització d'estat 20/10/2026:** [revalidació de rutes i dependències](../04-casos-us/UC-116/23-revalidacio-documental-main-gates-2026-10-20.md). P04 consulta segura acotada ja és a main via #1122, però el modal general/editor continua fora de main (#1130/#1167); ACTUAL no vol dir PROD.
 
 **Revisió:** 17/10/2026 · **baseline `main@f76463b7fedddbd566518c9fcb2b9967f3ba12f6`**.  

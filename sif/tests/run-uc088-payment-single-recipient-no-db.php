@@ -43,13 +43,17 @@ final class Uc088RecipientDb extends PDO
 
 final class Uc088RecipientStatement extends PDOStatement
 {
+    public function errorCode(): ?string { return '00000'; }
     private mixed $value = false;
     public function __construct(private Uc088RecipientDb $db, private string $sql) {}
     public function execute(?array $params = null): bool
     {
         $id = (string) ($params[0] ?? '');
         $this->db->reads[] = [$this->sql, $id];
-        if (str_contains($this->sql, 'payment_transaction WHERE IDEMPOTENCY_KEY')) {
+        if (str_contains($this->sql, "SELECT DISTINCT SOURCE_ID FROM fact_rels WHERE SOURCE_TYPE='INSCRIPCIO'")) {
+            // This isolated recipient fixture has no sensitive-discount enrollments.
+            $this->value = [];
+        } elseif (str_contains($this->sql, 'payment_transaction WHERE IDEMPOTENCY_KEY')) {
             $this->value = $this->db->existing ?? false;
         } elseif (str_contains($this->sql, 'FROM payment_allocation')) {
             $this->value = $this->db->existingAllocations;

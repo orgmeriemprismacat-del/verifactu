@@ -9,6 +9,84 @@ require_once dirname(__DIR__,3).'/intranet/UsocCourseChangeAcademicRuntime.php';
 
 final class UsocCourseChangeAcademicServiceTest
 {
+    // UC087 additions are PREPARED ONLY in #1307; native/DB execution deferred.
+    public function testTypedAcademicDocumentIsCopiedExactlyAndReplayedWithoutLosingIssuer(): void
+    {
+        [$db,$web,$current,$previous,$service]=$this->fixture();
+        $document='ABCDEFGHIJKLMNOPQRSTUVWXYZ1234';
+        $this->addDocumentClassification($web,'PASSAPORT','FR',$document);
+        $first=$service->complete('operator',['ADMIN'],'academic-change','Motiu document');
+        $again=$service->complete('operator',['ADMIN'],'academic-change','Motiu document');
+        Assert::same($first['destination_id_insc'],$again['destination_id_insc']);
+        $dest=$web->query('SELECT DNI,TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT FROM inscripcions WHERE ID<>88')->fetch();
+        Assert::same($document,$dest['DNI']);
+        Assert::same('PASSAPORT',$dest['TIPUS_DOCUMENT']);
+        Assert::same('FR',$dest['PAIS_EMISSOR_DOCUMENT']);
+        $checkpoint=json_decode((string)$db->query("SELECT RESULT_JSON FROM usoc_lifecycle_execution WHERE REQUEST_ID='academic-change'")->fetchColumn(),true);
+        Assert::same('PASSAPORT',$checkpoint['academic_document']['type']);
+        Assert::same('FR',$checkpoint['academic_document']['country']);
+        Assert::same(2,(int)$web->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
+    }
+
+    public function testHistoricalNullDocumentClassificationRemainsUnknownOnCopy(): void
+    {
+        [$db,$web,$current,$previous,$service]=$this->fixture();
+        $this->addDocumentClassification($web,null,null);
+        $service->complete('operator',['ADMIN'],'academic-change','Motiu històric');
+        $dest=$web->query('SELECT TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT FROM inscripcions WHERE ID<>88')->fetch();
+        Assert::same(null,$dest['TIPUS_DOCUMENT']);
+        Assert::same(null,$dest['PAIS_EMISSOR_DOCUMENT']);
+    }
+
+    public function testPartialDocumentSchemaStopsBeforeReservationOrCampusEffects(): void
+    {
+        [$db,$web,$current,$previous,$service]=$this->fixture();
+        $web->exec('ALTER TABLE inscripcions ADD TIPUS_DOCUMENT VARCHAR(24) NULL');
+        $sequence=$web->query('SELECT LAST_IDPAG FROM idpag_sequence WHERE ID=1')->fetchColumn();
+        Assert::throws(\RuntimeException::class,fn()=>$service->complete('operator',['ADMIN'],'academic-change','Motiu'),503);
+        Assert::same($sequence,$web->query('SELECT LAST_IDPAG FROM idpag_sequence WHERE ID=1')->fetchColumn());
+        Assert::same(1,(int)$web->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
+        Assert::same(3,(int)$current->query('SELECT COUNT(*) FROM mdl_user_enrolments')->fetchColumn());
+    }
+
+    public function testPartialDocumentClassificationStopsBeforeReservationOrCampusEffects(): void
+    {
+        [$db,$web,$current,$previous,$service]=$this->fixture();
+        $this->addDocumentClassification($web,'PASSAPORT',null);
+        $sequence=$web->query('SELECT LAST_IDPAG FROM idpag_sequence WHERE ID=1')->fetchColumn();
+        Assert::throws(\RuntimeException::class,fn()=>$service->complete('operator',['ADMIN'],'academic-change','Motiu'),409);
+        Assert::same($sequence,$web->query('SELECT LAST_IDPAG FROM idpag_sequence WHERE ID=1')->fetchColumn());
+        Assert::same(1,(int)$web->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
+        Assert::same(3,(int)$current->query('SELECT COUNT(*) FROM mdl_user_enrolments')->fetchColumn());
+    }
+
+    public function testChangedDestinationIssuerCannotReuseAnAcademicReservation(): void
+    {
+        [$db,$web,$current,$previous,$service,$bridge]=$this->fixture();
+        $this->addDocumentClassification($web,'PASSAPORT','FR');
+        $bridge->failBind=true;
+        Assert::throws(\RuntimeException::class,fn()=>$service->complete('operator',['ADMIN'],'academic-change','Motiu'),409);
+        $web->exec("UPDATE inscripcions SET PAIS_EMISSOR_DOCUMENT='DE' WHERE ID<>88");
+        $bridge->failBind=false;
+        Assert::throws(\RuntimeException::class,fn()=>$service->complete('operator',['ADMIN'],'academic-change','Motiu'),409);
+        Assert::same('1',$web->query('SELECT `INSC CURS` FROM inscripcions WHERE ID=88')->fetchColumn());
+        Assert::same(3,(int)$current->query('SELECT COUNT(*) FROM mdl_user_enrolments')->fetchColumn());
+        Assert::same(2,(int)$web->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
+    }
+
+    public function testChangedIssuerOnBothRowsCannotRewriteTheCompletedHandoffSnapshot(): void
+    {
+        [$db,$web,$current,$previous,$service]=$this->fixture();
+        $this->addDocumentClassification($web,'PASSAPORT','FR');
+        $service->complete('operator',['ADMIN'],'academic-change','Motiu');
+        $web->exec("UPDATE inscripcions SET PAIS_EMISSOR_DOCUMENT='DE'");
+        Assert::throws(\Prisma\Sif\Exception\SifException::class,fn()=>$service->complete('operator',['ADMIN'],'academic-change','Motiu'),409);
+        $checkpoint=json_decode((string)$db->query("SELECT RESULT_JSON FROM usoc_lifecycle_execution WHERE REQUEST_ID='academic-change'")->fetchColumn(),true);
+        Assert::same('PASSAPORT',$checkpoint['academic_document']['type']);
+        Assert::same('FR',$checkpoint['academic_document']['country']);
+        Assert::same(2,(int)$web->query('SELECT COUNT(*) FROM inscripcions')->fetchColumn());
+    }
+
     public function testAcademicChangeWithdrawsBothCampusesAndOpenClassroomWithIdempotentHandoff(): void
     {
         [$db,$web,$current,$previous,$service,$bridge]=$this->fixture();
@@ -313,6 +391,14 @@ final class UsocCourseChangeAcademicServiceTest
         $sif=new class {public bool $completed=true; public function cancellationExecutionStatus($actor,$roles,$id):array{return ['ok'=>true,'execution'=>['STATE'=>$this->completed?'COMPLETED':'REQUESTED','OPERATION'=>'CANCELLATION','ID_INSC'=>88,'IDPAG'=>188,'REQUEST_ID'=>$id,'ACTOR_ID'=>'operator']];}};
         $service=new \UsocCancellationAcademicService($web,new \UsocMoodleCourseWithdrawal($current,$previous),$sif);
         return [$db,$web,$current,$previous,$sif,$service];
+    }
+
+    private function addDocumentClassification(\PDO $web,?string $type,?string $issuer,string $document='12345678Z'): void
+    {
+        $web->exec('ALTER TABLE inscripcions MODIFY DNI VARCHAR(30) NOT NULL,
+            ADD TIPUS_DOCUMENT VARCHAR(24) NULL, ADD PAIS_EMISSOR_DOCUMENT CHAR(2) NULL');
+        $stmt=$web->prepare('UPDATE inscripcions SET DNI=?,TIPUS_DOCUMENT=?,PAIS_EMISSOR_DOCUMENT=? WHERE ID=88');
+        $stmt->execute([$document,$type,$issuer]);
     }
 
     private function fixture(): array

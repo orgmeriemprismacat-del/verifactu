@@ -7,7 +7,7 @@ require dirname(__DIR__, 2) . '/src/Repository/LegacySyncRepository.php';
 require dirname(__DIR__, 2) . '/src/Service/LegacySyncService.php';
 
 /** @return array{arguments:list<string>,position:int} */
-function uc047Call(string $source, string $method): array
+function uc047Call(string $source, string $method, ?int $arity = null): array
 {
     $tokens = token_get_all($source);
     $calls = [];
@@ -43,6 +43,7 @@ function uc047Call(string $source, string $method): array
         }
         $calls[] = ['arguments' => $arguments, 'position' => $i];
     }
+    if ($arity !== null) $calls = array_values(array_filter($calls, static fn(array $call): bool => count($call['arguments']) === $arity));
     if (count($calls) !== 1) throw new RuntimeException("Expected exactly one {$method} call");
     return $calls[0];
 }
@@ -84,17 +85,17 @@ foreach ([
 ] as $path) {
     $source = file_get_contents(dirname(__DIR__, 2) . '/' . $path);
     if (!is_string($source)) throw new RuntimeException('Missing summary caller: ' . $path);
-    $call = uc047Call($source, 'syncAfterSifSuccess');
+    $call = uc047Call($source, 'syncAfterSifSuccess', 7);
     uc047Check(count($call['arguments']) === 7 && $call['arguments'][5] === '$sifDb',
         $path . ': durable SIF journal session is wired');
     if (str_starts_with($path, 'scripts/')) {
         uc047Check(($call['arguments'][0] ?? '') === 'Uc047LegacyWebWriterConnection::open($config,$legacyDb)',
             $path . ': dedicated opt-in WEB writer, not SIF_LEGACY_DB reader');
     } else {
-        uc047Check(($call['arguments'][0] ?? '') === '$this->summaryWriter()',
+        uc047Check(($call['arguments'][0] ?? '') === '$this->summaryWriterDb',
             $path . ': worker summary requires injected writer, not legacy reader');
-        uc047Check(str_contains($source, 'UC047_WEB_SUMMARY_WRITER_NOT_CONFIGURED')
-            && str_contains($source, 'UC047_WEB_SUMMARY_WRITER_MUST_DIFFER_FROM_READER'),
+        uc047Check(str_contains($source, '$this->summaryWriterDb === null')
+            && str_contains($source, '$this->summaryWriterDb === $this->legacyDb'),
             $path . ': no missing or aliased writer can be used for summary');
     }
     uc047Check(str_contains($source, "$" . "result['legacy_summary_projection']"),

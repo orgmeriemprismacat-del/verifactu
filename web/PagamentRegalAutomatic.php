@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/inc/SifLegacySummaryReader.php';
 /**
 * @class InscripcioCurs
 * @brief Conté tota la informació relacionada amb una InscripcioCurs.
@@ -10,6 +11,7 @@ class PagamentRegal {
    private $codiRegal; /** Text Codi regal. ex. */
    private $import; /** Numero El valor que té pagar. ex. 90  */
    private $factrel; /** Numero El valor de la factura relacionada. ex. 90  */
+   private $sifSummary = null;
    private $titol; /** Numero El titol del curs de la Inscripcio ex: Coaching per a Docents */
    private $email; /** Text El email de la Inscripcio ex: suport@prisma.cat */
 
@@ -29,7 +31,7 @@ class PagamentRegal {
 		$stmt->bind_param("i", $this->idRegal);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() == 1 ) {
+		if ( $stmt->num_rows == 1 ) {
          $stmt->bind_result($import, $nomCurs, $correuCurs, $codiRegal, $codiCurs, $factrel);
 			$stmt->fetch();
          require_once 'Text.php';
@@ -56,13 +58,29 @@ class PagamentRegal {
          else
             $this->codiRegal = null;
 		}
-      else if ( $stmt->num_rows() > 1 ) {
+      else if ( $stmt->num_rows > 1 ) {
          throw new Exception('',1712);
 		}
       else {
          throw new Exception('',1702);
 		}
       $connexio->closeStmt();
+      if (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+         try {
+            $this->sifSummary = SifLegacySummaryReader::read($connexio, 'REGAL', $this->idRegal);
+         } finally {
+            // prepare() may return false (e.g. projection table not installed).
+            // Do not mask the reader's 503 with closeStmt() on a false value.
+            try {
+               if (is_object($connexio->sentencia)) {
+                  $connexio->closeStmt();
+               }
+            } finally {
+               $connexio->desconectarBD();
+            }
+         }
+         return;
+      }
       $connexio->desconectarBD();
    }
 
@@ -131,6 +149,20 @@ class PagamentRegal {
       return $this->factrel;
    }
 
+   private function estaPagat() {
+      return $this->sifSummary !== null
+         ? SifLegacySummaryReader::paid($this->sifSummary)
+         : (is_numeric($this->factrel) && (int) $this->factrel > 0);
+   }
+
+   private function avisEstatSif() {
+      $state = $this->sifSummary['estat_cobrament'] ?? null;
+      if ($state === 'PARTIAL') return "<p>Aquest regal té un pagament parcial.</p>";
+      if ($state === 'REFUNDED') return "<p>L'import d'aquest regal s'ha retornat.</p>";
+      if ($state === 'PARTIALLY_REFUNDED') return "<p>Aquest regal té una devolució parcial.</p>";
+      return null;
+   }
+
    /*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/
 
    /*
@@ -145,8 +177,11 @@ class PagamentRegal {
       require_once 'Template.php';
       $templates = new Template();
 
-      if ( $factura != -1 ) {
-         if ($factura==0) {
+      if ($this->sifSummary !== null || $factura != -1) {
+         if ($this->avisEstatSif() !== null) {
+            $vistaPag = $this->avisEstatSif();
+         }
+         elseif (!$this->estaPagat()) {
             $vistaPag = $this->__mostrarPagamentTargeta(1);
             $vistaPag .= $this->__mostrarPagamentTransferencia(1);
             $vistaPag .= $this->__modalError();
@@ -191,7 +226,10 @@ class PagamentRegal {
    	$names_function   = array($correu, $preuAPagar, $titolPagina, $rebutConfirmacio);
    	$mostrar = str_replace($names_template, $names_function, $msg);
 
-      if ( $factura == 0 ) {
+      if ($this->avisEstatSif() !== null) {
+         $mostrar .= $this->avisEstatSif();
+      }
+      elseif (!$this->estaPagat()) {
          $mostrar .= $this->__mostrarPagamentTargeta(2);
          $mostrar .= $this->__modalError();
          $mostrar .= $this->__mostrarPagamentTransferencia(2);
@@ -296,7 +334,8 @@ class PagamentRegal {
    	// $names_function   = array($this->obtenirCodiRegal()->obtenirText());
    	// $mostrar = str_replace($names_template, $names_function, $msg);
 
-      return $mostrar;
+      // Transfer payment is intentionally disabled: render a defined empty fragment.
+      return '';
    }
 
    /*

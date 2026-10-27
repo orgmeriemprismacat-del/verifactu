@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -131,6 +132,10 @@ final class CoursePaymentCommercialStager
         $created = false;
 
         if ($operation === null) {
+            CommercialOperationPartyDocumentCapacityGuard::assertParticipantFits(
+                $db,
+                $this->requiredString($inscription, 'DNI', 'inscription.DNI')
+            );
             $uuidOperation = $this->uuids->generate();
             try {
                 $this->operations->insert($db, [

@@ -1,0 +1,21 @@
+[PASS] actual common page exposes protected entry and permits same-origin navigation POST
+[PASS] OFF keeps common read/UC005 independent
+[PASS] selection route rejects GET
+[PASS] foreign origin rejected before selection
+[PASS] forged entry CSRF rejected
+[PASS] invoice reader has no fiscal approval scope
+[PASS] execution-only role cannot initiate proposal selection
+[PASS] menu edit permission rechecked by actual helper
+[PASS] extra fiscal fields rejected at HTTP boundary
+[PASS] mismatched authoritative invoice rejected
+[PASS] successful selection is session-bound and no-store
+[PASS] actual navigation POST prefills verified invoice with escaped display text
+[PASS] invoice identity remains forbidden in navigation query
+[PASS] navigation POST validates purpose CSRF
+[PASS] unissued context cannot render a selected invoice
+[PASS] opaque context cannot cross PHP sessions
+[PASS] actual prepare adapter rejects switching selected invoice
+[PASS] direct HTTP selection cannot bypass common-screen uncertain execution
+[PASS] uncertain existing operation blocks different invoice handoff
+[PASS] entire entry/render/refusal path performs no fiscal mutation call
+UC076 common entry HTTP: 20 PASS / 0 FAIL; real loopback PHP/session/CSRF, auth and SIF doubles, no DB

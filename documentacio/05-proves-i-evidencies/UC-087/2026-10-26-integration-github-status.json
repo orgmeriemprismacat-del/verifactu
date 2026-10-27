@@ -1,0 +1,86 @@
+{
+  "reviewed_head": "5e41adb5014d585a86ebf5ac609446f600ad544d",
+  "main_sha": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "workflow_summary": {
+    "queried_wrapper_scope": "pull_request-triggered first page only",
+    "returned_runs": 41,
+    "conclusions": {
+      "failure": 41
+    }
+  },
+  "sampled_runs": [
+    {
+      "run_id": 40405199788,
+      "total_count": 1,
+      "jobs": [
+        {
+          "id": 121861043507,
+          "name": "manifest-no-db",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "steps": [],
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40405199788/job/121861043507"
+        }
+      ]
+    },
+    {
+      "run_id": 40405199994,
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 121861045321,
+          "name": "offline (8.4)",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "steps": [],
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40405199994/job/121861045321"
+        },
+        {
+          "id": 121861045818,
+          "name": "offline (8.2)",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "steps": [],
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40405199994/job/121861045818"
+        }
+      ]
+    },
+    {
+      "run_id": 40405199909,
+      "total_count": 2,
+      "jobs": [
+        {
+          "id": 121861044662,
+          "name": "php-offline (8.2)",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "steps": [],
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40405199909/job/121861044662"
+        },
+        {
+          "id": 121861045031,
+          "name": "php-offline (8.4)",
+          "conclusion": "failure",
+          "runner_id": 0,
+          "steps": [],
+          "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40405199909/job/121861045031"
+        }
+      ]
+    }
+  ],
+  "main_branch_snapshot": {
+    "protected": false,
+    "required_status_checks": {
+      "enforcement_level": "off",
+      "contexts": [],
+      "checks": []
+    }
+  },
+  "reviews": [],
+  "review_threads": [],
+  "ci_native_execution_credited": false,
+  "tests_passed_in_ci": false,
+  "cause_of_failures": "not established by inspected responses",
+  "protections_or_checks_modified": false,
+  "merge_strategy": "normal GitHub merge with expected candidate HEAD; respect server result"
+}

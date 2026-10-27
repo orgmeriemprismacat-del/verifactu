@@ -1,0 +1,436 @@
+{
+  "date": "2026-10-26",
+  "mode": "functions.exec isolated V8; exact CommonJS source/callbacks with in-memory fs/path/assert/vm/DOM/AJAX/storage adapters and explicit PHP-source/cursor models only; no native PHP/Node, SQL engine, DB, HTTP, browser, SMTP, enrollment, payment or deployment",
+  "source_list": [
+    "sif/config/pay-domain-deployment.json",
+    "sif/config/pay-web-dependencies.json",
+    "sif/config/pay-web-routes.php",
+    "sif/src/Http/PayWebRouter.php",
+    "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+    "web/.htaccess",
+    "web/DescompteGrup.php",
+    "web/InscripcioCurs.php",
+    "web/InscripcioCursAfiliat.php",
+    "web/InscripcioPack.php",
+    "web/InscripcioTaller.php",
+    "web/ajax/buscarSiHaRealitzatElCurs.php",
+    "web/ajax/enviarInscripcio.php",
+    "web/ajax/enviarInscripcioAfiliat.php",
+    "web/ajax/enviarInscripcioPack.php",
+    "web/ajax/enviarInscripcioTaller.php",
+    "web/ajax/mostrar_confirmacio_inscripcio_grup.php",
+    "web/inc/FiscalRecipientIdentification.php",
+    "web/inc/GroupEnrollmentConfirmation.php",
+    "web/inc/Uc087EnrollmentDocumentInput.php",
+    "web/inc/Uc087EnrollmentSchemaGuard.php",
+    "web/inc/Uc087GroupStudentDocument.php",
+    "web/inc/Uc087LegacyStudentAccount.php",
+    "web/inc/Uc087StudentDocument.php",
+    "web/inc/Uc107EnrollmentBatchScope.php",
+    "web/inc/Uc107EnrollmentMutex.php",
+    "web/inc/Uc107EnrollmentReceipt.php",
+    "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+    "web/inc/uc087/AeatRecipientCountryCatalog.php",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+    "web/inc/uc087/SifException.php",
+    "web/js1619773569/mostrarConfirmacioInscripcioGrup.js",
+    "web/js1619773569/mostrarDescompteGrup.min.js",
+    "web/js1619773569/mostrarInscripcioPack.min.js",
+    "web/js1619773569/mostrarInscripcioTaller.min.js",
+    "web/js1619773569/mostrarInscripcions.min.js",
+    "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+    "web/pagina_confirmacio_inscripcio_grup.php",
+    "web/pagina_confirmar_facturacio_automatic.php",
+    "web/pagina_descompte_grup.php",
+    "web/pagina_inscripcio_afiliats.php",
+    "web/pagina_inscripcio_pack.php",
+    "web/pagina_inscripcio_taller.php",
+    "web/pagina_inscripcions.php",
+    "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+    "web/tests/uc087_document_event_lifecycle.cjs",
+    "web/tests/uc087_group_confirmation_browser_pure.cjs",
+    "web/tests/uc087_group_document_browser_pure.cjs",
+    "web/tests/uc087_legacy_replay_static.cjs",
+    "web/tests/uc087_pack_composition_read_static.cjs",
+    "web/tests/uc087_pack_schema_failure_static.cjs",
+    "web/tests/uc087_product_replay_completion_static.cjs",
+    "web/tests/uc087_student_collision_contract_static.cjs",
+    "web/tests/uc087_student_document_browser_pure.cjs",
+    "web/tests/uc087_student_document_request_parity.cjs",
+    "web/tests/uc087_taller_capture_contract_static.cjs"
+  ],
+  "source_sha256": "2026-10-26-three-pending-source-sha256.json",
+  "source_count": 56,
+  "suite_count": 13,
+  "passed": true,
+  "results": [
+    {
+      "test": "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+      "passed": true,
+      "result": {
+        "checks": 467,
+        "passed": true,
+        "execution": "exact JS callbacks/helpers with in-memory DOM/storage; transport shape only, no authentication or PHP/network"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_product_replay_completion_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 32,
+        "mutations_rejected": 9,
+        "passed": true,
+        "execution": "PHP source checks and explicit cursor model only; no PHP/SQL/SMTP execution",
+        "models": [
+          {
+            "name": "empty EOF",
+            "before": {
+              "error": false,
+              "rows": 0
+            },
+            "after": {
+              "error": false,
+              "rows": 0
+            }
+          },
+          {
+            "name": "full PACK",
+            "before": {
+              "error": false,
+              "rows": 2
+            },
+            "after": {
+              "error": false,
+              "rows": 2
+            }
+          },
+          {
+            "name": "false before first row",
+            "before": {
+              "error": false,
+              "rows": 0
+            },
+            "after": {
+              "error": true,
+              "rows": 0
+            }
+          },
+          {
+            "name": "false after valid PACK prefix",
+            "before": {
+              "error": false,
+              "rows": 2
+            },
+            "after": {
+              "error": true,
+              "rows": 2
+            }
+          },
+          {
+            "name": "premature EOF after valid PACK prefix",
+            "before": {
+              "error": false,
+              "rows": 2
+            },
+            "after": {
+              "error": true,
+              "rows": 2
+            }
+          },
+          {
+            "name": "error at EOF",
+            "before": {
+              "error": false,
+              "rows": 1
+            },
+            "after": {
+              "error": true,
+              "rows": 1
+            }
+          }
+        ]
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_student_document_browser_pure.cjs",
+      "passed": true,
+      "output": [
+        "UC087 student document browser regression: 184/184 PASS (isolated pure JS, no PHP/MySQL/browser)."
+      ],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_group_document_browser_pure.cjs",
+      "passed": true,
+      "output": [
+        "UC087 GRUP browser pure document: 28 PASS / 0 FAIL"
+      ],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_student_document_request_parity.cjs",
+      "passed": true,
+      "result": {
+        "checks": 203,
+        "passed": true,
+        "execution": "isolated real JS with in-memory DOM/AJAX doubles; no PHP/HTTP/DB"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_document_event_lifecycle.cjs",
+      "passed": true,
+      "result": {
+        "checks": 717,
+        "passed": true,
+        "execution": "actual JS function with in-memory delegated events; PHP source-only"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_taller_capture_contract_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 54,
+        "application_native_tests": "NOT_EXECUTED",
+        "environment_tests": "NOT_EXECUTED"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_student_collision_contract_static.cjs",
+      "passed": true,
+      "output": [
+        "PASS UC087 academic collision: same old shared academic mutex key",
+        "PASS UC087 academic collision: legacy store query is preserved without a typed document",
+        "PASS UC087 academic collision: typed student identity optional for legacy callers",
+        "PASS UC087 academic collision: typed lookup cannot drop course, year or edition",
+        "PASS UC087 academic collision: typed lookup uses locking read under same mysql connection",
+        "PASS UC087 academic collision: mismatched document type detected",
+        "PASS UC087 academic collision: mismatched issuing country detected",
+        "PASS UC087 academic collision: historical rows remain legacy duplicate matches",
+        "PASS UC087 academic collision: partially classified rows fail closed",
+        "PASS UC087 academic collision: typed duplicate query cannot create an enrollment by itself",
+        "PASS UC087 academic collision: CURS passes validated document into UC107 store",
+        "PASS UC087 academic collision: CURS checks collision after valid replay and before enrollment INSERT",
+        "PASS UC087 academic collision: CURS preserves named lock ownership before collision read",
+        "PASS UC087 academic collision: USOC passes validated document into UC107 store",
+        "PASS UC087 academic collision: USOC checks collision after valid replay and before enrollment INSERT",
+        "PASS UC087 academic collision: USOC preserves named lock ownership before collision read",
+        "PASS UC087 academic collision: PACK passes validated document into the old batch mutex",
+        "PASS UC087 academic collision: PACK checks collision before receipts and idpag",
+        "PASS UC087 academic collision: UC107 receipt matching stays on the old academic key",
+        "PASS UC087 academic collision: UC107 batch key stays unchanged",
+        "PASS UC087 academic collision: no manual authenticity review or fiscal IDOtro enabling",
+        "PASS UC087 academic collision: PAY does not infer Spanish NIF from a declared foreign passport",
+        "PASS UC087 academic collision: PAY preserves foreign document issuing country separately from domicile",
+        "PASS UC087 academic collision: CURS reports classified academic collision without manual verification",
+        "PASS UC087 academic collision: USOC reports classified academic collision without manual verification",
+        "PASS UC087 academic collision: PACK reports classified academic collision without manual verification",
+        "PASS UC087 academic collision: schema preflight uses selected WEB schema on same MySQL connection",
+        "PASS UC087 academic collision: schema preflight is strictly read-only and fails on missing columns",
+        "PASS UC087 academic collision: CURS checks schema after connecting and before UC107 lock",
+        "PASS UC087 academic collision: CURS checks schema before reserving IDPAG",
+        "PASS UC087 academic collision: USOC checks schema after connecting and before UC107 lock",
+        "PASS UC087 academic collision: USOC checks schema before reserving IDPAG",
+        "PASS UC087 academic collision: PACK checks schema after connecting and before UC107 lock",
+        "PASS UC087 academic collision: PACK checks schema before reserving IDPAG",
+        "UC087 academic collision static contract: 34/34 PASS (no PHP, DB, HTTP, Redsys or AEAT)."
+      ],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_legacy_replay_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 27,
+        "mutations": 11,
+        "passed": true
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_pack_schema_failure_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 16,
+        "mutations": 8,
+        "passed": true
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+      "passed": true,
+      "output": [
+        "{\n  \"scope\": \"source_closure_no_deploy\",\n  \"required_declarations\": 10,\n  \"sources_present\": true,\n  \"absent_sources\": [],\n  \"academic_include_edges\": 3,\n  \"package_built\": false,\n  \"deployment_authorized\": false\n}\n"
+      ],
+      "errors": [],
+      "adapter_correction": "Initial adapter normalized relative path.dirname to absolute. Corrected adapter to native relative dirname behavior; source untouched.",
+      "initial_adapter_attempt": {
+        "test": "sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs",
+        "passed": false,
+        "error": "Error: Process adapter exitCode 1\n    at exec_main.mjs:38:33",
+        "output": [],
+        "errors": [
+          "UC087 WEB/PAY manifest NOT READY: Academic include escapes WEB: inc/Uc087EnrollmentDocumentInput.php\n"
+        ]
+      }
+    },
+    {
+      "test": "web/tests/uc087_pack_composition_read_static.cjs",
+      "passed": true,
+      "result": {
+        "checks": 43,
+        "mutations_rejected": 11,
+        "passed": true,
+        "models": [
+          {
+            "name": "complete two",
+            "before": {
+              "accepted": true,
+              "rows": 2
+            },
+            "after": {
+              "accepted": true,
+              "rows": 2
+            }
+          },
+          {
+            "name": "complete three",
+            "before": {
+              "accepted": true,
+              "rows": 3
+            },
+            "after": {
+              "accepted": true,
+              "rows": 3
+            }
+          },
+          {
+            "name": "zero courses",
+            "before": {
+              "accepted": false,
+              "rows": 0
+            },
+            "after": {
+              "accepted": false,
+              "rows": 0
+            }
+          },
+          {
+            "name": "one course",
+            "before": {
+              "accepted": false,
+              "rows": 1
+            },
+            "after": {
+              "accepted": false,
+              "rows": 1
+            }
+          },
+          {
+            "name": "false before first",
+            "before": {
+              "accepted": false,
+              "rows": 0
+            },
+            "after": {
+              "accepted": false,
+              "rows": 0
+            }
+          },
+          {
+            "name": "two of three then false",
+            "before": {
+              "accepted": true,
+              "rows": 2
+            },
+            "after": {
+              "accepted": false,
+              "rows": 2
+            }
+          },
+          {
+            "name": "two of three then premature EOF",
+            "before": {
+              "accepted": true,
+              "rows": 2
+            },
+            "after": {
+              "accepted": false,
+              "rows": 2
+            }
+          },
+          {
+            "name": "error after complete prefix",
+            "before": {
+              "accepted": true,
+              "rows": 2
+            },
+            "after": {
+              "accepted": false,
+              "rows": 2
+            }
+          },
+          {
+            "name": "excess row",
+            "before": {
+              "accepted": true,
+              "rows": 3
+            },
+            "after": {
+              "accepted": false,
+              "rows": 3
+            }
+          }
+        ],
+        "execution": "PHP source guards and explicit cursor model only; no PHP/SQL/SMTP execution"
+      },
+      "output": [],
+      "errors": []
+    },
+    {
+      "test": "web/tests/uc087_group_confirmation_browser_pure.cjs",
+      "passed": true,
+      "result": {
+        "checks": 32,
+        "passed": true,
+        "execution": "exact JS and source contracts in isolated memory; PHP/DB/HTTP not run"
+      },
+      "output": [],
+      "errors": []
+    }
+  ],
+  "adapters": {
+    "fs": "snapshot strings, audited regular-source metadata only",
+    "vm": "Function/eval isolated in supplied memory contexts; parse via Function constructor",
+    "URLSearchParams": "minimal memory-only querypairs decode/get stub",
+    "manifest": "--require-sources exact current declarations/includes; no package or deploy"
+  },
+  "source_snapshot_verification": {
+    "stable": true,
+    "changed": [],
+    "crlf": [],
+    "unsafe": []
+  },
+  "final_code_head": "ed47df4becd1542c22854cdd368171d625e1c83d",
+  "snapshot_head_at_execution": "05ca57599176cf513949131b620eba1525fc6a7b",
+  "head_note": "Sources executed while uncommitted over decision HEAD; exact SHA256 verified unchanged at final code HEAD.",
+  "limits": [
+    "Isolated V8 with in-memory fs/path/vm/DOM/fetch/storage adapters only.",
+    "PHP source predicates and explicit cursor models are not PHP/MySQL execution.",
+    "Transport envelope shape alone is not authentication, identity, expiry or committed enrollment.",
+    "Initial manifest adapter failure and subsequent adapter-only correction retained in results.",
+    "No native PHP/Node, lints, SQL/DDL, HTTP/browser/hosting, SMTP/bank/AEAT, release builder or deployment."
+  ]
+}

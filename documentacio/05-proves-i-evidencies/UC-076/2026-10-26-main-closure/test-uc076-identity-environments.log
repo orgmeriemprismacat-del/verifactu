@@ -1,0 +1,5 @@
+{
+    "checks": 79,
+    "failed": 0,
+    "scope": "real PHP connectors\/bootstrap\/contexts; synthetic mysqli wire, session files; no MySQL, network or environment activation"
+}

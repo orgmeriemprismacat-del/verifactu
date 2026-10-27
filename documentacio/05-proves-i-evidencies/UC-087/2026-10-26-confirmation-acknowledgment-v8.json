@@ -1,0 +1,599 @@
+{
+  "date": "2026-10-26",
+  "baseline_sha": "6378229427299112771f1141ef10ca1357e3a2ad",
+  "main_sha": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "scope": "Enrollment-success response transport shape and original browser capability retention",
+  "mode": "functions.exec isolated V8, exact callbacks/helpers with in-memory DOM/storage doubles",
+  "result": {
+    "checks": 461,
+    "passed": true,
+    "execution": "exact JS callbacks/helpers with in-memory DOM/storage; transport shape only, no authentication or PHP/network"
+  },
+  "full_scripts_parse_count": 5,
+  "baseline_reproductions": [
+    {
+      "channel": "PACK",
+      "file": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "response": "0",
+      "before": {
+        "messages": [],
+        "redirects": [],
+        "submitted": [
+          {
+            "action": "https://pay.example.invalid/packs/confirmacio/",
+            "method": "POST",
+            "children": [
+              {
+                "tag": "input",
+                "children": [],
+                "type": "hidden",
+                "name": "confirmationToken",
+                "value": "0"
+              }
+            ]
+          }
+        ],
+        "forms": [
+          {
+            "tag": "form",
+            "children": [
+              {
+                "tag": "input",
+                "children": [],
+                "type": "hidden",
+                "name": "confirmationToken",
+                "value": "0"
+              }
+            ],
+            "method": "POST",
+            "action": "https://pay.example.invalid/packs/confirmacio/"
+          }
+        ],
+        "hidden": 0,
+        "unlocked": false,
+        "removed": [
+          "uc015_pack_request_id_SYNTHETIC_PACK"
+        ],
+        "cleared": 0,
+        "requests": 0
+      },
+      "after": {
+        "messages": [
+          "No s'ha pogut confirmar el resultat de la inscripció. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar."
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": true,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      }
+    },
+    {
+      "channel": "PACK",
+      "file": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "response": "Error: no confirmat",
+      "before": {
+        "messages": [
+          "Error: no confirmat"
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": true,
+        "removed": [
+          "uc015_pack_request_id_SYNTHETIC_PACK"
+        ],
+        "cleared": 0,
+        "requests": 0
+      },
+      "after": {
+        "messages": [
+          "No s'ha pogut confirmar el resultat de la inscripció. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar."
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": true,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      }
+    },
+    {
+      "channel": "PACK",
+      "file": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "response": "<html>Sign in</html>",
+      "before": {
+        "messages": [],
+        "redirects": [],
+        "submitted": [
+          {
+            "action": "https://pay.example.invalid/packs/confirmacio/",
+            "method": "POST",
+            "children": [
+              {
+                "tag": "input",
+                "children": [],
+                "type": "hidden",
+                "name": "confirmationToken",
+                "value": "<html>Sign in</html>"
+              }
+            ]
+          }
+        ],
+        "forms": [
+          {
+            "tag": "form",
+            "children": [
+              {
+                "tag": "input",
+                "children": [],
+                "type": "hidden",
+                "name": "confirmationToken",
+                "value": "<html>Sign in</html>"
+              }
+            ],
+            "method": "POST",
+            "action": "https://pay.example.invalid/packs/confirmacio/"
+          }
+        ],
+        "hidden": 0,
+        "unlocked": false,
+        "removed": [
+          "uc015_pack_request_id_SYNTHETIC_PACK"
+        ],
+        "cleared": 0,
+        "requests": 0
+      },
+      "after": {
+        "messages": [
+          "No s'ha pogut confirmar el resultat de la inscripció. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar."
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": true,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      }
+    },
+    {
+      "channel": "GRUP",
+      "file": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "response": "",
+      "before": {
+        "messages": [],
+        "redirects": [
+          "https://web.example.invalid/descompte-curs-grup/confirmacio/"
+        ],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": false,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      },
+      "after": {
+        "messages": [
+          "No s'ha pogut confirmar el resultat de la inscripció. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar."
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": false,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      }
+    },
+    {
+      "channel": "GRUP",
+      "file": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "response": "0",
+      "before": {
+        "messages": [],
+        "redirects": [
+          "https://web.example.invalid/descompte-curs-grup/confirmacio/0"
+        ],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": false,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      },
+      "after": {
+        "messages": [
+          "No s'ha pogut confirmar el resultat de la inscripció. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar."
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": false,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      }
+    },
+    {
+      "channel": "CURS",
+      "file": "web/js1619773569/mostrarInscripcions.min.js",
+      "response": "<img src=x onerror=malicious()>PRIVATE_DOCUMENT",
+      "before": {
+        "messages": [
+          "<img src=x onerror=malicious()>PRIVATE_DOCUMENT"
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": false,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      },
+      "after": {
+        "messages": [
+          "No s'ha pogut confirmar el resultat de la inscripció. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar."
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": false,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      }
+    },
+    {
+      "channel": "USOC",
+      "file": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "response": "<img src=x onerror=malicious()>PRIVATE_DOCUMENT",
+      "before": {
+        "messages": [
+          "<img src=x onerror=malicious()>PRIVATE_DOCUMENT"
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": false,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      },
+      "after": {
+        "messages": [
+          "No s'ha pogut confirmar el resultat de la inscripció. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar."
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": false,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      }
+    },
+    {
+      "channel": "TALLER",
+      "file": "web/js1619773569/mostrarInscripcioTaller.min.js",
+      "response": "<img src=x onerror=malicious()>PRIVATE_DOCUMENT",
+      "before": {
+        "messages": [
+          "<img src=x onerror=malicious()>PRIVATE_DOCUMENT"
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": false,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      },
+      "after": {
+        "messages": [
+          "No s'ha pogut confirmar el resultat de la inscripció. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar."
+        ],
+        "redirects": [],
+        "submitted": [],
+        "forms": [],
+        "hidden": 1,
+        "unlocked": false,
+        "removed": [],
+        "cleared": 0,
+        "requests": 0
+      }
+    }
+  ],
+  "limits": [
+    "Transport/envelope shape is not authentication, MAC verification, proof of a COMMITTED receipt or authority to pay; canonical PAY consumers remain authoritative.",
+    "GRUP legacy raw route and V1 confirmation protocol unchanged; its consumer migration remains an owner dependency.",
+    "No PHP/Node CLI, native lint, browser/HTTP, database/SQL, SMTP, Redsys/AEAT, environment, deployment or flags executed."
+  ],
+  "source_files": [
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "sha256": "e518790c57112b198348ee4b2ffa4b43673cd42b9a0f580cc0a5ea77dfe28a7f",
+      "git_blob": "31513a491c70cb0d7024c16c98f1c4e4f2af8d4d",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/js1619773569/mostrarInscripcions.min.js",
+          "exists": true,
+          "sha256": "f215d69fbf7267436ee687c297f71e6ed486e6edfde56bcfdf3488df6acd04bf"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/js1619773569/mostrarInscripcions.min.js",
+          "exists": true,
+          "sha256": "badb87ed209954f5bb5871ab15f262f208842227c7a62139c4eee5a451ec4d3c"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/js1619773569/mostrarInscripcions.min.js",
+          "exists": true,
+          "sha256": "806fffc691609ac379f0aa22197e8c65476ee3ddb410881e705e3303268216bd"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/js1619773569/mostrarInscripcions.min.js",
+          "exists": true,
+          "sha256": "f6f1ea9ec82784cdaf67b5c27eb873a073b7bfdb81487b1ca6ebd4826beb2315"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "sha256": "ff147c4158513a73cf550d9b19e65aa68d48c43be2c26cd23d15edd122303e56",
+      "git_blob": "ce91478ee3aa9da4700a2688c2d189b451b71130",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "exists": true,
+          "sha256": "8181eeeb8a857b842def141fc4053dfdc380cafe5fba6fa6d55192eeb386d6d1"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "exists": true,
+          "sha256": "9db6f9b9e4076995dd0b6527d76e34d170ecb1d53ceb6f23f407a60deecc2be4"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "exists": true,
+          "sha256": "9e31c04d12294254931cae9b9855158d0cb68038bb22e89c6abc0fb8c9304042"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/js1619773569/mostrarInscripcionsAfiliats.min.js",
+          "exists": true,
+          "sha256": "9e31c04d12294254931cae9b9855158d0cb68038bb22e89c6abc0fb8c9304042"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioTaller.min.js",
+      "sha256": "314004bd30e0c4dc7d654ca64d2f54c43b81dc00ac08c389f372d3382b128ac0",
+      "git_blob": "d14a32270f591d56406292e36c9efb1bfa7d82ae",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/js1619773569/mostrarInscripcioTaller.min.js",
+          "exists": true,
+          "sha256": "b123570e93f9ed841a3570e95be1385616990379c77c69290caad6666e562586"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/js1619773569/mostrarInscripcioTaller.min.js",
+          "exists": true,
+          "sha256": "411aec18375aaa044905aa20adbe400dbd7592d837213e4a8a0cb943e6da5580"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/js1619773569/mostrarInscripcioTaller.min.js",
+          "exists": true,
+          "sha256": "c8c9bca075baee6f6043d05f81c02c7a3e94878e49c3147dac10300ae015d2d8"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/js1619773569/mostrarInscripcioTaller.min.js",
+          "exists": true,
+          "sha256": "c8c9bca075baee6f6043d05f81c02c7a3e94878e49c3147dac10300ae015d2d8"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "sha256": "db38d5a4bb3d76007f1b1b502478700963757478fa79b16241d39afccd08a828",
+      "git_blob": "49207f29f54750d75fa3d3e27196ce39c36d285d",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/js1619773569/mostrarInscripcioPack.min.js",
+          "exists": true,
+          "sha256": "6af055033c65d6d525d20cb24b3463e850c92a27bed8598a30b820b8fff2836b"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/js1619773569/mostrarInscripcioPack.min.js",
+          "exists": true,
+          "sha256": "0cbe90f4dd1c1faa22cb28303a06c5c1a1fd62f139af670e0bcb0df26cbdedb8"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/js1619773569/mostrarInscripcioPack.min.js",
+          "exists": true,
+          "sha256": "919058b46d8d2ee5a9639bab63337e66aa1d8a495c42cb730c1fd07aa1c12314"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js",
+          "exists": true,
+          "sha256": "6195fddb9149bbdcf2704a83fa5d412ebe3dc5eae8e580c89fc9a8033b035234"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "sha256": "8798615d5f5fae9be54c247b8e9c204f7e2d88ceb8e803dbf17c74e252e75a68",
+      "git_blob": "646823a1294873453794fdc7b48b883bd32fe9e6",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/js1619773569/mostrarDescompteGrup.min.js",
+          "exists": true,
+          "sha256": "ed75dcc4c048c97c1390217eceb2db5568ab730bb32a360116a2fad7df342d52"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/js1619773569/mostrarDescompteGrup.min.js",
+          "exists": true,
+          "sha256": "1c435995be9ca72419b2f75baf6d1da18e51c310b549c476af070dac20247656"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/js1619773569/mostrarDescompteGrup.min.js",
+          "exists": true,
+          "sha256": "3ca2dbf2ab3376083e335042781366ea1447c9a9d6fd8b04ff771b56429a81fa"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/js1619773569/mostrarDescompteGrup.min.js",
+          "exists": true,
+          "sha256": "3ca2dbf2ab3376083e335042781366ea1447c9a9d6fd8b04ff771b56429a81fa"
+        }
+      ]
+    },
+    {
+      "path": "web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+      "sha256": "286146d37fe2914879a82f5c933cf6770349620f9e2e9b98aa4ce7e893e410c9",
+      "git_blob": "5c34f2e96ae5d21ab1352c07f3ea1b63e17c57b7",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+          "exists": false
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+          "exists": false
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+          "exists": false
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/tests/uc087_confirmation_acknowledgment_browser_pure.cjs",
+          "exists": false
+        }
+      ]
+    },
+    {
+      "path": "web/inc/PackConfirmationToken.php",
+      "sha256": "ed64e6a8ad4230a32946519d279373455714dbc8e13856017cbfb68fb24d61a4",
+      "git_blob": "bd7b9e85e6f7e8503952bb90765c0a90521bdf21",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/inc/PackConfirmationToken.php",
+          "exists": true,
+          "sha256": "ed64e6a8ad4230a32946519d279373455714dbc8e13856017cbfb68fb24d61a4"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/inc/PackConfirmationToken.php",
+          "exists": true,
+          "sha256": "ed64e6a8ad4230a32946519d279373455714dbc8e13856017cbfb68fb24d61a4"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/inc/PackConfirmationToken.php",
+          "exists": false
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/inc/PackConfirmationToken.php",
+          "exists": true,
+          "sha256": "ed64e6a8ad4230a32946519d279373455714dbc8e13856017cbfb68fb24d61a4"
+        }
+      ]
+    },
+    {
+      "path": "web/DescompteGrup.php",
+      "sha256": "f86350d53d7af8219f58d1c76bab512e68643863ee3d32114b11e134f70e68f2",
+      "git_blob": "781c2405368e7aac57dc54fa16c67371549d9f21",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/DescompteGrup.php",
+          "exists": true,
+          "sha256": "e64eb6424c078727b0d5c1f5eaa959013dbfa2470aa9c45409746ab07f011f13"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/DescompteGrup.php",
+          "exists": true,
+          "sha256": "7a3ef9db0e7fb01ba3750d9fd1566096f2c56c28fcd31651743e51aa39850597"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/DescompteGrup.php",
+          "exists": true,
+          "sha256": "6b31615dc4c06cd00aac783f5787f8a5d3864ba74d9ea62880d91a1afff02b1a"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/DescompteGrup.php",
+          "exists": true,
+          "sha256": "9cd6ce92236f8591ffeb3e72a952bc5cdf05392e3f1d42395b82cab63f32f5bb"
+        }
+      ]
+    },
+    {
+      "path": "web/pagina_confirmacio_descompte_grup.php",
+      "sha256": "47e79340728974fdee62fc16a0ec91425b4f128a210a7f6eac3a886987173d77",
+      "git_blob": "17b4902f3552989856096f14c42dcc95ad5abb50",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/pagina_confirmacio_descompte_grup.php",
+          "exists": true,
+          "sha256": "47e79340728974fdee62fc16a0ec91425b4f128a210a7f6eac3a886987173d77"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/pagina_confirmacio_descompte_grup.php",
+          "exists": true,
+          "sha256": "47e79340728974fdee62fc16a0ec91425b4f128a210a7f6eac3a886987173d77"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/pagina_confirmacio_descompte_grup.php",
+          "exists": true,
+          "sha256": "d60c67e27106ad93d3c49fb773394108a2c85e70813f04809d5728764367540b"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/pagina_confirmacio_descompte_grup.php",
+          "exists": true,
+          "sha256": "d60c67e27106ad93d3c49fb773394108a2c85e70813f04809d5728764367540b"
+        }
+      ]
+    },
+    {
+      "path": "web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+      "sha256": "bb058a7f6f77864345b415a81386e19711d30c9dbc7f77b22df10e6cb22f84ea",
+      "git_blob": "a751e08d02aa39de3041a09b7ad20704aa274fd4",
+      "counterparts": [
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "exists": true,
+          "sha256": "bb058a7f6f77864345b415a81386e19711d30c9dbc7f77b22df10e6cb22f84ea"
+        },
+        {
+          "reference": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45:web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "exists": true,
+          "sha256": "bb058a7f6f77864345b415a81386e19711d30c9dbc7f77b22df10e6cb22f84ea"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:original/web/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "exists": true,
+          "sha256": "f152241bdb1fa959dafdcc4a82803d5d8aad943a84d8444e53dff46f12dc8bed"
+        },
+        {
+          "reference": "6378229427299112771f1141ef10ca1357e3a2ad:codi-drive/web-actual/js1619773569/mostrarConfirmacioPagamentGrupAutomatic.min.js",
+          "exists": true,
+          "sha256": "7c9605a9b6e907a84192458e00f7fd71c8a879e1a505f0e01999e66e32bf3c21"
+        }
+      ]
+    }
+  ],
+  "final_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "owned_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "post_merge_code_head": "8dd7ed4869f67a6033b6308e3a613bad8a04dde6",
+  "upstream_main_at_completion": "33f16191f1d8006c94a742e011ddd04162a02a90"
+}

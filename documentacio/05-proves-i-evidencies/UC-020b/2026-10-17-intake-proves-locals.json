@@ -1,0 +1,85 @@
+{
+  "schema": "uc020b-case-intake-offline-evidence-v2",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 973,
+  "commit_under_test": "5cf3aa325297aaa6802919a68ca749241250b01a",
+  "runtime": "PHP 8.4.24 CLI",
+  "local_repo_subset": "/mnt/data/uc020b-local (subset only, not full checkout)",
+  "new_cases": [
+    {
+      "runner": "sif/tests/run-uc020b-case-intake-authority-fakepdo.php",
+      "source_blob": "421146cdcafb81881d8539bc3d56de1ff59ae185",
+      "runner_blob": "ee290624d3f9eb16c96cb030d1124d2513c0ca34",
+      "passes": 21,
+      "fails": 0,
+      "scope": "actual authority class with stub core service; grant query FakePDO, no MySQL"
+    },
+    {
+      "runner": "intranet/tests/uc020b-signed-case-intake-pure.php",
+      "source_blob": "1f8d4a148ff68be75d6ea6d7f35e434a2970970b",
+      "runner_blob": "fa4349046e437e43e3bd96f85a134e9a47a575b0",
+      "passes": 20,
+      "fails": 0,
+      "scope": "actual signed client prepare, DEV-only host restrictions, canonical HMAC and nonce"
+    }
+  ],
+  "config_checks": [
+    "Without flags require sif/config/uc020b-intake.php fails closed with code 503",
+    "With synthetic local DEV-only env and four explicit JSON values config returns four defined policy fields",
+    "With missing JSON policy in local DEV-only env config fails closed 503"
+  ],
+  "lint_php_pass": 8,
+  "lint_paths": [
+    "sif/config/uc020b-intake.php",
+    "sif/public/api/discount-sensitive/intake.php",
+    "sif/src/Service/SensitiveDiscountCaseIntakeAuthority.php",
+    "sif/tests/run-uc020b-case-intake-authority-fakepdo.php",
+    "intranet/SifInternalSensitiveDiscountIntakeClient.php",
+    "intranet/tests/uc020b-signed-case-intake-pure.php",
+    "intranet/ajax/alumnes/requestSensitiveDiscountCase.php",
+    "sif/tests/run-uc020b-offline-suite.php"
+  ],
+  "offline_runner_subset": {
+    "script": "sif/tests/run-uc020b-offline-suite.php",
+    "blob": "1dbb0825541d9121751be02939556456aabfae40",
+    "registered_total": 22,
+    "available_executed": 6,
+    "processes_pass": 6,
+    "processes_fail": 0,
+    "cases_pass": 196,
+    "cases_fail": 0,
+    "runners": [
+      "run-uc020b-web-receipt-verifier-fakepdo.php",
+      "run-uc020b-projection-coordinator-pure.php",
+      "run-uc020b-neutral-notification-plan-pure.php",
+      "run-uc020b-neutral-notification-outbox-fakepdo.php",
+      "run-uc020b-case-intake-authority-fakepdo.php",
+      "uc020b-signed-case-intake-pure.php"
+    ],
+    "not_run": 16
+  },
+  "remote_git_static_checks": {
+    "passed": 19,
+    "failed": 0,
+    "scope": "static string/contract checks across source files and DDL, NOT PHP execution"
+  },
+  "all_exact_local_sha_matches": true,
+  "not_executed": [
+    "full 22 runners and current HEAD PHP lint for all remote-only files",
+    "new intake-surface static runner in complete checkout",
+    "MySQL 8 InnoDB, actual grant rows and schema migration",
+    "signed HTTP end-to-end with INTRANET session/CSRF",
+    "actual WEB enrollment producer for documentary types 5..8",
+    "UC116 #958/#972 integration and independent grants",
+    "payment fence #996, Redsys, SMTP, PDFs and AEAT"
+  ],
+  "user_intervention_needed_for_env_tests": true,
+  "no_mutations": [
+    "No main merge",
+    "No applied DDL",
+    "No feature flag enabled",
+    "No FTP or deploy",
+    "No real payment, invoice, case or email"
+  ]
+}

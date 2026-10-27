@@ -1,6 +1,29 @@
 # Proves locals SIF (PHP/MySQL)
 
 **UC-088 completada localment (27/10/2026):** [acceptació i límits](../../documentacio/04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Els runners `run-uc088-*-mysql.php` cobreixen persistència, intents, scope, callback real amb MAC sintètica, notificacions, HTTP local i concurrència multiprocés; usen únicament MySQL `sif_test*`. Els contracts purs/estàtics es descobreixen amb `run-uc088-*-no-db.php` i `run-uc088-*-static.cjs`; el checkout té proves PHP i JS a `web/tests/uc088_recipient_*`. La CI UC-088 executa tots aquests grups. Les proves activen/restauren el flag només dins les fixtures; les plantilles romanen OFF.
+## UC-076 — consumidor real i proves locals d'Intranet (26/10/2026)
+
+`php intranet/tests/test-uc076-subsanation-workflow.php` des de l'arrel executa
+el consumidor Intranet contra `FiscalSubsanationWorkflow`, l'aprovador i el
+writer SIF reals amb SQLite en memòria: 38 comprovacions de contracte i errors.
+No carrega `TestDatabase::fresh`, migracions, HTTP ni BD d'aplicació.
+Els altres runners cobreixen permisos, CSRF, origen, sessió local i DOM/fetch;
+[ordres, resultats i límits](../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md).
+
+## UC-076 — comprovació acotada sense BD (26/10/2026)
+
+**Implementació posterior:** `php sif/tests/run-uc076-implementation.php` executa
+el workflow i l'executor reals amb una fixture SQLite `:memory:`; requereix
+`pdo_sqlite`, DOM/XML i PHP 8. No carrega migracions d'aplicació ni connecta a
+MySQL. Les transaccions, FK i claus úniques són SQLite; s'omet FOR UPDATE i
+els locks nominals són sintètics. No acredita locks/concurrència de MySQL.
+[Fonts, resultats i recuperació](../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md).
+
+`php sif/tests/run-uc076-offline.php` executa una allowlist de proves PHP i
+contractes estàtics; no carrega configuració operativa, no invoca `TestDatabase`
+ni executa migracions, workers, HTTP o AEAT. Requereix PHP 8 amb DOM/XML.
+Inclou errors de BEGIN/COMMIT/rollback simulats; no és una prova de durabilitat
+o concurrència MySQL. [Tall, resultats i límits](../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md).
 
 
 > **Bases de dades (confirmació 10/10/2026):** [Matriu de bases de dades per entorn](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
