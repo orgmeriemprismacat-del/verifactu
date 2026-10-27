@@ -279,9 +279,12 @@ final class NotificationMailComposer
 
     private function readyInvoicePdf(\PDO $sif, string $uuid, string $root): ?array
     {
+        if (preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/iD', $uuid) !== 1) {
+            throw new \RuntimeException('Fiscal PDF invoice identity is invalid');
+        }
         $doc = $this->find(
             $sif,
-            "SELECT PATH_FITXER, HASH_FITXER FROM factura_documents
+            "SELECT STORAGE_REF, PATH_FITXER, HASH_FITXER FROM factura_documents
              WHERE UUID_FACTURA = ? AND TIPUS = 'PDF' AND ESTAT = 'READY'
              ORDER BY ID DESC LIMIT 1",
             [$uuid]
@@ -289,27 +292,33 @@ final class NotificationMailComposer
         if ($doc === null) {
             return null;
         }
-        $canonicalRoot = realpath($root);
-        if ($canonicalRoot === false || !is_dir($canonicalRoot)) {
-            throw new \RuntimeException('Private invoice document root unavailable');
-        }
-        $key = str_replace('\\', '/', (string) $doc['PATH_FITXER']);
-        if ($key === '' || str_starts_with($key, '/') || str_contains($key, '..')
-            || preg_match('~^[A-Za-z0-9._/-]+$~D', $key) !== 1) {
-            throw new \RuntimeException('Unsafe fiscal PDF storage key');
-        }
-        $file = realpath(rtrim($canonicalRoot, DIRECTORY_SEPARATOR) . '/' . $key);
-        if ($file === false || !str_starts_with($file, rtrim($canonicalRoot, DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR)
-            || !is_file($file)) {
-            throw new \RuntimeException('Fiscal PDF escapes custody or is missing');
-        }
-        $bytes = file_get_contents($file);
-        if (!is_string($bytes) || strlen($bytes) < 1 || strlen($bytes) > 20971520
-            || !hash_equals(strtolower((string) $doc['HASH_FITXER']), hash('sha256', $bytes))) {
-            throw new \RuntimeException('Fiscal PDF checksum verification failed');
-        }
 
-        return ['name' => 'factura-' . preg_replace('/[^0-9a-z-]/i', '', $uuid) . '.pdf', 'bytes' => $bytes];
+        // Reuse the same private custody reader as the signed document API:
+        // reject all symlink ancestors, traversal outside custody, mutations
+        // during IO, unreadable/oversized bytes and incorrect SHA-256.
+        $storedRef = $doc['STORAGE_REF'] ?? null;
+        $legacyRef = $doc['PATH_FITXER'] ?? null;
+        $storedHash = $doc['HASH_FITXER'] ?? null;
+        if ($storedRef !== null && !is_string($storedRef)) {
+            throw new \RuntimeException('Fiscal PDF storage reference has invalid type');
+        }
+        $path = is_string($storedRef) && trim($storedRef) !== '' ? $storedRef : $legacyRef;
+        if (!is_string($path) || trim($path) === ''
+            || !is_string($storedHash)
+            || preg_match('/^[a-f0-9]{64}$/iD', trim($storedHash)) !== 1
+        ) {
+            throw new \RuntimeException('Fiscal PDF custody metadata incomplete');
+        }
+        $bytes = (new PrivateDocumentStore($root))->readVerified($path, $storedHash);
+        if (!str_starts_with($bytes, '%PDF-')
+            || !str_contains(substr($bytes, -1024), '%%EOF')
+        ) {
+            throw new \RuntimeException('Verified fiscal attachment is not a PDF');
+        }
+        return [
+            'name' => 'factura-' . strtolower($uuid) . '.pdf',
+            'bytes' => $bytes,
+        ];
     }
 
     private function find(\PDO $db, string $sql, array $params): ?array
