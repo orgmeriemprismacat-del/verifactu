@@ -9,6 +9,7 @@ on:
       - "sif/tests/run-uc049-fiscal-attachment-recipient-pure.php"
       - "sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php"
       - "sif/tests/run-uc049-shared-pdf-custody-no-db.php"
+      - "sif/tests/run-uc049-notification-read-failclosed-no-db.php"
       - "sif/src/Service/NotificationMailComposer.php"
       - "sif/src/Service/Uc049QaDeliveryStatusService.php"
       - "sif/public/api/notifications/uc049-status-dev.php"
@@ -57,6 +58,7 @@ jobs:
           php -l sif/tests/run-uc049-fiscal-attachment-recipient-pure.php
           php -l sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php
           php -l sif/tests/run-uc049-shared-pdf-custody-no-db.php
+          php -l sif/tests/run-uc049-notification-read-failclosed-no-db.php
           php -l sif/src/Service/NotificationMailComposer.php
           php -l sif/src/Service/PrivatePaymentNotificationWorker.php
           php -l sif/scripts/run-payment-notifications.php
@@ -80,6 +82,7 @@ jobs:
           php sif/tests/run-uc049-fiscal-attachment-recipient-pure.php
           php sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php
           php sif/tests/run-uc049-shared-pdf-custody-no-db.php
+          php sif/tests/run-uc049-notification-read-failclosed-no-db.php
           php sif/tests/run-uc049-qa-delivery-status-no-db.php
           node sif/tests/Contract/uc049-mail-boundary-no-db.cjs --strict
           php sif/tests/run-uc049-preview-input-pure.php
