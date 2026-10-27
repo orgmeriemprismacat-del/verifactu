@@ -687,7 +687,7 @@ class DescompteGrup {
 		//Preparem la pàgina
 		$pagina = "<h2>Formulari d'inscripció per a grups</h2>".$infoPagina;
 
-		return $pagina;
+		return $pagina . $this->groupParticipantCountMarker('initialized');
 	}
 	/**
    * @brief Mostra el formulari de dades de contacte
@@ -1091,6 +1091,18 @@ class DescompteGrup {
 	* Per cada element de dadesGrup, es mostra un tr  a la taula amb un td per cada
 	* element de dadesGrup[i];
    */
+	/**
+	 * One server-authored marker is required by the UC087 single-flight JS.
+	 * This counter never comes from a browser-supplied GET argument.
+	 */
+	private function groupParticipantCountMarker(string $state): string {
+		if (!in_array($state, ['initialized','staged'], true)) {
+			throw new InvalidArgumentException('UC118_GROUP_COUNT_MARKER_INVALID');
+		}
+		return "<input type='hidden' id='grup-participant-count' data-state='" .
+			$state . "' value='" . count($this->dadesGrup) . "'>";
+	}
+
 	public function mostraFormulariDadesCursIGrup($codi, $numAlumnes, $dadesContacte) {
 		$this->dadesContacte = $dadesContacte;
 		// Comptador de membres sempre autoritatiu des de la sessio:
@@ -1185,6 +1197,7 @@ class DescompteGrup {
 			<button id='afegeix-alumne' class='mesinfo position-relative negreta500
 			border-0 border-radius-2 flex-shrink-1 px-2 py-2 mr-0 mr-sm-2 ml-lg-0
 			mr-lg-2 ml-sm-0 mb-4'><i class='fas fa-plus mr-2'></i>Afegeix un alumne</button>
+			<button type='button' id='revisar-grup' hidden>Actualitza el grup</button>
 		</div>".$alumnesInscrits.$this->__modalAfegirAlumne();
 
 		$containerSequencia = "<div class='d-flex flex-column align-items-center justify-content-center'>
@@ -1202,7 +1215,7 @@ class DescompteGrup {
 
 		$pagina = $dadesGrup.$dadesCurs.$containerSequencia;
 
-		return $pagina;
+		return $pagina . $this->groupParticipantCountMarker('staged');
 	}
 
 	/*
@@ -2980,23 +2993,22 @@ class DescompteGrup {
 		$formSelectDniTel = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
-					<div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>
-						<span class='element-selected font-weight-normal w-100'>NIF/NIE</span>
-						<ul class='select-list position-absolute ' style='display: none;'>
-							<li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>
-							<li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>
-						</ul>
-						<i class='fa triangle-inferior fa-angle-down position-absolute'></i>
-					</div>
+                    <label for='group-student-type'>Tipus de document de l’alumne</label>
+                    <select id='group-student-type' class='form-control'>
+                        <option value='DNI'>DNI/NIF espanyol</option><option value='NIE'>NIE</option>
+                        <option value='PASSAPORT'>Passaport</option>
+                        <option value='DOC_ID_ESTRANGER'>Document d’identitat estranger</option>
+                        <option value='ALTRE_ACREDITATIU'>Altre document acreditatiu</option>
+                    </select>
 				</div>
 			</div>
 			<div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>
 				<div class='form-group field-wrap position-relative'>
 					<label class='position-absolute mb-0'>
-						<span class='camp'>DNI amb lletra</span>
+						<span class='camp'>Número de document de l’alumne</span>
 						<span class='req font-weight-bold'>*</span>
 					</label>
-					<input type='text' class='form-control' id='nif' name='nif' value=\"".$dni."\">
+					<input type='text' class='form-control' id='nif' name='nif' maxlength='30' value=\"".$dni."\">
 					<span id='dni_erroni' class='d-flex justify-content-center align-items-center px-2 position-absolute text-center text-white'></span>
 				</div>
 			</div>
@@ -3012,6 +3024,10 @@ class DescompteGrup {
 			</div>
 		</div>";
 
+        $issuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
+        $formSelectDniTel .= "<div class='form-group'><label for='group-student-issuer'>País emissor del document (codi de dues lletres)</label>
+            <input id='group-student-issuer' class='form-control' value='ES' maxlength='2' required readonly
+                data-uc087-issuer-countries='".$issuerCountries."'></div>";
 		$formCorreus = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
 				<div class='form-group field-wrap position-relative'>
