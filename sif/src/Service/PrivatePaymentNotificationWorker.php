@@ -69,7 +69,11 @@ final class PrivatePaymentNotificationWorker
             throw new \RuntimeException('Notification batch selection failed');
         }
         $uuids = $query->fetchAll(\PDO::FETCH_COLUMN);
-        if (!is_array($uuids)) {
+        // PDO::ERRMODE_SILENT can return an empty-looking result after a
+        // failed fetch. Only SQLSTATE success / no-data permits an empty lot.
+        $batchState = $query->errorCode();
+        if (!is_array($uuids) || ($batchState !== null && $batchState !== ''
+            && !in_array($batchState, ['00000', '02000'], true))) {
             throw new \RuntimeException('Notification batch results unavailable');
         }
         $results = [];
@@ -106,8 +110,17 @@ final class PrivatePaymentNotificationWorker
             throw new \RuntimeException('Notification outbox lookup failed');
         }
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
-        if (!is_array($row)) {
+        if ($row === false) {
+            // Missing row is not the same as a failed fetch in SILENT mode.
+            $fetchState = $statement->errorCode();
+            if ($fetchState !== null && $fetchState !== ''
+                && !in_array($fetchState, ['00000', '02000'], true)) {
+                throw new \RuntimeException('Notification outbox fetch failed');
+            }
             return ['uuid_notification' => $uuid, 'status' => 'NOT_FOUND'];
+        }
+        if (!is_array($row)) {
+            throw new \RuntimeException('Notification outbox result invalid');
         }
         if ((string) $row['STATUS'] !== 'PENDING') {
             return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
