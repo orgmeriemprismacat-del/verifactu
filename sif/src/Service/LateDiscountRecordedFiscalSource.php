@@ -21,7 +21,8 @@ final class LateDiscountRecordedFiscalSource
         private string $decisionEventUuid,
         private array $correction,
         private FiscalCorrectionDecisionResolver $decisions,
-        private string $environment
+        private string $environment,
+        private ?LateDiscountPayerAuthority $externalPayerAuthority = null
     ) {
         self::uuid($intakeRequestId);
         self::uuid($decisionEventUuid);
@@ -74,7 +75,10 @@ final class LateDiscountRecordedFiscalSource
             (new EnrollmentPaymentFlowLockRepository())->lockInscription($this->db, $id);
             $intake = (new LateDiscountPostpaymentRequestEvidenceReader())
                 ->inspect($this->db, $this->intakeRequestId, $id, $payment);
-            if ((new LateDiscountPostpaymentCaseAccess($this->allowedRoles))->allowed(
+            if ($this->externalPayerAuthority !== null) {
+                if ($current) throw new \DomainException('UC090 external payer cannot request a fiscal change.');
+                $this->externalPayerAuthority->assertCase($this->db, $approvalId, $intake);
+            } elseif ((new LateDiscountPostpaymentCaseAccess($this->allowedRoles))->allowed(
                 $this->db, $this->actor['actor_id'], $this->actor['roles'], $intake
             ) !== true) {
                 throw new \DomainException('UC090 fiscal case permission was not verified.');
