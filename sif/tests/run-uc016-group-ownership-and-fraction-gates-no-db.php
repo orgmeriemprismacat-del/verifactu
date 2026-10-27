@@ -5,6 +5,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\RedsysGroupPaymentIntentService;
+use Prisma\Sif\Service\RedsysPackPaymentIntentService;
 
 /**
  * UC-016 + UC-088 + UC-130. Exercise actual public create() boundary with a
@@ -15,8 +16,9 @@ use Prisma\Sif\Service\RedsysGroupPaymentIntentService;
 final class Uc016GroupBoundaryPdo extends PDO
 {
     public int $queries = 0;
+    public int $transactionChecks = 0;
     public function __construct(private bool $openTransaction = false) {}
-    public function inTransaction(): bool { return $this->openTransaction; }
+    public function inTransaction(): bool { ++$this->transactionChecks; return $this->openTransaction; }
     public function prepare(string $query, array $options = []): PDOStatement|false {
         ++$this->queries;
         throw new LogicException('Gate test unexpectedly reached SQL');
@@ -30,6 +32,11 @@ final class Uc016GroupBoundaryPdo extends PDO
 function uc016BoundaryService(): RedsysGroupPaymentIntentService
 {
     return (new ReflectionClass(RedsysGroupPaymentIntentService::class))
+        ->newInstanceWithoutConstructor();
+}
+function uc016PackBoundaryService(): RedsysPackPaymentIntentService
+{
+    return (new ReflectionClass(RedsysPackPaymentIntentService::class))
         ->newInstanceWithoutConstructor();
 }
 function uc016GateConflict(callable $action, int $expectedCode): void
@@ -46,6 +53,34 @@ $original = getenv('PRISMA_UC130_ENABLED');
 $pass = 0;
 $fail = 0;
 $tests = [
+    'UC-088 + UC-130: GRUP hidden fiscal scope is rejected before any owner lookup' => static function (): void {
+        putenv('PRISMA_UC130_ENABLED=1');
+        $sif = new Uc016GroupBoundaryPdo();
+        $web = new Uc016GroupBoundaryPdo();
+        uc016GateConflict(static fn () => uc016BoundaryService()->create(
+            $sif, $web, [
+                'idpag' => 1500, 'requested_amount' => '80.00',
+                'audit_context' => ['checkout' => ['recipient_map' => null]],
+            ]
+        ), 409);
+        if ($sif->queries !== 0 || $web->queries !== 0
+            || $sif->transactionChecks !== 0 || $web->transactionChecks !== 0) {
+            throw new RuntimeException('GRUP rejected scope entered UC-130 database authority');
+        }
+    },
+    'UC-088 + UC-130: PACK hidden fiscal scope is rejected before configured owner lookup' => static function (): void {
+        putenv('PRISMA_UC130_ENABLED=1');
+        $sif = new Uc016GroupBoundaryPdo();
+        uc016GateConflict(static fn () => uc016PackBoundaryService()->create(
+            $sif, [
+                'source_type' => 'PACK', 'idpag' => 1500, 'expected_amount' => '80.00',
+                'audit_context' => ['checkout' => ['billing_by_inscription' => false]],
+            ]
+        ), 409);
+        if ($sif->queries !== 0 || $sif->transactionChecks !== 0) {
+            throw new RuntimeException('PACK rejected scope entered UC-130 database authority');
+        }
+    },
     'UC-088: selected enrollment array blocks GRUP bank intent' => static function (): void {
         putenv('PRISMA_UC130_ENABLED=0');
         $sif = new Uc016GroupBoundaryPdo();
