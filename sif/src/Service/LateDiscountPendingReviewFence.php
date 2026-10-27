@@ -57,6 +57,49 @@ final class LateDiscountPendingReviewFence
         }
     }
 
+
+    /**
+     * The documentary review may belong to a DIFFERENT commercial_operation
+     * from the newly staged CURS/USOC receipt. Never check just that receipt's
+     * operation and let an older UC116/UC020b PENDING case bypass the gate.
+     */
+    public function assertEnrollmentReady(\PDO $db, int $idInsc): void
+    {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('UC090 enrollment review gate requires a SIF transaction.');
+        }
+        if ($idInsc <= 0 || $idInsc > 2147483647) {
+            throw SifException::validation('UC090 enrollment review scope is invalid.');
+        }
+        $rows = $this->rows($db,
+            "SELECT v.UUID_VALIDATION,v.UUID_OPERATION,v.DISCOUNT_TYPE,v.STATUS "
+            . "FROM discount_validation v JOIN commercial_operation o "
+            . "ON o.UUID_OPERATION=v.UUID_OPERATION "
+            . "WHERE o.SOURCE_TYPE IN ('UC116_DOC','INSCRIPCIO') AND o.SOURCE_ID=? "
+            . "ORDER BY v.UUID_VALIDATION LIMIT 101 FOR UPDATE",
+            [(string)$idInsc]);
+        if (count($rows) > 100) {
+            throw SifException::conflict('UC090 too many enrollment discount reviews.');
+        }
+        $seen = [];
+        foreach ($rows as $row) {
+            $id = $row['UUID_VALIDATION'] ?? null;
+            $operation = $row['UUID_OPERATION'] ?? null;
+            if (!is_string($id) || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $id) !== 1
+                || isset($seen[$id])
+                || !is_string($operation)
+                || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $operation) !== 1
+                || !is_string($row['DISCOUNT_TYPE'] ?? null)
+                || trim($row['DISCOUNT_TYPE']) === '') {
+                throw SifException::conflict('UC090 enrollment discount source is ambiguous.');
+            }
+            $seen[$id] = true;
+            if (!in_array($row['STATUS'] ?? null, ['APPROVED','REJECTED'], true)) {
+                throw SifException::conflict('An earlier enrollment discount review is pending.');
+            }
+        }
+    }
+
     private function rows(\PDO $db, string $sql, array $args): array
     {
         try {
