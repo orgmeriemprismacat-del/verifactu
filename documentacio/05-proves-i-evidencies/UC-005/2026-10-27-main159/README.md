@@ -37,3 +37,11 @@ Primers increments d'aquest lot: #880 `08862d60f97df38cc318150c9559c5de412dc1aa`
 `published-verification.json` fixa cada path/blob/commit. Aquest rebut s'afegeix en un commit només documental posterior a #1322; no canvia els blobs executats. Les quatre PR continuen obertes/DRAFT, mergeable=false: no s'han resolt per merge els conflictes d'integració històrics ni s'ha declarat integrada cap candidata.
 
 `ci-publication-snapshot.json`: consulta per SHA amb per_page=100 (total_count 0/1/1/1; sense segona pàgina necessària). #880 no té cap run observat; les altres tres retornen un workflow `.github/workflows/uc106-verified-campus-binding-no-db.yml` completat FAILURE, amb jobs=[] a la consulta específica. No hi ha PASS remot ni execució de proves acreditada en aquests runs. No s'atribueix la causa a codi UC005 o infraestructura ni es desenvolupa UC106. La descripció de la PR recull també la consulta del nou SHA del rebut documental.
+
+## Resolucions preparades per a la integració autoritzada posterior
+
+La inspecció three-way per path (sense executar cap merge ni moure refs) identifica 17 conflictes: #880 2, #1296 7, #1322 2 i #1333 6. Inclouen fitxers de runtime i proves, no només documentació històrica. `integration-resolutions.json` fixa per a cadascun el blob reconciliat i el commit propietari publicat que el conté. Són els fitxers efectivament provats de la composició, no resolucions hipotètiques.
+
+Els dos documents compartits requereixen unió additiva amb main: `integration-documentation.patch.json` conserva tot el registre i README actuals i hi afegeix l'autorització/índex nous. `git apply --check` PASS sobre el main159 intacte; no s'ha aplicat el patch. Qualsevol avanç posterior de main obliga a revalidar aquesta selecció. Aquesta recepta fa la resolució revisable, però no integra les PR ni autoritza un merge.
+
+El camp `patch` de `integration-documentation.patch.json` conté el diff unificat UTF-8 complet; s'ha validat descodificat en un temporal. L'embolcall JSON conserva els espais de context propis del format sense generar errors de whitespace en versionar l'artefacte.

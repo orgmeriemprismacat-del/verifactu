@@ -77,3 +77,7 @@ Contrast de noms/rutes amb `codi-drive/` i `original/`: el proxy té homòleg Dr
 - Causes/fonts sense evidència suficient, classificació automàtica general, UC004 i processos/comunicacions d'origen romanen al seu abast i propietari. No es desenvolupa cap altra UC en aquest lot.
 
 CI remota i publicació s'acrediten després dels commits amb els SHA finals; cap PASS local substitueix CI. **UC-005 global no declarada acabada; main i hosting no actualitzats.**
+
+## Addenda — resolucions de conflicte concretes preparades
+
+Les PR encara consten `mergeable=false`. La inspecció per path identifica 17 conflictes de three-way, inclosos runtime/proves. No s'han deixat com una instrucció genèrica: `integration-resolutions.json` de l'evidència selecciona els blobs exactes ja reconciliats/provats per a cada fitxer. El registre de decisions i README compartits tenen un patch additiu preparat contra main159, comprovat amb `git apply --check`, sense aplicar-lo a main. Aquesta composició i recepta són preparació local/revisable; fer efectiu el merge continua fora de l'autorització.
