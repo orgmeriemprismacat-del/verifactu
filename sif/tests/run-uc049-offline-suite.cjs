@@ -43,6 +43,9 @@ const phpSources = [
   'sif/src/Service/Uc049DevQaSendRequest.php',
   'sif/src/Service/Uc049DevQaSendService.php',
   'sif/src/Service/Uc049QaDeliveryStatusService.php',
+  'sif/src/Service/Uc049QaCancellationService.php',
+  'sif/public/api/notifications/uc049-cancel-dev.php',
+  'intranet/ajax/alumnes/sifUc049QaCancel.php',
   'sif/src/Service/Uc049DevQaInvoiceMailComposer.php',
   'sif/src/Service/NotificationMailComposer.php',
   'intranet/ajax/alumnes/sifUc049QaStatus.php',
@@ -70,6 +73,7 @@ const phpTests = [
   'sif/tests/run-uc049-dev-qa-input-pure.php',
   'sif/tests/run-uc049-dev-qa-producer-no-db.php',
   'sif/tests/run-uc049-qa-delivery-status-no-db.php',
+  'sif/tests/run-uc049-qa-cancel-no-db.php',
 ];
 const nodeTests = [
   'sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs',
