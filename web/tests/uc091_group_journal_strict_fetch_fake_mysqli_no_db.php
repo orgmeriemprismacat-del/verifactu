@@ -3,7 +3,7 @@ declare(strict_types=1);
 // Run ONLY with php -n: mysqli types are inert test doubles.
 // No database, SMTP, HTTP, worker, migration or payment operations.
 if (PHP_SAPI !== 'cli') { http_response_code(404); exit; }
-if (class_exists('mysqli', false)) {
+if (extension_loaded('mysqli')) {
     throw new RuntimeException('UC091 fake test requires php -n (no mysqli extension)');
 }
 class mysqli
