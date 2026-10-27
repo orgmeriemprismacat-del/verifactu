@@ -46,6 +46,9 @@ final class RedsysPackPaymentIntentService
 
     private function createInternal(\PDO $db,array $input): array
     {
+        // Never collapse a nested fiscal selection into a legacy whole-PACK CHARGE.
+        // The UC088_V1 command enters through createRecipientScoped() instead.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
         if ($sourceType !== 'PACK') {
             throw SifException::validation('PACK payment intent requires source_type PACK');
