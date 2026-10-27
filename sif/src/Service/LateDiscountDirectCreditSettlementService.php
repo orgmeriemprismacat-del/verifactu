@@ -55,8 +55,14 @@ final class LateDiscountDirectCreditSettlementService
         return $this->run($actor, $case, $requestId, $holderName, $expectedFingerprint);
     }
 
+    public function status(array $actor, string $case, string $requestId, string $holderName): array
+    {
+        LateDiscountPayerContext::uuid($requestId);
+        return $this->run($actor, $case, $requestId, $holderName, null, true);
+    }
+
     private function run(array $actor, string $case, ?string $requestId,
-        string $holderName, ?string $expectedFingerprint): array
+        string $holderName, ?string $expectedFingerprint, bool $readOnlyStatus = false): array
     {
         LateDiscountPayerContext::token($case, 100);
         self::holderName($holderName);
@@ -146,6 +152,14 @@ final class LateDiscountDirectCreditSettlementService
                     throw new \DomainException('UC090 stored monetary certificate incomplete.');
                 }
                 $result = $ack + ['idempotency_reused'=>true, 'financial_effect_authorized'=>false];
+            } elseif ($readOnlyStatus) {
+                // No terminal certificate means NO claim that money was posted.
+                // The status action cannot invoke UC029 or reconstruct a credit.
+                $result = ['case_id'=>$case,
+                    'status'=>'CHOICE_RECORDED_PENDING_SETTLEMENT',
+                    'choice'=>'CREDIT_BALANCE',
+                    'credit_recorded'=>false,
+                    'financial_effect_authorized'=>false];
             } else {
                 // First monetary effect needs CURRENT authorization. Only
                 // read-only terminal replay is allowed after mandate expiry.
@@ -268,9 +282,9 @@ final class LateDiscountDirectCreditSettlementService
                         'notification_queued'=>true, 'financial_effect_authorized'=>false];
                 }
             }
-            if ($requestId === null) {
+            if ($requestId === null || $readOnlyStatus) {
                 if (!$this->db->rollBack() || $this->db->inTransaction()) {
-                    throw new \RuntimeException('UC090 credit preview read lock release unknown.');
+                    throw new \RuntimeException('UC090 credit read-only transaction release unknown.');
                 }
             } elseif (!$this->db->commit() || $this->db->inTransaction()) {
                 throw new \RuntimeException('UC090 credit settlement commit ACK unknown; reconcile same request.');
