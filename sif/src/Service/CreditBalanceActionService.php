@@ -93,7 +93,7 @@ final class CreditBalanceActionService
 
         return $this->gateway->run(
             $context,
-            function (\PDO $db) use ($operation): array {
+            function (\PDO $db) use ($operation, $input): array {
                 $result = $operation($db);
                 $result['payment_audit_changeset'] = [
                     'operation' => 'CREDIT_COMPENSATION',
@@ -101,6 +101,7 @@ final class CreditBalanceActionService
                     'uuid_factura' => $result['uuid_factura'] ?? null,
                     'import_disponible' => $result['import_disponible'] ?? null,
                     'credit_estat' => $result['credit_estat'] ?? null,
+                    'credit_review_confirmed' => $input['credit_review_confirmed'] ?? false,
                 ];
 
                 return $result;

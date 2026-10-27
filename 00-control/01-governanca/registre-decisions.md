@@ -2996,3 +2996,36 @@ consumidors, evidències comptables reals, validació fiscal i hosting conserven
 els seus estats independents. [Revisió d’integració](../../documentacio/04-casos-us/UC-029/03-integracio-main-2026-10-27.md).
 La candidata i les proves del main reconciliat es registraran abans de la fusió;
 no es dedueix CI PASS de les proves locals ni es reclassifiquen errors previs.
+
+## 2026-10-27 · UC-029a · Auditoria i correcció tècnica del contracte existent
+
+Encàrrec de la responsable: «audita i implementa el cas d'us uc-029a».
+[Auditoria, codi, UML, proves i límits](../../documentacio/04-casos-us/UC-029a/README.md).
+Corregida la reclamació indeguda d'UUID_CREDIT com a rebut bancari únic, que
+impedia dues ordres legítimes; imports/destins exactes i K obligatòria a l'API
+signada. Reutilitza el contracte UC-006/UC-086 i la traça de fraccionament;
+no introdueix una regla fiscal/comercial nova. Implementació al checkout,
+proves locals separades de hosting/desplegament. Les dependències Intranet
+#1218/#1331 i les autoritzacions entre titulars continuen explícites; cap
+activació del 503, import de branques o desplegament.
+
+## 2026-10-27 · DEC-UC029A-IMPLEMENTACIO-2026-10-27-01 · Completar Intranet–SIF
+
+**ACORDADA quant a l'encàrrec:** la responsable indica «acaba la implementacio».
+[Decisió, motivació, abast, alternatives, codi, UML i proves](../../documentacio/04-casos-us/UC-029a/02-implementacio-completa-2026-10-27.md).
+SUPERATS els pendents d'implementació de pantalla i recuperació del tall inicial
+UC-029a: circuit dedicat amb ACL/CSRF/HMAC, ordre de servidor persistent, revisió
+de saldo antic, context revisat i reús segur després d'ACK perdut. El 503 general
+UC-002 i les PR dependents no s'activen ni s'importen. Desenvolupament local
+complet; hosting/main/desplegament separats. Cap regla fiscal o cessió entre
+titulars nova; no s'ha autoritzat desplegament.
+
+## 2026-10-27 · DEC-UC029A-MERGE-2026-10-27-02 · Commit i fusió a main
+
+**ACORDADA EXPRESSAMENT:** la responsable indica «fes commit i merge amb el main doncs».
+Autoritza versionar i integrar els canvis UC-029a d'aquesta sessió, preservant les
+millores de main i revalidant la composició. No autoritza desplegament, DDL al
+hosting, flags ni nova fiscalitat. Traça, resolució de conflictes i comprovacions
+al dossier UC-029a i a la PR d'integració; el SHA efectiu es verifica després de
+la fusió. SUPERADA la limitació anterior de no haver fet commit/merge, no els
+límits operatius o fiscals.
