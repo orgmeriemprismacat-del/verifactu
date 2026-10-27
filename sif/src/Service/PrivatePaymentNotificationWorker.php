@@ -20,6 +20,7 @@ final class PrivatePaymentNotificationWorker
         'PACK_PAYMENT_CONFIRMED',
         'PACK_RECEIPT_CONFIRMED',
         'GROUP_RECEIPT_CONFIRMED',
+        'RECIPIENT_SCOPED_RECEIPT_CONFIRMED',
         'GIFT_PAYMENT_CONFIRMED',
         'COURSE_CHANGE_CONFIRMED',
     ];
@@ -168,10 +169,9 @@ final class PrivatePaymentNotificationWorker
                     throw new \RuntimeException('Claimed notification changed before SMTP');
                 }
             }
-            // MySQL JSON objects can be returned in a different key order.
-            // Require identical schema, keys, strict value types and list order,
-            // not identical byte serialization. Any real payload mutation
-            // remains a definitive pre-SMTP conflict.
+            // Compare committed JSON objects semantically: MySQL may reorder
+            // members, while missing/extra keys, types and list order matter.
+            // Reject any real mutation before opening the SMTP transport.
             if (!self::samePayloadJson(
                 (string) ($row['PAYLOAD_JSON'] ?? ''),
                 (string) ($current['PAYLOAD_JSON'] ?? '')
@@ -221,9 +221,9 @@ final class PrivatePaymentNotificationWorker
     }
 
     /**
-     * Compare persisted JSON OBJECTS semantically. Objects may reorder their
-     * members on MySQL round-trip; lists, keys, types and scalar values must
-     * remain exactly equal. Distinguish {} from [] and 1 from 1.0.
+     * Compare persisted JSON objects, not their MySQL serialization order.
+     * Reject changes to field names, scalar types, nested objects and list
+     * ordering. This is strictly pre-transport; never triggers a second send.
      */
     private static function samePayloadJson(string $before, string $after): bool
     {
@@ -238,7 +238,6 @@ final class PrivatePaymentNotificationWorker
             return json_encode(self::canonicalJsonValue($old), $flags)
                 === json_encode(self::canonicalJsonValue($current), $flags);
         } catch (\JsonException | \ValueError) {
-            // Invalid or excessive-depth payloads never authorize SMTP.
             return false;
         }
     }
