@@ -63,7 +63,7 @@ assert.match(browser, /if \(jqXHR\.status === 409\)/);
 assert.match(browser, /else if \(jqXHR\.status === 422\)/);
 assert.match(browser, /function consultarAltaGrupConfirmada\(/);
 assert.match(browser, /recuperar_confirmada: "1"/);
-assert.match(browser, /Contacta amb Secretaria abans de tornar-la a enviar/);
+assert.match(browser, /No tornis a enviar-la/);
 assert.match(browser, /Torna a seleccionar el curs/);
 assert.ok(browser.includes("$('#modalLoading').modal('hide')"), 'loading modal closes on error');
 assert.match(browser, /errorFunction\(jqXHR, textStatus, errorThrown/);
