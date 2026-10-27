@@ -22,6 +22,7 @@ on:
       - 'sif/tests/run-uc016-group-attribution-exact-money-no-db.php'
       - 'sif/tests/run-uc016-shared-projection-caller-no-db.php'
       - 'sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php'
+      - 'sif/tests/run-uc016-nested-recipient-map-ingress-no-db.php'
       - 'sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs'
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/config/pay-web-dependencies.json'
@@ -109,6 +110,7 @@ jobs:
           php -l sif/tests/run-uc016-group-attribution-exact-money-no-db.php
           php -l sif/tests/run-uc016-shared-projection-caller-no-db.php
           php -l sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php
+          php -l sif/tests/run-uc016-nested-recipient-map-ingress-no-db.php
           php -l sif/tests/run-uc088-group-consent-boundary-no-db.php
           php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
       - name: One commercial IDPAG and N enrollment allocations
@@ -127,3 +129,5 @@ jobs:
         run: php sif/tests/run-uc088-group-consent-boundary-no-db.php
       - name: UC-088 PACK and GRUP shared worker rejects recipient maps and null selectors
         run: php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+      - name: UC-016 one-recipient ingress rejects deeply nested fiscal maps
+        run: php sif/tests/run-uc016-nested-recipient-map-ingress-no-db.php
