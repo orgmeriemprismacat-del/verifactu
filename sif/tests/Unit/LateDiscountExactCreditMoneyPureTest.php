@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/../../src/autoload.php';
 require_once __DIR__ . '/../../src/Domain/DecimalAmount.php';
 require_once __DIR__ . '/../../src/Exception/SifException.php';
 require_once __DIR__ . '/../../src/Service/CreditBalancePayloadBuilder.php';
@@ -39,7 +40,7 @@ foreach ([
     $actual = $payload($in);
     $check($actual['amount'] === $want, 'exact normalized amount for ' . (string)$in);
 }
-foreach ([0,'0','0.00','-0.01','-100', '1.009','1.005', '1e2', INF, [], new stdClass()] as $invalid) {
+foreach ([0,'0','0.00','-0.01','-100', '1.009','1.005', '1e2', 0.29, 1.0, INF, [], new stdClass()] as $invalid) {
     $reject(static fn()=> $payload($invalid), 'reject invalid/rounded amount');
 }
 $service = (new ReflectionClass(CreditBalanceService::class))->newInstanceWithoutConstructor();
