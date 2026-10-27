@@ -53,14 +53,12 @@ require_once $root . '/NoviceValidationRequestMemo.php';
 	$csrfSessio = (string) ($_SESSION['csrf_validar_descomptes'] ?? '');
 	$csrfRebut = (string) ($_POST['csrfToken'] ?? '');
 	if ($csrfSessio === '' || $csrfRebut === '' || !hash_equals($csrfSessio, $csrfRebut)) {
-		http_response_code(403);
-		throw new Exception('Error: token CSRF no vàlid.');
+		throw new RuntimeException('Error: token CSRF no vàlid.', 403);
 	}
 
 	$rolsEdicio = (string) $secretaryIntranet->consultaRolsEdiicio('/alumnes/validar-descomptes/');
 	if ($rolsEdicio === '' || !$secretaryUser->tePermisVisualitzacio($rolsEdicio)) {
-		http_response_code(403);
-		throw new Exception('Error: no tens permisos per validar docents novells.');
+		throw new RuntimeException('Error: no tens permisos per validar docents novells.', 403);
 	}
 
 	$idInscRaw = $_POST['idInsc'] ?? null;
@@ -70,13 +68,11 @@ require_once $root . '/NoviceValidationRequestMemo.php';
 	$requestId = NoviceValidationRequestMemo::canonicalRequestId($_POST['requestId'] ?? null);
 
 	if (filter_var($idInscRaw, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
-		http_response_code(422);
-		throw new Exception('Error: inscripció no vàlida.');
+		throw new RuntimeException('Error: inscripció no vàlida.', 422);
 	}
 
 	if (!in_array($verificatRaw, ['0', '1', 0, 1], true)) {
-		http_response_code(422);
-		throw new Exception('Error: decisió de validació no vàlida.');
+		throw new RuntimeException('Error: decisió de validació no vàlida.', 422);
 	}
 
 	if (!isset($_SESSION['validar_docent_novell_requests']) || !is_array($_SESSION['validar_docent_novell_requests'])) {
@@ -135,8 +131,7 @@ require_once $root . '/NoviceValidationRequestMemo.php';
 	} elseif ($currentLegacyStatus === $desiredLegacyStatus) {
 		$resultat = 'La decisió de docent novell ja constava aplicada al sistema WEB.';
 	} else {
-		http_response_code(409);
-		throw new Exception('Error: la decisió de docent novell entra en conflicte amb l’estat legacy existent.');
+		throw new RuntimeException('Error: la decisió de docent novell entra en conflicte amb l’estat legacy existent.', 409);
 	}
 
 	$sifResponse = $noviceClient->projectDecision(
