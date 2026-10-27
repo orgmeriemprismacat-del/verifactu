@@ -595,16 +595,20 @@ function uc007RenderFacturaSif(res) {
 	if (Array.isArray(res.documents) && res.documents.length > 0) {
 		html += '<h5>Documents</h5><ul>';
 		res.documents.forEach(function(doc) {
-			var documentId = parseInt(doc.ID, 10);
+			// Align the browser with InvoiceDocumentAccessService: CREATED is
+			// metadata only. Never offer bytes before READY/ARCHIVED.
+			var documentId = String(doc.ID == null ? '' : doc.ID);
+			var validId = /^[1-9][0-9]{0,9}$/.test(documentId) &&
+				(documentId.length < 10 || documentId <= '2147483647');
 			var documentState = String(doc.ESTAT || '').toUpperCase();
-			var downloadable = ['CREATED', 'READY', 'ARCHIVED'].indexOf(documentState) !== -1;
+			var downloadable = ['READY', 'ARCHIVED'].indexOf(documentState) !== -1;
 			html += '<li>' + uc007EscapeHtml(doc.TIPUS || '') + ' · ' +
 				uc007EscapeHtml(documentState);
-			if (downloadable && !isNaN(documentId) && documentId > 0) {
+			if (downloadable && validId) {
 				html += ' <button type="button" class="btn btn-default btn-xs uc007-sif-document-download" ' +
 					'data-document-id="' + documentId + '">Descarregar</button>';
 			}
-			else if (!downloadable) {
+			else {
 				html += ' <span class="label label-default">No disponible</span>';
 			}
 			html += '</li>';
