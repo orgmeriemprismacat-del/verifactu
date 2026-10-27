@@ -161,18 +161,29 @@ final class PrivatePaymentNotificationWorker
             }
             foreach ([
                 'IDEMPOTENCY_KEY', 'TEMPLATE_CODE', 'TEMPLATE_VERSION',
-                'RECIPIENT_TYPE', 'RECIPIENT_HASH', 'PAYLOAD_JSON',
+                'RECIPIENT_TYPE', 'RECIPIENT_HASH',
                 'UUID_FACTURA', 'UUID_PAYMENT', 'CORRELATION_ID',
             ] as $field) {
                 if ((string) ($row[$field] ?? '') !== (string) ($current[$field] ?? '')) {
                     throw new \RuntimeException('Claimed notification changed before SMTP');
                 }
             }
+            // MySQL JSON objects can be returned in a different key order.
+            // Require identical schema, keys, strict value types and list order,
+            // not identical byte serialization. Any real payload mutation
+            // remains a definitive pre-SMTP conflict.
+            if (!self::samePayloadJson(
+                (string) ($row['PAYLOAD_JSON'] ?? ''),
+                (string) ($current['PAYLOAD_JSON'] ?? '')
+            )) {
+                throw new \RuntimeException('Claimed notification payload changed before SMTP');
+            }
             $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
             if ($latest['ready'] !== true
                 || $latest['to'] !== $prepared['to']
                 || $latest['subject'] !== $prepared['subject']
                 || $latest['text'] !== $prepared['text']
+                || $latest['html'] !== $prepared['html']
                 || hash('sha256', serialize($latest['attachments']))
                     !== hash('sha256', serialize($prepared['attachments']))
             ) {
@@ -207,6 +218,46 @@ final class PrivatePaymentNotificationWorker
             // SMTP may have accepted and DB acknowledgement failed.
             return ['uuid_notification' => $uuid, 'status' => 'ACCEPTED_UNRECORDED_REVIEW', 'sent' => true];
         }
+    }
+
+    /**
+     * Compare persisted JSON OBJECTS semantically. Objects may reorder their
+     * members on MySQL round-trip; lists, keys, types and scalar values must
+     * remain exactly equal. Distinguish {} from [] and 1 from 1.0.
+     */
+    private static function samePayloadJson(string $before, string $after): bool
+    {
+        try {
+            $old = json_decode($before, false, 64, JSON_THROW_ON_ERROR);
+            $current = json_decode($after, false, 64, JSON_THROW_ON_ERROR);
+            if (!$old instanceof \stdClass || !$current instanceof \stdClass) {
+                return false;
+            }
+            $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
+            return json_encode(self::canonicalJsonValue($old), $flags)
+                === json_encode(self::canonicalJsonValue($current), $flags);
+        } catch (\JsonException | \ValueError) {
+            // Invalid or excessive-depth payloads never authorize SMTP.
+            return false;
+        }
+    }
+
+    private static function canonicalJsonValue(mixed $value): mixed
+    {
+        if ($value instanceof \stdClass) {
+            $fields = get_object_vars($value);
+            ksort($fields, SORT_STRING);
+            $ordered = new \stdClass();
+            foreach ($fields as $key => $item) {
+                $ordered->{(string) $key} = self::canonicalJsonValue($item);
+            }
+            return $ordered;
+        }
+        if (is_array($value)) {
+            return array_map(self::canonicalJsonValue(...), $value);
+        }
+        return $value;
     }
 
     private function nowMadrid(): string
