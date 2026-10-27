@@ -242,6 +242,38 @@ foreach (['journal replay', 'project 1 pending', 'grant replay', 'notifications 
     verify($sif->commits === 0, 'ambiguous replay cannot become confirmed');
 }
 
+// Financial entitlements must fail closed even when PDO silently reports
+// execute()=true/fetchAll([]) while errorCode() is HY000 or 01000.
+// Check every SELECT, INSERT and the final validation-link UPDATE, plus replay.
+foreach (['grant new', 'grant replay', 'grant holder replay'] as $name) {
+    foreach ($cases[$name]['sif'] as $at => $plan) {
+        foreach (['HY000', '01000'] as $sqlState) {
+            $plans = $cases[$name];
+            $plans['sif'][$at]['sql_state'] = $sqlState;
+            $sif = new Uc111FaultPdo($plans['sif']);
+            refuses(static fn() => $plans['run']($sif, new Uc111FaultPdo([])), 503);
+            verify($sif->commits === 0 && $sif->rollbacks === 1 && !$sif->active,
+                $name . ' ' . $at . ' ' . $sqlState . ' cannot commit on silent SQL failure');
+        }
+    }
+}
+// Neither a malformed result set nor an unconfirmed rollback can be
+// mistaken for a missing grant/participant or an eligible operation.
+foreach ([[0 => $grantOp, 3 => $grantOp], ['INVALID_ROW']] as $rows) {
+    $plans = $cases['grant new'];
+    $plans['sif'][0]['rows'] = $rows;
+    $sif = new Uc111FaultPdo($plans['sif']);
+    refuses(static fn() => $plans['run']($sif, new Uc111FaultPdo([])), 503);
+    verify($sif->commits === 0 && $sif->rollbacks === 1,
+        'malformed grant source is not trusted');
+}
+$plans = $cases['grant new'];
+$plans['sif'][0]['sql_state'] = 'HY000';
+$sif = new Uc111FaultPdo($plans['sif'], ['rollback_false' => true]);
+refuses(static fn() => $plans['run']($sif, new Uc111FaultPdo([])), 503);
+verify($sif->commits === 0 && $sif->active && $sif->rollbacks === 1,
+    'failed grant rollback requires connection quarantine');
+
 $reconciler = new NovicePromotionGrantReconciler($grant);
 // A successful fetchAll([]) in ERRMODE_SILENT may conceal an SQLSTATE error.
 // Zero grant candidates must only be reported from a clean statement.
