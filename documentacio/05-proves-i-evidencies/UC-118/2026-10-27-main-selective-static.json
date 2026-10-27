@@ -1,0 +1,33 @@
+{
+  "case": "UC-118",
+  "date": "2026-10-27",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "baseMain": "bb9437827a3a8c3df985efeb6b63c31231320f07",
+  "reviewedCodeCommit": "9cf995780e401f4f59af230baaa924a898d21a49",
+  "verification": {
+    "method": "V8 structural predicates on exact Github file contents",
+    "checks": 25,
+    "passed": 25,
+    "failed": 0,
+    "includes": "WEB offer/CSRF/snapshot, locked SIF coverage, gates, flags, manifest"
+  },
+  "manifest": {
+    "sifFiles": 1284,
+    "webFiles": 141,
+    "webRuntimeFiles": 746,
+    "previousMainFilesPreserved": true,
+    "sectionUniqueness": true
+  },
+  "sourceShas": {
+    "web/DescompteGrup.php": "0a94d18cc0ca710aa07dc77a3d3eec63ff1de7e9",
+    "sif/src/Service/RedsysGroupPaymentIntentService.php": "3b71dd0ab6e172b89326e0481cf5f718f3bdf263",
+    "sif/config/pay-domain-deployment.json": "ac1abee99ed201df626454d5a7da0265177e779a",
+    "scripts/uc118-uc091-native-gate.cjs": "38698209dee7fdb49da62adcac3d7cc358faa651"
+  },
+  "validation": "DEFERRED_BY_USER_ISSUE_1368",
+  "functionalTestsExecuted": false,
+  "dbTestsExecuted": false,
+  "networkTestsExecuted": false,
+  "deployment": false,
+  "fiscalApproval": false
+}
