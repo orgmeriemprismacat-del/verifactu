@@ -1888,10 +1888,11 @@ class DescompteGrup {
 		// Reuse the EXACT edition + ID_PREU already validated by UC118.
 		// False, duplicate, missing or malformed mysqli data is never an EOF.
 		require_once __DIR__ . '/inc/Uc118GroupEditionDetailsReader.php';
-		[$datai, $dataf, $hores, $data_resol] = Uc118GroupEditionDetailsReader::read(
+		$uc118AcceptedCourseDetails = Uc118GroupEditionDetailsReader::read(
 			$connexio->connexio, (string) $codiCurs, (int) $any,
 			(string) $edicio, $currentOffer['priceId']
 		);
+		[$datai, $dataf, $hores, $data_resol] = $uc118AcceptedCourseDetails;
 
 		/* ######################################################################### */
 
@@ -2236,6 +2237,17 @@ class DescompteGrup {
 				);
 				Uc118GroupCurrentPriceGuard::assertSameOffer(
 					$offeredGroupPrice, $lockedCurrentGroupPrice, $numAlumnes
+				);
+				// Prevent a concurrent editor from changing academic dates,
+				// duration or resolution while prices alone remain unchanged.
+				// Recheck the exact row within the SAME RR enrollment transaction;
+				// priceGuard already holds its course FOR UPDATE lock.
+				$uc118LockedCourseDetails = Uc118GroupEditionDetailsReader::read(
+					$connexio->connexio, (string) $codiCurs, (int) $any,
+					(string) $edicio, $lockedCurrentGroupPrice['priceId'], true
+				);
+				Uc118GroupEditionDetailsReader::assertUnchanged(
+					$uc118AcceptedCourseDetails, $uc118LockedCourseDetails
 				);
 			} catch (Throwable $changedAfterEmail) {
 				// A reserved IDPAG or academic receipt may already exist.
