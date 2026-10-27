@@ -1,5 +1,9 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-058 · Ledger central: ACK de SELECT, ATTEMPT_NO i INSERT/UPDATE (27/10/2026)
+
+`php sif/tests/run-uc058-outbox-pdo-guards-no-db.php` exercita per reflexió el servei real `NotificationOutboxDeliveryService` amb PDO sintètic; rebutja `prepare/execute=false`, comptadors invàlids i actualitzacions de zero/múltiples files. Està inclòs al gate `run-uc058-implementation-offline.php`, ara **19 suites preparades**. La prova versionada **no s'ha executat sobre checkout complet**: localment s'han executat **21/21 assercions dels mètodes exactes en una classe reduïda**, amb FNV concordant amb GitHub, i 3 mutacions negatives. Cap MySQL/SMTP/HTTP/DEV. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-core-outbox-pdo-ack-guards.md), [evidència](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-core-outbox-pdo-ack-guards.json), [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
+
 ## UC-058 · SELECT i WAIT_DOCUMENT del worker privat (27/10/2026)
 
 `php sif/tests/run-uc058-private-read-silent-pdo-no-db.php` conté **12 escenaris de PDO fals** per detectar `prepare/execute/fetchAll` fallits, distingir lot buit i UUID inexistent reals, i exigir una sola fila actualitzada en ajornar documents fiscals (`WAIT_DOCUMENT`). El test usa dobles per compositor, claim i transport, sense SMTP. `run-uc058-implementation-offline.php` inclou ara **18 suites preparades**; el gate complet del checkout **NO executat**. Només s'han executat 12 proves sobre fragments reduïts del worker i 12 comprovacions estructurals dels fitxers GitHub, no les 18 suites. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-private-worker-pdo-select-fail-closed.md), [evidència](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-private-worker-silent-pdo-entry-fences.json). MySQL8/SMTP/HTTP/DEV pendents #1239.
