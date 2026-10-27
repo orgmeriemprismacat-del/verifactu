@@ -36,3 +36,23 @@ UC047 PASS. No hi ha regressions detectades en aquestes comprovacions focals.
 No equival a suite global, CI remot o desplegament.
 
 [Evidència de la candidata](../../05-proves-i-evidencies/UC-082/2026-10-27-integracio-main.md).
+
+## PR i actualització concurrent de main
+
+PR [#1356](https://github.com/orgmeriemprismacat-del/verifactu/pull/1356).
+S'incorpora també main `f9526d83805da15e8ec161756941cf388c9d1946` (#1355,
+metadades acadèmiques UC087/UC130), amb merge local
+`1cf2ecf99607468ab5dc355a7b45cbce6727fac8`. Aquest segon merge no canvia cap
+font, test ni dependència consumida pels runners UC082 ja provats; preserva
+els nous consumidors acadèmics sense alterar-los.
+
+CI inspeccionada al commit `55758b0911983724a367a56a17e71a446e64e7c5`:
+workflow UC082 run `40431189358`, job `121948990648`, conclusió failure,
+`steps=null` i `logs_url=null`; també UC052 run `40431189383` amb jobs failure
+sense passos. No hi ha evidència remota d'execució de proves ni un PASS CI
+atribuïble al codi. Les 69+13 comprovacions són locals. La fusió sol·licitada
+s'intenta pel mecanisme ordinari de GitHub, respectant els controls de branca,
+sense --admin, force-push ni substitució directa de main.
+
+L'autorització correspon al codi d'aquest fil; cap desplegament ni activació
+operativa. L'estat i SHA efectiu de fusió es comproven a la PR i a origin/main.
