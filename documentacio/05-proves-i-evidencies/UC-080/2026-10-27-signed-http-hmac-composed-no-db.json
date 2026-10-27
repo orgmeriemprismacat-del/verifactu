@@ -129,5 +129,25 @@
     "job_id": 122017726386,
     "executed_steps": 0,
     "interpretation": "Infrastructure blocked: no checkout, PHP lint or project assertion executed in this GitHub Actions job; do not mark PASS or functional FAIL based on this run."
+  },
+  "companion_owner_policy_overlay": {
+    "owner_pr": 1362,
+    "owner_head_observed": "d41ad866322e40b9d7fab9b84ded91bcd5953b18",
+    "owner_policy_blob": "e621acd99ff446c56468b4180df55cc8ecbebcd7",
+    "base_main_policy_blob": "6a98804ccda22444475253631369e042809510ea",
+    "method": "Temporary file overlay of the exact owner policy blob on local UC-080 exact-source subset; no repository changes; restored original main policy blob after checking",
+    "results": [
+      {
+        "name": "run-uc080-document-access-no-db.php",
+        "pass": 17,
+        "fail": 0
+      },
+      {
+        "name": "ad-hoc PHP policy cases (PDF/UUID/role/scope)",
+        "pass": 8,
+        "fail": 0
+      }
+    ],
+    "note": "Supplemental 25 checks are compatibility probes, not part of the six-runner 263 count, not an actual combined GitHub checkout, and do not mark owner PR merged."
   }
 }
