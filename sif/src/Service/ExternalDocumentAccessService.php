@@ -36,18 +36,21 @@ final class ExternalDocumentAccessService
         int $documentId
     ): array {
         $requestId = $this->uuid->generate();
-        $phase = 'IDENTITY';
+        $phase = 'GRANT';
         try {
-            // Required live authoritative SIF read. No caller may pass
-            // identity_verified or representation_current flags.
-            $verifiedPrincipal = $this->principals->resolve(
-                $this->db, 'MOODLE', $campusOrigin, $authenticatedMoodleUserId
-            );
-            $phase = 'GRANT';
             $grant = $this->grants->findForDocument($this->db, $token, $documentId);
             if ($grant === null) {
                 throw SifException::forbidden('Fiscal document access denied');
             }
+            // A campus account can represent both an individual and companies.
+            // The grant selects ONE previously approved fiscal identity binding.
+            // Token possession never authenticates that binding: the signed
+            // Moodle principal must still match the SIF-side current record.
+            $phase = 'IDENTITY';
+            $verifiedPrincipal = $this->principals->resolve(
+                $this->db, 'MOODLE', $campusOrigin, $authenticatedMoodleUserId,
+                (string) ($grant['IDENTITY_BINDING_ID'] ?? '')
+            );
             $actor = $this->policy->authorize(
                 $verifiedPrincipal,
                 $grant,
