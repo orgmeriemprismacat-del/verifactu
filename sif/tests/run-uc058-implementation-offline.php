@@ -21,6 +21,7 @@ $files = [
     'run-uc058-notification-uuid-scope-no-db.php',
     'run-uc058-private-read-silent-pdo-no-db.php',
     'run-uc058-outbox-pdo-guards-no-db.php',
+    'run-uc058-uc111-journal-membership-no-db.php',
     'run-uc058-outbox-enqueue-idempotency-no-db.php',
     'run-uc058-cli-operator-safety-no-db.php',
     'run-uc058-operator-transaction-fences-no-db.php',
