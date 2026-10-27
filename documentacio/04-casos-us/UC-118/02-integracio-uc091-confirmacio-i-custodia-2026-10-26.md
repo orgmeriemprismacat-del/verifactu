@@ -196,3 +196,27 @@ S'han corregit les fixtures fake-`mysqli` antigues que simulaven erròniament EO
 **Verificació local limitada però nativa:** PHP 8.4.24 `php -l` del lector i test PASS, `php -n web/tests/uc118_group_edition_details_fake_mysqli_no_db.php` **31/31 PASS**, amb fonts locals que coincideixen byte per byte amb els blobs GitHub: lector `43e6332bb033171b53eea8df78e34c7d29776e43`, test `e9304fc8aef6a941bb89c2eede7b98eaba75b753`. No hi ha prova MySQL real, ni gate Node/monòlit complet sobre un checkout del repositori. Les consultes i el guard no fan DDL, reserves, SMTP ni efectes fiscals.
 
 **Continua NO-GO:** `main` és divergent, pendent de reconciliació selectiva; falta l'execució del gate natiu complet, MySQL8 RR amb dues connexions/editor de tarifes i phantoms, diagnòstic i precedència de `descomptes_grup.CURS/MES`, secret/migració UC-091, HTTP/CSRF/recuperació, SMTP/outbox i E2E WEB→PAY→SIF. El bloqueig de l'edició no decideix la política comercial ni qualifica receptors fiscals. Cap fusió a `main`, DDL, FTP, flags, correu real, Redsys o AEAT.
+
+## Continuació 27/10/2026 — immutabilitat acadèmica des del GET visible fins al POST i el COMMIT
+
+**Implementat exclusivament en la branca filla** `fix/uc118-academic-get-post-freeze-20261027`, derivada de la candidata DRAFT #1328 (`f0ba8553ef9b04aa413ec2e88d067c4d4bbb9248`). **No és a `main`, no s'ha fusionat ni desplegat.**
+
+### Forat corregit
+La candidata prèvia llegia `curs.DATAI`, `DATAF`, `HORES` i `DATA_RESOL` dues vegades al POST (abans d'IDPAG i, amb locks, abans del COMMIT), però **no les vinculava a l'oferta que realment s'havia servit al GET**. Un editor podia modificar la durada, resolució o dates entre GET i POST sense tocar `ID_PREU` ni l'import; les revalidacions dins del POST comparaven una versió ja modificada amb ella mateixa.
+
+### Contracte de codi aplicat
+- `Uc118GroupPresentedQuoteGate::fingerprint` vincula el SHA comercial existent, tipus `grup/centre-escolar` i les quatre dades acadèmiques validades amb un hash SHA-256 canònic, sense dades personals ni secrets. Manté el bearer aleatori i la prova de sessió GET→POST de 900 segons.
+- `ajax/mostrar_resum_dades_descompte_grup.php` obté la mateixa edició autoritativa de WEB amb `Uc118GroupEditionDetailsReader` **abans de presentar el bearer**. No reserva IDPAG ni fa SMTP en GET.
+- `ajax/enviaDades_DescompteGrup.php` comprova POST+CSRF, rellegeix les quatre dades i rebutja la confirmació anterior si han canviat, **fins i tot sense variació de preu**; només després verifica l'HMAC UC091 i entrega el bearer validat a l'escriptor.
+- `DescompteGrup::enviarDades` torna a validar el bearer GET contra la seva lectura real anterior a l'IDPAG. Les crides internes amb un booleà/HMAC comercial no poden ometre el consentiment acadèmic. Continua la tercera comprovació sota bloqueig de `curs` abans del COMMIT; la recuperació read-only no exigeix nova oferta.
+- No canvia la política de trams `CURS/MES`, imports, qualificació fiscal, pagaments ni el ventilador SMTP post-COMMIT.
+
+### Evidència real, distingida de les comprovacions estàtiques
+
+- **PHP 8.4.24 natiu:** `php -l` del helper i runner pur PASS (2/2), i `web/tests/uc118_group_presented_quote_gate_pure.php` **22/22 PASS**, comprovats els SHA exactes dels dos fitxers executats.
+- **Comprovació de contracte estructural V8 sobre fonts GitHub:** **19/19 PASS**; inclou ordre GET→POST→escriptor, comprovació final amb lock, absència d'SMTP abans del COMMIT i inscripció dels dos runners al gate.
+- `web/tests/uc118_group_locked_price_wiring_test.cjs` ampliat; **no s'ha executat nativament amb Node** el runner sencer sobre un checkout complet.
+- [Evidència JSON exacta](../../05-proves-i-evidencies/UC-118/2026-10-27-academic-get-post-immutability.json).
+
+**PENDENT / NO-GO:** PHP lint de monòlit i controladors, gate natiu complet PHP/Node, MySQL8 amb dues sessions/editor, preflight HMAC/migració UC091 i trams `descomptes_grup.CURS/MES`, HTTP/CSRF i concurrència/recovery, proves de volum SMTP/outbox i WEB-DEV→PAY-DEV→SIF; revalidar contra els nous HEAD de #1328 i `main`. **Cap fusió, DDL, FTP, flags, SMTP, Redsys, factura o desplegament.**
+
