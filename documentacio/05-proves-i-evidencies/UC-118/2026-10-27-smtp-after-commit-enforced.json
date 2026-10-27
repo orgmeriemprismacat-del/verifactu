@@ -8,12 +8,13 @@
   "status": "IMPLEMENTED_ON_DRAFT_NO_GO",
   "evidence_blobs": {
     "web/DescompteGrup.php": "f70550ef2e1503db4e453cc7ae1b3d83e0cf9cec",
-    "web/tests/uc118_group_postcommit_smtp_contract.cjs": "f4b5b91ebf80ca2e67306faf5eb7c8685dbec27d",
+    "web/tests/uc118_group_postcommit_smtp_contract.cjs": "2f89f33a1ebd5ce01d364368ebb5d372c8ebe97c",
     "web/tests/uc118_group_smtp_guard_pure.php": "487d2bf4f033946919746ba6a5a04b3ae71f9681",
     "web/tests/uc118_group_locked_price_wiring_test.cjs": "6e3900bae8fcf8201096a04194b31fa110f107e1",
     "web/tests/uc118_uc087_integrated_contract_test.cjs": "98b534c08b5fd63ac36bfec123345fc318a9f3fd",
     "scripts/uc118-uc091-native-gate.cjs": "866ba726460a8dde602179e23c988d2be442f90f",
-    ".github/workflows/uc118-uc091-web-offline.yml": "c2fa4679976010ab53d2ef22fdfa9ac19a9e93ab"
+    ".github/workflows/uc118-uc091-web-offline.yml": "c2fa4679976010ab53d2ef22fdfa9ac19a9e93ab",
+    "web/inc/Uc107EnrollmentBatchScope.php": "e83614c81025f0de9d4104279b2bfcb3c912851b"
   },
   "source_structural_v8_readonly": [
     {
@@ -38,7 +39,7 @@
     },
     {
       "test": "uc118_group_postcommit_smtp_contract.cjs",
-      "pass": 16,
+      "pass": 18,
       "fail": 0
     }
   ],
@@ -49,7 +50,8 @@
     "checks": 3,
     "failed": 0,
     "full_monolith_lint": false,
-    "actual_smtp": false
+    "actual_smtp": false,
+    "guard_invoked_before_smtp": true
   },
   "github_actions_attempt": {
     "workflow": "UC118 UC091 WEB safe offline gate (draft only)",
@@ -70,7 +72,9 @@
     "example_3_members": 18,
     "maximum_uc107_500_members": 2006,
     "postcommit_failure": "REVIEW_REQUIRED without retransmitting enrollment",
-    "precommit_fail": "no SMTP (but IDPAG/receipts need review)"
+    "precommit_fail": "no SMTP (but IDPAG/receipts need review)",
+    "uc107_confirmed_receipts_before_smtp": true,
+    "uc107_named_locks_released_before_smtp": true
   },
   "not_executed": [
     "full PHP monolith lint",
@@ -85,5 +89,6 @@
   "ddl": false,
   "ftp": false,
   "redsys": false,
-  "aeat": false
+  "aeat": false,
+  "test_total_structural_pass": 335
 }
