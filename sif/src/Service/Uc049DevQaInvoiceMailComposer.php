@@ -152,7 +152,11 @@ final class Uc049DevQaInvoiceMailComposer
             $this->audit($access, $db, $event, 'ALLOWED', 'QA_ONLY');
             return [
                 'ready' => true,
-                'to' => $email,
+                // Defense in depth: the composed message is addressed ONLY to
+                // the private DEV QA mailbox. The UC-058 SMTP transport also
+                // redirects in DEV, so a miswired transport cannot expose a
+                // fiscal PDF to the real billing contact.
+                'to' => $qa,
                 'subject' => $subject,
                 'text' => $text,
                 'html' => $html,
