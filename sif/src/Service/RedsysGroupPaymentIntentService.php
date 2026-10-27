@@ -81,7 +81,20 @@ final class RedsysGroupPaymentIntentService
             $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
             $snapshot['confirmed_group_scope'] = $confirmation['group_scope'];
         }
-        $invoicePayload = $this->legacyPayloads->build($snapshot);
+        if ($uc091Enabled) {
+            // Read the original GET→POST accepted quote from the private WEB
+            // journal under the active WEB RR transaction. This commercial
+            // preview contains NO fabricated SIF paid-before or event source.
+            // Nothing is bank-authorized until the final SIF-locked fence.
+            $preStage = Uc091GroupCommercialPreflight::previewAndBuild(
+                $legacyDb, $snapshot, $idpag, $requestedAmount,
+                fn (array $trusted): array => $this->legacyPayloads->build($trusted)
+            );
+            $snapshot = $preStage['snapshot'];
+            $invoicePayload = $preStage['invoice_payload'];
+        } else {
+            $invoicePayload = $this->legacyPayloads->build($snapshot);
+        }
 
         $totalCents = $this->moneyToCents(
             (string) ($invoicePayload['totals']['total'] ?? '0.00')
