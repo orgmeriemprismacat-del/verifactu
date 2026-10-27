@@ -211,3 +211,28 @@ S'han corregit les fixtures fake-`mysqli` antigues que simulaven erròniament EO
 **Proves nadiues PHP locals en aïllament:** `php -n` dels fakes de clau, edició i SMTP, i `php` del generador del token: **16 + 31 + 24 + 25 = 96/96 PASS**, sense BD real ni correus. `php -l` dels helpers/tests nous: PASS. Els SHA dels PHP i dels tests provats coincideixen exactament amb GitHub. Revisió estructural complementària del wiring actual **12/12**, sense executar Node natiu ni el monòlit PHP complet. Les proves del token verifiquen decodificació, HMAC, AES i compatibilitat byte per byte amb el format preexistent, sobre claus i IDs exclusivament sintètics.
 
 **NO-GO explícit:** falta `php -l web/DescompteGrup.php`, gate Node/PHP complet, MySQL8 amb concurrència real, diagnòstic de trams `CURS/MES`, secret HMAC i DDL UC091, prova HTTP/CSRF, recuperació després de timeout, volum i outbox SMTP, connexió WEB-DEV→PAY-DEV→SIF, validació fiscal i reconciliació amb `main`. No hi ha DDL aplicat, FTP, flags activats, SMTP real, Redsys, AEAT, fusió ni desplegament.
+
+## Continuació 27/10/2026 — immutabilitat acadèmica des del GET visible fins al POST i el COMMIT
+
+**Implementat exclusivament en la branca filla** `fix/uc118-academic-get-post-freeze-20261027`, derivada de la candidata DRAFT #1328 (`f0ba8553ef9b04aa413ec2e88d067c4d4bbb9248`). **No és a `main`, no s'ha fusionat ni desplegat.**
+
+### Forat corregit
+La candidata prèvia llegia `curs.DATAI`, `DATAF`, `HORES` i `DATA_RESOL` dues vegades al POST (abans d'IDPAG i, amb locks, abans del COMMIT), però **no les vinculava al GET anterior**. Un editor podia modificar durada, resolució o dates sense tocar `ID_PREU` o import; les revalidacions del POST comparaven una versió ja modificada amb ella mateixa. **També es mostrava la cadena `dates` arribada del navegador**, potencialment diferent de les dates reals de la fila `curs`. Les dues discontinuïtats queden corregides sense reescriure el hash històric d'idempotència.
+
+### Contracte de codi aplicat
+- `Uc118GroupPresentedQuoteGate::fingerprint` vincula el SHA comercial existent, tipus `grup/centre-escolar` i les quatre dades acadèmiques validades amb un hash SHA-256 canònic, sense dades personals ni secrets. Manté el bearer aleatori i la prova de sessió GET→POST de 900 segons.
+- `ajax/mostrar_resum_dades_descompte_grup.php` obté l'edició autoritativa WEB amb `Uc118GroupEditionDetailsReader`, substitueix **el text visible `Dates` originat a `$_GET`** per `Inici/Final/Durada/Resolució` exactes de WEB i només després presenta el bearer. `Uc118GroupSummaryHtml::withAuthoritativeAcademicDates` falla si falta o es duplica el marcador HTML legacy, i escapa tot el contingut. L'oferta acceptada és la que l'usuari pot veure; cap IDPAG ni SMTP al GET.
+- `ajax/enviaDades_DescompteGrup.php` comprova POST+CSRF, rellegeix les quatre dades i rebutja la confirmació anterior si han canviat, **fins i tot sense variació de preu**; només després verifica l'HMAC UC091 i entrega el bearer validat a l'escriptor.
+- `DescompteGrup::enviarDades` torna a validar el bearer GET contra la seva lectura real anterior a l'IDPAG. Les crides internes amb un booleà/HMAC comercial no poden ometre el consentiment acadèmic. Continua la tercera comprovació sota bloqueig de `curs` abans del COMMIT; la recuperació read-only no exigeix nova oferta.
+- No canvia la política de trams `CURS/MES`, imports, qualificació fiscal, pagaments ni el ventilador SMTP post-COMMIT.
+
+### Evidència real, distingida de les comprovacions estàtiques
+
+- **PHP 8.4.24 natiu:** `php -l` de **quatre** fitxers PHP aïllats PASS (4/4), `web/tests/uc118_group_presented_quote_gate_pure.php` **22/22 PASS** i `web/tests/uc118_group_summary_html_escaping_pure.php` **22/22 PASS** (**44/44 assercions**). Els quatre fitxers executats coincideixen byte a byte amb els blobs GitHub.
+- **Comprovació estructural V8 sobre fonts GitHub:** **30/30 PASS**; inclou ordre lectura→HTML autoritatiu→bearer GET→POST→escriptor, verificació sota lock, absència SMTP abans COMMIT i presència dels dos runners PHP i el JS al gate.
+- `web/tests/uc118_group_locked_price_wiring_test.cjs` ampliat; **no s'ha executat nativament amb Node** el runner sencer sobre un checkout complet.
+- [Evidència JSON exacta](../../05-proves-i-evidencies/UC-118/2026-10-27-academic-get-post-immutability.json).
+
+**PENDENT / NO-GO:** PHP lint de monòlit i controladors, gate natiu complet PHP/Node, MySQL8 amb dues sessions/editor, preflight HMAC/migració UC091 i trams `descomptes_grup.CURS/MES`, HTTP/CSRF i concurrència/recovery, proves de volum SMTP/outbox i WEB-DEV→PAY-DEV→SIF; revalidar contra els nous HEAD de #1328 i `main`. **Cap fusió, DDL, FTP, flags, SMTP, Redsys, factura o desplegament.**
+
+**Reconciliació sense promoció (27/10/2026):** la branca filla #1365 s'ha sincronitzat amb el nou HEAD de #1328 `8ad37e6e294126876b9a737428d325653d5b95b7` mitjançant el commit de dos pares `baf48045a2e12630139f03b2e7e64cb54198cb00`. L'arbre preserva les noves comprovacions SMTP i el codificador de confirmació legacy del front paral·lel, i afegeix el guard acadèmic i el resum GET real sense sobreescriure'ls. La PR #1365 és **OPEN/DRAFT, mergeable**, però **cap PR s'ha fusionat** amb #1328 o `main`. Repetides 30/30 comprovacions V8 sobre els blobs reconciliats i 44/44 PHP purs sobre fitxers amb SHA inalterats; continua pendent el gate complet/DEV i el NO-GO operatiu.

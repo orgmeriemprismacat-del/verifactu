@@ -1,0 +1,96 @@
+{
+  "uc": "UC-118",
+  "date": "2026-10-27",
+  "status": "DRAFT_NO_GO",
+  "scope": "Vincular les quatre dades academiques reals de curs/edicio (DATAI, DATAF, HORES, DATA_RESOL) del GET a la confirmacio POST i a la comprovacio pre-IDPAG de l'escriptor",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "fix/uc118-academic-get-post-freeze-20261027",
+  "derived_from": {
+    "pr": 1328,
+    "head_sha": "f0ba8553ef9b04aa413ec2e88d067c4d4bbb9248"
+  },
+  "source_git_blob_shas": {
+    "web/inc/Uc118GroupPresentedQuoteGate.php": "157fa02d0f73fd2aad88ecad58b213b84fb9ce13",
+    "web/inc/Uc118GroupSummaryHtml.php": "921062929aa5a4df59aef12264130381ddd5df92",
+    "web/ajax/mostrar_resum_dades_descompte_grup.php": "de5867702524fdebd67005e1e89a14e972dd46af",
+    "web/ajax/enviaDades_DescompteGrup.php": "1b173bac6abdc14b288fd9da7df4c4c427de4555",
+    "web/DescompteGrup.php": "09cb374082785825cf1e03b40922e348b315efc6",
+    "web/tests/uc118_group_presented_quote_gate_pure.php": "cc51476aa5b8bfcf350360c7e932aa6008fb435a",
+    "web/tests/uc118_group_summary_html_escaping_pure.php": "0ee62fb0d5f95e695aef4775d497a5ab79284e01",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "edbb70192ead52e2be5d934310017c3ec37369b5"
+  },
+  "actual_executions": [
+    {
+      "type": "PHP_NATIVE_PURE",
+      "php_version": "8.4.24",
+      "command": "php /mnt/data/uc118-local/web/tests/uc118_group_presented_quote_gate_pure.php",
+      "assertions_passed": 22,
+      "assertions_failed": 0,
+      "verified_blob_identity": true,
+      "notes": "SHA dels dos fitxers corresponents (helper+test) idèntics als blobs GitHub; inclou canvis de DATAI/DATAF/HORES/DATA_RESOL"
+    },
+    {
+      "type": "PHP_NATIVE_PURE",
+      "php_version": "8.4.24",
+      "command": "php /mnt/data/uc118-local/web/tests/uc118_group_summary_html_escaping_pure.php",
+      "assertions_passed": 22,
+      "assertions_failed": 0,
+      "verified_blob_identity": true,
+      "notes": "SHA dels dos fitxers corresponents (helper+test) idèntics als blobs GitHub; reemplaçament dates HTML, escapament i fail-closed"
+    },
+    {
+      "type": "PHP_NATIVE_LINT",
+      "php_version": "8.4.24",
+      "commands": [
+        "php -l /mnt/data/uc118-local/web/inc/Uc118GroupPresentedQuoteGate.php",
+        "php -l /mnt/data/uc118-local/web/tests/uc118_group_presented_quote_gate_pure.php",
+        "php -l /mnt/data/uc118-local/web/inc/Uc118GroupSummaryHtml.php",
+        "php -l /mnt/data/uc118-local/web/tests/uc118_group_summary_html_escaping_pure.php"
+      ],
+      "passed": 4,
+      "failed": 0,
+      "notes": "No equival a lint del monolit o controladors WEB"
+    },
+    {
+      "type": "V8_SOURCE_CONTRACT",
+      "checks_passed": 30,
+      "checks_failed": 0,
+      "notes": "30 comprovacions sobre arbres GitHub reconciliats a baf48045a2e12630139f03b2e7e64cb54198cb00, inclou helpers SMTP/encoder del pare; no equivalen a runner Node natiu"
+    }
+  ],
+  "critical_behaviors": [
+    "El resum GET mostra DATAI/DATAF/HORES/DATA_RESOL autoritatius en lloc del text dates arbitrari del navegador, i falla si el HTML legacy no conte exactament un marcador",
+    "El bearer UC118 GET s'emet nomes despres de mostrar els valors que entra al seu fingerprint comercial+academic",
+    "POST amb CSRF rellegeix academic i rebutja qualsevol modificacio entre GET i POST encara que el preu no variï",
+    "L'escriptor refa independentment la comprovacio amb el mateix bearer abans de reservar IDPAG",
+    "La revalidacio academica sota locks abans del COMMIT es conserva",
+    "Recuperacio read-only i els 10 constructor SMTP post-COMMIT no es modifiquen",
+    "La vista no altera dates de sessio/identitat comercials ni el journal d'idempotencia"
+  ],
+  "pending": [
+    "php -l del monolit WEB complet i de controladors en checkout real",
+    "node scripts/uc118-uc091-native-gate.cjs complet i runners PHP/JS",
+    "Proves MySQL8 RR de dues connexions amb editor de preu/curs i concurrencia",
+    "Config i migracio UC091, verificacio trams descomptes_grup.CURS/MES",
+    "HTTP/CSRF, perduda de resposta, volum SMTP/outbox, e2e WEB-DEV->PAY-DEV->SIF",
+    "Reconciliacio delta amb HEAD de PR #1328 i main abans de merge",
+    "Aprovacio owners de UC118/091 i release; cap merge, DDL, FTP, flag, pagament ni SMTP real"
+  ],
+  "no_automatic_retries_after_uncertain_commit": true,
+  "deployed": false,
+  "merged_main": false,
+  "reconciled_parent": {
+    "parent_pr": 1328,
+    "base_head_sha": "8ad37e6e294126876b9a737428d325653d5b95b7",
+    "child_pr": 1365,
+    "merge_head_sha": "baf48045a2e12630139f03b2e7e64cb54198cb00",
+    "mode": "two-parent-merge-in-draft-child-only",
+    "preserves": [
+      "Uc118GroupSmtpCredentialsReader",
+      "Uc118GroupLegacyConfirmationEncoder",
+      "latest parallel source contract and dossier"
+    ],
+    "touches_main": false,
+    "pr_merged": false
+  }
+}
