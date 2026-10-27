@@ -7,6 +7,8 @@ const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..', '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 const post = read('web/ajax/enviaDades_DescompteGrup.php');
+const preview = read('web/ajax/mostrar_resum_dades_descompte_grup.php');
+const html = read('web/inc/Uc118GroupSummaryHtml.php');
 const handoff = read('web/inc/Uc118Uc091GroupHandoff.php');
 const gate = read('web/inc/Uc118GroupPresentedQuoteGate.php');
 const native = read('scripts/uc118-uc091-native-gate.cjs');
@@ -16,6 +18,32 @@ function before(source, a, b) {
   const left = source.indexOf(a), right = source.indexOf(b);
   assert.ok(left >= 0 && right > left, `${a} must precede ${b}`);
 }
+// Keep the GET/display coverage from the replaced writer-specific contract.
+check('GET invalidates old consent before loading offer', () => before(preview,
+  'Uc118Uc091GroupHandoff::invalidate($_SESSION)', '->mostraResumDades('));
+check('GET uses authoritative academic read before rendering', () => before(preview,
+  'Uc118GroupEditionDetailsReader::read(', 'Uc118GroupSummaryHtml::withAuthoritativeAcademicDates('));
+check('GET renders authoritative dates before commercial token', () => before(preview,
+  'Uc118GroupSummaryHtml::withAuthoritativeAcademicDates(', 'Uc118Uc091GroupHandoff::present('));
+check('GET renders authoritative dates before academic token', () => before(preview,
+  'Uc118GroupSummaryHtml::withAuthoritativeAcademicDates(', 'Uc118GroupPresentedQuoteGate::present('));
+check('GET display and fingerprint share same academic row', () => {
+  assert.match(preview, /withAuthoritativeAcademicDates\(\s*\$mostrar, \$_GET\['dates'\], \$uc118Academic/);
+  assert.match(preview, /fingerprint\([\s\S]*?\$_GET\['tipusInsc'\], \$uc118Academic/);
+});
+check('GET does not reserve or send email', () => assert.doesNotMatch(preview,
+  /reserveIdPag\(|INSERT INTO|UPDATE [a-z_]|new MailSMTP/));
+check('renderer requires exactly one old dates marker', () => assert.match(html,
+  /substr_count\(\$html, \$old\) !== 1/));
+check('renderer replaces rather than appends conflicting dates', () => assert.match(html,
+  /return str_replace\(\$old, \$new, \$html\)/));
+check('renderer escapes all authoritative fields', () => {
+  for (const i of [0, 1, 2, 3]) assert.ok(html.includes('self::escape($academic[' + i + '])'));
+});
+check('GET emits escaped bearer tokens', () => {
+  assert.match(preview, /htmlspecialchars\(\$quoteToken, ENT_QUOTES, 'UTF-8'\)/);
+  assert.match(preview, /htmlspecialchars\(\$uc091Token, ENT_QUOTES, 'UTF-8'\)/);
+});
 check('csrf before acceptance', () => before(post,
   'hash_equals($expectedCsrf, $providedCsrf)', '::captureAccepted('));
 check('read-only recovery before acceptance', () => before(post,
