@@ -102,8 +102,10 @@ final class LateDiscountDirectCreditSettlementService
                 || !LateDiscountPayerContext::sha($choice['CHOICE_PAYLOAD_HASH'] ?? null)) {
                 throw new \DomainException('UC090 bank refund or missing choice cannot generate credit.');
             }
+            // Original consent remains readable for an exact terminal retry.
+            // Do not require a still-active mandate merely to recover an
+            // already committed credit after its short invitation TTL.
             $authority = new LateDiscountPayerAuthority($identity, $this->storage);
-            $authority->current($this->db, $locked);
             $proof = (new LateDiscountPayerConsentStore($this->storage))->proof(
                 $this->db, $locked, $identity,
                 (string)$choice['CHOICE_REQUEST_ID'], 'CREDIT_BALANCE');
@@ -145,6 +147,9 @@ final class LateDiscountDirectCreditSettlementService
                 }
                 $result = $ack + ['idempotency_reused'=>true, 'financial_effect_authorized'=>false];
             } else {
+                // First monetary effect needs CURRENT authorization. Only
+                // read-only terminal replay is allowed after mandate expiry.
+                $authority->current($this->db, $locked);
                 $current = $this->reconciliation->inspect($case, $locked['invoice_uuid']);
                 if (($current['status'] ?? null) !== 'POST_FISCAL_RECONCILED'
                     || ($current['reconciliation_complete'] ?? null) !== true
