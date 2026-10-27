@@ -90,6 +90,10 @@ final class NotificationMailComposer
                 || ($payload['confirmation_scope'] ?? '') !== 'RECEIPT_ONLY'
                 || ($payload['recipient_resolution'] ?? '') !== 'LEGACY_RESP_GRUPS_IDPAG_EMAIL_HASH'
                 || (string) ($payload['uuid_payment'] ?? '') !== (string) ($row['UUID_PAYMENT'] ?? '')
+                // A group responsible must never inherit a participant's fiscal PDF
+                // through the shared invoice attachment tail. Ledger guard #1017
+                // remains separately owned by its UC-016 integration front.
+                || trim((string) ($row['UUID_FACTURA'] ?? '')) !== ''
             ) {
                 throw new \RuntimeException('Group receipt notification scope mismatch');
             }
@@ -229,6 +233,14 @@ final class NotificationMailComposer
             throw new \RuntimeException('Too many invoice attachments for notification');
         }
 
+        // Validate EVERY frozen fiscal receiver before touching private PDF
+        // bytes. Payment/inscription contact and outbox hash alone are not
+        // authorization to transmit a different person's fiscal invoice.
+        // The UC-058 worker re-runs this composer after its durable claim.
+        $fiscalAttachmentGuard = new Uc049FiscalAttachmentRecipientGuard();
+        foreach ($invoiceIds as $uuid) {
+            $fiscalAttachmentGuard->assertCanAttach($sif, $uuid, $recipient);
+        }
         $attachments = [];
         foreach ($invoiceIds as $uuid) {
             $attachment = $this->readyInvoicePdf($sif, $uuid, $documentRoot);
