@@ -35,14 +35,17 @@ final class Uc091FrozenGroupSnapshotEnricher
                 throw new DomainException('UC091 SIF locked payment preflight evidence mismatch');
             }
         }
-        // The locked fiscal paid-before total is an economic identity, not a
-        // projection of legacy student PAGAMENT. Reject a conflicting alias.
-        // Present NULL is invalid evidence, not an absent optional alias.
-        if (array_key_exists('paid_before', $candidate['payment'])
-            && self::amount($candidate['payment']['paid_before']) !== $verified['paid_before']) {
-            throw new DomainException('UC091 legacy payment conflicts with locked SIF coverage');
+        // Preserve the independently verified SIF coverage, not a legacy
+        // projection. Reject existing aliases that disagree; never silently
+        // turn one pending installment into a different bank operation.
+        foreach (['paid_before' => 'paid_before', 'total' => 'commercial_total',
+            'pending_before' => 'pending_before'] as $alias => $field) {
+            if (array_key_exists($alias, $candidate['payment'])
+                && self::amount($candidate['payment'][$alias]) !== $verified[$field]) {
+                throw new DomainException('UC091 payment alias conflicts with SIF-locked coverage');
+            }
+            $candidate['payment'][$alias] = $verified[$field];
         }
-        $candidate['payment']['paid_before'] = $verified['paid_before'];
         $candidate['uc091_payment_source_id'] = $verified['event_source_id'];
         return $candidate;
     }
@@ -127,6 +130,8 @@ final class Uc091FrozenGroupSnapshotEnricher
                 && self::positiveId($course['ID_PREU']) !== $sourcePriceId) {
                 throw new DomainException('UC091 legacy course price source drift');
             }
+            // Normalize only after the physical obligation was checked.
+            $inscription['A_PAGAR'] = $unitNet;
             $inscription['IMPORT_BASE'] = $unitGross;
             $inscription['DESC_IMPORT'] = $unitDiscount;
             $inscription['TOTAL'] = $unitNet;
@@ -136,6 +141,9 @@ final class Uc091FrozenGroupSnapshotEnricher
         }
         $candidate = $legacySnapshot;
         $candidate['items'] = $items;
+        // A commercial-only read cannot carry forward an old bank authority.
+        // enrich() recreates this field only from the current SIF-locked state.
+        unset($candidate['uc091_payment_source_id']);
         $verified = Uc091FrozenGroupQuoteContract::verifyCommercial(
             $quote, $items, $idpag
         );
