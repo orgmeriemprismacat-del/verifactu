@@ -489,6 +489,9 @@ final class RedsysCoursePaymentIntentService
             (new LateDiscountPendingReviewFence())->assertReady(
                 $sifDb, (string) $staged['uuid_operation']
             );
+            (new LateDiscountPendingReviewFence())->assertEnrollmentReady(
+                $sifDb, (int) $inscription['ID']
+            );
 
             // Direct internal callers of create() bypass the PAY named-lock
             // preflight. Under the enrollment transaction, reject a different
@@ -973,6 +976,9 @@ final class RedsysCoursePaymentIntentService
             }
             (new LateDiscountPendingReviewFence())->assertReady(
                 $sifDb, (string) $operation['UUID_OPERATION']
+            );
+            (new LateDiscountPendingReviewFence())->assertEnrollmentReady(
+                $sifDb, (int) $inscription['ID']
             );
             // A confirmed USOC receipt can exist while its fiscal invoice is
             // still in REVIEW. An empty UUID_FACTURA is not proof of no charge.
