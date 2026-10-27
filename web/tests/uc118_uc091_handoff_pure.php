@@ -88,6 +88,10 @@ $test('commercial-sha-changed',static function() use($reject,$context,$quote):vo
     $wrong=$quote;$wrong['group_quoted_snapshot_sha256']=str_repeat('c',64);
     $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity($context,$wrong));
 });
+$test('course-identity-exceeds-WEB-schema',static function()use($reject,$context,$quote,$mutate):void {
+    $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity(
+        $mutate($context,'course','12345678901'),$quote));
+});
 $test('bad-request-key',static function() use($reject,$context,$quote,$mutate):void {
     $reject(static fn()=>Uc118Uc091GroupHandoff::assertCommercialIdentity(
         $mutate($context,'request_key','invalid'),$quote));
