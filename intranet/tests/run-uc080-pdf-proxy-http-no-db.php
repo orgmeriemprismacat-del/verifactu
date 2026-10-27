@@ -77,6 +77,9 @@ final class SifInternalDocumentClient {
             // non-PDF bytes safe for a browser to download.
             case 18: return ['status' => 200, 'headers' => $headers, 'bytes' => '<?xml version="1.0"?><Invoice/>'];
             case 19: return ['status' => 200, 'headers' => $headers, 'bytes' => "\x89PNG\r\n\x1a\n"];
+            case 20: return ['status' => 200, 'headers' => $headers, 'bytes' => '%PDF-1.7 truncated-no-eof'];
+            case 21: return ['status' => 200, 'headers' => $headers, 'bytes' => '%PDF-1.7 %%EOF trailing-malware'];
+            case 22: return ['status' => 200, 'headers' => $headers, 'bytes' => "%PDF-1.7\\n%%EOF\\r\\n  "];
 
             default: return ['status' => 500, 'headers' => [], 'bytes' => 'internal backend stack trace'];
         }
@@ -158,7 +161,7 @@ try {
             "mismatched upstream type/ID {$id} rejected");
         $check(!str_starts_with($body, '%PDF-'), "upstream bytes never leaked: {$id}");
     }
-    foreach ([18, 19] as $id) {
+    foreach ([18, 19, 20, 21] as $id) {
         [$status, $headers, $body] = $request('POST', json_encode(['document_id' => $id]));
         $decoded = json_decode($body, true);
         $check($status === 502 && ($decoded['ok'] ?? true) === false,
@@ -166,6 +169,9 @@ try {
         $check(!str_contains($body, '<Invoice') && !str_contains($body, 'PNG'),
             "non-PDF upstream bytes {$id} never leaked");
     }
+    [$status, $headers, $body] = $request('POST', json_encode(['document_id' => 22]));
+    $check($status === 200 && str_starts_with($body, '%PDF-')
+        && str_contains($body, '%%EOF'), 'PDF EOF with trailing whitespace remains downloadable');
     foreach ([7, 8] as $id) {
         [$status, $headers, $body] = $request('POST', json_encode(['document_id' => $id]));
         $check($status === 200 && str_starts_with($body, '%PDF-'), "valid PDF {$id} still works");
