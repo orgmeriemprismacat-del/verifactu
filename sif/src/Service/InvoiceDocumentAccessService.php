@@ -26,6 +26,13 @@ final class InvoiceDocumentAccessService
             throw SifException::validation('Invalid document id');
         }
 
+        // A successful INSERT inside a caller-owned transaction could later
+        // be rolled back after bytes have escaped. UC-080 must never report
+        // an audited delivery unless its journal is independently durable.
+        if ($this->db->inTransaction()) {
+            throw SifException::unavailable('Document access audit requires autocommit');
+        }
+
         $document = $this->documents->findById($this->db, $documentId);
         if ($document === null) {
             throw SifException::notFound('Document not found');
@@ -38,16 +45,6 @@ final class InvoiceDocumentAccessService
         if ($invoice === null || !$this->authorization->canDownload($actor, $invoice, $relations, $document)) {
             $this->audit($actor, $document, 'DENIED', 'INVOICE_SCOPE');
             throw SifException::forbidden('Document access denied');
-        }
-
-        // DEC-UC078-FORMATS-2026-10-16-01 authorizes only the fiscal PDF
-        // with its embedded QR for recipient delivery. Do not expose XML
-        // (AEAT records/Facturae) or a standalone QR just because a legacy
-        // metadata row is READY.
-        $documentType = strtoupper(trim((string) ($document['TIPUS'] ?? '')));
-        if ($documentType !== 'PDF') {
-            $this->audit($actor, $document, 'DENIED', 'DOCUMENT_FORMAT_NOT_APPROVED');
-            throw SifException::forbidden('Document format is not enabled for delivery');
         }
 
         $status = strtoupper((string) ($document['ESTAT'] ?? ''));
