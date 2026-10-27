@@ -2,6 +2,9 @@
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once __DIR__ . '/inc/Uc107EnrollmentBatchScope.php';
+require_once __DIR__ . '/inc/Uc087GroupStudentDocument.php';
+require_once __DIR__ . '/inc/Uc087LegacyStudentAccount.php';
+require_once __DIR__ . '/inc/Uc087EnrollmentSchemaGuard.php';
 // ini_set(‘display_errors’, 1);
 // ini_set(‘display_startup_errors’, 1);
 //
@@ -898,28 +901,35 @@ class DescompteGrup {
 	* $adreca, $cp, $poble, $perfil, $titulacio a l'últim registre del llistat dadesGrup
    */
 	public function afegirDadesAlumne($nom, $cog, $dni, $tel,
-	$email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris){
+	$email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris,
+	$tipusDocument = null, $paisEmissor = null) {
 		if ($this->groupEnrollmentCommitted) {
 			throw new DomainException('UC118_GROUP_ENROLLMENT_ALREADY_COMMITTED');
 		}
-		// The UC091 frozen quote and WEB/SIF payloads cap groups at 2,000.
-		// Reject BEFORE mutating the session rather than failing at checkout.
-		if (count($this->dadesGrup) >= 2000) {
+		// Actual UC107 batch boundary is 500, regardless of the broader
+		// UC091 pure pricing reader's theoretical range.
+		if (count($this->dadesGrup) >= 500) {
 			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
 		}
-		$document = strtoupper(trim((string) $dni));
-		if ($document === '') {
-			throw new InvalidArgumentException('UC118_GROUP_MEMBER_DOCUMENT_REQUIRED');
-		}
+		$document = Uc087StudentDocument::fromRequest([
+			'dni' => $dni,
+			'tipus_document' => $tipusDocument,
+			'pais_emissor_document' => $paisEmissor,
+		]);
+		$normalizedNumber = $document['number'];
 		foreach ($this->dadesGrup as $participant) {
-			if (isset($participant[2]) &&
-				strtoupper(trim((string) $participant[2])) === $document) {
+			if (isset($participant[2])
+				&& strtoupper(trim((string) $participant[2])) === $normalizedNumber) {
 				throw new DomainException('UC118_GROUP_DUPLICATE_MEMBER');
 			}
 		}
-		$this->dadesGrup[] = [$nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble, $perfil, $titulacio, $comentaris];
-		// Un nou participant pot canviar la tarifa i sempre canvia la
-		// composicio acceptada: el resum ha de tornar-se a mostrar.
+		// Keep the first 11 historical positions stable for UC107/legacy.
+		// Type and issuing country are academic metadata, NOT fiscal consent.
+		$this->dadesGrup[] = [
+			$nom, $cog, $normalizedNumber, $tel, $email, $adreca, $cp,
+			$poble, $perfil, $titulacio, $comentaris,
+			$document['type'], $document['country']
+		];
 		$this->groupQuotedPriceId = null;
 		$this->groupQuotedSnapshotHash = null;
 	}
@@ -1290,7 +1300,7 @@ class DescompteGrup {
 		if ($numAlumnes < 3) {
 			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
 		}
-		if ($numAlumnes > 2000) {
+		if ($numAlumnes > 500) {
 			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
 		}
 		// La tarifa de la pantalla anterior podia ser d'una altra edicio.
@@ -1611,7 +1621,7 @@ class DescompteGrup {
 			// UC-118: el minim comercial es comprova tambe al servidor, abans de BD/IDPAG/SMTP.
 			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
 		}
-		if ($numAlumnes > 2000) {
+		if ($numAlumnes > 500) {
 			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
 		}
 		// La composicio ha de coincidir amb la vista confirmada. Es
