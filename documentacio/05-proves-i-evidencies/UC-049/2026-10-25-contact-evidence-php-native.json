@@ -1,0 +1,43 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-25",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "execution_kind": "NATIVE_PHP_OFFLINE",
+  "php_version": "8.4.24",
+  "node_version": "22.16.0",
+  "command": "php sif/tests/run-uc049-contact-evidence-pdo-no-db.php",
+  "test_result": {
+    "passed": 19,
+    "failed": 0,
+    "exit_code": 0,
+    "lint": "No syntax errors detected"
+  },
+  "test_blob_sha": "a53a4c7b5f80e0a8ab2461308b99f3db3f69fb3b",
+  "verified_byte_identical_source_blobs": {
+    "sif/src/Service/Uc049FiscalContactEvidenceReader.php": "b5b07332a4c53db35e15ee93e3ff654ff555c89a",
+    "sif/src/Service/PayloadIdempotencyValidator.php": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+    "sif/src/Contract/PayloadIdempotencyValidatorInterface.php": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "method": "Recreated a minimal isolated source tree using exact GitHub file bytes, checked SHA equality using git hash-object for every relevant class, executed the exact test blob on PHP 8.4.24 with subclassed PDO/PDOStatement returning strictly synthetic rows and parameter assertions. Converted PHP warnings into ErrorException. No MySQL PDO driver required or used.",
+  "scenarios": [
+    "missing profile returns review-only without delivery authorization and only one SELECT",
+    "valid UC069 fiscal profile with one matching audit is recognized yet send_allowed remains false",
+    "no audit or duplicate audit denied",
+    "fiscal name, NIF, email changes each denied with correctly recomputed confirmation hash",
+    "invalid JSON, invalid snapshot hash, invalid version type, missing change reason, invalid hash field type denied",
+    "duplicate profile rows denied",
+    "requested mailbox mismatch and missing fiscal identity denied before SQL"
+  ],
+  "not_executed": [
+    "full native UC049 suite",
+    "native frozen ALTA bridge runner",
+    "GitHub Actions effective CI",
+    "real MySQL 8 / HMAC / HTTP / SMTP / PDF QR / PAY-DEV server",
+    "merge / FTP / DDL / feature flags / deployment"
+  ],
+  "limitations": "Result certifies only the standalone fiscal contact evidence reader with its exact required PHP sources and synthetic PDO. It is NOT E2E and NOT approval to email fiscal documents.",
+  "release_status": "DRAFT_NO_GO; recipient_authorization NOT_PROVEN; send_allowed false"
+}

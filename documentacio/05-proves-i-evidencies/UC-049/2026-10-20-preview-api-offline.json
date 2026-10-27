@@ -1,0 +1,84 @@
+{
+  "date": "2026-10-20",
+  "scope": "UC-049 private signed preview endpoint; no send, no new recipient grant",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_base_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "pull_request": 1188,
+  "state": "OPEN_DRAFT_NOT_MERGED",
+  "source_sha": {
+    "sif/src/Service/Uc049PreviewRequest.php": "9dcbd479d874622768f8f83b6880e8937d1032e3",
+    "sif/public/api/notifications/uc049-preview.php": "5fb793838249c7e0588347a4dc20d35175c3844e",
+    "sif/tests/run-uc049-preview-input-pure.php": "dcd4a53902ef3696a56303a0200994e188f343b5",
+    "sif/tests/run-uc049-preview-api-no-db.php": "0a92d0a0b4e24d26e9cf9ee7e40132b284dde847",
+    "sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs": "cc56c877de89e744c30f7d0af95a02cf1bfdf9f4",
+    "sif/tests/Contract/uc049-preview-manifest-readonly.cjs": "7e5202cc7774e6e73bf7388792a850e904f6a8a0"
+  },
+  "environment": {
+    "php": "8.4.24",
+    "node": "22.16.0",
+    "pdo_mysql": false,
+    "smtp": false,
+    "network": false,
+    "credentials": false
+  },
+  "executed": [
+    {
+      "command": "php sif/tests/run-uc049-preview-input-pure.php",
+      "native": true,
+      "pass": 27,
+      "fail": 0,
+      "details": "document_id only; positives and invalid IDs, recipient/send/template/payload injection rejected"
+    },
+    {
+      "command": "php sif/tests/run-uc049-preview-api-no-db.php",
+      "native": true,
+      "pass": 17,
+      "fail": 0,
+      "details": "17 independent subprocesses of exact published HTTP endpoint SHA; synthetic php://input, environment/method/MIME/JSON rejection; no DB config loaded"
+    },
+    {
+      "command": "node sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs",
+      "native": true,
+      "pass": 20,
+      "fail": 0,
+      "details": "Structural invariants over byte-identical API, request validator and PHP subprocess runner"
+    },
+    {
+      "command": "node sif/tests/Contract/uc049-preview-manifest-readonly.cjs",
+      "native": true,
+      "synthetic_fixture": true,
+      "expected": [
+        "Missing 5 paths, normal mode: exit 0 + NO-GO report",
+        "Missing 5 paths, --strict: exit 1",
+        "All 5 paths present, --strict: exit 0 PASS"
+      ]
+    },
+    {
+      "command": "php -l on preview endpoint and request parser; node --check structural and manifest runners",
+      "native": true,
+      "status": "PASS"
+    }
+  ],
+  "confirmed_non_go": [
+    "Actual PAY main manifest blob 97af56ef41c3b03c002fc9d0aed8d137c8bb585b has 0/5 new UC049 runtime paths, read-only inventory",
+    "No recipient authorization decision; all previews REVIEW_REQUIRED/send_allowed=false",
+    "Sender/worker UC-058 and GRUP fix #1017 remain separate owners"
+  ],
+  "not_executed": [
+    "Real HTTP authenticated HMAC request and replay journal on MySQL",
+    "Full signed session and fiscal scope query E2E",
+    "Actual email send/SMTP, delivery provider or retry",
+    "Native full existing PHP runner for UC049 on complete checkout",
+    "Physical PAY release manifest builder / hosting / FTP / migration / flags",
+    "Optical PDF QR tests"
+  ],
+  "operational_actions": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "migrations": false,
+    "flags_enabled": false,
+    "smtp_sent": false
+  },
+  "notes": "Source hash equality confirmed using git hash-object and connector file blob SHAs. Tests executed in an isolated temporary local reconstruction; this is not the whole private GitHub checkout."
+}
