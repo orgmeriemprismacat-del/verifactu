@@ -170,11 +170,13 @@ function normalizeCorrection(mixed $value): array
         'concept' => 180,
         'detail' => 1000,
         'reference' => 100,
+        'operation_description' => 500,
     ] as $field => $maxLength) {
         $aliases = match ($field) {
             'concept' => ['concept', 'concepte'],
             'detail' => ['detail', 'details', 'detall'],
             'reference' => ['reference', 'referencia'],
+            'operation_description' => ['operation_description'],
         };
         foreach ($aliases as $alias) {
             if (!array_key_exists($alias, $value)) {
@@ -195,6 +197,10 @@ function normalizeCorrection(mixed $value): array
         $result['fiscal'] = normalizeFiscal($value['fiscal']);
     }
 
+    if (array_key_exists('fiscal_lines', $value)) {
+        $result['fiscal_lines'] = normalizeRectificationFiscalLines($value['fiscal_lines']);
+    }
+
     if (array_key_exists('billing', $value)) {
         if ($mode !== 'SUBSTITUCIO') {
             throw new RuntimeException('El receptor només es pot corregir en SUBSTITUCIO', 422);
@@ -203,6 +209,41 @@ function normalizeCorrection(mixed $value): array
     }
 
     return $result;
+}
+
+/** Preserve the approved representation; SIF validates taxes, sums and origin. */
+function normalizeRectificationFiscalLines(mixed $value): array
+{
+    if (!is_array($value) || !array_is_list($value) || $value === [] || count($value) > 100) {
+        throw new RuntimeException('Línies fiscals invàlides', 422);
+    }
+    $fields = ['concept', 'detail', 'taxable_base', 'iva_regim', 'iva_pct', 'iva_import',
+        'total', 'exemption_reason', 'tax_code', 'tax_regime_key', 'tax_qualification'];
+    foreach ($value as $line) {
+        if (!is_array($line) || array_diff(array_keys($line), $fields) !== []) {
+            throw new RuntimeException('Camp de línia fiscal no admès', 422);
+        }
+        foreach (['concept', 'iva_regim', 'tax_code', 'tax_regime_key'] as $field) {
+            if (!is_string($line[$field] ?? null) || trim($line[$field]) === '') {
+                throw new RuntimeException('Camp de línia fiscal invàlid: ' . $field, 422);
+            }
+        }
+        foreach (['taxable_base', 'iva_import', 'total', 'iva_pct'] as $field) {
+            $raw = $line[$field] ?? null;
+            if ((!is_string($raw) && !is_int($raw))
+                || preg_match('/^-?(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', (string) $raw) !== 1) {
+                throw new RuntimeException('Import de línia fiscal invàlid: ' . $field, 422);
+            }
+        }
+        foreach ($line as $field => $raw) {
+            if (in_array($field, ['taxable_base', 'iva_import', 'total', 'iva_pct'], true)) continue;
+            if ($field === 'detail' && $raw === null) continue;
+            if (!is_string($raw) || mb_strlen($raw, 'UTF-8') > ($field === 'detail' ? 1000 : 180)) {
+                throw new RuntimeException('Text de línia fiscal invàlid: ' . $field, 422);
+            }
+        }
+    }
+    return $value;
 }
 
 function normalizeFiscal(mixed $value): array

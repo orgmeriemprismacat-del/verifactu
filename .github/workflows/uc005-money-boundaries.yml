@@ -10,6 +10,8 @@ on:
       - "sif/scripts/preview-manual-rectification.php"
       - "sif/scripts/process-manual-rectification.php"
       - "sif/tests/run-uc005-money-boundaries-no-db.php"
+      - "sif/tests/run-uc005-original-operation-date-no-db.php"
+      - "sif/tests/run-uc005-fiscal-lines-proxy-no-db.php"
       - ".github/workflows/uc005-money-boundaries.yml"
 
 permissions:
@@ -39,3 +41,7 @@ jobs:
           php -l sif/scripts/process-manual-rectification.php
           php -l sif/tests/run-uc005-money-boundaries-no-db.php
           php sif/tests/run-uc005-money-boundaries-no-db.php
+          php -l sif/tests/run-uc005-fiscal-lines-proxy-no-db.php
+          php sif/tests/run-uc005-fiscal-lines-proxy-no-db.php
+          php -l sif/tests/run-uc005-original-operation-date-no-db.php
+          php sif/tests/run-uc005-original-operation-date-no-db.php

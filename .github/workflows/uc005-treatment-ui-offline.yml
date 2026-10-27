@@ -1,0 +1,29 @@
+name: UC005 treatment UI offline
+on:
+  pull_request:
+    paths:
+      - 'intranet/InvoiceTreatmentWorkflow*'
+      - 'intranet/ajax/alumnes/sifTractamentFacturaAccio.php'
+      - 'intranet/js/invoice-treatment-*.js'
+      - 'intranet/factura-tractament.php'
+      - 'intranet/tests/*invoice-treatment-workflow*'
+      - '.github/workflows/uc005-treatment-ui-offline.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mbstring, curl, openssl
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: php intranet/tests/test-invoice-treatment-workflow.php
+      - run: node intranet/tests/invoice-treatment-workflow.test.cjs
+      - run: python3 intranet/tests/test-invoice-treatment-workflow-http.py
