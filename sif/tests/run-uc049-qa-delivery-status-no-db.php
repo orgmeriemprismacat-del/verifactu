@@ -117,6 +117,18 @@ namespace {
     $repo->row=$row;
     $repo->row['UUID_PAYMENT']='fake';$check($call,403,'payment notification denied');
     $repo->row=$row;
+    $repo->row['UUID_PAYMENT']='0';$check($call,403,'zero-string payment reference denied');
+    $repo->row=$row;
+    $repo->row['UUID_FACTURA']='0';
+    $repo->row['PAYLOAD_JSON']=json_encode(array_replace($payload,['invoice_uuid'=>'0']));
+    $check($call,403,'malformed invoice identity denied');
+    $repo->row=$row;
+    $repo->row['PAYLOAD_JSON']=json_encode(array_replace($payload,['relation_scope'=>'PUBLIC']));
+    $check($call,403,'unrecognized fiscal scope denied');
+    $repo->row=$row;
+    $repo->row['PAYLOAD_JSON']=json_encode(array_replace($payload,['fiscal_contact_evidence'=>'MAILBOX_PROVEN']));
+    $check($call,403,'invented mailbox evidence denied');
+    $repo->row=$row;
     $repo->row['STATUS']='PENDING';$db->tx=true;$check($call,409,'open transaction denied');$db->tx=false;
     $db->mode=PDO::ERRMODE_SILENT;$check($call,409,'silent PDO denied');$db->mode=PDO::ERRMODE_EXCEPTION;
     $db->prepareOk=false;$check($call,503,'PDO prepare false denied');$db->prepareOk=true;
