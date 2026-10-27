@@ -28,7 +28,12 @@ const insert = location('INSERT INTO group_enrollment_attempts');
 const committed = location('$connexio->commitTransaction()');
 assert.ok(replay < preflight && preflight < reserve && reserve < smtp);
 assert.ok(smtp < begin && begin < second && second < insert && insert < committed);
-assert.match(upload.slice(begin, insert), /'UC118_GROUP_OFFER_CHANGED_AFTER_INTERNAL_MAIL'/);
+assert.match(upload.slice(begin, insert), /'UC118_GROUP_LOCKED_RECHECK_REVIEW_REQUIRED'/);
+const lockedRecheckSection = upload.slice(begin, insert);
+assert.ok(lockedRecheckSection.indexOf('try {') <
+          lockedRecheckSection.indexOf('$lockedCurrentGroupPrice = $priceGuard->loadCurrent('),
+          'locked SELECT must also be inside the review-required exception boundary');
+assert.match(lockedRecheckSection, /catch \(Throwable \$changedAfterEmail\)/);
 assert.match(upload.slice(begin, insert), /Uc118GroupCurrentPriceGuard::assertSameOffer/);
 assert.match(upload.slice(second, insert), /, true\s*\)/);
 assert.match(guard, /bool \$lockRows = false/);
@@ -230,6 +235,20 @@ assert.ok(upload.indexOf('Uc118Uc091GroupHandoff::stageBeforeCommit(') <
 assert.match(group, /uc091_group_quote_snapshot/);
 assert.match(previewEndpoint, /Uc118Uc091GroupHandoff::present\(/);
 assert.match(browser, /uc091_quote_token: uc091QuoteToken/);
+const tierScope = read('web/inc/Uc118GroupTierScopeGuard.php');
+const quoteReader = read('web/inc/Uc091GroupTierQuoteReader.php');
+const quotePolicy = read('web/inc/Uc091GroupTierQuotePolicy.php');
+assert.match(guard, /SELECT ID_PREU, HORES FROM curs/);
+assert.match(guard, /SELECT CURS, MES, NUM_ALUMN_MIN/);
+assert.match(guard, /Uc118GroupTierScopeGuard::assertApplicable\(/);
+assert.match(quoteReader, /SELECT c.ID_PREU, c.HORES, p.IMPORT/);
+assert.match(quoteReader, /SELECT ID_PREU, CURS, MES, NUM_ALUMN_MIN/);
+assert.match(quoteReader, /'course' => \$courseCode, 'edition' => \$month/);
+assert.match(quotePolicy, /Uc118GroupTierScopeGuard::assertApplicable\(/);
+assert.match(quotePolicy, /\$pricing\['tier_scope_curs'\]/);
+assert.match(quotePolicy, /\$pricing\['tier_scope_mes'\]/);
+assert.match(tierScope, /UC118_GROUP_TIER_SCOPE_MISMATCH/);
+assert.doesNotMatch(tierScope, /ORDER BY|UPDATE |INSERT /);
 const uc091Handoff = read('web/inc/Uc118Uc091GroupHandoff.php');
 assert.match(uc091Handoff, /static function assertVerifiedBeforeEffects\(/);
 assert.match(uc091Handoff, /Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary\(/);
