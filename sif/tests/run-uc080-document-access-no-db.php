@@ -229,6 +229,19 @@ try {
     $check($lastAudit()['result'] === 'FAILED' && $lastAudit()['reason'] === 'HASH_MISMATCH', 'tamper failure is audited');
     $db->document['HASH_FITXER'] = hash('sha256', $bytes);
 
+    // A matching immutable hash does not make XML bytes a fiscal PDF.
+    // The reader must reject incorrectly labelled PDF metadata before ALLOWED.
+    $wrongBytes = '<?xml version="1.0"?><fiscal>synthetic</fiscal>';
+    file_put_contents($path, $wrongBytes);
+    $db->document['HASH_FITXER'] = hash('sha256', $wrongBytes);
+    $expectError(fn () => $service->download($actor, 1), 409,
+        'non-PDF bytes rejected even when metadata SHA matches');
+    $check($lastAudit()['result'] === 'FAILED'
+        && $lastAudit()['reason'] === 'PDF_SIGNATURE_INVALID',
+        'invalid PDF signature audit is distinct from checksum corruption');
+    file_put_contents($path, $bytes);
+    $db->document['HASH_FITXER'] = hash('sha256', $bytes);
+
     foreach (['failAuditPrepare', 'failAuditExecute'] as $property) {
         $before = count($db->auditRows);
         $db->$property = true;
