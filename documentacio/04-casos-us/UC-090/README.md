@@ -1,5 +1,11 @@
 # UC-090 — Descompte validat després de la compra
 
+## 27/10/2026 · Conciliació i fiscalitat sense confondre diners amb factura
+
+[Dossier 23 — conciliació F1, lot, pagador verificat i adaptador fiscal](23-conciliacio-fiscal-i-titularitat-verificada-2026-10-27.md): `LateDiscountPostpaymentEconomicReviewService` connecta la concessió i cobertura N:M congelada al calculador econòmic de candidats; `LateDiscountChargeDeclaredPayerSource` recupera la declaració de pagador de l'intent DS_ORDER original i rebutja la substitució per punters de fraccions posteriors; `LateDiscountVerifiedReceiptPayerReader` reutilitza les fonts de titularitat bancària/proveïdor-comptable compartida; `LateDiscountFiscalRectificationHandoff` reutilitza **UC074 → UC005** per rectificar, només amb classificació humana verificable. Nova consulta HMAC `economic-review` d'Intranet amb imports candidats, sense acció de reembossament ni saldo.
+
+**30/30 runners locals PASS, 573 comprovacions**, incloses **84 PASS dels quatre tests nous** (PDO i serveis simulats), 14 fonts/tall de fitxers publicats contrastats byte-a-byte amb GitHub. **P0-C/D/E continuen parcials:** el pagador extern verificat no és consentiment; manca classificació fiscal real per factura, re-fotografia posterior a la correcció, conciliació de multi-F1/PACK/GRUP, autenticació dels representants i executor canònic/outbox. **NO-GO**, cap DDL aplicada o desplegament.
+
 ## 27/10/2026 · Canal documental complet en branca i concessió comercial atòmica
 
 [Dossier 22 — càrrega de justificants i concessió comercial](22-circuit-documental-i-concessio-atomica-2026-10-27.md): nou endpoint HMAC PAY/SIF amb accions de pujada privada, vinculació, descàrrega verificada i revisió humana; pantalla Intranet amb CSRF, rols independents i lliurament recent del document per sessió. Nou preflight de concessió des de preu autoritzat + prova revisada **sense escriptures** i acció `prepare-and-approve` amb preparació, concessió, cobertura i link d'intake en una única transacció.
