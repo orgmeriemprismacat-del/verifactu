@@ -45,6 +45,27 @@ final class RedsysGroupPaymentIntentService
         }
         $createdBy = trim((string) ($input['created_by'] ?? 'pay-prisma-cat'));
 
+        // UC091 is a separate, explicit DEV/TEST opt-in. In PRE/PROD it
+        // fails before touching either database. Never trust POST quote JSON.
+        $uc091Enabled = Uc091GroupLockedPreIntentBoundary::enabled();
+        $ownsWebRead = false;
+        if ($uc091Enabled) {
+            if ($sifDb === $legacyDb) {
+                throw SifException::conflict('UC091 requires independent SIF and WEB connections');
+            }
+            if (!$legacyDb->inTransaction()) {
+                // The following legacy snapshot AND UC091 quote are read from
+                // one RR WEB transaction. An existing non-RR caller transaction
+                // is rejected by the UC091 reader itself.
+                if ($legacyDb->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ') === false
+                    || !$legacyDb->beginTransaction()) {
+                    throw SifException::conflict('UC091 WEB read transaction is unavailable');
+                }
+                $ownsWebRead = true;
+            }
+        }
+
+        try {
         $snapshot = $this->legacySnapshots->loadByIdpag(
             $legacyDb,
             $idpag,
@@ -153,6 +174,18 @@ final class RedsysGroupPaymentIntentService
                 if ($this->moneyToCents($fiscal['contract_total']) !== $totalCents
                     || $this->moneyToCents($fiscal['paid_before']) !== $paidBeforeCents) {
                     throw SifException::conflict('Legacy and locked SIF group balances differ before Redsys');
+                }
+
+                // Transactional stage is still uncommitted; a failed quote
+                // check rolls every SIF staging row back. The paid-before
+                // figure comes ONLY from lockForNewInvoice() above, never
+                // from the browser or an untrusted WEB balance. No DS_ORDER yet.
+                if ($uc091Enabled) {
+                    $snapshot = Uc091GroupLockedPreIntentBoundary::verify(
+                        $sifDb, $legacyDb, $snapshot, $invoicePayload, $fiscal,
+                        $idpag, $requestedAmount,
+                        fn (array $verified): array => $this->legacyPayloads->build($verified)
+                    );
                 }
                 // The operation's historical PAYER is a fiscal recipient,
                 // never the PAY-declared bank payer. Reject conflicts before
@@ -333,6 +366,14 @@ final class RedsysGroupPaymentIntentService
                 $sifDb->rollBack();
             }
             throw $exception;
+        }
+        } finally {
+            // The WEB-side read transaction is independent: it never writes
+            // or commits academic rows, and cannot make two DBs atomic.
+            // SIF decides rollback/commit for its own staged operations.
+            if ($ownsWebRead && $legacyDb->inTransaction()) {
+                $legacyDb->rollBack();
+            }
         }
     }
 
