@@ -1,5 +1,9 @@
 # UC-090 — Descompte validat després de la compra
 
+## 27/10/2026 · Política de concessió postcobrament
+
+[Dossier 16 — validador comercial retroactiu i lector autenticat](16-politica-concessio-comercial-2026-10-27.md): classes noves `LateDiscountPostpaymentCommercialDecisionPolicy` i `LateDiscountPostpaymentVerifiedDecisionReader`, que exigeixen regla autoritzada, preu congelat, evidència privada i permís per expedient. Es conserva la frontera intake → concessió → fiscal → diners. **Les proves 46+16 PASS corresponen al prototip local, no als blobs nous de GitHub, que encara requereixen regressió exacta.** Productors autoritatius de regla/preu/prova pendents; sense GO, merge ni desplegament.
+
 ## 27/10/2026 · Unicitat entre fraccions i procedència de la concessió
 
 [Dossier 15 — sol·licitud → concessió](15-procedencia-sollicitud-concessio-2026-10-27.md): una matrícula i un tipus de descompte tenen un únic origen comercial, independent del nombre de CHARGE; s'ha afegit una restricció SQL i un test de segona fracció (**32 PASS locals sobre l'intake**). Nous lectors/guards i taula de link 1:1 permeten associar de manera immutable una petició de Secretaria amb una concessió **aprovada per una font diferent i fiable**; no converteixen una petició en descompte aprovat. El test del nou enllaç està **versionat però encara no executat**. **P0-A continua parcial, PR #1295 DRAFT/NO-GO, migracions no aplicades.**
