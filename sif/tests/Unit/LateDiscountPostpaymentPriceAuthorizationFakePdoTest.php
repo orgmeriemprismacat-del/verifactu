@@ -88,6 +88,7 @@ $GLOBALS['uc090_fake_intake']=[
 $GLOBALS['uc090_fake_rule']=[
     'rule_ref'=>'UC090_RULE_DOC_5','rule_version'=>'2026A',
     'max_retroactive_days'=>30,
+    'allows_stacking'=>true,
 ];
 $GLOBALS['uc090_fake_f1']=[
     'before_net_cents'=>10000,
@@ -129,6 +130,8 @@ $deny(fn()=>$call(10000),'no zero reduction');
 $deny(fn()=>$call(-1),'negative price cannot be proposed');
 $deny(fn()=>$call(10001),'cannot increase F1 original price');
 $deny(fn()=>$call(8000,str_repeat('c',64)),'stale F1 digest denies approval');
+$old=$GLOBALS['uc090_fake_rule'];$GLOBALS['uc090_fake_rule']['allows_stacking']=false;
+$deny(fn()=>$call(),'nonstackable rule requires historical discount proof');$GLOBALS['uc090_fake_rule']=$old;
 $GLOBALS['uc090_fake_denied']=true;
 $deny(fn()=>$call(),'case price authority can be revoked');
 $GLOBALS['uc090_fake_denied']=false;
@@ -143,6 +146,6 @@ $db->active=false;
 $deny(fn()=>$call(),'writer requires owned transaction');
 $db->active=true;
 $check($db->writes===1,'all failing paths leave one original decision');
-$check($pass===18,'all exact source authority tests');
+$check($pass===19,'all exact source authority tests');
 echo "$pass PASS / 0 FAIL\n";
 }
