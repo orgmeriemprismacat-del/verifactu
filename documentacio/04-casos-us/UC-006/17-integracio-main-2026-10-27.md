@@ -41,7 +41,13 @@ no és un canvi de criteri d'èxit. La prova de concurrència manté dues
 connexions/processos sobre el cas i una sola notificació final.
 
 [Logs i manifest](../../05-proves-i-evidencies/UC-006/2026-10-27-main-integration/).
-No s'afirma execució satisfactòria de CI remot a partir d'aquests resultats.
+CI remot del head `3e0aed1f6`: els workflows reporten `failure`; el run UC006
+`40431526191`, job `121950094407`, retorna `steps=[]`. Els jobs SIF i UC013
+consultats tampoc acrediten passos executats. No hi ha CI PASS ni prova de
+regressió de codi derivable d'aquesta sortida incompleta; causa remota no
+acreditada. Es registra el límit i s'utilitza la validació local anterior per
+la fusió expressament autoritzada. No es desactiven checks ni es fa un push
+forçat a main: la fusió s'efectua amb l'API ordinària de GitHub.
 
 ## Estat i efectivitat
 
