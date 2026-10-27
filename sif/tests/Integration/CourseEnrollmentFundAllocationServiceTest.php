@@ -104,6 +104,7 @@ final class CourseEnrollmentFundAllocationServiceTest
              LIMIT 1"
         )->fetchColumn();
 
+        $db->beginTransaction();
         $second = (new EnrollmentFundMovementRepository(new UuidGenerator()))
             ->insertOrReuseExternalAllocation(
                 $db,
@@ -121,6 +122,7 @@ final class CourseEnrollmentFundAllocationServiceTest
                 ]
             );
 
+        $db->commit();
         Assert::same(true, $second['idempotency_reused']);
         Assert::same(
             $first['movements'][0]['uuid_movement'],
@@ -149,6 +151,7 @@ final class CourseEnrollmentFundAllocationServiceTest
              LIMIT 1"
         )->fetchColumn();
 
+        $db->beginTransaction();
         $funds = new EnrollmentFundMovementRepository(new UuidGenerator());
         $funds->insertOrReuseExternalAllocation(
             $db,
@@ -192,6 +195,7 @@ final class CourseEnrollmentFundAllocationServiceTest
             409
         );
 
+        $db->commit();
         Assert::same(
             '60.00',
             number_format(

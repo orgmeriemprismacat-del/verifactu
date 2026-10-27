@@ -1,5 +1,6 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-006 · desenvolupament ordinari completat localment (27/10/2026):** [pantalla i backend canònics, recuperació econòmica/acadèmica i proves](04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md). 184/184 selectius MySQL/SIF, 23/23 HTTP i 5/5 Chromium; hosting, desplegament i gates de variants separats.
 **UC-029 · auditoria i correccions locals (27/10/2026):** [dossier, proves i pendents](04-casos-us/UC-029/README.md). Circuit d’alta amb titularitat comptable aprovada, consentiment, pantalla/API/CLI, recuperació i revisió manual. Desenvolupament provat localment; hosting i activació pendents.
 
 **UC-029a · auditoria i correccions 27/10/2026:** [contracte, UML, backend i pendents](04-casos-us/UC-029a/README.md). Circuit Intranet–SIF, revisió, idempotència i recuperació implementats; proves PHP/MySQL/HTTP, concurrència i Chromium locals. Hosting i desplegament pendents.

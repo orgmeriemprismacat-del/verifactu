@@ -339,7 +339,7 @@ PHP;
         );
         $incident = strpos(
             $source,
-            '$client->openIncident('
+            '(new SifInternalIncidentClient())->request('
         );
         Assert::same(true, $committed !== false);
         Assert::same(true, $incident !== false);

@@ -1,0 +1,9 @@
+No syntax errors detected in sif/src/Service/EnrollmentCancellationExecutionService.php
+No syntax errors detected in sif/src/Service/EnrollmentCancellationFinalizeService.php
+No syntax errors detected in sif/tests/Integration/CompositePaymentAuditTest.php
+No syntax errors detected in sif/tests/Integration/EnrollmentCancellationFinalizeServiceTest.php
+No syntax errors detected in sif/tests/Unit/GroupSchoolDebtReadServiceBoundaryTest.php
+No syntax errors detected in sif/tests/Unit/GroupSchoolPayerTakeoverGuardTest.php
+No syntax errors detected in sif/tests/run-uc006-tests.php
+No syntax errors detected in sif/tests/Unit/EnrollmentCancellationExecutionReplayTest.php
+No syntax errors detected in sif/tests/run-uc006-cancellation-replay-no-db.php

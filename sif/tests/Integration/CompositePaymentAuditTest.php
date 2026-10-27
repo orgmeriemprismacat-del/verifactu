@@ -7,7 +7,9 @@ namespace Prisma\Sif\Tests\Integration;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CreditBalanceRepository;
+use Prisma\Sif\Repository\AcademicEconomicStateEventRepository;
 use Prisma\Sif\Repository\EnrollmentCancellationCaseRepository;
 use Prisma\Sif\Repository\EnrollmentCancellationEventRepository;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
@@ -15,6 +17,7 @@ use Prisma\Sif\Repository\FiscalCorrectionDecisionRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 use Prisma\Sif\Repository\ManualPaymentInvoiceRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
+use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\PaymentActionEventRepository;
 use Prisma\Sif\Repository\PaymentRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
@@ -22,6 +25,7 @@ use Prisma\Sif\Service\CreditBalancePayloadBuilder;
 use Prisma\Sif\Service\CreditBalanceService;
 use Prisma\Sif\Service\EnrollmentCancellationDecisionValidator;
 use Prisma\Sif\Service\EnrollmentCancellationExecutionService;
+use Prisma\Sif\Service\EnrollmentCancellationFinalizeService;
 use Prisma\Sif\Service\EnrollmentCancellationFundReconciliationService;
 use Prisma\Sif\Service\EnrollmentCancellationPreviewService;
 use Prisma\Sif\Service\EnrollmentCancellationSnapshotService;
@@ -201,6 +205,69 @@ final class CompositePaymentAuditTest
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
     }
 
+    public function testCancellationReplayRejectsChangedDecisionWithoutDuplicatingEffects(): void
+    {
+        $db = TestDatabase::fresh();
+        $decision = $this->cancellation($db);
+        $executor = $this->executor($db);
+        $first = $executor->execute(self::CANCEL_ID, 'uc086-api-actor', ['GESTIO'], $decision);
+        $before = $db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(\PDO::FETCH_ASSOC);
+        $replay = $executor->execute(self::CANCEL_ID, 'uc086-api-actor', ['GESTIO'], $decision);
+        Assert::same(true, $replay['idempotency_reused']);
+        Assert::same($first['decision'], $replay['decision']);
+        $decision['economic_action'] = 'NO_RETURN';
+        $decision['economic_reason'] = 'Changed decision on replay';
+        Assert::throws(SifException::class, fn () => $executor->execute(self::CANCEL_ID, 'uc086-api-actor', ['GESTIO'], $decision), 409);
+        Assert::same(false, $db->inTransaction());
+        Assert::same($before, $db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(\PDO::FETCH_ASSOC));
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM enrollment_cancellation_case_revision')->fetchColumn());
+    }
+
+    public function testStandaloneCancellationRollsBackFallbackReconciliationOnAuditFailure(): void
+    {
+        $db = TestDatabase::fresh();
+        $decision = $this->cancellation($db);
+        $before = $db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(\PDO::FETCH_ASSOC);
+        $db->exec("CREATE TRIGGER uc006_cancellation_fault BEFORE INSERT ON enrollment_cancellation_event
+            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='Synthetic cancellation audit failure'");
+        try {
+            Assert::throws(\PDOException::class, fn () => $this->executor($db)->execute(self::CANCEL_ID, 'uc086-api-actor', ['GESTIO'], $decision));
+        } finally {
+            $db->exec('DROP TRIGGER uc006_cancellation_fault');
+        }
+        Assert::same(false, $db->inTransaction());
+        Assert::same($before, $db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(\PDO::FETCH_ASSOC));
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
+        Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM operational_event WHERE OPERATION_TYPE='ENROLLMENT_CANCELLATION'")->fetchColumn());
+        Assert::same('DECISION_REQUIRED', $db->query('SELECT STATE FROM enrollment_cancellation_case')->fetchColumn());
+        Assert::same('ECONOMIC_FISCAL_APPLIED', $this->executor($db)->execute(self::CANCEL_ID, 'uc086-api-actor', ['GESTIO'], $decision)['state']);
+    }
+
+    public function testEconomicReplayAfterMoodleFailureDoesNotConsumeFundsAgain(): void
+    {
+        $db = TestDatabase::fresh();
+        $decision = $this->cancellation($db);
+        $executor = $this->executor($db);
+        $executor->execute(self::CANCEL_ID, 'uc086-api-actor', ['GESTIO'], $decision);
+        $finalizer = new EnrollmentCancellationFinalizeService($db,
+            new EnrollmentCancellationCaseRepository(new UuidGenerator()),
+            new AcademicEconomicStateEventRepository(new UuidGenerator()),
+            new NotificationOutboxRepository(new UuidGenerator()));
+        $review = $finalizer->recordAcademic(self::CANCEL_ID, 'uc086-api-actor', [
+            'legacy_status' => 'CANCELLED', 'moodle_status' => 'REVIEW_REQUIRED',
+            'academic_review_reason' => 'Synthetic Moodle outage',
+        ]);
+        Assert::same('ACADEMIC_REVIEW_REQUIRED', $review['state']);
+        $before = $db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(\PDO::FETCH_ASSOC);
+        $replay = $executor->execute(self::CANCEL_ID, 'uc086-api-actor', ['GESTIO'], $decision);
+        Assert::same('ACADEMIC_REVIEW_REQUIRED', $replay['state']);
+        Assert::same(true, $replay['idempotency_reused']);
+        Assert::same($before, $db->query('SELECT * FROM enrollment_fund_movement ORDER BY ID')->fetchAll(\PDO::FETCH_ASSOC));
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM enrollment_cancellation_case_revision')->fetchColumn());
+    }
+
     public function testUntrustedHmacCannotStartAnEconomicAuditAttempt(): void
     {
         $db = TestDatabase::fresh();
@@ -212,7 +279,8 @@ final class CompositePaymentAuditTest
         });
     }
 
-    private function cancellation(\PDO $db, string $owner = 'uc086-api-actor'): array
+    /** Shared synthetic setup for UC006's Intranet-to-SIF regression. */
+    public function cancellation(\PDO $db, string $owner = 'uc086-api-actor'): array
     {
         $invoice = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
             'payment' => ['idempotency_key' => 'UC086-CANCEL-CHARGE', 'movement_type' => 'CHARGE',

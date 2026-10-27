@@ -9,6 +9,19 @@ use Prisma\Sif\Tests\Support\Assert;
 
 final class CreditBalancePayloadBuilderTest
 {
+    public function testReceiptIdentityBindsApplicationAndCreditAndPreservesHistoricalReferences(): void
+    {
+        $class = \Prisma\Sif\Domain\CreditCompensationReceiptIdentity::class;
+        $reference = $class::reference('credit-1', 'application-1');
+        Assert::notSame($reference, $class::reference('credit-1', 'application-2'));
+        Assert::notSame($reference, $class::reference('credit-2', 'application-1'));
+        Assert::same(true, $class::matches(['PROVIDER_REF' => $reference, 'IDEMPOTENCY_KEY' => 'application-1'], 'credit-1'));
+        Assert::same(false, $class::matches(['PROVIDER_REF' => $reference, 'IDEMPOTENCY_KEY' => 'application-2'], 'credit-1'));
+        Assert::same(false, $class::matches(['PROVIDER_REF' => $reference, 'IDEMPOTENCY_KEY' => 'application-1'], 'credit-2'));
+        Assert::same(true, $class::matches(['PROVIDER_REF' => 'credit-1'], 'credit-1'));
+        Assert::same(false, $class::matches(['PROVIDER_REF' => ''], ''));
+    }
+
     public function testRejectsAmountsThatWouldBeRoundedOrCoerced(): void
     {
         foreach (['0.001', '20.009', '1e2', '10000000000.00', 20.0, INF, NAN, true, [], '0', '-1'] as $amount) {
@@ -104,7 +117,7 @@ final class CreditBalancePayloadBuilderTest
         Assert::same('INTRANET', $payload['source_channel']);
         Assert::same('60.00', $payload['amount']);
         Assert::same('2026-06-12 00:00:00', $payload['movement_date']);
-        Assert::same('credit-uuid', $payload['provider_ref']);
+        Assert::same('COMP|' . hash('sha256', 'credit-uuid|' . $payload['idempotency_key']), $payload['provider_ref']);
         Assert::same('Us de saldo', $payload['notes']);
         Assert::same('invoice-uuid', $payload['allocations'][0]['uuid_factura']);
         Assert::same('60.00', $payload['allocations'][0]['amount']);

@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Domain\CreditCompensationReceiptIdentity;
 use Prisma\Sif\Domain\StrictMoneyCents;
 
 final class CreditBalancePayloadBuilder
@@ -104,15 +105,18 @@ final class CreditBalancePayloadBuilder
         $invoiceRef = trim((string) ($invoice['NUM_VISIBLE'] ?? $uuidFactura));
 
         $explicitIdempotencyKey = $this->optionalString($input, ['idempotency_key']);
+        $applicationKey = $explicitIdempotencyKey
+            ?? ('COMPENSACIO|UUID_CREDIT:' . $uuidCredit . '|FACT:' . $invoiceRef . '|IMPORT:' . $amount);
         $payload = [
-            'idempotency_key' => $explicitIdempotencyKey
-                ?? ('COMPENSACIO|UUID_CREDIT:' . $uuidCredit . '|FACT:' . $invoiceRef . '|IMPORT:' . $amount),
+            'idempotency_key' => $applicationKey,
             'movement_type' => 'COMPENSATION',
             'method' => 'COMPENSACIO',
             'source_channel' => 'INTRANET',
             'amount' => $amount,
             'movement_date' => $movementDate,
-            'provider_ref' => $uuidCredit,
+            // A credit can fund several independent applications. The receipt
+            // identifies this application; UUID_CREDIT remains in the fund trail.
+            'provider_ref' => CreditCompensationReceiptIdentity::reference($uuidCredit, $applicationKey),
             'allocations' => [[
                 'uuid_factura' => $uuidFactura,
                 'amount' => $amount,

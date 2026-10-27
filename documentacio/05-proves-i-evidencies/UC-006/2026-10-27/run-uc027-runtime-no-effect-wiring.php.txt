@@ -1,0 +1,6 @@
+[PASS] one NO_FISCAL_EFFECT branch
+[PASS] rectification branch follows
+[PASS] strict guard called in NO_FISCAL_EFFECT branch
+[PASS] guard requires explicit matching decision
+[PASS] source guard rejects missing fingerprint
+[PASS] fiscal evidence checked before economic processing

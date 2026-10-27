@@ -628,6 +628,14 @@ final class CreditBalanceService
             $this->builder->forCompensation($credit['UUID_CREDIT'], $invoice['UUID_FACTURA'], $input, $invoice)
         );
 
+        // Preserve the payload of historical applications whose provider_ref
+        // was the credit UUID. Only an exact idempotency-key lookup may select
+        // this compatibility path; a new application always gets its own ref.
+        $existing = $this->payments->findByIdempotencyKey($db, $payload['idempotency_key'], true);
+        if ($existing !== null && (string) ($existing['PROVIDER_REF'] ?? '') === (string) $credit['UUID_CREDIT']) {
+            $payload['provider_ref'] = (string) $credit['UUID_CREDIT'];
+        }
+
         return [$credit, $invoice, $payload];
     }
 
