@@ -85,3 +85,36 @@ S'ha reforçat el traspàs de les inscripcions efectivament inserides cap al jou
 - La prova PHP pura de l'àmbit de tarifes UC118, amb fitxers de procedència exacta, sí que va donar **20/20 PASS PHP8.4.24**, de manera estrictament aïllada; no valida els canvis posteriors del monòlit, MySQL ni PAY.
 
 **NO-GO persistent:** aquesta PR continua divergida del `main` actual i no s'ha fet merge d'altres deltes recents. El preflight WEB MySQL8 `descomptes_grup.CURS/MES` encara necessita dades reals i protocol d'editors per a phantoms; la precedència general/específica no s'inventa. Pendent migració i permisos quote UC091, secret HMAC d'entorn, proves natives PHP/Node en checkout complet, HTTP/CSRF, SMTP incert, PAY/SIF/UC016, receptor fiscal, DS_ORDER. Sense DDL, FTP, desplegament o activacions.
+
+
+## Tall de continuació 27/10/2026 — recuperació explícita després de resposta incerta (sense re-INSERT)
+
+**Problemàtica resolta a la candidata:** una alta WEB pot haver arribat a COMMIT amb la resposta HTTP perduda; si l'HMAC de l'oferta caduca, el POST normal és rebutjat abans que el model comprovi la fila confirmada. Tornar a enviar l'alta o el correu és incorrecte. La resposta no demostra que el COMMIT s'hagi produït, de manera que tampoc no es pot assumir un rollback.
+
+**Nou recorregut només de lectura:**
+1. El primer POST de matrícula **no canvia** el contracte: GET previ, CSRF, confirmació explícita UC118, HMAC UC091, tarifa vigent, IDPAG i transacció InnoDB amb stage de quota.
+2. Davant **HTTP incert** (inclou timeout/503) o **409 amb possible intent anterior**, la WEB mostra la possibilitat de **«Comprovar l'alta registrada»**. Aquest botó no torna a executar `enviarDades()`.
+3. Únicament quan l'usuari prem el botó s'envia un segon POST amb `recuperar_confirmada=1` al controlador existent, amb el mateix **CSRF de sessió** i els valors de comentaris, mailing i modalitat capturats en el primer intent.
+4. El controlador valida POST/CSRF/serialització del grup i crida `DescompteGrup::consultarInscripcioConfirmada` **abans** de les proves de tarifes GET/POST, perquè una oferta caducada no bloquegi llegir un COMMIT antic. El mètode NO crea cap oferta, no reserva IDPAG, no envia correus, no crea matrícules i no toca el SIF.
+5. La consulta deriva la **mateixa empremta idempotent de l'alta** a través de `groupEnrollmentPayloadHashes`, compartida amb el writer original: hash llegat dels mateixos camps i hash actual amb `uc118_quoted_price_id`. Les normalitzacions es fan sobre clons de `Text`, sense mutar silenciosament l'objecte de sessió. `groupEnrollmentCommittedToken` només retorna el bearer ORIGINAL si troba una fila única confirmada amb `REQUEST_KEY` i un dels hashes exactes; rebutja incoherències, lectures truncades i files duplicades.
+6. Amb alta confirmada: el servidor retorna el token original i la WEB continua cap a `descompte-curs-grup/confirmacio/` mitjançant **POST**, on PAY verifica el bearer contra el journal. Sense prova de COMMIT: HTTP **202 `PENDENT_REVISIO`**, amb avís de no repetir cap alta ni SMTP i derivació a Secretaria. Si la BD no està disponible o retorna un estat inconsistent: **503 de revisió**, sense accions econòmiques ni reintent.
+7. Els errors de document acadèmic **422** i les sessions no autoritzades **403** es mostren diferenciats. No s'utilitzen GET de mutació ni URL amb bearer llegat. Nova versió d'asset `uc118-uc091-uc087-recovery-20261027` per evitar que el navegador reutilitzi un JS antic.
+
+### Proves d'aquest tall i límit de l'evidència
+
+- 186/186 comprovacions estructurals del contracte UC118 i 60/60 del contracte integrat UC087/118/091; 47/47 del canal WEB i 14/14 del resum HTML: **307/307 PASS en V8 amb adaptadors de fitxers de només lectura**, no pas Node CLI/E2E.
+- Parse V8 del JS complet actual: PASS (no se n'ha executat cap callback en navegador real).
+- Codi PHP de `groupEnrollmentPayloadHashes` i `consultarInscripcioConfirmada` extret **byte a byte del blob GitHub**: sintaxi `php -l` sense errors; **8/8 comprovacions PHP 8.4.24** amb col·laboradors sintètics (hash original, hash nou, missatge diferent, fila absent, recuperació exacta, connexió tancada, clau invàlida). **NO és PHP-lint del monòlit complet ni MySQL real.**
+- Runner versionat `web/tests/uc118_group_readonly_recovery_pure.php` amb fake de lectura estricta i escenaris de replays confirmats/duplicats; també incorporat a `scripts/uc118-uc091-native-gate.cjs`. **Aquest runner contra el checkout complet encara NO s'ha executat**.
+
+### Acceptació WEB-DEV obligatòria abans de considerar GO
+
+1. Inscripció nova de 3 persones: GET→POST vàlids, una sola `group_enrollment_attempts`, un IDPAG, exactament 3 `inscripcions`, un `uc091_group_quote_snapshot`, un sol COMMIT.
+2. Resposta perduda **després de COMMIT**: el botó de consulta retorna el bearer original i PAY mostra la confirmació; cap segon INSERT/SMTP/reserva.
+3. Resposta perduda **després de SMTP, abans de COMMIT**, incloent rollback: consulta retorna 202/revisió; cap reintent automàtic, ni tampoc s'afirma que no hi va haver efectes.
+4. HMAC GET expirat i alta ja confirmada: POST normal pot retornar 409, però la consulta explícita permet recuperar només la fila antiga.
+5. Mateixa `REQUEST_KEY` amb participants, modalitat, comentaris, mailing o ID_PREU diferent: mai retorna el bearer d'altres dades; 503/revisió davant evidència inconsistent.
+6. Dues connexions MySQL 8, fila única/duplicat del journal, EOF false, locks de tarifa CURS/MES, indexació i protocol dels editors: comprovats amb dades WEB-DEV i registre d'errors sense PII.
+7. Confirmació PAY/SIF i receptor fiscal UC016/088, sense enviar cap càrrec real, abans de DS_ORDER.
+
+**Estat:** CODI CANDIDAT IMPLEMENTAT, **DRAFT / NO-GO**. Sense merge a main, migracions, secret real, FTP, SMTP real, Redsys ni AEAT.
