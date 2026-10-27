@@ -8,6 +8,7 @@ const root = path.join(__dirname, '..', '..');
 const read = x => fs.readFileSync(path.join(root, x), 'utf8');
 const group = read('web/DescompteGrup.php');
 const guard = read('web/inc/Uc118GroupCurrentPriceGuard.php');
+const storageGuard = read('web/inc/Uc118GroupStorageEngineGuard.php');
 const endpoint = read('web/ajax/enviaDades_DescompteGrup.php');
 const addMemberEndpoint = read('web/ajax/afegirAlumne_desompteGrup.php');
 const previewEndpoint = read('web/ajax/mostrar_resum_dades_descompte_grup.php');
@@ -63,13 +64,16 @@ assert.match(group, /VALUES \(\?,\?,\?,CURRENT_TIMESTAMP,\?/);
 assert.doesNotMatch(group, /VALUES \(\?,\?,\?,CURRENT_TIME,\?/);
 assert.match(group, /groupEnrollmentCommittedToken/);
 assert.match(group, /uc107GroupBatch->assertOwned\(\)/);
-const engineQuery = upload.slice(
-  upload.indexOf("'respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts'"),
-  upload.indexOf('groupEnrollmentCommittedToken(')
-);
-assert.match(engineQuery, /'curs', 'preu', 'descomptes_grup'/);
-for (const table of ['curs', 'preu', 'descomptes_grup']) {
-  assert.ok(engineQuery.includes(table), 'InnoDB guard must include ' + table);
+const enginePreflight = upload.indexOf('Uc118GroupStorageEngineGuard::assertReady(');
+assert.ok(enginePreflight >= 0 && enginePreflight < reserve,
+  'writer must check all WEB InnoDB engines before reserving IDPAG');
+assert.match(storageGuard, /private const REQUIRED_TABLES/);
+assert.match(storageGuard, /\\$result->fetch_assoc\\(\\)/);
+assert.match(storageGuard, /if \\(\\$row === null\\)/);
+assert.match(storageGuard, /if \\(count\\(\\$seen\\) !== count\\(self::REQUIRED_TABLES\\)\\)/);
+for (const table of ['respGrups', 'inscripcions', 'poblacions_validar',
+  'group_enrollment_attempts', 'curs', 'preu', 'descomptes_grup', 'uc091_group_quote_snapshot']) {
+  assert.ok(storageGuard.includes("'" + table + "'"), 'InnoDB guard must require ' + table);
 }
 assert.match(browser, /if \(jqXHR\.status === 409\)/);
 assert.match(browser, /else if \(jqXHR\.status === 422\)/);
