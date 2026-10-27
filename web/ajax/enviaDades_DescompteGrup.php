@@ -69,6 +69,26 @@ try {
         exit;
     }
 
+    // Explicit, READ-ONLY lookup after an uncertain response. A successful
+    // historical enrollment can be recovered even if its original quote has
+    // expired; no new IDPAG, email, enrollment or acceptance is allowed here.
+    // CSRF and the server-owned serialized group were validated above.
+    if (($_POST['recuperar_confirmada'] ?? null) === '1') {
+        $completedToken = $descompteGrup->consultarInscripcioConfirmada(
+            $comentaris, $mailing, $tipusInsc
+        );
+        if ($completedToken === null) {
+            // Could be SMTP-before-INSERT or an in-flight COMMIT: do NOT
+            // declare the operation absent or authorize a second POST.
+            http_response_code(202);
+            echo 'PENDENT_REVISIO';
+            exit;
+        }
+        $_SESSION['descompteGrup'] = serialize($descompteGrup);
+        echo $completedToken;
+        exit;
+    }
+
     // UC118: reject a quote that was not actually presented in a PRIOR GET.
     // The comments/mailing fields belong to the later idempotency payload, not
     // to the immutable commercial composition/price fingerprint displayed in GET.
