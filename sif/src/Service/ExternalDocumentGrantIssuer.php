@@ -22,6 +22,7 @@ final class ExternalDocumentGrantIssuer
         private DocumentAccessRepository $documents,
         private InvoiceReadRepository $invoices,
         private ExternalDocumentGrantPolicy $policy,
+        private ExternalDocumentPrincipalResolver $principals,
         private SifAuditEventRepository $audit,
         private UuidGenerator $uuid,
         private array $issuerRoles,
@@ -35,7 +36,8 @@ final class ExternalDocumentGrantIssuer
      */
     public function issue(
         array $operator,
-        array $verifiedRecipient,
+        string $campusOrigin,
+        string $authenticatedMoodleUserId,
         int $documentId,
         int $ttlSeconds,
         string $evidenceId
@@ -76,6 +78,12 @@ final class ExternalDocumentGrantIssuer
             || !hash_equals(strtolower($uuidFactura), strtolower($invoice['UUID_FACTURA']))) {
             throw SifException::forbidden('Document grant issue denied');
         }
+
+        // The fiscal identity is always reloaded from private approved
+        // UC102/126 binding data; caller-supplied verification flags are NEVER accepted.
+        $verifiedRecipient = $this->principals->resolve(
+            $this->db, 'MOODLE', $campusOrigin, $authenticatedMoodleUserId
+        );
 
         // Validate against the FROZEN fiscal recipient. Company payment,
         // matching email or enrollment participation is never ownership.
