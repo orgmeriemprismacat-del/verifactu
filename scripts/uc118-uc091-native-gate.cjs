@@ -77,6 +77,8 @@ const nodePureRunners = [
   'web/tests/uc118_group_postcommit_smtp_contract.cjs',
   'web/tests/uc118_group_locked_price_wiring_test.cjs',
   'web/tests/uc118_group_html_rendering_wiring_test.cjs',
+  // Required SIF side of the UC118/091 handoff: lint, pure PHP and manifest.
+  'scripts/uc091-sif-native-gate.cjs',
 ];
 const jobs = [
   ...phpSources.map(file => ({type:'PHP_LINT',bin:'php',args:['-l',file],file})),
