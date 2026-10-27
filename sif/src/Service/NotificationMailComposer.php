@@ -117,8 +117,16 @@ final class NotificationMailComposer
             $statement = $legacy->prepare(
                 'SELECT CORREU FROM respGrups WHERE IDPAG = ? LIMIT 2'
             );
-            $statement->execute([$idpag]);
+            if (!$statement instanceof \PDOStatement
+                || !$statement->execute([$idpag])) {
+                throw new \RuntimeException('Group receipt responsible lookup failed');
+            }
             $responsibles = $statement->fetchAll(\PDO::FETCH_ASSOC);
+            $sqlState = $statement->errorCode();
+            if (!is_array($responsibles) || ($sqlState !== null && $sqlState !== ''
+                && !in_array($sqlState, ['00000', '02000'], true))) {
+                throw new \RuntimeException('Group receipt responsible data unavailable');
+            }
             if (count($responsibles) !== 1) {
                 throw new \RuntimeException('Group receipt responsible is missing or ambiguous');
             }
