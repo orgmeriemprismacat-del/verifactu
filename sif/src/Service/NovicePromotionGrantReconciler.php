@@ -55,9 +55,16 @@ final class NovicePromotionGrantReconciler
         // Qualify ALL candidates before issuing any financial entitlement.
         // PDO may return false in silent error mode, and a duplicate JOIN
         // result must not be processed twice or counted as a second grant.
-        $operations = self::requireCandidateRows(
-            $stmt->fetchAll(\PDO::FETCH_COLUMN), $limit
-        );
+        $rows = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        // PDO ERRMODE_SILENT can return an empty-looking rowset with a
+        // failed SQLSTATE. Never report an IDLE/successful batch for an
+        // unverified source read, even if no entitlements were issued.
+        if ($stmt->errorCode() !== '00000') {
+            throw \Prisma\Sif\Exception\SifException::unavailable(
+                'Novice grant candidate read outcome is untrusted.'
+            );
+        }
+        $operations = self::requireCandidateRows($rows, $limit);
 
         $outcome = [
             'candidates' => count($operations),
