@@ -33,7 +33,7 @@ final class NoviceSecretaryDecisionJournalRepository
         int $desiredValidat,
         string $actorId
     ): array {
-        $requestId = trim($requestId);
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
         $uuidOperation = strtolower(trim($uuidOperation));
         $actorId = trim($actorId);
         if ($requestId === '' || strlen($requestId) > 120
@@ -436,7 +436,8 @@ final class NoviceSecretaryDecisionJournalRepository
 
     private function owned(\PDO $db, string $requestId, string $actorId): array
     {
-        $requestId = trim($requestId);
+        // Revalidate on every replay/phase transition, not only first POST.
+        $requestId = NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($requestId);
         $actorId = trim($actorId);
         if ($requestId === '' || $actorId === '') {
             throw SifException::validation('Secretary journal request and actor are required.');
