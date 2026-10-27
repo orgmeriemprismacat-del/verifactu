@@ -84,6 +84,25 @@ $test('enrich-to-real-legacy-builder-shape', static function () use ($apply): vo
         throw new RuntimeException('Payment fraction or quote metadata lost');
     }
 });
+$test('SIF-locked-paid-before-transport', static function () use ($apply): void {
+    [$legacy,$read] = prepared();
+    $result = $apply($legacy, $read);
+    if (($result['payment']['paid_before'] ?? null) !== '0.00') {
+        throw new RuntimeException('Verified SIF paid-before was not transported');
+    }
+});
+$test('accept-consistent-legacy-paid-before-alias', static function () use ($apply): void {
+    [$legacy,$read] = prepared();
+    $legacy['payment']['paid_before'] = '0';
+    if (($apply($legacy,$read)['payment']['paid_before'] ?? null) !== '0.00') {
+        throw new RuntimeException('Canonical SIF paid-before alias not retained');
+    }
+});
+$test('deny-contradictory-legacy-paid-before-alias', static function () use ($apply,$reject): void {
+    [$legacy,$read] = prepared();
+    $legacy['payment']['paid_before'] = '25.00';
+    $reject(static fn()=> $apply($legacy,$read));
+});
 $test('pure-do-not-mutate-legacy', static function () use ($apply): void {
     [$legacy, $read] = prepared(); $old = $legacy;
     $apply($legacy, $read);
