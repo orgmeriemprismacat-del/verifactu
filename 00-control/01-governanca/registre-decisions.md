@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01 — denegacions documentals sense UUID fiscal
+
+**ACORDADA expressament per la responsable** («em sembla bé la teva proposta de la 1»): per als intents UC-080 sense factura/document identificables, reutilitzar `sif_audit_event` i `SifAuditEventRepository` sense crear factures fictícies, taules noves ni alterar `fiscal_document_access`. Registrar només categories d'error segures i identitat quan HMAC estigui verificat; per a HMAC invàlid emprar IDs nous del servidor i cap actor no fiable. Els rebutjos previs a la connexió SQL mantenen la resposta primerenca i els logs HTTP, sense fingir fila d'auditoria. **El punt 2 no aprova nous permisos externs:** els drets d'alumne, receptor d'empresa i representant s'han de resoldre amb les polítiques canòniques i fronts propietaris abans de publicar una ruta externa. [Decisió, alternatives, seguretat i límits](DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01.md). **Estat:** decisió versionada a PR #1363, encara no a main, sense fusió, DDL, flags ni desplegament.
+
 ## 2026-10-27 · UC-088: conciliació i fusió del treball local
 
 **ACORDADA expressament:** «fesho», després de concretar commit, publicació i integració. [DEC-UC088-CONCILIACIO-GUARDS-2026-10-27-03](DEC-UC088-CONCILIACIO-GUARDS-2026-10-27-03.md). Origin/main ja conté #1349; es conserva el circuit canònic i es promouen només els guards de consentiment que encara hi falten. La variant local anterior queda preservada sense importar un segon executor. Proves i estat efectiu de fusió al dossier vinculat; flags OFF, qualificació fiscal i hosting pendents, sense desplegament.
