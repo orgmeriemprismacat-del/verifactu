@@ -46,6 +46,8 @@ jobs:
           php -l sif/tests/run-uc049-fiscal-attachment-recipient-pure.php
           php -l sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php
           php -l sif/src/Service/NotificationMailComposer.php
+          php -l sif/src/Service/PrivatePaymentNotificationWorker.php
+          php -l sif/scripts/run-payment-notifications.php
           php -l sif/src/Service/Uc049PreviewRequest.php
           php -l sif/src/Service/Uc049PreviewAuditService.php
           php -l sif/public/api/notifications/uc049-preview.php
