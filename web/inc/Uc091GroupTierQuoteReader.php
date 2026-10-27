@@ -23,7 +23,7 @@ final class Uc091GroupTierQuoteReader
         // MES is an academic edition code, not necessarily a calendar
         // month. Mirror UC-118::assertSelectedEdition (1-2 ASCII
         // alphanumeric characters); do not coerce it to an integer.
-        if (!preg_match('/^[A-Za-z0-9_-]{1,40}$/D', $courseCode)
+        if (!preg_match('/^[A-Za-z0-9_-]{1,10}$/D', $courseCode)
             || $year < 2000 || $year > 2199
             || !preg_match('/^[A-Za-z0-9]{1,2}$/D', $month)
             || $serverMemberCount < 3 || $serverMemberCount > 2000
@@ -73,7 +73,7 @@ final class Uc091GroupTierQuoteReader
         }
 
         $edition = $db->prepare(
-            'SELECT c.ID_PREU, p.IMPORT, p.DATAI, p.DATAF
+            'SELECT c.ID_PREU, c.HORES, p.IMPORT, p.DATAI, p.DATAF
                FROM curs AS c
                INNER JOIN preu AS p ON p.ID = c.ID_PREU
               WHERE c.CURS = ? AND c.ANY = ? AND c.MES = ? AND c.PUBLIC = 1 AND c.ESTAT NOT IN (\'0\',\'T\') LIMIT 2'
@@ -87,10 +87,10 @@ final class Uc091GroupTierQuoteReader
             if (!$edition->execute()) {
                 throw new RuntimeException('UC-091 course price read failed');
             }
-            $edition->bind_result($priceId, $basePrice, $baseFrom, $baseTo);
+            $edition->bind_result($priceId, $courseHours, $basePrice, $baseFrom, $baseTo);
             $rows = [];
             while ($edition->fetch()) {
-                $rows[] = [$priceId, $basePrice, $baseFrom, $baseTo];
+                $rows[] = [$priceId, $courseHours, $basePrice, $baseFrom, $baseTo];
             }
             if (count($rows) !== 1) {
                 throw new DomainException('UC-091 course edition does not have one authoritative base price');
@@ -98,7 +98,7 @@ final class Uc091GroupTierQuoteReader
         } finally {
             $edition->close();
         }
-        [$priceId, $basePrice, $baseFrom, $baseTo] = $rows[0];
+        [$priceId, $courseHours, $basePrice, $baseFrom, $baseTo] = $rows[0];
         if ((!is_string($priceId) && !is_int($priceId))
             || !preg_match('/^[1-9][0-9]*$/D', (string) $priceId)
             || (string) (int) $priceId !== (string) $priceId
@@ -112,7 +112,7 @@ final class Uc091GroupTierQuoteReader
         // Read all versions for this ID_PREU, not an arbitrary first match.
         // The pure resolver rejects overlapping effective tiers.
         $tiers = $db->prepare(
-            'SELECT ID_PREU, NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU, DATAI, DATAF
+            'SELECT ID_PREU, CURS, MES, NUM_ALUMN_MIN, NUM_ALUMN_MAX, PREU, DATAI, DATAF
                FROM descomptes_grup WHERE ID_PREU = ?
               ORDER BY NUM_ALUMN_MIN, NUM_ALUMN_MAX, DATAI LIMIT 2001'
             . ($lockTariffs ? ' FOR SHARE' : '')
@@ -125,11 +125,13 @@ final class Uc091GroupTierQuoteReader
             if (!$tiers->execute()) {
                 throw new RuntimeException('UC-091 group tier read failed');
             }
-            $tiers->bind_result($rowId, $min, $max, $price, $from, $to);
+            $tiers->bind_result($rowId, $scopeCourse, $scopeEdition, $min, $max, $price, $from, $to);
             $tariffs = [];
             while ($tiers->fetch()) {
                 $tariffs[] = [
                     'ID_PREU' => $rowId,
+                    'CURS' => $scopeCourse,
+                    'MES' => $scopeEdition,
                     'NUM_ALUMN_MIN' => $min,
                     'NUM_ALUMN_MAX' => $max,
                     'PREU' => $price,
@@ -146,7 +148,8 @@ final class Uc091GroupTierQuoteReader
 
         $quote = Uc091GroupTierQuotePolicy::resolve(
             $priceId, $serverMemberCount, $basePrice, $baseFrom, $baseTo,
-            $tariffs, $quotedAt
+            $tariffs, $quotedAt,
+            ['course' => $courseCode, 'edition' => $month, 'hours' => $courseHours]
         );
         $quote['edition'] = [
             'course_code' => $courseCode,
