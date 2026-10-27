@@ -20,3 +20,11 @@ PAY recupera l'oferta acceptada a WEB dins de RR, crea el payload fiscal amb el 
 Els 214 casos PHP/Node de la candidata antiga acrediten només aquells SHA, **no la nova composició**. La composició WEB recuperada conserva un lint PHP local anterior sobre el blob `5773e...`; la confirmació de la compilació, totes les regressions nadiues sobre aquesta branca, MySQL8 a dues sessions, HTTP/CSRF, HMAC de l'entorn, sandbox Redsys/worker fiscal i host queda pendent de l'issue QA postpublicació. Cal apuntar proves i resultat a SHA final després d'integrar. NO inventar PASSES.
 
 **Estats separats:** codi ordinari UC091 implementat en candidata reconciliada; proves integrals ajornades; merge pendent de confirmar GitHub; cap DDL, SMTP, banc, flags, FTP ni deploy.
+
+## Resultat efectiu de la fusió (27/10/2026)
+
+**FUSIONADA A MAIN** la PR [#1382](https://github.com/orgmeriemprismacat-del/verifactu/pull/1382), confirmada per GitHub amb merge commit `4e96e0d3129936bfdfa0b882540bcaf8ebe1f1e1`. HEAD `main` reconsultat exactament amb aquest SHA després de l'operació. La versió del productor Redsys resultant és blob `8cb644edc607170b01aa29549829dbd144534e8b` i la del WEB `DescompteGrup.php` és `5773e020b1a4604568f0a2c7f9643d0e1fe2adaa`. La decisió UC091 està versionada a main (blob `e6770ac183afa7263b4f53baa231e2134e32dbe6`).
+
+**QA ajornada i traçada:** [issue #1383](https://github.com/orgmeriemprismacat-del/verifactu/issues/1383). Comprovar runners/CI en el checkout ja fusionat, MySQL8 de dues sessions, HTTP/CSRF/HMAC, sandbox Redsys/worker i entorn. L'ajornament no converteix els 214 PASS històrics en proves de la nova composició.
+
+**Estats independents:** codi de la UC-091 ordinària **DESENVOLUPAMENT COMPLET + INTEGRAT A MAIN**; QA real d'entorn **PENDENT**; **VALIDAT A HOSTING / DESPLEGAT = NO**. `SIF_UC091_GROUP_LOCKED_PREFLIGHT_ENABLED` no s'ha activat; cap migració SQL s'ha executat, no hi ha hagut SMTP ni cobrament. L'apartat «merge pendent» anterior descriu l'estat de la candidata *abans* d'aquesta fusió i queda superat per aquest resultat amb SHA verificat.
