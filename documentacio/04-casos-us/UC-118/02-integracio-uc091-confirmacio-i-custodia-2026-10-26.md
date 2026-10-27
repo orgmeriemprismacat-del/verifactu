@@ -197,6 +197,21 @@ S'han corregit les fixtures fake-`mysqli` antigues que simulaven erròniament EO
 
 **Continua NO-GO:** `main` és divergent, pendent de reconciliació selectiva; falta l'execució del gate natiu complet, MySQL8 RR amb dues connexions/editor de tarifes i phantoms, diagnòstic i precedència de `descomptes_grup.CURS/MES`, secret/migració UC-091, HTTP/CSRF/recuperació, SMTP/outbox i E2E WEB→PAY→SIF. El bloqueig de l'edició no decideix la política comercial ni qualifica receptors fiscals. Cap fusió a `main`, DDL, FTP, flags, correu real, Redsys o AEAT.
 
+
+## Continuació 27/10/2026 — SMTP i token de confirmació validats abans d'IDPAG
+
+**Codi implementat només a PR DRAFT #1328, mai a `main` ni al hosting.** Dues lectures residuals insegures de credencials SMTP i la generació no comprovada del token legacy podien fallar quan ja s'havia consumit una reserva d'IDPAG o després del COMMIT. Es manté el mateix contracte de correus, destinatari fiscal, idempotència UC107 i identificador de confirmació V1.
+
+- `web/inc/Uc118GroupConfirmationKeyReader.php`, ja publicat al HEAD anterior, obliga a llegir **una sola** clau `keyEncriptar` activa, amb `LIMIT 2` i final `fetch()===null`; el writer ho fa **abans de claim UC107 i IDPAG**. Aquest tall l'ha incorporat al gate i al manifest WEB, sense duplicar el codi d'altres fronts.
+- `web/inc/Uc118GroupSmtpCredentialsReader.php`: llegeix en **un sol SELECT**, `LIMIT 3`, els dos tipus originals `autentificacioInscripcioCopiaInscripcions` i `autentificacioInscripcio`. Rebutja configuració absent, duplicada, incompleta o lectura SQL parcial, inclòs `fetch()===false` amb `errno=0`. Preserva exactament la posició dels tres camps ja consumits pel writer. `web/DescompteGrup.php` substitueix el prepared statement llegat reexecutat i elimina el SELECT addicional **després de COMMIT**; els deu constructors SMTP continuen únicament després del COMMIT, amb `SMTP_ACCEPTED` o `REVIEW_REQUIRED`.
+- `web/inc/Uc118GroupLegacyConfirmationEncoder.php`: verifica OpenSSL i prepara un IV aleatori criptogràfic de 16 bytes **abans de claim/IDPAG**. Després de reservar el mateix IDPAG, `issue()` comprova el ciphertext i crea el bearer V1 en el format original `base64(IV || HMAC-SHA256(ciphertext) || AES-128-CBC(ciphertext))`. No crea `gp2`, no canvia el secret d'entorn, ni el journal, ni la ruta de PAY. Un error criptogràfic rebutja explícitament la creació d'un token aparentment vàlid.
+- `scripts/uc118-uc091-native-gate.cjs` incorpora el lint PHP i els executors nous, i `web/tests/uc118_group_locked_price_wiring_test.cjs` comprova l'ordre estricte: credencials → clau → IV → UC107/IDPAG → token V1 → registre/COMMIT → SMTP. **No acredita l'execució del gate complet**.
+- Manifest WEB: **137 `webFiles` / 698 `webRuntimeFiles`, zero duplicats**; el canvi correspon només al canal WEB.
+
+**Proves nadiues PHP locals en aïllament:** `php -n` dels fakes de clau, edició i SMTP, i `php` del generador del token: **16 + 31 + 24 + 25 = 96/96 PASS**, sense BD real ni correus. `php -l` dels helpers/tests nous: PASS. Els SHA dels PHP i dels tests provats coincideixen exactament amb GitHub. Revisió estructural complementària del wiring actual **12/12**, sense executar Node natiu ni el monòlit PHP complet. Les proves del token verifiquen decodificació, HMAC, AES i compatibilitat byte per byte amb el format preexistent, sobre claus i IDs exclusivament sintètics.
+
+**NO-GO explícit:** falta `php -l web/DescompteGrup.php`, gate Node/PHP complet, MySQL8 amb concurrència real, diagnòstic de trams `CURS/MES`, secret HMAC i DDL UC091, prova HTTP/CSRF, recuperació després de timeout, volum i outbox SMTP, connexió WEB-DEV→PAY-DEV→SIF, validació fiscal i reconciliació amb `main`. No hi ha DDL aplicat, FTP, flags activats, SMTP real, Redsys, AEAT, fusió ni desplegament.
+
 ## Continuació 27/10/2026 — immutabilitat acadèmica des del GET visible fins al POST i el COMMIT
 
 **Implementat exclusivament en la branca filla** `fix/uc118-academic-get-post-freeze-20261027`, derivada de la candidata DRAFT #1328 (`f0ba8553ef9b04aa413ec2e88d067c4d4bbb9248`). **No és a `main`, no s'ha fusionat ni desplegat.**

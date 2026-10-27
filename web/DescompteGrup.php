@@ -1948,30 +1948,15 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		//buscar el username i el password d'autentificació de prisma
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-
-		$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$usernameInsc = $autentificacioInscripcio[0];
-		$passwordInsc = $autentificacioInscripcio[1];
-		$nameUserInsc = $autentificacioInscripcio[2];
-
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$nameUser = $autentificacioInscripcio[2];
-
-		$connexio->closeStmt();
+		// Both active SMTP identities must be read once and validated before
+		// any UC107 receipt claim or IDPAG reservation. Keep legacy fields.
+		require_once __DIR__ . '/inc/Uc118GroupSmtpCredentialsReader.php';
+		$uc118SmtpConfig = Uc118GroupSmtpCredentialsReader::read($connexio->connexio);
+		[$usernameInsc, $passwordInsc, $nameUserInsc] =
+			$uc118SmtpConfig['autentificacioInscripcioCopiaInscripcions'];
+		[$username, $password, $nameUser] =
+			$uc118SmtpConfig['autentificacioInscripcio'];
+		unset($uc118SmtpConfig);
 
       // echo "autentificacioInscripcioCopiaInscripcions<br />";
 		/* ######################################################################### */
@@ -2031,6 +2016,10 @@ class DescompteGrup {
 		// confirmation secret is absent, ambiguous or partially read.
 		require_once __DIR__ . '/inc/Uc118GroupConfirmationKeyReader.php';
 		$keyEncr = Uc118GroupConfirmationKeyReader::read($connexio->connexio);
+		// Verify OpenSSL and obtain a strong random IV before reserving IDPAG.
+		// Its bytes are consumed only once by the eventual V1 journal token.
+		require_once __DIR__ . '/inc/Uc118GroupLegacyConfirmationEncoder.php';
+		$uc118ConfirmationIv = Uc118GroupLegacyConfirmationEncoder::prepareIv();
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
 			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);
@@ -2051,12 +2040,10 @@ class DescompteGrup {
 		// It is returned to the existing /descompte-curs-grup/confirmacio/
 		// browser and kept in group_enrollment_attempts.RETURN_TOKEN.
 		// Do NOT replace it with gp2: that confirmation consumer is separate.
-		$cipher = "AES-128-CBC";
-		$ivlen = openssl_cipher_iv_length($cipher);
-		$iv = openssl_random_pseudo_bytes($ivlen);
-		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-		$hashIdPag = base64_encode($iv . $hmac . $ciphertext_raw);
+		$hashIdPag = Uc118GroupLegacyConfirmationEncoder::issue(
+			$idPag, $keyEncr, $uc118ConfirmationIv
+		);
+		unset($uc118ConfirmationIv);
 
 		// Only the PAY *payment invitation link* is eligible for gp2.
 		// This keeps the confirmation and idempotent enrollment journal stable.
@@ -2630,18 +2617,9 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		//buscar el username i el password d'autentificació de prisma
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$connexio->closeStmt();
+		// Reuse the same validated SMTP identity after COMMIT. A fresh
+		// unchecked params read could switch accounts or fail after the
+		// enrollment is already durable; mail failure remains REVIEW_REQUIRED.
 
 		/* ############# Envio el missatge llarg a la persona de contacte ############# */
 		$nomFromHead = $nameUser;
