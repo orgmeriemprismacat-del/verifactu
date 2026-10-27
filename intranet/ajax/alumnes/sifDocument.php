@@ -108,6 +108,14 @@ try {
     }
     if ($bytes === '' || strlen($bytes) > 20971520) throw new RuntimeException('Invalid document response size', 502);
 
+    // UC-080 defense in depth: headers from PAY alone cannot prove that its
+    // response bytes are PDF. Do not hand mismatched or synthetic content to
+    // a browser even if MIME, type and document ID claim a valid PDF.
+    // Authoritative custody/hash/audit remain on PAY (UC-078/080).
+    if (!str_starts_with($bytes, '%PDF-')) {
+        throw new RuntimeException('Invalid fiscal PDF signature', 502);
+    }
+
     $filename = 'factura-document-' . $documentId . '.pdf';
     $upstreamDisposition = trim((string) ($headers['content-disposition'] ?? ''));
     if ($upstreamDisposition !== ''
