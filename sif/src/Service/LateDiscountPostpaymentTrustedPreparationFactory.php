@@ -18,6 +18,39 @@ namespace Prisma\Sif\Service;
 final class LateDiscountPostpaymentTrustedPreparationFactory
 {
     /**
+     * Complete backend composition for a reviewed documentary UC090 case.
+     * The upload, attachment, and explicit human review MUST already be
+     * durably confirmed in SIF under separate grants. No synthetic callback
+     * is accepted and no POST flags establish eligibility.
+     *
+     * @param array{actor_id:string,roles:list<string>} $reviewer Signed HMAC actor.
+     * @param list<string> $approvalRoles @param list<string> $priceRoles
+     * @param list<string> $attachRoles @param list<string> $reviewRoles
+     */
+    public static function withStoredHumanReview(
+        array $reviewer, array $approvalRoles, array $priceRoles,
+        array $attachRoles, array $reviewRoles,
+        DiscountEvidencePrivateStorage $storage
+    ): LateDiscountPostpaymentEvidencePreparationService {
+        if (!is_array($reviewer['roles'] ?? null)
+            || !array_is_list($reviewer['roles']) || $reviewRoles === []
+            || $attachRoles === []) {
+            throw new \DomainException('UC090 signed reviewer or documentary roles unavailable.');
+        }
+        $journal = new LateDiscountPostpaymentProofCaseJournal(
+            $storage, $attachRoles, $reviewRoles,
+            new LateDiscountPostpaymentPriceAuthorizationJournal($priceRoles)
+        );
+        $roles = $reviewer['roles'];
+        return self::make(
+            $reviewer, $approvalRoles, $priceRoles,
+            static fn(\PDO $db,array $intake,array $rule,array $price,string $actor):array =>
+                $journal->readForPreparation($db,$intake,$rule,$price,$actor,$roles),
+            $storage
+        );
+    }
+
+    /**
      * @param array{actor_id:string,roles:list<string>} $reviewer Signed HMAC actor.
      * @param list<string> $approvalRoles Current case-grant role policy.
      * @param list<string> $priceRoles Explicit historical price-authorizer roles.
