@@ -25,13 +25,17 @@ final class Uc118GroupCurrentPriceGuard
             'SELECT ID_PREU FROM curs WHERE CURS = ? AND ANY = ? AND MES = ? AND PUBLIC = 1 ' .
             "AND ESTAT NOT IN ('0','T') LIMIT 2" . $lockSuffix,
             'sis', [$course, $year, $edition], 1);
-        if (count($courseRows) !== 1 || !ctype_digit((string) $courseRows[0][0])) {
+        if (count($courseRows) !== 1) {
             throw new RuntimeException('UC118_GROUP_COURSE_NOT_AVAILABLE');
         }
-        $priceId = (int) $courseRows[0][0];
-        if ($priceId <= 0) {
+        $priceRaw = $courseRows[0][0];
+        if ((!is_string($priceRaw) && !is_int($priceRaw))
+            || preg_match('/^[1-9][0-9]*$/D', (string) $priceRaw) !== 1
+            || (string) (int) $priceRaw !== (string) $priceRaw) {
+            // Never wrap an invalid/overflowed ID_PREU into a different tariff.
             throw new RuntimeException('UC118_GROUP_PRICE_SOURCE_INVALID');
         }
+        $priceId = (int) $priceRaw;
 
         $baseRows = $this->rows($db,
             'SELECT IMPORT FROM preu WHERE ID = ? AND DATAI <= CURRENT_TIMESTAMP '
