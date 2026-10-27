@@ -7,12 +7,12 @@ require_once __DIR__ . '/../inc/Uc118GroupCurrentPriceGuard.php';
 final class Uc118FakePriceDb
 {
     public array $calls = [];
-    public function __construct(private array $answers) {}
+    public function __construct(private array $answers, public array $fetchFaults = []) {}
     public function prepare(string $query): Uc118FakePriceStatement
     {
         $step = count($this->calls);
         $this->calls[] = ['query'=>$query, 'types'=>null, 'params'=>[]];
-        return new Uc118FakePriceStatement($this, $step, $this->answers[$step] ?? []);
+        return new Uc118FakePriceStatement($this, $step, $this->answers[$step] ?? [], $this->fetchFaults[$step] ?? []);
     }
     public function storeArgs(int $i, string $types, array $args): void
     {
@@ -26,7 +26,7 @@ final class Uc118FakePriceStatement
     private array $bound = [];
     private int $cursor = 0;
     private bool $closed = false;
-    public function __construct(private Uc118FakePriceDb $db, private int $step, private array $rows) {}
+    public function __construct(private Uc118FakePriceDb $db, private int $step, private array $rows, private array $faults = []) {}
     public function bind_param(string $types, &...$params): bool
     {
         $this->db->storeArgs($this->step, $types, $params);
@@ -40,7 +40,15 @@ final class Uc118FakePriceStatement
     }
     public function fetch(): ?bool
     {
-        if ($this->cursor >= count($this->rows)) return null;
+        if (($this->faults['false_at'] ?? null) === $this->cursor) {
+            ++$this->cursor;
+            $this->errno = (int) ($this->faults['false_errno'] ?? 0);
+            return false;
+        }
+        if ($this->cursor >= count($this->rows)) {
+            $this->errno = (int) ($this->faults['eof_errno'] ?? 0);
+            return null;
+        }
         $row = $this->rows[$this->cursor++];
         foreach ($row as $i => $value) { $this->bound[$i] = $value; }
         return true;
@@ -167,5 +175,23 @@ assertUc118(raisesUc118(
     'UC118_GROUP_OFFER_STALE'
 ), 'different price category requires renewed acceptance despite equal money');
 assertUc118($otherEdition->calls[0]['params'] === ['CURS-A',2026,'11'], 'new edition lookup stays exact');
+// All three authoritative source reads require a true null EOF; false is
+// a database failure even when mysqli_stmt::errno was unexpectedly left 0.
+$goodRows = [[['15','30']], [['100.00']], [['TOTS','TOTS','3','0','79.99']]];
+foreach ([0=>'course',1=>'base',2=>'tier'] as $stage=>$label) {
+    foreach ([0,1] as $at) {
+        $faultDb = new Uc118FakePriceDb($goodRows,[$stage=>['false_at'=>$at,'false_errno'=>0]]);
+        assertUc118(raisesUc118(
+            fn()=>$guard->loadCurrent($faultDb,'CURS-A',2026,'10',4,$at===1),
+            'UC118_GROUP_PRICE_READ_FAILED'
+        ),'false mysqli fetch must reject '.$label.' at position '.$at);
+    }
+    $faultDb = new Uc118FakePriceDb($goodRows,[$stage=>['eof_errno'=>2013]]);
+    assertUc118(raisesUc118(
+        fn()=>$guard->loadCurrent($faultDb,'CURS-A',2026,'10',4,true),
+        'UC118_GROUP_PRICE_READ_FAILED'
+    ),'errored null EOF must reject '.$label);
+}
+
 echo "UC-118 group price reader fake DB: $passes PASS, $fails FAIL (no MySQL)\n";
 exit($fails ? 1 : 0);
