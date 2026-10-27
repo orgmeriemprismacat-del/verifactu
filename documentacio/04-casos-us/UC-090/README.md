@@ -1,5 +1,9 @@
 # UC-090 — Descompte validat després de la compra
 
+## 27/10/2026 · Unicitat entre fraccions i procedència de la concessió
+
+[Dossier 15 — sol·licitud → concessió](15-procedencia-sollicitud-concessio-2026-10-27.md): una matrícula i un tipus de descompte tenen un únic origen comercial, independent del nombre de CHARGE; s'ha afegit una restricció SQL i un test de segona fracció (**32 PASS locals sobre l'intake**). Nous lectors/guards i taula de link 1:1 permeten associar de manera immutable una petició de Secretaria amb una concessió **aprovada per una font diferent i fiable**; no converteixen una petició en descompte aprovat. El test del nou enllaç està **versionat però encara no executat**. **P0-A continua parcial, PR #1295 DRAFT/NO-GO, migracions no aplicades.**
+
 ## 27/10/2026 · Tramitació de sol·licituds postcobrament des de Secretaria
 
 [Dossier 14 — registre i recuperació de sol·licituds](14-intake-secretaria-postcobrament-2026-10-27.md) i [evidència exacta local](../../05-proves-i-evidencies/UC-090/2026-10-27-secretaria-intake-local.md): nou circuit **Intranet (sessió/rol/CSRF) → HMAC/HTTPS PAY-DEV → SIF CHARGE/atribucions → journal pendent**, amb SQL additiu preparat, reintent segur i consulta d'estat per UUID. **31 PASS SIF + 12 PASS client, 8 lints PHP i JS check**, sense MySQL/HTTP real.
