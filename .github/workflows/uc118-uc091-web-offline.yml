@@ -1,0 +1,36 @@
+name: UC118 UC091 WEB safe offline gate (draft only)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uc118-web-offline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-node-no-effects:
+    name: PHP 8.4 lint + pure WEB/UC091 and Node contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout candidate only
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: PHP 8.4 no database services
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, mbstring
+          coverage: none
+      - name: Node.js 22 for source contracts
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Require the native local gate before any release
+        run: test -f scripts/uc118-uc091-native-gate.cjs
+      - name: UC118 / UC091 offline-only native gate
+        run: node scripts/uc118-uc091-native-gate.cjs

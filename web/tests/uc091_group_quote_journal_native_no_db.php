@@ -19,8 +19,8 @@ final class mysqli
     public string $groupPayload = 'ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff';
     public int $idpag = 77;
     public string $clock = '2026-10-24 12:00:00';
-    public array $editionRows = [['33','120.00','2026-01-01',null]];
-    public array $tierRows = [['33','3','4','100.00','2026-01-01',null]];
+    public array $editionRows = [['33','30','120.00','2026-01-01',null]];
+    public array $tierRows = [['33','TOTS','TOTS','3','4','100.00','2026-01-01',null]];
     public array $members = [
         [101, 'G01', 2026, '10', 'G', '0', '100.00'],
         [102, 'G01', 2026, '10', 'G', '0', '100.00'],
@@ -41,6 +41,7 @@ final class mysqli
 final class Uc091JournalFixtureStmt
 {
     public int $affected_rows = 0;
+    public int $errno = 0;
     private array $rows = [];
     private array $params = [];
     private array $resultBindings = [];
@@ -94,9 +95,9 @@ final class Uc091JournalFixtureStmt
         foreach ($args as &$a) $this->resultBindings[] =& $a;
         return true;
     }
-    public function fetch(): bool
+    public function fetch(): ?bool
     {
-        if ($this->position >= count($this->rows)) return false;
+        if ($this->position >= count($this->rows)) return null;
         foreach ($this->rows[$this->position++] as $k => $v) $this->resultBindings[$k] = $v;
         return true;
     }
@@ -111,7 +112,7 @@ $rows = [[
     'ID_PREU' => 33, 'NUM_ALUMN_MIN' => 3, 'NUM_ALUMN_MAX' => 4,
     'PREU' => '100.00', 'DATAI' => '2026-01-01', 'DATAF' => null
 ]];
-$quote = Uc091GroupTierQuotePolicy::resolve(33, 3, '120.00', '2026-01-01', null, $rows, '2026-10-24 12:00:00');
+$quote = Uc091GroupTierQuotePolicy::resolve(33, 3, '120.00', '2026-01-01', null, $rows, '2026-10-24 12:00:00', ['course'=>'G01','edition'=>'10','hours'=>'30']);
 $quote['edition'] = ['course_code' => 'G01', 'year' => 2026, 'month' => '10', 'id_preu' => 33];
 $quote['group_payload_sha256'] = str_repeat('f', 64);
 $quote['group_quoted_snapshot_sha256'] = str_repeat('c', 64);
@@ -269,7 +270,7 @@ $case('bridge-rejects-changed-member-payload-before-SQL', static function() use 
 $case('bridge-rejects-tariff-change-before-journal', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
     $db = new mysqli();
     $token = Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
-    $db->tierRows[0][3] = '95.00';
+    $db->tierRows[0][5] = '95.00';
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow));
     if ($db->frozen !== null) throw new RuntimeException('Changed tariff was staged');
     });
@@ -280,7 +281,7 @@ $case('bridge-denies-unpublished-edition', static function() use ($quote,$key,$t
     if($db->frozen!==null)throw new RuntimeException('Unavailable edition reached journal');
 });
 $case('bridge-denies-overlapping-active-tier', static function() use ($quote,$key,$testSession,$testSecret,$testNow,$reject) {
-    $db=new mysqli();$db->tierRows[]=['33','3','4','100.00','2026-01-01',null];
+    $db=new mysqli();$db->tierRows[]=['33','TOTS','TOTS','3','4','100.00','2026-01-01',null];
     $token=Uc091GroupQuoteAcceptance::issue($quote,$key,$testSession,$testSecret,$testNow);
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted($db,77,$key,$quote,[101,102,103],$token,$testSession,$testSecret,$testNow));
     if($db->frozen!==null)throw new RuntimeException('Overlapping tier reached journal');

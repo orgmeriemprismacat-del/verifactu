@@ -127,10 +127,18 @@ final class Uc091GroupTierQuoteJournal
             if (!$stmt->execute()) {
                 throw new RuntimeException('UC-091 transaction preflight failed');
             }
-            $stmt->bind_result($state, $isolation);
-            if (!$stmt->fetch() || strtoupper((string) $state) !== 'ACTIVE'
+            if (!$stmt->bind_result($state, $isolation)) {
+                throw new RuntimeException('UC-091 transaction preflight binding failed');
+            }
+            $first = $stmt->fetch();
+            if ($first !== true || $stmt->errno !== 0
+                || strtoupper((string) $state) !== 'ACTIVE'
                 || strtoupper(str_replace(' ', '-', (string) $isolation)) !== 'REPEATABLE-READ') {
                 throw new DomainException('UC-091 requires an active REPEATABLE READ WEB enrollment transaction');
+            }
+            // mysqli_stmt::fetch() returns null at clean EOF and false on error.
+            if ($stmt->fetch() !== null || $stmt->errno !== 0) {
+                throw new RuntimeException('UC-091 transaction preflight incomplete');
             }
         } finally {
             $stmt->close();
@@ -145,21 +153,27 @@ final class Uc091GroupTierQuoteJournal
         // DescompteGrup::enviarDades(). No standalone quote without enrollment.
         $stmt = $db->prepare(
             'SELECT IDPAG, PAYLOAD_SHA256 FROM group_enrollment_attempts '
-            . 'WHERE REQUEST_KEY = ? FOR UPDATE'
+            . 'WHERE REQUEST_KEY = ? LIMIT 2 FOR UPDATE'
         );
         if (!$stmt) {
             throw new RuntimeException('UC-091 enrollment journal linkage unavailable');
         }
         try {
-            $stmt->bind_param('s', $requestKey);
-            if (!$stmt->execute()) {
+            if (!$stmt->bind_param('s', $requestKey) || !$stmt->execute()) {
                 throw new RuntimeException('UC-091 enrollment journal lookup failed');
             }
-            $stmt->bind_result($actualIdpag, $actualPayloadHash);
-            if (!$stmt->fetch() || (string) $actualIdpag !== (string) $idpag
+            if (!$stmt->bind_result($actualIdpag, $actualPayloadHash)) {
+                throw new RuntimeException('UC-091 enrollment journal binding failed');
+            }
+            $first = $stmt->fetch();
+            if ($first !== true || $stmt->errno !== 0
+                || (string) $actualIdpag !== (string) $idpag
                 || !is_string($payloadHash) || !is_string($actualPayloadHash)
                 || !hash_equals($actualPayloadHash, $payloadHash)) {
                 throw new DomainException('UC-091 quote has no matching group enrollment journal');
+            }
+            if ($stmt->fetch() !== null || $stmt->errno !== 0) {
+                throw new RuntimeException('UC-091 incomplete enrollment journal result');
             }
         } finally {
             $stmt->close();
@@ -178,14 +192,15 @@ final class Uc091GroupTierQuoteJournal
             throw new RuntimeException('UC-091 group member lock query unavailable');
         }
         try {
-            $stmt->bind_param('i', $idpag);
-            if (!$stmt->execute()) {
+            if (!$stmt->bind_param('i', $idpag) || !$stmt->execute()) {
                 throw new RuntimeException('UC-091 group member lock read failed');
             }
-            $stmt->bind_result($id, $course, $year, $month, $kind, $status, $enrollmentPrice);
+            if (!$stmt->bind_result($id, $course, $year, $month, $kind, $status, $enrollmentPrice)) {
+                throw new RuntimeException('UC-091 group member lock binding failed');
+            }
             $ids = [];
             $edition = $sealed['edition'];
-            while ($stmt->fetch()) {
+            while (($fetched = $stmt->fetch()) === true) {
                 if ((!is_int($id) && !is_string($id))
                     || preg_match('/^[1-9][0-9]*$/D', (string) $id) !== 1
                     || (string) (int) $id !== (string) $id
@@ -196,11 +211,15 @@ final class Uc091GroupTierQuoteJournal
                     || !in_array((string) $status, ['0','1','M'], true)
                     || self::exactMoney($enrollmentPrice) !== ($sealed['participant']['TOTAL'] ?? null)
                     || isset($ids[(int) $id])
-                    || count($ids) >= 2000
+                    || count($ids) >= 500
                 ) {
                     throw new DomainException('UC-091 invalid group member or edition');
                 }
                 $ids[(int) $id] = true;
+            }
+            // An incomplete fetch is not proof of a sealed group.
+            if ($fetched !== null || $stmt->errno !== 0) {
+                throw new RuntimeException('UC-091 incomplete group member lock read');
             }
         } finally {
             $stmt->close();
@@ -230,24 +249,33 @@ final class Uc091GroupTierQuoteJournal
     {
         $stmt = $db->prepare(
             'SELECT REQUEST_KEY, SNAPSHOT_SHA256, SNAPSHOT_JSON '
-            . 'FROM uc091_group_quote_snapshot WHERE IDPAG = ? AND REVISION = 1 FOR UPDATE'
+            . 'FROM uc091_group_quote_snapshot WHERE IDPAG = ? AND REVISION = 1 LIMIT 2 FOR UPDATE'
         );
         if (!$stmt) {
             throw new RuntimeException('UC-091 quote journal lookup unavailable');
         }
         try {
-            $stmt->bind_param('i', $idpag);
-            if (!$stmt->execute()) {
+            if (!$stmt->bind_param('i', $idpag) || !$stmt->execute()) {
                 throw new RuntimeException('UC-091 quote journal lookup failed');
             }
-            $stmt->bind_result($request, $hash, $json);
-            if (!$stmt->fetch()) {
+            if (!$stmt->bind_result($request, $hash, $json)) {
+                throw new RuntimeException('UC-091 quote journal binding failed');
+            }
+            $first = $stmt->fetch();
+            if ($first === null && $stmt->errno === 0) {
                 return null;
+            }
+            if ($first !== true || $stmt->errno !== 0) {
+                throw new RuntimeException('UC-091 quote journal result unavailable');
             }
             if (!is_string($request) || !is_string($hash) || !is_string($json)) {
                 throw new DomainException('UC-091 corrupted quote journal record');
             }
-            return [$request, $hash, $json];
+            $row = [$request, $hash, $json];
+            if ($stmt->fetch() !== null || $stmt->errno !== 0) {
+                throw new RuntimeException('UC-091 incomplete or ambiguous quote journal');
+            }
+            return $row;
         } finally {
             $stmt->close();
         }

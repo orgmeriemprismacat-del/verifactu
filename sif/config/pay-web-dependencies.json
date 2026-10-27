@@ -79,5 +79,14 @@
   "inc/PayPackStatusClient.php",
   "ajax/consultar_estat_pagament_pack.php",
   "js1619773569/pay-pack-return.js",
-  "respostaPagamentPack.php"
+  "respostaPagamentPack.php",
+  "inc/GroupEnrollmentConfirmation.php",
+  "inc/Uc087GroupStudentDocument.php",
+  "inc/Uc087LegacyStudentAccount.php",
+  "inc/Uc087StudentDocument.php",
+  "inc/Uc087EnrollmentSchemaGuard.php",
+  "inc/Uc118GroupTierScopeGuard.php",
+  "inc/Uc118Uc091GroupHandoff.php",
+  "inc/Uc091GroupTierQuoteReader.php",
+  "inc/Uc091GroupTierQuotePolicy.php"
 ]

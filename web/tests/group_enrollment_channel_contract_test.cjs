@@ -9,7 +9,7 @@ const js = read('web/js1619773569/mostrarDescompteGrup.min.js');
 const css = read('web/css1619773569/descompte-grup.min.css');
 const routes = read('web/.htaccess');
 assert.ok(css.length > 1000, 'GRUP CSS real required');
-assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=idpag886-1/);
+assert.match(page, /mostrarDescompteGrup\.min\.js\?ver=uc118-uc091-uc087-recovery-20261027/);
 assert.doesNotMatch(page, /https:\/\/www\.prisma\.cat\//, 'WEB page must not use PROD assets');
 assert.match(routes, /THE_REQUEST[\s\S]{0,100}pagina_descompte_grup/, 'Direct PHP guard must not break friendly rewrite');
 assert.match(routes, /\^descompte-curs-grup \/pagina_descompte_grup\.php/);
@@ -52,5 +52,8 @@ for (const request of [add, submitJs]) {
     assert.match(request, /method: "POST"/);
     assert.match(request, /csrf_token: \$\("#grup-inscripcio-csrf"\)\.val\(\)/);
 }
+assert.match(js, /uc091_quote_token: uc091QuoteToken/);
+assert.match(js, /quote_token: uc118QuoteToken/);
+assert.match(js, /PrismaPay\.url\('\/descompte-curs-grup\/confirmacio\/'\)/);
 assert.doesNotMatch(js, /https:\/\/www\.prisma\.cat\//);
 console.log('UC-015 GROUP WEB channel static contract PASS; no real MySQL/SMTP/HTTP.');
