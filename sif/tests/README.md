@@ -1,5 +1,9 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-058 · ACK transaccional de requeue/conciliació (27/10/2026)
+
+`php sif/tests/run-uc058-operator-transaction-fences-no-db.php` conté regressions amb PDO fals per al reintent pre-SMTP i la conciliació manual d'acceptació: `BEGIN` fals/amb excepció després d'obrir transacció, `COMMIT` fals/amb excepció, camí confirmat i UUID no canònics rebutjats abans de SQL. Cap correu, BD ni cobrament real. El CLI valida també l'UUID de `--attempt` i evita canvis d'estat en modes contradictoris. `php sif/tests/run-uc058-implementation-offline.php` inclou **17 suites preparades**; encara **no executades sobre checkout complet de la candidata #1331**. L'acceptació conjunta MySQL8/HTTP/SMTP/DEV continua a [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). No activar flags ni merge/deploy per aquestes verificacions de codi.
+
 ## UC-006 — baixa econòmica i recuperació (27/10/2026)
 
 `php sif/tests/run-uc006-cancellation-replay-no-db.php` executa 23 mètodes de
