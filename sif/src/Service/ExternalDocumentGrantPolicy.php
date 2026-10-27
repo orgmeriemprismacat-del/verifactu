@@ -48,7 +48,7 @@ final class ExternalDocumentGrantPolicy
         // The grant record is bound to one canonical subject, verification
         // receipt, fiscal invoice and document. In particular, a participant
         // in a company-funded enrollment does NOT receive its company invoice.
-        if (($grant['STATUS'] ?? null) !== 'ACTIVE'
+        if ($documentId <= 0 || $invoiceUuid === '' || ($grant['STATUS'] ?? null) !== 'ACTIVE'
             || ($grant['REVOKED_AT'] ?? null) !== null
             || ($grant['SUBJECT_TYPE'] ?? null) !== $type
             || ($grant['SUBJECT_ID'] ?? null) !== $subject
@@ -79,6 +79,14 @@ final class ExternalDocumentGrantPolicy
         }
         try {
             $expiry = new \DateTimeImmutable($expires, new \DateTimeZone('UTC'));
+            // PHP accepts some invalid calendar dates by normalizing them.
+            // Only the exact persisted UTC timestamp is an acceptable grant.
+            $original = str_contains($expires, '.')
+                ? rtrim(rtrim($expiry->format('Y-m-d H:i:s.u'), '0'), '.')
+                : $expiry->format('Y-m-d H:i:s');
+            if ($original !== $expires) {
+                $this->deny();
+            }
         } catch (\Exception $e) {
             $this->deny();
         }
