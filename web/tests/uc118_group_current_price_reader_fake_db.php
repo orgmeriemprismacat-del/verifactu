@@ -63,15 +63,18 @@ function raisesUc118(callable $test, string $expected): bool
 }
 $guard = new Uc118GroupCurrentPriceGuard();
 $valid = new Uc118FakePriceDb([
-    [['15']], // exact course and edition PRICE ID
+    [['15','30']], // exact course and edition PRICE ID
     [['100.00']], // one current base price
-    [['3', '0', '79.99']], // 0 is open-ended max in legacy WEB
+    [['TOTS','TOTS','3', '0', '79.99']], // 0 is open-ended max in legacy WEB
 ]);
 $offer = $guard->loadCurrent($valid, 'CURS-A', 2026, '10', 4);
 assertUc118($offer === ['priceId'=>15, 'min'=>3, 'max'=>null, 'price'=>'79.99', 'base'=>'100.00'], 'current tier loaded and normalized');
 assertUc118($offer['priceId'] === 15, 'selected edition price category preserved');
 assertUc118(count($valid->calls) === 3, 'exactly three read-only queries');
 assertUc118($valid->calls[0]['types'] === 'sis' && $valid->calls[0]['params'] === ['CURS-A',2026,'10'], 'course id and edition bound');
+assertUc118(str_contains($valid->calls[0]['query'], 'ID_PREU, HORES'), 'course hours read for scoped tier');
+assertUc118(str_contains($valid->calls[2]['query'], 'SELECT CURS, MES, NUM_ALUMN_MIN'), 'tier CURS/MES scope must be read');
+
 assertUc118(str_contains($valid->calls[0]['query'], "ESTAT NOT IN ('0','T')"), 'canceled and closed editions excluded');
 assertUc118($valid->calls[1]['types'] === 'i' && $valid->calls[1]['params'] === [15], 'base price ID bound');
 assertUc118($valid->calls[2]['types'] === 'iii' && $valid->calls[2]['params'] === [15,4,4], 'current member count bound');
@@ -82,7 +85,7 @@ Uc118GroupCurrentPriceGuard::assertSameOffer(
     ['min'=>3, 'max'=>null, 'price'=>'79.99', 'base'=>'100.00'], $offer, 4
 );
 assertUc118(true, 'authoritative current price matches frozen offer');
-$changed = new Uc118FakePriceDb([[['15']], [['100']], [['3','0','79.98']]]);
+$changed = new Uc118FakePriceDb([[['15','30']], [['100']], [['TOTS','TOTS','3','0','79.98']]]);
 assertUc118(raisesUc118(function () use ($guard, $changed) {
     $current = $guard->loadCurrent($changed, 'CURS-A', 2026, '10', 4);
     Uc118GroupCurrentPriceGuard::assertSameOffer(
@@ -95,22 +98,34 @@ $multipleCourses = new Uc118FakePriceDb([[['15'],['16']]]);
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($multipleCourses, 'CURS-A', 2026, '10', 4), 'UC118_GROUP_COURSE_NOT_AVAILABLE'), 'ambiguous editions rejected');
 // The DB tariff identity is an INT, not a best-effort cast of PHP text.
 foreach (['0', '015', '-15', '15e0', '99999999999999999999999999999'] as $badId) {
-    $badDb = new Uc118FakePriceDb([[[$badId]]]);
+    $badDb = new Uc118FakePriceDb([[[$badId,'30']]]);
     assertUc118(raisesUc118(
         fn()=>$guard->loadCurrent($badDb,'CURS-A',2026,'10',4),
         'UC118_GROUP_PRICE_SOURCE_INVALID'
     ), 'malformed or overflowing price ID rejected: '.$badId);
 }
-$duplicateTiers = new Uc118FakePriceDb([[['15']], [['100']], [['3','5','80'],['4','8','80']]]);
+$duplicateTiers = new Uc118FakePriceDb([[['15','30']], [['100']], [['TOTS','TOTS','3','5','80'],['TOTS','TOTS','4','8','80']]]);
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($duplicateTiers, 'CURS-A', 2026, '10', 4), 'UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS'), 'overlapping tiers rejected');
-$missingBase = new Uc118FakePriceDb([[['15']], []]);
+$wrongScope = new Uc118FakePriceDb([[['15','30']], [['100']], [['OTHER','10','3','0','80']]]);
+assertUc118(raisesUc118(
+    fn()=>$guard->loadCurrent($wrongScope,'CURS-A',2026,'10',4),
+    'UC118_GROUP_TIER_SCOPE_MISMATCH'
+), 'other course may not borrow ID_PREU scoped tier');
+$wrongEdition = new Uc118FakePriceDb([[['15','30']], [['100']], [['CURS-A','11','3','0','80']]]);
+assertUc118(raisesUc118(
+    fn()=>$guard->loadCurrent($wrongEdition,'CURS-A',2026,'10',4),
+    'UC118_GROUP_TIER_SCOPE_MISMATCH'
+), 'wrong edition tier must be rejected');
+$validHours = new Uc118FakePriceDb([[['15','30']], [['100']], [['30','10','3','0','80']]]);
+assertUc118($guard->loadCurrent($validHours,'CURS-A',2026,'10',4)['price'] === '80', 'hours-specific scope works');
+$missingBase = new Uc118FakePriceDb([[['15','30']], []]);
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($missingBase, 'CURS-A', 2026, '10', 4), 'UC118_GROUP_BASE_PRICE_AMBIGUOUS'), 'missing base rejected');
-$missingTier = new Uc118FakePriceDb([[['15']], [['100']], []]);
+$missingTier = new Uc118FakePriceDb([[['15','30']], [['100']], []]);
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($missingTier, 'CURS-A', 2026, '10', 4), 'UC118_GROUP_TIER_MISSING_OR_AMBIGUOUS'), 'missing tier rejected');
 assertUc118(raisesUc118(fn()=>$guard->loadCurrent($valid, 'CURS-A', 2026, '10', 2), 'UC118_GROUP_COURSE_SCOPE_INVALID'), 'less than three rejected before DB');
 // Final transaction mode must lock each source (course, base and tier),
 // whereas the pre-SMTP read must remain nonlocking.
-$locked = new Uc118FakePriceDb([[['15']], [['100.00']], [['3','0','79.99']]]);
+$locked = new Uc118FakePriceDb([[['15','30']], [['100.00']], [['TOTS','TOTS','3','0','79.99']]]);
 $lockedOffer = $guard->loadCurrent($locked, 'CURS-A', 2026, '10', 4, true);
 assertUc118($lockedOffer === $offer, 'locked recheck yields same offer');
 assertUc118(count($locked->calls) === 3, 'locked recheck visits three sources');
@@ -120,14 +135,14 @@ assertUc118(str_contains($locked->calls[2]['query'], 'FOR UPDATE'), 'group tier 
 assertUc118(!str_contains($valid->calls[0]['query'], 'FOR UPDATE'), 'preflight course not locked');
 assertUc118(!str_contains($valid->calls[1]['query'], 'FOR UPDATE'), 'preflight base not locked');
 assertUc118(!str_contains($valid->calls[2]['query'], 'FOR UPDATE'), 'preflight tier not locked');
-$lockedStale = new Uc118FakePriceDb([[['15']], [['100.00']], [['3','0','79.98']]]);
+$lockedStale = new Uc118FakePriceDb([[['15','30']], [['100.00']], [['TOTS','TOTS','3','0','79.98']]]);
 assertUc118(raisesUc118(function () use ($guard, $lockedStale) {
     $lockedPrice = $guard->loadCurrent($lockedStale, 'CURS-A', 2026, '10', 4, true);
     Uc118GroupCurrentPriceGuard::assertSameOffer(
         ['min'=>3,'max'=>null,'price'=>'79.99','base'=>'100'], $lockedPrice, 4
     );
 }, 'UC118_GROUP_OFFER_STALE'), 'changed tier under final recheck rejected');
-$otherEdition = new Uc118FakePriceDb([[['16']], [['100.00']], [['3','0','79.99']]]);
+$otherEdition = new Uc118FakePriceDb([[['16','30']], [['100.00']], [['TOTS','TOTS','3','0','79.99']]]);
 $nextEditionOffer = $guard->loadCurrent($otherEdition, 'CURS-A', 2026, '11', 4);
 assertUc118($nextEditionOffer['priceId'] === 16, 'next edition preserves a different ID_PREU');
 assertUc118($nextEditionOffer['price'] === $offer['price'], 'two editions may share identical money');
