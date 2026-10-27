@@ -18,6 +18,6 @@ S'aplica la decisió aprovada [DEC-DEV-MAIL-REDIRECT-2026-10-26-01](../../../00-
 
 ## Abast i pendents
 
-Canvis propis de la PR #1188, sense tocar `main`, UC-058, les assignacions PACK/GRUP, `original/` o `codi-drive/`. Sense FTP, migracions, activacions, SMPT real, Secrets de hosting o proves d'HTTP/MySQL.
+Canvis propis de la PR #1188, sense tocar `main`, UC-058, les assignacions PACK/GRUP, `original/` o `codi-drive/`. Sense FTP, migracions, activacions, SMTP real, Secrets de hosting o proves d'HTTP/MySQL.
 
 No es pot marcar la UC global com a **DESENVOLUPAMENT COMPLET** mentre no existeixi una política aprovada i implementada d'autorització de destinataris fiscals reals, el recorregut de lliurament definitiu per als avisos/document/factura, la conciliació de dependències PACK/GRUP i la validació de codi i entorn. Les proves pendents conserven estat **NO EXECUTAT**, mai PASS assumit.
