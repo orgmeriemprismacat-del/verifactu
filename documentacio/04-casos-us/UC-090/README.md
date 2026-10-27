@@ -24,6 +24,14 @@ El worker SMTP exigeix prova privada, mandat i titularitat actuals; commita SEND
 
 **Encara queden mancances de codi reals**, no sols proves: REFUND canònic amb banc confirmat i expedient de retorn, casos de fraccions/multifactura/multipagador, conciliació de dependències UC074/UC005 i totes les portes WEB/PAY al main vigent. No hi ha autorització de cutover ni fusió a main.
 
+## Continuació del 27/10 · devolució confirmada externament
+
+Nou [dossier 31 — evidència bancària Ed25519 i liquidació UC028](31-refund-extern-signat-liquidacio-2026-10-27.md). Aquest tram **no dona ordres al banc**: únicament importa un comprovant de sortida real signat per un col·lector independent, amb consentiment REFUND previ i mateixa matrícula, import, factura i pagador. Un CLI privat DEV importa l'ACK, i l'API interna HMAC + pantalla de Secretaria poden previsualitzar i confirmar el registre UC028, REFUND_EXIT, procedència, certificat terminal i notificació dins una transacció. La recuperació usa el mateix UUID de la confirmació externa, sense tornar a registrar moviment.
+
+S'ha incorporat sense modificar-lo el `CreditCreationSourceResolver.php` canònic de main (blob `73031e6845221656d0966ed57c1bf6110f6c7249`) perquè la branca el cridava però no el contenia. El nou codi conserva l'àmbit **F1 únic del preu complet i titular directe**. La migració 000103, la nova acció de grant `UC090_SETTLE_REFUND`, els flags i la clau pública es troben preparats però no aplicats ni activats. El banc/col·lector extern encara requereix la seva font operativa i custòdia real.
+
+Els tres nous tests de firma Ed25519, política HTTP i client HMAC estan **versionats però no executats** en aquesta sessió, ni es disposa de proves de registre/rollback amb MySQL8. No sumar-los als 35 PASS simulats de notificacions d'un tall anterior ni declarar verificació global.
+
 ## Mancances de codi que continuen obertes
 
 | Bloc | Estat real |
@@ -32,7 +40,7 @@ El worker SMTP exigeix prova privada, mandat i titularitat actuals; commita SEND
 | P0-B, enllaços WEB/PAY | Falta consolidar i comprovar tots els productors CURS/PACK/GRUP amb els guards canònics actuals. |
 | P0-C, dret econòmic | Falta la conciliació liquidable després de la correcció, per lots/pagador i N:M, sense atribuir el preu complet d'un curs a una factura parcial. |
 | P0-D, fiscalitat | Nou recorregut executable F1 simple i contracte complet; classificació sempre humana UC-074. Multifactura/compartit, validació fiscal i integració amb dependències actuals continuen pendents. |
-| P0-E, client i diners | La tria autenticada i el saldo UC-029 per al cas directe F1 estan en branca; falta completar la devolució bancària confirmada i els casos multiorigen/multipagador. |
+| P0-E, client i diners | La tria autenticada, el saldo UC029 i el registre UC028 d’una devolució **ja confirmada externament amb firma independent** existeixen per al cas F1 directe; falten el col·lector bancari operatiu, altres fonts de pagador i els casos multiorigen/multipagador. |
 | Notificacions | Worker SMTP, comprovació de mandat, plantilla, lot privat i ACK disponibles en branca amb flags OFF; cal completar reconciliació manual de resultats incerts, desplegament i proves amb proveïdor. |
 
 Les proves MySQL, concurrència real, HTTP autenticat al hosting, desplegament, configuració i activació es gestionen separadament de les mancances de codi. No substituir aquestes mancances per un estat «pendent només de proves».
