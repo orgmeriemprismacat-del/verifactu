@@ -47,3 +47,26 @@ candidata, preservació de main concurrent i proteccions del repositori. No GO
 operatiu: gates OFF, cap DDL, desplegament, activació, banc, AEAT ni SMTP.
 L’estat de fusió i SHA efectius es verifiquen a GitHub després de l’operació;
 aquest registre previ no inventa una fusió encara no executada.
+
+
+## Reconciliació final amb UC029a i PR #1353
+
+La PR és https://github.com/orgmeriemprismacat-del/verifactu/pull/1353.
+Main havia avançat amb UC029a/#1351 a `7628fd5ef`; s’ha incorporat i revisat a
+`3ea6e2f6ee4b932205eab2f8f1475e181c8b70bd`. Es conserven íntegres la implementació
+canònica de PaymentRepository (el mateix problema de UUID_CREDIT ja hi estava
+resolt) i el TransactionRunner de la fixture compartida. Les altres modificacions
+UC029 d’alta, els nous tests i tots els canvis de revisió/compensació UC029a es
+conserven. Registre i índex documental contenen les dues entrades.
+
+Proves repetides: **64/64 UC029, 79/79 UC029a, 6/6 UC088**, navegador UC029
+**5/5** i navegador UC029a **45 comprovacions**, sense fallades. PHP lint dels
+**26 fitxers del delta final**: PASS (PaymentRepository ja és exacte a main).
+No se sumen els tests compartits de les dues bateries com si fossin diferents.
+
+Nou main `8ae059020060f2a9bca44a717f84a86c93735762` incorporat a `0285ceef8160b216b16d6980d4707076a0f651af`:
+només set fitxers documentals addicionals, sense canvis executables respecte del
+codi provat. 173 paths de main sense delta UC029 preservats exactament;
+PaymentRepository idèntic a main. La CI observada al cap anterior retornava
+llistes buides de status/workflows; això no és una execució ni un PASS remot.
+Fusió ordinària sobre el SHA de la candidata final, sense override de proteccions.

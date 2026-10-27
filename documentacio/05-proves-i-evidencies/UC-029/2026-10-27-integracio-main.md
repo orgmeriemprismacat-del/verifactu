@@ -82,3 +82,29 @@ com a criteri d’homologació i no s’informa CI verda sense observació remot
 Cap verificació de hosting, activació o desplegament. Els casos d’origen ambigu
 continuen bloquejats, les evidències privades reals pertanyen al procediment
 comptable i les validacions fiscals dels expedients continuen separades.
+
+
+## Tall final: UC029a preservada i main documental posterior
+
+```json
+{
+  "tested_code": "3ea6e2f6ee4b932205eab2f8f1475e181c8b70bd",
+  "main": "8ae059020060f2a9bca44a717f84a86c93735762",
+  "reconciled_head": "0285ceef8160b216b16d6980d4707076a0f651af",
+  "main_paths_preserved_exact": 173,
+  "payment_repository_exact_main": true,
+  "later_updates_documentation_only": true
+}
+```
+
+Resultats executats sobre la composició amb UC029a: 64 PASS/0 FAIL UC029,
+79 passed/0 failed UC029a, 6 passed/0 failed UC088. Navegador: 5 casos UC029
+i 45 comprovacions UC029a, tots correctes. Lint PHP final: 26/26. El delta no
+canvia PaymentRepository respecte del main amb UC029a; preserva la seva mateixa
+solució per reutilitzar l’UUID_CREDIT sense reclamar-lo com a rebut bancari únic.
+La fixture compartida conserva la transacció canònica de main, sense BEGIN duplicat.
+L’última reconciliació i l’addenda d’evidència són només documentals.
+
+PR #1353. No s’acredita CI remota a partir de llistes buides de status/workflows,
+ni s’informa hosting, activació o desplegament. L’estat de fusió efectiu és el
+que retorni GitHub després de l’operació amb SHA esperat.
