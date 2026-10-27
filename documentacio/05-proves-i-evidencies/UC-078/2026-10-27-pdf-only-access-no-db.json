@@ -1,0 +1,70 @@
+{
+  "uc": "UC-078",
+  "date": "2026-10-27",
+  "main_reviewed": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "branch": "audit/uc078-pdf-only-document-delivery-20261027",
+  "scope": "PDF recipient format authorization in signed document download",
+  "environment": "isolated local PHP 8.4.24 CLI; no DB/no HTTP/no network/no secret/no real data",
+  "source_blobs": {
+    "policy_main": "6a98804ccda22444475253631369e042809510ea",
+    "policy_fixed": "f651bb6a810fb224a69090e029a7230f726807d8",
+    "policy_interface": "0078207355e5c70f2a0c8a4f76830e59721c670a",
+    "new_runner": "b4701fd322d44d8479d631f9d3a3121cb6d7601f"
+  },
+  "pre_fix": {
+    "status": "FAIL (expected reproduction)",
+    "source": "exact policy/interface blobs from main",
+    "checks": [
+      "XML with invoice FULL should deny but allowed",
+      "QR with invoice FULL should deny but allowed",
+      "BIN with invoice FULL should deny but allowed",
+      "missing type with invoice FULL should deny but allowed"
+    ],
+    "negative_failures": 4
+  },
+  "after_fix": {
+    "status": "PASS",
+    "command": "php sif/tests/run-uc078-recipient-pdf-only-no-db.php",
+    "passing": 16,
+    "total": 16,
+    "exit_code": 0
+  },
+  "lint": {
+    "status": "PASS",
+    "files": [
+      "sif/src/Contract/DocumentAuthorizationPolicyInterface.php",
+      "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
+      "sif/tests/run-uc078-recipient-pdf-only-no-db.php"
+    ],
+    "passing": 3,
+    "total": 3,
+    "exit_code": 0
+  },
+  "static_checks": {
+    "status": "INSPECTED_NOT_EXECUTED",
+    "items": [
+      "Approved DEC-UC078 PDF+QR only",
+      "HMAC-before-JSON signed entrypoint",
+      "READY|ARCHIVED download gate",
+      "private storage hash and symlink guards",
+      "PAY manifest already contains policy",
+      "QA owned by open PR #1288, not duplicated"
+    ]
+  },
+  "not_executed": [
+    "GitHub Actions job on new branch",
+    "complete checkout PHP suite",
+    "MySQL/locks",
+    "HTTP/HMAC/ACL end-to-end",
+    "host physical permissions",
+    "PDF final independent optical QR",
+    "SMTP/notification",
+    "AEAT",
+    "deployment"
+  ],
+  "deferred": [
+    "physical crash test #696"
+  ],
+  "authorization": "No merge, FTP, flags, migrations, DB mutation, SMTP or deployment authorized",
+  "caution": "Pure test over two exact canonical source files; no claim of complete UC-078 integration verification or hosting PASS"
+}
