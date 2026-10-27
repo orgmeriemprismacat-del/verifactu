@@ -1,0 +1,39 @@
+[PASS] GET rejected before DB with 405
+[PASS] GET response is JSON method error
+[PASS] 131073 byte POST rejected before DB with 413
+[PASS] 131073 byte POST returns bounded JSON failure
+[PASS] 150000 byte POST rejected before DB with 413
+[PASS] 150000 byte POST returns bounded JSON failure
+6 passed, 0 failed
+[PASS] READY returns original bytes
+[PASS] audit ALLOWED/OK
+[PASS] ARCHIVED returns original bytes
+[PASS] audit ALLOWED/OK
+[PASS] effective granting role and correlation retained
+[PASS] missing/minimal/other invoice scope denied
+[PASS] audit DENIED/INVOICE_SCOPE
+[PASS] missing/minimal/other invoice scope denied
+[PASS] audit DENIED/INVOICE_SCOPE
+[PASS] missing/minimal/other invoice scope denied
+[PASS] audit DENIED/INVOICE_SCOPE
+[PASS] unpublished status denied: CREATED
+[PASS] audit FAILED/DOCUMENT_STATUS
+[PASS] unpublished status denied: ERROR
+[PASS] audit FAILED/DOCUMENT_STATUS
+[PASS] unpublished status denied: PROCESSING
+[PASS] audit FAILED/DOCUMENT_STATUS
+[PASS] unpublished status denied: 
+[PASS] audit FAILED/DOCUMENT_STATUS
+[PASS] changed bytes denied
+[PASS] audit FAILED/HASH_MISMATCH
+[PASS] missing file denied
+[PASS] audit FAILED/STORAGE_UNAVAILABLE
+[PASS] oversized bytes denied even with matching hash
+[PASS] audit FAILED/STORAGE_UNAVAILABLE
+[PASS] symlink denied despite valid target and hash
+[PASS] audit FAILED/PATH_OUTSIDE_STORAGE
+[PASS] private storage reference takes precedence over legacy path
+[PASS] missing document rejected
+[PASS] invalid service ID rejected
+[PASS] audit failure blocks delivery
+31 passed, 0 failed

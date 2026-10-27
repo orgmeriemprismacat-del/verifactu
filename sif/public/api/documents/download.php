@@ -17,7 +17,14 @@ use Prisma\Sif\Service\DocumentDownloadId;
 use Prisma\Sif\Service\PrivateDocumentStore;
 use Prisma\Sif\Service\ResolvedDocumentAuthorizationPolicy;
 
+// Denials and unavailable-document responses are sensitive too. Apply the
+// same cache policy before every early return and exception response.
+header('Cache-Control: private, no-store, max-age=0');
+header('Pragma: no-cache');
+header('X-Content-Type-Options: nosniff');
+
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+    header('Allow: POST');
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
     return;
 }
@@ -104,9 +111,6 @@ try {
     http_response_code(200);
     header('Content-Type: ' . $mime);
     header('Content-Length: ' . strlen($bytes));
-    header('Cache-Control: private, no-store, max-age=0');
-    header('Pragma: no-cache');
-    header('X-Content-Type-Options: nosniff');
     header('X-SIF-Document-Id: ' . (int) $document['id']);
     header('X-SIF-Document-Type: ' . $type);
     header('X-SIF-Invoice-UUID: ' . (string) $document['uuid_factura']);

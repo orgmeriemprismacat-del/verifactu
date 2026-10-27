@@ -3032,6 +3032,36 @@ La responsable indica «continua fins a acabar amb la implementació del cas». 
 
 **Addenda final UC087/40:** main ha avançat fins 1cd9bfc12737c71e136ea03cd64bdfa88291f2b4, preservat amb 9e094624ddeda676a4c8866a4cef13c3e86a64b4. L’adaptació bbe249748 conserva document/tipus/emissor i fingerprintWEB→SIF del nou pending, sense activar-lo. [Revisió final](../../documentacio/04-casos-us/UC-087/40-revisio-i-integracio-main-2026-10-26.md), 19 suites V8 sobre 107 fonts i 51+13+19 tests Python de fonts/models; GO d’integració ordinària amb SHA esperat, no GO operatiu. Proves natives/DDL/desplegament i decisions no aprovades continuen pendents.
 
+## 2026-10-27 · UC-036 — implementació i revalidació local
+
+L'encàrrec «implementa el cas d'us uc-036» autoritza desenvolupar i provar el
+circuit existent. Aplicació de DEC-UC078-FORMATS-2026-10-16-01 i dels contractes
+de custòdia: lectura privada limitada també durant I/O, cobertura real de
+repositoris/ACL/auditoria en SQLite sintètic i regressions PDF/QR. No introdueix
+regles fiscals, formats ni permisos nous. [Abast, alternatives preservades,
+proves i límits](../../documentacio/04-casos-us/UC-036/2026-10-27-custodia-i-descarrega.md).
+Estat: implementat/provat localment segons dossier; MySQL/hosting i desplegament
+no acreditats. Es reutilitza el circuit integrat, sense crear un segon generador.
+
+**Continuació expressa UC-036 (27/10/2026):** «continua amb la implementacio».
+Aplicació dels mateixos contractes: no-store també en denegacions/errors,
+MySQL 8.4 amb claims i auditoria reals, emissió/worker/custòdia/HTTP signat i
+lectura òptica del PDF efectivament descarregat. [Increment i evidències](../../documentacio/04-casos-us/UC-036/2026-10-27-mysql-http-pdf.md).
+41 tests MySQL, 24 comprovacions E2E HTTP, vuit variants PDF i vuit lectures
+òptiques correctes en fixtures locals; CI preparat, no executat remotament.
+No és una regla nova fiscal/de formats ni una autorització de hosting/deploy.
+
+## 2026-10-27 · DEC-UC036-INTEGRACIO-2026-10-27-01
+
+**ACORDADA:** després d'informar que els canvis són locals i falta integrar-los,
+la responsable indica «integrals doncs». Autoritza versionar, reconciliar amb
+main, publicar i fusionar la implementació UC-036 pel circuit ordinari de PR.
+Abast: custòdia limitada, headers de descàrrega, runners SQLite/MySQL/HTTP/PDF,
+CI, documentació i evidències d'aquest fil. Es preserven els fronts concurrents;
+no s'aprova cap format, regla fiscal, activació, migració al hosting o desplegament.
+Alternativa descartada: push directe a main o bypass de proteccions. Proves locals,
+CI remot i resultat efectiu del merge es documenten per separat al dossier UC-036.
+
 
 ## 2026-10-27 — REV-UC006-2026-10-27-01: idempotència, transacció i recuperació
 
