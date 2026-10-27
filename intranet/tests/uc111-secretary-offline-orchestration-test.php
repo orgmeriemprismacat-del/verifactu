@@ -121,7 +121,7 @@ try {
     putenv('SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED=1');
     putenv('SIF_NOVICE_SECRETARY_PRODUCTION_ENABLED=0');
     $target = $ajax.'/sendMsgValidatProfessorNovell.php';
-    $request = static function (string $reqId, string $decision = '1', string $csrf = 'valid') use ($target): array {
+    $request = static function (string $reqId, mixed $decision = '1', string $csrf = 'valid') use ($target): array {
         $_SERVER['REQUEST_METHOD']='POST';
         $_SESSION = ['usuari'=>'serialized-user', 'intranet'=>'serialized-intranet',
             'csrf_validar_descomptes'=>'valid', 'validar_docent_novell_requests'=>[]];
@@ -164,6 +164,29 @@ try {
     $check($status===200 && str_contains($body,'ja constava aplicada'), 'same request recovers by rechecking SIF');
     $check($GLOBALS['uc111_writes']===$firstWrites, 'recovery does not repeat WEB decision write');
     $check(isset($session['validar_docent_novell_requests']['req-uncertain']), 'memo stored after recovered completion');
+
+    // The rejection branch uses WEB VALIDAT=2 and must not be reinterpreted
+    // as approval; a contrary next request is refused before SIF preclaim.
+    $GLOBALS['uc111_state']=0;
+    [$status,$body,$session]=$request('req-reject','0');
+    $check($status===200 && $GLOBALS['uc111_state']===2, 'valid rejection committed with legacy status 2');
+    $check(isset($session['validar_docent_novell_requests']['req-reject']), 'rejection memo only after SIF checkpoint');
+    $writesAfterRejection=$GLOBALS['uc111_writes'];
+    $preclaimsAfterRejection=$GLOBALS['uc111_preclaims'];
+    [$status,$body,$session]=$request('req-opposite','1');
+    $check($status===409 && str_contains($body,'Error:'), 'opposite decision refused');
+    $check($GLOBALS['uc111_writes']===$writesAfterRejection
+        && $GLOBALS['uc111_preclaims']===$preclaimsAfterRejection,
+        'opposite request never rewrites WEB or makes PAY preclaim');
+
+    // Reject malformed browser values instead of coercing arrays to strings
+    // or allowing control characters to reuse a valid durable request ID.
+    [$status,$body,$session]=$request('req-malformed',['1']);
+    $check($status===422 && $GLOBALS['uc111_preclaims']===$preclaimsAfterRejection,
+        'array validation decision rejected before SIF');
+    [$status,$body,$session]=$request("req-control\n",'1');
+    $check($status===422 && $GLOBALS['uc111_preclaims']===$preclaimsAfterRejection,
+        'noncanonical request ID rejected before SIF');
 } finally {
     foreach ($original as $name=>$value) {
         if ($value===false) putenv($name); else putenv($name.'='.$value);
