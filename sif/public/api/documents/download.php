@@ -117,5 +117,14 @@ try {
     header('Content-Disposition: attachment; filename="' . $filename . '"');
     echo $bytes;
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // Never return PDO, private filesystem or configuration exception text
+    // through the document API. Keep client-safe 4xx reasons for existing
+    // callers, but redact every 5xx message without changing its status.
+    $code = $exception->getCode();
+    $status = is_int($code) && $code >= 400 && $code <= 599 ? $code : 500;
+    if ($status >= 500) {
+        JsonResponse::send(['ok' => false, 'error' => 'Document service unavailable'], $status);
+    } else {
+        JsonResponse::fromThrowable($exception);
+    }
 }
