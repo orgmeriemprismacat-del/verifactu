@@ -21,6 +21,9 @@ on:
       - 'intranet-alumne/inc/CampusFiscalDocumentClient.php'
       - 'intranet-alumne/ajax/documents/download.php'
       - 'intranet-alumne/meus-documents.php'
+      - 'intranet-alumne/tests/run-uc080-*.php'
+      - 'web/inc/PrismaPayUrls.php'
+      - 'sif/config/load-runtime-secrets.php'
       - 'sif/src/Repository/ExternalDocumentGrantRepository.php'
       - 'sif/database/migrations/2026_10_27_000080_external_fiscal_document_grants.sql'
       - 'sif/src/Service/PrivateDocumentStore.php'
@@ -69,6 +72,8 @@ jobs:
           php -l intranet-alumne/inc/CampusFiscalDocumentClient.php
           php -l intranet-alumne/ajax/documents/download.php
           php -l intranet-alumne/meus-documents.php
+          php -l intranet-alumne/tests/run-uc080-fiscal-document-client-boundary-no-network.php
+          php -l sif/tests/run-uc080-external-boundaries-http-no-db.php
           php -l sif/tests/run-uc080-external-principal-resolver-no-db.php
           php -l sif/tests/run-uc080-external-grant-administration-no-db.php
           php -l sif/tests/run-uc080-external-grant-issuer-no-db.php
@@ -167,5 +172,9 @@ jobs:
           done
       - name: Fiscal identity approval and grant revocation preserve atomic audit
         run: php sif/tests/run-uc080-external-grant-administration-no-db.php
+      - name: External endpoints load private flags, preserve signed audit and classify errors
+        run: php sif/tests/run-uc080-external-boundaries-http-no-db.php
+      - name: Campus document client stays on the same PAY environment before transport
+        run: php intranet-alumne/tests/run-uc080-fiscal-document-client-boundary-no-network.php
       - name: Existing ACL, custody and journal regression (synthetic SQLite only)
         run: php sif/tests/run-uc036-document-access-sqlite.php

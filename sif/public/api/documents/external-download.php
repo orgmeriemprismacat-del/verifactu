@@ -26,6 +26,15 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 
+// Read private PAY feature flags before evaluating the OFF gate. Errors
+// remain generic and do not initialize configuration, SQL or authentication.
+try {
+    @require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
+} catch (\Throwable $error) {
+    JsonResponse::send(['ok' => false, 'error' => 'Document access unavailable'], 503);
+    return;
+}
+
 // This endpoint never accepts a browser session, a public bearer alone, a
 // WEB username, or a staff FULL role. It is server-to-server only and OFF
 // until UC102/126 binding and portal transport pass the acceptance gate.
@@ -44,16 +53,23 @@ if (!is_string($body) || strlen($body) > 131072) {
     return;
 }
 $db = null;
+$actor = null;
 $phase = 'AUTH';
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $expectedOrigin = getenv('SIF_UC080_CAMPUS_ORIGIN');
     $keyId = getenv('SIF_UC080_PORTAL_KEY_ID');
     $secret = getenv('SIF_UC080_PORTAL_HMAC_SECRET');
+    $adminKeyId = getenv('SIF_UC080_ADMIN_KEY_ID');
+    $adminSecret = getenv('SIF_UC080_ADMIN_HMAC_SECRET');
     if (!is_string($expectedOrigin) || $expectedOrigin === ''
-        || !is_string($keyId) || $keyId === ''
+        || !is_string($keyId) || preg_match('/^[A-Za-z0-9._:-]{1,64}$/D', $keyId) !== 1
         || !is_string($secret) || strlen($secret) < 32) {
         throw SifException::unavailable('UC080 external channel is not configured');
+    }
+    if ((is_string($adminKeyId) && hash_equals($keyId, $adminKeyId))
+        || (is_string($adminSecret) && hash_equals($secret, $adminSecret))) {
+        throw SifException::unavailable('Fiscal document credentials must be separate');
     }
     $db = ConnectionFactory::make($config);
     $actor = (new InternalApiAuthenticator(
@@ -67,7 +83,11 @@ try {
         throw SifException::forbidden('UC080 portal principal denied');
     }
     $phase = 'INPUT';
-    $params = json_decode($body, true, 8, JSON_THROW_ON_ERROR);
+    try {
+        $params = json_decode($body, true, 8, JSON_THROW_ON_ERROR);
+    } catch (\JsonException $error) {
+        throw SifException::validation('Invalid external document JSON');
+    }
     if (!is_array($params) || array_keys($params) !== ['document_id', 'token', 'campus_origin']) {
         throw SifException::validation('Invalid external document request');
     }
@@ -114,24 +134,33 @@ try {
     header('Content-Disposition: attachment; filename="factura-' . $id . '.pdf"');
     echo $bytes;
 } catch (\Throwable $error) {
+    $code = $error instanceof SifException ? (int) $error->getCode() : 503;
+    $status = match ($code) {
+        409 => 409,
+        422 => 422,
+        401, 403, 404 => 403,
+        default => 503,
+    };
     // DEC-UC080: failures before resolving an invoice must never be
-    // assigned to an invented UUID_FACTURA. Use an anonymous, server-made
-    // correlation ID and the existing append-only audit journal.
+    // assigned to an invented UUID_FACTURA. Preserve a trusted authenticated
+    // request ID; otherwise generate one server-side for the existing journal.
     if ($db instanceof \PDO && in_array($phase, ['AUTH','INPUT','PRE_DOCUMENT'], true)) {
         try {
             if ($db->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
                 || $db->inTransaction()) {
                 throw SifException::unavailable('External audit not durable');
             }
-            $requestId = (new UuidGenerator())->generate();
+            $requestId = is_array($actor)
+                ? $actor['request_id'] : (new UuidGenerator())->generate();
             $event = [
                 'request_id'=>$requestId, 'correlation_id'=>$requestId,
                 'action'=>'DOCUMENT_DOWNLOAD_ATTEMPT',
-                'result'=>((int) $error->getCode() >= 500 ? 'FAILED' : 'DENIED'),
+                'result'=>$status >= 500 ? 'FAILED' : 'DENIED',
                 'resource_type'=>'FISCAL_DOCUMENT', 'resource_id'=>null,
                 'source_environment'=>strtoupper((string) ($config['env'] ?? 'UNKNOWN')),
                 'source_channel'=>'EXTERNAL_PORTAL',
-                'actor_type'=>'UNAUTHENTICATED', 'actor_id'=>null,
+                'actor_type'=>$actor === null ? 'UNAUTHENTICATED' : 'EXTERNAL_USER',
+                'actor_id'=>is_array($actor) ? $actor['actor_id'] : null,
                 'actor_role'=>null,
                 'reason_code'=>$phase === 'AUTH' ? 'AUTHENTICATION_REJECTED'
                     : ($phase === 'INPUT' ? 'INVALID_DOCUMENT_ID' : 'DOCUMENT_UNAVAILABLE'),
@@ -139,15 +168,10 @@ try {
             (new SifAuditEventRepository())->append($db, $event);
             if ($db->inTransaction()) throw SifException::unavailable('External audit not committed');
         } catch (\Throwable $auditError) {
-            $error = SifException::unavailable('External document audit unavailable');
+            $status = 503;
         }
     }
-    $code = (int) $error->getCode();
-    $status = $code >= 400 && $code <= 599 ? $code : 503;
     // The client cannot tell whether the token, subject, invoice or
     // representation caused a rejection. Do not expose SQL or tax details.
-    if ($status !== 503 && $status !== 500 && $status !== 409) {
-        $status = $status === 422 ? 422 : 403;
-    }
     JsonResponse::send(['ok' => false, 'error' => 'Fiscal document unavailable'], $status);
 }

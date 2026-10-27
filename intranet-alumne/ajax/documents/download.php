@@ -55,7 +55,11 @@ try {
     if (!is_string($raw) || strlen($raw) > 131072) {
         throw new RuntimeException('Invalid document request', 413);
     }
-    $params = json_decode($raw, true, 6, JSON_THROW_ON_ERROR);
+    try {
+        $params = json_decode($raw, true, 6, JSON_THROW_ON_ERROR);
+    } catch (\JsonException $error) {
+        throw new RuntimeException('Invalid document request', 422);
+    }
     if (!is_array($params) || array_keys($params) !== ['document_id','token']) {
         throw new RuntimeException('Invalid document request', 422);
     }
