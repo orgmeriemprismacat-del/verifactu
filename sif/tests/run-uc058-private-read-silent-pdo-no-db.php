@@ -102,6 +102,7 @@ final class Uc058PrivateSelectProbeStatement extends PDOStatement
         if ($this->pdo->scenario === 'batch_fetch_false') {
             return false;
         }
+        // Simulate a driver returning an empty result despite SQL failure.
         return [];
     }
 
@@ -122,6 +123,13 @@ final class Uc058PrivateSelectProbeStatement extends PDOStatement
         return false; // legitimate zero matching rows after a successful SELECT
     }
 
+    public function errorCode(): ?string
+    {
+        return in_array($this->pdo->scenario,
+            ['batch_fetch_sql_error', 'single_fetch_sql_error'], true)
+            ? 'HY000' : '00000';
+    }
+
     public function rowCount(): int
     {
         return $this->pdo->scenario === 'postpone_rowcount_zero'
@@ -136,7 +144,7 @@ $worker = (new ReflectionClass(PrivatePaymentNotificationWorker::class))
 $uuid = 'b7ba29c2-aae7-43e3-ae59-073912575b15';
 $checks = 0;
 
-foreach (['batch_prepare_false', 'batch_execute_false', 'batch_fetch_false'] as $scenario) {
+foreach (['batch_prepare_false', 'batch_execute_false', 'batch_fetch_false', 'batch_fetch_sql_error'] as $scenario) {
     $sif = new Uc058PrivateSelectProbePdo($scenario);
     $web = new Uc058PrivateSelectProbePdo('forbidden');
     $blocked = false;
@@ -151,7 +159,7 @@ foreach (['batch_prepare_false', 'batch_execute_false', 'batch_fetch_false'] as 
     ++$checks;
 }
 
-foreach (['single_prepare_false', 'single_execute_false'] as $scenario) {
+foreach (['single_prepare_false', 'single_execute_false', 'single_fetch_sql_error'] as $scenario) {
     $sif = new Uc058PrivateSelectProbePdo($scenario);
     $web = new Uc058PrivateSelectProbePdo('forbidden');
     $blocked = false;
