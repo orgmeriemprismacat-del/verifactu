@@ -100,6 +100,12 @@ try {
     $put($valid);
     $check($service->download($actor, 7)['bytes'] === $valid, 'READY actual PDF header returns exact bytes');
     $check($last()['result'] === 'ALLOWED' && $last()['reason'] === 'OK', 'valid PDF audit ALLOWED');
+    $validWithWhitespace = $valid . " \\r\\n";
+    $put($validWithWhitespace);
+    $check($service->download($actor, 7)['bytes'] === $validWithWhitespace,
+        'PDF final EOF with trailing whitespace is readable');
+    $check($last()['result'] === 'ALLOWED', 'trailing whitespace PDF audit ALLOWED');
+    $put($valid);
     $db->document['ESTAT'] = 'ARCHIVED';
     $check($service->download($actor, 7)['bytes'] === $valid, 'ARCHIVED valid PDF stays readable');
     $db->document['ESTAT'] = 'READY';
@@ -110,6 +116,10 @@ try {
         'arbitrary bytes labeled PDF' => 'Synthetic text with a valid SHA256',
         'leading whitespace before PDF' => " \n%PDF-1.7\n%%EOF\n",
         'incomplete header labeled PDF' => '%PD-1.7',
+        'PDF header but missing terminal EOF' => "%PDF-1.7\\ntruncated content",
+        'EOF followed by junk' => "%PDF-1.7\\n%%EOF\\nUNTRUSTED",
+        'earlier EOF with cut incremental revision' => "%PDF-1.7\\n%%EOF\\n1 0 obj",
+        'wrong case EOF marker' => "%PDF-1.7\\n%%eof\\n",
     ] as $name => $bytes) {
         $put($bytes);
         $before = count($db->audit);
