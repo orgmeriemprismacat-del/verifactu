@@ -89,6 +89,22 @@ if (sources.course !== undefined) {
     passed++;
   }
 }
+// Shared composer SELECT must fail closed when PDO returns false or SQLSTATE failure.
+if (sources.composer !== undefined) {
+  const c = sources.composer;
+  const from = c.indexOf('private function find(');
+  const until = c.indexOf('private function id(', from);
+  const read = from >= 0 && until > from ? c.slice(from, until) : '';
+  if (read.includes('!$stmt instanceof \\PDOStatement')
+      && read.includes('!$stmt->execute($params)')
+      && read.includes('$stmt->errorCode()')
+      && read.includes("['00000', '02000']")
+      && read.includes('return null;')) {
+    ++passed; console.log('PASS UC049-READ: PDO silent failures are fatal, only no-data is nullable');
+  } else {
+    ++failed; console.error('FAIL UC049-READ: unsafe notification source lookup');
+  }
+}
 // Fiscal PDF bytes must never be opened via a second unsafe file reader.
 if (sources.composer !== undefined) {
   const c = sources.composer;
