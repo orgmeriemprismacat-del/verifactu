@@ -127,6 +127,9 @@ final class Uc058EnqueueProbeStatement extends PDOStatement
     public function errorCode(): ?string
     {
         if ($this->kind === 'select') {
+            if ($this->db->scenario === 'select_fetch_no_data') {
+                return '02000';
+            }
             return in_array($this->db->scenario, ['select_fetch_error', 'created_fetch_error'], true)
                 ? 'HY000' : '00000';
         }
@@ -181,6 +184,7 @@ foreach ([
 
 foreach ([
     'created_success' => [false, 1],
+    'select_fetch_no_data' => [false, 1],
     'existing' => [true, 0],
     'duplicate_silent' => [true, 1],
 ] as $scenario => [$reused, $expectedInserts]) {
