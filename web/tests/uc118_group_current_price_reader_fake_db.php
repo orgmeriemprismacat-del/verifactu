@@ -38,9 +38,9 @@ final class Uc118FakePriceStatement
         foreach ($refs as &$ref) { $this->bound[] = &$ref; }
         return true;
     }
-    public function fetch(): bool
+    public function fetch(): ?bool
     {
-        if ($this->cursor >= count($this->rows)) return false;
+        if ($this->cursor >= count($this->rows)) return null;
         $row = $this->rows[$this->cursor++];
         foreach ($row as $i => $value) { $this->bound[$i] = $value; }
         return true;
