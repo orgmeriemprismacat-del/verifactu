@@ -15,7 +15,7 @@ final class Uc118GroupCurrentPriceGuard
         if (!preg_match('/^[A-Za-z0-9_-]{1,10}$/D', $course)
             || $year < 2000 || $year > 2199
             || !preg_match('/^[A-Za-z0-9]{1,2}$/D', $edition)
-            || $members < 3 || $members > 2000) {
+            || $members < 3 || $members > 500) {
             throw new RuntimeException('UC118_GROUP_COURSE_SCOPE_INVALID');
         }
 
