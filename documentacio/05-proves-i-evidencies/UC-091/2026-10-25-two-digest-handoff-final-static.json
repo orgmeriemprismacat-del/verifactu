@@ -1,0 +1,112 @@
+{
+  "date": "2026-10-25",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "pr": 1291,
+  "branch": "audit/uc091-trams-20261024",
+  "source_timeline": {
+    "main_checked": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+    "uc118_head_reviewed": "5dca09d49d6ea4638eba6ebd4e46e41df5ea355d",
+    "uc016_pr": 1099
+  },
+  "scope": "GET commercial summary identity versus final POST enrollment payload; SIF commercial/fiscal trace",
+  "source_blobs": {
+    "web/inc/Uc091GroupQuoteAcceptance.php": "c2f2dcc4855031ea0f7c89e93b0d77c587a61319",
+    "web/inc/Uc091GroupQuotePresentationGate.php": "a43bac862441a75359abd4f17576c7ce08e7624f",
+    "web/inc/Uc091GroupTierQuoteSeal.php": "2b9bb13b05bb4941dfb0a666c7f02d332b69d142",
+    "web/inc/Uc091GroupTierEnrollmentBridge.php": "c85f2b2dd9407b2876542f0d750b196ff1307b0d",
+    "web/inc/Uc091GroupTierQuoteJournal.php": "5d57f4a4ed8538fc894ce2732a1ff179fdb9dfe3",
+    "sif/src/Service/Uc091FrozenGroupQuoteContract.php": "9af2b476fd902b99b418b56783e121e86a7a3889",
+    "sif/src/Service/Uc091FrozenGroupSnapshotEnricher.php": "94a22928f450404e055ceb95350ca73065ae6001",
+    "sif/src/Service/Uc091GroupInvoicePayloadVerifier.php": "1499f9aa79a458a5825514b0ff37f99ad9adb139",
+    "web/tests/uc091_group_quote_presentation_gate_pure.php": "4975427237c1efc33a5e62e6c60139036a48324e",
+    "web/tests/uc091_group_quote_journal_native_no_db.php": "e6f0bcb5bc75363603d49b63996cb4d3314ab141",
+    "web/tests/uc091_group_quote_acceptance_pure.php": "1f4f6566525b6b17096ca0bc8777de2e3c8ac7fa",
+    "sif/tests/run-uc091-built-payload-guard-pure.php": "432869a6692e31114e433be1dfe937d237fe7744"
+  },
+  "checks": [
+    {
+      "kind": "GitHub static contract assertions",
+      "passed": 28,
+      "failed": 0,
+      "detail": "GET/POST, double digest, immutable journal, SIF requirement, UC118 fingerprint source; checked before final enrich/verifier patch"
+    },
+    {
+      "kind": "PHP structural balanced-delimiter scan",
+      "passed": 12,
+      "failed": 0,
+      "detail": "Read-only JS scanner; NOT php -l and NOT PHP execution"
+    }
+  ],
+  "implementation": [
+    "UC118 already calculates groupQuotedSnapshotHash at GET and checks it before payment-side effects in POST.",
+    "UC091 HMAC signs stable group_quoted_snapshot_sha256 and accepted tariff, not POST-only group_payload_sha256.",
+    "UC091 presentation gate V2 stores prior GET quote hash and returns the server-verified quote with original quoted_at after POST.",
+    "UC091 stageFromConfirmedSummary requires a previous displayed summary before verifying final group_payload_sha256 against journal.",
+    "Frozen quote custodies both commercial and enrollment digests. SIF contract requires both.",
+    "UC091 SIF enricher and final fiscal payload verifier propagate and check both identities."
+  ],
+  "run_status": {
+    "native_PHP_on_this_revision": "NOT_EXECUTED",
+    "PHP_lint_on_this_revision": "NOT_EXECUTED",
+    "previous_148_native_PHP": "HISTORICAL_OTHER_BLOBS_ONLY",
+    "real_mysql": "NOT_EXECUTED",
+    "browser_CSFR": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED"
+  },
+  "no_actions": {
+    "merge": true,
+    "ddl_applied": false,
+    "ftp": false,
+    "flag_activation": false,
+    "bank_payments": false,
+    "production_deploy": false
+  },
+  "blocking_work": [
+    "UC118 GET summary / final POST must call V2 presentation gate with server-only UC118 groupQuotedSnapshotHash and authenticate session + CSRF.",
+    "UC118 must stage via stageFromConfirmedSummary inside WEB transaction after all enrollment INSERTs, before COMMIT; guard duplicate IDPAG and ambiguous SMTP.",
+    "UC016 must obtain real SIF locked paid-before, read WEB custodied quote over trusted DB connection and verify fiscal invoice payload before DS_ORDER.",
+    "Apply migrations only in authorized DEV/PRE after MySQL range/phantom/index tests."
+  ],
+  "overall_status": "INDEPENDENT_CONTRACTS_PREPARED_NOT_E2E",
+  "last_refreshed": "2026-10-25",
+  "source_blobs_current": {
+    "web/inc/Uc091GroupQuoteAcceptance.php": "5954ed5b793c05cf49d38dcb9e25e3af8738737d",
+    "web/inc/Uc091GroupQuotePresentationGate.php": "a43bac862441a75359abd4f17576c7ce08e7624f",
+    "web/inc/Uc091GroupTierQuoteSeal.php": "2b9bb13b05bb4941dfb0a666c7f02d332b69d142",
+    "web/inc/Uc091GroupTierEnrollmentBridge.php": "c85f2b2dd9407b2876542f0d750b196ff1307b0d",
+    "web/inc/Uc091GroupTierQuoteJournal.php": "5d57f4a4ed8538fc894ce2732a1ff179fdb9dfe3",
+    "sif/src/Service/Uc091FrozenGroupQuoteContract.php": "9af2b476fd902b99b418b56783e121e86a7a3889",
+    "sif/src/Service/Uc091FrozenGroupSnapshotEnricher.php": "94a22928f450404e055ceb95350ca73065ae6001",
+    "sif/src/Service/Uc091GroupInvoicePayloadVerifier.php": "1499f9aa79a458a5825514b0ff37f99ad9adb139",
+    "web/tests/uc091_group_quote_acceptance_pure.php": "42b4af634783bb9eec7f3328a1eab9bed911e55f",
+    "web/tests/uc091_group_quote_presentation_gate_pure.php": "4975427237c1efc33a5e62e6c60139036a48324e",
+    "web/tests/uc091_group_quote_journal_native_no_db.php": "e6f0bcb5bc75363603d49b63996cb4d3314ab141",
+    "sif/tests/run-uc091-built-payload-guard-pure.php": "432869a6692e31114e433be1dfe937d237fe7744"
+  },
+  "current_static_contract_assertions": {
+    "passed": 19,
+    "failed": 0,
+    "checks": [
+      "HMAC commercial V2",
+      "HMAC validation rejects version downgrade",
+      "HMAC binds presented commercial digest",
+      "HMAC excludes unknown final hash on V2",
+      "GET requires UC118 stable quote",
+      "POST compares stable identity",
+      "POST preserves initial quoted_at",
+      "GET session proof versioned",
+      "Bridge has strict GET-proven staging",
+      "Bridge requires POST final payload after GET",
+      "Journal stores both digests",
+      "Seal hashes both digests",
+      "SIF quote rejects missing either digest",
+      "SIF enriched snapshot propagates both",
+      "SIF final invoice requires both",
+      "HMAC regression tests V1/V2 downgrade",
+      "Presentation tests differing final payload",
+      "Journal runner requires GET then POST",
+      "Fiscal runner refuses missing commercial hash"
+    ]
+  },
+  "new_protocol": "Commercial presentation token V2 is mandatory for the GET identity; offline enrollment-only V1 kept for old pure tests but rejected by V2. New runtime integration must use stageFromConfirmedSummary."
+}

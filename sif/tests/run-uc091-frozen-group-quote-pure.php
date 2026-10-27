@@ -44,6 +44,20 @@ $reject = static function(callable $f):void {
 $base = static function(string $amount='300.00',string $paid='0.00',string $source='IDPAG:77|PAID_BEFORE:0'): array {
     [$quote,$items]=fixture();return Quote::verify(seal($quote),$items,77,$amount,$paid,$source);
 };
+$test('commercial-quote-valid-without-paid-before',static function():void{
+    [$q,$items]=fixture();
+    $commercial=Quote::verifyCommercial(seal($q),$items,77);
+    if($commercial['commercial_total']!=='300.00'
+        ||count($commercial['inscription_ids'])!==3
+        ||isset($commercial['paid_before'])
+        ||isset($commercial['event_source_id'])) {
+        throw new RuntimeException('Commercial-only scope wrongly authorized payment');
+    }
+});
+$test('commercial-quote-rejects-changed-enrollment',static function()use($reject):void{
+    [$q,$items]=fixture();$items[1]['inscription']['ID']=777;
+    $reject(static fn()=>Quote::verifyCommercial(seal($q),$items,77));
+});
 $test('full-price-confirmed',static function()use($base):void{
     $res=$base(); if($res['commercial_total']!=='300.00'||$res['pending_before']!=='300.00')throw new RuntimeException('scope mismatch');
 });

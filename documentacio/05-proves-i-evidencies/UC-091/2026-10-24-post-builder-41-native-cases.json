@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-24",
+  "case": "UC-091",
+  "pr": 1291,
+  "scope": "Independent post-builder fiscal payload invariant and exact installment check",
+  "source_blobs": {
+    "sif/src/Service/Uc091GroupInvoicePayloadVerifier.php": "aef62a02ca01a5274624077101c750d6f13c3200",
+    "sif/tests/run-uc091-built-payload-guard-pure.php": "df662b9e7075fd051689de56804fe61e154001c6"
+  },
+  "native_execution": {
+    "php_version": "8.4.24",
+    "commands": [
+      {
+        "command": "php -l sif/src/Service/Uc091GroupInvoicePayloadVerifier.php",
+        "result": "PASS"
+      },
+      {
+        "command": "php sif/tests/run-uc091-built-payload-guard-pure.php",
+        "passed": 41,
+        "failed": 0
+      },
+      {
+        "command": "git hash-object on verifier and runner",
+        "result": "Both match published GitHub blob SHA exactly"
+      }
+    ]
+  },
+  "scenarios": {
+    "valid": "3 INSCRIPCIO lines, gross 360.00, discount 60.00, net 300.00, requested charge 75.00 and a separate subsequent installment",
+    "denied": "duplicate/extra/missing inscription; wrong IDPAG, TIPUS_INSC, INSC CURS, A_PAGAR; malformed/subcent money; mismatched invoice unit price, gross, discount, taxable and net; mismatched totals; stale/overpaid PAID_BEFORE and amount"
+  },
+  "limitations": [
+    "This runner executes the REAL newly published verifier against a synthetic fiscal payload shape, not LegacyGroupInvoicePayloadBuilder itself.",
+    "The independent builder runner sif/tests/run-uc091-enricher-to-payload-pure.php is prepared but NOT executed due to unavailable full repository dependencies in this local checkout.",
+    "UC-016 owner #1099/#976 has not wired verifier after LegacyGroupInvoicePayloadBuilder::build and before GroupInvoiceCommercialStager/Redsys DS_ORDER.",
+    "No MySQL or hosting, no bank/AEAT, no migration, no merge, no FTP."
+  ],
+  "status": "PURE_POST_BUILD_GUARD_IMPLEMENTED_AND_NATIVE_TESTED__NO_END_TO_END_GO"
+}

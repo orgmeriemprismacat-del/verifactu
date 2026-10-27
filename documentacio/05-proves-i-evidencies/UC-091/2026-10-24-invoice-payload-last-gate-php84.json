@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-24",
+  "pr": 1291,
+  "baseline_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "scope": "UC-091 frozen group quote versus UC-016 built fiscal payload, before financial staging",
+  "exact_sha": {
+    "sif/src/Service/Uc091GroupInvoicePayloadVerifier.php": "8030fcd65e24fd2574fb98759b4c49710786c825",
+    "sif/tests/run-uc091-built-payload-guard-pure.php": "2a392ba7e2c501a12621af30674bf90a265441c8"
+  },
+  "php_version": "8.4.24",
+  "executed": [
+    {
+      "command": "php -l sif/src/Service/Uc091GroupInvoicePayloadVerifier.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php sif/tests/run-uc091-built-payload-guard-pure.php",
+      "passed": 37,
+      "failed": 0
+    },
+    {
+      "command": "git hash-object against two exact published GitHub blobs",
+      "result": "PASS"
+    }
+  ],
+  "summary": "Unit regression verifies 3 participant invoice lines, gross 360.00/discount 60.00/net 300.00 and separate requested installment 75.00, immutable quote/source anchors, identity, line money, invoice totals, IDPAG and PAID_BEFORE bounds.",
+  "cannot_claim": [
+    "The test uses a fixture-built fiscal payload, NOT the production LegacyGroupInvoicePayloadBuilder class.",
+    "The separate runner sif/tests/run-uc091-enricher-to-payload-pure.php already exists but was NOT executed because its production PHP dependencies are absent from local checkout.",
+    "UC-016 #1099/#976 service still does not call this verifier after building invoice payload.",
+    "Live WEB/SIF MySQL, invoices, Redsys, fiscal staging, AEAT, SMTP and HTTP are NOT executed.",
+    "No main merge, FTP, DB migration or activation."
+  ],
+  "runtime_state": "DRAFT_INERT_BEFORE_UC016_OWNER_INTEGRATION"
+}

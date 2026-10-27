@@ -1,0 +1,59 @@
+{
+  "date": "2026-10-26",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1291,
+  "branch": "audit/uc091-trams-20261024",
+  "intent": "Align UC091 quoting, sealing and SIF frozen group quote verification to the existing UC118 academic edition identifier contract",
+  "sources": {
+    "reader": "f46227b35b76939e294e5f648b665886b5e0effa",
+    "seal": "54305f1db813dd69394c53a92e4403fb04fed460",
+    "sif": "627004122ced4b452eb9fc662d1fd5d87cbafff7",
+    "reader_tests": "ae10ad552064b86d07acba5590637f5723ee5fd8",
+    "seal_tests": "81cbe2025c6a38851c4bd825ddb77f91cbfd99c5",
+    "sif_tests": "b6f05d474c142e583e89d4de2d4be5ef41bbd9d1",
+    "uc118_guard": "187f61c18afa5bfc26c21c7bc3fd6003321fd178"
+  },
+  "change_contract": {
+    "edition_month": "ASCII alphanumeric 1 or 2 chars, not integer calendar month",
+    "year": "2000–2199 inclusive",
+    "published_course": "PUBLIC=1 and ESTAT NOT IN ('0','T') preserved in WEB tariff reader",
+    "scope": "single-course WEB group only; UC130 multi-course is separate"
+  },
+  "verification": {
+    "actual_php_executed": [
+      {
+        "name": "isolated ASCII edition-code regex",
+        "passed": 11,
+        "failed": 0,
+        "cmd": "php -r ...",
+        "limitation": "Checks identical PHP PCRE pattern separately, NOT the UC091 full reader or SIF classes"
+      }
+    ],
+    "connector_read_only_static_checks": {
+      "passed": 13,
+      "failed": 0,
+      "details": "Source comparison with current UC118 guard, SQL course filter, fake mysqli cases and diagnostic query"
+    },
+    "balanced_delimiter_scans": {
+      "passed": 6,
+      "failed": 0,
+      "limitation": "Custom JS source scan, NOT php -l"
+    },
+    "PHP_native_full_runners": "NOT_EXECUTED_ON_THIS_COMMIT",
+    "DB_MySQL8": "NOT_EXECUTED",
+    "FTP_Redsys_E2E": "NOT_EXECUTED"
+  },
+  "unchanged_restrictions": [
+    "no merge",
+    "no DDL applied",
+    "no FTP",
+    "no flags",
+    "no bank intent creation"
+  ],
+  "remaining_bottlenecks": [
+    "Owner UC118 must call GET summary presenter and POST stageFromConfirmedSummary after all enrollment inserts before the same WEB COMMIT.",
+    "Owner UC016 must call commercial preflight with SIF-locked authoritative paid-before coverage and final invoice guard before DS_ORDER.",
+    "Run current fake mysqli/SIF PHP tests and MySQL concurrency/index preflight before deployment."
+  ],
+  "status": "UC091_SOURCE_COMPATIBILITY_PATCHED_NO_E2E_GO"
+}

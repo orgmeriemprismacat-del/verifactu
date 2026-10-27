@@ -1,0 +1,48 @@
+{
+  "schema": "uc091-implementation-evidence-v1",
+  "date": "2026-10-27",
+  "scope": "UC-091 SIF PDO frozen group quote read (transaction, unique quote, full member EOF)",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc091-trams-20261024",
+  "baseline_pr_1291_head_before_this_change": "11a84148e7d592b583220c54c43ad310252af510",
+  "code": {
+    "reader": {
+      "path": "sif/src/Repository/Uc091FrozenGroupQuoteReader.php",
+      "blob_sha": "9d7efe8c0b0bc73921eb5683eba6ec9629950a34",
+      "commit": "76729595fc17e86035559062c95e6fcb4a3bfb10"
+    },
+    "pdo_regression": {
+      "path": "sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php",
+      "blob_sha": "eaba052bca90776831f9ccc69c9be67f7df94dd0",
+      "commit": "8860b52d56b45e8cdf415ff2a6e455323342d0ee"
+    },
+    "preflight_fixture": {
+      "path": "sif/tests/run-uc091-commercial-preflight-fake-pdo.php",
+      "blob_sha": "ad1c8a4153a30f7ebd6163cbdd87ebd33c4a0f63",
+      "commit": "f80e249af327511f9be69e7923a6b5bd0567c00a"
+    }
+  },
+  "contract_checks": {
+    "method": "read-only V8 assertions on GitHub file contents at exact blob SHA",
+    "passed": 18,
+    "failed": 0,
+    "distinguish_from_native": true
+  },
+  "regression_coverage_added": [
+    "reject duplicate accepted quote query rows even if schema is inconsistent",
+    "reject failed transaction evidence read after its first valid row",
+    "reject failed quote cursor read after its first valid row",
+    "reject partial member read with two of three expected rows",
+    "reject member read that fails after all three accepted IDs",
+    "verify the quote query has LIMIT 2 FOR SHARE and default fake cursor has SQLSTATE 00000"
+  ],
+  "not_executed": [
+    "native PHP syntax and complete PHP runner in an identical repository checkout",
+    "MySQL8 schema/permissions/transaction and concurrent member or tariff edits",
+    "HTTP GET/POST and browser/CSRF/idempotency",
+    "Redsys payment, SIF fiscal staging and WEB/PAY E2E",
+    "migration to WEB database, flags, FTP, deployment"
+  ],
+  "status": "DRAFT_NO_GO",
+  "dependency": "PR #1328 WEB UC118/091 consumes PR #1291; UC016 #1099/#976 still own fiscal-intent handoff. No merge/deploy authorized."
+}

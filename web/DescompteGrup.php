@@ -586,7 +586,7 @@ class DescompteGrup {
 		$this->hores = new Numero($hores);
 		$this->nomCurs = new Text($nomCurs);
 
-		$infoCurs = "<p>Has triat que vols realitzar el curs <strong>".$nomCurs."</strong>.</p>";
+		$infoCurs = "<p>Has triat que vols realitzar el curs <strong>".self::groupHtml($nomCurs)."</strong>.</p>";
 		$infoPreu = "<p>El preu per alumne varia depenent del nombre de persones del grup i de les hores del curs.</p>";
 
 		/* Es calcula l'import sense descompte  */

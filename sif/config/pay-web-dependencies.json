@@ -87,5 +87,10 @@
   "js1619773569/pay-pack-return.js",
   "respostaPagamentPack.php",
   "inc/PackIntentResponseGuard.php",
-  "inc/PackPaymentConfirmationPost.php"
+  "inc/PackPaymentConfirmationPost.php",
+  "inc/Uc118GroupTierScopeGuard.php",
+  "inc/Uc118Uc091GroupHandoff.php",
+  "inc/Uc091GroupTierQuoteReader.php",
+  "inc/Uc091GroupTierQuotePolicy.php",
+  "inc/GroupBillingHandoffPolicy.php"
 ]
