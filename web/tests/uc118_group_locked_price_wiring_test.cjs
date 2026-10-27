@@ -148,6 +148,19 @@ assert.match(upload.slice(begin, insert), /assertSamePriceId/);
 assert.match(guard, /public static function assertSamePriceId/);
 assert.match(previewEndpoint, /if \(!\(\$descompteGrup instanceof DescompteGrup\)\)/);
 assert.match(previewEndpoint, /http_response_code\(409\)/);
+const academicMarkup = read('web/inc/Uc118GroupSummaryHtml.php');
+const academicDisplay = previewEndpoint.indexOf('Uc118GroupSummaryHtml::withAuthoritativeAcademicDates(');
+const academicToken = previewEndpoint.indexOf('Uc118GroupPresentedQuoteGate::present(');
+assert.ok(academicDisplay > previewEndpoint.indexOf('Uc118GroupEditionDetailsReader::read(')
+  && academicDisplay < academicToken,
+  'GET must show the authoritative academic edition before signing its bearer');
+assert.match(academicMarkup, /substr_count\(\$html, \$old\) !== 1/);
+assert.match(academicMarkup, /return str_replace\(\$old, \$new, \$html\)/);
+assert.match(academicMarkup, /Inici del curs/);
+assert.match(academicMarkup, /Final del curs/);
+assert.match(academicMarkup, /Durada:/);
+assert.match(academicMarkup, /Resolució:/);
+
 assert.match(previewEndpoint, /http_response_code\(422\)/);
 assert.match(previewEndpoint, /http_response_code\(503\)/);
 assert.match(previewEndpoint, /\$_SESSION\['descompteGrup'\] = serialize\(\$descompteGrup\)/);
