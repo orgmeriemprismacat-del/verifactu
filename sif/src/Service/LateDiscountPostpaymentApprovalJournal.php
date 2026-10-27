@@ -24,6 +24,65 @@ final class LateDiscountPostpaymentApprovalJournal
     public function __construct(private \Closure $readLockedApproval) {}
 
     /**
+     * UC090 commercial owner transaction: seal the authorized exact price and
+     * private review, then create the grant, fiscal-review coverage and 1:1
+     * intake link in the SAME SIF transaction. On any failure the caller must
+     * roll back all writes; neither phase is an AEAT or monetary executor.
+     *
+     * The evidence preparation service must be constructed exclusively from
+     * signed authenticated reviewers and independent trusted case sources.
+     */
+    public function prepareAndRecordFromIntakeWithCoverage(
+        \PDO $db,
+        LateDiscountPostpaymentEvidencePreparationService $preparation,
+        string $intakeRequestId,
+        string $approvalId,
+        string $approvalRequestId,
+        int $idInsc,
+        string $uuidPayment
+    ): array {
+        if (!$db->inTransaction()) {
+            throw new \LogicException(
+                'UC090 preparation and grant require one caller-owned SIF transaction.'
+            );
+        }
+        $prepared = $preparation->prepare(
+            $db, $intakeRequestId, $idInsc, $uuidPayment
+        );
+        if (($prepared['status'] ?? null) !== 'PRICE_AND_PROOF_FROZEN_PENDING_COMMERCIAL_GRANT'
+            || ($prepared['request_id'] ?? null) !== $intakeRequestId
+            || ($prepared['fiscal_effect_authorized'] ?? null) !== false
+            || ($prepared['financial_effect_authorized'] ?? null) !== false
+            || ($prepared['commercial_grant_recorded'] ?? null) !== false
+            || !is_string($prepared['price_hash'] ?? null)
+            || !is_string($prepared['proof_hash'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $prepared['price_hash']) !== 1
+            || preg_match('/^[a-f0-9]{64}$/D', $prepared['proof_hash']) !== 1) {
+            throw new \DomainException('UC090 prepared price and review are not frozen.');
+        }
+        $result = $this->recordFromIntakeWithCoverage(
+            $db, $intakeRequestId, $approvalId, $approvalRequestId,
+            $idInsc, $uuidPayment
+        );
+        if (($result['status'] ?? null) !== 'PENDING_FISCAL_REVIEW'
+            || ($result['intake_binding']['status'] ?? null) !== 'BOUND_PENDING_FISCAL'
+            || ($result['fiscal_effect_authorized'] ?? null) !== false
+            || ($result['financial_effect_authorized'] ?? null) !== false) {
+            throw new \DomainException('UC090 prepared grant or intake link unconfirmed.');
+        }
+        $result['prepared_evidence'] = [
+            'status' => $prepared['status'],
+            'price_hash' => $prepared['price_hash'],
+            'proof_hash' => $prepared['proof_hash'],
+            'reused' => $prepared['reused'] ?? false,
+            'commercial_grant_recorded' => true,
+            'fiscal_effect_authorized' => false,
+            'financial_effect_authorized' => false,
+        ];
+        return $result;
+    }
+
+    /**
      * UC090 pending intake -> independently verified commercial approval.
      * A saved request never becomes an approval by itself. The existing
      * readLockedApproval callback must still authenticate the approver,
