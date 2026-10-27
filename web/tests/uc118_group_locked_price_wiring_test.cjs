@@ -26,6 +26,7 @@ const location = token => {
 const replay = location('$completedGroupToken = $this->groupEnrollmentCommittedToken(');
 const preflight = location("$priceGuard->loadCurrent(");
 const reserve = location('$connexio->reserveIdPag()');
+const begin = location('$connexio->beginTransaction()');
 const keyPreflight = location('Uc118GroupConfirmationKeyReader::read(');
 const smtpPreflight = location('Uc118GroupSmtpCredentialsReader::read(');
 const ivPreflight = location('Uc118GroupLegacyConfirmationEncoder::prepareIv(');
@@ -52,7 +53,6 @@ assert.match(confirmationKey, /LIMIT 2/);
 assert.match(confirmationKey, /\$stmt->fetch\(\) !== null \|\| \$stmt->errno !== 0/);
 assert.doesNotMatch(confirmationKey, /INSERT INTO|UPDATE |DELETE FROM|new MailSMTPComvive/);
 const smtp = location('new MailSMTPComvive(');
-const begin = location('$connexio->beginTransaction()');
 const second = upload.indexOf('$priceGuard->loadCurrent(', preflight + 1);
 const insert = location('INSERT INTO group_enrollment_attempts');
 const committed = location('$connexio->commitTransaction()');
