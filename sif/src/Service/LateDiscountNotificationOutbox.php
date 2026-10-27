@@ -64,12 +64,27 @@ final class LateDiscountNotificationOutbox
                 || !hash_equals($terminal['CERTIFICATE_HASH'], hash('sha256', $terminal['CERTIFICATE_JSON']))) {
                 throw new \DomainException('UC090 outbox refuses unconfirmed or changed settlement.');
             }
+            try {
+                $certificate = json_decode($terminal['CERTIFICATE_JSON'], true, 24, JSON_THROW_ON_ERROR);
+            } catch (\JsonException $e) {
+                throw new \DomainException('UC090 outbox rejects invalid canonical certificate.', 0, $e);
+            }
+            if (!is_array($certificate)
+                || ($certificate['case_id'] ?? null) !== $caseId
+                || ($certificate['choice'] ?? null) !== $choice['CHOICE_OPTION']
+                || (string)($certificate['amount_cents'] ?? '') !== (string)$choice['AVAILABLE_SURPLUS_CENTS']) {
+                throw new \DomainException('UC090 outbox canonical certificate is not bound to choice.');
+            }
             $evidenceHash = $terminal['CERTIFICATE_HASH'];
         }
         $eventKey = hash('sha256', 'UC090|NOTIFY|' . $caseId . '|' . $eventType);
         $stored = $this->one($db,
             'SELECT EVENT_KEY,CASE_ID,EVENT_TYPE,EVIDENCE_HASH,STATUS '
             . 'FROM uc090_notification_outbox WHERE EVENT_KEY=? LIMIT 2 FOR UPDATE', $eventKey);
+        if ($eventType === 'CHOICE_REQUESTED'
+            && $choice['STATUS'] !== 'AWAITING_CHOICE' && $stored === null) {
+            throw new \DomainException('UC090 cannot invite an already-decided payer.');
+        }
         if ($stored !== null) {
             if (($stored['EVENT_KEY'] ?? null) !== $eventKey
                 || ($stored['CASE_ID'] ?? null) !== $caseId
