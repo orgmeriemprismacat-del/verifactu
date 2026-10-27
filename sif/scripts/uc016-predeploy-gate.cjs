@@ -75,6 +75,12 @@ if (failures.length) {
         'sif/src/Service/SharedSingleRecipientWorkerBoundary.php',
         'sif/src/Service/RedsysGroupInvoiceService.php',
         'sif/src/Service/SharedReceiptWorkerBridge.php',
+        'sif/src/Repository/Uc091FrozenGroupQuoteReader.php',
+        'sif/src/Service/Uc091FrozenGroupQuoteContract.php',
+        'sif/src/Service/Uc091FrozenGroupSnapshotEnricher.php',
+        'sif/src/Service/Uc091GroupCommercialPreflight.php',
+        'sif/src/Service/Uc091GroupInvoicePayloadVerifier.php',
+        'sif/src/Service/Uc091GroupLockedPreIntentBoundary.php',
     ];
     const phpTests = [
         'sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php',
@@ -87,10 +93,19 @@ if (failures.length) {
         'sif/tests/run-uc088-group-consent-boundary-no-db.php',
         'sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php',
         'sif/tests/run-uc088-fraction-ingress-no-db.php',
+        'sif/tests/run-uc091-frozen-group-quote-pure.php',
+        'sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php',
+        'sif/tests/run-uc091-snapshot-enricher-pure.php',
+        'sif/tests/run-uc091-enricher-to-payload-pure.php',
+        'sif/tests/run-uc091-web-sif-quote-interoperability-pure.php',
+        'sif/tests/run-uc091-commercial-preflight-fake-pdo.php',
+        'sif/tests/run-uc091-built-payload-guard-pure.php',
+        'sif/tests/run-uc091-locked-pre-intent-boundary-pure.php',
     ];
     const jsTests = [
         'sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs',
         'web/tests/pay_domain_release_safety_test.cjs',
+        'sif/tests/uc091_group_intent_wiring_contract.cjs',
     ];
     for (const file of [...phpLint, ...phpTests]) run(php, ['-l', file], `PHP lint ${file}`);
     for (const file of jsTests) run(node, ['--check', file], `Node syntax ${file}`);
