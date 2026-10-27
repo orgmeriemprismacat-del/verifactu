@@ -1,0 +1,139 @@
+{
+  "uc": "UC-078 / UC-080",
+  "data": "2026-10-27",
+  "titol": "Regressions natives sobre blobs nous de política, escriptor d'auditoria i consulta documental",
+  "estat": "PASS LOCAL EN SUBCONJUNT; QA FULL CHECKOUT I HOSTING NO EXECUTATS",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branca_qa": "qa/uc078-uc080-1288-composed-20261027",
+  "fonts_fixades": {
+    "main": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+    "uc078_pr1362": "690a33ea313c9cb64645524cfaa2aabf298b6ce6",
+    "uc080_pr1363": "c59f94993fd35f0f6da94bdedf992274f023f700",
+    "qa_pr1288": "cf83a7342489aebb0f5b21fe64afca345a5ce0a9"
+  },
+  "git_blobs_exactes": {
+    "uc078_policy": "4044d82d5f908e7110de404be353c1b9c7ea6cdc",
+    "uc080_invoice_document_service": "f3f1336b53dc20e07c6dce94b9486878f5b4deba",
+    "uc080_document_access_repo": "45ffbc09e0d3c5e518c1aa51fa06996f7fbc1834",
+    "uc080_shared_audit_repo": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+    "uc080_fiscal_doc_audit_repo": "cff17f5b7b12e48ee994543d4d757f0a7ad30856",
+    "main_private_doc_reader": "903738a2ce356cc0ea37dddfd47c9f257a855202",
+    "qa_cross_service_smoke": "2e58a5016e2222f9f031fc481b1cff34537978bc",
+    "existing_uc078_contract": "0078207355e5c70f2a0c8a4f76830e59721c670a",
+    "exception": "666b776e462322f5112b52908a178e9a026cc979",
+    "uuid": "7576a02193023ac92b6385964a7a40986fac3d23"
+  },
+  "entorn": {
+    "php": "8.4.24 CLI",
+    "data_source": "Subconjunt local /mnt/data/uc078-next amb fitxers de producció i tests verificats per git hash-object",
+    "pdo": "Sintètic, no MySQL/SQLite",
+    "invoice_read_repository": "Facade de dos mètodes del repositori real de main; NO és fitxer complet byte-idèntic",
+    "network": "Cap petició HTTP ni servei extern en aquestes 7 suites",
+    "fixtures": "Factura, document i auditories sintètics, sense dades operatives"
+  },
+  "execucio_actual": {
+    "suites": [
+      {
+        "fitxer": "sif/tests/run-uc078-recipient-pdf-only-no-db.php",
+        "blob": "b4701fd322d44d8479d631f9d3a3121cb6d7601f",
+        "pass": 16,
+        "fail": 0
+      },
+      {
+        "fitxer": "sif/tests/run-uc078-document-invoice-binding-no-db.php",
+        "blob": "75dd8d67c98b3d03ebcb115a6aa4ddba602a53f0",
+        "pass": 20,
+        "fail": 0
+      },
+      {
+        "fitxer": "sif/tests/run-uc078-invoice-scope-aliases-no-db.php",
+        "blob": "cb07fed83d2b3a84746760d05508605476e2dbb1",
+        "pass": 18,
+        "fail": 0
+      },
+      {
+        "fitxer": "sif/tests/run-uc078-download-scope-no-db.php",
+        "blob": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0",
+        "pass": 15,
+        "fail": 0
+      },
+      {
+        "fitxer": "sif/tests/run-uc078-scope-projection-types-no-db.php",
+        "blob": "4590bb7247e62093af12f0dfc6ef60c2983963f7",
+        "pass": 20,
+        "fail": 0
+      },
+      {
+        "fitxer": "sif/tests/run-uc080-sif-audit-writer-no-db.php",
+        "blob": "dbd3c7b77decc792d3c6e5bdf60791a5aab6da07",
+        "pass": 22,
+        "fail": 0
+      },
+      {
+        "fitxer": "sif/tests/run-uc078-uc080-compose-smoke-no-db.php",
+        "blob": "2e58a5016e2222f9f031fc481b1cff34537978bc",
+        "pass": 20,
+        "fail": 0
+      }
+    ],
+    "total_pass": 131,
+    "total_fail": 0,
+    "exit_codes": "0 en les 7 suites",
+    "php_lint": {
+      "pass": 18,
+      "fail": 0,
+      "scope": "18 fitxers PHP del subconjunt, incloent el facade parcial de lectura"
+    },
+    "verificacio_blob": "git hash-object confirmat de la política, servei, repositoris de document i audit i test transversal; restants fitxers de regressió SHA recuperats de GitHub."
+  },
+  "incidencies_corregides_en_propietaries": {
+    "uc078": "No acceptar una projecció FULL que provingui d'objectes/string-cast o arrays (PR #1362).",
+    "uc080": "SELECT documental prepare/execute=false retorna 503 i servei exigeix PDO::ERRMODE_EXCEPTION (PR #1363).",
+    "qa": "Actualització del PDO sintètic perquè getAttribute(ERRMODE) retorni el mode configurat; negatives prepare/execute en consulta documental."
+  },
+  "estats_anteriors_que_NO_cal_sumar": {
+    "gate_PHP_previ": {
+      "pass": 418,
+      "estat": "HISTÒRIC, fonts d'abans dels nous blobs política/servei/writer; NO reexecutat complet en aquest tall"
+    },
+    "writer_aillat": {
+      "pass": 22,
+      "estat": "Inclòs dins el 131/131 actual, NO sumar-lo novament"
+    },
+    "uc078_policy_89": {
+      "pass": 89,
+      "estat": "Inclòs dins el 131/131 actual"
+    },
+    "old_QA_smoke": {
+      "pass": 17,
+      "estat": "Substituït per 20/20 al nou PDO fake"
+    }
+  },
+  "gate_publicat": {
+    "path": "sif/tests/run-uc078-uc080-composition-gate.sh",
+    "blob": "60320e97dbec9eea5a4f4e5d2c798dd1980d1c8c",
+    "autocontrol": "sif/tests/uc078-uc080-gate-coverage.test.cjs",
+    "autocontrol_blob": "0bad7e1dc0ec3d01eaddc84abea363d43c70135d",
+    "autocontrol_pass": 12,
+    "autocontrol_method": "V8 amb fs GitHub només lectura, NO Node natiu",
+    "gate_php_total_al_SHA_nou": "NO EXECUTAT complet",
+    "gate_full_inclou": "18 PHP runners originals PR #1288 + 3 Node originals + autocontrol, tots pendents en checkout complet"
+  },
+  "pendents": [
+    "Reexecutar tots els runners PHP del gate amb política i audit writer actuals en el mateix checkout complet",
+    "Executar els 18 runners propietaris de #1288 i els 3 scripts Node en un checkout privat complet",
+    "Validació real MySQL8, PDO autocommit, grants, anti-replay, concurrència",
+    "HTTP HMAC real sobre PAY-DEV/TEST amb sessió INTRANET autoritzada",
+    "Permisos i privacitat alumne, pagador i receptor fiscal d'empresa",
+    "QR llegit òpticament del PDF custodiat real, a l'entorn destí"
+  ],
+  "no_accions": [
+    "merge",
+    "FTP",
+    "desplegament",
+    "DDL/migracions",
+    "flags",
+    "SMTP/AEAT",
+    "simulació crash físic #696"
+  ]
+}
