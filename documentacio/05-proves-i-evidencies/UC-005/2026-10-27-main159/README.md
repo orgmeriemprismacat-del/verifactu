@@ -29,3 +29,11 @@ No atribuir els PASS locals a la CI de les branques antigues ni al main sense aq
 **NO EXECUTAT/AJORNAT:** `TestDatabase::fresh`, migracions/truncats, MySQL real/locks/concurrència/constraints/durabilitat/crash, SIF HTTP+BD, hosting/login/RBAC/HMAC TLS reals, PDF final/QR òptic/AEAT/SMTP/banc, gate global i desplegament. No s'han activat flags/pins ni actualitzat main.
 
 `baseline-format.json` fixa el hash del stdout original de la contraprova i del log amb només espais finals de línia normalitzats per diff-check; assertions i valors preservats.
+
+## Publicació verificada
+
+Primers increments d'aquest lot: #880 `08862d60f97df38cc318150c9559c5de412dc1aa`, #1296 `a24b5ab08cc64c89bc14f33b40e940237d82a584`, #1322 `6792b70ae186237726220ca240da1f9a1f39eb76`, #1333 `4acf0f56bfc9a9fbd55f70e089a6d9b4016664e7`. Pares exactes preservats, push normal, cap merge/main. Després de fetch dels quatre heads, **85/85 blobs publicats** coincideixen amb els locals; també els **36/36 paths** de `composed-overlay.json`. El codi de l'aprovació comuna s'ha rellegit addicionalment via API al SHA #1296 i el blob coincideix. Main continua `1597450897953a9b8f4252aebec943292a21376b`.
+
+`published-verification.json` fixa cada path/blob/commit. Aquest rebut s'afegeix en un commit només documental posterior a #1322; no canvia els blobs executats. Les quatre PR continuen obertes/DRAFT, mergeable=false: no s'han resolt per merge els conflictes d'integració històrics ni s'ha declarat integrada cap candidata.
+
+`ci-publication-snapshot.json`: consulta per SHA amb per_page=100 (total_count 0/1/1/1; sense segona pàgina necessària). #880 no té cap run observat; les altres tres retornen un workflow `.github/workflows/uc106-verified-campus-binding-no-db.yml` completat FAILURE, amb jobs=[] a la consulta específica. No hi ha PASS remot ni execució de proves acreditada en aquests runs. No s'atribueix la causa a codi UC005 o infraestructura ni es desenvolupa UC106. La descripció de la PR recull també la consulta del nou SHA del rebut documental.
