@@ -64,7 +64,11 @@ try {
     echo 'Error: grup ja confirmat o participant duplicat; revisa les dades abans de continuar';
 } catch (InvalidArgumentException $error) {
     http_response_code(422);
-    echo 'Error: cal informar un document valid per al participant';
+    if ($error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') {
+        echo 'Error: el grup no pot superar 2000 participants';
+    } else {
+        echo 'Error: cal informar un document valid per al participant';
+    }
 } catch (Throwable $error) {
     error_log('UC-015 participant staging error; type=' . get_class($error));
     http_response_code(503);
