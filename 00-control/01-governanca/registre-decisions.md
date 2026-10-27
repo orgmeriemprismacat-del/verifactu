@@ -2,7 +2,7 @@
 
 ## 2026-10-27 · DEC-UC080-GRANTS-EXTERNS-2026-10-27-02 — PENDENT DE DECISIÓ
 
-**PROPOSADA, NO APROVADA:** el prototip server-side de grants d'accés a PDF fiscal extern roman OFF, sense issuer ni endpoint públic, i requereix identitat UC-102/UC-126 verificable i procediment aprovat d'emissió/revocació. No s'admet permís per email/IDPAG/UUID. [Decisió pendent i criteris de seguretat](DEC-UC080-GRANTS-EXTERNS-2026-10-27-02.md). Branca `feat/uc080-external-access-grants-20261027`; no compleix encara el criteri global `DESENVOLUPAMENT COMPLET` ni autoritza executar DDL/activar flags.
+**PROPOSADA, NO APROVADA:** el prototip server-side de grants d'accés a PDF fiscal extern roman OFF, amb emissor privat no activat i sense endpoint públic, i requereix identitat UC-102/UC-126 verificable i procediment aprovat d'emissió/revocació. No s'admet permís per email/IDPAG/UUID. [Decisió pendent i criteris de seguretat](DEC-UC080-GRANTS-EXTERNS-2026-10-27-02.md). Branca `feat/uc080-external-access-grants-20261027`; no compleix encara el criteri global `DESENVOLUPAMENT COMPLET` ni autoritza executar DDL/activar flags.
 
 
 ## 2026-10-27 · DEC-UC078-INTEGRACIO-MAIN-2026-10-27-01 — integració de codi al main
