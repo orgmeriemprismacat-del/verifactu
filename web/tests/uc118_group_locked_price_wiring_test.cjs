@@ -71,18 +71,18 @@ assert.ok(enginePreflight >= 0 && enginePreflight < reserve,
 const editionRead = upload.indexOf('Uc118GroupEditionDetailsReader::read(');
 assert.ok(editionRead > preflight && editionRead < reserve,
   'unique authoritative course edition read must precede IDPAG');
-assert.equal((upload.match(/Uc118GroupEditionDetailsReader::read\\(/g) || []).length, 1,
+assert.equal((upload.match(/Uc118GroupEditionDetailsReader::read\(/g) || []).length, 1,
   'course details are read only once per group enrollment');
-assert.doesNotMatch(upload, /SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=\\?/,
+assert.doesNotMatch(upload, /SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=\?/,
   'legacy unchecked course detail SQL was removed');
-assert.match(editionDetails, /AND ID_PREU = \\?/);
+assert.match(editionDetails, /AND ID_PREU = \?/);
 assert.match(editionDetails, /LIMIT 2/);
-assert.match(editionDetails, /\\$stmt->fetch\\(\\) !== null \\|\\| \\$stmt->errno !== 0/);
+assert.match(editionDetails, /\$stmt->fetch\(\) !== null \|\| \$stmt->errno !== 0/);
 
 assert.match(storageGuard, /private const REQUIRED_TABLES/);
-assert.match(storageGuard, /\\$result->fetch_assoc\\(\\)/);
-assert.match(storageGuard, /if \\(\\$row === null\\)/);
-assert.match(storageGuard, /if \\(count\\(\\$seen\\) !== count\\(self::REQUIRED_TABLES\\)\\)/);
+assert.match(storageGuard, /\$result->fetch_assoc\(\)/);
+assert.match(storageGuard, /if \(\$row === null\)/);
+assert.match(storageGuard, /if \(count\(\$seen\) !== count\(self::REQUIRED_TABLES\)\)/);
 for (const table of ['respGrups', 'inscripcions', 'poblacions_validar',
   'group_enrollment_attempts', 'curs', 'preu', 'descomptes_grup', 'uc091_group_quote_snapshot']) {
   assert.ok(storageGuard.includes("'" + table + "'"), 'InnoDB guard must require ' + table);
