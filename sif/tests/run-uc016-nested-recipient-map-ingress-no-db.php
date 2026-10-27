@@ -7,6 +7,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\SharedPaymentFractionIngressBoundary as Boundary;
 use Prisma\Sif\Service\SharedSingleRecipientWorkerBoundary as WorkerBoundary;
+use Prisma\Sif\Service\PackBillingConfirmationPolicy;
 
 // UC-016 ordinary GRUP/PACK one-recipient ingress. No SQL, TPV, flags or real money.
 $pass = 0;
@@ -100,6 +101,18 @@ foreach (['GRUP', 'PACK'] as $type) {
         });
     }
 }
+
+// The ordinary PACK billing confirmation must not normalize a hidden map away.
+$check('PACK fiscal confirmation rejects nested selector before normalization', static function (): void {
+    $raw = ['billing' => ['name' => 'Company', 'nif' => 'A11111111'],
+        'audit_context' => ['fiscal_selection' => ['recipient_map' => null]]];
+    try { PackBillingConfirmationPolicy::normalize($raw, [], 1500, 1, '80.00'); }
+    catch (SifException $error) {
+        if ($error->getCode() === 409) return;
+        throw new RuntimeException('Expected 409 before PACK fiscal normalization');
+    }
+    throw new RuntimeException('PACK confirmation silently ignored the recipient map');
+});
 
 echo "UC-016 nested recipient-map preflight: {$pass} PASS / {$fail} FAIL (pure PHP, no DB)\n";
 exit($fail === 0 ? 0 : 1);
