@@ -164,7 +164,15 @@ final class PrivatePaymentNotificationWorker
             // of dispatch. A concurrent reconciliation or an unexpected
             // terminal transition cannot authorize another SMTP send.
             if (!self::stillClaimedForDispatch($current)) {
-                throw new \RuntimeException('Claimed notification is no longer SENDING');
+                // Another actor may have reconciled this exact attempt.
+                // Never overwrite its terminal state with FAILED or send a
+                // second email. Inspection, not automatic completion/retry.
+                return [
+                    'uuid_notification' => $uuid,
+                    'status' => 'REVIEW_REQUIRED',
+                    'reason' => 'POSTCLAIM_STATUS_CHANGED',
+                    'sent' => false,
+                ];
             }
             foreach ([
                 'IDEMPOTENCY_KEY', 'TEMPLATE_CODE', 'TEMPLATE_VERSION',
