@@ -75,7 +75,7 @@ final class PrivatePaymentNotificationWorker
         string $documentRoot,
         bool $sendReal = false
     ): array {
-        if (!preg_match('/^[0-9a-f-]{36}$/iD', $uuid)) {
+        if (!self::validNotificationUuid($uuid)) {
             throw new \InvalidArgumentException('Invalid notification UUID');
         }
         $statement = $sif->prepare(
@@ -238,6 +238,18 @@ final class PrivatePaymentNotificationWorker
      * Pure guard re-evaluated after the exclusive claim. No transport can run
      * if an external reconciliation changed the persisted delivery state.
      */
+    /**
+     * Shared CLI/worker scope guard. No database lookup or transport side
+     * effects may follow a malformed notification id.
+     */
+    public static function validNotificationUuid(string $uuid): bool
+    {
+        return preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD',
+            $uuid
+        ) === 1;
+    }
+
     private static function stillClaimedForDispatch(array $row): bool
     {
         return ($row['STATUS'] ?? null) === 'SENDING';
