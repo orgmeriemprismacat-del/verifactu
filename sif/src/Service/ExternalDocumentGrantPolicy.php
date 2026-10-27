@@ -59,6 +59,20 @@ final class ExternalDocumentGrantPolicy
             $this->deny();
         }
 
+        // Recipient identity cannot silently change while a grant remains
+        // active; tie the grant to the frozen fiscal recipient without storing
+        // personal tax numbers inside this access table.
+        $nif = $type === 'PERSON'
+            ? ($principal['verified_recipient_nif'] ?? null)
+            : ($principal['verified_represented_entity_nif'] ?? null);
+        $expectedHash = $grant['RECIPIENT_NIF_HASH'] ?? null;
+        if (!is_string($nif) || trim($nif) === ''
+            || !is_string($expectedHash)
+            || preg_match('/^[a-f0-9]{64}$/D', $expectedHash) !== 1
+            || !hash_equals($expectedHash, hash('sha256', strtoupper(trim($nif))))) {
+            $this->deny();
+        }
+
         // REPRESENTATION is a live decision, not an old email/contact record.
         // Revocation of the company relationship must immediately deny new
         // requests, even if the opaque grant remains unexpired.
