@@ -1,3 +1,23 @@
+# UC-080 · Estat vigent després de la integració
+
+**La capa externa de la PR #1373 està integrada a main** des del commit
+`39901472e3092d98e775ed0377c510d1c5bb7c55`. El circuit intern i la política
+PDF/UUID ja hi són per #1362 i #1369.
+
+La continuació del 27/10/2026 corregeix càrrega de flags des del runtime privat,
+atribució d'actor i correlació a l'auditoria, replay 409/JSON 422, separació de
+credencials i destí PAY del mateix entorn. [Dossier 16: codi i regressions](16-continuacio-postmerge-fronteres-externes-2026-10-27.md).
+**DESENVOLUPAMENT COMPLET del recorregut revisat; VALIDACIÓ AJORNADA** a
+[#1376](https://github.com/orgmeriemprismacat-del/verifactu/issues/1376).
+Els dos runners nous estan escrits i pendents d'executar; no s'atribueix cap PASS.
+
+## Històric de la consolidació
+
+Les fotografies inferiors conserven la procedència dels lots. Les indicacions
+«no a main», «PR pendent» o «no fusionar abans de QA» queden **SUPERADES PER**
+les integracions #1369/#1373 i la decisió 03. Flags i desplegament continuen
+separats de la completitud del codi.
+
 > **TANCAMENT DE CODI UC-080 I QA AJORNADA · 27/10/2026.** [DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03](../../../00-control/01-governanca/DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03.md) autoritza la fusió del desenvolupament complet sense exigir proves d'entorn prèvies; [issue #1376](https://github.com/orgmeriemprismacat-del/verifactu/issues/1376) segueix oberta per PHP/MySQL8/HMAC/Moodle/QR postpujada. El circuit intern ja és a main; la PR #1373 lliura portal extern, administració, identitats i grants amb flags OFF. **SUPERADA PER 03:** tota indicació històrica inferior que retenia el merge per validació. No s'afirma cap PASS d'execucions ajornades ni es permet desplegament/DDL/FTP.
 
 > **ESTAT ACTUAL DEL DESENVOLUPAMENT — 27/10/2026.** El circuit intern PDF/HMAC/auditoria és a `main` (#1362 + #1369). A [PR #1373](https://github.com/orgmeriemprismacat-del/verifactu/pull/1373) s'han implementat les integracions externes: verificació fiscal UC-102/126 per vinculació privada SIF, emissió/revocació de grants amb auditoria atòmica, CAS contra revocació de grant i identitat, API staff HMAC, API portal HMAC, autenticació Moodle+sesskey, pàgina de consulta, tokens únicament per POST, manifests i regressions. **Tot OFF per defecte.** [Dossier 15 — recorregut i gates](15-integracio-completa-circuit-extern-i-gates-de-fusio-2026-10-27.md). Les notes inferiors que indiquen «sense endpoint públic ni emissor» o «#1362 no integrat» són fotografies **històriques SUPERADES**; es conserven per procedència. **PENDENT** execució real PHP/MySQL8/HTTP, validació d'identitat/representació i decisió de concessió, sense cap merge/FTP/DDL/flags/deploy. No marcar `DESENVOLUPAMENT COMPLET VERIFICAT` ni tancar PR fins acreditar proves.

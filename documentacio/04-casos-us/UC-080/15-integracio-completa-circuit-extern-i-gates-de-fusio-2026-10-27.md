@@ -1,3 +1,5 @@
+> **Estat postmerge, 27/10/2026:** #1373 està fusionada a main amb SHA `39901472e3092d98e775ed0377c510d1c5bb7c55`. Les correccions posteriors de configuració, auditoria, errors i fronteres de credencials/entorns consten al [dossier 16](16-continuacio-postmerge-fronteres-externes-2026-10-27.md). Els gates inferiors de fusió són històrics; la validació continua oberta a #1376.
+
 > **DECISIÓ D'INTEGRACIÓ EXPRESSA · 27/10/2026.** La prohibició històrica de *fusió fins a QA* queda **SUPERADA PER [DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03](../../../00-control/01-governanca/DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03.md)**. Per ordre expressa de la responsable, les proves PHP/MySQL8/HMAC/Moodle/QR s'executaran després de penjar el codi i queden a la [issue #1376](https://github.com/orgmeriemprismacat-del/verifactu/issues/1376), sense bloquejar la fusió d'una implementació completa. Continuen prohibits el desplegament, DDL/FTP i activar flags sense validació. Les seccions inferiors són històriques.
 
 # UC-080 · Integracions del circuit extern i candidat per a fusió (27/10/2026)

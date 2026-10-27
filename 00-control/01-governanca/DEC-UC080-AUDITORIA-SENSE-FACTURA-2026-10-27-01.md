@@ -1,3 +1,5 @@
+> **Estat de lliurament actualitzat, 27/10/2026:** la implementació interna d'aquesta decisió està integrada a main per la selecció #1369; la capa externa s'hi incorpora per #1373 (`39901472e3092d98e775ed0377c510d1c5bb7c55`). [Dossier 16](../../documentacio/04-casos-us/UC-080/16-continuacio-postmerge-fronteres-externes-2026-10-27.md) corregeix la traça dels intents externs autenticats. **SUPERADA PER aquestes integracions** la fotografia inferior «encara NO A MAIN». La decisió funcional es preserva; QA continua ajornada a [#1376](https://github.com/orgmeriemprismacat-del/verifactu/issues/1376).
+
 # DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01 · Intents de consulta fiscal sense factura resolta
 
 - **Aprovació:** 27/10/2026, responsable del projecte, confirmació expressa «em sembla bé la teva proposta de la 1» a la continuació del xat d'auditoria i consolidació UC-080.

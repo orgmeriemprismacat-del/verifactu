@@ -22,6 +22,15 @@ header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 header('Referrer-Policy: no-referrer');
 
+// PAY may provide feature flags through its private runtime INI. Load that
+// file before the gate, without constructing configuration or opening SQL.
+try {
+    @require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
+} catch (\Throwable $error) {
+    JsonResponse::send(['ok'=>false,'error'=>'Fiscal grant administration unavailable'], 503);
+    return;
+}
+
 if (getenv('SIF_UC080_GRANT_ADMIN_ENABLED') !== '1') {
     JsonResponse::send(['ok'=>false,'error'=>'Fiscal grant administration unavailable'], 503);
     return;
@@ -37,16 +46,24 @@ if (!is_string($body) || strlen($body) > 131072) {
     return;
 }
 $db = null;
-$actor = null;
+$operator = null;
 $phase = 'AUTH';
 try {
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
     $keyId = getenv('SIF_UC080_ADMIN_KEY_ID');
     $secret = getenv('SIF_UC080_ADMIN_HMAC_SECRET');
+    $portalKeyId = getenv('SIF_UC080_PORTAL_KEY_ID');
+    $portalSecret = getenv('SIF_UC080_PORTAL_HMAC_SECRET');
     $allowed = getenv('SIF_UC080_GRANT_ADMIN_ROLES');
-    if (!is_string($keyId) || $keyId === '' || !is_string($secret)
+    if (!is_string($keyId) || preg_match('/^[A-Za-z0-9._:-]{1,64}$/D', $keyId) !== 1
+        || !is_string($secret)
         || strlen($secret) < 32 || !is_string($allowed) || trim($allowed) === '') {
         throw SifException::unavailable('Fiscal grant administration not configured');
+    }
+    // A campus signer must never be able to sign administrative operations.
+    if ((is_string($portalKeyId) && hash_equals($keyId, $portalKeyId))
+        || (is_string($portalSecret) && hash_equals($secret, $portalSecret))) {
+        throw SifException::unavailable('Fiscal document credentials must be separate');
     }
     $roles = array_values(array_filter(array_map(
         static fn(string $v):string=>strtoupper(trim($v)),
@@ -60,7 +77,11 @@ try {
         $db, new InternalApiRequestRepository(), $keyId, $secret
     ))->authenticate($_SERVER, $body, 'POST', '/api/documents/external-admin.php');
     $phase = 'INPUT';
-    $data = json_decode($body, true, 8, JSON_THROW_ON_ERROR);
+    try {
+        $data = json_decode($body, true, 8, JSON_THROW_ON_ERROR);
+    } catch (\JsonException $error) {
+        throw SifException::validation('Invalid fiscal administration JSON');
+    }
     if (!is_array($data) || !is_string($data['operation'] ?? null)) {
         throw SifException::validation('Invalid fiscal administration operation');
     }
@@ -104,32 +125,38 @@ try {
         throw SifException::validation('Unknown fiscal grant administration operation');
     }
 } catch (\Throwable $error) {
+    $code = $error instanceof SifException ? (int) $error->getCode() : 503;
+    $status = match ($code) {
+        401, 403 => 403,
+        409 => 409,
+        422 => 422,
+        default => 503,
+    };
     if ($db instanceof \PDO) {
         try {
             if ($db->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
                 || $db->inTransaction()) {
                 throw SifException::unavailable('Document admin audit not durable');
             }
-            $eventId = (new UuidGenerator())->generate();
+            $requestId = is_array($operator)
+                ? $operator['request_id'] : (new UuidGenerator())->generate();
             (new SifAuditEventRepository())->append($db, [
-                'request_id'=>$eventId,'correlation_id'=>$eventId,
+                'request_id'=>$requestId,'correlation_id'=>$requestId,
                 'action'=>'DOCUMENT_GRANT_ADMIN_ATTEMPT',
-                'result'=>((int) $error->getCode() >= 500 ? 'FAILED' : 'DENIED'),
+                'result'=>$status >= 500 ? 'FAILED' : 'DENIED',
                 'resource_type'=>'FISCAL_DOCUMENT','resource_id'=>null,
                 'source_environment'=>strtoupper((string) ($config['env'] ?? 'UNKNOWN')),
                 'source_channel'=>'INTERNAL_API',
-                'actor_type'=>$actor === null ? 'UNAUTHENTICATED' : 'INTERNAL_USER',
-                'actor_id'=>is_array($actor) ? ($actor['actor_id'] ?? null) : null,
+                'actor_type'=>$operator === null ? 'UNAUTHENTICATED' : 'INTERNAL_USER',
+                'actor_id'=>is_array($operator) ? $operator['actor_id'] : null,
                 'actor_role'=>null,
                 'reason_code'=>$phase === 'AUTH' ? 'AUTHENTICATION_REJECTED'
                     : ($phase === 'INPUT' ? 'INVALID_JSON' : 'OPERATION_REJECTED'),
             ]);
             if ($db->inTransaction()) throw SifException::unavailable('Document admin audit not committed');
         } catch (\Throwable $auditFailure) {
-            $error = SifException::unavailable('Document admin audit unavailable');
+            $status = 503;
         }
     }
-    $code = (int) $error->getCode();
-    $status = $code === 422 ? 422 : ($code === 403 || $code === 401 ? 403 : 503);
     JsonResponse::send(['ok'=>false,'error'=>'Fiscal grant administration unavailable'], $status);
 }
