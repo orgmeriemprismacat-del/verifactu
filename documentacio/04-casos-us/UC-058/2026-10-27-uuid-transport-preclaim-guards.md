@@ -27,3 +27,10 @@ Commits: `fd9b151d43ddabc358f19e0deda4e6c7f46541f7` (worker), `8acc372b1ace4847e
 [Evidència tècnica i hashes](../../05-proves-i-evidencies/UC-058/2026-10-27-uuid-transport-entry-fences.json).
 
 **Resultat:** IMPLEMENTACIÓ d'aquestes dues defenses de seguretat **acabada en candidata**. VALIDACIÓ INTEGRADA NO ACREDITADA. PR **OPEN/DRAFT/NO-GO** fins a l'acceptació conjunta; els canvis de codi no autoritzen activar enviaments.
+
+
+## 4. Reconciliació addicional de main i tancament físic del manifest PAY
+
+Després d'aquest increment, altres fronts han integrat codi al tronc. S'han revisat els 17 commits de `main@85f5205795b3e4051810d6a3d2fc499ae1733cfb` respecte del tall `ef40b909`: **15 paths recents i cap solapament** amb els 68 paths de la candidata. La PR #1331 els incorpora selectivament en `8d335cb68bf9b02bc74530d118aec9740dbb4b6d` sense modificar `main`; arxiu recuperable `archive/uc058-1331-before-main85f520-20261027`.
+
+La inspecció del Git tree recursiu d'aquest commit (24.273 entrades, no truncat) ha verificat cadascuna de les rutes del manifest PAY: **1.232/1.232 SIF**, **135/135 WEB** i **702/702 WEB-runtime** existents, cap fitxer absent ni ruta duplicada dins de les llistes: **2.069 declaracions comprovades**. [Evidència estructural versionada](../../05-proves-i-evidencies/UC-058/2026-10-27-pay-manifest-physical-closure.json). Acredita presència física de dependències de release, no execució del builder, PHP complet, SQL, SMTP o HTTP. Es mantenen intactes els límits de la PR en esborrany i la validació ajornada #1239.
