@@ -120,6 +120,7 @@ final class LateDiscountPostpaymentApprovedPriceReader
             'applied_discount_codes' => [],
             'stacking_compatibility_verified' => true,
             'approved_price_fingerprint' => $hash,
+            'approved_at' => $approvedAt->format('Y-m-d H:i:s'),
             'fiscal_effect_authorized' => false,
             'financial_effect_authorized' => false,
         ];
