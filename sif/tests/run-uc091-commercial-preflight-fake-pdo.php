@@ -112,7 +112,9 @@ $test('deny-noncanonical-amount',static function()use($prepare,$deny){[$db,$lega
     $deny(static fn()=>$prepare($db,$legacy,'75.005'));});
 $builder = static function(array $verified):array {
     $lines=[];
+    $relations=[['source_type'=>'GRUP','source_id'=>77,'idpag'=>77]];
     foreach($verified['items'] as $item) {
+        $relations[]=['source_type'=>'INSCRIPCIO','source_id'=>$item['inscription']['ID'],'idpag'=>77];
         $line=$item['inscription'];
         $lines[]=[
             'source_type'=>'INSCRIPCIO','source_id'=>$line['ID'],
@@ -122,7 +124,7 @@ $builder = static function(array $verified):array {
             'taxable_base'=>$line['TOTAL'],'total'=>$line['TOTAL']
         ];
     }
-    return ['source_type'=>'GRUP','lines'=>$lines,
+    return ['source_type'=>'GRUP','lines'=>$lines,'relations'=>$relations,
         'totals'=>['import_base'=>'360.00','discount'=>'60.00','total'=>'300.00']];
 };
 $test('prepare-and-build-verified-shape',static function()use($builder){
@@ -147,6 +149,16 @@ $test('prepare-and-build-deny-missing-invoice-line',static function()use($builde
     [$db,$legacy]=fixture();
     $deny(static fn()=>Uc091GroupCommercialPreflight::prepareAndBuild($db,$legacy,77,'75.00','0.00',
         static function(array $s)use($builder){$p=$builder($s);array_pop($p['lines']);return $p;}));
+});
+$test('prepare-and-build-deny-cross-group-fiscal-relation',static function()use($builder,$deny){
+    [$db,$legacy]=fixture();
+    $deny(static fn()=>Uc091GroupCommercialPreflight::prepareAndBuild($db,$legacy,77,'75.00','0.00',
+        static function(array $s)use($builder){$p=$builder($s);$p['relations'][2]['idpag']=78;return $p;}));
+});
+$test('prepare-and-build-deny-unlisted-member-fiscal-relation',static function()use($builder,$deny){
+    [$db,$legacy]=fixture();
+    $deny(static fn()=>Uc091GroupCommercialPreflight::prepareAndBuild($db,$legacy,77,'75.00','0.00',
+        static function(array $s)use($builder){$p=$builder($s);$p['relations'][2]['source_id']=999;return $p;}));
 });
 $test('prepare-and-build-deny-nonarray-payload',static function()use($deny){
     [$db,$legacy]=fixture();
