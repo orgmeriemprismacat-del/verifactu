@@ -140,14 +140,15 @@ final class Uc049InvoiceMailInspectionService
         if (!is_string($path) || trim($path) === '') {
             throw SifException::conflict('UC049 document storage path is invalid');
         }
-        // Compare the mutable invoice row with the immutable fiscal receiver
-        // before any private PDF read; this is NOT mailbox authorization.
+        // Compare the mutable invoice row with immutable ALTA on *every* entry
+        // point, including the private CLI and callers that omit the optional
+        // UC-069 history reader. A missing history reader is never permission
+        // to skip the fiscal name/NIF integrity gate or to read custody bytes.
+        // This is an integrity invariant, NOT authorization to email.
         $frozenBilling = $frozen['payload']['billing'] ?? null;
-        if ($this->contactEvidenceReader !== null) {
-            Uc049FiscalContactEvidenceReader::assertCurrentInvoiceMatchesFrozen(
-                $invoice, $frozenBilling
-            );
-        }
+        Uc049FiscalContactEvidenceReader::assertCurrentInvoiceMatchesFrozen(
+            $invoice, $frozenBilling
+        );
         // An operator-confirmed UC069 fiscal snapshot is useful evidence,
         // but even a perfect match is NOT proof of mailbox ownership or a
         // license to attach/transmit a fiscal PDF. Absence is not approval.

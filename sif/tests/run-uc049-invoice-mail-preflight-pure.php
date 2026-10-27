@@ -51,6 +51,7 @@ $actor = [
 $invoice = [
     'UUID_FACTURA' => $uuid, 'ESTAT_FACTURA' => 'ISSUED',
     'NUM_VISIBLE' => 'A-2026-0001', 'BILLING_EMAIL' => 'Factura.Exemple@example.org',
+    'BILLING_NOM_RAO' => 'Entitat QA', 'BILLING_NIF_CIF' => 'B12345678',
     'ESTAT_COBRAMENT' => 'PENDING',
 ];
 $pdf = "%PDF-1.4\nA PDF fixture\n%%EOF\n";
@@ -279,7 +280,10 @@ $fixtureService = static function (
 $frozen = [
     'invoice' => ['uuid_factura' => $uuid, 'num_visible' => 'A-2026-0001'],
     'record' => ['record_type' => 'ALTA', 'hash' => str_repeat('a', 64)],
-    'payload' => ['billing' => ['email' => 'Factura.Exemple@example.org']],
+    'payload' => ['billing' => [
+        'email' => 'Factura.Exemple@example.org',
+        'name' => 'Entitat QA', 'nif' => 'B12345678',
+    ]],
 ];
 $frozenReader = static fn(PDO $db, string $requestedUuid): array => $frozen;
 $root = sys_get_temp_dir() . '/uc049-preview-' . bin2hex(random_bytes(6));
@@ -357,6 +361,41 @@ try {
         );
         $expect(409, static fn() => $invalidDocumentUuid->inspect($actor, 7),
             'malformed document UUID rejected before custody read');
+        // No UC-069 history reader is injected in this fixture (as in the QA
+        // CLI). It MUST still compare fiscal name/NIF against ALTA before
+        // touching an intentionally missing private PDF.
+        foreach ([
+            'mutable name changed' => ['BILLING_NOM_RAO' => 'Wrong recipient'],
+            'mutable NIF changed' => ['BILLING_NIF_CIF' => 'B87654321'],
+            'mutable name missing' => ['BILLING_NOM_RAO' => null],
+            'mutable NIF malformed' => ['BILLING_NIF_CIF' => ['B12345678']],
+        ] as $label => $change) {
+            $altered = $fixtureService(
+                new Uc049ReadOnlyFixturePdo(
+                    $document, array_replace($invoice, $change), $relations
+                ), $store, $policy, $frozenReader
+            );
+            $expect(409, static fn() => $altered->inspect($actor, 7),
+                'fiscal identity without history reader denied before custody: ' . $label);
+        }
+        foreach ([
+            'immutable fiscal name missing' => ['name' => null],
+            'immutable fiscal NIF changed' => ['nif' => 'B87654321'],
+            'immutable fiscal name malformed' => ['name' => ['Entitat QA']],
+        ] as $label => $change) {
+            $invalidFrozen = array_replace($frozen, [
+                'payload' => ['billing' => array_replace(
+                    $frozen['payload']['billing'], $change
+                )],
+            ]);
+            $altered = $fixtureService(
+                new Uc049ReadOnlyFixturePdo($document, $invoice, $relations),
+                $store, $policy,
+                static fn(PDO $db, string $invoiceUuid): array => $invalidFrozen
+            );
+            $expect(409, static fn() => $altered->inspect($actor, 7),
+                'fiscal ALTA without history reader denied before custody: ' . $label);
+        }
         foreach ([
             'array fiscal invoice status' => [$document, array_replace($invoice, ['ESTAT_FACTURA' => ['ISSUED']]), $frozenReader],
             'array visible number' => [$document, array_replace($invoice, ['NUM_VISIBLE' => ['A-2026-0001']]), $frozenReader],

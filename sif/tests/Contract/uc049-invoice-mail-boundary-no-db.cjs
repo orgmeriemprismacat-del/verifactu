@@ -130,5 +130,11 @@ check(receiverTest.includes('array current NIF denied')
   && receiverTest.includes('Unicode lookalike name denied')
   && receiverTest.includes("UC049 immutable fiscal receiver pure:"),
   'native PHP regressions require name and NIF equality with bad-type denials');
+check(s.includes('Uc049FiscalContactEvidenceReader::assertCurrentInvoiceMatchesFrozen(')
+  && !s.includes('if ($this->contactEvidenceReader !== null) {')
+  && s.indexOf('assertCurrentInvoiceMatchesFrozen(') < s.indexOf('readVerified(')
+  && test.includes('fiscal identity without history reader denied before custody:')
+  && test.includes('fiscal ALTA without history reader denied before custody:'),
+  'every UC049 entrypoint checks ALTA receiver even without optional UC069 reader');
 console.log('UC049 static: ' + passed + ' PASS / ' + failed + ' FAIL');
 process.exit(failed === 0 ? 0 : 1);
