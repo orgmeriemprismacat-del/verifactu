@@ -18,6 +18,45 @@ use Prisma\Sif\Repository\SifAuditEventRepository;
 /** Dependency composition only. Does not duplicate fiscal or monetary rules. */
 final class LateDiscountFiscalRuntime
 {
+    /**
+     * Read-only historical fiscal evidence for the payer-mandate and
+     * post-consent settlement paths. Does not create an invoice or allow the
+     * external or staff caller to issue a rectification through this instance.
+     * Authentication and case grants are enforced by the source under locks.
+     */
+    public static function historical(
+        \PDO $db, array $config, array $actor, array $roles, array $input
+    ): LateDiscountFiscalWorkflow {
+        if (($config['env'] ?? null) !== 'development'
+            || !is_string($actor['actor_id'] ?? null)
+            || !is_array($actor['roles'] ?? null)
+            || $roles === [] || !array_is_list($roles)
+            || !is_string($input['intake_request_id'] ?? null)
+            || !is_string($input['classification_event_uuid'] ?? null)
+            || !is_array($input['correction'] ?? null)
+            || $input['correction'] === []) {
+            throw new \DomainException('UC090 historical fiscal reviewer/context is not configured.');
+        }
+        $fiscal = $config['fiscal_correction'] ?? [];
+        $version = (string)($fiscal['policy_version'] ?? '');
+        if ($version === '') {
+            throw new \DomainException('UC090 fiscal decision policy version is missing.');
+        }
+        $resolver = new FiscalCorrectionDecisionResolver(
+            new FiscalCorrectionDecisionRepository(),
+            new FiscalCorrectionDecisionGuard(), null, $version,
+            (string)$config['env'], true
+        );
+        $source = new LateDiscountRecordedFiscalSource(
+            $db, $actor, $roles,
+            $input['intake_request_id'], $input['classification_event_uuid'],
+            $input['correction'], $resolver, (string)$config['env']
+        );
+        // A NULL handoff is intentional: this reader may only recover the
+        // canonical fiscal ACK, never preview or confirm a new rectification.
+        return new LateDiscountFiscalWorkflow($db, $source, null);
+    }
+
     public static function make(\PDO $db, array $config, array $actor, array $roles, array $input): LateDiscountFiscalWorkflow
     {
         $rectification = $config['rectification'] ?? [];
