@@ -92,8 +92,22 @@ final class Uc049DevQaSendService
                 'actor_sha256' => hash('sha256', $actor['actor_id']),
             ],
         ];
-        if ($db->beginTransaction() !== true) {
-            throw SifException::unavailable('UC049 QA outbox transaction could not begin');
+        // A driver can return false/throw from BEGIN while still leaving an
+        // open transaction. Never let a subsequent HTTP request inherit it.
+        // On uncertainty, discard the connection: no enqueue/SMTP attempted.
+        try {
+            if ($db->beginTransaction() !== true) {
+                throw new \RuntimeException('UC049 QA BEGIN was not acknowledged');
+            }
+        } catch (\Throwable) {
+            try {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+            } catch (\Throwable) {
+                // Unknown connection state remains a hard failure.
+            }
+            throw SifException::unavailable('UC049 QA outbox BEGIN uncertain');
         }
         try {
             $outcome = $this->outbox->enqueue($db, $message);
