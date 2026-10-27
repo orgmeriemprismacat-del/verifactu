@@ -37,7 +37,11 @@ final class Uc058JournalMemberProbePdo extends PDO
         }
         if (str_starts_with($this->scenario, 'pdo_exception_')) {
             $missing = $this->scenario !== 'pdo_exception_other';
-            $exception = new PDOException('Synthetic journal failure', $missing ? '42S02' : 'HY000');
+            $exception = new PDOException('Synthetic journal failure');
+            // PDO itself creates SQLSTATE codes as strings; PHP userland's
+            // Exception constructor only accepts an integer code.
+            (new ReflectionProperty(Exception::class, 'code'))
+                ->setValue($exception, $missing ? '42S02' : 'HY000');
             $exception->errorInfo = [$missing ? '42S02' : 'HY000',
                 $this->scenario === 'pdo_exception_missing_table' ? 1146 : 1064,
                 'Synthetic only'];
