@@ -72,7 +72,13 @@ $advanced=$claim;
 $advanced['journal']['state']='LEGACY_COMMITTED';
 $bad(static fn() => NoviceSecretaryCutoverGuard::requirePreclaim($advanced,'req-111',0,1));
 $advanced['journal']['idempotency_reused']=true;
-$good(static fn() => NoviceSecretaryCutoverGuard::requirePreclaim($advanced,'req-111',0,1));
+// A progressed journal paired with legacy VALIDAT=0 is inconsistent, even
+// on a replay. The operator must reconcile rather than write again.
+foreach (['LEGACY_COMMITTED', 'SIF_PROJECTED', 'OUTBOX_QUEUED'] as $advancedState) {
+    $advanced['journal']['state']=$advancedState;
+    $bad(static fn() => NoviceSecretaryCutoverGuard::requirePreclaim($advanced,'req-111',0,1));
+    $good(static fn() => NoviceSecretaryCutoverGuard::requirePreclaim($advanced,'req-111',1,1));
+}
 $good(static fn () => NoviceSecretaryCutoverGuard::requireCompleted($completed, 'req-111', 1));
 $bad(static fn () => NoviceSecretaryCutoverGuard::requireCompleted($claim, 'req-111', 1));
 $bad(static fn () => NoviceSecretaryCutoverGuard::requireCompleted(array_replace($completed, ['journal' => ['request_id' => 'req-111', 'state' => 'SIF_PROJECTED']]), 'req-111', 1));
