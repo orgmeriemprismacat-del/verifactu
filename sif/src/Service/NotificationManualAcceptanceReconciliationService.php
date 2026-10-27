@@ -54,7 +54,9 @@ final class NotificationManualAcceptanceReconciliationService
             $stmt = $db->prepare(
                 'SELECT STATUS FROM notification_outbox WHERE UUID_NOTIFICATION = ? FOR UPDATE'
             );
-            $stmt->execute([$uuidNotification]);
+            if (!$stmt->execute([$uuidNotification])) {
+                throw new \RuntimeException('SMTP reconciliation outbox lookup failed');
+            }
             $outboxStatus = $stmt->fetchColumn();
             if ($outboxStatus !== 'SENDING') {
                 throw new \RuntimeException('SMTP reconciliation requires ambiguous SENDING notice');
@@ -67,7 +69,9 @@ final class NotificationManualAcceptanceReconciliationService
                  FROM notification_delivery_attempt
                  WHERE UUID_DELIVERY_ATTEMPT = ? AND UUID_NOTIFICATION = ? FOR UPDATE'
             );
-            $stmt->execute([$uuidAttempt, $uuidNotification]);
+            if (!$stmt->execute([$uuidAttempt, $uuidNotification])) {
+                throw new \RuntimeException('SMTP reconciliation attempt lookup failed');
+            }
             $attempt = $stmt->fetch(\PDO::FETCH_ASSOC);
             if (!is_array($attempt)
                 || $attempt['STATUS'] !== 'SENDING'
@@ -91,8 +95,8 @@ final class NotificationManualAcceptanceReconciliationService
                  WHERE UUID_DELIVERY_ATTEMPT = ? AND UUID_NOTIFICATION = ?
                    AND STATUS = 'SENDING'"
             );
-            $stmt->execute([$providerRef, $detail, $uuidAttempt, $uuidNotification]);
-            if ($stmt->rowCount() !== 1) {
+            if (!$stmt->execute([$providerRef, $detail, $uuidAttempt, $uuidNotification])
+                || $stmt->rowCount() !== 1) {
                 throw new \RuntimeException('SMTP handoff reconciliation lost active attempt');
             }
 
@@ -102,8 +106,7 @@ final class NotificationManualAcceptanceReconciliationService
                      NEXT_ATTEMPT_AT = NULL
                  WHERE UUID_NOTIFICATION = ? AND STATUS = 'SENDING'"
             );
-            $stmt->execute([$uuidNotification]);
-            if ($stmt->rowCount() !== 1) {
+            if (!$stmt->execute([$uuidNotification]) || $stmt->rowCount() !== 1) {
                 throw new \RuntimeException('SMTP reconciliation lost outbox state');
             }
 
