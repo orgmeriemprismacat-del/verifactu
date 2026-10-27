@@ -1,5 +1,11 @@
 # UC-090 — Descompte validat després de la compra
 
+## 27/10/2026 · Canal documental complet en branca i concessió comercial atòmica
+
+[Dossier 22 — càrrega de justificants i concessió comercial](22-circuit-documental-i-concessio-atomica-2026-10-27.md): nou endpoint HMAC PAY/SIF amb accions de pujada privada, vinculació, descàrrega verificada i revisió humana; pantalla Intranet amb CSRF, rols independents i lliurament recent del document per sessió. Nou preflight de concessió des de preu autoritzat + prova revisada **sense escriptures** i acció `prepare-and-approve` amb preparació, concessió, cobertura i link d'intake en una única transacció.
+
+**Proves locals:** 26 runners PHP, 489 afirmacions PASS / 0 FAIL, amb una selecció específica d'aquest increment de 125 PASS. Diverses suites fan servir PDO simulat i algunes dependències locals anteriors; **no equival a verificació d'entorn ni integració global**. Fonts modificades comprovades per SHA amb GitHub. SQL no aplicat, flags OFF, PR DRAFT/NO-GO. Continua pendent P0-B/C/D/E, històric no acumulable i retenció/purga/recuperació operativa dels fitxers.
+
 ## 27/10/2026 · Productor autenticat de preu postcobrament
 
 [Dossier 21 — fixació del nou preu per expedient](21-productor-autoritzacio-preu-postcobrament-2026-10-27.md): servei LateDiscountPostpaymentPriceAuthorizationJournal, migració 000098 preparada i no aplicada, API signada de previsualització/autorització en PAY-DEV, pantalla de Secretaria i adaptador que llegeix aquest preu congelat des del preparador atòmic. Autorització UC090_AUTHORIZE_PRICE independent de la concessió final i reintents idempotents.
