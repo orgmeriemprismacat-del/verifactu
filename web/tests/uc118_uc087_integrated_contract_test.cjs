@@ -151,4 +151,14 @@ check(new Set(all).size === all.length,'release candidate WEB manifest has no du
 for (const [section, file] of manifestPaths) {
   check(deployment[section].includes(file),'missing WEB release dependency '+section+'/'+file);
 }
+const commitPosition=upload.indexOf('$connexio->commitTransaction();');
+check(commitPosition > 0 && !upload.slice(0,commitPosition).includes('new MailSMTPComvive('),
+  'no group enrollment SMTP before immutable WEB/UC091 COMMIT');
+check((upload.slice(commitPosition).match(/new MailSMTPComvive\\(/g)||[]).length===10,
+  'all ten legacy email notifications retained after successful COMMIT');
+check((upload.slice(commitPosition).match(/groupRequireSmtpAccepted\\(/g)||[]).length===10,
+  'all ten postcommit email deliveries explicitly acknowledged');
+check(upload.slice(commitPosition).includes("groupEnrollmentNotificationStatus($connexio, $groupRequestKey, 'REVIEW_REQUIRED')"),
+  'postcommit SMTP failure is manual review, never an enrollment retry');
+
 console.log('UC118/087/091 group integrated source contract: '+checks+' PASS / 0 FAIL; no HTTP/DB/SMTP');
