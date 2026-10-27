@@ -416,6 +416,10 @@ $configuration = [
             getenv('SIF_DEBT_CLAIM_DEFAULTER_REPEAT_DAYS') ?: 30
         ),
     ],
+    'legacy_reconciliation' => [
+        'read_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_RECONCILIATION_READ_ROLES') ?: '')))),
+        'manage_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_RECONCILIATION_MANAGE_ROLES') ?: '')))),
+    ],
     'incidents' => [
         'read_roles' => array_values(array_filter(array_map(
             'trim',
