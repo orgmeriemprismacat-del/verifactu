@@ -199,7 +199,14 @@ final class LateDiscountPostFiscalReconciliation
             'available_surplus_cents'=>$surplus,'remaining_debt_cents'=>$debt,
         ];
         return [
-            'status'=>'POST_FISCAL_RECONCILED','case_id'=>$case,'source_ref'=>$source,
+            'status'=>'POST_FISCAL_RECONCILED','case_id'=>$case,'id_insc'=>$id,'source_ref'=>$source,
+            'reconstruction_context'=>[
+                'intake_request_id'=>$intake['request_id'],
+                'invoice_uuid'=>$invoice,
+                'classification_event_uuid'=>$fiscal['locked_fiscal_context']['decision_event_uuid'] ?? null,
+                'correction'=>$fiscal['locked_fiscal_context']['correction'] ?? null,
+                'source_environment'=>$fiscal['locked_fiscal_context']['source_environment'] ?? null,
+            ],
             'source_fingerprint'=>self::digest($proof),'payer_party_key'=>$payerKey,
             'available_surplus_cents'=>$surplus,'remaining_debt_cents'=>$debt,
             'paid_cents'=>$paid,'after_net_cents'=>$grant['after_net_cents'],
