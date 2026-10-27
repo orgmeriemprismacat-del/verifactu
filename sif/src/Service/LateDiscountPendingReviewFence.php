@@ -100,6 +100,42 @@ final class LateDiscountPendingReviewFence
         }
     }
 
+
+    /**
+     * PACK/GRUP must check ALL participants of the authoritative staged SIF
+     * snapshot. Never let a second member with an unresolved discount hide
+     * behind the first member's READY commercial operation.
+     */
+    public function assertSnapshotItemsReady(\PDO $db, array $items, int $idpag): void
+    {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('UC090 shared prepayment guard needs a SIF transaction.');
+        }
+        if ($idpag <= 0 || $idpag > 2147483647
+            || !array_is_list($items) || $items === [] || count($items) > 200) {
+            throw SifException::conflict('UC090 shared checkout member scope is invalid.');
+        }
+        $ids = [];
+        foreach ($items as $item) {
+            $insc = is_array($item) ? ($item['inscription'] ?? null) : null;
+            $id = is_array($insc) ? ($insc['ID'] ?? $insc['id'] ?? null) : null;
+            $group = is_array($insc) ? ($insc['IDPAG'] ?? $insc['idpag'] ?? null) : null;
+            if ((!is_string($id) && !is_int($id))
+                || !preg_match('/^[1-9][0-9]{0,9}$/D', (string)$id)
+                || (int)$id > 2147483647
+                || (!is_string($group) && !is_int($group))
+                || (string)$group !== (string)$idpag
+                || isset($ids[(int)$id])) {
+                throw SifException::conflict('UC090 PACK/GRUP member identity or IDPAG is ambiguous.');
+            }
+            $ids[(int)$id] = true;
+        }
+        ksort($ids, SORT_NUMERIC);
+        foreach (array_keys($ids) as $id) {
+            $this->assertEnrollmentReady($db, $id);
+        }
+    }
+
     private function rows(\PDO $db, string $sql, array $args): array
     {
         try {
