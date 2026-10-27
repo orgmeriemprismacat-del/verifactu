@@ -1,0 +1,86 @@
+# UC-080 · Servir document fiscal immutable i registrar-ne l'accés
+
+**Auditoria i consolidació delimitada — 27/10/2026. No és acta de posada en marxa.**
+
+- **Main de partida:** `85f5205795b3e4051810d6a3d2fc499ae1733cfb` (merge UC-036 #1361, 27/10 02:48 UTC).
+- **Branca d'aquest lot:** `audit/uc080-access-failclosed-20261027`; els commits de la branca **no són main**.
+- **Governança:** `AGENTS.md`, `registre-decisions.md`, `PROTOCOL-DECISIONS-2026-10-11.md`, [DEC-UC078-FORMATS-2026-10-16-01](../../../00-control/01-governanca/DEC-UC078-FORMATS-2026-10-16.md), decisions transversals de custòdia PDF i recuperació. La decisió vigent autoritza **PDF amb QR integrat** per al destinatari; no XML/Facturae destinatari ni PNG QR independent.
+- **Fonts històriques conservades, NO promocionades sense revalidació:** `documentacio-pendent-validacio/06-fitxes-funcionals/uc-080.md` i `documentacio-pendent-validacio/07-uml-integrat/uc-080-servir-registrar-acces-document-fiscal.md`. Els passos d'emissió, imports, AEAT i pagaments de la fitxa genèrica no són operacions UC-080. **SUPERADA PER aquest dossier només la fotografia antiga que deia que no existeix backend, audit writer o HTTP signat**; no s'han validat tots els seus escenaris previstos de tokens i canals externs.
+
+## Regla i abast real
+
+UC-080 és una **lectura autoritzada, auditable i sense efecte fiscal**. No emet factures, no crea CHARGE/REFUND, no mou saldos, no encola AEAT, no regenera PDFs i no modifica la custòdia. La disponibilitat de metadades o l'ID no són una concessió d'accés. El resultat `ALLOWED` d'auditoria vol dir que el servidor ha autoritzat i preparat els bytes; **no demostra recepció íntegra ni lectura humana**.
+
+Aquesta integració fa servir rols signats d'un canal intern autenticat; no crea permisos externs de receptor, alumne o empresa. `VISIBLE_ALUMNE`, coincidència de correu, participant d'un grup o possessió d'un UUID **no** habiliten el PDF complet. Quan calgui un dret individual extern, cal una política explícita d'identitat, titularitat/representació, caducitat i revocació (UC-102/126 segons arquitectura de portals), amb proves negatives abans de publicar-lo.
+
+## Recorregut executable comprovable per inspecció
+
+1. `intranet/alumnes-factura.php` carrega `intranet/js/alumnes-factura.js`: mostrar «Descarregar» **només** per `READY/ARCHIVED` i ID decimal canònic. Metadades UC-007 no són bytes.
+2. `POST intranet/ajax/alumnes/sifDocument.php`: política `no-store`, `SIF_UC080_DOCUMENT_ENABLED` (503 si OFF), mateix origen, sessió d'actor i rols, body màxim 128 KiB, ID decimal positiu i límit 2.147.483.647. El guard i el JS no substitueixen l'ACL del SIF.
+3. `intranet/SifInternalDocumentClient.php`: POST només a destí PAY permès HTTPS (HTTP exclusivament loopback autoritzat), HMAC dels bytes exactes més mètode/path/temps/request-id/actor/rols; no redireccions; resposta limitada a 20 MiB.
+4. `POST sif/public/api/documents/download.php`: capçalera anti-cache també en errors, 405 si no POST, 413 abans de config/BD/HMAC si body >128 KiB. `InternalApiAuthenticator` valida signatura i timestamp, i reclama request-id a `internal_api_request` (anti-replay). **Només després** `DocumentDownloadId` valida JSON/ID i `InternalInvoiceScopeResolver` deriva `FULL/MINIMAL` dels rols configurats.
+5. `InvoiceDocumentAccessService` consulta `DocumentAccessRepository` (`factura_documents`) i `InvoiceReadRepository` (`factura`, `fact_rels`). `ResolvedDocumentAuthorizationPolicy` exigeix `FULL` per a la factura. El lot UC-080 reforça que `TIPUS=PDF` sigui l'únic tipus lliurable i registra una denegació explícita dels formats no aprovats. Requereix `ESTAT=READY|ARCHIVED` (mai CREATED/PROCESSING/ERROR).
+6. `PrivateDocumentStore` llegeix els bytes originals del storage privat (`SIF_DOCUMENT_ROOT`), comprova root, symlinks, mida efectiva i SHA-256; no aplica renderitzat ni reconstrucció. `FiscalDocumentAccessRepository` insereix a `fiscal_document_access` la decisió `ALLOWED/DENIED/FAILED` amb actor, rol efectiu, request-id, canal i causa **abans** de lliurar bytes. La correcció UC-080 rebutja també `PDO::prepare/execute === false` (ERRMODE_SILENT).
+7. El SIF retorna PDF binari amb `no-store`; el proxy INTRANET el retorna al navegador, sense exposar paths ni secrets. `intranet/ajax/alumnes/descarregaFactura.php` es manté en HTTP **410**; no restaurar generació llegat en descarregar.
+
+**Persistència:** lectures `factura_documents`, `factura`, `fact_rels`; escriptura d'anti-replay `internal_api_request` i d'auditoria `fiscal_document_access`; custòdia física privada fora del DocumentRoot. No es modifiquen `factura`, `factura_linia`, `document_job`, ledger de pagaments ni cadena fiscal en consultar.
+
+**Límit honest d'auditoria:** una petició amb HMAC incorrecte, ID sintàctic invàlid o document desconegut no té necessàriament UUID fiscal fiable, i l'esquema `fiscal_document_access.UUID_FACTURA` és NOT NULL amb FK. Per això no s'ha d'afirmar que *totes* aquestes denegacions tenen fila documental; el claim de request intern, logs/telemetria d'accés i errors s'han de distingir d'una auditoria específica per factura. Definir el registre segura d'intents sense UUID és treball pendent, no un nou esquema introduït a cegues.
+
+## Errors, recuperació i comprovacions negatives
+
+| Cas | Efecte segur | Auditoria específica |
+| --- | --- | --- |
+| INTRANET flag OFF | 503 sense consultar SIF | no se n'afirma una fila fiscal |
+| GET/POST sobredimensionat | 405 / 413 abans de HMAC/SQL | no hi ha UUID verificat |
+| HMAC/temps/replay incorrecte | 401 o error d'autenticació; no bytes | request id sols si claim validat |
+| ID invàlid/desconegut | 422/404; cap dada de la factura | no sempre possible per FK |
+| Scope absent, MINIMAL, factura aliena | 403 `DENIED/INVOICE_SCOPE` | sí, si document conegut i SQL disponible |
+| XML, QR independent o TIPUS desconegut | 403 `DENIED/DOCUMENT_FORMAT_NOT_APPROVED` | **nou guard d'aquesta branca** |
+| CREATED, PROCESSING, ERROR | 503 `FAILED/DOCUMENT_STATUS` | sí |
+| Fitxer absent/oversize/symlink/hash alterat | 503/403/409, no bytes; no regenerar | `FAILED` amb raó |
+| Auditoria SQL falla (incloent ERRMODE_SILENT) | error, mai lliurament amb `ALLOWED` fictici | **nou guard d'aquesta branca** |
+| HTTP interromput després del registre | no reemetre ni reutilitzar HMAC/replay; petició nova signada | ALLOWED no prova recepció |
+
+Una incidència de custòdia/worker la gestiona el circuit UC-078/055/036 i el control d'incidències UC-081; **no** recuperar bytes fent una nova factura o PDF des de dades vives. Les proves de crash físic #696 segueixen **AJORNADES EXPRESSAMENT**.
+
+Les comunicacions UC-049 i UC-058 són **consumidors/dependències**, no una conseqüència automàtica del `READY`: cal autoritzar fiscalment el receptor i validar destinatari, correu i política de lliurament abans de notificar o adjuntar. La PR [#1188](https://github.com/orgmeriemprismacat-del/verifactu/pull/1188) continua oberta en UC-049 i no s'ha copiat ni modificat en aquest lot.
+
+## Inventari de promoció selectiva (fotografia de main de partida)
+
+| Fitxer o conjunt | Classificació | Tractament |
+| --- | --- | --- |
+| `sif/public/api/documents/download.php`, `PrivateDocumentStore.php` | **ja consolidat** (#1177 i #1360) | Preservat; l'altre front és propietari d'endpoint/custòdia |
+| `sif/src/Repository/{DocumentAccessRepository,InvoiceReadRepository}.php`, `ResolvedDocumentAuthorizationPolicy.php`, `InternalApiAuthenticator.php` | **ja consolidat** | Reutilitzar sense duplicacions |
+| `sif/src/Repository/FiscalDocumentAccessRepository.php` | **adaptat només en aquesta branca** | Comprovar errors silenciosos SQL; cap modificació de DDL |
+| `sif/src/Service/InvoiceDocumentAccessService.php` | **adaptat només en aquesta branca** | PDF-only amb denegació auditada; preservar ACL i custòdia |
+| `intranet/ajax/alumnes/sifDocument.php` | **adaptat a main** respecte `codi-drive/intranet-actual/ajax/alumnes/sifDocument.php` | ID estricta, gate, sessió, no-store; no copiar versió antiga |
+| `intranet/SifInternalDocumentClient.php` | **adaptat a main** respecte `codi-drive/intranet-actual/SifInternalDocumentClient.php` | Preservar HTTPS/HMAC/no redirects/body limit |
+| `intranet/alumnes-factura.php` i `intranet/js/alumnes-factura.js` | **adaptat a main** per #1361 vs `codi-drive/intranet-actual/` | JS antic encara oferia CREATED; no regredir ni crear front paral·lel |
+| `intranet/ajax/alumnes/descarregaFactura.php` | **substituït/retirat** | Main 410; original i codi-drive no són rutes de servei SIF |
+| `original/intranet/` | **referència històrica** | No tocar; no hi havia els adaptadors SIF moderns homònims |
+| Accés extern receptor/empresa/alumne, tokens revocables | **absent/no determinat per a UC-080** | Requereix política/decisió i front propietari; no promoure una pantalla per analogia |
+| Registre auditable d'errors previs a document conegut | **pendent de determinar** | Definir correlació sense UUID fiscal abans de fer canvis de persistència |
+
+Una diferència respecte de codi-drive **no és un error**. L'arquitectura, els guards i el contracte de formats actuals prevalen; no es copia `original/` ni `codi-drive/` en bloc.
+
+## PR i dependències
+
+- **Main integrat:** [#1170](https://github.com/orgmeriemprismacat-del/verifactu/pull/1170) PDF+QR; [#1177](https://github.com/orgmeriemprismacat-del/verifactu/pull/1177) lectura/HMAC; [#1289](https://github.com/orgmeriemprismacat-del/verifactu/pull/1289) READY-only projector; [#1360](https://github.com/orgmeriemprismacat-del/verifactu/pull/1360) storage/HMAC/MySQL/PDF; [#1361](https://github.com/orgmeriemprismacat-del/verifactu/pull/1361) UI READY-only.
+- **No fusionades globalment:** #876 i #923 tenen ports selectius a #1177; #1183 porta UI selectivament a #1361; #219 és antecedent massa ampli/no canònic. No reimportar-les.
+- **Branca oberta d'altre front:** #1188 UC-049 toca preview i escriu a `fiscal_document_access`, però no modifica els dos fitxers de producció canviats aquí. Revalidar la compatibilitat en integrar. #1288 (UC-078) només QA/dossiers. #1331 (UC-002/023/047/058) és un altre front: no tocar `sif/tests/README.md` que també modifica.
+- **Branca d'aquest lot:** dos fitxers PHP de producció i un runner PHP nou; aquest dossier i evidència nova. Sense canvis a `original/`, `codi-drive/`, endpoints compartits, policies de receptor, manifests d'altres PR o dades.
+
+## Evidència, proves i no-go
+
+**Revisió estàtica (PASS sobre els blobs llegits a GitHub):** classes, rutes, repositoris, gates, manifest PAY, fitxers INTRANET i comparació dels SHA de codi-drive/original; s'ha validat que no es necessita un nou servei documental per a la lectura signada. La cobertura de cada branca negativa d'autenticació i del navegador no es certifica amb aquesta inspecció.
+
+**Prova nativa executada sense BD:** PHP 8.4.24 CLI, `php -l` i smoke amb `FakePDO/FakeStatement` sobre el **blob Git exacte** del repositori d'auditoria `cff17f5b7b12e48ee994543d4d757f0a7ad30856` i `UuidGenerator` `7576a02193023ac92b6385964a7a40986fac3d23`: **6 PASS / 0 FAIL** (INSERT correcte, metadades i errors silenciosos prepare/execute). Aquesta execució és de fonts aïllades, **no** el checkout GitHub sencer.
+
+**Present com a nova prova de regressió, NO EXECUTADA encara dins el checkout:** `sif/tests/run-uc080-document-access-no-db.php`. Exercita els serveis reals de política/custòdia i dobles PDO sense BD, inclosos PDF/format/estat/ACL, audit SQL i error. Les proves locals UC-036 reportades en un altre SHA (SQLite 31, MySQL 41, HTTP 24, òptica de PDF) **no es compten com a reexecució de UC-080**. GitHub Actions amb `steps=[]` no compta com a PASS.
+
+**NO EXECUTAT / entorn posterior:** suite composta en checkout privat complet, MySQL 8 real per a denegacions/consistència d'auditoria, HTTP signat de canal, navegadors/ACL de rols efectius, representació empresa/alumne, document PDF real de PAY-DEV/TEST, permisos de storage, QR òptic host, ruptura/reintents/replay, CI funcional. Les verificacions expressament ajornades (#696) es mantenen ajornades.
+
+**Configuració abans de QA d'entorn (no aplicada):** `SIF_UC080_DOCUMENT_ENABLED` OFF fins a autorització, URL del client cap a PAY del mateix entorn, `SIF_INTERNAL_DOCUMENT_API_URL`, `SIF_INTERNAL_DOCUMENT_SIGNED_PATH`, `SIF_INTERNAL_API_KEY_ID/SECRET`, rols `invoice_query`, `SIF_DOCUMENT_ROOT` fora del DocumentRoot, mida i permisos privats, `internal_api_request` i `fiscal_document_access` amb esquema compatible; manifest selectiu de PAY contrastat. No copiar secrets ni obrir rutes diagnòstiques públiques.
+
+**Estat:** DOCUMENTAT en aquesta branca; CODI parcial ja integrat a main més els dos guards nous **només en branca**; PROVAT acotadament com s'ha indicat; VERIFICACIÓ COMPLETA / HOSTING / DESPLEGAMENT = **NO ACREDITATS**. **UC-080 NO TANCADA.** No merge, desplegament, FTP, DDL, migracions, dades reals, SMTP, AEAT o flags.
