@@ -14,6 +14,7 @@ for test in \
   sif/tests/run-uc080-hmac-claim-no-db.php \
   sif/tests/run-uc080-http-errors-no-db.php \
   sif/tests/run-uc080-unresolved-attempt-http-no-db.php \
+  sif/tests/run-uc078-uc080-real-hmac-http-no-db.php \
   sif/tests/run-uc078-uc080-compose-smoke-no-db.php
 do
   php -l "$test" >/dev/null
