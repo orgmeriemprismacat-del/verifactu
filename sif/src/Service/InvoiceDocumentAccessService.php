@@ -95,7 +95,7 @@ final class InvoiceDocumentAccessService
         // PNG, unfinished revisions or arbitrary bytes with application/pdf even if their stored
         // hash matches. Never rewrite or regenerate immutable custody here.
         if (!str_starts_with($bytes, '%PDF-')
-            || preg_match('/%%EOF[ \\t\\r\\n]*\\z/', $bytes) !== 1) {
+            || preg_match('/%%EOF[ \t\r\n]*\z/', $bytes) !== 1) {
             $this->audit($actor, $document, 'FAILED', 'PDF_SIGNATURE_INVALID');
             throw SifException::conflict('Stored fiscal document is not a PDF');
         }
