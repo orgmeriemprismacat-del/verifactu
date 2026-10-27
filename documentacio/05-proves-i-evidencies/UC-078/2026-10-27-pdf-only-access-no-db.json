@@ -9,7 +9,8 @@
     "policy_main": "6a98804ccda22444475253631369e042809510ea",
     "policy_fixed": "f651bb6a810fb224a69090e029a7230f726807d8",
     "policy_interface": "0078207355e5c70f2a0c8a4f76830e59721c670a",
-    "new_runner": "b4701fd322d44d8479d631f9d3a3121cb6d7601f"
+    "new_runner": "b4701fd322d44d8479d631f9d3a3121cb6d7601f",
+    "existing_scope_runner": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0"
   },
   "pre_fix": {
     "status": "FAIL (expected reproduction)",
@@ -34,10 +35,11 @@
     "files": [
       "sif/src/Contract/DocumentAuthorizationPolicyInterface.php",
       "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
-      "sif/tests/run-uc078-recipient-pdf-only-no-db.php"
+      "sif/tests/run-uc078-recipient-pdf-only-no-db.php",
+      "sif/tests/run-uc078-download-scope-no-db.php"
     ],
-    "passing": 3,
-    "total": 3,
+    "passing": 4,
+    "total": 4,
     "exit_code": 0
   },
   "static_checks": {
@@ -66,5 +68,22 @@
     "physical crash test #696"
   ],
   "authorization": "No merge, FTP, flags, migrations, DB mutation, SMTP or deployment authorized",
-  "caution": "Pure test over two exact canonical source files; no claim of complete UC-078 integration verification or hosting PASS"
+  "caution": "Pure test over two exact canonical source files; no claim of complete UC-078 integration verification or hosting PASS",
+  "existing_scope_runner": {
+    "status": "PASS",
+    "command": "php sif/tests/run-uc078-download-scope-no-db.php",
+    "passing": 15,
+    "total": 15,
+    "exit_code": 0,
+    "source_check": "exact Git blob matched main"
+  },
+  "pure_regression_total": {
+    "status": "PASS",
+    "passing": 31,
+    "total": 31,
+    "files": [
+      "sif/tests/run-uc078-recipient-pdf-only-no-db.php",
+      "sif/tests/run-uc078-download-scope-no-db.php"
+    ]
+  }
 }
