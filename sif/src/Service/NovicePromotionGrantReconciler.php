@@ -52,7 +52,12 @@ final class NovicePromotionGrantReconciler
         if ($stmt === false || !$stmt->bindValue(1, $limit, \PDO::PARAM_INT) || !$stmt->execute()) {
             throw \Prisma\Sif\Exception\SifException::unavailable('Novice grant candidate read failed.');
         }
-        $operations = $stmt->fetchAll(\PDO::FETCH_COLUMN);
+        // Qualify ALL candidates before issuing any financial entitlement.
+        // PDO may return false in silent error mode, and a duplicate JOIN
+        // result must not be processed twice or counted as a second grant.
+        $operations = self::requireCandidateRows(
+            $stmt->fetchAll(\PDO::FETCH_COLUMN), $limit
+        );
 
         $outcome = [
             'candidates' => count($operations),
@@ -88,5 +93,38 @@ final class NovicePromotionGrantReconciler
         }
 
         return $outcome;
+    }
+
+    /**
+     * @return list<string> Canonical, unique UUIDv4 operation identifiers.
+     * This check is deliberately BEFORE the first issuance transaction.
+     */
+    private static function requireCandidateRows(mixed $rows, int $limit): array
+    {
+        if (!is_array($rows) || !array_is_list($rows) || count($rows) > $limit) {
+            throw \Prisma\Sif\Exception\SifException::unavailable(
+                'Novice grant candidate rowset is not trustworthy.'
+            );
+        }
+
+        $seen = [];
+        foreach ($rows as $uuid) {
+            if (!is_string($uuid)
+                || preg_match(
+                    '/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/D',
+                    $uuid
+                ) !== 1) {
+                throw \Prisma\Sif\Exception\SifException::conflict(
+                    'Novice grant candidate operation identity is not canonical.'
+                );
+            }
+            if (isset($seen[$uuid])) {
+                throw \Prisma\Sif\Exception\SifException::conflict(
+                    'Novice grant candidate operation is duplicated.'
+                );
+            }
+            $seen[$uuid] = true;
+        }
+        return $rows;
     }
 }
