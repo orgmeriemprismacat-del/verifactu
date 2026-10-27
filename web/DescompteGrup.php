@@ -21,6 +21,8 @@ class DescompteGrup {
    private $nomCurs; /** Text Nom del curs que s'aplicarà el descompte */
    private $preuSenseDescompte; /** Numero Preu del curs sense descomptes */
    private $preus; /** Array Llista  on cada element és un array que conté el nombre mínim de participants, el nombre màxim de participnts i el preu amb descompte que s'aplica en aquest tram */
+	private $dadesContacte = null;
+	private $estat = null;
 	private $dadesGrup; /** Array Llista  on cada element és un array que conté les dades de l'alumne */
 	private $dates; /** String Les dates de l'edició que es vol inscriure */
 	private $edicio; /** Array Llistat de dos posicions on la primera posicio indica l'any i la segona posicio el mes de l'edició escollida  */
@@ -96,7 +98,7 @@ class DescompteGrup {
 
 	/*
    * @brief Obtens les dates de la edició del curs
-   * @return Si existeixen les dates de la edició del curs, retorna un Text amb les dates de la edició. Altrament, null.
+   * @return Si existeixen les dates de la edició, retorna un Text amb les dates de la edició. Altrament, null.
    * @throws Si no existeix les dates de la edició, envia l'excepció 2104
    */
 	private function obtenirDates() {
@@ -697,7 +699,7 @@ class DescompteGrup {
    */
 	public function mostraFormulariDadesContacte($codi, $tipusInsc, $nomCentre,
 	$nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio) {
-		// Escape HTML in the VIEW only; preserve the original input data.
+		// Preserve the UC087 view-only escaping: raw session values remain unchanged.
 		[$nomCentre, $nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio] = array_map(
 			static fn($value) => self::groupHtml($value),
 			[$nomCentre, $nom, $cognoms, $dni, $telefon, $email, $adreca, $cp, $poblacio]
@@ -1004,6 +1006,7 @@ class DescompteGrup {
       $textCodiCurs = new Text($this->obtenirCodiCurs()->obtenirText());
       $codiCurs = $textCodiCurs->convertirMaj();
 
+
       require_once 'ConnexioBBDD_PreparedStatment.php';
       $connexio = new ConnexioBBDDSTMT();
       $connexio->connectarBD();
@@ -1104,6 +1107,33 @@ class DescompteGrup {
 		}
 		return "<input type='hidden' id='grup-participant-count' data-state='" .
 			$state . "' value='" . count($this->dadesGrup) . "'>";
+	}
+
+
+	/** View-only escaping; never mutate the commercial fingerprint inputs. */
+	private static function groupHtml($value): string {
+		return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+	}
+
+	/** Preserve UC087's eight public columns, regardless of typed metadata. */
+	private function renderGroupParticipants(): string {
+		if ($this->dadesGrup === []) {
+			return "<p>No hi ha alumnes inscrits en el grup.</p>";
+		}
+		$rows = '';
+		foreach ($this->dadesGrup as $participant) {
+			$rows .= '<tr>';
+			for ($column = 0; $column < 8; $column++) {
+				$rows .= '<td>' . self::groupHtml($participant[$column] ?? '') . '</td>';
+			}
+			$rows .= '</tr>';
+		}
+		return "<table class='table table-striped table-hover w-100 mb-4'><thead><tr>"
+			. "<th scope='col'>Nom</th><th scope='col'>Cognoms</th>"
+			. "<th scope='col'>Document</th><th scope='col'>Telèfon</th>"
+			. "<th scope='col'>Correu electrònic</th><th scope='col'>Adreça</th>"
+			. "<th scope='col'>Codi postal</th><th scope='col'>Població</th>"
+			. '</tr></thead><tbody>' . $rows . '</tbody></table>';
 	}
 
 	public function mostraFormulariDadesCursIGrup($codi, $numAlumnes, $dadesContacte) {
@@ -1990,7 +2020,7 @@ class DescompteGrup {
 		// The separate V1 enrollment-confirmation token/journal is unchanged.
 		$urlIdPag = PrismaPayUrls::url('/pagaments/') . '#' . $paymentToken;
 
-		// El responsable es guardara atomicament amb els alumnes DESPRES del correu intern.
+		// El responsable es guarda atomicament amb els alumnes ABANS de qualsevol correu.
 
 		/* ############# Preparo la part del missatge de dades de contacte ############# */
       if ($mailing=='Registred') $constMailing = 'Ja està subscrit';
@@ -2137,7 +2167,7 @@ class DescompteGrup {
       // echo "getTemplate_Dades_RequadreDadesPersonals <br />";
 
       $msg = $templates->getTemplate_Inscripcions_EnviamentContacteDescompteGrup(
-         $data_resol, $titolDocencia, $mailing);
+         $data_resol, 0, $mailing);
       $names_template = array("[NOM]", "[NUM_ALUMN]", "[TITOL]", "[DATAI_DATAF]", "[HORES]",
          "[PAY_ORIG]", "[PAY_DESC]", "[TEXT_DADES_CONTACTE]", "[TEXT_ALERT_CONF_INSCR]",
          "[TEXT_ALUMNES]", "[TEXT_MANERES_PAGAR]");
@@ -2292,7 +2322,7 @@ class DescompteGrup {
 			// UC087 already checked the exact existing WEB.USUARI INT range.
 			$usuariAlumne = $uc087GroupAccounts[$i];
 
-			$tipusInsc = 'G';
+			$tipusInscAlumne = 'G';
 
 			$stmt=$connexio->prepare($insertBD);
 			if (!$stmt) {
@@ -2302,7 +2332,7 @@ class DescompteGrup {
 			$nomAlumne, $cogAlumne, $emailAlumne, $dniAlumne, $uc087StudentType, $uc087Issuer, $adrecaAlumne, $cpAlumne,
 			$poblacioAlumne, $perfilAlumne, $titulacioAlumne, $telefonAlumne, $obsAlumne,
 			$comentarisAlumne, $pagFraccAlumne, $mailingAlumne, $preuDescompte, $usuariAlumne,
-			$idPag, $perenne, $conegut, $reclamatAlumne, $obsPagAlumne, $tipusInsc);
+			$idPag, $perenne, $conegut, $reclamatAlumne, $obsPagAlumne, $tipusInscAlumne);
 
 			$uc107GroupBatch->assertOwned();
 			if (!$stmt->execute() || $stmt->affected_rows !== 1) {
@@ -2450,7 +2480,7 @@ class DescompteGrup {
 			$poble= $this->dadesGrup[$i][7];
 			$perfil= $this->dadesGrup[$i][8];
 			$titulacio= $this->dadesGrup[$i][9];
-			$comentaris= $this->dadesGrup[$i][10];
+			$comentarisParticipant = $this->dadesGrup[$i][10];
 
          // echo "enviamentMissatges<br />";
 
@@ -2458,7 +2488,7 @@ class DescompteGrup {
 			/* #############        hauria de rebre cada alumne        ############# */
 			$msgAlumneLlarg = $this->__prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs,
 			$any, $edicio, $hores, $nom, $cog, $dni, $tel, $email, $adreca, $cp, $poble,
-			$perfil, $titulacio, $comentaris, $nomCogPersonaContacte, $emailPersonaContacte);
+			$perfil, $titulacio, $comentarisParticipant, $nomCogPersonaContacte, $emailPersonaContacte);
 
 			/* #############         Envio el missatge llarg que        ############# */
 			/* #############        hauria de rebre cada alumne        ############# */
@@ -2591,12 +2621,12 @@ class DescompteGrup {
 			$poble= $this->dadesGrup[$i][7];
 			$perfil= $this->dadesGrup[$i][8];
 			$titulacio= $this->dadesGrup[$i][9];
-			$comentaris= $this->dadesGrup[$i][10];
+			$comentarisParticipant = $this->dadesGrup[$i][10];
 
 			/* #############        Preparo el missatge llarg que      ############# */
 			/* #############        hauria de rebre cada alumne        ############# */
 			$msgAlumneLlarg = $this->__prepararMsgLlargAlumne($titolCurs, $datesRealitzacio, $codiCurs, $any, $edicio, $hores, $nom, $cog, $dni, $tel, $email,
-			$adreca, $cp, $poble, $perfil, $titulacio, $comentaris, $nomCogPersonaContacte, $emailPersonaContacte);
+			$adreca, $cp, $poble, $perfil, $titulacio, $comentarisParticipant, $nomCogPersonaContacte, $emailPersonaContacte);
 
 
 			$nomFromHead = $nameUser;
@@ -2971,6 +3001,7 @@ class DescompteGrup {
    * @return Retorna un modal d'afegir alumne
    */
    private function __modalAfegirAlumne() {
+		$nom = $cognoms = $dni = $telefon = $email = $adreca = $cp = $poblacio = '';
 		$dadesPersonals = "";
 		$formNomCognoms = "<div class='d-flex flex-column flex-md-row align-items-center justify-content-center w-100'>
 			<div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
@@ -3218,47 +3249,6 @@ class DescompteGrup {
 
 
 	/*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/
-	private static function groupHtml($value): string {
-		return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-	}
-
-	private function renderGroupParticipants(): string {
-		if ( $this->dadesGrup==[] ) {
-			$alumnesInscrits = "<p>No hi ha alumnes inscrits en el grup.</p>";
-		}
-		else {
-			$dadesAlumnesInscrits = "";
-			for ($i = 0; $i < count($this->dadesGrup); $i++) {
-				$dadesAlumnesInscrits .= "<tr>";
-				for ($j = 0; $j < 8; $j++) {
-					$dadesAlumnesInscrits .= "<td>".self::groupHtml($this->dadesGrup[$i][$j])."</td>";
-				}
-				$dadesAlumnesInscrits .= "</tr>";
-			}
-
-			$alumnesInscrits = "<table class='table table-striped table-hover w-100 mb-4'>
-				<thead>
-					<tr>
-						<th scope='col'>Nom</th>
-						<th scope='col'>Cognoms</th>
-						<th scope='col'>Document</th>
-						<th scope='col'>Telèfon</th>
-						<th scope='col'>Correu electrònic</th>
-						<th scope='col'>Adreça</th>
-						<th scope='col'>Codi postal</th>
-						<th scope='col'>Població</th>
-					</tr>
-				</thead>
-				<tbody>
-					".$dadesAlumnesInscrits."
-				</tbody>
-			</table>";
-		}
-
-		return $alumnesInscrits;
-	}
-
-
 }
 
 ?>

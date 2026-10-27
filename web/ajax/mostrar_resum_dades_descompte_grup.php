@@ -53,9 +53,24 @@ try {
         $uc091ServerQuote = Uc118Uc091GroupHandoff::readCurrentQuote(
             $quoteDb->connexio, $quoteContext
         );
+        // Freeze WEB academic dates/hours/resolution from the same edition
+        // when the user actually sees this commercial summary.
+        require_once __DIR__ . '/../inc/Uc118GroupEditionDetailsReader.php';
+        $uc118Academic = Uc118GroupEditionDetailsReader::read(
+            $quoteDb->connexio, $quoteContext['course'], $quoteContext['year'],
+            $quoteContext['month'], $quoteContext['price_id']
+        );
     } finally {
         $quoteDb->desconectarBD();
     }
+    // The legacy renderer displays $_GET['dates'], which can be outdated
+    // even if the verified academic edition has changed. Replace that exact
+    // visible dates line BEFORE issuing the GET bearer so users accept what
+    // WEB actually read from curs, not arbitrary browser-provided text.
+    require_once __DIR__ . '/../inc/Uc118GroupSummaryHtml.php';
+    $mostrar = Uc118GroupSummaryHtml::withAuthoritativeAcademicDates(
+        $mostrar, $_GET['dates'], $uc118Academic
+    );
     // UC091 HMAC bound to the real GET; the final enrollment hash does not exist yet.
     $uc091Token = Uc118Uc091GroupHandoff::present(
         $_SESSION, $quoteContext, $uc091ServerQuote, session_id(), time()
@@ -65,7 +80,9 @@ try {
     require_once __DIR__ . '/../inc/Uc118GroupPresentedQuoteGate.php';
     $quoteToken = Uc118GroupPresentedQuoteGate::present(
         $_SESSION,
-        hash('sha256', $descompteGrup->obtenirEmpremtaOfertaGrup() . "\\0" . $_GET['tipusInsc']),
+        Uc118GroupPresentedQuoteGate::fingerprint(
+            $descompteGrup->obtenirEmpremtaOfertaGrup(), $_GET['tipusInsc'], $uc118Academic
+        ),
         session_id(), time()
     );
     $_SESSION['descompteGrup'] = serialize($descompteGrup);
