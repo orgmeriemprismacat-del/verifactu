@@ -19,6 +19,7 @@ $files = [
     'Contract/uc058-manual-postclaim-json-pure.php',
     'run-uc058-supplemental-postclaim-json-no-db.php',
     'run-uc058-notification-uuid-scope-no-db.php',
+    'run-uc058-cli-operator-safety-no-db.php',
     'run-uc058-manual-postclaim-state-no-db.php',
     'run-uc058-manual-notice-begin-no-db.php',
     'run-uc058-postcommit-summary-guard-no-db.php',
