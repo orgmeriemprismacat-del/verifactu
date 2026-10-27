@@ -1,3 +1,5 @@
+> **DECISIÓ D'INTEGRACIÓ EXPRESSA · 27/10/2026.** La prohibició històrica de *fusió fins a QA* queda **SUPERADA PER [DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03](../../../00-control/01-governanca/DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03.md)**. Per ordre expressa de la responsable, les proves PHP/MySQL8/HMAC/Moodle/QR s'executaran després de penjar el codi i queden a la [issue #1376](https://github.com/orgmeriemprismacat-del/verifactu/issues/1376), sense bloquejar la fusió d'una implementació completa. Continuen prohibits el desplegament, DDL/FTP i activar flags sense validació. Les seccions inferiors són històriques.
+
 # UC-080 · Integracions del circuit extern i candidat per a fusió (27/10/2026)
 
 **Repositori:** `orgmeriemprismacat-del/verifactu`. **Branca:** `feat/uc080-external-access-grants-20261027`, PR #1373, iniciada de `main@e9ef6ea38dc612a1b32ca40f6874dce5f9c0579c`. La PR #1362 i la selecció de codi #1369 ja són a main. **No reimportar íntegrament #1363 ni obrir un segon lector fiscal.**
