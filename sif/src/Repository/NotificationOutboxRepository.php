@@ -146,11 +146,12 @@ final class NotificationOutboxRepository
             throw new \RuntimeException('Notification outbox idempotency lookup failed');
         }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        // A successful SELECT returning no row has SQLSTATE 00000. A fetch
+        // A SELECT with no rows is 00000 (or SQLSTATE 02000). A fetch
         // error in ERRMODE_SILENT must not be confused with an absent key.
         if ($row === false) {
             $sqlState = $stmt->errorCode();
-            if ($sqlState !== null && $sqlState !== '' && $sqlState !== '00000') {
+            if ($sqlState !== null && $sqlState !== ''
+                && !in_array($sqlState, ['00000', '02000'], true)) {
                 throw new \RuntimeException('Notification outbox idempotency fetch failed');
             }
         }
