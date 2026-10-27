@@ -11,6 +11,7 @@ const guard = read('web/inc/Uc118GroupCurrentPriceGuard.php');
 const storageGuard = read('web/inc/Uc118GroupStorageEngineGuard.php');
 const editionDetails = read('web/inc/Uc118GroupEditionDetailsReader.php');
 const confirmationKey = read('web/inc/Uc118GroupConfirmationKeyReader.php');
+const smtpCredentials = read('web/inc/Uc118GroupSmtpCredentialsReader.php');
 const endpoint = read('web/ajax/enviaDades_DescompteGrup.php');
 const addMemberEndpoint = read('web/ajax/afegirAlumne_desompteGrup.php');
 const previewEndpoint = read('web/ajax/mostrar_resum_dades_descompte_grup.php');
@@ -25,9 +26,18 @@ const replay = location('$completedGroupToken = $this->groupEnrollmentCommittedT
 const preflight = location("$priceGuard->loadCurrent(");
 const reserve = location('$connexio->reserveIdPag()');
 const keyPreflight = location('Uc118GroupConfirmationKeyReader::read(');
+const smtpPreflight = location('Uc118GroupSmtpCredentialsReader::read(');
 const receiptStart = location('$uc107GroupBatch->startReceipts(');
 assert.ok(keyPreflight >= 0 && keyPreflight < receiptStart && receiptStart < reserve,
   'unique active keyEncriptar must be read before UC107 claims and IDPAG reservation');
+assert.ok(smtpPreflight >= 0 && smtpPreflight < keyPreflight
+  && keyPreflight < receiptStart && receiptStart < reserve,
+  'both SMTP configurations and confirmation key are checked before durable claims');
+assert.equal((upload.match(/Uc118GroupSmtpCredentialsReader::read\(/g)||[]).length, 1);
+assert.doesNotMatch(upload, /\$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=\?/,
+  'legacy duplicate credential queries must not remain');
+assert.match(smtpCredentials, /LIMIT 3/);
+assert.match(smtpCredentials, /\$fetched !== null \|\| \$stmt->errno !== 0/);
 assert.match(confirmationKey, /LIMIT 2/);
 assert.match(confirmationKey, /\$stmt->fetch\(\) !== null \|\| \$stmt->errno !== 0/);
 assert.doesNotMatch(confirmationKey, /INSERT INTO|UPDATE |DELETE FROM|new MailSMTPComvive/);
