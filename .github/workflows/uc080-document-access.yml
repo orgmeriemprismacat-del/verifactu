@@ -1,0 +1,48 @@
+name: UC-080 signed document access and durable audit (offline)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/uc080-document-access.yml'
+      - 'sif/src/Repository/FiscalDocumentAccessRepository.php'
+      - 'sif/src/Repository/InternalApiRequestRepository.php'
+      - 'sif/src/Repository/DocumentAccessRepository.php'
+      - 'sif/src/Repository/InvoiceReadRepository.php'
+      - 'sif/src/Service/InvoiceDocumentAccessService.php'
+      - 'sif/src/Service/ResolvedDocumentAuthorizationPolicy.php'
+      - 'sif/src/Service/PrivateDocumentStore.php'
+      - 'sif/src/Service/InternalApiAuthenticator.php'
+      - 'sif/public/api/documents/download.php'
+      - 'sif/tests/run-uc080-*.php'
+      - 'documentacio/04-casos-us/UC-080/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  document-access-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the actual PR commit
+        uses: actions/checkout@v4
+      - name: PHP 8.4 with SQLite for existing integration regression
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite
+          coverage: none
+      - name: Check PHP syntax on exact checkout
+        run: |
+          php -l sif/src/Repository/FiscalDocumentAccessRepository.php
+          php -l sif/src/Repository/InternalApiRequestRepository.php
+          php -l sif/src/Service/InvoiceDocumentAccessService.php
+          php -l sif/tests/run-uc080-document-access-no-db.php
+          php -l sif/tests/run-uc080-hmac-claim-no-db.php
+      - name: Signed request replay is always claimed (no DB)
+        run: php sif/tests/run-uc080-hmac-claim-no-db.php
+      - name: Access/denial audit is durable before bytes (no DB)
+        run: php sif/tests/run-uc080-document-access-no-db.php
+      - name: Existing ACL, custody and journal regression (synthetic SQLite only)
+        run: php sif/tests/run-uc036-document-access-sqlite.php
