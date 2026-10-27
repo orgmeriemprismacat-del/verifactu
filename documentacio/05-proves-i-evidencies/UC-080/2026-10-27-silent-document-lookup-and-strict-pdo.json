@@ -117,5 +117,16 @@
     "flags",
     "SMTP",
     "AEAT"
-  ]
+  ],
+  "companion_uc078_probe": {
+    "owner_pr": 1362,
+    "owner_head_at_probe": "690a33ea313c9cb64645524cfaa2aabf298b6ce6",
+    "owner_policy_blob": "4044d82d5f908e7110de404be353c1b9c7ea6cdc",
+    "test": "Temporarily overlay exact owner policy on local UC-080 subset, run php sif/tests/run-uc080-document-access-no-db.php, restore main policy",
+    "pass": 23,
+    "fail": 0,
+    "exit_code": 0,
+    "source_restored_blob": "6a98804ccda22444475253631369e042809510ea",
+    "caveat": "Separate companion probe; not a combined repo checkout/merge and not counted twice in total 291."
+  }
 }
