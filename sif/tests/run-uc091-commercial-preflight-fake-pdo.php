@@ -127,6 +127,37 @@ $builder = static function(array $verified):array {
     return ['source_type'=>'GRUP','lines'=>$lines,'relations'=>$relations,
         'totals'=>['import_base'=>'360.00','discount'=>'60.00','total'=>'300.00']];
 };
+$test('commercial-preview-exact-price-without-fake-paid-before',static function()use($builder){
+    [$db,$legacy]=fixture();
+    $result=Uc091GroupCommercialPreflight::previewAndBuild(
+        $db,$legacy,77,'75.00',$builder
+    );
+    if($result['snapshot']['items'][0]['inscription']['IMPORT_BASE']!=='120.00'
+        ||$result['snapshot']['items'][0]['inscription']['DESC_IMPORT']!=='20.00'
+        ||$result['invoice_payload']['totals']['total']!=='300.00'
+        ||array_key_exists('uc091_payment_source_id',$result['snapshot'])
+        ||array_key_exists('paid_before',$result['snapshot']['payment'])) {
+        throw new RuntimeException('Commercial stage invented a bank amount or dropped frozen discounts');
+    }
+});
+$test('commercial-preview-denies-changed-member',static function()use($builder,$deny){
+    [$db,$legacy]=fixture();$db->members[2]['ID']=104;
+    $deny(static fn()=>Uc091GroupCommercialPreflight::previewAndBuild(
+        $db,$legacy,77,'75.00',$builder
+    ));
+});
+$test('commercial-preview-denies-tampered-quote',static function()use($builder,$deny){
+    [$db,$legacy]=fixture();$db->snapshots[0]['SNAPSHOT_SHA256']=str_repeat('0',64);
+    $deny(static fn()=>Uc091GroupCommercialPreflight::previewAndBuild(
+        $db,$legacy,77,'75.00',$builder
+    ));
+});
+$test('commercial-preview-needs-active-web-transaction',static function()use($builder,$deny){
+    [$db,$legacy]=fixture();$db->active=false;
+    $deny(static fn()=>Uc091GroupCommercialPreflight::previewAndBuild(
+        $db,$legacy,77,'75.00',$builder
+    ));
+});
 $test('prepare-and-build-verified-shape',static function()use($builder){
     [$db,$legacy]=fixture();$calls=0;
     $result=Uc091GroupCommercialPreflight::prepareAndBuild($db,$legacy,77,'75.00','0.00',
