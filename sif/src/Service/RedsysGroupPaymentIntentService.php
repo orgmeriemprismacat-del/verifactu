@@ -31,9 +31,11 @@ final class RedsysGroupPaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
-        // Preserve the UC-130 ownership authority already present in main.
-        // The UC-088 selected-recipient rejection remains inside the guarded
-        // operation, before any Redsys intent/order or SIF transaction.
+        // Reject an unsupported fiscal selection before UC-130 takes owner
+        // locks or connects to its commercial authority. This validation does
+        // not select a fiscal recipient or bypass the UC-130 ownership gate.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
+        SharedSingleRecipientWorkerBoundary::assertSupported($input, 'GRUP');
         return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
             $sifDb,
             $legacyDb,
