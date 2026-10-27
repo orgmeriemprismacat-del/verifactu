@@ -73,6 +73,15 @@ final class LateDiscountGrantIntakeLinkJournal
         return self::result($approvalId, $request, $sourceHash, false);
     }
 
+    /**
+     * Read-only revalidation for downstream fiscal/settlement consumers.
+     * Never backfill a grant that was not linked in the original commit.
+     */
+    public function inspect(\PDO $db, array $intake, array $approval): array
+    {
+        return $this->record($db, $intake, $approval, true);
+    }
+
     private function one(\PDO $db, string $sql, array $params): ?array
     {
         $stmt = $db->prepare($sql);
