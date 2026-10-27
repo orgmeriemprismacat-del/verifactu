@@ -379,31 +379,42 @@ final class RedsysPaymentIntentService
             'terminal' => $intent['terminal'],
         ];
 
-        $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
-        if ($existing !== null) {
-            // A plain first read may precede a newly archived signed Redsys
-            // callback. Replay must always reread the intent under a lock.
-            return $this->reuseExistingIntent($db, $intent, $responseContract);
-        }
-
-        // Do not persist a new bank authorization whose supplied deadline has
-        // already passed; null/empty is retained for explicit legacy callers.
-        $this->assertValidNewExpiry($intent['expires_at']);
-
-        try {
-            return $this->intents->insert($db, $intent) + $responseContract;
-        } catch (\PDOException $exception) {
-            // Two concurrent requests can both miss the initial SELECT.
-            // Recover only MySQL's duplicate-key result (not all SQL errors).
-            if (!$this->isDuplicateKeyViolation($exception)) {
-                throw $exception;
+        // The generic CURS/USOC entrypoint must apply the same review fence
+        // as specialized checkout, including on idempotent DS_ORDER replay.
+        // Other products keep their own staged participant-scoped gates.
+        $persist = function () use ($db, $intent, $responseContract): array {
+            $existing = $this->intents->findByDsOrder($db, $intent['ds_order']);
+            if ($existing !== null) {
+                // A plain first read may precede a newly archived signed Redsys
+                // callback. Replay must always reread the intent under a lock.
+                return $this->reuseExistingIntent($db, $intent, $responseContract);
             }
 
-            // A duplicate-key recovery has the SAME bank-custody gate as
-            // normal idempotent replay. Never turn a concurrent callback
-            // into a fresh PAY authorization by recovering the winning row.
-            return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);
+            // Do not persist a new bank authorization whose supplied deadline has
+            // already passed; null/empty is retained for explicit legacy callers.
+            $this->assertValidNewExpiry($intent['expires_at']);
+
+            try {
+                return $this->intents->insert($db, $intent) + $responseContract;
+            } catch (\PDOException $exception) {
+                // Two concurrent requests can both miss the initial SELECT.
+                // Recover only MySQL's duplicate-key result (not all SQL errors).
+                if (!$this->isDuplicateKeyViolation($exception)) {
+                    throw $exception;
+                }
+
+                // A duplicate-key recovery has the SAME bank-custody gate as
+                // normal idempotent replay. Never turn a concurrent callback
+                // into a fresh PAY authorization by recovering the winning row.
+                return $this->reuseExistingIntent($db, $intent, $responseContract, $exception);
+            }
+        };
+        if (in_array($sourceType, ['CURS', 'USOC_ALUMNE'], true)) {
+            return (new LateDiscountCourseIntentReviewBoundary())->issue(
+                $db, (int) $sourceId, $persist
+            );
         }
+        return $persist();
     }
 
     /**
