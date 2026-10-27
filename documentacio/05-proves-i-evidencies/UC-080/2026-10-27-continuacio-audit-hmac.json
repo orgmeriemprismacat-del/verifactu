@@ -100,5 +100,15 @@
     "AEAT",
     "real personal data"
   ],
-  "caveat": "Companion PR #1362 is required for PDF-only recipient format rejection and is not on main or UC-080 branch."
+  "caveat": "Companion PR #1362 is required for PDF-only recipient format rejection and is not on main or UC-080 branch.",
+  "static_manifest": {
+    "source": "sif/config/pay-domain-deployment.json",
+    "base_main_sha": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+    "blob_sha": "e94a10e1426968d72205e8238c8a41e80531e54d",
+    "sifFiles": 1230,
+    "requiredPaths": 9,
+    "presentPaths": 9,
+    "status": "PASS - STATIC MEMBERSHIP ONLY",
+    "notes": "Not a deployment or proof that filesystem exists on host."
+  }
 }
