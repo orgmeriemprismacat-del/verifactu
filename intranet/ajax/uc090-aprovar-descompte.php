@@ -36,6 +36,29 @@ try {
         'action'=>$action,'intake_request_id'=>strtolower($request),
         'approval_id'=>$approval,'approval_request_id'=>$ack,
     ]);
+    if ($action === 'readiness') {
+        $statuses = [
+            'RULE_REVIEW_REQUIRED',
+            'FISCAL_SOURCE_REVIEW_REQUIRED',
+            'PRICE_REVIEW_REQUIRED',
+            'PRIVATE_EVIDENCE_REVIEW_REQUIRED',
+            'SOURCES_VERIFIED_NOT_GRANTED',
+        ];
+        if (($result['approval_id'] ?? null) !== $approval
+            || ($result['request_id'] ?? null) !== strtolower($request)
+            || !in_array($result['status'] ?? null, $statuses, true)
+            || ($result['commercial_grant_recorded'] ?? null) !== false
+            || ($result['fiscal_effect_authorized'] ?? null) !== false
+            || ($result['financial_effect_authorized'] ?? null) !== false) {
+            throw new RuntimeException('UC090_READINESS_ACK_INVALID',503);
+        }
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode(['ok'=>true,'result'=>[
+            'status'=>$result['status'],
+            'commercial_grant_recorded'=>false,
+        ]],JSON_THROW_ON_ERROR);
+        return;
+    }
     $cents=$result['candidate_reduction_cents'] ?? null;
     if (($result['approval_id']??null)!==$approval
         || !is_int($cents)||$cents<1
