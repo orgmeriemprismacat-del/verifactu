@@ -36,6 +36,43 @@ final class ExternalDocumentGrantRepository
     }
 
     /**
+     * Linearization point for concurrent revocation vs download. The UPDATE
+     * is a durable autocommit claim, before reading or delivering PDF bytes.
+     * A prior revoke wins and denies; a later revoke does not retroactively
+     * invalidate a request already authorized.
+     */
+    public function claimDownload(
+        \PDO $db,
+        array $grant,
+        string $bindingId,
+        string $requestId
+    ): void {
+        $this->requireDurableConnection($db);
+        $uuid = $grant['UUID_GRANT'] ?? null;
+        if (!is_string($uuid) || preg_match('/^[a-fA-F0-9-]{36}$/D', $uuid) !== 1
+            || !is_string($bindingId) || $bindingId === ''
+            || preg_match('/^[a-fA-F0-9-]{36}$/D', $requestId) !== 1) {
+            throw SifException::forbidden('Fiscal document grant invalid');
+        }
+        $stmt = $db->prepare(
+            "UPDATE fiscal_document_access_grant
+             SET LAST_ACCESS_ID = ?, LAST_ACCESSED_AT = UTC_TIMESTAMP(6)
+             WHERE UUID_GRANT = ? AND IDENTITY_BINDING_ID = ?
+               AND STATUS = 'ACTIVE' AND REVOKED_AT IS NULL
+               AND EXPIRES_AT > UTC_TIMESTAMP(6)"
+        );
+        if ($stmt === false || !$stmt->execute([$requestId, strtolower($uuid), $bindingId])) {
+            throw SifException::unavailable('Fiscal document grant claim failed');
+        }
+        if ($db->inTransaction()) {
+            throw SifException::unavailable('Fiscal document grant claim was not committed');
+        }
+        if ($stmt->rowCount() !== 1) {
+            throw SifException::forbidden('Fiscal document grant expired or revoked');
+        }
+    }
+
+    /**
      * Revocation remains a server-only operation and never removes historic
      * audit rows. Returns false for already-revoked/unknown grant IDs.
      */
