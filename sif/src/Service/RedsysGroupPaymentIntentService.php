@@ -61,6 +61,7 @@ final class RedsysGroupPaymentIntentService
         // UC-088: cannot silently turn a selected recipient fraction into
         // an operation-wide GRUP charge.
         SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
+        SharedSingleRecipientWorkerBoundary::assertSupported($input, 'GRUP');
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'group IDPAG');
         $requestedAmount = $this->positiveMoney(
             $input['requested_amount'] ?? null,
@@ -77,6 +78,7 @@ final class RedsysGroupPaymentIntentService
             $idpag,
             $requestedAmount
         );
+        SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, 'GRUP');
         $confirmation = null;
         if (array_key_exists('billing_confirmation', $input)) {
             $confirmation = GroupBillingConfirmationPolicy::normalize(

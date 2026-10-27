@@ -24,6 +24,7 @@ final class SharedSingleRecipientWorkerBoundary
         }
 
         foreach ([
+            'uc088_scope', 'recipient_scoped_protocol',
             'confirmed_pack_recipients',
             'confirmed_group_recipients',
             'confirmed_recipients',
@@ -33,6 +34,7 @@ final class SharedSingleRecipientWorkerBoundary
             'recipient_map',
             'recipient_payment_scope', 'confirmed_recipient_payment_scope',
             'selected_inscription_ids', 'recipient_key', 'fiscal_recipients',
+            'billing_by_inscription', 'recipient_by_inscription', 'recipients',
         ] as $key) {
             if (array_key_exists($key, $snapshot)) {
                 self::unsupported();
@@ -48,6 +50,7 @@ final class SharedSingleRecipientWorkerBoundary
                 'confirmed_fiscal_recipients',
                 'recipient_payment_scope', 'confirmed_recipient_payment_scope',
                 'selected_inscription_ids', 'recipient_key', 'fiscal_recipients',
+                'billing_by_inscription', 'recipient_by_inscription',
             ] as $key) {
                 if (array_key_exists($key, $scope)) {
                     self::unsupported();
@@ -61,16 +64,13 @@ final class SharedSingleRecipientWorkerBoundary
             }
             // An item-level fiscal selection belongs to a newer separate
             // payment executor; do not infer it in this one-CHARGE worker.
-            $itemFiscalFields = ['billing_recipient', 'fiscal_recipient', 'recipient_key'];
-            if ($sourceType === 'PACK') {
-                $itemFiscalFields = array_merge($itemFiscalFields, [
-                    'recipient_payment_scope', 'confirmed_recipient_payment_scope',
-                    'selected_inscription_ids',
-                    'recipient_map', 'recipient_partitions', 'billing_recipients',
-                    'fiscal_recipients', 'billing_by_inscription',
-                    'recipient_by_inscription', 'recipient',
-                ]);
-            }
+            $itemFiscalFields = [
+                'billing_recipient', 'fiscal_recipient', 'recipient_key',
+                'recipient_payment_scope', 'confirmed_recipient_payment_scope',
+                'selected_inscription_ids', 'recipient_map', 'recipient_partitions',
+                'billing_recipients', 'fiscal_recipients', 'billing_by_inscription',
+                'recipient_by_inscription', 'recipient',
+            ];
             foreach ($snapshot['items'] as $item) {
                 if (!is_array($item)) {
                     throw SifException::validation('Invalid frozen shared receipt item');
