@@ -16,6 +16,7 @@ $principal = [
     'subject_type' => 'PERSON',
     'subject_id' => 'person-7',
     'identity_binding_id' => 'identity-7-v2',
+    'verified_recipient_nif' => '12345678Z',
 ];
 $grant = [
     'STATUS' => 'ACTIVE',
@@ -25,6 +26,7 @@ $grant = [
     'IDENTITY_BINDING_ID' => 'identity-7-v2',
     'FACTURA_DOCUMENT_ID' => 7,
     'UUID_FACTURA' => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    'RECIPIENT_NIF_HASH' => hash('sha256', '12345678Z'),
     'REPRESENTED_ENTITY_ID' => null,
     'EXPIRES_AT' => '2026-10-27 10:00:00',
 ];
@@ -91,6 +93,7 @@ $companyPrincipal = array_replace($principal, [
     'subject_type' => 'ENTITY_REPRESENTATIVE',
     'subject_id' => 'representative-5',
     'identity_binding_id' => 'binding-5',
+    'verified_represented_entity_nif' => '12345678Z',
     'represented_entity_id' => 'entity-8',
     'representation_verified' => true,
     'representation_current' => true,
