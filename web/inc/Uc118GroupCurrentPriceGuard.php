@@ -12,7 +12,10 @@ final class Uc118GroupCurrentPriceGuard
     /** @return array{priceId:int,min:int,max:?int,price:string,base:string} */
     public function loadCurrent($db, string $course, int $year, string $edition, int $members, bool $lockRows = false): array
     {
-        if ($course === '' || $year < 2000 || $edition === '' || $members < 3) {
+        if (!preg_match('/^[A-Za-z0-9_-]{1,10}$/D', $course)
+            || $year < 2000 || $year > 2199
+            || !preg_match('/^[A-Za-z0-9]{1,2}$/D', $edition)
+            || $members < 3 || $members > 2000) {
             throw new RuntimeException('UC118_GROUP_COURSE_SCOPE_INVALID');
         }
 
