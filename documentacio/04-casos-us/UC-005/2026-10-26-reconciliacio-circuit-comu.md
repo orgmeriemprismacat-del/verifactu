@@ -1,3 +1,5 @@
+> **SUPERADA PARCIALMENT PER [2026-10-27-reconciliacio-main159.md](2026-10-27-reconciliacio-main159.md)** la composició vigent i l'atribució de proves al main actual. Es conserva aquest tall com a història; no acredita main159 ni desplegament.
+
 # UC-005 — reconciliació amb el circuit comú integrat, 26/10/2026
 
 **Circuit comú UC074 integrat a main; deltes UC005 implementats i provats localment en les PR propietàries. Sense merge d'aquest lot, desplegament o validació d'entorn.** Aquest tall substitueix les conclusions incompatibles dels talls anteriors; no certifica tota la UC ni els processos d'origen externs.

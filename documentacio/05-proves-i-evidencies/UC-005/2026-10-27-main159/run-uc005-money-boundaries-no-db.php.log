@@ -1,0 +1,453 @@
+{
+    "php": "8.4.27",
+    "scope": "pure; no DB/HTTP/HMAC/SMTP/AEAT/flags",
+    "summary": {
+        "PASS": 111
+    },
+    "results": [
+        {
+            "test": "builder exact -40",
+            "status": "PASS"
+        },
+        {
+            "test": "builder exact -40.0",
+            "status": "PASS"
+        },
+        {
+            "test": "builder exact -40.00",
+            "status": "PASS"
+        },
+        {
+            "test": "builder exact 0.29",
+            "status": "PASS"
+        },
+        {
+            "test": "builder exact 0.58",
+            "status": "PASS"
+        },
+        {
+            "test": "builder exact 1.13",
+            "status": "PASS"
+        },
+        {
+            "test": "builder exact -0.01",
+            "status": "PASS"
+        },
+        {
+            "test": "builder exact 19.99",
+            "status": "PASS"
+        },
+        {
+            "test": "builder exact 9999999999.99",
+            "status": "PASS"
+        },
+        {
+            "test": "builder exact -9999999999.99",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 0",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 1",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 2",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 3",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 4",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 5",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 6",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 7",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 8",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 9",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 10",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 11",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 12",
+            "status": "PASS"
+        },
+        {
+            "test": "builder rejects amount case 13",
+            "status": "PASS"
+        },
+        {
+            "test": "integer amount and import alias",
+            "status": "PASS"
+        },
+        {
+            "test": "equivalent exact amounts keep idempotency key",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal import_base rejects subcent",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal import_base rejects trailing-zero",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal import_base rejects float",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal import_base rejects scientific",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal taxable_base rejects subcent",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal taxable_base rejects trailing-zero",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal taxable_base rejects float",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal taxable_base rejects scientific",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal iva_import rejects subcent",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal iva_import rejects trailing-zero",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal iva_import rejects float",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal iva_import rejects scientific",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal total rejects subcent",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal total rejects trailing-zero",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal total rejects float",
+            "status": "PASS"
+        },
+        {
+            "test": "builder fiscal total rejects scientific",
+            "status": "PASS"
+        },
+        {
+            "test": "percentage contract unchanged (not money)",
+            "status": "PASS"
+        },
+        {
+            "test": "reject zero without epsilon rounding",
+            "status": "PASS"
+        },
+        {
+            "test": "immutable-source monetary column rejects subcent",
+            "status": "PASS"
+        },
+        {
+            "test": "substitution keeps original exact amount",
+            "status": "PASS"
+        },
+        {
+            "test": "native AEAT input stays forbidden",
+            "status": "PASS"
+        },
+        {
+            "test": "billing mutation remains forbidden for differences",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy GET remains 405 without dependencies",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity -40",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity -40.0",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity -40.00",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity 0.29",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity 0.58",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity 1.13",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity -0.01",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity 19.99",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity 9999999999.99",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity -9999999999.99",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity 0",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity -40",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity 0",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity -0.00",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy exact parser parity 000012.30",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 0",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 1",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 2",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 3",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 4",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 5",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 6",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 7",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 8",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 9",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 10",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 11",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 12",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy rejects amount case 13",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy correction success through original function",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 0",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 1",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 2",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 3",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 4",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 5",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 6",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 7",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 8",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 9",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 10",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 11",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 12",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy full correction rejects 13",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy fiscal rejects import_base",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy fiscal rejects taxable_base",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy fiscal rejects iva_import",
+            "status": "PASS"
+        },
+        {
+            "test": "proxy fiscal rejects total",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI preview rejects before config -40.001",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI preview rejects before config -40.000",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI preview rejects before config -4e1",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI preview rejects before config -40,00",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI preview rejects before config +40.00",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI preview rejects before config 10000000000.00",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI preview rejects before config -0.00",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI process rejects before config -40.001",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI process rejects before config -40.000",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI process rejects before config -4e1",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI process rejects before config -40,00",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI process rejects before config +40.00",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI process rejects before config 10000000000.00",
+            "status": "PASS"
+        },
+        {
+            "test": "CLI process rejects before config -0.00",
+            "status": "PASS"
+        }
+    ]
+}

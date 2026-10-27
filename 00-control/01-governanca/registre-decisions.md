@@ -2364,3 +2364,8 @@ La responsable confirma l’ajornament UC115 i indica «Continua amb la preparac
 ## 26/10/2026 — Checkout UC130 selectiu sobre main
 
 [DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11](DEC-UC130-CHECKOUT-SELECTIU-MAIN-2026-10-26-11.md): davant «però aquest sí l’hauriem de tenir preparat toncs», continuar el checkout com a part de l’apartat UC130. Port selectiu del consumidor provat a #1319 sobre main, mantenint els interiors i contractes actuals de main; no fusió en bloc de #1099/#1319. Proves/paquet del nou arbre i eventual integració de codi inactiu segons l’encàrrec de fusió, sense actuacions operatives.
+
+
+## 2026-10-27 · DEC-UC005-CONSOLIDACIO-2026-10-27-01
+
+La responsable autoritza continuar UC005, reconciliar amb main real i publicar als fronts #880/#1296/#1322/#1333, preservant UC075/076 i sense copiar PR en bloc. [Font, límits i alternativa descartada](DEC-UC005-CONSOLIDACIO-2026-10-27-01.md). Revisió manual explícita vigent; font revisada vinculada sota lock, recuperació sense reemissió i un formulari actiu. 43 runners locals PASS en composició main159; no MySQL/hosting/serveis reals ni TestDatabase::fresh. No merge/main/deploy/FTP/migracions/flags/pins. Candidats documentats/implementats/provats; integració d’aquest lot pendent, UC global no declarada acabada.

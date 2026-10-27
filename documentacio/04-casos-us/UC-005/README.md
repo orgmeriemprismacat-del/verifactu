@@ -1,3 +1,5 @@
+> **27/10/2026 · UC005 reconciliada amb main159, en candidates:** [canvis, fonts i límits](2026-10-27-reconciliacio-main159.md). 43 runners locals PASS en composició selectiva; font revisada vinculada sota lock, un únic formulari i aportacions UC075/076 preservades. SUPERADA PER aquest tall l'acreditació de main46 per al main nou. No integrat aquest lot ni desplegat; entorn i CI separats.
+
 > **Tall vigent 26/10 — main46 amb UC074 comú integrat:** [reconciliació de codi, consumidor, regla manual i proves](2026-10-26-reconciliacio-circuit-comu.md). Deltes als mateixos fronts #1296/#1322/#1333, #880 preservat; 18 suites locals PASS. SUPERADA PARCIALMENT la dependència jurídica com a bloqueig de tota rectificació manual. Integració de candidates i entorn encara pendents; sense merge/deploy/DDL/flags.
 
 > **Continuació 26/10 — executor des d’aprovació UC074:** [cobertura, tres defectes corregits i límits](2026-10-26-executor-rectificacio-complet.md). R1/R3/R4 I/S, imports positius/negatius i mixt; confirm real dels serveis amb SQL en memòria, 183 PASS. No MySQL/entorn ni classificació jurídica general acreditats; candidats separats de main.
