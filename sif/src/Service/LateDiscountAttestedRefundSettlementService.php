@@ -211,6 +211,7 @@ final class LateDiscountAttestedRefundSettlementService
                 if ($request===null) {
                     $result=['case_id'=>$case,'status'=>'REFUND_CONFIRMED_READY_FOR_SIF',
                         'preview_fingerprint'=>$fingerprint,
+                        'settlement_request_id'=>$attestationRequest,
                         'amount_cents'=>$locked['amount_cents'],
                         'bank_attestation_hash'=>$external['hash'],
                         'bank_refund_executed_by_this_service'=>false,
