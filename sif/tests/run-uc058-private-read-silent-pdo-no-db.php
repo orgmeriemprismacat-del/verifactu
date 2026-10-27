@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 /**
  * UC-058: a failed PDO selection must never look like an empty batch or
- * a missing notification. Exercises the real private worker in DRY_RUN only.
+ * a missing notification. Exercises the real worker in DRY_RUN for SELECT,
+ * and with fake never-send dependencies for WAIT_DOCUMENT UPDATE errors.
  * No real PDO, SMTP, outbox claim, payment, DDL or HTTP.
  */
 if (PHP_SAPI !== 'cli' || count($argv) !== 1
@@ -16,6 +17,41 @@ if (PHP_SAPI !== 'cli' || count($argv) !== 1
 $source = dirname(__DIR__) . '/src/Service/PrivatePaymentNotificationWorker.php';
 if (!is_file($source)) {
     throw new RuntimeException('UC-058 private notification worker is unavailable');
+}
+require_once dirname(__DIR__) . '/src/Service/NotificationMailTransportInterface.php';
+
+// Override only the typed dependencies of the worker inside this new isolated
+// PHP process. We never instantiate real PHPMailer, outbox claim or composer.
+final class Uc058WaitDocumentComposer
+{
+    public int $previews = 0;
+    public function prepare(PDO $sif, PDO $legacy, array $row, string $root): array
+    {
+        ++$this->previews;
+        return ['ready' => false, 'reason' => 'WAIT_DOCUMENT'];
+    }
+}
+final class Uc058NeverClaimDelivery
+{
+    public int $claims = 0;
+    public function claim(PDO $db, string $uuid): array
+    {
+        ++$this->claims;
+        throw new RuntimeException('WAIT_DOCUMENT is not allowed to claim');
+    }
+}
+final class Uc058NeverSendTransport implements \Prisma\Sif\Service\NotificationMailTransportInterface
+{
+    public int $sendCalls = 0;
+    public function send(array $message, string $messageKey): string
+    {
+        ++$this->sendCalls;
+        throw new RuntimeException('WAIT_DOCUMENT is not allowed to call SMTP');
+    }
+}
+if (!class_alias(Uc058WaitDocumentComposer::class, 'Prisma\\Sif\\Service\\NotificationMailComposer')
+    || !class_alias(Uc058NeverClaimDelivery::class, 'Prisma\\Sif\\Service\\NotificationOutboxDeliveryService')) {
+    throw new RuntimeException('UC-058 fake delivery collaborators could not be installed');
 }
 require_once $source;
 
@@ -30,21 +66,34 @@ final class Uc058PrivateSelectProbePdo extends PDO
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         ++$this->queries;
-        if (str_ends_with($this->scenario, '_prepare_false')) {
+        if ($this->scenario === 'postpone_prepare_false'
+            && str_contains($query, 'UPDATE notification_outbox')) {
             return false;
         }
-        return new Uc058PrivateSelectProbeStatement($this);
+        if (str_ends_with($this->scenario, '_prepare_false')
+            && $this->scenario !== 'postpone_prepare_false') {
+            return false;
+        }
+        return new Uc058PrivateSelectProbeStatement($this, $query);
     }
 }
 
 final class Uc058PrivateSelectProbeStatement extends PDOStatement
 {
-    public function __construct(private Uc058PrivateSelectProbePdo $pdo) {}
+    public function __construct(
+        private Uc058PrivateSelectProbePdo $pdo,
+        private string $query
+    ) {}
 
     public function execute(?array $params = null): bool
     {
         ++$this->pdo->executions;
-        return !str_ends_with($this->pdo->scenario, '_execute_false');
+        if ($this->pdo->scenario === 'postpone_execute_false'
+            && str_contains($this->query, 'UPDATE notification_outbox')) {
+            return false;
+        }
+        return !str_ends_with($this->pdo->scenario, '_execute_false')
+            || $this->pdo->scenario === 'postpone_execute_false';
     }
 
     #[\ReturnTypeWillChange]
@@ -62,6 +111,14 @@ final class Uc058PrivateSelectProbeStatement extends PDOStatement
         int $cursorOrientation = PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ) {
+        if (str_starts_with($this->pdo->scenario, 'postpone_')) {
+            return [
+                'UUID_NOTIFICATION' => 'b7ba29c2-aae7-43e3-ae59-073912575b15',
+                'STATUS' => 'PENDING',
+                'TEMPLATE_CODE' => 'PACK_PAYMENT_CONFIRMED',
+                'NEXT_ATTEMPT_AT' => null,
+            ];
+        }
         return false; // legitimate zero matching rows after a successful SELECT
     }
 }
@@ -130,13 +187,36 @@ try {
 }
 ++$checks;
 
-// This write occurs only in the WAIT_DOCUMENT preparer branch. A silent
-// UPDATE must not be returned as though postponement succeeded.
-$workerCode = file_get_contents($source);
-if (!is_string($workerCode)
-    || !str_contains($workerCode, "throw new \\RuntimeException('Notification document postponement failed')")) {
-    throw new RuntimeException('UC-058 WAIT_DOCUMENT postpone must fail closed');
+// A pending PDF postponement remains strictly preclaim. Simulate the two
+// failure modes with actual worker source but no real SMTP/claim facilities.
+foreach (['postpone_prepare_false', 'postpone_execute_false', 'postpone_success'] as $scenario) {
+    $db = new Uc058PrivateSelectProbePdo($scenario);
+    $web = new Uc058PrivateSelectProbePdo('forbidden');
+    $composer = new Uc058WaitDocumentComposer();
+    $delivery = new Uc058NeverClaimDelivery();
+    $transport = new Uc058NeverSendTransport();
+    $configured = new PrivatePaymentNotificationWorker($delivery, $composer, $transport);
+    $failed = false;
+    $result = null;
+    try {
+        $result = $configured->processOne($db, $web, $uuid, '', true);
+    } catch (RuntimeException) {
+        $failed = true;
+    }
+    if ($failed !== ($scenario !== 'postpone_success')
+        || $db->queries !== 2
+        || $web->queries !== 0
+        || $composer->previews !== 1
+        || $delivery->claims !== 0
+        || $transport->sendCalls !== 0) {
+        throw new RuntimeException('Unsafe WAIT_DOCUMENT postponement: ' . $scenario);
+    }
+    if ($scenario === 'postpone_success'
+        && (($result['status'] ?? null) !== 'WAIT_DOCUMENT'
+            || ($result['sent'] ?? null) !== false)) {
+        throw new RuntimeException('Confirmed WAIT_DOCUMENT does not retain safe state');
+    }
+    ++$checks;
 }
-++$checks;
 
 echo "UC-058 private PDO selection: {$checks} PASS / 0 FAIL (fake PDO, no SMTP)\n";
