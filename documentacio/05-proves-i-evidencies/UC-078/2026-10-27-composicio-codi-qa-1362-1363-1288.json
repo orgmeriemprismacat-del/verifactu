@@ -16,9 +16,9 @@
     {
       "pr": 1363,
       "head": "928cb5e5af96ff8f6e06069a81f86bdd10a0e79c",
-      "source_paths": 16,
+      "source_paths": 15,
       "state": "OPEN/DRAFT/NOT_MERGED",
-      "note": "15 original paths incl. 2 governance files, plus updated HTTP endpoint blob 1ae94a; HMAC-unauthenticated pre-document audit added at this head."
+      "note": "13 original PR changed paths (ca505), plus 2 governance paths at 1b778 = 15 unique paths; endpoint updated at 928cb5 without adding a path."
     },
     {
       "pr": 1288,
