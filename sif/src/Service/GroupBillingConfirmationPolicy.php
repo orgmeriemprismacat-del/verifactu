@@ -17,6 +17,15 @@ final class GroupBillingConfirmationPolicy
 {
     public static function normalize(mixed $input, array $trustedSnapshot, int $idpag, string $amount): array
     {
+        // Reject unsupported recipient selection before normalization can drop
+        // fields and turn a partial fiscal consent into a full-group charge.
+        if (is_array($input)) {
+            SharedSingleRecipientWorkerBoundary::assertSupported($input, 'GRUP');
+            SharedSingleRecipientWorkerBoundary::assertSupported([
+                'confirmed_group_scope' => $input['group_scope'] ?? null,
+            ], 'GRUP');
+        }
+        SharedSingleRecipientWorkerBoundary::assertSupported($trustedSnapshot, 'GRUP');
         $confirmed = CourseBillingConfirmationPolicy::normalize($input);
         $scope = is_array($input) ? ($input['group_scope'] ?? null) : null;
         if (!is_array($scope)
