@@ -24,6 +24,39 @@ final class LateDiscountPostpaymentApprovalJournal
     public function __construct(private \Closure $readLockedApproval) {}
 
     /**
+     * UC090 pending intake -> independently verified commercial approval.
+     * A saved request never becomes an approval by itself. The existing
+     * readLockedApproval callback must still authenticate the approver,
+     * rule, eligibility, stacking, retroactivity and frozen quote.
+     *
+     * All mutations (grant, N:M coverage, intake binding) must commit or
+     * roll back in one caller-owned SIF transaction.
+     */
+    public function recordFromIntakeWithCoverage(
+        \PDO $db, string $intakeRequestId, string $approvalId,
+        string $approvalRequestId, int $idInsc, string $uuidPayment
+    ): array {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('UC090 intake/grant handoff requires a transaction.');
+        }
+        // Every intake writer locks the enrollment before CHARGE and request.
+        // Preserve that order; the read below never changes the initial case.
+        (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())
+            ->lockInscription($db, $idInsc);
+        $intake = (new LateDiscountPostpaymentRequestEvidenceReader())
+            ->inspect($db, $intakeRequestId, $idInsc, $uuidPayment);
+        $result = $this->recordWithCoverage(
+            $db, $approvalId, $approvalRequestId,
+            $intake['source_ref'], $idInsc, $intake['uuid_payment']
+        );
+        $approved = (new LateDiscountPostpaymentApprovalEvidenceReader())
+            ->inspect($db, $approvalId, $intake['source_ref'], $uuidPayment, $idInsc);
+        $result['intake_binding'] = (new LateDiscountGrantIntakeLinkJournal())
+            ->record($db, $intake, $approved, $result['reused']);
+        return $result;
+    }
+
+    /**
      * Create the commercial approval and its immutable N:M SIF attachment in
      * one caller-owned transaction. On failure the caller MUST roll back both.
      * A legacy approval without coverage cannot be silently upgraded on retry.
