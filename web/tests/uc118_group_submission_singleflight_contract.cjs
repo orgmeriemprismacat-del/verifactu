@@ -17,7 +17,7 @@ assert.match(handler, /grupAltaEstat = 'SENDING';[\s\S]*?\$\.ajax\(/);
 assert.match(handler, /requestDades\.done\(function\(page\) \{[\s\S]*?grupAltaEstat = 'OUTCOME_UNKNOWN'/);
 assert.match(handler, /\[403, 405, 409, 422\]\.includes\(jqXHR\.status\)/);
 assert.match(handler, /\? 'RECONFIRM_REQUIRED' : 'OUTCOME_UNKNOWN'/);
-let pass = 7;
+let pass = 8;
 function runHarness(options = {}) {
   const requests = [];
   const errors = [];
