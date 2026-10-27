@@ -1,0 +1,21 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-26",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "scope": "Validate UTF-8/control/format safety for private preview subject/text before PREVIEW/ALLOWED audit",
+  "structural_execution": {
+    "method": "Executed exact CJS source in V8 with read-only in-memory fs/path shims over GitHub blobs; not native Node/PHP",
+    "pass": 27,
+    "fail": 0,
+    "exit": 0
+  },
+  "source_shas": {
+    "sif/src/Service/Uc049PreviewSummaryPolicy.php": "d150c9fa3410428352059e836c659f26a3b5c53e",
+    "sif/tests/run-uc049-preview-summary-pure.php": "4d1925206d774ac3ae2964e0e79bd016436f709d",
+    "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs": "e9e387a47a355634d3493caf4a0d0b407d7fbab3",
+    "sif/src/Service/Uc049PreviewAuditService.php": "8893762c0a4e0cef8d7b106e8f999fd7992d115b"
+  },
+  "native_php": "WRITTEN_NOT_EXECUTED_AFTER_CURRENT_CHANGE",
+  "security": "No send/outbox, PREVIEW OFF, reject malformed UTF8/control/format/angle delimiters",
+  "other_gates": "PACK/GRUP recipient authorization and UC058 remain separate drafts; manifest still owner-managed"
+}

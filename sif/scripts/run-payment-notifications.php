@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 /**
  * Private CLI; never expose under DocumentRoot or invoke from a Redsys
- * callback. A dry-run is the DEFAULT and does not claim or mutate outbox rows.
+ * callback. DEV defaults to redirected test SMTP; other environments stay dry-run.
+ * Explicit --dry-run does not claim or mutate outbox rows.
  *
  * php sif/scripts/run-payment-notifications.php --limit=25
  * php sif/scripts/run-payment-notifications.php --uuid=... --send-real
@@ -97,6 +98,13 @@ if ($limit < 1 || $limit > 100
 try {
     require dirname(__DIR__) . '/config/load-runtime-secrets.php';
     $config = require dirname(__DIR__) . '/config/sif.php';
+    // DEV delivery is redirected by the transport to the private test inbox.
+    // Never turn explicit dry-run or a manual recovery action into SMTP.
+    if (!$explicitSendReal && !$explicitDryRun
+        && ($config['env'] ?? null) === 'development'
+        && $retryPreSend === null && $reconcileAccepted === null) {
+        $sendReal = true;
+    }
     if ($sendReal) {
         if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') {
             throw new RuntimeException('Real notification SMTP disabled by environment');

@@ -1244,7 +1244,20 @@
     "src/Service/NovicePromotionStageRecoveryReader.php",
     "src/Service/NoviceSecretaryNotificationTemplate.php",
     "src/Service/Uc002OrdinaryManualReceiptPostcommitRuntime.php",
-    "src/Service/Uc023FamilyPostcommitRecovery.php"
+    "src/Service/Uc023FamilyPostcommitRecovery.php",
+    "public/api/notifications/uc049-preview.php",
+    "public/api/notifications/uc049-send-dev.php",
+    "scripts/inspect-uc049-invoice-email.php",
+    "src/Service/Uc049FiscalAttachmentRecipientGuard.php",
+    "src/Service/Uc049FiscalContactEvidenceReader.php",
+    "src/Service/Uc049InvoiceEmailPreflight.php",
+    "src/Service/Uc049InvoiceMailInspectionService.php",
+    "src/Service/Uc049PreviewAuditService.php",
+    "src/Service/Uc049PreviewRequest.php",
+    "src/Service/Uc049PreviewSummaryPolicy.php",
+    "src/Service/Uc049DevQaSendRequest.php",
+    "src/Service/Uc049DevQaSendService.php",
+    "src/Service/Uc049DevQaInvoiceMailComposer.php"
   ],
   "webFiles": [
     ".htaccess",
