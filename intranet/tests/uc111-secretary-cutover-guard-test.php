@@ -31,6 +31,28 @@ $bad(static fn () => NoviceSecretaryCutoverGuard::requirePreclaim($claim, 'req-1
 $replay = $claim;
 $replay['journal']['idempotency_reused'] = true;
 $good(static fn () => NoviceSecretaryCutoverGuard::requirePreclaim($replay, 'req-111', 1, 1));
+// Standalone callers cannot use boolean/coerced or unknown legacy statuses
+// to manufacture an approved or rejected durable journal checkpoint.
+foreach ([-1, 0, 3, 255] as $invalidDesired) {
+    $bad(static fn () => NoviceSecretaryCutoverGuard::requirePreclaim(
+        $claim, 'req-111', 0, $invalidDesired
+    ));
+    $bad(static fn () => NoviceSecretaryCutoverGuard::requireCompleted(
+        array_replace($completed, ['decision'=>['decision'=>'REJECTED']]),
+        'req-111', $invalidDesired
+    ));
+}
+$replayZero = $claim;
+$replayZero['journal']['idempotency_reused'] = true;
+$bad(static fn () => NoviceSecretaryCutoverGuard::requirePreclaim(
+    $replayZero, 'req-111', 0, 0
+));
+$bad(static fn () => NoviceSecretaryCutoverGuard::requirePreclaim(
+    $replayZero, 'req-111', 3, 2
+));
+$bad(static fn () => NoviceSecretaryCutoverGuard::requirePreclaim(
+    $replayZero, 'req-111', -1, 1
+));
 $good(static fn () => NoviceSecretaryCutoverGuard::requireCompleted($completed, 'req-111', 1));
 $bad(static fn () => NoviceSecretaryCutoverGuard::requireCompleted($claim, 'req-111', 1));
 $bad(static fn () => NoviceSecretaryCutoverGuard::requireCompleted(array_replace($completed, ['journal' => ['request_id' => 'req-111', 'state' => 'SIF_PROJECTED']]), 'req-111', 1));
