@@ -15,7 +15,7 @@ El CLI recupera secrets a través de `config/load-runtime-secrets.php` abans d'a
 
 - PHP 8.4.24: `LateDiscountNotificationWorkerContractTest.php` **24 PASS, 0 FAIL**. PDO/SMTP simulats: dry-run sense modificació, commit abans de transport, dos commits separats per reclamar i enregistrar ACK, sense reintents sobre `SENDING`, errors de proveïdor incerts i fonts revocades.
 - PHP 8.4.24: `LateDiscountNotificationBatchContractTest.php` **11 PASS, 0 FAIL**. Selecció de lots acotats, errors SQL, fallades per esdeveniment, mètode/entorn desactivats.
-- Sintaxi PHP: els set fitxers del lot passen `php -l` (plantilles, worker, batch, CLI i dos tests; comprovació segons el tall del codi).
+- Sintaxi PHP: els sis fitxers del lot passen `php -l` (plantilles, worker, batch, CLI i dos tests; comprovació segons el tall del codi).
 - SHA blobs contrastats amb els fitxers publicats a la branca. **No executat**: BD MySQL 8, integració SMTP amb proveïdor, concurrència física, HTTP, configuració del hosting ni E2E. `SENDING` incert continua necessitant recuperació amb evidència externa; cap reintent automàtic.
 
 ## Límits funcionals que continuen pendents
