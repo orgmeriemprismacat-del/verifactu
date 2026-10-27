@@ -8,6 +8,7 @@ const root = path.resolve(__dirname, '..', '..');
 const read = relative => fs.readFileSync(path.join(root, relative), 'utf8');
 const proxy = read('intranet/ajax/alumnes/sifDocument.php');
 const ui = read('intranet/js/alumnes-factura.js');
+const client = read('intranet/SifInternalDocumentClient.php');
 const policy = read('sif/src/Service/ResolvedDocumentAuthorizationPolicy.php');
 const endpoint = read('sif/public/api/documents/download.php');
 let count = 0;
@@ -31,6 +32,9 @@ assert(proxy.includes("(string) $returnedId !== (string) $documentId"),
   'proxy validates upstream document identity');
 assert(before(proxy,"$contentType !== 'application/pdf'","echo $bytes;"),
   'PDF validation happens before any attachment bytes leave proxy');
+assert(client.includes("'Accept: application/pdf',") &&
+  !client.includes('Accept: application/octet-stream, application/pdf, application/xml, image/png'),
+  'signed INTRANET client accepts fiscal PDF only');
 assert(proxy.includes("'factura-document-' . $documentId . '.pdf'") &&
   proxy.includes('\\.pdf$') && !proxy.includes("'.xml'"),
   'attachment fallback and upstream filename are constrained to PDF');
