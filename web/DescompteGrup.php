@@ -1892,18 +1892,6 @@ class DescompteGrup {
 			$connexio->connexio, (string) $codiCurs, (int) $any,
 			(string) $edicio, $currentOffer['priceId']
 		);
-		// Do not trust a boolean or a price-only HMAC for academic consent.
-		// The GET-bound opaque bearer must match this actual WEB edition again
-		// on the writer path before reserving IDPAG (including internal callers).
-		require_once __DIR__ . '/inc/Uc118GroupPresentedQuoteGate.php';
-		Uc118GroupPresentedQuoteGate::verify(
-			isset($_SESSION) && is_array($_SESSION) ? $_SESSION : [],
-			$uc091Handoff['uc118_quote_token'] ?? null, '1',
-			Uc118GroupPresentedQuoteGate::fingerprint(
-				$this->obtenirEmpremtaOfertaGrup(), $tipusInsc, $uc118AcceptedCourseDetails
-			),
-			session_id(), time()
-		);
 		[$datai, $dataf, $hores, $data_resol] = $uc118AcceptedCourseDetails;
 
 		/* ######################################################################### */

@@ -168,19 +168,6 @@ assert.match(upload.slice(begin, insert), /assertSamePriceId/);
 assert.match(guard, /public static function assertSamePriceId/);
 assert.match(previewEndpoint, /if \(!\(\$descompteGrup instanceof DescompteGrup\)\)/);
 assert.match(previewEndpoint, /http_response_code\(409\)/);
-const academicMarkup = read('web/inc/Uc118GroupSummaryHtml.php');
-const academicDisplay = previewEndpoint.indexOf('Uc118GroupSummaryHtml::withAuthoritativeAcademicDates(');
-const academicToken = previewEndpoint.indexOf('Uc118GroupPresentedQuoteGate::present(');
-assert.ok(academicDisplay > previewEndpoint.indexOf('Uc118GroupEditionDetailsReader::read(')
-  && academicDisplay < academicToken,
-  'GET must show the authoritative academic edition before signing its bearer');
-assert.match(academicMarkup, /substr_count\(\$html, \$old\) !== 1/);
-assert.match(academicMarkup, /return str_replace\(\$old, \$new, \$html\)/);
-assert.match(academicMarkup, /Inici del curs/);
-assert.match(academicMarkup, /Final del curs/);
-assert.match(academicMarkup, /Durada:/);
-assert.match(academicMarkup, /Resolució:/);
-
 assert.match(previewEndpoint, /http_response_code\(422\)/);
 assert.match(previewEndpoint, /http_response_code\(503\)/);
 assert.match(previewEndpoint, /\$_SESSION\['descompteGrup'\] = serialize\(\$descompteGrup\)/);
@@ -309,22 +296,6 @@ assert.doesNotMatch(uncertainAdd, /\$\.ajax\(/);
 // GET -> explicit user confirmation -> POST must happen before any enrollment effects.
 const presented = read('web/inc/Uc118GroupPresentedQuoteGate.php');
 assert.match(presented, /private const TTL_SECONDS = 900;/);
-assert.match(presented, /public static function fingerprint\(/);
-assert.match(presented, /'academic' => \[/);
-const getAcademic = previewEndpoint.indexOf('Uc118GroupEditionDetailsReader::read(');
-const getBearer = previewEndpoint.indexOf('Uc118GroupPresentedQuoteGate::present(');
-assert.ok(getAcademic >= 0 && getAcademic < getBearer,
-  'GET must read academic edition before presenting bearer');
-const postAcademic = endpoint.indexOf('Uc118GroupEditionDetailsReader::read(');
-const postBearer = endpoint.indexOf('Uc118GroupPresentedQuoteGate::verify(');
-assert.ok(postAcademic >= 0 && postAcademic < postBearer,
-  'POST must reread academic edition before validating previous GET');
-const writerAcademic = upload.indexOf('Uc118GroupEditionDetailsReader::read(');
-const writerBearer = upload.indexOf('Uc118GroupPresentedQuoteGate::verify(');
-assert.ok(writerAcademic >= 0 && writerAcademic < writerBearer && writerBearer < reserve,
-  'writer must independently check academic bearer before IDPAG');
-assert.match(endpoint, /\$uc091Handoff\['uc118_quote_token'\]/);
-assert.match(upload.slice(writerAcademic, reserve), /\$uc091Handoff\['uc118_quote_token'\]/);
 assert.match(presented, /self::assertMethod\('GET'\)/);
 assert.match(presented, /self::assertMethod\('POST'\)/);
 assert.match(presented, /'token_sha256' => hash\('sha256', \$token\)/);

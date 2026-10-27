@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 require_once __DIR__ . '/Uc118GroupCurrentPriceGuard.php';
+require_once __DIR__ . '/Uc118GroupPresentedQuoteGate.php';
 require_once __DIR__ . '/Uc091GroupTierQuoteReader.php';
 require_once __DIR__ . '/Uc091GroupQuotePresentationGate.php';
 require_once __DIR__ . '/Uc091GroupTierEnrollmentBridge.php';
@@ -138,8 +139,10 @@ final class Uc118Uc091GroupHandoff
             || !is_string($handoff['token'] ?? null)
             || !is_string($handoff['session_id'] ?? null)
             || $handoff['session_id'] === ''
-            || (session_status() === PHP_SESSION_ACTIVE
-                && !hash_equals(session_id(), $handoff['session_id']))
+            || session_status() !== PHP_SESSION_ACTIVE
+            || !hash_equals(session_id(), $handoff['session_id'])
+            || !is_array($handoff['uc118_consent'] ?? null)
+            || ($handoff['uc118_consent']['accepted_at'] ?? null) !== ($handoff['verified_at'] ?? null)
             || !is_int($handoff['verified_at'] ?? null)
             || $handoff['verified_at'] < 1
             || $handoff['verified_at'] > $now
@@ -150,9 +153,15 @@ final class Uc118Uc091GroupHandoff
         self::assertCommercialIdentity($context, $handoff['quote']);
         try {
             Uc091GroupQuotePresentationGate::verifySubmitted(
-                $handoff['presentation_session'], $handoff['token'], $handoff['quote'],
+                $_SESSION, $handoff['token'], $handoff['quote'],
                 $context['request_key'], $handoff['session_id'],
-                self::signingSecret(), $now
+                self::signingSecret(), $handoff['verified_at']
+            );
+            // Verify against the unmodified entry context, BEFORE legacy Text
+            // normalization. The session digest pins the real accepted time.
+            Uc118GroupPresentedQuoteGate::verifyAccepted(
+                $_SESSION, $handoff['uc118_consent'], $context,
+                $handoff['session_id'], $now
             );
         } catch (DomainException|InvalidArgumentException $error) {
             throw new DomainException('UC118_UC091_HANDOFF_INVALID', 0, $error);
@@ -177,6 +186,10 @@ final class Uc118Uc091GroupHandoff
             || !is_array($handoff['presentation_session'] ?? null)
             || !is_string($handoff['token'] ?? null)
             || !is_string($handoff['session_id'] ?? null)
+            || session_status() !== PHP_SESSION_ACTIVE
+            || !hash_equals(session_id(), $handoff['session_id'])
+            || !is_array($handoff['uc118_consent'] ?? null)
+            || ($handoff['uc118_consent']['accepted_at'] ?? null) !== ($handoff['verified_at'] ?? null)
             || !is_int($handoff['verified_at'] ?? null)
             || $handoff['verified_at'] <= 0
             || $handoff['verified_at'] > time()
@@ -190,11 +203,39 @@ final class Uc118Uc091GroupHandoff
             throw new DomainException('UC118_UC091_HANDOFF_INVALID');
         }
         $quote = $handoff['quote'];
+        // Reconstruct only server-owned scalars, never the mutated legacy
+        // object. The commercial HMAC and the accepted proof must agree.
+        $context = [
+            'request_key' => $requestKey,
+            'commercial_sha256' => $handoff['commercial_sha256'],
+            'course' => $quote['edition']['course_code'] ?? null,
+            'year' => $quote['edition']['year'] ?? null,
+            'month' => $quote['edition']['month'] ?? null,
+            'price_id' => $quote['edition']['id_preu'] ?? null,
+            'member_count' => $quote['pricing']['participant_count'] ?? null,
+            'unit_base' => $quote['pricing']['unit_base_amount'] ?? null,
+            'unit_group' => $quote['pricing']['unit_group_amount'] ?? null,
+        ];
+        self::assertCommercialIdentity($context, $quote);
+        if (count($insertedIds) !== $context['member_count']) {
+            throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+        }
+        foreach ($insertedIds as $insertedId) {
+            if (!is_int($insertedId) || $insertedId <= 0) {
+                throw new DomainException('UC118_UC091_HANDOFF_INVALID');
+            }
+        }
+        // Same PHP request, same accepted GET, current authoritative row under
+        // the existing enrollment transaction's lock, BEFORE quote staging.
+        Uc118GroupPresentedQuoteGate::verifyAcceptedLocked(
+            $db, $_SESSION, $handoff['uc118_consent'], $context,
+            $handoff['session_id'], time()
+        );
         // This final hash is intentionally NOT signed in the previous GET.
         // The UC-091 journal compares it with the real enrollment attempt.
         $quote['group_payload_sha256'] = $finalPayloadHash;
         $stage = Uc091GroupTierEnrollmentBridge::stageFromConfirmedSummary(
-            $db, $handoff['presentation_session'], $idpag, $requestKey,
+            $db, $_SESSION, $idpag, $requestKey,
             $quote, $insertedIds, $handoff['token'],
             $handoff['session_id'], self::signingSecret(), $handoff['verified_at']
         );
@@ -207,6 +248,7 @@ final class Uc118Uc091GroupHandoff
     public static function invalidate(array &$session): void
     {
         Uc091GroupQuotePresentationGate::invalidate($session);
+        Uc118GroupPresentedQuoteGate::invalidate($session);
     }
 
     private static function assertContext(array $context): void
@@ -218,7 +260,7 @@ final class Uc118Uc091GroupHandoff
             || !is_string($context['course'] ?? null)
             || !preg_match('/^[A-Za-z0-9_-]{1,10}$/D', $context['course'])
             || !is_int($context['year'] ?? null)
-            || $context['year'] < 2000 || $context['year'] > 2200
+            || $context['year'] < 2000 || $context['year'] > 2199
             || !is_string($context['month'] ?? null)
             || !preg_match('/^[A-Za-z0-9]{1,2}$/D', $context['month'])
             || !is_int($context['price_id'] ?? null) || $context['price_id'] < 1

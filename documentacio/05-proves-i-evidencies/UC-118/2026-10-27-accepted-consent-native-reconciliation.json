@@ -1,0 +1,144 @@
+{
+  "uc": "UC-118",
+  "date": "2026-10-27",
+  "status": "IMPLEMENTED_AND_NATIVE_TESTED_SCOPED_DRAFT",
+  "request": "continua amb la implementacio fins a acabar la uc",
+  "branch": "fix/uc118-academic-get-post-freeze-20261027",
+  "base_child_head": "c6ab674b99577671a8a128b840156e0864dc4f14",
+  "parent_1328_head": "8ad37e6e294126876b9a737428d325653d5b95b7",
+  "main_observed": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "concurrent_reconciliation": "Parent sync was already present in c6ab674; preserved, not claimed as newly done here.",
+  "runtime_changes": [
+    "Capture explicit GET/POST academic consent into a proof, retain only proof hash and accepted_at in live PHP session.",
+    "Verify actual active session and recorded acceptance at existing pre-normalization writer entry.",
+    "Re-read academic row with FOR SHARE and compare against accepted GET proof before existing UC091 journal stage.",
+    "Keep original successful POST time across lock waits; reject caller-rewritten time and stage without entry in same request.",
+    "Reject noninteger/duplicate/wrong-count IDs; align maximum year 2199.",
+    "No new transaction, enrollment writer, manifest runtime file, schema or fiscal/bank writer."
+  ],
+  "superseded_child_block": {
+    "path": "web/DescompteGrup.php",
+    "reason": "The direct post-normalization fingerprint recheck is replaced by the pre-normalization handoff and locked final stage.",
+    "result_blob": "18499a5e498b50af9b7f398bf7dc4ffdeb367803",
+    "preserves": "Exact latest parent writer including SMTP credentials, legacy token encoder, UC107, atomic UC091 stage and postcommit emails."
+  },
+  "preserved_parent_wiring_test_blob": "64ae3c1fa57ddf822744d2b6775eaae086cd6451",
+  "local_scope": "Dependency-complete source slice for the listed runners, NOT a full repository checkout.",
+  "php_version": "8.4.24",
+  "node_version": "22.16.0",
+  "native_php_runs": [
+    {
+      "command": "php -n web/tests/uc118_group_academic_consent_fake_mysqli_no_db.php",
+      "passed": 39,
+      "failed": 0,
+      "io": "fake mysqli"
+    },
+    {
+      "command": "php -n web/tests/uc118_uc091_accepted_stage_fake_mysqli_no_db.php",
+      "passed": 32,
+      "failed": 0,
+      "io": "real UC118/091 classes and HMAC/PHP session; fake mysqli only"
+    },
+    {
+      "command": "php -n web/tests/uc118_uc091_handoff_pure.php",
+      "passed": 43,
+      "failed": 0,
+      "io": "pure with synthetic PHP session"
+    },
+    {
+      "command": "php -n web/tests/uc118_group_presented_quote_gate_pure.php",
+      "passed": 22,
+      "failed": 0,
+      "io": "pure"
+    },
+    {
+      "command": "php -n web/tests/uc118_group_summary_html_escaping_pure.php",
+      "passed": 22,
+      "failed": 0,
+      "io": "pure"
+    }
+  ],
+  "native_php_case_total": 158,
+  "php_lint": {
+    "passed_files": 19,
+    "failed_files": 0,
+    "paths": [
+      "web/ajax/enviaDades_DescompteGrup.php",
+      "web/inc/Uc091GroupQuoteAcceptance.php",
+      "web/inc/Uc091GroupQuotePresentationGate.php",
+      "web/inc/Uc091GroupTierEnrollmentBridge.php",
+      "web/inc/Uc091GroupTierQuoteJournal.php",
+      "web/inc/Uc091GroupTierQuotePolicy.php",
+      "web/inc/Uc091GroupTierQuoteReader.php",
+      "web/inc/Uc091GroupTierQuoteSeal.php",
+      "web/inc/Uc118GroupCurrentPriceGuard.php",
+      "web/inc/Uc118GroupEditionDetailsReader.php",
+      "web/inc/Uc118GroupPresentedQuoteGate.php",
+      "web/inc/Uc118GroupSummaryHtml.php",
+      "web/inc/Uc118GroupTierScopeGuard.php",
+      "web/inc/Uc118Uc091GroupHandoff.php",
+      "web/tests/uc118_group_academic_consent_fake_mysqli_no_db.php",
+      "web/tests/uc118_group_presented_quote_gate_pure.php",
+      "web/tests/uc118_group_summary_html_escaping_pure.php",
+      "web/tests/uc118_uc091_accepted_stage_fake_mysqli_no_db.php",
+      "web/tests/uc118_uc091_handoff_pure.php"
+    ]
+  },
+  "native_node_source_contract": {
+    "command": "node web/tests/uc118_group_accepted_consent_contract.cjs",
+    "passed_cases": 30,
+    "failed_cases": 0,
+    "not_equivalent_to": "HTTP or MySQL integration"
+  },
+  "native_gate_syntax": {
+    "command": "node --check scripts/uc118-uc091-native-gate.cjs",
+    "exit_code": 0,
+    "full_gate_executed": false
+  },
+  "http_negative_only": {
+    "GET": 405,
+    "POST_without_csrf": 403,
+    "passed": 2,
+    "authenticated_enrollment_executed": false
+  },
+  "source_git_blobs": {
+    "scripts/uc118-uc091-native-gate.cjs": "a46987b6ff4270de3072d04900529462a727ad37",
+    "web/ajax/enviaDades_DescompteGrup.php": "1ccc8cf05b9137301b4caf24ecd76c0a7d2aca77",
+    "web/inc/Uc091GroupQuoteAcceptance.php": "601bc97b7d4492a48f21944c0942a5ec59b7411d",
+    "web/inc/Uc091GroupQuotePresentationGate.php": "a43bac862441a75359abd4f17576c7ce08e7624f",
+    "web/inc/Uc091GroupTierEnrollmentBridge.php": "c85f2b2dd9407b2876542f0d750b196ff1307b0d",
+    "web/inc/Uc091GroupTierQuoteJournal.php": "8b942cc82ff4bf099a079f48728d685bfc77a983",
+    "web/inc/Uc091GroupTierQuotePolicy.php": "fafaf81b7d6f49b5e955126cacaaf34bc73e8348",
+    "web/inc/Uc091GroupTierQuoteReader.php": "c0380a6cbc872d0ca6cd11158f2ba66504329df9",
+    "web/inc/Uc091GroupTierQuoteSeal.php": "54305f1db813dd69394c53a92e4403fb04fed460",
+    "web/inc/Uc118GroupCurrentPriceGuard.php": "d28a3a0389fb37777b9976b97711bdcc475689de",
+    "web/inc/Uc118GroupEditionDetailsReader.php": "43e6332bb033171b53eea8df78e34c7d29776e43",
+    "web/inc/Uc118GroupPresentedQuoteGate.php": "979f2caeb1ab458f7e955f0962066d67c262dfcf",
+    "web/inc/Uc118GroupSummaryHtml.php": "921062929aa5a4df59aef12264130381ddd5df92",
+    "web/inc/Uc118GroupTierScopeGuard.php": "84d43863de43369e9f901f5b3dc95b5ca9aa9f16",
+    "web/inc/Uc118Uc091GroupHandoff.php": "27fed586c8a5b3befc7c494e6417c255c044da75",
+    "web/tests/uc118_group_academic_consent_fake_mysqli_no_db.php": "930bbd208022ef1d597e704d072077b4096d6283",
+    "web/tests/uc118_group_accepted_consent_contract.cjs": "e734f4fcc9e9b0230ac70da8d4fad17469fdd994",
+    "web/tests/uc118_group_presented_quote_gate_pure.php": "cc51476aa5b8bfcf350360c7e932aa6008fb435a",
+    "web/tests/uc118_group_summary_html_escaping_pure.php": "0ee62fb0d5f95e695aef4775d497a5ab79284e01",
+    "web/tests/uc118_uc091_accepted_stage_fake_mysqli_no_db.php": "d6c69597bbe0cef0c4220553c827b5d35bfa6587",
+    "web/tests/uc118_uc091_handoff_pure.php": "2ca6a64b84adccf8caf25d767807f161065a1cca"
+  },
+  "not_executed": [
+    "Full repository native PHP/Node gate including monolithic writer",
+    "Positive HTTP/CSRF/enrollment/recovery flow",
+    "Real MySQL8 RR, concurrent editors, phantoms, rollback and commit uncertainty",
+    "SMTP volume or real delivery",
+    "WEB-DEV to PAY-DEV to SIF/fiscal/Redsys/AEAT",
+    "Hosting migrations, HMAC configuration, CURS/MES data diagnostics"
+  ],
+  "integration_pending": [
+    "Promotion of #1365 into #1328 via reviewed branch workflow",
+    "Consolidation with current main and separate UC091/UC016 SIF fronts (#1364 and owner pre-intent branch)"
+  ],
+  "main_merged": false,
+  "deployed": false,
+  "schema_modified": false,
+  "real_payment_or_email": false,
+  "whole_uc_completion_certified": false
+}

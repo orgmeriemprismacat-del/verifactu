@@ -125,9 +125,14 @@ try {
             $_SESSION, $commercialContext, $currentUc091Quote,
             $_POST['uc091_quote_token'] ?? null, session_id(), time()
         );
-        // Forward the *verified* opaque bearer so the writer can enforce
-        // the same academic GET->POST check before IDPAG or INSERT.
-        $uc091Handoff['uc118_quote_token'] = $_POST['quote_token'];
+        // Freeze the accepted proof before legacy Text normalization. Its
+        // digest and accepted_at are server-owned; the final RR stage checks
+        // the actual academic row against this same GET, not a later read.
+        $uc091Handoff['uc118_consent'] = Uc118GroupPresentedQuoteGate::captureAccepted(
+            $_SESSION, $commercialContext, $uc118Academic, $tipusInsc,
+            $_POST['quote_token'] ?? null, $_POST['confirmacio_oferta'] ?? null,
+            session_id(), $uc091Handoff['verified_at']
+        );
     } catch (DomainException $quoteError) {
         // Only PRE-transaction/pre-mail mismatches may be safely reviewed.
         throw new DomainException('UC118_UC091_OFFER_STALE', 0, $quoteError);

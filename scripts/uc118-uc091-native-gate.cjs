@@ -64,6 +64,8 @@ const phpPureRunners = [
   'web/tests/uc091_group_tier_quote_pure.php',
 ];
 const phpNoExtensionRunners = [
+  'web/tests/uc118_group_academic_consent_fake_mysqli_no_db.php',
+  'web/tests/uc118_uc091_accepted_stage_fake_mysqli_no_db.php',
   // Uses a fake mysqli class; must run PHP without actual mysqli loaded.
   'web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php',
   'web/tests/uc091_group_journal_strict_fetch_fake_mysqli_no_db.php',
@@ -76,6 +78,7 @@ const phpNoExtensionRunners = [
   'web/tests/uc087_group_confirmation_read_no_db.php',
 ];
 const nodePureRunners = [
+  'web/tests/uc118_group_accepted_consent_contract.cjs',
   'web/tests/group_enrollment_channel_contract_test.cjs',
   'web/tests/uc118_uc087_integrated_contract_test.cjs',
   'web/tests/uc087_group_document_browser_pure.cjs',
@@ -94,6 +97,8 @@ const jobs = [
   ...nodePureRunners.map(file => ({type:'NODE_SOURCE',bin:process.execPath,args:[file],file})),
 ];
 let failed = 0;
+let passed = 0;
+let manifestFailed = false;
 // Verify the DEV transfer inventory BEFORE running tests. A green unit test
 // does not help if the release omits the controller or a required helper.
 const requiredManifest = {
@@ -155,7 +160,7 @@ try {
   process.stdout.write('UC118/091 WEB manifest: complete candidate file inventory; no deploy validated.\n');
 } catch (error) {
   process.stderr.write('FAIL UC118/091 WEB manifest: ' + error.message + '\n');
-  failed++;
+  manifestFailed = true;
 }
 
 for (const job of jobs) {
@@ -173,9 +178,12 @@ for (const job of jobs) {
     process.stderr.write('FAIL ' + job.type + ' ' + job.file +
       (result.error ? ' ' + result.error.message : ' exit=' + result.status) + '\n');
     failed++;
+  } else {
+    passed++;
   }
 }
 process.stdout.write('\nUC118/UC091 draft pure gate: ' +
-  (jobs.length - failed) + '/' + jobs.length + ' jobs passed. ' +
+  passed + '/' + jobs.length + ' jobs passed; ' + failed + ' jobs failed; manifest ' +
+  (manifestFailed ? 'FAILED' : 'PASS') + '. ' +
   'No MySQL, browser, SMTP, PAY/SIF, Redsys, AEAT or deploy validated.\n');
-process.exitCode = failed ? 1 : 0;
+process.exitCode = (failed || manifestFailed) ? 1 : 0;
