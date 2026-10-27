@@ -486,6 +486,10 @@ final class RedsysCoursePaymentIntentService
                 $createdBy
             );
 
+            (new LateDiscountPendingReviewFence())->assertReady(
+                $sifDb, (string) $staged['uuid_operation']
+            );
+
             // Direct internal callers of create() bypass the PAY named-lock
             // preflight. Under the enrollment transaction, reject a different
             // unnotified CURS/USOC bank order before any NEW DS_ORDER.
@@ -967,6 +971,9 @@ final class RedsysCoursePaymentIntentService
             if ($operation === null) {
                 throw SifException::conflict('USOC commercial operation disappeared');
             }
+            (new LateDiscountPendingReviewFence())->assertReady(
+                $sifDb, (string) $operation['UUID_OPERATION']
+            );
             // A confirmed USOC receipt can exist while its fiscal invoice is
             // still in REVIEW. An empty UUID_FACTURA is not proof of no charge.
             $this->assertUsocCommercialUnsettled($operation);
