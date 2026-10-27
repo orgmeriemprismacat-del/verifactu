@@ -50,6 +50,7 @@ const phpPureRunners = [
   'web/tests/uc118_group_presented_quote_gate_pure.php',
   'web/tests/uc118_group_summary_html_escaping_pure.php',
   'web/tests/uc118_group_minimum_no_db.php',
+  'web/tests/uc118_group_readonly_recovery_pure.php',
   'web/tests/uc118_uc091_handoff_pure.php',
   'web/tests/uc091_group_quote_acceptance_pure.php',
   'web/tests/uc091_group_quote_presentation_gate_pure.php',
