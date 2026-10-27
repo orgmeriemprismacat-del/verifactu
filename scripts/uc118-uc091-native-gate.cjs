@@ -86,6 +86,7 @@ const nodePureRunners = [
   'web/tests/uc118_group_submission_singleflight_contract.cjs',
   'web/tests/uc118_group_locked_price_wiring_test.cjs',
   'web/tests/uc118_group_html_rendering_wiring_test.cjs',
+  'web/tests/uc016_uc118_academic_quote_roundtrip_contract.cjs',
   'scripts/uc091-sif-native-gate.cjs',
 ];
 const jobs = [
