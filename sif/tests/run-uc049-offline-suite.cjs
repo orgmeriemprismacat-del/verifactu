@@ -42,11 +42,15 @@ const phpSources = [
   'sif/src/Service/Uc049PreviewSummaryPolicy.php',
   'sif/src/Service/Uc049DevQaSendRequest.php',
   'sif/src/Service/Uc049DevQaSendService.php',
+  'sif/src/Service/Uc049QaDeliveryStatusService.php',
   'sif/src/Service/Uc049DevQaInvoiceMailComposer.php',
   'sif/src/Service/NotificationMailComposer.php',
+  'intranet/ajax/alumnes/sifUc049QaStatus.php',
+  'intranet/SifInternalApiClient.php',
   'sif/src/Service/PrivatePaymentNotificationWorker.php',
   'sif/scripts/run-payment-notifications.php',
   'sif/public/api/notifications/uc049-send-dev.php',
+  'sif/public/api/notifications/uc049-status-dev.php',
   'sif/public/api/notifications/uc049-preview.php',
   'sif/scripts/inspect-uc049-invoice-email.php',
 ];
@@ -63,6 +67,7 @@ const phpTests = [
   'sif/tests/run-uc049-preview-audit-no-db.php',
   'sif/tests/run-uc049-dev-qa-input-pure.php',
   'sif/tests/run-uc049-dev-qa-producer-no-db.php',
+  'sif/tests/run-uc049-qa-delivery-status-no-db.php',
 ];
 const nodeTests = [
   'sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs',
