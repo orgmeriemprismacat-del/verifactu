@@ -3,6 +3,8 @@ require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
 require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
+require_once dirname(__DIR__) . '/inc/Uc111JasomEnrollmentLink.php';
+require_once dirname(__DIR__) . '/inc/Uc111JasomStageOutbox.php';
 require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
 require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
 require_once dirname(__DIR__) . '/inc/Uc087LegacyStudentAccount.php';
@@ -214,15 +216,33 @@ try {
 	$cipher = "AES-128-CBC";
 	// UC107: possession of the original random capability is required for replay.
 	$uc107Attempted = true;
+	$uc111NeedsLink = Uc111JasomEnrollmentLink::applies(
+		$textCodiCurs->obtenirText(), $novell === 1
+	);
 	$uc107Identity = ['dni' => $textDocumentacio->obtenirText(), 'curs' => $textCodiCurs->obtenirText(), 'any' => $numAny->obtenirNumero(), 'mes' => $textEdicio->obtenirText()];
 	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student);
 	$uc107Scope = Uc107EnrollmentWriteScope::acquire($uc107Store, $uc107Identity);
 	$uc107Scope->assertOwned();
+	if ($uc111NeedsLink) {
+		// Both JASOM rows and the staging intent must roll back with UC107.
+		// Fail closed on missing/MyISAM tables before durable IDPAG or SMTP.
+		Uc111JasomEnrollmentLink::assertTransactionalTables($connexio->connexio);
+		Uc111JasomStageOutbox::assertReady($connexio->connexio);
+	}
 	$uc107Attempt = new Uc107EnrollmentReceipt(
 		$connexio->connexio, $uc107Store->databaseScope(), $uc107Identity, 'CURS', $_POST
 	);
 	$uc107Replay = $uc107Attempt->begin((string) $keyEncr);
 	if ($uc107Replay !== null) {
+		if ($uc111NeedsLink) {
+			// A stale legacy receipt cannot fabricate a missing JASOM link.
+			Uc111JasomEnrollmentLink::assertReplayLink(
+				$connexio->connexio, $uc107Attempt->enrollmentId()
+			);
+			Uc111JasomStageOutbox::assertReplayQueued(
+				$connexio->connexio, $uc107Attempt->enrollmentId()
+			);
+		}
 		$uc107Scope->confirmPersisted($uc107Attempt->enrollmentId());
 		$uc107Scope->release();
 		$connexio->desconectarBD();
@@ -362,6 +382,11 @@ try {
 	// UC-020a: if CJ is claimed, verify entitlement even when general pricing is OFF.
 	// The mutex/receipt replay from UC-106/107 are preserved before this check.
 	$uc020dPricingEnabled = CourseRegistrationDevActivation::pricingFromEnvironment();
+	if ($uc111NeedsLink && !$uc020dPricingEnabled) {
+		// Do not freeze a browser/legacy amount as a trusted JASOM quote.
+		// Requires the existing authoritative-pricing gate, never enables it.
+		throw new RuntimeException('UC111_STAGE_AUTHORITATIVE_PRICE_REQUIRED');
+	}
 	$temporalOffer = false;
 	$temporalPreviewProof = null;
 	$temporalLockedProof = null;
@@ -381,7 +406,7 @@ try {
 	if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(
 		$uc020dPricingEnabled,
 		$tipusDescompte
-	) || $submittedDiscountType === 4) {
+	) || $submittedDiscountType === 4 || $uc111NeedsLink) {
 		// Preserve main UC019: never restore browser-priced affiliation
 		// merely because the broader WEB pricing rollout was disabled.
 		// Authoritative pre-INSERT price: browser values are only compared, never
@@ -418,6 +443,9 @@ try {
 					'COURSE_CARNET_JOVE_NOT_VERIFIED',
 					'COURSE_CARNET_JOVE_NOT_CONFIGURED',
 					'COURSE_CARNET_JOVE_RESPONSE_INVALID',
+					'COURSE_BASE_PRICE_QUERY_FAILED',
+					'COURSE_DISCOUNT_QUERY_FAILED',
+					'COURSE_DISCOUNT_HISTORY_QUERY_FAILED',
 				], true);
 			error_log('UC020A COURSE_PRICE_REJECTED ' .
 				(preg_match('/^COURSE_[A-Z0-9_]+$/D', $reason) ? $reason : get_class($priceError)));
@@ -1111,6 +1139,24 @@ try {
 		);
 	}
 	$uc107Scope->assertOwned();
+	if ($uc111NeedsLink) {
+		if ($codiCursBD !== 'JASOM' || $novell !== 1) {
+			throw new RuntimeException('UC111_JASOM_LINK_CONTEXT_CHANGED');
+		}
+		// Existing UC020/UC019 snapshots are already frozen here.
+		Uc111JasomEnrollmentLink::insertPending(
+			$connexio->connexio, (int) $idInserit
+		);
+		Uc111JasomStageOutbox::enqueue(
+			$connexio->connexio, (int) $idInserit, (int) $idPag,
+			Uc111JasomCommercialPriceSnapshot::freeze(
+				$approvedPrice, (int) $idInserit, (int) $idPag,
+				(int) $any, (string) $edicioBD,
+				Uc111JasomFiscalPolicy::currentOrNull()
+			)
+		);
+	}
+	$uc107Scope->assertOwned();
 	$hashIdInserit = $uc107Attempt->complete((int) $idPag, (int) $idInserit, (string) $keyEncr);
 	$uc107Scope->assertOwned();
 	$connexio->commitTransaction();
@@ -1119,16 +1165,6 @@ try {
 	// reserveIdPag() ja ha alliberat el lock després de persistir la reserva.
 
 
-
-
-	if ( $codiCursBD == 'JASOM' && $novell ) {
-		$insertBD2 = "INSERT INTO recent_titulat (ID_INSC) VALUES (?)";
-		$stmt2=$connexio->prepare($insertBD2);
-		$stmt2->bind_param("d", $idInserit);
-		$stmt2->execute();
-		$stmt2->fetch();
-		$connexio->closeStmt();
-	}
 
 	$nomFromHead = $nameUser;
 	$correuFromHead = $username;
@@ -1317,7 +1353,7 @@ catch(Throwable $e) {
 		catch (Throwable $closeFailure) {
 			error_log('UC107_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure));
 		}
-		$uc107Reason = preg_match('/^UC107_[A-Z_]+$/D', $e->getMessage())
+		$uc107Reason = preg_match('/^(?:UC107|UC111)_[A-Z_]+$/D', $e->getMessage())
 			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
 		error_log($uc107Reason . ' ' . get_class($e));
 		http_response_code(409);

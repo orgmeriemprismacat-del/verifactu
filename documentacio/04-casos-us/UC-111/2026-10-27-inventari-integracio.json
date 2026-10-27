@@ -1,0 +1,1416 @@
+{
+  "main": "0d5b08197dd7e6683f7cd8f1ba5e721f71e2190f",
+  "decision": "DEC-UC111-INTEGRACIO-DEPENDENCIES-2026-10-27-02",
+  "files": [
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "documentacio/04-casos-us/UC-111/03-proves-evidencies-i-bloquejos.md",
+      "destination": "documentacio/04-casos-us/UC-111/03-proves-evidencies-i-bloquejos.md",
+      "source_blob": "8b86677cd519f983b22fad02b1624216930184b6",
+      "main_blob_before": "b51567352d513f24b174e143ddc97f0c781998e1",
+      "priority": "P0",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "8b86677cd519f983b22fad02b1624216930184b6"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-16-guard-estat-legacy-auditoria.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-16-guard-estat-legacy-auditoria.md",
+      "source_blob": "2f8ee4edb0a3d8a73f7f4d987e828a72953ddcb2",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "2f8ee4edb0a3d8a73f7f4d987e828a72953ddcb2"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-17-recuperacio-staging-pay-web.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-17-recuperacio-staging-pay-web.md",
+      "source_blob": "d955f7f51fce718dece35b49164784aa7a2e9e73",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "d955f7f51fce718dece35b49164784aa7a2e9e73"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-18-reconciliacio-pr1018-stage.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-18-reconciliacio-pr1018-stage.md",
+      "source_blob": "1573f2158d4ae17243b0a8c30d6b2f0b37801a9c",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "1573f2158d4ae17243b0a8c30d6b2f0b37801a9c"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-19-pr1018-reconciliacio-main.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-19-pr1018-reconciliacio-main.md",
+      "source_blob": "79a1f959b757d838cac4a6b053c48db3904f5532",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "79a1f959b757d838cac4a6b053c48db3904f5532"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/public/api/novice-promotion/recovery.php",
+      "destination": "sif/public/api/novice-promotion/recovery.php",
+      "source_blob": "1189cb822c82407a368274377d906d325b60c916",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "1189cb822c82407a368274377d906d325b60c916"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/public/api/novice-promotion/stage.php",
+      "destination": "sif/public/api/novice-promotion/stage.php",
+      "source_blob": "292e07f05555b1766dd6edd8c239d11f9d7defab",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "292e07f05555b1766dd6edd8c239d11f9d7defab"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php",
+      "destination": "sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php",
+      "source_blob": "f088d5ade0c5cb2ae139862750ea3de443d9628e",
+      "main_blob_before": "68b96c759bfafa6d76d4c88aa2dfe7956597e5b2",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "CORRECCIO_DURABILITAT_POST_INTEGRACIO",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-fases-durables-i-concessions-offline.txt",
+      "destination_blob": "e0d913276fbe4e2f2e34eaf5ed1a6a53c4392fbd",
+      "destination_blob_before_durable_followup": "f088d5ade0c5cb2ae139862750ea3de443d9628e",
+      "evidence_before_durable_followup": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/src/Service/NovicePromotionDecisionReconciler.php",
+      "destination": "sif/src/Service/NovicePromotionDecisionReconciler.php",
+      "source_blob": "13ebf3bb0f421be6e76ddf9131a2d97574f197ee",
+      "main_blob_before": "b71841b389fe8e91679ef06877217125c35c8bc7",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "13ebf3bb0f421be6e76ddf9131a2d97574f197ee"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/src/Service/NovicePromotionEnrollmentStager.php",
+      "destination": "sif/src/Service/NovicePromotionEnrollmentStager.php",
+      "source_blob": "b05289ce8592ab08f34047cdef57adc5160ac39e",
+      "main_blob_before": "e922a0f49319b64d90bc901f3c11559d819addc0",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "CONCILIAT_AMB_MAIN_O_CORRECCIO_REVISADA",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "6712be7a282c29e6fdbc61945c236891712c6fa5"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/src/Service/NovicePromotionLegacyStatus.php",
+      "destination": "sif/src/Service/NovicePromotionLegacyStatus.php",
+      "source_blob": "5efcfa7ed2715d83e19812fca07942fdc5855af6",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "5efcfa7ed2715d83e19812fca07942fdc5855af6"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/src/Service/NovicePromotionSecretaryDecisionProjector.php",
+      "destination": "sif/src/Service/NovicePromotionSecretaryDecisionProjector.php",
+      "source_blob": "afce182e3c694ffd388699eeae9b5cdf40411f27",
+      "main_blob_before": "4d560e663c148f399dd9996b14bd85f5e059b7f0",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "CORRECCIO_DURABILITAT_POST_INTEGRACIO",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-fases-durables-i-concessions-offline.txt",
+      "destination_blob": "5130f927d4a4cd2fdbb4dddfb1ec0826851b8e31",
+      "destination_blob_before_durable_followup": "afce182e3c694ffd388699eeae9b5cdf40411f27",
+      "evidence_before_durable_followup": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/src/Service/NovicePromotionSecretaryNotificationService.php",
+      "destination": "sif/src/Service/NovicePromotionSecretaryNotificationService.php",
+      "source_blob": "e9b33fa8aa6c1e216361a7d07057cb0a469a50ce",
+      "main_blob_before": "c3e1b2d479d273f8e44a6e4114b71226e199c620",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "CORRECCIO_DURABILITAT_POST_INTEGRACIO",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-fases-durables-i-concessions-offline.txt",
+      "destination_blob": "0d3473d848e2fb9090b8f3ea0cb24893429e7263",
+      "destination_blob_before_durable_followup": "e9b33fa8aa6c1e216361a7d07057cb0a469a50ce",
+      "evidence_before_durable_followup": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/src/Service/NovicePromotionStageRecoveryReader.php",
+      "destination": "sif/src/Service/NovicePromotionStageRecoveryReader.php",
+      "source_blob": "99f742adaba053cc5d3fb41dd18e26c5348dd2f7",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "99f742adaba053cc5d3fb41dd18e26c5348dd2f7"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/tests/Unit/NovicePromotionLegacyStatusTest.php",
+      "destination": "sif/tests/Unit/NovicePromotionLegacyStatusTest.php",
+      "source_blob": "947d7bf300124bc7c59276e23977a0ea620f1891",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "947d7bf300124bc7c59276e23977a0ea620f1891"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/tests/run-uc111-legacy-status-pure.php",
+      "destination": "sif/tests/run-uc111-legacy-status-pure.php",
+      "source_blob": "2117baac643c0960f852b97c03d3c56db3e3379c",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "2117baac643c0960f852b97c03d3c56db3e3379c"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/tests/run-uc111-stage-input-pure.php",
+      "destination": "sif/tests/run-uc111-stage-input-pure.php",
+      "source_blob": "32266ef6fefbe8b6bd3fb4ee4669bdce2f168a91",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "32266ef6fefbe8b6bd3fb4ee4669bdce2f168a91"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "sif/tests/run-uc111-stage-recovery-pure.php",
+      "destination": "sif/tests/run-uc111-stage-recovery-pure.php",
+      "source_blob": "9337e94bab0c7480b5e569db8df7b88facb478fb",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "9337e94bab0c7480b5e569db8df7b88facb478fb"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "web/inc/SifNoviceEnrollmentStageClient.php",
+      "destination": "web/inc/SifNoviceEnrollmentStageClient.php",
+      "source_blob": "db91b5a17196239670b53f40d73ed09f0285af14",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "db91b5a17196239670b53f40d73ed09f0285af14"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "web/tests/uc111-enrollment-stage-client-pure.php",
+      "destination": "web/tests/uc111-enrollment-stage-client-pure.php",
+      "source_blob": "6bcd76ff75ef27de517f5f4fd4172f997d5a3cfd",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "6bcd76ff75ef27de517f5f4fd4172f997d5a3cfd"
+    },
+    {
+      "pr": 1018,
+      "source_ref": "origin/audit/uc111-strict-legacy-state-20261016-d86dbe",
+      "source_head": "81dfe148ca6dd8d9f1e0a207184c3ac1a47a1560",
+      "source_path": "web/tests/uc111-novice-stage-recovery-client-offline.php",
+      "destination": "web/tests/uc111-novice-stage-recovery-client-offline.php",
+      "source_blob": "5d74518d144cb0fd215fa02226a0b5b9e5256e42",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "5d74518d144cb0fd215fa02226a0b5b9e5256e42"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-15-secretaria-two-phase-increment.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-15-secretaria-two-phase-increment.md",
+      "source_blob": "9198a7b58c8515dd0dacd7382f8cb4809c4c69cb",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "CONCILIAT_AMB_MAIN_O_CORRECCIO_REVISADA",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "5efe8b9e3bc29a416ae476900d0e4ad65376286f"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-19-pr915-main-cutover-inert.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-19-pr915-main-cutover-inert.md",
+      "source_blob": "9938071f95d54c9f46059f31c6edce6eb782a183",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "9938071f95d54c9f46059f31c6edce6eb782a183"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "documentacio/04-casos-us/UC-111/README.md",
+      "destination": "documentacio/04-casos-us/UC-111/README.md",
+      "source_blob": "8b7979f1b2910c1af77438fb2c01a9605389c808",
+      "main_blob_before": "8e2595ba5622dd705be619b56079759317226efd",
+      "priority": "P0",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "DOCUMENTACIO_CONTINUACIO_DURABILITAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-fases-durables-i-concessions-offline.txt",
+      "destination_blob": "6f42285343ef06db334f64f27e048a50c7ee4518",
+      "destination_blob_before_durable_followup": "e14dd3ce101660df9842fdfe798833e92a97bd41",
+      "evidence_before_durable_followup": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/LegacyNoviceDecisionWriter.php",
+      "destination": "intranet/LegacyNoviceDecisionWriter.php",
+      "source_blob": "4d545b38b5059abc92149b08139acb8036d2d98b",
+      "main_blob_before": "b2228533264d90439ee3cd4d79cda455644e312a",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "4d545b38b5059abc92149b08139acb8036d2d98b"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/LegacyNoviceValidationLookup.php",
+      "destination": "intranet/LegacyNoviceValidationLookup.php",
+      "source_blob": "9355acb731a92a08961a565bf5b3e20cca68a43c",
+      "main_blob_before": "7c57f830dd5e901e2d453348b63cce09834f5db7",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "9355acb731a92a08961a565bf5b3e20cca68a43c"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/NoviceSecretaryCutoverGuard.php",
+      "destination": "intranet/NoviceSecretaryCutoverGuard.php",
+      "source_blob": "4785fe21db76d0350d8f994a73493c80469b5011",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "4785fe21db76d0350d8f994a73493c80469b5011"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/SifInternalNovicePromotionClient.php",
+      "destination": "intranet/SifInternalNovicePromotionClient.php",
+      "source_blob": "9cbe48879007b5d03e08bafbaf1027ae584fc3f4",
+      "main_blob_before": "111ce9277c49daccffb8516b575cdf698f5f34a8",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "9cbe48879007b5d03e08bafbaf1027ae584fc3f4"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+      "destination": "intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php",
+      "source_blob": "75a858281e7dbf9becbaf10a0d77144db899d04a",
+      "main_blob_before": "b65a832dd27c72aee4624889325e56c627d76ecf",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "75a858281e7dbf9becbaf10a0d77144db899d04a"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/js/alumnes-validar-descomptes.js",
+      "destination": "intranet/js/alumnes-validar-descomptes.js",
+      "source_blob": "ed2394e494245d2073ad22b35b8a3edb5caae842",
+      "main_blob_before": "42e4823e544496cfb873edffc9143ac1da3ea516",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "ed2394e494245d2073ad22b35b8a3edb5caae842"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/tests/uc111-legacy-decision-writer-runtime-test.php",
+      "destination": "intranet/tests/uc111-legacy-decision-writer-runtime-test.php",
+      "source_blob": "bbac3cd4fc8f6a0efe520fdd8b1d3b365e2ef55a",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "bbac3cd4fc8f6a0efe520fdd8b1d3b365e2ef55a"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/tests/uc111-legacy-decision-writer-structural-test.php",
+      "destination": "intranet/tests/uc111-legacy-decision-writer-structural-test.php",
+      "source_blob": "776dcd6314a4abff4f9bb4b4c33a46e078ad22db",
+      "main_blob_before": "80c7abcba12d1ddd9c189e917564339b194d0c97",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "776dcd6314a4abff4f9bb4b4c33a46e078ad22db"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/tests/uc111-novice-client-host-contract.php",
+      "destination": "intranet/tests/uc111-novice-client-host-contract.php",
+      "source_blob": "c630b0edf424a8f344f7a92f852ca25653d0ba9e",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "c630b0edf424a8f344f7a92f852ca25653d0ba9e"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/tests/uc111-secretary-cutover-guard-test.php",
+      "destination": "intranet/tests/uc111-secretary-cutover-guard-test.php",
+      "source_blob": "ce1718c3c76fb936021059ec171bc7032c5d4607",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "ce1718c3c76fb936021059ec171bc7032c5d4607"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "intranet/tests/uc111-secretary-disabled-http-test.php",
+      "destination": "intranet/tests/uc111-secretary-disabled-http-test.php",
+      "source_blob": "b0c9178e78687a7df4708372aa8762e978f664d2",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "b0c9178e78687a7df4708372aa8762e978f664d2"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "sif/config/sif.php",
+      "destination": "sif/config/sif.php",
+      "source_blob": "f6962bf6860a8cdc3c2a4f7cd187d9ddde3de4e4",
+      "main_blob_before": "3dde0ab21116266b47c66dd414baa3861871a811",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "CONCILIAT_AMB_MAIN_O_CORRECCIO_REVISADA",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "21c83b79d4e78f3528efea65b050b96cf3510232"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "sif/public/api/novice-promotion/manage.php",
+      "destination": "sif/public/api/novice-promotion/manage.php",
+      "source_blob": "e04de76cad0280907ec8b6d4c66a7e937a4556db",
+      "main_blob_before": "f85e1af0f1bdc3fde6dade34d12753d67eaeaae6",
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "e04de76cad0280907ec8b6d4c66a7e937a4556db"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "sif/scripts/process-uc111-secretary-outbox.php",
+      "destination": "sif/scripts/process-uc111-secretary-outbox.php",
+      "source_blob": "6a238ad235d565642f0d4414a46d64798ae7bd8f",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "6a238ad235d565642f0d4414a46d64798ae7bd8f"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "sif/src/Service/NoviceSecretaryNotificationTemplate.php",
+      "destination": "sif/src/Service/NoviceSecretaryNotificationTemplate.php",
+      "source_blob": "a73fef16ada37cc8ec7f037e418b0b0740cc2a55",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "a73fef16ada37cc8ec7f037e418b0b0740cc2a55"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "sif/tests/run-uc111-manage-input-pure.php",
+      "destination": "sif/tests/run-uc111-manage-input-pure.php",
+      "source_blob": "cdb2e2727c84a1042efbf68c5be833e8d2058290",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "cdb2e2727c84a1042efbf68c5be833e8d2058290"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "sif/tests/run-uc111-secretary-mail-template-pure.php",
+      "destination": "sif/tests/run-uc111-secretary-mail-template-pure.php",
+      "source_blob": "805eed07f297aa5bdd54524175ed57f2a189e9ab",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "805eed07f297aa5bdd54524175ed57f2a189e9ab"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "sif/tests/run-uc111-secretary-mail-worker-disabled.php",
+      "destination": "sif/tests/run-uc111-secretary-mail-worker-disabled.php",
+      "source_blob": "22d5c1fcd87af75173d2c857a562d38137c3d4d6",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "22d5c1fcd87af75173d2c857a562d38137c3d4d6"
+    },
+    {
+      "pr": 915,
+      "source_ref": "origin/audit/uc111-secretaria-two-phase-20261015",
+      "source_head": "30e63c2c7c484eef03dc43aaafb76cd472494bcb",
+      "source_path": "sif/tests/run-uc111-secretary-safe-pure.sh",
+      "destination": "sif/tests/run-uc111-secretary-safe-pure.sh",
+      "source_blob": "5e4008faa3b8746849ea225f0894e180b1c2309a",
+      "main_blob_before": null,
+      "priority": "P0",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "5e4008faa3b8746849ea225f0894e180b1c2309a"
+    },
+    {
+      "pr": 965,
+      "source_ref": "origin/audit/uc111-evidencia-immutable-20261016",
+      "source_head": "bbd29de72d1af0f50e09080fe209bee2f2a6387d",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-16-custodia-immutable-i-traca-main.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-16-custodia-immutable-i-traca-main.md",
+      "source_blob": "b62a83c56ed3d1aedc3e2a40ea4554e57f033c06",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "b62a83c56ed3d1aedc3e2a40ea4554e57f033c06"
+    },
+    {
+      "pr": 965,
+      "source_ref": "origin/audit/uc111-evidencia-immutable-20261016",
+      "source_head": "bbd29de72d1af0f50e09080fe209bee2f2a6387d",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-18-reconciliacio-pr965-custodia.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-18-reconciliacio-pr965-custodia.md",
+      "source_blob": "7129ff4de62f7be645cd44a183d57bd82cab1583",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "7129ff4de62f7be645cd44a183d57bd82cab1583"
+    },
+    {
+      "pr": 965,
+      "source_ref": "origin/audit/uc111-evidencia-immutable-20261016",
+      "source_head": "bbd29de72d1af0f50e09080fe209bee2f2a6387d",
+      "source_path": "sif/src/Service/FilesystemNovicePromotionPrivateEvidenceStorage.php",
+      "destination": "sif/src/Service/FilesystemNovicePromotionPrivateEvidenceStorage.php",
+      "source_blob": "5be192b00d8fe21a255fc9e6c9e4de28e3e99921",
+      "main_blob_before": "2cd4e5d9c92c63d9c6e8bd66272a26948d90b76d",
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "5be192b00d8fe21a255fc9e6c9e4de28e3e99921"
+    },
+    {
+      "pr": 965,
+      "source_ref": "origin/audit/uc111-evidencia-immutable-20261016",
+      "source_head": "bbd29de72d1af0f50e09080fe209bee2f2a6387d",
+      "source_path": "sif/src/Service/NovicePromotionEvidenceMimeGuard.php",
+      "destination": "sif/src/Service/NovicePromotionEvidenceMimeGuard.php",
+      "source_blob": "a69c0d06a50b1ff9cd93799f9e754072421ad745",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "a69c0d06a50b1ff9cd93799f9e754072421ad745"
+    },
+    {
+      "pr": 965,
+      "source_ref": "origin/audit/uc111-evidencia-immutable-20261016",
+      "source_head": "bbd29de72d1af0f50e09080fe209bee2f2a6387d",
+      "source_path": "sif/src/Service/NovicePromotionEvidenceService.php",
+      "destination": "sif/src/Service/NovicePromotionEvidenceService.php",
+      "source_blob": "90862194a7937281890abe3d2f09ec392337e50b",
+      "main_blob_before": "47544cff5e2308bb7465b7c6bb519b5f8c0908fb",
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "90862194a7937281890abe3d2f09ec392337e50b"
+    },
+    {
+      "pr": 965,
+      "source_ref": "origin/audit/uc111-evidencia-immutable-20261016",
+      "source_head": "bbd29de72d1af0f50e09080fe209bee2f2a6387d",
+      "source_path": "sif/tests/run-uc111-mime-guard-offline.php",
+      "destination": "sif/tests/run-uc111-mime-guard-offline.php",
+      "source_blob": "085d05196ff4d5ccec2a11fe0628a3850bfac39c",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "085d05196ff4d5ccec2a11fe0628a3850bfac39c"
+    },
+    {
+      "pr": 965,
+      "source_ref": "origin/audit/uc111-evidencia-immutable-20261016",
+      "source_head": "bbd29de72d1af0f50e09080fe209bee2f2a6387d",
+      "source_path": "sif/tests/run-uc111-private-storage-offline.php",
+      "destination": "sif/tests/run-uc111-private-storage-offline.php",
+      "source_blob": "5128a06191d45eecc7d5c55aaa2cb1a4e10dcc17",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "5128a06191d45eecc7d5c55aaa2cb1a4e10dcc17"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-17-pont-justificant-privat-web-pay.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-17-pont-justificant-privat-web-pay.md",
+      "source_blob": "a396d6ca04a024616fb539d7e094979b08743f7b",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "a396d6ca04a024616fb539d7e094979b08743f7b"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-17-portal-titulacio-verificada.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-17-portal-titulacio-verificada.md",
+      "source_blob": "2344a916740c609ed9253bcdd197f3a42f450c34",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "2344a916740c609ed9253bcdd197f3a42f450c34"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-18-reconciliacio-pr1044-bridge.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-18-reconciliacio-pr1044-bridge.md",
+      "source_blob": "f23a14930e49e6216d7d5f2d2592f61ca9954114",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "f23a14930e49e6216d7d5f2d2592f61ca9954114"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "intranet-alumne/ajax/cursos/enviarTitulacioNovell.php",
+      "destination": "intranet-alumne/ajax/cursos/enviarTitulacioNovell.php",
+      "source_blob": "bbef5e9daf62d82ab8907df8ca8c660b2b3eb236",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "bbef5e9daf62d82ab8907df8ca8c660b2b3eb236"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "intranet-alumne/js/uc111-novice-evidence.js",
+      "destination": "intranet-alumne/js/uc111-novice-evidence.js",
+      "source_blob": "af90765e5ca798ed28f11a9dc6fab29e4f032478",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "af90765e5ca798ed28f11a9dc6fab29e4f032478"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "intranet-alumne/tests/uc111_portal_evidence_offline.php",
+      "destination": "intranet-alumne/tests/uc111_portal_evidence_offline.php",
+      "source_blob": "c5d07a4f34218c4e8cbff867bcbecd2f29792295",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "c5d07a4f34218c4e8cbff867bcbecd2f29792295"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "intranet-alumne/titulacio-docent-novell.php",
+      "destination": "intranet-alumne/titulacio-docent-novell.php",
+      "source_blob": "bb2c0c252b2eeb5e404a13915a2cf9d4e377127e",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "bb2c0c252b2eeb5e404a13915a2cf9d4e377127e"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "sif/public/api/novice-promotion/evidence.php",
+      "destination": "sif/public/api/novice-promotion/evidence.php",
+      "source_blob": "edaeeb395b8081ec36a146ce0742b0e3ee39e71d",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "edaeeb395b8081ec36a146ce0742b0e3ee39e71d"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "sif/src/Service/NovicePromotionEvidenceIngress.php",
+      "destination": "sif/src/Service/NovicePromotionEvidenceIngress.php",
+      "source_blob": "ea7d1abb351ca8705f73b755d1c6c30edb249113",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "ea7d1abb351ca8705f73b755d1c6c30edb249113"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "sif/tests/run-uc111-evidence-ingress-offline.php",
+      "destination": "sif/tests/run-uc111-evidence-ingress-offline.php",
+      "source_blob": "671d646b13e15da1d66a6e2266a6f709781426b2",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "671d646b13e15da1d66a6e2266a6f709781426b2"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "web/ajax/uc111PortalEvidenceInternal.php",
+      "destination": "web/ajax/uc111PortalEvidenceInternal.php",
+      "source_blob": "4634ea0f8b8405bcb40427f25b52179d5b02ad2f",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "4634ea0f8b8405bcb40427f25b52179d5b02ad2f"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "web/inc/SifNovicePrivateEvidenceClient.php",
+      "destination": "web/inc/SifNovicePrivateEvidenceClient.php",
+      "source_blob": "ad96c1dc9c5ae74ba5abb53ac467df163febec33",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "ad96c1dc9c5ae74ba5abb53ac467df163febec33"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "web/inc/Uc111PortalEvidenceAdmission.php",
+      "destination": "web/inc/Uc111PortalEvidenceAdmission.php",
+      "source_blob": "72419afeaac0397c6385af4684c1b257fe484e82",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "72419afeaac0397c6385af4684c1b257fe484e82"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "web/inc/Uc111PortalEvidencePrivateClient.php",
+      "destination": "web/inc/Uc111PortalEvidencePrivateClient.php",
+      "source_blob": "8ec138883f69183ab0928163f58b3b99048b1555",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "CONCILIAT_AMB_MAIN_O_CORRECCIO_REVISADA",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "e9fa5e0aa5309b61a3968615fdc5edec0d07c2bc"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "web/inc/Uc111PortalEvidenceSignedProtocol.php",
+      "destination": "web/inc/Uc111PortalEvidenceSignedProtocol.php",
+      "source_blob": "20bc404469e85afb7520ccd5823c8d0eff7ea2a7",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "20bc404469e85afb7520ccd5823c8d0eff7ea2a7"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "web/tests/uc111-private-evidence-client-offline.php",
+      "destination": "web/tests/uc111-private-evidence-client-offline.php",
+      "source_blob": "4341cd9efb600db6cc6ffb791a91a93ff84d7c56",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "4341cd9efb600db6cc6ffb791a91a93ff84d7c56"
+    },
+    {
+      "pr": 1044,
+      "source_ref": "origin/feat/uc111-private-evidence-web-pay-20261017",
+      "source_head": "305c7e00a747003fd7ae800735b9238497340828",
+      "source_path": "web/tests/uc111_portal_evidence_contract.cjs",
+      "destination": "web/tests/uc111_portal_evidence_contract.cjs",
+      "source_blob": "c1a3db8e4265e995241a8d65ca2be5fb44b13168",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "c1a3db8e4265e995241a8d65ca2be5fb44b13168"
+    },
+    {
+      "pr": 1046,
+      "source_ref": "origin/feat/uc111-postpayment-grants-cli-20261017",
+      "source_head": "53e74aa8524228184cfde06de946e644ebac522e",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-17-postpagament-worker-protegit.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-17-postpagament-worker-protegit.md",
+      "source_blob": "437d9062f5f141ec4763ee11770f61100c18f9e3",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "437d9062f5f141ec4763ee11770f61100c18f9e3"
+    },
+    {
+      "pr": 1046,
+      "source_ref": "origin/feat/uc111-postpayment-grants-cli-20261017",
+      "source_head": "53e74aa8524228184cfde06de946e644ebac522e",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-18-reconciliacio-pr1046-grants.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-18-reconciliacio-pr1046-grants.md",
+      "source_blob": "2a483b83e9027d7312538b25d195bdf8c2d685cc",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "2a483b83e9027d7312538b25d195bdf8c2d685cc"
+    },
+    {
+      "pr": 1046,
+      "source_ref": "origin/feat/uc111-postpayment-grants-cli-20261017",
+      "source_head": "53e74aa8524228184cfde06de946e644ebac522e",
+      "source_path": "documentacio/04-casos-us/UC-111/2026-10-19-pr1046-main-reconciliacio.md",
+      "destination": "documentacio/04-casos-us/UC-111/2026-10-19-pr1046-main-reconciliacio.md",
+      "source_blob": "57e69eed35527b6d8d56936fbbff902348364ef3",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "DOCUMENTACIO_CONSERVADA",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "57e69eed35527b6d8d56936fbbff902348364ef3"
+    },
+    {
+      "pr": 1046,
+      "source_ref": "origin/feat/uc111-postpayment-grants-cli-20261017",
+      "source_head": "53e74aa8524228184cfde06de946e644ebac522e",
+      "source_path": "sif/scripts/process-novice-grants.php",
+      "destination": "sif/scripts/process-novice-grants.php",
+      "source_blob": "228e757e04e55f14d345a2acdd9b880b7cdff7fc",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "228e757e04e55f14d345a2acdd9b880b7cdff7fc"
+    },
+    {
+      "pr": 1046,
+      "source_ref": "origin/feat/uc111-postpayment-grants-cli-20261017",
+      "source_head": "53e74aa8524228184cfde06de946e644ebac522e",
+      "source_path": "sif/src/Service/NovicePromotionGrantExecutionGate.php",
+      "destination": "sif/src/Service/NovicePromotionGrantExecutionGate.php",
+      "source_blob": "10af354e45032c6cffcc4f59e3ac159d3702ff3c",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "10af354e45032c6cffcc4f59e3ac159d3702ff3c"
+    },
+    {
+      "pr": 1046,
+      "source_ref": "origin/feat/uc111-postpayment-grants-cli-20261017",
+      "source_head": "53e74aa8524228184cfde06de946e644ebac522e",
+      "source_path": "sif/tests/run-uc111-grant-execution-gate-offline.php",
+      "destination": "sif/tests/run-uc111-grant-execution-gate-offline.php",
+      "source_blob": "4665458c65e162a78936e1d84106dec8e2754b50",
+      "main_blob_before": null,
+      "priority": "P1",
+      "state": "INTEGRAT_PROVAT_OFFLINE",
+      "action": "BLOB_CANONIC_CONSERVAT",
+      "dependencies": [
+        "UC111 #1109",
+        "main vigent",
+        "esquema i gates no activats"
+      ],
+      "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-integracio-consolidada-offline.txt",
+      "destination_blob": "4665458c65e162a78936e1d84106dec8e2754b50"
+    }
+  ],
+  "integration_commits": {
+    "1018": "875ef6beb",
+    "965": "a7d454f33",
+    "1044": "d2f128938",
+    "915": "4e82ce8ae",
+    "1046": "cd95f68e6"
+  },
+  "verification_scope": "offline; cap hosting/SQL real ni activació",
+  "main_after_reconciliation": "1232ce6906fa06949d88aa495093e66599af4a8a",
+  "reconciliation_commit": "6168edac45587c811836fb64c19943bd81dafb45",
+  "durable_followup": {
+    "decision": "DEC-UC111-CONTINUACIO-TRANSACCIONS-2026-10-27-03",
+    "starting_head": "b82a23e77e66b7b66e6a0c776e55867eb80d4775",
+    "evidence": "documentacio/05-proves-i-evidencies/UC-111/2026-10-27-fases-durables-i-concessions-offline.txt"
+  }
+}

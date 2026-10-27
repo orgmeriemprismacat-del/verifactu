@@ -32,7 +32,7 @@ $checks = [
     'new reader rejects duplicate records' =>
         str_contains($source, '$stmt->num_rows !== 1'),
     'new reader validates state set' =>
-        str_contains($source, 'in_array($status, [0, 1, 2], true)'),
+        str_contains($source, "in_array(\$status, [0, 1, 2, '0', '1', '2'], true)"),
     'new reader closes statement and connection even on errors' =>
         str_contains($source, '$stmt->close();') && str_contains($source, '$db->close();'),
 ];

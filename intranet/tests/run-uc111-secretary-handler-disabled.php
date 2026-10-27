@@ -1,5 +1,9 @@
 <?php
 declare(strict_types=1);
+// Explicitly keep the disabled regression inert even if invoked from a
+// developer shell with qualified cutover environment variables set.
+putenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED=0');
+putenv('SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED=0');
 $passes=0;
 ob_start();
 foreach (['GET','POST','PUT'] as $method) {

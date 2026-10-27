@@ -1,0 +1,59 @@
+name: UC111 consolidated canonical sources (offline)
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'web/inc/Uc111*.php'
+      - 'web/inc/SifNovice*.php'
+      - 'web/ajax/uc111PortalEvidenceInternal.php'
+      - 'web/inc/CourseRegistrationPriceGuard.php'
+      - 'web/inc/Uc087StudentDocument.php'
+      - 'web/inc/uc087/AeatRecipientCountryCatalog.php'
+      - 'web/ajax/enviarInscripcio.php'
+      - 'web/scripts/process-uc111-jasom-stage.php'
+      - 'web/scripts/inspect-uc111-jasom-recovery.php'
+      - 'web/tests/uc111*.php'
+      - 'web/tests/uc087_student_document_no_db.php'
+      - 'web/tests/support/Uc111Jasom*.php'
+      - 'web/tests/course_registration_price_guard*'
+      - 'web/tests/uc020d_base_tariff*'
+      - 'web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql'
+      - '.github/workflows/uc111-jasom-academic-witness-offline.yml'
+      - 'sif/src/**/Novice*.php'
+      - 'sif/src/Repository/NotificationOutboxRepository.php'
+      - 'sif/src/Service/FilesystemNovice*.php'
+      - 'sif/public/api/novice-promotion/*.php'
+      - 'sif/scripts/process-novice-grants.php'
+      - 'sif/scripts/process-uc111-secretary-outbox.php'
+      - 'sif/tests/*uc111*'
+      - 'sif/tests/support/Uc111FaultPdo.php'
+      - 'sif/tests/run-uc019-secretaria-outbox-no-db.php'
+      - 'sif/tests/run-uc019-secretaria-request-boundary-no-db.php'
+      - 'sif/tests/run-uc002-manual-notice-offline.php'
+      - 'sif/tests/Unit/Novice*'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'intranet/*Novice*.php'
+      - 'intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php'
+      - 'intranet/tests/*uc111*'
+      - 'intranet-alumne/**/uc111*'
+      - 'intranet-alumne/titulacio-docent-novell.php'
+      - 'intranet-alumne/ajax/cursos/enviarTitulacioNovell.php'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  witness-offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: ctype, fileinfo, pdo, pcntl
+          coverage: none
+      - name: Canonical WEB PAY INTRA portal and custody offline suite
+        run: bash sif/tests/run-uc111-consolidated-offline.sh

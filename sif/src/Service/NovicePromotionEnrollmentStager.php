@@ -33,8 +33,8 @@ final class NovicePromotionEnrollmentStager
         array $trustedPriceSnapshot,
         string $sourceChannel = 'WEB'
     ): array {
-        if ($sifDb->inTransaction()) {
-            throw new \LogicException('Novice enrollment staging must start its own SIF transaction.');
+        if ($sifDb->inTransaction() || $legacyDb->inTransaction()) {
+            throw new \LogicException('Novice enrollment staging requires committed WEB and its own SIF transaction.');
         }
         if ($enrollmentId < 1 || trim($canonicalPartyKey) === ''
             || strlen($canonicalPartyKey) > 100
@@ -52,9 +52,14 @@ final class NovicePromotionEnrollmentStager
              WHERE i.ID = ?',
             [$enrollmentId]
         );
+        // PDO may return MySQL integers as native int or string; never cast
+        // corrupt/NULL legacy decision values into a valid pending status.
+        $legacyStatus = count($legacy) === 1
+            ? NovicePromotionLegacyStatus::fromDatabase($legacy[0]['VALIDAT'] ?? null)
+            : null;
         if (count($legacy) !== 1
             || (string) $legacy[0]['CURS'] !== 'JASOM'
-            || (int) $legacy[0]['VALIDAT'] !== 0
+            || $legacyStatus !== 0
         ) {
             throw SifException::conflict('A single pending JASOM novice enrollment is required.');
         }
@@ -88,7 +93,9 @@ final class NovicePromotionEnrollmentStager
         $taxJson = json_encode($trustedPriceSnapshot['tax_snapshot'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         $idempotencyKey = 'NOVICE|JASOM|INSCRIPCIO:' . $enrollmentId;
 
-        $sifDb->beginTransaction();
+        if (!$sifDb->beginTransaction()) {
+            throw SifException::unavailable('Could not start novice enrollment staging.');
+        }
         try {
             $existing = $this->one(
                 $sifDb,
@@ -98,6 +105,9 @@ final class NovicePromotionEnrollmentStager
             );
 
             if ($existing !== null) {
+                if (($existing['STATUS']??null)!=='PENDING_VALIDATION') {
+                    throw SifException::conflict('Advanced novice enrollment requires reconciliation.');
+                }
                 $participant = $this->one(
                     $sifDb,
                     "SELECT PARTY_KEY, NIF_CIF FROM commercial_operation_party
@@ -119,7 +129,9 @@ final class NovicePromotionEnrollmentStager
                     $canonicalPartyKey
                 );
 
-                $sifDb->commit();
+                if (!$sifDb->commit()) {
+                    throw SifException::unavailable('Novice staging commit outcome requires review.');
+                }
                 return [
                     'uuid_operation' => (string) $existing['UUID_OPERATION'],
                     'uuid_validation' => $uuidValidation,
@@ -142,16 +154,16 @@ final class NovicePromotionEnrollmentStager
             }
 
             $uuidOperation = $this->uuids->generate();
-            $statement = $sifDb->prepare(
+            $this->execute(
+                $sifDb,
                 'INSERT INTO commercial_operation
                  (UUID_OPERATION, IDEMPOTENCY_KEY, OPERATION_TYPE, SOURCE_CHANNEL,
                   SOURCE_TYPE, SOURCE_ID, PRODUCT_TYPE, PRODUCT_CODE, PRODUCT_EDITION,
                   CLASSIFICATION, CLASSIFICATION_REASON, STATUS, CURRENCY,
                   GROSS_AMOUNT, DISCOUNT_AMOUNT, NET_AMOUNT, PRICE_SNAPSHOT_JSON,
                   TAX_SNAPSHOT_JSON)
-                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
-            );
-            $statement->execute([
+                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                [
                 $uuidOperation, $idempotencyKey, 'ENROLLMENT', $sourceChannel,
                 'CURS', (string) $enrollmentId, 'CURS', 'JASOM',
                 (string) $legacy[0]['ANY'] . '/' . (string) $legacy[0]['MES'],
@@ -186,7 +198,9 @@ final class NovicePromotionEnrollmentStager
                 $canonicalPartyKey
             );
 
-            $sifDb->commit();
+            if (!$sifDb->commit()) {
+                throw SifException::unavailable('Novice staging commit outcome requires review.');
+            }
             return [
                 'uuid_operation' => $uuidOperation,
                 'uuid_validation' => $uuidValidation,
@@ -217,7 +231,7 @@ final class NovicePromotionEnrollmentStager
         if ($rows !== []) {
             if (count($rows) !== 1
                 || (string) $rows[0]['SUBJECT_PARTY_KEY'] !== $subjectPartyKey
-                || !in_array((string) $rows[0]['STATUS'], ['PENDING', 'VALIDATED', 'REJECTED'], true)
+                || ($rows[0]['STATUS']??null)!=='PENDING'
             ) {
                 throw SifException::conflict('A conflicting novice validation already exists.');
             }
@@ -303,19 +317,25 @@ final class NovicePromotionEnrollmentStager
 
     private function one(\PDO $db, string $sql, array $parameters): ?array
     {
-        return $this->many($db, $sql, $parameters)[0] ?? null;
+        $rows=$this->many($db,$sql,$parameters);
+        if (count($rows)>1) throw SifException::conflict('Ambiguous novice staging source.');
+        return $rows[0]??null;
     }
 
     private function many(\PDO $db, string $sql, array $parameters): array
     {
         $statement = $db->prepare($sql);
-        $statement->execute($parameters);
+        if ($statement===false || !$statement->execute($parameters)) {
+            throw SifException::unavailable('Novice staging source read failed.');
+        }
         return $statement->fetchAll(\PDO::FETCH_ASSOC);
     }
 
     private function execute(\PDO $db, string $sql, array $parameters): void
     {
         $statement = $db->prepare($sql);
-        $statement->execute($parameters);
+        if ($statement===false || !$statement->execute($parameters)) {
+            throw SifException::unavailable('Novice staging write failed.');
+        }
     }
 }

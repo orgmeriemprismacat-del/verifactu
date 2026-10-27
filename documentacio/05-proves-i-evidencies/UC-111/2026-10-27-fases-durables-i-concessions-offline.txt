@@ -1,0 +1,961 @@
+UC-111 #1109 - 2026-10-27 Europe/Madrid - durable secretary/outbox/grant phases
+Starting head b82a23e77e66b7b66e6a0c776e55867eb80d4775.
+Main fetched: 1232ce6906fa06949d88aa495093e66599af4a8a; already incorporated.
+Decision DEC-UC111-CONTINUACIO-TRANSACCIONS-2026-10-27-03.
+No operational flags, DDL, live DB, transport, fiscal operations, merge TO main or deploy.
+
+Executed final command (exit 0, observed through exec session completion):
+docker --host=unix:///var/run/docker.sock run --rm --network none
+  -v /workspace/verifactu:/app:ro -v /workspace/work/uc111/php/extracted:/runtime:ro
+  -v /opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node:/uc111-node:ro
+  -w /app -e UC111_FAKE_PHP=/runtime/usr/bin/php8.4
+  -e UC111_STORAGE_PHP=/runtime/usr/bin/php8.4 -e UC111_NODE=/uc111-node
+  verifactu-php:8.4 bash sif/tests/run-uc111-consolidated-offline.sh
+
+156 PHP lints; 27 WEB, 15 SIF UC111, 9 Intranet, 1 portal runners;
+10 shared PHP regressions (7 WEB and 3 SIF), 3 Node contracts. Do not sum duplicate coverage.
+726 new fault-injection assertions with actual services/repositories and scripted PDO;
+132 existing domain/unit methods; filesystem storage 11 PASS / 0 SKIP.
+PHP 8.4.24 -n for lints/fakes, PHP 8.4.27 for pure PDO/finfo tests;
+PHP 8.4.24 pcntl for competing filesystem writers, Node 24.19.0.
+Also executed: bash -n (exit 0), YAML safe_load (success), runtime manifest membership
+of all six corrected classes, inventory destination blobs and git diff --check.
+All-integration run-uc111-tests.php linted ONLY; never executed (TestDatabase::fresh/DDL).
+No MySQL/Performance Schema, two SQL sessions, HTTP/TLS, SMTP, live grants or fiscal effects.
+Secretary handler remains unconditionally 503; all operational gates remain OFF.
+
+Earlier executions in this continuation:
+- New runner initially 656 PASS, extended to 726 with closed-false-commit and winner cases.
+- First complete suite exited 255: UC019 PDO double did not implement fetchAll for lookup.
+  Its rowset interface was completed without changing business assertions; full rerun exit 0.
+No production credentials/data, packages, schema setup or network used for tests.
+
+Raw stdout SHA-256: 4d37bff7a7f5ac0abb09c64ccf68df0aeef65850c34c8ca06d9a06fb977c50e2; 709 lines.
+Versioned stdout below strips only trailing whitespace per line.
+
+Exact linted/test/artifact source blobs (214):
+.github/workflows/uc111-jasom-academic-witness-offline.yml -> 1bcb3944d386267d6395e992f6da2018d05b63e0
+intranet-alumne/ajax/cursos/enviarTitulacioNovell.php -> bbef5e9daf62d82ab8907df8ca8c660b2b3eb236
+intranet-alumne/tests/uc111_portal_evidence_offline.php -> c5d07a4f34218c4e8cbff867bcbecd2f29792295
+intranet-alumne/titulacio-docent-novell.php -> bb2c0c252b2eeb5e404a13915a2cf9d4e377127e
+intranet/LegacyNoviceDecisionWriter.php -> 4d545b38b5059abc92149b08139acb8036d2d98b
+intranet/LegacyNoviceValidationLookup.php -> 9355acb731a92a08961a565bf5b3e20cca68a43c
+intranet/NoviceSecretaryCutoverGuard.php -> 4785fe21db76d0350d8f994a73493c80469b5011
+intranet/NoviceValidationRequestMemo.php -> f5b2717714dff8ac3aa00495dd6e4413534f3b7f
+intranet/SifInternalNovicePromotionClient.php -> 9cbe48879007b5d03e08bafbaf1027ae584fc3f4
+intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php -> 75a858281e7dbf9becbaf10a0d77144db899d04a
+intranet/tests/run-uc111-secretary-handler-disabled.php -> 052e7b685fa8b2a4fd175300ec5235365ff73753
+intranet/tests/uc111-decision-request-memo-test.php -> 8c12e7c2221220f9501f000834c8fe73f1fb4df9
+intranet/tests/uc111-decision-request-memo-unit-test.php -> 58943af00522e1a05f907907d464607651ab5512
+intranet/tests/uc111-legacy-decision-writer-runtime-test.php -> bbac3cd4fc8f6a0efe520fdd8b1d3b365e2ef55a
+intranet/tests/uc111-legacy-decision-writer-structural-test.php -> 776dcd6314a4abff4f9bb4b4c33a46e078ad22db
+intranet/tests/uc111-novice-client-host-contract.php -> c630b0edf424a8f344f7a92f852ca25653d0ba9e
+intranet/tests/uc111-novice-lookup-source-test.php -> 8c2cfc934f9e9a316566af8f257a2c4e033d4c96
+intranet/tests/uc111-secretaria-side-effects-audit.php -> 851af538fcdbe0341b6b9c9d55dee7d537910df5
+intranet/tests/uc111-secretary-cutover-guard-test.php -> ce1718c3c76fb936021059ec171bc7032c5d4607
+intranet/tests/uc111-secretary-disabled-http-test.php -> b0c9178e78687a7df4708372aa8762e978f664d2
+sif/config/pay-domain-deployment.json -> d1e3a86a2dda9bf69ad352428c4145240d684435
+sif/config/sif.php -> 21c83b79d4e78f3528efea65b050b96cf3510232
+sif/public/api/novice-promotion/evidence.php -> edaeeb395b8081ec36a146ce0742b0e3ee39e71d
+sif/public/api/novice-promotion/manage.php -> e04de76cad0280907ec8b6d4c66a7e937a4556db
+sif/public/api/novice-promotion/recovery.php -> 1189cb822c82407a368274377d906d325b60c916
+sif/public/api/novice-promotion/stage.php -> 292e07f05555b1766dd6edd8c239d11f9d7defab
+sif/scripts/process-novice-grants.php -> 228e757e04e55f14d345a2acdd9b880b7cdff7fc
+sif/scripts/process-uc111-secretary-outbox.php -> 6a238ad235d565642f0d4414a46d64798ae7bd8f
+sif/src/Domain/NoviceEvidenceDeadlineCalculator.php -> dfba0cbec1f883a5ee951a5bd371a3bf31020a07
+sif/src/Domain/NovicePromotionAmountPolicy.php -> 9f60aafe4b78788c9c8d6c8972f0f1e0d3c3066f
+sif/src/Domain/NovicePromotionApprovedCancellationPolicy.php -> e74fd0f088547d72ad8c014b829d68dbfa89a38c
+sif/src/Domain/NovicePromotionApprovedDerivedCancellationPolicy.php -> b3c6ff2a7e3d4e0fd5448ae8175bb168afacfb8d
+sif/src/Domain/NovicePromotionApprovedRootRefundPolicy.php -> 7f8dc734a23e3ebbf798e71a8b52b16f572d5f29
+sif/src/Domain/NovicePromotionApprovedSuccessiveTransferPolicy.php -> 8820ca9346fe93c542b498d434b1959e53c8f148
+sif/src/Domain/NovicePromotionApprovedTransferPolicy.php -> 76151df1d45af19609b85cd564ab878b05dcaed9
+sif/src/Domain/NovicePromotionApprovedTransferredCancellationPolicy.php -> 3c87d325b2cb0e594469102559d6528e627220a1
+sif/src/Domain/NovicePromotionDerivedBalanceEligibilityPolicy.php -> d34d92240d012fbd2ff216a7d3a06ea837c705a3
+sif/src/Domain/NovicePromotionDestinationAdjustmentPolicy.php -> 7ac880ce5bc095e7f3027e0b80954bdfac4ba526
+sif/src/Domain/NovicePromotionEvidenceFilePolicy.php -> d5056da5139393769c75206f90c3105818565ee8
+sif/src/Domain/NovicePromotionLineagePolicy.php -> 5eb4ec68533aa008879d83f121db2f773cf89950
+sif/src/Domain/NovicePromotionLineageProjectionPolicy.php -> f1d686a0807c5240ca1c55902ee4b3a80476be0e
+sif/src/Domain/NovicePromotionOriginRefundEvidencePolicy.php -> 6534338d275e9f6e9e54132380b183bb38c9bcfa
+sif/src/Domain/NovicePromotionRecoveryCompletionPolicy.php -> 4d3a813e458c5cd06d846b6fc4a620f2648c2a34
+sif/src/Domain/NovicePromotionRecoveryResolutionPolicy.php -> f3a4f68908025f80cbfcf1658a8a32d07c0d98f5
+sif/src/Domain/NovicePromotionRectificationEvidencePolicy.php -> 587e91431b7d7a0b3b63e60be6d7fccfd202a748
+sif/src/Domain/NovicePromotionRootRefundPlanFingerprintPolicy.php -> de6d33c7918c210a43811cec2abf6c46bf4f40b9
+sif/src/Repository/NotificationOutboxRepository.php -> c69ce801a1cf37cc0726a4a32ab3ab3ba18170c4
+sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php -> e0d913276fbe4e2f2e34eaf5ed1a6a53c4392fbd
+sif/src/Service/FilesystemNovicePromotionPrivateEvidenceStorage.php -> 5be192b00d8fe21a255fc9e6c9e4de28e3e99921
+sif/src/Service/NovicePromotionAdjustmentApprovalSourceInterface.php -> 42017fe1ff0eb5354c1f7817ac4aebabcc25d351
+sif/src/Service/NovicePromotionCodeKeyProviderInterface.php -> 9fa7e055d5cab2b5ecb1f99ad1942d063afe6a5a
+sif/src/Service/NovicePromotionCodePreparationService.php -> 80158d8d6429595f3f055898bf3a388165231bfd
+sif/src/Service/NovicePromotionCourseTransferReviewService.php -> 12b392795193bd61382e11ebd89bec0e2eef8c4f
+sif/src/Service/NovicePromotionDecisionReconciler.php -> 13ebf3bb0f421be6e76ddf9131a2d97574f197ee
+sif/src/Service/NovicePromotionDeliveryAttemptService.php -> 1f1e3fb52062c8a1248dfd99b81b32e0e2191824
+sif/src/Service/NovicePromotionDerivedApplicationCancellationReviewService.php -> 9400d641b73ae0338cca4677b45f8206e0208c04
+sif/src/Service/NovicePromotionDerivedBalanceActivationService.php -> 9c3527535c30e240e191ccedd624e1816b4603db
+sif/src/Service/NovicePromotionDerivedBalanceRedemptionService.php -> d55bc3c72050f3436dbae3790babbb8c7aa2e707
+sif/src/Service/NovicePromotionDestinationCancellationReviewService.php -> bec04a21bf94cf435ddaa1535e71e2d5198e1d45
+sif/src/Service/NovicePromotionEmailVerificationService.php -> 2c95fcaaff20e275d801e106f3eb9ad534ee9199
+sif/src/Service/NovicePromotionEnrollmentStager.php -> 6712be7a282c29e6fdbc61945c236891712c6fa5
+sif/src/Service/NovicePromotionEvidenceIngress.php -> ea7d1abb351ca8705f73b755d1c6c30edb249113
+sif/src/Service/NovicePromotionEvidenceMimeGuard.php -> a69c0d06a50b1ff9cd93799f9e754072421ad745
+sif/src/Service/NovicePromotionEvidenceService.php -> 90862194a7937281890abe3d2f09ec392337e50b
+sif/src/Service/NovicePromotionFirstTransferConfirmationService.php -> 934dc5a29b22692428befe2694b1b6e58b1e70bc
+sif/src/Service/NovicePromotionGrantExecutionGate.php -> 10af354e45032c6cffcc4f59e3ac159d3702ff3c
+sif/src/Service/NovicePromotionGrantReconciler.php -> 4bbf1077dbe166c81b82c40f9530ea4957bc1654
+sif/src/Service/NovicePromotionGrantService.php -> a8b4b2b6ea44a40c5470bb6e11e7e17c412945f7
+sif/src/Service/NovicePromotionInvoiceLinkService.php -> 97578f64d99e87893025b3d85160e1913a66ca86
+sif/src/Service/NovicePromotionLegacyStatus.php -> 5efcfa7ed2715d83e19812fca07942fdc5855af6
+sif/src/Service/NovicePromotionLineageSnapshotService.php -> 0f8648882a80a069eb6a223e5a4e4b2af44bd744
+sif/src/Service/NovicePromotionMailTransportInterface.php -> a00129f51b420bfb35718ccb32bf176e78d959b7
+sif/src/Service/NovicePromotionOriginRefundEvidenceSourceInterface.php -> 7695b5cd969654a0c9f8210af1524bf5a2f89519
+sif/src/Service/NovicePromotionPrivateEvidenceStorageInterface.php -> 91c8e92aa50695aa751fe3155cb540345fd18e82
+sif/src/Service/NovicePromotionPrivateMailWorker.php -> 0f499fab0727df1e73e10d58bfe546ab628e1c3c
+sif/src/Service/NovicePromotionRecoveryResolutionSourceInterface.php -> 7a0bc6095a4de18de945fc5bd7fcd1744127b3b7
+sif/src/Service/NovicePromotionRedemptionService.php -> d118244d971b1d033ee68409c78e625de114660e
+sif/src/Service/NovicePromotionRootRefundExecutionService.php -> 8e66420955eeb91f5c74129e25d88ac7059359f8
+sif/src/Service/NovicePromotionRootRefundPlanService.php -> 8283030f3a26c40e3a1250dac4064c0280928399
+sif/src/Service/NovicePromotionRootRefundRecoveryCompletionService.php -> 6f6c6ab65c22c6fc7d1a07ee8b22fa3156778924
+sif/src/Service/NovicePromotionRootRefundRecoveryResolutionService.php -> 078d49b2d5773cc570f526ee166f0dab128270e4
+sif/src/Service/NovicePromotionRootRefundReviewService.php -> dde5ca93c9ec4d876bba866485b76a94d9b46947
+sif/src/Service/NovicePromotionSealedCodeDecoder.php -> fa68be4e2cbb4481dadc7fbd8ade57b0e7fc1591
+sif/src/Service/NovicePromotionSecretaryDecisionProjector.php -> 5130f927d4a4cd2fdbb4dddfb1ec0826851b8e31
+sif/src/Service/NovicePromotionSecretaryNotificationPlan.php -> 325f5f6eb6a24df77375857a3a6e26af12db4584
+sif/src/Service/NovicePromotionSecretaryNotificationService.php -> 0d3473d848e2fb9090b8f3ea0cb24893429e7263
+sif/src/Service/NovicePromotionStageRecoveryReader.php -> 99f742adaba053cc5d3fb41dd18e26c5348dd2f7
+sif/src/Service/NovicePromotionStudentSummaryService.php -> 51cbb473dc6b9410f5f461c790a842afb358c9a8
+sif/src/Service/NovicePromotionSuccessiveTransferConfirmationService.php -> df610e61d0ba964130b29943862edc574335efa8
+sif/src/Service/NovicePromotionSuccessiveTransferReviewService.php -> a04e5245d0225253490698afb23b94a033805577
+sif/src/Service/NovicePromotionTransferredCancellationActivationService.php -> ccc44f10c631d206f09092756c28e46b420cebb7
+sif/src/Service/NovicePromotionTransferredDestinationCancellationReviewService.php -> fdce5b6a70e787fd0c7b64fbcb39f06170c65583
+sif/src/Service/NoviceSecretaryDecisionJournalPolicy.php -> 789cc9b60a763526ddae55f0143641467f77b1a5
+sif/src/Service/NoviceSecretaryNotificationTemplate.php -> a73fef16ada37cc8ec7f037e418b0b0740cc2a55
+sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php -> 15f6698caad0c3012086b53619dea61fcfb03356
+sif/src/Service/NoviceSecretarySmtpRecipientGuard.php -> 65212926015ce67f5b03f37cabe9fecdde4ce4c3
+sif/tests/Support/Assert.php -> d0d2e652fd7129cc9009d9fd1091e0ef1230721f
+sif/tests/Unit/JasomNovicePaymentGateTest.php -> 9ad238459a2f3d6ced9763e2c1e075c1f1bc5ff3
+sif/tests/Unit/NovicePromotionAmountPolicyTest.php -> e520473664eb5adb6f760f711fe54f7a558dcb9e
+sif/tests/Unit/NovicePromotionApprovedCancellationPolicyTest.php -> b24963d3e30a2371de8f899751654afcdc9b4d5d
+sif/tests/Unit/NovicePromotionApprovedDerivedCancellationPolicyTest.php -> cce37e12f72f9cbccc4da3b54b29bfb3ab3345de
+sif/tests/Unit/NovicePromotionApprovedRootRefundPolicyTest.php -> 9efa5e6004e344f002eb15ab624d4a7810887cbd
+sif/tests/Unit/NovicePromotionApprovedSuccessiveTransferPolicyTest.php -> 7e20cb39686285cc08c6d04d45a362380ad96bfd
+sif/tests/Unit/NovicePromotionApprovedTransferPolicyTest.php -> b3baa0ce94398ab29a80a969ab7cd7113c26acee
+sif/tests/Unit/NovicePromotionApprovedTransferredCancellationPolicyTest.php -> 36fc5309aec75d000a934968ea9fdcfbde12c57d
+sif/tests/Unit/NovicePromotionBalanceAccessContractTest.php -> 32d2cd6744f4da1c2f7c53ec5557da4ab4cf26fe
+sif/tests/Unit/NovicePromotionDerivedBalanceEligibilityPolicyTest.php -> 911a904344d194afba12ab7f9c3953dab69f58de
+sif/tests/Unit/NovicePromotionDestinationAdjustmentPolicyTest.php -> 12b434f853f64e1e7e5aefd621a3b62a419591b5
+sif/tests/Unit/NovicePromotionEvidenceFilePolicyTest.php -> f20ed98fcc3785a098acdf18a16a09748d090c97
+sif/tests/Unit/NovicePromotionLegacyStatusTest.php -> 947d7bf300124bc7c59276e23977a0ea620f1891
+sif/tests/Unit/NovicePromotionLineagePolicyTest.php -> 920aff1183b193d21dcac48578b1c173ef572884
+sif/tests/Unit/NovicePromotionLineageProjectionPolicyTest.php -> 20ea744b379c2169ab351883390819295e8927b5
+sif/tests/Unit/NovicePromotionOriginRefundEvidencePolicyTest.php -> 5741f3a5fd4caae21ab6e0530d6c263be0eb6c24
+sif/tests/Unit/NovicePromotionRecoveryCompletionPolicyTest.php -> a7b16d3c178b26984170c166bcd297346ba846c4
+sif/tests/Unit/NovicePromotionRecoveryResolutionPolicyTest.php -> b1da1a01d368699f3dd5897ec883b4aadfe059fa
+sif/tests/Unit/NovicePromotionRectificationEvidencePolicyTest.php -> bba631759bd43e5bb0a2376d77e5b065714f282b
+sif/tests/Unit/NovicePromotionRootRefundPlanFingerprintPolicyTest.php -> c3f9567ffea5a480eaf772a1f690bce5a6559027
+sif/tests/Unit/NovicePromotionSealedCodeDecoderTest.php -> f5d5d73cdda6d6bbf24db6e61ce05baa8ff3cde4
+sif/tests/Unit/NovicePromotionSecretaryJournalMigrationContractTest.php -> 6ccf8741821289a6ab81b8edb6aabd3bce831d9c
+sif/tests/Unit/NovicePromotionSecretaryJournalPolicyTest.php -> 4f0a56a63b84d8d99afbba1a03968c035e50a1ab
+sif/tests/Unit/NovicePromotionSecretaryNotificationPlanTest.php -> 27fb137a44cf16c0fb44a4111a4132229f362e2e
+sif/tests/Unit/NovicePromotionSecretaryOutboxDeliveryGateUnitTest.php -> 5424aa8d20369bfcea378e8edab174cd34d36c5f
+sif/tests/bootstrap.php -> 09006c1a13385290e249d24cc0f7306fc6c3b98f
+sif/tests/run-uc002-manual-notice-offline.php -> 6c218455e7f1ea4a4635950c6f650306f10f7a3c
+sif/tests/run-uc019-secretaria-outbox-no-db.php -> f8baa57a4ce94d7fa034b03037a9f954ef2bbe95
+sif/tests/run-uc019-secretaria-request-boundary-no-db.php -> 1b57951ffa53d54f99b79b480cae1cf492c19c68
+sif/tests/run-uc111-consolidated-offline.sh -> b5eafe5e64174dbdae24ee7588f77acc233b2938
+sif/tests/run-uc111-domain-offline.php -> e551718d26d441ed6d0f534742cadd6f2d4ed6bf
+sif/tests/run-uc111-durable-phases-offline.php -> 09c80218e444439bc8ce9bf46d56803275562ba7
+sif/tests/run-uc111-enrollment-stager-offline.php -> b0b51f7efea23567f8014f547944b395a53e6247
+sif/tests/run-uc111-evidence-ingress-offline.php -> 671d646b13e15da1d66a6e2266a6f709781426b2
+sif/tests/run-uc111-grant-execution-gate-offline.php -> 4665458c65e162a78936e1d84106dec8e2754b50
+sif/tests/run-uc111-legacy-status-pure.php -> 2117baac643c0960f852b97c03d3c56db3e3379c
+sif/tests/run-uc111-manage-input-pure.php -> cdb2e2727c84a1042efbf68c5be833e8d2058290
+sif/tests/run-uc111-mime-guard-offline.php -> 085d05196ff4d5ccec2a11fe0628a3850bfac39c
+sif/tests/run-uc111-private-storage-offline.php -> 5128a06191d45eecc7d5c55aaa2cb1a4e10dcc17
+sif/tests/run-uc111-pure-tests.php -> 11dbc58e5e4116b944333c2c67fb8266e4c2624c
+sif/tests/run-uc111-secretary-mail-template-pure.php -> 805eed07f297aa5bdd54524175ed57f2a189e9ab
+sif/tests/run-uc111-secretary-mail-worker-disabled.php -> 22d5c1fcd87af75173d2c857a562d38137c3d4d6
+sif/tests/run-uc111-smtp-recipient-pure.php -> 0f812daa3db197526164a61068ad6a16b9697cba
+sif/tests/run-uc111-stage-input-pure.php -> 32266ef6fefbe8b6bd3fb4ee4669bdce2f168a91
+sif/tests/run-uc111-stage-recovery-pure.php -> 9337e94bab0c7480b5e569db8df7b88facb478fb
+sif/tests/run-uc111-tests.php -> fb28c8fba812d49c57d69b50f7c548a241d90d45
+sif/tests/support/Uc111FaultPdo.php -> 993e425a00fba5d23527519454e12abc7d6ae60b
+web/ajax/enviarInscripcio.php -> 500a804cc19e6f1a2f318d37c8a9dc3ea6740533
+web/ajax/uc111PortalEvidenceInternal.php -> 4634ea0f8b8405bcb40427f25b52179d5b02ad2f
+web/inc/CourseRegistrationPriceGuard.php -> 60e8861137e4a108e714539e152395544bdf7419
+web/inc/SifNoviceEnrollmentStageClient.php -> db91b5a17196239670b53f40d73ed09f0285af14
+web/inc/SifNovicePrivateEvidenceClient.php -> ad96c1dc9c5ae74ba5abb53ac467df163febec33
+web/inc/Uc087StudentDocument.php -> f4ac0c1e832ae76b24b02d2e7d3c540512d68258
+web/inc/Uc111JasomApprovedSourceFactory.php -> dd5378d6e467578e71d671947f26fc42531e81dd
+web/inc/Uc111JasomCommercialPriceSnapshot.php -> cca299a248cc237251761a026e4f5e3a55589d74
+web/inc/Uc111JasomEnrollmentFacts.php -> a2eb6e77122b8bd44ba67c5972087cdb772c2eb8
+web/inc/Uc111JasomEnrollmentLink.php -> 6609ca19b23108226edcd7b9670dc3f9f687853a
+web/inc/Uc111JasomEnrollmentPersonSource.php -> d5ad5e12d0916558e69668d9b42278a60347717a
+web/inc/Uc111JasomEnrollmentPriceSource.php -> bdb11a1b2a34914fbd16e53cd1473bd2bdd2ec70
+web/inc/Uc111JasomFiscalPolicy.php -> 6652cebb197e70e9bba7d447d3d86b7a68ab0af4
+web/inc/Uc111JasomStageBatchProcessor.php -> 20e7e8a2fccbc1a8f1871acface9fe2937b7b508
+web/inc/Uc111JasomStageDispatchCoordinator.php -> 00d433c015071cfb477075f883a11a0750440ea6
+web/inc/Uc111JasomStageOutbox.php -> 989faba80742b6c29c87f6dd521ecdc5544e0af7
+web/inc/Uc111JasomStageOutboxDelivery.php -> ce9e1ef48d790ff30a14cfbaf05cc678e9a2c5dc
+web/inc/Uc111JasomStageRecoveryAssessment.php -> 543e29595194ccf69d9883431f8480402995ac00
+web/inc/Uc111JasomStageRecoveryPreview.php -> a5afe524ea667416c2d73c0fbcfc7bd5b61f9c95
+web/inc/Uc111JasomStageSessionGuard.php -> 42eff135ef7852baee44770a0a3abe3ee77934b0
+web/inc/Uc111JasomStageSourceInspector.php -> 7f72f5b0d5be0703a2d807a85881734451268696
+web/inc/Uc111JasomStageTrustedContext.php -> df3f4b682aeb226982061fd1a020f941addf5d94
+web/inc/Uc111JasomStageTrustedContextSource.php -> 9e2d3883eac135a8a79854f5cbfa26d480ee9a7a
+web/inc/Uc111JasomStageWebConnection.php -> 930c3604db9ea303fa669e4751afa4b3a28a2534
+web/inc/Uc111JasomStageWebDbBoundary.php -> 16d9a6c3b57d003715f6fe10c0930584616487b9
+web/inc/Uc111PortalEvidenceAdmission.php -> 72419afeaac0397c6385af4684c1b257fe484e82
+web/inc/Uc111PortalEvidencePrivateClient.php -> e9fa5e0aa5309b61a3968615fdc5edec0d07c2bc
+web/inc/Uc111PortalEvidenceSignedProtocol.php -> 20bc404469e85afb7520ccd5823c8d0eff7ea2a7
+web/inc/uc087/AeatRecipientCountryCatalog.php -> 9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180
+web/scripts/inspect-uc111-jasom-recovery.php -> 2a2a4a90ba49ff8b5aeaedbd6af7b58ed9c05239
+web/scripts/process-uc111-jasom-stage.php -> 9a44ada54d27eb3a24f3e532a286e4c8e3190bbe
+web/tests/course_registration_price_guard_test.php -> 4a7c9f79b43322f5122dba74d575e5c55f72baf9
+web/tests/course_registration_price_guard_wiring_test.cjs -> 7627b9476d7b1a7baf34535e3197327bf10c2e72
+web/tests/support/Uc111JasomDispatchFixtures.php -> b8552f24f619eaa64a6fe03a6577769a78b9c5fa
+web/tests/support/Uc111JasomPriceFixtures.php -> 37f086774c25e768147f8338036c6a50223b99cd
+web/tests/uc020b_pending_selection_pure.php -> b5307353920aec5b056ce0192202966f244a8df7
+web/tests/uc020b_sensitive_admission_pure.php -> 55c155c2545821289e3541e0fc6fe653460b509b
+web/tests/uc020d_base_tariff_proof_test.php -> 27746b476271a80cff94d502fb5b6c6be0922134
+web/tests/uc020d_base_tariff_wiring_contract_test.cjs -> 3866020d2e3a1bb99c4afad3f1d3fcad7e62d2c4
+web/tests/uc020d_pricing_rollback_pure_test.php -> 7c16f302a1dcf2b8e02df0eaa4587a8ca0b8bfa3
+web/tests/uc020d_unique_promotion_note_pure_test.php -> 889ad1d2c39bde56504dcf38250459310815a7c5
+web/tests/uc087_student_document_no_db.php -> 8cd1571ce8ae8b40ef70aaf941290d06a0edf140
+web/tests/uc111-enrollment-stage-client-pure.php -> 6bcd76ff75ef27de517f5f4fd4172f997d5a3cfd
+web/tests/uc111-novice-stage-recovery-client-offline.php -> 5d74518d144cb0fd215fa02226a0b5b9e5256e42
+web/tests/uc111-private-evidence-client-offline.php -> 4341cd9efb600db6cc6ffb791a91a93ff84d7c56
+web/tests/uc111_jasom_approved_source_fake_mysqli.php -> 56d5c02f9de22067dfef5c9d560e2c8b67c5f31a
+web/tests/uc111_jasom_atomic_link_fake_mysqli_offline.php -> 7d5ab74a4e9e6d979352cc6231209469bf545dab
+web/tests/uc111_jasom_atomic_link_offline.php -> 944644f631769148f4f1159ff3267416b971638a
+web/tests/uc111_jasom_commercial_price_snapshot_fake_mysqli.php -> c881b143b6fa0a5da3df0123c3ddcbfec293dde4
+web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php -> 576212f70cc6aba6e96f5eb93b4fe262c9b915eb
+web/tests/uc111_jasom_enrollment_facts_fake_mysqli.php -> 5c6ca1cf580eafc24adca0a85df94ea130354ac5
+web/tests/uc111_jasom_enrollment_person_source_fake_mysqli.php -> a4c6275036a312ce5f4dd8bd1f6f8d65c814427f
+web/tests/uc111_jasom_fiscal_policy_offline.php -> 93db8f32599dea938d679a9a4ed5fd74be40c67f
+web/tests/uc111_jasom_recovery_cli_offline.php -> a54277263e7aaaafecb7b96404d5fc67dbfe8585
+web/tests/uc111_jasom_recovery_origin_fake_mysqli.php -> 454b09526a143bb463d9859c9e37f46edfc65a09
+web/tests/uc111_jasom_recovery_preview_fake_mysqli.php -> 05efb673a137aa8793da9d5766ee2b79c86466b6
+web/tests/uc111_jasom_stage_batch_fake_mysqli.php -> b4e45f004b55828d40eaf8d2c26b93a4cad6f919
+web/tests/uc111_jasom_stage_cli_offline.php -> f2c883d14492c39fb1ad08c863a14e96ca8abf9d
+web/tests/uc111_jasom_stage_dispatcher_offline.php -> 347d6cefbaf86301c5b0cab83dcf9c7ce612fda6
+web/tests/uc111_jasom_stage_hmac_composition_offline.php -> 65e9613677afae3940a4f4f4869bf9806bdee7d6
+web/tests/uc111_jasom_stage_outbox_delivery_fake_mysqli.php -> 81efd40368aed84b6186dc1f05f822f6f3c8b2f0
+web/tests/uc111_jasom_stage_outbox_fake_mysqli.php -> f50435f5746482afde2808a2779f9fc3aab3820d
+web/tests/uc111_jasom_stage_outbox_wiring.php -> 992942dd009f828575bac2e881921a8055b978c7
+web/tests/uc111_jasom_stage_recovery_assessment_offline.php -> f0e6d6a91f8359b20b84e71c0b8c89e24fbb9548
+web/tests/uc111_jasom_stage_session_guard_fake_mysqli.php -> 01813f89d6978c5e86ce42266c7a5387a9c673b9
+web/tests/uc111_jasom_stage_source_fake_mysqli.php -> 1eacf4b2952f392ca8ecef1668495db0c9a4f25e
+web/tests/uc111_jasom_stage_web_db_boundary_offline.php -> e1317d2751e93524b63da68c277ff56ad4836c58
+web/tests/uc111_jasom_web_connection_fake_mysqli.php -> ea4cc17f98defb2b56bfed3c0a81f1b916bc33b2
+web/tests/uc111_portal_evidence_contract.cjs -> c1a3db8e4265e995241a8d65ca2be5fb44b13168
+web/tests/uc111_portal_transport_offline.php -> 7c3b59d5e3fdb53b890cddc522e7f7294c538903
+
+Observed final stdout:
+No syntax errors detected in web/inc/Uc111JasomApprovedSourceFactory.php
+No syntax errors detected in web/inc/Uc111JasomCommercialPriceSnapshot.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentFacts.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentLink.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentPersonSource.php
+No syntax errors detected in web/inc/Uc111JasomEnrollmentPriceSource.php
+No syntax errors detected in web/inc/Uc111JasomFiscalPolicy.php
+No syntax errors detected in web/inc/Uc111JasomStageBatchProcessor.php
+No syntax errors detected in web/inc/Uc111JasomStageDispatchCoordinator.php
+No syntax errors detected in web/inc/Uc111JasomStageOutbox.php
+No syntax errors detected in web/inc/Uc111JasomStageOutboxDelivery.php
+No syntax errors detected in web/inc/Uc111JasomStageRecoveryAssessment.php
+No syntax errors detected in web/inc/Uc111JasomStageRecoveryPreview.php
+No syntax errors detected in web/inc/Uc111JasomStageSessionGuard.php
+No syntax errors detected in web/inc/Uc111JasomStageSourceInspector.php
+No syntax errors detected in web/inc/Uc111JasomStageTrustedContext.php
+No syntax errors detected in web/inc/Uc111JasomStageTrustedContextSource.php
+No syntax errors detected in web/inc/Uc111JasomStageWebConnection.php
+No syntax errors detected in web/inc/Uc111JasomStageWebDbBoundary.php
+No syntax errors detected in web/inc/Uc111PortalEvidenceAdmission.php
+No syntax errors detected in web/inc/Uc111PortalEvidencePrivateClient.php
+No syntax errors detected in web/inc/Uc111PortalEvidenceSignedProtocol.php
+No syntax errors detected in web/inc/SifNoviceEnrollmentStageClient.php
+No syntax errors detected in web/inc/SifNovicePrivateEvidenceClient.php
+No syntax errors detected in web/inc/CourseRegistrationPriceGuard.php
+No syntax errors detected in web/inc/Uc087StudentDocument.php
+No syntax errors detected in web/inc/uc087/AeatRecipientCountryCatalog.php
+No syntax errors detected in web/scripts/inspect-uc111-jasom-recovery.php
+No syntax errors detected in web/scripts/process-uc111-jasom-stage.php
+No syntax errors detected in web/ajax/enviarInscripcio.php
+No syntax errors detected in web/ajax/uc111PortalEvidenceInternal.php
+No syntax errors detected in web/tests/uc111-enrollment-stage-client-pure.php
+No syntax errors detected in web/tests/uc111-novice-stage-recovery-client-offline.php
+No syntax errors detected in web/tests/uc111-private-evidence-client-offline.php
+No syntax errors detected in web/tests/uc111_jasom_approved_source_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_atomic_link_fake_mysqli_offline.php
+No syntax errors detected in web/tests/uc111_jasom_atomic_link_offline.php
+No syntax errors detected in web/tests/uc111_jasom_commercial_price_snapshot_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_dispatch_integrated_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_enrollment_facts_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_enrollment_person_source_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_fiscal_policy_offline.php
+No syntax errors detected in web/tests/uc111_jasom_recovery_cli_offline.php
+No syntax errors detected in web/tests/uc111_jasom_recovery_origin_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_recovery_preview_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_batch_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_cli_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_dispatcher_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_hmac_composition_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_outbox_delivery_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_outbox_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_outbox_wiring.php
+No syntax errors detected in web/tests/uc111_jasom_stage_recovery_assessment_offline.php
+No syntax errors detected in web/tests/uc111_jasom_stage_session_guard_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_source_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_jasom_stage_web_db_boundary_offline.php
+No syntax errors detected in web/tests/uc111_jasom_web_connection_fake_mysqli.php
+No syntax errors detected in web/tests/uc111_portal_transport_offline.php
+No syntax errors detected in web/tests/support/Uc111JasomDispatchFixtures.php
+No syntax errors detected in web/tests/support/Uc111JasomPriceFixtures.php
+No syntax errors detected in sif/src/Service/NovicePromotionAdjustmentApprovalSourceInterface.php
+No syntax errors detected in sif/src/Service/NovicePromotionCodeKeyProviderInterface.php
+No syntax errors detected in sif/src/Service/NovicePromotionCodePreparationService.php
+No syntax errors detected in sif/src/Service/NovicePromotionCourseTransferReviewService.php
+No syntax errors detected in sif/src/Service/NovicePromotionDecisionReconciler.php
+No syntax errors detected in sif/src/Service/NovicePromotionDeliveryAttemptService.php
+No syntax errors detected in sif/src/Service/NovicePromotionDerivedApplicationCancellationReviewService.php
+No syntax errors detected in sif/src/Service/NovicePromotionDerivedBalanceActivationService.php
+No syntax errors detected in sif/src/Service/NovicePromotionDerivedBalanceRedemptionService.php
+No syntax errors detected in sif/src/Service/NovicePromotionDestinationCancellationReviewService.php
+No syntax errors detected in sif/src/Service/NovicePromotionEmailVerificationService.php
+No syntax errors detected in sif/src/Service/NovicePromotionEnrollmentStager.php
+No syntax errors detected in sif/src/Service/NovicePromotionEvidenceIngress.php
+No syntax errors detected in sif/src/Service/NovicePromotionEvidenceMimeGuard.php
+No syntax errors detected in sif/src/Service/NovicePromotionEvidenceService.php
+No syntax errors detected in sif/src/Service/NovicePromotionFirstTransferConfirmationService.php
+No syntax errors detected in sif/src/Service/NovicePromotionGrantExecutionGate.php
+No syntax errors detected in sif/src/Service/NovicePromotionGrantReconciler.php
+No syntax errors detected in sif/src/Service/NovicePromotionGrantService.php
+No syntax errors detected in sif/src/Service/NovicePromotionInvoiceLinkService.php
+No syntax errors detected in sif/src/Service/NovicePromotionLegacyStatus.php
+No syntax errors detected in sif/src/Service/NovicePromotionLineageSnapshotService.php
+No syntax errors detected in sif/src/Service/NovicePromotionMailTransportInterface.php
+No syntax errors detected in sif/src/Service/NovicePromotionOriginRefundEvidenceSourceInterface.php
+No syntax errors detected in sif/src/Service/NovicePromotionPrivateEvidenceStorageInterface.php
+No syntax errors detected in sif/src/Service/NovicePromotionPrivateMailWorker.php
+No syntax errors detected in sif/src/Service/NovicePromotionRecoveryResolutionSourceInterface.php
+No syntax errors detected in sif/src/Service/NovicePromotionRedemptionService.php
+No syntax errors detected in sif/src/Service/NovicePromotionRootRefundExecutionService.php
+No syntax errors detected in sif/src/Service/NovicePromotionRootRefundPlanService.php
+No syntax errors detected in sif/src/Service/NovicePromotionRootRefundRecoveryCompletionService.php
+No syntax errors detected in sif/src/Service/NovicePromotionRootRefundRecoveryResolutionService.php
+No syntax errors detected in sif/src/Service/NovicePromotionRootRefundReviewService.php
+No syntax errors detected in sif/src/Service/NovicePromotionSealedCodeDecoder.php
+No syntax errors detected in sif/src/Service/NovicePromotionSecretaryDecisionProjector.php
+No syntax errors detected in sif/src/Service/NovicePromotionSecretaryNotificationPlan.php
+No syntax errors detected in sif/src/Service/NovicePromotionSecretaryNotificationService.php
+No syntax errors detected in sif/src/Service/NovicePromotionStageRecoveryReader.php
+No syntax errors detected in sif/src/Service/NovicePromotionStudentSummaryService.php
+No syntax errors detected in sif/src/Service/NovicePromotionSuccessiveTransferConfirmationService.php
+No syntax errors detected in sif/src/Service/NovicePromotionSuccessiveTransferReviewService.php
+No syntax errors detected in sif/src/Service/NovicePromotionTransferredCancellationActivationService.php
+No syntax errors detected in sif/src/Service/NovicePromotionTransferredDestinationCancellationReviewService.php
+No syntax errors detected in sif/src/Service/NoviceSecretaryDecisionJournalPolicy.php
+No syntax errors detected in sif/src/Service/NoviceSecretaryNotificationTemplate.php
+No syntax errors detected in sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php
+No syntax errors detected in sif/src/Service/NoviceSecretarySmtpRecipientGuard.php
+No syntax errors detected in sif/src/Service/FilesystemNovicePromotionPrivateEvidenceStorage.php
+No syntax errors detected in sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php
+No syntax errors detected in sif/src/Repository/NotificationOutboxRepository.php
+No syntax errors detected in sif/public/api/novice-promotion/evidence.php
+No syntax errors detected in sif/public/api/novice-promotion/manage.php
+No syntax errors detected in sif/public/api/novice-promotion/recovery.php
+No syntax errors detected in sif/public/api/novice-promotion/stage.php
+No syntax errors detected in sif/scripts/process-novice-grants.php
+No syntax errors detected in sif/scripts/process-uc111-secretary-outbox.php
+No syntax errors detected in sif/config/sif.php
+No syntax errors detected in sif/tests/run-uc111-domain-offline.php
+No syntax errors detected in sif/tests/run-uc111-durable-phases-offline.php
+No syntax errors detected in sif/tests/run-uc111-enrollment-stager-offline.php
+No syntax errors detected in sif/tests/run-uc111-evidence-ingress-offline.php
+No syntax errors detected in sif/tests/run-uc111-grant-execution-gate-offline.php
+No syntax errors detected in sif/tests/run-uc111-legacy-status-pure.php
+No syntax errors detected in sif/tests/run-uc111-manage-input-pure.php
+No syntax errors detected in sif/tests/run-uc111-mime-guard-offline.php
+No syntax errors detected in sif/tests/run-uc111-private-storage-offline.php
+No syntax errors detected in sif/tests/run-uc111-pure-tests.php
+No syntax errors detected in sif/tests/run-uc111-secretary-mail-template-pure.php
+No syntax errors detected in sif/tests/run-uc111-secretary-mail-worker-disabled.php
+No syntax errors detected in sif/tests/run-uc111-smtp-recipient-pure.php
+No syntax errors detected in sif/tests/run-uc111-stage-input-pure.php
+No syntax errors detected in sif/tests/run-uc111-stage-recovery-pure.php
+No syntax errors detected in sif/tests/run-uc111-tests.php
+No syntax errors detected in sif/tests/support/Uc111FaultPdo.php
+No syntax errors detected in sif/tests/run-uc019-secretaria-outbox-no-db.php
+No syntax errors detected in sif/tests/run-uc019-secretaria-request-boundary-no-db.php
+No syntax errors detected in sif/tests/run-uc002-manual-notice-offline.php
+No syntax errors detected in intranet/LegacyNoviceDecisionWriter.php
+No syntax errors detected in intranet/LegacyNoviceValidationLookup.php
+No syntax errors detected in intranet/NoviceSecretaryCutoverGuard.php
+No syntax errors detected in intranet/NoviceValidationRequestMemo.php
+No syntax errors detected in intranet/SifInternalNovicePromotionClient.php
+No syntax errors detected in intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php
+No syntax errors detected in intranet/tests/run-uc111-secretary-handler-disabled.php
+No syntax errors detected in intranet/tests/uc111-decision-request-memo-test.php
+No syntax errors detected in intranet/tests/uc111-decision-request-memo-unit-test.php
+No syntax errors detected in intranet/tests/uc111-legacy-decision-writer-runtime-test.php
+No syntax errors detected in intranet/tests/uc111-legacy-decision-writer-structural-test.php
+No syntax errors detected in intranet/tests/uc111-novice-client-host-contract.php
+No syntax errors detected in intranet/tests/uc111-novice-lookup-source-test.php
+No syntax errors detected in intranet/tests/uc111-secretaria-side-effects-audit.php
+No syntax errors detected in intranet/tests/uc111-secretary-cutover-guard-test.php
+No syntax errors detected in intranet/tests/uc111-secretary-disabled-http-test.php
+No syntax errors detected in intranet-alumne/titulacio-docent-novell.php
+No syntax errors detected in intranet-alumne/ajax/cursos/enviarTitulacioNovell.php
+No syntax errors detected in intranet-alumne/tests/uc111_portal_evidence_offline.php
+UC111 WEB stage client: 13 PASS / 0 FAIL; no request/DB.
+UC111 authenticated staging/recovery HMAC client: 43 PASS / 0 FAIL, fake cURL only.
+UC111 WEB evidence client offline: 15 PASS / 0 FAIL; no network/file uploads
+UC111 real source factory composition: 15 PASS / 0 FAIL; actual approved fiscal policy, fake SQL, no DB/PAY.
+UC111 fake mysqli (PHP -n): 71 PASS / 0 FAIL; synthetic statements, no database.
+UC111 JASOM atomic enrollment: 46 PASS / 0 FAIL; no MySQL/SMTP.
+UC111 authoritative commercial quote/outbox/reader: 94 PASS / 0 FAIL; no MySQL or tax inference.
+UC111 integrated fake-mysqli coordinator: 71 PASS / 0 FAIL; no real DB, HTTP, HMAC.
+UC111 academic-source continuity: 89 PASS / 0 FAIL; no real DB or fiscal identity.
+UC111 persisted DNI/NIE person source: 77 PASS / 0 FAIL; no DB, directory or fiscal approval.
+UC111 actual fiscal policy/factory availability: 21 PASS / 0 FAIL; no invented tax policy or DB.
+UC111 recovery inspect CLI: 18 PASS / 0 FAIL; no DB/HTTP.
+UC111 proof-backed recovery preview offline: 99 PASS / 0 FAIL (no DB/HTTP).
+UC111 WEB/PAY recovery preview: 71 PASS / 0 FAIL; offline, read-only.
+UC111 stage batch (offline): 78 PASS / 0 FAIL; no DB/HTTP.
+UC111 staging CLI offline: 20 PASS / 0 FAIL; no MySQL or HTTP.
+UC111 HMAC staging dispatch contract: 81 PASS / 0 FAIL, no DB/network.
+UC111 #1109 + #1018 HMAC composition: 63 PASS / 0 FAIL; client blob db91b5a17196239670b53f40d73ed09f0285af14; fake cURL/mysqli only.
+UC111 staging outbox fake mysqli: 134 PASS / 0 FAIL (no DB, HTTP or SMTP).
+UC111 stage claim/disposition fake mysqli: 95 PASS / 0 FAIL (no PAY/MySQL).
+UC111 staging outbox fake mysqli: 134 PASS / 0 FAIL (no DB, HTTP or SMTP).
+UC111 staging outbox writer contract: 25 PASS / 0 FAIL; static only.
+UC111 staging recovery assessment: 36 PASS / 0 FAIL (no DB/HTTP/state change).
+UC111 MySQL8 session guard fake-mysqli: 113 PASS / 0 FAIL; NO real MySQL or PAY.
+UC111 source inspector: 76 PASS / 0 FAIL (PHP fake mysqli, no real DB).
+UC111 staging selected WEB schema (offline): 41 PASS / 0 FAIL; no MySQL or PAY.
+UC111 dedicated WEB connection: 27 PASS / 0 FAIL; fake mysqli, no DB.
+UC111 canonical portal relay transport: 20 PASS / 0 FAIL; fake cURL, no upload/network.
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionAmountPolicyTest::testOrdinaryDiscountsAreAppliedBeforeNoviceBalance
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionAmountPolicyTest::testLargerPromotionKeepsResidualWithinSameRight
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionAmountPolicyTest::testChosenPartialAmountLeavesSpendableRemainder
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionAmountPolicyTest::testCentsDoNotRoundOrAllowFractionalCent
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionAmountPolicyTest::testCannotChooseMoreThanCourseNetOrAvailable
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionAmountPolicyTest::testZeroOrNegativeSelectionsCannotReserve
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedCancellationPolicyTest::testMatchesIndependentDecisionToExactPendingProposal
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedCancellationPolicyTest::testCannotSwapOriginalApplicationOrRectificative
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedCancellationPolicyTest::testCannotIncreasePromotionOrCashComparedToStagedReview
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedCancellationPolicyTest::testCannotTreatProposalOrUnknownActorAsFinalizedApproval
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedCancellationPolicyTest::testApprovalCannotPredateProposalOrBeInFuture
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedDerivedCancellationPolicyTest::testExactDecisionMatchesDerivedApplicationReview
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedDerivedCancellationPolicyTest::testCannotSwapParentBalanceOrSourceApplication
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedDerivedCancellationPolicyTest::testCannotIncreasePromotionOrCash
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedDerivedCancellationPolicyTest::testPendingOrFutureDecisionFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedDerivedCancellationPolicyTest::testCannotUseWrongRectificativeOrEvidence
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedRootRefundPolicyTest::testExactFinalDecisionMatchesFrozenReview
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedRootRefundPolicyTest::testDifferentPlanHashOrTotalsCannotBeApproved
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedRootRefundPolicyTest::testDifferentRootOrReviewCannotBeApproved
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedRootRefundPolicyTest::testPendingOrFutureDecisionFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedRootRefundPolicyTest::testNonPendingReviewCannotBeApprovedAgain
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedSuccessiveTransferPolicyTest::testDerivedApplicationTransferApprovalMatchesExactReview
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedSuccessiveTransferPolicyTest::testPreviousTransferApprovalMatchesExactReview
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedSuccessiveTransferPolicyTest::testCannotSwitchSourceKindOrSourceId
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedSuccessiveTransferPolicyTest::testCannotChangeDestinationRectificativeOrAmount
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedSuccessiveTransferPolicyTest::testPendingOrFutureApprovalFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedTransferPolicyTest::testExactApprovedTransferMatchesThePendingReview
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedTransferPolicyTest::testCannotApproveAnotherCourseOrHigherPromotionalAmount
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedTransferPolicyTest::testCannotSubstituteUnrelatedRectificativeOrSourceApplication
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedTransferPolicyTest::testPendingOrUndatedDecisionDoesNotAuthorizeTransfer
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedTransferPolicyTest::testCannotClaimFutureApprovalOrInventReviewer
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedTransferredCancellationPolicyTest::testExactDecisionMatchesTransferredCancellationReview
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedTransferredCancellationPolicyTest::testCannotSwapTransferOrRectificative
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedTransferredCancellationPolicyTest::testCannotIncreasePromotionalOrCashPart
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedTransferredCancellationPolicyTest::testPendingOrUnidentifiedDecisionFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionApprovedTransferredCancellationPolicyTest::testApprovalCannotPredateReviewOrBeFutureDated
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionBalanceAccessContractTest::testAuthenticatedHolderCanUseBalanceWithoutARequiredCode
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDerivedBalanceEligibilityPolicyTest::testActiveHolderCanReserveWithinIndependentDerivedExpiry
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDerivedBalanceEligibilityPolicyTest::testDifferentHolderOrExpiredBalanceCannotReserve
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDerivedBalanceEligibilityPolicyTest::testReservationCannotOutliveDerivedBalance
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDerivedBalanceEligibilityPolicyTest::testZeroAvailableDerivedValueCannotBeReserved
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDerivedBalanceEligibilityPolicyTest::testOnlyLiveReservationCanBeConfirmedBeforeBothDeadlines
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDestinationAdjustmentPolicyTest::testFullCancellationCreatesDistinctPromotionalBalanceForOneYear
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDestinationAdjustmentPolicyTest::testPartialRefundPreservesSeparateProvenanceOfPromoAndRealCash
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDestinationAdjustmentPolicyTest::testCashOnlyCancellationDoesNotCreateFakePromotion
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDestinationAdjustmentPolicyTest::testDerivedPartCannotExceedHistoricalPromotion
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDestinationAdjustmentPolicyTest::testExternalCashPartCannotExceedConfirmedCash
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDestinationAdjustmentPolicyTest::testCourseChangeTransfersAttributionInsteadOfGrantingNewPromotion
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionDestinationAdjustmentPolicyTest::testCheaperCourseRequiresManualFiscalAdjustment
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionEvidenceFilePolicyTest::testAcceptsAllowedMimeSizeAndSha256
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionEvidenceFilePolicyTest::testRejectsDisallowedMimeOversizeAndInvalidHash
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionEvidenceFilePolicyTest::testRejectsInvalidConfiguration
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLegacyStatusTest::testAcceptsOnlyCanonicalIntegerOrPdoStringStatuses
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLegacyStatusTest::testRejectsCoercionsAndUnknownStates
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLegacyStatusTest::testEnrollmentStagerFailsClosedBeforeAnySifWrite
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLegacyStatusTest::testEnrollmentStagerAcceptsCanonicalPendingBeforeSnapshotCheck
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLegacyStatusTest::testProjectorRollsBackCorruptLegacyDecision
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLegacyStatusTest::testReconcilerRejectsCorruptLegacyDecisionWithoutProjecting
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLegacyStatusTest::testSecretaryJournalRejectsMalformedLegacyStatusBeforeParticipantLookup
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testDirectOriginalUseAndUnusedRemainder
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testNinetyConvertedIntoCancellationRightThenFortyUsedClaimsOnlyForty
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testOriginalRemainderAndCancellationRemainderAreBothCancelled
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testCourseChangeTransfersAttributionWithoutDoubleConsumption
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testNestedCancellationBalanceCountsOnlyCurrentDescendant
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testReservationMustBeReconciledBeforeOriginalRefund
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testMissingDerivedLinkCannotHidePreviousConsumption
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testDerivedAmountCannotExceedCancelledPromotionalUse
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testDuplicateActiveExposuresCannotExceedRootIssued
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testTransferThatChangesAmountFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testUnexplainedMissingHistoricalConsumptionFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testSeparatelyEvidencedForfeitureDoesNotBecomeAnotherClaim
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineagePolicyTest::testAlreadyCancelledOriginalCannotBePlannedAgain
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineageProjectionPolicyTest::testSuccessiveTransfersExposeOnlyLatestCourse
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineageProjectionPolicyTest::testDerivedApplicationTransferExposesTransferNotOldApplication
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineageProjectionPolicyTest::testTransferredCourseConvertedToDerivedRightDoesNotDoubleCountPredecessor
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineageProjectionPolicyTest::testPendingTransferBlocksRootRefundProjection
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineageProjectionPolicyTest::testPendingDerivedReviewBlocksRootRefundProjection
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineageProjectionPolicyTest::testMissingTransferSuccessorFailsInsteadOfRevivingHistoricalCourse
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineageProjectionPolicyTest::testReservedDerivedApplicationBlocksRefundPlan
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionLineageProjectionPolicyTest::testRefundReviewFreezeProjectsAsLogicalActiveForRevalidation
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionOriginRefundEvidencePolicyTest::testConfirmedRefundMatchesFrozenReviewAndFullAmount
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionOriginRefundEvidencePolicyTest::testPartialRefundCannotUnlockCommercialCancellation
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionOriginRefundEvidencePolicyTest::testOtherRootOrOriginCannotReuseRefundEvidence
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionOriginRefundEvidencePolicyTest::testRefundConfirmationCannotPredateReviewOrBeFuture
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionOriginRefundEvidencePolicyTest::testEvidenceIdIsMandatoryAndBounded
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRecoveryCompletionPolicyTest::testAllRecoveredClosesWithFullRecoveredValue
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRecoveryCompletionPolicyTest::testWaivedAndCancelledRemainDistinctButStillAccountForPlan
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRecoveryCompletionPolicyTest::testPendingRecoveryBlocksClosure
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRecoveryCompletionPolicyTest::testResolvedAmountsMustExactlyMatchFrozenPlan
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRecoveryCompletionPolicyTest::testZeroRecoveryPlanCanCloseWithNoItems
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRecoveryResolutionPolicyTest::testRecoveredEvidenceMatchesExactPendingItem
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRecoveryResolutionPolicyTest::testWaiverAlsoRequiresExactAmountAndSource
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRecoveryResolutionPolicyTest::testDifferentDestinationCannotResolveRecovery
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRecoveryResolutionPolicyTest::testFutureOrPredatingEvidenceFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRecoveryResolutionPolicyTest::testAlreadyResolvedItemCannotBeResolvedAgain
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRectificationEvidencePolicyTest::testAcceptsMatchingIssuedOriginalAndItsActualRectificativeLink
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRectificationEvidencePolicyTest::testRejectsRectificativeForSomeOtherEnrollment
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRectificationEvidencePolicyTest::testRejectsOrdinaryInvoicePretendingToBeRectificative
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRectificationEvidencePolicyTest::testRejectsUnissuedOrPredatingCorrection
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRectificationEvidencePolicyTest::testRejectsLinkWithoutRectificationReasonOrMode
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRootRefundPlanFingerprintPolicyTest::testSamePlanWithDifferentListOrderHasSameHash
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRootRefundPlanFingerprintPolicyTest::testChangingRecoveryAmountChangesHash
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRootRefundPlanFingerprintPolicyTest::testChangingLogicalDestinationChangesHash
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRootRefundPlanFingerprintPolicyTest::testMissingLogicalIdFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionRootRefundPlanFingerprintPolicyTest::testMalformedAmountFailsClosed
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSealedCodeDecoderTest::testDecodesOnlyTheOriginalCodeForTheBoundEntitlement
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSealedCodeDecoderTest::testRejectsWrongKey
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSealedCodeDecoderTest::testRejectsWrongEntitlementEvenWithCorrectKey
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSealedCodeDecoderTest::testRejectsChangedCodeHash
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSealedCodeDecoderTest::testRejectsMalformedCiphertextOrKeyBeforeDecrypting
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalMigrationContractTest::testJournalMigrationIsImmutableAndRecipientHashesUseAnAdditiveMigration
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalMigrationContractTest::testJournalMembershipLookupIsIndexedAdditively
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testStagesAreStrictAndIdempotent
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testCannotSkipPhasesOrRecoverReviewRequiredWithoutApproval
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testLegacyStatusesHaveSingleSifMeaning
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testMakesTwoDistinctDeterministicIntentsWithoutExposingAddresses
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testRejectedDecisionSelectsSeparateTemplatesButSameImmutableRecipientKeys
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testFailsClosedOnUncommittedDecisionInvalidOriginAndRecipients
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryOutboxDeliveryGateUnitTest::testDetectsCanonicalUc111NoticeKeyOrTemplate
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryOutboxDeliveryGateUnitTest::testOtherNoticesDoNotBecomeBlockedByJournalGate
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testNovicePendingCannotStartDirectCardPayment
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testUnknownNoviceDecisionFailsClosedInsteadOfActingAsNoRequest
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testApprovalAllowsOnlyAmountStillOwed
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testDenialDoesNotCancelJasomEnrollment
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testNoNoviceRequestUsesOrdinaryPaymentPath
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testTamperedCourseCodeCannotSelectAnotherEnrollment
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testNonFractionalEnrollmentRejectsPartialRequestedAmount
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testFractionalEnrollmentAllowsPartialRequestedAmount
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testValidatedPrismaStudentFractionalPaymentIsPassedToSif
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testPrismaStudentMustBeInPayableDiscountState
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testCannotPayMoreThanRemainingOrRepeatFullyPaidCourse
+[PASS] Prisma\Sif\Tests\Unit\JasomNovicePaymentGateTest::testNegativeOrNonNumericAmountsFail
+UC111 existing domain/unit methods: 132 PASS / 0 FAIL; no MySQL/DDL/HTTP/SMTP.
+UC111 durable secretary/outbox/grant phases: 726 PASS / 0 FAIL; scripted PDO, no DB/SMTP/fiscal effects.
+UC111 actual enrollment stager: 54 PASS / 0 FAIL; fake PDO only, no DB or fiscal effects.
+UC111 private evidence ingress offline: 34 PASS / 0 FAIL; no DB, SMTP, PHP upload or network
+UC111 postpayment grant execution gates: 74 PASS / 0 FAIL; no DB/HTTP/SMTP.
+[PASS] testAcceptsOnlyCanonicalIntegerOrPdoStringStatuses
+[PASS] testRejectsCoercionsAndUnknownStates
+[PASS] testEnrollmentStagerFailsClosedBeforeAnySifWrite
+[PASS] testEnrollmentStagerAcceptsCanonicalPendingBeforeSnapshotCheck
+[PASS] testProjectorRollsBackCorruptLegacyDecision
+[PASS] testReconcilerRejectsCorruptLegacyDecisionWithoutProjecting
+[PASS] testSecretaryJournalRejectsMalformedLegacyStatusBeforeParticipantLookup
+UC-111 legacy status (offline): 7 PASS / 0 FAIL
+[PASS] GET exits before business/database classes
+[PASS] canonical enrollment ID 0
+[PASS] canonical enrollment ID 1
+[PASS] canonical enrollment ID 2
+[PASS] canonical enrollment ID 3
+[PASS] canonical enrollment ID 4
+[PASS] canonical enrollment ID 5
+[PASS] reject noncanonical enrollment ID 0
+[PASS] reject noncanonical enrollment ID 1
+[PASS] reject noncanonical enrollment ID 2
+[PASS] reject noncanonical enrollment ID 3
+[PASS] reject noncanonical enrollment ID 4
+[PASS] reject noncanonical enrollment ID 5
+[PASS] reject noncanonical enrollment ID 6
+[PASS] reject noncanonical enrollment ID 7
+[PASS] reject noncanonical enrollment ID 8
+[PASS] reject noncanonical enrollment ID 9
+[PASS] reject noncanonical enrollment ID 10
+[PASS] reject noncanonical enrollment ID 11
+[PASS] reject noncanonical enrollment ID 12
+[PASS] reject noncanonical enrollment ID 13
+[PASS] reject noncanonical enrollment ID 14
+[PASS] reject noncanonical enrollment ID 15
+[PASS] reject noncanonical enrollment ID 16
+[PASS] reject noncanonical enrollment ID 17
+[PASS] reject noncanonical enrollment ID 18
+[PASS] reject noncanonical enrollment ID 19
+[PASS] reject noncanonical enrollment ID 20
+[PASS] reject noncanonical enrollment ID 21
+[PASS] reject noncanonical enrollment ID 22
+[PASS] reject noncanonical enrollment ID 23
+[PASS] reject noncanonical enrollment ID 24
+[PASS] authorized role preserved
+[PASS] unauthorized role 0
+[PASS] unauthorized role 1
+[PASS] unauthorized role 2
+UC-111 manage pure: 36 passed, 0 failed
+[PASS] real PDF bytes accepted as PDF
+[PASS] declaration is case/space normalized
+[PASS] text spoofing an allowed PDF MIME is denied
+[PASS] PDF bytes spoofing JPEG MIME are denied
+[PASS] missing source is unavailable, not accepted
+[PASS] empty MIME declaration rejected
+[PASS] unreadable directory is not a file
+[UC111 MIME] 7 passed, 0 failed
+[PASS] invalid reference is rejected before writing
+[PASS] wrong expected checksum fails closed
+[PASS] creates private directory and immutable 0600 file
+[PASS] idempotent replay preserves inode
+[PASS] conflicting snapshot never overwrites
+[PASS] symbolic-link destination never followed
+[PASS] restricted deletion never follows a symlink
+[PASS] delete is scoped and idempotent
+[PASS] world-readable directory fails closed
+[PASS] private directory symlink fails closed
+[PASS] two competing writers cannot overwrite the winner
+[UC111 private immutable storage] 11 passed, 0 failed, 0 skipped
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testMakesTwoDistinctDeterministicIntentsWithoutExposingAddresses
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testRejectedDecisionSelectsSeparateTemplatesButSameImmutableRecipientKeys
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryNotificationPlanTest::testFailsClosedOnUncommittedDecisionInvalidOriginAndRecipients
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testStagesAreStrictAndIdempotent
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testCannotSkipPhasesOrRecoverReviewRequiredWithoutApproval
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalPolicyTest::testLegacyStatusesHaveSingleSifMeaning
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryOutboxDeliveryGateUnitTest::testDetectsCanonicalUc111NoticeKeyOrTemplate
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryOutboxDeliveryGateUnitTest::testOtherNoticesDoNotBecomeBlockedByJournalGate
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalMigrationContractTest::testJournalMigrationIsImmutableAndRecipientHashesUseAnAdditiveMigration
+[PASS] Prisma\Sif\Tests\Unit\NovicePromotionSecretaryJournalMigrationContractTest::testJournalMembershipLookupIsIndexedAdditively
+UC-111 pure gates: 10 passed, 0 failed, 10 total
+NOTE: no MySQL, HTTP, SMTP, concurrency or production behavior tested.
+[PASS] VALIDATED_ALUMNE static and no premature grant
+[PASS] VALIDATED_SECRETARIA static and no premature grant
+[PASS] REJECTED_ALUMNE static and no premature grant
+[PASS] REJECTED_SECRETARIA static and no premature grant
+[PASS] reject NOVICE_DECISION_UNKNOWN_ALUMNE for ALUMNE
+[PASS] reject NOVICE_DECISION_VALIDATED_SECRETARIA for ALUMNE
+[PASS] reject PAYMENT_CONFIRMED for ALUMNE
+UC111 mail template: 7 PASS / 0 FAIL (no SMTP/DB)
+UC111 worker OFF boundary: 2 PASS / 0 FAIL (no SMTP, DB, HTTP)
+[PASS] student address normalized and frozen
+[PASS] secretary role uses frozen hash and template
+[PASS] different recipient blocked
+[PASS] journal under review blocked
+[PASS] failed delivery attempt blocked
+[PASS] changed SIF decision blocked
+[PASS] participant drift blocked
+[PASS] extra recipient payload field blocked
+[PASS] notification journal binding mismatch blocked
+[PASS] missing evidence blocked
+[PASS] ambiguous evidence blocked
+[PASS] SQL outage fails closed
+[PASS] invalid address rejected before evidence lookup
+UC111 recipient guard: 13/13 passed; no SMTP
+[PASS] POST OFF before DB/HMAC
+UC111 enrollment stage input (offline): 40 PASS / 0 FAIL; no DB/HMAC/network.
+UC111 PAY stage recovery reader: 65 PASS / 0 FAIL, fake PDO only.
+UC019 durable decision notices: 16 PASS / 0 FAIL
+UC019 request journal/outbox identity: 6 PASS / 0 FAIL (no SQL)
+[PASS] confirmed manual receipt has stable payment scoped key
+[PASS] stable replay retains same outbox identity
+[PASS] redsys order cannot be invented or used
+[PASS] pending payment cannot generate receipt notice
+[PASS] refund cannot generate receipt notice
+[PASS] bank identity must be proven
+[PASS] invoice and receipt must balance exactly
+[PASS] subcent amount is refused
+[PASS] special invoice is refused
+[PASS] misowned fund is refused
+[PASS] idpag mismatch is refused
+[PASS] email from WEB must be valid
+[PASS] verified SIF WEB preview uses immutable rows
+[PASS] invoice header control characters are rejected before mail
+[PASS] wrong fiscal line anchor fails closed
+[PASS] negative fiscal anchor fails closed
+[PASS] reference tampering blocked before outgoing email
+[PASS] multiple distinct fund rows fail closed
+[PASS] foreign fiscal line fails closed
+[PASS] failed queue attempt rolls back
+[PASS] mail composer revalidates persisted outbox
+[PASS] UC023 installment has distinct immutable notice type and recipient
+[PASS] UC023 ordinary and installment notification idempotency never alias
+[PASS] UC023 canonical atomic first F1+CHARGE can enqueue a receipt notice
+[PASS] UC023 canonical issuer key cannot claim a different bank transfer
+[PASS] UC023 canonical issuer key cannot claim another IDPAG
+[PASS] UC023 canonical issuer key must be complete and exact
+[PASS] UC023 canonical issuer key requires authoritative payment IDPAG
+[PASS] UC023 ambiguous legacy receipt identity cannot be notified
+[PASS] UC023 manual immutable direct event is eligible
+[PASS] UC023 cannot notify ordinary receipt labelled as special without event key
+[PASS] UC023 invoice with explicit fiscal discounts is supported without new payers
+[PASS] UC023 unproven discount is not a valid fiscal participant
+[PASS] UC023 another positive product line is never silently allocated
+[PASS] UC023 a cancelled original invoice cannot authorize an installment notice
+[PASS] UC023 a rectificative series is never a base for installment notice
+[PASS] UC023 invoice allocation amount must reconcile exactly
+[PASS] UC023 attribution cannot target another enrollment
+[PASS] UC023 notice service reads verified payment and no rectification
+[PASS] UC023 unrelated fiscal relation cannot authorize a receipt
+[PASS] UC023 linked fiscal rectification blocks notice even if invoice still issued
+[PASS] UC023 queue requires independent opt in before any outbox writes
+[PASS] UC023 composer and worker dry run without SMTP
+[PASS] UC023 wrong template and stale outbox are not delivered
+[PASS] changed outbox payload blocks mail
+UC002 manual notice offline: 45 passed / 0 failed
+[PASS] canonical 0 decision=0
+[PASS] canonical 0 decision=1
+[PASS] canonical 1 decision=0
+[PASS] canonical 1 decision=1
+[PASS] canonical 2 decision=0
+[PASS] canonical 2 decision=1
+[PASS] canonical '0' decision=0
+[PASS] canonical '0' decision=1
+[PASS] canonical '1' decision=0
+[PASS] canonical '1' decision=1
+[PASS] canonical '2' decision=0
+[PASS] canonical '2' decision=1
+[PASS] reject raw NULL
+[PASS] reject raw false
+[PASS] reject raw true
+[PASS] reject raw ''
+[PASS] reject raw 'invalid'
+[PASS] reject raw '1invalid'
+[PASS] reject raw '2invalid'
+[PASS] reject raw '01'
+[PASS] reject raw '+1'
+[PASS] reject raw ' 1'
+[PASS] reject raw '1 '
+[PASS] reject raw '1.0'
+[PASS] reject raw '1e0'
+[PASS] reject raw '0e0'
+[PASS] reject raw 0.0
+[PASS] reject raw 1.5
+[PASS] reject raw 2.5
+[PASS] reject raw -1
+[PASS] reject raw 3
+[PASS] reject raw array (
+)
+[PASS] reject raw array (
+  0 => 1,
+)
+[PASS] rollback {"prepare_select":true}
+[PASS] rollback {"execute_select":true}
+[PASS] rollback {"rows":0}
+[PASS] rollback {"rows":2}
+[PASS] rollback {"fetch":true}
+[PASS] rollback {"prepare_update":true}
+[PASS] rollback {"execute_update":true}
+[PASS] rollback {"affected":0}
+[PASS] rollback {"affected":2}
+[PASS] rollback {"commit":true}
+[PASS] invalid request 0/1
+[PASS] invalid request -1/0
+[PASS] invalid request 17/2
+[PASS] begin failure
+UC-111 writer runtime (mysqli fixture): 47 passed, 0 failed
+UC-111 mail-free decision writer: 21 structural checks passed, 0 failed
+UC-111 legacy lookup source: 11 checks passed, 0 failed
+UC-111 session idempotency: 13 checks passed, 0 failed
+UC-111 pure session idempotency: 9 checks passed, 0 failed
+UC111 two-phase guard: 15 PASS / 0 FAIL (pure, no DB/SMTP)
+[PASS] UC-111 disabled GET without dependencies or side effects
+[PASS] UC-111 disabled POST without dependencies or side effects
+[PASS] UC-111 disabled PUT without dependencies or side effects
+UC-111 secretary default-off: 3 PASS / 0 FAIL (offline)
+UC111 signed PAY destination: 7 PASS / 0 FAIL (no request made)
+PASS: GET blocked before dependencies/session
+PASS: POST blocked before dependencies/session
+PASS: PUT blocked before dependencies/session
+UC111 disabled secretary handler: 3 PASS / 0 FAIL; no DB/SMTP/SIF
+UC111 student portal evidence offline: 41 PASS / 0 FAIL; no DB/HTTP/SMTP.
+CourseRegistrationPriceGuard: 33 offline checks PASS
+UC020dBaseTariffProof: 19 PASS
+UC020dPricingRollback: 10 PASS
+UC020dUniquePromotionNote: 21 PASS
+[PASS] documentary type 5 can request provisional enrollment
+[PASS] documentary type 6 can request provisional enrollment
+[PASS] documentary type 7 can request provisional enrollment
+[PASS] documentary type 8 can request provisional enrollment
+[PASS] supported nonfractional WEB value no
+[PASS] supported nonfractional WEB value No
+[PASS] supported nonfractional WEB value NO
+[PASS] supported nonfractional WEB value 0
+[PASS] no novice discount value no
+[PASS] no novice discount value No
+[PASS] no novice discount value NO
+[PASS] no novice discount value 0
+[PASS] fractional or ambiguous checkout denied "yes"
+[PASS] fractional or ambiguous checkout denied "Yes"
+[PASS] fractional or ambiguous checkout denied "YES"
+[PASS] fractional or ambiguous checkout denied "1"
+[PASS] fractional or ambiguous checkout denied 1
+[PASS] fractional or ambiguous checkout denied true
+[PASS] fractional or ambiguous checkout denied ""
+[PASS] novice or ambiguous discount denied "yes"
+[PASS] novice or ambiguous discount denied "Yes"
+[PASS] novice or ambiguous discount denied "YES"
+[PASS] novice or ambiguous discount denied "1"
+[PASS] novice or ambiguous discount denied 1
+[PASS] novice or ambiguous discount denied true
+[PASS] novice or ambiguous discount denied ""
+[PASS] promotion or credit claim denied promocioAplicada
+[PASS] promotion or credit claim denied promocioATrobadaplicada
+[PASS] promotion or credit claim denied saldoSeleccionat
+[PASS] promotion or credit claim denied importSaldoSollicitat
+[PASS] other benefit cannot stack checkUSOC
+[PASS] other benefit cannot stack checkCarnet
+[PASS] other benefit cannot stack checkNovell
+[PASS] missing documentary selection 5
+[PASS] two documentary types selected 5
+[PASS] missing documentary selection 6
+[PASS] two documentary types selected 6
+[PASS] missing documentary selection 7
+[PASS] two documentary types selected 7
+[PASS] missing documentary selection 8
+[PASS] two documentary types selected 8
+[PASS] unrecognized sensitive category 0
+[PASS] unrecognized sensitive category 1
+[PASS] unrecognized sensitive category 2
+[PASS] unrecognized sensitive category 3
+[PASS] unrecognized sensitive category 4
+[PASS] unrecognized sensitive category 9
+[PASS] unrecognized sensitive category 15
+[PASS] credit application denied
+[PASS] non-scalar USOC claim denied
+[PASS] malformed fraction claim denied
+UC020b pending selection guard: 51 PASS / 0 FAIL
+[PASS] empty
+[PASS] missing
+[PASS] array
+[PASS] malformed
+[PASS] zero-padded
+[PASS] decimal
+[PASS] scientific
+[PASS] negative
+[PASS] zero-int
+[PASS] zero-string
+[PASS] AP
+[PASS] CJ
+[PASS] type3
+[PASS] USOC
+[PASS] type5
+[PASS] type6
+[PASS] type7
+[PASS] type8
+[PASS] type15
+[PASS] type99
+[PASS] normalized type guarded before DB; postprice mutex released before IDPAG/SMTP
+UC-020b admission: 20 cases, 0 failures
+PASS: valid student document 0
+PASS: valid student document 1
+PASS: valid student document 2
+PASS: valid student document 3
+PASS: valid student document 4
+PASS: valid student document 5
+PASS: valid student document 6
+PASS: valid student document 7
+PASS: valid student document 8
+PASS: valid student document 9
+PASS: valid student document 10
+PASS: valid student document 11
+PASS: canonical document number matches WEB text_maj and UC107
+PASS: canonical issuers exposed to the forms
+PASS: issuer list has sequential indexes
+PASS: academic issuer catalog covers all ISO-3166-1 countries and territories
+PASS: academic-only ISO issuer included: AX
+PASS: academic-only ISO issuer accepted and normalized: AX/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: AX/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: AX/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: BL
+PASS: academic-only ISO issuer accepted and normalized: BL/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: BL/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: BL/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: EH
+PASS: academic-only ISO issuer accepted and normalized: EH/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: EH/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: EH/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: GF
+PASS: academic-only ISO issuer accepted and normalized: GF/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: GF/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: GF/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: GP
+PASS: academic-only ISO issuer accepted and normalized: GP/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: GP/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: GP/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: MF
+PASS: academic-only ISO issuer accepted and normalized: MF/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: MF/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: MF/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: MQ
+PASS: academic-only ISO issuer accepted and normalized: MQ/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: MQ/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: MQ/ALTRE_ACREDITATIU
+PASS: academic-only ISO issuer included: SJ
+PASS: academic-only ISO issuer accepted and normalized: SJ/PASSAPORT
+PASS: academic-only ISO issuer accepted and normalized: SJ/DOC_ID_ESTRANGER
+PASS: academic-only ISO issuer accepted and normalized: SJ/ALTRE_ACREDITATIU
+PASS: invalid issuer excluded: QU
+PASS: invalid issuer rejected: QU
+PASS: invalid issuer excluded: XB
+PASS: invalid issuer rejected: XB
+PASS: invalid issuer excluded: XU
+PASS: invalid issuer rejected: XU
+PASS: invalid issuer excluded: XN
+PASS: invalid issuer rejected: XN
+PASS: invalid issuer excluded: XG
+PASS: invalid issuer rejected: XG
+PASS: invalid issuer excluded: XX
+PASS: invalid issuer rejected: XX
+PASS: invalid issuer excluded: ZZ
+PASS: invalid issuer rejected: ZZ
+PASS: invalid issuer excluded:
+PASS: invalid issuer rejected:
+PASS: invalid student document 0
+PASS: invalid student document 1
+PASS: invalid student document 2
+PASS: invalid student document 3
+PASS: invalid student document 4
+PASS: invalid student document 5
+PASS: invalid student document 6
+PASS: invalid student document 7
+PASS: invalid student document 8
+PASS: invalid student document 9
+PASS: invalid student document 10
+PASS: invalid student document 11
+PASS: invalid student document 12
+PASS: invalid student document 13
+PASS: invalid student document 14
+PASS: invalid student document 15
+PASS: invalid student document 16
+PASS: invalid student document 17
+PASS: invalid student document 18
+PASS: invalid student document 19
+PASS: invalid student document 20
+PASS: invalid student document 21
+PASS: invalid student document 22
+PASS: invalid student document 23
+PASS: invalid student document 24
+Course registration price wiring: 39 checks PASS (static; not MySQL/E2E)
+UC020dBaseTariffWiring: 27 structural PASS; MySQL NOT EXECUTED
+UC111 portal WEB boundary static: 20 PASS / 0 FAIL; no DB/HTTP.
+UC111 consolidated offline execution complete; no schema, live transport or operational activation.
