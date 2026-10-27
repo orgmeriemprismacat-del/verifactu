@@ -42,6 +42,31 @@
         "failures": 0,
         "tool": "php -l PHP 8.4.24"
       }
+    },
+    "composed_local_smoke": {
+      "owner_pr": 1362,
+      "owner_head_seen": "53e17f82fc279b541ae4863901fe1724df65154d",
+      "owner_policy_blob": "f5d9172e6ea0e3d789aee0f0f338f5c5c199592f",
+      "setup": "Temporary isolated overlay of exact UC-078 policy blob onto the UC-080 local subset, restored to original main policy afterward; neither branch modified.",
+      "result": {
+        "document_access_runner": "PASS 17/17",
+        "format_and_binding_smoke": "PASS 4/4 (PDF, XML, QR, mismatched document UUID)",
+        "php_lint": "PASS"
+      },
+      "limits": "Not a combined GitHub checkout; PR #1362 is open/draft and its head may change; no MySQL/HTTP."
+    },
+    "ci": {
+      "run_id": 40444777420,
+      "job_id": 121993328170,
+      "workflow": "UC-080 signed document access and durable audit (offline)",
+      "status": "failure",
+      "executed_steps": [],
+      "classification": "CI INFRASTRUCTURE BLOCKED - NO PHP ASSERTIONS EXECUTED",
+      "concurrent_comparison": {
+        "workflow": "UC-036 document ID and PAY manifest",
+        "run_id": 40444777548,
+        "observed_steps": []
+      }
     }
   },
   "exact_blobs": {
@@ -56,7 +81,7 @@
   },
   "non_executed": [
     "Full native private repository checkout",
-    "Actual GitHub Actions on PR head",
+    "Actual GitHub Actions PHP tests (workflow attempted but job steps=[])",
     "PDO MySQL 8 or SQLite real database integration",
     "HTTP signed request with real HMAC and browser actor scopes",
     "Real external recipient/group/enterprise ACL",
