@@ -18,6 +18,8 @@
     const detail = document.getElementById('detail');
     const alertBox = document.getElementById('alert');
     let currentIncidentId = null;
+    let currentIncidentVersion = null;
+    let detailLoadSerial = 0;
     const atomicRecovery = app.dataset.atomicRecovery === '1';
     let commandBlocked = atomicRecovery;
     let atomicPending = null;
@@ -133,7 +135,15 @@
     }
 
     async function loadDetail(id) {
+        const serial = ++detailLoadSerial;
+        currentIncidentVersion = null;
         const response = await call({action: 'view', incident_id: Number(id)});
+        if (serial !== detailLoadSerial) return;
+        if (Number(response.incident?.ID) !== Number(id)
+            || !/^[a-f0-9]{64}$/.test(response.version || '')) {
+            throw new Error('No s’ha pogut verificar la versió de la incidència. Torna-la a carregar.');
+        }
+        currentIncidentVersion = response.version;
         const incident = response.incident || {};
         const actions = Array.isArray(response.actions) ? response.actions : [];
         currentIncidentId = Number(id);
@@ -216,8 +226,12 @@
     }
 
     function operationBase(action) {
+        if (action !== 'open' && !currentIncidentVersion) {
+            throw new Error('Torna a carregar la incidència abans de fer una acció.');
+        }
         const operationId = uid();
         return {
+            ...(action === 'open' ? {} : {expected_version: currentIncidentVersion}),
             action,
             incident_id: currentIncidentId,
             correlation_id: operationId,
@@ -249,6 +263,8 @@
     document.getElementById('close-detail').addEventListener('click', () => {
         detail.classList.add('hidden');
         currentIncidentId = null;
+        currentIncidentVersion = null;
+        ++detailLoadSerial;
     });
 
     async function checkAtomicStatus(announce = true) {

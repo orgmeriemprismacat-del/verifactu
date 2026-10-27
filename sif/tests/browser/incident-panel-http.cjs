@@ -149,6 +149,37 @@ const check = async (name, fn) => {await fn(); passed++; console.log('PASS ' + n
             assert.equal(result.body.incident.ESTAT, 'OPEN');
             assert.equal(result.body.actions.length, 5);
         });
+        await check('panel requires the viewed version for a new mutation', async () => {
+            const result=await send(manager,csrf,{action:'assign',incident_id:id,
+                assignee_id:'synthetic-staff',reason_code:'TRIAGE',
+                correlation_id:randomUUID(),idempotency_key:randomUUID()});
+            assert.equal(result.status,422);
+            assert.equal((await send(manager,csrf,{action:'view',incident_id:id})).body.actions.length,5);
+        });
+        await check('stale browser decision conflicts until explicit refresh', async () => {
+            const viewed=(await send(manager,csrf,{action:'view',incident_id:id})).body;
+            const evidence={action:'evidence',incident_id:id,expected_version:viewed.version,
+                reason_code:'NEW_INFORMATION',evidence:{reference:'other-manager-proof'},
+                correlation_id:randomUUID(),idempotency_key:randomUUID()};
+            assert.equal((await send(manager,csrf,evidence)).status,200);
+            assert.equal((await send(manager,csrf,evidence)).body.reused,true);
+            await page.locator('#assign-form [name=assignee_id]').fill('stale-tab-manager');
+            await page.locator('#assign-form button').click();
+            await page.waitForFunction(()=>document.querySelector('#alert').textContent.includes('Incident changed'));
+            assert.equal(await page.locator('#assign-form [name=assignee_id]').inputValue(),'stale-tab-manager');
+            assert.equal((await send(manager,csrf,{action:'view',incident_id:id})).body.actions.length,6);
+            await Promise.all([
+                page.waitForResponse(r=>r.url()===origin+endpoint && r.request().postDataJSON()?.action==='view'),
+                page.locator('#refresh').click()
+            ]);
+            await page.waitForLoadState('networkidle');
+            await page.locator('#assign-form [name=assignee_id]').fill('refreshed-tab-manager');
+            await page.locator('#assign-form button').click();
+            await page.waitForFunction(()=>document.querySelector('#alert').textContent==='Assignació registrada.');
+            const current=(await send(manager,csrf,{action:'view',incident_id:id})).body;
+            assert.equal(current.incident.ASSIGNED_TO,'refreshed-tab-manager');
+            assert.equal(current.actions.length,7);
+        });
         await check('reader sees journal without idempotency keys or hashes', async () => {
             const result = await send(reader, readerCsrf, {action:'view',incident_id:id});
             assert.equal(result.status, 200);

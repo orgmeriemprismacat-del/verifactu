@@ -150,6 +150,11 @@ final class InvoicePayloadValidator
 
         $this->assertLineTotalsMatchHeader($payload);
 
+        // UC-088: a builder may omit per-line identity because this payload is
+        // already one document. Explicit identities must never be ignored or
+        // silently replaced with the header/runtime issuer during freezing.
+        MultiConceptInvoiceDecisionService::assertSingleDocument($payload);
+
         return $payload;
     }
 

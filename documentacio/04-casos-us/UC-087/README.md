@@ -1,4 +1,4 @@
-> **CONTINUACIÓ UC087/UC130 · 27/10/2026:** [dossier41](41-document-academic-uc130-2026-10-27.md). Tipus i país emissor al snapshot CURS i revalidació exacta dels tres camps en reintents UC130; legacy preservat. Implementat en branca, 60 tests Python de fonts/models PASS; natives/BD/entorn ajornats. La base #1307 és integrada a main; nou increment pendent de la seva PR. UC088 al seu front, IDOtro OFF.
+> **CONTINUACIÓ UC087/UC130 · 27/10/2026:** [dossier41](41-document-academic-uc130-2026-10-27.md). Tipus i país emissor al snapshot CURS i revalidació exacta dels tres camps en reintents UC130; legacy preservat. Implementat en branca, 60 tests Python de fonts/models PASS; natives/BD/entorn ajornats. La base #1307 és integrada a main; nou increment pendent de la seva PR. UC088 integrada per #1349, IDOtro OFF.
 
 # UC-087 · Identificació del receptor fiscal (NIF/IDOtro)
 

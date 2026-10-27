@@ -31,7 +31,13 @@ check('real PHP runner binds selected 702',test.includes('real binder accepts on
 check('runner confirms no fiscal assignment for 701 or 703',test.includes('unselected 701/703 never become payable'));
 check('runner rejects prior invoices even on unselected',test.includes('prior invoice on unselected'));
 check('runner rejects inference from PAYER',test.includes('unselected garbage recipient'));
-check('old reader is still fail closed until adapted, not silently wired',
-  oldReader.includes("'BILLING_RECIPIENT'") && !oldReader.includes('fromSelectedUnbilledScope('));
+check('strict reader and explicit selected mode remain separate',
+  oldReader.includes('return $this->lockCompleteScope($db, $uuidOperation, $idpag, null, null);')
+  && oldReader.includes('public function lockSelectedFirstPaymentScope(')
+  && oldReader.includes("$selectedIds === null ? ['BILLING_RECIPIENT'] : ['BILLING_RECIPIENT', 'PAYER'], true)"));
+check('selected reader verifies fiscal ownership before the selected planner',
+  oldReader.includes('$fiscalKey !== $selectedRecipient')
+  && oldReader.includes('Selected PACK enrollment does not have verified fiscal recipient party')
+  && oldReader.includes('PackRecipientPaymentSlicePlanner::fromSelectedUnbilledScope('));
 check('pure factory never touches bank, SQL or issuer',!/->prepare\(|INSERT INTO|->commit\(|curl_exec\(|RedsysClient/.test(planner));
 console.log('UC088 selected first split while other recipient not known: '+n+'/'+n+' PASS (native PHP/SQL not run).');

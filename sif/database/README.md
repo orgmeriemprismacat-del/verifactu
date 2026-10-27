@@ -1,5 +1,7 @@
 # Persistència del SIF
 
+**UC-088 (27/10/2026):** migració additiva `2026_10_27_000001_add_recipient_scoped_checkout.sql`, provada només sobre MySQL sintètic local. Separa el binding fiscal per línia (`commercial_operation_line_recipient`) dels participants i persisteix cada intent independent/resultat atòmic (`shared_recipient_payment_request`). [Contracte i evidència](../../documentacio/04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Cap migració aplicada al hosting.
+
 **Auditoria física i lògica amb quatre exports DEV:** [mapa transversal incloses `gestio_dev`, `notificacions` i la deriva UC-010](../../documentacio/05-bases-de-dades/MAPA-RELACIONS-4-BD-DEV-2026-10-11.md). `sif_dev` exportada registra 58/60 migracions del tall; NO fer bootstrap en aquest esquema no buit.
 
 **Diccionari funcional de les 89 taules:** [què fa cadascuna, com s'enllaça i quina migració la crea](../../documentacio/05-bases-de-dades/DICCIONARI-FUNCIONAL-SIF-DEV-2026-10-11.md). [Bootstrap phpMyAdmin només per a `sif_dev` completament buida](bootstrap/sif_dev_full_2026-10-11.sql). **No executar en BDs amb dades ni interpretar el document com a estat desplegat.**

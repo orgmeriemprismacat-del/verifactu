@@ -196,6 +196,7 @@ final class PaymentRepository
 
     public function createPayment(\PDO $db, array $payload): array
     {
+        (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db, $payload);
         // Includes canonical issuers and credit compensation that call the
         // repository directly instead of the generic PaymentService facade.
         \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$payload);
@@ -343,7 +344,11 @@ final class PaymentRepository
         }
 
         $providerRef = trim((string) ($payload['provider_ref'] ?? ''));
-        if ($providerRef !== '') {
+        // UC-029a stores UUID_CREDIT here as provenance. A credit may fund
+        // several distinct orders; it is not a unique external receipt.
+        $creditCompensation = ($payload['movement_type'] ?? null) === 'COMPENSATION'
+            && ($payload['method'] ?? null) === 'COMPENSACIO';
+        if ($providerRef !== '' && !$creditCompensation) {
             $receipts[] = [
                 'key' => 'PROVIDER_REF|' . $providerRef,
                 'aliases' => ['PROVIDER_REF|' . $providerRef],

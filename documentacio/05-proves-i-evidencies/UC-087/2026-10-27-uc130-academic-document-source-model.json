@@ -1,19 +1,19 @@
 {
   "date": "2026-10-27",
-  "base": "1597450897953a9b8f4252aebec943292a21376b",
+  "base": "48cd7d634a67a2279645f9f2f78b033a6ce5272c",
   "kind": "Python source/independent-model checks only; no PHP/Node/native SQL/browser execution",
   "suites": [
     {
       "script": "sif/tests/uc087_uc130_academic_document_source_model.py",
       "exit_code": 0,
       "tests": 9,
-      "output": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.006s\n\nOK\n"
+      "output": ".........\n----------------------------------------------------------------------\nRan 9 tests in 0.005s\n\nOK\n"
     },
     {
       "script": "sif/tests/uc087_participant_capacity_source_model.py",
       "exit_code": 0,
       "tests": 9,
-      "output": "test_fiscal_limits_and_historical_schema_remain_separate (__main__.CapacitySourceModel.test_fiscal_limits_and_historical_schema_remain_separate) ... ok\ntest_guard_is_capacity_only_and_select_only (__main__.CapacitySourceModel.test_guard_is_capacity_only_and_select_only) ... ok\ntest_incomplete_replay_party_insert_is_also_guarded (__main__.CapacitySourceModel.test_incomplete_replay_party_insert_is_also_guarded) ... ok\ntest_migration_metadata_model_never_narrows_or_reclassifies (__main__.CapacitySourceModel.test_migration_metadata_model_never_narrows_or_reclassifies) ... ok\ntest_migration_only_widens_shared_column (__main__.CapacitySourceModel.test_migration_only_widens_shared_column) ... ok\ntest_new_operation_hooks_precede_insert (__main__.CapacitySourceModel.test_new_operation_hooks_precede_insert) ... ok\ntest_pack_and_privacy_contracts_do_not_become_academic_fallbacks (__main__.CapacitySourceModel.test_pack_and_privacy_contracts_do_not_become_academic_fallbacks) ... ok\ntest_preflight_model_prevents_first_write (__main__.CapacitySourceModel.test_preflight_model_prevents_first_write) ... ok\ntest_role_capacity_and_unicode_characters (__main__.CapacitySourceModel.test_role_capacity_and_unicode_characters) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.002s\n\nOK\n"
+      "output": "test_fiscal_limits_and_historical_schema_remain_separate (__main__.CapacitySourceModel.test_fiscal_limits_and_historical_schema_remain_separate) ... ok\ntest_guard_is_capacity_only_and_select_only (__main__.CapacitySourceModel.test_guard_is_capacity_only_and_select_only) ... ok\ntest_incomplete_replay_party_insert_is_also_guarded (__main__.CapacitySourceModel.test_incomplete_replay_party_insert_is_also_guarded) ... ok\ntest_migration_metadata_model_never_narrows_or_reclassifies (__main__.CapacitySourceModel.test_migration_metadata_model_never_narrows_or_reclassifies) ... ok\ntest_migration_only_widens_shared_column (__main__.CapacitySourceModel.test_migration_only_widens_shared_column) ... ok\ntest_new_operation_hooks_precede_insert (__main__.CapacitySourceModel.test_new_operation_hooks_precede_insert) ... ok\ntest_pack_and_privacy_contracts_do_not_become_academic_fallbacks (__main__.CapacitySourceModel.test_pack_and_privacy_contracts_do_not_become_academic_fallbacks) ... ok\ntest_preflight_model_prevents_first_write (__main__.CapacitySourceModel.test_preflight_model_prevents_first_write) ... ok\ntest_role_capacity_and_unicode_characters (__main__.CapacitySourceModel.test_role_capacity_and_unicode_characters) ... ok\n\n----------------------------------------------------------------------\nRan 9 tests in 0.003s\n\nOK\n"
     },
     {
       "script": "sif/tests/uc087_usoc_participant_replay_source_model.py",
@@ -47,7 +47,7 @@
     "sif/src/Service/Uc130CourseCheckoutConsumer.php": "40ed8dcffb6e442f7edc48b2c3e1d02ac9874a0eb722821a7308c2cb05a9b213",
     "sif/src/Service/RedsysCoursePaymentIntentService.php": "717e76f01d66d11d9b700aa34fe4a172991f9c1e51f4e95aed6c76f9e0f170c6",
     "sif/src/Aeat/AeatRecipientCountryCatalog.php": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
-    "sif/config/pay-domain-deployment.json": "f231096dc02af6a08a01d4bec2134657c7774e6833e500924435b99d425422b4",
+    "sif/config/pay-domain-deployment.json": "18305584ea40ca6c3bf00737ab20f48b545ffd723d8fd329d7fa08c7c0662053",
     "web/inc/Uc087StudentDocument.php": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
     "sif/tests/run-uc130-owner-consumer-mysql.php": "05766249924066d3ad8440f3c224cbe71de14429f10dae2f14b30bb146f77060",
     "sif/tests/run-uc087-uc130-academic-document-no-db.php": "b32b7a1e165449755757eb41a4cb45a8a56d2eb698571e96eb22604f54ef0ada",
@@ -59,7 +59,7 @@
     "sif/src/Service/Uc130CourseCheckoutConsumer.php": "40ed8dcffb6e442f7edc48b2c3e1d02ac9874a0eb722821a7308c2cb05a9b213",
     "sif/src/Service/RedsysCoursePaymentIntentService.php": "717e76f01d66d11d9b700aa34fe4a172991f9c1e51f4e95aed6c76f9e0f170c6",
     "sif/src/Aeat/AeatRecipientCountryCatalog.php": "5fafb57a17ceaa785bf206d4ab46cdb4f761121fe5513fa11d0910ecefb3ad9e",
-    "sif/config/pay-domain-deployment.json": "f231096dc02af6a08a01d4bec2134657c7774e6833e500924435b99d425422b4",
+    "sif/config/pay-domain-deployment.json": "18305584ea40ca6c3bf00737ab20f48b545ffd723d8fd329d7fa08c7c0662053",
     "web/inc/Uc087StudentDocument.php": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
     "sif/tests/run-uc130-owner-consumer-mysql.php": "05766249924066d3ad8440f3c224cbe71de14429f10dae2f14b30bb146f77060",
     "sif/tests/run-uc087-uc130-academic-document-no-db.php": "b32b7a1e165449755757eb41a4cb45a8a56d2eb698571e96eb22604f54ef0ada",
@@ -74,5 +74,7 @@
     "sif/tests/run-uc087-uc130-academic-document-mysql.php"
   ],
   "native_runtime_verified": false,
-  "deployed": false
+  "deployed": false,
+  "initial_base": "1597450897953a9b8f4252aebec943292a21376b",
+  "uc088_integrated_merge": "0250a89b0a23af2a9180bfdfd51030052afe4d4a"
 }
