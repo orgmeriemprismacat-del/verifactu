@@ -902,6 +902,11 @@ class DescompteGrup {
 		if ($this->groupEnrollmentCommitted) {
 			throw new DomainException('UC118_GROUP_ENROLLMENT_ALREADY_COMMITTED');
 		}
+		// The UC091 frozen quote and WEB/SIF payloads cap groups at 2,000.
+		// Reject BEFORE mutating the session rather than failing at checkout.
+		if (count($this->dadesGrup) >= 2000) {
+			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
+		}
 		$document = strtoupper(trim((string) $dni));
 		if ($document === '') {
 			throw new InvalidArgumentException('UC118_GROUP_MEMBER_DOCUMENT_REQUIRED');
@@ -1285,6 +1290,9 @@ class DescompteGrup {
 		if ($numAlumnes < 3) {
 			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
 		}
+		if ($numAlumnes > 2000) {
+			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
+		}
 		// La tarifa de la pantalla anterior podia ser d'una altra edicio.
 		// El resum constitueix la proposta de l'edicio escollida: llegim
 		// les dades comercials autoritatives abans de mostrar-les. Només
@@ -1602,6 +1610,9 @@ class DescompteGrup {
 		if ($numAlumnes < 3) {
 			// UC-118: el minim comercial es comprova tambe al servidor, abans de BD/IDPAG/SMTP.
 			throw new InvalidArgumentException('GRUP requereix almenys tres participants');
+		}
+		if ($numAlumnes > 2000) {
+			throw new InvalidArgumentException('UC118_GROUP_MEMBER_LIMIT_EXCEEDED');
 		}
 		// La composicio ha de coincidir amb la vista confirmada. Es
 		// captura abans de les normalitzacions Text del legacy.
