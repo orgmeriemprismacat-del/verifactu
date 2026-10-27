@@ -19,6 +19,9 @@ final class PackBillingConfirmationPolicy
         // silently discard a newly supplied per-receiver payment scope.
         // The separate DS_ORDER/UUID_PAYMENT writer is not connected.
         if (is_array($raw)) {
+            // Detect unsupported selections even under nested PAY metadata;
+            // the ordinary PACK writer must not discard a recipient map.
+            SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($raw);
             foreach (['recipient_payment_scope', 'confirmed_recipient_payment_scope',
                       'selected_inscription_ids', 'recipient_key'] as $field) {
                 if (array_key_exists($field, $raw)) {
