@@ -21,6 +21,7 @@ on:
       - 'sif/config/pay-domain-deployment.json'
       - 'sif/config/pay-web-dependencies.json'
       - 'sif/scripts/build-pay-dev-overlay.cjs'
+      - 'web/tests/pay_domain_release_safety_test.cjs'
       - 'web/inc/GroupedPaymentAccessToken.php'
       - 'web/inc/GroupedPaymentLegacyCompatibility.php'
       - 'web/inc/GroupedPaymentTokenPolicy.php'
