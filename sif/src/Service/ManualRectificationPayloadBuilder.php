@@ -77,6 +77,7 @@ final class ManualRectificationPayloadBuilder
                 $input['fiscal_year'] ?? $input['year'] ?? null
             ),
             'type' => strtoupper($this->optionalString($input, ['type', 'tipus_factura'], 'R1')),
+            'operation_date' => $this->originalOperationDate($invoice, $originalAeat),
             'source_channel' => 'INTRANET',
             'source_type' => 'RECTIFICATIVA',
             'created_by' => $this->optionalString($input, ['created_by', 'user', 'usuari']),
@@ -137,6 +138,38 @@ final class ManualRectificationPayloadBuilder
         }
 
         return $payload;
+    }
+
+    private function originalOperationDate(array $invoice, ?array $originalAeat): string
+    {
+        $normalize = static function (mixed $value): string {
+            if (!is_string($value) || trim($value) === '') {
+                throw SifException::validation('Original operation date is unavailable');
+            }
+            $value = trim($value);
+            foreach (['!d-m-Y','!Y-m-d','!Y-m-d H:i:s','!Y-m-d H:i:s.u'] as $format) {
+                $date = \DateTimeImmutable::createFromFormat($format,$value);
+                $errors = \DateTimeImmutable::getLastErrors();
+                if ($date !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                    return $date->format('Y-m-d');
+                }
+            }
+            throw SifException::validation('Original operation date is invalid');
+        };
+        $stored = $invoice['DATA_OPERACIO'] ?? null;
+        if ($originalAeat !== null) {
+            $record = $this->officialOriginalRecord($originalAeat);
+            // An omitted FechaOperacion on the original represents its issue date.
+            // Never substitute the new rectification's date or client input.
+            $source = array_key_exists('FechaOperacion',$record)
+                ? $record['FechaOperacion'] : ($record['IDFactura']['FechaExpedicionFactura'] ?? null);
+            $date = $normalize($source);
+            if ($stored !== null && $stored !== '' && $normalize($stored) !== $date) {
+                throw SifException::conflict('Stored operation date differs from immutable original AEAT');
+            }
+            return $date;
+        }
+        return $normalize($stored !== null && $stored !== '' ? $stored : ($invoice['DATA_EMISSIO'] ?? null));
     }
 
     private function rectificationSnapshot(

@@ -31,6 +31,19 @@ final class RedsysPackPaymentIntentService
             fn():array=>$this->createInternal($db,$input));
     }
 
+    /** Separate UC-088 command; the legacy create() keeps rejecting selectors. */
+    public function createRecipientScoped(\PDO $db, array $input, array $authoritativeSnapshot): array
+    {
+        if (($input['source_type'] ?? null) !== 'PACK') {
+            throw SifException::validation('PACK recipient intent requires source_type PACK');
+        }
+        return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag(
+            $db, $input['idpag'] ?? null,
+            fn (): array => (new SharedRecipientPaymentIntentService($this->intents))
+                ->create($db, $input, $authoritativeSnapshot)
+        );
+    }
+
     private function createInternal(\PDO $db,array $input): array
     {
         $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
@@ -70,6 +83,7 @@ final class RedsysPackPaymentIntentService
         // F-01 / DEC-UC088: PAY cannot inject per-inscription fiscal
         // recipients. One verified fiscal recipient is bound to each CHARGE.
         // Mixed recipients require distinct payments, not a shared intent.
+        SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, 'PACK');
         self::assertNoUntrustedFiscalRecipients($snapshot);
         $pack = $snapshot['pack'] ?? null;
         if (!is_array($pack)) {

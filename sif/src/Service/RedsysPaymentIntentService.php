@@ -294,6 +294,29 @@ final class RedsysPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
+        $snapshot = $input['snapshot'] ?? null;
+        if (is_array($snapshot) && array_key_exists('recipient_scoped_protocol', $snapshot)) {
+            throw SifException::conflict('Recipient-scoped bank intent requires its dedicated SIF command owner');
+        }
+        return $this->createInternal($db, $input, false);
+    }
+
+    /** The dedicated UC-088 owner already holds the full commercial lock. */
+    public function createRecipientScoped(\PDO $db, array $input): array
+    {
+        $runtime = new RecipientScopedPaymentRuntimePolicy();
+        $runtime->assertEnabled();
+        $runtime->assertDatabase($db);
+        if (!$db->inTransaction()
+            || ($input['snapshot']['recipient_scoped_protocol'] ?? null) !== 'UC088_V1'
+            || !in_array($input['source_type'] ?? null, ['PACK', 'GRUP'], true)) {
+            throw SifException::conflict('Recipient bank intent requires a locked canonical UC-088 command');
+        }
+        return $this->createInternal($db, $input, true);
+    }
+
+    private function createInternal(\PDO $db, array $input, bool $recipientScoped): array
+    {
         $snapshot = $input['snapshot'] ?? [];
         if (!is_array($snapshot) || $snapshot === []) {
             throw SifException::validation('Redsys payment intent snapshot is required');
@@ -336,7 +359,7 @@ final class RedsysPaymentIntentService
         if ($sourceType === 'CURS') {
             $this->courseSnapshots->validate($snapshot, $idpag, $sourceId, $expectedAmount);
         } elseif ($sourceType === 'PACK') {
-            $this->validatePackSnapshot($snapshot, $idpag, $sourceId, $expectedAmount);
+            $this->validatePackSnapshot($snapshot, $idpag, $sourceId, $expectedAmount, $recipientScoped);
         } elseif ($sourceType === 'REGAL') {
             $this->validateGiftSnapshot($db, $snapshot, $sourceId, $expectedAmount);
         }
@@ -363,6 +386,16 @@ final class RedsysPaymentIntentService
             'created_by' => isset($input['created_by']) ? trim((string) $input['created_by']) : null,
             'expires_at' => isset($input['expires_at']) ? trim((string) $input['expires_at']) : null,
         ];
+        if ($recipientScoped) {
+            // Validate the exact downstream worker/status/document contract
+            // with the real generated bank identity BEFORE its first INSERT.
+            RecipientScopedReceiptEvidence::frozenScope([
+                'UUID_INTENT' => $intent['uuid_intent'], 'DS_ORDER' => $intent['ds_order'],
+                'SOURCE_TYPE' => $sourceType, 'SOURCE_ID' => $sourceId, 'IDPAG' => $idpag,
+                'EXPECTED_AMOUNT' => $expectedAmount, 'CURRENCY' => $currency,
+                'TERMINAL' => $terminal, 'EXPIRES_AT' => $intent['expires_at'],
+            ], $snapshot);
+        }
         if ($intent['source_type'] === 'REGAL' && !ctype_digit($intent['source_id'])) {
             throw SifException::validation('Redsys gift payment intent source ID must be numeric');
         }
@@ -606,7 +639,8 @@ final class RedsysPaymentIntentService
         array $snapshot,
         ?int $idpag,
         string $sourceId,
-        string $expectedAmount
+        string $expectedAmount,
+        bool $recipientScoped = false
     ): void {
         if ($idpag === null) {
             throw SifException::validation('Redsys pack payment intent requires IDPAG');
@@ -692,7 +726,7 @@ final class RedsysPaymentIntentService
         $sumAmount = intdiv($sumCents, 100)
             . '.'
             . str_pad((string) ($sumCents % 100), 2, '0', STR_PAD_LEFT);
-        if ((new SharedReceiptRuntimePolicy())->enabled()) {
+        if ($recipientScoped || (new SharedReceiptRuntimePolicy())->enabled()) {
             if ($this->amount($expectedAmount) !== $expectedAmount
                 || $this->centsExact($expectedAmount) > $sumCents) {
                 throw SifException::conflict('PACK fractional receipt exceeds frozen full contract');

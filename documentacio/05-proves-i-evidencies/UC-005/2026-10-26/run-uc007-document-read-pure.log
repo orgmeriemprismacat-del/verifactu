@@ -1,0 +1,9 @@
+[PASS] A-R1-R2 retains direct relation and resolves ancestors
+[PASS] cyclic ancestry terminates without duplicate inherited relations
+[PASS] multiple originals both contribute relations
+[PASS] full fiscal family returns both generations from original
+[PASS] PDF job state remains authoritative over old custodied document
+[PASS] custodied PDF without job reports READY without enqueue
+[PASS] missing PDF and job report NOT_ENQUEUED
+[PASS] reconciliation payment read remains available
+UC-007 document read: 8/8 passed

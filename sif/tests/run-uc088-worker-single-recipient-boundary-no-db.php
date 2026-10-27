@@ -103,6 +103,34 @@ foreach (['billing_recipient', 'fiscal_recipient', 'recipient_key'] as $key) {
     $scope['items'][1]['inscription'][$key] = 'NIF:B22222222';
     $reject('nested inscription ' . $key, 409, $scope);
 }
+// Both shared sources must reject the same unsupported selection, even NULL.
+foreach (['PACK' => $normal, 'GRUP' => $group] as $type => $base) {
+    foreach ([
+        'recipient_payment_scope', 'confirmed_recipient_payment_scope',
+        'selected_inscription_ids', 'recipient_key', 'fiscal_recipients',
+        'billing_by_inscription', 'recipient_by_inscription',
+        'recipient_map', 'recipient_partitions', 'billing_recipients',
+    ] as $field) {
+        foreach (['root', 'scope', 'item', 'inscription'] as $location) {
+            $candidate = $base;
+            if ($location === 'root') $candidate[$field] = null;
+            if ($location === 'scope') {
+                $scopeKey = $type === 'PACK' ? 'confirmed_pack_scope' : 'confirmed_group_scope';
+                $candidate[$scopeKey][$field] = null;
+            }
+            if ($location === 'item') $candidate['items'][0][$field] = null;
+            if ($location === 'inscription') $candidate['items'][0]['inscription'][$field] = null;
+            $reject("{$type} {$location} null {$field}", 409, $candidate, $type);
+        }
+    }
+}
+foreach (['PACK' => $normal, 'GRUP' => $group] as $type => $base) {
+    foreach (['uc088_scope', 'recipient_scoped_protocol'] as $marker) {
+        $base[$marker] = 'UC088_V1';
+        $reject("{$type} legacy worker cannot interpret {$marker}", 409, $base, $type);
+        unset($base[$marker]);
+    }
+}
 $malformedInscription = $normal;
 $malformedInscription['items'][1]['inscription'] = 'invalid-scope';
 $reject('malformed nested inscription', 422, $malformedInscription);

@@ -1565,6 +1565,7 @@ final class CourseChangeCommandServiceTest
             ) . " LIMIT 1"
         )->fetchColumn();
 
+        $db->beginTransaction();
         (new EnrollmentFundMovementRepository(new UuidGenerator()))
             ->insertOrReuseExternalAllocation(
                 $db,
@@ -1583,6 +1584,7 @@ final class CourseChangeCommandServiceTest
                         . '|' . $suffix,
                 ]
             );
+        $db->commit();
     }
 
     private function insertInvoice(\PDO $db, int $idInsc): void

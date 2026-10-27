@@ -128,6 +128,7 @@ else {
 <?php } ?>
 <?php if (getenv('SIF_ENROLLMENT_CANCELLATION_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-baixa-sif.js?ver=1.0"></script>
+		<a href="/alumnes-baixa-sif.php">Gestionar una baixa</a>
 <?php } ?>
 <?php if (getenv('SIF_USOC_UI_ENABLED') === '1') { ?>
 		<script src="/js/alumnes-mostrar-alumne-usoc.js?ver=1.0"></script>

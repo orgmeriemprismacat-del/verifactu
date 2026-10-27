@@ -1,0 +1,146 @@
+[
+  {
+    "path": ".github/workflows/uc005-document-handoff.yml",
+    "blob": "a6437e8302be92f1db1b8f2c6d247307989d2b1b"
+  },
+  {
+    "path": ".github/workflows/uc005-money-boundaries.yml",
+    "blob": "cde225a11b57e2f387ff095c8692e2b919aa8c51"
+  },
+  {
+    "path": ".github/workflows/uc005-treatment-ui-offline.yml",
+    "blob": "4110bbc0d6656152fbd8636b174bb28d394a1a4c"
+  },
+  {
+    "path": ".github/workflows/uc074-rectification-snapshot.yml",
+    "blob": "94d70e5867924cd7899bd3237e5f476acdaaa1bf"
+  },
+  {
+    "path": "intranet/ajax/alumnes/sifRectificarFactura.php",
+    "blob": "57aa8b2a38938f0920d91536792174d1a2b8fe02"
+  },
+  {
+    "path": "intranet/factura-tractament.php",
+    "blob": "4da5e76a0cc4ac9a9d3fdeed38099c0b42cb27f3"
+  },
+  {
+    "path": "intranet/js/invoice-fiscal-case.js",
+    "blob": "d30317778c67d3b9a1c61075a4b43f791828e384"
+  },
+  {
+    "path": "intranet/js/invoice-treatment-review.js",
+    "blob": "8f1f40cf69353aca53c6059795328453a4a14d35"
+  },
+  {
+    "path": "intranet/tests/invoice-fiscal-case.test.cjs",
+    "blob": "cfb77f8325a121a24dc5b350a7584085acc5c1f9"
+  },
+  {
+    "path": "intranet/tests/invoice-treatment-workflow-browser.test.cjs",
+    "blob": "09e1d4dba95850eb4f240823ac0fe98665ae8872"
+  },
+  {
+    "path": "intranet/tests/test-invoice-fiscal-case-http.py",
+    "blob": "fcaeabd9f8fab902a8a38adf3dadc9d99d6dd017"
+  },
+  {
+    "path": "sif/public/api/factures/rectify.php",
+    "blob": "1ad7d9f3c1286d8cbdf212f5a407ad4ca8a09395"
+  },
+  {
+    "path": "sif/scripts/preview-manual-rectification.php",
+    "blob": "0c9abf3d57609c634eb81073ea21c55cd71847a9"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionApprovalService.php",
+    "blob": "75e25462aba9b5eb527b950d04ecf92426f75f10"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+    "blob": "861cd1e1778ab8b2438f126059d083dc73637cd7"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+    "blob": "3bf0b6ddc73e58d792ca929a63e88b7def5c7bbb"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionClassifier.php",
+    "blob": "8d9cda237e88a76a60534e3c06c0ead1fb371f5f"
+  },
+  {
+    "path": "sif/src/Service/InvoiceQueryService.php",
+    "blob": "0d681c99857e864a2f65644c710461189232d31a"
+  },
+  {
+    "path": "sif/src/Service/ManualRectificationPayloadBuilder.php",
+    "blob": "4d362803e3a07c6bf4c96b3bea9215f755df5d9b"
+  },
+  {
+    "path": "sif/src/Service/RectificationCommandService.php",
+    "blob": "eabc8eccf4ad7461b37bd013c854aaad087e185a"
+  },
+  {
+    "path": "sif/tests/Integration/FiscalCorrectionApprovalServiceTest.php",
+    "blob": "f893cc2e51ac9304c5ad19e4f62bf06ffc06772f"
+  },
+  {
+    "path": "sif/tests/Integration/RectificationCommandServiceTest.php",
+    "blob": "32b6043534cb4c75ad39360db9cb71837bedae79"
+  },
+  {
+    "path": "sif/tests/Support/RectificationCompositionFixture.php",
+    "blob": "a976059428355b0b3b44a137438453928c43d17f"
+  },
+  {
+    "path": "sif/tests/Support/RectificationIssuerMemoryFixture.php",
+    "blob": "bf2707d2474fadd2d203248def01b8c76af84199"
+  },
+  {
+    "path": "sif/tests/Unit/FiscalIssuerAddressSnapshotTest.php",
+    "blob": "1d2a3795caf5f98a579fd31c8c2d2bbc06d4e181"
+  },
+  {
+    "path": "sif/tests/run-uc005-approved-context-no-db.php",
+    "blob": "705824bb9b1ef0044b8b047d3221a331b72b1fd5"
+  },
+  {
+    "path": "sif/tests/run-uc005-confirm-path-no-db.php",
+    "blob": "e907534c2bf719c3afe13eb93d8c80ba34cf43f9"
+  },
+  {
+    "path": "sif/tests/run-uc005-document-handoff-no-db.php",
+    "blob": "827cd6699e63ec4d4d75df932a12d8b698c4deb8"
+  },
+  {
+    "path": "sif/tests/run-uc005-fiscal-lines-proxy-no-db.php",
+    "blob": "f1203589f766dbe9980ac1797b02cae5db75993a"
+  },
+  {
+    "path": "sif/tests/run-uc005-original-operation-date-no-db.php",
+    "blob": "7767cdd9c72f4b1f3ef1536a6febfdc2ac05359a"
+  },
+  {
+    "path": "sif/tests/run-uc005-recipient-composition-no-db.php",
+    "blob": "f6a8bbc9f317692abbc9269c6095fb2c7dd4ed5f"
+  },
+  {
+    "path": "sif/tests/run-uc074-approval-snapshot-no-db.php",
+    "blob": "53446f632cfbc01e828a139067b574480a12c562"
+  },
+  {
+    "path": "sif/tests/run-uc074-case-executor-no-db.php",
+    "blob": "c4ee22ed45e85da2f96fa8ad8b49fc708c415273"
+  },
+  {
+    "path": "sif/tests/run-uc074-case-source-no-db.php",
+    "blob": "8f15b7066dd829d55fc56a10c073503a640d2531"
+  },
+  {
+    "path": "sif/tests/run-uc074-recipient-proposal-no-db.php",
+    "blob": "50a613f873f51fdbd3a7da718e15a1606029864e"
+  },
+  {
+    "path": "sif/tests/run-uc074-rectification-snapshot-no-db.php",
+    "blob": "361799a9a6eb7d41ed9dd28ef6ce6486a56abeac"
+  }
+]

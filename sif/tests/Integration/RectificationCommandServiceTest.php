@@ -80,16 +80,23 @@ final class RectificationCommandServiceTest
         Assert::same('COMMITTED', (string) $db->query(
             'SELECT STATUS FROM operational_event WHERE OPERATION_TYPE = "RECTIFICATION" LIMIT 1'
         )->fetchColumn());
-        Assert::same(3, (int) $db->query(
+        Assert::same(2, (int) $db->query(
             'SELECT COUNT(*) FROM document_job WHERE STATUS = "PENDING"'
         )->fetchColumn());
         Assert::same(
-            'PDF,QR,XML',
+            'PDF,PDF',
             (string) $db->query(
                 'SELECT GROUP_CONCAT(DOCUMENT_TYPE ORDER BY DOCUMENT_TYPE SEPARATOR ",")
                  FROM document_job'
             )->fetchColumn()
         );
+        // UC-005 must report the issuer's job, without another generator/version.
+        $after = json_decode((string) $db->query(
+            "SELECT AFTER_SNAPSHOT_JSON FROM operational_event
+             WHERE OPERATION_TYPE = 'RECTIFICATION' AND STATUS = 'COMMITTED'"
+        )->fetchColumn(), true, 64, JSON_THROW_ON_ERROR);
+        Assert::same([$confirmed['document_job']], $after['document_jobs']);
+        Assert::same($confirmed['document_status'], $after['document_status']);
     }
 
     public function testSubstitutionPreviewDoesNotMistakeFinalTotalForRefund(): void
@@ -170,7 +177,9 @@ final class RectificationCommandServiceTest
         Assert::same(1, (int) $db->query(
             'SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = "RECTIFICATION_CONFIRM" AND RESULT = "REUSED"'
         )->fetchColumn());
-        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+        Assert::same($first['document_job']['uuid_job'], $retry['document_job']['uuid_job']);
+        Assert::same($first['document_job']['generator_version'], $retry['document_job']['generator_version']);
     }
 
     public function testUsocConfirmRefusesAnotherRectificationOfAnAlreadyRectifiedOriginal(): void
@@ -213,7 +222,7 @@ final class RectificationCommandServiceTest
         Assert::same(1, (int) $db->query(
             'SELECT COUNT(*) FROM factura_rectificacio'
         )->fetchColumn());
-        Assert::same(3, (int) $db->query(
+        Assert::same(2, (int) $db->query(
             'SELECT COUNT(*) FROM document_job'
         )->fetchColumn());
     }
@@ -253,10 +262,33 @@ final class RectificationCommandServiceTest
 
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
-        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
+        // Only the original invoice's PDF exists: the rejected R has no job.
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM document_job')->fetchColumn());
     }
 
-    private function commands(\PDO $db): RectificationCommandService
+    public function testStrictSourceEvidenceSurvivesPreviewAndLockedConfirm(): void
+    {
+        $db = TestDatabase::fresh();
+        $issued = IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload([
+            'idempotency_key' => 'RECTIFICATION|STRICT-SOURCE',
+        ]));
+        $invoices = new ManualPaymentInvoiceRepository();
+        $classification = $this->classification();
+        $classification['source_fingerprint'] = (new \Prisma\Sif\Service\FiscalCorrectionSourceFingerprint())->calculate(
+            $invoices->findByUuid($db, $issued['uuid_factura']),
+            $invoices->findLatestFiscalRecordByUuid($db, $issued['uuid_factura'])
+        );
+        $commands = $this->commands($db, true);
+        $preview = $commands->preview($this->actor('strict-preview'), $issued['uuid_factura'], $this->input(), $classification);
+        Assert::same($classification['source_fingerprint'], $preview['classification']['source_fingerprint']);
+        $result = $commands->confirm($this->actor('strict-confirm'), $issued['uuid_factura'], $this->input(), $classification, $preview['fingerprint']);
+        Assert::same(true, $result['fingerprint_verified']);
+        $invalid = $classification; unset($invalid['source_fingerprint']);
+        Assert::throws(\Prisma\Sif\Exception\SifException::class,
+            fn () => $commands->preview($this->actor('invalid-source'), $issued['uuid_factura'], $this->input(), $invalid), 409);
+    }
+
+    private function commands(\PDO $db, bool $strictSource = false): RectificationCommandService
     {
         $invoices = new ManualPaymentInvoiceRepository();
         $builder = new ManualRectificationPayloadBuilder();
@@ -278,7 +310,8 @@ final class RectificationCommandServiceTest
             'test',
             null,
             new DocumentJobRepository(new UuidGenerator()),
-            'uc005-test-documents-v1'
+            'uc005-test-documents-v1',
+            $strictSource
         );
     }
 

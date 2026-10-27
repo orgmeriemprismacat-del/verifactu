@@ -1,0 +1,32 @@
+name: UC074 rectification snapshot offline
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/FiscalCorrectionApprovalService.php'
+      - 'sif/src/Service/FiscalCorrectionClassifier.php'
+      - 'sif/src/Service/InvoiceQueryService.php'
+      - 'sif/src/Service/FiscalCorrectionPolicyVersionGuard.php'
+      - 'sif/tests/run-uc074-rectification-snapshot-no-db.php'
+      - 'sif/tests/run-uc074-recipient-proposal-no-db.php'
+      - 'sif/public/api/factures/rectify.php'
+      - '.github/workflows/uc074-rectification-snapshot.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        php: ['8.2', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, pdo, openssl
+          coverage: none
+      - run: php sif/tests/run-uc074-policy-version-no-db.php
+      - run: php sif/tests/run-uc074-rectification-snapshot-no-db.php
+      - run: php sif/tests/run-uc074-recipient-proposal-no-db.php
+      - run: php sif/tests/run-uc005-resolver-fakepdo-unit.php

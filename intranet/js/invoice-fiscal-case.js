@@ -295,6 +295,7 @@
             var saved = recoverCase();
             if (saved) {
                 currentCase = {case_uuid: saved, capabilities: {confirm: false}};
+                unresolved = true;
                 recoveryButton.hidden = false; busy(false); send({action: 'case_status', case_uuid: saved});
             }
         }
@@ -304,8 +305,11 @@
             if (!controls || unresolved) return;
             controls.legal.value = ''; invalidate(); rebuildDetails(); dirty(false);
         });
-        // A pending proposal can be cancelled on invoice change. Once confirm
-        // starts, keep the case until its canonical result is known.
+        win.addEventListener('beforeunload', function (event) {
+            if (!unresolved) return;
+            event.preventDefault(); event.returnValue = '';
+        });
+        // A pending proposal may be cancelled; an uncertain execution must be recovered.
         var api = {clear: clear, canLeave: function () { return !unresolved; }};
         if (mounted) mounted.set(doc, api); return api;
     }

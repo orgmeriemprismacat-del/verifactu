@@ -23,6 +23,31 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class CreditBalanceActionServiceTest
 {
+    public function testMalformedCompensationIsAuditedWithoutConsumingCredit(): void
+    {
+        $db = TestDatabase::fresh();
+        $target = $this->pendingInvoiceForEnrollment($db, 20, 'UC029A-INVALID-TARGET');
+        $service = $this->actionService($db);
+        $credit = $service->createCredit($this->audit('req-create', 'corr-create'), [
+            'idempotency_key' => 'UC029A|INVALID|CREDIT', 'holder_type' => 'STUDENT',
+            'holder_name' => 'Client Exemple', 'amount' => '80.00', 'source_type' => 'BAIXA',
+        ]);
+        foreach ([['amount' => '20.009'], ['target_enrollment_id' => '20.5'], ['target_enrollment_id' => '2e1']] as $index => $invalid) {
+            Assert::throws(SifException::class, function () use ($service, $credit, $target, $index, $invalid): void {
+                $service->applyCreditByUuid($this->audit('req-invalid-' . $index, 'corr-invalid-' . $index),
+                    $credit['uuid_credit'], $target['uuid_factura'], $invalid + [
+                        'idempotency_key' => 'UC029A|INVALID|' . $index,
+                        'amount' => '20.00', 'movement_date' => '2026-06-12',
+                    ]);
+            }, 422);
+        }
+        Assert::same('80.00', (string) $db->query('SELECT IMPORT_DISPONIBLE FROM credit_balance')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM enrollment_fund_movement')->fetchColumn());
+        Assert::same(['REQUESTED', 'REJECTED', 'REQUESTED', 'REJECTED', 'REQUESTED', 'REJECTED'],
+            $db->query("SELECT RESULT FROM payment_action_event WHERE ACTION = 'LINK_COMPENSATION' ORDER BY ID")->fetchAll(\PDO::FETCH_COLUMN));
+    }
+
     public function testAuditedCreditCreationWritesRequestedSucceededAndReused(): void
     {
         $db = TestDatabase::fresh();
@@ -156,7 +181,7 @@ final class CreditBalanceActionServiceTest
         )->fetchColumn());
     }
 
-    public function testFailedAuditedCompensationRollsBackAndWritesFailed(): void
+    public function testRejectedAuditedCompensationRollsBackAndWritesRejected(): void
     {
         $db = TestDatabase::fresh();
         $origin = $this->paidEnrollmentWithFunds($db, 'COMP-AUDIT-FAIL-ORIGIN');
@@ -200,7 +225,7 @@ final class CreditBalanceActionServiceTest
 
         Assert::same(2, count($events));
         Assert::same('REQUESTED', $events[0]['RESULT']);
-        Assert::same('FAILED', $events[1]['RESULT']);
+        Assert::same('REJECTED', $events[1]['RESULT']);
         Assert::same(0, (int) $db->query(
             "SELECT COUNT(*) FROM payment_transaction
              WHERE TIPUS_MOVIMENT = 'COMPENSATION'"
@@ -212,6 +237,18 @@ final class CreditBalanceActionServiceTest
         Assert::same('80.00', (string) $db->query(
             'SELECT IMPORT_DISPONIBLE FROM credit_balance'
         )->fetchColumn());
+    }
+
+    public function testUnkeyedAuditedCreditIsRejectedWithoutCreatingValue(): void
+    {
+        $db = TestDatabase::fresh();
+        Assert::throws(SifException::class, fn () => $this->actionService($db)->createCredit(
+            $this->audit('uc029-no-key', 'uc029-no-key-correlation'),
+            ['holder_type' => 'STUDENT', 'holder_name' => 'Client Exemple',
+                'source_type' => 'BAIXA', 'amount' => '80.00']
+        ), 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM credit_balance')->fetchColumn());
+        Assert::same(['REQUESTED', 'REJECTED'], $db->query('SELECT RESULT FROM payment_action_event ORDER BY ID')->fetchAll(\PDO::FETCH_COLUMN));
     }
 
     private function actionService(\PDO $db): CreditBalanceActionService
