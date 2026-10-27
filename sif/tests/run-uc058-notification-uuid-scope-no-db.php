@@ -84,6 +84,15 @@ if ($guardCall === false || $firstQuery === false || $guardCall >= $firstQuery) 
 }
 ++$assertions;
 
+// A real-send request with no transport must be rejected BEFORE its first
+// source SELECT, composer preview or delivery claim, even if preview would
+// itself throw. Otherwise a missing SMTP setup can mark outbox FAILED.
+$transportAt = strpos($workerSource, 'if ($sendReal && $this->transport === null)');
+if ($transportAt === false || !($guardCall < $transportAt && $transportAt < $firstQuery)) {
+    throw new RuntimeException('UC-058 transport guard must precede all worker I/O');
+}
+++$assertions;
+
 // Verify a malformed UUID is blocked before even a synthetic PDO prepare.
 // Do not construct transports or delivery-service objects in this test.
 final class Uc058UuidGuardProbePdo extends PDO
@@ -113,4 +122,19 @@ foreach ($invalid as $uuid) {
     ++$assertions;
 }
 
-echo "UC-058 notification UUID scope: {$assertions} PASS / 0 FAIL (no DB/SMTP)\n";
+// Reflection-only construction avoids creating a real connection or email
+// transport while exercising the method entrypoint unchanged.
+$transport = new ReflectionProperty(PrivatePaymentNotificationWorker::class, 'transport');
+$transport->setValue($worker, null);
+$blockedTransport = false;
+try {
+    $worker->processOne($sif, $legacy, $valid[0], '', true);
+} catch (LogicException $error) {
+    $blockedTransport = str_contains($error->getMessage(), 'no configured transport');
+}
+if (!$blockedTransport || $sif->queries !== 0 || $legacy->queries !== 0) {
+    throw new RuntimeException('Missing transport must not reach SELECT/claim');
+}
+++$assertions;
+
+echo "UC-058 notification UUID and SMTP scope: {$assertions} PASS / 0 FAIL (no DB/SMTP)\n";
