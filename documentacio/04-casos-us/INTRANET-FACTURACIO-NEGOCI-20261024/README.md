@@ -1,3 +1,5 @@
+> **27/10/2026 · UC005 reconciliada amb main159, en candidates:** [canvis, fonts i límits](uc005-main159-20261027.md). 43 runners locals PASS en composició selectiva; font revisada vinculada sota lock, un únic formulari i aportacions UC075/076 preservades. SUPERADA PER aquest tall l'acreditació de main46 per al main nou. No integrat aquest lot ni desplegat; entorn i CI separats.
+
 > **Increment UC005, destinatari (26/10):** [circuit implementat, proves i límits](uc005-destinatari-20261026.md). Proposta/aprovació al front #1296, execució canònica UC005; només aquest cas, en candidata. SUPERADA PARCIALMENT la manca de consumidor dels lots previs; resta del circuit general pendent.
 
 > **Entrada UC076 (continuació 26/10):** [traspàs autoritzat al consumidor específic](uc076-entrada-context-20261026.md), amb selecció rellegida a SIF, context de sessió i navegació POST. Suport al front #1316, hooks en aquesta mateixa #1333 i consolidació a #1332. SUPERADA PARCIALMENT la manca d'entrada UC076 per a la variant de registre incorrecte/factura immutable correcta; no tanca la classificació general UC074 ni activa configuració.

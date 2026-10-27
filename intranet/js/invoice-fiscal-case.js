@@ -309,7 +309,9 @@
             if (!unresolved) return;
             event.preventDefault(); event.returnValue = '';
         });
-        var api = {clear: clear, canLeave: function () { return !unresolved; }}; if (mounted) mounted.set(doc, api); return api;
+        // A pending proposal may be cancelled; an uncertain execution must be recovered.
+        var api = {clear: clear, canLeave: function () { return !unresolved; }};
+        if (mounted) mounted.set(doc, api); return api;
     }
     return {mount: mount};
 }));
