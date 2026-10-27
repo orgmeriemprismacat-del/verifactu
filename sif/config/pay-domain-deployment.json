@@ -1054,6 +1054,13 @@
     "src/Service/PackReturnReceiptStatusPolicy.php",
     "src/Service/RedsysPackPaymentStatusService.php",
     "src/Service/GroupReceiptMailPolicy.php"
+,
+    "src/Repository/Uc091FrozenGroupQuoteReader.php",
+    "src/Service/Uc091FrozenGroupQuoteContract.php",
+    "src/Service/Uc091FrozenGroupSnapshotEnricher.php",
+    "src/Service/Uc091GroupInvoicePayloadVerifier.php",
+    "src/Service/Uc091GroupCommercialPreflight.php",
+    "src/Service/Uc091GroupLockedPreIntentBoundary.php"
   ],
   "webFiles": [
     ".htaccess",
