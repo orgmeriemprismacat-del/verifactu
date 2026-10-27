@@ -42,13 +42,13 @@ check('No git checkout is fail-closed before any PHP test or bundle', () => {
 check('Dirty git checkout cannot generate PAY package', () => {
     const r=fixture(true,base=>fs.writeFileSync(path.join(base,'untracked.txt'),'dirty'));
     assert.equal(r.status,1);
-    assert.match(r.stderr,/Checkout has no modified\\/untracked files/);
+    assert.match(r.stderr,/Checkout has no modified\/untracked files/);
     assert.doesNotMatch(r.stdout,/Strict PAY overlay/);
 });
 check('Missing PHP binary is fail-closed', () => {
     const r=fixture(true,null,{PHP_BINARY:path.join(os.tmpdir(),'nonexistent-uc016-php')});
     assert.equal(r.status,1);
-    assert.match(r.stderr,/PHP 8.4\\+ with PDO/);
+    assert.match(r.stderr,/PHP 8.4\+ with PDO/);
     assert.match(r.stderr,/NO-GO: Preflight failed/);
 });
 check('Clean incomplete checkout fails syntax gate before builder', () => {
