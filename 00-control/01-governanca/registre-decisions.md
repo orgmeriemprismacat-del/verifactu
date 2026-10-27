@@ -1,5 +1,12 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC111-INTEGRACIO-DEPENDENCIES-2026-10-27-02
+
+Encàrrec exprés «fes»: consolidar els fronts #1018/#915/#965/#1044/#1046 revisats
+a la branca propietària #1109, preservant main i una única implementació per
+path. No merge a main ni activació, correus, DDL o fiscalitat real.
+[Abast, restriccions, alternatives i traça](DEC-UC111-INTEGRACIO-DEPENDENCIES-2026-10-27-02.md).
+
 ## 2026-10-27 · DEC-UC111-CONTINUACIO-RECOVERY-2026-10-27-01
 
 Encàrrec exprés «continua amb la implementacio»: completar CLI de consulta de
