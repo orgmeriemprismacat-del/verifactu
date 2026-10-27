@@ -62,7 +62,7 @@ $intake=['request_id'=>$request,'status'=>'PENDING_COMMERCIAL_REVIEW',
     'funds'=>[['uuid_movement'=>$movement,'uuid_factura'=>$invoice,'invoice_line_id'=>77,
         'amount_cents'=>4000]]]];
 $rule=['origin'=>'AUTHORIZED_RULE_REGISTRY','enabled'=>true,'discount_type'=>5,
-    'rule_ref'=>'RULE-DOC-5','rule_version'=>'VERSION1','allows_stacking'=>false];
+    'rule_ref'=>'RULE-DOC-5','rule_version'=>'VERSION1','allows_stacking'=>true];
 $actor='secretaria-A';
 $original=(new LateDiscountPostpaymentOriginalInvoiceQuoteReader())->inspect($db,$intake);
 $record=[
@@ -84,7 +84,7 @@ $stored=[
 ];
 $db->approved=[$stored];
 $reader=new LateDiscountPostpaymentApprovedPriceReader();
-$run=static fn()=>$reader->inspect($db,$intake,$rule,$actor);
+$run=static function() use ($reader,$db,$intake,&$rule,$actor):array {return $reader->inspect($db,$intake,$rule,$actor);};
 $result=$run();
 $ok($result['origin']==='LOCKED_PRICING_AUTHORITY','authorized backend row');
 $ok($result['before_net_cents']===10000,'before from already-issued invoice');
@@ -93,7 +93,9 @@ $ok($result['approved_price_fingerprint']===$stored['SNAPSHOT_HASH'],'immutable 
 $ok($result['original_quote_hash']===$original['original_quote_hash'],'same original quote');
 $ok($result['fiscal_effect_authorized']===false,'not fiscal authorization');
 $ok($result['financial_effect_authorized']===false,'no financial entitlement');
-$ok($result['applied_discount_codes']===[],'strict single-line original has no stacked discount');
+$ok($result['historical_discount_codes_verified']===false,'single F1 does not prove historic discounts absent');
+$previousRule=$rule;$rule['allows_stacking']=false;
+$reject($run,'nonstackable discount requires historic provenance');$rule=$previousRule;
 $copy=$stored;$db->approved=[];
 $reject($run,'missing approved price');
 $db->approved=[$copy,$copy];
@@ -133,5 +135,5 @@ array_pop($db->lines);
 $db->active=false;
 $reject($run,'no transaction');
 $db->active=true;
-$ok($pass===25,'all approved price boundary checks');
+$ok($pass===26,'all approved price boundary checks');
 echo "$pass PASS / 0 FAIL\n";
