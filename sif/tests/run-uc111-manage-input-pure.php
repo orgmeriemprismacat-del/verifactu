@@ -67,7 +67,7 @@ foreach ([
     $test('reject nonstring/malformed secretary journal request ID ' . $index, static function () use ($check, $value): void {
         try {
             $result = requiredRequestId($value);
-        } catch (Prisma\\Sif\\Exception\\SifException $error) {
+        } catch (Prisma\Sif\Exception\SifException $error) {
             $check($error->getCode() === 422
                 && $error->getMessage() === 'Invalid novice decision request id',
                 'Wrong request ID denial.');
