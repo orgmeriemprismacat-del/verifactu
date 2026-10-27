@@ -11,8 +11,8 @@ final class mysqli {
     public bool $transactionInstrumented = true;
     public string $isolation = 'REPEATABLE-READ';
     public string $clock = '2026-10-24 12:00:00';
-    public array $editionRows = [['33','120.00','2026-01-01',null]];
-    public array $tierRows = [['33','3','4','100.00','2026-01-01',null]];
+    public array $editionRows = [['33','30','120.00','2026-01-01',null]];
+    public array $tierRows = [['33','TOTS','TOTS','3','4','100.00','2026-01-01',null]];
     public bool $insertFails = false;
     public bool $schemaMissing = false;
     public bool $enrollmentExists = true;
@@ -32,6 +32,7 @@ final class mysqli {
 }
 final class Uc091JournalFakeStmt {
     public int $affected_rows = 0;
+    public int $errno = 0;
     private array $bindings = [];
     private array $bound = [];
     private array $rows = [];
@@ -82,8 +83,8 @@ final class Uc091JournalFakeStmt {
         foreach ($args as &$v) $this->bound[] =& $v;
         return true;
     }
-    public function fetch(): bool {
-        if ($this->offset >= count($this->rows)) return false;
+    public function fetch(): ?bool {
+        if ($this->offset >= count($this->rows)) return null;
         foreach ($this->rows[$this->offset++] as $i => $value) $this->bound[$i] = $value;
         return true;
     }
@@ -218,7 +219,7 @@ $case('bridge-rejects-tariff-drift',static function()use($key,$reject):void{
     $quote=Uc091GroupTierQuoteReader::preview($db,'G01',2026,'10',3);
     $quote['group_payload_sha256']=str_repeat('f',64);
     $quote['group_quoted_snapshot_sha256']=str_repeat('c',64);
-    $db->tierRows[0][3]='95.00';
+    $db->tierRows[0][5]='95.00';
     $reject(static fn()=>Uc091GroupTierEnrollmentBridge::stageAccepted(
         $db,77,$key,$quote,[101,102,103],
         Uc091GroupQuoteAcceptance::issue($quote,$key,'fixture-session',str_repeat('S',48),1792854000),
