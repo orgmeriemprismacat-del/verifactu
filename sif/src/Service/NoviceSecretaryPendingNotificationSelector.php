@@ -14,7 +14,8 @@ final class NoviceSecretaryPendingNotificationSelector
 {
     public static function next(\PDO $db): string
     {
-        $stmt = $db->query(
+        try {
+            $stmt = $db->query(
             "SELECT UUID_NOTIFICATION FROM notification_outbox
              WHERE STATUS = 'PENDING'
                AND TEMPLATE_CODE IN (
@@ -26,13 +27,13 @@ final class NoviceSecretaryPendingNotificationSelector
                AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= CURRENT_TIMESTAMP(6))
              ORDER BY CREATED_AT, ID LIMIT 1"
         );
-        if (!$stmt instanceof \PDOStatement) {
-            throw new \RuntimeException('UC111_SECRETARY_OUTBOX_SELECT_UNAVAILABLE', 503);
-        }
-
-        try {
+            if (!$stmt instanceof \PDOStatement) {
+                throw new \RuntimeException('UC111_SECRETARY_OUTBOX_SELECT_UNAVAILABLE', 503);
+            }
             return self::normalizeSelectedId($stmt->fetchColumn());
         } catch (\Throwable $ignored) {
+            // PDO may throw on query() or fetchColumn(), and exception text
+            // must never expose SQL details to the operator/CLI output.
             throw new \RuntimeException('UC111_SECRETARY_OUTBOX_SELECT_UNAVAILABLE', 503);
         }
     }
