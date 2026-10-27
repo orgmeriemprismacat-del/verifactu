@@ -78,11 +78,23 @@ $test('enrich-to-real-legacy-builder-shape', static function () use ($apply): vo
             || $item['course']['ID_PREU'] !== 33) throw new RuntimeException('Invalid commercial item');
     }
     if ($next['payment']['amount'] !== '75.00'
+        || $next['payment']['paid_before'] !== '0.00'
         || $next['uc091_commercial_total'] !== '300.00'
         || $next['uc091_payment_source_id'] !== 'IDPAG:77|PAID_BEFORE:0'
         || $next['uc091_acceptance_token_sha256'] !== str_repeat('a',64)) {
         throw new RuntimeException('Payment fraction or quote metadata lost');
     }
+});
+$test('reject-conflicting-legacy-paid-before', static function () use ($apply, $reject): void {
+    [$legacy, $read] = prepared();
+    $legacy['payment']['paid_before'] = '75.00';
+    $reject(static fn() => $apply($legacy, $read));
+});
+$test('accept-matching-legacy-paid-before', static function () use ($apply): void {
+    [$legacy, $read] = prepared();
+    $legacy['payment']['paid_before'] = '0';
+    $next = $apply($legacy, $read);
+    if ($next['payment']['paid_before'] !== '0.00') throw new RuntimeException('Uncanonical SIF-locked paid before');
 });
 $test('pure-do-not-mutate-legacy', static function () use ($apply): void {
     [$legacy, $read] = prepared(); $old = $legacy;
