@@ -21,7 +21,7 @@ final class ExternalDocumentGrantRepository
         }
         $tokenHash = hash('sha256', $opaqueToken);
         $stmt = $db->prepare(
-            'SELECT UUID_GRANT, FACTURA_DOCUMENT_ID, UUID_FACTURA, RECIPIENT_NIF_HASH, SUBJECT_TYPE,
+            'SELECT UUID_GRANT, TOKEN_HASH, FACTURA_DOCUMENT_ID, UUID_FACTURA, RECIPIENT_NIF_HASH, SUBJECT_TYPE,
                     SUBJECT_ID, IDENTITY_BINDING_ID, REPRESENTED_ENTITY_ID,
                     STATUS, EXPIRES_AT, REVOKED_AT
              FROM fiscal_document_access_grant
