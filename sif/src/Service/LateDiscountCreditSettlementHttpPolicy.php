@@ -14,13 +14,15 @@ final class LateDiscountCreditSettlementHttpPolicy
         }
         $p = json_decode($body, true, 12, JSON_THROW_ON_ERROR);
         if (!is_array($p) || array_is_list($p)
-            || !in_array($p['action'] ?? null, ['preview','confirm'], true)) {
+            || !in_array($p['action'] ?? null, ['preview','confirm','status'], true)) {
             throw new \InvalidArgumentException('UC090 credit action unsupported.');
         }
         $keys = array_keys($p);
         $allowed = ['action','case_id','holder_name'];
         if ($p['action'] === 'confirm') {
             array_push($allowed, 'request_id','expected_fingerprint');
+        } elseif ($p['action'] === 'status') {
+            $allowed[] = 'request_id';
         }
         sort($keys, SORT_STRING);
         sort($allowed, SORT_STRING);
@@ -34,8 +36,10 @@ final class LateDiscountCreditSettlementHttpPolicy
             || preg_match('//u', $name) !== 1 || preg_match('/[\x00-\x1f\x7f]/', $name)) {
             throw new \InvalidArgumentException('UC090 legal holder name invalid.');
         }
-        if ($p['action'] === 'confirm') {
+        if (in_array($p['action'], ['confirm','status'], true)) {
             LateDiscountPayerContext::uuid($p['request_id'] ?? null);
+        }
+        if ($p['action'] === 'confirm') {
             if (!LateDiscountPayerContext::sha($p['expected_fingerprint'] ?? null)) {
                 throw new \InvalidArgumentException('UC090 staff confirmation lacks matched preview.');
             }
