@@ -28,7 +28,7 @@
   });
   async function call(action) {
     if (!csrf || busy) return;
-    if (action === 'preview' || action === 'readiness') {
+    if (action === 'reviewed-preview' || action === 'readiness') {
       if (!approval.value.trim()) approval.value = crypto.randomUUID();
       if (!request.value.trim()) request.value = crypto.randomUUID();
       invalidate();
@@ -39,7 +39,7 @@
       status.textContent = 'Calen els tres UUIDv4 de la sol·licitud i la concessió.';
       return;
     }
-    if (action === 'approve' && (acceptedScope !== scope() || !confirmed.checked)) return;
+    if (action === 'prepare-and-approve' && (acceptedScope !== scope() || !confirmed.checked)) return;
     busy = true;
     submit.disabled = true;
     previewButton.disabled = true;
@@ -69,7 +69,7 @@
         if (typeof labels[value.status] !== 'string') throw new Error('UNKNOWN_READINESS');
         invalidate();
         status.textContent = labels[value.status] + ' No s’ha concedit cap descompte.';
-      } else if (action === 'preview') {
+      } else if (action === 'reviewed-preview') {
         if (value.status !== 'COMMERCIAL_PREVIEW_REVIEW_ONLY' || scope() !== expectedScope) {
           throw new Error('INVALID_OR_STALE_PREVIEW');
         }
@@ -99,6 +99,6 @@
     }
   }
   readinessButton?.addEventListener('click', () => void call('readiness'));
-  previewButton?.addEventListener('click', () => void call('preview'));
-  submit?.addEventListener('click', () => void call('approve'));
+  previewButton?.addEventListener('click', () => void call('reviewed-preview'));
+  submit?.addEventListener('click', () => void call('prepare-and-approve'));
 })();
