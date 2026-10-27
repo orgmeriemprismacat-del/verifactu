@@ -2945,3 +2945,16 @@ La responsable indica «continua fins a acabar amb la implementació del cas». 
 **ACORDADA per la responsable:** «revisa i integra-la amb el main si ja esta implementada». [Autorització i revisió condicionada](DEC-UC087-INTEGRACIO-MAIN-2026-10-26-04.md), [dossier 40](../../documentacio/04-casos-us/UC-087/40-revisio-i-integracio-main-2026-10-26.md). HEAD revisat 5e41adb5014d585a86ebf5ac609446f600ad544d contra main 46da43261aa29de0360ac4d99bf7830c6a7c5e6a; revisions independents sense bloqueig de codi, 18 suites V8/fonts/models amb 81 hashes exactes i 40 tests Python de font/model. SUPERADA PER aquesta decisió només la prohibició anterior de merge UC087; proves natives, DDL, desplegament, flags i aprovació fiscal continuen separats. CI failure sense passos en els cinc jobs inspeccionats; no PASS remot atribuït. Fusió ordinària de #1307 amb SHA esperat i controls vigents; estat/SHA efectiu consultables a la PR.
 
 **Addenda final UC087/40:** main ha avançat fins 1cd9bfc12737c71e136ea03cd64bdfa88291f2b4, preservat amb 9e094624ddeda676a4c8866a4cef13c3e86a64b4. L’adaptació bbe249748 conserva document/tipus/emissor i fingerprintWEB→SIF del nou pending, sense activar-lo. [Revisió final](../../documentacio/04-casos-us/UC-087/40-revisio-i-integracio-main-2026-10-26.md), 19 suites V8 sobre 107 fonts i 51+13+19 tests Python de fonts/models; GO d’integració ordinària amb SHA esperat, no GO operatiu. Proves natives/DDL/desplegament i decisions no aprovades continuen pendents.
+
+
+## 27/10/2026 — EXEC-UC015-UC088-CONCILIACIO-PR1346-2026-10-27-03
+
+La responsable demana «llavors podem fer la integracio amb el main?». En
+reconsultar GitHub, #1349 ja consta MERGED per `0250a89b0`, amb el circuit
+PACK/GRUP per receptor de DEC-UC088-FUSIO-2026-10-27-02. Es conserva aquesta
+implementació canònica i es retira #1346 com a alternativa superada; els seus
+commits i proves històrics es conserven, sense portar un segon executor/flag.
+[Conciliació, cobertura i evidència](../../documentacio/04-casos-us/UC-088/22-conciliacio-pr1346-main-2026-10-27.md).
+23 runners PHP i 16 JavaScript PASS sobre main; arbre idèntic al head de #1349.
+No hi ha modificacions productives ni nova regla fiscal. Hosting i desplegament
+pendents; cap activació, DDL operatiu o pagament real.
