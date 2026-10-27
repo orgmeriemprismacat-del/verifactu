@@ -1,6 +1,13 @@
 <?php
 declare(strict_types=1);
 
+require_once __DIR__ . '/inc/RecipientScopedCheckout.php';
+if (RecipientScopedCheckout::enabled()) {
+    $recipientCheckoutSource = 'GRUP';
+    require __DIR__ . '/pagina_confirmar_facturacio_receptor.php';
+    return;
+}
+
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/GroupCheckoutToken.php';
 require_once __DIR__ . '/inc/GroupBillingScopeReader.php';

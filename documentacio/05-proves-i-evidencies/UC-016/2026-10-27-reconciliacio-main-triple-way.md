@@ -48,3 +48,34 @@ Inspecció Git recursiva completa del tree reconciliat: **0** rutes declarades i
 Abans de publicar la candidata, `main` ha avançat de `1597450897953a9b8f4252aebec943292a21376b` a `4bf225b1eb70abbe2de52aef6d44050dcdab1028` (cinc commits). S'ha tornat a comparar el nou arbre `d227ca6b656fdb054a76c8f941624b8917ed561b` amb l'arbre de conciliació inicial: **39 blobs modificats/afegits**, tots en fitxers que la reconciliació havia deixat literalment iguals a main (zero solapaments). S'han superposat aquests 39 blobs nous, preservant íntegrament les correccions i evidències UC-081 (inclòs el registre canònic). Cap retall de fitxers, ni nova resolució fiscal. Arbre reconciliat abans d'aquesta addenda: `fe42386c5da2da95395a7918c6091bcd4a940b30`.
 
 **Base final del commit de merge:** `main@4bf225b1eb70abbe2de52aef6d44050dcdab1028`; segon pare `#1334@67e54f9ab7a23ea007887d7dd35f87b84ec939b0`. La PR que emet aquest arbre continua DRAFT i no substitueix cap desplegament o validació funcional.
+
+
+## Addenda 27/10 — nova integració UC-088 sobre main (tall de 3 commits)
+
+Mentre es creava la PR #1350, `main` ha passat de `4bf225b1eb70abbe2de52aef6d44050dcdab1028` a `0250a89b0a23af2a9180bfdfd51030052afe4d4a`. Els **105 blobs modificats o afegits** (nova UC-088, decisions autoritzades, SQL i rutes PAY) inclouen 95 canvis independents i 10 fitxers solapats amb la reconciliació precedent. Aquesta addenda s'ha incorporat **sense descartar la implementació UC-088 de main** i sense fusionar la PR a main.
+
+### Resolució de 10 solapaments amb UC-088
+
+| Fitxer | Resolució material |
+|---|---|
+| `sif/config/pay-domain-deployment.json` | Unió additiva des de main **1.223 SIF / 135 WEB / 706 WEB-runtime**, fonts #1334 conservades, cap duplicat o dependència absent prevista |
+| `sif/src/Repository/LegacyGroupSnapshotRepository.php` | Preflight estricte de fins a 2.000 membres/respGrups de #1334 i nou `loadCommercialByIdpag()` de main per seleccionar receptor UC-088 sense afirmar pagament |
+| `sif/src/Service/NotificationMailComposer.php` | Conserva USOC/main, GRUP ledger #1334 i avís independent `RECIPIENT_SCOPED_RECEIPT_CONFIRMED` UC-088 |
+| `sif/src/Service/RedsysGroupInvoiceService.php` | Despatx de `RecipientScopedReceiptWorkerBridge` només per protocol UC-088 congelat; manté preflight de cobrament GRUP ordinari |
+| `sif/src/Service/RedsysGroupPaymentIntentService.php` | Nou `createRecipientScoped()` de main i `createInternal()` ordinari protegit per UC-130 i UC-088; no barreja un receptor per pagament amb el PAYER històric |
+| `sif/src/Service/SharedReceiptLegacyProjectionService.php` | Conserva identitats fiscals literals/canòniques UC-016 i incorpora `recipient_scoped_protocol`, prova de petició SETTLED i projecció només dels `selected_inscription_ids` verificats |
+| `sif/tests/run-uc088-pack-party-reference-integrity-no-db.php` | Conserva el test més recent del propietari a main |
+| `web/PagamentGrupAutomatic.php` | Mantenen preflight fiscal GRUP/PACK #1334 i el nou flag autoritzat però desactivat `RecipientScopedCheckout::enabled()` de main |
+| `web/pagina_confirmar_facturacio_grup.php` | Composició: quan UC-088 està activada, la confirmació va al flux receptor específic; altrament continua UC-016 |
+| `web/pagina_efectuar_pagament_grup_automatic.php` | Quan UC-088 està activada, la ruta legacy respon 409 sense Redsys; la ruta SIF-only UC-016 funciona només amb el seu opt-in previ |
+
+El runner `sif/tests/run-uc016-shared-projection-caller-no-db.php` s'ajusta al nou contracte de resposta `projection_scope='COMMERCIAL_FAMILY'` quan no hi ha selector UC-088. **Aquesta versió actualitzada del runner, com els blocs de codi compostos, necessita execució PHP completa sobre el HEAD reconciliat abans de donar PASS**; els 18/18 PASS de la candidata antiga no proven el nou contracte.
+
+Les decisions aprovades `DEC-UC088-IMPLEMENTACIO-2026-10-27-01` i `DEC-UC088-FUSIO-2026-10-27-02` són ja a main, amb `SIF_UC088_RECIPIENT_PAYMENTS_ENABLED` **OFF**. La nova revisió de la branca de UC-016 **no** altera aquestes decisions, no aprova una nova regla fiscal i no activa res. Cal revisar i provar amb els responsables UC-088 la composició de reintents, factures, transaccions i projector.
+
+### Criteris de verificació postcomposició
+
+- Els 105 blobs recents de main es preserven excepte els 10 fitxers mixtos documentats; cap endpoint nou de receptor es pot perdre.
+- Cap fitxer de main es perd ni esborra; les proves i migracions d'UC-002/023/047/081/088 continuen a main.
+- El manifest declara totes les fonts físicament existents del release; **90 dependències privades PAY** tenen destí previsible amb el builder de main.
+- Sense executar encara `--require-complete` ni E2E/MySQL/Redsys al HEAD reconciliat. PR #1350 DRAFT, sense merge, desplegament, DDL o flags.

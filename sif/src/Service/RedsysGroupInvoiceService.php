@@ -40,6 +40,14 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
+        // The recipient-scoped UC-088 protocol is a separate SIF settlement
+        // path. Never downgrade its frozen selection to a legacy GRUP charge.
+        $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+        $frozen = is_array($intent) ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+        if (RecipientScopedReceiptContract::isScoped($snapshot)
+            || (is_array($frozen) && RecipientScopedReceiptContract::isScoped($frozen))) {
+            return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $snapshot);
+        }
         $notification = $this->validatedNotification($sifDb, $dsOrder);
         // Fail before staging any commercial data. The shared fiscal worker
         // will revalidate this same signed receipt under its own locks.
@@ -57,6 +65,11 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     public function issueFromValidatedNotification(\PDO $sifDb, \PDO $legacyDb, string $dsOrder): array
     {
+        $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+        $frozen = is_array($intent) ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+        if (is_array($frozen) && RecipientScopedReceiptContract::isScoped($frozen)) {
+            return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $frozen);
+        }
         $notification = $this->validatedNotification($sifDb, $dsOrder);
         $idpag = $this->idpag($notification);
         $amount = $this->amount($notification);

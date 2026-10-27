@@ -137,7 +137,7 @@ function uc016Blocked(callable $callback): void {
 $service = new SharedReceiptLegacyProjectionService();
 $tests = [
     'three receipts, one IDPAG, three confirmed enrollment balances' => static function () use ($service): void {
-        [$s,$w,$i]=uc016Fixture(); uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>true],$service->sync($s,$w,$i));
+        [$s,$w,$i]=uc016Fixture(); uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>true,'projection_scope'=>'COMMERCIAL_FAMILY'],$service->sync($s,$w,$i));
         uc016Equal([[701,'100.00'],[702,'100.00'],[703,'100.00']],$w->writes);
         uc016Equal(1,$w->commits);
     },
@@ -148,12 +148,12 @@ $tests = [
     'first 80 EUR receipt does not mark the 300 EUR group paid' => static function () use ($service): void {
         [$s,$w,$i]=uc016Fixture(); $s->data['assignments']=array_slice($s->data['assignments'],0,1);
         $s->data['lots']=array_slice($s->data['lots'],0,1); $i['ds_order']='GROUPORDER1502';
-        uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>false],$service->sync($s,$w,$i));
+        uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>false,'projection_scope'=>'COMMERCIAL_FAMILY'],$service->sync($s,$w,$i));
         uc016Equal([[701,'80.00'],[702,'0.00'],[703,'0.00']],$w->writes);
     },
     'string numeric IDPAG retains the same legitimate commercial identity' => static function () use ($service): void {
         [$s,$w,$i]=uc016Fixture(); $i['idpag']='1500';
-        uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>true],$service->sync($s,$w,$i));
+        uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>true,'projection_scope'=>'COMMERCIAL_FAMILY'],$service->sync($s,$w,$i));
         uc016Equal(1,$w->commits);
     },
     'invalid IDPAG forms fail before any payment lookup or WEB write' => static function () use ($service): void {
@@ -174,7 +174,7 @@ $tests = [
             'source_type'=>'INSCRIPCIO','source_id'=>'701'
         ], JSON_THROW_ON_ERROR);
         $w->data['enrollments'][701]['IDPAG']='1500';
-        uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>true],$service->sync($s,$w,$i));
+        uc016Equal(['ok'=>true,'inscription_count'=>3,'fully_paid'=>true,'projection_scope'=>'COMMERCIAL_FAMILY'],$service->sync($s,$w,$i));
         uc016Equal(1,$w->commits);
     },
     'malformed immutable fiscal enrollment ID must not alias an existing student' => static function () use ($service): void {

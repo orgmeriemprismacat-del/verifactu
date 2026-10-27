@@ -9,12 +9,23 @@ final class LegacyGroupSnapshotRepository
 {
     public function loadByIdpag(\PDO $legacyDb, int $idpag, mixed $currentPaymentAmount): array
     {
+        return $this->load($legacyDb, $idpag, $currentPaymentAmount, false);
+    }
+
+    /** Authoritative commercial family without claiming any bank receipt. */
+    public function loadCommercialByIdpag(\PDO $legacyDb, int $idpag): array
+    {
+        return $this->load($legacyDb, $idpag, null, true);
+    }
+
+    private function load(\PDO $legacyDb, int $idpag, mixed $currentPaymentAmount, bool $commercialOnly): array
+    {
         if ($idpag <= 0) {
             throw SifException::validation('Invalid legacy group IDPAG');
         }
         // Validate at the SIF ingress before any legacy SQL or snapshot assembly.
         // Do not silently round an invalid amount before the fiscal boundary.
-        $paymentAmount = $this->money($currentPaymentAmount);
+        $paymentAmount = $commercialOnly ? null : $this->money($currentPaymentAmount);
 
         $inscriptions = $this->findGroupInscriptionsByIdpag($legacyDb, $idpag);
         if ($inscriptions === []) {
@@ -43,9 +54,8 @@ final class LegacyGroupSnapshotRepository
         return [
             'responsible' => $responsible,
             'items' => $items,
-            'payment' => [
-                'amount' => $paymentAmount,
-                'idpag' => $idpag,
+            'payment' => $commercialOnly ? ['idpag' => $idpag] : [
+                'amount' => $paymentAmount, 'idpag' => $idpag,
             ],
         ];
     }

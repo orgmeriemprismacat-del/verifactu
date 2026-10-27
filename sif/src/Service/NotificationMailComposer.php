@@ -17,6 +17,7 @@ final class NotificationMailComposer
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
         if ($code === 'COURSE_CHANGE_CONFIRMED') return (new UsocCourseChangeNoticeComposer())->prepare($sif,$legacy,$row);
+        if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);
         $version = (string) ($row['TEMPLATE_VERSION'] ?? '');
         if (!in_array($version, ['1', 'v1'], true)) {
             throw new \RuntimeException('Unsupported notification template version');

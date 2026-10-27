@@ -29,6 +29,33 @@ final class SharedReceiptLegacyProjectionService
             || $movementDate === '' || !preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $uuidOperation)) {
             throw SifException::validation('Invalid shared legacy reconciliation identity');
         }
+        $selectedIds = null;
+        $scopedPayment = null;
+        if (array_key_exists('recipient_scoped_protocol', $sync)) {
+            if ($sync['recipient_scoped_protocol'] !== RecipientScopedReceiptContract::PROTOCOL) {
+                throw SifException::conflict('Unknown recipient legacy projection protocol');
+            }
+            $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+            if (!is_array($intent)) throw SifException::conflict('Recipient legacy projection lost its frozen intent');
+            $receipt = RecipientScopedReceiptContract::fromIntent($intent);
+            if ($receipt['uuid_operation'] !== $uuidOperation || $receipt['source_type'] !== $type
+                || $receipt['idpag'] !== $idpag
+                || ($sync['selected_inscription_ids'] ?? null) !== $receipt['selected_inscription_ids']) {
+                throw SifException::conflict('Recipient legacy projection differs from the selected frozen receipt');
+            }
+            $requestStmt = $sifDb->prepare(
+                'SELECT STATUS, UUID_PAYMENT, SNAPSHOT_SHA256 FROM shared_recipient_payment_request WHERE REQUEST_KEY = ?'
+            );
+            $requestStmt->execute([$receipt['request_key']]);
+            $request = $requestStmt->fetch(\PDO::FETCH_ASSOC);
+            if (!is_array($request) || $request['STATUS'] !== 'SETTLED'
+                || !is_string($request['UUID_PAYMENT'])
+                || !hash_equals($receipt['snapshot_sha256'], (string) $request['SNAPSHOT_SHA256'])) {
+                throw SifException::conflict('Recipient legacy projection has no committed scoped settlement');
+            }
+            $selectedIds = $receipt['selected_inscription_ids'];
+            $scopedPayment = $request['UUID_PAYMENT'];
+        }
         $payment = $sifDb->prepare(
             "SELECT UUID_PAYMENT FROM payment_transaction
              WHERE DS_ORDER = ? AND IDPAG = ? AND TIPUS_MOVIMENT = 'CHARGE'
@@ -38,6 +65,9 @@ final class SharedReceiptLegacyProjectionService
         $uuidPayment = $payment->fetchColumn();
         if (!is_string($uuidPayment) || $uuidPayment === '' || $payment->fetchColumn() !== false) {
             throw SifException::conflict('Shared legacy projection requires exactly one confirmed charge');
+        }
+        if ($scopedPayment !== null && $uuidPayment !== $scopedPayment) {
+            throw SifException::conflict('Recipient legacy projection has a different original CHARGE');
         }
         $operationStmt = $sifDb->prepare(
             'SELECT SOURCE_TYPE, SOURCE_ID, NET_AMOUNT FROM commercial_operation
@@ -175,6 +205,19 @@ final class SharedReceiptLegacyProjectionService
             throw SifException::conflict('Shared legacy projection has unsupported historical adjustments');
         }
 
+        // Reconcile the entire immutable fiscal family before narrowing the WEB
+        // projection to the precisely authorized UC-088 recipient scope.
+        if ($selectedIds !== null) {
+            $selectedTargets = [];
+            foreach ($selectedIds as $id) {
+                if (!isset($targets[$id])) {
+                    throw SifException::conflict('Selected legacy enrollment left its commercial family');
+                }
+                $selectedTargets[$id] = $targets[$id];
+            }
+            $targets = $selectedTargets;
+        }
+
         ksort($targets, SORT_NUMERIC);
         $owns = !$legacyDb->inTransaction();
         if ($owns) {
@@ -222,7 +265,10 @@ final class SharedReceiptLegacyProjectionService
             }
             throw $e;
         }
-        return ['ok' => true, 'inscription_count' => count($targets), 'fully_paid' => $fullyPaid];
+        return [
+            'ok' => true, 'inscription_count' => count($targets), 'fully_paid' => $fullyPaid,
+            'projection_scope' => $selectedIds === null ? 'COMMERCIAL_FAMILY' : 'SELECTED_ENROLLMENTS',
+        ];
     }
 
     /**

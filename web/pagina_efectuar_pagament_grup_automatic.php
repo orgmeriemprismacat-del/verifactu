@@ -1,4 +1,11 @@
 <?php
+require_once __DIR__ . '/inc/RecipientScopedCheckout.php';
+if (RecipientScopedCheckout::enabled()) {
+    header('Cache-Control: private, no-store, max-age=0');
+    header('Referrer-Policy: no-referrer');
+    http_response_code(409);
+    exit('Torna a obrir la confirmació de la compra per seleccionar les inscripcions i el destinatari d’aquest pagament.');
+}
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
 require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 require_once __DIR__ . '/inc/RedsysExactMoney.php';
