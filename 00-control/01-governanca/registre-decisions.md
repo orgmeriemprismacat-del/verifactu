@@ -1,5 +1,15 @@
 # Registre de decisions
 
+## 2026-10-27 · UC-049 — reconciliació tècnica de les decisions existents
+
+**IMPLEMENTACIÓ EN BRANCA, sense nova decisió funcional.** L’encàrrec «CTINUA LA IMPLEMENTACIO DEL CAS UC-049» continua a la PR #1188 el circuit manual de factura al contacte fiscal confirmat. [Dossier 28](../../documentacio/04-casos-us/UC-049/28-enviament-fiscal-confirmat-i-ui-2026-10-27.md): PDF immutable amb QR, contacte de l’ALTA i confirmació UC069 vinculada a la factura, operador amb permisos existents d’escriptura de factures, cua/worker UC058, preview/estat/cancel·lació i UI.
+
+Fonts vigents: [DEC-UC069-CONFIRM-2026-10-16-01](DEC-UC069-CONFIRM-2026-10-16-01.md), [DEC-UC078-FORMATS-2026-10-16-01](DEC-UC078-FORMATS-2026-10-16.md), [dossier UC049/08, §§2 i 5.4](../../documentacio/04-casos-us/UC-049/08-reconciliacio-main-receptors-correus-2026-10-24.md). **SUPERADA PER aquesta reconciliació** la interpretació de #1374 que exigia una decisió genèrica nova o titularitat de bústia per tots els enviaments fiscals; no hi ha una aprovació nova inventada, ni un destinatari lliure. [#1378](https://github.com/orgmeriemprismacat-del/verifactu/issues/1378) conserva les proves postpujada. El codi en branca i les proves natives no acrediten merge, SMTP real ni desplegament.
+
+## 2026-10-26 · DEC-DEV-MAIL-REDIRECT-2026-10-26-01 — índex reconciliat el 27/10
+
+**ACORDADA EXPRESSAMENT, document ja existent.** DEV ha de permetre provar el funcionament amb tots els correus redirigits a la bústia privada `SIF_DEV_SMTP_TEST_RECIPIENT`, sense una segona aprovació genèrica o per missatge. Una bústia absent és un error de configuració. TEST/PRE/PROD conserven els controls que els corresponen. [Decisió canònica i procedència](DEC-DEV-MAIL-REDIRECT-2026-10-26-01.md). Aquesta entrada n’afegeix la traçabilitat a l’índex; no altera la decisió ni la configuració efectiva.
+
 ## 2026-10-27 · DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03 — fusió de codi amb QA postpujada
 
 **ACORDADA EXPRESSAMENT** per la responsable: «JA HEM DIT QUE LES PROVES I VALIDACIONS ES FARAN DESPRÉS DE PENJAR EL CODI. CREA UNA ISSUE PER A AIXÒ I SI ESTÀ TOT IMPLEMENTAT FUSIONA AMB EL MAIN». Autoritza fusionar el codi complet UC-080 de PR #1373 sense esperar els tests postpujada, registrats a [issue #1376](https://github.com/orgmeriemprismacat-del/verifactu/issues/1376). [Decisió expressa, límits i procedència](DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03.md). **No autoritza** activar flags, aplicar DDL/FTP, dades reals, SMTP, AEAT ni qualificar d'executades proves ajornades. Supera exclusivament la restricció anterior «no fusionar abans de QA».

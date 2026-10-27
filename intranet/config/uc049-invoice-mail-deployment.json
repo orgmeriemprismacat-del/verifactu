@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "useCase": "UC-049",
+  "kind": "additive_intranet_invoice_mail_extension",
+  "sourceRoot": "intranet",
+  "standalone": false,
+  "completeIntranetRelease": false,
+  "safeToDeploy": false,
+  "intranetFiles": [
+    "SifInternalApiClient.php",
+    "Uc001InvoicePageCutoverGate.php",
+    "Uc049InvoiceMailPageConfig.php",
+    "Uc049InvoiceMailPreview.php",
+    "ajax/alumnes/sifUc049InvoiceCancel.php",
+    "ajax/alumnes/sifUc049InvoicePreview.php",
+    "ajax/alumnes/sifUc049InvoiceSend.php",
+    "ajax/alumnes/sifUc049InvoiceStatus.php",
+    "ajax/alumnes/sifUc049QaCancel.php",
+    "ajax/alumnes/sifUc049QaPreview.php",
+    "ajax/alumnes/sifUc049QaSend.php",
+    "ajax/alumnes/sifUc049QaStatus.php",
+    "alumnes-factura.php",
+    "config/uc049-invoice-mail-deployment.json",
+    "css/uc049-invoice-mail.css",
+    "js/uc049-invoice-mail.js"
+  ],
+  "reviewedSharedFiles": [
+    "SifInternalApiClient.php",
+    "Uc001InvoicePageCutoverGate.php",
+    "alumnes-factura.php"
+  ],
+  "requiredExistingFiles": [
+    "LegacyInvoiceMutationAuthorization.php",
+    "LegacyInvoiceReadAuthorization.php",
+    "LegacyInvoiceReadContext.php",
+    "SifAuthenticatedActor.php",
+    "SifRectificationAccess.php",
+    "inc/comprovarSessio.php",
+    "js/alumnes-factura.js",
+    "js/uc001-read-ui.js"
+  ],
+  "payManifest": "sif/config/pay-domain-deployment.json",
+  "deliveryScopes": [
+    "CONFIRMED_FISCAL_CONTACT",
+    "DEV_QA_REDIRECT_ONLY"
+  ],
+  "privateEnvironment": {
+    "source": "SIF_ENV",
+    "fiscalEnvironments": ["development", "test", "preproduction", "production"],
+    "qaEnvironment": "development",
+    "testTransportAllowed": false,
+    "developmentRedirectRequired": true,
+    "uc005FeatureFlagRequired": false
+  },
+  "privateSettingsToReview": [
+    "SIF_ENV",
+    "SIF_INTERNAL_API_URL",
+    "SIF_INTERNAL_API_KEY_ID",
+    "SIF_INTERNAL_API_SECRET",
+    "SIF_INVOICE_FULL_READ_ROLES",
+    "SIF_INVOICE_ISSUE_WRITE_ROLES",
+    "SIF_NOTIFICATION_SMTP_ENABLED",
+    "SIF_DEV_SMTP_TEST_RECIPIENT",
+    "SIF_NOTIFICATION_ALLOW_PRODUCTION"
+  ],
+  "releasePrerequisites": [
+    "The common UC001/Intranet release must supply the authenticated session, routing, assets and the full dependency inventory checked by Uc001InvoicePageCutoverGate.",
+    "The reviewed common gate retains its explicit flags, approved JS blob and independent security-file approvals. This additive inventory neither grants nor changes them.",
+    "PAY must contain both scoped routes, templates, recipient resolver and existing write-role resolver from its canonical manifest. Send and cancel require full invoice read plus SIF_INVOICE_ISSUE_WRITE_ROLES; the UC005 feature flag is unrelated.",
+    "Private server configuration, confirmed fiscal billing evidence, document custody and transport environment policy must be validated separately. The test environment permits preview but never SMTP.",
+    "This inventory is not a complete Intranet package or hosting, authenticated browser, HTTP/HMAC, MySQL or SMTP verification. No real message or deployment is authorized by a passing inventory check."
+  ]
+}

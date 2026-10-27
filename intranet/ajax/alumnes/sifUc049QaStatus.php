@@ -25,6 +25,11 @@ require_once $root . '/SifInternalApiClient.php';
 $user = null;
 $intranet = null;
 try {
+    $scope = defined('UC049_MAIL_SCOPE') ? UC049_MAIL_SCOPE : 'DEV_QA_REDIRECT_ONLY';
+    if (!in_array($scope, ['DEV_QA_REDIRECT_ONLY', 'CONFIRMED_FISCAL_CONTACT'], true)) {
+        throw new RuntimeException('UC049 status scope unavailable', 502);
+    }
+    $fiscal = $scope === 'CONFIRMED_FISCAL_CONTACT';
     [$user, $intranet] = LegacyInvoiceReadContext::open();
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $actor = SifRectificationAccess::resolve($user, $intranet);
@@ -55,9 +60,10 @@ try {
         throw new RuntimeException('UC049 status command UUIDv4 required', 422);
     }
 
-    $response = (new SifInternalApiClient())->readUc049DevInvoiceQaStatus(
-        $actor['actor_id'], $actor['roles'], $payload['command_id']
-    );
+    $client = new SifInternalApiClient();
+    $response = $fiscal
+        ? $client->readUc049InvoiceMailStatus($actor['actor_id'], $actor['roles'], $payload['command_id'])
+        : $client->readUc049DevInvoiceQaStatus($actor['actor_id'], $actor['roles'], $payload['command_id']);
     $status = $response['_http_status'] ?? null;
     unset($response['_http_status']);
     if ($status !== 200) {
@@ -67,8 +73,8 @@ try {
     }
     $validStates = ['PENDING', 'AMBIGUOUS_REVIEW', 'SENT', 'FAILED_REVIEW', 'CANCELLED'];
     if (($response['ok'] ?? null) !== true
-        || ($response['recipient_scope'] ?? null) !== 'DEV_QA_REDIRECT_ONLY'
-        || ($response['real_recipient_authorized'] ?? null) !== false
+        || ($response['recipient_scope'] ?? null) !== $scope
+        || ($response['real_recipient_authorized'] ?? null) !== $fiscal
         || !in_array($response['status'] ?? null, $validStates, true)
         || !is_bool($response['smtp_accepted'] ?? null)
         || ($response['smtp_accepted'] !== ($response['status'] === 'SENT'))
@@ -84,8 +90,8 @@ try {
         'uuid_notification' => $response['uuid_notification'],
         'status' => $response['status'],
         'smtp_accepted' => $response['smtp_accepted'],
-        'recipient_scope' => 'DEV_QA_REDIRECT_ONLY',
-        'real_recipient_authorized' => false,
+        'recipient_scope' => $scope,
+        'real_recipient_authorized' => $fiscal,
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {
     $status = (int) $e->getCode();

@@ -6,10 +6,11 @@
  *   node sif/tests/run-uc049-offline-suite.cjs
  *   node sif/tests/run-uc049-offline-suite.cjs --strict
  *
- * The --strict mode checks PACK/GRUP PDF/recipient boundaries and PAY packaging.
+ * The --strict mode checks PDF/recipient boundaries and PAY/Intranet packaging.
  * Neither strict nor non-strict success means GO for SMTP, MySQL or deployment.
  *
- * Requires local PHP 8.4+ CLI and Node 22+, not GitHub Actions or MySQL.
+ * Requires local PHP 8.3+ CLI and Node 22+, not GitHub Actions or MySQL.
+ * Both fixed scopes are tested: confirmed fiscal contact and DEV QA redirect.
  * Executes PHP fixture scripts that create only isolated temporary PDFs.
  */
 const cp = require('node:child_process');
@@ -27,17 +28,22 @@ const php = process.env.UC049_PHP_BINARY || 'php';
 const node = process.execPath;
 const safeEnv = {
   ...process.env,
+  SIF_ENV: 'test',
   SIF_UC049_PREVIEW_ENABLED: '0',
   SIF_UC049_INSPECTOR_ENABLED: '0',
   SIF_NOTIFICATION_SMTP_ENABLED: '0',
   SIF_NOTIFICATION_ALLOW_PRODUCTION: '0',
 };
 const phpSources = [
+  'sif/src/Service/InternalInvoiceIssueScopeResolver.php',
+  'sif/src/Service/InternalInvoiceScopeResolver.php',
+  'sif/src/Service/Uc049InvoiceMailScope.php',
   'sif/src/Service/Uc049InvoiceEmailPreflight.php',
   'sif/src/Service/Uc049InvoiceMailInspectionService.php',
   'sif/src/Service/Uc049PreviewRequest.php',
   'sif/src/Service/Uc049PreviewAuditService.php',
   'sif/src/Service/Uc049FiscalContactEvidenceReader.php',
+  'sif/src/Service/Uc049FiscalMailRecipientResolver.php',
   'sif/src/Service/Uc049FiscalAttachmentRecipientGuard.php',
   'sif/src/Service/Uc049PreviewSummaryPolicy.php',
   'sif/src/Service/Uc049DevQaSendRequest.php',
@@ -47,14 +53,30 @@ const phpSources = [
   'sif/public/api/notifications/uc049-cancel-dev.php',
   'intranet/ajax/alumnes/sifUc049QaCancel.php',
   'sif/src/Service/Uc049DevQaInvoiceMailComposer.php',
+  'sif/src/Service/Uc049DevQaInvoiceMailTemplate.php',
+  'sif/src/Service/Uc049FiscalInvoiceMailTemplate.php',
   'sif/src/Service/NotificationMailComposer.php',
   'intranet/ajax/alumnes/sifUc049QaStatus.php',
   'intranet/SifInternalApiClient.php',
+  'intranet/Uc001InvoicePageCutoverGate.php',
+  'intranet/Uc049InvoiceMailPageConfig.php',
+  'intranet/Uc049InvoiceMailPreview.php',
+  'intranet/alumnes-factura.php',
+  'intranet/ajax/alumnes/sifUc049QaPreview.php',
+  'intranet/ajax/alumnes/sifUc049QaSend.php',
+  'intranet/ajax/alumnes/sifUc049InvoicePreview.php',
+  'intranet/ajax/alumnes/sifUc049InvoiceSend.php',
+  'intranet/ajax/alumnes/sifUc049InvoiceStatus.php',
+  'intranet/ajax/alumnes/sifUc049InvoiceCancel.php',
   'sif/src/Service/PrivatePaymentNotificationWorker.php',
   'sif/scripts/run-payment-notifications.php',
   'sif/public/api/notifications/uc049-send-dev.php',
   'sif/public/api/notifications/uc049-status-dev.php',
   'sif/public/api/notifications/uc049-preview.php',
+  'sif/public/api/notifications/uc049-preview-fiscal.php',
+  'sif/public/api/notifications/uc049-send-fiscal.php',
+  'sif/public/api/notifications/uc049-status-fiscal.php',
+  'sif/public/api/notifications/uc049-cancel-fiscal.php',
   'sif/scripts/inspect-uc049-invoice-email.php',
 ];
 const phpTests = [
@@ -74,6 +96,19 @@ const phpTests = [
   'sif/tests/run-uc049-dev-qa-producer-no-db.php',
   'sif/tests/run-uc049-qa-delivery-status-no-db.php',
   'sif/tests/run-uc049-qa-cancel-no-db.php',
+  'sif/tests/run-uc049-qa-preview-content-pure.php',
+  'sif/tests/run-uc049-send-result-no-network.php',
+  'sif/tests/run-uc049-fiscal-mail-recipient-no-db.php',
+  'sif/tests/run-uc049-scoped-status-cancel-api-no-db.php',
+  'sif/tests/run-uc049-scoped-composer-no-db.php',
+  'sif/tests/run-uc049-mail-operator-pure.php',
+  'intranet/tests/uc049-invoice-mail-page-config.php',
+  'intranet/tests/uc049-scoped-status-cancel-boundary.php',
+  'intranet/tests/test-uc001-invoice-page-cutover.php',
+];
+const nodeSources = [
+  'intranet/js/uc049-invoice-mail.js',
+  'sif/tests/run-uc049-offline-suite.cjs',
 ];
 const nodeTests = [
   'sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs',
@@ -82,6 +117,7 @@ const nodeTests = [
   'sif/tests/Contract/uc049-mail-boundary-no-db.cjs',
   'sif/tests/Contract/uc049-preview-manifest-readonly.cjs',
   'sif/tests/Contract/uc049-dev-qa-boundary-no-db.cjs',
+  'intranet/tests/uc049-invoice-mail-controller.test.cjs',
 ];
 
 function run(label, binary, argv) {
@@ -112,7 +148,7 @@ function record(label, binary, argv) {
   else ++failed;
 }
 
-console.log('UC049 OFFLINE QA ' + (strict ? 'STRICT' : 'NON-STRICT')
+console.log('UC049 OFFLINE QA, fiscal + DEV QA scopes, ' + (strict ? 'STRICT' : 'NON-STRICT')
   + ' — no SMTP, no MySQL, no external requests; no GO authorization');
 for (const source of [...phpSources, ...phpTests]) {
   const absolute = path.join(root, source);
@@ -127,7 +163,7 @@ for (const source of phpTests) {
   const absolute = path.join(root, source);
   if (fs.existsSync(absolute)) record('PHP native ' + source, php, [absolute]);
 }
-for (const source of nodeTests) {
+for (const source of [...nodeSources, ...nodeTests]) {
   const absolute = path.join(root, source);
   if (!fs.existsSync(absolute)) {
     ++failed;
@@ -135,6 +171,10 @@ for (const source of nodeTests) {
     continue;
   }
   record('Node syntax ' + source, node, ['--check', absolute]);
+}
+for (const source of nodeTests) {
+  const absolute = path.join(root, source);
+  if (!fs.existsSync(absolute)) continue;
   const extra = strict
     && (source.endsWith('uc049-mail-boundary-no-db.cjs')
       || source.endsWith('uc049-preview-manifest-readonly.cjs'))
@@ -143,5 +183,5 @@ for (const source of nodeTests) {
 }
 console.log('UC049 OFFLINE QA: ' + passed + ' PASS / ' + failed + ' FAIL; '
   + 'PHP/MySQL/HMAC/SMTP/hosting E2E not represented by this suite');
-console.log('Strict mode checks known release boundaries; MySQL, HTTP, SMTP and real recipient authorization remain separate.');
+console.log('Strict checks are an additive code inventory, not a complete UC001/Intranet release or environment approval.');
 process.exit(failed === 0 ? 0 : 1);

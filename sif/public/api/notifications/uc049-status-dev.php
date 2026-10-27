@@ -13,6 +13,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceScopeResolver;
+use Prisma\Sif\Service\Uc049InvoiceMailScope;
 use Prisma\Sif\Service\Uc049QaDeliveryStatusService;
 
 header('Cache-Control: private, no-store, max-age=0');
@@ -21,9 +22,15 @@ header('X-Content-Type-Options: nosniff');
 
 try {
     require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
-    if (getenv('SIF_ENV') !== 'development') {
-        throw SifException::unavailable('UC049 status is restricted to DEV');
-    }
+    $scope = defined('UC049_MAIL_SCOPE') ? UC049_MAIL_SCOPE : 'DEV_QA_REDIRECT_ONLY';
+    $definition = Uc049InvoiceMailScope::definition($scope);
+    Uc049InvoiceMailScope::assertEnvironment($scope);
+    $environment = strtolower(trim((string) getenv('SIF_ENV')));
+    $signedPath = match ($definition['api_suffix']) {
+        'dev' => '/api/notifications/uc049-status-dev.php',
+        'fiscal' => '/api/notifications/uc049-status-fiscal.php',
+        default => throw SifException::unavailable('UC049 status route unavailable'),
+    };
     if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
         JsonResponse::send(['ok'=>false,'status'=>'METHOD_NOT_ALLOWED'],405);
         return;
@@ -50,7 +57,7 @@ try {
         throw SifException::validation('UC049 status requires exact command UUIDv4');
     }
     $config = require dirname(__DIR__,3) . '/config/sif.php';
-    if (($config['env']??null)!=='development') {
+    if (($config['env']??null)!==$environment) {
         throw SifException::unavailable('UC049 status configuration mismatch');
     }
     $roles = $config['invoice_query']['full_read_roles']??[];
@@ -64,10 +71,10 @@ try {
         (string) ($internal['key_id']??''),
         (string) ($internal['secret']??''),
         (int) ($internal['max_clock_skew_seconds']??300)
-    ))->authenticate($_SERVER,$raw,'POST','/api/notifications/uc049-status-dev.php');
+    ))->authenticate($_SERVER,$raw,'POST',$signedPath);
     $actor = (new InternalInvoiceScopeResolver($roles))->resolve($actor);
     $result = (new Uc049QaDeliveryStatusService(
-        new NotificationOutboxRepository(new UuidGenerator())
+        new NotificationOutboxRepository(new UuidGenerator()), $scope
     ))->read($db,$actor,$data['command_id']);
     JsonResponse::send($result,200);
 } catch (\Throwable $error) {

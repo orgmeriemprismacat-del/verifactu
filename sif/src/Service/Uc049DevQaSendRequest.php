@@ -7,17 +7,18 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Exception\SifException;
 
 /**
- * An explicit manual DEV QA command, not a generic recipient selection.
+ * A fixed manual invoice command, with scope selected by the server route.
  * No to/cc/bcc, URL, path, subject or PDF bytes may come from the caller.
  */
 final class Uc049DevQaSendRequest
 {
-    public static function parse(array $body): array
+    public static function parse(array $body, string $scope = Uc049InvoiceMailScope::QA): array
     {
+        $definition = Uc049InvoiceMailScope::definition($scope);
         $keys = array_keys($body);
         sort($keys);
         if ($keys !== ['command_id', 'confirmation', 'document_id']
-            || ($body['confirmation'] ?? null) !== 'SEND_DEV_TEST_ONLY'
+            || ($body['confirmation'] ?? null) !== $definition['send_confirmation']
             || !is_string($body['command_id'] ?? null)
         ) {
             throw SifException::validation('UC049 DEV send requires exact confirmed command');

@@ -2,8 +2,8 @@
 
 declare(strict_types=1);
 
-// Private signed UC-049 manual DEV QA sender. Queues only; UC-058 worker
-// subsequently sends to the privately configured TEST inbox, never clients.
+// Shared signed invoice-mail handler. Direct entry is DEV QA; the fixed
+// fiscal route selects the confirmed invoice-contact variant server-side.
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
@@ -18,6 +18,7 @@ use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\InternalInvoiceScopeResolver;
+use Prisma\Sif\Service\InternalInvoiceIssueScopeResolver;
 use Prisma\Sif\Service\NotificationMailComposer;
 use Prisma\Sif\Service\NotificationOutboxDeliveryService;
 use Prisma\Sif\Service\NotificationPhpMailerTransport;
@@ -29,6 +30,8 @@ use Prisma\Sif\Service\Uc049FiscalContactEvidenceReader;
 use Prisma\Sif\Service\Uc049InvoiceEmailPreflight;
 use Prisma\Sif\Service\Uc049InvoiceMailInspectionService;
 use Prisma\Sif\Service\Uc049PreviewAuditService;
+use Prisma\Sif\Service\Uc049QaDeliveryStatusService;
+use Prisma\Sif\Service\Uc049InvoiceMailScope;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -40,9 +43,10 @@ try {
     JsonResponse::send(['ok' => false, 'status' => 'UNAVAILABLE'], 503);
     return;
 }
-// Not a production fiscal-recipient authority. Never downgrade this gate
-// to opt-in flags or a browser-selected target email.
-if (getenv('SIF_ENV') !== 'development') {
+try {
+    $scope = defined('UC049_MAIL_SCOPE') ? UC049_MAIL_SCOPE : Uc049InvoiceMailScope::QA;
+    Uc049InvoiceMailScope::assertEnvironment($scope, true);
+} catch (\Throwable) {
     JsonResponse::send(['ok' => false, 'status' => 'UNAVAILABLE'], 503);
     return;
 }
@@ -70,9 +74,9 @@ try {
     if (!is_array($payload) || array_is_list($payload)) {
         throw SifException::validation('UC049 send JSON object required');
     }
-    $command = Uc049DevQaSendRequest::parse($payload);
+    $command = Uc049DevQaSendRequest::parse($payload, $scope);
     $config = require dirname(__DIR__, 3) . '/config/sif.php';
-    if (($config['env'] ?? null) !== 'development') {
+    if (($config['env'] ?? null) !== getenv('SIF_ENV')) {
         throw SifException::unavailable('UC049 QA configuration environment mismatch');
     }
     $roles = $config['invoice_query']['full_read_roles'] ?? null;
@@ -88,9 +92,16 @@ try {
         (string) ($internal['secret'] ?? ''),
         (int) ($internal['max_clock_skew_seconds'] ?? 300)
     ))->authenticate(
-        $_SERVER, $raw, 'POST', '/api/notifications/uc049-send-dev.php'
+        $_SERVER, $raw, 'POST', $scope === Uc049InvoiceMailScope::QA
+            ? '/api/notifications/uc049-send-dev.php'
+            : '/api/notifications/uc049-send-fiscal.php'
     );
     $actor = (new InternalInvoiceScopeResolver($roles))->resolve($actor);
+    // Reuse the configured invoice-write roles. FULL read access alone must
+    // not allow an auditor to initiate a fiscal or QA mail command.
+    $actor = (new InternalInvoiceIssueScopeResolver(
+        (array) ($config['invoice_issue']['write_roles'] ?? [])
+    ))->resolve($actor);
     $docRoot = (string) ($config['documents']['root'] ?? '');
     $inspection = new Uc049InvoiceMailInspectionService(
         $db, new DocumentAccessRepository(), new InvoiceReadRepository(),
@@ -123,7 +134,8 @@ try {
     $result = (new Uc049DevQaSendService(
         $preview,
         new NotificationOutboxRepository(new UuidGenerator()),
-        new SifAuditEventRepository(new UuidGenerator())
+        new SifAuditEventRepository(new UuidGenerator()),
+        $scope
     ))->queue($db, $actor, $command);
 
     // The producer has ALREADY committed. Reuse UC-058's claim, two
@@ -135,21 +147,29 @@ try {
         new NotificationMailComposer(),
         $transport
     );
-    $delivery = $worker->processOne(
+    $worker->processOne(
         $db, $db, $result['uuid_notification'], $docRoot, true
     );
-    $deliveryStatus = (string) ($delivery['status'] ?? 'REVIEW_REQUIRED');
-    $delivered = $deliveryStatus === 'SENT';
+    // A replay can reach a pre-existing SENT row without a new transport
+    // call. Apply the same durable acceptance checks as the read-only status
+    // endpoint; a raw outbox state alone must never become HTTP 200 SENT.
+    $delivery = (new Uc049QaDeliveryStatusService(null, $scope))->read($db, $actor, $command['command_id']);
+    if ($delivery['uuid_notification'] !== $result['uuid_notification']) {
+        throw SifException::conflict('UC049 delivery identity changed after enqueue');
+    }
+    $deliveryStatus = $delivery['status'];
+    $delivered = $delivery['smtp_accepted'];
 
     // Never equate a transport timeout or missing ACK with confirmed SENT.
     // No PDF, email, fiscal UUID/hash, address, signed URL or token in HTTP.
     JsonResponse::send([
         'ok' => true,
         'status' => $deliveryStatus,
+        'smtp_accepted' => $delivered,
         'uuid_notification' => $result['uuid_notification'],
         'idempotency_reused' => $result['idempotency_reused'],
-        'delivery_scope' => 'DEV_QA_REDIRECT_ONLY',
-        'real_recipient_authorized' => false,
+        'delivery_scope' => $scope,
+        'real_recipient_authorized' => $scope === Uc049InvoiceMailScope::FISCAL,
     ], $delivered ? 200 : 202);
 } catch (\Throwable $error) {
     $status = $error instanceof SifException ? (int) $error->getCode() : 503;
@@ -158,3 +178,4 @@ try {
     }
     JsonResponse::send(['ok' => false, 'status' => 'UC049_SEND_UNAVAILABLE'], $status);
 }
+

@@ -25,6 +25,8 @@ final class PrivatePaymentNotificationWorker
         'COURSE_CHANGE_CONFIRMED',
         // UC049 DEV QA mail must never be available in PRE/PROD.
         'UC049_DEV_INVOICE_QA',
+        // Fixed fiscal invoice notice to the confirmed invoice-bound contact.
+        'UC049_FISCAL_INVOICE',
     ];
 
     public function __construct(

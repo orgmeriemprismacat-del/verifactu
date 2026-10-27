@@ -9,34 +9,30 @@ use Prisma\Sif\Repository\NotificationOutboxRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 
 /**
- * Manual UC-049 QA producer: HMAC actor -> audited verified PDF preview ->
+ * Manual UC-049 invoice producer: HMAC actor -> audited verified PDF preview ->
  * one idempotent outbox row + audit event in the same committed transaction.
  * SMTP is owned by UC-058 and is NEVER invoked here.
  *
- * NOT a live-recipient authorization policy. Only a physically redirected
- * DEV SMTP transport is allowed to consume this notification template.
+ * The historic class name/default preserve existing DEV-QA callers. The
+ * explicit fiscal scope uses the confirmed invoice contact policy; both
+ * variants share this producer and UC058, without a second outbox.
  */
 final class Uc049DevQaSendService
 {
     public function __construct(
         private Uc049PreviewAuditService $preview,
         private NotificationOutboxRepository $outbox,
-        private SifAuditEventRepository $audit
+        private SifAuditEventRepository $audit,
+        private string $scope = Uc049InvoiceMailScope::QA
     ) {
     }
 
     public function queue(\PDO $db, array $actor, array $command): array
     {
-        if (getenv('SIF_ENV') !== 'development' || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') {
-            throw SifException::unavailable('UC049 QA sender only available with DEV redirect');
-        }
-        $testInbox = getenv('SIF_DEV_SMTP_TEST_RECIPIENT');
-        if (!is_string($testInbox) || !filter_var($testInbox, FILTER_VALIDATE_EMAIL)
-            || strlen($testInbox) > 254 || preg_match('/[\x00-\x1F\x7F]/', $testInbox) === 1
-        ) {
-            throw SifException::unavailable('UC049 DEV destination is not privately configured');
-        }
+        $definition = Uc049InvoiceMailScope::definition($this->scope);
+        Uc049InvoiceMailScope::assertEnvironment($this->scope, true);
         Uc049InvoiceEmailPreflight::assertInternalFullReader($actor);
+        Uc049InvoiceMailScope::assertOperator($actor);
         if (($actor['source_channel'] ?? null) !== 'INTERNAL_API'
             || !is_string($actor['request_id'] ?? null)
             || preg_match('/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/D', $actor['request_id']) !== 1
@@ -71,18 +67,28 @@ final class Uc049DevQaSendService
         ) {
             throw SifException::conflict('UC049 preview lacks an immutable queue identity');
         }
-        $key = 'UC049|DEV_QA|' . $commandId;
+        if ($this->scope === Uc049InvoiceMailScope::FISCAL) {
+            // A fixed invoice-bound confirmed contact, not a browser override,
+            // arbitrary group responsible, or permission inferred from a receipt.
+            $recipient = (new Uc049FiscalMailRecipientResolver())->resolve(
+                $db, $actor, $invoiceUuid, $recipientHash
+            );
+            if ($recipient['fiscal_contact_evidence'] !== $review['fiscal_contact_evidence']) {
+                throw SifException::conflict('UC049 fiscal confirmation changed during preparation');
+            }
+        }
+        $key = $definition['key_prefix'] . $commandId;
         $message = [
             'idempotency_key' => $key,
-            'template_code' => 'UC049_DEV_INVOICE_QA',
+            'template_code' => $definition['template_code'],
             'template_version' => 'v1',
-            'recipient_type' => 'FISCAL_CONTACT_QA',
+            'recipient_type' => $definition['recipient_type'],
             'recipient_hash' => $recipientHash,
             'uuid_factura' => $invoiceUuid,
             'uuid_payment' => null,
             'correlation_id' => $key,
             'payload' => [
-                'purpose' => 'DEV_QA_REDIRECT_ONLY',
+                'purpose' => $this->scope,
                 'command_id' => $commandId,
                 'document_id' => $documentId,
                 'invoice_uuid' => $invoiceUuid,
@@ -114,22 +120,25 @@ final class Uc049DevQaSendService
             $this->audit->append($db, [
                 'request_id' => $actor['request_id'],
                 'correlation_id' => $key,
-                'action' => 'UC049_DEV_QA_ENQUEUE',
+                'action' => $this->scope === Uc049InvoiceMailScope::QA
+                    ? 'UC049_DEV_QA_ENQUEUE' : 'UC049_FISCAL_INVOICE_ENQUEUE',
                 'result' => ($outcome['idempotency_reused'] ?? false) ? 'REUSED' : 'SUCCEEDED',
                 'resource_type' => 'FACTURA',
                 'resource_id' => $invoiceUuid,
-                'source_environment' => 'DEVELOPMENT',
+                'source_environment' => strtoupper((string) getenv('SIF_ENV')),
                 'source_channel' => 'INTERNAL_API',
                 'actor_type' => 'INTERNAL_USER',
                 'actor_id' => $actor['actor_id'],
-                'actor_role' => $actor['invoice_scope_role'],
-                'reason_code' => 'DEV_QA_REDIRECT_ONLY',
+                'actor_role' => $actor['invoice_issue_role'],
+                'reason_code' => $this->scope,
                 'after_snapshot' => [
                     'idempotency_key' => $key,
                     'uuid_notification' => $outcome['uuid_notification'],
                     'document_id' => $documentId,
                     'document_sha256' => $documentHash,
                     'recipient_hash' => $recipientHash,
+                    'recipient_policy' => $this->scope === Uc049InvoiceMailScope::FISCAL
+                        ? 'UC049_CONFIRMED_FISCAL_CONTACT_V1' : 'QA_REDIRECT_ONLY',
                 ],
             ]);
             if ($db->commit() !== true) {
@@ -147,8 +156,9 @@ final class Uc049DevQaSendService
             'status' => (string) $outcome['status'],
             'idempotency_reused' => (bool) $outcome['idempotency_reused'],
             'uuid_notification' => (string) $outcome['uuid_notification'],
-            'delivery_scope' => 'DEV_QA_REDIRECT_ONLY',
-            'recipient_authorization' => 'NOT_PROVEN_FOR_REAL_RECIPIENT',
+            'delivery_scope' => $this->scope,
+            'recipient_authorization' => $this->scope === Uc049InvoiceMailScope::QA
+                ? 'NOT_PROVEN_FOR_REAL_RECIPIENT' : 'CONFIRMED_FISCAL_CONTACT',
         ];
     }
 }

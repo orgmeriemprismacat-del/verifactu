@@ -29,6 +29,11 @@ try {
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $actor = SifRectificationAccess::resolve($user, $intranet);
     SifRectificationAccess::assertCsrf($_SERVER);
+    $scope = defined('UC049_MAIL_SCOPE') ? UC049_MAIL_SCOPE : 'DEV_QA_REDIRECT_ONLY';
+    if (!in_array($scope, ['DEV_QA_REDIRECT_ONLY', 'CONFIRMED_FISCAL_CONTACT'], true)) {
+        throw new RuntimeException('UC049 invalid mail scope', 422);
+    }
+    $fiscal = $scope === 'CONFIRMED_FISCAL_CONTACT';
 
     $contentType = trim((string) ($_SERVER['CONTENT_TYPE'] ?? ''));
     if (preg_match('/^application\/json(?:;\s*charset=utf-8)?$/iD', $contentType) !== 1) {
@@ -49,7 +54,7 @@ try {
     $keys = array_keys($payload);
     sort($keys);
     if ($keys !== ['command_id', 'confirmation', 'document_id']
-        || ($payload['confirmation'] ?? null) !== 'SEND_DEV_TEST_ONLY'
+        || ($payload['confirmation'] ?? null) !== ($fiscal ? 'SEND_CONFIRMED_FISCAL_CONTACT' : 'SEND_DEV_TEST_ONLY')
     ) {
         throw new RuntimeException('UC049 command must be explicitly confirmed', 422);
     }
@@ -63,9 +68,10 @@ try {
         throw new RuntimeException('UC049 document/command identity invalid', 422);
     }
 
-    $response = (new SifInternalApiClient())->requestUc049DevInvoiceQa(
-        $actor['actor_id'], $actor['roles'], (int) $id, $commandId
-    );
+    $client = new SifInternalApiClient();
+    $response = $fiscal
+        ? $client->requestUc049InvoiceMail($actor['actor_id'], $actor['roles'], (int) $id, $commandId)
+        : $client->requestUc049DevInvoiceQa($actor['actor_id'], $actor['roles'], (int) $id, $commandId);
     $status = $response['_http_status'] ?? null;
     unset($response['_http_status']);
     if (!is_int($status) || ($status !== 200 && $status !== 202)) {
@@ -74,9 +80,15 @@ try {
         echo json_encode(['ok' => false, 'status' => 'UC049_QA_SEND_UNAVAILABLE']);
         return;
     }
+    $validStates = ['PENDING', 'AMBIGUOUS_REVIEW', 'SENT', 'FAILED_REVIEW', 'CANCELLED'];
     if (($response['ok'] ?? null) !== true
-        || ($response['delivery_scope'] ?? null) !== 'DEV_QA_REDIRECT_ONLY'
-        || ($response['real_recipient_authorized'] ?? null) !== false
+        || ($response['delivery_scope'] ?? null) !== $scope
+        || ($response['real_recipient_authorized'] ?? null) !== $fiscal
+        || !in_array($response['status'] ?? null, $validStates, true)
+        || !is_bool($response['smtp_accepted'] ?? null)
+        || ($response['smtp_accepted'] !== ($response['status'] === 'SENT'))
+        || ($status === 200) !== $response['smtp_accepted']
+        || !is_bool($response['idempotency_reused'] ?? null)
         || !is_string($response['uuid_notification'] ?? null)
         || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $response['uuid_notification']) !== 1
     ) {
@@ -86,10 +98,11 @@ try {
     echo json_encode([
         'ok' => true,
         'uuid_notification' => $response['uuid_notification'],
-        'status' => $response['status'] ?? 'PENDING',
-        'idempotency_reused' => $response['idempotency_reused'] ?? false,
-        'delivery_scope' => 'DEV_QA_REDIRECT_ONLY',
-        'real_recipient_authorized' => false,
+        'status' => $response['status'],
+        'smtp_accepted' => $response['smtp_accepted'],
+        'idempotency_reused' => $response['idempotency_reused'],
+        'delivery_scope' => $scope,
+        'real_recipient_authorized' => $fiscal,
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {
     $status = (int) $e->getCode();
@@ -101,3 +114,4 @@ try {
 } finally {
     LegacyInvoiceReadContext::persist($user, $intranet);
 }
+

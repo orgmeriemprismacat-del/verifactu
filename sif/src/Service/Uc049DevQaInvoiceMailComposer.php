@@ -11,26 +11,25 @@ use Prisma\Sif\Repository\FiscalDocumentAccessRepository;
 use Prisma\Sif\Repository\InvoiceReadRepository;
 
 /**
- * UC-049: only the dedicated DEV QA template. Always revalidate the committed
+ * UC-049 fixed invoice templates. Always revalidate the committed
  * fiscal document and its stored hash before UC-058 claims and before SMTP.
- * Real recipients are NEVER enabled by this class.
+ * The default is the historic DEV QA variant. The explicit fiscal variant
+ * revalidates the confirmed invoice contact before any private PDF bytes.
  */
 final class Uc049DevQaInvoiceMailComposer
 {
+    public function __construct(private string $scope = Uc049InvoiceMailScope::QA)
+    {
+    }
+
     public function prepare(\PDO $db, array $row, string $documentRoot): array
     {
+        $definition = Uc049InvoiceMailScope::definition($this->scope);
+        Uc049InvoiceMailScope::assertEnvironment($this->scope, true);
         $qa = getenv('SIF_DEV_SMTP_TEST_RECIPIENT');
-        if (getenv('SIF_ENV') !== 'development'
-            || getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1'
-            || !is_string($qa) || strlen($qa) > 254
-            || !filter_var($qa, FILTER_VALIDATE_EMAIL)
-            || preg_match('/[\x00-\x1F\x7F]/', $qa) === 1
-        ) {
-            throw SifException::unavailable('UC049 DEV QA mailer is not a production sender');
-        }
-        if (($row['TEMPLATE_CODE'] ?? null) !== 'UC049_DEV_INVOICE_QA'
+        if (($row['TEMPLATE_CODE'] ?? null) !== $definition['template_code']
             || ($row['TEMPLATE_VERSION'] ?? null) !== 'v1'
-            || ($row['RECIPIENT_TYPE'] ?? null) !== 'FISCAL_CONTACT_QA'
+            || ($row['RECIPIENT_TYPE'] ?? null) !== $definition['recipient_type']
             || !in_array($row['STATUS'] ?? null, ['PENDING', 'SENDING'], true)
             || !empty($row['UUID_PAYMENT'])
         ) {
@@ -57,7 +56,7 @@ final class Uc049DevQaInvoiceMailComposer
         $storedSha = $payload['document_sha256'] ?? null;
         $actorSha = $payload['actor_sha256'] ?? null;
         if ($present !== $required
-            || ($payload['purpose'] ?? null) !== 'DEV_QA_REDIRECT_ONLY'
+            || ($payload['purpose'] ?? null) !== $this->scope
             || !is_string($commandId)
             || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $commandId) !== 1
             || !is_int($payload['document_id'] ?? null)
@@ -68,9 +67,11 @@ final class Uc049DevQaInvoiceMailComposer
             || !is_string($actorSha) || preg_match('/^[a-f0-9]{64}$/D', $actorSha) !== 1
             || !is_string($payload['relation_scope'] ?? null)
             || !is_string($payload['fiscal_contact_evidence'] ?? null)
+            || !is_string($row['RECIPIENT_HASH'] ?? null)
+            || preg_match('/^[a-f0-9]{64}$/D', $row['RECIPIENT_HASH']) !== 1
             || ($row['UUID_FACTURA'] ?? null) !== $invoiceUuid
-            || ($row['IDEMPOTENCY_KEY'] ?? null) !== 'UC049|DEV_QA|' . $commandId
-            || ($row['CORRELATION_ID'] ?? null) !== 'UC049|DEV_QA|' . $commandId
+            || ($row['IDEMPOTENCY_KEY'] ?? null) !== $definition['key_prefix'] . $commandId
+            || ($row['CORRELATION_ID'] ?? null) !== $definition['key_prefix'] . $commandId
         ) {
             throw SifException::conflict('UC049 QA outbox identity is not frozen');
         }
@@ -90,15 +91,23 @@ final class Uc049DevQaInvoiceMailComposer
             'uuid_factura' => $invoiceUuid,
             'action' => 'MAIL_PREPARE',
             'actor_type' => 'SYSTEM',
-            'actor_id' => 'UC049_DEV_QA_WORKER',
-            'actor_role' => 'UC049_DEV_QA',
+            'actor_id' => 'UC049_INVOICE_MAIL_WORKER',
+            'actor_role' => 'UC049_INVOICE_MAIL',
             'source_channel' => 'WORKER',
             'request_id' => $commandId,
-            'correlation_id' => 'UC049|DEV_QA|' . $commandId,
+            'correlation_id' => $definition['key_prefix'] . $commandId,
         ];
         $access = new FiscalDocumentAccessRepository(new UuidGenerator());
         $this->audit($access, $db, $event, 'REQUESTED', 'BEFORE_CUSTODY');
         try {
+            if ($this->scope === Uc049InvoiceMailScope::FISCAL) {
+                $recipient = (new Uc049FiscalMailRecipientResolver())->revalidate(
+                    $db, $invoiceUuid, $row['RECIPIENT_HASH']
+                );
+                if ($recipient['fiscal_contact_evidence'] !== $payload['fiscal_contact_evidence']) {
+                    throw SifException::conflict('UC049 invoice contact confirmation changed since enqueue');
+                }
+            }
             // Worker is a system component. This synthetic read-scope verifies
             // document integrity ONLY, not an end-user authorization grant.
             $actor = [
@@ -152,23 +161,24 @@ final class Uc049DevQaInvoiceMailComposer
                 throw SifException::conflict('UC049 QA private document reference is missing');
             }
             $bytes = (new PrivateDocumentStore($documentRoot))->readVerified($ref, $storedSha);
-            $subject = '[QA] ' . (string) $review['subject_preview'];
-            $text = (string) $review['text_preview'];
-            $text .= "\n\nProva interna de DEV: el transport ha de redirigir exclusivament a la bústia QA.\n";
-            $html = '<p>' . nl2br(htmlspecialchars($text, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8')) . '</p>';
-            $this->audit($access, $db, $event, 'ALLOWED', 'QA_ONLY');
+            $content = $this->scope === Uc049InvoiceMailScope::QA
+                ? Uc049DevQaInvoiceMailTemplate::render($review)
+                : Uc049FiscalInvoiceMailTemplate::render($review);
+            $this->audit($access, $db, $event, 'ALLOWED', $this->scope);
+            // DEV has two independent redirects: this composed destination
+            // and the existing transport. PRE/PROD use only the revalidated
+            // frozen fiscal contact under UC058's existing activation gates.
+            $destination = getenv('SIF_ENV') === 'development' ? $qa : $email;
             return [
                 'ready' => true,
-                // Defense in depth: the composed message is addressed ONLY to
-                // the private DEV QA mailbox. The UC-058 SMTP transport also
-                // redirects in DEV, so a miswired transport cannot expose a
-                // fiscal PDF to the real billing contact.
-                'to' => $qa,
-                'subject' => $subject,
-                'text' => $text,
-                'html' => $html,
+                // In DEV the composer and transport independently redirect to
+                // QA. PRE/PROD use the confirmed contact under existing gates.
+                'to' => $destination,
+                'subject' => $content['subject'],
+                'text' => $content['text'],
+                'html' => $content['html'],
                 'attachments' => [[
-                    'name' => 'factura-dev-qa.pdf',
+                    'name' => $content['attachment_name'],
                     'bytes' => $bytes,
                 ]],
             ];
@@ -196,3 +206,4 @@ final class Uc049DevQaInvoiceMailComposer
         }
     }
 }
+

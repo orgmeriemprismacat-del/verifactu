@@ -9,7 +9,9 @@ declare(strict_types=1);
  */
 final class Uc001InvoicePageCutoverGate
 {
-    public const INVOICE_JS_BLOB = '80f805aecb14823ff73788acb8626c626d9ab8ec';
+    // Canonical UC078/080 PDF-only readiness guard already integrated in main.
+    // This pin does not supply the separate environment release approval.
+    public const INVOICE_JS_BLOB = 'bf2bf0c56edf8b5c0dd56fd3dae83f3185a74710';
 
     private const REQUIRED_FLAGS = [
         'SIF_UC001_INVOICE_PAGE_ENABLED',

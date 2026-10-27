@@ -44,6 +44,13 @@ final class Uc049AttachmentStmt extends PDOStatement
         if ($mode !== PDO::FETCH_ASSOC) throw new RuntimeException('Unexpected PDF fetch mode');
         return $this->db->row;
     }
+
+    public function errorCode(): ?string
+    {
+        // The real composer verifies the SELECT SQLSTATE after fetching.
+        // This synthetic successful statement has no initialized PDO driver.
+        return '00000';
+    }
 }
 
 $root = sys_get_temp_dir() . '/uc049-pdf-read-' . getmypid() . '-' . bin2hex(random_bytes(5));
@@ -116,3 +123,4 @@ try {
 }
 echo "UC049 shared PDF custody: $pass PASS / $fail FAIL (fake PDO, no SMTP)\n";
 exit($fail === 0 ? 0 : 1);
+

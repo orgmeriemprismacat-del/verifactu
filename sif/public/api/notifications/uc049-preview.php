@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 // UC-049 private read-only preview. It is not an email sender.
-// DEV preview is available by default; TEST keeps explicit opt-in, PRE/PROD stay unavailable.
+// Direct QA preview: DEV default-on, TEST opt-in. The fixed fiscal wrapper
+// supports the established invoice workflow in all configured environments.
 require dirname(__DIR__, 3) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
@@ -22,6 +23,10 @@ use Prisma\Sif\Service\Uc049InvoiceMailInspectionService;
 use Prisma\Sif\Service\Uc049FiscalContactEvidenceReader;
 use Prisma\Sif\Service\Uc049PreviewRequest;
 use Prisma\Sif\Service\Uc049PreviewAuditService;
+use Prisma\Sif\Service\Uc049DevQaInvoiceMailTemplate;
+use Prisma\Sif\Service\Uc049FiscalInvoiceMailTemplate;
+use Prisma\Sif\Service\Uc049FiscalMailRecipientResolver;
+use Prisma\Sif\Service\Uc049InvoiceMailScope;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -37,9 +42,17 @@ try {
 }
 // DEC-DEV-MAIL-REDIRECT-2026-10-26-01: do not blanket-block DEV previews.
 $environment = strtolower(trim((string) getenv('SIF_ENV')));
-if ($environment !== 'development'
+$scope = defined('UC049_MAIL_SCOPE') ? UC049_MAIL_SCOPE : Uc049InvoiceMailScope::QA;
+if ($scope === Uc049InvoiceMailScope::FISCAL) {
+    try {
+        Uc049InvoiceMailScope::assertEnvironment($scope);
+    } catch (\Throwable) {
+        JsonResponse::send(['ok' => false, 'status' => 'UNAVAILABLE'], 503);
+        return;
+    }
+} elseif ($scope !== Uc049InvoiceMailScope::QA || ($environment !== 'development'
     && ($environment !== 'test' || getenv('SIF_UC049_PREVIEW_ENABLED') !== '1')
-) {
+)) {
     JsonResponse::send(['ok' => false, 'status' => 'UNAVAILABLE'], 503);
     return;
 }
@@ -97,7 +110,9 @@ try {
         $_SERVER,
         $rawBody,
         'POST',
-        '/api/notifications/uc049-preview.php'
+        $scope === Uc049InvoiceMailScope::QA
+            ? '/api/notifications/uc049-preview.php'
+            : '/api/notifications/uc049-preview-fiscal.php'
     );
     $actor = (new InternalInvoiceScopeResolver($fullRoles))->resolve($actor);
 
@@ -124,6 +139,33 @@ try {
         $service
     ))->inspect($actor, $documentId);
 
+    $fiscalPreview = null;
+    if ($scope === Uc049InvoiceMailScope::FISCAL) {
+        (new Uc049FiscalMailRecipientResolver())->resolve(
+            $db, $actor, $review['invoice_uuid'], $review['recipient_hash']
+        );
+        $content = Uc049FiscalInvoiceMailTemplate::render($review);
+        $fiscalPreview = [
+            'subject' => $content['subject'], 'text' => $content['text'],
+            'attachment_name' => $content['attachment_name'],
+            'delivery_scope' => Uc049InvoiceMailScope::FISCAL,
+        ];
+    }
+
+    // Show the versioned application template later prepared by UC058. The
+    // transport may add its existing DEV diagnostic prefix/footer. The preview
+    // itself never queues or sends a message.
+    $qaPreview = null;
+    if ($environment === 'development' && $scope === Uc049InvoiceMailScope::QA) {
+        $content = Uc049DevQaInvoiceMailTemplate::render($review);
+        $qaPreview = [
+            'subject' => $content['subject'],
+            'text' => $content['text'],
+            'attachment_name' => $content['attachment_name'],
+            'delivery_scope' => 'DEV_QA_REDIRECT_ONLY',
+        ];
+    }
+
     // Deliberately no mailbox, identifier/hash, PDF bytes, path, URL or token.
     // The request has no recipient override and can NEVER queue/send a notice.
     JsonResponse::send([
@@ -137,9 +179,12 @@ try {
         'document_integrity_verified' => true,
         // This is UC069 operator fiscal-profile evidence, NOT email consent.
         'fiscal_contact_evidence' => $review['fiscal_contact_evidence'],
-        'recipient_authorization' => 'NOT_PROVEN',
-        'send_allowed' => false,
+        'recipient_authorization' => $scope === Uc049InvoiceMailScope::FISCAL
+            ? 'CONFIRMED_FISCAL_CONTACT' : 'NOT_PROVEN',
+        'send_allowed' => $scope === Uc049InvoiceMailScope::FISCAL,
         'outbox_queued' => false,
+        'qa_preview' => $qaPreview,
+        'fiscal_preview' => $fiscalPreview,
     ]);
 } catch (\Throwable $error) {
     // Do not expose PDO errors, filesystem paths, fiscal payloads, key IDs,
@@ -150,3 +195,4 @@ try {
     }
     JsonResponse::send(['ok' => false, 'status' => 'REVIEW_UNAVAILABLE'], $status);
 }
+

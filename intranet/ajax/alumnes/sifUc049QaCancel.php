@@ -25,6 +25,12 @@ require_once $root . '/SifInternalApiClient.php';
 $user = null;
 $intranet = null;
 try {
+    $scope = defined('UC049_MAIL_SCOPE') ? UC049_MAIL_SCOPE : 'DEV_QA_REDIRECT_ONLY';
+    if (!in_array($scope, ['DEV_QA_REDIRECT_ONLY', 'CONFIRMED_FISCAL_CONTACT'], true)) {
+        throw new RuntimeException('UC049 cancellation scope unavailable', 502);
+    }
+    $fiscal = $scope === 'CONFIRMED_FISCAL_CONTACT';
+    $confirmation = $fiscal ? 'CANCEL_UNSENT_FISCAL_INVOICE' : 'CANCEL_UNSENT_DEV_QA';
     [$user, $intranet] = LegacyInvoiceReadContext::open();
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
     $actor = SifRectificationAccess::resolve($user, $intranet);
@@ -49,7 +55,7 @@ try {
     $keys = array_keys($payload);
     sort($keys);
     if ($keys !== ['command_id', 'confirmation']
-        || ($payload['confirmation'] ?? null) !== 'CANCEL_UNSENT_DEV_QA'
+        || ($payload['confirmation'] ?? null) !== $confirmation
         || !is_string($payload['command_id'] ?? null)
         || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',
             $payload['command_id']) !== 1
@@ -57,9 +63,10 @@ try {
         throw new RuntimeException('UC049 cancellation requires confirmed UUIDv4', 422);
     }
 
-    $response = (new SifInternalApiClient())->cancelUc049DevInvoiceQa(
-        $actor['actor_id'], $actor['roles'], $payload['command_id']
-    );
+    $client = new SifInternalApiClient();
+    $response = $fiscal
+        ? $client->cancelUc049InvoiceMail($actor['actor_id'], $actor['roles'], $payload['command_id'])
+        : $client->cancelUc049DevInvoiceQa($actor['actor_id'], $actor['roles'], $payload['command_id']);
     $http = $response['_http_status'] ?? null;
     unset($response['_http_status']);
     if ($http !== 200) {
@@ -69,8 +76,8 @@ try {
     }
     if (($response['ok'] ?? null) !== true
         || ($response['status'] ?? null) !== 'CANCELLED'
-        || ($response['recipient_scope'] ?? null) !== 'DEV_QA_REDIRECT_ONLY'
-        || ($response['real_recipient_authorized'] ?? null) !== false
+        || ($response['recipient_scope'] ?? null) !== $scope
+        || ($response['real_recipient_authorized'] ?? null) !== $fiscal
         || !is_bool($response['idempotency_reused'] ?? null)
         || !is_string($response['uuid_notification'] ?? null)
         || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',
@@ -84,8 +91,8 @@ try {
         'status' => 'CANCELLED',
         'uuid_notification' => $response['uuid_notification'],
         'idempotency_reused' => $response['idempotency_reused'],
-        'recipient_scope' => 'DEV_QA_REDIRECT_ONLY',
-        'real_recipient_authorized' => false,
+        'recipient_scope' => $scope,
+        'real_recipient_authorized' => $fiscal,
     ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 } catch (Throwable $e) {
     $status = (int) $e->getCode();
