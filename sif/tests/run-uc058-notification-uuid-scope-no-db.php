@@ -63,8 +63,9 @@ foreach ($invalid as $uuid) {
 // The runner exposes three different actions on an outbox identity: send,
 // manual retry before transport and reconciliation after provider acceptance.
 // Every scope uses the SAME worker predicate before opening a DB connection.
-if (substr_count($runnerSource, 'PrivatePaymentNotificationWorker::validNotificationUuid(') !== 3) {
-    throw new RuntimeException('UC-058 runner does not guard all three UUID entrypoints');
+// Reconciliation validates both the notice UUID and its attempt UUID.
+if (substr_count($runnerSource, 'PrivatePaymentNotificationWorker::validNotificationUuid(') !== 4) {
+    throw new RuntimeException('UC-058 runner does not guard all three entrypoints and the reconciliation attempt UUID');
 }
 ++$assertions;
 $scopeStart = strpos($runnerSource, 'if ($limit < 1 || $limit > 100');
