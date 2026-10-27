@@ -21,6 +21,7 @@ namespace Prisma\Sif\Service {
                 'intake_binding'=>['status'=>'BOUND_PENDING_FISCAL'],
                 'prepared_evidence'=>['commercial_grant_recorded'=>true,'reused'=>false],
                 'reused'=>false,
+                'candidate_reduction_cents'=>2000,
                 'fiscal_effect_authorized'=>false,
                 'financial_effect_authorized'=>false,
             ];
@@ -80,6 +81,7 @@ $reject=static function(callable $fn,string $expected,string $label)use($ok):voi
 };
 $a=$run();
 $ok($a['status']==='PENDING_FISCAL_REVIEW','commercial grant only');
+$ok($a['candidate_reduction_cents']===2000,'commercial net reduction remains exact cents');
 $ok($a['fiscal_effect_authorized']===false && $a['financial_effect_authorized']===false,'never funds/fiscal effects');
 $ok($db->begins===1 && $db->commits===1 && $db->rollbacks===0,'successful commit exactly once');
 $ok($journal->calls===1,'journal invoked exactly once');
