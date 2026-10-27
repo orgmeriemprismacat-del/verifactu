@@ -245,3 +245,8 @@ La regressió ja existent run-uc088-fraction-ingress-no-db.php exigia el guard p
 La prova nativa aïllada del PackBillingConfirmationPolicy original no mostrava un 409 previ; després de la correcció retorna 409 abans de requerir CourseBillingConfirmationPolicy. El runner nou amplia la cobertura a **28/28 PASS natius**, amb fonts Git exactes. **La ruta completa de PACK i els tests fake PDO de create() encara no s'han executat** amb checkout real. Són canvis en dependència UC-015: requereixen revisió del seu owner abans de fusionar #1350 a main. Els 5/5 controls estructurals no són una prova bancària.
 
 Evidència revalidada: [2026-10-27-nested-recipient-ingress-native-php84.json](../../05-proves-i-evidencies/UC-016/2026-10-27-nested-recipient-ingress-native-php84.json). El gate de release continua NO-GO; zero DDL, FTP, pagaments, SMTP, AEAT o activacions.
+
+
+### Comprovació de no-regressió sobre suites originals (27/10/2026)
+
+En una fixture aïllada PHP 8.4.24 s'han executat sense alterar-los els runners originals verificats per Git blob: run-uc088-worker-single-recipient-boundary-no-db.php **144/144 PASS** i run-uc088-fraction-ingress-no-db.php --pure-only **49/49 PASS**. Juntament amb les 28 comprovacions del runner nou, hi ha **221 assertions PASS de tres suites** (algunes redundants, NO E2E). El segon runner no s'ha executat en mode checkout complet; l'ordre de les cinc crides de guard s'ha contrastat estàticament (5/5). El builder PAY --require-complete i la validació d'entorn continuen pendents.
