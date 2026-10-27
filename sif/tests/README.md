@@ -366,3 +366,14 @@ Comanda del gate preparat:
 php sif/tests/run-uc058-implementation-offline.php
 ```
 **14 suites actuals**, sense MySQL/SMTP. **No executat encara sobre el checkout complet**, malgrat 34 + 10 assercions PHP de mètodes extrets i comprovats contra els blobs GitHub, executades amb PHP 8.4.24 en fixtures aïllades (no equivalen a aquest gate). Els recomptes anteriors de 12/13 suites són fotografies històriques. [Dossier i evidència](../../documentacio/04-casos-us/UC-058/2026-10-27-manual-postclaim-one-invoice-guards.md). MySQL8/HTTP/concurrència/SMTP/DEV continuen ajornats a #1239. No activar flags, DDL, FTP o SMTP real.
+
+
+## UC-058 · Gate de 15 suites i entrades privades sense SQL ni SMTP (27/10/2026)
+
+La candidata [#1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331) incorpora `run-uc058-notification-uuid-scope-no-db.php` per provar el predicat únic `PrivatePaymentNotificationWorker::validNotificationUuid()` en els tres modes del CLI privat (consulta/enviament, requeue pre-SMTP, reconciliació de missatge acceptat). Rebutja UUID malformats **abans** de SELECT i manté els UUID v4 generats al SIF; el consumidor manual conserva el seu validador privat.
+
+La prova també comprova, amb un PDO sintètic que prohibeix consultes, que invocar `processOne(..., sendReal=true)` o `runBatch(..., sendReal=true)` sense transport configurat falla *abans* de consultar/claim/crear l'intent. Els errors de preparació de correu no poden introduir un `FAILED_PRE_SEND` per absència total de transport.
+
+**Runner de referència (15 suites preparades):** `php sif/tests/run-uc058-implementation-offline.php`. El test nou prepara 37 assercions, però **NO s'ha executat nativament sobre un checkout complet**. Executats fora del checkout en PHP 8.4.24: 17/17 casos del mètode exacte (FNV1a32 `e585ad63`) i 3/3 de la frontera d'entrada reproduïda amb PDO fals, amb `php -l` de les fixtures localment. Els totals 12/13/14 anteriors queden superats en nombre de scripts, **no en proves acreditades**.
+
+[Contracte i evidències](../../documentacio/04-casos-us/UC-058/2026-10-27-uuid-transport-preclaim-guards.md). No executar tests MySQL destructius fora de BDs descartables; no habilitar SMTP ni flags per un PASS local de font. Les proves conjuntes d'entorn segueixen [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
