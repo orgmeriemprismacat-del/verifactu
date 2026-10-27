@@ -25,6 +25,7 @@ final class ExternalDocumentGrantIssuer
         private SifAuditEventRepository $audit,
         private UuidGenerator $uuid,
         private array $issuerRoles,
+        private string $environment,
         private bool $enabled = false
     ) {
     }
@@ -41,6 +42,10 @@ final class ExternalDocumentGrantIssuer
     ): array {
         if (!$this->enabled) {
             throw SifException::unavailable('External document grants are disabled');
+        }
+        $auditEnvironment = strtoupper(trim($this->environment));
+        if (!in_array($auditEnvironment, ['LOCAL', 'DEVELOPMENT', 'TEST', 'PREPRODUCTION', 'PRODUCTION'], true)) {
+            throw SifException::unavailable('External document grants require explicit environment');
         }
         $operatorId = $operator['actor_id'] ?? null;
         $roles = $operator['roles'] ?? null;
@@ -130,7 +135,7 @@ final class ExternalDocumentGrantIssuer
                 'result' => 'SUCCEEDED',
                 'resource_type' => 'FISCAL_DOCUMENT',
                 'resource_id' => (string) $documentId,
-                'source_environment' => 'UNKNOWN',
+                'source_environment' => $auditEnvironment,
                 'source_channel' => 'INTERNAL_API',
                 'actor_type' => 'INTERNAL_USER',
                 'actor_id' => $operatorId,
