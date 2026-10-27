@@ -11,11 +11,13 @@
   },
   "source_git_blob_shas": {
     "web/inc/Uc118GroupPresentedQuoteGate.php": "157fa02d0f73fd2aad88ecad58b213b84fb9ce13",
-    "web/ajax/mostrar_resum_dades_descompte_grup.php": "f9af49d7aca1d9c72188fb1205a8a57f3de70f3d",
+    "web/inc/Uc118GroupSummaryHtml.php": "921062929aa5a4df59aef12264130381ddd5df92",
+    "web/ajax/mostrar_resum_dades_descompte_grup.php": "de5867702524fdebd67005e1e89a14e972dd46af",
     "web/ajax/enviaDades_DescompteGrup.php": "1b173bac6abdc14b288fd9da7df4c4c427de4555",
     "web/DescompteGrup.php": "ad6cac0d1a8481513de61680e4b84350b51f281b",
     "web/tests/uc118_group_presented_quote_gate_pure.php": "cc51476aa5b8bfcf350360c7e932aa6008fb435a",
-    "web/tests/uc118_group_locked_price_wiring_test.cjs": "e21db8d65c2823232445a1c42c66041ef4669fa7"
+    "web/tests/uc118_group_summary_html_escaping_pure.php": "0ee62fb0d5f95e695aef4775d497a5ab79284e01",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "ab31de52dfba74da80342f06a6d003c7b12491e6"
   },
   "actual_executions": [
     {
@@ -25,33 +27,45 @@
       "assertions_passed": 22,
       "assertions_failed": 0,
       "verified_blob_identity": true,
-      "notes": "Dos fitxers PHP locals amb git hash-object byte-identics als blobs GitHub: helper i runner; sense DB, HTTP ni SMTP"
+      "notes": "SHA dels dos fitxers corresponents (helper+test) idèntics als blobs GitHub; inclou canvis de DATAI/DATAF/HORES/DATA_RESOL"
+    },
+    {
+      "type": "PHP_NATIVE_PURE",
+      "php_version": "8.4.24",
+      "command": "php /mnt/data/uc118-local/web/tests/uc118_group_summary_html_escaping_pure.php",
+      "assertions_passed": 22,
+      "assertions_failed": 0,
+      "verified_blob_identity": true,
+      "notes": "SHA dels dos fitxers corresponents (helper+test) idèntics als blobs GitHub; reemplaçament dates HTML, escapament i fail-closed"
     },
     {
       "type": "PHP_NATIVE_LINT",
       "php_version": "8.4.24",
       "commands": [
         "php -l /mnt/data/uc118-local/web/inc/Uc118GroupPresentedQuoteGate.php",
-        "php -l /mnt/data/uc118-local/web/tests/uc118_group_presented_quote_gate_pure.php"
+        "php -l /mnt/data/uc118-local/web/tests/uc118_group_presented_quote_gate_pure.php",
+        "php -l /mnt/data/uc118-local/web/inc/Uc118GroupSummaryHtml.php",
+        "php -l /mnt/data/uc118-local/web/tests/uc118_group_summary_html_escaping_pure.php"
       ],
-      "passed": 2,
+      "passed": 4,
       "failed": 0,
-      "notes": "No equival a lint de web/DescompteGrup.php"
+      "notes": "No equival a lint del monolit o controladors WEB"
     },
     {
       "type": "V8_SOURCE_CONTRACT",
-      "checks_passed": 19,
+      "checks_passed": 30,
       "checks_failed": 0,
-      "notes": "19 comprovacions a fonts GitHub reals; no execucio Node CLI del runner ni checkout complet"
+      "notes": "Comprovacions de fonts GitHub vigents (orders d'execucio, reemplaçament dates servides, SSR, locks, SMTP), no execucio de suite Node nativa"
     }
   ],
   "critical_behaviors": [
-    "UC118 GET genera bearer lligat a oferta comercial i edicio academica server-side",
-    "UC118 POST verifica CSRF i rellegeix edicio; canvis de DATAI/DATAF/HORES/DATA_RESOL causen denegacio sense efectuar alta",
+    "El resum GET mostra DATAI/DATAF/HORES/DATA_RESOL autoritatius en lloc del text dates arbitrari del navegador, i falla si el HTML legacy no conte exactament un marcador",
+    "El bearer UC118 GET s'emet nomes despres de mostrar els valors que entra al seu fingerprint comercial+academic",
+    "POST amb CSRF rellegeix academic i rebutja qualsevol modificacio entre GET i POST encara que el preu no variï",
     "L'escriptor refa independentment la comprovacio amb el mateix bearer abans de reservar IDPAG",
-    "Les revalidacions de preu i dades academiques sota locks abans del COMMIT es conserven",
-    "La recuperacio read-only d'una alta confirmada continua al cami separat",
-    "Sense SMTP abans de COMMIT, sense canvis d'import, fiscalitat o banc"
+    "La revalidacio academica sota locks abans del COMMIT es conserva",
+    "Recuperacio read-only i els 10 constructor SMTP post-COMMIT no es modifiquen",
+    "La vista no altera dates de sessio/identitat comercials ni el journal d'idempotencia"
   ],
   "pending": [
     "php -l del monolit WEB complet i de controladors en checkout real",
