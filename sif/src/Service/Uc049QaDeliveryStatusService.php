@@ -127,8 +127,13 @@ final class Uc049QaDeliveryStatusService
         if ($status === 'SENDING' && (!is_array($latest) || $latest['STATUS'] !== 'SENDING')) {
             throw SifException::conflict('UC049 in-flight state differs from SMTP attempt');
         }
-        if ($status === 'PENDING' && is_array($latest) && $latest['STATUS'] === 'SENDING') {
-            throw SifException::conflict('UC049 pending state differs from active SMTP attempt');
+        // Never report a notification as safely pending/cancelled when its
+        // attempt ledger already records an in-flight or accepted send.
+        // This also protects the actor-bound QA cancellation preflight.
+        if (in_array($status, ['PENDING', 'CANCELLED', 'FAILED'], true)
+            && is_array($latest)
+            && in_array($latest['STATUS'], ['SENDING', 'SENT'], true)) {
+            throw SifException::conflict('UC049 outbox state contradicts existing SMTP attempt');
         }
         return [
             'ok' => true,
