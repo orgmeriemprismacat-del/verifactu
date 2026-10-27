@@ -58,17 +58,44 @@ foreach ($cases as [$label, $first, $second, $expected]) {
     }
     ++$assertions;
 }
+// The postclaim SMTP gate is tested as real PHP logic, not just a marker.
+$claimedState = new ReflectionMethod(
+    \Prisma\Sif\Service\PrivatePaymentNotificationWorker::class,
+    'stillClaimedForDispatch'
+);
+if (!$claimedState->isStatic()) {
+    throw new RuntimeException('UC-058 postclaim state predicate must be static');
+}
+foreach ([
+    ['active claim', ['STATUS' => 'SENDING'], true],
+    ['sent by reconciler', ['STATUS' => 'SENT'], false],
+    ['cancelled by operator', ['STATUS' => 'CANCELLED'], false],
+    ['definitive failure', ['STATUS' => 'FAILED'], false],
+    ['old pending row', ['STATUS' => 'PENDING'], false],
+    ['unknown terminal', ['STATUS' => 'REVIEW'], false],
+    ['missing status', [], false],
+    ['nullable status', ['STATUS' => null], false],
+    ['noncanonical lowercase', ['STATUS' => 'sending'], false],
+] as [$label, $row, $expected]) {
+    if ($claimedState->invoke(null, $row) !== $expected) {
+        throw new RuntimeException('UC-058 claimed status not respected: ' . $label);
+    }
+    ++$assertions;
+}
+
 $claim = strpos($source, '$claim = $this->delivery->claim(');
 $refresh = strpos($source, '$current = $refresh->fetch(');
+$statusCheck = strpos($source, 'if (!self::stillClaimedForDispatch($current))', $refresh);
 $semantic = strpos($source, 'if (!self::samePayloadJson(', $refresh);
 $render = strpos($source, '$latest = $this->composer->prepare(', $semantic);
 $html = strpos($source, "\$latest['html'] !== \$prepared['html']", $render);
 $send = strpos($source, '$this->transport->send(', $html);
-if ($claim === false || $refresh === false || $semantic === false
-    || $render === false || $html === false || $send === false
-    || !($claim < $refresh && $refresh < $semantic
-        && $semantic < $render && $render < $html && $html < $send)) {
-    throw new RuntimeException('UC-058 postclaim semantic and HTML revalidation must precede transport');
+if ($claim === false || $refresh === false || $statusCheck === false
+    || $semantic === false || $render === false || $html === false || $send === false
+    || !($claim < $refresh && $refresh < $statusCheck
+        && $statusCheck < $semantic && $semantic < $render
+        && $render < $html && $html < $send)) {
+    throw new RuntimeException('UC-058 postclaim status, JSON and HTML must be revalidated before transport');
 }
 ++$assertions;
 
