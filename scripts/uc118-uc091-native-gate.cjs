@@ -58,6 +58,56 @@ const jobs = [
   ...nodePureRunners.map(file => ({type:'NODE_SOURCE',bin:process.execPath,args:[file],file})),
 ];
 let failed = 0;
+// Verify the DEV transfer inventory BEFORE running tests. A green unit test
+// does not help if the release omits the controller or a required helper.
+const requiredManifest = {
+  webFiles: [
+    'DescompteGrup.php',
+    'ajax/afegirAlumne_desompteGrup.php',
+    'ajax/enviaDades_DescompteGrup.php',
+    'ajax/mostrar_resum_dades_descompte_grup.php',
+    'ajax/mostra_dades_curs_i_grup.php',
+    'js1619773569/mostrarDescompteGrup.min.js',
+  ],
+  webRuntimeFiles: [
+    'inc/Uc118GroupCurrentPriceGuard.php',
+    'inc/Uc118GroupPresentedQuoteGate.php',
+    'inc/Uc118GroupSummaryHtml.php',
+    'inc/Uc118GroupTierScopeGuard.php',
+    'inc/Uc118Uc091GroupHandoff.php',
+    'inc/Uc091GroupQuoteAcceptance.php',
+    'inc/Uc091GroupQuotePresentationGate.php',
+    'inc/Uc091GroupTierQuoteReader.php',
+    'inc/Uc091GroupTierQuotePolicy.php',
+    'inc/Uc091GroupTierEnrollmentBridge.php',
+    'inc/Uc091GroupTierQuoteSeal.php',
+    'inc/Uc091GroupTierQuoteJournal.php',
+  ],
+};
+const inventory = path.join(root, 'sif/config/pay-domain-deployment.json');
+try {
+  const manifest = JSON.parse(fs.readFileSync(inventory, 'utf8'));
+  const all = [...(manifest.webFiles || []), ...(manifest.webRuntimeFiles || [])];
+  if (new Set(all).size !== all.length) {
+    throw new Error('Duplicate WEB paths in deployment manifest');
+  }
+  for (const [section, entries] of Object.entries(requiredManifest)) {
+    if (!Array.isArray(manifest[section])) {
+      throw new Error('Missing manifest section: ' + section);
+    }
+    for (const item of entries) {
+      if (!manifest[section].includes(item) ||
+          !fs.existsSync(path.join(root, 'web', item))) {
+        throw new Error('Missing WEB runtime dependency: ' + section + '/' + item);
+      }
+    }
+  }
+  process.stdout.write('UC118/091 WEB manifest: complete candidate file inventory; no deploy validated.\\n');
+} catch (error) {
+  process.stderr.write('FAIL UC118/091 WEB manifest: ' + error.message + '\\n');
+  failed++;
+}
+
 for (const job of jobs) {
   if (!fs.existsSync(path.join(root, job.file))) {
     process.stderr.write('MISSING ' + job.type + ' ' + job.file + '\n');
