@@ -74,6 +74,7 @@ $prepare=static fn(SyntheticWebDb $db,array $legacy,string $charge='75.00',strin
 $test('full-preflight-read-and-enrich',static function()use($prepare){
     [$db,$legacy]=fixture();$out=$prepare($db,$legacy);
     if($out['uc091_commercial_total']!=='300.00'||$out['payment']['amount']!=='75.00'
+        ||$out['payment']['paid_before']!=='0.00'
         ||$out['items'][0]['inscription']['IMPORT_BASE']!=='120.00'
         ||$out['items'][0]['inscription']['DESC_IMPORT']!=='20.00')throw new RuntimeException('Commercial values lost');
     if(count($db->queries)!==3||!str_contains($db->queries[1],'FOR SHARE')
