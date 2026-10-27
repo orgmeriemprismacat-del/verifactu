@@ -34,3 +34,7 @@ P0-A encara és PARCIAL: manquen el reader de preu original congelat per factura
 P0-B/C/D/E: enllaços WEB/PAY, conciliació liquidable N:M per pagador i lots, fiscal UC074/005 i canal/execució/outbox de devolució o saldo. La petició sola i una norma comercial no certifiquen cap superàvit ni consentiment.
 
 **Separat de proves d'entorn:** MySQL 8/DDL, locks concurrents, HTTP/HMAC/ACL/CSRF, DEV/E2E, Redsys/AEAT, banc i SMTP, cap d'elles executada. Sense merge a main, FTP, flags ni moviments econòmics.
+
+## Precisió de reproduïbilitat del test de composició
+
+Els sis blobs nous d'aquest dossier han estat contrastats per SHA amb els executats. Tanmateix, el runner de factory també inclou versions locals preparatòries de LateDiscountPostpaymentCommercialDecisionPolicy.php i LateDiscountPostpaymentVerifiedDecisionReader.php, amb **SHA diferents** dels dos fitxers ja publicats anteriorment a #1295. Els 11 PASS demostren la composició amb aquests contractes locals, **no** una regressió exacta de tota la cadena de dependències contra el HEAD complet. Cal reexecutar la suite en un checkout final de la PR abans de classificar el conjunt com a PROVAT. Aquest matís no afecta les 20 proves de les dues classes noves d'autoritat, que s'han executat sobre els blobs exactes, ni la regressió d'intake de 32 proves.
