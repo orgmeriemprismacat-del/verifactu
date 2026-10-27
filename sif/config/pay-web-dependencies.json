@@ -87,5 +87,6 @@
   "js1619773569/pay-pack-return.js",
   "respostaPagamentPack.php",
   "inc/PackIntentResponseGuard.php",
-  "inc/PackPaymentConfirmationPost.php"
+  "inc/PackPaymentConfirmationPost.php",
+  "inc/GroupBillingHandoffPolicy.php"
 ]

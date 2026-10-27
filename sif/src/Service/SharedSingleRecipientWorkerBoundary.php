@@ -84,7 +84,8 @@ final class SharedSingleRecipientWorkerBoundary
                 // An explicit different fiscal recipient there cannot be
                 // collapsed to one confirmed_billing either.
                 $inscription = $item['inscription'] ?? null;
-                if ($inscription !== null) {
+                // Explicit null is malformed; absent historical wrapper stays valid.
+                if (array_key_exists('inscription', $item)) {
                     if (!is_array($inscription)) {
                         throw SifException::validation('Invalid frozen shared inscription');
                     }
