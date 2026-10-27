@@ -48,3 +48,14 @@ El runner `run-uc080-unresolved-attempt-http-no-db.php` és ara el blob `d3d4b1d
 La decisió [DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01](../../../00-control/01-governanca/DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01.md) regeix la traça sense UUID fiscal. Els drets d'alumne i empresa ja estan diferenciats a les fonts històriques, però el portal extern requereix identitat/representació verificades i política per objecte abans de l'activació. Aquest canvi **no habilita portals ni amplia permisos**. Cap merge, FTP, migració, DDL, flag, SMTP o AEAT.
 
 **DOCUMENTAT:** sí en branca; **IMPLEMENTAT:** codi UC-080 preexistent a #1363, sense nova API de producció en aquest lot; **PROVAT:** 263 controls locals sintètics; **VERIFICAT HOSTING:** no; **DESPLEGAT:** no. La UC-080 no es declara acabada.
+
+## Compatibilitat addicional comprovada amb el front UC-078 (sense merge)
+
+A la continuació s'ha llegit la PR propietària [#1362](https://github.com/orgmeriemprismacat-del/verifactu/pull/1362) al HEAD `d41ad866322e40b9d7fab9b84ded91bcd5953b18`, política `ResolvedDocumentAuthorizationPolicy.php@e621acd99ff446c56468b4180df55cc8ecbebcd7`. Aquest blob s'ha sobreposat **temporalment** a una còpia local de les fonts exactes de UC-080 per comprovar la integració de política, sense tocar GitHub ni cap branca:
+
+- `run-uc080-document-access-no-db.php`: **17/17 PASS** amb la política d'UC-078.
+- Smoke PHP local de 8 casos: PDF autoritzat per factura pròpia, XML i QR no autoritzats, document d'una altra factura, UUID amb majúscules/minúscules equivalents, clau d'abast duplicada/ambigua, MINIMAL i global FULL segons contracte: **8/8 PASS**.
+- Finalitzada la prova, restaurat i comprovat el SHA de la política de `main` `6a98804ccda22444475253631369e042809510ea`.
+
+**Aquests 25 controls addicionals no s'inclouen dins dels 263 PASS dels sis runners de UC-080** i no són un checkout/CI combinat. La #1362 continua **DRAFT** i requereix revalidació del HEAD abans d'una fusió autoritzada. No s'ha promocionat ni copiat aquesta política a #1363.
+
