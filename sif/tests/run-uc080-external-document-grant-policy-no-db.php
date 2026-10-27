@@ -48,6 +48,12 @@ $deny = static function (array $p, array $g, string $name, int $id = 7, ?string 
     }
     throw new RuntimeException('Unexpected permission: ' . $name);
 };
+$withMicros = array_replace($grant, ['EXPIRES_AT' => '2026-10-27 10:00:00.000000']);
+$check(($allowed($principal, $withMicros)['invoice_scope']['invoices'][$grant['UUID_FACTURA']] ?? null) === 'FULL',
+    'MySQL DATETIME(6) expiry ending in zero microseconds accepted');
+$withFraction = array_replace($grant, ['EXPIRES_AT' => '2026-10-27 10:00:00.120000']);
+$check(($allowed($principal, $withFraction)['invoice_scope']['invoices'][$grant['UUID_FACTURA']] ?? null) === 'FULL',
+    'MySQL DATETIME(6) expiry with trailing fractional zeros accepted');
 $scope = $allowed($principal, $grant);
 $check(($scope['invoice_scope']['invoices'][$grant['UUID_FACTURA']] ?? null) === 'FULL',
     'recipient gets only one exact FULL invoice scope');
