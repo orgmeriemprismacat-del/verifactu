@@ -35,4 +35,18 @@ if (!is_string($source)
 ) {
     throw new RuntimeException('UC111 worker and claim/recipient guards drifted.');
 }
-echo "UC111 worker OFF boundary: 2 PASS / 0 FAIL (no SMTP, DB, HTTP)\n";
+$manifestPath = dirname(__DIR__) . '/config/pay-domain-deployment.json';
+$selectorPath = dirname(__DIR__) . '/src/Service/NoviceSecretaryPendingNotificationSelector.php';
+$manifest = json_decode(
+    (string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR
+);
+$shipped = is_array($manifest['sifFiles'] ?? null) ? $manifest['sifFiles'] : [];
+$selector = 'src/Service/NoviceSecretaryPendingNotificationSelector.php';
+if (!is_file($selectorPath)
+    || count(array_filter($shipped, static fn(mixed $entry): bool => $entry === $selector)) !== 1
+    || !in_array('scripts/process-uc111-secretary-outbox.php', $shipped, true)
+    || !str_contains($source, 'NoviceSecretaryPendingNotificationSelector::next($db)')
+    || str_contains($source, 'function uc111NextNotification(')) {
+    throw new RuntimeException('UC111 secretary worker missing its canonical PAY runtime selector dependency.');
+}
+echo "UC111 worker OFF and manifest boundary: 3 PASS / 0 FAIL (no SMTP, DB, HTTP)\n";
