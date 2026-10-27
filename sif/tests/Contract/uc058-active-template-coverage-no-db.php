@@ -17,6 +17,9 @@ $paths = [
     'packProducer' => 'src/Service/PackPaymentNotificationService.php',
     'groupProducer' => 'src/Service/GroupPaymentNotificationService.php',
     'giftProducer' => 'src/Service/GiftPaymentNotificationService.php',
+    'recipientProducer' => 'src/Service/RecipientScopedReceiptNotificationService.php',
+    'recipientComposer' => 'src/Service/RecipientScopedReceiptMailComposer.php',
+    'recipientEvidence' => 'src/Service/RecipientScopedReceiptEvidence.php',
     'manualPlan' => 'src/Service/ManualCourseReceiptNoticePlan.php',
     'manualDelivery' => 'src/Service/ManualCourseReceiptDeliveryWorker.php',
     'manualQueue' => 'src/Service/ManualCourseReceiptNoticeService.php',
@@ -77,6 +80,21 @@ $checks = [
     'REGAL purchase: approved private consumer' =>
         $has($src['giftProducer'], "'GIFT_PAYMENT_CONFIRMED'")
         && $has($src['supplemental'], "'GIFT_PAYMENT_CONFIRMED'"),
+    'UC-088: each original fiscal recipient has one scoped notice producer and consumer' =>
+        $has($src['recipientProducer'], "'RECIPIENT_SCOPED_RECEIPT_CONFIRMED'")
+        && $has($src['recipientProducer'], "'FISCAL_RECIPIENT'")
+        && $has($src['recipientProducer'], 'RecipientScopedReceiptEvidence')
+        && $has($src['recipientEvidence'], 'Read-only reconciliation of one UC-088 receipt')
+        && $has($src['supplemental'], "'RECIPIENT_SCOPED_RECEIPT_CONFIRMED'")
+        && $has($src['genericComposer'], "'RECIPIENT_SCOPED_RECEIPT_CONFIRMED'")
+        && $has($src['recipientComposer'], 'RecipientScopedReceiptNotificationService::message('),
+    'UC-088: recipient-scoped SMTP revalidates committed receipt and private PDFs' =>
+        $has($src['recipientComposer'], "($evidence['request']['STATUS'] ?? null) !== 'SETTLED'")
+        && $has($src['recipientComposer'], 'new RecipientScopedReceiptEvidence()')
+        && $has($src['recipientComposer'], 'new PrivateDocumentStore(')
+        && $has($src['recipientComposer'], 'readVerified(')
+        && $has($src['recipientComposer'], 'count($invoices) <= 10'),
+
     'USOC course-change: private consumer and dedicated composer' =>
         $has($src['supplemental'], "'COURSE_CHANGE_CONFIRMED'")
         && $has($src['genericComposer'], "'COURSE_CHANGE_CONFIRMED'"),
@@ -98,6 +116,12 @@ $checks = [
         && !$has($src['supplemental'], 'GIFT_REDEEM_'),
     'Novice decision notices kept outside generic SMTP cutover' =>
         !$has($src['supplemental'], 'NOVICE_DECISION_'),
+    'UC-020b neutral price-update notice remains outside this SMTP cutover' =>
+        !$has($src['supplemental'], "'COURSE_PRICE_UPDATED_ALUMNE'"),
+    'Shared SMTP revalidates semantic JSON and HTML after claim' =>
+        $has($src['supplemental'], 'self::samePayloadJson(')
+        && $has($src['supplemental'], "\$latest['html'] !== \$prepared['html']"),
+
     'Canonical Redsys callback references all four commerce producers' =>
         $has($src['callback'], 'CoursePaymentNotificationService')
         && $has($src['callback'], 'PackPaymentNotificationService')
@@ -138,7 +162,10 @@ $checks = [
     'PAY paths are unique and include both UC-002/023 notification handoffs' =>
         count(array_unique($declared)) === count($declared)
         && in_array('src/Service/Uc002OrdinaryManualReceiptPostcommitRuntime.php', $declared, true)
-        && in_array('src/Service/Uc023FamilyPostcommitRecovery.php', $declared, true),
+        && in_array('src/Service/Uc023FamilyPostcommitRecovery.php', $declared, true)
+        && in_array('src/Service/RecipientScopedReceiptNotificationService.php', $declared, true)
+        && in_array('src/Service/RecipientScopedReceiptMailComposer.php', $declared, true)
+        && in_array('src/Service/RecipientScopedReceiptEvidence.php', $declared, true),
 ];
 $failed = [];
 foreach ($checks as $name => $ok) {
