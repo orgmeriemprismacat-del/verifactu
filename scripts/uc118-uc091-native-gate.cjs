@@ -87,6 +87,7 @@ const jobs = [
   ...nodePureRunners.map(file => ({type:'NODE_SOURCE',bin:process.execPath,args:[file],file})),
 ];
 let failed = 0;
+let passed = 0;
 // Verify the DEV transfer inventory BEFORE running tests. A green unit test
 // does not help if the release omits the controller or a required helper.
 const requiredManifest = {
@@ -162,9 +163,11 @@ for (const job of jobs) {
     process.stderr.write('FAIL ' + job.type + ' ' + job.file +
       (result.error ? ' ' + result.error.message : ' exit=' + result.status) + '\n');
     failed++;
+  } else {
+    passed++;
   }
 }
 process.stdout.write('\nUC118/UC091 draft pure gate: ' +
-  (jobs.length - failed) + '/' + jobs.length + ' jobs passed. ' +
+  passed + '/' + jobs.length + ' jobs passed.  +
   'No MySQL, browser, SMTP, PAY/SIF, Redsys, AEAT or deploy validated.\n');
 process.exitCode = failed ? 1 : 0;
