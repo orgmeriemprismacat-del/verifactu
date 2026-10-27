@@ -19,6 +19,7 @@ const phpSources = [
   'web/ajax/enviaDades_DescompteGrup.php',
   'web/ajax/mostrar_resum_dades_descompte_grup.php',
   'web/inc/Uc118GroupCurrentPriceGuard.php',
+  'web/inc/Uc118GroupTierScopeGuard.php',
   'web/inc/Uc118GroupPresentedQuoteGate.php',
   'web/inc/Uc118GroupSummaryHtml.php',
   'web/inc/Uc118Uc091GroupHandoff.php',
@@ -33,6 +34,7 @@ const phpSources = [
 const phpPureRunners = [
   'web/tests/uc118_group_current_price_guard_test.php',
   'web/tests/uc118_group_current_price_reader_fake_db.php',
+  'web/tests/uc118_group_tier_scope_guard_pure.php',
   'web/tests/uc118_group_presented_quote_gate_pure.php',
   'web/tests/uc118_group_summary_html_escaping_pure.php',
   'web/tests/uc118_group_minimum_no_db.php',
@@ -41,6 +43,10 @@ const phpPureRunners = [
   'web/tests/uc091_group_quote_presentation_gate_pure.php',
   'web/tests/uc091_group_tier_quote_pure.php',
 ];
+const phpNoExtensionRunners = [
+  // Uses a fake mysqli class; must run PHP without actual mysqli loaded.
+  'web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php',
+];
 const nodePureRunners = [
   'web/tests/uc118_group_locked_price_wiring_test.cjs',
   'web/tests/uc118_group_html_rendering_wiring_test.cjs',
@@ -48,6 +54,7 @@ const nodePureRunners = [
 const jobs = [
   ...phpSources.map(file => ({type:'PHP_LINT',bin:'php',args:['-l',file],file})),
   ...phpPureRunners.map(file => ({type:'PHP_PURE',bin:'php',args:[file],file})),
+  ...phpNoExtensionRunners.map(file => ({type:'PHP_FAKE_MYSQLI',bin:'php',args:['-n',file],file})),
   ...nodePureRunners.map(file => ({type:'NODE_SOURCE',bin:process.execPath,args:[file],file})),
 ];
 let failed = 0;
