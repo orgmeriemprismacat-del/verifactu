@@ -45,7 +45,9 @@ final class NotificationPreSendRetryService
                 'SELECT STATUS FROM notification_outbox
                  WHERE UUID_NOTIFICATION = ? FOR UPDATE'
             );
-            $lock->execute([$uuid]);
+            if (!$lock->execute([$uuid])) {
+                throw new \RuntimeException('Notification retry status lookup failed');
+            }
             $status = $lock->fetchColumn();
             if ($status !== 'FAILED') {
                 throw new \RuntimeException('Only a definitively failed pre-SMTP notice may be requeued');
@@ -54,7 +56,9 @@ final class NotificationPreSendRetryService
                 'SELECT UUID_DELIVERY_ATTEMPT, STATUS, ERROR_CODE FROM notification_delivery_attempt
                  WHERE UUID_NOTIFICATION = ? ORDER BY ATTEMPT_NO DESC LIMIT 1 FOR UPDATE'
             );
-            $attempt->execute([$uuid]);
+            if (!$attempt->execute([$uuid])) {
+                throw new \RuntimeException('Notification retry latest-attempt lookup failed');
+            }
             $latest = $attempt->fetch(\PDO::FETCH_ASSOC);
             if (!is_array($latest) || $latest['STATUS'] !== 'FAILED'
                 || $latest['ERROR_CODE'] !== 'PRE_SEND_CONFLICT') {
@@ -69,8 +73,13 @@ final class NotificationPreSendRetryService
                         OR ERROR_CODE <> 'PRE_SEND_CONFLICT'
                         OR ERROR_CODE IS NULL)"
             );
-            $unsafe->execute([$uuid]);
-            if ((int) $unsafe->fetchColumn() !== 0) {
+            if (!$unsafe->execute([$uuid])) {
+                throw new \RuntimeException('Notification retry history query failed');
+            }
+            // PDO::fetchColumn() returns false on failure. Casting false to
+            // int would turn an unverified history into a falsely safe zero.
+            $unsafeCount = $unsafe->fetchColumn();
+            if ($unsafeCount !== 0 && $unsafeCount !== '0') {
                 throw new \RuntimeException(
                     'Notification history has prior sending or non-pre-SMTP outcomes'
                 );
@@ -83,14 +92,18 @@ final class NotificationPreSendRetryService
                     DATE_FORMAT(CURRENT_TIMESTAMP(6), '%Y%m%d%H%i%s')
                  ) WHERE UUID_DELIVERY_ATTEMPT = ?"
             );
-            $audit->execute([$operator, $reason, $latest['UUID_DELIVERY_ATTEMPT']]);
+            // A silent UPDATE failure must never reset FAILED to PENDING
+            // without persisting the operator, reason and audit timestamp.
+            if (!$audit->execute([$operator, $reason, $latest['UUID_DELIVERY_ATTEMPT']])
+                || $audit->rowCount() !== 1) {
+                throw new \RuntimeException('Notification retry audit was not persisted');
+            }
             $reset = $db->prepare(
                 "UPDATE notification_outbox
                  SET STATUS = 'PENDING', NEXT_ATTEMPT_AT = NULL
                  WHERE UUID_NOTIFICATION = ? AND STATUS = 'FAILED'"
             );
-            $reset->execute([$uuid]);
-            if ($reset->rowCount() !== 1) {
+            if (!$reset->execute([$uuid]) || $reset->rowCount() !== 1) {
                 throw new \RuntimeException('Notification retry lost its ownership');
             }
             // A false/throw COMMIT may already have committed in MySQL.
