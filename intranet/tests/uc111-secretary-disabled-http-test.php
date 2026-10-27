@@ -5,6 +5,7 @@ declare(strict_types=1);
 // Three standalone HTTP method attempts while the candidate is disabled.
 // The includes must return before session bootstrap, DB, HMAC and SMTP.
 putenv('SIF_NOVICE_SECRETARY_DECISION_ENABLED=0');
+putenv('SIF_NOVICE_SECRETARY_CUTOVER_QUALIFIED=0');
 $target = dirname(__DIR__) . '/ajax/alumnes/sendMsgValidatProfessorNovell.php';
 $passed = 0;
 $messages = [];
