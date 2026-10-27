@@ -38,6 +38,8 @@ check(composer.includes('FiscalDocumentAccessRepository') && composer.includes("
 check(composer.includes('PrivateDocumentStore($documentRoot)') && composer.includes('readVerified($ref, $storedSha)'), 'verified PDF bytes loaded privately');
 check(composer.includes("($row['RECIPIENT_HASH'] ?? null)") && composer.includes("hash('sha256', $email)"), 'recipient hash revalidated');
 check(composer.includes("'attachments' => [[") && !/->send\s*\(|PHPMailer/.test(composer), 'verified attachment prepared, UC058 owns SMTP');
+check(composer.includes("'to' => $qa") && !composer.includes("'to' => $email"),
+  'QA composition can only address the private test sink, independently of transport redirect');
 check(routing.includes("if ($code === 'UC049_DEV_INVOICE_QA') return (new Uc049DevQaInvoiceMailComposer())"), 'shared composer dispatch');
 check(worker.includes("'UC049_DEV_INVOICE_QA'") && worker.includes("getenv('SIF_ENV') !== 'development'") && worker.includes("'QA_ENV_DENIED'"), 'worker cannot process QA messages outside DEV');
 check(worker.includes('$this->delivery->claim(') && worker.includes('$this->delivery->complete(') && worker.includes('$this->transport->send('), 'existing claim/ACK/SMTP reusable');
