@@ -38,6 +38,7 @@ final class ExternalDocumentGrantIssuer
         array $operator,
         string $campusOrigin,
         string $authenticatedMoodleUserId,
+        string $identityBindingId,
         int $documentId,
         int $ttlSeconds,
         string $evidenceId
@@ -82,7 +83,8 @@ final class ExternalDocumentGrantIssuer
         // The fiscal identity is always reloaded from private approved
         // UC102/126 binding data; caller-supplied verification flags are NEVER accepted.
         $verifiedRecipient = $this->principals->resolve(
-            $this->db, 'MOODLE', $campusOrigin, $authenticatedMoodleUserId
+            $this->db, 'MOODLE', $campusOrigin, $authenticatedMoodleUserId,
+            $identityBindingId
         );
 
         // Validate against the FROZEN fiscal recipient. Company payment,
