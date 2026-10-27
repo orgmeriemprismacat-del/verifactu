@@ -1,6 +1,8 @@
 # UC-006 — destinació dels drets econòmics en baixa o canvi
 
-Revisió actual: [compleció del desenvolupament ordinari, 27/10/2026](16-complecio-implementacio-2026-10-27.md).
+Integració autoritzada: [PR #1357, reconciliació i 196/196 proves](17-integracio-main-2026-10-27.md).
+
+Revisió de desenvolupament: [compleció del desenvolupament ordinari, 27/10/2026](16-complecio-implementacio-2026-10-27.md).
 
 La baixa, el canvi de curs, el deute, la devolució financera i la rectificació
 fiscal són operacions diferents. Els diners i les factures conserven origen,

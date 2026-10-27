@@ -3179,3 +3179,15 @@ Abast completat del lliurament: [contracte i proves locals UC082](../../document
 Alternativa descartada: fusió massiva de les PR antigues i les seves dependències
 no integrades. Es promociona únicament el delta de treball d'aquest fil, mantenint
 els avenços de main. Integració efectiva i CI remot s'acreditaran separadament.
+
+
+### Reconciliació de DEC-UC006-FUSIO-2026-10-27-03 — PR #1357
+
+Candidata reconciliada amb main 9dd5685d0 preservant saldo/revisió/context UC029a,
+segregació per factura UC029 i els fronts UC082/UC087/UC130. UC006 196/196 sobre
+la reconciliació final; UC029 66/66 i UC029a 81/81 amb codi compartit igual;
+HTTP 23/23, Chromium 5/5 i controls dirigits correctes. Quinze fitxers de main
+protegits exactes. [Dossier17 i evidència](../../documentacio/04-casos-us/UC-006/17-integracio-main-2026-10-27.md).
+Fusió de desenvolupament autoritzada a #1357; estat efectiu segons GitHub i
+ancestre verificat de main. CI remot i DESPLEGAT no acreditats; flags/gates
+operatius i fiscals preservats.
