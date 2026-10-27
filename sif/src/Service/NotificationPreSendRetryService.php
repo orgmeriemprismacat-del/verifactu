@@ -15,7 +15,7 @@ final class NotificationPreSendRetryService
     {
         $operator = trim($operator);
         $reason = strtoupper(trim($reason));
-        if (!preg_match('/^[0-9a-f-]{36}$/iD', $uuid)
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $uuid) !== 1)
             || preg_match('/^[A-Za-z0-9._@-]{3,80}$/D', $operator) !== 1
             || preg_match('/^[A-Z0-9._:-]{4,80}$/D', $reason) !== 1) {
             throw new \InvalidArgumentException('Invalid manual notification retry authorization');
@@ -23,7 +23,23 @@ final class NotificationPreSendRetryService
         if ($db->inTransaction()) {
             throw new \LogicException('Manual notification retry owns its transaction');
         }
-        $db->beginTransaction();
+        // A failed BEGIN may still have opened a transaction on a broken PDO.
+        // Never run FOR UPDATE or mutate the outbox without an acknowledged BEGIN.
+        try {
+            if (!$db->beginTransaction()) {
+                throw new \RuntimeException('Manual pre-SMTP retry BEGIN not acknowledged');
+            }
+        } catch (\Throwable $beginError) {
+            try {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+            } catch (\Throwable) {
+                // Discard this connection; it may still contain an open transaction.
+            }
+            throw new \RuntimeException('Manual pre-SMTP retry BEGIN uncertain; inspect original outbox state', 0, $beginError);
+        }
+        $commitAttempted = false;
         try {
             $lock = $db->prepare(
                 'SELECT STATUS FROM notification_outbox
@@ -77,11 +93,23 @@ final class NotificationPreSendRetryService
             if ($reset->rowCount() !== 1) {
                 throw new \RuntimeException('Notification retry lost its ownership');
             }
-            $db->commit();
+            // A false/throw COMMIT may already have committed in MySQL.
+            // Do not return success without an acknowledged commit.
+            $commitAttempted = true;
+            if (!$db->commit()) {
+                throw new \RuntimeException('Manual pre-SMTP retry COMMIT not acknowledged');
+            }
             return ['uuid_notification' => $uuid, 'status' => 'PENDING', 'requeued' => true];
         } catch (\Throwable $error) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
+            try {
+                if ($db->inTransaction() && !$db->rollBack()) {
+                    throw new \RuntimeException('Manual pre-SMTP retry rollback not acknowledged');
+                }
+            } catch (\Throwable) {
+                throw new \RuntimeException('Manual pre-SMTP retry transaction uncertain; discard PDO and inspect original outbox', 0, $error);
+            }
+            if ($commitAttempted) {
+                throw new \RuntimeException('Manual pre-SMTP retry COMMIT ambiguous; inspect original outbox before any new action', 0, $error);
             }
             throw $error;
         }
