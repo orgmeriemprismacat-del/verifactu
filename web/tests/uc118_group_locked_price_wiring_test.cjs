@@ -10,6 +10,7 @@ const group = read('web/DescompteGrup.php');
 const guard = read('web/inc/Uc118GroupCurrentPriceGuard.php');
 const storageGuard = read('web/inc/Uc118GroupStorageEngineGuard.php');
 const editionDetails = read('web/inc/Uc118GroupEditionDetailsReader.php');
+const confirmationKey = read('web/inc/Uc118GroupConfirmationKeyReader.php');
 const endpoint = read('web/ajax/enviaDades_DescompteGrup.php');
 const addMemberEndpoint = read('web/ajax/afegirAlumne_desompteGrup.php');
 const previewEndpoint = read('web/ajax/mostrar_resum_dades_descompte_grup.php');
@@ -23,6 +24,13 @@ const location = token => {
 const replay = location('$completedGroupToken = $this->groupEnrollmentCommittedToken(');
 const preflight = location("$priceGuard->loadCurrent(");
 const reserve = location('$connexio->reserveIdPag()');
+const keyPreflight = location('Uc118GroupConfirmationKeyReader::read(');
+const receiptStart = location('$uc107GroupBatch->startReceipts(');
+assert.ok(keyPreflight >= 0 && keyPreflight < receiptStart && receiptStart < reserve,
+  'unique active keyEncriptar must be read before UC107 claims and IDPAG reservation');
+assert.match(confirmationKey, /LIMIT 2/);
+assert.match(confirmationKey, /\$stmt->fetch\(\) !== null \|\| \$stmt->errno !== 0/);
+assert.doesNotMatch(confirmationKey, /INSERT INTO|UPDATE |DELETE FROM|new MailSMTPComvive/);
 const smtp = location('new MailSMTPComvive(');
 const begin = location('$connexio->beginTransaction()');
 const second = upload.indexOf('$priceGuard->loadCurrent(', preflight + 1);
