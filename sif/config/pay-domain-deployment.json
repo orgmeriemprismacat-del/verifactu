@@ -1235,7 +1235,8 @@
     "scripts/reconcile-sif-legacy.php",
     "scripts/review-sif-legacy.php",
     "src/Service/LegacyReconciliationComparisonService.php",
-    "src/Service/LegacyReconciliationWorkflow.php"
+    "src/Service/LegacyReconciliationWorkflow.php",
+    "src/Domain/CreditCompensationReceiptIdentity.php"
   ],
   "webFiles": [
     ".htaccess",
