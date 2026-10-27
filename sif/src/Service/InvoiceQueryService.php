@@ -319,6 +319,23 @@ final class InvoiceQueryService
             );
         }
 
+        if (isset($correction['fiscal_lines']) && is_array($correction['fiscal_lines'])
+            && array_is_list($correction['fiscal_lines'])
+            && $correction['fiscal_lines'] !== [] && count($correction['fiscal_lines']) <= 100) {
+            $fields = array_flip(['concept', 'detail', 'taxable_base', 'iva_regim',
+                'iva_pct', 'iva_import', 'total', 'exemption_reason', 'tax_code',
+                'tax_regime_key', 'tax_qualification']);
+            $lines = [];
+            foreach ($correction['fiscal_lines'] as $line) {
+                if (!is_array($line)) return null;
+                foreach ($line as $value) {
+                    if (!is_scalar($value) && $value !== null) return null;
+                }
+                $lines[] = array_intersect_key($line, $fields);
+            }
+            $result['fiscal_lines'] = $lines;
+        }
+
         if (isset($correction['billing']) && is_array($correction['billing'])) {
             $result['billing'] = array_intersect_key(
                 $correction['billing'],
@@ -331,6 +348,8 @@ final class InvoiceQueryService
                     'province',
                     'country',
                     'email',
+                    'id_type',
+                    'id_country',
                 ])
             );
         }

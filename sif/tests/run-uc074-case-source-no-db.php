@@ -468,6 +468,13 @@ $tests['missing fiscal record cannot create a proposal'] = static function (): v
     sourceReject(409, static fn () => sourceBuild($f));
 };
 
+$tests['recipient total cannot launder a native float through the common source'] = static function (): void {
+    $f = sourceFixture(true);
+    $f->db->invoice['TOTAL'] = 100.0;
+    sourceReject(422, static fn () => sourceBuild($f, 'RECIPIENT_CORRECTION', ['billing' => ['name' => 'DESTINATARI CORREGIT', 'nif' => '87654321X']]));
+    sourceAssert($f->db->audits === [] && !$f->db->inTransaction(), 'Invalid money cannot produce an approval');
+};
+
 $pass = 0; $fail = 0;
 foreach ($tests as $name => $test) {
     try { $test(); ++$pass; echo "[PASS] {$name}\n"; }

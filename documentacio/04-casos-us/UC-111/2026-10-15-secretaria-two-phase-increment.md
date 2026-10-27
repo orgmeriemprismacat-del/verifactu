@@ -50,7 +50,7 @@ Això és una **alineació de la prova amb el contracte existent**, no un canvi 
 - PHP MySQL amb dues connexions, HTTP de sessió + CSRF + HMAC, mailer privat, Redsys/fraccionament i navegació: **NO EXECUTATS** en aquest lot.
 - La CI de les PR prèvies estava bloquejada sense passos; no confondre això amb prova funcional superada.
 
-**NO-GO:** merge, deploy, flags, SMTP, DDL o migracions sense revisió autoritzada. 
+**NO-GO:** merge, deploy, flags, SMTP, DDL o migracions sense revisió autoritzada.
 
 ## Revalidació 16/10/2026 — reparació del candidat de secretaria (sense activació)
 

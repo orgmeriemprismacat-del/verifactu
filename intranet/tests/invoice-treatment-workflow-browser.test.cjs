@@ -34,7 +34,17 @@ const {chromium}=require('playwright');
   await page.click('#treatment-workflow-preview');await page.waitForFunction(()=>document.getElementById('treatment-workflow-confirm').disabled===false);checks++;
   await page.click('#treatment-workflow-confirm');await page.waitForFunction(()=>!document.getElementById('treatment-workflow-status').disabled&&document.querySelector('.treatment-proposal-summary').parentElement.textContent.includes('No es reenvia'));checks++;
   assert.equal(await page.locator('#treatment-workflow-confirm').isDisabled(),true);checks++;
+  // Uncertainty remains a navigation guard even if the other consumer reports
+  // a clean draft. The main guard must survive single-form reconciliation.
+  assert.equal(await page.evaluate(()=>{
+   document.dispatchEvent(new CustomEvent('invoice-treatment-draft-state',{detail:{dirty:false}}));
+   const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented;
+  }),true);checks++;
+  await page.click('#treatment-clear');
+  assert.equal(await page.locator('#treatment-workflow-status').count(),1);checks++;
+  assert.equal(calls.filter(x=>x.p.action==='confirm').length,1);checks++;
   await page.click('#treatment-workflow-status');await page.waitForFunction(()=>document.querySelector('.treatment-proposal-summary').textContent.includes('R2026/1'));checks++;
+  assert.equal(await page.evaluate(()=>{const event=new Event('beforeunload',{cancelable:true});window.dispatchEvent(event);return event.defaultPrevented;}),false);checks++;
   assert.equal(calls.filter(x=>x.p.action==='confirm').length,1);checks++;
   for(const c of calls.filter(x=>['approve','preview','confirm'].includes(x.p.action))){
    assert.equal(c.headers['x-csrf-token'],'a'.repeat(64));assert.ok(!('correction'in c.p)&&!('expected_fingerprint'in c.p)&&!('classification_event_uuid'in c.p));checks+=2;

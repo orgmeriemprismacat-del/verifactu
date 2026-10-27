@@ -1,0 +1,23 @@
+[PASS] SIF determines the existing recipient rule
+[PASS] proposal preserves authoritative amounts without issue/payment
+[PASS] resume proposal by actor/invoice
+[PASS] proposal actor binding
+[PASS] proposal policy binding
+[PASS] source change rejected inside approval transaction
+[PASS] expired proposal cannot be approved
+[PASS] explicit approval returns server-owned executable correction
+[PASS] repeat approval recovers without new event
+[PASS] equivalent proposals reuse the same fiscal approval identity
+[PASS] policy change does not hide an already approved recovery result
+[PASS] one classified event for equivalent correction
+[PASS] resume reused approval after a lost response
+[PASS] invalid recipient rejected
+[PASS] no actual recipient change rejected
+[PASS] contact-only changes require review, not an automatic R
+[PASS] original invoice unchanged
+[PASS] authoritative total cannot be laundered from float
+[PASS] mixed original without frozen lines is held for review
+[PASS] mixed proposal preserves explicitly classified immutable original lines
+[PASS] recover exact proposal execution from canonical audit lookup
+[PASS] requested confirmation does not prove a committed execution
+UC074 recipient proposal: 22 passed, 0 failed (real service, FakePDO; no MySQL/HTTP)

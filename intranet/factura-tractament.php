@@ -54,13 +54,13 @@ header('Content-Type: text/html; charset=utf-8');
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Revisar tractament de la factura · PrisMa</title>
     <link rel="stylesheet" href="/css/invoice-treatment-review.css?v=8">
-    <script src="/js/invoice-treatment-review.js?v=9" defer></script>
+    <script src="/js/invoice-treatment-review.js?v=10" defer></script>
     <script src="/js/invoice-treatment-workflow.js?v=3" defer></script>
 <?php if ($workflow['enabled']): ?>
     <meta name="uc074-workflow-enabled" content="1">
     <meta name="uc074-workflow-csrf" content="<?= htmlspecialchars($workflow['csrf'], ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') ?>">
     <meta name="uc074-workflow-endpoint" content="/ajax/alumnes/sifCasFiscal.php">
-    <script src="/js/invoice-fiscal-case.js?v=2" defer></script>
+    <script src="/js/invoice-fiscal-case.js?v=3" defer></script>
 <?php endif; ?>
 <?php if ($uc076Entry): ?>    <script src="/js/uc076-invoice-selection.js?v=1" defer></script>
 <?php endif; ?>

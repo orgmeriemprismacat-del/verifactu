@@ -1,5 +1,7 @@
 # UC-088 — Agrupació i línies d'una factura multiconcepte
 
+> **Conciliació del treball local amb main actual:** [guard de consentiment GRUP, promoció selectiva i reexecució del circuit canònic](23-conciliacio-treball-local-main-2026-10-27.md). Es conserva #1349; no s’afegeix un segon executor.
+
 > **Integració comprovada 27/10/2026:** [#1349 MERGED](https://github.com/orgmeriemprismacat-del/verifactu/pull/1349), commit `0250a89b0a23af2a9180bfdfd51030052afe4d4a`. [Conciliació de #1346 i nova verificació sobre main](22-conciliacio-pr1346-main-2026-10-27.md). SUPERADA la fotografia inferior «només local» quant a integració; hosting i desplegament continuen pendents.
 
 
