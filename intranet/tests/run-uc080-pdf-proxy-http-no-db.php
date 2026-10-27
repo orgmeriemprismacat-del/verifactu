@@ -73,6 +73,11 @@ final class SifInternalDocumentClient {
             case 14: $headers['content-type'] = 'text/html'; break;
             case 15: $headers['content-type'] = 'application/pdf; charset=binary'; break;
             case 16: $headers['content-disposition'] = 'attachment; filename="FACT-002.PDF"'; break;
+            // Upstream lies about type and ID: positive metadata never makes
+            // non-PDF bytes safe for a browser to download.
+            case 18: return ['status' => 200, 'headers' => $headers, 'bytes' => '<?xml version="1.0"?><Invoice/>'];
+            case 19: return ['status' => 200, 'headers' => $headers, 'bytes' => "\x89PNG\r\n\x1a\n"];
+
             default: return ['status' => 500, 'headers' => [], 'bytes' => 'internal backend stack trace'];
         }
         return ['status' => 200, 'headers' => $headers, 'bytes' => $pdf];
@@ -152,6 +157,14 @@ try {
         $check($status === 502 && ($decoded['ok'] ?? true) === false,
             "mismatched upstream type/ID {$id} rejected");
         $check(!str_starts_with($body, '%PDF-'), "upstream bytes never leaked: {$id}");
+    }
+    foreach ([18, 19] as $id) {
+        [$status, $headers, $body] = $request('POST', json_encode(['document_id' => $id]));
+        $decoded = json_decode($body, true);
+        $check($status === 502 && ($decoded['ok'] ?? true) === false,
+            "valid PDF headers with non-PDF bytes {$id} rejected");
+        $check(!str_contains($body, '<Invoice') && !str_contains($body, 'PNG'),
+            "non-PDF upstream bytes {$id} never leaked");
     }
     foreach ([7, 8] as $id) {
         [$status, $headers, $body] = $request('POST', json_encode(['document_id' => $id]));
