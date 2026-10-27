@@ -1,5 +1,9 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-058 · SELECT i WAIT_DOCUMENT del worker privat (27/10/2026)
+
+`php sif/tests/run-uc058-private-read-silent-pdo-no-db.php` conté **12 escenaris de PDO fals** per detectar `prepare/execute/fetchAll` fallits, distingir lot buit i UUID inexistent reals, i exigir una sola fila actualitzada en ajornar documents fiscals (`WAIT_DOCUMENT`). El test usa dobles per compositor, claim i transport, sense SMTP. `run-uc058-implementation-offline.php` inclou ara **18 suites preparades**; el gate complet del checkout **NO executat**. Només s'han executat 12 proves sobre fragments reduïts del worker i 12 comprovacions estructurals dels fitxers GitHub, no les 18 suites. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-private-worker-pdo-select-fail-closed.md), [evidència](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-private-worker-silent-pdo-entry-fences.json). MySQL8/SMTP/HTTP/DEV pendents #1239.
+
 ## UC-058 · Historial i auditoria fail-closed davant d'errors SQL silenciosos (27/10/2026)
 
 `SIF_ENV=local php sif/tests/run-uc058-operator-transaction-fences-no-db.php` cobreix ara **24/24 casos PASS natius de PHP 8.4.24** amb PDO sintètic, inclosos `execute()===false`, `fetchColumn()===false` i `rowCount()===0` a l'historial, auditoria i conciliació SMTP. Tres mutacions negatives del codi han activat els errors esperats; els **18/18 casos del CLI aïllat** també passen. [Dossier i evidència](../../documentacio/04-casos-us/UC-058/2026-10-27-retry-silent-pdo-audit.md). El gate de **17 suites segueix sense executar-se sobre un checkout complet** i no hi ha MySQL8/SMTP/HTTP/DEV verificats (#1239).
