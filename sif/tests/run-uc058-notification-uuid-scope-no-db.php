@@ -87,7 +87,8 @@ if ($guardCall === false || $firstQuery === false || $guardCall >= $firstQuery) 
 // A real-send request with no transport must be rejected BEFORE its first
 // source SELECT, composer preview or delivery claim, even if preview would
 // itself throw. Otherwise a missing SMTP setup can mark outbox FAILED.
-$transportAt = strpos($workerSource, 'if ($sendReal && $this->transport === null)');
+$transportAt = strpos($workerSource, 'if ($sendReal && $this->transport === null)',
+    $guardCall === false ? 0 : $guardCall);
 if ($transportAt === false || !($guardCall < $transportAt && $transportAt < $firstQuery)) {
     throw new RuntimeException('UC-058 transport guard must precede all worker I/O');
 }
