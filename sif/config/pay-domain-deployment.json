@@ -658,6 +658,7 @@
     "src/Service/InvoiceDiscountLineSplitter.php",
     "src/Service/InvoiceDocumentAccessService.php",
     "src/Service/ExternalDocumentAccessService.php",
+    "src/Service/ExternalDocumentGrantIssuer.php",
     "src/Service/ExternalDocumentGrantPolicy.php",
     "src/Service/InvoicePayloadValidator.php",
     "src/Service/MultiConceptInvoiceDecisionService.php",
