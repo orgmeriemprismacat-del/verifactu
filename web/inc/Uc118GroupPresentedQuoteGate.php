@@ -11,6 +11,34 @@ final class Uc118GroupPresentedQuoteGate
     private const SLOT = 'uc118_presented_quote_v1';
     private const TTL_SECONDS = 900;
 
+    /**
+     * UC118: bind the actual GET academic edition to the random bearer.
+     * Price can stay fixed while DATAI/DATAF/HORES/DATA_RESOL change.
+     * No PII, secret or token is stored in this digest.
+     *
+     * @param array{0:string,1:string,2:int|float|string,3:?string} $academic
+     */
+    public static function fingerprint(string $offerSha256, string $enrollmentType, array $academic): string
+    {
+        if (preg_match('/^[a-f0-9]{64}$/D', $offerSha256) !== 1
+            || !in_array($enrollmentType, ['grup', 'centre-escolar'], true)
+            || !array_is_list($academic) || count($academic) !== 4
+            || !is_string($academic[0]) || !is_string($academic[1])
+            || $academic[0] === '' || $academic[1] === ''
+            || !(is_string($academic[2]) || is_int($academic[2]) || is_float($academic[2]))
+            || preg_match('/^(?:0|[1-9][0-9]*)(?:\.[0-9]+)?$/D', (string) $academic[2]) !== 1
+            || ($academic[3] !== null && !is_string($academic[3]))) {
+            throw new DomainException('UC118_GROUP_PRESENTATION_REQUIRED');
+        }
+        return hash('sha256', json_encode([
+            'commercial_sha256' => $offerSha256,
+            'enrollment_type' => $enrollmentType,
+            'academic' => [
+                $academic[0], $academic[1], (string) $academic[2], $academic[3],
+            ],
+        ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+    }
+
     public static function present(array &$session, string $fingerprint, string $sessionId, int $now): string
     {
         self::assertMethod('GET');
