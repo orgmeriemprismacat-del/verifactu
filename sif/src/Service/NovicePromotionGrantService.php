@@ -318,6 +318,7 @@ final class NovicePromotionGrantService
             );
             if ($validationLink === false
                 || !$validationLink->execute([$uuidEntitlement, (string) $validation['UUID_VALIDATION']])
+                || $validationLink->errorCode() !== '00000'
             ) {
                 throw SifException::unavailable('Novice entitlement link failed.');
             }
@@ -370,8 +371,8 @@ final class NovicePromotionGrantService
 
             throw $exception;
         } catch (\Throwable $exception) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
+            if ($db->inTransaction() && !$db->rollBack()) {
+                throw SifException::unavailable('Novice grant rollback outcome requires review.');
             }
 
             throw $exception;
@@ -412,14 +413,27 @@ final class NovicePromotionGrantService
         if ($stmt === false || !$stmt->execute($params)) {
             throw SifException::unavailable('Novice grant source read failed.');
         }
-        return $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        // In ERRMODE_SILENT a SELECT can produce [] even if its SQLSTATE is
+        // an error/warning. Never treat that as a trustworthy absence of a
+        // grant, invoice, participant, or payment allocation.
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if ($stmt->errorCode() !== '00000' || !is_array($rows) || !array_is_list($rows)) {
+            throw SifException::unavailable('Novice grant source read outcome requires review.');
+        }
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                throw SifException::unavailable('Novice grant source row is untrusted.');
+            }
+        }
+        return $rows;
     }
 
     private function execute(\PDO $db, string $sql, array $params): void
     {
         $stmt = $db->prepare($sql);
-        if ($stmt === false || !$stmt->execute($params)) {
-            throw SifException::unavailable('Novice grant write failed.');
+        if ($stmt === false || !$stmt->execute($params)
+            || $stmt->errorCode() !== '00000') {
+            throw SifException::unavailable('Novice grant write outcome requires review.');
         }
     }
 
