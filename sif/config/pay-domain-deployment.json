@@ -751,6 +751,7 @@
     "src/Service/NovicePromotionTransferredDestinationCancellationReviewService.php",
     "src/Service/NoviceSecretaryDecisionJournalPolicy.php",
     "src/Service/NoviceSecretaryOutboxDeliveryGate.php",
+    "src/Service/NoviceSecretaryPendingNotificationSelector.php",
     "src/Service/NoviceSecretarySmtpRecipientGuard.php",
     "src/Service/PackBillingConfirmationPolicy.php",
     "src/Service/PackEnrollmentFundAllocationService.php",
