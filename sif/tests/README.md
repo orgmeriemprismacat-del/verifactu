@@ -346,3 +346,14 @@ Veure [contracte i configuració](../../documentacio/04-casos-us/UC-029/02-imple
 La candidata [#1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331) conserva els contractes i les regressions d'UC-002/023/047/058 (rebut manual ordinari, primera fracció, ACK original i recuperació de 100 rebuts com a màxim). El gate offline `php sif/tests/run-uc058-implementation-offline.php` conté **13 suites sense MySQL ni SMTP**, inclosa `run-uc058-supplemental-postclaim-json-no-db.php`: compara objectes JSON amb ordre de claus variable però amb camps, tipus i llistes estrictes, i exigeix equivalència de l'HTML després del claim. El contracte `Contract/uc058-active-template-coverage-no-db.php` inclou el consumidor de rebut per receptor fiscal UC-088 sense duplicar el worker i manté fora el transport de l'UC-020b sense aprovació.
 
 Les validacions natives del checkout complet, MySQL8, HTTP, concurrència, SMTP, Redsys i DEV són independents i continuen pendents d'acceptació conjunta (#1239). Els controls acotats i els documents històrics estan versionats als dossiers UC-058 i UC-002 de la PR, i la branca d'arxiu anterior conserva les anotacions detallades d'implementació. No activar flags ni suprimir els 503/410 per un PASS de font.
+
+
+## UC-058 — Rebut manual postclaim i resum UC-047 exacte (27/10/2026)
+
+La [PR #1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331) incorpora `sif/tests/run-uc058-manual-postclaim-state-no-db.php`: **10 casos purs** (només `SENDING` és enviable després del claim) i **3 controls de font** (ordre de relectura/compositor/SMTP, retorn sense `complete(false)`, preservació dels guards preexistents). El `run-uc058-postcommit-summary-guard-no-db.php` rebutja `invoice_count=2`, `-1` i `1.0`, a més dels valors incorrectes ja coberts. L'ACK `VERIFIED` ha de representar exactament una factura original.
+
+Comanda del gate preparat:
+```sh
+php sif/tests/run-uc058-implementation-offline.php
+```
+**14 suites actuals**, sense MySQL/SMTP. **No executat encara sobre el checkout complet**, malgrat 34 + 10 assercions PHP de mètodes extrets i comprovats contra els blobs GitHub, executades amb PHP 8.4.24 en fixtures aïllades (no equivalen a aquest gate). Els recomptes anteriors de 12/13 suites són fotografies històriques. [Dossier i evidència](../../documentacio/04-casos-us/UC-058/2026-10-27-manual-postclaim-one-invoice-guards.md). MySQL8/HTTP/concurrència/SMTP/DEV continuen ajornats a #1239. No activar flags, DDL, FTP o SMTP real.
