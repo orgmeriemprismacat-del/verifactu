@@ -124,7 +124,7 @@ try {
     } elseif ($error instanceof InvalidArgumentException
         && $error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') {
         http_response_code(422);
-        echo 'Error: el grup no pot superar 2000 participants';
+        echo 'Error: el grup no pot superar 500 participants';
     } elseif ($error instanceof InvalidArgumentException && $error->getCode() === 422
         && $error->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
         // UC087 rejects the unrepresentable historic USUARI before IDPAG / SMTP.
