@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 /**
  * UC-023 private recovery. Inspect-only by default; never retries a charge.
- * --apply only reprojects previously committed SIF amounts to WEB.
+ * --apply reprojects confirmed SIF to WEB, then resumes UC-047/UC-058
+ * from each ORIGINAL UUID_PAYMENT under their independent opt-in flags.
+ * A missing journal/notice leaves PENDING_OR_REVIEW, not another payment.
  * No public HTTP entrypoint, scheduler, migration, or flag activation.
  */
 if (PHP_SAPI !== 'cli') {
@@ -34,6 +36,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\CourseInstallmentFamilyWebProjection;
+use Prisma\Sif\Service\Uc023FamilyPostcommitRecovery;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
 
 try {
@@ -43,7 +46,6 @@ try {
         throw new RuntimeException('UC023_RECOVERY_ENVIRONMENT_UNQUALIFIED');
     }
     $sif = ConnectionFactory::make($config);
-    \Prisma\Sif\Service\PaymentCliReportAudit::start($sif, $config, 'recover-uc023-web-family', 'SYNC_LEGACY');
     if ($list) {
         // Durable discovery of candidate enrollments; cursor is strictly
         // numeric and excludes SIF data or personally identifying details.
@@ -95,7 +97,29 @@ try {
     $writer = Uc002WebPaymentProjectionRuntime::writerConfig($config);
     $web = ConnectionFactory::makeLegacy($writer);
     $result = (new CourseInstallmentFamilyWebProjection())->sync($sif, $web, $idInsc);
-    echo json_encode($result + ['status' => 'PROJECTED', 'retry_payment' => false],
+    if (($result['ok'] ?? null) !== true
+        || ($result['inscription_id'] ?? null) !== $idInsc) {
+        throw new RuntimeException('UC023_WEB_PROJECTION_ACK_NOT_VERIFIED');
+    }
+    // The WEB COMMIT is already complete. Optional UC-047/UC-058 recovery
+    // is separate and can only read the original confirmed SIF receipt IDs.
+    // Its PENDING result must never turn this into a repeatable CHARGE/F1.
+    $postcommit = (new Uc023FamilyPostcommitRecovery())
+        ->resume($sif, $config, $idInsc, $result);
+    $response = array_replace($result, [
+        'status' => 'PROJECTED',
+        'family_payment_status' => $result['status'] ?? null,
+        'projection_verified' => true,
+        'postcommit_status' => $postcommit['postcommit_status'],
+        'postcommit_receipt_count' => $postcommit['receipt_count'],
+        'postcommit_verified_summary_count' => $postcommit['verified_summary_count'],
+        'postcommit_queued_or_reused_count' => $postcommit['queued_or_reused_count'],
+        'postcommit_receipts' => $postcommit['receipts'],
+        'postcommit_code' => $postcommit['code'] ?? null,
+        'smtp_attempted' => false,
+        'retry_payment' => false,
+    ]);
+    echo json_encode($response,
         JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
 } catch (Throwable) {
     // Avoid leaking personal data, bank source, PDO errors or credentials.

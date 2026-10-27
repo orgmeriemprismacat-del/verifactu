@@ -1,5 +1,29 @@
 # Proves locals SIF (PHP/MySQL)
 
+## UC-058/111 · SELECT del ledger i vinculació al journal (27/10/2026)
+
+`php sif/tests/run-uc058-uc111-journal-membership-no-db.php` verifica `prepare/execute/fetchColumn` silenciosos del journal i els estats `00000/02000`; la regressió `run-uc058-outbox-pdo-guards-no-db.php` també comprova error de `fetch()` del ledger. Amb PHP 8.4.24 local s'han executat **9/9** casos de journal amb el test versionat exacte i mètode real copiat en una classe reduïda, i **22/22** de helpers exactes del ledger en fixture local. **Cap** dels dos resultats és execució de les classes completes. Les tres mutacions negatives fan fallar els probes. Gate offline: **21 suites preparades, NO executades en checkout complet**. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-shared-delivery-journal-silent-fetch.md) · [Evidència](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-shared-delivery-journal-silent-fetch.json). MySQL8, concurrència, SMTP, HTTP i DEV pendents a #1239; PR UC-111 #1109 requereix reconciliació.
+
+## UC-058 · Regressió real de productor outbox i idempotència (27/10/2026)
+
+`SIF_ENV=local php sif/tests/run-uc058-outbox-enqueue-idempotency-no-db.php` s'ha executat amb PHP 8.4.24 sobre **cinc fitxers idèntics als blobs GitHub**: **25/25 PASS**, PDO sintètic, sense MySQL, SMTP, HTTP ni diners. Prova consultes que fallen silenciosament, duplicats SQLSTATE 23000, identitat immutable post-`INSERT`, UUID, `fetch` sense fila versus error i normalització de camps; inclou dues variants d'outbox compartit amb UC-111 (sense provar el seu journal). **5 mutacions negatives** detectades i restauració SHA verificada. Gate `run-uc058-implementation-offline.php`: **20 suites preparades, NO executades sobre checkout complet**. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-enqueue-idempotency-silent-pdo.md), [evidència exacta](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-enqueue-idempotency-native-php84.json). Resta acceptació #1239.
+
+## UC-058 · Ledger central: ACK de SELECT, ATTEMPT_NO i INSERT/UPDATE (27/10/2026)
+
+`php sif/tests/run-uc058-outbox-pdo-guards-no-db.php` exercita per reflexió el servei real `NotificationOutboxDeliveryService` amb PDO sintètic; rebutja `prepare/execute=false`, comptadors invàlids i actualitzacions de zero/múltiples files. Està inclòs al gate `run-uc058-implementation-offline.php`, ara **19 suites preparades**. La prova versionada **no s'ha executat sobre checkout complet**: localment s'han executat **21/21 assercions dels mètodes exactes en una classe reduïda**, amb FNV concordant amb GitHub, i 3 mutacions negatives. Cap MySQL/SMTP/HTTP/DEV. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-core-outbox-pdo-ack-guards.md), [evidència](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-core-outbox-pdo-ack-guards.json), [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
+
+## UC-058 · SELECT i WAIT_DOCUMENT del worker privat (27/10/2026)
+
+`php sif/tests/run-uc058-private-read-silent-pdo-no-db.php` conté **12 escenaris de PDO fals** per detectar `prepare/execute/fetchAll` fallits, distingir lot buit i UUID inexistent reals, i exigir una sola fila actualitzada en ajornar documents fiscals (`WAIT_DOCUMENT`). El test usa dobles per compositor, claim i transport, sense SMTP. `run-uc058-implementation-offline.php` inclou ara **18 suites preparades**; el gate complet del checkout **NO executat**. Només s'han executat 12 proves sobre fragments reduïts del worker i 12 comprovacions estructurals dels fitxers GitHub, no les 18 suites. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-private-worker-pdo-select-fail-closed.md), [evidència](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-private-worker-silent-pdo-entry-fences.json). MySQL8/SMTP/HTTP/DEV pendents #1239.
+
+## UC-058 · Historial i auditoria fail-closed davant d'errors SQL silenciosos (27/10/2026)
+
+`SIF_ENV=local php sif/tests/run-uc058-operator-transaction-fences-no-db.php` cobreix ara **25/25 casos PASS natius de PHP 8.4.24** amb PDO sintètic, inclosos `execute()===false`, `fetchColumn()===false` i `rowCount()===0` a l'historial, auditoria i conciliació SMTP. Tres mutacions negatives del codi han activat els errors esperats; els **18/18 casos del CLI aïllat** també passen. [Dossier i evidència](../../documentacio/04-casos-us/UC-058/2026-10-27-retry-silent-pdo-audit.md). El gate de **17 suites segueix sense executar-se sobre un checkout complet** i no hi ha MySQL8/SMTP/HTTP/DEV verificats (#1239).
+
+## UC-058 · ACK transaccional de requeue/conciliació (27/10/2026)
+
+`php sif/tests/run-uc058-operator-transaction-fences-no-db.php` conté regressions amb PDO fals per al reintent pre-SMTP i la conciliació manual d'acceptació: `BEGIN` fals/amb excepció després d'obrir transacció, `COMMIT` fals/amb excepció, camí confirmat i UUID no canònics rebutjats abans de SQL. Cap correu, BD ni cobrament real. El CLI valida també l'UUID de `--attempt` i evita canvis d'estat en modes contradictoris. `php sif/tests/run-uc058-implementation-offline.php` inclou **17 suites preparades**; encara **no executades sobre checkout complet de la candidata #1331**. L'acceptació conjunta MySQL8/HTTP/SMTP/DEV continua a [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239). No activar flags ni merge/deploy per aquestes verificacions de codi.
+
 ## UC-006 — baixa econòmica i recuperació (27/10/2026)
 
 `php sif/tests/run-uc006-cancellation-replay-no-db.php` executa 23 mètodes de
@@ -349,3 +373,31 @@ es distingeixen del runner focal, segons l’evidència de compleció.
 El procés CLI ja no admet alta genèrica: preview amb proves i consentiment,
 confirmació amb `case_id`/hash i recuperació utilitzen el mateix journal que UI/API.
 Veure [contracte i configuració](../../documentacio/04-casos-us/UC-029/02-implementacio-completa-2026-10-27.md).
+
+## UC-058 — Postclaim compartit i consumidor per receptor (27/10/2026)
+
+La candidata [#1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331) conserva els contractes i les regressions d'UC-002/023/047/058 (rebut manual ordinari, primera fracció, ACK original i recuperació de 100 rebuts com a màxim). El gate offline `php sif/tests/run-uc058-implementation-offline.php` conté **13 suites sense MySQL ni SMTP**, inclosa `run-uc058-supplemental-postclaim-json-no-db.php`: compara objectes JSON amb ordre de claus variable però amb camps, tipus i llistes estrictes, i exigeix equivalència de l'HTML després del claim. El contracte `Contract/uc058-active-template-coverage-no-db.php` inclou el consumidor de rebut per receptor fiscal UC-088 sense duplicar el worker i manté fora el transport de l'UC-020b sense aprovació.
+
+Les validacions natives del checkout complet, MySQL8, HTTP, concurrència, SMTP, Redsys i DEV són independents i continuen pendents d'acceptació conjunta (#1239). Els controls acotats i els documents històrics estan versionats als dossiers UC-058 i UC-002 de la PR, i la branca d'arxiu anterior conserva les anotacions detallades d'implementació. No activar flags ni suprimir els 503/410 per un PASS de font.
+
+
+## UC-058 — Rebut manual postclaim i resum UC-047 exacte (27/10/2026)
+
+La [PR #1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331) incorpora `sif/tests/run-uc058-manual-postclaim-state-no-db.php`: **10 casos purs** (només `SENDING` és enviable després del claim) i **3 controls de font** (ordre de relectura/compositor/SMTP, retorn sense `complete(false)`, preservació dels guards preexistents). El `run-uc058-postcommit-summary-guard-no-db.php` rebutja `invoice_count=2`, `-1` i `1.0`, a més dels valors incorrectes ja coberts. L'ACK `VERIFIED` ha de representar exactament una factura original.
+
+Comanda del gate preparat:
+```sh
+php sif/tests/run-uc058-implementation-offline.php
+```
+**14 suites actuals**, sense MySQL/SMTP. **No executat encara sobre el checkout complet**, malgrat 34 + 10 assercions PHP de mètodes extrets i comprovats contra els blobs GitHub, executades amb PHP 8.4.24 en fixtures aïllades (no equivalen a aquest gate). Els recomptes anteriors de 12/13 suites són fotografies històriques. [Dossier i evidència](../../documentacio/04-casos-us/UC-058/2026-10-27-manual-postclaim-one-invoice-guards.md). MySQL8/HTTP/concurrència/SMTP/DEV continuen ajornats a #1239. No activar flags, DDL, FTP o SMTP real.
+
+
+## UC-058 · Gate de 15 suites i entrades privades sense SQL ni SMTP (27/10/2026)
+
+La candidata [#1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331) incorpora `run-uc058-notification-uuid-scope-no-db.php` per provar el predicat únic `PrivatePaymentNotificationWorker::validNotificationUuid()` en els tres modes del CLI privat (consulta/enviament, requeue pre-SMTP, reconciliació de missatge acceptat). Rebutja UUID malformats **abans** de SELECT i manté els UUID v4 generats al SIF; el consumidor manual conserva el seu validador privat.
+
+La prova també comprova, amb un PDO sintètic que prohibeix consultes, que invocar `processOne(..., sendReal=true)` o `runBatch(..., sendReal=true)` sense transport configurat falla *abans* de consultar/claim/crear l'intent. Els errors de preparació de correu no poden introduir un `FAILED_PRE_SEND` per absència total de transport.
+
+**Runner de referència (15 suites preparades):** `php sif/tests/run-uc058-implementation-offline.php`. El test nou prepara 37 assercions, però **NO s'ha executat nativament sobre un checkout complet**. Executats fora del checkout en PHP 8.4.24: 17/17 casos del mètode exacte (FNV1a32 `e585ad63`) i 3/3 de la frontera d'entrada reproduïda amb PDO fals, amb `php -l` de les fixtures localment. Els totals 12/13/14 anteriors queden superats en nombre de scripts, **no en proves acreditades**.
+
+[Contracte i evidències](../../documentacio/04-casos-us/UC-058/2026-10-27-uuid-transport-preclaim-guards.md). No executar tests MySQL destructius fora de BDs descartables; no habilitar SMTP ni flags per un PASS local de font. Les proves conjuntes d'entorn segueixen [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).

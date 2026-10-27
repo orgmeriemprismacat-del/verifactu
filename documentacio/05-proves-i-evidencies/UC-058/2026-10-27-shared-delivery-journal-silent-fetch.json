@@ -1,0 +1,63 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "candidate_pr": 1331,
+  "branch": "integration/uc002-023-047-058-postcommit-20261026",
+  "baseline_main": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "scope": "Read-only PDO error distinctions in delivery outbox and UC-111 journal ownership",
+  "blobs": {
+    "sif/src/Service/NotificationOutboxDeliveryService.php": "2228016293eeab6b271316fb57ea45482de8ed5b",
+    "sif/src/Service/NoviceSecretaryOutboxDeliveryGate.php": "9d3d141f4bdacbeb3cd0c7f0cbfcf02aa6d7e8b1",
+    "sif/tests/run-uc058-outbox-pdo-guards-no-db.php": "4c712edb96c7904d095d8b817b315230888b7a84",
+    "sif/tests/run-uc058-uc111-journal-membership-no-db.php": "536a308036d88df2a57c49c376a6805ff2c702da",
+    "sif/tests/run-uc058-implementation-offline.php": "437a0d4115d975dc23edbc87e6075462eff09e2e"
+  },
+  "php_version": "8.4.24",
+  "executed": [
+    {
+      "test": "run-uc058-uc111-journal-membership-no-db.php",
+      "passed": 9,
+      "failed": 0,
+      "notes": "Exact versioned test file SHA; local reduced class with exact hasJournalBinding() source method only; no full class",
+      "method_fingerprint": {
+        "fnv1a32": "a2da91bc",
+        "characters": 1584
+      }
+    },
+    {
+      "test": "outbox_helper_probe.php (local only)",
+      "passed": 22,
+      "failed": 0,
+      "notes": "Local fake PDO probe against three exact method bodies, NOT the versioned outbox test and NOT the full delivery service",
+      "method_fingerprint": {
+        "one_fnv1a32": "5ffb31c0",
+        "one_characters": 893
+      }
+    }
+  ],
+  "negative_mutations": {
+    "removed_journal_execute_guard_detected": true,
+    "removed_journal_fetch_sqlstate_guard_detected": true,
+    "removed_delivery_fetch_sqlstate_guard_detected": true
+  },
+  "offline_gate": {
+    "scripts_prepared": 21,
+    "complete_checkout_run": false
+  },
+  "not_executed": [
+    "full UC111 gate class",
+    "full delivery service",
+    "21-suite complete offline gate",
+    "MySQL8",
+    "multisession concurrency",
+    "HTTP",
+    "SMTP QA",
+    "Redsys",
+    "DEV",
+    "FTP",
+    "AEAT"
+  ],
+  "merge_approved": false,
+  "release_status": "OPEN/DRAFT/NO-GO",
+  "validation_issue": 1239
+}

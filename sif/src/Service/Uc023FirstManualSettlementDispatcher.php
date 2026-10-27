@@ -154,17 +154,47 @@ final class Uc023FirstManualSettlementDispatcher
             $projection=['status'=>'PENDING','retry_payment'=>false,
                 'code'=>'UC023_WEB_POSTCOMMIT_REQUIRES_REVIEW'];
         }
-        $summary = (new Uc047PostcommitInvoiceSummaryRuntime())->afterCommit(
-            $sif,$config,$issued['uuid_payment'],$projection
-        );
+        // Postcommit consumers are OPTIONAL and must be isolated from the
+        // already acknowledged F1+CHARGE. Even constructor/autoload failures
+        // cannot convert an issued receipt into a repeatable payment request.
+        $summary = [
+            'status'=>'PENDING', 'uuid_payment'=>$issued['uuid_payment'],
+            'retry_payment'=>false, 'invoice_issued'=>false,
+            'payment_created'=>false,
+            'code'=>'UC047_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+        ];
+        try {
+            $summary = (new Uc047PostcommitInvoiceSummaryRuntime())->afterCommit(
+                $sif,$config,$issued['uuid_payment'],$projection
+            );
+        } catch (\Throwable) {
+            // Never retry the original transaction or expose an exception from
+            // a failed optional WEB writer as a failed fiscal settlement.
+        }
         // A receipt notice should not claim all accounting projections are
         // complete when the versioned UC-047 summary still needs recovery.
         // The SIF CHARGE is never retried, even on a failed summary.
         $noticeProjection = ($summary['status'] ?? null) === 'VERIFIED'
             ? $projection : ['status'=>'PENDING','retry_payment'=>false];
-        $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
-            $sif,$config,$issued['uuid_payment'],$noticeProjection
-        );
+        $notice = [
+            'status'=>'PENDING', 'uuid_payment'=>$issued['uuid_payment'],
+            'notification_queued'=>false, 'smtp_attempted'=>false,
+            'retry_payment'=>false,
+            'code'=>'UC058_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+        ];
+        try {
+            $notice = (new Uc023PostcommitManualNoticeRuntime())->afterCommit(
+                $sif,$config,$issued['uuid_payment'],$noticeProjection,$summary,
+                [
+                    'uuid_payment'=>$issued['uuid_payment'],
+                    'uuid_factura'=>$issued['uuid_factura'],
+                    'inscription_id'=>$idInsc,
+                ]
+            );
+        } catch (\Throwable) {
+            // A missing notification dependency, WEB failure or uncertain
+            // enqueue is for outbox inspection/recovery, never a second F1.
+        }
         return [
             'ok'=>true, 'status'=>'SIF_ATOMIC_FIRST_MANUAL_SETTLEMENT_COMMITTED',
             'uuid_operation'=>$operationUuid,
@@ -176,12 +206,41 @@ final class Uc023FirstManualSettlementDispatcher
                 ? 'PROJECTED':'PENDING_OR_REVIEW',
             'web_summary_status'=>($summary['status'] ?? null)==='VERIFIED'
                 ? 'VERIFIED':'PENDING_OR_REVIEW',
+            // Bounded internal reason codes, never raw Throwable/SQL/SMTP.
+            'web_summary_code'=>self::safePostcommitCode($summary, [
+                'UC047_MANUAL_SUMMARY_PENDING_OR_REVIEW',
+                'UC047_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+            ]),
             'notification_status'=>$notice['status'],
+            'notification_code'=>self::safePostcommitCode($notice, [
+                'UC058_UC047_SUMMARY_NOT_VERIFIED',
+                'UC058_UC023_RECEIPT_IDENTITY_NOT_VERIFIED',
+                'UC023_MANUAL_RECEIPT_NOTICE_PENDING_OR_REVIEW',
+                'UC058_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+            ]),
             'notification_queued'=>$notice['notification_queued'],
+            // Private, typed trace of the ORIGINAL outbox row. In a replay
+            // this can describe SENT/SENDING but MUST NOT trigger SMTP.
+            'notification_uuid'=>$notice['notification_queued'] === true
+                ? ($notice['uuid_notification'] ?? null) : null,
+            'notification_outbox_status'=>$notice['notification_queued'] === true
+                ? ($notice['outbox_status'] ?? null) : null,
+            'notification_idempotency_reused'=>$notice['notification_queued'] === true
+                ? ($notice['idempotency_reused'] ?? null) : null,
             'smtp_attempted'=>false,
             'retry_payment'=>false,
             'safe_to_repeat_settlement'=>false,
         ];
+    }
+
+    /**
+     * Only stable internal postcommit codes may leave the dispatcher. Never
+     * surface exception text, SQL details, bank references or SMTP addresses.
+     */
+    private static function safePostcommitCode(array $stage, array $allowed): ?string
+    {
+        $code = $stage['code'] ?? null;
+        return is_string($code) && in_array($code, $allowed, true) ? $code : null;
     }
 
     public static function scopeFromFrozenOperation(

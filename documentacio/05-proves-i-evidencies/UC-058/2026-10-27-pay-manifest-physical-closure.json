@@ -1,0 +1,44 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc002-023-047-058-postcommit-20261026",
+  "code_commit_inspected": "8d335cb68bf9b02bc74530d118aec9740dbb4b6d",
+  "main_parent": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "git_tree": "recursive snapshot of exact candidate head, not truncated",
+  "tree_entries": 24273,
+  "manifest_blob": "e2f39c570f804a47a5764c4bf96404c6af0f1ff1",
+  "coverage": {
+    "sifFiles": {
+      "declared": 1232,
+      "existing": 1232,
+      "missing": 0,
+      "duplicates": 0,
+      "path_prefix": "sif/"
+    },
+    "webFiles": {
+      "declared": 135,
+      "existing": 135,
+      "missing": 0,
+      "duplicates": 0,
+      "path_prefix": "web/"
+    },
+    "webRuntimeFiles": {
+      "declared": 702,
+      "existing": 702,
+      "missing": 0,
+      "duplicates": 0,
+      "path_prefix": "web/"
+    }
+  },
+  "total_declarations": 2069,
+  "total_missing": 0,
+  "total_duplicates_per_array": 0,
+  "verification": "GitHub recursive tree matched every manifest path in the candidate; no artifact builder, PHP, MySQL, SMTP or HTTP was invoked",
+  "full_builder_executed": false,
+  "php_15_suite_gate_executed": false,
+  "environment_verified": false,
+  "deploy_approved": false,
+  "pr_state": "OPEN_DRAFT_NO_GO",
+  "note": "Zero missing paths confirms only existence, not production deployability, app bootstrap correctness, versioned SQL migration execution, or E2E behavior."
+}

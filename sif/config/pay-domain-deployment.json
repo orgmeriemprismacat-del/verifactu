@@ -1242,7 +1242,9 @@
     "src/Service/NovicePromotionGrantExecutionGate.php",
     "src/Service/NovicePromotionLegacyStatus.php",
     "src/Service/NovicePromotionStageRecoveryReader.php",
-    "src/Service/NoviceSecretaryNotificationTemplate.php"
+    "src/Service/NoviceSecretaryNotificationTemplate.php",
+    "src/Service/Uc002OrdinaryManualReceiptPostcommitRuntime.php",
+    "src/Service/Uc023FamilyPostcommitRecovery.php"
   ],
   "webFiles": [
     ".htaccess",

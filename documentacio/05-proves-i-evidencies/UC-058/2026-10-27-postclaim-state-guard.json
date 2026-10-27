@@ -1,0 +1,60 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "pr": 1331,
+  "candidate_code_head_at_review": "d382e94f1d9f58221074528efe67a8cef59dd874",
+  "main_parent": "1232ce6906fa06949d88aa495093e66599af4a8a",
+  "working_branch": "integration/uc002-023-047-058-postcommit-20261026",
+  "code_blobs": {
+    "sharedWorker": "9ebb835996ba3e67ea7cbd70f1e321c8d1eb2c79",
+    "regression": "64b9068135503ac1f33fd1d87ac9a3124b08fa64"
+  },
+  "fix_commits": [
+    "4454a619ce06162a3fa9cecd1f8592020137ed0d",
+    "cb0d05a07f624eb0df06cb8572d2778e418e8c23"
+  ],
+  "test_commits": [
+    "81dbea3d03723b4e2538912eddf85d76fecbc984",
+    "d382e94f1d9f58221074528efe67a8cef59dd874"
+  ],
+  "reconciliation_commit": "6a9ae9cfacfeb6e23e3a6bf340241f806e33ef7e",
+  "isolated_php_smoke": {
+    "php_version": "8.4.24",
+    "method": "stillClaimedForDispatch",
+    "exact_method_characters": 136,
+    "source_fingerprint_fnv1a32": "4624c7ac",
+    "source_matches_local_test": true,
+    "test_cases": 9,
+    "passed": 9,
+    "failed": 0,
+    "php_lint": "PASS",
+    "no_database_or_smtp": true,
+    "inputs": [
+      "SENDING",
+      "SENT",
+      "CANCELLED",
+      "FAILED",
+      "PENDING",
+      "REVIEW",
+      "missing",
+      "null",
+      "lowercase sending"
+    ]
+  },
+  "source_checks": {
+    "after_successful_claim": true,
+    "before_html_and_smtp": true,
+    "requires_exact_SENDING": true,
+    "returns_review_required_if_status_changed": true,
+    "does_not_complete_or_send_on_changed_status": true
+  },
+  "full_suite": {
+    "registered_offline_suites": 13,
+    "executed_on_complete_checkout": false,
+    "mysql_tested": false,
+    "smtp_tested": false,
+    "http_tested": false,
+    "ftp_deployed": false
+  },
+  "status": "IMPLEMENTED_IN_DRAFT_BRANCH_PENDING_FULL_VALIDATION"
+}

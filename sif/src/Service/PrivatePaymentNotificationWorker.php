@@ -42,6 +42,11 @@ final class PrivatePaymentNotificationWorker
         if ($limit < 1 || $limit > 100) {
             throw new \InvalidArgumentException('Notification batch limit must be 1..100');
         }
+        // Batch entrypoint has the same pre-I/O safety fence as processOne().
+        // A bad real-send configuration must not even enumerate outbox rows.
+        if ($sendReal && $this->transport === null) {
+            throw new \LogicException('Real notification delivery has no configured transport');
+        }
         $eligible = self::APPROVED_CODES;
         $codes = implode(', ', array_map(
             static fn(string $code): string => "'" . $code . "'",
@@ -58,9 +63,21 @@ final class PrivatePaymentNotificationWorker
                AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
              ORDER BY ID ASC LIMIT " . $limit
         );
-        $query->execute([$nowMadrid]);
+        // A silent PDO error is NOT an empty batch: monitoring must fail
+        // closed and the operator must investigate before any delivery.
+        if (!$query instanceof \PDOStatement || !$query->execute([$nowMadrid])) {
+            throw new \RuntimeException('Notification batch selection failed');
+        }
+        $uuids = $query->fetchAll(\PDO::FETCH_COLUMN);
+        // PDO::ERRMODE_SILENT can return an empty-looking result after a
+        // failed fetch. Only SQLSTATE success / no-data permits an empty lot.
+        $batchState = $query->errorCode();
+        if (!is_array($uuids) || ($batchState !== null && $batchState !== ''
+            && !in_array($batchState, ['00000', '02000'], true))) {
+            throw new \RuntimeException('Notification batch results unavailable');
+        }
         $results = [];
-        foreach ($query->fetchAll(\PDO::FETCH_COLUMN) as $uuid) {
+        foreach ($uuids as $uuid) {
             $results[] = $this->processOne(
                 $sif, $legacy, (string) $uuid, $documentRoot, $sendReal
             );
@@ -75,16 +92,35 @@ final class PrivatePaymentNotificationWorker
         string $documentRoot,
         bool $sendReal = false
     ): array {
-        if (!preg_match('/^[0-9a-f-]{36}$/iD', $uuid)) {
+        if (!self::validNotificationUuid($uuid)) {
             throw new \InvalidArgumentException('Invalid notification UUID');
+        }
+        // Fail BEFORE any source read, composer or outbox claim. Otherwise a
+        // pre-SMTP preparation failure could be marked FAILED even though no
+        // transport was configured for this invocation.
+        if ($sendReal && $this->transport === null) {
+            throw new \LogicException('Real notification delivery has no configured transport');
         }
         $statement = $sif->prepare(
             'SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION = ?'
         );
-        $statement->execute([$uuid]);
+        // Do not report NOT_FOUND when the SELECT itself failed in
+        // PDO::ERRMODE_SILENT. In that case the outbox status is unknown.
+        if (!$statement instanceof \PDOStatement || !$statement->execute([$uuid])) {
+            throw new \RuntimeException('Notification outbox lookup failed');
+        }
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
-        if (!is_array($row)) {
+        if ($row === false) {
+            // Missing row is not the same as a failed fetch in SILENT mode.
+            $fetchState = $statement->errorCode();
+            if ($fetchState !== null && $fetchState !== ''
+                && !in_array($fetchState, ['00000', '02000'], true)) {
+                throw new \RuntimeException('Notification outbox fetch failed');
+            }
             return ['uuid_notification' => $uuid, 'status' => 'NOT_FOUND'];
+        }
+        if (!is_array($row)) {
+            throw new \RuntimeException('Notification outbox result invalid');
         }
         if ((string) $row['STATUS'] !== 'PENDING') {
             return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
@@ -127,17 +163,22 @@ final class PrivatePaymentNotificationWorker
                 $nextAttempt = (new \DateTimeImmutable(
                     'now', new \DateTimeZone('Europe/Madrid')
                 ))->modify('+5 minutes')->format('Y-m-d H:i:s.u');
-                $postpone->execute([$nextAttempt, $uuid]);
+                // A failed postpone is not a confirmed WAIT_DOCUMENT delay.
+                // Keep this outside the SMTP claim, and alert the operator.
+                if (!$postpone instanceof \PDOStatement
+                    || !$postpone->execute([$nextAttempt, $uuid])
+                    || $postpone->rowCount() !== 1) {
+                    // STATUS may have transitioned out of PENDING while the
+                    // PDF was inspected. Do not claim a scheduled retry when
+                    // the conditional UPDATE affected no row.
+                    throw new \RuntimeException('Notification document postponement failed');
+                }
             }
             return ['uuid_notification' => $uuid, 'status' => (string) $prepared['reason'], 'sent' => false];
         }
         if (!$sendReal) {
             return ['uuid_notification' => $uuid, 'status' => 'SIMULATED_READY', 'sent' => false];
         }
-        if ($this->transport === null) {
-            throw new \LogicException('Real notification delivery has no configured transport');
-        }
-
         // The SIF transaction commits BEFORE any network operation.
         $claim = $this->delivery->claim($sif, $uuid);
         if ($claim['should_send'] !== true) {
@@ -160,20 +201,44 @@ final class PrivatePaymentNotificationWorker
             if (!is_array($current)) {
                 throw new \RuntimeException('Claimed notification disappeared');
             }
+            // An accepted claim must still own a SENDING row at the moment
+            // of dispatch. A concurrent reconciliation or an unexpected
+            // terminal transition cannot authorize another SMTP send.
+            if (!self::stillClaimedForDispatch($current)) {
+                // Another actor may have reconciled this exact attempt.
+                // Never overwrite its terminal state with FAILED or send a
+                // second email. Inspection, not automatic completion/retry.
+                return [
+                    'uuid_notification' => $uuid,
+                    'status' => 'REVIEW_REQUIRED',
+                    'reason' => 'POSTCLAIM_STATUS_CHANGED',
+                    'sent' => false,
+                ];
+            }
             foreach ([
                 'IDEMPOTENCY_KEY', 'TEMPLATE_CODE', 'TEMPLATE_VERSION',
-                'RECIPIENT_TYPE', 'RECIPIENT_HASH', 'PAYLOAD_JSON',
+                'RECIPIENT_TYPE', 'RECIPIENT_HASH',
                 'UUID_FACTURA', 'UUID_PAYMENT', 'CORRELATION_ID',
             ] as $field) {
                 if ((string) ($row[$field] ?? '') !== (string) ($current[$field] ?? '')) {
                     throw new \RuntimeException('Claimed notification changed before SMTP');
                 }
             }
+            // Compare committed JSON objects semantically: MySQL may reorder
+            // members, while missing/extra keys, types and list order matter.
+            // Reject any real mutation before opening the SMTP transport.
+            if (!self::samePayloadJson(
+                (string) ($row['PAYLOAD_JSON'] ?? ''),
+                (string) ($current['PAYLOAD_JSON'] ?? '')
+            )) {
+                throw new \RuntimeException('Claimed notification payload changed before SMTP');
+            }
             $latest = $this->composer->prepare($sif, $legacy, $current, $documentRoot);
             if ($latest['ready'] !== true
                 || $latest['to'] !== $prepared['to']
                 || $latest['subject'] !== $prepared['subject']
                 || $latest['text'] !== $prepared['text']
+                || $latest['html'] !== $prepared['html']
                 || hash('sha256', serialize($latest['attachments']))
                     !== hash('sha256', serialize($prepared['attachments']))
             ) {
@@ -208,6 +273,66 @@ final class PrivatePaymentNotificationWorker
             // SMTP may have accepted and DB acknowledgement failed.
             return ['uuid_notification' => $uuid, 'status' => 'ACCEPTED_UNRECORDED_REVIEW', 'sent' => true];
         }
+    }
+
+    /**
+     * Pure guard re-evaluated after the exclusive claim. No transport can run
+     * if an external reconciliation changed the persisted delivery state.
+     */
+    /**
+     * Shared CLI/worker scope guard. No database lookup or transport side
+     * effects may follow a malformed notification id.
+     */
+    public static function validNotificationUuid(string $uuid): bool
+    {
+        return preg_match(
+            '/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD',
+            $uuid
+        ) === 1;
+    }
+
+    private static function stillClaimedForDispatch(array $row): bool
+    {
+        return ($row['STATUS'] ?? null) === 'SENDING';
+    }
+
+    /**
+     * Compare persisted JSON objects, not their MySQL serialization order.
+     * Reject changes to field names, scalar types, nested objects and list
+     * ordering. This is strictly pre-transport; never triggers a second send.
+     */
+    private static function samePayloadJson(string $before, string $after): bool
+    {
+        try {
+            $old = json_decode($before, false, 64, JSON_THROW_ON_ERROR);
+            $current = json_decode($after, false, 64, JSON_THROW_ON_ERROR);
+            if (!$old instanceof \stdClass || !$current instanceof \stdClass) {
+                return false;
+            }
+            $flags = JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+                | JSON_PRESERVE_ZERO_FRACTION | JSON_THROW_ON_ERROR;
+            return json_encode(self::canonicalJsonValue($old), $flags)
+                === json_encode(self::canonicalJsonValue($current), $flags);
+        } catch (\JsonException | \ValueError) {
+            return false;
+        }
+    }
+
+    private static function canonicalJsonValue(mixed $value): mixed
+    {
+        if ($value instanceof \stdClass) {
+            $fields = get_object_vars($value);
+            ksort($fields, SORT_STRING);
+            $ordered = new \stdClass();
+            foreach ($fields as $key => $item) {
+                $ordered->{(string) $key} = self::canonicalJsonValue($item);
+            }
+            return $ordered;
+        }
+        if (is_array($value)) {
+            return array_map(self::canonicalJsonValue(...), $value);
+        }
+        return $value;
     }
 
     private function nowMadrid(): string

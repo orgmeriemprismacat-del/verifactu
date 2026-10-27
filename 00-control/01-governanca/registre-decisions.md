@@ -1,12 +1,9 @@
 # Registre de decisions
 
-## 2026-10-27 · DEC-UC078-INTEGRACIO-MAIN-2026-10-27-01
+## 2026-10-27 · DEC-UC058-INTEGRACIO-MAIN-2026-10-27-01 — fusió de codi condicionada
 
-**ACORDADA expressament:** «SI ESTÀ COMPLET, INTEGRA-HO AMB EL MAIN». Integració selectiva de la UC-078 en el perímetre intern PDF amb QR, custòdia i descàrrega HMAC auditada, preservant main i els fronts independents: #1362 ja fusionada; completar només els fitxers revisats #1363 i QA #1288. **Sense accés extern, 503/flags, DDL, FTP, SMTP, AEAT o desplegament.** [Decisió, riscos i proves pendents](DEC-UC078-INTEGRACIO-MAIN-2026-10-27-01.md). Cap PASS CI/MySQL real inferit.
+**ACORDADA expressament per la responsable:** «REVISA SI EL CODI ESTÀ IMPLEMENTAT COMPLET. SI HO ESTÀ INTEGRA-HO AMB EL MAIN». Per a la PR conjunta #1331, s'autoritza la fusió del desenvolupament del perímetre UC-058, UC-002/023/047 postcommit després de la reconciliació selectiva amb main. No és autorització de desplegament ni substitut de les proves ajornades #1239; mantenir 503/410, flags OFF i cap SMTP/DDL/FTP. [Abast, revisió i límits](DEC-UC058-INTEGRACIO-MAIN-2026-10-27-01.md).
 
-## 2026-10-27 · DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01
-
-**ACORDADA per al subflux intern UC-080:** auditar intents sense UUID fiscal a `sif_audit_event` quan existeix connexió SIF, sense inventar factures ni prendre identitat de cap header abans d'HMAC. [Contracte i límits](DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01.md). Cap permís nou d'alumne, empresa o representant ni activació.
 
 ## 2026-10-27 · DEC-UC111-CUTOVER-CONDICIONAL-2026-10-27-04
 
@@ -145,6 +142,25 @@ d'execució i el pont UC074 ja integrat, preservant UC005/076 i el worker de mai
 Implementat/provat localment en candidata #1332; no main, activació ni hosting.
 La regla preexistent de tres intents continua vigent; cap ratificació nova.
 No s'autoritza merge, desplegament, FTP, migracions o flags amb aquest encàrrec.
+
+## 2026-10-24 · UC-058 — dues decisions aprovades 16/10, consolidació selectiva
+
+**REVALIDACIÓ a main@62755589d449ea8ba2ce49a43f37bf2987e4bd74.** Les dues decisions següents continuen **ACORDADES** i el productor/worker CURS ja estan integrats a main amb blobs `1203153a67ea95d7d502e8fe83210497f621d4fe` i `9c3c032568bccd3961509f6bd61c1d66c9476c72`. **SUPERADA PER aquest tall** l'afirmació històrica que el codi de CURS només existeix a #969. Aquesta secció documental i les tres regressions noves són a la candidata #1221 reconciliada; encara no es consideren integrades a main ni provades fins a aprovació i execució expressa de #1239. L'inspector privat i el manifest PAY ja són a main, sense activar SMTP. Històric original de 16/10 conservat íntegre tot seguit.
+
+## 2026-10-16 · UC-058: continuar lot preclaim i fotografia històrica del rebut
+
+**DEC-UC058-BATCH-PRECLAIM-2026-10-16-01 — ACORDADA.** Aprovació expressa de Meriem, 16/10/2026, en resposta interactiva «Informar i continuar»: deixar PENDING intacte, informar de l'error i continuar amb els següents dins d'un lot limitat. Implementació CURS candidata: màxim 20 per invocació, cada UUID un cop, resultat per UUID i codi no-zero si hi ha errors. Cap ajornament de NEXT_ATTEMPT_AT ni estat nou per error preclaim. Des de l'inici del claim, error → aturar lot i revisió, sense retry ambigu. Alternativa rebutjada: aturar sempre en el primer error preclaim. No garanteix avançar més enllà de 20 files invàlides sense intervenció.
+
+**DEC-UC058-HISTORICAL-RECEIPT-2026-10-16-02 — ACORDADA.** Aprovació expressa de Meriem, 16/10/2026, en resposta interactiva «Foto del cobrament»: mantenir saldo/imports de la fotografia persistent del rebut, amb text que indica la situació just després d'aquell cobrament i pot no reflectir el saldo actual. Alternativa rebutjada: saldo vigent en enviar. Correcció de presentació v1, sense alterar payload, UUID, destinatari, import del càrrec, SENT/SENDING ni comparació estricta de la resta del missatge.
+
+**Abast:** UC-058 CURS, CLI, render HTML/text i replay; sense regla fiscal nova, merge, desplegament, migració, flags ni enviaments reals. **Traça i casos límit:** [contracte, implementació i proves](../../documentacio/04-casos-us/UC-058/2026-10-16-decisions-lot-rebut-historic.md), PR #969. **SUPERADES PER aquestes decisions** les notes prèvies de política de backlog i validació de fotografia pendents per aquest abast.
+
+**Estats separats:** decisions ACORDADES; DOCUMENTAT i IMPLEMENTAT **EN BRANCA #969**, no integrats a main. Revisió estàtica/textual; PHP/MySQL/SMTP/E2E **NO EXECUTATS** per ajornament consignat; DESPLEGAT: NO. Dependències #902/#862/#882/#946 i cobertura global continuen. Una decisió en aquesta branca no és encara autoritat integrada per als agents de main.
+
+**Revalidació del perímetre · 18/10/2026 · main@6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6:** aquesta fitxa documenta dues decisions aprovades de CURS. **#902 JA FUSIONADA** (merge `89859625f94629c56d83649cf7c62358a962f22d`), fet que **SUPERÀ** l'anotació històrica de #902 pendent com a dependència de transport PACK/REGAL. El missatge `MANUAL_COURSE_RECEIPT` de [#903](https://github.com/orgmeriemprismacat-del/verifactu/pull/903) és una via independent per rebuts manuals sense `DS_ORDER` i continua només en branca. L'abast GRUP [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976) no es declara complet per l'existència del compositor de correu integrat. [#1020](https://github.com/orgmeriemprismacat-del/verifactu/pull/1020) aporta un inspector genèric read-only separadament. Totes les verificacions PHP/MySQL/SMTP/E2E de #969 continuen expressament ajornades; cap merge, flag, DDL o desplegament.
+
+**Revalidació · 18/10/2026 · main@`2d5d100555bb26e1e9e84a96ce5d5136bb31c919`:** les decisions UC-058 segueixen ACORDADES i implementades només a la **PR #969**. El registre de main conserva totes les decisions d'altres UC; #902 està integrada, mentre #903 (rebut manual sense DS_ORDER), #976 (GRUP) i #1020 (inspector privat read-only) tenen propietat diferenciada. No s'autoritzen noves escriptures fiscals, merge, FTP, flags, DDL ni tests PHP/MySQL/SMTP ajornats.
+
 
 ## 2026-10-26 · DEC-UC074-FUSIO-2026-10-26-03 — integrar la branca a main
 

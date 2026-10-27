@@ -23,6 +23,7 @@ use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
+use Prisma\Sif\Service\Uc002OrdinaryManualReceiptPostcommitRuntime;
 use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
 use Prisma\Sif\Service\Uc002OrdinaryPilotPolicy;
 use Prisma\Sif\Service\Uc023GenericInstallmentReplayGate;
@@ -222,7 +223,31 @@ try {
     // PaymentActionGateway has committed here. Never let a WEB outage turn
     // an acknowledged SIF receipt into a failed charge response.
     if ($uc002Pilot) {
-        $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())->afterCommit($db, $config, $payload, $result);
+        // A WEB failure after COMMIT is an incident, never a failed SIF charge.
+        try {
+            $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())
+                ->afterCommit($db, $config, $payload, $result);
+        } catch (\Throwable) {
+            $result['web_projection'] = [
+                'status' => 'PENDING',
+                'retry_payment' => false,
+                'code' => 'UC002_WEB_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+            ];
+        }
+        // Queue the original verified manual receipt; do not send SMTP inline.
+        try {
+            $result['manual_receipt_notice'] = (new Uc002OrdinaryManualReceiptPostcommitRuntime())
+                ->afterCommit($db, $config, $payload, $result, $result['web_projection']);
+        } catch (\Throwable) {
+            $result['manual_receipt_notice'] = [
+                'status' => 'PENDING',
+                'web_summary_status' => 'PENDING_OR_REVIEW',
+                'notification_queued' => false,
+                'smtp_attempted' => false,
+                'retry_payment' => false,
+                'code' => 'UC058_ORDINARY_POSTCOMMIT_REQUIRES_REVIEW',
+            ];
+        }
     }
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');

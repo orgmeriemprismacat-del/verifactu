@@ -45,8 +45,22 @@ final class NoviceSecretaryOutboxDeliveryGate
                     OR SECRETARY_UUID_NOTIFICATION = ?
                  LIMIT 1'
             );
-            $stmt->execute([$uuidNotification, $uuidNotification]);
-            return $stmt->fetchColumn() !== false;
+            if (!$stmt instanceof \PDOStatement
+                || !$stmt->execute([$uuidNotification, $uuidNotification])) {
+                // In PDO::ERRMODE_SILENT an unsuccessful journal lookup
+                // must not turn a journal-bound notice into a generic one.
+                throw SifException::unavailable(
+                    'UC-111 journal membership query failed; refuse notification claim.'
+                );
+            }
+            $binding = $stmt->fetchColumn();
+            if ($binding === false
+                && !in_array($stmt->errorCode(), ['00000', '02000'], true)) {
+                throw SifException::unavailable(
+                    'UC-111 journal membership fetch failed; refuse notification claim.'
+                );
+            }
+            return $binding !== false;
         } catch (\PDOException $exception) {
             if ((string) $exception->getCode() === '42S02'
                 && (int) ($exception->errorInfo[1] ?? 0) === 1146

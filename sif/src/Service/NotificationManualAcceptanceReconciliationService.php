@@ -21,8 +21,8 @@ final class NotificationManualAcceptanceReconciliationService
         string $providerRef,
         string $evidenceRef
     ): array {
-        if (preg_match('/^[a-f0-9-]{36}$/iD', $uuidNotification) !== 1
-            || preg_match('/^[a-f0-9-]{36}$/iD', $uuidAttempt) !== 1
+        if (preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $uuidNotification) !== 1
+            || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD', $uuidAttempt) !== 1
             || preg_match('/^[A-Za-z0-9._@-]{3,80}$/D', $operator) !== 1
             || preg_match('/^[A-Za-z0-9._@<>-]{6,120}$/D', $providerRef) !== 1
             || preg_match('/^[A-Za-z0-9._:-]{6,120}$/D', $evidenceRef) !== 1
@@ -33,12 +33,30 @@ final class NotificationManualAcceptanceReconciliationService
             throw new \LogicException('SMTP reconciliation owns its transaction');
         }
 
-        $db->beginTransaction();
+        // A failed BEGIN may still have opened a transaction on a broken PDO.
+        // Never run FOR UPDATE or mutate the outbox without an acknowledged BEGIN.
+        try {
+            if (!$db->beginTransaction()) {
+                throw new \RuntimeException('Manual SMTP acceptance reconciliation BEGIN not acknowledged');
+            }
+        } catch (\Throwable $beginError) {
+            try {
+                if ($db->inTransaction()) {
+                    $db->rollBack();
+                }
+            } catch (\Throwable) {
+                // Discard this connection; it may still contain an open transaction.
+            }
+            throw new \RuntimeException('Manual SMTP acceptance reconciliation BEGIN uncertain; inspect original outbox state', 0, $beginError);
+        }
+        $commitAttempted = false;
         try {
             $stmt = $db->prepare(
                 'SELECT STATUS FROM notification_outbox WHERE UUID_NOTIFICATION = ? FOR UPDATE'
             );
-            $stmt->execute([$uuidNotification]);
+            if (!$stmt->execute([$uuidNotification])) {
+                throw new \RuntimeException('SMTP reconciliation outbox lookup failed');
+            }
             $outboxStatus = $stmt->fetchColumn();
             if ($outboxStatus !== 'SENDING') {
                 throw new \RuntimeException('SMTP reconciliation requires ambiguous SENDING notice');
@@ -51,7 +69,9 @@ final class NotificationManualAcceptanceReconciliationService
                  FROM notification_delivery_attempt
                  WHERE UUID_DELIVERY_ATTEMPT = ? AND UUID_NOTIFICATION = ? FOR UPDATE'
             );
-            $stmt->execute([$uuidAttempt, $uuidNotification]);
+            if (!$stmt->execute([$uuidAttempt, $uuidNotification])) {
+                throw new \RuntimeException('SMTP reconciliation attempt lookup failed');
+            }
             $attempt = $stmt->fetch(\PDO::FETCH_ASSOC);
             if (!is_array($attempt)
                 || $attempt['STATUS'] !== 'SENDING'
@@ -75,8 +95,8 @@ final class NotificationManualAcceptanceReconciliationService
                  WHERE UUID_DELIVERY_ATTEMPT = ? AND UUID_NOTIFICATION = ?
                    AND STATUS = 'SENDING'"
             );
-            $stmt->execute([$providerRef, $detail, $uuidAttempt, $uuidNotification]);
-            if ($stmt->rowCount() !== 1) {
+            if (!$stmt->execute([$providerRef, $detail, $uuidAttempt, $uuidNotification])
+                || $stmt->rowCount() !== 1) {
                 throw new \RuntimeException('SMTP handoff reconciliation lost active attempt');
             }
 
@@ -86,12 +106,16 @@ final class NotificationManualAcceptanceReconciliationService
                      NEXT_ATTEMPT_AT = NULL
                  WHERE UUID_NOTIFICATION = ? AND STATUS = 'SENDING'"
             );
-            $stmt->execute([$uuidNotification]);
-            if ($stmt->rowCount() !== 1) {
+            if (!$stmt->execute([$uuidNotification]) || $stmt->rowCount() !== 1) {
                 throw new \RuntimeException('SMTP reconciliation lost outbox state');
             }
 
-            $db->commit();
+            // A false/throw COMMIT may already have committed in MySQL.
+            // Do not return success without an acknowledged commit.
+            $commitAttempted = true;
+            if (!$db->commit()) {
+                throw new \RuntimeException('Manual SMTP acceptance reconciliation COMMIT not acknowledged');
+            }
             return [
                 'uuid_notification' => $uuidNotification,
                 'status' => 'SENT',
@@ -99,8 +123,15 @@ final class NotificationManualAcceptanceReconciliationService
                 'sent_another_email' => false,
             ];
         } catch (\Throwable $error) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
+            try {
+                if ($db->inTransaction() && !$db->rollBack()) {
+                    throw new \RuntimeException('Manual SMTP acceptance reconciliation rollback not acknowledged');
+                }
+            } catch (\Throwable) {
+                throw new \RuntimeException('Manual SMTP acceptance reconciliation transaction uncertain; discard PDO and inspect original outbox', 0, $error);
+            }
+            if ($commitAttempted) {
+                throw new \RuntimeException('Manual SMTP acceptance reconciliation COMMIT ambiguous; inspect original outbox before any new action', 0, $error);
             }
             throw $error;
         }

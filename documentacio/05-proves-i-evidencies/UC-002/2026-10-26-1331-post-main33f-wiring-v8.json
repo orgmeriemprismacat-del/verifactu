@@ -1,0 +1,43 @@
+{
+  "date": "2026-10-26",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc002-023-047-058-postcommit-20261026",
+  "merge_head_reviewed": "7143b5fbd21456bdc8df13481ab4c22a914751c7",
+  "main_base_reviewed": "33f16191f1d8006c94a742e011ddd04162a02a90",
+  "classification": "source inspection JS/V8 only; no native PHP/DB/HTTP/SMTP executed",
+  "manifest_sha": "3419bdb11fff13016cf2edf6cf5d4e487de6d876",
+  "helper_sha": "42f931b201304cdae41f777de5f4dfa0691e8ddf",
+  "checks_total": 27,
+  "checks_passed": 27,
+  "checks_failed": 0,
+  "check_groups": {
+    "original_identity_and_funds": 14,
+    "cli_and_runners": 4,
+    "manifest_preservation": 2,
+    "HTTP_503_fences": 4,
+    "contract_and_flags": 3
+  },
+  "manifest_sif": 1078,
+  "manifest_web": 128,
+  "manifest_web_runtime": 678,
+  "preserved_new_main_AEAT_dependencies": [
+    "src/Service/AeatLatestSubmissionAttemptGuard.php",
+    "src/Service/AeatQueueOperationalAlerts.php",
+    "src/Service/AeatReconciliationRecordGuard.php",
+    "src/Service/AeatTerminalResponseConsistency.php",
+    "src/Service/AeatQueueIdInput.php",
+    "src/Service/AeatQueueHeadJsonProjection.php"
+  ],
+  "no_automatic_activation": true,
+  "not_executed": [
+    "PHP lint",
+    "PHP source contracts",
+    "PDO/MySQL8",
+    "Redsys",
+    "SMTP sink",
+    "HTTP/HMAC/CSRF",
+    "DEV FTP",
+    "E2E"
+  ],
+  "release_status": "DRAFT_NO_GO"
+}

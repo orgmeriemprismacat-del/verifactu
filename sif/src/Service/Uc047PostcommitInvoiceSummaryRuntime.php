@@ -16,7 +16,22 @@ use Prisma\Sif\Repository\LegacySyncRepository;
  */
 final class Uc047PostcommitInvoiceSummaryRuntime
 {
-    public function __construct(private ?\Closure $apply = null) {}
+    /**
+     * UC-023 remains the default. UC-002 ordinary manual receipts may reuse
+     * the SAME versioned UC-047 writer with their own independent OFF-by-default
+     * release fence. Never accept a browser-selected environment variable.
+     */
+    public function __construct(
+        private ?\Closure $apply = null,
+        private string $flowGate = 'SIF_UC023_AFTERCOMMIT_SUMMARY_ENABLED'
+    ) {
+        if (!in_array($this->flowGate, [
+            'SIF_UC023_AFTERCOMMIT_SUMMARY_ENABLED',
+            'SIF_UC002_AFTERCOMMIT_SUMMARY_ENABLED',
+        ], true)) {
+            throw new \InvalidArgumentException('Unsupported UC-047 postcommit flow gate');
+        }
+    }
 
     public function afterCommit(
         PDO $sif, array $config, string $uuidPayment, array $family
@@ -30,7 +45,7 @@ final class Uc047PostcommitInvoiceSummaryRuntime
         ];
         if (($family['status'] ?? null) !== 'PROJECTED'
             || getenv('SIF_UC047_WEB_WRITE_ENABLED') !== '1'
-            || getenv('SIF_UC023_AFTERCOMMIT_SUMMARY_ENABLED') !== '1') {
+            || getenv($this->flowGate) !== '1') {
             return $pending;
         }
         try {
