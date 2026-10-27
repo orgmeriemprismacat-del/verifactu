@@ -109,6 +109,7 @@ final class LateDiscountPostpaymentReviewedProofReader
             'reason_code'=>$reason,'evidence_ref'=>$ref,'evidence_hash'=>$hash,
             'eligibility_verified'=>true,'retroactivity_verified'=>true,
             'subject_verified'=>true,'approved_price_fingerprint'=>$approvedPriceHash,
+            'reviewed_at'=>$reviewedAt->format('Y-m-d H:i:s'),
             'financial_effect_authorized'=>false,'fiscal_effect_authorized'=>false,
         ];
     }
