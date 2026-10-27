@@ -53,12 +53,17 @@ final class ResolvedDocumentAuthorizationPolicy implements DocumentAuthorization
                 }
             }
             if (array_key_exists($uuid, $scope['invoices'])) {
-                return strtoupper((string) $scope['invoices'][$uuid]) === 'FULL';
+                // Accept only actual scope projections from the trusted resolver.
+                // Coercible objects must not manufacture a FULL permission or
+                // throw from __toString; arrays must not raise PHP warnings.
+                $projection = $scope['invoices'][$uuid];
+                return is_string($projection) && strtoupper($projection) === 'FULL';
             }
         }
 
         if (($scope['all'] ?? false) === true) {
-            return strtoupper((string) ($scope['projection'] ?? '')) === 'FULL';
+            $projection = $scope['projection'] ?? null;
+            return is_string($projection) && strtoupper($projection) === 'FULL';
         }
 
         return false;
