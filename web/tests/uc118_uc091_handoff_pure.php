@@ -179,6 +179,12 @@ $test('invalid-final-stage-input-before-database',static function()use($reject):
     $reject(static fn()=>Uc118Uc091GroupHandoff::stageBeforeCommit(
         $db,[],1,str_repeat('a',32),str_repeat('b',64),[1,2,3]));
 });
+$test('duplicate-enrollment-ids-rejected-before-DB',static function()use($reject,$verified,$context):void {
+    $db=new mysqli();
+    $reject(static fn()=>Uc118Uc091GroupHandoff::stageBeforeCommit(
+        $db,$verified,101,$context['request_key'],str_repeat('e',64),[101,102,101]
+    ));
+});
 putenv('UC091_GROUP_QUOTE_HMAC_SECRET');
 $test('no-signing-secret-fails-closed',static function():void{
     try {Uc118Uc091GroupHandoff::signingSecret();}
