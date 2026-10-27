@@ -9,6 +9,11 @@ on:
       - "sif/tests/run-uc049-fiscal-attachment-recipient-pure.php"
       - "sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php"
       - "sif/src/Service/NotificationMailComposer.php"
+      - "sif/src/Service/Uc049QaDeliveryStatusService.php"
+      - "sif/public/api/notifications/uc049-status-dev.php"
+      - "sif/tests/run-uc049-qa-delivery-status-no-db.php"
+      - "intranet/ajax/alumnes/sifUc049QaStatus.php"
+      - "intranet/SifInternalApiClient.php"
       - "sif/src/Service/Uc049PreviewRequest.php"
       - "sif/src/Service/Uc049PreviewAuditService.php"
       - "sif/public/api/notifications/uc049-preview.php"
@@ -42,6 +47,11 @@ jobs:
           set -eu
           php -l sif/src/Service/Uc049InvoiceEmailPreflight.php
           php -l sif/src/Service/Uc049InvoiceMailInspectionService.php
+          php -l sif/src/Service/Uc049QaDeliveryStatusService.php
+          php -l sif/public/api/notifications/uc049-status-dev.php
+          php -l intranet/ajax/alumnes/sifUc049QaStatus.php
+          php -l intranet/SifInternalApiClient.php
+          php -l sif/tests/run-uc049-qa-delivery-status-no-db.php
           php -l sif/src/Service/Uc049FiscalAttachmentRecipientGuard.php
           php -l sif/tests/run-uc049-fiscal-attachment-recipient-pure.php
           php -l sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php
@@ -67,6 +77,7 @@ jobs:
           php sif/tests/run-uc049-invoice-mail-preflight-pure.php
           php sif/tests/run-uc049-fiscal-attachment-recipient-pure.php
           php sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php
+          php sif/tests/run-uc049-qa-delivery-status-no-db.php
           node sif/tests/Contract/uc049-mail-boundary-no-db.cjs --strict
           php sif/tests/run-uc049-preview-input-pure.php
           php sif/tests/run-uc049-preview-api-no-db.php
