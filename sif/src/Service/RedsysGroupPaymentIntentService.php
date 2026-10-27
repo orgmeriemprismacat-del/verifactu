@@ -55,6 +55,7 @@ final class RedsysGroupPaymentIntentService
 
     private function createInternal(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        SharedSingleRecipientWorkerBoundary::assertSupported($input, 'GRUP');
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'group IDPAG');
         $requestedAmount = $this->positiveMoney(
             $input['requested_amount'] ?? null,
@@ -71,6 +72,7 @@ final class RedsysGroupPaymentIntentService
             $idpag,
             $requestedAmount
         );
+        SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, 'GRUP');
         $confirmation = null;
         if (array_key_exists('billing_confirmation', $input)) {
             $confirmation = GroupBillingConfirmationPolicy::normalize(

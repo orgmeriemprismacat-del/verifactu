@@ -83,6 +83,7 @@ final class RedsysPackPaymentIntentService
         // F-01 / DEC-UC088: PAY cannot inject per-inscription fiscal
         // recipients. One verified fiscal recipient is bound to each CHARGE.
         // Mixed recipients require distinct payments, not a shared intent.
+        SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, 'PACK');
         self::assertNoUntrustedFiscalRecipients($snapshot);
         $pack = $snapshot['pack'] ?? null;
         if (!is_array($pack)) {
