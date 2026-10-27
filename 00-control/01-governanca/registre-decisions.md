@@ -1,5 +1,9 @@
 # Registre de decisions
 
+## 2026-10-27 · DEC-UC049-INTEGRACIO-MAIN-2026-10-27-01 — fusió del codi complet
+
+**ACORDADA EXPRESSAMENT** per la responsable: «SI ESTA TTOT IMPLEMENTAT, INTEGRAHO EN EL MAIN». Revisat el perímetre UC049 de #1188: factura al contacte fiscal confirmat, QA, UI, preview/send/status/cancel, permisos i motor UC058. **DESENVOLUPAMENT COMPLET del perímetre documentat**; s'autoritza la fusió normal a main. [Decisió, revisió i límits](DEC-UC049-INTEGRACIO-MAIN-2026-10-27-01.md). **SUPERADA PER aquest acord** la permanència en DRAFT/sense merge per manca d'autorització o només per QA d'entorn ajornada. [#1378](https://github.com/orgmeriemprismacat-del/verifactu/issues/1378) continua oberta; #1017/ledger UC016 no es dona per integrada. No acredita desplegament, CI verda ni activació.
+
 ## 2026-10-27 · UC-049 — reconciliació tècnica de les decisions existents
 
 **IMPLEMENTACIÓ EN BRANCA, sense nova decisió funcional.** L’encàrrec «CTINUA LA IMPLEMENTACIO DEL CAS UC-049» continua a la PR #1188 el circuit manual de factura al contacte fiscal confirmat. [Dossier 28](../../documentacio/04-casos-us/UC-049/28-enviament-fiscal-confirmat-i-ui-2026-10-27.md): PDF immutable amb QR, contacte de l’ALTA i confirmació UC069 vinculada a la factura, operador amb permisos existents d’escriptura de factures, cua/worker UC058, preview/estat/cancel·lació i UI.

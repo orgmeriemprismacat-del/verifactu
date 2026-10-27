@@ -1,10 +1,10 @@
 # UC-049 · Enviar factura, document o avís per correu
 
-**Estat del 27/10/2026: circuit manual de factura al contacte fiscal confirmat IMPLEMENTAT EN BRANCA**, a la [PR #1188](https://github.com/orgmeriemprismacat-del/verifactu/pull/1188). Inclou interfície Intranet, previsualització, enviament, consulta, cancel·lació i variant QA de DEV, sobre la cua i el worker UC058 existents. Les proves natives del tall són correctes; el hosting i l’SMTP real continuen pendents de [validació postpujada #1378](https://github.com/orgmeriemprismacat-del/verifactu/issues/1378).
+**Estat del 27/10/2026: DESENVOLUPAMENT COMPLET del perímetre UC049 de la [PR #1188](https://github.com/orgmeriemprismacat-del/verifactu/pull/1188)**: circuit manual de factura al contacte fiscal confirmat, interfície Intranet, previsualització, enviament, consulta, cancel·lació i variant QA de DEV, sobre la cua i el worker UC058 existents. **Integració a main autoritzada expressament** per [DEC-UC049-INTEGRACIO-MAIN-2026-10-27-01](../../../00-control/01-governanca/DEC-UC049-INTEGRACIO-MAIN-2026-10-27-01.md); el resultat i SHA de fusió es registren a la PR. Les proves natives del tall són correctes; el hosting i l’SMTP real continuen pendents de [validació postpujada #1378](https://github.com/orgmeriemprismacat-del/verifactu/issues/1378).
 
 [Dossier vigent: implementació, política, contractes i proves](28-enviament-fiscal-confirmat-i-ui-2026-10-27.md).
 
-Branca reconciliada amb `main@5e5a7f90c21bed9f7ed574969fbda4fc57389e81` després de UC080/#1377, conservant-ne els canvis i les mateixes fonts UC049 verificades. No s’ha fusionat la PR a main.
+Branca reconciliada amb `main@5e5a7f90c21bed9f7ed574969fbda4fc57389e81` després de UC080/#1377, conservant-ne els canvis i les mateixes fonts UC049 verificades. La indicació anterior «sense merge» queda superada per l’autorització de fusió actual; no es confon aquesta integració amb desplegament.
 
 ## Comportament implementat
 
@@ -37,6 +37,6 @@ Es conserven íntegrament [l’antic README](29-historic-estat-abans-circuit-fis
 
 ## Dependències i desplegament
 
-El circuit manual de factura queda implementat i provat en l’abast anterior. Els altres avisos comercials mantenen els productors canònics CURS/PACK/REGAL/GRUP i reclamacions; UC058 és propietària del transport. La conciliació econòmica GRUP continua a UC016/[#1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017), encara oberta, i no es presenta com a integrada.
+El circuit manual de factura queda implementat i provat en l’abast anterior. Els altres avisos comercials mantenen els productors canònics CURS/PACK/REGAL/GRUP i reclamacions; UC058 és propietària del transport. La conciliació econòmica GRUP continua a UC016/[#1017](https://github.com/orgmeriemprismacat-del/verifactu/pull/1017), encara oberta. Aquest increment del ledger no és una dependència executable del recorregut manual UC049 i no en bloqueja la fusió; no es presenta #1017 com a integrada.
 
-La [issue #1378](https://github.com/orgmeriemprismacat-del/verifactu/issues/1378) recull MySQL, permisos/sessió/HMAC reals, concurrència, navegador, QA SMTP i hosting. Aquest treball no ha fusionat a main, modificat flags, executat migracions ni desplegat. **IMPLEMENTAT EN BRANCA i PROVAT LOCALMENT** són diferents de **VERIFICAT AL HOSTING i DESPLEGAT**.
+La [issue #1378](https://github.com/orgmeriemprismacat-del/verifactu/issues/1378) recull MySQL, permisos/sessió/HMAC reals, concurrència, navegador, QA SMTP i hosting. La fusió de codi no modifica flags, executa migracions ni desplega. **DESENVOLUPAMENT COMPLET i PROVAT LOCALMENT** són diferents de **VERIFICAT AL HOSTING i DESPLEGAT**.
