@@ -12,6 +12,7 @@ for test in \
   sif/tests/run-uc078-download-scope-no-db.php \
   sif/tests/run-uc078-download-composed-no-db.php \
   sif/tests/run-uc080-document-access-no-db.php \
+  sif/tests/run-uc080-pdf-signature-no-db.php \
   sif/tests/run-uc080-sif-audit-writer-no-db.php \
   sif/tests/run-uc080-hmac-claim-no-db.php \
   sif/tests/run-uc080-real-hmac-no-db.php \
