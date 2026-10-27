@@ -12,6 +12,18 @@ S'ha corregit el guard compartit que descartava el fingerprint d'origen aprovat 
 
 **Última regressió local: 7 runners / 319 afirmacions / 0 errors**, que substitueixen les 306 del primer lot, sense sumar-les. Els 19 PHP del delta inicial i el JS havien passat sintaxi; els 3 PHP de l'addenda i la nova dependència intacta també s'han comprovat. Són contractes amb dobles PDO/serveis i HTTP loopback de rutes desactivades, no MySQL/E2E. El test del guard ha requerit un substitut local de `mb_strlen` perquè el contenidor no té mbstring; no es publica aquest substitut ni s'acredita l'extensió nativa. [Evidència inicial i 21 blobs](../../05-proves-i-evidencies/UC-090/2026-10-27-fiscal-workflow-local.json) · [Evidència final i 3 blobs substituïts](../../05-proves-i-evidencies/UC-090/2026-10-27-full-contract-fiscal-guard.json).
 
+## Continuació del 27/10 · pagador, saldo i notificacions reals en DEV
+
+La branca conté ja la resposta del pagador/representant autenticat a través del campus, consentiment privat vinculat a l'expedient, un executor UC-029 de saldo amb idempotència i certificat/outbox, i la nova ruta SMTP privada, documentalment separada de l'elecció. **No atribuir aquestes vies a main fins a merge.**
+
+[Expedient de resposta del pagador i outbox](29-tria-pagador-i-outbox-2026-10-27.md) · [Worker SMTP i CLI privat](30-notificacio-worker-2026-10-27.md).
+
+El worker SMTP exigeix prova privada, mandat i titularitat actuals; commita SENDING abans de SMTP i una acceptació confirmada abans de SENT. Si la resposta del proveïdor és ambigua, **no hi ha reenviament automàtic**. CLI `sif/scripts/process-uc090-notifications.php` exclusivament a DEV, amb dos flags explícits per a l'enviament, i redirecció de tots els destinataris a la bústia de proves.
+
+**Evidència nova del sublot SMTP**: PHP CLI 8.4.24, 24 comprovacions del worker + 11 del batch = **35 PASS / 0 FAIL**, amb PDO i transport simulats. 6 fitxers PHP nous o canviats passen sintaxi; blobs de GitHub contrastats. Aquest recompte no s'afegeix a proves antigues com si fos una única suite E2E. MySQL8, SMTP real, concurrència, banc i hosting segueixen ajornats.
+
+**Encara queden mancances de codi reals**, no sols proves: REFUND canònic amb banc confirmat i expedient de retorn, casos de fraccions/multifactura/multipagador, conciliació de dependències UC074/UC005 i totes les portes WEB/PAY al main vigent. No hi ha autorització de cutover ni fusió a main.
+
 ## Mancances de codi que continuen obertes
 
 | Bloc | Estat real |
@@ -20,8 +32,8 @@ S'ha corregit el guard compartit que descartava el fingerprint d'origen aprovat 
 | P0-B, enllaços WEB/PAY | Falta consolidar i comprovar tots els productors CURS/PACK/GRUP amb els guards canònics actuals. |
 | P0-C, dret econòmic | Falta la conciliació liquidable després de la correcció, per lots/pagador i N:M, sense atribuir el preu complet d'un curs a una factura parcial. |
 | P0-D, fiscalitat | Nou recorregut executable F1 simple i contracte complet; classificació sempre humana UC-074. Multifactura/compartit, validació fiscal i integració amb dependències actuals continuen pendents. |
-| P0-E, client i diners | Falta el canal autenticat del pagador/representant, font privada del consentiment, executors canònics connectats i recuperació integral. |
-| Notificacions | Outbox i control d'intent/ACK existents; no equivalen a un dispatcher SMTP amb fonts operatives de destinatari i proveïdor. |
+| P0-E, client i diners | La tria autenticada i el saldo UC-029 per al cas directe F1 estan en branca; falta completar la devolució bancària confirmada i els casos multiorigen/multipagador. |
+| Notificacions | Worker SMTP, comprovació de mandat, plantilla, lot privat i ACK disponibles en branca amb flags OFF; cal completar reconciliació manual de resultats incerts, desplegament i proves amb proveïdor. |
 
 Les proves MySQL, concurrència real, HTTP autenticat al hosting, desplegament, configuració i activació es gestionen separadament de les mancances de codi. No substituir aquestes mancances per un estat «pendent només de proves».
 
