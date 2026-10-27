@@ -23,6 +23,8 @@ final class PrivatePaymentNotificationWorker
         'RECIPIENT_SCOPED_RECEIPT_CONFIRMED',
         'GIFT_PAYMENT_CONFIRMED',
         'COURSE_CHANGE_CONFIRMED',
+        // UC049 DEV QA mail must never be available in PRE/PROD.
+        'UC049_DEV_INVOICE_QA',
     ];
 
     public function __construct(
@@ -48,6 +50,9 @@ final class PrivatePaymentNotificationWorker
             throw new \LogicException('Real notification delivery has no configured transport');
         }
         $eligible = self::APPROVED_CODES;
+        if (getenv('SIF_ENV') !== 'development') {
+            $eligible = array_values(array_diff($eligible, ['UC049_DEV_INVOICE_QA']));
+        }
         $codes = implode(', ', array_map(
             static fn(string $code): string => "'" . $code . "'",
             $eligible
@@ -124,6 +129,10 @@ final class PrivatePaymentNotificationWorker
         }
         if ((string) $row['STATUS'] !== 'PENDING') {
             return ['uuid_notification' => $uuid, 'status' => (string) $row['STATUS'], 'sent' => false];
+        }
+        if ((string) $row['TEMPLATE_CODE'] === 'UC049_DEV_INVOICE_QA'
+            && getenv('SIF_ENV') !== 'development') {
+            return ['uuid_notification' => $uuid, 'status' => 'QA_ENV_DENIED', 'sent' => false];
         }
         if (!in_array((string) $row['TEMPLATE_CODE'], self::APPROVED_CODES, true)) {
             return ['uuid_notification' => $uuid, 'status' => 'UNSUPPORTED_TEMPLATE_REVIEW', 'sent' => false];

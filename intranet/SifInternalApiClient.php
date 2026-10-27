@@ -173,6 +173,46 @@ class SifInternalApiClient
         return $this->requestTo($url, $path, $actorId, $roles, $request);
     }
 
+    /**
+     * UC-049: sign the exact DEV-QA fiscal mail command. This method does not
+     * choose a recipient or send email. SIF checks the real environment/actor.
+     */
+    public function requestUc049DevInvoiceQa(
+        string $actorId, array $roles, int $documentId, string $commandId
+    ): array {
+        if ($documentId < 1 || $documentId > 2147483647
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1
+        ) {
+            throw new InvalidArgumentException('UC049 invalid QA document command', 422);
+        }
+        $path = '/api/notifications/uc049-send-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'document_id' => $documentId,
+            'command_id' => strtolower($commandId),
+            'confirmation' => 'SEND_DEV_TEST_ONLY',
+        ]);
+    }
+
+    /**
+     * Read UC049 DEV QA SMTP state without re-sending or claiming the outbox.
+     * Only the original HMAC actor may see the status in PAY.
+     */
+    public function readUc049DevInvoiceQaStatus(
+        string $actorId, array $roles, string $commandId
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 invalid status command', 422);
+        }
+        $path = '/api/notifications/uc049-status-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'command_id' => strtolower($commandId),
+        ]);
+    }
+
     public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
     {
         return $this->request($actorId, $roles, [

@@ -1,0 +1,93 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-24",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "baseline_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "change": "Read-only invoice-bound UC069 fiscal contact confirmation evidence; immutable name, fiscal NIF and email matched, one matching audit. Does not grant mailbox possession or authorization to send invoices.",
+  "authoritative_data": [
+    "billing_profile_history SUBJECT_TYPE=FACTURA SUBJECT_ID=invoice UUID VERSION_NO=1 CHANGE_REASON=UC069_CONFIRMED_BEFORE_ISSUE",
+    "billing_profile_history SNAPSHOT_HASH and BILLING_SNAPSHOT_JSON validated using PayloadIdempotencyValidator",
+    "sif_audit_event RESOURCE_TYPE=FACTURA, RESOURCE_ID=invoice UUID, ACTION=CONFIRM_FISCAL_SNAPSHOT, RESULT=SUCCEEDED, AFTER_HASH exact snapshot, COUNT=1",
+    "invoice ALTA frozen fiscal billing fields name, NIF, email as returned by canonical InvoiceDocumentSnapshotRepository"
+  ],
+  "output_statuses": [
+    "NO_OPERATOR_CONFIRMATION_RECORD",
+    "UC069_OPERATOR_SNAPSHOT_CONFIRMED",
+    "NOT_EVALUATED when reader intentionally absent in private QA CLI"
+  ],
+  "non_authorization": [
+    "mailbox_authorization=NOT_PROVEN",
+    "recipient_authorization=NOT_PROVEN",
+    "send_allowed=false",
+    "outbox_queued=false"
+  ],
+  "structural_v8_tests": [
+    {
+      "name": "UC049 preflight, immutable fiscal snapshot and contact evidence",
+      "path": "sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs",
+      "blob_sha": "d0bee91f99df134e65e14d717434c1f0b157e4c2",
+      "pass": 35,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "signed preview endpoint with sanitized evidence",
+      "path": "sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs",
+      "blob_sha": "ec7651552b35d1a572db9413c74c42a0b0f5fa90",
+      "pass": 21,
+      "fail": 0,
+      "exit_code": 0
+    },
+    {
+      "name": "append-only preview audit and no-email boundary",
+      "path": "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs",
+      "blob_sha": "434f62441e8aebb36f487e824d0ee2357e8858f9",
+      "pass": 23,
+      "fail": 0,
+      "exit_code": 0
+    }
+  ],
+  "total_structural_pass": 79,
+  "total_structural_fail": 0,
+  "execution_details": "Exact GitHub CJS source evaluated in V8 with read-only in-memory node:fs/path over SHA-pinned blobs; does not execute native Node or PHP.",
+  "relevant_source_blobs": {
+    "sif/src/Service/Uc049FiscalContactEvidenceReader.php": "b5b07332a4c53db35e15ee93e3ff654ff555c89a",
+    "sif/src/Service/Uc049InvoiceMailInspectionService.php": "952275856ec5deda002a1ab51846d241ba12e176",
+    "sif/tests/run-uc049-frozen-snapshot-bridge-no-db.php": "d70b2b72d70dc81c149f62a30854bdd6b5fa9bfb",
+    "sif/public/api/notifications/uc049-preview.php": "2f0e219fec1c4751359b60325904a43f472a2f07",
+    "sif/tests/Contract/uc049-preview-manifest-readonly.cjs": "d360a8c1edc0ff585a810b0258c98d1f6577abad",
+    "sif/tests/run-uc049-offline-suite.cjs": "6db8bb3b923b3bcbab7d8d4e29cd015402600b6b"
+  },
+  "php_tests": "Expanded native PHP bridge with valid profile+one audit (NOT_PROVEN delivery), missing profile, invalid snapshot, missing audit and changed fiscal name/NIF with recomputed valid hash. These PHP cases are WRITTEN_NOT_EXECUTED.",
+  "packaging": "UC049 runtime requires 7 additional PAY paths in canonical manifest, including new FiscalContactEvidenceReader.php. Manifest is owned by #976 and has not been edited; NO-GO.",
+  "absent": [
+    "native PHP 8.4 -l and integration runner execution on full private checkout",
+    "native Node 22 contract run",
+    "MySQL 8, HTTP/HMAC/replay, PDF QR, SMTP QA, FTP/hosting",
+    "recipient mailbox authority rule and approved manual invoice send command",
+    "merge into main, activation, release"
+  ],
+  "release_manifest_contract": {
+    "method": "Exact UC049 manifest-check CJS evaluated with read-only in-memory fs/path shims, actual main manifest bytes and seven grounded runtime paths; not native Node",
+    "main_manifest_blob": "efda9d2ec98f4b2ac31b2f394b6a27fe24225315",
+    "owner_976_manifest_blob": "f7f67912220288f99adb3f79c7625156c2d8d073",
+    "required_paths": 7,
+    "declared_in_main": 0,
+    "declared_in_owner_976_branch": 0,
+    "normal": {
+      "message": "NO-GO UC049 PAY manifest: 7/7 runtime paths absent (owner-managed)",
+      "exit": 0
+    },
+    "strict": {
+      "message": "NO-GO UC049 PAY manifest: 7/7 runtime paths absent (owner-managed)",
+      "exit": 1
+    },
+    "change_to_manifests": "NONE; #976 owner notified"
+  },
+  "native_suite": {
+    "path": "sif/tests/run-uc049-offline-suite.cjs",
+    "status": "WRITTEN_NOT_EXECUTED_NATIVE",
+    "commands_planned": 27,
+    "includes_new_evidence_reader_lint": true
+  }
+}

@@ -1,0 +1,105 @@
+name: UC-049 fiscal invoice email preview (no DB or SMTP)
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/Uc049InvoiceEmailPreflight.php"
+      - "sif/src/Service/Uc049InvoiceMailInspectionService.php"
+      - "sif/src/Service/Uc049FiscalAttachmentRecipientGuard.php"
+      - "sif/tests/run-uc049-fiscal-attachment-recipient-pure.php"
+      - "sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php"
+      - "sif/tests/run-uc049-shared-pdf-custody-no-db.php"
+      - "sif/tests/run-uc049-notification-read-failclosed-no-db.php"
+      - "sif/src/Service/NotificationMailComposer.php"
+      - "sif/src/Service/Uc049QaDeliveryStatusService.php"
+      - "sif/public/api/notifications/uc049-status-dev.php"
+      - "sif/tests/run-uc049-qa-delivery-status-no-db.php"
+      - "intranet/ajax/alumnes/sifUc049QaStatus.php"
+      - "intranet/SifInternalApiClient.php"
+      - "sif/src/Service/Uc049PreviewRequest.php"
+      - "sif/src/Service/Uc049PreviewAuditService.php"
+      - "sif/public/api/notifications/uc049-preview.php"
+      - "sif/scripts/inspect-uc049-invoice-email.php"
+      - "sif/tests/run-uc049-invoice-mail-preflight-pure.php"
+      - "sif/tests/run-uc049-preview-input-pure.php"
+      - "sif/tests/run-uc049-preview-api-no-db.php"
+      - "sif/tests/run-uc049-preview-audit-no-db.php"
+      - "sif/tests/Contract/uc049-*.cjs"
+      - "sif/config/pay-domain-deployment.json"
+      - "documentacio/04-casos-us/UC-049/**"
+      - ".github/workflows/uc049-invoice-mail-offline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP 8.4 without services
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Verify syntax (no network or database)
+        run: |
+          set -eu
+          php -l sif/src/Service/Uc049InvoiceEmailPreflight.php
+          php -l sif/src/Service/Uc049InvoiceMailInspectionService.php
+          php -l sif/src/Service/Uc049QaDeliveryStatusService.php
+          php -l sif/public/api/notifications/uc049-status-dev.php
+          php -l intranet/ajax/alumnes/sifUc049QaStatus.php
+          php -l intranet/SifInternalApiClient.php
+          php -l sif/tests/run-uc049-qa-delivery-status-no-db.php
+          php -l sif/src/Service/Uc049FiscalAttachmentRecipientGuard.php
+          php -l sif/tests/run-uc049-fiscal-attachment-recipient-pure.php
+          php -l sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php
+          php -l sif/tests/run-uc049-shared-pdf-custody-no-db.php
+          php -l sif/tests/run-uc049-notification-read-failclosed-no-db.php
+          php -l sif/src/Service/NotificationMailComposer.php
+          php -l sif/src/Service/PrivatePaymentNotificationWorker.php
+          php -l sif/scripts/run-payment-notifications.php
+          php -l sif/src/Service/Uc049PreviewRequest.php
+          php -l sif/src/Service/Uc049PreviewAuditService.php
+          php -l sif/public/api/notifications/uc049-preview.php
+          php -l sif/scripts/inspect-uc049-invoice-email.php
+          php -l sif/tests/run-uc049-invoice-mail-preflight-pure.php
+          php -l sif/tests/run-uc049-preview-input-pure.php
+          php -l sif/tests/run-uc049-preview-api-no-db.php
+          php -l sif/tests/run-uc049-preview-audit-no-db.php
+          node --check sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs
+          node --check sif/tests/Contract/uc049-mail-boundary-no-db.cjs
+          node --check sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs
+          node --check sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs
+          node --check sif/tests/Contract/uc049-preview-manifest-readonly.cjs
+      - name: Run isolated PHP/Node preflight (NO MySQL, SMTP, external calls)
+        run: |
+          set -eu
+          php sif/tests/run-uc049-invoice-mail-preflight-pure.php
+          php sif/tests/run-uc049-fiscal-attachment-recipient-pure.php
+          php sif/tests/run-uc049-fiscal-attachment-pdo-no-db.php
+          php sif/tests/run-uc049-shared-pdf-custody-no-db.php
+          php sif/tests/run-uc049-notification-read-failclosed-no-db.php
+          php sif/tests/run-uc049-qa-delivery-status-no-db.php
+          node sif/tests/Contract/uc049-mail-boundary-no-db.cjs --strict
+          php sif/tests/run-uc049-preview-input-pure.php
+          php sif/tests/run-uc049-preview-api-no-db.php
+          php sif/tests/run-uc049-preview-audit-no-db.php
+          node sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs
+          node sif/tests/Contract/uc049-mail-boundary-no-db.cjs
+          node sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs
+          node sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs
+          node sif/tests/Contract/uc049-preview-manifest-readonly.cjs --strict
+      - name: Inspector must remain disabled by default
+        run: |
+          set -eu
+          set +e
+          SIF_ENV=development php sif/scripts/inspect-uc049-invoice-email.php --document-id=1 --actor-id=qa --actor-role=FACTURACIO > /tmp/uc049-stdout 2> /tmp/uc049-stderr
+          code=$?
+          set -e
+          test "$code" -eq 2
+          test ! -s /tmp/uc049-stdout
+          grep -qx 'UC049_INSPECTOR_DISABLED' /tmp/uc049-stderr
