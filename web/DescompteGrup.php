@@ -1816,28 +1816,8 @@ class DescompteGrup {
 		// comercials bloquejades amb SELECT ... FOR UPDATE. Sense aixo,
 		// la revalidacio transaccional no protegeix les tarifes vigents.
 		// Rebutgem motors no transaccionals abans d'IDPAG o SMTP.
-		$engineResult = $connexio->connexio->query(
-			"SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES " .
-			"WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN " .
-			"('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', " .
-			"'curs', 'preu', 'descomptes_grup', 'uc091_group_quote_snapshot')"
-		);
-		if (!$engineResult) {
-			throw new RuntimeException('No es poden validar els motors de les taules GRUP');
-		}
-		$engines = array();
-		try {
-			while ($engineRow = $engineResult->fetch_assoc()) {
-				$engines[$engineRow['TABLE_NAME']] = $engineRow['ENGINE'];
-			}
-		} finally {
-			$engineResult->free();
-		}
-		foreach (array('respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts', 'curs', 'preu', 'descomptes_grup', 'uc091_group_quote_snapshot') as $tableName) {
-			if (!isset($engines[$tableName]) || strcasecmp($engines[$tableName], 'InnoDB') !== 0) {
-				throw new RuntimeException('UC118_GROUP_TABLE_ENGINE_INVALID');
-			}
-		}
+		require_once __DIR__ . '/inc/Uc118GroupStorageEngineGuard.php';
+		Uc118GroupStorageEngineGuard::assertReady($connexio->connexio);
 
 		// This connection must run the immutable UC091 stage inside REPEATABLE READ.
 		// Check/set isolation before the first SMTP, IDPAG or enrollment INSERT.
