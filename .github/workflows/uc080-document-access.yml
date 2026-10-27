@@ -42,12 +42,16 @@ jobs:
           php -l sif/tests/run-uc080-document-access-no-db.php
           php -l sif/tests/run-uc080-hmac-claim-no-db.php
           php -l sif/tests/run-uc080-http-errors-no-db.php
+          php -l sif/tests/run-uc080-unresolved-attempt-http-no-db.php
+          php -l sif/src/Repository/SifAuditEventRepository.php
       - name: Signed request replay is always claimed (no DB)
         run: php sif/tests/run-uc080-hmac-claim-no-db.php
       - name: Access/denial audit is durable before bytes (no DB)
         run: php sif/tests/run-uc080-document-access-no-db.php
       - name: Document endpoint redacts internal failures (synthetic config, no DB)
         run: php sif/tests/run-uc080-http-errors-no-db.php
+      - name: Unresolved document access uses existing audit journal (loopback, fake PDO)
+        run: php sif/tests/run-uc080-unresolved-attempt-http-no-db.php
       - name: Release manifest contains every required UC-080 production boundary
         run: |
           node - <<'NODE'
@@ -58,6 +62,7 @@ jobs:
             'public/api/documents/download.php',
             'src/Repository/FiscalDocumentAccessRepository.php',
             'src/Repository/InternalApiRequestRepository.php',
+            'src/Repository/SifAuditEventRepository.php',
             'src/Repository/DocumentAccessRepository.php',
             'src/Repository/InvoiceReadRepository.php',
             'src/Service/InvoiceDocumentAccessService.php',
