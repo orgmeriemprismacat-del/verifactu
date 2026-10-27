@@ -1,0 +1,54 @@
+name: UC118 UC091 WEB safe offline gate (draft only)
+
+on:
+  push:
+    branches:
+      - integration/uc118-uc091-web-handoff-20261026
+    paths:
+      - 'web/DescompteGrup.php'
+      - 'web/inc/Uc118*.php'
+      - 'web/inc/Uc091*.php'
+      - 'web/ajax/*descompte_grup.php'
+      - 'web/ajax/enviaDades_DescompteGrup.php'
+      - 'web/tests/uc118*.php'
+      - 'web/tests/uc118*.cjs'
+      - 'web/tests/uc091*.php'
+      - 'web/tests/uc087_group*.php'
+      - 'web/js1619773569/mostrarDescompteGrup.min.js'
+      - 'scripts/uc118-uc091-native-gate.cjs'
+      - '.github/workflows/uc118-uc091-web-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: uc118-web-offline-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  php-node-no-effects:
+    name: PHP 8.4 lint + pure WEB/UC091 and Node contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Checkout candidate only
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: PHP 8.4 no database services
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, mbstring
+          coverage: none
+      - name: Node.js 22 for source contracts
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prevent accidental run outside the draft integration branch
+        run: |
+          test "${GITHUB_REF_NAME}" = "integration/uc118-uc091-web-handoff-20261026"
+          test -f scripts/uc118-uc091-native-gate.cjs
+      - name: UC118 / UC091 offline-only native gate
+        run: node scripts/uc118-uc091-native-gate.cjs
