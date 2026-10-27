@@ -52,9 +52,14 @@ final class NovicePromotionEnrollmentStager
              WHERE i.ID = ?',
             [$enrollmentId]
         );
+        // PDO may return MySQL integers as native int or string; never cast
+        // corrupt/NULL legacy decision values into a valid pending status.
+        $legacyStatus = count($legacy) === 1
+            ? NovicePromotionLegacyStatus::fromDatabase($legacy[0]['VALIDAT'] ?? null)
+            : null;
         if (count($legacy) !== 1
             || (string) $legacy[0]['CURS'] !== 'JASOM'
-            || (int) $legacy[0]['VALIDAT'] !== 0
+            || $legacyStatus !== 0
         ) {
             throw SifException::conflict('A single pending JASOM novice enrollment is required.');
         }

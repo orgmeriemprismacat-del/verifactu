@@ -90,13 +90,16 @@ final class NovicePromotionSecretaryNotificationService
                 [(int) $idRaw]
             );
 
+            $legacyStatus = count($legacyRows) === 1
+                ? NovicePromotionLegacyStatus::fromDatabase($legacyRows[0]['VALIDAT'] ?? null)
+                : null;
             if (count($legacyRows) !== 1
                 || (string) $legacyRows[0]['CURS'] !== 'JASOM'
-                || !in_array((int) $legacyRows[0]['VALIDAT'], [1, 2], true)
+                || !in_array($legacyStatus, [1, 2], true)
                 || $this->identity((string) $legacyRows[0]['DNI']) === ''
                 || $this->identity((string) $legacyRows[0]['DNI'])
                     !== $this->identity((string) $sif['NIF_CIF'])
-                || ((int) $legacyRows[0]['VALIDAT'] === 1 ? 'VALIDATED' : 'REJECTED')
+                || ($legacyStatus === 1 ? 'VALIDATED' : 'REJECTED')
                     !== (string) $sif['DECISION_STATUS']
             ) {
                 throw SifException::conflict('Legacy secretary decision, holder or SIF projection disagree.');

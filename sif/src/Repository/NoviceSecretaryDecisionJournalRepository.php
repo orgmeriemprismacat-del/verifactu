@@ -6,6 +6,7 @@ namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\NovicePromotionLegacyStatus;
 use Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy;
 
 /**
@@ -391,9 +392,11 @@ final class NoviceSecretaryDecisionJournalRepository
              WHERE r.ID_INSC = ? AND i.CURS = 'JASOM' LIMIT 2",
             [(int) $journal['ID_INSC']]
         );
-        if (count($rows) !== 1 || !in_array((int) $rows[0]['VALIDAT'], [0, 1, 2], true)) {
+        if (count($rows) !== 1) {
             throw SifException::conflict('A unique JASOM novice decision is required.');
         }
+        // Check the uncast WEB value before either checkpoint may proceed.
+        $legacyStatus = NovicePromotionLegacyStatus::fromDatabase($rows[0]['VALIDAT'] ?? null);
 
         $participant = $this->many(
             $sifDb,
@@ -410,7 +413,7 @@ final class NoviceSecretaryDecisionJournalRepository
         ) {
             throw SifException::conflict('JASOM legacy enrollment and SIF participant identity disagree.');
         }
-        return (int) $rows[0]['VALIDAT'];
+        return $legacyStatus;
     }
 
     private function normalizedEmailHash(string $email): string
