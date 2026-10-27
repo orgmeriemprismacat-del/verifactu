@@ -126,5 +126,23 @@
     "AEAT",
     "production data"
   ],
-  "go_no_go": "NO-GO for full UC completion, public external access, merge or deployment until dependency and environment checks"
+  "go_no_go": "NO-GO for full UC completion, public external access, merge or deployment until dependency and environment checks",
+  "owner_policy_probe": {
+    "pr": 1362,
+    "observed_head": "d37db305dbae9241ae14da105ad23651f7d21566",
+    "source_blob": "4044d82d5f908e7110de404be353c1b9c7ea6cdc",
+    "execution": "Temporary exact-blob overlay in locally reconstructed SIF subset; php sif/tests/run-uc080-document-access-no-db.php",
+    "pass": 31,
+    "fail": 0,
+    "restored_main_policy": "6a98804ccda22444475253631369e042809510ea",
+    "scope": "Compatibility test only; not a GitHub branch merge or complete checkout; 31 cases not added again to SIF 299 count"
+  },
+  "ci_current": {
+    "head": "72862c32b17fd1a4578532fa2602d5571e5c1faa",
+    "run_id": 40460348288,
+    "conclusion": "failure",
+    "job": "document-access-no-db",
+    "steps_executed": 0,
+    "interpretation": "CI infrastructure blocked; no PHP assertions or checkout step actually executed; not a functional PASS/FAIL."
+  }
 }
