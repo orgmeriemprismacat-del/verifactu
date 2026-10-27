@@ -78,6 +78,12 @@ final class PrivatePaymentNotificationWorker
         if (!self::validNotificationUuid($uuid)) {
             throw new \InvalidArgumentException('Invalid notification UUID');
         }
+        // Fail BEFORE any source read, composer or outbox claim. Otherwise a
+        // pre-SMTP preparation failure could be marked FAILED even though no
+        // transport was configured for this invocation.
+        if ($sendReal && $this->transport === null) {
+            throw new \LogicException('Real notification delivery has no configured transport');
+        }
         $statement = $sif->prepare(
             'SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION = ?'
         );
@@ -134,10 +140,6 @@ final class PrivatePaymentNotificationWorker
         if (!$sendReal) {
             return ['uuid_notification' => $uuid, 'status' => 'SIMULATED_READY', 'sent' => false];
         }
-        if ($this->transport === null) {
-            throw new \LogicException('Real notification delivery has no configured transport');
-        }
-
         // The SIF transaction commits BEFORE any network operation.
         $claim = $this->delivery->claim($sif, $uuid);
         if ($claim['should_send'] !== true) {
