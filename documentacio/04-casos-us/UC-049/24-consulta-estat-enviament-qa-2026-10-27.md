@@ -17,7 +17,7 @@
 
 ## Evidència de desenvolupament
 
-PHP 8.4.24, guard i runner **byte-idèntics** als blobs de GitHub de la PR: **27 PASS / 0 FAIL**, lints del servei/HTTP/runner PASS. PDO i repositori d'outbox simulats; cap driver MySQL o SMTP real. **20/20 inspeccions estàtiques** sobre les fonts GitHub del lector, endpoint, client, intranet, contracte, runner i manifest. Evidència [2026-10-27-qa-delivery-status-native.json](../../05-proves-i-evidencies/UC-049/2026-10-27-qa-delivery-status-native.json).
+PHP 8.4.24, guard i runner **byte-idèntics** als blobs de GitHub de la PR: **31 PASS / 0 FAIL**, lints del servei/HTTP/runner PASS. PDO i repositori d'outbox simulats; cap driver MySQL o SMTP real. **20/20 inspeccions estàtiques** sobre les fonts GitHub del lector, endpoint, client, intranet, contracte, runner i manifest. Evidència [2026-10-27-qa-delivery-status-native.json](../../05-proves-i-evidencies/UC-049/2026-10-27-qa-delivery-status-native.json).
 
 **NO EXECUTAT:** suite PHP/Node completa en checkout, servidor HMAC real, permisos efectius a hosting, MySQL TEST, SMTP, concurrència, observabilitat i UX E2E. Cap desplegament, canvi de flags, correu real ni merge.
 
