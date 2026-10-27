@@ -1710,6 +1710,17 @@ class DescompteGrup {
 		}
 	}
 
+	/**
+	 * Runtime invariant: no group SMTP object can be constructed on a path
+	 * where its enrollment has not been acknowledged by WEB COMMIT.
+	 * Source tests additionally assert every call immediately precedes SMTP.
+	 */
+	private function groupAssertCommittedBeforeSmtp(): void {
+		if ($this->groupEnrollmentCommitted !== true) {
+			throw new LogicException('UC118_GROUP_SMTP_BEFORE_COMMIT_FORBIDDEN');
+		}
+	}
+
 	private function groupRequireSmtpAccepted($mail) {
 		if (!($mail instanceof MailSMTPComvive) || $mail->enviat() !== true) {
 			throw new RuntimeException('SMTP GRUP no acceptat; revisio manual necessaria');
@@ -2467,6 +2478,7 @@ class DescompteGrup {
 		$correuTo = 'inscripcions@prisma.cat';
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$this->groupAssertCommittedBeforeSmtp();
 		$mailInscripcions = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectMailPersContInsc, $msgPersonaContactCurt);
@@ -2489,6 +2501,7 @@ class DescompteGrup {
 		$correuTo = "resguard.secretaria@prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$this->groupAssertCommittedBeforeSmtp();
 		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectMailPersCont2, $msgPersonaContactLlarg);
@@ -2498,6 +2511,7 @@ class DescompteGrup {
 		$correuTo = 'inscripcions@prisma.cat';
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$this->groupAssertCommittedBeforeSmtp();
 		$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectMailPersCont, $msgPersonaContactLlarg);
@@ -2543,6 +2557,7 @@ class DescompteGrup {
 
 			$subject2 = "Inscripció al curs ".$titolCurs." ".$dataInsc;
 
+			$this->groupAssertCommittedBeforeSmtp();
 			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectMailAlumne2, $msgAlumneLlarg);
@@ -2553,6 +2568,7 @@ class DescompteGrup {
 			$correuTo = 'inscripcions@prisma.cat';
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+			$this->groupAssertCommittedBeforeSmtp();
 			$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 												$subjectMailAlumne, $msgAlumneLlarg);
@@ -2570,6 +2586,7 @@ class DescompteGrup {
 		$correuTo = "inscripcions.prisma@gmail.com";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$this->groupAssertCommittedBeforeSmtp();
 		$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 											$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 											$subjectMailPersContInsc, $msgPersonaContactCurt);
@@ -2638,6 +2655,7 @@ class DescompteGrup {
 		$correuTo = "resguard.secretaria@prisma.cat";
       // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+		$this->groupAssertCommittedBeforeSmtp();
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
 												$correuTo, $subjectMailPersCont2, $msgPersonaContactLlarg);
@@ -2646,6 +2664,7 @@ class DescompteGrup {
 		$nomTo = $nomCogPersonaContacte;
 		$correuTo = $emailPersonaContacte;
 
+		$this->groupAssertCommittedBeforeSmtp();
 		$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 												$nomReplyHead, $correuReplyHead, $nomTo,
 												$correuTo, $subjectMailPersCont, $msgPersonaContactLlarg);
@@ -2682,6 +2701,7 @@ class DescompteGrup {
 			$correuTo = "resguard.secretaria@prisma.cat";
          // $correuTo = 'meriem.prisma.cat@gmail.com';
 
+			$this->groupAssertCommittedBeforeSmtp();
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne2, $msgAlumneLlarg);
@@ -2690,6 +2710,7 @@ class DescompteGrup {
 			$nomTo = $nom." ".$cog;
 			$correuTo = $email;
 
+			$this->groupAssertCommittedBeforeSmtp();
 			$mailPersCont = new MailSMTPComvive(	$username, $password, $nomFromHead, $correuFromHead,
 													$nomReplyHead, $correuReplyHead, $nomTo,
 													$correuTo, $subjectMailAlumne, $msgAlumneLlarg);
