@@ -1,5 +1,7 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
+> **Tall vigent 27/10 — Secretaria amb circuit de desenvolupament condicionat:** [implementació del handler, gates OFF, objectes autenticats i proves de dos fases](2026-10-27-secretaria-handler-mergeready.md). El **503 deixa de ser incondicional en el codi**, però continua sent la resposta per defecte. Només una configuració qualificada i expressa permetrà provar POST al DEV; la producció té una tercera porta. **69 + 16 + 12 proves PHP PASS** amb fonts reals i IO sintètica; sense MySQL/SMTP/HMAC reals, ni validació global ni merge a main. [Decisió registrada](../../../00-control/01-governanca/DEC-UC111-CUTOVER-CONDICIONAL-2026-10-27-04.md).
+
 > **Tall vigent 27/10 — preflight complet de candidats i SQLSTATE de concessions:** [codi, 37 proves natives amb PDO simulat, regressions compartides i límits](2026-10-27-pdo-silent-grants-preflight.md). `NovicePromotionGrantReconciler` no transforma un error silenciós SQLSTATE en `candidates=0/ok=true`, encara que `fetchAll()` retorni una llista buida. `Uc111FaultPdo` i el runner de fases durables s'han adaptat a `errorCode()`; suite consolidada íntegra i MySQL/HTTP DEV **pendents**. **Secretaria 503 incondicional, flags OFF, sense merge ni deploy.**
 
 **Tall vigent · fases durables:** [Secretaria/outbox/concessions, 726 comprovacions
