@@ -128,5 +128,14 @@
     "exit_code": 0,
     "source_restored_blob": "6a98804ccda22444475253631369e042809510ea",
     "caveat": "Separate companion probe; not a combined repo checkout/merge and not counted twice in total 291."
+  },
+  "github_actions": {
+    "commit_observed": "31f2cd0e136cdfe490656cbd92ccd7b59e0bc72d",
+    "run_id": 40456644804,
+    "workflow": "UC-080 signed document access and durable audit (offline)",
+    "conclusion": "failure",
+    "job": "document-access-no-db",
+    "executed_steps": 0,
+    "interpretation": "CI infrastructure failure, no checkout or PHP test executed. Not a functional test failure nor PASS."
   }
 }
