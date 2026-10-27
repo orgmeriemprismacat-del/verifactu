@@ -18,7 +18,7 @@ final class SifInternalLateDiscountCreditClient
     public function prepare(string $actor,array $roles,array $payload):array
     {
         if (preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D',$actor)!==1
-            || !in_array($payload['action']??null,['preview','confirm'],true)) {
+            || !in_array($payload['action']??null,['preview','confirm','status'],true)) {
             throw new InvalidArgumentException('UC090_CREDIT_TRANSPORT_COMMAND_INVALID',422);
         }
         $grants=[];

@@ -26,7 +26,7 @@ try {
         default=>[],
     };
     $keys=array_keys($_POST);sort($fields,SORT_STRING);sort($keys,SORT_STRING);
-    if (!in_array($action,['preview','confirm'],true)
+    if (!in_array($action,['preview','confirm','status'],true)
         || $keys!==$fields
         || !is_string($case) || preg_match('/^[A-Za-z0-9._:-]{8,100}$/D',$case)!==1
         || !is_string($holder) || strlen($holder)>180
@@ -98,7 +98,11 @@ try {
             || ($result['choice']??null)!=='CREDIT_BALANCE'
             || !is_int($result['amount_cents']??null) || $result['amount_cents']<1
             || !is_array($result['result_uuids']??null)
-            || count($result['result_uuids'])!==1) {
+            || !array_is_list($result['result_uuids'])
+            || count($result['result_uuids'])!==1
+            || !is_string($result['result_uuids'][0]??null)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',
+                $result['result_uuids'][0])!==1) {
             throw new RuntimeException('UC090_CREDIT_TERMINAL_ACK_INVALID',503);
         }
         unset($_SESSION['uc090_credit_displayed_preview']);

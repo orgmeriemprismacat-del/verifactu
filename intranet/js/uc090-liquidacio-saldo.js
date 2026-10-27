@@ -12,12 +12,20 @@
   }
   async function run(action){
     if(busy||(action==='confirm'&&(!preview||!el('c-consent').checked)))return;
-    busy=true;el('c-preview').disabled=true;el('c-confirm').disabled=true;el('c-status-check').disabled=true;
     const values=ids.map(id=>el(id).value.trim());
-    if(!values[2]){
-      if(window.crypto&&window.crypto.randomUUID){values[2]=window.crypto.randomUUID();el('c-request').value=values[2];}
-      else {reset();el('c-status').textContent='Cal un identificador UUIDv4 de petició.';busy=false;el('c-preview').disabled=false;return;}
+    // Recovery is always read-only and must use the ORIGINAL business request.
+    // A new UUID here would look up another command after a lost commit ACK.
+    if(action==='preview'&&!values[2]&&window.crypto&&window.crypto.randomUUID){
+      try{values[2]=window.crypto.randomUUID();el('c-request').value=values[2];}
+      catch(e){reset();el('c-status').textContent='No es pot generar la petició; introduïu un UUIDv4.';return;}
     }
+    if(!/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(values[2])){
+      reset();el('c-status').textContent=action==='status'
+        ? 'Introduïu el REQUEST_ID original per recuperar la liquidació. No se’n crearà cap de nou.'
+        : 'Cal un identificador UUIDv4 de petició.';
+      return;
+    }
+    busy=true;el('c-preview').disabled=true;el('c-confirm').disabled=true;el('c-status-check').disabled=true;
     const params=new URLSearchParams({
       csrf:document.querySelector('meta[name="uc090-credit-csrf"]').content,
       action,case_id:values[0],holder_name:values[1]
