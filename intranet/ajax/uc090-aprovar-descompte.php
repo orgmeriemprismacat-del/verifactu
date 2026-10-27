@@ -21,7 +21,7 @@ try {
     $request=$_POST['intake_request_id'] ?? null;
     $approval=$_POST['approval_id'] ?? null;
     $ack=$_POST['approval_request_id'] ?? null;
-    if (!in_array($action,['readiness','preview','approve'],true)
+    if (!in_array($action,['readiness','preview','approve','reviewed-preview','prepare-and-approve'],true)
         || !is_string($request)
         || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$request)!==1
         || !is_string($approval)||preg_match('/^[A-Za-z0-9._:-]{8,100}$/D',$approval)!==1
@@ -66,7 +66,7 @@ try {
         || ($result['financial_effect_authorized']??null)!==false) {
         throw new RuntimeException('UC090_APPROVAL_ACK_INVALID',503);
     }
-    if ($action==='preview') {
+    if (in_array($action,['preview','reviewed-preview'],true)) {
         $before=$result['before_net_cents']??null;
         $after=$result['after_net_cents']??null;
         if (($result['status']??null)!=='COMMERCIAL_PREVIEW_REVIEW_ONLY'
