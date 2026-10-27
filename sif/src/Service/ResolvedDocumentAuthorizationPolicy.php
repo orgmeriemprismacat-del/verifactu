@@ -8,10 +8,15 @@ final class ResolvedDocumentAuthorizationPolicy implements DocumentAuthorization
 {
     public function canDownload(array $actor, array $invoice, array $relations, array $document): bool
     {
-        // This policy authorizes one document of the resolved fiscal invoice,
-        // not merely any document handed to it with a FULL invoice scope.
-        // Document format delivery is checked by InvoiceDocumentAccessService
-        // (UC-080); do not duplicate that format guard or its audit reason here.
+        // UC-078 owns recipient format authorization; UC-080 owns audit
+        // durability and HMAC replay. Only an immutable PDF with its embedded
+        // fiscal QR is approved for recipient download (DEC-UC078-FORMATS).
+        $type = $document['TIPUS'] ?? null;
+        if (!is_string($type) || strtoupper($type) !== 'PDF') {
+            return false;
+        }
+
+        // A FULL invoice scope cannot authorize a different fiscal document.
         $invoiceUuid = $invoice['UUID_FACTURA'] ?? null;
         $documentUuid = $document['UUID_FACTURA'] ?? null;
         if (!is_string($invoiceUuid) || $invoiceUuid === ''
