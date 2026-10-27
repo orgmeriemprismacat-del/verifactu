@@ -12,18 +12,20 @@ namespace Prisma\Sif\Service;
  */
 final class Uc091GroupInvoicePayloadVerifier
 {
-    public static function assertMatches(array $enriched, array $payload): void
+    public static function assertCommercialMatches(array $enriched, array $payload): void
     {
-        $sourceId = $enriched['uc091_payment_source_id'] ?? null;
+        $payment = $enriched['payment'] ?? null;
+        if (!is_array($payment)) {
+            throw new \DomainException('UC091 missing commercial group payment scope');
+        }
+        $idpag = self::id($payment['idpag'] ?? null);
         $quoteHash = $enriched['uc091_accepted_quote_sha256'] ?? null;
         $commercialHash = $enriched['uc091_group_quoted_snapshot_sha256'] ?? null;
         $enrollmentHash = $enriched['uc091_group_payload_sha256'] ?? null;
         $items = $enriched['items'] ?? null;
         $lines = $payload['lines'] ?? null;
         $totals = $payload['totals'] ?? null;
-        if (!is_string($sourceId)
-            || preg_match('/^IDPAG:([1-9][0-9]*)\\|PAID_BEFORE:(0|[1-9][0-9]*)$/D', $sourceId, $sourceParts) !== 1
-            || !is_string($quoteHash) || preg_match('/^[a-f0-9]{64}$/D', $quoteHash) !== 1
+        if (!is_string($quoteHash) || preg_match('/^[a-f0-9]{64}$/D', $quoteHash) !== 1
             || !is_string($commercialHash) || preg_match('/^[a-f0-9]{64}$/D', $commercialHash) !== 1
             || !is_string($enrollmentHash) || preg_match('/^[a-f0-9]{64}$/D', $enrollmentHash) !== 1
             || !is_array($items) || !array_is_list($items) || count($items) < 3
@@ -40,7 +42,7 @@ final class Uc091GroupInvoicePayloadVerifier
             }
             $row = $item['inscription'];
             $id = self::id($row['ID'] ?? null);
-            if (self::id($row['IDPAG'] ?? null) !== (int) $sourceParts[1]
+            if (self::id($row['IDPAG'] ?? null) !== $idpag
                 || ($row['TIPUS_INSC'] ?? null) !== 'G'
                 || !in_array((string) ($row['INSC CURS'] ?? ''), ['0','1','M'], true)) {
                 throw new \DomainException('UC091 frozen commercial enrollment scope changed');
@@ -69,6 +71,15 @@ final class Uc091GroupInvoicePayloadVerifier
             if (!isset($byInscription[$id]) || isset($seen[$id])) {
                 throw new \DomainException('UC091 fiscal line membership is missing or duplicated');
             }
+            // The real UC016 builder emits one unit per enrollment. Older
+            // minimal adapters may omit aliases; any supplied alias must agree.
+            if (array_key_exists('quantity', $line) && $line['quantity'] !== '1.00') {
+                throw new \DomainException('UC091 fiscal quantity differs from one frozen enrollment');
+            }
+            if (array_key_exists('base', $line)
+                && self::cents($line['base']) !== $byInscription[$id][0]) {
+                throw new \DomainException('UC091 fiscal base alias differs from accepted quote');
+            }
             $seen[$id] = true;
             [$base, $discount, $net] = $byInscription[$id];
             foreach ([
@@ -85,29 +96,43 @@ final class Uc091GroupInvoicePayloadVerifier
         // Matching invoice lines alone cannot prevent a separate relation from
         // pointing to a different group or an unrelated enrollment.
         self::assertFrozenRelations(
-            $payload['relations'] ?? null, $byInscription, self::id($sourceParts[1])
+            $payload['relations'] ?? null, $byInscription, $idpag
         );
         if (count($seen) !== count($byInscription)
             || self::cents($totals['import_base'] ?? null) !== $expectedGross
             || self::cents($totals['discount'] ?? null) !== $expectedDiscount
             || self::cents($totals['total'] ?? null) !== $expectedNet
+            || (array_key_exists('taxable_base', $totals)
+                && self::cents($totals['taxable_base']) !== $expectedNet)
             || self::cents($enriched['uc091_commercial_total'] ?? null) !== $expectedNet) {
             throw new \DomainException('UC091 fiscal totals differ from frozen commercial obligation');
         }
-        // The entire accepted obligation must NOT be replaced by the
-        // requested installment. Partial payments remain separate.
-        $payment = $enriched['payment'] ?? null;
-        if (!is_array($payment)) {
-            throw new \DomainException('UC091 missing requested group payment');
+    }
+
+    /** Final bank-event check; commercial validation never invents paid-before. */
+    public static function assertMatches(array $enriched, array $payload): void
+    {
+        self::assertCommercialMatches($enriched, $payload);
+        $sourceId = $enriched['uc091_payment_source_id'] ?? null;
+        if (!is_string($sourceId)
+            || preg_match('/^IDPAG:([1-9][0-9]*)\|PAID_BEFORE:(0|[1-9][0-9]*)$/D', $sourceId, $parts) !== 1) {
+            throw new \DomainException('UC091 missing current SIF-locked payment event');
         }
+        $payment = $enriched['payment'];
+        $net = self::cents($enriched['uc091_commercial_total']);
         $requested = self::cents($payment['amount'] ?? null);
-        $paidDigits = $sourceParts[2];
-        if ($requested < 1 || !isset($payment['idpag'])
-            || (string) self::id($payment['idpag']) !== $sourceParts[1]
+        $paidDigits = $parts[2];
+        if ((string) self::id($payment['idpag']) !== $parts[1]
             || (string) (int) $paidDigits !== $paidDigits
-            || (int) $paidDigits >= $expectedNet
-            || $requested > $expectedNet - (int) $paidDigits) {
-            throw new \DomainException('UC091 requested payment exceeds the frozen uncovered balance');
+            || $requested < 1 || (int) $paidDigits >= $net
+            || $requested > $net - (int) $paidDigits
+            || (array_key_exists('paid_before', $payment)
+                && self::cents($payment['paid_before']) !== (int) $paidDigits)
+            || (array_key_exists('total', $payment)
+                && self::cents($payment['total']) !== $net)
+            || (array_key_exists('pending_before', $payment)
+                && self::cents($payment['pending_before']) !== $net - (int) $paidDigits)) {
+            throw new \DomainException('UC091 requested payment exceeds or contradicts SIF-locked coverage');
         }
     }
 

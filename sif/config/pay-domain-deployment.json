@@ -1042,12 +1042,7 @@
     "public/api/payments/uc023-first-manual-settlement.php",
     "src/Service/Uc023FirstManualSettlementDispatcher.php",
     "src/Service/Uc023PostcommitManualNoticeRuntime.php",
-    "src/Service/Uc047PostcommitInvoiceSummaryRuntime.php",
-    "src/Repository/Uc091FrozenGroupQuoteReader.php",
-    "src/Service/Uc091FrozenGroupQuoteContract.php",
-    "src/Service/Uc091FrozenGroupSnapshotEnricher.php",
-    "src/Service/Uc091GroupInvoicePayloadVerifier.php",
-    "src/Service/Uc091GroupCommercialPreflight.php"
+    "src/Service/Uc047PostcommitInvoiceSummaryRuntime.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -1867,6 +1862,10 @@
     "uc116-acceptar-oferta.php",
     "inc/Uc118GroupCurrentPriceGuard.php",
     "inc/Uc118GroupStorageEngineGuard.php",
+    "inc/Uc118GroupEditionDetailsReader.php",
+    "inc/Uc118GroupConfirmationKeyReader.php",
+    "inc/Uc118GroupSmtpCredentialsReader.php",
+    "inc/Uc118GroupLegacyConfirmationEncoder.php",
     "inc/Uc118GroupPresentedQuoteGate.php",
     "inc/Uc118GroupSummaryHtml.php",
     "inc/Uc118GroupTierScopeGuard.php",

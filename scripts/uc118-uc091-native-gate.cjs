@@ -20,6 +20,10 @@ const phpSources = [
   'web/ajax/mostrar_resum_dades_descompte_grup.php',
   'web/inc/Uc118GroupCurrentPriceGuard.php',
   'web/inc/Uc118GroupStorageEngineGuard.php',
+  'web/inc/Uc118GroupEditionDetailsReader.php',
+  'web/inc/Uc118GroupConfirmationKeyReader.php',
+  'web/inc/Uc118GroupSmtpCredentialsReader.php',
+  'web/inc/Uc118GroupLegacyConfirmationEncoder.php',
   'web/inc/Uc087StudentDocument.php',
   'web/inc/Uc087GroupStudentDocument.php',
   'web/inc/Uc087LegacyStudentAccount.php',
@@ -53,6 +57,7 @@ const phpPureRunners = [
   'web/tests/uc118_group_minimum_no_db.php',
   'web/tests/uc118_group_readonly_recovery_pure.php',
   'web/tests/uc118_group_smtp_guard_pure.php',
+  'web/tests/uc118_group_legacy_confirmation_encoder_pure.php',
   'web/tests/uc118_uc091_handoff_pure.php',
   'web/tests/uc091_group_quote_acceptance_pure.php',
   'web/tests/uc091_group_quote_presentation_gate_pure.php',
@@ -63,6 +68,9 @@ const phpNoExtensionRunners = [
   'web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php',
   'web/tests/uc091_group_journal_strict_fetch_fake_mysqli_no_db.php',
   'web/tests/uc118_group_storage_engine_fake_mysqli_no_db.php',
+  'web/tests/uc118_group_edition_details_fake_mysqli_no_db.php',
+  'web/tests/uc118_group_confirmation_key_fake_mysqli_no_db.php',
+  'web/tests/uc118_group_smtp_credentials_fake_mysqli_no_db.php',
   'web/tests/uc091_group_quote_journal_fake_mysqli_no_db.php',
   'web/tests/uc091_group_quote_journal_native_no_db.php',
   'web/tests/uc087_group_confirmation_read_no_db.php',
@@ -75,9 +83,9 @@ const nodePureRunners = [
   'web/tests/uc087_group_confirmation_browser_pure.cjs',
   'web/tests/uc091_group_journal_strict_fetch_contract.cjs',
   'web/tests/uc118_group_postcommit_smtp_contract.cjs',
+  'web/tests/uc118_group_submission_singleflight_contract.cjs',
   'web/tests/uc118_group_locked_price_wiring_test.cjs',
   'web/tests/uc118_group_html_rendering_wiring_test.cjs',
-  // Required SIF side of the UC118/091 handoff: lint, pure PHP and manifest.
   'scripts/uc091-sif-native-gate.cjs',
 ];
 const jobs = [
@@ -106,6 +114,10 @@ const requiredManifest = {
   webRuntimeFiles: [
     'inc/Uc118GroupCurrentPriceGuard.php',
     'inc/Uc118GroupStorageEngineGuard.php',
+    'inc/Uc118GroupEditionDetailsReader.php',
+    'inc/Uc118GroupConfirmationKeyReader.php',
+    'inc/Uc118GroupSmtpCredentialsReader.php',
+    'inc/Uc118GroupLegacyConfirmationEncoder.php',
     'inc/GroupEnrollmentConfirmation.php',
     'inc/Uc087StudentDocument.php',
     'inc/Uc087GroupStudentDocument.php',
@@ -168,6 +180,6 @@ for (const job of jobs) {
   }
 }
 process.stdout.write('\nUC118/UC091 draft pure gate: ' +
-  passed + '/' + jobs.length + ' jobs passed.  +
+  passed + '/' + jobs.length + ' jobs passed. ' +
   'No MySQL, browser, SMTP, PAY/SIF, Redsys, AEAT or deploy validated.\n');
 process.exitCode = failed ? 1 : 0;

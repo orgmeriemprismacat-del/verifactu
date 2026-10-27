@@ -8,6 +8,11 @@ const root = path.join(__dirname, '..', '..');
 const read = x => fs.readFileSync(path.join(root, x), 'utf8');
 const group = read('web/DescompteGrup.php');
 const guard = read('web/inc/Uc118GroupCurrentPriceGuard.php');
+const storageGuard = read('web/inc/Uc118GroupStorageEngineGuard.php');
+const editionDetails = read('web/inc/Uc118GroupEditionDetailsReader.php');
+const confirmationKey = read('web/inc/Uc118GroupConfirmationKeyReader.php');
+const smtpCredentials = read('web/inc/Uc118GroupSmtpCredentialsReader.php');
+const legacyCrypto = read('web/inc/Uc118GroupLegacyConfirmationEncoder.php');
 const endpoint = read('web/ajax/enviaDades_DescompteGrup.php');
 const addMemberEndpoint = read('web/ajax/afegirAlumne_desompteGrup.php');
 const previewEndpoint = read('web/ajax/mostrar_resum_dades_descompte_grup.php');
@@ -21,8 +26,33 @@ const location = token => {
 const replay = location('$completedGroupToken = $this->groupEnrollmentCommittedToken(');
 const preflight = location("$priceGuard->loadCurrent(");
 const reserve = location('$connexio->reserveIdPag()');
-const smtp = location('new MailSMTPComvive(');
 const begin = location('$connexio->beginTransaction()');
+const keyPreflight = location('Uc118GroupConfirmationKeyReader::read(');
+const smtpPreflight = location('Uc118GroupSmtpCredentialsReader::read(');
+const ivPreflight = location('Uc118GroupLegacyConfirmationEncoder::prepareIv(');
+const legacyIssue = location('Uc118GroupLegacyConfirmationEncoder::issue(');
+const receiptStart = location('$uc107GroupBatch->startReceipts(');
+assert.ok(keyPreflight >= 0 && keyPreflight < receiptStart && receiptStart < reserve,
+  'unique active keyEncriptar must be read before UC107 claims and IDPAG reservation');
+assert.ok(smtpPreflight >= 0 && smtpPreflight < keyPreflight
+  && keyPreflight < receiptStart && receiptStart < reserve,
+  'both SMTP configurations and confirmation key are checked before durable claims');
+assert.equal((upload.match(/Uc118GroupSmtpCredentialsReader::read\(/g)||[]).length, 1);
+assert.doesNotMatch(upload, /\$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=\?/,
+  'legacy duplicate credential queries must not remain');
+assert.match(smtpCredentials, /LIMIT 3/);
+assert.match(smtpCredentials, /\$fetched !== null \|\| \$stmt->errno !== 0/);
+assert.ok(keyPreflight < ivPreflight && ivPreflight < receiptStart
+  && reserve < legacyIssue && legacyIssue < begin,
+  'IV must be strong before IDPAG; V1 bearer only minted using reserved IDPAG');
+assert.match(legacyCrypto, /AES-128-CBC/);
+assert.match(legacyCrypto, /hash_hmac\('sha256', \$ciphertext, \$existingKey, true\)/);
+assert.match(legacyCrypto, /base64_encode\(\$iv \. \$mac \. \$ciphertext\)/);
+assert.doesNotMatch(upload, /\$ciphertext_raw = openssl_encrypt\(/);
+assert.match(confirmationKey, /LIMIT 2/);
+assert.match(confirmationKey, /\$stmt->fetch\(\) !== null \|\| \$stmt->errno !== 0/);
+assert.doesNotMatch(confirmationKey, /INSERT INTO|UPDATE |DELETE FROM|new MailSMTPComvive/);
+const smtp = location('new MailSMTPComvive(');
 const second = upload.indexOf('$priceGuard->loadCurrent(', preflight + 1);
 const insert = location('INSERT INTO group_enrollment_attempts');
 const committed = location('$connexio->commitTransaction()');
@@ -63,13 +93,36 @@ assert.match(group, /VALUES \(\?,\?,\?,CURRENT_TIMESTAMP,\?/);
 assert.doesNotMatch(group, /VALUES \(\?,\?,\?,CURRENT_TIME,\?/);
 assert.match(group, /groupEnrollmentCommittedToken/);
 assert.match(group, /uc107GroupBatch->assertOwned\(\)/);
-const engineQuery = upload.slice(
-  upload.indexOf("'respGrups', 'inscripcions', 'poblacions_validar', 'group_enrollment_attempts'"),
-  upload.indexOf('groupEnrollmentCommittedToken(')
-);
-assert.match(engineQuery, /'curs', 'preu', 'descomptes_grup'/);
-for (const table of ['curs', 'preu', 'descomptes_grup']) {
-  assert.ok(engineQuery.includes(table), 'InnoDB guard must include ' + table);
+const enginePreflight = upload.indexOf('Uc118GroupStorageEngineGuard::assertReady(');
+assert.ok(enginePreflight >= 0 && enginePreflight < reserve,
+  'writer must check all WEB InnoDB engines before reserving IDPAG');
+const editionRead = upload.indexOf('Uc118GroupEditionDetailsReader::read(');
+const editionLocked = upload.indexOf('Uc118GroupEditionDetailsReader::read(', editionRead + 1);
+const editionCompare = upload.indexOf('Uc118GroupEditionDetailsReader::assertUnchanged(');
+assert.ok(editionRead > preflight && editionRead < reserve,
+  'initial authoritative course edition read must precede IDPAG');
+assert.ok(editionLocked > begin && editionLocked < insert
+  && editionCompare > editionLocked && editionCompare < insert,
+  'academic dates/hours/resolution must be checked under RR locks before quote stage');
+assert.equal((upload.match(/Uc118GroupEditionDetailsReader::read\(/g) || []).length, 2,
+  'one pre-IDPAG read and one locked pre-COMMIT recheck, never two unrelated legacy selects');
+assert.match(upload.slice(editionLocked, editionCompare), /\['priceId'\], true/);
+assert.match(editionDetails, /bool \$lockRow = false/);
+assert.match(editionDetails, /\$lockRow \? ' FOR SHARE' : ''/);
+assert.match(editionDetails, /public static function assertUnchanged\(/);
+assert.doesNotMatch(upload, /SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=\?/,
+  'legacy unchecked course detail SQL was removed');
+assert.match(editionDetails, /AND ID_PREU = \?/);
+assert.match(editionDetails, /LIMIT 2/);
+assert.match(editionDetails, /\$stmt->fetch\(\) !== null \|\| \$stmt->errno !== 0/);
+
+assert.match(storageGuard, /private const REQUIRED_TABLES/);
+assert.match(storageGuard, /\$result->fetch_assoc\(\)/);
+assert.match(storageGuard, /if \(\$row === null\)/);
+assert.match(storageGuard, /if \(count\(\$seen\) !== count\(self::REQUIRED_TABLES\)\)/);
+for (const table of ['respGrups', 'inscripcions', 'poblacions_validar',
+  'group_enrollment_attempts', 'curs', 'preu', 'descomptes_grup', 'uc091_group_quote_snapshot']) {
+  assert.ok(storageGuard.includes("'" + table + "'"), 'InnoDB guard must require ' + table);
 }
 assert.match(browser, /if \(jqXHR\.status === 409\)/);
 assert.match(browser, /else if \(jqXHR\.status === 422\)/);

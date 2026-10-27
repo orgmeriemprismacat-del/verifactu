@@ -1885,13 +1885,14 @@ class DescompteGrup {
 
 		/* ######################################################################### */
 
-		$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=? AND ANY=? AND MES=?";
-		$stmt=$connexio->prepare($cnsDatesCurs);
-		$stmt->bind_param("sds", $codiCurs, $any, $edicio);
-		$stmt->execute();
-		$stmt->bind_result($datai, $dataf, $hores, $data_resol);
-		$stmt->fetch();
-		$connexio->closeStmt();
+		// Reuse the EXACT edition + ID_PREU already validated by UC118.
+		// False, duplicate, missing or malformed mysqli data is never an EOF.
+		require_once __DIR__ . '/inc/Uc118GroupEditionDetailsReader.php';
+		$uc118AcceptedCourseDetails = Uc118GroupEditionDetailsReader::read(
+			$connexio->connexio, (string) $codiCurs, (int) $any,
+			(string) $edicio, $currentOffer['priceId']
+		);
+		[$datai, $dataf, $hores, $data_resol] = $uc118AcceptedCourseDetails;
 
 		/* ######################################################################### */
 
@@ -1935,30 +1936,15 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		//buscar el username i el password d'autentificació de prisma
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-
-		$tipusParam = 'autentificacioInscripcioCopiaInscripcions';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$usernameInsc = $autentificacioInscripcio[0];
-		$passwordInsc = $autentificacioInscripcio[1];
-		$nameUserInsc = $autentificacioInscripcio[2];
-
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$nameUser = $autentificacioInscripcio[2];
-
-		$connexio->closeStmt();
+		// Both active SMTP identities must be read once and validated before
+		// any UC107 receipt claim or IDPAG reservation. Keep legacy fields.
+		require_once __DIR__ . '/inc/Uc118GroupSmtpCredentialsReader.php';
+		$uc118SmtpConfig = Uc118GroupSmtpCredentialsReader::read($connexio->connexio);
+		[$usernameInsc, $passwordInsc, $nameUserInsc] =
+			$uc118SmtpConfig['autentificacioInscripcioCopiaInscripcions'];
+		[$username, $password, $nameUser] =
+			$uc118SmtpConfig['autentificacioInscripcio'];
+		unset($uc118SmtpConfig);
 
       // echo "autentificacioInscripcioCopiaInscripcions<br />";
 		/* ######################################################################### */
@@ -2014,6 +2000,14 @@ class DescompteGrup {
 			$uc107GroupIdentities[] = ['dni' => $uc107Document->obtenirText(),
 				'curs' => $codiCurs, 'any' => $any, 'mes' => $edicio];
 		}
+		// Do not reserve even a durable UC107/IDPAG claim if the existing
+		// confirmation secret is absent, ambiguous or partially read.
+		require_once __DIR__ . '/inc/Uc118GroupConfirmationKeyReader.php';
+		$keyEncr = Uc118GroupConfirmationKeyReader::read($connexio->connexio);
+		// Verify OpenSSL and obtain a strong random IV before reserving IDPAG.
+		// Its bytes are consumed only once by the eventual V1 journal token.
+		require_once __DIR__ . '/inc/Uc118GroupLegacyConfirmationEncoder.php';
+		$uc118ConfirmationIv = Uc118GroupLegacyConfirmationEncoder::prepareIv();
 		$uc107GroupBatch = Uc107EnrollmentBatchScope::begin(
 			new Uc107MysqliEnrollmentMutexStore($connexio->connexio, null, $uc087GroupDocuments), $uc107GroupIdentities
 		);
@@ -2026,26 +2020,18 @@ class DescompteGrup {
       $uc107GroupBatch->recordIdpag((int) $idPag);
       // El comptador ja s'ha confirmat i el lock ja s'ha alliberat a reserveIdPag().
 
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'keyEncriptar';
-		$stmt->execute();
-		$stmt->bind_result($keyEncr);
-		$stmt->fetch();
-		$connexio->closeStmt();
+		// The exact keyEncriptar value was read and checked above, before
+		// the UC107 receipt claim and IDPAG reservation. Never use a new or
+		// fallback key here: historic confirmation and journal must agree.
 
 		// This legacy token remains the *enrollment confirmation* identity.
 		// It is returned to the existing /descompte-curs-grup/confirmacio/
 		// browser and kept in group_enrollment_attempts.RETURN_TOKEN.
 		// Do NOT replace it with gp2: that confirmation consumer is separate.
-		$cipher = "AES-128-CBC";
-		$ivlen = openssl_cipher_iv_length($cipher);
-		$iv = openssl_random_pseudo_bytes($ivlen);
-		$ciphertext_raw = openssl_encrypt($idPag, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-		$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-		$hashIdPag = base64_encode($iv . $hmac . $ciphertext_raw);
+		$hashIdPag = Uc118GroupLegacyConfirmationEncoder::issue(
+			$idPag, $keyEncr, $uc118ConfirmationIv
+		);
+		unset($uc118ConfirmationIv);
 
 		// Only the PAY *payment invitation link* is eligible for gp2.
 		// This keeps the confirmation and idempotent enrollment journal stable.
@@ -2122,13 +2108,9 @@ class DescompteGrup {
 		/* #############      Preparo el missatge llarg que     ############# */
 		/* ############# hauria de rebre la persona de contacte ############# */
 		/* ######################################################################### */
-		$cnsDatesCurs = "SELECT DATAI, DATAF, HORES, DATA_RESOL FROM curs WHERE CURS=? AND ANY=? AND MES=?";
-		$stmt=$connexio->prepare($cnsDatesCurs);
-		$stmt->bind_param("sds", $codiCurs, $any, $edicio);
-		$stmt->execute();
-		$stmt->bind_result($datai, $dataf, $hores, $data_resol);
-		$stmt->fetch();
-		$connexio->closeStmt();
+		// Keep the original validated course details for both post-COMMIT
+		// notification templates. A second free-running DB read here could
+		// silently switch dates or select another edition after IDPAG reserve.
 
 		/* ######################################################################### */
 		$dadesAlumnesInscrits = "";
@@ -2240,6 +2222,17 @@ class DescompteGrup {
 				);
 				Uc118GroupCurrentPriceGuard::assertSameOffer(
 					$offeredGroupPrice, $lockedCurrentGroupPrice, $numAlumnes
+				);
+				// Prevent a concurrent editor from changing academic dates,
+				// duration or resolution while prices alone remain unchanged.
+				// Recheck the exact row within the SAME RR enrollment transaction;
+				// priceGuard already holds its course FOR UPDATE lock.
+				$uc118LockedCourseDetails = Uc118GroupEditionDetailsReader::read(
+					$connexio->connexio, (string) $codiCurs, (int) $any,
+					(string) $edicio, $lockedCurrentGroupPrice['priceId'], true
+				);
+				Uc118GroupEditionDetailsReader::assertUnchanged(
+					$uc118AcceptedCourseDetails, $uc118LockedCourseDetails
 				);
 			} catch (Throwable $changedAfterEmail) {
 				// A reserved IDPAG or academic receipt may already exist.
@@ -2612,18 +2605,9 @@ class DescompteGrup {
 		/* ######################################################################### */
 
 		//buscar el username i el password d'autentificació de prisma
-		$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-						AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-		$stmt=$connexio->prepare($cnsParam);
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$connexio->closeStmt();
+		// Reuse the same validated SMTP identity after COMMIT. A fresh
+		// unchecked params read could switch accounts or fail after the
+		// enrollment is already durable; mail failure remains REVIEW_REQUIRED.
 
 		/* ############# Envio el missatge llarg a la persona de contacte ############# */
 		$nomFromHead = $nameUser;

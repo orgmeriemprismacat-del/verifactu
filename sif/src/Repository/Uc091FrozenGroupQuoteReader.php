@@ -15,6 +15,25 @@ final class Uc091FrozenGroupQuoteReader
 {
     public function read(PDO $web, int $idpag, string $requested, string $paidBefore, string $sourceId): array
     {
+        $commercial = $this->readCommercial($web, $idpag);
+        // Never promote a quote-only preview to a banking event without
+        // rechecking the actual SIF-locked payment state.
+        $scope = Uc091FrozenGroupQuoteContract::verify(
+            $commercial['quote'], $commercial['items'], $idpag,
+            $requested, $paidBefore, $sourceId
+        );
+        unset($commercial['items']);
+        $commercial['scope'] = $scope;
+        return $commercial;
+    }
+
+    /**
+     * Read accepted price/member identity for an UNCOMMITTED commercial
+     * stage. No paid-before, charge, DS_ORDER or fiscal event is authorized.
+     * Must be called from the same authenticated WEB RR transaction as read().
+     */
+    public function readCommercial(PDO $web, int $idpag): array
+    {
         if ($idpag < 1 || !$web->inTransaction()) {
             throw new DomainException('UC091 requires a WEB transaction and positive IDPAG');
         }
@@ -120,10 +139,11 @@ final class Uc091FrozenGroupQuoteReader
         if ($rows->errorCode() !== '00000') {
             throw new DomainException('UC091 current group member read ended with a database error');
         }
-        $verified = Uc091FrozenGroupQuoteContract::verify(
-            $quote, $items, $idpag, $requested, $paidBefore, $sourceId
+        $commercial = Uc091FrozenGroupQuoteContract::verifyCommercial(
+            $quote, $items, $idpag
         );
-        return ['quote' => $quote, 'scope' => $verified, 'acceptance_token_sha256' => $acceptanceDigest];
+        return ['quote' => $quote, 'scope' => $commercial, 'items' => $items,
+            'acceptance_token_sha256' => $acceptanceDigest];
     }
     private static function exactEnrollmentPrice(mixed $raw): string
     {

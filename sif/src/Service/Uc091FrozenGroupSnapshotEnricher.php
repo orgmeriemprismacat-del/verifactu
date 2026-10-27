@@ -13,6 +13,7 @@ use DomainException;
  */
 final class Uc091FrozenGroupSnapshotEnricher
 {
+    /** Final bank event binds commercial evidence to ACTUAL SIF locked coverage. */
     public static function enrich(
         array $legacySnapshot,
         array $trustedRead,
@@ -20,6 +21,45 @@ final class Uc091FrozenGroupSnapshotEnricher
         string $requestedAmount,
         string $paidBefore,
         string $sourceId
+    ): array {
+        $candidate = self::enrichCommercial(
+            $legacySnapshot, $trustedRead, $idpag, $requestedAmount
+        );
+        $quote = $trustedRead['quote'];
+        $scope = $trustedRead['scope'];
+        $verified = Uc091FrozenGroupQuoteContract::verify(
+            $quote, $candidate['items'], $idpag, $requestedAmount, $paidBefore, $sourceId
+        );
+        foreach (['paid_before', 'pending_before', 'requested_amount', 'event_source_id'] as $field) {
+            if (!array_key_exists($field, $scope) || $scope[$field] !== $verified[$field]) {
+                throw new DomainException('UC091 SIF locked payment preflight evidence mismatch');
+            }
+        }
+        // Preserve the independently verified SIF coverage, not a legacy
+        // projection. Reject existing aliases that disagree; never silently
+        // turn one pending installment into a different bank operation.
+        foreach (['paid_before' => 'paid_before', 'total' => 'commercial_total',
+            'pending_before' => 'pending_before'] as $alias => $field) {
+            if (array_key_exists($alias, $candidate['payment'])
+                && self::amount($candidate['payment'][$alias]) !== $verified[$field]) {
+                throw new DomainException('UC091 payment alias conflicts with SIF-locked coverage');
+            }
+            $candidate['payment'][$alias] = $verified[$field];
+        }
+        $candidate['uc091_payment_source_id'] = $verified['event_source_id'];
+        return $candidate;
+    }
+
+    /**
+     * Stage-only: verify the accepted immutable WEB quote and existing legacy
+     * member identity. The result intentionally lacks a payment event source.
+     * It cannot authorize a new DS_ORDER without the final enrich() call.
+     */
+    public static function enrichCommercial(
+        array $legacySnapshot,
+        array $trustedRead,
+        int $idpag,
+        string $requestedAmount
     ): array {
         if ($idpag < 1 || !is_array($trustedRead['quote'] ?? null)
             || !is_array($trustedRead['scope'] ?? null)) {
@@ -90,6 +130,8 @@ final class Uc091FrozenGroupSnapshotEnricher
                 && self::positiveId($course['ID_PREU']) !== $sourcePriceId) {
                 throw new DomainException('UC091 legacy course price source drift');
             }
+            // Normalize only after the physical obligation was checked.
+            $inscription['A_PAGAR'] = $unitNet;
             $inscription['IMPORT_BASE'] = $unitGross;
             $inscription['DESC_IMPORT'] = $unitDiscount;
             $inscription['TOTAL'] = $unitNet;
@@ -99,34 +141,23 @@ final class Uc091FrozenGroupSnapshotEnricher
         }
         $candidate = $legacySnapshot;
         $candidate['items'] = $items;
-        // Independent recomputation; a self-reported 'scope' from a caller
-        // cannot approve a contradictory quote or an unsupported fraction.
-        $verified = Uc091FrozenGroupQuoteContract::verify(
-            $quote, $items, $idpag, $requestedAmount, $paidBefore, $sourceId
+        // A commercial-only read cannot carry forward an old bank authority.
+        // enrich() recreates this field only from the current SIF-locked state.
+        unset($candidate['uc091_payment_source_id']);
+        $verified = Uc091FrozenGroupQuoteContract::verifyCommercial(
+            $quote, $items, $idpag
         );
-        foreach (['idpag', 'inscription_ids', 'commercial_total', 'paid_before',
-            'pending_before', 'requested_amount', 'event_source_id', 'quote_sha256'] as $field) {
+        foreach (['idpag', 'inscription_ids', 'commercial_total', 'pricing', 'quote_sha256'] as $field) {
             if (!array_key_exists($field, $scope) || $scope[$field] !== $verified[$field]) {
                 throw new DomainException('UC091 SIF quote preflight evidence mismatch');
             }
         }
-        // The SIF-locked cumulative amount is a separate economic fact from
-        // the current installment and from legacy per-student PAGAMENT.
-        // Preserve it on the verified handoff; never accept a contradictory
-        // paid-before alias already supplied by a legacy caller.
-        $lockedPaidBefore = $verified['paid_before'];
-        if (array_key_exists('paid_before', $payment)
-            && self::amount($payment['paid_before']) !== $lockedPaidBefore) {
-            throw new DomainException('UC091 legacy payment conflicts with SIF-locked coverage');
-        }
-        $candidate['payment']['paid_before'] = $lockedPaidBefore;
         $candidate['pricing'] = $quote['pricing'];
         $candidate['uc091_accepted_quote_sha256'] = $verified['quote_sha256'];
         $candidate['uc091_group_payload_sha256'] = $quote['group_payload_sha256'];
         $candidate['uc091_group_quoted_snapshot_sha256'] = $quote['group_quoted_snapshot_sha256'];
         $candidate['uc091_acceptance_token_sha256'] = $acceptance;
         $candidate['uc091_commercial_total'] = $verified['commercial_total'];
-        $candidate['uc091_payment_source_id'] = $verified['event_source_id'];
         return $candidate;
     }
 
