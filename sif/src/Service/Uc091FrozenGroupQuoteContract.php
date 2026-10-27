@@ -13,14 +13,12 @@ namespace Prisma\Sif\Service;
  */
 final class Uc091FrozenGroupQuoteContract
 {
-    public static function verify(
-        array $quote,
-        array $items,
-        int $idpag,
-        string $requestedAmount,
-        string $paidBefore,
-        string $sourceId
-    ): array {
+    /**
+     * Commercial-only evidence. NO CHARGE, paid-before, fiscal authorization
+     * or event-source identity is asserted by this method.
+     */
+    public static function verifyCommercial(array $quote, array $items, int $idpag): array
+    {
         if ($idpag < 1 || count($items) < 3 || count($items) > 2000) {
             throw new \DomainException('UC091 invalid group scope');
         }
@@ -115,6 +113,26 @@ final class Uc091FrozenGroupQuoteContract
         if ($ids !== $actualIds) {
             throw new \DomainException('UC091 accepted membership no longer matches');
         }
+        return [
+            'idpag' => $idpag,
+            'inscription_ids' => $actualIds,
+            'commercial_total' => self::money($grossTotal),
+            'pricing' => $pricing,
+            'quote_sha256' => $snapshotHash,
+        ];
+    }
+
+    /** Final, event-specific check; paidBefore MUST be locked SIF evidence. */
+    public static function verify(
+        array $quote,
+        array $items,
+        int $idpag,
+        string $requestedAmount,
+        string $paidBefore,
+        string $sourceId
+    ): array {
+        $commercial = self::verifyCommercial($quote, $items, $idpag);
+        $grossTotal = self::cents($commercial['commercial_total']);
         $paid = self::cents($paidBefore);
         $requested = self::cents($requestedAmount);
         $remaining = $grossTotal - $paid;
@@ -126,15 +144,15 @@ final class Uc091FrozenGroupQuoteContract
             throw new \DomainException('UC091 payment event source is not the current fraction');
         }
         return [
-            'idpag' => $idpag,
-            'inscription_ids' => $actualIds,
-            'commercial_total' => self::money($grossTotal),
+            'idpag' => $commercial['idpag'],
+            'inscription_ids' => $commercial['inscription_ids'],
+            'commercial_total' => $commercial['commercial_total'],
             'paid_before' => self::money($paid),
             'pending_before' => self::money($remaining),
             'requested_amount' => self::money($requested),
             'event_source_id' => $canonicalSource,
-            'pricing' => $pricing,
-            'quote_sha256' => $snapshotHash,
+            'pricing' => $commercial['pricing'],
+            'quote_sha256' => $commercial['quote_sha256'],
         ];
     }
 

@@ -14,6 +14,7 @@ const runtime = [
   'src/Service/Uc091FrozenGroupSnapshotEnricher.php',
   'src/Service/Uc091GroupInvoicePayloadVerifier.php',
   'src/Service/Uc091GroupCommercialPreflight.php',
+  'src/Service/Uc091GroupLockedPreIntentBoundary.php',
 ];
 const runners = [
   'sif/tests/run-uc091-frozen-group-quote-pure.php',
@@ -23,6 +24,7 @@ const runners = [
   'sif/tests/run-uc091-web-sif-quote-interoperability-pure.php',
   'sif/tests/run-uc091-commercial-preflight-fake-pdo.php',
   'sif/tests/run-uc091-built-payload-guard-pure.php',
+  'sif/tests/run-uc091-locked-pre-intent-boundary-pure.php',
 ];
 const files = [...runtime.map(p => 'sif/' + p), ...runners];
 const jobs = [
@@ -32,8 +34,8 @@ const jobs = [
 
 function descriptorsValid() {
   return files.length === new Set(files).size
-    && runtime.length === 5 && runners.length === 7
-    && jobs.length === 19 && jobs.every(j => j.file.startsWith('sif/'));
+    && runtime.length === 6 && runners.length === 8
+    && jobs.length === 22 && jobs.every(j => j.file.startsWith('sif/'));
 }
 if (!descriptorsValid()) {
   process.stderr.write('UC091 SIF offline gate: duplicate/malformed job descriptor.\n');

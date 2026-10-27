@@ -14,6 +14,40 @@ use Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader;
  */
 final class Uc091GroupCommercialPreflight
 {
+    /**
+     * COMMERCIAL-ONLY preparation for the current uncommitted UC-016 stage.
+     * Accepts NO invented SIF paid-before state; its result is NOT a bank
+     * authorization. The final prepareAndBuild() must run with locked SIF
+     * coverage before the first DS_ORDER is generated or persisted.
+     *
+     * @return array{snapshot:array,invoice_payload:array}
+     */
+    public static function previewAndBuild(
+        PDO $authorizedWebDb,
+        array $authoritativeLegacySnapshot,
+        int $idpag,
+        string $requestedAmount,
+        callable $buildInvoicePayload
+    ): array {
+        if ($idpag < 1 || !$authorizedWebDb->inTransaction()) {
+            throw new DomainException('UC091 commercial stage requires WEB RR transaction');
+        }
+        $verifiedRead = (new Uc091FrozenGroupQuoteReader())->readCommercial(
+            $authorizedWebDb, $idpag
+        );
+        $commercial = Uc091FrozenGroupSnapshotEnricher::enrichCommercial(
+            $authoritativeLegacySnapshot, $verifiedRead, $idpag, $requestedAmount
+        );
+        $payload = $buildInvoicePayload($commercial);
+        if (!is_array($payload) || ($payload['source_type'] ?? null) !== 'GRUP'
+            || !is_array($payload['totals'] ?? null)
+            || !is_array($payload['lines'] ?? null)
+            || !is_array($payload['relations'] ?? null)) {
+            throw new DomainException('UC091 commercial stage has no bounded fiscal payload');
+        }
+        return ['snapshot' => $commercial, 'invoice_payload' => $payload];
+    }
+
     public static function prepare(
         PDO $authorizedWebDb,
         array $authoritativeLegacySnapshot,
