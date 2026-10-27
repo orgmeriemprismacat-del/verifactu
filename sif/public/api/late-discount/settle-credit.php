@@ -67,10 +67,12 @@ try {
     $service=new LateDiscountDirectCreditSettlementService($db,
         new LateDiscountPostFiscalReconciliation($db,$fiscal),$fiscal,
         LateDiscountPayerRuntime::storage(),$creditRoles);
-    $result=$p['action']==='preview'
-        ? $service->preview($actor,$p['case_id'],$p['holder_name'])
-        : $service->confirm($actor,$p['case_id'],$p['request_id'],
-            $p['holder_name'],$p['expected_fingerprint']);
+    $result=match($p['action']) {
+        'preview'=>$service->preview($actor,$p['case_id'],$p['holder_name']),
+        'status'=>$service->status($actor,$p['case_id'],$p['request_id'],$p['holder_name']),
+        'confirm'=>$service->confirm($actor,$p['case_id'],$p['request_id'],
+            $p['holder_name'],$p['expected_fingerprint']),
+    };
     unset($result['holder_nif_cif']);
     JsonResponse::send(['ok'=>true,'result'=>$result]);
 } catch (SifException $error) {
