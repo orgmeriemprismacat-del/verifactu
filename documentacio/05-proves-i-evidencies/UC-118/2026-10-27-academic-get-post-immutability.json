@@ -14,10 +14,10 @@
     "web/inc/Uc118GroupSummaryHtml.php": "921062929aa5a4df59aef12264130381ddd5df92",
     "web/ajax/mostrar_resum_dades_descompte_grup.php": "de5867702524fdebd67005e1e89a14e972dd46af",
     "web/ajax/enviaDades_DescompteGrup.php": "1b173bac6abdc14b288fd9da7df4c4c427de4555",
-    "web/DescompteGrup.php": "ad6cac0d1a8481513de61680e4b84350b51f281b",
+    "web/DescompteGrup.php": "09cb374082785825cf1e03b40922e348b315efc6",
     "web/tests/uc118_group_presented_quote_gate_pure.php": "cc51476aa5b8bfcf350360c7e932aa6008fb435a",
     "web/tests/uc118_group_summary_html_escaping_pure.php": "0ee62fb0d5f95e695aef4775d497a5ab79284e01",
-    "web/tests/uc118_group_locked_price_wiring_test.cjs": "ab31de52dfba74da80342f06a6d003c7b12491e6"
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "edbb70192ead52e2be5d934310017c3ec37369b5"
   },
   "actual_executions": [
     {
@@ -55,7 +55,7 @@
       "type": "V8_SOURCE_CONTRACT",
       "checks_passed": 30,
       "checks_failed": 0,
-      "notes": "Comprovacions de fonts GitHub vigents (orders d'execucio, reemplaçament dates servides, SSR, locks, SMTP), no execucio de suite Node nativa"
+      "notes": "30 comprovacions sobre arbres GitHub reconciliats a baf48045a2e12630139f03b2e7e64cb54198cb00, inclou helpers SMTP/encoder del pare; no equivalen a runner Node natiu"
     }
   ],
   "critical_behaviors": [
@@ -78,5 +78,19 @@
   ],
   "no_automatic_retries_after_uncertain_commit": true,
   "deployed": false,
-  "merged_main": false
+  "merged_main": false,
+  "reconciled_parent": {
+    "parent_pr": 1328,
+    "base_head_sha": "8ad37e6e294126876b9a737428d325653d5b95b7",
+    "child_pr": 1365,
+    "merge_head_sha": "baf48045a2e12630139f03b2e7e64cb54198cb00",
+    "mode": "two-parent-merge-in-draft-child-only",
+    "preserves": [
+      "Uc118GroupSmtpCredentialsReader",
+      "Uc118GroupLegacyConfirmationEncoder",
+      "latest parallel source contract and dossier"
+    ],
+    "touches_main": false,
+    "pr_merged": false
+  }
 }
