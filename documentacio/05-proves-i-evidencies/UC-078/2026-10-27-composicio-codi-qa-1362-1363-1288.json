@@ -1,0 +1,140 @@
+{
+  "title": "UC-078 + UC-080 + QA composed source snapshot / local no-DB validation",
+  "date": "2026-10-27",
+  "environment": "Local PHP 8.4.24 CLI and read-only V8, no MySQL/HTTP server/deploy",
+  "baseline": {
+    "main": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+    "main_tree": "57ed05e76299281a1eb890bdd3724bd563359e54"
+  },
+  "owners": [
+    {
+      "pr": 1362,
+      "head": "d41ad866322e40b9d7fab9b84ded91bcd5953b18",
+      "source_paths": 12,
+      "state": "OPEN/DRAFT/NOT_MERGED"
+    },
+    {
+      "pr": 1363,
+      "head": "1b778b56d7eab31d1e7de38206d5b5fb5240550a",
+      "source_paths": 15,
+      "state": "OPEN/DRAFT/NOT_MERGED",
+      "note": "13 runtime/test/docs source files at ca505258 unchanged, plus 2 governance blobs at 1b778"
+    },
+    {
+      "pr": 1288,
+      "head": "cf83a7342489aebb0f5b21fe64afca345a5ce0a9",
+      "source_paths": 11,
+      "state": "OPEN/DRAFT/NOT_MERGED",
+      "note": "disconnected branch 428 behind main, cherry-pick-like blob composition only; no merge"
+    }
+  ],
+  "composition": {
+    "branch": "qa/uc078-uc080-1288-composed-20261027",
+    "initial_source_commit": "d55496b5336ebf8ea451393fae0628ef309aba8e",
+    "initial_source_tree": "fdaea28697d5e7b5f6075be92d274e5ce5f797ed",
+    "latest_governance_adjustment": "3a4e07ba98a1307a0816bd4dc390ff482f73d449",
+    "source_path_overlaps": 0,
+    "source_files_from_initial_three_PRs": 36,
+    "current_owner_source_files": 38,
+    "own_test_only_files": [
+      "sif/tests/run-uc078-uc080-compose-smoke-no-db.php",
+      "sif/tests/run-uc078-uc080-composition-gate.sh"
+    ],
+    "no_merge_commits": true,
+    "no_runtime_reimplementation": true
+  },
+  "native_php_local": {
+    "condition": "file-level exact Git blobs verified by git hash-object, with one synthetic InvoiceReadRepository fixture containing only its two actual unchanged main methods",
+    "command": "bash sif/tests/run-uc078-uc080-composition-gate.sh --php-only",
+    "suites": [
+      {
+        "path": "sif/tests/run-uc078-recipient-pdf-only-no-db.php",
+        "blob": "b4701fd322d44d8479d631f9d3a3121cb6d7601f",
+        "pass": 16
+      },
+      {
+        "path": "sif/tests/run-uc078-document-invoice-binding-no-db.php",
+        "blob": "75dd8d67c98b3d03ebcb115a6aa4ddba602a53f0",
+        "pass": 20
+      },
+      {
+        "path": "sif/tests/run-uc078-invoice-scope-aliases-no-db.php",
+        "blob": "cb07fed83d2b3a84746760d05508605476e2dbb1",
+        "pass": 18
+      },
+      {
+        "path": "sif/tests/run-uc078-download-scope-no-db.php",
+        "blob": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0",
+        "pass": 15
+      },
+      {
+        "path": "sif/tests/run-uc078-download-composed-no-db.php",
+        "blob": "17fd51bd816f9130144784a169685635b61fa33a",
+        "pass": 26
+      },
+      {
+        "path": "sif/tests/run-uc080-document-access-no-db.php",
+        "blob": "6a837aac5fbd528caa2afad38b7ee353eb0e223f",
+        "pass": 17
+      },
+      {
+        "path": "sif/tests/run-uc080-hmac-claim-no-db.php",
+        "blob": "e991fe6f16bc80b99f544ff70a86a5667a1108e7",
+        "pass": 19
+      },
+      {
+        "path": "sif/tests/run-uc080-http-errors-no-db.php",
+        "blob": "f149210f99f86c958583cd806040981e33ed19ef",
+        "pass": 15
+      },
+      {
+        "path": "sif/tests/run-uc078-uc080-compose-smoke-no-db.php",
+        "blob": "b8a5851cb6d6b10a9d38a49b6694142c8192fc11",
+        "pass": 17
+      }
+    ],
+    "total_pass": 163,
+    "total_fail": 0,
+    "native_lint_files": 25,
+    "native_lint_pass": 25,
+    "php_errors_executed_on_full_checkout": false,
+    "exploratory_extra_27_cases": "27/27 PASS for a local additional cross-service test not included in scripted gate; do not add to 163"
+  },
+  "static_source_gate": {
+    "method": "V8 re-evaluation of the 40 checks from the exact UC-078 PR #1288 preflight logic using GitHub source blobs in composed source tree",
+    "source_commit": "d55496b5336ebf8ea451393fae0628ef309aba8e",
+    "passed": 40,
+    "failed": 0,
+    "kind": "STATIC_SOURCE_ASSERTIONS_ONLY",
+    "native_node_checkout_execution": false,
+    "workflow_18_php_runners_executed": false
+  },
+  "ci_blocker": {
+    "earlier_uc078_run": "40446698269",
+    "result": "completed/failure",
+    "job_steps": "[] / null",
+    "job_log": "404 BlobNotFound",
+    "conclusion": "No attributable PHP assertions or CLI run; runner provisioning/CI unavailable from this evidence. CI is not PASS."
+  },
+  "unexecuted": [
+    "native Node preflight and mutation suite on complete GitHub checkout",
+    "all 18 owner PR #1288 runners on complete checkout",
+    "real MySQL 8 / autocommit / concurrency",
+    "signed HTTP HMAC end-to-end",
+    "hosting PAY-DEV/TEST permissions and flags",
+    "final custodied PDF QR optical read",
+    "notification SMTP and AEAT"
+  ],
+  "deferred": [
+    "physical crash test #696"
+  ],
+  "pending_decision_dependency": "UC-080 approved DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01 at PR #1363 HEAD; implementation of audit attempts without invoice UUID is owner UC-080, not part of this test-only composition",
+  "status": {
+    "source_composition": "RESOLVED (Git tree verified, no path collisions, no merge)",
+    "selected_native_offline": "PASS",
+    "static_composition": "PASS",
+    "full_checkout_native": "NO EXECUTAT",
+    "release": "NO-GO"
+  },
+  "restrictions": "No PR/main merge, FTP, deployment, database migrations, production records, flags, SMTP, AEAT or crash test"
+}
