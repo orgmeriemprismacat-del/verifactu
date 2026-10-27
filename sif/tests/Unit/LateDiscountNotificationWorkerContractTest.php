@@ -26,7 +26,13 @@ namespace Prisma\Sif\Service {
             return new self();
         }
         public function bindingId():string{return 'binding1';}
-        public function lockCurrent(\PDO $db):array {return ['subject_type'=>'ENTITY_REPRESENTATIVE'];}
+        public function lockCurrent(\PDO $db):array {
+            if(!$db->inTransaction() || !$db instanceof \TestDb) {
+                throw new \LogicException('UC090 verified identity must be locked in transaction.');
+            }
+            $db->identityWasLocked=true;
+            return ['subject_type'=>'ENTITY_REPRESENTATIVE'];
+        }
         public function assertControlsPayerKey(string $key):void {if($key!=='payer-key-123456')throw new \DomainException('payer');}
         public function fingerprint():string{return str_repeat('e',64);}
     }
@@ -86,9 +92,10 @@ namespace {
         public bool $commitUnknown=false;
         public bool $badRecipient=false;
         public bool $foreignMandate=false;
+        public bool $identityWasLocked=false;
         public function __construct(){}
         public function inTransaction():bool{return $this->active;}
-        public function beginTransaction():bool { if($this->active)throw new \LogicException('double begin');$this->active=true;return true; }
+        public function beginTransaction():bool { if($this->active)throw new \LogicException('double begin');$this->active=true;$this->identityWasLocked=false;return true; }
         public function commit():bool { if($this->commitUnknown)return false;$this->active=false;++$this->commits;return true; }
         public function rollBack():bool { $this->active=false;++$this->rollbacks;return true; }
         public function prepare(string $sql,array $options=[]):\PDOStatement|false {return new TestStmt($this,$sql);}
@@ -97,7 +104,11 @@ namespace {
         public function __construct(private TestDb $db,private string $sql){}
         public function execute(?array $values=null):bool{return true;}
         public function fetchAll(int $mode=\PDO::FETCH_DEFAULT,mixed ...$args):array {
-            if(str_contains($this->sql,'uc090_payer_mandate'))return [[
+            if(str_contains($this->sql,'uc090_payer_mandate')) {
+                if(str_contains($this->sql,'FOR UPDATE') && !$this->db->identityWasLocked) {
+                    throw new \LogicException('Mandate was locked before authenticated fiscal identity.');
+                }
+                return [[
                 'CASE_ID'=>'UC090-NOTIFY-CASE','PAYER_PARTY_KEY'=>'payer-key-123456',
                 'IDENTITY_BINDING_ID'=>($this->db->foreignMandate
                     && str_contains($this->sql,'FOR UPDATE'))?'foreign':'binding1',
@@ -106,6 +117,7 @@ namespace {
                 'EVIDENCE_SIZE'=>'100','RECIPIENT_EMAIL'=>$this->db->badRecipient?'bad':'sample@example.test',
                 'SNAPSHOT_HASH'=>str_repeat('c',64),
             ]];
+            }
             if(str_contains($this->sql,'fiscal_document_identity_binding'))return [[
                 'IDENTITY_BINDING_ID'=>'binding1','PROVIDER'=>'MOODLE',
                 'PROVIDER_ORIGIN'=>'https://campus.dev','PROVIDER_SUBJECT_ID'=>'5',
