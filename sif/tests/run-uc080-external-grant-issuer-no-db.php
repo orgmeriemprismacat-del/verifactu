@@ -104,19 +104,19 @@ $expect = static function (callable $cb,int $code,string $name) use ($check): vo
     }
     throw new RuntimeException('Unexpected issue: '.$name);
 };
-$expect(static fn()=>$make(false)->issue($operator,'https://campus.prisma.cat','5',7,600,'evidence-7'),503,
+$expect(static fn()=>$make(false)->issue($operator,'https://campus.prisma.cat','5','person-7-v2',7,600,'evidence-7'),503,
     'issuer OFF by default blocks grant');
-$expect(static fn()=>$make()->issue(array_replace($operator,['roles'=>['ALUMNE']]),'https://campus.prisma.cat','5',7,600,'evidence-7'),403,
+$expect(static fn()=>$make()->issue(array_replace($operator,['roles'=>['ALUMNE']]),'https://campus.prisma.cat','5','person-7-v2',7,600,'evidence-7'),403,
     'unapproved operator role rejected');
-$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5',7,59,'evidence-7'),403,
+$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5','person-7-v2',7,59,'evidence-7'),403,
     'short TTL rejected');
-$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5',7,86401,'evidence-7'),403,
+$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5','person-7-v2',7,86401,'evidence-7'),403,
     'long TTL rejected');
 $db->identity[0]['VERIFIED_RECIPIENT_NIF']='00000000X';
-$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5',7,600,'evidence-7'),403,
+$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5','person-7-v2',7,600,'evidence-7'),403,
     'nonrecipient verified fiscal identity cannot get another invoice');
 $db->identity[0]['VERIFIED_RECIPIENT_NIF']='12345678Z';
-$result = $make()->issue($operator,'https://campus.prisma.cat','5',7,600,'evidence-7');
+$result = $make()->issue($operator,'https://campus.prisma.cat','5','person-7-v2',7,600,'evidence-7');
 $check(strlen($result['token'])===64 && ctype_xdigit($result['token']),
     '256-bit bearer generated once after commit');
 $check(count($db->persisted)===2 && $db->persisted[0][0]==='GRANT'
@@ -137,36 +137,36 @@ $db->identity = [['IDENTITY_BINDING_ID'=>'binding-11',
     'SUBJECT_TYPE'=>'ENTITY_REPRESENTATIVE','SUBJECT_ID'=>'representative-11',
     'VERIFIED_RECIPIENT_NIF'=>null,'REPRESENTED_ENTITY_ID'=>'entity-10',
     'VERIFIED_REPRESENTED_ENTITY_NIF'=>'12345678Z']];
-$companyResult = $make()->issue($operator,'https://campus.prisma.cat','5',7,600,'evidence-company-1');
+$companyResult = $make()->issue($operator,'https://campus.prisma.cat','5','binding-11',7,600,'evidence-company-1');
 $check(strlen($companyResult['token']) === 64,
     'current verified company representative may receive receiver-bound grant');
 $db->identity = [];
-$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5',7,600,'evidence-company-2'),403,
+$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5','binding-11',7,600,'evidence-company-2'),403,
     'revoked or absent company identity cannot issue a new document grant');
 $db->identity = [['IDENTITY_BINDING_ID'=>'binding-11',
     'SUBJECT_TYPE'=>'ENTITY_REPRESENTATIVE','SUBJECT_ID'=>'representative-11',
     'VERIFIED_RECIPIENT_NIF'=>null,'REPRESENTED_ENTITY_ID'=>'entity-10',
     'VERIFIED_REPRESENTED_ENTITY_NIF'=>'OTHER-CIF']];
-$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5',7,600,'evidence-company-3'),403,
+$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5','binding-11',7,600,'evidence-company-3'),403,
     'another company fiscal receiver cannot obtain document');
 $db->identity = [['IDENTITY_BINDING_ID'=>'person-7-v2','SUBJECT_TYPE'=>'PERSON',
     'SUBJECT_ID'=>'person-7','VERIFIED_RECIPIENT_NIF'=>'12345678Z',
     'REPRESENTED_ENTITY_ID'=>null,'VERIFIED_REPRESENTED_ENTITY_NIF'=>null]];
 $db->persisted=[];
 $db->failGrantInsert=true;
-$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5',7,600,'evidence-8'),503,
+$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5','person-7-v2',7,600,'evidence-8'),503,
     'grant INSERT failure rolls back');
 $check(!$db->inTransaction() && $db->staged===[] && $db->persisted===[],
     'no partial grant/audit after grant failure');
 $db->failGrantInsert=false;
 $db->failAuditInsert=true;
-$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5',7,600,'evidence-9'),503,
+$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5','person-7-v2',7,600,'evidence-9'),503,
     'audit INSERT failure rolls back grant');
 $check(!$db->inTransaction() && $db->staged===[] && $db->persisted===[],
     'uncommitted grant never leaves database');
 $db->failAuditInsert=false;
 $db->failCommit=true;
-$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5',7,600,'evidence-10'),503,
+$expect(static fn()=>$make()->issue($operator,'https://campus.prisma.cat','5','person-7-v2',7,600,'evidence-10'),503,
     'COMMIT=false means never return bearer');
 $check(!$db->inTransaction() && $db->staged===[] && $db->persisted===[],
     'failed commit rolls back staged writes');
