@@ -343,7 +343,11 @@ final class PaymentRepository
         }
 
         $providerRef = trim((string) ($payload['provider_ref'] ?? ''));
-        if ($providerRef !== '') {
+        // UC-029a stores UUID_CREDIT here as provenance. A credit may fund
+        // several distinct orders; it is not a unique external receipt.
+        $creditCompensation = ($payload['movement_type'] ?? null) === 'COMPENSATION'
+            && ($payload['method'] ?? null) === 'COMPENSACIO';
+        if ($providerRef !== '' && !$creditCompensation) {
             $receipts[] = [
                 'key' => 'PROVIDER_REF|' . $providerRef,
                 'aliases' => ['PROVIDER_REF|' . $providerRef],

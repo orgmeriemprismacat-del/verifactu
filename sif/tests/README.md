@@ -1,5 +1,7 @@
 # Proves locals SIF (PHP/MySQL)
 
+UC-029a: `php sif/tests/run-uc029a-tests.php` executa 12 fitxers amb lock MySQL i processos aïllats, incloent HTTP local. Requereix BD local dedicada `sif_test*` i restaura fixtures. [Resultats i límits del 27/10/2026](../../documentacio/05-proves-i-evidencies/UC-029a/2026-10-27-complet.md).
+
 ## UC-076 — consumidor real i proves locals d'Intranet (26/10/2026)
 
 `php intranet/tests/test-uc076-subsanation-workflow.php` des de l'arrel executa
