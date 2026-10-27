@@ -201,7 +201,12 @@ function assertNoviceManageRole(array $actor, array $allowedRoles): void
 
 function requiredRequestId(mixed $value): string
 {
-    $requestId = trim((string) $value);
+    // Never coerce an array, boolean, number or object into a durable
+    // idempotency key. "Array" and "1" otherwise pass the ID regex.
+    if (!is_string($value)) {
+        throw SifException::validation('Invalid novice decision request id');
+    }
+    $requestId = trim($value);
     if (
         $requestId === ''
         || strlen($requestId) > 120
