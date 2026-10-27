@@ -121,6 +121,12 @@ final class Uc058PrivateSelectProbeStatement extends PDOStatement
         }
         return false; // legitimate zero matching rows after a successful SELECT
     }
+
+    public function rowCount(): int
+    {
+        return $this->pdo->scenario === 'postpone_rowcount_zero'
+            && str_contains($this->query, 'UPDATE notification_outbox') ? 0 : 1;
+    }
 }
 
 // No constructor: no real NotificationMailComposer, transport or delivery
@@ -189,7 +195,7 @@ try {
 
 // A pending PDF postponement remains strictly preclaim. Simulate the two
 // failure modes with actual worker source but no real SMTP/claim facilities.
-foreach (['postpone_prepare_false', 'postpone_execute_false', 'postpone_success'] as $scenario) {
+foreach (['postpone_prepare_false', 'postpone_execute_false', 'postpone_rowcount_zero', 'postpone_success'] as $scenario) {
     $db = new Uc058PrivateSelectProbePdo($scenario);
     $web = new Uc058PrivateSelectProbePdo('forbidden');
     $composer = new Uc058WaitDocumentComposer();
