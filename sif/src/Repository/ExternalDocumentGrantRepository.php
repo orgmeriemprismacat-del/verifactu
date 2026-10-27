@@ -55,11 +55,15 @@ final class ExternalDocumentGrantRepository
             throw SifException::forbidden('Fiscal document grant invalid');
         }
         $stmt = $db->prepare(
-            "UPDATE fiscal_document_access_grant
-             SET LAST_ACCESS_ID = ?, LAST_ACCESSED_AT = UTC_TIMESTAMP(6)
-             WHERE UUID_GRANT = ? AND IDENTITY_BINDING_ID = ?
-               AND STATUS = 'ACTIVE' AND REVOKED_AT IS NULL
-               AND EXPIRES_AT > UTC_TIMESTAMP(6)"
+            "UPDATE fiscal_document_access_grant g
+             INNER JOIN fiscal_document_identity_binding b
+               ON b.IDENTITY_BINDING_ID = g.IDENTITY_BINDING_ID
+             SET g.LAST_ACCESS_ID = ?, g.LAST_ACCESSED_AT = UTC_TIMESTAMP(6)
+             WHERE g.UUID_GRANT = ? AND g.IDENTITY_BINDING_ID = ?
+               AND g.STATUS = 'ACTIVE' AND g.REVOKED_AT IS NULL
+               AND g.EXPIRES_AT > UTC_TIMESTAMP(6)
+               AND b.STATUS = 'VERIFIED' AND b.REVOKED_AT IS NULL
+               AND b.VALID_UNTIL > UTC_TIMESTAMP(6)"
         );
         if ($stmt === false || !$stmt->execute([$requestId, strtolower($uuid), $bindingId])) {
             throw SifException::unavailable('Fiscal document grant claim failed');
