@@ -32,3 +32,21 @@ Els workflows sobre `ffc674ccaea27f9179b76d469057fa51b074ad3a` segueixen mostran
 No és possible atribuir-los a una prova PHP fallida sense passos/logs, ni declarar PASS remot. La suite consolidada local sobre el HEAD merge també continua pendent.
 
 **Quarantena preservada:** `intranet/ajax/alumnes/sendMsgValidatProfessorNovell.php` conserva HTTP 503 incondicional; flags operatives OFF. No DDL, migracions, FTP, SMTP, Redsys, concessió promocional, factura, operació fiscal real ni desplegament. Cal qualificació MySQL real, HTTP/TLS/HMAC, permisos, arrels privades i cutover autoritzat abans del GO.
+
+
+## Continuació · contracte únic en el journal intern (27/10)
+
+**Defecte de coherència de desenvolupament identificat:** l'API `manage.php` rebutjava els IDs no textuals i CR/LF/TAB, però `NoviceSecretaryDecisionJournalRepository::begin()` i `owned()` seguien utilitzant `trim($requestId)`. Un altre consumidor de la mateixa classe podia passar un ID `"req\\n"` que acabava compartint la clau durable `"req"` sense aplicar la mateixa política. El control del punt HTTP no equival a un control de les altres portes d'entrada de la capa de repositori.
+
+**Correcció executada dins de #1109, sense crear un segon model:**
+- `NoviceSecretaryDecisionJournalPolicy::canonicalRequestId(mixed)` és l'únic normalitzador: només cadenes textuals, cap byte de control, fins a 120 caràcters ASCII permesos, amb el trim històric d'espais externs. Error de validació 422, cap efecte lateral.
+- `sif/public/api/novice-promotion/manage.php::requiredRequestId()` delega a aquesta política; el controlador encara exigeix POST, flag i rol/HMAC abans de les operacions.
+- `NoviceSecretaryDecisionJournalRepository` utilitza la mateixa política a `begin()`, `owned()` i **abans de començar la transacció** a `confirmLegacy()`, `confirmProjection()`, `confirmOutbox()` i `requireManualReview()`. Un valor malformat no arriba a BEGIN, SELECT ni UPDATE.
+- `sif/tests/run-uc111-manage-input-pure.php` compara les respostes positives/negatives de l'API i la política; el nou `sif/tests/run-uc111-journal-request-id-pure.php` comprova `begin`, les quatre fases i la ruta interna de replay amb PDO sintètic, sense obrir cap BD.
+- `sif/tests/run-uc111-secretary-safe-pure.sh` executa el nou runner amb `php` (necessita les classes PDO, però no un servidor); el runner consolidat l'inclou pel seu glob existent `sif/tests/run-uc111*.php`. Manifest PAY verificat: política, repositori i endpoint ja hi eren.
+
+**SHA inicials dels fitxers nous o modificats en aquest lot:** política `0fa5897bb66b0595e30da0eb142ed738db7a57bc`; repositori `394ec97c893f88b62d2bfd5abf9d29cd6519dfd2`; controlador `1b2cc7bb4b092e030ed2789d916888f5ea262b8b`; runner API `d2c9c262c93ed48d8d59d7d55b9cbc9745081f34`; runner nou de journal `0d6c0769d0de5a30f31fc73cda5633f7defc96f4`; runner segur `49385c90001a22ddde8d794a1db406a47055af1e`.
+
+**Prova executada:** blob exacte de `NoviceSecretaryDecisionJournalPolicy`, `php -n -l` PASS i 30 comprovacions PHP 8.4.24 PASS. Proves locals prèvies reexecutades amb els mateixos blobs: 42 guard, 29 selector, 23 lector, 52 writer, sense connectar MySQL. [Evidència](../../05-proves-i-evidencies/UC-111/2026-10-27-journal-request-id-contract-offline.txt). **No s'han executat encara en un checkout complet els dos runners actualitzats ni la suite consolidada**; tampoc proves MySQL de dues sessions, HTTPS/HMAC/SMTP ni HTTP de Secretaria. Aquestes proves són només desenvolupament local, no verificació de l'entorn.
+
+S'aplica la decisió de continuació `DEC-UC111-CONTINUACIO-TRANSACCIONS-2026-10-27-03` i els contractes funcionals aprovats, sense cap regla comercial/fiscal nova. El 503 HTTP de Secretaria és incondicional i continua intacte. No migracions, flags, SMTP, Redsys, concessions reals, merge a main ni desplegament.
