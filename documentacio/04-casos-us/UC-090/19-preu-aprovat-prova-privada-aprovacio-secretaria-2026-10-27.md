@@ -17,6 +17,14 @@
 
 **5. Intranet de Secretaria.** Pàgina `uc090-aprovar-descompte.php`, AJAX separat, client HMAC fixat a PAY-DEV, `UC090SecretaryApprovalAccess` amb sessió, rols i CSRF independents de l'intake i JavaScript de dues fases. Mostra import original, nou import i norma **procedents del SIF**; exigeix confirmació explícita. El JavaScript rebutja que una previsualització asíncrona d'un expedient anterior autoritzi uns identificadors editats. Reintents amb UUID de negoci estables.
 
+## Preflight DEV abans d'habilitar cap acció
+
+El codi nou queda OFF per defecte en tots dos canals. Per poder fer proves funcionals en el futur, comprovar selectivament les migracions UC090 en ordre, especialment `000090`/concessió, `000091`/cobertura, `000093`/intake, `000094`/enllaç, `000095`/normes i grants, `000096`/preu i `000097`/revisió. Comprovar FKs, InnoDB/utf8mb4, permisos de DB per taula i connexions amb `sif_dev`; no executar DDL des del navegador.
+
+A **Intranet DEV**: `SIF_ENV=development`, `SIF_UC090_APPROVAL_DEV_ENABLED=1`, `SIF_UC090_APPROVAL_SECRETARY_ROLES` configurat expressament, sessió real i token CSRF. A **PAY-DEV**: `SIF_ENV=development`, `SIF_UC090_APPROVAL_DEV_ENABLED=1`, `SIF_UC090_APPROVAL_ROLES` autoritzat, HMAC intern existent i custòdia privada de `sif/config/discount-evidence.php` ben aïllada de `public/`. En cap cas deixar valors actius per defecte a PRE/PROD.
+
+**Dependència funcional prèvia a l'endpoint:** files aprovades per una font autoritzada en les taules de quote i evidència (no emplenar-les arbitràriament des del navegador), i grant revocable `UC090_APPROVE_POSTPAY` per l'actor. Si falta algun element, `preview` i `approve` han de fallar tancats. Cal provar l'ACK perdut i el reintent amb els mateixos identificadors, i no confondre l'absència d'una resposta HTTP amb denegació o èxit.
+
 ## SQL: preparat, no aplicat
 
 - `sif/database/migrations/2026_10_27_000096_uc090_approved_price.sql`: font per expedient de preu explícit aprovat en cèntims, FK al request i a la norma versionada, amb restriccions de suma exacta, moneda i estat.
