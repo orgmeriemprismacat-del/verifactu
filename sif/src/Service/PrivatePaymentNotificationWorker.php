@@ -63,9 +63,17 @@ final class PrivatePaymentNotificationWorker
                AND (NEXT_ATTEMPT_AT IS NULL OR NEXT_ATTEMPT_AT <= ?)
              ORDER BY ID ASC LIMIT " . $limit
         );
-        $query->execute([$nowMadrid]);
+        // A silent PDO error is NOT an empty batch: monitoring must fail
+        // closed and the operator must investigate before any delivery.
+        if (!$query instanceof \PDOStatement || !$query->execute([$nowMadrid])) {
+            throw new \RuntimeException('Notification batch selection failed');
+        }
+        $uuids = $query->fetchAll(\PDO::FETCH_COLUMN);
+        if (!is_array($uuids)) {
+            throw new \RuntimeException('Notification batch results unavailable');
+        }
         $results = [];
-        foreach ($query->fetchAll(\PDO::FETCH_COLUMN) as $uuid) {
+        foreach ($uuids as $uuid) {
             $results[] = $this->processOne(
                 $sif, $legacy, (string) $uuid, $documentRoot, $sendReal
             );
@@ -92,7 +100,11 @@ final class PrivatePaymentNotificationWorker
         $statement = $sif->prepare(
             'SELECT * FROM notification_outbox WHERE UUID_NOTIFICATION = ?'
         );
-        $statement->execute([$uuid]);
+        // Do not report NOT_FOUND when the SELECT itself failed in
+        // PDO::ERRMODE_SILENT. In that case the outbox status is unknown.
+        if (!$statement instanceof \PDOStatement || !$statement->execute([$uuid])) {
+            throw new \RuntimeException('Notification outbox lookup failed');
+        }
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
         if (!is_array($row)) {
             return ['uuid_notification' => $uuid, 'status' => 'NOT_FOUND'];
@@ -138,7 +150,12 @@ final class PrivatePaymentNotificationWorker
                 $nextAttempt = (new \DateTimeImmutable(
                     'now', new \DateTimeZone('Europe/Madrid')
                 ))->modify('+5 minutes')->format('Y-m-d H:i:s.u');
-                $postpone->execute([$nextAttempt, $uuid]);
+                // A failed postpone is not a confirmed WAIT_DOCUMENT delay.
+                // Keep this outside the SMTP claim, and alert the operator.
+                if (!$postpone instanceof \PDOStatement
+                    || !$postpone->execute([$nextAttempt, $uuid])) {
+                    throw new \RuntimeException('Notification document postponement failed');
+                }
             }
             return ['uuid_notification' => $uuid, 'status' => (string) $prepared['reason'], 'sent' => false];
         }
