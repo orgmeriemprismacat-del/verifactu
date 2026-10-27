@@ -64,7 +64,34 @@
         "run-uc016-nested-recipient-map-ingress-no-db.php",
         "PackBillingConfirmationPolicy.php"
       ],
-      "note": "The supplementary worker probe overlaps eight assertions in the versioned runner; do not add it to its 27 PASS total."
+      "note": "The supplementary worker probe overlaps eight assertions in the versioned runner; do not add it to its 27 PASS total.",
+      "existing_original_runners": [
+        {
+          "path": "sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php",
+          "git_blob": "b0b71cc3c97caa2f10fd3a67a73fb6e18588b2ab",
+          "mode": "original unmodified runner, PHP 8.4.24, isolated exact-blob services",
+          "pass": 144,
+          "fail": 0,
+          "php_lint": "PASS",
+          "exit_code": 0
+        },
+        {
+          "path": "sif/tests/run-uc088-fraction-ingress-no-db.php",
+          "git_blob": "06c0d9eb108e48b7f2dea86cb8155b359435fd23",
+          "mode": "--pure-only original runner, PHP 8.4.24, isolated exact-blob ingress",
+          "pass": 49,
+          "fail": 0,
+          "php_lint": "PASS",
+          "exit_code": 0
+        }
+      ],
+      "total_assertions_in_versioned_runners": {
+        "new_uc016": 28,
+        "existing_uc088_worker": 144,
+        "existing_uc088_fraction_pure": 49,
+        "aggregate": 221,
+        "note": "The three runners have overlapping behaviours; aggregate is the number of assertions, not independent functional scenarios, and does not cover checkout/E2E."
+      }
     }
   },
   "implemented_behaviour": [
@@ -80,7 +107,8 @@
     "Native whole-repo PHP lint, UC016+UC088 regression suite and builder --require-complete",
     "MySQL8 locking/transactions, Redsys TEST signed callback, WEB-DEV PAY-DEV E2E",
     "Actual postcommit WEB projection, outbox SMTP, AEAT, DDL, FTP and deployment",
-    "Native full-file RedsysPackPaymentIntentService::create() with PDO fake and receiver scope, UC-015 regression suites"
+    "Native full-file RedsysPackPaymentIntentService::create() with PDO fake and receiver scope, UC-015 regression suites",
+    "The full run-uc088-fraction-ingress-no-db.php with full-checkout source+manifest checks; only the pure-only 49 cases were native"
   ],
   "ci_infrastructure": {
     "sample_run_ids": [
@@ -109,6 +137,13 @@
     "isolated_pack_confirmation_negative_after": "SifException 409 raised by exact PackBillingConfirmationPolicy PHP source, before calling CourseBillingConfirmationPolicy.",
     "isolated_pack_confirmation_php_lint": "PASS",
     "full_checkout_pack_intent_php": "NOT RUN",
-    "owner_reviewer": "UC-015/UC-088; no updates made to main"
-  }
+    "owner_reviewer": "UC-015/UC-088; no updates made to main",
+    "source_order_gate_result": {
+      "pass": 5,
+      "fail": 0,
+      "mode": "Connector-fetched exact source string positions in the PR head, no PHP execution",
+      "manifest_gate": "NOT EXECUTED"
+    }
+  },
+  "latest_code_head_before_evidence_update": "600dd9b044a322bb26e4bbe8ff7e76f768d8fa53"
 }
