@@ -1,0 +1,150 @@
+name: UC-016 GRUP funds and postcommit projection (no DB)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/GroupConfirmedReceiptFundAttributionService.php'
+      - 'sif/src/Service/GroupPaymentAllocationPlanner.php'
+      - 'sif/src/Service/GroupPaymentAllocationPayloadAdapter.php'
+      - 'sif/src/Service/SharedReceiptLegacyLedgerPolicy.php'
+      - 'sif/src/Service/SharedReceiptLegacyProjectionService.php'
+      - 'sif/src/Service/RedsysGroupPaymentIntentService.php'
+      - 'sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php'
+      - 'sif/src/Service/SharedPaymentFractionIngressBoundary.php'
+      - 'sif/src/Service/GroupBillingConfirmationPolicy.php'
+      - 'sif/src/Service/SharedSingleRecipientWorkerBoundary.php'
+      - 'sif/src/Service/RedsysPackPaymentIntentService.php'
+      - 'sif/src/Service/PackBillingConfirmationPolicy.php'
+      - 'sif/src/Service/RedsysGroupInvoiceService.php'
+      - 'sif/src/Service/SharedReceiptWorkerBridge.php'
+      - 'sif/tests/run-uc088-group-consent-boundary-no-db.php'
+      - 'sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php'
+      - 'sif/tests/run-uc088-fraction-ingress-no-db.php'
+      - 'sif/tests/uc016-predeploy-gate-negative.test.cjs'
+      - 'sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php'
+      - 'sif/tests/run-uc016-grup-postcommit-ledger-no-db.php'
+      - 'sif/tests/run-uc016-group-fiscal-source-id-no-db.php'
+      - 'sif/tests/run-uc016-group-attribution-exact-money-no-db.php'
+      - 'sif/tests/run-uc016-shared-projection-caller-no-db.php'
+      - 'sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php'
+      - 'sif/tests/run-uc016-nested-recipient-map-ingress-no-db.php'
+      - 'sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/config/pay-web-dependencies.json'
+      - 'sif/scripts/build-pay-dev-overlay.cjs'
+      - 'sif/scripts/uc016-predeploy-gate.cjs'
+      - 'web/tests/pay_domain_release_safety_test.cjs'
+      - 'web/inc/GroupedPaymentAccessToken.php'
+      - 'web/inc/GroupedPaymentLegacyCompatibility.php'
+      - 'web/inc/GroupedPaymentTokenPolicy.php'
+      - '.github/workflows/uc016-grup-funds-and-projection-no-db.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  group-funds-projection-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+          extensions: pdo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Fail-closed local UC-016 predeploy gate regressions
+        run: |
+          node --check sif/scripts/uc016-predeploy-gate.cjs
+          node --check sif/tests/uc016-predeploy-gate-negative.test.cjs
+          node sif/tests/uc016-predeploy-gate-negative.test.cjs
+      - name: Verify PAY private copy paths and release manifest (no package/DB)
+        run: |
+          node --check sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs
+          node sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs
+      - name: Native release builder safety regression (synthetic tree)
+        run: |
+          node --check web/tests/pay_domain_release_safety_test.cjs
+          node web/tests/pay_domain_release_safety_test.cjs
+      - name: Real PAY overlay strict dependency inspectors (local CI artifact only)
+        shell: bash
+        run: |
+          set -euo pipefail
+          scratch="$(mktemp -d "${RUNNER_TEMP:-/tmp}/uc016-pay-release.XXXXXXXX")"
+          trap 'rm -rf -- "$scratch"' EXIT
+          output="$scratch/overlay"
+          if ! PHP_BINARY="$(command -v php)" node sif/scripts/build-pay-dev-overlay.cjs "$output" --require-complete; then
+            echo 'UC-016 NO-GO: the complete WEB/PAY/SIF copy or PHP inspector failed' >&2
+            for report in dependency-report.json sif-code-report.json; do
+              if [ -f "$output/$report" ]; then
+                echo "$report:" >&2
+                node -e 'const fs=require("node:fs"); const x=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); console.log(JSON.stringify({code_dependencies_complete:x.code_dependencies_complete,inspector_execution_failed:x.inspector_execution_failed,inspector_exit_code:x.inspector_exit_code,error:x.error,missing_dependencies:x.missing_dependencies},null,2))' "$output/$report"
+              fi
+            done
+            exit 1
+          fi
+          node - "$output/manifest.json" <<'NODE'
+          const fs = require('node:fs');
+          const assert = require('node:assert/strict');
+          const manifest = JSON.parse(fs.readFileSync(process.argv[2], 'utf8'));
+          assert.equal(manifest.codeDependenciesComplete, true, 'Strict PHP inspectors did not certify completeness');
+          assert.deepEqual(manifest.missingRuntimeDependencies, [], 'Undelivered private PAY dependencies');
+          assert.equal(manifest.sourceWorkingTreeModified, false, 'Release build must use a clean checkout');
+          assert.equal(manifest.readyToActivate, false, 'An offline release build must not activate PAY');
+          assert.ok(typeof manifest.sourceCommit === 'string' && /^[a-f0-9]{40}$/.test(manifest.sourceCommit));
+          console.log('UC-016 strict PAY overlay complete at commit ' + manifest.sourceCommit + ' (no deploy)');
+          NODE
+      - name: Require PDO for the synthetic postcommit test
+        run: |
+          php -r 'if (!extension_loaded("PDO")) { fwrite(STDERR, "PDO unavailable\n"); exit(1); }'
+      - name: Lint exact SIF services and five UC-016 runners
+        run: |
+          set -eu
+          php -l sif/src/Service/GroupConfirmedReceiptFundAttributionService.php
+          php -l sif/src/Service/GroupPaymentAllocationPlanner.php
+          php -l sif/src/Service/GroupPaymentAllocationPayloadAdapter.php
+          php -l sif/src/Service/SharedReceiptLegacyLedgerPolicy.php
+          php -l sif/src/Service/SharedReceiptLegacyProjectionService.php
+          php -l sif/src/Service/RedsysGroupPaymentIntentService.php
+          php -l sif/src/Service/Uc130LegacyCheckoutOwnershipGuard.php
+          php -l sif/src/Service/SharedPaymentFractionIngressBoundary.php
+          php -l sif/src/Service/GroupBillingConfirmationPolicy.php
+          php -l sif/src/Service/SharedSingleRecipientWorkerBoundary.php
+          php -l sif/src/Service/RedsysPackPaymentIntentService.php
+          php -l sif/src/Service/PackBillingConfirmationPolicy.php
+          php -l sif/src/Service/RedsysGroupInvoiceService.php
+          php -l sif/src/Service/SharedReceiptWorkerBridge.php
+          php -l sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
+          php -l sif/tests/run-uc016-grup-postcommit-ledger-no-db.php
+          php -l sif/tests/run-uc016-group-fiscal-source-id-no-db.php
+          php -l sif/tests/run-uc016-group-attribution-exact-money-no-db.php
+          php -l sif/tests/run-uc016-shared-projection-caller-no-db.php
+          php -l sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php
+          php -l sif/tests/run-uc016-nested-recipient-map-ingress-no-db.php
+          php -l sif/tests/run-uc088-group-consent-boundary-no-db.php
+          php -l sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+          php -l sif/tests/run-uc088-fraction-ingress-no-db.php
+      - name: One commercial IDPAG and N enrollment allocations
+        run: php sif/tests/run-uc016-one-idpag-multiple-enrollments-no-db.php
+      - name: Confirmed CHARGE and immutable enrollment fund lots
+        run: php sif/tests/run-uc016-grup-postcommit-ledger-no-db.php
+      - name: Frozen invoice fiscal SOURCE_ID before payment allocation
+        run: php sif/tests/run-uc016-group-fiscal-source-id-no-db.php
+      - name: Exact decimal values without rounding or coercion
+        run: php sif/tests/run-uc016-group-attribution-exact-money-no-db.php
+      - name: Real postcommit projection caller with fake PDO and rollback
+        run: php sif/tests/run-uc016-shared-projection-caller-no-db.php
+      - name: GRUP UC-130 owner admission and UC-088 rejected fiscal fractions (no DB)
+        run: php sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php
+      - name: UC-088 GRUP fiscal confirmation rejects discarded recipient scopes
+        run: php sif/tests/run-uc088-group-consent-boundary-no-db.php
+      - name: UC-088 PACK and GRUP shared worker rejects recipient maps and null selectors
+        run: php sif/tests/run-uc088-worker-single-recipient-boundary-no-db.php
+      - name: UC-016 one-recipient ingress rejects deeply nested fiscal maps
+        run: php sif/tests/run-uc016-nested-recipient-map-ingress-no-db.php
+      - name: UC-088 shared ingress wiring and release inclusion (full checkout)
+        run: php sif/tests/run-uc088-fraction-ingress-no-db.php

@@ -16,8 +16,8 @@ final class NotificationMailComposer
     public function prepare(\PDO $sif, \PDO $legacy, array $row, string $documentRoot): array
     {
         $code = (string) ($row['TEMPLATE_CODE'] ?? '');
-        if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);
         if ($code === 'COURSE_CHANGE_CONFIRMED') return (new UsocCourseChangeNoticeComposer())->prepare($sif,$legacy,$row);
+        if ($code === 'RECIPIENT_SCOPED_RECEIPT_CONFIRMED') return (new RecipientScopedReceiptMailComposer())->prepare($sif, $row, $documentRoot);
         $version = (string) ($row['TEMPLATE_VERSION'] ?? '');
         if (!in_array($version, ['1', 'v1'], true)) {
             throw new \RuntimeException('Unsupported notification template version');
@@ -89,6 +89,9 @@ final class NotificationMailComposer
                 || ($payload['confirmation_scope'] ?? '') !== 'RECEIPT_ONLY'
                 || ($payload['recipient_resolution'] ?? '') !== 'LEGACY_RESP_GRUPS_IDPAG_EMAIL_HASH'
                 || (string) ($payload['uuid_payment'] ?? '') !== (string) ($row['UUID_PAYMENT'] ?? '')
+                // A group responsible is not automatically a fiscal recipient.
+                // Later generic handling attaches PDFs whenever this field exists.
+                || trim((string) ($row['UUID_FACTURA'] ?? '')) !== ''
             ) {
                 throw new \RuntimeException('Group receipt notification scope mismatch');
             }
@@ -214,6 +217,12 @@ final class NotificationMailComposer
             ) {
                 throw new \RuntimeException('Group receipt does not match confirmed bank CHARGE');
             }
+            // Confirm the immutable receipt against the actual SIF ledger.
+            // Multiple physical allocations to one invoice are allowed;
+            // missing, foreign or changed amounts fail before any SMTP.
+            (new GroupReceiptMailPolicy())->assertCommittedAllocations(
+                $sif, $uuidPayment, $receiptAmount, $allocations
+            );
         }
 
         $uuidFactura = trim((string) ($row['UUID_FACTURA'] ?? ''));

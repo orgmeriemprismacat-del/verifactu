@@ -27,6 +27,9 @@ final class RedsysPackPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
+        // Ordinary PACK cannot defer rejection of a selected recipient until
+        // after UC-130 has acquired ownership/checkout locks.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag($db,$input['idpag']??null,
             fn():array=>$this->createInternal($db,$input));
     }
@@ -46,6 +49,9 @@ final class RedsysPackPaymentIntentService
 
     private function createInternal(\PDO $db,array $input): array
     {
+        // Never collapse a nested fiscal selection into a legacy whole-PACK CHARGE.
+        // The UC088_V1 command enters through createRecipientScoped() instead.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
         if ($sourceType !== 'PACK') {
             throw SifException::validation('PACK payment intent requires source_type PACK');

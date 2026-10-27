@@ -1,0 +1,42 @@
+{
+  "id": "UC016-GROUP-RESPONSIBLE-CARDINALITY-2026-10-18",
+  "date": "2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "main_base": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "source_sha": "042e8f5c309c7fc776ab2fc744ba6c32939ed83c",
+  "unit_test_sha": "c93c0746d4c11fa8b7d763a3606eecb71af00a5f",
+  "runner_sha": "4104ee04830641d414caf00d6b93f265ff5cd00b",
+  "sif_vs_pay": "PAY already rejects multiple responsible rows. SIF now independently rejects too.",
+  "native_isolated_php": {
+    "version": "8.4.24",
+    "method": "findResponsible(PDO,int):?array",
+    "probe_cases": 3,
+    "pass": 3,
+    "fail": 0,
+    "commands": [
+      "php -l /tmp/uc016_responsible_probe.php",
+      "php /tmp/uc016_responsible_probe.php",
+      "php -n -d extension=pdo.so /tmp/uc016_responsible_probe.php"
+    ],
+    "class_reproduction": true,
+    "full_repository_test": false
+  },
+  "versioned_runner": {
+    "method_cases": 4,
+    "executed": false,
+    "requires": "sif/tests/bootstrap.php + exact test sources + PDO, no database"
+  },
+  "not_executed": [
+    "runner against complete repository checkout",
+    "real MySQL 8 uniqueness/locking",
+    "PAY/SIF HTTP HMAC and Redsys sandbox",
+    "full CI steps",
+    "SMTP/AEAT/PDF/deploy"
+  ],
+  "no_merge": true,
+  "no_flags": true,
+  "no_db_migration": true,
+  "status": "IMPLEMENTED_DRAFT_NO_GO"
+}
