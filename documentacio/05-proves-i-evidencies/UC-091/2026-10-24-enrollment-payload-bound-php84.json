@@ -1,0 +1,70 @@
+{
+  "date": "2026-10-24",
+  "pr": 1291,
+  "scope": "UC-091 commercial acceptance bound to real enrollment REQUEST_KEY+PAYLOAD_SHA256+frozen pricing and SIF verifications",
+  "source_provenance": {
+    "live_main_at_audit": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+    "UC118": "PR #1287",
+    "UC016": "PRs #1099 and #976"
+  },
+  "exact_git_blobs": {
+    "web/inc/Uc091GroupQuoteAcceptance.php": "bc56d8d89790ded31248f299a6d7468effbc789c",
+    "web/inc/Uc091GroupTierQuoteSeal.php": "537809702d1881ae692c112f253ec2ec086774c7",
+    "web/inc/Uc091GroupTierEnrollmentBridge.php": "7b6ff06ae62028b6f58995daf6380f84443be3dc",
+    "web/inc/Uc091GroupTierQuoteJournal.php": "c53f90ecdd3457cdfb576505cd835b3131bd9ac6",
+    "sif/src/Repository/Uc091FrozenGroupQuoteReader.php": "64688dfd90854c7072bd250f86708481d9bd952c",
+    "sif/src/Service/Uc091FrozenGroupQuoteContract.php": "83aa9b005e7b47d638a4cd88f86620d10d3d8c42",
+    "web/tests/uc091_group_quote_acceptance_pure.php": "f3c91f33d4d2e1800347ff73f4cacc116995bb45",
+    "sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php": "985b97bfeb3b2c1018db26d927e970ac5adc7a55",
+    "sif/tests/run-uc091-frozen-group-quote-pure.php": "44fab8d823f8516b81326a3f1914d09d13f60353",
+    "sif/tests/run-uc091-web-sif-quote-interoperability-pure.php": "acb397b177c380685afecc16b53ee8505595a27c",
+    "web/tests/uc091_legacy_open_tier_pure.php": "7c1597c4c6f4e9af4e51447dc1d3473bcbf9c15d",
+    "web/tests/uc091_group_quote_journal_fake_mysqli_no_db.php": "2f864abd7864b76e074942adec30b5d6ea85a2e6"
+  },
+  "executed": [
+    {
+      "cmd": "php web/tests/uc091_group_quote_acceptance_pure.php",
+      "passed": 24,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-frozen-group-quote-pure.php",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-web-sif-quote-interoperability-pure.php",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "cmd": "php web/tests/uc091_legacy_open_tier_pure.php",
+      "passed": 13,
+      "failed": 0
+    }
+  ],
+  "total_native_php_assertions": {
+    "passed": 101,
+    "failed": 0
+  },
+  "not_executed": [
+    "whole current WEB group journal fake mysqli PHP runner",
+    "PHP native lint of current WEB quote journal",
+    "full MySQL8 multi-connection transaction",
+    "end-to-end WEB POST/CSRF",
+    "authenticated SIF database read in hosting",
+    "Redsys charge",
+    "fiscal invoicing",
+    "FTP/deploy",
+    "DDL"
+  ],
+  "runtime": false,
+  "permissions_notice": "The HMAC/token and SHA-256 payload digest cannot alone prove a customer actually saw/accepted the offer; UC-118 must wire an authenticated explicit confirmation event; cannot use this as sole fiscal/charge authority.",
+  "interoperation": "Bridge requires server quote group_payload_sha256 matching existing WEB group_enrollment_attempts.PAYLOAD_SHA256 under lock; SIF reader independently matches it under read transaction. No application of unapproved group repricing/revision 2.",
+  "go_no_go": "NOT_COMPLETE"
+}
