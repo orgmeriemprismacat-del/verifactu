@@ -1,5 +1,8 @@
 # UC-088 — Agrupació i línies d'una factura multiconcepte
 
+> **Integració comprovada 27/10/2026:** [#1349 MERGED](https://github.com/orgmeriemprismacat-del/verifactu/pull/1349), commit `0250a89b0a23af2a9180bfdfd51030052afe4d4a`. [Conciliació de #1346 i nova verificació sobre main](22-conciliacio-pr1346-main-2026-10-27.md). SUPERADA la fotografia inferior «només local» quant a integració; hosting i desplegament continuen pendents.
+
+
 **Revisió vigent: 27/10/2026.** L'objectiu és decidir si conceptes comercials ja qualificats poden compartir document fiscal, sense deduir-ho de l'`IDPAG` ni del nombre de cobraments. **Implementació local completada** del classificador i del circuit actiu PACK/GRUP de pagaments independents per receptor, amb proves locals diferenciades de l'activació i del desplegament.
 
 - [Circuit complet, persistència, checkout, callback i recuperació](21-completitud-implementacio-2026-10-27.md).
