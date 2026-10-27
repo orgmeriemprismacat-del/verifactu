@@ -140,3 +140,18 @@ S'han traslladat els **10 punts de construcció SMTP** al `try` de notificacions
 El contracte del codi `Uc107EnrollmentBatchScope::confirmPersisted` executa `assertOwned()` i a continuació `release()` dels locks acadèmics després del COMMIT. El writer UC118 invoca `confirmPersisted($uc107LastGroupId)` **abans** del primer constructor SMTP postcommit. Per tant els 6 + 4×N missatges no mantenen els locks UC107 mentre s'envien. El test de font `web/tests/uc118_group_postcommit_smtp_contract.cjs` verifica aquests dos requisits addicionals (18/18 comprovacions estructurals). Aquest contracte és de codi, **no** una prova de concurrència amb MySQL 8.
 
 La porta PHP `groupAssertCommittedBeforeSmtp()` és ara part del runtime i precedeix els 10 punts d'enviament; la seva prova nativa sobre excerpt inert (3/3) s'ha registrat separadament de la prova del monòlit complet. **Resta NO-GO fins a validar la transacció i les notificacions de DEV.**
+
+
+## Continuació 27/10/2026 — lectura mysqli estricta per a UC118/091
+
+La revalidació de tarifa i la custòdia comercial no poden considerar `mysqli_stmt::fetch() === false` com una terminació de files. Aquesta condició indica un **error de lectura**, encara que `errno` no contingui un codi. A la candidata s'han reforçat tres nivells:
+
+- `Uc091GroupTierQuoteJournal`: comprovació explícita d'una sola fila vàlida i EOF net de `performance_schema`, de `group_enrollment_attempts` i de la revisió UC091; les consultes singulars duen `LIMIT 2 FOR UPDATE` per detectar ambigüitat. El bloqueig de participants només accepta files amb `fetch() === true`, acaba amb `fetch() === null` i `errno === 0`, i limita el recorregut WEB/UC107 a 500.
+- `Uc091GroupTierQuoteReader`: el rellotge de servidor, l'estat transaccional, l'edició publicada i tots els trams `CURS/MES` han de retornar lectures **completes i sense errors**. No es pot calcular cap `rule_hash` immutable sobre una lectura parcial.
+- `Uc118GroupCurrentPriceGuard`: la lectura del curs, preu base i tram vigent sota el lock de COMMIT només pot retornar si el final és `null` i `errno = 0`. Un `false` amb errno=0 es rebutja per seguretat.
+
+S'han corregit les fixtures fake-`mysqli` antigues que simulaven erròniament EOF amb `false` i pressupostaven l'esquema antic del curs (sense `HORES`) o tram (sense `CURS/MES`). Els dos tests extensos de custòdia UC091 també creen ara el `rule_hash` comercial amb `course=G01`, `edition=10` i `hours=30`, tal com fa el lector real. Nova regressió `web/tests/uc091_group_journal_strict_fetch_fake_mysqli_no_db.php`: files absents, duplicades, incorrectes, `fetch` false amb errno 0 i 2013, `null` amb error, error de `bind_result`, membres incomplets i quantitats diferents. El native gate ja inclou **tres tests de journal amb `php -n`** i el nou contracte Node.
+
+**Validació feta:** 376/376 assercions estructurals V8 en sis contractes independents, sobre SHA exactes dels blobs de la branca; parse V8 del script de gate, PASS. **NO s'han executat aquests nous tests PHP en un checkout natiu**, ni s'ha validat MySQL8. L'evidència amb SHA, tipus de test i pendents es troba a `documentacio/05-proves-i-evidencies/UC-118/2026-10-27-strict-mysqli-read-proof.json`. La CI remota segueix sense capacitat de reportar passos; no s'infereix cap PASS natiu.
+
+**Estat:** DRAFT, **NO-GO** per a DEV fins al gate PHP/Node natiu, migració HMAC/UC091, prova MySQL amb concurrència, reconciliació final de main i proves HTTP/SMTP/PAY/SIF. Sense merge, DDL, FTP, activació, SMTP real o cobraments.
