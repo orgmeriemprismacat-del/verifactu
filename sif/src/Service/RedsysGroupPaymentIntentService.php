@@ -145,8 +145,18 @@ final class RedsysGroupPaymentIntentService
         }
 
         $ownsTransaction = !$sifDb->inTransaction();
+        $uc091Savepoint = null;
         if ($ownsTransaction) {
-            $sifDb->beginTransaction();
+            if (!$sifDb->beginTransaction()) {
+                throw SifException::unavailable('Group SIF transaction could not be started');
+            }
+        } elseif ($uc091Enabled) {
+            // Preserve the caller's earlier work, but never leave an
+            // unverified UC091 stage available for an accidental outer COMMIT.
+            $uc091Savepoint = 'uc091_group_' . bin2hex(random_bytes(8));
+            if ($sifDb->exec('SAVEPOINT ' . $uc091Savepoint) === false) {
+                throw SifException::unavailable('UC091 transaction savepoint is unavailable');
+            }
         }
 
         try {
@@ -295,6 +305,13 @@ final class RedsysGroupPaymentIntentService
 
             $eventSourceId = 'IDPAG:' . $idpag
                 . '|PAID_BEFORE:' . $paidBeforeCents;
+            if ($uc091Enabled) {
+                // Last immutable snapshot boundary, for BOTH new and reused
+                // bank orders. A fraction is not the full commercial price.
+                (new GroupIntentSnapshotValidator())->validate(
+                    $snapshot, $idpag, $eventSourceId, $requestedAmount
+                );
+            }
 
             $unnotified = $this->intentRecords->findUnnotifiedBySource(
                 $sifDb,
@@ -335,19 +352,20 @@ final class RedsysGroupPaymentIntentService
                     $terminal,
                     $snapshot
                 );
-                if ($ownsTransaction) {
-                    $sifDb->commit();
-                }
-
-                return $result + $this->summary(
-                    $uuidOperation,
-                    $idpag,
-                    $requestedAmount,
-                    $totalCents,
-                    $paidBeforeCents,
-                    $pendingBeforeCents,
+                $summary = $this->summary(
+                    $uuidOperation, $idpag, $requestedAmount, $totalCents,
+                    $paidBeforeCents, $pendingBeforeCents,
                     (array) ($invoicePayload['billing'] ?? [])
                 );
+                if ($ownsTransaction && !$sifDb->commit()) {
+                    throw SifException::unavailable('Group SIF COMMIT was not confirmed; reconcile before retry');
+                }
+                if ($uc091Savepoint !== null
+                    && $sifDb->exec('RELEASE SAVEPOINT ' . $uc091Savepoint) === false) {
+                    throw SifException::unavailable('UC091 transaction savepoint could not be released');
+                }
+
+                return $result + $summary;
             }
 
             if ($this->intentRecords->hasValidatedNotificationForSource(
@@ -390,30 +408,39 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
-            if ($ownsTransaction) {
-                $sifDb->commit();
-            }
-
-            return $result + $this->summary(
-                $uuidOperation,
-                $idpag,
-                $requestedAmount,
-                $totalCents,
-                $paidBeforeCents,
-                $pendingBeforeCents,
+            $summary = $this->summary(
+                $uuidOperation, $idpag, $requestedAmount, $totalCents,
+                $paidBeforeCents, $pendingBeforeCents,
                 (array) ($invoicePayload['billing'] ?? [])
             );
+            if ($ownsTransaction && !$sifDb->commit()) {
+                throw SifException::unavailable('Group SIF COMMIT was not confirmed; reconcile before retry');
+            }
+            if ($uc091Savepoint !== null
+                && $sifDb->exec('RELEASE SAVEPOINT ' . $uc091Savepoint) === false) {
+                throw SifException::unavailable('UC091 transaction savepoint could not be released');
+            }
+
+            return $result + $summary;
         } catch (\Throwable $exception) {
             if ($ownsTransaction && $sifDb->inTransaction()) {
-                $sifDb->rollBack();
+                if (!$sifDb->rollBack()) {
+                    throw SifException::unavailable('Group SIF rollback was not confirmed; manual reconciliation required');
+                }
+            } elseif ($uc091Savepoint !== null && $sifDb->inTransaction()) {
+                if ($sifDb->exec('ROLLBACK TO SAVEPOINT ' . $uc091Savepoint) === false
+                    || $sifDb->exec('RELEASE SAVEPOINT ' . $uc091Savepoint) === false) {
+                    throw SifException::unavailable('UC091 stage rollback failed; enclosing transaction must be rolled back');
+                }
             }
             throw $exception;
         }
         } finally {
-            // Caller-owned WEB RR transactions (including UC-130) are never
-            // committed or rolled back here. Only close our own read snapshot.
-            if ($ownsWebRead && $legacyDb->inTransaction()) {
-                $legacyDb->rollBack();
+            // The WEB-side read transaction is independent: it never writes
+            // or commits academic rows, and cannot make two DBs atomic.
+            // SIF decides rollback/commit for its own staged operations.
+            if ($ownsWebRead && $legacyDb->inTransaction() && !$legacyDb->rollBack()) {
+                throw SifException::unavailable('UC091 WEB read transaction cleanup failed; reconcile response');
             }
         }
     }
