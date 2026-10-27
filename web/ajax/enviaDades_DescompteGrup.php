@@ -121,6 +121,10 @@ try {
         && $error->getMessage() === 'GRUP requereix almenys tres participants') {
         http_response_code(422);
         echo 'Error: el grup requereix almenys tres participants';
+    } elseif ($error instanceof InvalidArgumentException
+        && $error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') {
+        http_response_code(422);
+        echo 'Error: el grup no pot superar 2000 participants';
     } elseif ($error instanceof DomainException
         && in_array($error->getMessage(), array(
             'UC118_GROUP_OFFER_STALE',
