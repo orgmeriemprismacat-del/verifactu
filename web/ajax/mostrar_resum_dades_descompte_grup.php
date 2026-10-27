@@ -63,6 +63,14 @@ try {
     } finally {
         $quoteDb->desconectarBD();
     }
+    // The legacy renderer displays $_GET['dates'], which can be outdated
+    // even if the verified academic edition has changed. Replace that exact
+    // visible dates line BEFORE issuing the GET bearer so users accept what
+    // WEB actually read from curs, not arbitrary browser-provided text.
+    require_once __DIR__ . '/../inc/Uc118GroupSummaryHtml.php';
+    $mostrar = Uc118GroupSummaryHtml::withAuthoritativeAcademicDates(
+        $mostrar, $_GET['dates'], $uc118Academic
+    );
     // UC091 HMAC bound to the real GET; the final enrollment hash does not exist yet.
     $uc091Token = Uc118Uc091GroupHandoff::present(
         $_SESSION, $quoteContext, $uc091ServerQuote, session_id(), time()
