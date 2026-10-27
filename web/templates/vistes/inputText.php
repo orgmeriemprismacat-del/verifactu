@@ -1,7 +1,7 @@
 <?php
 
    $textMaxLenght = '';
-   if ( $id == 'fraccionat' ) $textMaxLenght = " maxlength='6'";
+   if (($id ?? null) === 'fraccionat') $textMaxLenght = " maxlength='6'";
 
    $input ="<div class='form-group field-wrap position-relative p-1 w-100'>
       <label>

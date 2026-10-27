@@ -1,0 +1,73 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-17",
+  "kind": "STATIC_READONLY_GITHUB_TREE_AND_SOURCE_VERIFICATION",
+  "baseline_main": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "candidate_inspected": "bb1d17f7f03587c2a3ccfecd24e05acdcb39fd01",
+  "source_heads": {
+    "UC015_PR1006": "158c7b01186dd095cd8cab6fae2ff06d7f2741c9",
+    "UC016_PR1051": "fbb3cb753d50af5eaabb5178d861399e1e628e77",
+    "UC016_PR1078": "bd599284b7afc9398840087c688266c7e233ce80",
+    "mail_PR1017": "3ae9ff4e3689fe8f97bdbf068f701740d552077b",
+    "bank_GRUP_PR976": "a9016ff0b36c77567936f16b18006b9ff04341a5",
+    "F01_PR856": "622a653e53f15e000f0f438577165c8aa4d9c9ab"
+  },
+  "source_explanations": [
+    "Ten primary GRUP core files in PR976 are byte-identical to main; not re-promoted.",
+    "PR1051 WEB scope/callback owner promoted; shared checkout combined with PACK return additions from PR1006 without legacy time() order.",
+    "NotificationMailComposer main only had 2 additive PR1017 hunks: UUID_FACTURA denial and exact persisted-allocations guard; canonical worker unchanged.",
+    "PR856 only additive fail-closed recipient-map guards and their tests were copied; no multi-recipient executor or flag.",
+    "Unreviewed historical UC015 dossiers and old evidence remain in PR1006, not promoted; consolidated UC016 dossier is authoritative only for this branch."
+  ],
+  "statics": {
+    "source_contract_assertions": 34,
+    "pass": 34,
+    "fail": 0,
+    "runtime_execution": false
+  },
+  "release_tree": {
+    "sif_tree_files": 1864,
+    "web_tree_files": 1043,
+    "sif": {
+      "declared": 913,
+      "unique": 913,
+      "present": 913,
+      "missing": []
+    },
+    "web": {
+      "declared": 124,
+      "unique": 124,
+      "present": 124,
+      "missing": []
+    },
+    "web_runtime": {
+      "declared": 653,
+      "unique": 653,
+      "present": 653,
+      "missing": []
+    },
+    "pay_private_web_dependencies": {
+      "declared": 77,
+      "unique": 77,
+      "present": 77,
+      "missing": []
+    }
+  },
+  "critical_blobs": {
+    "web/pagina_efectuar_pagament_grup_automatic.php": "79d347da8e9c9a1e7b0c815b837046f55353836c",
+    "sif/src/Service/NotificationMailComposer.php": "f70b60915bf86fadad55d50eb6c55b0c5ff739db",
+    "sif/src/Service/GroupReceiptMailPolicy.php": "4aee196c70728b3952a45e67ae83afeccdebe0b2",
+    "sif/src/Service/RedsysGroupPaymentIntentService.php": "74e7e2d9709b99be9e47fca4be9a15d8fdc29de1",
+    "sif/config/pay-domain-deployment.json": "f1c42a37a2981250e5cb0d51c97e933c3223396e"
+  },
+  "not_executed": [
+    "native Node 22 offline checker from a full checkout",
+    "PHP 8.4 lint and real full-source tests of consolidated page/composer/policies",
+    "full PAY builder with --require-complete",
+    "actual MySQL 8 (single or two sessions), audit of legacy data and worker race",
+    "Redsys TEST callbacks/HMAC, SMTP sink, PDF/QR/AEAT, browser and HTTP",
+    "DEV/PRE/PROD runtime flags, deployment, FTP and database migrations"
+  ],
+  "go_status": "NOT GO; branch code consolidated only, no merge or deployment and fiscal multi-recipient remains fail-closed",
+  "test_instruction": "node sif/tests/uc016_shared_consolidation_contract.test.cjs"
+}

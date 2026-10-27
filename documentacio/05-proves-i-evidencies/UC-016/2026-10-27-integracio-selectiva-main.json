@@ -1,0 +1,50 @@
+{
+  "date": "2026-10-27",
+  "use_case": "UC-016 base",
+  "type": "structural_git_reconciliation_not_test_run",
+  "baseline_sha": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "main_pre_merge_sha": "5520b7068aa463cd9082d84aad70c413f9fd37e2",
+  "candidate_sha": "f08e1d72ec649066f18cc37935db5a17fc0d6e27",
+  "source_pull_requests": [
+    1350,
+    1367,
+    1372
+  ],
+  "already_merged_dependencies": [
+    1380,
+    1382
+  ],
+  "compared_union_paths": 375,
+  "same_as_main": 78,
+  "exact_candidate_blob_on_unchanged_main": 286,
+  "divergent_paths": 11,
+  "content_merges": [
+    "sif/config/pay-domain-deployment.json",
+    "sif/scripts/build-pay-dev-overlay.cjs",
+    "sif/src/Service/NotificationMailComposer.php",
+    "scripts/uc118-uc091-native-gate.cjs"
+  ],
+  "kept_main_on_divergence": [
+    "sif/config/pay-web-dependencies.json",
+    "scripts/uc091-sif-native-gate.cjs",
+    "web/tests/uc118_group_html_rendering_wiring_test.cjs",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs",
+    "web/tests/uc118_group_presented_quote_gate_pure.php",
+    "web/tests/uc118_group_summary_html_escaping_pure.php",
+    "web/tests/uc118_uc091_handoff_pure.php"
+  ],
+  "manifest_after_union": {
+    "sifFiles": 1291,
+    "webFiles": 141,
+    "webRuntimeFiles": 750
+  },
+  "native_tests_executed": false,
+  "builder_executed": false,
+  "mysql_executed": false,
+  "redsys_executed": false,
+  "flags_changed": false,
+  "migrations_executed": false,
+  "deploy_executed": false,
+  "qa_issue": 1381,
+  "merge_status": "to_be_verified_from_github"
+}

@@ -1,0 +1,92 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-24",
+  "baseline_pr": "#1099",
+  "baseline_sha": "4025d69a7c8fe0fdeb737904fc9d1902a61a5684",
+  "subject": "Group postcommit ledger verification for three member enrollments under one commercial operation and one previously issued fiscal invoice",
+  "source_blobs": {
+    "sif/tests/run-uc016-grup-postcommit-ledger-no-db.php": "0e7cd7a97c5cfb37317c665e0c11b006d29a1881",
+    "sif/src/Service/SharedReceiptLegacyLedgerPolicy.php": "779eed96bd87e5df9c6475197eecce4a095f9652",
+    "sif/src/Service/GroupPaymentAllocationPlanner.php": "f68b507afe64b0cf991944999ed808514d5600b1",
+    "sif/src/Service/GroupPaymentAllocationPayloadAdapter.php": "85d117d15a24e45e1cc87167eb637b0eab568d84",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "runtime": "PHP 8.4.24 CLI; exact Git blobs in isolated equivalent PSR-4 autoload fixture, no full production bootstrap",
+  "executed": [
+    {
+      "command": "php -l tests/run-uc016-grup-postcommit-ledger-no-db.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l src/Service/SharedReceiptLegacyLedgerPolicy.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -n -l tests/run-uc016-grup-postcommit-ledger-no-db.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -n -l src/Service/SharedReceiptLegacyLedgerPolicy.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php tests/run-uc016-grup-postcommit-ledger-no-db.php",
+      "pass": 12,
+      "fail": 0
+    },
+    {
+      "command": "php -n tests/run-uc016-grup-postcommit-ledger-no-db.php",
+      "pass": 12,
+      "fail": 0
+    }
+  ],
+  "fixture": {
+    "commercial_operation_uuid": "00000000-0000-4000-8000-000000001501",
+    "fiscal_invoice_uuid": "00000000-0000-4000-8000-000000001500",
+    "inscription_ids": [
+      701,
+      702,
+      703
+    ],
+    "each_due": "100.00 EUR",
+    "paid_receipts": [
+      "80.00",
+      "120.00",
+      "100.00"
+    ],
+    "total": "300.00",
+    "verified_fund_lots": 4,
+    "confirmed_charges": 3
+  },
+  "checked": [
+    "all three receipt amounts exactly reconcile to the invoice and enrollment fund lots",
+    "after first receipt, only 80.00 EUR attributed to enrollment 701; other enrollments remain unpaid",
+    "missing last fund lot causes conflict",
+    "duplicate fund lot causes conflict",
+    "foreign inscription/source ID causes conflict",
+    "missing immutable owner proof causes conflict",
+    "other commercial operation causes conflict",
+    "partial global payment allocation causes conflict",
+    "unconfirmed payment causes conflict",
+    "foreign invoice lot causes conflict",
+    "missing required CHARGE causes conflict",
+    "overpaid enrollment cannot be compensated with another participant's unpaid balance"
+  ],
+  "limitations": [
+    "pure ledger policy tests trust synthetic locked-data fixtures; no PDO transaction or database queries executed",
+    "IDPAG association is validated by the real caller SharedReceiptLegacyProjectionService but is not an input to this pure policy",
+    "the test does not prove payment intent creation, F1 emission, DS_ORDER uniqueness or bank-side idempotency",
+    "no WEB database UPDATE, real recovery, cross-database journal, outbox, SMTP, PDFs, AEAT or E2E execution",
+    "no GitHub Actions checks inferred"
+  ],
+  "state": "PASS_PURE_ONLY_NOT_UC_COMPLETE",
+  "prohibited_actions_not_performed": [
+    "merge",
+    "production",
+    "FTP",
+    "SQL migration",
+    "feature flag activation",
+    "Redsys charge",
+    "SMTP delivery"
+  ]
+}

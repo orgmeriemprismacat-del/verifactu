@@ -228,6 +228,11 @@ final class NotificationMailComposer
             ) {
                 throw new \RuntimeException('Group receipt does not match confirmed bank CHARGE');
             }
+            // Verify the committed fiscal allocations before the email can leave PAY.
+            // One receipt may cover several lines of the same immutable invoice.
+            (new GroupReceiptMailPolicy())->assertCommittedAllocations(
+                $sif, $uuidPayment, $receiptAmount, $allocations
+            );
         }
 
         $uuidFactura = trim((string) ($row['UUID_FACTURA'] ?? ''));

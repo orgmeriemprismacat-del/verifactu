@@ -90,6 +90,7 @@ const nodePureRunners = [
   'web/tests/uc118_group_submission_singleflight_contract.cjs',
   'web/tests/uc118_group_locked_price_wiring_test.cjs',
   'web/tests/uc118_group_html_rendering_wiring_test.cjs',
+  'web/tests/uc016_uc118_academic_quote_roundtrip_contract.cjs',
 ];
 const jobs = [
   ...phpSources.map(file => ({type:'PHP_LINT',bin:'php',args:['-l',file],file})),

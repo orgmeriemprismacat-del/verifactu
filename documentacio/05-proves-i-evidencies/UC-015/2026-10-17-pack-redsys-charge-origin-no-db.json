@@ -1,0 +1,92 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-17",
+  "defect_id": "UC015-REDSYS-CHARGE-ORIGIN-01",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr_number": 1006,
+  "pr_base_head": "ed5560cd13adf29d67f363ad6429cfe8f54dba02",
+  "main_reference_sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+  "producer_reference": "sif/src/Service/InvoiceService.php::settleSharedConfirmedReceipt() replay requires METODE=REDSYS, SOURCE_CHANNEL=REDSYS, PROVIDER_REF=DS_ORDER",
+  "source_blobs": {
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "57e74323d3ce357674d49185e3733a654a39feb1",
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "228e4e4f0793ddac5eef9ff0c8a49aef0f88059d",
+    "sif/tests/run-uc015-pack-return-no-db.php": "c2c40afa3c2399a9f210a6ff1fa09b12682378d0",
+    "sif/tests/run-uc015-pack-status-service-no-db.php": "83b3d7716de7c365c8f53b615c0b1bef6bc5ada2"
+  },
+  "baseline": {
+    "policy_blob": "629757ed7d4c53db02538e5ae2bd218180b7dd47",
+    "service_blob": "dcb7516c9461234c25c0800d950bfc33c89f0220",
+    "negative_policy_reproduced": "FAIL expected: Expected REVIEW got CONFIRMED for case 89",
+    "negative_service_reproduced": "FAIL expected: receipt SELECT includes the authoritative Redsys payment origin"
+  },
+  "native_local_results": [
+    {
+      "path": "sif/tests/run-uc015-pack-return-no-db.php",
+      "passed": 94,
+      "total": 94
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-status-service-no-db.php",
+      "passed": 49,
+      "total": 49,
+      "notes": "fake PDO and repositories"
+    },
+    {
+      "path": "web/tests/uc015_pack_return_browser_test.cjs",
+      "passed": 30,
+      "total": 30
+    },
+    {
+      "path": "sif/tests/run-pay-web-dependencies-parser-test.php",
+      "passed": 16,
+      "total": 16
+    },
+    {
+      "path": "sif/tests/run-uc015-pack-release-no-db.cjs",
+      "passed": 15,
+      "total": 15
+    }
+  ],
+  "local_runtime": {
+    "php": "8.4.24",
+    "node": "22.16.0"
+  },
+  "total_passed": 204,
+  "total_failed": 0,
+  "other_exact_blobs": {
+    "web/tests/uc015_pack_return_browser_test.cjs": "dee32da38c2074a325906c25c11485f8bccced58",
+    "web/js1619773569/pay-pack-return.js": "375893ab520d45c1d7c141db16779ebc4b2c89ed",
+    "sif/tests/run-pay-web-dependencies-parser-test.php": "fc44d497f5e3e19b568a49c06c7aeedff66139b8",
+    "sif/tests/run-uc015-pack-release-no-db.cjs": "2257751d79987875cb4c09176270c7445a2423ed"
+  },
+  "executed_tests_scope": "actual versioned test runners in isolated filesystem with fake PDO; no real DB/bank/network",
+  "syntax_checks": [
+    "php -l four PHP files PASS",
+    "node --check browser and release JS PASS"
+  ],
+  "not_executed": [
+    "full repository suite",
+    "GitHub Actions with runner steps",
+    "real MySQL8",
+    "Redsys sandbox/signed callback",
+    "concurrent workers",
+    "SMTP/outbox",
+    "PDF/QR/AEAT",
+    "real hosting/browser",
+    "DEV/PRE/PROD"
+  ],
+  "constraints": {
+    "merge": false,
+    "deploy": false,
+    "ddl": false,
+    "ftp": false,
+    "flags": false,
+    "payments": false
+  },
+  "go": "NO_GO",
+  "remaining": [
+    "multi-recipient fiscal emitter #856/#778/#679",
+    "SIF manifest 3 PACK paths owner #976",
+    "environment/migrations and end-to-end"
+  ]
+}

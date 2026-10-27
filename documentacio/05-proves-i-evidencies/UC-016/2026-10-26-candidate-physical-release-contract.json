@@ -1,0 +1,110 @@
+{
+  "use_case": "UC-016",
+  "date": "2026-10-26",
+  "branch": "integration/uc016-guards-release-combined-20261026",
+  "pr": 1334,
+  "source_head": "258bddf039720e181698321ff718ebe6c19a06a8",
+  "github_exact_tree": {
+    "sif": "d94dc028992bd577599670425cce3c02e3391bc0",
+    "web": "96b38ec2fd2f34080775a0efcf8160dfc294edc8",
+    "truncated": false
+  },
+  "sources": {
+    "pay-domain-deployment.json": "be27092c1b21f814cbf1f8be94696b2e3a835d0a",
+    "pay-web-dependencies.json": "0cf84fbb293dddacdcb8aa50c91283525277609d",
+    "build-pay-dev-overlay.cjs": "3a1e3600a1255e8c15e098b45fd418e90372f3d2",
+    "run-uc016-release-private-dependency-parity-no-db.cjs": "5c7a262940dd19647a7b4b5556fc36a14c4711db"
+  },
+  "manifest_counts": {
+    "sifFiles": 1076,
+    "webFiles": 128,
+    "webRuntimeFiles": 687
+  },
+  "manifest_presence_check": {
+    "status": "PASS_STATIC_GITHUB_TREE",
+    "sif_missing": 0,
+    "web_missing": 0,
+    "webRuntime_missing": 0,
+    "undeclared_php_sql_runtime_in_sif_src_public_api_migrations": 0,
+    "duplicates_within_each_list": 0,
+    "webFiles_webRuntimeFiles_overlap": 0
+  },
+  "private_pay_dependency_contract": {
+    "dependencies": 84,
+    "all_sources_exist_in_web_tree": true,
+    "uncovered_by_webFiles_webRuntimeFiles_or_builder_explicit_return_paths": 0,
+    "duplicate_default_private_destinations": 0,
+    "fixed_three_missing_deps": [
+      "inc/GroupedPaymentAccessToken.php",
+      "inc/GroupedPaymentLegacyCompatibility.php",
+      "inc/GroupedPaymentTokenPolicy.php"
+    ],
+    "deduplicated_path": "inc/PrismaPayUrls.php",
+    "deduplicated_path_still_present_in": "webFiles"
+  },
+  "read_only_node_test": {
+    "path": "sif/tests/run-uc016-release-private-dependency-parity-no-db.cjs",
+    "status": "PASS_IN_V8_SYNTHETIC_GIT_TREE; NOT_EXECUTED_NATIVE_NODE",
+    "syntax_parse_of_fetched_exact_blob": "PASS_STATIC_PARSE",
+    "claims": "Checks duplicate copy targets, manifest/dependency completeness, physical paths, and SIF PHP/SQL inventory.",
+    "workflow_updated": "uc016-grup-funds-and-projection-no-db.yml",
+    "v8_fake_filesystem_execution": {
+      "status": "PASS",
+      "passed": 6,
+      "failed": 0,
+      "exit_code": 0,
+      "method": "Exact byte-identical Git source parsed/executed in V8 with simulated fs derived from complete, nontruncated SIF and WEB Git trees; require(path,fs,assert) substituted; NOT an actual Node CLI against cloned checkout",
+      "tested_source_blob": "5c7a262940dd19647a7b4b5556fc36a14c4711db"
+    },
+    "negative_controls": {
+      "status": "PASS_EXPECTED_FAILURE",
+      "method": "Exact Git source executed in V8 with Git tree-derived simulated fs and mutated manifest/filesystem; NOT native Node checkout",
+      "checks": [
+        {
+          "scenario": "GroupedPaymentTokenPolicy.php omitted from webRuntimeFiles",
+          "exit_code": 1,
+          "detected": true,
+          "failed_checks": 2
+        },
+        {
+          "scenario": "PrismaPayUrls.php duplicated between webFiles and webRuntimeFiles",
+          "exit_code": 1,
+          "detected": true,
+          "failed_checks": 2
+        },
+        {
+          "scenario": "GroupedPaymentAccessToken.php declared but missing from source tree",
+          "exit_code": 1,
+          "detected": true,
+          "failed_checks": 1
+        },
+        {
+          "scenario": "GroupConfirmedReceiptFundAttributionService.php present but undeclared from sifFiles",
+          "exit_code": 1,
+          "detected": true,
+          "failed_checks": 1
+        }
+      ],
+      "baseline": {
+        "exit_code": 0,
+        "passed": 6,
+        "failed": 0
+      },
+      "controls_detected": 4,
+      "controls_total": 4
+    }
+  },
+  "not_executed": [
+    "Complete node release gate in checkout",
+    "build-pay-dev-overlay.cjs --require-complete",
+    "PHP dependency inspectors on generated output",
+    "PHP full projector runner 15 scenarios",
+    "Real MySQL",
+    "Redsys bank",
+    "SMTP",
+    "AEAT",
+    "DEV E2E"
+  ],
+  "side_effects": "No merge, DDL, flags, FTP, deployment or bank transactions",
+  "acceptance": "CODE_INTEGRATION_CANDIDATE_ONLY_NO_ENV_GO"
+}
