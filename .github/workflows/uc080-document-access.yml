@@ -44,6 +44,7 @@ jobs:
           php -l sif/tests/run-uc080-document-access-no-db.php
           php -l sif/tests/run-uc080-hmac-claim-no-db.php
           php -l sif/tests/run-uc080-real-hmac-no-db.php
+          php -l sif/tests/run-uc080-signed-denial-http-no-db.php
           php -l sif/tests/run-uc080-http-errors-no-db.php
           php -l sif/tests/run-uc080-unresolved-attempt-http-no-db.php
           php -l sif/src/Repository/SifAuditEventRepository.php
@@ -57,6 +58,8 @@ jobs:
         run: php sif/tests/run-uc080-http-errors-no-db.php
       - name: Unresolved document access uses existing audit journal (loopback, fake PDO)
         run: php sif/tests/run-uc080-unresolved-attempt-http-no-db.php
+      - name: Signed HTTP HMAC, scope and transversal audit (127.0.0.1 and fake PDO)
+        run: php sif/tests/run-uc080-signed-denial-http-no-db.php
       - name: Release manifest contains every required UC-080 production boundary
         run: |
           node - <<'NODE'
