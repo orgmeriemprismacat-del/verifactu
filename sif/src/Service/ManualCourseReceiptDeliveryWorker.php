@@ -92,8 +92,16 @@ final class ManualCourseReceiptDeliveryWorker
         try {
             // Detect changes between prepare and the exclusive delivery claim.
             $afterClaim = $this->load($sif, $uuidNotification);
-            if (!is_array($afterClaim) || ($afterClaim['STATUS'] ?? null) !== 'SENDING') {
-                throw new \RuntimeException('Manual receipt outbox changed after claim');
+            // A missing/terminal row may already have been reconciled by a
+            // different operator. Preserve that actor's state: never try to
+            // mark it FAILED and never dispatch SMTP from a stale claim.
+            if (!is_array($afterClaim) || !self::stillClaimedForDispatch($afterClaim)) {
+                return [
+                    'uuid_notification' => $uuidNotification,
+                    'status' => 'REVIEW_REQUIRED',
+                    'reason' => 'POSTCLAIM_STATUS_CHANGED',
+                    'sent' => false,
+                ];
             }
             // These identity columns must be byte-identical. PAYLOAD_JSON
             // is deliberately not compared as raw text: a JSON object's
@@ -142,6 +150,15 @@ final class ManualCourseReceiptDeliveryWorker
             // SMTP acceptance cannot be rolled back; do not send a second email.
             return ['uuid_notification' => $uuidNotification, 'status' => 'ACCEPTED_UNRECORDED_REVIEW', 'sent' => true];
         }
+    }
+
+    /**
+     * A committed claim is deliverable only while the original row remains
+     * SENDING. Other states belong to inspection/reconciliation, not SMTP.
+     */
+    private static function stillClaimedForDispatch(array $row): bool
+    {
+        return ($row['STATUS'] ?? null) === 'SENDING';
     }
 
     private function load(PDO $db, string $uuid): ?array
