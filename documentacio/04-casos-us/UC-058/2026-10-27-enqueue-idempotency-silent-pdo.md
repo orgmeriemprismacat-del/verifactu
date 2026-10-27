@@ -12,7 +12,7 @@ Els camps requerits acceptaven cadenes només d'espais abans de normalitzar-se, 
 
 ## Implementació aplicada a la candidata
 
-- `findByIdempotencyKey()` comprova `PDOStatement`, `execute() === true` i, si `fetch() === false`, només tracta la fila com absent quan no hi ha error SQLSTATE (`00000` o cap codi). Un error de fetch no és absència.
+- `findByIdempotencyKey()` comprova `PDOStatement`, `execute() === true` i, si `fetch() === false`, només tracta la fila com absent quan no hi ha error SQLSTATE (`00000`, `02000` o cap codi). Un error de fetch no és absència.
 - `enqueue()` comprova el `prepare`, `execute` i `rowCount() === 1` de l'`INSERT`. La fallada silenciosa només es tracta com a duplicat si el codi SQLSTATE és **23000**, es pot rellegir la clau i **tots els camps del missatge coincideixen**. Una altra fallada no genera un fals `CREATED`.
 - Després de crear el registre, es torna a llegir i es comproven els camps congelats, la clau i el mateix `UUID_NOTIFICATION`; no es pot retornar un `idempotency_reused=false` sobre un altre missatge.
 - La normalització dels identificadors obligatoris rebutja valors buits. No es canvien camps fiscals, DDL, plantilles, política de reintents, destinatari ni contingut de les notificacions.
@@ -21,10 +21,10 @@ Els camps requerits acceptaven cadenes només d'espais abans de normalitzar-se, 
 
 ## Proves natives acotades
 
-`SIF_ENV=local php sif/tests/run-uc058-outbox-enqueue-idempotency-no-db.php` — **24 PASS / 0 FAIL**, PHP 8.4.24, sobre la classe `NotificationOutboxRepository` real i les dependències amb blobs idèntics a GitHub, reconstruïts localment; PDO/Statement sintètics, **sense MySQL ni SMTP**. Inclou fallades de `prepare/execute/fetch`, `INSERT` silenciós, zero/múltiples files, lectura posterior absent/divergent, UUID diferent, duplicat reutilitzable, contradiccions i cinc camps requerits només amb espais; dos controls de persistència UC-111.
+`SIF_ENV=local php sif/tests/run-uc058-outbox-enqueue-idempotency-no-db.php` — **25 PASS / 0 FAIL**, PHP 8.4.24, sobre la classe `NotificationOutboxRepository` real i les dependències amb blobs idèntics a GitHub, reconstruïts localment; PDO/Statement sintètics, **sense MySQL ni SMTP**. Inclou fallades de `prepare/execute/fetch`, `INSERT` silenciós, zero/múltiples files, lectura posterior absent/divergent, UUID diferent, duplicat reutilitzable, contradiccions i cinc camps requerits només amb espais; dos controls de persistència UC-111.
 
 - Lint PHP dels cinc fitxers del subconjunt: **PASS**.
-- **5 mutacions negatives** (retirar ACK de consulta, ometre error `INSERT=false`, saltar comprovació del missatge creat, acceptar claus en blanc i ignorar error del `fetch`): totes **detectades** pel runner, i el test torna a passar un cop restaurada la font.
+- **5 mutacions negatives** (retirar ACK de consulta, ometre error `INSERT=false`, saltar comprovació del missatge creat, acceptar claus en blanc i ignorar error del `fetch`): totes **detectades** pel runner, i el test torna a passar un cop restaurada la font. També es prova un resultat `fetch=false` amb SQLSTATE estàndard `02000` (sense dades) que no és un error.
 - Hashes exactes i comandes: [evidència JSON](../../05-proves-i-evidencies/UC-058/2026-10-27-enqueue-idempotency-native-php84.json).
 - Registre incorporat al gate `php sif/tests/run-uc058-implementation-offline.php`: **20 suites preparades**, però **no** s'ha executat el gate complet en un checkout íntegre.
 
