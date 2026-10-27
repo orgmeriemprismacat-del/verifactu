@@ -26,6 +26,13 @@ final class InvoiceDocumentAccessService
             throw SifException::validation('Invalid document id');
         }
 
+        // InvoiceReadRepository uses multiple SELECTs. Without strict PDO
+        // exceptions, a silently failed SELECT could masquerade as a missing
+        // invoice or an empty relation set and yield an incorrect decision.
+        if ($this->db->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION) {
+            throw SifException::unavailable('Document access requires strict SQL errors');
+        }
+
         // A successful INSERT inside a caller-owned transaction could later
         // be rolled back after bytes have escaped. UC-080 must never report
         // an audited delivery unless its journal is independently durable.
