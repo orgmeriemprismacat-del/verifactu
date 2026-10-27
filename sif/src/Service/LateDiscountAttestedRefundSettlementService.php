@@ -236,7 +236,7 @@ final class LateDiscountAttestedRefundSettlementService
                     $posted=$refund->registerByUuid($this->db,$locked['invoice_uuid'],[
                         'idempotency_key'=>$key,
                         'amount'=>$bank['amount'],
-                        'movement_date'=>$bank['movement_date'],
+                        'movement_date'=>LateDiscountBankSettlementClock::localMovementDate($bank['movement_date']),
                         'method'=>$method,
                         'reference'=>$bank['external_reference'],
                         'bank'=>$bank['bank_name'],
@@ -330,16 +330,21 @@ final class LateDiscountAttestedRefundSettlementService
     {
         $payment=LateDiscountPayerContext::one($this->db,
             'SELECT UUID_PAYMENT,IDEMPOTENCY_KEY,TIPUS_MOVIMENT,ESTAT,IMPORT,'
-            . 'METODE,DATA_MOVIMENT,REFERENCIA_BANCARIA '
+            . 'METODE,DATA_MOVIMENT,REFERENCIA_BANCARIA,BANK_NAME '
             . 'FROM payment_transaction WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',[$uuid]);
         if ($payment===null || $payment['UUID_PAYMENT']!==$uuid
             || $payment['IDEMPOTENCY_KEY']!==$key
             || $payment['TIPUS_MOVIMENT']!=='REFUND'
             || $payment['ESTAT']!=='CONFIRMED'
             || $payment['IMPORT']!==$bank['amount']
-            || $payment['REFERENCIA_BANCARIA']!==$bank['external_reference']) {
+            || $payment['REFERENCIA_BANCARIA']!==$bank['external_reference']
+            || $payment['METODE']!==($bank['external_source']==='REDSYS_PROVIDER_VERIFIED'
+                ? 'REDSYS' : 'TRANSFERENCIA')
+            || $payment['BANK_NAME']!==$bank['bank_name']) {
             throw new \DomainException('UC090 canonical REFUND differs from independent bank confirmation.');
         }
+        LateDiscountBankSettlementClock::assertSamePostedTime(
+            $payment['DATA_MOVIMENT']??null,$bank['movement_date']);
         $alloc=self::rows($this->db,'SELECT UUID_PAYMENT,UUID_FACTURA,IMPORT_ASSIGNAT,TIPUS_ASSIGNACIO '
             . 'FROM payment_allocation WHERE UUID_PAYMENT=? ORDER BY ID LIMIT 2 FOR UPDATE',[$uuid]);
         if (count($alloc)!==1 || $alloc[0]['UUID_PAYMENT']!==$uuid
