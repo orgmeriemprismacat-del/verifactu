@@ -40,12 +40,18 @@ S'ha eliminat un bloqueig d'execució SMTP: el lector canònic UC102 `ExternalDo
 
 **Proves locals executades (6 runners, 117 PASS / 0 FAIL, PHP 8.4.24):** Ed25519 22, política HTTP refund 16, HMAC Intranet 16, zona horària 15, font bancària bloquejada 22, worker SMTP corregit 26. En cada test s'han fet coincidir els hashes locals amb els fitxers de la PR; sintaxi PHP comprovada dels fitxers recuperats. PDO i SMTP simulats en els seus contractes; **cap prova real MySQL8, HTTP interhost, banca ni SMTP de proveïdor**. No sumar aquest recompte als tests històrics de la mateixa UC com si fos una suite global única. Vegeu [dossier 31](31-refund-extern-signat-liquidacio-2026-10-27.md) i [dossier 30](30-notificacio-worker-2026-10-27.md).
 
+## Continuació del 27/10 · tancament dels bypass genèrics de pagament
+
+La [fitxa 32 — intents Redsys i enllaços genèrics](32-barrera-impagament-reintents-intents-enllacos-2026-10-27.md) integra el guard de revisió de descompte sobre els dos camins que abans el podien esquivar: `RedsysPaymentIntentService::create` quan es cridava directament amb `CURS` o `USOC_ALUMNE` (també sobre replays DS_ORDER) i `PaymentLinkService::issue/resolve` amb una revisió antiga de matrícula lligada a una altra operació. S'ha corregit l'ordre de bloquejos `FLOW → OPERATION → REVIEW → LINK`; un canvi de font de matrícula o d'identitat del token exigeix revisió.
+
+Proves locals del nou codi amb PDO simulada: **19 + 22 = 41 PASS / 0 FAIL** dels dos helpers, amb font PHP i test **SHA idèntics a GitHub**. El runner d'integració de `PaymentLinkService` amb fake de repositoris s'ha publicat però **no executat**; no extrapolar les 41 comprovacions a una E2E. Sense MySQL 8, concurrència física, WEB HTTP ni Redsys real. Els guards no certifiquen el flux complet WEB/PAY, preus aprovats/denegats ni fraccionaments i grups fiscals.
+
 ## Mancances de codi que continuen obertes
 
 | Bloc | Estat real |
 |---|---|
 | Concessió comercial | Existeix el circuit F1 simple; històric no acumulable i abast multifactura/compartit pendents. |
-| P0-B, enllaços WEB/PAY | Falta consolidar i comprovar tots els productors CURS/PACK/GRUP amb els guards canònics actuals. |
+| P0-B, enllaços WEB/PAY | S’han incorporat fences al creador genèric CURS/USOC i a l’emissió/ús dels enllaços SIF; els guards especialitzats PACK/GRUP ja existeixen en branca. Encara cal conciliar els productors WEB/PAY i el `main` vigent, així com el preu congelat i l’acceptació quan un descompte és denegat. |
 | P0-C, dret econòmic | Falta la conciliació liquidable després de la correcció, per lots/pagador i N:M, sense atribuir el preu complet d'un curs a una factura parcial. |
 | P0-D, fiscalitat | Nou recorregut executable F1 simple i contracte complet; classificació sempre humana UC-074. Multifactura/compartit, validació fiscal i integració amb dependències actuals continuen pendents. |
 | P0-E, client i diners | La tria autenticada, el saldo UC029 i el registre UC028 d’una devolució **ja confirmada externament amb firma independent** existeixen per al cas F1 directe; falten el col·lector bancari operatiu, altres fonts de pagador i els casos multiorigen/multipagador. |
