@@ -519,6 +519,12 @@ final class NotificationOutboxDeliveryService
             throw new \RuntimeException('Notification outbox row query failed');
         }
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false
+            && !in_array($statement->errorCode(), ['00000', '02000'], true)) {
+            // An exhausted SELECT is legitimate; a silent fetch failure
+            // is not permission to claim/cancel/complete a missing row.
+            throw new \RuntimeException('Notification outbox row fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }
