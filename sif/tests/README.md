@@ -2,7 +2,7 @@
 
 ## UC-058 · Regressió real de productor outbox i idempotència (27/10/2026)
 
-`SIF_ENV=local php sif/tests/run-uc058-outbox-enqueue-idempotency-no-db.php` s'ha executat amb PHP 8.4.24 sobre **cinc fitxers idèntics als blobs GitHub**: **24/24 PASS**, PDO sintètic, sense MySQL, SMTP, HTTP ni diners. Prova consultes que fallen silenciosament, duplicats SQLSTATE 23000, identitat immutable post-`INSERT`, UUID, `fetch` sense fila versus error i normalització de camps; inclou dues variants d'outbox compartit amb UC-111 (sense provar el seu journal). **5 mutacions negatives** detectades i restauració SHA verificada. Gate `run-uc058-implementation-offline.php`: **20 suites preparades, NO executades sobre checkout complet**. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-enqueue-idempotency-silent-pdo.md), [evidència exacta](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-enqueue-idempotency-native-php84.json). Resta acceptació #1239.
+`SIF_ENV=local php sif/tests/run-uc058-outbox-enqueue-idempotency-no-db.php` s'ha executat amb PHP 8.4.24 sobre **cinc fitxers idèntics als blobs GitHub**: **25/25 PASS**, PDO sintètic, sense MySQL, SMTP, HTTP ni diners. Prova consultes que fallen silenciosament, duplicats SQLSTATE 23000, identitat immutable post-`INSERT`, UUID, `fetch` sense fila versus error i normalització de camps; inclou dues variants d'outbox compartit amb UC-111 (sense provar el seu journal). **5 mutacions negatives** detectades i restauració SHA verificada. Gate `run-uc058-implementation-offline.php`: **20 suites preparades, NO executades sobre checkout complet**. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-27-enqueue-idempotency-silent-pdo.md), [evidència exacta](../../documentacio/05-proves-i-evidencies/UC-058/2026-10-27-enqueue-idempotency-native-php84.json). Resta acceptació #1239.
 
 ## UC-058 · Ledger central: ACK de SELECT, ATTEMPT_NO i INSERT/UPDATE (27/10/2026)
 
@@ -14,7 +14,7 @@
 
 ## UC-058 · Historial i auditoria fail-closed davant d'errors SQL silenciosos (27/10/2026)
 
-`SIF_ENV=local php sif/tests/run-uc058-operator-transaction-fences-no-db.php` cobreix ara **24/24 casos PASS natius de PHP 8.4.24** amb PDO sintètic, inclosos `execute()===false`, `fetchColumn()===false` i `rowCount()===0` a l'historial, auditoria i conciliació SMTP. Tres mutacions negatives del codi han activat els errors esperats; els **18/18 casos del CLI aïllat** també passen. [Dossier i evidència](../../documentacio/04-casos-us/UC-058/2026-10-27-retry-silent-pdo-audit.md). El gate de **17 suites segueix sense executar-se sobre un checkout complet** i no hi ha MySQL8/SMTP/HTTP/DEV verificats (#1239).
+`SIF_ENV=local php sif/tests/run-uc058-operator-transaction-fences-no-db.php` cobreix ara **25/25 casos PASS natius de PHP 8.4.24** amb PDO sintètic, inclosos `execute()===false`, `fetchColumn()===false` i `rowCount()===0` a l'historial, auditoria i conciliació SMTP. Tres mutacions negatives del codi han activat els errors esperats; els **18/18 casos del CLI aïllat** també passen. [Dossier i evidència](../../documentacio/04-casos-us/UC-058/2026-10-27-retry-silent-pdo-audit.md). El gate de **17 suites segueix sense executar-se sobre un checkout complet** i no hi ha MySQL8/SMTP/HTTP/DEV verificats (#1239).
 
 ## UC-058 · ACK transaccional de requeue/conciliació (27/10/2026)
 
