@@ -9,9 +9,17 @@ require_once __DIR__ . '/../src/Repository/Uc091FrozenGroupQuoteReader.php';
 use Prisma\Sif\Repository\Uc091FrozenGroupQuoteReader;
 final class QuoteFakeStmt extends PDOStatement {
     private int $pos=0;
-    public function __construct(private array $rows) {}
+    private string $sqlState='00000';
+    public function __construct(private array $rows, private ?int $failAfter=null) {}
     public function execute(?array $params=null): bool {return true;}
-    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed {return $this->rows[$this->pos++] ?? false;}
+    public function fetch(int $mode=PDO::FETCH_DEFAULT,int $cursorOrientation=PDO::FETCH_ORI_NEXT,int $cursorOffset=0): mixed {
+        if ($this->failAfter !== null && $this->pos >= $this->failAfter) {
+            $this->sqlState='HY000';
+            return false;
+        }
+        return $this->rows[$this->pos++] ?? false;
+    }
+    public function errorCode(): ?string {return $this->sqlState;}
 }
 final class QuoteFakeDb extends PDO {
     public bool $active=true;
@@ -21,6 +29,9 @@ final class QuoteFakeDb extends PDO {
     public array $quoteRows=[];
     public array $members=[];
     public bool $failPrepare=false;
+    public ?int $evidenceReadFailsAfter=null;
+    public ?int $quoteReadFailsAfter=null;
+    public ?int $memberReadFailsAfter=null;
     public function __construct() {}
     public function inTransaction(): bool {return $this->active;}
     public function prepare(string $query, array $options=[]): PDOStatement|false {
@@ -28,9 +39,9 @@ final class QuoteFakeDb extends PDO {
         if ($this->failPrepare) return false;
         if (str_contains($query,'events_transactions_current')) return new QuoteFakeStmt(
             $this->instrumented ? [['STATE'=>$this->active?'ACTIVE':'COMMITTED',
-                'ISOLATION_LEVEL'=>$this->isolation]] : []);
-        if (str_contains($query,'uc091_group_quote_snapshot')) return new QuoteFakeStmt($this->quoteRows);
-        if (str_contains($query,'FROM inscripcions')) return new QuoteFakeStmt($this->members);
+                'ISOLATION_LEVEL'=>$this->isolation]] : [], $this->evidenceReadFailsAfter);
+        if (str_contains($query,'uc091_group_quote_snapshot')) return new QuoteFakeStmt($this->quoteRows, $this->quoteReadFailsAfter);
+        if (str_contains($query,'FROM inscripcions')) return new QuoteFakeStmt($this->members, $this->memberReadFailsAfter);
         throw new RuntimeException('Unexpected SQL in reader');
     }
 }
@@ -63,12 +74,17 @@ $test('acceptance-reference-is-digest-not-token',static function()use($read):voi
     if(strlen($r['acceptance_token_sha256'])!==64)throw new RuntimeException('Raw bearer token leaked');
 });
 $test('valid-followup-fraction',static function()use($read):void{$r=$read(makeFixture(),'125.00','75.00','IDPAG:77|PAID_BEFORE:7500');if($r['scope']['pending_before']!=='225.00')throw new RuntimeException('Wrong balance');});
-$test('two-SELECT-readonly',static function()use($read):void{$db=makeFixture();$read($db);if(count($db->sql)!==3||!str_contains($db->sql[1],'FOR SHARE')||!str_contains($db->sql[2],'FOR SHARE'))throw new RuntimeException('Unexpected SQL');});
+$test('two-SELECT-readonly',static function()use($read):void{$db=makeFixture();$read($db);if(count($db->sql)!==3||!str_contains($db->sql[1],'FOR SHARE')||!str_contains($db->sql[1],'LIMIT 2 FOR SHARE')||!str_contains($db->sql[2],'FOR SHARE'))throw new RuntimeException('Unexpected SQL');});
 foreach([
  'missing-transaction'=>static function(QuoteFakeDb $db){$db->active=false;},
  'no-transaction-instrumentation'=>static function(QuoteFakeDb $db){$db->instrumented=false;},
  'read-committed'=>static function(QuoteFakeDb $db){$db->isolation='READ COMMITTED';},
  'missing-quote'=>static function(QuoteFakeDb $db){$db->quoteRows=[];},
+ 'duplicate-quote-result'=>static function(QuoteFakeDb $db){$db->quoteRows[]=$db->quoteRows[0];},
+ 'evidence-fetch-error-after-valid-row'=>static function(QuoteFakeDb $db){$db->evidenceReadFailsAfter=1;},
+ 'quote-fetch-error-after-valid-row'=>static function(QuoteFakeDb $db){$db->quoteReadFailsAfter=1;},
+ 'member-fetch-error-after-all-expected-members'=>static function(QuoteFakeDb $db){$db->memberReadFailsAfter=3;},
+ 'member-fetch-error-after-two-members'=>static function(QuoteFakeDb $db){$db->memberReadFailsAfter=2;},
  'bad-request-key'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['REQUEST_KEY']='BAD';},
  'missing-acceptance-reference'=>static function(QuoteFakeDb $db){unset($db->quoteRows[0]['ACCEPTANCE_TOKEN_SHA256']);},
  'invalid-acceptance-reference'=>static function(QuoteFakeDb $db){$db->quoteRows[0]['ACCEPTANCE_TOKEN_SHA256']='broken';},
