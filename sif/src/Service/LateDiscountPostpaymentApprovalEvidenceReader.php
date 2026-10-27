@@ -25,6 +25,33 @@ final class LateDiscountPostpaymentApprovalEvidenceReader
         return $approval;
     }
 
+    /**
+     * UC090 consumer path for grants created from a Secretariat intake.
+     * Requires immutable 1:1 link alongside the recorded fiscal/fund graph.
+     * The request is not entitlement and neither returned object moves money.
+     */
+    public function inspectWithIntakeCoverage(
+        \PDO $db, string $intakeRequestId, string $approvalId,
+        string $sourceRef, string $uuidPayment, int $idInsc
+    ): array {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('UC090 approved intake inspection needs a SIF transaction.');
+        }
+        (new \Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository())
+            ->lockInscription($db, $idInsc);
+        $intake = (new LateDiscountPostpaymentRequestEvidenceReader())
+            ->inspect($db, $intakeRequestId, $idInsc, $uuidPayment);
+        if ($intake['source_ref'] !== $sourceRef) {
+            throw new \DomainException('UC090 approval source differs from pending request.');
+        }
+        $approved = $this->inspectWithCoverage(
+            $db, $approvalId, $sourceRef, $uuidPayment, $idInsc
+        );
+        $approved['intake_binding'] = (new LateDiscountGrantIntakeLinkJournal())
+            ->inspect($db, $intake, $approved);
+        return $approved;
+    }
+
     /** @return array<string,mixed> */
     public function inspect(\PDO $db, string $approvalId, string $sourceRef, string $uuidPayment, int $idInsc): array
     {
