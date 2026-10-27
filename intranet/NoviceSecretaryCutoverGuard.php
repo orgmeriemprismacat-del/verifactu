@@ -24,7 +24,7 @@ final class NoviceSecretaryCutoverGuard
             // A prior journal phase can only come from the same idempotent
             // request, not a new request that reports a progressed state.
             || (($journal['state'] ?? null) !== 'REQUESTED'
-                && $journal['idempotency_reused'] !== true)
+                && ($journal['idempotency_reused'] !== true || $observed !== $desired))
             || !in_array($observed, [0, $desired], true)
         ) {
             throw new DomainException('JASOM decision has no matching durable SIF preclaim.', 409);
