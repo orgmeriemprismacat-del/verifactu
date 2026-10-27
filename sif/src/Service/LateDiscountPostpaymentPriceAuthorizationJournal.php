@@ -44,6 +44,12 @@ final class LateDiscountPostpaymentPriceAuthorizationJournal
             ->allowed($db,$who,$actor['roles'],$intake);
         $rule=(new LateDiscountPostpaymentRuleRegistryReader())->inspect($db,$intake);
         $original=(new LateDiscountPostpaymentOriginalInvoiceQuoteReader())->inspect($db,$intake);
+        // The original net can already contain an earlier discount even in
+        // one F1 line. Until frozen historical discount scope is available,
+        // only an explicitly stackable commercial rule may authorize a price.
+        if (($rule['allows_stacking'] ?? null) !== true) {
+            throw new \DomainException('UC090 nonstackable rule needs verified historical discount scope.');
+        }
         if (!hash_equals($original['original_quote_hash'],$expectedOriginalHash)
             || $original['after_net_cents'] !== null
             || $afterCents >= $original['before_net_cents']) {
@@ -115,6 +121,9 @@ final class LateDiscountPostpaymentPriceAuthorizationJournal
     /** @return array<string,mixed> */
     private function verifiedRow(array $row,array $intake,array $rule,array $original,string $actor):array
     {
+        if (($rule['allows_stacking'] ?? null) !== true) {
+            throw new \DomainException('UC090 authorized price cannot bypass historical stacking verification.');
+        }
         $after=self::cents($row['AFTER_NET_CENTS']??null);
         $before=self::cents($row['BEFORE_NET_CENTS']??null);
         $rawTime=$row['APPROVED_AT']??null;
