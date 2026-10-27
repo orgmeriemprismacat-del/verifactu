@@ -68,7 +68,17 @@ final class Uc049QaDeliveryStatusService
             || ($row['TEMPLATE_VERSION'] ?? null) !== 'v1'
             || ($row['RECIPIENT_TYPE'] ?? null) !== 'FISCAL_CONTACT_QA'
             || ($row['UUID_FACTURA'] ?? null) !== ($payload['invoice_uuid'] ?? null)
-            || !empty($row['UUID_PAYMENT'])
+            || !is_string($payload['invoice_uuid'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D', $payload['invoice_uuid']) !== 1
+            || ($row['UUID_PAYMENT'] ?? null) !== null
+            || !is_string($payload['relation_scope'] ?? null)
+            || !in_array($payload['relation_scope'], [
+                'SINGLE_ENROLLMENT_UNVERIFIED', 'COMPLEX_REVIEW_REQUIRED',
+            ], true)
+            || !is_string($payload['fiscal_contact_evidence'] ?? null)
+            || !in_array($payload['fiscal_contact_evidence'], [
+                'NO_OPERATOR_CONFIRMATION_RECORD', 'UC069_OPERATOR_SNAPSHOT_CONFIRMED',
+            ], true)
             || !is_int($payload['document_id'] ?? null)
             || $payload['document_id'] <= 0 || $payload['document_id'] > 2147483647
             || !is_string($payload['document_sha256'] ?? null)
