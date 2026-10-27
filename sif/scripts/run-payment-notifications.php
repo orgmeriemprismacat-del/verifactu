@@ -73,6 +73,7 @@ if ($limit < 1 || $limit > 100
     || ($explicitSendReal && $explicitDryRun)
     || ($explicitDryRun && ($retryPreSend !== null || $reconcileAccepted !== null))
     || ($uuid !== null && !PrivatePaymentNotificationWorker::validNotificationUuid($uuid))
+    || ($attempt !== '' && !PrivatePaymentNotificationWorker::validNotificationUuid($attempt))
     || ($retryPreSend === null && $reconcileAccepted === null
         && ($operator !== '' || $reason !== '' || $attempt !== ''
             || $providerRef !== '' || $evidenceRef !== ''))
@@ -93,9 +94,8 @@ if ($limit < 1 || $limit > 100
 
 // Validate the requested action BEFORE loading private runtime secrets.
 // Invalid CLI scopes never read configuration, connect to PDO or send mail.
-require dirname(__DIR__) . '/config/load-runtime-secrets.php';
-
 try {
+    require dirname(__DIR__) . '/config/load-runtime-secrets.php';
     $config = require dirname(__DIR__) . '/config/sif.php';
     if ($sendReal) {
         if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') {
