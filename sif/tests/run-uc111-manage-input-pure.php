@@ -10,7 +10,8 @@ if (PHP_SAPI !== 'cli') {
 $unexpectedLoads = [];
 spl_autoload_register(static function (string $class) use (&$unexpectedLoads): void {
     if (str_starts_with($class, 'Prisma\\Sif\\')
-        && !in_array($class, ['Prisma\\Sif\\Http\\JsonResponse', 'Prisma\\Sif\\Exception\\SifException'], true)
+        && !in_array($class, ['Prisma\\Sif\\Http\\JsonResponse', 'Prisma\\Sif\\Exception\\SifException',
+            'Prisma\\Sif\\Service\\NoviceSecretaryDecisionJournalPolicy'], true)
     ) {
         $unexpectedLoads[] = $class;
         throw new RuntimeException('Database/business classes are forbidden in this pure test.');
@@ -55,7 +56,10 @@ foreach ([0, -1, '0', '-1', '01', '+1', ' 1', '1 ', 1.5, 1.0, INF, NAN,
 }
 foreach (['req-111', 'A_0:z', 'a.b-c:9', str_repeat('a', 120), '  req-111  '] as $index => $value) {
     $test('valid secretary journal request ID ' . $index, static function () use ($check, $value): void {
-        $check(requiredRequestId($value) === trim($value), 'Canonical request ID changed.');
+        $expected = trim($value);
+        $check(requiredRequestId($value) === $expected, 'API request ID changed.');
+        $check(Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($value)
+            === $expected, 'Journal request ID diverged from API.');
     });
 }
 foreach ([
@@ -65,15 +69,20 @@ foreach ([
     str_repeat('a', 121), "abc\n", "\nabc", "abc\r\n", "\tabc",
 ] as $index => $value) {
     $test('reject nonstring/malformed secretary journal request ID ' . $index, static function () use ($check, $value): void {
-        try {
-            $result = requiredRequestId($value);
-        } catch (Prisma\Sif\Exception\SifException $error) {
-            $check($error->getCode() === 422
-                && $error->getMessage() === 'Invalid novice decision request id',
-                'Wrong request ID denial.');
-            return;
+        foreach ([
+            static fn() => requiredRequestId($value),
+            static fn() => Prisma\Sif\Service\NoviceSecretaryDecisionJournalPolicy::canonicalRequestId($value),
+        ] as $boundary) {
+            try {
+                $result = $boundary();
+            } catch (Prisma\Sif\Exception\SifException $error) {
+                $check($error->getCode() === 422
+                    && $error->getMessage() === 'Invalid novice decision request id',
+                    'Wrong request ID denial.');
+                continue;
+            }
+            throw new RuntimeException('Invalid request ID accepted: ' . $result);
         }
-        throw new RuntimeException('Invalid request ID accepted: ' . $result);
     });
 }
 $test('authorized role preserved', static function (): void {
