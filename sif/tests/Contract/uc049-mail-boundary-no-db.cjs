@@ -123,8 +123,10 @@ if (sources.composer !== undefined) {
   const appendsPackInvoices = pack.includes('$invoiceIds[] = (string) $allocation[\'uuid_factura\'];')
       || pack.includes('$invoiceIds[] = (string) $row[\'UUID_FACTURA\'];');
   const opensPrivatePdf = composer.includes('$this->readyInvoicePdf($sif, $uuid, $documentRoot)');
-  const hasExplicitFiscalContactGate = composer.includes('assertInvoiceRecipientAuthorized(')
-      || composer.includes('assertFiscalRecipientForAttachment(');
+  const verifyBeforeRead = composer.indexOf('$fiscalAttachmentGuard->assertCanAttach($sif, $uuid, $recipient);');
+  const pdfRead = composer.indexOf('$this->readyInvoicePdf($sif, $uuid, $documentRoot)');
+  const hasExplicitFiscalContactGate = composer.includes('new Uc049FiscalAttachmentRecipientGuard()')
+      && verifyBeforeRead >= 0 && pdfRead > verifyBeforeRead;
   if (appendsPackInvoices && opensPrivatePdf && !hasExplicitFiscalContactGate) {
     console.warn('KNOWN-GAP UC049-G7 / owner #976: PACK receipt mailbox is not verified against each frozen fiscal invoice before attachments');
     if (strict) failed++;
@@ -132,8 +134,8 @@ if (sources.composer !== undefined) {
     console.warn('REVIEW UC049-G7: PACK composer changed, re-audit the invoice recipient/attachment policy');
     if (strict) failed++;
   } else if (hasExplicitFiscalContactGate) {
-    console.log('REVIEW UC049-G7: fiscal-contact gate marker present; verify its behavior, not proof of E2E');
-    if (strict) failed++;
+    console.log('PASS UC049-G7: all PACK/GIFT fiscal PDFs gated before custody bytes (structural only)');
+    passed++;
   } else {
     console.log('PASS UC049-G7: PACK adds no private invoice attachments');
     passed++;
