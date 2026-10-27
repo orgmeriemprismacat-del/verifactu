@@ -93,6 +93,7 @@ final class LateDiscountPostFiscalChoiceApplication
                     new LateDiscountCustomerChoicePolicy(), new LateDiscountPayerConsentProofPolicy()
                 );
                 $opened = $choices->openCase($this->db, $case, $verified['source_ref'], $verified['payer_party_key']);
+                (new LateDiscountPayerContext())->record($this->db, $verified);
                 $notice = (new LateDiscountNotificationOutbox())->enqueue($this->db, $case, 'CHOICE_REQUESTED');
                 if (($opened['case_id'] ?? null) !== $case
                     || !in_array($opened['status'] ?? null, ['AWAITING_CHOICE','CHOICE_RECORDED_PENDING_SETTLEMENT'], true)
