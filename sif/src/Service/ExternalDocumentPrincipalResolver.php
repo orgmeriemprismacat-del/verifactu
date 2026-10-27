@@ -19,7 +19,8 @@ final class ExternalDocumentPrincipalResolver
         \PDO $db,
         string $provider,
         string $origin,
-        string $providerSubjectId
+        string $providerSubjectId,
+        ?string $identityBindingId = null
     ): array {
         if ($db->getAttribute(\PDO::ATTR_ERRMODE) !== \PDO::ERRMODE_EXCEPTION
             || $db->inTransaction()) {
@@ -30,6 +31,9 @@ final class ExternalDocumentPrincipalResolver
             || preg_match('/^[1-9][0-9]{0,18}$/D', $providerSubjectId) !== 1) {
             throw SifException::forbidden('Fiscal identity not verified');
         }
+        if ($identityBindingId !== null && !$this->validIdentifier($identityBindingId)) {
+            throw SifException::forbidden('Fiscal identity binding invalid');
+        }
         $stmt = $db->prepare(
             "SELECT IDENTITY_BINDING_ID, SUBJECT_TYPE, SUBJECT_ID,
                     VERIFIED_RECIPIENT_NIF, REPRESENTED_ENTITY_ID,
@@ -39,9 +43,12 @@ final class ExternalDocumentPrincipalResolver
                AND PROVIDER_SUBJECT_ID = ?
                AND STATUS = 'VERIFIED' AND REVOKED_AT IS NULL
                AND VALID_UNTIL > UTC_TIMESTAMP(6)
+               AND (? IS NULL OR IDENTITY_BINDING_ID = ?)
              LIMIT 2"
         );
-        if ($stmt === false || !$stmt->execute([$provider, $origin, $providerSubjectId])) {
+        if ($stmt === false || !$stmt->execute([
+            $provider, $origin, $providerSubjectId, $identityBindingId, $identityBindingId
+        ])) {
             throw SifException::unavailable('Fiscal identity lookup failed');
         }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
