@@ -1,3 +1,5 @@
+> **CONTINUACIÓ UC087/UC130 · 27/10/2026:** [dossier41](41-document-academic-uc130-2026-10-27.md). Tipus i país emissor al snapshot CURS i revalidació exacta dels tres camps en reintents UC130; legacy preservat. Implementat en branca, 60 tests Python de fonts/models PASS; natives/BD/entorn ajornats. La base #1307 és integrada a main; nou increment pendent de la seva PR. UC088 al seu front, IDOtro OFF.
+
 # UC-087 · Identificació del receptor fiscal (NIF/IDOtro)
 
 > **CANDIDATA FINAL RECONCILIADA · 26/10/2026:** [addenda final del dossier40](40-revisio-i-integracio-main-2026-10-26.md#addenda-final--main-avançat-i-candidata-reconciliada). Codi 9e094624ddeda676a4c8866a4cef13c3e86a64b4 sobre main 1cd9bfc12737c71e136ea03cd64bdfa88291f2b4: preservats PACK/UC020/UC047 i UC075/076, corregida la compatibilitat tipada del nou pending WEB→SIF. 19 suites V8/fonts/models, 107 fonts exactes i 51+13+19 tests Python. GO de revisió per a fusió ordinària autoritzada de #1307; estat/SHA efectiu a la PR. Sense activació, DDL o deploy; IDOtro OFF.
