@@ -12,7 +12,7 @@
   }
   async function run(action){
     if(busy||(action==='confirm'&&(!preview||!el('c-consent').checked)))return;
-    busy=true;el('c-preview').disabled=true;el('c-confirm').disabled=true;
+    busy=true;el('c-preview').disabled=true;el('c-confirm').disabled=true;el('c-status-check').disabled=true;
     const values=ids.map(id=>el(id).value.trim());
     if(!values[2]){
       if(window.crypto&&window.crypto.randomUUID){values[2]=window.crypto.randomUUID();el('c-request').value=values[2];}
@@ -22,8 +22,9 @@
       csrf:document.querySelector('meta[name="uc090-credit-csrf"]').content,
       action,case_id:values[0],holder_name:values[1]
     });
-    if(action==='confirm'){
-      params.set('request_id',values[2]);params.set('confirmed','1');
+    if(action==='confirm'||action==='status'){
+      params.set('request_id',values[2]);
+      if(action==='confirm')params.set('confirmed','1');
     }
     el('c-status').textContent='Consultant el SIF…';
     try{
@@ -44,12 +45,16 @@
         el('c-status').textContent='Previsualització vinculada a la concessió fiscal, els fons i el consentiment original.';
       }else{
         reset();
+        if(action==='status'&&result.status==='CHOICE_RECORDED_PENDING_SETTLEMENT'&&result.credit_recorded===false){
+          el('c-status').textContent='Encara no consta la liquidació d’aquest expedient. No s’ha creat cap saldo durant la consulta.';return;
+        }
         if(result.status!=='CANONICAL_EFFECTS_RECORDED'||result.choice!=='CREDIT_BALANCE')throw new Error('El registre no està confirmat.');
         el('c-status').textContent='Saldo registrat: '+money(result.amount_cents)+'. UUID: '+result.credit_uuid+'. '+(result.idempotency_reused?'Resposta recuperada sense duplicat.':'');
       }
     }catch(e){reset();el('c-status').textContent=(e.message||'Resposta incerta.')+' Conserveu el mateix identificador per reconciliar.';}
-    finally{busy=false;el('c-preview').disabled=false;el('c-confirm').disabled=!preview||!el('c-consent').checked;}
+    finally{busy=false;el('c-preview').disabled=false;el('c-status-check').disabled=false;el('c-confirm').disabled=!preview||!el('c-consent').checked;}
   }
   el('c-preview').addEventListener('click',()=>run('preview'));
   el('c-confirm').addEventListener('click',()=>run('confirm'));
+  el('c-status-check').addEventListener('click',()=>run('status'));
 })();
