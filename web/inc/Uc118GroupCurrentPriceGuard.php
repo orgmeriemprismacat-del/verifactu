@@ -229,10 +229,12 @@ final class Uc118GroupCurrentPriceGuard
                 throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
             }
             $result = [];
-            while ($stmt->fetch()) {
+            while (($fetched = $stmt->fetch()) === true) {
                 $result[] = array_values($values);
             }
-            if ($stmt->errno) {
+            // mysqli_stmt::fetch() returns false for an error, null at a
+            // clean EOF. A false read with errno=0 is still NOT an EOF.
+            if ($fetched !== null || $stmt->errno !== 0) {
                 throw new RuntimeException('UC118_GROUP_PRICE_READ_FAILED');
             }
             return $result;
