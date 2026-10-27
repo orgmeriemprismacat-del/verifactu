@@ -1,5 +1,7 @@
 # UC-111 — Validar docent novell i generar dret de descompte futur
 
+> **Tall vigent 27/10 — preflight complet de candidats i SQLSTATE de concessions:** [codi, 37 proves natives amb PDO simulat, regressions compartides i límits](2026-10-27-pdo-silent-grants-preflight.md). `NovicePromotionGrantReconciler` no transforma un error silenciós SQLSTATE en `candidates=0/ok=true`, encara que `fetchAll()` retorni una llista buida. `Uc111FaultPdo` i el runner de fases durables s'han adaptat a `errorCode()`; suite consolidada íntegra i MySQL/HTTP DEV **pendents**. **Secretaria 503 incondicional, flags OFF, sense merge ni deploy.**
+
 **Tall vigent · fases durables:** [Secretaria/outbox/concessions, 726 comprovacions
 noves, 156 lints i regressions compartides](2026-10-27-fases-durables-i-concessions.md).
 BEGIN/SQL/COMMIT comprovats, fonts unívoques, WEB confirmat i lot interromput si
