@@ -24,6 +24,11 @@ $confirm=$preview+['request_id'=>$id,'expected_fingerprint'=>str_repeat('a',64)]
 $confirm['action']='confirm';
 $v=Policy::parse(json_encode($confirm,JSON_THROW_ON_ERROR));
 $ok($v===$confirm,'confirmation binds stable request and preview fingerprint');
+$status=$preview+['request_id'=>$id];$status['action']='status';
+$ok(Policy::parse(json_encode($status,JSON_THROW_ON_ERROR))===$status,'read-only status uses fixed request');
+$reject($status+['amount'=>'0.01'],'status never accepts money');
+$reject(array_replace($status,['request_id'=>'other']),'status rejects unknown request');
+$reject($status+['expected_fingerprint'=>str_repeat('a',64)],'status cannot authorize via preview hash');
 $reject($preview+['amount'=>'0.01'],'amount cannot come from HTTP');
 $reject($preview+['holder_nif_cif'=>'B12345678'],'NIF cannot be supplied by staff browser');
 $reject($preview+['choice'=>'REFUND'],'staff cannot change original payer choice');
@@ -48,5 +53,5 @@ foreach (['','[]','invalid-json'] as $raw) {
     throw new RuntimeException('Expected invalid raw body');
 }
 try {Policy::parse(str_repeat('a',4097));}catch(InvalidArgumentException $e){$ok(true,'body size bounded');}
-$ok($pass===25,'all guarded staff HTTP contract cases');
+$ok($pass===29,'all guarded staff HTTP contract cases');
 echo "$pass PASS / 0 FAIL\n";
