@@ -53,6 +53,34 @@ $original = getenv('PRISMA_UC130_ENABLED');
 $pass = 0;
 $fail = 0;
 $tests = [
+    'UC-016 + UC-130: explicit PACK source cannot enter legacy GRUP ownership' => static function (): void {
+        putenv('PRISMA_UC130_ENABLED=1');
+        $sif = new Uc016GroupBoundaryPdo();
+        $web = new Uc016GroupBoundaryPdo();
+        uc016GateConflict(static fn () => uc016BoundaryService()->create(
+            $sif, $web, [
+                'source_type' => 'PACK', 'idpag' => 1500,
+                'requested_amount' => '80.00',
+            ]
+        ), 422);
+        if ($sif->queries !== 0 || $web->queries !== 0
+            || $sif->transactionChecks !== 0 || $web->transactionChecks !== 0) {
+            throw new RuntimeException('Foreign GRUP source reached UC130 ownership authority');
+        }
+    },
+    'UC-015 + UC-130: explicit GRUP source cannot enter legacy PACK ownership' => static function (): void {
+        putenv('PRISMA_UC130_ENABLED=1');
+        $sif = new Uc016GroupBoundaryPdo();
+        uc016GateConflict(static fn () => uc016PackBoundaryService()->create(
+            $sif, [
+                'source_type' => 'GRUP', 'idpag' => 1500,
+                'expected_amount' => '80.00',
+            ]
+        ), 422);
+        if ($sif->queries !== 0 || $sif->transactionChecks !== 0) {
+            throw new RuntimeException('Foreign PACK source reached UC130 ownership authority');
+        }
+    },
     'UC-088 + UC-130: GRUP hidden fiscal scope is rejected before any owner lookup' => static function (): void {
         putenv('PRISMA_UC130_ENABLED=1');
         $sif = new Uc016GroupBoundaryPdo();
