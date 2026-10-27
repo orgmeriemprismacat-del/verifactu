@@ -1,0 +1,105 @@
+{
+  "date": "2026-10-20",
+  "uc": "UC-078",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "source_main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "qa_branch": "test/uc078-postmerge-offline-gates-20261019",
+  "qa_head_before_record": "86f22b89dbb2ba7a26cc7e05ab8357a052a1b0ee",
+  "purpose": "Verify the exact postmerge source-composition preflight and prove it fails closed under five synthetic in-memory regressions, while preserving 18 non-operational PHP runners.",
+  "sources": {
+    "preflight": {
+      "path": "sif/tests/uc078-composed-runtime-preflight.test.cjs",
+      "sha": "b2d3d33baa196d0a8cb01b0b18431d96f25c4d50"
+    },
+    "mutation_runner": {
+      "path": "sif/tests/uc078-composed-preflight-mutations.test.cjs",
+      "sha": "e7838d3c81ba46258184d6ccc9b7130b601ffaae"
+    },
+    "workflow": {
+      "path": ".github/workflows/uc078-composed-offline.yml",
+      "sha": "c2b6104061d23ef0055aa5bc4d047e44fe83f15c"
+    },
+    "combined_php_runner": {
+      "path": "sif/tests/run-uc078-download-composed-no-db.php",
+      "sha": "17fd51bd816f9130144784a169685635b61fa33a"
+    }
+  },
+  "executed": {
+    "method": "The unmodified exact JavaScript source of both scripts was executed using isolated V8 with a read-only simulated Node fs/path/vm backed by exact GitHub main blobs and the PR-only files plus main Git tree. This is not an execution using the Node CLI in a physical checkout.",
+    "positive": {
+      "preflight_40_of_40_pass": true,
+      "mutation_runner_baseline_pass": true,
+      "exit_code": 0
+    },
+    "negative_controls": {
+      "cases": 5,
+      "expected_failures": 5,
+      "unexpected_successes": 0,
+      "cases_detail": [
+        {
+          "mutation": "remove strict download ID class from PAY manifest",
+          "expected_preflight_failure": "PAY release includes and contains src/Service/DocumentDownloadId.php",
+          "detected": true
+        },
+        {
+          "mutation": "remove first of two symlink-path checks",
+          "expected_preflight_failure": "reader checks lexical symlink before and after read",
+          "detected": true
+        },
+        {
+          "mutation": "allow CREATED in authorized download document statuses",
+          "expected_preflight_failure": "download returns only READY / ARCHIVED documents",
+          "detected": true
+        },
+        {
+          "mutation": "remove offline backfill runner command from workflow",
+          "expected_preflight_failure": "composed CI invokes 18 distinct PHP no-DB runners",
+          "detected": true
+        },
+        {
+          "mutation": "inject --apply into an offline workflow command",
+          "expected_preflight_failure": "offline workflow cannot invoke destructive project commands",
+          "detected": true
+        }
+      ]
+    },
+    "mutation_script_summary": "UC-078 composed preflight negative controls: 6 PASS, 0 FAIL (no I/O mutation)"
+  },
+  "implemented": {
+    "preflight_assertions": 40,
+    "offline_php_runner_commands": 18,
+    "two_jobs": [
+      "release-source-contract",
+      "php-offline-contracts"
+    ],
+    "negative_control_script_scheduled": true,
+    "node_scripts_checked_by_workflow": [
+      "uc078-composed-runtime-preflight.test.cjs",
+      "uc036-manifest-coverage.test.cjs",
+      "uc078-composed-preflight-mutations.test.cjs"
+    ],
+    "workflow_trigger_paths": 26,
+    "new_production_files": 0
+  },
+  "previous_evidence": {
+    "local_exact_source_php": "91 PASS / 0 FAIL on 2026-10-19, five runner suites, not reexecuted in this turn",
+    "php_full_checkout": "NOT EXECUTED",
+    "real_host_and_database": "NOT EXECUTED",
+    "pdf_final_optical_qr": "NOT EXECUTED",
+    "crash_696": "EXPRESSLY DEFERRED"
+  },
+  "limits": [
+    "Virtual read-only Node fs/path/vm are test doubles; exact script logic executed, but not a physical checkout or Node CLI execution of these two updated scripts.",
+    "GitHub Actions has previously reported failure jobs with steps=[] (not an executable regression result).",
+    "No MySQL, PDF rendering, HTTP authentication with DB, QR optical scanner, SMTP/AEAT, FTP or hosting access."
+  ],
+  "operations": {
+    "merged": false,
+    "deployed": false,
+    "ftp": false,
+    "migrations": false,
+    "flags": false,
+    "real_data": false
+  },
+  "branch_code_status": "IMPLEMENTED / ready for review (QA environment validations separate)"
+}
