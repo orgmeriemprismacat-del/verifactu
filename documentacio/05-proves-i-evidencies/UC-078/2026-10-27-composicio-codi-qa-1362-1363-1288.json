@@ -15,10 +15,10 @@
     },
     {
       "pr": 1363,
-      "head": "1b778b56d7eab31d1e7de38206d5b5fb5240550a",
-      "source_paths": 15,
+      "head": "928cb5e5af96ff8f6e06069a81f86bdd10a0e79c",
+      "source_paths": 16,
       "state": "OPEN/DRAFT/NOT_MERGED",
-      "note": "13 runtime/test/docs source files at ca505258 unchanged, plus 2 governance blobs at 1b778"
+      "note": "15 original paths incl. 2 governance files, plus updated HTTP endpoint blob 1ae94a; HMAC-unauthenticated pre-document audit added at this head."
     },
     {
       "pr": 1288,
@@ -41,7 +41,9 @@
       "sif/tests/run-uc078-uc080-composition-gate.sh"
     ],
     "no_merge_commits": true,
-    "no_runtime_reimplementation": true
+    "no_runtime_reimplementation": true,
+    "latest_runtime_adjustment": "960e0777c42dd86cd62e8fb1558cf2e831ef09e0",
+    "latest_http_endpoint_blob": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0"
   },
   "native_php_local": {
     "condition": "file-level exact Git blobs verified by git hash-object, with one synthetic InvoiceReadRepository fixture containing only its two actual unchanged main methods",
@@ -85,7 +87,8 @@
       {
         "path": "sif/tests/run-uc080-http-errors-no-db.php",
         "blob": "f149210f99f86c958583cd806040981e33ed19ef",
-        "pass": 15
+        "pass": 15,
+        "runtime_endpoint_blob": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0"
       },
       {
         "path": "sif/tests/run-uc078-uc080-compose-smoke-no-db.php",
@@ -98,7 +101,14 @@
     "native_lint_files": 25,
     "native_lint_pass": 25,
     "php_errors_executed_on_full_checkout": false,
-    "exploratory_extra_27_cases": "27/27 PASS for a local additional cross-service test not included in scripted gate; do not add to 163"
+    "exploratory_extra_27_cases": "27/27 PASS for a local additional cross-service test not included in scripted gate; do not add to 163",
+    "endpoint_redaction_test_repeated_after_latest_change": {
+      "status": "PASS",
+      "passing": 15,
+      "engine": "PHP 8.4.24",
+      "exact_http_endpoint_blob": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
+      "scope": "synthetic config throws pre-DB, NOT testing unresolved attempt audit once PDO exists"
+    }
   },
   "static_source_gate": {
     "method": "V8 re-evaluation of the 40 checks from the exact UC-078 PR #1288 preflight logic using GitHub source blobs in composed source tree",
@@ -123,12 +133,13 @@
     "signed HTTP HMAC end-to-end",
     "hosting PAY-DEV/TEST permissions and flags",
     "final custodied PDF QR optical read",
-    "notification SMTP and AEAT"
+    "notification SMTP and AEAT",
+    "UC-080 newly approved unresolved-document attempt log to SifAuditEventRepository with real/synthetic PDO after successful DB bootstrap"
   ],
   "deferred": [
     "physical crash test #696"
   ],
-  "pending_decision_dependency": "UC-080 approved DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01 at PR #1363 HEAD; implementation of audit attempts without invoice UUID is owner UC-080, not part of this test-only composition",
+  "pending_decision_dependency": "UC-080 DEC-UC080-AUDITORIA-SENSE-FACTURA-2026-10-27-01 is approved only in PR #1363; endpoint code now in that PR HEAD 928cb5, but journal-specific native assertions not executed in this UC-078 subset.",
   "status": {
     "source_composition": "RESOLVED (Git tree verified, no path collisions, no merge)",
     "selected_native_offline": "PASS",
