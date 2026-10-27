@@ -112,7 +112,7 @@ $rows = [[
     'ID_PREU' => 33, 'NUM_ALUMN_MIN' => 3, 'NUM_ALUMN_MAX' => 4,
     'PREU' => '100.00', 'DATAI' => '2026-01-01', 'DATAF' => null
 ]];
-$quote = Uc091GroupTierQuotePolicy::resolve(33, 3, '120.00', '2026-01-01', null, $rows, '2026-10-24 12:00:00');
+$quote = Uc091GroupTierQuotePolicy::resolve(33, 3, '120.00', '2026-01-01', null, $rows, '2026-10-24 12:00:00', ['course'=>'G01','edition'=>'10','hours'=>'30']);
 $quote['edition'] = ['course_code' => 'G01', 'year' => 2026, 'month' => '10', 'id_preu' => 33];
 $quote['group_payload_sha256'] = str_repeat('f', 64);
 $quote['group_quoted_snapshot_sha256'] = str_repeat('c', 64);
