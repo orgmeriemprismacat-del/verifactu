@@ -32,8 +32,14 @@ assert.match(summary, /group_enrollment_csrf/);
 const rendererStart = source.indexOf('private function renderGroupParticipants(');
 assert.ok(rendererStart > 0);
 const renderer = source.slice(rendererStart);
-assert.match(renderer, /\$j < 8/);
-assert.match(renderer, /self::groupHtml\(\$this->dadesGrup\[\$i\]\[\$j\]\)/);
+// Both canonical main variants retain exactly eight public columns, and
+// neither allows document type/issuer or other internal metadata to leak.
+// The newer renderer uses a bounded foreach with an explicit empty fallback.
+const oldEight = /\$j < 8/.test(renderer)
+  && /self::groupHtml\(\$this->dadesGrup\[\$i\]\[\$j\]\)/.test(renderer);
+const currentEight = /\$column < 8/.test(renderer)
+  && /self::groupHtml\(\$participant\[\$column\] \?\? ''\)/.test(renderer);
+assert.ok(oldEight || currentEight, 'UC016 fixed eight-column escaped group renderer');
 assert.match(source, /ENT_QUOTES \| ENT_SUBSTITUTE/);
 assert.doesNotMatch(form, /count\(\$this->dadesGrup\[\$i\]\)-3/);
 assert.doesNotMatch(summary, /count\(\$this->dadesGrup\[\$i\]\)-3/);
