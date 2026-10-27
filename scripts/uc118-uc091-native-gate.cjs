@@ -62,6 +62,7 @@ const phpNoExtensionRunners = [
 ];
 const nodePureRunners = [
   'web/tests/group_enrollment_channel_contract_test.cjs',
+  'web/tests/uc118_uc087_integrated_contract_test.cjs',
   'web/tests/uc087_group_document_browser_pure.cjs',
   'web/tests/uc087_group_staging_browser_pure.cjs',
   'web/tests/uc087_group_confirmation_browser_pure.cjs',
