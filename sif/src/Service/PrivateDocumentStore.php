@@ -45,14 +45,20 @@ final class PrivateDocumentStore
             throw SifException::forbidden('Document path escapes private storage');
         }
 
+        clearstatcache(true, $resolved);
         $size = filesize($resolved);
         if ($size === false || $size <= 0 || $size > $this->maxBytes) {
             throw SifException::unavailable('Document size is invalid');
         }
 
-        $bytes = file_get_contents($resolved);
+        // Bound the actual read too: a file may grow after the stat check.
+        // The extra byte distinguishes an oversized file from a valid prefix.
+        $bytes = file_get_contents($resolved, false, null, 0, $this->maxBytes + 1);
         if ($bytes === false) {
             throw SifException::unavailable('Document bytes are unavailable');
+        }
+        if ($bytes === '' || strlen($bytes) > $this->maxBytes) {
+            throw SifException::unavailable('Document size is invalid');
         }
 
         if (!hash_equals($expectedHash, hash('sha256', $bytes))) {

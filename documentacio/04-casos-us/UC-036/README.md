@@ -9,3 +9,19 @@ El contracte és **POST només**, 128 KiB màxim abans de config/SQL/HMAC, auten
 **[Dossier d'integració UC078/13](../UC-078/13-integracio-descarrega-segura-2026-10-18.md)** · [Evidència de SHA i 31 controls estàtics](../../05-proves-i-evidencies/UC-078/2026-10-18-integracio-descarrega-segura-main.json). Els runners PHP/Node `run-uc036-*` i `uc036-manifest-coverage.test.cjs` són codi incorporat de #923, no proves executades en el HEAD conjunt. Resultats històrics dels mateixos blobs, atribuïts al propietari: 27 + 23 + 6 PASS. MySQL, HTTP/HMAC/ACL real, PDF QR òptic, hosting i crash #696 **NO EXECUTATS / AJORNATS**.
 
 **No confondre amb desplegament:** sense FTP/SQL/DDL/migracions/flags/AEAT, cap document fiscal lliurat a usuaris en aquest lot. Les decisions de formats continuen a `DEC-UC078-FORMATS-2026-10-16-01`. Registre XML AEAT separat de PDF/QR.
+
+## Revalidació i increment local — 27/10/2026
+
+[Contracte, implementació i proves locals](2026-10-27-custodia-i-descarrega.md).
+Es preserva la generació/cua PDF amb QR existent; la lectura privada limita
+ara també els bytes llegits després de comprovar la mida. Nou runner amb
+repositoris, política FULL, fitxers privats i auditoria reals sobre SQLite
+sintètic, incorporat al workflow UC-036. No acredita MySQL, hosting ni desplegament.
+
+### Continuació: MySQL, HTTP HMAC i QR òptic
+
+[Implementació i prova local del circuit complet](2026-10-27-mysql-http-pdf.md):
+41 tests MySQL i 24 comprovacions d'emissió/worker/custòdia/HTTP signat real;
+vuit PDF de dos motors i lectura òptica independent correctes. Política no-store
+aplicada també als errors. **SUPERADA** la manca de comprovació local del conjunt;
+validació del hosting i desplegament continuen pendents.
