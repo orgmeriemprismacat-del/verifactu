@@ -30,7 +30,13 @@ final class NoviceSecretaryPendingNotificationSelector
             if (!$stmt instanceof \PDOStatement) {
                 throw new \RuntimeException('UC111_SECRETARY_OUTBOX_SELECT_UNAVAILABLE', 503);
             }
-            return self::normalizeSelectedId($stmt->fetchColumn());
+            $value = $stmt->fetchColumn();
+            // With PDO::ERRMODE_SILENT, false can mean either EOF or a
+            // failed fetch. Never report IDLE without a clean SQLSTATE.
+            if ($stmt->errorCode() !== '00000') {
+                throw new \RuntimeException('UC111_SECRETARY_OUTBOX_SELECT_UNAVAILABLE', 503);
+            }
+            return self::normalizeSelectedId($value);
         } catch (\Throwable $ignored) {
             // PDO may throw on query() or fetchColumn(), and exception text
             // must never expose SQL details to the operator/CLI output.
