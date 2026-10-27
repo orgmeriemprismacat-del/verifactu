@@ -203,9 +203,12 @@ function requiredRequestId(mixed $value): string
 {
     // Never coerce an array, boolean, number or object into a durable
     // idempotency key. "Array" and "1" otherwise pass the ID regex.
-    if (!is_string($value)) {
+    if (!is_string($value)
+        || preg_match('/[\x00-\x1F\x7F]/', $value) !== 0) {
         throw SifException::validation('Invalid novice decision request id');
     }
+    // Preserve established trimming of harmless outer spaces, but never
+    // collapse control characters into an existing durable request ID.
     $requestId = trim($value);
     if (
         $requestId === ''
