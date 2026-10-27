@@ -60,6 +60,7 @@ jobs:
           php -l intranet/ajax/alumnes/sifDocument.php
           php -l intranet/SifInternalDocumentClient.php
           php -l intranet/tests/run-uc080-pdf-proxy-http-no-db.php
+          php -l intranet/tests/run-uc080-signed-client-header-hygiene-no-db.php
       - name: Shared audit event writer rejects silent SQL failures (no DB)
         run: php sif/tests/run-uc080-sif-audit-writer-no-db.php
       - name: Signed request replay is always claimed (no DB)
@@ -82,6 +83,8 @@ jobs:
         run: php intranet/tests/run-uc036-entrypoints-http-offline.php
       - name: Intranet recipient PDF proxy over local HTTP (synthetic PAY)
         run: php intranet/tests/run-uc080-pdf-proxy-http-no-db.php
+      - name: Signed client rejects injected headers and malformed roles (no network)
+        run: php intranet/tests/run-uc080-signed-client-header-hygiene-no-db.php
       - name: Existing invoice document action (Node DOM-free)
         run: node intranet/tests/uc036-document-download-ui.test.cjs
       - name: Only published PDF appears downloadable, signed client Accept=PDF
