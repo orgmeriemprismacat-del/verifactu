@@ -66,6 +66,8 @@ check(statusService.includes('NotificationOutboxRepository') && statusService.in
 check(statusService.includes("($payload['command_id'] ?? null) !== $commandId") && statusService.includes("hash_equals($actorHash, $payload['actor_sha256'])"), 'status proof bound to original command and actor');
 check(statusService.includes("($latest['STATUS'] ?? null) === 'SENT'") && statusService.includes("'smtp_accepted' => $accepted"), 'accepted SMTP only with attempt');
 check(statusService.includes("'SENDING' => 'AMBIGUOUS_REVIEW'") && !statusService.includes('->send(') && !statusService.includes('->claim('), 'unknown delivery never retried from status reader');
+check(statusService.includes("['PENDING', 'CANCELLED', 'FAILED']")
+  && statusService.includes("['SENDING', 'SENT']"), 'terminal outbox state cannot contradict an in-flight or accepted SMTP attempt');
 check(statusApi.includes("'/api/notifications/uc049-status-dev.php'") && statusApi.includes('InternalApiAuthenticator') && statusApi.includes("getenv('SIF_ENV') !== 'development'"), 'status endpoint HMAC and DEV hard gate');
 check(statusBridge.includes('assertCsrf') && statusBridge.includes('assertSameOrigin') && statusClient.includes('readUc049DevInvoiceQaStatus('), 'intranet status uses session controls and signed PAY client');
 check(['public/api/notifications/uc049-status-dev.php','src/Service/Uc049QaDeliveryStatusService.php'].every(p=>manifest.sifFiles.includes(p)), 'PAY release includes status endpoint and service');
