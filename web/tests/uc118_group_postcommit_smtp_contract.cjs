@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const source = fs.readFileSync(path.join(__dirname, '..', 'DescompteGrup.php'), 'utf8');
+const batch = fs.readFileSync(path.join(__dirname, '..', 'inc', 'Uc107EnrollmentBatchScope.php'), 'utf8');
 const begin = source.indexOf('public function enviarDades(');
 const end = source.indexOf('private function __prepararMsgLlargAlumne(', begin);
 assert.ok(begin >= 0 && end > begin, 'real group writer found');
@@ -19,6 +20,12 @@ function check(v, label) {assert.ok(v,label); ++checks;}
 check(commit > 0 && insert > 0 && quote > insert && commit > quote,
     'immutable WEB quote and enrollment committed atomically');
 check(email > commit, 'first SMTP only after COMMIT');
+const confirm = writer.indexOf('$uc107GroupBatch->confirmPersisted($uc107LastGroupId);');
+check(confirm > commit && confirm < email, 'UC107 receipt confirmation precedes SMTP');
+const release = batch.slice(batch.indexOf('public function confirmPersisted('),
+  batch.indexOf('public function startReceipts(', batch.indexOf('public function confirmPersisted(')));
+check(release.includes('$this->assertOwned();') && release.includes('$this->release();'),
+  'UC107 locks are released before potentially slow postcommit SMTP');
 const before = writer.slice(0, commit);
 const after = writer.slice(commit);
 check(!before.includes('new MailSMTPComvive('), 'no irreversible SMTP before COMMIT');
