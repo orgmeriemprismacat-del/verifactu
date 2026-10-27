@@ -1,0 +1,35 @@
+{
+  "date": "2026-10-26",
+  "scope": "UC047 current-main reconciliation; offline only",
+  "sourceCommit": "aacbca8937fb670bf51aaca589b67f6de78a4ab8",
+  "main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "php": "8.4.27",
+  "network": "PHP container --network none",
+  "results": {
+    "coreContracts": {
+      "passed": 247,
+      "failed": 0
+    },
+    "offlineRunner": "PASS",
+    "workerPreflightAssertions": 27,
+    "realLegacyOffOnAssertions": 9
+  },
+  "gitBlobs": {
+    "sif/src/Service/RedsysLegacySyncingProcessor.php": "af08f9c5f8c03b18fe6553ea60f7c4dbe79c23cd",
+    "sif/src/Service/LegacySyncService.php": "179400a29c2f7229294065aa897426dd9c7593d4",
+    "sif/tests/Contract/uc047-worker-writer-preflight-no-db.php": "66644610469bf2cd7697e88d823c0cebc1d7d1dd",
+    "sif/tests/Contract/uc047-cli-projection-contract.php": "dc7d883d8528451cecd56daa2fdf146e97cc9be0",
+    "sif/tests/run-uc047-postcommit-no-db.php": "cdd4180adb12f0bb5afb6b10cd17cca85e775c0b"
+  },
+  "notExecuted": [
+    "MySQL8",
+    "Redsys TEST",
+    "SMTP",
+    "HTTP E2E",
+    "AEAT",
+    "FTP",
+    "deployment"
+  ],
+  "flagsActivated": false,
+  "mergedToMain": false
+}

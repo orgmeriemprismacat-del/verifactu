@@ -110,6 +110,10 @@ $configuration = [
             explode(',', getenv('SIF_INVOICE_ISSUE_WRITE_ROLES') ?: '')
         ))),
     ],
+    'credit_creation' => [
+        'enabled' => getenv('SIF_CREDIT_CREATION_ENABLED') === '1',
+        'write_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_CREDIT_CREATION_WRITE_ROLES') ?: '')))),
+    ],
     'payments' => [
         'write_roles' => array_values(array_filter(array_map(
             'trim',
@@ -150,6 +154,11 @@ $configuration = [
     // Independent UC-074 human fiscal classification approval; never implied
     // by USOC manage or UC-005 invoice issue privileges.
     'fiscal_correction' => [
+        // Common case lifecycle; no environment activation implied.
+        'workflow_enabled' => getenv('SIF_UC074_WORKFLOW_ENABLED') === '1',
+        'workflow_record_write_roles' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_UC074_RECORD_WRITE_ROLES') ?: '')
+        ))),
         'enabled' => filter_var(
             getenv('SIF_UC074_CLASSIFICATION_ENABLED') ?: '0',
             FILTER_VALIDATE_BOOL
@@ -164,6 +173,25 @@ $configuration = [
         'policy_version' => trim((string) (
             getenv('SIF_UC074_POLICY_VERSION') ?: ''
         )),
+        // Independent, explicit HUMAN no-fiscal-effect approval. All gates OFF
+        // until a validated business source and the exact intranet roles exist.
+        'no_effect_enabled' => filter_var(
+            getenv('SIF_UC074_NO_EFFECT_ENABLED') ?: '0',
+            FILTER_VALIDATE_BOOL
+        ),
+        'no_effect_write_roles' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_NO_EFFECT_WRITE_ROLES') ?: '')
+        ))),
+        'no_effect_reason_codes' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_NO_EFFECT_REASON_CODES') ?: '')
+        ))),
+        'no_effect_operation_types' => array_values(array_filter(array_map(
+            'trim',
+            explode(',', getenv('SIF_UC074_NO_EFFECT_OPERATION_TYPES') ?: '')
+        ))),
+
     ],
     'invoice_query' => [
         'full_read_roles' => array_values(array_filter(array_map(
@@ -322,6 +350,9 @@ $configuration = [
         ))),
         // A generic USOC management permission must never silently enable
         // issuance of fiscal documents or registration of money movements.
+        'aeat_exemption_reason' => strtoupper(trim(getenv('SIF_USOC_AEAT_EXEMPTION_REASON') ?: '')),
+        'course_change_execution_enabled' => filter_var(getenv('SIF_USOC_COURSE_CHANGE_EXECUTION_ENABLED') ?: '0', FILTER_VALIDATE_BOOL),
+        'course_change_write_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_USOC_COURSE_CHANGE_WRITE_ROLES') ?: '')))),
         'cancellation_enabled' => filter_var(
             getenv('SIF_USOC_CANCELLATION_EXECUTION_ENABLED') ?: '0',
             FILTER_VALIDATE_BOOL
@@ -343,6 +374,14 @@ $configuration = [
         'manage_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_CLAIM_PAYMENT_MANAGE_ROLES') ?: '')
+        ))),
+    ],
+    'aeat_alerts' => [
+        // Panel publication only; never SMTP or AEAT transport. Explicit opt-in.
+        'enabled' => filter_var(getenv('SIF_AEAT_PANEL_ALERTS_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN),
+        'publisher_role' => getenv('SIF_AEAT_ALERT_PUBLISH_ROLE') ?: '',
+        'target_roles' => array_values(array_filter(array_map(
+            'trim', explode(',', getenv('SIF_AEAT_ALERT_TARGET_ROLES') ?: '')
         ))),
     ],
     'dashboard' => [
@@ -376,6 +415,10 @@ $configuration = [
         'defaulter_repeat_days' => (int) (
             getenv('SIF_DEBT_CLAIM_DEFAULTER_REPEAT_DAYS') ?: 30
         ),
+    ],
+    'legacy_reconciliation' => [
+        'read_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_RECONCILIATION_READ_ROLES') ?: '')))),
+        'manage_roles' => array_values(array_filter(array_map('trim', explode(',', getenv('SIF_RECONCILIATION_MANAGE_ROLES') ?: '')))),
     ],
     'incidents' => [
         'read_roles' => array_values(array_filter(array_map(
@@ -434,6 +477,8 @@ $configuration = [
         // the runtime secret store/environment, never in Git.
         'wrapping_key_hex' => getenv('SIF_NOVICE_PROMO_WRAP_KEY_HEX') ?: '',
         'key_version' => getenv('SIF_NOVICE_PROMO_KEY_VERSION') ?: 'v1',
+        // Optional private Secretariat recipient. Missing value remains OFF/fail-closed.
+        'secretary_notification_email' => getenv('SIF_NOVICE_SECRETARY_NOTIFICATION_EMAIL') ?: '',
         'manage_roles' => array_values(array_filter(array_map(
             'trim',
             explode(',', getenv('SIF_NOVICE_PROMOTION_MANAGE_ROLES') ?: '')

@@ -9,6 +9,10 @@ use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\VerifiedSharedIntentRetirementService;
 use Prisma\Sif\Tests\Support\Assert;
 
+// This file extends the course-retirement PDO fixture. Declare the dependency
+// explicitly so it can execute independently of the suite's file order.
+require_once __DIR__ . '/Uc112VerifiedCourseIntentRetirementTest.php';
+
 /** Complete shared coverage reader and service, PDO row simulation; not MySQL. */
 final class Uc112VerifiedSharedIntentRetirementTest
 {

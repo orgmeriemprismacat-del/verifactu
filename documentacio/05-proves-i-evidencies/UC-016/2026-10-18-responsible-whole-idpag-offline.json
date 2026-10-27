@@ -1,0 +1,40 @@
+{
+  "id": "UC016-WHOLE-ACTIVE-IDPAG-2026-10-18",
+  "date": "2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 976,
+  "integrator_pr": 1099,
+  "main_base": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "source_sha": "6dcf646e947c22650aa29d622eabaa9693c9d45c",
+  "test_sha": "049a12c919e031f8c5590e6ccdbfa56024d3a750",
+  "runner_sha": "f5bca936c773a690654000868e8c6ebac373f5c4",
+  "rule": "Same as PAY: exactly G among every active member, at most 2000, numeric ID order; do not drop mixed PACK/other members by filtering G in SQL",
+  "executed_local": {
+    "runtime": "PHP 8.4.24 exact method reproduction with synthetic PDO",
+    "test_vectors": 5,
+    "pass": 5,
+    "fail": 0,
+    "commands": [
+      "php -l /tmp/uc016_scope_probe.php",
+      "php /tmp/uc016_scope_probe.php",
+      "php -n -d extension=pdo.so /tmp/uc016_scope_probe.php"
+    ],
+    "source_method_isolated": true,
+    "whole_repository_runner": false
+  },
+  "versioned_tests": {
+    "unit_cases_executed_by_runner": 6,
+    "runner_executed": false
+  },
+  "supersedes_partially": "UC016-GROUP-RESPONSIBLE-CARDINALITY-2026-10-18; prior 3/3 remains historical evidence",
+  "not_executed": [
+    "full checkout with PHP/autoload and all tests",
+    "MySQL8 multiple transactions and real data",
+    "Redsys sandbox and AEAT",
+    "SMTP and release builder"
+  ],
+  "no_merge": true,
+  "no_migrations": true,
+  "no_flags": true,
+  "overall": "DRAFT_NO_GO"
+}

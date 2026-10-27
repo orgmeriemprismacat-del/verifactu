@@ -42,9 +42,9 @@ final class DiscountEvidenceRetentionGate
         \DateTimeImmutable $now,
         bool $retentionHold
     ): array {
-        if ($retentionHold) {
-            throw SifException::conflict('UC-116 evidence is under a retention hold.');
-        }
+        // -03: retention is mandatory; an optional hold does not prolong it.
+        // Keep the argument for compatible callers, without authorizing storage
+        // beyond the owner-approved deadline.
         if (!isset($this->terminalStatuses[(string) ($validation['STATUS'] ?? '')])
             || trim((string) ($validation['VALIDATED_BY'] ?? '')) === ''
             || (string) ($validation['UUID_VALIDATION'] ?? '') === ''
@@ -63,13 +63,9 @@ final class DiscountEvidenceRetentionGate
         $utc = new \DateTimeZone('UTC');
         $due = $approvedDueAt->setTimezone($utc);
         $today = $now->setTimezone($utc);
-        // Preserve exactly three calendar months when the same day exists;
-        // month-end rollover (e.g. 31 January -> April) needs an approved
-        // interpretation. Reject instead of deleting early or silently late.
-        $anniversary = $resolved->add(new \DateInterval('P3M'));
-        if ($anniversary->format('d') !== $resolved->format('d')
-            || $due != $anniversary) {
-            throw SifException::conflict('UC-116 three-month anniversary is ambiguous or inconsistent.');
+        $anniversary = self::dueAfterManualResolution($resolved);
+        if ($due != $anniversary) {
+            throw SifException::conflict('UC-116 three-month anniversary is inconsistent.');
         }
         if ($due <= $resolved || $storedDue != $due || $today < $due) {
             throw SifException::conflict('UC-116 retention deadline is unapproved, inconsistent or not reached.');
@@ -79,6 +75,16 @@ final class DiscountEvidenceRetentionGate
             throw SifException::conflict('UC-116 evidence identifier is missing.');
         }
         return ['uuid_evidence' => $uuid, 'delete_after_utc' => $due->format('Y-m-d H:i:s')];
+    }
+
+    /** Owner-approved -03: same day, clamped to the last day of the third month. */
+    public static function dueAfterManualResolution(\DateTimeImmutable $resolved): \DateTimeImmutable
+    {
+        $resolved = $resolved->setTimezone(new \DateTimeZone('UTC'));
+        $target = $resolved->setDate((int)$resolved->format('Y'), (int)$resolved->format('m'), 1)
+            ->add(new \DateInterval('P3M'));
+        return $target->setDate((int)$target->format('Y'), (int)$target->format('m'),
+            min((int)$resolved->format('d'), (int)$target->format('t')));
     }
 
     private function utcTimestamp(mixed $value): \DateTimeImmutable

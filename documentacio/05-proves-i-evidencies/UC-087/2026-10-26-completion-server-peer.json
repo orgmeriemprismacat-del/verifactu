@@ -1,0 +1,85 @@
+{
+  "reviewer": "/root/review_sif_capacity",
+  "created_utc": "2026-10-26T21:19:39.595511+00:00",
+  "head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172",
+  "scope": "Read-only source peer review of UC087 completion server boundaries; code unchanged by reviewer",
+  "status": "accepted within reviewed source boundaries; defensive receipt observation resolved",
+  "native_php_node_sql_db_http_executed": false,
+  "checks_run": "Source/diff inspection only for this completion review; parent focused model PASS was not re-run",
+  "accepted": [
+    "Economic DNI read inspects exact optional0/2schema; rejects partial or malformed metadata, includes classified anchor and all selected known classification pairs before returning enrollmentIDs to economic service.",
+    "Only null/null classification is treated as wholly absent legacy; contradictory known type/issuer denies without choosing or partitioning a new identity.",
+    "Classification fields are removed before response; existing DNI/email query predicates, order/limit, economicSQL, ACL/auditwrapper and fiscal boundaries remain unchanged.",
+    "PDO identity reads explicitly validate prepare/execute/errorCode/errorInfo before and after fetchAll, validate array rows and cursor close, and map driver exceptions to controlled503.",
+    "Committed USOC comparison changes only PARTICIPANT to exact document comparison; fiscalPAYER canonical comparison and keys remain unchanged.",
+    "WEB receipt rows reject falsefetch, prematureEOF, errno at terminal read and rowcount mismatch; account metadata checks exact row and cleanEOF; renderer binds authenticated ID, requires exact complete enrollment and edition reads, and attempts statement and connection cleanup without masking original failures."
+  ],
+  "observations": [
+    {
+      "severity": "nonblocking_unproven_driver_edge",
+      "file": "web/inc/Uc107EnrollmentReceipt.php",
+      "function": "rows",
+      "detail": "Receipt loop checks errno at terminal fetch only, while account/renderer also check successful firstrow. A synthetic true-row errno cleared by subsequentEOF could escape terminal-only check. Real mysqli normally reports fetch errors as false/exception; no native exploit demonstrated. Optional defensive per-row errno rejection would align malformed-driver contract.",
+      "status": "resolved defensively",
+      "resolution": "Successful-row errno is now rejected before the row is copied. This strengthens the malformed-driver contract; no claim of a demonstrated native mysqli defect."
+    }
+  ],
+  "sources": {
+    "sif/src/Repository/StudentEconomicReadRepository.php": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba",
+    "sif/src/Service/StudentEconomicReadService.php": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7",
+    "sif/src/Service/UsocCommercialStager.php": "f98e8312542d35b22450d324b23d4948160d8ec020a51033d9910239e2bc9aef",
+    "web/inc/Uc107EnrollmentReceipt.php": "4a883b2a83a79ce58a4631ae2bf3349bb51741e15085c3c355f0bc018007cd5d",
+    "web/inc/Uc087LegacyStudentAccount.php": "ba4bb63aa2a63d462fd59683077d698791aee140802d58a7678499d0afb1aa12",
+    "web/PagamentCursAutomatic.php": "b28740ef374f3dd520a3f9597bd26d002e56329f5fe61235d8767f176567e90f",
+    "sif/tests/run-uc087-economic-document-classification-no-db.php": "63f1d08e9a75cc80e58e28d87872f02f1ca68ee101ddbc13b39a0ce506c7e6a9",
+    "sif/tests/uc087_economic_document_classification_source_model.py": "15975eb4caaf139f48f4d458dfde274a5e6d2b08a30bfb141541244c23cadce4",
+    "web/tests/uc087_completion_reads_no_db.php": "3540eea1a0861471f8ec8c62c2a86f6bd8728f677ee3a01ec29b3cd5c5b61d9f",
+    "web/tests/uc087_completion_reads_static.cjs": "e21827ad527dc3be3f6e7e805d2fcb9cb9205ca8b03ec72047b3a75e0cf75956",
+    "00-control/01-governanca/EXEC-UC087-COMPLETITUD-2026-10-26-03.md": "d7dae6c38bface05052086a2ca6eea34b17f75cde13a3ae8f247a1543136e7e2"
+  },
+  "initial_review": {
+    "head": "0f6c8dc5fad7cf9035e053be5a0b4371430e0827",
+    "created_utc": "2026-10-26T21:19:39.595511+00:00",
+    "status": "bounded acceptance; no demonstrated blocking defect",
+    "sources": {
+      "sif/src/Repository/StudentEconomicReadRepository.php": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba",
+      "sif/src/Service/StudentEconomicReadService.php": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7",
+      "sif/src/Service/UsocCommercialStager.php": "f98e8312542d35b22450d324b23d4948160d8ec020a51033d9910239e2bc9aef",
+      "web/inc/Uc107EnrollmentReceipt.php": "8646194fc49aced98a45462b46b974810688cf9c15db7205dcedecd07409bf1e",
+      "web/inc/Uc087LegacyStudentAccount.php": "ba4bb63aa2a63d462fd59683077d698791aee140802d58a7678499d0afb1aa12",
+      "web/PagamentCursAutomatic.php": "b28740ef374f3dd520a3f9597bd26d002e56329f5fe61235d8767f176567e90f",
+      "sif/tests/run-uc087-economic-document-classification-no-db.php": "63f1d08e9a75cc80e58e28d87872f02f1ca68ee101ddbc13b39a0ce506c7e6a9",
+      "sif/tests/uc087_economic_document_classification_source_model.py": "15975eb4caaf139f48f4d458dfde274a5e6d2b08a30bfb141541244c23cadce4",
+      "web/tests/uc087_completion_reads_no_db.php": "79e49cb1c962e20ff2a4a07793cd5771ed6cac35f80c74504e5d7411a3e12a71",
+      "web/tests/uc087_completion_reads_static.cjs": "795b3446d9cb5666f8336eaff2f2ddb68188e67e5a9b68cbd7b93dbba721537f",
+      "00-control/01-governanca/EXEC-UC087-COMPLETITUD-2026-10-26-03.md": "d7dae6c38bface05052086a2ca6eea34b17f75cde13a3ae8f247a1543136e7e2"
+    }
+  },
+  "revalidation": {
+    "created_utc": "2026-10-26T21:25:49.999432+00:00",
+    "scope": "Only defensive receipt row-errno delta and its two corresponding fixture deltas; no product edits or native/test execution",
+    "head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172",
+    "unchanged_sources": [
+      "sif/src/Repository/StudentEconomicReadRepository.php",
+      "sif/src/Service/StudentEconomicReadService.php",
+      "sif/src/Service/UsocCommercialStager.php",
+      "web/inc/Uc087LegacyStudentAccount.php",
+      "web/PagamentCursAutomatic.php",
+      "sif/tests/run-uc087-economic-document-classification-no-db.php",
+      "sif/tests/uc087_economic_document_classification_source_model.py",
+      "00-control/01-governanca/EXEC-UC087-COMPLETITUD-2026-10-26-03.md"
+    ],
+    "unchanged_source_count": 8,
+    "changed_sources": [
+      "web/inc/Uc107EnrollmentReceipt.php",
+      "web/tests/uc087_completion_reads_no_db.php",
+      "web/tests/uc087_completion_reads_static.cjs"
+    ],
+    "changed_source_count": 3,
+    "prior_source_hashes_reconstructed_exactly": true,
+    "finding": "Receipt loop refuses nonzero errno immediately after fetchtrue and before copying any row; both fixtures add that exact synthetic transient-row-error boundary and a mutation requiring its presence. All other reviewed bytes are unchanged.",
+    "native_bug_demonstrated": false,
+    "checks_run": "Python SHA256 comparison and exact prior-source reconstruction only; no tests/native execution"
+  },
+  "final_code_head": "0d2bd14f55ce41bb13cef3fee513f8c5d5fd2172"
+}

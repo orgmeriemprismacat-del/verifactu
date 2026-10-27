@@ -1,0 +1,110 @@
+{
+  "case": "UC-118 with dependencies UC-087/UC-091/UC-107/UC-016",
+  "date": "2026-10-27",
+  "branch": "integration/uc118-uc091-web-handoff-20261026",
+  "integration_pr": 1328,
+  "source_main_audited": "1232ce6906fa06949d88aa495093e66599af4a8a",
+  "audited_candidate_head_before_evidence": "6be70c3c13c9911f1f80ded6a2241e0c82b0623b",
+  "state": "DRAFT_ONLY_NO_MERGE_NO_GO",
+  "source_blobs": [
+    {
+      "path": "web/tests/uc118_uc087_integrated_contract_test.cjs",
+      "sha": "b3937ca575700c8afbef5bfa1b185f470497987f"
+    },
+    {
+      "path": "web/tests/uc118_group_locked_price_wiring_test.cjs",
+      "sha": "fe00f0ea24d93eda249f8cd86b49ef735a3dff4d"
+    },
+    {
+      "path": "web/tests/group_enrollment_channel_contract_test.cjs",
+      "sha": "f29f9985b98bc9756e7fa70aa250947c96b085b3"
+    },
+    {
+      "path": "web/tests/uc118_group_html_rendering_wiring_test.cjs",
+      "sha": "579aa4125ea04e750d068bf2463192b53d0abb27"
+    },
+    {
+      "path": "web/DescompteGrup.php",
+      "sha": "1a96a82b364a37dbbf10644e2eb950e535f1566e"
+    },
+    {
+      "path": "web/js1619773569/mostrarDescompteGrup.min.js",
+      "sha": "a48185051d8a166c4c9c42422b5ed61c07c681bf"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "sha": "2379ba99b9c2c26673e0763462fdce8b29ba849f"
+    },
+    {
+      "path": "sif/config/pay-web-routes.php",
+      "sha": "0d368286b7e5eb40ffaf183c8180b4659985e3c4"
+    },
+    {
+      "path": "scripts/uc118-uc091-native-gate.cjs",
+      "sha": "a51923d45a0b731d2e357af82949b30b2a7affa8"
+    }
+  ],
+  "native_regression_tests": {
+    "php_scope_guard_old_original_unchanged_blob": {
+      "assertions_passed": 20,
+      "assertions_failed": 0,
+      "scope": "isolated pure PHP 8.4.24, not current WEB monolith"
+    },
+    "php_current_monolith_lint": "NOT_EXECUTED",
+    "php_current_integration": "NOT_EXECUTED",
+    "node_cli_current_checkout": "NOT_EXECUTED",
+    "mysql8_actual": "NOT_EXECUTED",
+    "http_csrf_smtp_pay_sif": "NOT_EXECUTED"
+  },
+  "source_contracts_executed_in_V8_with_read_only_adapters": {
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": {
+      "pass": 175,
+      "fail": 0
+    },
+    "web/tests/group_enrollment_channel_contract_test.cjs": {
+      "pass": 47,
+      "fail": 0
+    },
+    "web/tests/uc118_group_html_rendering_wiring_test.cjs": {
+      "pass": 14,
+      "fail": 0
+    },
+    "web/tests/uc118_uc087_integrated_contract_test.cjs": {
+      "pass": 53,
+      "fail": 0
+    }
+  },
+  "integrated_source_controls": [
+    "Typed academic participant document and issuer stored after legacy 0-10 positions",
+    "UC107 real maximum 500 members instead of unsupported 2000",
+    "Completed replay requires exactly one result and clean EOF; UC118 legacy hash used only for historical success retrieval",
+    "UC087 typed schema and bounded USUARI INT preflights before reserving IDPAG or sending SMTP",
+    "UC107 typed collisions under original named lock",
+    "27 SQL parameters exactly match 27 types and 27 bound arguments in same commercial INSERT",
+    "UC091 accepted offer prior GET proof stays separate from final enrollment payload SHA",
+    "Actual inserted enrollment IDs staged in commercial quote journal before one WEB COMMIT",
+    "Unknown post-SMTP outcomes remain review-required, no auto replay",
+    "WEB group browser retains UC087 single-flight and authoritative count marker",
+    "Original group confirmation bearer submitted via POST to PAY, no legacy plaintext URL",
+    "DEV manifest contains 137 webFiles and 693 webRuntimeFiles without duplicates"
+  ],
+  "versioned_native_gate": "node scripts/uc118-uc091-native-gate.cjs",
+  "native_gate_status": "PREPARED_NOT_EXECUTED; static JS parse PASS",
+  "release_blockers": [
+    "Unmerged 1328 diverged from main: full selective release integration and current-main regression required",
+    "UC091_GROUP_QUOTE_HMAC_SECRET per environment and quote migration not approved/applied",
+    "MySQL8 concurrent tier editors / phantom / scoped CURS/MES precedence and isolation",
+    "Full PHP lint/native php + Node CLI regression + HTTP/CSRF with real sessions",
+    "SMTP ambiguous response, recoverable enrollment replay, WEB-DEV PAY-DEV SIF fiscal verification before DS_ORDER"
+  ],
+  "actions_not_taken": [
+    "merge main",
+    "deploy",
+    "DDL",
+    "FTP",
+    "SMTP actual",
+    "Redsys charge",
+    "AEAT"
+  ],
+  "evidence_kind": "source-contract checks and narrowed historical PHP pure test only, NOT GO"
+}

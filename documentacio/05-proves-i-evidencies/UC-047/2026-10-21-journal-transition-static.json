@@ -1,0 +1,60 @@
+{
+  "uc": "UC-047",
+  "date": "2026-10-21",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc-047-postcommit-legacy-20261016",
+  "source_base": "339f59d88060fcfec5610bc73ebdab648b4bae09",
+  "head_after_code": "2dcbb23512072154397c7799359ef87490f9d08c",
+  "decision": "DEC-UC047-STATE-2026-10-16-01 (ACORDADA in branch, not main)",
+  "change": "No false ATTEMPT/REOPEN/SUPERSEDED event if a SQL UPDATE returns success with stale row",
+  "files": [
+    {
+      "path": "sif/src/Repository/LegacySummaryProjectionJournal.php",
+      "before": "3e727c200042d8608b9b56f824870a5896037cc7",
+      "after": "05da80138930fd19739d740c93e3950e66296ede",
+      "commit": "39b511b5a77c2a63cf8d1e4a356b85df51be56ca"
+    },
+    {
+      "path": "sif/tests/Support/Uc047JournalPdo.php",
+      "before": "1b282ce53dfa946272e4ecb5c61a4d54362b7988",
+      "after": "7309ecfc5f8f4c140d4da3a50a997deac51e5b74",
+      "commit": "e5580be27dadad2b6bd768a651b4abee285f44a2"
+    },
+    {
+      "path": "sif/tests/Contract/uc047-journal-checkpoint-postconditions-no-db.php",
+      "before": "90db6f5bba27b454bc802f08620973f485e7224f",
+      "after": "ff4febf5cf0ca644664d5b3f1e3cf3a31d4aae94",
+      "commit": "2dcbb23512072154397c7799359ef87490f9d08c"
+    }
+  ],
+  "static_verified": {
+    "guard_begin_attempt": true,
+    "guard_reopen": true,
+    "guard_supersede": true,
+    "test_silent_begin": true,
+    "test_silent_reopen": true,
+    "test_silent_supersede": true,
+    "offline_runner_has_contract": true,
+    "workflow_lints_contract": true,
+    "all_changed_files_published_at_sha": true
+  },
+  "test_status": "NOT_EXECUTED on current HEAD - no local checkout of GitHub repo in execution container; PHP runtime exists but source is only accessible through GitHub connector; GitHub Actions jobs previously failed before steps",
+  "earlier_evidence": "2026-10-19 6 PASS / 0 FAIL for extracted finish method only; do not apply to the extended journal method or current HEAD",
+  "not_executed": [
+    "php sif/tests/Contract/uc047-journal-checkpoint-postconditions-no-db.php",
+    "php sif/tests/run-uc047-offline.php",
+    "PHP lint full current checkout",
+    "PHP CI GitHub Actions",
+    "MySQL transaction and durability",
+    "HTTP REGAL and Redsys end-to-end",
+    "DEV/PRE/PROD"
+  ],
+  "dependencies_unchanged": [
+    "PR #976 controls sif/config/pay-domain-deployment.json",
+    "PR #976 controls sif/scripts/process-redsys-callback-queue.php",
+    "commercial writers owned by CURS/PACK/GRUP front",
+    "no grants, migrations or flags activated"
+  ],
+  "forbidden_actions_performed": false,
+  "global": "Code in branch, static verified; full UC NO-GO"
+}

@@ -47,12 +47,23 @@ class SyntheticStatement {
         return true;
     }
     public function bind_result(&...$values): void { $values[0] = (string) getenv('UC015_SYNTHETIC_KEY'); }
-    public function fetch(): bool { return true; }
+    private int $fetches = 0;
+    public function fetch(): ?bool {
+        ++$this->fetches;
+        $mode = getenv('UC015_SYNTHETIC_NO_PARAM_ROW');
+        if ($this->fetches === 1) {
+            return $mode === '1' ? false : ($mode === 'null' ? null : true);
+        }
+        if ($mode === 'duplicate') return true;
+        if ($mode === 'second_error') return false;
+        return null;
+    }
 }
 class ConnexioBBDDSTMT {
     public function connectarBD(): void {}
     public function prepare(string $sql): SyntheticStatement {
         if (!str_starts_with(ltrim($sql),'SELECT ')) throw new RuntimeException('Unexpected DB write in token read');
+        if (!str_contains($sql, 'LIMIT 2')) throw new RuntimeException('Encryption key read must be bounded');
         return new SyntheticStatement();
     }
     public function closeStmt(): void {}
@@ -94,6 +105,7 @@ RUNNER);
             'UC015_SYNTHETIC_KEY' => $key,
             'UC015_SYNTHETIC_TOKEN' => $token,
             'UC015_SYNTHETIC_READ_FAIL' => '0',
+            'UC015_SYNTHETIC_NO_PARAM_ROW' => '0',
             'SIF_GROUPED_PAYMENT_TOKEN_CUTOVER_ENABLED' => '0',
             'GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT' => '0',
             'GROUPED_PAYMENT_LEGACY_TOKEN_COMPAT_UNTIL' => '',
@@ -118,6 +130,31 @@ RUNNER);
     $assert($ok($run($valid)), 'valid gp2 only grants read-only checkout');
     $assert($unavailable($run($valid,['UC015_SYNTHETIC_READ_FAIL'=>'1'])),
         'WEB reader unavailable returns HTTP 503 without exposing DB exception');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_KEY'=>''])),
+        'gp2 missing encryption key returns 503, not an invalid-link 400');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'1'])),
+        'gp2 no active key row returns 503');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_KEY'=>''])),
+        'legacy V1 missing encryption key returns 503, not invalid-link 400');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'1'])),
+        'legacy V1 no active key row returns 503');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'duplicate'])),
+        'gp2 duplicated active key rows deny as temporary service failure');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'duplicate'])),
+        'V1 duplicated active key rows deny before legacy token verification');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'second_error'])),
+        'gp2 second fetch error is not accepted as unique active key');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'second_error'])),
+        'V1 second fetch error fails closed');
+
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'null'])),
+        'gp2 nullable fetch returns 503 without leaking state');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_NO_PARAM_ROW'=>'null'])),
+        'legacy V1 nullable fetch returns 503');
+    $assert($unavailable($run($valid,['UC015_SYNTHETIC_KEY'=>'  ' ])),
+        'gp2 whitespace-only active key returns 503');
+    $assert($unavailable($run($legacy,['UC015_SYNTHETIC_KEY'=>'  ' ])),
+        'legacy V1 whitespace-only active key returns 503');
     $assert($denied($run($expired)), 'expired gp2 HTTP 400');
     $assert($denied($run($changed)), 'tampered gp2 HTTP 400');
     $assert($denied($run('gp2.not-valid')), 'malformed gp2 HTTP 400');

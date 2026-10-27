@@ -1,0 +1,28 @@
+[PASS] rectification snapshot retains exact fingerprint and read readiness
+[PASS] correction drift cannot become executable through projection
+[PASS] approved operation description remains in the exact rectification snapshot
+[PASS] rectification missing snapshot remains unready
+[PASS] rectification requires valid correction fingerprint null0
+[PASS] rectification requires valid correction fingerprint string0
+[PASS] rectification requires valid correction fingerprint string64
+[PASS] rectification requires valid correction fingerprint array0
+[PASS] no-effect projection preserves its own approved operation without a correction
+[PASS] no-effect projection does not infer execution or expose private evidence
+[PASS] forged rectification fields do not enable no-effect approval for UC005
+[PASS] no-effect missing source_operation_type is not fabricated
+[PASS] no-effect missing source_operation_id is not fabricated
+[PASS] no-effect missing reason_code is not fabricated
+[PASS] no-effect missing policy_version is not fabricated
+[PASS] no-effect requires producer source_fingerprint
+[PASS] no-effect requires producer business_source_fingerprint
+[PASS] unrelated source UC cannot masquerade as a no-effect approval
+[PASS] unsupported decision stringREVIEW_REQUIRED stays unprojected
+[PASS] unsupported decision stringNEW_INVOICE stays unprojected
+[PASS] unsupported decision stringANULACIO stays unprojected
+[PASS] unsupported decision stringSUBSANACIO stays unprojected
+[PASS] unsupported decision string stays unprojected
+[PASS] unsupported decision null stays unprojected
+[PASS] unsupported decision array stays unprojected
+[PASS] empty and malformed immutable event data remains unavailable
+
+UC-074 typed approval reader: 26 passed, 0 failed; pure projection, no DB/producer execution

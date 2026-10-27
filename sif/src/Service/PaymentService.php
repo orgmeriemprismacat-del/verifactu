@@ -36,8 +36,10 @@ final class PaymentService
             );
         }
 
+        PaymentSingleRecipientGuard::assertSupportedRequest($payload);
         $idempotencyKey = $this->validator->validateIdempotencyKey($payload);
         $payload['idempotency_key'] = $idempotencyKey;
+        SensitiveDiscountPaymentFence::beforePayment($db,$payload);
         $existing = $this->payments->findByIdempotencyKey($db, $idempotencyKey, true);
         if ($existing !== null) {
             return $this->reuseSameIdempotencyPayment(
@@ -340,6 +342,16 @@ final class PaymentService
                 'External receipt already exists with different invoice allocation semantics'
             );
         }
+
+        // Compare the STORED invoice family, after proving exact allocation
+        // equivalence and before any alias or post-persist callback. An old
+        // mixed-recipient CHARGE must not gain a fresh successful replay.
+        (new PaymentSingleRecipientGuard())->assertLocked($db, array_replace($payload, [
+            'movement_type' => (string) $existing['TIPUS_MOVIMENT'],
+            'allocations' => array_map(static fn (array $allocation): array => [
+                'uuid_factura' => (string) $allocation['UUID_FACTURA'],
+            ], $existingAllocations),
+        ]));
 
         // Persist aliases only after the original economic movement is verified.
         $this->payments->claimVerifiedExternalReceipts(

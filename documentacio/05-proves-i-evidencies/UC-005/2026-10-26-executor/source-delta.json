@@ -1,0 +1,92 @@
+[
+  {
+    "path": "sif/src/Service/RectificationCommandService.php",
+    "blob": "32dd328584aae3324c62a0dd25809fb835a6586a",
+    "base_ref": "5a18ad25f0c0b3986ef4be356637b253ffe85513",
+    "base_blob": "adacf7bfa1db01ffef12e00c64c488d3fa812d74",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "sif/tests/Integration/RectificationCommandServiceTest.php",
+    "blob": "32b6043534cb4c75ad39360db9cb71837bedae79",
+    "base_ref": "5a18ad25f0c0b3986ef4be356637b253ffe85513",
+    "base_blob": "3617501751d455e516e95bff98aeac2437e35913",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "sif/tests/Support/RectificationCompositionFixture.php",
+    "blob": "a976059428355b0b3b44a137438453928c43d17f",
+    "base_ref": "5a18ad25f0c0b3986ef4be356637b253ffe85513",
+    "base_blob": null,
+    "classification": "adaptat",
+    "origin": "nova peça canònica/prova/documentació revisada",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "sif/tests/Support/RectificationIssuerMemoryFixture.php",
+    "blob": "bf2707d2474fadd2d203248def01b8c76af84199",
+    "base_ref": "5a18ad25f0c0b3986ef4be356637b253ffe85513",
+    "base_blob": null,
+    "classification": "adaptat",
+    "origin": "nova peça canònica/prova/documentació revisada",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "sif/tests/run-uc005-confirm-path-no-db.php",
+    "blob": "e907534c2bf719c3afe13eb93d8c80ba34cf43f9",
+    "base_ref": "5a18ad25f0c0b3986ef4be356637b253ffe85513",
+    "base_blob": null,
+    "classification": "adaptat",
+    "origin": "nova peça canònica/prova/documentació revisada",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "sif/tests/run-uc005-approved-context-no-db.php",
+    "blob": "705824bb9b1ef0044b8b047d3221a331b72b1fd5",
+    "base_ref": "5a18ad25f0c0b3986ef4be356637b253ffe85513",
+    "base_blob": null,
+    "classification": "adaptat",
+    "origin": "nova peça canònica/prova/documentació revisada",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "sif/tests/run-uc005-recipient-composition-no-db.php",
+    "blob": "f6a8bbc9f317692abbc9269c6095fb2c7dd4ed5f",
+    "base_ref": "5a18ad25f0c0b3986ef4be356637b253ffe85513",
+    "base_blob": "2b98e8fbb4ae5006a08107d057293ae4fcfe63fa",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "documentacio/04-casos-us/UC-005/README.md",
+    "blob": "a394f1dce5cd15eb505fc8a41f12e61dc4eb94c2",
+    "base_ref": "5a18ad25f0c0b3986ef4be356637b253ffe85513",
+    "base_blob": "6a967799d750762d06333810385bd73d3d0a85fd",
+    "classification": "adaptat",
+    "origin": "canònic existent del propietari",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  },
+  {
+    "path": "documentacio/04-casos-us/UC-005/2026-10-26-executor-rectificacio-complet.md",
+    "blob": "b7f5b07f0fea955f114da090a0c9f5510348ca7d",
+    "base_ref": "5a18ad25f0c0b3986ef4be356637b253ffe85513",
+    "base_blob": null,
+    "classification": "adaptat",
+    "origin": "nova peça canònica/prova/documentació revisada",
+    "action": "publicar al mateix front; cap promoció d’orígens",
+    "dependencies_and_tests": "dossier executor UC005 i executed-source-pins.json; logs del mateix lot"
+  }
+]

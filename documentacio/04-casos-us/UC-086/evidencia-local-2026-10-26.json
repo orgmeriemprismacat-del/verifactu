@@ -1,0 +1,78 @@
+{
+  "uc": "UC-086",
+  "recorded_at_utc": "2026-10-26T05:10:31.890632+00:00",
+  "base_commit": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "state": "local working tree, not merged or deployed",
+  "runtime": {
+    "unit_php": "8.4.24",
+    "mysql": "MySQL Community 8.4.13",
+    "integration_php_image": "verifactu-php:8.4",
+    "database": "sif_test_uc086, isolated disposable container",
+    "migration_files_applied": 109
+  },
+  "checks": [
+    {
+      "command": "php sif/tests/run-payment-audit-tests.php",
+      "passed": 38,
+      "failed": 0,
+      "log_sha256": "241a11e07b2427eeac6cdb1531b17d497fc4dc370982c683e8e7dd2cc13d67c8"
+    },
+    {
+      "command": "SIF_ENV=test php sif/tests/run-payment-audit-mysql.php",
+      "passed": 45,
+      "failed": 0,
+      "log_sha256": "ebf2b5f0a96f1a74808e674b01432e45083a6d584bebac7735e43aae3043bc07"
+    },
+    {
+      "command": "php -l (all changed/new PHP files)",
+      "files": 23,
+      "failed": 0
+    },
+    {
+      "command": "git diff --check",
+      "failed": 0
+    }
+  ],
+  "verified": [
+    "exact event pairing with reused request/correlation IDs",
+    "idempotent incident and journal",
+    "two simultaneous reconciler processes with independent connections",
+    "real CHARGE and allocation rollback",
+    "Redsys notification and queue rollback",
+    "TPV reconciliation rollback",
+    "manual/claim CLI success, reuse, conflict",
+    "loopback HTTP HMAC role denial, validation and replay",
+    "student economic read authorization and trace"
+  ],
+  "not_verified": [
+    "universal producer adoption (workers, exports, USOC/legacy/migration)",
+    "hosting DEV/PRE",
+    "real Redsys, SMTP or AEAT",
+    "deployment"
+  ],
+  "php_source_sha256": {
+    "sif/public/api/payments/reconcile.php": "f54cd785b156d2b08725c341f79fe6fa227db54d1eaf2bb8a3af3cd5342c4610",
+    "sif/public/api/redsys/callback.php": "8d71f0492b9bdbe8d64527cee963446516d332d4209fadb29dba50a8e4f2295a",
+    "sif/scripts/process-claim-payment.php": "70a02fce24457f613cfa225e12babd0ac56537388f8730d090423aa6dc546676",
+    "sif/scripts/process-manual-payment.php": "40c12675dcb7f64b147777f125db18766ecfa75d8864c00b80a1c77b4ffb5bda",
+    "sif/scripts/reconcile-payment-actions.php": "ba327794601d856f9ab78ad50808755c5182e250e8362cb418379a5f043bc374",
+    "sif/src/Database/TransactionRunner.php": "8e3357e0276ae845df89170394c609363d03e89c6e67d918d2e64c461275d9c1",
+    "sif/src/Repository/PaymentActionEventRepository.php": "028152326ee955b2b4184fe1b766694fad7da2d5dc7a5eece0c65746c5a6d1df",
+    "sif/src/Repository/PaymentActionTraceRepository.php": "50a6bba1d8f30325db53b2150a47748bf365f0baefd281664e2f53fce597a057",
+    "sif/src/Service/ManualRefundActionService.php": "b1e98c7ab948c5be6a9646d8d34150521d59faea55c322ea1a2b6fb119778363",
+    "sif/src/Service/PaymentActionGateway.php": "2b793951a9f99e8710eae3961c2ab4a0043c372482a84dbd0e888368bd5b5fe3",
+    "sif/src/Service/PaymentActionReconciliationService.php": "60a5f8f23f66c07e34f6d0ab1a04de8e26d3a35c2397e67986c7aa080ca2d97f",
+    "sif/src/Service/PaymentAuditContextFactory.php": "6bd9347ee8fdc70b6d0af05e0313d1a00143ecd3118b78c82a4bc1ca0247b159",
+    "sif/src/Service/RedsysCallbackService.php": "ff34f4aeee03deb3c014c1fd74484bb54a825a7b2c15a7db0674e1b5534ea567",
+    "sif/src/Service/StudentEconomicReadService.php": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7",
+    "sif/src/Service/TpvReconciliationService.php": "ce74724ea00855587194ade150166dbeb538ad7aa2364a5093d5f5a90ec72031",
+    "sif/tests/Integration/PaymentActionReconciliationTest.php": "088fb276d1b63b3bf23daf4ec4a614cd2f57d8ac07ea3edc09cf3b43588fca34",
+    "sif/tests/Integration/PaymentAuditHttpTest.php": "fc33b4b90b2efce3632fb24d0274dc834fd99f08e74ef3f8ca3e0ddf614a74c4",
+    "sif/tests/Integration/StudentEconomicReadServiceTest.php": "07e25a14bd26678c69909f42197649ffcd489b000960f8ef46662b296a14d936",
+    "sif/tests/Unit/PaymentActionEventRepositoryTest.php": "dfd3d39adcda5e5a13b7081b293dd4b0295887448f797421f31d6a01896287a7",
+    "sif/tests/Unit/PaymentActionUc086Test.php": "bed1a52e8c541bacc01c6dc92ba29f0e5386d06e594f15af8baa5207947041ab",
+    "sif/tests/Unit/TransactionRunnerTest.php": "cf08b6bce2843c5bde6a923ded49a0c07201790dd080f66788934bfe5a9a6d87",
+    "sif/tests/run-payment-audit-mysql.php": "754a7fd9d27565770cd54e98d358590e0266a097147f19343bcd8b9177af081f",
+    "sif/tests/run-payment-audit-tests.php": "c3862467f2a21b0d58fb39a65b77db0c1dea3065b3f847312dc9bd7397cd464c"
+  }
+}

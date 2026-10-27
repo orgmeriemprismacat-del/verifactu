@@ -27,12 +27,37 @@ final class RedsysPackPaymentIntentService
 
     public function create(\PDO $db, array $input): array
     {
+        // Preserve createInternal()'s accepted PACK spelling, but reject a
+        // foreign/invalid source type before UC-130 consults owner authority.
+        if (!is_string($input['source_type'] ?? null)
+            || strtoupper(trim($input['source_type'])) !== 'PACK') {
+            throw SifException::validation('PACK payment intent requires source_type PACK');
+        }
+        // Ordinary PACK cannot defer rejection of a selected recipient until
+        // after UC-130 has acquired ownership/checkout locks.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag($db,$input['idpag']??null,
             fn():array=>$this->createInternal($db,$input));
     }
 
+    /** Separate UC-088 command; the legacy create() keeps rejecting selectors. */
+    public function createRecipientScoped(\PDO $db, array $input, array $authoritativeSnapshot): array
+    {
+        if (($input['source_type'] ?? null) !== 'PACK') {
+            throw SifException::validation('PACK recipient intent requires source_type PACK');
+        }
+        return Uc130LegacyCheckoutOwnershipGuard::withConfiguredLegacyIdpag(
+            $db, $input['idpag'] ?? null,
+            fn (): array => (new SharedRecipientPaymentIntentService($this->intents))
+                ->create($db, $input, $authoritativeSnapshot)
+        );
+    }
+
     private function createInternal(\PDO $db,array $input): array
     {
+        // Never collapse a nested fiscal selection into a legacy whole-PACK CHARGE.
+        // The UC088_V1 command enters through createRecipientScoped() instead.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
         $sourceType = strtoupper(trim((string) ($input['source_type'] ?? '')));
         if ($sourceType !== 'PACK') {
             throw SifException::validation('PACK payment intent requires source_type PACK');
@@ -70,6 +95,7 @@ final class RedsysPackPaymentIntentService
         // F-01 / DEC-UC088: PAY cannot inject per-inscription fiscal
         // recipients. One verified fiscal recipient is bound to each CHARGE.
         // Mixed recipients require distinct payments, not a shared intent.
+        SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, 'PACK');
         self::assertNoUntrustedFiscalRecipients($snapshot);
         $pack = $snapshot['pack'] ?? null;
         if (!is_array($pack)) {
@@ -662,8 +688,14 @@ final class RedsysPackPaymentIntentService
 
     private function positiveInt(mixed $value, string $label): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $raw = ltrim(trim((string) $value), '0');
+        $limit = (string) PHP_INT_MAX;
+        if ($raw === '' || !ctype_digit($raw)
+            || strlen($raw) > strlen($limit)
+            || (strlen($raw) === strlen($limit) && strcmp($raw, $limit) > 0)) {
             throw SifException::validation('Invalid ' . $label);
         }
 
@@ -672,7 +704,10 @@ final class RedsysPackPaymentIntentService
 
     private function positiveMoney(mixed $value, string $label): string
     {
-        $raw = trim(str_replace(',', '.', (string) $value));
+        if (!is_string($value)) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $raw = trim(str_replace(',', '.', $value));
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
             throw SifException::validation('Invalid ' . $label);
         }

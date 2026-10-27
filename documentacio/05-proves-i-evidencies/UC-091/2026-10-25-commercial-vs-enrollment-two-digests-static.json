@@ -1,0 +1,19 @@
+{
+  "checked_against": "git branch audit/uc091-trams-20261024 and UC118 #1287 HEAD 5dca09d49d6ea4638eba6ebd4e46e41df5ea355d",
+  "static_checks": 28,
+  "passed": 28,
+  "failed": 0,
+  "failed_checks": [],
+  "source_blob_shas": {
+    "web/inc/Uc091GroupQuoteAcceptance.php": "c2f2dcc4855031ea0f7c89e93b0d77c587a61319",
+    "web/inc/Uc091GroupQuotePresentationGate.php": "a43bac862441a75359abd4f17576c7ce08e7624f",
+    "web/inc/Uc091GroupTierQuoteSeal.php": "2b9bb13b05bb4941dfb0a666c7f02d332b69d142",
+    "web/inc/Uc091GroupTierEnrollmentBridge.php": "c85f2b2dd9407b2876542f0d750b196ff1307b0d",
+    "web/inc/Uc091GroupTierQuoteJournal.php": "5d57f4a4ed8538fc894ce2732a1ff179fdb9dfe3",
+    "sif/src/Service/Uc091FrozenGroupQuoteContract.php": "9af2b476fd902b99b418b56783e121e86a7a3889",
+    "web/tests/uc091_group_quote_journal_native_no_db.php": "e6f0bcb5bc75363603d49b63996cb4d3314ab141",
+    "web/tests/uc091_group_quote_presentation_gate_pure.php": "4975427237c1efc33a5e62e6c60139036a48324e"
+  },
+  "owner_uc118_blob": "916dbd26b691c0ba9656e739c8c208db4d0f8943",
+  "disclaimer": "Read-only source-contract inspection. NOT PHP execution, not an HTTP/Mysqli transaction, not functional E2E, not a deployment. Native PHP test runners of this updated revision are NOT_EXECUTED."
+}

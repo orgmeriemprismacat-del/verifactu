@@ -36,6 +36,7 @@ final class WebSifInvoiceBridgePlanner
         }
         $sourceIds = [];
         $sourceGroups = [];
+        $sourcesWithoutGroup = [];
         foreach ($sifRelations as $relation) {
             if (!is_array($relation) || !isset($relation['source_type'])) {
                 $base['reason_codes'][] = 'INVALID_SIF_RELATION';
@@ -59,7 +60,16 @@ final class WebSifInvoiceBridgePlanner
                     return $base;
                 }
                 $sourceGroups[$id] = $sourceGroup;
+            } else {
+                $sourcesWithoutGroup[$id] = true;
             }
+        }
+        // Preserve absent-group evidence for each enrollment, regardless of
+        // row order. WEB membership cannot resolve contradictory SIF origins.
+        // Entirely absent groups retain the existing legacy resolution path.
+        if (array_intersect_key($sourceGroups, $sourcesWithoutGroup) !== []) {
+            $base['reason_codes'][] = 'MIXED_SIF_GROUP_EVIDENCE';
+            return $base;
         }
         if ($sourceIds === []) {
             $base['reason_codes'][] = 'NO_EXPLICIT_SIF_ENROLLMENT_RELATIONS';

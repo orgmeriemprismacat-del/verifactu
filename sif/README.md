@@ -1,5 +1,7 @@
 # SIF PrisMa · Nucli executable
 
+> **UC-088 · circuit local complet (27/10/2026):** [checkout per receptor, intent independent, callback i liquidació atòmica](../documentacio/04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Migració additiva i acceptació local amb dades sintètiques; flag DEV/TEST OFF a les plantilles. Sense activació o desplegament.
+
 > **UC130 · checkout selectiu sobre main (26/10/2026):** [consumidor CURS, consentiment, fraccions/replay i launch PAY dins el mateix arbre de fonts](../documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md). Preparat/provat localment, desactivat i pendent de validació DEV; no requereix importar tot #1099/#1319.
 
 

@@ -1,0 +1,53 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-26",
+  "main_parent": "1cd9bfc12737c71e136ea03cd64bdfa88291f2b4",
+  "candidate_implementation_commit": "0efe4f3c63167908a59cf66d38a177bb9ed92c4a",
+  "uc047_merged_commit": "bf529eff422da73372b4441a9e2944f9456cd4b8",
+  "result": "STRUCTURAL_ONLY_PASS",
+  "checks": 23,
+  "passed": 23,
+  "failed": 0,
+  "validation": "JavaScript V8 source checks against current GitHub file contents; not native PHP/runtime tests",
+  "groups": [
+    {
+      "scope": "producers and unique consumers",
+      "checks": 11,
+      "passed": 11
+    },
+    {
+      "scope": "postcommit, summary, recovery, delivery and deployment inventory",
+      "checks": 12,
+      "passed": 12
+    }
+  ],
+  "covered": [
+    "COURSE_PAYMENT_CONFIRMED",
+    "PACK_PAYMENT_CONFIRMED",
+    "PACK_RECEIPT_CONFIRMED",
+    "GROUP_RECEIPT_CONFIRMED",
+    "GIFT_PAYMENT_CONFIRMED",
+    "COURSE_CHANGE_CONFIRMED",
+    "USOC_VALIDATION_APPROVED_ALUMNE",
+    "USOC_VALIDATION_REJECTED_ALUMNE",
+    "MANUAL_COURSE_RECEIPT",
+    "MANUAL_INSTALLMENT_RECEIPT"
+  ],
+  "excluded_from_generic_smtp": [
+    "GIFT_RESERVATION_*",
+    "GIFT_REDEEM_*",
+    "NOVICE_DECISION_*"
+  ],
+  "sif_manifest_paths": 1196,
+  "web_manifest_paths": 128,
+  "web_runtime_manifest_paths": 690,
+  "new_coverage_php_contract": "sif/tests/Contract/uc058-active-template-coverage-no-db.php",
+  "new_offline_runner": "sif/tests/run-uc058-implementation-offline.php",
+  "native_php_executed": false,
+  "mysql_executed": false,
+  "smtp_executed": false,
+  "http_executed": false,
+  "ftp_deployed": false,
+  "branch_integrated_to_main": false,
+  "status": "IMPLEMENTATION_COMPOSED_IN_DRAFT; VALIDATION_PENDING"
+}

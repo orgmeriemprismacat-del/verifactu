@@ -7,17 +7,27 @@ use Prisma\Sif\Exception\StaleRedsysJobClaimException;
 use Prisma\Sif\Repository\IncidentRepository;
 use Prisma\Sif\Repository\RedsysCallbackQueueRepository;
 use Prisma\Sif\Repository\RedsysSignedCallbackEvidenceRepository;
+use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\UuidGenerator;
+use Prisma\Sif\Repository\PaymentActionEventWriter;
 
 final class RedsysCallbackWorker
 {
+    private ?PaymentActionEventWriter $paymentEvents = null;
+    private string $environment = 'local';
+
     public function __construct(
         private RedsysCallbackQueueRepository $queue,
         private RedsysJobProcessor $processor,
         private IncidentRepository $incidents,
         private int $maxAttempts,
-        private ?SensitiveDataRedactor $redactor = null
+        private ?SensitiveDataRedactor $redactor = null,
+        ?PaymentActionEventWriter $paymentEvents = null,
+        string $environment = 'local'
     ) {
         $this->redactor ??= new SensitiveDataRedactor();
+        $this->paymentEvents = $paymentEvents;
+        $this->environment = $environment;
     }
 
     public function runOne(\PDO $db, string $workerId, \DateTimeImmutable $now): ?array
@@ -58,12 +68,16 @@ final class RedsysCallbackWorker
         if ($job === null) {
             return null;
         }
+        // The claim is already committed. Without durable REQUESTED no fiscal
+        // processor runs; PROCESSING is left to the existing fenced recovery.
+        $attempt = $this->beginAudit($db, $job);
 
         // Separate the committed terminal queue transition from cleanup errors.
         // Once PROCESSED has been persisted, a failed RELEASE_LOCK must not
         // lead to a new RETRY/INCIDENT for an already settled receipt.
         $terminalPersisted = false;
         $lockReleaseFailed = false;
+        $transitionFailed = false;
         try {
             $dsOrder = (string) ($job['DS_ORDER'] ?? '');
             $orderLock = RedsysOrderCriticalSection::acquire($db, $dsOrder);
@@ -81,10 +95,20 @@ final class RedsysCallbackWorker
                 (new RedsysSignedCallbackEvidenceRepository())
                     ->assertWorkerMaySettle($db, $dsOrder);
                 $result = $this->completedWorkerResult($this->processor->process($db, $job));
-                $this->queue->markProcessed(
-                    $db, (int) $job['ID'], $result, $now,
-                    (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
-                );
+                try {
+                    $result = $this->transition($db, $attempt, $job, 'PROCESSED',
+                        ($result['idempotency_reused'] ?? false) === true ? 'REUSED' : 'SUCCEEDED',
+                        function () use ($db, $job, $result, $now): array {
+                            $this->queue->markProcessed(
+                                $db, (int) $job['ID'], $result, $now,
+                                (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']
+                            );
+                            return $result;
+                        });
+                } catch (\Throwable $failure) {
+                    $transitionFailed = true;
+                    throw $failure;
+                }
                 $terminalPersisted = true;
                 return $result;
             } finally {
@@ -96,7 +120,7 @@ final class RedsysCallbackWorker
                 }
             }
         } catch (\Throwable $exception) {
-            if ($terminalPersisted || $lockReleaseFailed) {
+            if ($terminalPersisted || $lockReleaseFailed || $transitionFailed) {
                 // A failed lock release leaves session ownership uncertain:
                 // never reuse this connection for another queue transition.
                 // A committed PROCESSED result stays final; otherwise leave
@@ -105,6 +129,7 @@ final class RedsysCallbackWorker
             }
             if ($exception instanceof StaleRedsysJobClaimException) {
                 // Another worker now owns this claim; leave its state untouched.
+                $attempt?->fail($exception);
                 throw $exception;
             }
             $attempts = (int) $job['ATTEMPTS'];
@@ -113,28 +138,63 @@ final class RedsysCallbackWorker
                 && in_array($exception->getCode(), [409, 422], true);
 
             if ($functional || $attempts >= $this->maxAttempts) {
-                $incident = $this->moveToIncident($db, $job, $exception, $safeMessage);
-
-                return [
-                    'ok' => false,
-                    'status' => 'INCIDENT',
-                    'incident_id' => $incident['incident_id'],
-                    'uuid_incident' => $incident['uuid_incident'],
-                ];
+                return $this->transition($db, $attempt, $job, 'INCIDENT', $functional ? 'REJECTED' : 'FAILED',
+                    function () use ($db, $job, $exception, $safeMessage): array {
+                        $incident = $this->moveToIncident($db, $job, $exception, $safeMessage);
+                        return ['ok' => false, 'status' => 'INCIDENT',
+                            'incident_id' => $incident['incident_id'], 'uuid_incident' => $incident['uuid_incident']];
+                    }, $exception);
             }
 
             $delay = $this->retryDelayMinutes($attempts);
-            $this->queue->markRetry(
-                $db,
-                (int) $job['ID'],
-                $now->modify("+{$delay} minutes"),
-                $safeMessage,
-                (string) $job['LOCKED_BY'],
-                (int) $job['ATTEMPTS']
-            );
-
-            return ['ok' => false, 'status' => 'RETRY'];
+            return $this->transition($db, $attempt, $job, 'RETRY', 'QUEUED',
+                function () use ($db, $job, $now, $delay, $safeMessage): array {
+                    $this->queue->markRetry($db, (int) $job['ID'], $now->modify("+{$delay} minutes"),
+                        $safeMessage, (string) $job['LOCKED_BY'], (int) $job['ATTEMPTS']);
+                    return ['ok' => false, 'status' => 'RETRY'];
+                }, $exception);
         }
+    }
+
+    private function beginAudit(\PDO $db, array $job): ?PaymentActionAttempt
+    {
+        if ($this->paymentEvents === null) { return null; }
+        $context = (new PaymentAuditContextFactory())->build(
+            ['env' => $this->environment],
+            ['request_id' => (new UuidGenerator())->generate(),
+             'actor_id' => (string) $job['LOCKED_BY'], 'roles' => ['SYSTEM']],
+            ['correlation_id' => (string) $job['UUID_JOB']],
+            'REDSYS_WORKER_RESULT', 'REDSYS_WORKER', 'UC086_WORKER_RESULT'
+        );
+        $context['changeset'] = $this->auditMetadata($job, 'PROCESSING');
+        return (new PaymentActionGateway($db, new TransactionRunner($db), $this->paymentEvents))->begin($context);
+    }
+
+    private function transition(
+        \PDO $db, ?PaymentActionAttempt $attempt, array $job, string $state,
+        string $auditResult, callable $operation, ?\Throwable $error = null
+    ): array {
+        if ($attempt === null) { return $operation(); }
+        $result = (new PaymentActionGateway($db, new TransactionRunner($db), $this->paymentEvents))
+            ->runStarted($attempt, function () use ($operation, $job, $state, $auditResult, $error): array {
+                $result = $operation();
+                $result['payment_audit_result'] = $auditResult;
+                $result['payment_audit_changeset'] = $this->auditMetadata($job, $state);
+                if ($error !== null) {
+                    $result['payment_audit_changeset']['error_type'] = $error::class;
+                }
+                return $result;
+            });
+        unset($result['payment_audit_result'], $result['payment_audit_changeset']);
+        return $result;
+    }
+
+    private function auditMetadata(array $job, string $state): array
+    {
+        // Queue phase only. A retry/failure never claims that earlier committed
+        // money, fiscal documents or remote projections were rolled back.
+        return ['scope' => 'REDSYS_WORKER_QUEUE_RESULT', 'uuid_job' => $job['UUID_JOB'],
+            'uuid_intent' => $job['UUID_INTENT'], 'attempt' => (int) $job['ATTEMPTS'], 'queue_state' => $state];
     }
 
     private function moveToIncident(

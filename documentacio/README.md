@@ -1,5 +1,22 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-006 · desenvolupament ordinari completat localment (27/10/2026):** [pantalla i backend canònics, recuperació econòmica/acadèmica i proves](04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md). 184/184 selectius MySQL/SIF, 23/23 HTTP i 5/5 Chromium; hosting, desplegament i gates de variants separats.
+**UC-029 · auditoria i correccions locals (27/10/2026):** [dossier, proves i pendents](04-casos-us/UC-029/README.md). Circuit d’alta amb titularitat comptable aprovada, consentiment, pantalla/API/CLI, recuperació i revisió manual. Desenvolupament provat localment; hosting i activació pendents.
+
+**UC-029a · auditoria i correccions 27/10/2026:** [contracte, UML, backend i pendents](04-casos-us/UC-029a/README.md). Circuit Intranet–SIF, revisió, idempotència i recuperació implementats; proves PHP/MySQL/HTTP, concurrència i Chromium locals. Hosting i desplegament pendents.
+**UC-088 · implementació local completada (27/10/2026):** [circuit complet, proves i límits de release](04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Checkout PACK/GRUP amb selecció i receptor, intents independents, callback i liquidació atòmica, recuperació, documents i notificacions. Verificació del hosting, fusió i desplegament separats.
+**UC-081 · implementació local completada (27/10/2026):** [lifecycle compartit amb UC008, versió obligatòria al panell, replays i concurrència MySQL](04-casos-us/UC-081/02-implementacio-control-versio-2026-10-27.md). 169 MySQL + 24 atòmiques + 19 HTTP + 10 recovery HTTP correctes; panell 59/59. Assertion AEAT desfasada corregida segons el contracte UC077 integrat. Canvi en branca, sense desplegament.
+
+**UC-082 · implementació local completada (27/10/2026):** [comparació SIF/llegat, panell, resolució verificada, recuperació de comandaments i proves](04-casos-us/UC-082/README.md). Hosting i desplegament pendents.
+
+**UC-086 · desenvolupament completat localment:** [tancament, inventari i evidència](04-casos-us/UC-086/08-tancament-desenvolupament-2026-10-26.md). Cobertura dels canals PAY revisats, consultes/exportacions, parelles exactes i cobrament amb factura atòmic amb el terminal. Hosting i desplegament pendents.
+
+**Tall anterior UC-086, cancel·lacions USOC:** [auditoria del procés i devolucions per pagador, 224 proves dirigides correctes](04-casos-us/UC-086/07-cancellacions-usoc-2026-10-26.md). Commits fiscals preservats, recuperació idempotent i gates econòmics sense activar. Sense desplegament.
+
+**UC-086 · auditoria i reconciliació de pagaments (26/10/2026):** [contracte, cobertura, CLI i proves locals MySQL/HTTP](04-casos-us/UC-086/README.md). Parelles exactes REQUESTED–terminal, incidències idempotents i adopció en callback canònic, TPV, consulta econòmica i CLI manual/reclamació. [Canals USOC](04-casos-us/UC-086/04-canals-usoc-2026-10-26.md), [validacions HTTP](04-casos-us/UC-086/05-validacions-http-2026-10-26.md) i [execució econòmica composta de canvi/baixa: 188 proves dirigides correctes](04-casos-us/UC-086/06-executors-compostos-2026-10-26.md). Tall històric ampliat pel dossier08; hosting pendent, sense desplegament. [Controls UC-002/023 revalidats: 22/22 correctes](04-casos-us/UC-086/03-resolucio-controls-composicio-2026-10-26.md).
+
+**UC-044 · fusió autoritzada 26/10/2026:** [reconciliació amb main 688bbd705, 138 PASS focals repetits i comparació global al tall cf062bcf0](04-casos-us/UC-044/11-autoritzacio-fusio-main-2026-10-26.md). UC077 preservada; comparació global 3.053/383 davant 3.050/383 sense fallades noves. Integració autoritzada a #1329; estat/SHA efectius a la PR. Hosting i desplegament pendents.
+
 > **Classificació documental en quatre àmbits (17/10/2026):** [producte, compliment fiscal, desenvolupament i control](00-governanca-documental/README.md). Índex preparatori; cap promoció d'UML pendents, signatura, desplegament o revisió final abans de la validació funcional inicial WEB → PAY/SIF → compra.
 
 

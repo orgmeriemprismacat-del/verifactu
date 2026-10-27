@@ -22,13 +22,28 @@ if (!is_array($manifest) || !is_array($manifest['files'] ?? null)) {
     exit(1);
 }
 
+$candidateLayer = null;
+if ($argc > 2 || ($argc === 2 && $argv[1] !== '--uc077-candidate')) {
+    fwrite(STDERR, "Usage: php check-integrated-manifest.php [--uc077-candidate]\n");
+    exit(2);
+}
+if (($argv[1] ?? null) === '--uc077-candidate') {
+    try {
+        $load = require $repo . '/documentacio/05-proves-i-evidencies/UC-077/load-candidate-provenance.php';
+        $candidateLayer = $load($repo, $raw, $manifest);
+    } catch (Throwable $error) {
+        fwrite(STDERR, '[FAIL] UC077 candidate provenance: ' . $error->getMessage() . PHP_EOL);
+        exit(1);
+    }
+}
+
 $failures = [];
 $verified = 0;
 $exact = 0;
 $adapted = 0;
 $paths = [];
 $check = static function (string $path, string $expected) use (
-    $repo, &$failures, &$verified, &$paths
+    $repo, &$failures, &$verified, &$paths, $candidateLayer
 ): void {
     if ($path === '' || str_contains($path, "\0")
         || str_contains($path, '\\') || preg_match('~(?:^|/)\.\.(?:/|$)~', $path) === 1
@@ -54,6 +69,9 @@ $check = static function (string $path, string $expected) use (
     if (!is_string($bytes)) {
         $failures[] = 'Could not read source: ' . $path;
         return;
+    }
+    if ($candidateLayer !== null) {
+        $expected = $candidateLayer['historical_files'][$path]['candidate_blob_sha'];
     }
     $actual = sha1('blob ' . strlen($bytes) . "\0" . $bytes);
     if (!hash_equals($expected, $actual)) {
@@ -214,9 +232,11 @@ if (count($includedWeb) !== count(array_unique($includedWeb))
 }
 // Exact counts are pinned to a reviewed main snapshot in the companion
 // provenance manifest. Do not silently keep 21/10 counts after main advances.
-$inventorySnapshot = $manifest['release_inventory_snapshot_2026_10_26'] ?? null;
+$inventorySnapshot = $candidateLayer !== null
+    ? $candidateLayer['inventory']
+    : ($manifest['release_inventory_snapshot_2026_10_26'] ?? null);
 if (!is_array($inventorySnapshot)
-    || ($inventorySnapshot['main_sha'] ?? null) !== 'c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45'
+    || ($inventorySnapshot['main_sha'] ?? null) !== ($candidateLayer === null ? 'c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45' : $candidateLayer['base_main_sha'])
     || count($includedPayFiles) !== ($inventorySnapshot['sifFiles'] ?? null)
     || count($includedWeb) !== ($inventorySnapshot['webFiles'] ?? null)
     || count($includedWebRuntime) !== ($inventorySnapshot['webRuntimeFiles'] ?? null)
@@ -355,12 +375,30 @@ foreach ([
     'ajax/consultar_estat_pagament_pack.php',
     'js1619773569/pay-pack-return.js',
     'respostaPagamentPack.php',
+    // Revalidated against integrated UC015 main7bfe070; exact private sources.
+    'inc/PackIntentResponseGuard.php',
+    'inc/PackPaymentConfirmationPost.php',
 ] as $packPrivateDependency) {
     if (!in_array($packPrivateDependency, $webDependencies, true)) {
         $failures[] = 'Merged PACK return dependency missing from private PAY: ' . $packPrivateDependency;
     }
 }
-if (count($webDependencies) !== 81) {
+// Revalidated after UC087 integration in main9755: retain each reviewed
+// private source, and preserve the exact cardinality guard (83 -> 89).
+foreach ([
+    'inc/GroupEnrollmentConfirmation.php',
+    'inc/Uc087EnrollmentDocumentInput.php',
+    'inc/Uc087EnrollmentSchemaGuard.php',
+    'inc/Uc087GroupStudentDocument.php',
+    'inc/Uc087LegacyStudentAccount.php',
+    'inc/Uc087StudentDocument.php',
+] as $main9755PrivateDependency) {
+    if (!in_array($main9755PrivateDependency, $webDependencies, true)
+        || !is_file($repo . '/web/' . $main9755PrivateDependency)) {
+        $failures[] = 'Integrated UC087 private source missing from PAY: ' . $main9755PrivateDependency;
+    }
+}
+if (count($webDependencies) !== 89) {
     $failures[] = 'PAY private dependency inventory changed; revalidate current main';
 }
 
@@ -374,6 +412,6 @@ if ($failures !== []) {
     }
     exit(1);
 }
-echo "[PASS] UC009 source blobs: {$verified}; {$exact} exact, {$adapted} adapted\n";
+echo "[PASS] UC009 source blobs: {$verified}; historical lineage {$exact} exact, {$adapted} adapted\n";
 echo "[PASS] UC009 503 entry barriers and disabled PROD reference\n";
 exit(0);

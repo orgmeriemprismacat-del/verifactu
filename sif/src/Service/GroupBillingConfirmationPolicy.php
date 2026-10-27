@@ -17,6 +17,32 @@ final class GroupBillingConfirmationPolicy
 {
     public static function normalize(mixed $input, array $trustedSnapshot, int $idpag, string $amount): array
     {
+        // Reject unsupported recipient selection before normalization can drop
+        // fields and turn a partial fiscal consent into a full-group charge.
+        if (is_array($input)) {
+            SharedSingleRecipientWorkerBoundary::assertSupported($input, 'GRUP');
+            SharedSingleRecipientWorkerBoundary::assertSupported([
+                'confirmed_group_scope' => $input['group_scope'] ?? null,
+            ], 'GRUP');
+        }
+        SharedSingleRecipientWorkerBoundary::assertSupported($trustedSnapshot, 'GRUP');
+        if (is_array($input)) {
+            SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
+        }
+        // F-01: group participants and a group responsible do not establish
+        // multiple confirmed F1 recipients. Reject unsupported fiscal maps
+        // instead of ignoring them and invoicing the one stored PAYER.
+        if (is_array($input)) {
+            foreach (['recipients', 'group_recipients', 'fiscal_recipients',
+                'billing_by_inscription', 'recipient_by_inscription',
+                'confirmed_group_recipients'] as $field) {
+                if (array_key_exists($field, $input)) {
+                    throw SifException::conflict(
+                        'GRUP multi-recipient billing requires a separate verified settlement'
+                    );
+                }
+            }
+        }
         $confirmed = CourseBillingConfirmationPolicy::normalize($input);
         $scope = is_array($input) ? ($input['group_scope'] ?? null) : null;
         if (!is_array($scope)
@@ -26,6 +52,12 @@ final class GroupBillingConfirmationPolicy
             || $scope['amount'] !== $amount
             || !is_array($scope['inscription_ids'] ?? null)) {
             throw SifException::conflict('Group billing confirmation has mismatched IDPAG or amount');
+        }
+
+        // No hidden recipient table inside group_scope: the active worker
+        // accepts only a single confirmed F1 recipient. Ignore nothing.
+        if (array_diff(array_keys($scope), ['idpag', 'amount', 'inscription_ids']) !== []) {
+            throw SifException::conflict('Unsupported GRUP fiscal recipient fields inside group scope');
         }
 
         $actual = self::idsFromSnapshot($trustedSnapshot);

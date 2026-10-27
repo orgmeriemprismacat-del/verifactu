@@ -1,0 +1,102 @@
+{
+  "main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "description": "Fonts UC074 ja integrades per\u00f2 no declarades al manifest PAY; nom\u00e9s entrades addicionals, no reimplementaci\u00f3",
+  "sources": [
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+      "main_blob": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseSourceInterface.php",
+      "main_blob": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseStoreInterface.php",
+      "main_blob": "70a188788e9bb710279eec8c701fb2d72af1c175",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Repository/FiscalCorrectionCaseRepository.php",
+      "main_blob": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+      "main_blob": "3f2a89575b8a14b2ddce6cedab3d60fe1dcca0c7",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseNoEffectVerifier.php",
+      "main_blob": "8e13431ea5077b6255829db945680d19eb8e0265",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+      "main_blob": "a9f79447f996bba1860964a32dc442549b20249c",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseService.php",
+      "main_blob": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "main_blob": "0f4796866970a943d77cb796fe2cecdcf87644af",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionPolicyVersionGuard.php",
+      "main_blob": "5adb8a5bd0b0fd8df9570744910261e6c40bee54",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalNoEffectApprovalPolicy.php",
+      "main_blob": "05f26bef3c54f19061de5d9a4209726292927eae",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalNoEffectApprovalService.php",
+      "main_blob": "2f2eab15d24eae0dd5b7c181a57f39a62887f3db",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalNoEffectSourceEvidenceGuard.php",
+      "main_blob": "a9d9aa9a1539e815911c8b1cd5565b15c1f9f78f",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalNoEffectSourceUnavailableVerifier.php",
+      "main_blob": "b7ba6737d5592cff943b60edc6ea3e39190a031e",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/FiscalNoEffectSourceVerifier.php",
+      "main_blob": "804171b50741110a9612723b930883d01d5bef62",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalNoEffectScopeResolver.php",
+      "main_blob": "a1fefa1961d47a3382f6ee623554faec45d2c521",
+      "action": "JA_CONSOLIDAT_MAIN_DECLARACIO_PROMOCIO",
+      "runtime_changed_by_this_repair": false
+    }
+  ]
+}

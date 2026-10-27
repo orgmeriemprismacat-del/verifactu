@@ -32,8 +32,24 @@ final class ManualCourseReceiptNoticeService
             throw new \LogicException('Manual notice queue owns one SIF transaction');
         }
 
-        if (!$sif->beginTransaction()) {
-            throw SifException::unavailable('Manual receipt notice could not begin its outbox transaction');
+        // BEGIN may throw or return false *after* opening a transaction on
+        // an unreliable connection. Never leak that transaction to another
+        // operation, where a later COMMIT could accidentally persist mail.
+        try {
+            if (!$sif->beginTransaction()) {
+                throw new \RuntimeException('Manual receipt outbox BEGIN not acknowledged');
+            }
+        } catch (\Throwable) {
+            try {
+                if ($sif->inTransaction()) {
+                    $sif->rollBack();
+                }
+            } catch (\Throwable) {
+                // Connection is unsafe: caller must discard it, not retry money.
+            }
+            throw SifException::unavailable(
+                'Manual receipt notice BEGIN uncertain; inspect the original UUID_PAYMENT'
+            );
         }
         $commitAttempted = false;
         try {
@@ -112,19 +128,22 @@ final class ManualCourseReceiptNoticeService
         if ($invoice === null) {
             throw SifException::conflict('Manual receipt invoice is missing');
         }
-        if (($allocation['TIPUS_ASSIGNACIO'] ?? null) === 'INSTALLMENT_PAYMENT') {
-            // The invoice can remain marked ISSUED in legacy records even after
-            // a linked rectification. A notice must not certify live coverage
-            // of that original. No historical payments are mutated here.
-            $rectified = $this->one($sif,
-                'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
-                 WHERE UUID_FACTURA_RECTIFICADA = ? LIMIT 1'
-                    . ($lock ? ' FOR UPDATE' : ''),
-                [(string) $allocation['UUID_FACTURA']]
-            );
-            if ($rectified !== null) {
-                throw SifException::conflict('Installment notice invoice has a linked rectification');
-            }
+        // Both ordinary existing-invoice and first-installment receipts
+        // require a live original F1/A, never a rectification/special series.
+        // An ISSUED legacy header can still have a linked rectification:
+        // neither notice variant may silently certify that original as live.
+        if (($invoice['TIPUS_SERIE'] ?? null) !== 'A'
+            || ($invoice['TIPUS_FACTURA'] ?? null) !== 'F1') {
+            throw SifException::conflict('Manual receipt requires an ordinary original F1/A invoice');
+        }
+        $rectified = $this->one($sif,
+            'SELECT UUID_FACTURA_RECTIFICATIVA FROM factura_rectificacio
+             WHERE UUID_FACTURA_RECTIFICADA = ? LIMIT 1'
+                . ($lock ? ' FOR UPDATE' : ''),
+            [(string) $allocation['UUID_FACTURA']]
+        );
+        if ($rectified !== null) {
+            throw SifException::conflict('Manual receipt invoice has a linked rectification');
         }
 
         // One enrolled person must be the unambiguous fiscal source.

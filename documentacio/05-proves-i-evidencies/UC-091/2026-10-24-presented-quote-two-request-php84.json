@@ -1,0 +1,53 @@
+{
+  "date": "2026-10-24",
+  "pr": 1291,
+  "source_main": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "scope": "server-presented UC-091 quote in GET followed by distinct authenticated POST",
+  "sha": {
+    "web/inc/Uc091GroupQuotePresentationGate.php": "309314b1678b0af4fd636185a1c278d94d31697e",
+    "web/tests/uc091_group_quote_presentation_gate_pure.php": "5ee17ec1b791e8c05fdec8d5c6f84f5951ce4563",
+    "web/inc/Uc091GroupQuoteAcceptance.php": "0861d06cd3c6b2bc2ed286b4a61c5cddc3551d06"
+  },
+  "local_checks": [
+    {
+      "command": "php -l web/inc/Uc091GroupQuotePresentationGate.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php -l web/tests/uc091_group_quote_presentation_gate_pure.php",
+      "result": "PASS"
+    },
+    {
+      "command": "php web/tests/uc091_group_quote_presentation_gate_pure.php",
+      "passed": 23,
+      "failed": 0
+    },
+    {
+      "command": "git hash-object on all three files",
+      "result": "exact GitHub blob SHA"
+    }
+  ],
+  "tests": [
+    "GET display then POST separate method",
+    "same token/session/key/composition",
+    "expired and early presentation",
+    "tampering and new token without display",
+    "missing group payload",
+    "same group count different members or price",
+    "invalidating on edit",
+    "no bearer/session/secret persisted",
+    "Fresh DB clock on POST does not cause false quote mismatch: gate preserves the original presented quoted_at in server session",
+    "Tampering with original quoted_at held in session is rejected by HMAC"
+  ],
+  "integration_blocker": "UC-118 final groupPayloadHash includes POST-only values comentaris/mailing and conditional uc118_quoted_price_id. It may not exist when the summary GET is displayed. A direct HMAC issue-and-verify in one POST is not previous display evidence. Before wiring, freeze all final fields before summary OR introduce a distinct stable commercial composition identity for GET/POST while keeping the final enrollment payload hash for the journal.",
+  "not_done": [
+    "Actual GET/POST endpoint integration",
+    "CSRF/actor verification",
+    "MySQL and DDL",
+    "SIF paid-before bank and fiscal coverage",
+    "Redsys/AEAT",
+    "merge/FTP/deploy"
+  ],
+  "result": "PURE_GATE_NATIVE_PASS__NO_GO_RUNTIME",
+  "known_design_limit": "GET summary must have a stable commercial composition digest even though the current UC-118 enrollment payload digest also depends on comments/mailing present only at final POST; owner UC-118 must reconcile before runtime wiring."
+}

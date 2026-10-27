@@ -108,13 +108,16 @@ $retain=function(array $vDiff=[],array $eDiff=[],?int $error=null,bool $hold=fal
     check116(static fn()=>$rGate->assertEligible(array_replace($v,$vDiff),array_replace($e,$eDiff),$dueAt??$due,$when??$now,$hold),$error);
 };
 case116('authorized due date is candidate only, no removal',static function()use($retain):void{$retain();});
-case116('retention hold blocks',static function()use($retain):void{$retain(error:409,hold:true);});
+case116('retention deadline is mandatory even with a historical hold',static function()use($retain):void{$retain(hold:true);});
 case116('unreviewed pending cannot purge',static function()use($retain):void{$retain(vDiff:['STATUS'=>'PENDING'],error:409);});
 case116('no reviewer cannot purge',static function()use($retain):void{$retain(vDiff:['VALIDATED_BY'=>null],error:409);});
 case116('premature deletion blocked',static function()use($retain,$due):void{$retain(error:409,when:$due->modify('-1 second'));});
 case116('wrong due date blocked',static function()use($retain):void{$retain(eDiff:['DELETE_AFTER'=>'2026-04-14 12:00:00'],error:409);});
 case116('one month insufficient even if due agrees',static function()use($retain):void{$retain(eDiff:['DELETE_AFTER'=>'2026-02-15 12:00:00'],error:409,dueAt:new DateTimeImmutable('2026-02-15T12:00:00+00:00'));});
-case116('end-of-month rollover is unresolved',static function()use($retain):void{$retain(vDiff:['VALIDATED_AT'=>'2026-01-31 12:00:00'],eDiff:['DELETE_AFTER'=>'2026-05-03 12:00:00'],error:409,dueAt:new DateTimeImmutable('2026-05-03T12:00:00+00:00'));});
+case116('overflow into fourth month is rejected',static function()use($retain):void{$retain(vDiff:['VALIDATED_AT'=>'2026-01-31 12:00:00'],eDiff:['DELETE_AFTER'=>'2026-05-03 12:00:00'],error:409,dueAt:new DateTimeImmutable('2026-05-03T12:00:00+00:00'));});
+case116('January month end clamps to April 30 at the same UTC time',static function()use($retain):void{$retain(vDiff:['VALIDATED_AT'=>'2026-01-31 12:00:00'],eDiff:['DELETE_AFTER'=>'2026-04-30 12:00:00'],when:new DateTimeImmutable('2026-04-30T12:00:00Z'),dueAt:new DateTimeImmutable('2026-04-30T12:00:00Z'));});
+case116('month-end deadline still rejects one second early',static function()use($retain):void{$retain(vDiff:['VALIDATED_AT'=>'2026-01-31 12:00:00'],eDiff:['DELETE_AFTER'=>'2026-04-30 12:00:00'],error:409,when:new DateTimeImmutable('2026-04-30T11:59:59Z'),dueAt:new DateTimeImmutable('2026-04-30T12:00:00Z'));});
+case116('calendar clamping handles leap year and year boundary',static function():void{foreach(['2027-11-30 23:15:42'=>'2028-02-29 23:15:42','2026-11-30 23:15:42'=>'2027-02-28 23:15:42','2026-10-31 23:15:42'=>'2027-01-31 23:15:42'] as $from=>$to){if(DiscountEvidenceRetentionGate::dueAfterManualResolution(new DateTimeImmutable($from,new DateTimeZone('UTC')))->format('Y-m-d H:i:s')!==$to)throw new RuntimeException('wrong three-month calendar deadline');}});
 case116('invalid calendar date rejected',static function()use($retain):void{$retain(eDiff:['DELETE_AFTER'=>'2026-02-30 12:00:00'],error:409);});
 case116('already deleted cannot delete again',static function()use($retain):void{$retain(eDiff:['DELETED_AT'=>'2026-04-16 12:00:00'],error:409);});
 case116('wrong policy does not allow purge',static function()use($retain):void{$retain(eDiff:['RETENTION_POLICY_CODE'=>'OTHER'],error:409);});

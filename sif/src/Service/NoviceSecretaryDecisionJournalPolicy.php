@@ -22,6 +22,25 @@ final class NoviceSecretaryDecisionJournalPolicy
     ];
 
     /**
+     * The same durable request identity must be used by HTTP, journal
+     * insertion and replay. Never coerce JSON scalars or trim away CR/LF.
+     * Whitespace around a textual ID remains supported for compatibility.
+     */
+    public static function canonicalRequestId(mixed $raw): string
+    {
+        if (!is_string($raw)
+            || preg_match('/[\x00-\x1F\x7F]/', $raw) !== 0) {
+            throw SifException::validation('Invalid novice decision request id');
+        }
+
+        $value = trim($raw);
+        if (preg_match('/^[A-Za-z0-9._:-]{1,120}$/D', $value) !== 1) {
+            throw SifException::validation('Invalid novice decision request id');
+        }
+        return $value;
+    }
+
+    /**
      * @return bool true if a state change is required; false if replayed
      */
     public function shouldAdvance(string $current, string $target): bool

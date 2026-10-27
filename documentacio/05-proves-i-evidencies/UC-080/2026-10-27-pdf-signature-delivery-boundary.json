@@ -1,0 +1,94 @@
+{
+  "uc": [
+    "UC-078",
+    "UC-080"
+  ],
+  "date": "2026-10-27",
+  "kind": "recipient PDF bytes verified after private storage hash",
+  "owner_pr": 1363,
+  "main_reviewed": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "decision": "DEC-UC078-FORMATS-2026-10-16-01",
+  "artifacts": {
+    "service_path": "sif/src/Service/InvoiceDocumentAccessService.php",
+    "service_previous_blob": "f3f1336b53dc20e07c6dce94b9486878f5b4deba",
+    "service_new_blob": "d487b386b8608326eedb685063d2406f1335284d",
+    "test_path": "sif/tests/run-uc080-pdf-signature-no-db.php",
+    "test_blob": "fad0c38ab30370324e445e9c184e1d9e242d2424",
+    "workflow_path": ".github/workflows/uc080-document-access.yml",
+    "workflow_blob": "4b07602bafb72e6eb71a2f1ebfc2577ea94a142f"
+  },
+  "reasoning": "Previously, a hash-matched READY document with TIPUS=PDF but non-PDF bytes could be returned as application/pdf. Guard checks actual bytes after SHA-256 and before ALLOWED, does not replace custody.",
+  "policy": {
+    "positive": "starts_with(bytes, '%PDF-')",
+    "negative": "if false, append fiscal_document_access FAILED/PDF_SIGNATURE_INVALID and throw 409",
+    "integrity": "SHA mismatch still handled first as FAILED/HASH_MISMATCH",
+    "limitations": "PDF header is only a minimal MIME signature; no complete PDF parsing, optical QR proof or file recovery test"
+  },
+  "executed": {
+    "php_version": "8.4.24",
+    "isolated_envelope_test": {
+      "status": "PASS",
+      "cases": 6,
+      "failed": 0,
+      "command": "php -r ... checks str_starts_with(bytes, '%PDF-') over six synthetic buffers"
+    },
+    "source_structure_invariants": {
+      "status": "PASS",
+      "cases": 6,
+      "failed": 0,
+      "method": "GitHub exact blobs inspected in code-mode",
+      "checks": [
+        "PDF validation placed after readVerified",
+        "validation before ALLOWED",
+        "FAILED/PDF_SIGNATURE_INVALID before exception",
+        "new test includes XML/PNG/text/tampering negatives",
+        "workflow calls new regression",
+        "workflow lints new runner"
+      ]
+    },
+    "source_blob_check": {
+      "status": "PASS",
+      "cases": 3,
+      "description": "source, test and workflow found on exact owner branch and blobs recorded"
+    }
+  },
+  "written_not_executed": {
+    "new_runner": "php sif/tests/run-uc080-pdf-signature-no-db.php",
+    "planned_assertions": 21,
+    "status": "NO EXECUTAT en checkout real / CI amb runners",
+    "caution": "Do not classify the planned 21 tests as PASS"
+  },
+  "no_actions": [
+    "merge",
+    "FTP",
+    "deployment",
+    "DDL/migration",
+    "flags",
+    "SMTP",
+    "AEAT",
+    "physical crash test #696"
+  ],
+  "scope": "Internal authenticated recipient PDF channel; external student/employer token access remains separate.",
+  "terminal_eof_followup": {
+    "date": "2026-10-27",
+    "status": "IMPLEMENTED_IN_PR_1363_NOT_MAIN",
+    "service_blob": "138cf2ff6b9d8a08e5c61285a8f84256e4a7247a",
+    "regression_blob": "c63a28a166ce907083d9c8ea62338d81f56fb928",
+    "condition": "starts_with(%PDF-) AND final %%EOF followed only by whitespace",
+    "reason_code": "PDF_SIGNATURE_INVALID",
+    "planned_assertions": 35,
+    "previous_planned_assertions": 21,
+    "synthetic_regex_php84": {
+      "status": "PASS",
+      "total": 7,
+      "failed": 0,
+      "scope": "isolated PHP regex/body predicate, not actual full service"
+    },
+    "native_runner_complete": {
+      "status": "NOT_RUN",
+      "reason": "No full owner-branch checkout; GitHub Actions execution not evidenced"
+    },
+    "no_additional_ddl": true,
+    "historical_status": "Supersedes header-only validation; does not claim optical QR or PDF parser"
+  }
+}

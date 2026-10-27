@@ -1,0 +1,34 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-26",
+  "scope": "Isolated PACK pure PAY POST + SIF intent response guards; no DB/HTTP/merchant/bank",
+  "candidate_branch": "integration/uc015-pack-integre-receptor-unic-20261024",
+  "merge_main_commit": "59d3921334b28faa806bd0b89cb9736f1141ce1a",
+  "source_blobs": {
+    "web/inc/PackIntentResponseGuard.php": "f65c591d7c63a5c878452317f7ac3e6559ce5e15",
+    "web/inc/PackPaymentConfirmationPost.php": "853f7db488e13302d6d529c91c25794c876fb55b",
+    "web/tests/uc015_pack_intent_post_contract_no_db.php": "779874f66effe990de32eaed4a243694446d39ac"
+  },
+  "method": "GitHub connector fetched each exact source. The files were recreated in an isolated local PHP CLI scratch tree. git hash-object independently matched all three remote blob SHA values before running tests.",
+  "runtime": "PHP 8.4.24 CLI",
+  "commands": [
+    "php -l web/inc/PackIntentResponseGuard.php",
+    "php -l web/inc/PackPaymentConfirmationPost.php",
+    "php -l web/tests/uc015_pack_intent_post_contract_no_db.php",
+    "php web/tests/uc015_pack_intent_post_contract_no_db.php"
+  ],
+  "result": {
+    "git_blob_sha_matches": 3,
+    "php_lint_pass": 3,
+    "cases_pass": 47,
+    "cases_failed": 0,
+    "stdout": "UC015 PACK intent/POST pure transport: 47/47 PASS (no DB)",
+    "checks": "canonical signed-intent field types and identity/amount/status/order; invalid or missing fields; POST token/nonce type, length, malformed values; fail-closed HTTP 409 semantics"
+  },
+  "limitations": [
+    "This is native execution of three byte-identical isolated source files, not the complete repository checkout.",
+    "Does not exercise SifPaymentIntentClient, PackBillingConfirmation, real HMAC sessions, merchant parameters, MySQL8, Redsys callbacks, workers, outbox, SMTP, PDF/QR, AEAT or browser E2E.",
+    "CI workflow remains unreliable and no GitHub Actions run is claimed.",
+    "No deployment, flags, DDL, invoice or payment was executed."
+  ]
+}

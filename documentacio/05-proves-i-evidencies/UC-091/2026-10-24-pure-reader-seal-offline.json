@@ -1,0 +1,61 @@
+{
+  "scope": "UC-091 group tariff pure quote / read-only mysqli stub / frozen member fingerprint",
+  "date": "2026-10-24",
+  "base_main_sha": "62755589d449ea8ba2ce49a43f37bf2987e4bd74",
+  "branch": "audit/uc091-trams-20261024",
+  "runtime": "PHP 8.4.24 CLI; fake mysqli runner invoked with php -n",
+  "exact_blob_shas": {
+    "web/inc/Uc091GroupTierQuotePolicy.php": "6a02c98d525941ae97c7f446e9076db95dd925ac",
+    "web/inc/Uc091GroupTierQuoteReader.php": "723f2c9fc60a2d4beb352b9a9a2a07754a0b3aeb",
+    "web/inc/Uc091GroupTierQuoteSeal.php": "4da09e8ad13cdc98ebfe7ada25269d7bd1b8a98d",
+    "web/tests/uc091_group_tier_quote_pure.php": "0f63127ba1b4b56d60316a9e626d623fe2c61773",
+    "web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php": "3e3d2192a680f862c46a7911b53f284a590ba24f",
+    "web/tests/uc091_group_tier_quote_seal_pure.php": "769f559b3b7766b1c8561bcde9ccd9170d38a71d"
+  },
+  "local_execution": [
+    {
+      "command": "php web/tests/uc091_group_tier_quote_pure.php",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "command": "php -n web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php",
+      "passed": 29,
+      "failed": 0
+    },
+    {
+      "command": "php web/tests/uc091_group_tier_quote_seal_pure.php",
+      "passed": 18,
+      "failed": 0
+    },
+    {
+      "command": "php -l on all six PHP files",
+      "files": 6,
+      "passed": 6,
+      "failed": 0
+    },
+    {
+      "command": "git hash-object for all six PHP files",
+      "result": "all hashes match listed GitHub blobs"
+    }
+  ],
+  "totals": {
+    "passed": 75,
+    "failed": 0,
+    "php_lint_files": 6
+  },
+  "restrictions": {
+    "database": "NOT_EXECUTED",
+    "mysql_lock_and_concurrency": "NOT_EXECUTED",
+    "browser_http": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED",
+    "real_payments": "NOT_EXECUTED",
+    "billing_and_aeat": "NOT_EXECUTED",
+    "smtp": "NOT_EXECUTED",
+    "deployment": "NOT_EXECUTED",
+    "flags": "UNMODIFIED",
+    "full_checkout": "NOT_EXECUTED"
+  },
+  "verification": "Local pure/fixture evidence only; no production call sites, database version audit or end-to-end validation; FAIL-CLOSED should remain in effect.",
+  "regression_fix": "UC-091 original quote fingerprint incorrectly included volatile quoted_at: moved to metadata outside immutable pricing hash; new tests verify clock change does not false-reject unchanged tariff."
+}

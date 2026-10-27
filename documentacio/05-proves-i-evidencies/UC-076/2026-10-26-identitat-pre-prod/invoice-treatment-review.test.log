@@ -1,0 +1,41 @@
+PASS identifier validation rejects malformed, nil, unsupported version/variant and non-scalar values
+PASS visible-number normalization preserves zero padding, separators and Unicode with strict character/control validation
+PASS invalid lookup sends no HTTP and shows no stale detail
+PASS fixed POST lookup sends only UUID with required AJAX header and renders hostile values as text
+PASS proposal and confirmation stay blocked; economics separate and query link bound to invoice
+PASS facts remain transient without network, storage, or URL changes
+PASS declining clear preserves the unsent draft and invoice
+PASS declining new lookup preserves draft and sends no new request
+PASS accepted invoice change discards facts instead of submitting them
+PASS draft cancellation confirms discard without altering invoice or requesting mutation
+PASS authorization failure clears previous invoice and does not echo backend details
+PASS wrong-invoice server response is rejected before display
+PASS recorded execution displayed only as history; capability booleans cannot enable fiscal actions
+PASS accepted clear removes invoice and draft
+PASS unknown total is explicitly unavailable; zero total remains visible without phantom currency
+PASS new lookup aborts old request and ignores a late old success even if transport ignores abort
+PASS clear immediately removes previous data and late completion cannot restore it
+PASS real number selector defaults to visible number and sends only normalized exact text, preserving padding
+PASS ambiguous duplicate number fails closed with generic review message and no stale detail
+PASS valid invoice UUID with mismatched visible number is rejected
+PASS number lookup cannot disclose a response without a valid returned invoice UUID
+PASS declining mode change restores previous selector, label and name while preserving invoice and draft
+PASS accepted mode change discards draft and old criteria without submitting facts
+PASS explicit UUID selector retains the strict UUID-only request contract
+PASS changing mode aborts lookup and rejects late old number response; fresh UUID lookup stays isolated
+PASS relation graph displays exact references and inherited origin safely in an accessible table without academic inference
+PASS repeated movement allocations preserve zero and negative decimals without totals, deduplication, private fields or new actions
+PASS empty authorized projections do not assert that relations or economic movements do not exist
+PASS missing, redacted and malformed context stays unavailable instead of becoming invented rows or balances
+PASS clearing a review removes both context sections without persisting them
+PASS a failed replacement lookup removes the previous invoice context and hides raw failure data
+PASS criterion change preserves context when discard is declined and removes it when confirmed
+PASS a late response cannot restore origin or movement context after review clear
+PASS fiscal family renders both endpoints, multi-hop and sibling rows safely with accessible markup and current-invoice markers
+PASS declining a linked-invoice read preserves number mode, input, family and unsent draft without HTTP
+PASS accepted linked-invoice read asks once, switches to UUID and sends no facts or fiscal action
+PASS original and sibling navigation uses each endpoint UUID rather than assuming every edge touches the current invoice
+PASS linked invoice access denial clears the previous family and does not leak raw details or reuse related-invoice access
+PASS missing, minimal or malformed family data creates no inferred absence, unsafe target or fiscal authority
+PASS a stale linked-invoice response cannot overwrite a fresh authorized read even if transport ignores abort
+40 PASS / 0 FAIL; real Chromium DOM with synthetic HTTP only

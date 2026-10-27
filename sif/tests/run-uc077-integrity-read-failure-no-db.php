@@ -14,6 +14,7 @@ final class IntegrityReadStatement extends PDOStatement
     public function execute(?array $params = null): bool
     {
         $this->db->log[] = [$this->sql, $params];
+        if (str_contains($this->sql, "SET STATUS = 'PROCESSING'")) { $this->db->claimToken = $params[0]; }
         if (str_contains($this->sql, 'SELECT PAYLOAD_JSON, HASH_FACT')) {
             throw new PDOException('Synthetic fiscal read unavailable');
         }
@@ -25,12 +26,13 @@ final class IntegrityReadStatement extends PDOStatement
             'ATTEMPTS' => $this->db->attempts, 'STATUS' => 'RETRY', 'IS_DUE' => 1,
             'PAYLOAD_JSON' => '{"fiscal_order":1}'];
     }
-    public function fetchColumn(int $column = 0): mixed { return '2026-10-26 12:01:00'; }
+    public function fetchColumn(int $column = 0): mixed { return str_contains($this->sql, 'SELECT CLAIM_TOKEN') ? $this->db->claimToken : '2026-10-26 12:01:00'; }
     public function rowCount(): int { return 1; }
 }
 final class IntegrityReadPdo extends PDO
 {
     public array $log = [];
+    public string $claimToken = '';
     public bool $active = false;
     public int $rollbacks = 0;
     public function __construct(public int $attempts) {}
@@ -42,6 +44,7 @@ final class IntegrityReadPdo extends PDO
     {
         if (!$this->active) { throw new LogicException('SQL outside transaction'); }
         if (!str_contains($query, 'UPDATE fiscal_queue')
+            && !str_contains($query, 'SELECT CLAIM_TOKEN')
             && !str_contains($query, 'SELECT PAYLOAD_JSON, HASH_FACT')
             && !str_contains($query, 'SELECT DATE_ADD(NOW()')) {
             throw new LogicException('Unexpected fiscal/incident/attempt write');

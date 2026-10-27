@@ -65,76 +65,94 @@ try {
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) ($actor['roles'] ?? [])
     )));
-    if ($allowedRoles === []) {
-        throw new RuntimeException('Payment write roles are not configured');
-    }
-    if (array_intersect($roles, $allowedRoles) === []) {
-        throw SifException::forbidden('Credit compensation role is not authorized');
-    }
-
     $payload = json_decode($rawBody, true);
-    if (!is_array($payload)) {
-        throw SifException::validation('Invalid JSON');
-    }
-
-    if (strtolower(trim((string) ($payload['action'] ?? ''))) !== 'apply_credit') {
-        throw SifException::validation('Unknown credit action');
-    }
-
-    $uuidCredit = trim((string) ($payload['uuid_credit'] ?? ''));
-    $uuidFactura = trim((string) ($payload['uuid_factura'] ?? ''));
-    if ($uuidCredit === '' || $uuidFactura === '') {
-        throw SifException::validation('Credit and invoice UUID are required');
-    }
-
-    $repository = new PaymentRepository(
-        new UuidGenerator(),
-        new PaymentStatusCalculator()
-    );
-    $transactions = new TransactionRunner($db);
-    $service = new CreditBalanceService(
-        $transactions,
-        new CreditBalanceRepository(new UuidGenerator()),
-        new ManualPaymentInvoiceRepository(),
-        new CreditBalancePayloadBuilder(),
-        new PaymentPayloadValidator(),
-        $repository,
-        null,
-        new EnrollmentFundMovementRepository(new UuidGenerator())
-    );
-
-    $input = is_array($payload['payment'] ?? null)
-        ? $payload['payment']
-        : [];
+    $input = is_array($payload) && is_array($payload['payment'] ?? null) ? $payload['payment'] : [];
     $input['created_by'] = (string) ($actor['actor_id'] ?? '');
-
-    $auditPayload = $input;
-    $auditPayload['source_channel'] = 'INTRANET';
-    $auditContext = (new PaymentAuditContextFactory())->build(
-        $config,
-        $actor,
-        $auditPayload,
-        'LINK_COMPENSATION',
-        'INTRANET',
-        'CREDIT_BALANCE_APPLIED'
+    $makeService = static fn (): CreditBalanceService => new CreditBalanceService(
+        new TransactionRunner($db), new CreditBalanceRepository(new UuidGenerator()),
+        new ManualPaymentInvoiceRepository(), new CreditBalancePayloadBuilder(),
+        new PaymentPayloadValidator(), new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
+        null, new EnrollmentFundMovementRepository(new UuidGenerator())
     );
-
+    if (is_array($payload) && ($payload['action'] ?? null) === 'preview_credit') {
+        if ($allowedRoles === []) throw new RuntimeException('Payment write roles are not configured');
+        if (array_intersect($roles, $allowedRoles) === []) throw SifException::forbidden('Credit compensation role is not authorized');
+        if (!is_string($payload['uuid_credit'] ?? null) || !is_string($payload['uuid_factura'] ?? null)) {
+            throw SifException::validation('Credit and invoice UUID must be strings');
+        }
+        (new PaymentPayloadValidator())->validateIdempotencyKey($input);
+        if (($input['allocation_type'] ?? 'CREDIT_COMPENSATION') !== 'CREDIT_COMPENSATION') {
+            throw SifException::validation('Invalid credit compensation allocation type');
+        }
+        JsonResponse::send($makeService()->previewCompensation($payload['uuid_credit'], $payload['uuid_factura'], $input));
+        return;
+    }
+    $auditMetadataError = null;
+    try {
+        $auditContext = (new PaymentAuditContextFactory())->build(
+            $config, $actor, $input, 'LINK_COMPENSATION', 'INTRANET', 'CREDIT_BALANCE_APPLIED'
+        );
+    } catch (SifException $exception) {
+        $auditMetadataError = $exception;
+        $auditContext = (new PaymentAuditContextFactory())->build(
+            $config, $actor, [], 'LINK_COMPENSATION', 'INTRANET', 'UC086_INVALID_AUDIT_METADATA'
+        );
+    }
     $result = (new PaymentActionGateway(
-        $db,
-        $transactions,
-        new PaymentActionEventRepository(new UuidGenerator())
-    ))->run(
-        $auditContext,
-        static fn (\PDO $txDb): array =>
-            $service->applyCreditByUuidInTransaction(
-                $txDb,
-                $uuidCredit,
-                $uuidFactura,
-                $input
-            )
-    );
+        $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
+    ))->run($auditContext, static function (\PDO $txDb) use ($makeService, $payload, $roles, $allowedRoles, $input, $auditMetadataError): array {
+        if ($allowedRoles === []) {
+            throw new RuntimeException('Payment write roles are not configured');
+        }
+        if (array_intersect($roles, $allowedRoles) === []) {
+            throw SifException::forbidden('Credit compensation role is not authorized');
+        }
+
+        if (!is_array($payload)) {
+            throw SifException::validation('Invalid JSON');
+        }
+
+        if (strtolower(trim((string) ($payload['action'] ?? ''))) !== 'apply_credit') {
+            throw SifException::validation('Unknown credit action');
+        }
+
+        if (!is_string($payload['uuid_credit'] ?? null)
+            || !is_string($payload['uuid_factura'] ?? null)
+        ) {
+            throw SifException::validation('Credit and invoice UUID must be strings');
+        }
+        $uuidCredit = trim($payload['uuid_credit']);
+        $uuidFactura = trim($payload['uuid_factura']);
+        if ($uuidCredit === '' || $uuidFactura === '') {
+            throw SifException::validation('Credit and invoice UUID are required');
+        }
+
+        if ($auditMetadataError !== null) { throw $auditMetadataError; }
+
+        // An authenticated command identifies an order, never just an amount.
+        // Keep the legacy derived key confined to internal service callers.
+        (new PaymentPayloadValidator())->validateIdempotencyKey($input);
+        if (($input['allocation_type'] ?? 'CREDIT_COMPENSATION') !== 'CREDIT_COMPENSATION') {
+            throw SifException::validation('Invalid credit compensation allocation type');
+        }
+        $result = $makeService()->applyCreditByUuidInTransaction($txDb, $uuidCredit, $uuidFactura, $input);
+        $result['payment_audit_changeset'] = [
+            'operation' => 'CREDIT_COMPENSATION', 'uuid_credit' => $uuidCredit,
+            'uuid_factura' => $uuidFactura, 'target_enrollment_id' => $input['target_enrollment_id'] ?? null,
+            'credit_review_confirmed' => $input['credit_review_confirmed'] ?? false,
+        ];
+        return $result;
+    });
 
     JsonResponse::send($result);
 } catch (Throwable $exception) {
+    if ($exception instanceof SifException && $exception->getCode() >= 400 && $exception->getCode() < 500) {
+        JsonResponse::send([
+            'ok' => false, 'command_rejected' => true, 'mutation_performed' => false,
+            'payment_idempotency_key' => is_string($input['idempotency_key'] ?? null) ? trim($input['idempotency_key']) : null,
+            'error' => $exception->getMessage(),
+        ], (int) $exception->getCode());
+        return;
+    }
     JsonResponse::fromThrowable($exception);
 }

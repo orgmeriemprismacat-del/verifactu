@@ -1,0 +1,108 @@
+{
+  "version": 1,
+  "date": "2026-10-25",
+  "timezone": "Europe/Madrid",
+  "base_commit": "25672535e7b0ece5b4de5bd02b6e9a3ee9addc0b",
+  "main_observed": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "business_method_matrix": "matriu-metodes.md",
+  "purpose": "Provenance of reviewed consumer code and unchanged canonical document dependencies; no release approval.",
+  "consumer_code_and_tests": [
+    {
+      "path": "intranet/InvoiceTreatmentContextProjection.php",
+      "git_blob_sha1": "caef832b697c5c64d2647249d985f6e4da7593b1",
+      "sha256": "03c353b8d44ef6914c7ed40cb1a67d34d90da775b260893e33c9c6f23ea02332"
+    },
+    {
+      "path": "intranet/InvoiceTreatmentReview.php",
+      "git_blob_sha1": "f0afd3b1a1954dde5b98e3a709f8c8e5054f8d4d",
+      "sha256": "b77c45abe5db23a968cf1e9181e1388dcb0df30a781531ba6810480a9a094a20"
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "git_blob_sha1": "9ca1969c705f763b95f57d0146868e01e4ddb341",
+      "sha256": "fa8eb0e587462ca9dcba25caf974b03962bbc6cb0c5a1967588357b025fc3a28"
+    },
+    {
+      "path": "intranet/js/invoice-treatment-review.js",
+      "git_blob_sha1": "9a506d58cadb4d28ef67b788029f48acd8080c4b",
+      "sha256": "518499b0893352a1ced8823b4bbfd0fab76fb377e3a554964283f4197146c95a"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-documents.php",
+      "git_blob_sha1": "03588b41202c64af698623f5cd6fe86fe6b94a3a",
+      "sha256": "ea7b1dcdc66746cc0aee96c4d3a7f3332ceb6eb0420a57f1bccef3667ba810e4"
+    },
+    {
+      "path": "intranet/tests/invoice-treatment-documents.test.cjs",
+      "git_blob_sha1": "36b7cf102b535512800bb2972c98105652793a8b",
+      "sha256": "162dd3dfddd94d26518c7d6e9c3c45c84feb17e27bc061156d7fc3ed5a715568"
+    },
+    {
+      "path": "intranet/tests/test-invoice-treatment-review-http.py",
+      "git_blob_sha1": "a11338b77b03d4c0b651b41e5c2a92292902fa53",
+      "sha256": "8aa8470548a4604c73c528c17da1fe406055eef47a2a6d6568625656000ab428"
+    }
+  ],
+  "unchanged_dependencies": [
+    {
+      "path": "sif/src/Service/InvoiceQueryService.php",
+      "git_blob_sha1": "aff75c383f55279b1cbff0426cb4ba01d0ad1550",
+      "sha256": "7eac96427a735ba34b679ccc3d71a0260d4486b1c03e038e91ebcfeb14ee7822"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "git_blob_sha1": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "sha256": "51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a"
+    },
+    {
+      "path": "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+      "git_blob_sha1": "b93d7fc44749d679393f749b077cd68ab7f69e27",
+      "sha256": "2dfb857db7fc031bd446d86d956c4f70ca36dc5f642774530a9b334c68a44bb9"
+    },
+    {
+      "path": "sif/src/Service/InvoiceDocumentAccessService.php",
+      "git_blob_sha1": "b9d7641ffa1d684f978fcf8c7671eff0b80acba7",
+      "sha256": "e5a2be3bfb63c10cd923922d2ce5edbb93b149abba9abfadc5e6ce3cbf993ab0"
+    },
+    {
+      "path": "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
+      "git_blob_sha1": "6a98804ccda22444475253631369e042809510ea",
+      "sha256": "f2f6b5e1869e598ff91e929f053fc385024ea621c434b7620b8e9ecc73ca0da5"
+    },
+    {
+      "path": "sif/src/Repository/FiscalDocumentAccessRepository.php",
+      "git_blob_sha1": "63e0f4e1bfad37b70fb2dfa41d80b34af449c030",
+      "sha256": "1a844f11068b19622bf0e85665053378d734fdb1f9b3737c490cfc47ea6ac88d"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifDocument.php",
+      "git_blob_sha1": "d25ced18f9fc9e6973d2e0d614b222e5c0608f52",
+      "sha256": "a8a9f33da4b46873a1a0be1c2adb190787a8535cc14e8d288a9546c484c55dca"
+    },
+    {
+      "path": "intranet/SifInternalDocumentClient.php",
+      "git_blob_sha1": "319f0d4235afb3638ecffacb35dd73e966627150",
+      "sha256": "c57e189b62e22f976026159338793bdf981a3788ebf3125df6a5cf68c288443e"
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "git_blob_sha1": "ea7a2777d306257a9b4be66941652ca2d14da022",
+      "sha256": "fc79fe05e73433e1ce081673db5b64d5d8ac520a3dfb4c325de8263329a8fc89"
+    },
+    {
+      "path": "intranet/SifInvoiceReadContext.php",
+      "git_blob_sha1": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "sha256": "cadf585f30b30f461def6efe4a24020e87b95f2c323da1a36c5d3de88647b9c2"
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "git_blob_sha1": "214e56495463059d426261cc20d1877fa2601944",
+      "sha256": "4d52c2c44c2463d79ad1514beaf7de2a5a3201c49547348572ae2398eb6d2537"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC078-FORMATS-2026-10-16.md",
+      "git_blob_sha1": "df55864650558e9cb38caf0868ae2828a433e81b",
+      "sha256": "060ecf4ffc4c9eae8c525ff60b08b8a2b054e5b382f456feecd0cf7d6d98ca16"
+    }
+  ]
+}

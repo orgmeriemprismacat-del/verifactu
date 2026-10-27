@@ -1,0 +1,731 @@
+{
+  "scope": "relative links in new/promoted Markdown additions against reviewed main33",
+  "checks": [
+    {
+      "source": "00-control/01-governanca/DEC-UC075-IMPLEMENTACIO-2026-10-26-01.md",
+      "target": "../../documentacio/04-casos-us/UC-075/2026-10-26-implementacio-recorregut.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC075-IMPLEMENTACIO-2026-10-26-01.md",
+      "target": "PROTOCOL-DECISIONS-2026-10-11.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC075-IMPLEMENTACIO-2026-10-26-01.md",
+      "target": "DEC-GOV-UC-DEV-2026-10-16-01.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md",
+      "target": "../../documentacio/04-casos-us/UC-076/03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md",
+      "target": "../../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md",
+      "target": "../../documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md",
+      "target": "../../documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/registre-decisions.md",
+      "target": "DEC-UC075-IMPLEMENTACIO-2026-10-26-01.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/registre-decisions.md",
+      "target": "../../documentacio/04-casos-us/UC-075/2026-10-26-implementacio-recorregut.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/registre-decisions.md",
+      "target": "../../documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/registre-decisions.md",
+      "target": "../../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/registre-decisions.md",
+      "target": "DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md",
+      "exists": true
+    },
+    {
+      "source": "00-control/01-governanca/registre-decisions.md",
+      "target": "../../documentacio/04-casos-us/UC-076/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-076.md",
+      "target": "../../documentacio/04-casos-us/UC-076/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio-pendent-validacio/07-uml-integrat/uc-076-crear-registre-subsanacio.md",
+      "target": "../../documentacio/04-casos-us/UC-076/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio-pendent-validacio/07-uml-integrat/uc-076-crear-registre-subsanacio.md",
+      "target": "../../documentacio/04-casos-us/UC-076/02-uml-revalidat-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-074/2026-10-24-03-aprovacio-registres-uc075-uc076.md",
+      "target": "../../../documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-approval-static.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-074/2026-10-24-03-aprovacio-registres-uc075-uc076.md",
+      "target": "2026-10-24-04-api-registres-signada.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-074/2026-10-24-03-aprovacio-registres-uc075-uc076.md",
+      "target": "../../../documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-http-no-db.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-074/2026-10-24-04-api-registres-signada.md",
+      "target": "../../../documentacio/05-proves-i-evidencies/UC-074/2026-10-24-record-http-no-db.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-074/2026-10-25-07-subsanacio-font-autoritativa.md",
+      "target": "../UC-076/03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-074/2026-10-25-07-subsanacio-font-autoritativa.md",
+      "target": "2026-10-25-06-identitat-aeat-original.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/2026-10-26-candidata-integracio-main.md",
+      "target": "../UC-076/06-integracio-candidata-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/2026-10-26-candidata-integracio-main.md",
+      "target": "2026-10-26-implementacio-recorregut.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/2026-10-26-candidata-integracio-main.md",
+      "target": "../../05-proves-i-evidencies/UC-075/2026-10-26-integracio-main.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/2026-10-26-candidata-integracio-main.md",
+      "target": "2026-10-26-integracio-main-fonts.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/2026-10-26-candidata-integracio-main.md",
+      "target": "../UC-054/2026-10-26-dictamen-certificacio-global.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/2026-10-26-implementacio-recorregut.md",
+      "target": "../../../00-control/01-governanca/DEC-UC075-IMPLEMENTACIO-2026-10-26-01.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/2026-10-26-implementacio-recorregut.md",
+      "target": "2026-10-26-auditoria-consolidacio.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/2026-10-26-implementacio-recorregut.md",
+      "target": "../../05-proves-i-evidencies/UC-075/2026-10-26-implementacio.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/2026-10-26-implementacio-recorregut.md",
+      "target": "2026-10-26-fonts-implementacio.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/README.md",
+      "target": "2026-10-26-implementacio-recorregut.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/README.md",
+      "target": "2026-10-26-auditoria-consolidacio.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/README.md",
+      "target": "2026-10-26-inventari.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/README.md",
+      "target": "../../05-proves-i-evidencies/UC-075/2026-10-26-execucio.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-075/README.md",
+      "target": "../../06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/01-auditoria-consolidacio-2026-10-26.md",
+      "target": "03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/01-auditoria-consolidacio-2026-10-26.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26/provenance.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/01-auditoria-consolidacio-2026-10-26.md",
+      "target": "../../06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/01-auditoria-consolidacio-2026-10-26.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26/probe-owner1316.php",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/01-auditoria-consolidacio-2026-10-26.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/02-uml-revalidat-2026-10-26.md",
+      "target": "03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/02-uml-revalidat-2026-10-26.md",
+      "target": "01-auditoria-consolidacio-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "target": "../../../00-control/01-governanca/DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "target": "04-reconciliacio-uc075-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/04-reconciliacio-uc075-2026-10-26.md",
+      "target": "05-consumidor-intranet-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/04-reconciliacio-uc075-2026-10-26.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md",
+      "target": "03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md",
+      "target": "07-reconciliacio-main-33f-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md",
+      "target": "2026-10-26-integracio-candidata-fonts.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md",
+      "target": "03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md",
+      "target": "05-consumidor-intranet-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md",
+      "target": "../UC-054/2026-10-26-dictamen-certificacio-global.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "target": "06-integracio-candidata-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "target": "2026-10-26-integracio-candidata-fonts.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "target": "03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "target": "05-consumidor-intranet-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "target": "../UC-054/2026-10-26-regla-vigent-reintents.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26-main33/ci-observation.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "07-reconciliacio-main-33f-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "06-integracio-candidata-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "05-consumidor-intranet-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "03-implementacio-reconstruccio-snapshot-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "04-reconciliacio-uc075-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "01-auditoria-consolidacio-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "02-uml-revalidat-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "../../05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/04-casos-us/UC-076/README.md",
+      "target": "../../06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "target": "../2026-10-26-reconciled/README.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "target": "run-uc076-implementation.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "target": "workflow.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "target": "first-run.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "target": "results.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "target": "composed-files.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "target": "lint.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "target": "lint.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "target": "composed-inspector.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "target": "source-manifest.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "results.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "../../../04-casos-us/UC-076/2026-10-26-integracio-candidata-fonts.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "lint.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "sif-inspector.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "uc009-provenance.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "aeat-ui-static.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "builder.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "package-summary.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "static-consolidation.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "document-links.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-integracio-candidata/README.md",
+      "target": "../../../04-casos-us/UC-076/06-integracio-candidata-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "target": "results.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "target": "source-manifest.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "target": "lint.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "target": "dependency-lint.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "target": "dependency-load.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "target": "inspector.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "target": "../../../04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "target": "document-links.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "target": "external-front-review.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "target": "static-checks.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "results.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "../../../04-casos-us/UC-076/2026-10-26-integracio-candidata-fonts.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "lint.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "sif-inspector.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "uc009-provenance.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "aeat-ui-static.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "builder.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "package-summary.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "static-consolidation.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "configuration-defaults.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "external-front-review.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "ci-observation.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "document-links.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-main33/README.md",
+      "target": "../../../04-casos-us/UC-076/07-reconciliacio-main-33f-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md",
+      "target": "results.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md",
+      "target": "inspector.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md",
+      "target": "lint.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md",
+      "target": "lint.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26-reconciled/README.md",
+      "target": "source-manifest.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "offline-final.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "baseline.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "offline.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "transaction-baseline.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "lint.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "existing-sif-inspector.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "owner1316-results.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "composed1316-final.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "composed1316-offline.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "composition-mount-error.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "probe-owner1316.php",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "probe-owner1316.log",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "shared-transaction-results.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "pr-snapshot.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "provenance.json",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "callers.txt",
+      "exists": true
+    },
+    {
+      "source": "documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "target": "ci-observation.json",
+      "exists": true
+    },
+    {
+      "source": "intranet/README.md",
+      "target": "../documentacio/04-casos-us/UC-076/05-consumidor-intranet-2026-10-26.md",
+      "exists": true
+    },
+    {
+      "source": "sif/tests/README.md",
+      "target": "../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26-intranet/README.md",
+      "exists": true
+    },
+    {
+      "source": "sif/tests/README.md",
+      "target": "../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26-implementation/README.md",
+      "exists": true
+    },
+    {
+      "source": "sif/tests/README.md",
+      "target": "../../documentacio/05-proves-i-evidencies/UC-076/2026-10-26/README.md",
+      "exists": true
+    }
+  ],
+  "failed": 0
+}

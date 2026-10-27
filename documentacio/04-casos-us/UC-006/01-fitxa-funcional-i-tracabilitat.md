@@ -1,5 +1,7 @@
 # UC-006 — Fitxa funcional i matriu de traçabilitat (baseline contrastada)
 
+> **Auditoria actual 27/10/2026:** [correccions d'idempotència, transacció i recuperació Moodle, proves MySQL/HTTP i 18 fallades prèvies pendents](15-auditoria-implementacio-2026-10-27.md). Aquesta fitxa es conserva com a història; no utilitzar-ne les afirmacions de manca de codi per descriure el HEAD actual.
+
 > **Nota 12/10/2026:** l'avís següent recupera una revalidació històrica de #656. #655 ja consta fusionada; consultar els estats actuals abans de reutilitzar els pendents del tall antic. No acredita E2E ni desplegament.
 
 > **AVÍS DE VIGÈNCIA (11/10/2026):** Aquest document descriu una baseline històrica i conserva les troballes de la data del seu títol. Les frases «l'executor econòmic no existeix a main», «`ECONOMIC_PENDING`/acció `economic_complete` només #217», «migracions només PR» i les corresponents etiquetes `ACTUAL/FINAL` **han quedat superades** per codi present a `main@2dcee01273b6525941218bbf787ad373ee3d2eb1`. Abans de concloure sobre UC-006, llegir la [revalidació del HEAD de l'11/10](07-revalidacio-baseline-main-2026-10-11.md). Implementat a main no vol dir provat, verificat ni desplegat. L'auditoria històrica es conserva íntegra.

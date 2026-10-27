@@ -37,7 +37,7 @@ require_once __DIR__ . '/../inc/buscarPaginaStmt.php';
 require_once __DIR__ . '/../inc/missatgesError.php';
 try {
     $fields = ['nom', 'cog', 'dni', 'tel', 'email', 'adreca', 'cp',
-        'poble', 'perfil', 'titulacio', 'comentaris'];
+        'poble', 'perfil', 'titulacio', 'comentaris', 'tipus_document', 'pais_emissor_document'];
     $values = [];
     foreach ($fields as $field) {
         $value = $_POST[$field] ?? null;
@@ -57,8 +57,20 @@ try {
     $group->afegirDadesAlumne(...$values);
     $_SESSION['descompteGrup'] = serialize($group);
     echo 'OK';
+} catch (DomainException $error) {
+    // La sessio ja conte aquesta persona o l'alta ja es CONFIRMADA.
+    // Cap dada de participant no s'ha escrit en aquests dos casos.
+    http_response_code(409);
+    echo 'Error: grup ja confirmat o participant duplicat; revisa les dades abans de continuar';
+} catch (InvalidArgumentException $error) {
+    http_response_code(422);
+    if ($error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') {
+        echo 'Error: el grup no pot superar 500 participants';
+    } else {
+        echo 'Error: revisa el tipus, número i país emissor del document de l’alumne';
+    }
 } catch (Throwable $error) {
     error_log('UC-015 participant staging error; type=' . get_class($error));
     http_response_code(503);
-    echo 'Error: no s\'ha pogut incorporar el participant';
+    echo 'Error: no s\'ha pogut incorporar el participant; revisa el grup abans de tornar a provar';
 }

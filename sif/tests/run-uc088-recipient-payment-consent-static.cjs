@@ -32,8 +32,9 @@ check('selection matches normalized fiscal NIF exactly',
   consent.includes("($billing['nif'] ?? null) !== substr($recipientKey, 4)"));
 check('selection enforces fiscal classification NIF',
   consent.includes("($billing['id_type'] ?? 'NIF') !== 'NIF'"));
-check('only planner can generate allocation slice',
-  consent.includes('$planner->selectPayment($recipientKey, $receiptAmount)'));
+check('only planner can generate the explicitly selected allocation slice',
+  consent.includes("$selectedIds = $rawConfirmation['recipient_payment_scope']['inscription_ids'] ?? null;")
+  && consent.includes('$planner->selectPayment($recipientKey, $receiptAmount, $selectedIds)'));
 check('locked and signed IDPAG must match',
   consent.includes("if ($payment['idpag'] !== $idpag)"));
 check('selected member IDs must belong to PAY full pack',

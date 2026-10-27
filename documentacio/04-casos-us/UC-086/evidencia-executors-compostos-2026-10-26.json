@@ -1,0 +1,226 @@
+{
+  "uc": "UC-086",
+  "scope": "HTTP composite course-change economic execution and enrollment cancellation execution",
+  "recorded_at_utc": "2026-10-26T10:12:55.229505+00:00",
+  "base_commit": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "state": "local working tree; not merged, built, activated or deployed",
+  "previous_evidence": "evidencia-validacions-http-2026-10-26.json",
+  "runtime": {
+    "php": "8.4.27",
+    "mysql": "8.4.13",
+    "migration_count": 109,
+    "database": "disposable localhost sif_test_uc086; internal Docker network; no published ports",
+    "fault_injection": "temporary selected BEFORE INSERT audit trigger, removed in finally; zero remaining before cleanup"
+  },
+  "distinct_targeted_unit_and_integration_methods": 188,
+  "new_composite_methods": 9,
+  "added_existing_compatibility_methods": 24,
+  "checks": {
+    "unit": {
+      "command": "php sif/tests/run-payment-audit-tests.php",
+      "passed": 43,
+      "failed": 0,
+      "log": "/workspace/work/uc086-composite-unit.log",
+      "log_sha256": "b2bd3fc2a0241469f8f9c6732f0282c33ee5d5e29ff036b58890b7992ab1f5e3"
+    },
+    "mysql_http_cli_and_producer_contracts": {
+      "command": "SIF_ENV=test php sif/tests/run-payment-audit-mysql.php",
+      "passed": 145,
+      "failed": 0,
+      "log": "/workspace/work/uc086-composite-mysql.log",
+      "log_sha256": "38d280eaf9cc38e299629dd013f56a185229f33195c6059488edfb037c56180f"
+    },
+    "source_composition": {
+      "command": "php sif/tests/run-uc002-uc023-composition-no-db.php",
+      "passed": 22,
+      "failed": 0,
+      "log": "/workspace/work/uc086-composite-composition.log",
+      "log_sha256": "6a5eb872a5972a044efe0a32f73baf830ffc89df819f4bf44a52228e09d63db6"
+    },
+    "php_syntax": {
+      "files": 77,
+      "failed": 0,
+      "log_sha256": "4b9c23bb76cd23628d4f6122a9c9fbfadba270c440bef75a2569d58cfeb0de58"
+    },
+    "manifest_parity": {
+      "scope": "read_only_manifest_comparison",
+      "sections": [
+        "sifFiles",
+        "webFiles",
+        "webRuntimeFiles"
+      ],
+      "missing_main_declared_entries": {
+        "sifFiles": [],
+        "webFiles": [],
+        "webRuntimeFiles": []
+      },
+      "missing_candidate_files": [],
+      "main_runtime_source_count": 853,
+      "undeclared_current_main_php_sql": [],
+      "current_main_manifest_complete": true,
+      "current_main_php_sql_missing_from_candidate_manifest": [],
+      "candidate_php_sql_complete": true,
+      "baseline_covered": true,
+      "files_exist": true,
+      "package_built": false,
+      "deployment_authorized": false
+    },
+    "release_contract": {
+      "ok": true,
+      "scope": "UC003_DECLARED_RELEASE_DEPENDENCIES_ONLY",
+      "manifest_sha256": "c9dd4b631313bb91d465e3f91ac2c802b004a071be8697b0ad28f0abfb08eb13",
+      "checked_core_paths": 30,
+      "missing_core_files": [],
+      "missing_projection_files": [],
+      "package_built": false,
+      "environment_verified": false,
+      "production_authorized": false
+    },
+    "git_diff_check": {
+      "failed": 0
+    }
+  },
+  "reproduced_before_fix": {
+    "baseline": "local working tree before this continuation, including prior UC086 increments",
+    "scenario": "valid HMAC, role SUPORT, action economic_complete",
+    "http_status": 403,
+    "observed_payment_events": 0,
+    "expected_event_count": 2,
+    "log_sha256": "282020da239690513d91b478eeec23bf81820a2c44588c4e871c61443f694c23",
+    "source_sha256": {
+      "sif/src/Service/CourseChangeEconomicExecutionService.php": "c8d7efc3b8649ac4a9a791ace5353b4e98fa47f0f26276c0471d925b64a08f36",
+      "sif/src/Service/EnrollmentCancellationExecutionService.php": "c0961258979c681df21d2648cb95579371c017642e271a28475095c4683cf33f",
+      "sif/src/Service/CourseChangeCommandService.php": "7f33351cf26a384b0a69808a0b02a418ac7943e0cacc1788e122c926c0ce6f3f",
+      "sif/public/api/course-changes/manage.php": "9ca79a74727005878eadfe35a4254c539faa5a8d5d5f284fcdec34f786b3441a",
+      "sif/public/api/enrollment-cancellations/manage.php": "dd4c693c22c27c339946d218b161c7e48e289535d0d14b1c4408c6955e48fde9"
+    }
+  },
+  "compatibility_revalidation": {
+    "before": {
+      "passed": 10,
+      "failed": 9,
+      "log_sha256": "d5fe1df788b52767b7b23f74413b95870031dcafb2c66a56c6e2d065b03471fa",
+      "test_source_sha256": "676c54b5b13e22c3e4c5f4124933f976a5d34739dc38586f7c56caf8e1bd6f7d",
+      "runtime_overlay": [
+        "CourseChangeCommandService.php",
+        "CourseChangeEconomicExecutionService.php"
+      ],
+      "note": "original runtime sources mounted over the current checkout in a separate container"
+    },
+    "fixture_corrections": [
+      "valid INTRANET payment channel instead of TEST",
+      "unique DS_ORDER per independent receipt",
+      "canonical BANK_REFERENCE stored key instead of historical read alias BANK_REF"
+    ],
+    "after_course_change_methods": {
+      "passed": 19,
+      "failed": 0
+    },
+    "economic_validators_changed": false
+  },
+  "behavior_verified": [
+    "authenticated role denials have durable REQUESTED and exact REJECTED terminal; invalid HMAC has no attributed payment event",
+    "audit request outage prevents both economic commands",
+    "course-change terminal outage rolls back refund, receipt claim, transfer/funds, operational journal and course-change status",
+    "course-change retry and replay create one refund and preserve its payment UUID in the audit link",
+    "cancellation terminal outage rolls back fallback fund reconciliation, credit creation and case state while preserving original charge",
+    "pending cancellation decision is PARTIAL and cannot commit without its terminal",
+    "original case owner and source-bound fiscal evidence remain mandatory",
+    "explicit transaction methods require an active transaction and leave commit/rollback to their caller on success and failure",
+    "existing owned-transaction entry points remain compatible",
+    "only scope, status, command ID and effect UUIDs are copied to payment audit; private bank and fiscal identity fields are excluded"
+  ],
+  "fiscal_fixture_limit": "synthetic pre-existing classification for local control testing only; no new NO_FISCAL_EFFECT producer or real fiscal approval",
+  "coverage_limits": [
+    "145-method MySQL runner includes static producer contracts; not every method is banking E2E",
+    "only economic_complete and execute on the two identified HTTP routers; other USOC/promotion composite executors and direct compatibility callers are outside this increment",
+    "no concurrent multi-process cancellation acceptance claim; shared transaction and case locking implemented",
+    "no real bank, Redsys, legacy, AEAT, SMTP, hosting DEV/PRE or deployment validation"
+  ],
+  "source_sha256": {
+    "sif/config/pay-domain-deployment.json": "c9dd4b631313bb91d465e3f91ac2c802b004a071be8697b0ad28f0abfb08eb13",
+    "sif/public/api/course-changes/manage.php": "f31d0ce4d658f04388b4ffacc1be14b99423a9aaa316c5b372e020225c485881",
+    "sif/public/api/credits/apply.php": "77538cf4d119c3be442aa5657c9c40ce2086ded7c8401f07ac7dfb16d3292ab4",
+    "sif/public/api/enrollment-cancellations/manage.php": "fa60d51f68f7097f762acb647aeae6d77fd38c7bdd222f58052c4592a92c0d9d",
+    "sif/public/api/payments/bank-receipt.php": "1d9d117b57690b2934fdd27d94c8b3ab1863dd19683392183ea668f9f28439fd",
+    "sif/public/api/payments/reconcile.php": "ed0cc35d545cd1c29b254d4cb11c60c32b8c485ef4c27c3daefebabfb9405c51",
+    "sif/public/api/payments/register.php": "fd66f14ca8e63f4989cf7e33fc02b3349b7e3594e1a581a24d0659f869730ca6",
+    "sif/public/api/redsys/callback.php": "0152477549accfedd2adf1317740824c4a8aa92e589a95641d98a820bcb95697",
+    "sif/public/api/usoc/manage.php": "22a334c95cf878b3465508e219600a8c3357737faa512376f5891fdb285cd482",
+    "sif/scripts/import-uc023-independent-receipt.php": "44ab38374d68dfc47e46411d3d0c16e743724cceb67eb58ea0d58e5b4726f6da",
+    "sif/scripts/process-claim-payment.php": "70a02fce24457f613cfa225e12babd0ac56537388f8730d090423aa6dc546676",
+    "sif/scripts/process-credit-balance.php": "03aab12fdd7155cb2404f4f6a49ae1408462b06b9d29b6c6531ea4bb463b9a82",
+    "sif/scripts/process-credit-compensation.php": "6d5c84c28871e109145ffffb468b500036c69518e3bdb179edeaf68feaa36c6f",
+    "sif/scripts/process-enrollment-fund-transfer-reversal.php": "d77e0696d436e72cdd6f076dc96a9f27100783ded7ebbc57e9a0d60c724f789e",
+    "sif/scripts/process-enrollment-fund-transfer.php": "6c19a7989d2190c92e12a30a970f5916c9699b1901ad60759af0eb454e9eaaea",
+    "sif/scripts/process-manual-payment.php": "40c12675dcb7f64b147777f125db18766ecfa75d8864c00b80a1c77b4ffb5bda",
+    "sif/scripts/process-manual-refund.php": "9ed16ded3b0b205a21cd29c9e31f415e23c15e1ec927c0d373446f315593941f",
+    "sif/scripts/process-redsys-callback-queue.php": "2f82f714c235e8aeb48a875b7932e31b638e3fa93af1fbe2422623598f371aec",
+    "sif/scripts/process-redsys-course.php": "11f2b0f0ef520dfe0d274c5dc784ecaa8913346d5a467ca7bc6c3e292932d486",
+    "sif/scripts/process-redsys-gift.php": "04d25d468f434177189816dc014584b5afebe4348fb20c0fac73476bea6548b8",
+    "sif/scripts/process-redsys-group.php": "2e202f60261d0a1d860d6bb9167181fe177b65f6cb535a4ca488eae133e50cde",
+    "sif/scripts/process-redsys-pack.php": "b9bdcc12337ee79296a2b3ab647dfb1b24eee569ad12fe5745b8f53e311f8449",
+    "sif/scripts/process-redsys-usoc.php": "4d63be95b6bdac64dd8247462e4f5c6b269aefe8ebad136e5e4382b2b62431e7",
+    "sif/scripts/process-usoc-entity-payment.php": "0db967ea0afb5200352c3c6ab2f95cd1ef2c83bddac91da844d4ecd6f311165a",
+    "sif/scripts/reconcile-payment-actions.php": "ba327794601d856f9ab78ad50808755c5182e250e8362cb418379a5f043bc374",
+    "sif/scripts/reconcile-usoc-case.php": "0516f7f3fc3ec64c7a2cf900c8a33de48d0fc63bfd3841601e97f02086f23a2e",
+    "sif/scripts/verify-manual-installment-evidence.php": "0b85ce783a5842c4d0a2e7bcc197402297c4a9f38be113d225ee38aa144296d7",
+    "sif/scripts/verify-uc002-payment-evidence.php": "d8af697af5b25015cce9f811f9d9581eb320ce688788902f869f23092cb17587",
+    "sif/src/Database/TransactionRunner.php": "ce12abed94d6bebfda152b530d65118fc58abe0fae9a48389700cacbfa721187",
+    "sif/src/Repository/EnrollmentCancellationCaseRepository.php": "04301bdf2b2aa4c31d3bf8bba344e3fdcb81d31f02f2f1ebe8bf8967bb35992e",
+    "sif/src/Repository/PaymentActionEventRepository.php": "028152326ee955b2b4184fe1b766694fad7da2d5dc7a5eece0c65746c5a6d1df",
+    "sif/src/Repository/PaymentActionTraceRepository.php": "50a6bba1d8f30325db53b2150a47748bf365f0baefd281664e2f53fce597a057",
+    "sif/src/Repository/PaymentRepository.php": "f7b20aeaf500f9712798e71ccb5d903267373dbaa0ad2f63366381c36f9e534c",
+    "sif/src/Service/CompositePaymentActionService.php": "afe433bca966b588d4fcf59f6555f6386174fb2375c044f6cdfb7a619518b815",
+    "sif/src/Service/CourseChangeCommandService.php": "2b9380e3604f4d1870c7fa4e02d2f704b65b675858ddde9fe2b1d2e0835ac555",
+    "sif/src/Service/CourseChangeEconomicExecutionService.php": "5a3e2832a5dfa0b6f6878b84b85e221853f82e87c6c91f4fdc942fb3746f8201",
+    "sif/src/Service/EnrollmentCancellationDecisionValidator.php": "88ba50cc12f74887f2ab4feb8a6315e30acb70bafea7323ccb76de799ead8b4a",
+    "sif/src/Service/EnrollmentCancellationExecutionService.php": "928d2e746f83877a98054d2c99a873c044d7b93ce1df8533e9169b467c8b976a",
+    "sif/src/Service/EnrollmentCancellationFundReconciliationService.php": "29be65afd47c7a18435f1940958329bee21917f2b545ed4db969a6a4776d0bce",
+    "sif/src/Service/EnrollmentCancellationSnapshotService.php": "891e179fdde886f6bd17e120161c9023ead16776505c5a29e04706298f62d3c8",
+    "sif/src/Service/ManualRefundActionService.php": "b1e98c7ab948c5be6a9646d8d34150521d59faea55c322ea1a2b6fb119778363",
+    "sif/src/Service/PaymentActionAttempt.php": "b99932c642180669a8e8264441ccb6f189e2041f602cb823b6aa352e6eb4bf5b",
+    "sif/src/Service/PaymentActionGateway.php": "eaf3b1aef50d21860048b3f2592cb7ea69020862a4571ba7a7c2a08f42752c09",
+    "sif/src/Service/PaymentActionReconciliationService.php": "60a5f8f23f66c07e34f6d0ab1a04de8e26d3a35c2397e67986c7aa080ca2d97f",
+    "sif/src/Service/PaymentAuditContextFactory.php": "f150b26e56f54b94a9c2a9107b78ec4cdaa50032d2044a628bfa201c85216c14",
+    "sif/src/Service/PaymentEnrollmentFundAllocationService.php": "2517830aae97fb924226badcf857a5aea53891a91357a5a7114f782676cb3fd4",
+    "sif/src/Service/PaymentEvidenceExportAudit.php": "1710dab8057e8bcd283604a7257f734ad14d4707639cb46bceb0d5f438b21756",
+    "sif/src/Service/PaymentProcessPhaseAudit.php": "ba49580bcda384b2a692a3fcbc850ab782b0c19458e05da511253267bcb121b8",
+    "sif/src/Service/RedsysCallbackService.php": "ff34f4aeee03deb3c014c1fd74484bb54a825a7b2c15a7db0674e1b5534ea567",
+    "sif/src/Service/RedsysCallbackWorker.php": "e07bd97e89e00d3f395e1c50d977cd0cc66561f7ab9c8c48d0f751c7342c68c4",
+    "sif/src/Service/RedsysSignedCallbackReviewService.php": "f05e0cdc976063bcd6a4c76fd4e252a3d4a9f02039be8a47712d365c13b33437",
+    "sif/src/Service/StudentEconomicReadService.php": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7",
+    "sif/src/Service/TpvReconciliationService.php": "ce74724ea00855587194ade150166dbeb538ad7aa2364a5093d5f5a90ec72031",
+    "sif/src/Service/UsocEntityPaymentService.php": "187999a7d66ea2718763c8d6211413a63ff7e100d391907345fcc1bddd139f17",
+    "sif/tests/Integration/CompositePaymentAuditTest.php": "071650099a5277f394d7a8f18d0c22169a6f7f08d8851cb2d954b571cb41326f",
+    "sif/tests/Integration/CourseChangeCommandServiceTest.php": "31dc383f6284727f9cebb29635d6b4a8fd0ccd82d99a37131abb92fdc4ce9e94",
+    "sif/tests/Integration/CreditBalancePreproductionScriptTest.php": "37e7a6db682753bfc6a739dea0b6d7a966d1ffb4a03621900f9e75117a94d610",
+    "sif/tests/Integration/EnrollmentCancellationPreviewServiceTest.php": "ef17be73cfa66cc48fb82e82bf7c661600e83d64d528851a66583f877f772ab7",
+    "sif/tests/Integration/EnrollmentFundTransferPreproductionScriptTest.php": "0684ecd1b7baf128dcba359e9e24db872b3d0400ec726810409ac9a6f628800c",
+    "sif/tests/Integration/EnrollmentFundTransferReversalPreproductionScriptTest.php": "ffb31c831ba87577e0ca7b33904bf5927a337ed3b22ce222ee14b1b60d6af432",
+    "sif/tests/Integration/PaymentActionReconciliationTest.php": "088fb276d1b63b3bf23daf4ec4a614cd2f57d8ac07ea3edc09cf3b43588fca34",
+    "sif/tests/Integration/PaymentAdjustmentCliAuditTest.php": "2963988127a8e02aa3ef51cdb96ca40ef506736f484e5b041e285c91dc540bca",
+    "sif/tests/Integration/PaymentAuditHttpTest.php": "fc33b4b90b2efce3632fb24d0274dc834fd99f08e74ef3f8ca3e0ddf614a74c4",
+    "sif/tests/Integration/PaymentRegistrationHttpAuditTest.php": "f32636e0d031143e98412b674588e18d05f99faec041274472cf372562a9c5c7",
+    "sif/tests/Integration/PaymentSecondaryAuditTest.php": "569f94b111c798520f6dba6177227124fbdc0ecfdfbebe1097d58349122752a5",
+    "sif/tests/Integration/PaymentWorkerAuditTest.php": "b5df809eaff10d40b638deb398a77b4797fdcb204fee0e2a6644fd87e4e5ef4a",
+    "sif/tests/Integration/RedsysGiftPreproductionScriptTest.php": "fd0c057fe243df49c2d723fdd5d1eb7a6dfa9517b413e11f046325be430d4bbc",
+    "sif/tests/Integration/StudentEconomicReadServiceTest.php": "07e25a14bd26678c69909f42197649ffcd489b000960f8ef46662b296a14d936",
+    "sif/tests/Integration/Uc002CompositionGuardRegressionTest.php": "c0a35ac46f983858b64d81181d3934e3ad684ca8ac298886ecde014540a03b8e",
+    "sif/tests/Integration/UsocEntityPaymentPreproductionScriptTest.php": "4d65e11561156ba71e888fe2d75446526a793bfeae945592bee59eacddeffd2c",
+    "sif/tests/Integration/UsocPaymentAuditHttpTest.php": "acd20260366206033cfeff38a0e52763e639b90439909ad78f665241b335a941",
+    "sif/tests/Support/PaymentApiHttpServer.php": "6d39a277f4ed6c5a0215c6ba7785c0da4bfbddf1cf65a1342d1fe9176c461702",
+    "sif/tests/Support/Uc002CompositionGuards.php": "a4bc4690d68ed044f5ba1ef2a384a2a0eb2724466ee7f5e434cb1b79b7e8788c",
+    "sif/tests/Unit/PaymentActionEventRepositoryTest.php": "dfd3d39adcda5e5a13b7081b293dd4b0295887448f797421f31d6a01896287a7",
+    "sif/tests/Unit/PaymentActionUc086Test.php": "5f7fe60d15f006e9038bba427ec5239269d8a25681301d90371500c3ec548404",
+    "sif/tests/Unit/TransactionRunnerTest.php": "af6cedc7d21da498b5660c581eaf3bcbb9c3bf9e11bd5c8e7c270aed167977f5",
+    "sif/tests/run-payment-audit-mysql.php": "489acf6adc0daeb85f69007ba02060424f76f293ad9337ff2af480da514e95f1",
+    "sif/tests/run-payment-audit-tests.php": "c3862467f2a21b0d58fb39a65b77db0c1dea3065b3f847312dc9bd7397cd464c",
+    "sif/tests/run-uc002-net-capacity-offline.php": "860b1890c0fa9bc2215d4e696b6ede30653062d3f87af831af47e42c8b2470d9",
+    "sif/tests/run-uc002-shared-core-release-fence-no-db.php": "8f78f8c9b99f97c7ef8e4fc5dce95dbfcef11b2e00681656e524a10af2f7a1f8",
+    "sif/tests/run-uc002-uc023-composition-no-db.php": "38eddd01b85c0d4688c03541863e220744077a1cc4b92050d36f0ced44a696a1",
+    "sif/tests/run-uc002-uc023-composition-selftest.php": "4c92edbf04ec97b096695956e4cb367164efa8edf55bbb0590732f86fbfb4b74",
+    "sif/tests/run-uc002-web-projection-offline.php": "8deaf84dc3b4ae49d138b70630c5885c9416e87ac8dff37188c5cd82425007e5",
+    "sif/tests/run-uc003-release-manifest-contract.php": "fd0be11cff907029c05db396465d5ff69c505eafc2c698d68881c8893f7ab32c"
+  }
+}

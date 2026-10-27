@@ -1,0 +1,16 @@
+[PASS] UC054 retry config default_unset
+[PASS] UC054 retry config attempts_one
+[PASS] UC054 retry config attempts_leading_zeroes
+[PASS] UC054 retry config valid_backoff
+[PASS] UC054 retry config zero_attempts
+[PASS] UC054 retry config empty_attempts
+[PASS] UC054 retry config negative_attempts
+[PASS] UC054 retry config nonnumeric_attempts
+[PASS] UC054 retry config decimal_attempts
+[PASS] UC054 retry config spaced_attempts
+[PASS] UC054 retry config overflow_attempts
+[PASS] UC054 retry config zero_base_retry
+[PASS] UC054 retry config zero_max_retry
+[PASS] UC054 retry config invalid_base_retry
+[PASS] UC054 retry config overflow_max_retry
+[PASS] UC054 retry config inverted_backoff

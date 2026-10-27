@@ -3,7 +3,12 @@ require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
 require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
 require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
+require_once dirname(__DIR__) . '/inc/Uc111JasomEnrollmentLink.php';
+require_once dirname(__DIR__) . '/inc/Uc111JasomStageOutbox.php';
 require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
+require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
+require_once dirname(__DIR__) . '/inc/Uc087LegacyStudentAccount.php';
+require_once dirname(__DIR__) . '/inc/Uc087EnrollmentSchemaGuard.php';
 header('Cache-Control: no-store, private');
 $uc107Scope = null;
 $uc107Attempted = false;
@@ -29,6 +34,14 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 
 try {
 	PublicWebMutationAuthorization::assertSameOriginAjax();
+    // UC-087: only document format and issuing country, never authenticity.
+    try {
+        $uc087Student = Uc087EnrollmentDocumentInput::fromRequest($_POST);
+    } catch (InvalidArgumentException $error) {
+        http_response_code(422);
+        echo 'Error: revisa el tipus, número i país emissor del document de matrícula.';
+        return;
+    }
 	// UC-020a: reject malformed type before DB, mutex, IDPAG, SMTP or INSERT.
 	require_once __DIR__ . '/../inc/CourseRegistrationDevActivation.php';
 	$submittedDiscountType = CourseRegistrationDevActivation::parseSubmittedDiscountType(
@@ -39,10 +52,33 @@ try {
 		echo 'Error: el tipus de descompte no es pot confirmar. Torna a calcular el preu.';
 		return;
 	}
+	// UC-020b DEV-only provisional admission is a SEPARATE no-checkout path.
+	// Its dedicated writer reserves the canonical IDPAG, without recovery SMTP,
+	// payment link, course seat or fiscal record. The feature
+	// remains disabled without an explicitly approved category/course policy.
+	if (in_array($submittedDiscountType, [5, 6, 7, 8], true)
+		&& getenv('SIF_ENV') === 'development'
+		&& getenv('WEB_DB_NAME') === 'web_dev'
+		&& getenv('WEB_UC020B_PENDING_ENROLLMENT_DEV_ENABLED') === '1'
+		&& strtolower((string) ($_SERVER['HTTP_HOST'] ?? '')) === 'web-dev.prisma.cat') {
+		require __DIR__ . '/requestSensitiveDiscountPendingEnrollment.php';
+		return;
+	}
+	// UC-020b: documentary discounts lack the authorized UC-116 case
+	// bridge. Deny before opening WEB DB, reserving IDPAG or taking UC-107 lock.
+	require_once __DIR__ . '/../inc/UC020bSensitiveDiscountAdmission.php';
+	$uc020bRejection = UC020bSensitiveDiscountAdmission::rejectionStatus($submittedDiscountType);
+	if ($uc020bRejection !== null) {
+		http_response_code($uc020bRejection);
+		header('Cache-Control: no-store');
+		echo 'Error: aquesta sol·licitud de descompte no està disponible.';
+		return;
+	}
+
 	// UC-020: `tipusCurs` es deriva d'informacio.TIPUS_CURS; el navegador no és autoritat.
 	$textNom = new Text($_POST['nom']);
 	$textCog = new Text($_POST['cog']);
-	$textDocumentacio = new Text($_POST['dni']);
+	$textDocumentacio = new Text($uc087Student === null ? $_POST['dni'] : $uc087Student['number']);
 	$numTelf = new Numero($_POST['telf']);
 	$textEmail = new Text($_POST['email']);
 	$textAdreca = new Text($_POST['adreca']);
@@ -123,6 +159,9 @@ try {
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+	// Reject an incompletely migrated WEB schema before any UC107 lock,
+	// IDPAG reservation, outgoing mail or enrollment transaction.
+	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
 
 	$textNom->arreglarParaulaBD('noms');
 	$textCog->arreglarParaulaBD('noms');
@@ -177,15 +216,33 @@ try {
 	$cipher = "AES-128-CBC";
 	// UC107: possession of the original random capability is required for replay.
 	$uc107Attempted = true;
+	$uc111NeedsLink = Uc111JasomEnrollmentLink::applies(
+		$textCodiCurs->obtenirText(), $novell === 1
+	);
 	$uc107Identity = ['dni' => $textDocumentacio->obtenirText(), 'curs' => $textCodiCurs->obtenirText(), 'any' => $numAny->obtenirNumero(), 'mes' => $textEdicio->obtenirText()];
-	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio);
+	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student);
 	$uc107Scope = Uc107EnrollmentWriteScope::acquire($uc107Store, $uc107Identity);
 	$uc107Scope->assertOwned();
+	if ($uc111NeedsLink) {
+		// Both JASOM rows and the staging intent must roll back with UC107.
+		// Fail closed on missing/MyISAM tables before durable IDPAG or SMTP.
+		Uc111JasomEnrollmentLink::assertTransactionalTables($connexio->connexio);
+		Uc111JasomStageOutbox::assertReady($connexio->connexio);
+	}
 	$uc107Attempt = new Uc107EnrollmentReceipt(
 		$connexio->connexio, $uc107Store->databaseScope(), $uc107Identity, 'CURS', $_POST
 	);
 	$uc107Replay = $uc107Attempt->begin((string) $keyEncr);
 	if ($uc107Replay !== null) {
+		if ($uc111NeedsLink) {
+			// A stale legacy receipt cannot fabricate a missing JASOM link.
+			Uc111JasomEnrollmentLink::assertReplayLink(
+				$connexio->connexio, $uc107Attempt->enrollmentId()
+			);
+			Uc111JasomStageOutbox::assertReplayQueued(
+				$connexio->connexio, $uc107Attempt->enrollmentId()
+			);
+		}
 		$uc107Scope->confirmPersisted($uc107Attempt->enrollmentId());
 		$uc107Scope->release();
 		$connexio->desconectarBD();
@@ -194,7 +251,23 @@ try {
 	}
 
 
-	/* ######################################################################### */
+	
+    // Legacy input is recovery-only: no original receipt means no new claim.
+    Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
+    // Preserve the current numeric account mapping without overflow or a float.
+    Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+    $usuariBD = Uc087LegacyStudentAccount::fromDocument($uc087Student['number']);
+
+    // After a proven UC-107 replay, check the same academic key under its
+    // existing named lock before IDPAG/SMTP. Identical numbers with distinct
+    // type/issuer fail closed; matching rows remain legacy duplicates.
+    $uc107Scope->assertOwned();
+    if ($uc107Store->hasMatchingEnrollment($uc107Identity)) {
+        throw new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT');
+    }
+    $uc107Scope->assertOwned();
+
+/* ######################################################################### */
 	$datesRealitzacio = $textDates->obtenirText();
 
 	$cnsDatesCurs = "SELECT ID_CURS, DATAI, DATAF, HORES, DATA_RESOL, ID_PREU, ESTAT FROM curs WHERE CURS=? AND ANY=? AND MES=?";
@@ -309,6 +382,11 @@ try {
 	// UC-020a: if CJ is claimed, verify entitlement even when general pricing is OFF.
 	// The mutex/receipt replay from UC-106/107 are preserved before this check.
 	$uc020dPricingEnabled = CourseRegistrationDevActivation::pricingFromEnvironment();
+	if ($uc111NeedsLink && !$uc020dPricingEnabled) {
+		// Do not freeze a browser/legacy amount as a trusted JASOM quote.
+		// Requires the existing authoritative-pricing gate, never enables it.
+		throw new RuntimeException('UC111_STAGE_AUTHORITATIVE_PRICE_REQUIRED');
+	}
 	$temporalOffer = false;
 	$temporalPreviewProof = null;
 	$temporalLockedProof = null;
@@ -328,7 +406,7 @@ try {
 	if (CourseRegistrationDevActivation::mustValidateSubmittedDiscount(
 		$uc020dPricingEnabled,
 		$tipusDescompte
-	) || $submittedDiscountType === 4) {
+	) || $submittedDiscountType === 4 || $uc111NeedsLink) {
 		// Preserve main UC019: never restore browser-priced affiliation
 		// merely because the broader WEB pricing rollout was disabled.
 		// Authoritative pre-INSERT price: browser values are only compared, never
@@ -365,6 +443,9 @@ try {
 					'COURSE_CARNET_JOVE_NOT_VERIFIED',
 					'COURSE_CARNET_JOVE_NOT_CONFIGURED',
 					'COURSE_CARNET_JOVE_RESPONSE_INVALID',
+					'COURSE_BASE_PRICE_QUERY_FAILED',
+					'COURSE_DISCOUNT_QUERY_FAILED',
+					'COURSE_DISCOUNT_HISTORY_QUERY_FAILED',
 				], true);
 			error_log('UC020A COURSE_PRICE_REJECTED ' .
 				(preg_match('/^COURSE_[A-Z0-9_]+$/D', $reason) ? $reason : get_class($priceError)));
@@ -387,6 +468,18 @@ try {
 			return;
 		}
 		$tipusDescompte = $approvedPrice['discount_type'];
+		// Double-check the SERVER-resolved type under UC-107 lock.
+		// A denied operation must release the mutex before returning.
+		$uc020bRejection = UC020bSensitiveDiscountAdmission::rejectionStatus($tipusDescompte);
+		if ($uc020bRejection !== null) {
+			http_response_code($uc020bRejection);
+			header('Cache-Control: no-store');
+			$uc107Scope->release();
+			$connexio->desconectarBD();
+			echo 'Error: aquesta sol·licitud de descompte no està disponible.';
+			return;
+		}
+
 		$preuCar = $approvedPrice['base'];
 		$preuDescompte = $approvedPrice['net'];
 		$promotion = $approvedPrice['promotion'] ?? null;
@@ -915,10 +1008,7 @@ try {
 	else if ($mailing=='Yes') $mailingBD = '1';
 	else $mailingBD = '0';
 
-	$usuariBD = '';
-	$clean = preg_replace('~[^0-9]+~', '', $documentacioBD);
-	preg_match_all('!\d+!', $clean, $numero);
-	$usuariBD = implode(' ', $numero[0]);
+	// $usuariBD was validated before the new receipt/IDPAG/SMTP path.
 
 	$currentDate = 'CURRENT_DATE';
 	$carnetJove = '';
@@ -986,15 +1076,18 @@ try {
 		CourseRegistrationPromotionGuard::claimUnique($connexio->connexio, $promotion);
 	}
 	$uc107Scope->assertOwned();
-	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
-					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
+	// Student document classification is committed atomically with the enrollment.
+    $uc087StudentType = $uc087Student['type'];
+    $uc087Issuer = $uc087Student['country'];
+    $insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
+					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, OBSERVACIONS, COMENTARIS, FRACCIONAT, INSC_MAILING,
 					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_DESC, VALID_DESC,
 					 USOC_PAYMENT_MODEL)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$stmt=$connexio->prepare($insertBD);
-	$stmt->bind_param("dsssssssssssdssdssddssdds", $any, $edicioBD, $codiCursBD, $nomBD,
-		$cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
+	$stmt->bind_param("dsssssssssssssdssdsssdssdds", $any, $edicioBD, $codiCursBD, $nomBD,
+		$cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
 		$perfilsBD, $titulacionsBD, $telfBD, $carnetJove, $comentarisBD, $pagFraccBD,
 		$mailingBD, $preuDescompte, $usuariBD, $idPag, $perenne, $conegutBD,
 		$tipusDesc, $validDesc, $usocPaymentModel);
@@ -1046,6 +1139,24 @@ try {
 		);
 	}
 	$uc107Scope->assertOwned();
+	if ($uc111NeedsLink) {
+		if ($codiCursBD !== 'JASOM' || $novell !== 1) {
+			throw new RuntimeException('UC111_JASOM_LINK_CONTEXT_CHANGED');
+		}
+		// Existing UC020/UC019 snapshots are already frozen here.
+		Uc111JasomEnrollmentLink::insertPending(
+			$connexio->connexio, (int) $idInserit
+		);
+		Uc111JasomStageOutbox::enqueue(
+			$connexio->connexio, (int) $idInserit, (int) $idPag,
+			Uc111JasomCommercialPriceSnapshot::freeze(
+				$approvedPrice, (int) $idInserit, (int) $idPag,
+				(int) $any, (string) $edicioBD,
+				Uc111JasomFiscalPolicy::currentOrNull()
+			)
+		);
+	}
+	$uc107Scope->assertOwned();
 	$hashIdInserit = $uc107Attempt->complete((int) $idPag, (int) $idInserit, (string) $keyEncr);
 	$uc107Scope->assertOwned();
 	$connexio->commitTransaction();
@@ -1054,16 +1165,6 @@ try {
 	// reserveIdPag() ja ha alliberat el lock després de persistir la reserva.
 
 
-
-
-	if ( $codiCursBD == 'JASOM' && $novell ) {
-		$insertBD2 = "INSERT INTO recent_titulat (ID_INSC) VALUES (?)";
-		$stmt2=$connexio->prepare($insertBD2);
-		$stmt2->bind_param("d", $idInserit);
-		$stmt2->execute();
-		$stmt2->fetch();
-		$connexio->closeStmt();
-	}
 
 	$nomFromHead = $nameUser;
 	$correuFromHead = $username;
@@ -1090,7 +1191,7 @@ try {
 
 			$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 			$stmt=$connexio->prepare($insertMailing);
-			$stmt->bind_param("ssd", $emailBD, $nomBD, $usuariBD);
+			$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
 			$stmt->execute();
 			$stmt->fetch();
 		}
@@ -1211,13 +1312,48 @@ catch(Throwable $e) {
 		try { $uc107Scope->release($e); }
 		catch (Throwable $cleanupFailure) { $e = $cleanupFailure; }
 	}
+	if ($e instanceof Uc087LegacyStudentAccountStorageException) {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        error_log('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_REFUSED ' . get_class($e));
+        http_response_code(503);
+        echo 'Error: temporalment no es pot preparar la inscripció. Torna-ho a provar més tard.';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+        && $e->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        http_response_code(422);
+        echo 'Error: el format del document és vàlid, però supera la capacitat numèrica del sistema actual. No s’ha creat cap nova inscripció. Contacta amb PrisMa per resoldre la incidència.';
+        return;
+    }
+	if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+		&& $e->getMessage() === 'UC087_DOCUMENT_FIELDS_REQUIRED') {
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC087_LEGACY_CONNECTION_CLOSE_FAILED'); }
+		http_response_code(422);
+		echo 'Error: selecciona el tipus i el país emissor del document abans de crear una nova inscripció.';
+		return;
+	}
+	if ($uc107Attempted
+		&& $e->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+		// Cleanup and lock release occurred above. Do not disclose which
+		// academic row matched and never request document authentication.
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC107_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure)); }
+		error_log('UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION ' . get_class($e));
+		http_response_code(409);
+		echo "Error: revisa el tipus i el país emissor del document de matrícula. Si les dades són correctes, contacta amb Secretaria per resoldre una coincidència administrativa; no cal enviar cap còpia del document.";
+		return;
+	}
 	if ($uc107Attempted) {
 		// Cleanup before returning, including uncertain COMMIT/unlock outcomes.
 		try { $connexio->desconectarBD(); }
 		catch (Throwable $closeFailure) {
 			error_log('UC107_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure));
 		}
-		$uc107Reason = preg_match('/^UC107_[A-Z_]+$/D', $e->getMessage())
+		$uc107Reason = preg_match('/^(?:UC107|UC111)_[A-Z_]+$/D', $e->getMessage())
 			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
 		error_log($uc107Reason . ' ' . get_class($e));
 		http_response_code(409);

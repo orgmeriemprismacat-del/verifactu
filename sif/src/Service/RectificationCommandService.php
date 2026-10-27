@@ -21,8 +21,10 @@ final class RectificationCommandService
         private OperationalEventRepository $operationalEvents,
         private string $sourceEnvironment,
         private ?AeatRectificationMapper $aeatMapper = null,
-        private ?DocumentJobRepository $documentJobs = null,
-        private string $documentGeneratorVersion = 'invoice-documents-v1',
+        // Retained as positional/named constructor arguments for existing callers.
+        // InvoiceService owns the atomic PDF job and its generator version.
+        ?DocumentJobRepository $documentJobs = null,
+        string $documentGeneratorVersion = 'invoice-documents-v1',
         private bool $requireSourceFingerprint = false
     ) {
         $this->sourceEnvironment = strtoupper(trim($this->sourceEnvironment));
@@ -209,18 +211,13 @@ final class RectificationCommandService
                         )
                     );
 
-                    $documentJobs = [];
-                    if ($this->documentJobs !== null) {
-                        foreach (['PDF', 'XML', 'QR'] as $documentType) {
-                            $documentJobs[] = $this->documentJobs->enqueue(
-                                $db,
-                                (string) $issued['uuid_factura'],
-                                $documentType,
-                                $this->documentGeneratorVersion,
-                                $audit['correlation_id']
-                            );
-                        }
-                    }
+                    // The issuer already ensured the PDF outbox in this transaction,
+                    // including on replay. Reuse that evidence: a second generator
+                    // version would create another PDF job; XML/QR jobs have no
+                    // recipient worker (DEC-UC078-FORMATS-2026-10-16-01).
+                    // A historical READY PDF may legitimately have no job at all.
+                    $documentJobs = isset($issued['document_job'])
+                        ? [$issued['document_job']] : [];
 
                     $after = [
                         'uuid_factura_rectificativa' => $issued['uuid_factura'],
@@ -229,6 +226,7 @@ final class RectificationCommandService
                         'mode' => $prepared['classification']['rectification_mode'],
                         'total' => $lockedPayload['totals']['total'],
                         'document_jobs' => $documentJobs,
+                        'document_status' => $issued['document_status'] ?? null,
                     ];
 
                     $terminal['uuid_operational_event'] = $this->operationalEvents->append($db, [
@@ -306,6 +304,16 @@ final class RectificationCommandService
 
         $input['created_by'] = $actorId;
         $decision = $this->decisionGuard->assertRectification($classification, $input);
+        // The generic shape guard deliberately projects only classification
+        // fields. Preserve the server-resolved immutable-source evidence needed
+        // by the locked confirm check; never silently discard it at preview.
+        $sourceFingerprint = $classification['source_fingerprint'] ?? null;
+        if ($this->requireSourceFingerprint || array_key_exists('source_fingerprint', $classification)) {
+            if (!is_string($sourceFingerprint) || preg_match('/^[a-f0-9]{64}$/D', $sourceFingerprint) !== 1) {
+                throw SifException::conflict('UC-074 approval lacks a valid original source fingerprint');
+            }
+            $decision['source_fingerprint'] = $sourceFingerprint;
+        }
         $input['type'] = $decision['invoice_type'];
         $originalAeat = $this->originalAeatSnapshot($this->db, $invoice, false);
         $payload = $this->builder->forOriginalInvoice($invoice, $input, $originalAeat);

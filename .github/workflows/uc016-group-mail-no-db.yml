@@ -1,0 +1,44 @@
+name: UC-016 GRUP persisted ledger guard before mail (no DB)
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/GroupReceiptMailPolicy.php"
+      - "sif/src/Service/NotificationMailComposer.php"
+      - "sif/src/Service/PrivatePaymentNotificationWorker.php"
+      - "sif/scripts/run-payment-notifications.php"
+      - "sif/config/pay-domain-deployment.json"
+      - "sif/tests/run-uc016-group-receipt-consumer-no-db.php"
+      - "sif/tests/run-uc016-group-ledger-guard-no-db.php"
+      - ".github/workflows/uc016-group-mail-no-db.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  php-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          coverage: none
+      - name: Lint producer-consumer boundary without database
+        run: |
+          php -l sif/src/Service/GroupReceiptMailPolicy.php
+          php -l sif/src/Service/NotificationMailComposer.php
+          php -l sif/src/Service/PrivatePaymentNotificationWorker.php
+          php -l sif/scripts/run-payment-notifications.php
+          php -l sif/tests/run-uc016-group-receipt-consumer-no-db.php
+          php -l sif/tests/run-uc016-group-ledger-guard-no-db.php
+      - name: Verify canonical GRUP composer uses exactly one SIF ledger guard
+        run: |
+          grep -Fq "'GROUP_RECEIPT_CONFIRMED'," sif/src/Service/PrivatePaymentNotificationWorker.php
+          grep -Fq "(new GroupReceiptMailPolicy())->assertCommittedAllocations(" sif/src/Service/NotificationMailComposer.php
+      - name: Exercise 32 persisted ledger regression vectors
+        run: php sif/tests/run-uc016-group-ledger-guard-no-db.php
+      - name: Exercise canonical composer and worker with fake PDO
+        run: php sif/tests/run-uc016-group-receipt-consumer-no-db.php

@@ -1,0 +1,16 @@
+[PASS] Contract/uc047-worker-release-mutations-no-db.php: 11 assertions
+[PASS] Contract/uc047-worker-writer-preflight-no-db.php: 27 assertions
+[PASS] Contract/uc047-pack-cutover-legacy-summary-no-db.php: 9 assertions
+[PASS] Contract/uc047-journal-checkpoint-postconditions-no-db.php: 21 assertions
+[PASS] Contract/uc047-journal-header-identity-no-db.php: 9 assertions
+[PASS] Contract/uc047-journal-error-code-no-db.php: 20 assertions
+[PASS] Contract/uc047-legacy-marker-per-state-no-db.php: 12 assertions
+[PASS] Contract/uc047-journal-illegal-transition-no-db.php: 7 assertions
+[PASS] Contract/uc047-journal-begin-item-no-db.php: 6 assertions
+[PASS] Contract/uc047-revision-postconditions-no-db.php: 19 assertions
+[PASS] Contract/uc047-projection-key-provenance-no-db.php: 7 assertions
+[PASS] Contract/uc047-web-orphan-history-no-db.php: 18 assertions
+[PASS] run-uc047-strict-reader-no-db.php: 26 assertions
+[PASS] run-uc047-web-reader-no-db.php: 41 assertions
+[PASS] Contract/uc047-web-writer-credentials-no-db.php: 14 assertions
+UC-047 core contract runner: 247 PASS / 0 FAIL

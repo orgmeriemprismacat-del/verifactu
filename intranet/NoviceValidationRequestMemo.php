@@ -11,6 +11,19 @@ final class NoviceValidationRequestMemo
 {
     private const MAX_ENTRIES = 50;
 
+    /** Mirror the canonical SIF journal key at the independent INTRA boundary. */
+    public static function canonicalRequestId(mixed $raw): string
+    {
+        if (!is_string($raw) || preg_match('/[\x00-\x1F\x7F]/', $raw) !== 0) {
+            throw new InvalidArgumentException('Invalid UC-111 request ID.', 422);
+        }
+        $value = trim($raw);
+        if (preg_match('/^[A-Za-z0-9._:-]{1,120}$/D', $value) !== 1) {
+            throw new InvalidArgumentException('Invalid UC-111 request ID.', 422);
+        }
+        return $value;
+    }
+
     public static function cachedResponse(
         array $entries,
         string $requestId,
@@ -66,7 +79,10 @@ final class NoviceValidationRequestMemo
         string $actorId
     ): string {
         $actorId = trim($actorId);
-        if ($requestId === '' || $enrollmentId < 1 || !in_array($decision, [0, 1], true) || $actorId === '') {
+        // The session key must be byte-for-byte identical to the value that
+        // the signed SIF journal will persist. Only the HTTP edge may trim it.
+        if ($requestId !== self::canonicalRequestId($requestId)
+            || $enrollmentId < 1 || !in_array($decision, [0, 1], true) || $actorId === '') {
             throw new InvalidArgumentException('Invalid UC-111 idempotency context.');
         }
 

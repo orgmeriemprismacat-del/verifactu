@@ -51,6 +51,13 @@ final class NotificationOutboxRepository
             'correlation_id' => trim((string) $message['correlation_id']),
         ];
 
+        // Whitespace-only required identifiers are not valid identities.
+        foreach (['idempotency_key', 'template_code', 'template_version',
+                  'recipient_type', 'correlation_id'] as $field) {
+            if ($normalized[$field] === '') {
+                throw SifException::validation('Empty notification outbox field ' . $field);
+            }
+        }
         if (!preg_match('/^[a-f0-9]{64}$/D', $normalized['recipient_hash'])) {
             throw SifException::validation('Invalid notification recipient hash');
         }
@@ -69,7 +76,10 @@ final class NotificationOutboxRepository
                      UUID_PAYMENT, STATUS, CORRELATION_ID)
                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, \'PENDING\', ?)'
             );
-            $stmt->execute([
+            if (!$stmt instanceof \PDOStatement) {
+                throw new \RuntimeException('Notification outbox INSERT prepare failed');
+            }
+            $inserted = $stmt->execute([
                 $normalized['uuid_notification'],
                 $normalized['idempotency_key'],
                 $normalized['template_code'],
@@ -94,11 +104,32 @@ final class NotificationOutboxRepository
             return $this->result($existing, true);
         }
 
+        // PDO may report a duplicate key by returning false rather than
+        // throwing when ERRMODE_SILENT is configured. A different SQL error
+        // is never evidence that a notification was persisted.
+        if ($inserted !== true) {
+            if ((string) $stmt->errorCode() !== '23000') {
+                throw new \RuntimeException('Notification outbox INSERT not acknowledged');
+            }
+            $existing = $this->findByIdempotencyKey($db, $normalized['idempotency_key']);
+            if ($existing === null) {
+                throw new \RuntimeException('Duplicate notification outbox row could not be verified');
+            }
+            $this->assertSameMessage($existing, $normalized);
+            return $this->result($existing, true);
+        }
+        if ($stmt->rowCount() !== 1) {
+            throw new \RuntimeException('Notification outbox INSERT affected unexpected row count');
+        }
+
         $created = $this->findByIdempotencyKey($db, $normalized['idempotency_key']);
         if ($created === null) {
             throw new \RuntimeException('Created notification outbox row could not be loaded');
         }
-
+        $this->assertSameMessage($created, $normalized);
+        if ((string) ($created['UUID_NOTIFICATION'] ?? '') !== $normalized['uuid_notification']) {
+            throw new \RuntimeException('Created notification outbox UUID does not match INSERT');
+        }
         return $this->result($created, false);
     }
 
@@ -111,10 +142,25 @@ final class NotificationOutboxRepository
              FROM notification_outbox
              WHERE IDEMPOTENCY_KEY = ?'
         );
-        $stmt->execute([$key]);
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        return is_array($row) ? $row : null;
+        if (!$stmt instanceof \PDOStatement || !$stmt->execute([$key])) {
+            throw new \RuntimeException('Notification outbox idempotency lookup failed');
+        }
+        // Preserve the UC-111/main safeguard: even on a damaged schema a
+        // duplicate idempotency key must never select one arbitrary message.
+        // Validate SQLSTATE as well: ERRMODE_SILENT can return [] on error.
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        $sqlState = $stmt->errorCode();
+        if (!is_array($rows) || ($sqlState !== null && $sqlState !== ''
+            && !in_array($sqlState, ['00000', '02000'], true))) {
+            throw new \RuntimeException('Notification outbox idempotency fetch failed');
+        }
+        if (count($rows) > 1) {
+            throw SifException::conflict('Ambiguous notification idempotency key');
+        }
+        if (isset($rows[0]) && !is_array($rows[0])) {
+            throw new \RuntimeException('Notification outbox idempotency row malformed');
+        }
+        return $rows[0] ?? null;
     }
 
     private function assertSameMessage(array $existing, array $message): void

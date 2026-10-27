@@ -1,0 +1,82 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-26",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "change": "New pure guard requires current invoice BILLING_NOM_RAO and BILLING_NIF_CIF to match ALTA fiscal_snapshot billing name/nif before private PDF read when UC069 contact reader is installed.",
+  "native_php": {
+    "php_version": "8.4.24",
+    "method": "Exact GitHub PHP class + dependencies recreated locally with verified git blob SHAs; exact test file executed in PHP CLI, with PHP warnings elevated to ErrorException.",
+    "command": "php sif/tests/run-uc049-immutable-receiver-equality-pure.php",
+    "lint": [
+      "sif/src/Service/Uc049FiscalContactEvidenceReader.php",
+      "sif/tests/run-uc049-immutable-receiver-equality-pure.php"
+    ],
+    "passed": 15,
+    "failed": 0,
+    "exit_code": 0,
+    "source_sha": "c5d12fdd3612f2bce6764360280f7660ba0bb3f2",
+    "test_sha": "4f9542c66b581af0c5895eb68349ba1fb270f23f",
+    "support_sha": {
+      "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    "scenarios": [
+      "matching name/NIF",
+      "case and whitespace normalization",
+      "current invoice altered name or NIF",
+      "malformed array and blank invoice name/NIF",
+      "frozen ALTA wrong name/NIF",
+      "malformed frozen fields, missing records, Unicode confusable name"
+    ]
+  },
+  "structural_contract": {
+    "file": "sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs",
+    "sha": "d4bba5e64217a7482836c0fcfde122ab8d8aea9a",
+    "passed": 37,
+    "failed": 0,
+    "exit_code": 0,
+    "method": "GitHub source CJS evaluated in V8 with SHA-pinned read-only in-memory file/path shims; not native Node"
+  },
+  "additional_unchanged_contracts": [
+    {
+      "file": "sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs",
+      "sha": "ec7651552b35d1a572db9413c74c42a0b0f5fa90",
+      "passed": 21
+    },
+    {
+      "file": "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs",
+      "sha": "434f62441e8aebb36f487e824d0ee2357e8858f9",
+      "passed": 23
+    }
+  ],
+  "production_blobs": {
+    "sif/src/Service/Uc049InvoiceMailInspectionService.php": "b9ae169a86c06f8175ae78132ebb7963b1252468",
+    "sif/tests/run-uc049-frozen-snapshot-bridge-no-db.php": "19f940cdb25e2d5822f4c453b3287d8b00ffc1d3",
+    "sif/tests/run-uc049-offline-suite.cjs": "867f81eaa5d6c4f373e702c107e68e8c8c689bde"
+  },
+  "native_offline_suite": {
+    "scheduled_commands": 31,
+    "breakdown": "14 PHP lints + 7 PHP runners + 5 Node syntaxes + 5 Node contracts",
+    "entire_suite_native_executed": false
+  },
+  "release_safety": {
+    "smtp_enabled": false,
+    "outbox_write": false,
+    "pdf_access": "readVerified only after identity gate",
+    "mailbox_authorization": "NOT_PROVEN",
+    "send_allowed": false,
+    "merged_into_main": false,
+    "deployed": false
+  },
+  "not_executed": [
+    "full native ALTA+PDF integration bridge",
+    "full UC049 offline suite",
+    "native HTTP HMAC",
+    "MySQL 8",
+    "mail delivery/outbox",
+    "FTP / production",
+    "GitHub Actions effective CI"
+  ],
+  "main_status": "At last GitHub reconciliation main c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45 was 32 commits ahead of PR base; no changed-path overlap detected; no rebase or merge performed."
+}

@@ -1,0 +1,335 @@
+{
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1317,
+  "main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "main_reconciliation_commit": "c39c915ed441cb9e39dceb2bd8dcc02a09dfcb56",
+  "code_commit": "9d3280777fefc8065ffdc558cec06307c969e619",
+  "baseline_production_commit": "c39c915ed441cb9e39dceb2bd8dcc02a09dfcb56",
+  "php": "8.4.27",
+  "node": "24.19.0",
+  "network": "none (PHP container)",
+  "environment": "synthetic offline; no DB/business credentials",
+  "baseline_production_blob_checks": [
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+      "expected_blob": "a34df9f2106d8daa4ccfa0b23b51a03007ea831f",
+      "actual_blob": "a34df9f2106d8daa4ccfa0b23b51a03007ea831f",
+      "same": true
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionFinalizer.php",
+      "expected_blob": "8061f33bd3eec53226b74853dc701895a76b1ba5",
+      "actual_blob": "8061f33bd3eec53226b74853dc701895a76b1ba5",
+      "same": true
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php",
+      "expected_blob": "9561f91cb5f344a1c22d7c36ba5e24033679b355",
+      "actual_blob": "9561f91cb5f344a1c22d7c36ba5e24033679b355",
+      "same": true
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionCoordinator.php",
+      "expected_blob": "92a387a6cf50aeb352fc215b6ab0a069cb56ae1d",
+      "actual_blob": "92a387a6cf50aeb352fc215b6ab0a069cb56ae1d",
+      "same": true
+    },
+    {
+      "path": "intranet/UC020bSecretaryProjectionGate.php",
+      "expected_blob": "a1fc14e72677d7e928cca4b67ebf08df98952764",
+      "actual_blob": "a1fc14e72677d7e928cca4b67ebf08df98952764",
+      "same": true
+    },
+    {
+      "path": "intranet/SifInternalUC020bProjectionClient.php",
+      "expected_blob": "32a91a5a687561145ff3ae3084038778e70ae509",
+      "actual_blob": "32a91a5a687561145ff3ae3084038778e70ae509",
+      "same": true
+    },
+    {
+      "path": "intranet/js/uc020b-price-projection.js",
+      "expected_blob": "10b4e12f691d4d75ea45989ce2d92e2f3a4cc4f8",
+      "actual_blob": "10b4e12f691d4d75ea45989ce2d92e2f3a4cc4f8",
+      "same": true
+    }
+  ],
+  "same_candidate_tests_in_baseline": [
+    {
+      "path": "intranet/tests/uc020b-price-projection-ui.test.cjs",
+      "code_blob": "964de55cf65e6e33ef83e33dfb3950a4872fb491",
+      "baseline_test_blob": "964de55cf65e6e33ef83e33dfb3950a4872fb491",
+      "same": true
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-curl-pure.php",
+      "code_blob": "5911fc9da4e35394a25e0324fd0f610bf7cd1266",
+      "baseline_test_blob": "5911fc9da4e35394a25e0324fd0f610bf7cd1266",
+      "same": true
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-transport-pure.php",
+      "code_blob": "6e845b25e2dcf39532b9bf22ecd86eceebb5faa3",
+      "baseline_test_blob": "6e845b25e2dcf39532b9bf22ecd86eceebb5faa3",
+      "same": true
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php",
+      "code_blob": "5e3b02ea8938c6a9d0dda1af607b5606283007e2",
+      "baseline_test_blob": "5e3b02ea8938c6a9d0dda1af607b5606283007e2",
+      "same": true
+    },
+    {
+      "path": "sif/tests/run-uc020b-postdone-notification-pure.php",
+      "code_blob": "79d1817fcc59a4d33af5b830bf88710278143859",
+      "baseline_test_blob": "79d1817fcc59a4d33af5b830bf88710278143859",
+      "same": true
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-coordinator-pure.php",
+      "code_blob": "04abe81ca389189d66930b62ec2a31f652df3700",
+      "baseline_test_blob": "04abe81ca389189d66930b62ec2a31f652df3700",
+      "same": true
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-finalizer-fakepdo.php",
+      "code_blob": "03f63349abf843e65e8953bedf0ebcd9aeb030a5",
+      "baseline_test_blob": "03f63349abf843e65e8953bedf0ebcd9aeb030a5",
+      "same": true
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-projection-writer-fakepdo.php",
+      "code_blob": "94f4fc3b585007eb1d05a2e1fb6585c8f9709da8",
+      "baseline_test_blob": "94f4fc3b585007eb1d05a2e1fb6585c8f9709da8",
+      "same": true
+    }
+  ],
+  "changed_files": [
+    {
+      "path": "intranet/SifInternalUC020bProjectionClient.php",
+      "baseline_blob": "32a91a5a687561145ff3ae3084038778e70ae509",
+      "code_blob": "f40a01c8b25b33c38e6887efc2ada8217792bf19",
+      "tests": [
+        "intranet/tests/uc020b-projection-curl-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/UC020bSecretaryProjectionGate.php",
+      "baseline_blob": "a1fc14e72677d7e928cca4b67ebf08df98952764",
+      "code_blob": "7e608174485306cc96f9c48f5cea52b40da50246",
+      "tests": [
+        "intranet/tests/uc020b-projection-transport-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/js/uc020b-price-projection.js",
+      "baseline_blob": "10b4e12f691d4d75ea45989ce2d92e2f3a4cc4f8",
+      "code_blob": "e664e36c3aea7203319945a90bc691356652e529",
+      "tests": [
+        "intranet/tests/uc020b-price-projection-ui.test.cjs"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/tests/uc020b-price-projection-ui.test.cjs",
+      "baseline_blob": "ecf12c859083e5d5e98391d19e697397e7822f8f",
+      "code_blob": "964de55cf65e6e33ef83e33dfb3950a4872fb491",
+      "tests": [
+        "intranet/tests/uc020b-price-projection-ui.test.cjs"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-curl-pure.php",
+      "baseline_blob": null,
+      "code_blob": "5911fc9da4e35394a25e0324fd0f610bf7cd1266",
+      "tests": [
+        "intranet/tests/uc020b-projection-curl-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "intranet/tests/uc020b-projection-transport-pure.php",
+      "baseline_blob": "6dbdb2304cc3a62f9a634bc7143886e2502f846b",
+      "code_blob": "6e845b25e2dcf39532b9bf22ecd86eceebb5faa3",
+      "tests": [
+        "intranet/tests/uc020b-projection-transport-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php",
+      "baseline_blob": "9561f91cb5f344a1c22d7c36ba5e24033679b355",
+      "code_blob": "9409933321e2ec0967dc727db6c8a6ab106a02fe",
+      "tests": [
+        "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php",
+        "sif/tests/run-uc020b-postdone-notification-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionCoordinator.php",
+      "baseline_blob": "92a387a6cf50aeb352fc215b6ab0a069cb56ae1d",
+      "code_blob": "f49cc0b419d729434ad39868360dfe30155a436e",
+      "tests": [
+        "sif/tests/run-uc020b-projection-coordinator-pure.php",
+        "sif/tests/run-uc020b-postdone-notification-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionFinalizer.php",
+      "baseline_blob": "8061f33bd3eec53226b74853dc701895a76b1ba5",
+      "code_blob": "94ab219b50e651c6c69837eaf2281ba56cfe9efb",
+      "tests": [
+        "sif/tests/run-uc020b-projection-finalizer-fakepdo.php",
+        "sif/tests/run-uc020b-projection-coordinator-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+      "baseline_blob": "a34df9f2106d8daa4ccfa0b23b51a03007ea831f",
+      "code_blob": "773e4aab7ef51d4b3e5e2ac8e31d5846151d7f09",
+      "tests": [
+        "sif/tests/run-uc020b-web-projection-writer-fakepdo.php",
+        "sif/tests/run-uc020b-projection-coordinator-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-authorized-projection-adapter-pure.php",
+      "baseline_blob": "abe15bfb59a1f795ee9e4acec4948f2d547b94e5",
+      "code_blob": "6962f440f3195a76b4cd9d9d179a4999b23233a6",
+      "tests": [
+        "sif/tests/run-uc020b-authorized-projection-adapter-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php",
+      "baseline_blob": "fa0ae70c64aa15005def10bbf4c85077d8f283cd",
+      "code_blob": "5e3b02ea8938c6a9d0dda1af607b5606283007e2",
+      "tests": [
+        "sif/tests/run-uc020b-neutral-notification-outbox-fakepdo.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-offline-suite.php",
+      "baseline_blob": "6c62d061b67e2f1abf83f162ae58a67917146d5a",
+      "code_blob": "f6ea20814599fa2213adb31a4bd3c44048f2a604",
+      "tests": [
+        "sif/tests/uc020b_offline_runner_selftest.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-postdone-notification-pure.php",
+      "baseline_blob": "0472ca464e917863fd2b76893e82c5e3d5d0bf71",
+      "code_blob": "79d1817fcc59a4d33af5b830bf88710278143859",
+      "tests": [
+        "sif/tests/run-uc020b-postdone-notification-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-coordinator-pure.php",
+      "baseline_blob": "0d93fb7082be0944c2b27034221ee6a62ef5574e",
+      "code_blob": "04abe81ca389189d66930b62ec2a31f652df3700",
+      "tests": [
+        "sif/tests/run-uc020b-projection-coordinator-pure.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php",
+      "baseline_blob": "06c5e8d0f6e5fb605fc9815840685f019d98601c",
+      "code_blob": "5976c19d8b0c6bad184dad191244af109bee0496",
+      "tests": [
+        "sif/tests/run-uc020b-projection-entry-boundary-fakepdo.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-finalizer-fakepdo.php",
+      "baseline_blob": "e96616c136facd61496c044f8bc06fbcec114268",
+      "code_blob": "03f63349abf843e65e8953bedf0ebcd9aeb030a5",
+      "tests": [
+        "sif/tests/run-uc020b-projection-finalizer-fakepdo.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-projection-writer-fakepdo.php",
+      "baseline_blob": "52e2de7ae1f4a3b70c569fdf91832fd5a9226303",
+      "code_blob": "94f4fc3b585007eb1d05a2e1fb6585c8f9709da8",
+      "tests": [
+        "sif/tests/run-uc020b-web-projection-writer-fakepdo.php"
+      ],
+      "status": "IMPLEMENTAT EN BRANCA / PROVAT OFFLINE"
+    }
+  ],
+  "results": {
+    "documentary_runners": {
+      "pass": 42,
+      "fail": 0,
+      "log": "documentary-42.log"
+    },
+    "node_runners": {
+      "pass": 27,
+      "fail": 0,
+      "log": "node-27.json"
+    },
+    "secretary_ui_checks": {
+      "pass": 40,
+      "fail": 0,
+      "log": "secretary-ui.log"
+    },
+    "php_lint": {
+      "pass": 16,
+      "fail": 0,
+      "log": "lint.log"
+    },
+    "runner_selftest": {
+      "pass": 7,
+      "fail": 0,
+      "log": "runner-selftest.log"
+    },
+    "native_integration_at_reconciliation": {
+      "commit": "c39c915ed441cb9e39dceb2bd8dcc02a09dfcb56",
+      "pass": 16,
+      "fail": 0,
+      "preview_checks": 66,
+      "balance_checks": 67,
+      "balance_properties": 4000,
+      "log": "integration-16.log"
+    },
+    "uc130_pure_at_reconciliation": {
+      "commit": "c39c915ed441cb9e39dceb2bd8dcc02a09dfcb56",
+      "routes": 25,
+      "fiscal_projection": 18,
+      "launch": 20,
+      "log": "uc130-pure.log"
+    },
+    "baseline_regression_runners": {
+      "failed_as_expected": 8,
+      "details": "baseline/results.json"
+    }
+  },
+  "restrictions": {
+    "merge_to_main": false,
+    "ddl_executed": false,
+    "operational_flags_changed": false,
+    "ftp": false,
+    "deployed": false
+  },
+  "not_validated": [
+    "real MySQL/InnoDB/triggers/grants/concurrency/network COMMIT",
+    "HTTP/CSRF/HMAC/TLS/browser/SOAP",
+    "all-channel payment fence",
+    "Redsys sandbox/SMTP/fiscal PDF-QR/AEAT/E2E"
+  ],
+  "pending_conditional_implementation": "authorized private seven-hook provider and consent issuer; cross-channel fence and provisional-to-checkout qualification; HTTP outbox wiring pending approved notification policy"
+}

@@ -1,0 +1,49 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "candidate_pr": 1331,
+  "execution_environment": "isolated PHP 8.4.24 CLI / local filesystem reconstruction",
+  "method": "Source/test files obtained from GitHub connector and reconstructed locally; SHA-1 Git blob compared with GitHub before executing. This is not a complete repository checkout.",
+  "source_blobs": {
+    "sif/src/Service/NotificationPreSendRetryService.php": "a865b671adc6d1b2b61a34aed324a8711a278c2a",
+    "sif/src/Service/NotificationManualAcceptanceReconciliationService.php": "5ee36e1d1b35f803ff551ff34cfb313200110ac4",
+    "sif/scripts/run-payment-notifications.php": "e2177555ae99de2e20037e1fc1f0dbebe49df337",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/run-uc058-operator-transaction-fences-no-db.php": "762e1bec5414a560ca6915ca2dec73dce91f6894",
+    "sif/tests/run-uc058-cli-operator-safety-no-db.php": "9f43b04cf6b64b98499cde6cdc945acf14746e9e"
+  },
+  "executed": [
+    {
+      "test": "run-uc058-operator-transaction-fences-no-db.php",
+      "command": "SIF_ENV=local php sif/tests/run-uc058-operator-transaction-fences-no-db.php",
+      "result": "12 PASS / 0 FAIL",
+      "details": "Exact-blob real services and exact test, fake PDO; 2 services x 5 transaction scenarios plus 2 invalid UUIDs. No DB/SMTP."
+    },
+    {
+      "test": "run-uc058-cli-operator-safety-no-db.php",
+      "command": "SIF_ENV=local php sif/tests/run-uc058-cli-operator-safety-no-db.php",
+      "result": "18 PASS / 0 FAIL",
+      "details": "Exact-blob CLI runner, autoload and test; only invalid-argument subprocesses; worker autoload dependency replaced locally by a minimal isolated class containing the same canonical UUID predicate, NOT the full worker class. No secrets, DB or SMTP."
+    }
+  ],
+  "php_lint": [
+    "two service files",
+    "CLI runner",
+    "two test scripts"
+  ],
+  "checks_total_passed": 30,
+  "checks_failed": 0,
+  "gate_total_scripts_prepared": 17,
+  "gate_full_executed": false,
+  "environment_tested": {
+    "mysql8": false,
+    "http": false,
+    "concurrency": false,
+    "redsys": false,
+    "smtp": false,
+    "ftp": false,
+    "aeat": false
+  },
+  "deployment_approved": false,
+  "note": "Do not claim all 17 offline suites PASS or full UC-002/023/047/058 acceptance. The operator tests demonstrate only the tested transaction/mode boundaries; #1239 governs joint acceptance."
+}

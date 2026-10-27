@@ -201,6 +201,8 @@ class InscripcioPack{
    * @return Retorna el contingut del apartat de dades personals de la pàgina d'inscripció d'un curs
    */
    private function __mostrarDadesPersonals() {
+      require_once __DIR__ . '/inc/Uc087StudentDocument.php';
+      $documentIssuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
 
 
       $mostrar = "<div class='form-dades'>
@@ -213,15 +215,26 @@ class InscripcioPack{
             <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
                <div class='form-group field-wrap position-relative'>
                   <div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>
-                  <span class='element-selected font-weight-normal w-100'>NIF/NIE</span>
+                  <span class='element-selected font-weight-normal w-100'>DNI / NIF</span>
                   <ul class='select-list position-absolute ' style='display: none;'>
-                  <li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>
-                  <li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>
+                  <li class='border-bottom m-0' id='doc-dni'><a href='#'>DNI / NIF</a></li>
+                  <li class='border-bottom m-0' id='doc-nie'><a href='#'>NIE</a></li>
+                  <li class='border-bottom m-0' id='doc-passaport'><a href='#'>Passaport</a></li>
+                  <li class='border-bottom m-0' id='doc-estranger'><a href='#'>Document d'identitat estranger</a></li>
+                  <li class='border-bottom m-0' id='doc-altre'><a href='#'>Altre document acreditatiu</a></li>
                   </ul><i class='fa triangle-inferior fa-angle-down position-absolute'></i></div>
                </div>
             </div>
             <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>".$this->mostrarInput("nif", "DNI amb lletra", "text", "dni_erroni", "1")."</div>
             <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("telf", "Telèfon de contacte", "tel", "telf_erroni", "1")."</div>
+         </div>
+         <div class='d-flex flex-column flex-md-row align-items-center'>
+            <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
+               <div class='form-group field-wrap'>
+                  <label for='pais_emissor_document'>País emissor del document (codi de dues lletres) <span class='req'>*</span></label>
+                  <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' required readonly>
+               </div>
+            </div>
          </div>".$this->modalCorreuValid()."
          <div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
             <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("email", "Correu electrònic", "email", "correu_erroni", "1")."</div>

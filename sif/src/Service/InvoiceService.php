@@ -29,6 +29,8 @@ final class InvoiceService
     private bool $operationalEventsExplicitlyProvided = false;
     private EnrollmentPaymentFlowLockRepository $paymentFlowLocks;
     private InvoiceBeforePaymentRedsysGuardRepository $beforePaymentRedsysGuard;
+    private ?PaymentActionGateway $paymentAuditGateway = null;
+    private ?array $paymentAuditContext = null;
 
 
     public function __construct(
@@ -47,8 +49,12 @@ final class InvoiceService
         private ?FiscalYearResolver $fiscalYears = null,
         private ?CommercialCourseInvoiceCoverageRepository $courseInvoiceCoverage = null,
         private ?DocumentJobRepository $documentJobs = null,
-        private ?string $documentGeneratorVersion = null
+        private ?string $documentGeneratorVersion = null,
+        ?PaymentActionGateway $paymentAuditGateway = null,
+        ?array $paymentAuditContext = null
     ) {
+        $this->paymentAuditGateway = $paymentAuditGateway;
+        $this->paymentAuditContext = $paymentAuditContext;
         $this->operationalEventsExplicitlyProvided = $this->operationalEvents !== null;
         $this->idempotency ??= new PayloadIdempotencyValidator();
         $this->operationalEvents ??= new OperationalEventRepository(new UuidGenerator());
@@ -71,6 +77,22 @@ final class InvoiceService
     }
 
     public function issueInvoice(array $payload, ?callable $beforeCommit = null): array
+    {
+        if ($this->paymentAuditGateway !== null && isset($payload['payment'])) {
+            if ($this->paymentAuditContext === null) {
+                throw new \LogicException('Invoice payment audit context is required');
+            }
+            return $this->paymentAuditGateway->runWithCommitHook($this->paymentAuditContext,
+                fn (callable $complete): array => $this->issueInvoiceCommand($payload,
+                    static function (\PDO $db, array $result) use ($complete, $beforeCommit): void {
+                        if ($beforeCommit !== null) { $beforeCommit($db, $result); }
+                        $complete($db, $result);
+                    }));
+        }
+        return $this->issueInvoiceCommand($payload, $beforeCommit);
+    }
+
+    private function issueInvoiceCommand(array $payload, ?callable $beforeCommit): array
     {
         // UC-069: the central UC-004 issuer must not be bypassed by a direct
         // caller. The recorder/gate belongs to PR944; fail closed until that
@@ -177,6 +199,40 @@ final class InvoiceService
         }
     }
 
+
+    /**
+     * One independently reserved PACK/GRUP payment for a confirmed fiscal
+     * recipient. Reuses the central fiscal/payment repositories and commits
+     * invoices, net links, CHARGE, fund ownership and outbox atomically.
+     */
+    public function settleRecipientScopedConfirmedReceipt(
+        string $uuidOperation,
+        string $dsOrder,
+        ?callable $beforeCommit = null
+    ): array {
+        if ($this->paymentValidator === null || $this->payments === null) {
+            throw new \RuntimeException('Recipient settlement requires atomic payment dependencies');
+        }
+        return (new RecipientScopedReceiptSettlementService(
+            $this->transactions, $this->validator, $this->sequences, $this->invoices,
+            $this->paymentValidator, $this->payments, $this->commercialOperations, $this->fiscalYears,
+            function (\PDO $db, array $payload, array $result): void {
+                $audit = $this->withStatusProjection($db, $result);
+                $this->appendIssueAudit($db, $payload, $audit, false);
+            },
+            function (\PDO $db, array $result): array {
+                $jobs = [];
+                foreach ($result['invoice_allocations'] as $allocation) {
+                    $job = $this->withPdfJob($db, [
+                        'uuid_factura' => $allocation['uuid_factura'],
+                        'idempotency_reused' => (bool) $result['idempotency_reused'],
+                    ]);
+                    $jobs[] = ['uuid_factura' => $allocation['uuid_factura']] + $job;
+                }
+                return $jobs;
+            }
+        ))->settle($uuidOperation, $dsOrder, $beforeCommit);
+    }
 
     /**
      * ONE atomic, opt-in settlement of an authenticated PACK/GRUP Redsys
@@ -686,8 +742,13 @@ final class InvoiceService
             // exactly the same enrollment keys before any coverage read.
             $beforePayment = $this->requiresBeforePaymentCoverage($payload);
             $redsysCourse = $this->isRedsysCourseInvoice($payload);
-            if ($beforePayment || $redsysCourse) {
+            $enrollmentOrigins=array_filter($payload['relations']??[],static fn($r)=>is_array($r)
+                &&strtoupper((string)($r['source_type']??''))==='INSCRIPCIO'
+                &&strtoupper((string)($r['relation_type']??'ORIGIN'))==='ORIGIN');
+            if ($beforePayment || $redsysCourse || $enrollmentOrigins!==[]) {
+                foreach($enrollmentOrigins as $origin)SensitiveDiscountPaymentFence::assertOpen($db,(int)$origin['source_id'],false);
                 $this->paymentFlowLocks->lockRelations($db, $payload['relations'] ?? []);
+                SensitiveDiscountPaymentFence::lockAndAssertRelations($db,$payload['relations']??[]);
             }
 
 
@@ -894,6 +955,11 @@ final class InvoiceService
     private function buildInitialPaymentPayload(array $payload, string $uuidFactura): array
     {
         $payment = $payload['payment'];
+        // Check the original block before the canonical allocation builder
+        // can discard unsupported checkout selectors, including on replays.
+        PaymentSingleRecipientGuard::assertSupportedRequest(
+            $payment + ['movement_type' => 'CHARGE']
+        );
         $firstRelation = $payload['relations'][0] ?? [];
 
         $allocations = $payload['course_receipt_existing_allocations'] ?? [];
@@ -1303,6 +1369,10 @@ final class InvoiceService
         if ($normalize($actual, true) !== $normalize($paymentPayload['allocations'], false)) {
             throw SifException::conflict('Invoice retry receipt allocations differ from the original');
         }
+        // The atomic invoice issuer reuses its initial payment directly,
+        // without PaymentService. Apply the same UC-088 recipient boundary
+        // after proving that the stored allocation family is unchanged.
+        (new PaymentSingleRecipientGuard())->assertLocked($db, $paymentPayload);
     }
 
     private function moneyEquals(mixed $left, mixed $right): bool

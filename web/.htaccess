@@ -219,7 +219,7 @@ RewriteRule ^descomptes-usoc /pagina_descomptes_usoc.php
 RewriteRule ^descomptes /pagina_descomptes.php
 RewriteRule ^descompte-amic/confirmacio/(.+) /pagina_confirmacio_descompte_grup.php
 RewriteRule ^descompte-amic /pagina_descompte_amic.php
-RewriteRule ^descompte-curs-grup/confirmacio/(.+) /pagina_confirmacio_descompte_grup.php
+RewriteRule ^descompte-curs-grup/confirmacio/(.+) /pagina_confirmacio_inscripcio_grup.php
 RewriteRule ^descompte-curs-grup/(.+) /pagina_descompte_grup.php
 RewriteRule ^descompte-curs-grup /pagina_descompte_grup.php
 

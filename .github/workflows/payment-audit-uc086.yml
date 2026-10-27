@@ -1,0 +1,71 @@
+name: UC086 payment audit
+
+on:
+  pull_request:
+    paths:
+      - 'sif/**'
+      - 'documentacio/04-casos-us/UC-086/**'
+      - '.github/workflows/payment-audit-uc086.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sif/**'
+      - 'documentacio/04-casos-us/UC-086/**'
+      - '.github/workflows/payment-audit-uc086.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      mysql:
+        image: mysql:8.4
+        env:
+          MYSQL_ROOT_PASSWORD: root
+          MYSQL_ROOT_HOST: "%"
+          MYSQL_DATABASE: sif_test_uc086
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -proot"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=20
+    env:
+      SIF_ENV: test
+      SIF_DB_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=sif_test_uc086;charset=utf8mb4'
+      SIF_DB_USER: root
+      SIF_DB_PASSWORD: root
+      SIF_LEGACY_DB_DSN: 'mysql:host=127.0.0.1;port=3306;dbname=sif_legacy_test;charset=utf8mb4'
+      SIF_LEGACY_DB_USER: root
+      SIF_LEGACY_DB_PASSWORD: root
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql, mbstring, dom, curl, openssl
+          coverage: none
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Create disposable WEB fixture database
+        run: php -r '$db=new PDO(getenv("SIF_DB_DSN"),getenv("SIF_DB_USER"),getenv("SIF_DB_PASSWORD")); $db->exec("CREATE DATABASE sif_legacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");'
+      - name: Reviewed payment entrypoint inventory
+        run: python3 sif/tests/run-payment-audit-entrypoints-no-db.py
+      - name: Unit audit contracts
+        run: php sif/tests/run-payment-audit-tests.php
+      - name: MySQL, HTTP, CLI and rollback regressions
+        run: php sif/tests/run-payment-audit-mysql.php
+      - name: Composition and declared release dependencies
+        run: |
+          php sif/tests/run-uc002-uc023-composition-no-db.php
+          php sif/tests/run-uc003-release-manifest-contract.php
+          node sif/tests/run-pay-main-manifest-parity-no-db.cjs

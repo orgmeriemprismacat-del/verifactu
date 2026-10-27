@@ -38,6 +38,8 @@ final class Uc130CourseCheckoutContext
         self::assertGrant($grant, $secret);
         self::assertTransactionalTables($commercial, ['uc130_payment_handoff','uc130_commercial_group','uc130_commercial_draft','uc130_commercial_line','uc130_membership']);
         self::assertTransactionalTables($web, ['inscripcions','curs','aula']);
+        $typedDocuments = self::typedDocumentSchema($web);
+        $documentColumns = $typedDocuments ? ',TIPUS_DOCUMENT,PAIS_EMISSOR_DOCUMENT' : '';
         $group = self::one($commercial,
             'SELECT * FROM uc130_commercial_group WHERE group_id=? FOR UPDATE', [$grant['group_id']]);
         $row = self::one($commercial,
@@ -120,7 +122,14 @@ final class Uc130CourseCheckoutContext
             } elseif ($line['price_basis'] !== 'tariff') {
                 throw SifException::conflict('UC130 unknown commercial price basis');
             }
-            $inscription = self::one($web, 'SELECT ID,IDPAG,`ANY`,MES,CURS,Grup,DATA_BAIXA,ENTITAT,DATA_INSC,NOM,COGNOMS,DNI,CORREU,ADRECA,Codi_Postal,Poblacio,FACTURA_RELACIONADA,A_PAGAR,`INSC CURS`,PAGAMENT,FRACCIONAT,FRACCIO,TIPUS_DESC,VALID_DESC,TIPUS_INSC FROM inscripcions WHERE ID=? FOR UPDATE', [$id]);
+            $inscriptionRows = self::documentRows($web, 'SELECT ID,IDPAG,`ANY`,MES,CURS,Grup,DATA_BAIXA,ENTITAT,DATA_INSC,NOM,COGNOMS,DNI'.$documentColumns.',CORREU,ADRECA,Codi_Postal,Poblacio,FACTURA_RELACIONADA,A_PAGAR,`INSC CURS`,PAGAMENT,FRACCIONAT,FRACCIO,TIPUS_DESC,VALID_DESC,TIPUS_INSC FROM inscripcions WHERE ID=? FOR UPDATE', [$id]);
+            if (count($inscriptionRows) !== 1) throw SifException::conflict('UC130 academic source is missing or ambiguous');
+            $inscription = $inscriptionRows[0];
+            if ($typedDocuments && (!array_key_exists('TIPUS_DOCUMENT', $inscription)
+                || !array_key_exists('PAIS_EMISSOR_DOCUMENT', $inscription))) {
+                throw SifException::unavailable('UC130 academic document projection is incomplete');
+            }
+            self::academicDocument($inscription);
             $idpag = self::positive($inscription['IDPAG'] ?? null);
             if ((string) $idpag !== ($line['origin_idpag_reference'] ?? null)
                 || !in_array((string) ($inscription['INSC CURS'] ?? ''), ['0','1','M'], true)
@@ -194,9 +203,9 @@ final class Uc130CourseCheckoutContext
                 'request_id'=>$grant['checkout_request_id'],'payload_hash'=>$grant['payload_hash'],
                 'actor'=>$grant['actor'],'terminal'=>$grant['terminal'],'requested_cents'=>$requestedMap,
                 'recipient'=>$slice['recipient'],'payer'=>$confirmation['payer']])];
-            $prior=self::query($sif, "SELECT * FROM redsys_payment_intent WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=?
+            $prior=self::documentRows($sif, "SELECT * FROM redsys_payment_intent WHERE SOURCE_TYPE='CURS' AND SOURCE_ID=?
                 AND JSON_UNQUOTE(JSON_EXTRACT(SNAPSHOT_JSON,'$.uc130_checkout.request_id'))=? LIMIT 2",
-                [(string)$id,$grant['checkout_request_id']])->fetchAll(\PDO::FETCH_ASSOC);
+                [(string)$id,$grant['checkout_request_id']]);
             if(count($prior)>1) throw SifException::conflict('UC130 checkout request has multiple owner intents for one enrollment');
             $existing=null;
             if($prior!==[]) {
@@ -209,6 +218,7 @@ final class Uc130CourseCheckoutContext
                     || (int)$existing['IDPAG']!==$idpag || $existing['TERMINAL']!==$grant['terminal']) {
                     throw SifException::conflict('UC130 checkout request conflicts with its immutable owner receipt');
                 }
+                self::assertSameAcademicDocument($old['inscription'] ?? [], $inscription);
             }
             $paid = self::cents($inscription['PAGAMENT'] ?? '0.00');
             $requested = $line['commercial_cents'] - $paid;
@@ -305,6 +315,94 @@ final class Uc130CourseCheckoutContext
         };
         return json_encode($normalize($value), JSON_THROW_ON_ERROR|JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES);
     }
+    /** Compare declarations, never infer a legacy type or approve fiscal identity. */
+    public static function assertSameAcademicDocument(array $frozen, array $current): void
+    {
+        if (self::academicDocument($frozen) !== self::academicDocument($current)) {
+            throw SifException::conflict('UC130 academic document changed since the original checkout');
+        }
+    }
+
+    private static function academicDocument(array $row): array
+    {
+        $number = $row['DNI'] ?? null;
+        if (!is_string($number) || $number === '') throw SifException::conflict('UC130 academic document number is missing');
+        $hasType = array_key_exists('TIPUS_DOCUMENT', $row);
+        $hasCountry = array_key_exists('PAIS_EMISSOR_DOCUMENT', $row);
+        if ($hasType !== $hasCountry) throw SifException::conflict('UC130 academic document classification is incomplete');
+        $type = $row['TIPUS_DOCUMENT'] ?? null;
+        $country = $row['PAIS_EMISSOR_DOCUMENT'] ?? null;
+        // Old layouts and two persisted NULLs both mean unknown, not Spanish.
+        if ($type === null && $country === null) return ['number'=>$number,'type'=>null,'country'=>null];
+        $countries = array_merge(array_diff(\Prisma\Sif\Aeat\AeatRecipientCountryCatalog::codes(),
+            ['QU','XB','XU','XN','XG']), ['AX','BL','EH','GF','GP','MF','MQ','SJ']);
+        if (!is_string($type) || !in_array($type, ['DNI','NIE','PASSAPORT','DOC_ID_ESTRANGER','ALTRE_ACREDITATIU'], true)
+            || !is_string($country) || !in_array($country, $countries, true)
+            || (in_array($type, ['DNI','NIE'], true) && $country !== 'ES')
+            || strlen($number) < 3 || strlen($number) > 30
+            || preg_match('/\A[A-Z0-9][A-Z0-9 .\/-]*[A-Z0-9]\z/D', $number) !== 1) {
+            throw SifException::conflict('UC130 academic document declaration is invalid');
+        }
+        return ['number'=>$number,'type'=>$type,'country'=>$country];
+    }
+
+    /** Metadata reads must reach a successful EOF even with PDO silent mode. */
+    private static function documentRows(\PDO $db, string $sql, array $args = []): array
+    {
+        $stmt = $db->prepare($sql);
+        if ($stmt === false) throw SifException::unavailable('UC130 academic document read is unavailable');
+        try {
+            if ($stmt->execute($args) !== true) throw SifException::unavailable('UC130 academic document read failed');
+            self::documentReadSucceeded($stmt);
+            $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            self::documentReadSucceeded($stmt);
+        } finally {
+            $closed = $stmt->closeCursor();
+        }
+        if ($closed !== true) throw SifException::unavailable('UC130 academic document read did not close');
+        return $rows;
+    }
+
+    private static function documentReadSucceeded(\PDOStatement $stmt): void
+    {
+        $info = $stmt->errorInfo();
+        if ($stmt->errorCode() !== '00000' || !is_array($info) || ($info[0] ?? null) !== '00000'
+            || !in_array($info[1] ?? null, [null, 0, '0'], true)
+            || !in_array($info[2] ?? null, [null, ''], true)) {
+            throw SifException::unavailable('UC130 academic document read is incomplete');
+        }
+    }
+
+    private static function typedDocumentSchema(\PDO $db): bool
+    {
+        return self::documentSchemaFromColumns(self::documentRows($db,
+            "SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, EXTRA
+             FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'
+               AND COLUMN_NAME IN ('TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT')"));
+    }
+
+    private static function documentSchemaFromColumns(array $columns): bool
+    {
+        if ($columns === []) return false;
+        if (count($columns) !== 2) throw SifException::unavailable('UC130 academic document schema is partial');
+        $seen = [];
+        foreach ($columns as $column) {
+            $name = strtoupper((string) ($column['COLUMN_NAME'] ?? ''));
+            $kind = strtolower((string) ($column['DATA_TYPE'] ?? ''));
+            $length = $column['CHARACTER_MAXIMUM_LENGTH'] ?? null;
+            $validType = $name === 'TIPUS_DOCUMENT' ? $kind === 'varchar'
+                : ($name === 'PAIS_EMISSOR_DOCUMENT' && in_array($kind, ['char','varchar'], true));
+            $minimum = $name === 'TIPUS_DOCUMENT' ? 24 : 2;
+            if (!$validType || isset($seen[$name]) || (!is_int($length) && !is_string($length))
+                || !ctype_digit((string) $length) || (int) $length < $minimum
+                || ($column['IS_NULLABLE'] ?? null) !== 'YES' || ($column['EXTRA'] ?? null) !== '') {
+                throw SifException::unavailable('UC130 academic document columns require schema review');
+            }
+            $seen[$name] = true;
+        }
+        return true;
+    }
+
     private static function assertTransactionalTables(\PDO $db, array $tables): void
     {
         foreach ($tables as $table) {

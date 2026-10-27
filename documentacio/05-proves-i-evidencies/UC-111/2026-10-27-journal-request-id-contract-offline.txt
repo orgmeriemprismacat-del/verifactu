@@ -1,0 +1,50 @@
+UC-111 #1109 — Direct secretary journal request identity convergence
+Date: 2026-10-27, Europe/Madrid
+Branch: fix/uc111-jasom-enrollment-atomicity-20261017
+NO DB, HTTP, HMAC transport, SMTP, DDL, activation, or merge to main.
+
+Verified exact Git source blob fetched from PR and reconstructed in local PHP:
+  sif/src/Service/NoviceSecretaryDecisionJournalPolicy.php
+  blob 0fa5897bb66b0595e30da0eb142ed738db7a57bc
+  bytes 2336; local git blob sha1 matched.
+
+Execution: PHP 8.4.24:
+  php -n -l <local exact policy PHP> => No syntax errors detected
+  php -n <local policy-check.php>
+    Verified exact Git policy: 30 checks PASS / 0 FAIL
+
+The policy-check.php in the temporary local working area is a purpose-built
+fixture, not the published runner or a check of the journal repository. It
+loads the exact policy blob and a minimal validation/conflict SifException
+substitute, and covers:
+  5 valid/canonical textual IDs, 20 malformed/nonstring IDs,
+  4 existing journal transition/decision outcomes, 1 skipped phase denial.
+Legacy unchanged local suites were also re-run:
+  NoviceSecretaryCutoverGuard source blob e66104985a8de3783f05a5014f07a29ee91aef85
+    42 PASS / 0 FAIL
+  NoviceSecretaryPendingNotificationSelector source blob daf935a7b5332208a744c39dc8dba0538671b9ff
+    29 PASS / 0 FAIL
+  LegacyNoviceValidationLookup blob 67b41c56dd51305a1ef1c43d87246d6828f198c4
+    23 PASS / 0 FAIL
+  LegacyNoviceDecisionWriter blob 57e2d1f7aee2925ce0fa276d0862af4f66c9121d
+    52 PASS / 0 FAIL (local fake mysqli fixture)
+Re-runs are evidence of old source tests, not a complete suite of this HEAD.
+
+New repository wiring published to #1109:
+  sif/public/api/novice-promotion/manage.php (API delegates to pure policy)
+  sif/src/Repository/NoviceSecretaryDecisionJournalRepository.php
+    begin, confirmLegacy, confirmProjection, confirmOutbox,
+    requireManualReview, owned use the same pure canonical request ID
+  sif/tests/run-uc111-manage-input-pure.php
+  sif/tests/run-uc111-journal-request-id-pure.php (no-SQL PDO double)
+  sif/tests/run-uc111-secretary-safe-pure.sh
+  sif/tests/run-uc111-consolidated-offline.sh already scans the new test glob.
+
+NOT EXECUTED ON CURRENT HEAD:
+  actual full run-uc111-journal-request-id-pure.php with canonical full
+    NoviceSecretaryDecisionJournalRepository class
+  actual full run-uc111-manage-input-pure.php with GET API bootstrap
+  sif/tests/run-uc111-consolidated-offline.sh
+  MySQL (including two sessions, transactions, Performance Schema)
+  real HTTP/TLS/HMAC, authenticated secretary session, SMTP and E2E
+No remote CI PASS was inferred.

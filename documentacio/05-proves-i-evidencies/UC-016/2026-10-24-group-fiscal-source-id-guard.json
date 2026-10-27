@@ -1,0 +1,36 @@
+{
+  "case": "UC-016",
+  "date": "2026-10-24",
+  "branch": "integration/uc016-ledger-projection-reconciled-20261024",
+  "pr": "#1312",
+  "rule": "Canonical positive invoice-line SOURCE_ID before group settlement fund attribution",
+  "production": "sif/src/Service/GroupConfirmedReceiptFundAttributionService.php",
+  "production_blob": "369e689d9cbdd1f4db63fdfe21516916d34063ab",
+  "baseline_production_blob": "13469fc66078f32051b3433da3e4b95bf6b25e73",
+  "test": "sif/tests/run-uc016-group-fiscal-source-id-no-db.php",
+  "test_blob": "4924cafa64a8e89a1547e30c3c23e96b7941fc81",
+  "tests_authored": 12,
+  "static_review": {
+    "status": "PASS_STATIC",
+    "assertions": 8,
+    "description": "Verified source type, canonical decimal regex, overflow, accepted ID passed to planner and order before payment allocation, real class runner with fake PDO and sentinel."
+  },
+  "related_native_reproduction": {
+    "status": "PASS",
+    "php": "8.4.24",
+    "checks": 16,
+    "scope": "Standalone reproduction of identical positive-identifier validator condition; NOT the complete attribution service or PDO SQL."
+  },
+  "php_full_runner": {
+    "status": "NOT_EXECUTED",
+    "passed": null,
+    "failed": null,
+    "reason": "Full PHP Git checkout and real service class were not executed in this continuation."
+  },
+  "php_lint_of_exact_runner_blob": "NOT_EXECUTED",
+  "mysql_transactions": "NOT_EXECUTED",
+  "redsys": "NOT_EXECUTED",
+  "web_projection": "NOT_EXECUTED",
+  "e2e": "NOT_EXECUTED",
+  "policy": "No DB writes or calls to bank. PR draft, no merge/flags/deploy/DDL. Historical 12/12 PHP PASS refers to earlier projection test source and must not be reused."
+}

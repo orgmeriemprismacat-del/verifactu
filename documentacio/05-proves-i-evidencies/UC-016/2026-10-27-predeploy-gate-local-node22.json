@@ -1,0 +1,70 @@
+{
+  "use_case": "UC-016 GRUP / UC-015 PACK / UC-088 recipient scope / UC-130 ownership",
+  "date": "2026-10-27",
+  "pr": 1350,
+  "branch": "integration/uc016-main-safe-merge-20261027",
+  "base_main": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "candidate_commit_before_evidence": "2b36fd5fbc1cc3ec0303bd12ab0ece0629f3e502",
+  "status": "IMPLEMENTED_DRAFT_LOCAL_NEGATIVE_CHECKS_PASS_RELEASE_POSITIVE_NOT_RUN",
+  "code_sha": {
+    "sif/src/Service/RedsysGroupPaymentIntentService.php": "bc5f5f01bd404e73e98f1557640f0566d89deaa2",
+    "sif/src/Service/RedsysPackPaymentIntentService.php": "ddf83e8915dcdd9ab812319d48ad5f4fc3ad0a41",
+    "sif/tests/run-uc016-group-ownership-and-fraction-gates-no-db.php": "0a0158e99b2e8d3f9dab206077a4d9bd3df61e65",
+    "sif/scripts/uc016-predeploy-gate.cjs": "cd29ffffd24e253f0c01573b862173daf43eb492",
+    "sif/tests/uc016-predeploy-gate-negative.test.cjs": "bf234ca74b9cb1d6b20f551ee330168ec5ce496a",
+    ".github/workflows/uc016-grup-funds-and-projection-no-db.yml": "7a82ddfa9ded191a719da13f7fbdcef2434edb94"
+  },
+  "native_execution": {
+    "runtime": {
+      "node": "22.16.0",
+      "php": "8.4.24",
+      "git": "2.47.3"
+    },
+    "location": "isolated /mnt/data fixture (script and regression exact Git blobs), not the full private repo checkout",
+    "predeploy_gate_node_check": "PASS",
+    "negative_runner_node_check": "PASS",
+    "negative_cases": [
+      {
+        "scenario": "not a git repository",
+        "result": "PASS: exit 1 before test and builder"
+      },
+      {
+        "scenario": "untracked file after clean git commit",
+        "result": "PASS: exit 1 before test and builder"
+      },
+      {
+        "scenario": "PHP_BINARY points to missing executable",
+        "result": "PASS: exit 1 before test and builder"
+      },
+      {
+        "scenario": "clean git repo lacking SIF source/tests",
+        "result": "PASS: syntax gate fails before builder"
+      }
+    ],
+    "negative_runner_total": {
+      "pass": 4,
+      "fail": 0
+    },
+    "no_package_generated": true,
+    "no_network_or_bank": true,
+    "source_identity": "git hash-object local exact source == GitHub blob sha for gate and negative runner",
+    "positive_real_repo_gate": "NOT_EXECUTED; full private repo unavailable in local fixture"
+  },
+  "additional_static_source_inspection": {
+    "group_and_pack_pre_uc130_guards": "PASS: both ordinary create() methods check deep fiscal scopes before UC130 wrapper",
+    "group_precheck_one_receiver_guard": "PRESENT",
+    "second_defense_internal": "PRESENT for both channels",
+    "recipient_scoped_uc088_path": "unchanged separate createRecipientScoped",
+    "full_php_fake_pdo_regression": "VERSIONED_NOT_EXECUTED"
+  },
+  "manual_complete_checkout_command": "node sif/scripts/uc016-predeploy-gate.cjs",
+  "required_environment": "Complete clean Git checkout; Node 22+, PHP 8.4+ with PDO, git",
+  "gate_contract": "Lint services/tests, run UC016/UC088 native no-DB runners and Node checks, build --require-complete with PHP inspectors, require exact clean HEAD and readyToActivate=false, delete temporary artifact.",
+  "not_executed": [
+    "Full checkout with every file and external PHP dependency",
+    "All updated PHP fake-PDO intent tests on native production files",
+    "Strict builder positive path and PHP dependency inspectors",
+    "MySQL 8 transactions and concurrency, Redsys signed TEST callback, SMTP, AEAT, PDF, HTTP DEV E2E, hosting, FTP"
+  ],
+  "decision": "NO-GO deploy or merge; #1350 remains draft; no DDL, flags, payment, network, secrets or hosting changes."
+}

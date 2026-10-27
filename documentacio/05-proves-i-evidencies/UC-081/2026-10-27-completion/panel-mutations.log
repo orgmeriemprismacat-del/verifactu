@@ -1,0 +1,60 @@
+PASS every mutation carries the version displayed to the operator
+PASS missing or malformed detail version prevents new mutations
+PASS assign: HTTP 403 is visible, inputs retained, no retry
+PASS assign: HTTP 409 is visible, inputs retained, no retry
+PASS assign: HTTP 422 is visible, inputs retained, no retry
+PASS assign: HTTP 500 is visible, inputs retained, no retry
+PASS assign: success stays visible after refresh
+PASS assign: committed mutation and failed refresh are distinguished
+PASS evidence: HTTP 403 is visible, inputs retained, no retry
+PASS evidence: HTTP 409 is visible, inputs retained, no retry
+PASS evidence: HTTP 422 is visible, inputs retained, no retry
+PASS evidence: HTTP 500 is visible, inputs retained, no retry
+PASS evidence: success stays visible after refresh
+PASS evidence: committed mutation and failed refresh are distinguished
+PASS resolve: HTTP 403 is visible, inputs retained, no retry
+PASS resolve: HTTP 409 is visible, inputs retained, no retry
+PASS resolve: HTTP 422 is visible, inputs retained, no retry
+PASS resolve: HTTP 500 is visible, inputs retained, no retry
+PASS resolve: success stays visible after refresh
+PASS resolve: committed mutation and failed refresh are distinguished
+PASS dismiss: HTTP 403 is visible, inputs retained, no retry
+PASS dismiss: HTTP 409 is visible, inputs retained, no retry
+PASS dismiss: HTTP 422 is visible, inputs retained, no retry
+PASS dismiss: HTTP 500 is visible, inputs retained, no retry
+PASS dismiss: success stays visible after refresh
+PASS dismiss: committed mutation and failed refresh are distinguished
+PASS reopen: HTTP 403 is visible, inputs retained, no retry
+PASS reopen: HTTP 409 is visible, inputs retained, no retry
+PASS reopen: HTTP 422 is visible, inputs retained, no retry
+PASS reopen: HTTP 500 is visible, inputs retained, no retry
+PASS reopen: success stays visible after refresh
+PASS reopen: committed mutation and failed refresh are distinguished
+PASS evidence: network cannot be reported as success or reset inputs
+PASS evidence: invalid JSON cannot be reported as success or reset inputs
+PASS evidence: missing ok cannot be reported as success or reset inputs
+PASS evidence: null cannot be reported as success or reset inputs
+PASS evidence: array cannot be reported as success or reset inputs
+PASS evidence: string ok cannot be reported as success or reset inputs
+PASS assign: manual retry of an uncertain network outcome retains identity
+PASS evidence: manual retry of an uncertain network outcome retains identity
+PASS resolve: manual retry of an uncertain network outcome retains identity
+PASS dismiss: manual retry of an uncertain network outcome retains identity
+PASS reopen: manual retry of an uncertain network outcome retains identity
+PASS HTTP 200 invalid JSON: uncertain outcome retains exact request on retry
+PASS HTTP 200 missing ok: uncertain outcome retains exact request on retry
+PASS HTTP 200 null JSON: uncertain outcome retains exact request on retry
+PASS HTTP 200 array JSON: uncertain outcome retains exact request on retry
+PASS HTTP 200 ambiguous ok: uncertain outcome retains exact request on retry
+PASS read-only actor cannot manually open an incident
+PASS HTTP 500 preserves same idempotency key on manual retry
+PASS HTTP 409 definitive conflict uses new identity on a future attempt
+PASS changed evidence after uncertain error is a new command
+PASS confirmed first operation and explicit second operation use distinct identities
+PASS in-flight double submit sends exactly one mutation
+PASS no selection means no mutation
+PASS resolve requires evidence before HTTP
+PASS read-only actor has no mutation handlers
+PASS missing secure random generator is visible before sending
+PASS repair links retain the configured intranet environment
+59 PASS / 0 FAIL / 59 tests; Node v24.19.0; DOM/HTTP doubles only

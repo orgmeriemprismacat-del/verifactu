@@ -1,0 +1,139 @@
+{
+  "uc": "UC-080",
+  "date": "2026-10-27",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_at_start": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "branch": "audit/uc080-access-failclosed-20261027",
+  "pr": 1363,
+  "scope": "Durable signed-request replay claim, safe document HTTP error responses. No DDL or permission/recipient policy changes.",
+  "local_execution": {
+    "php": "8.4.24 CLI",
+    "source": "Git-exact PHP blobs loaded in an isolated local subset, not a native full-repository checkout",
+    "stubs": "Synthetic PDO and PDOStatement; bootstrap/autoload reproduced; two narrow InvoiceReadRepository methods reproduced in document-service runner. HTTP error runner copies exact endpoint PHP and uses exact JsonResponse with a synthetic exception-throwing config, no real MySQL or network.",
+    "checks": [
+      {
+        "command": "php sif/tests/run-uc080-document-access-no-db.php",
+        "status": "PASS",
+        "passed": 17,
+        "failed": 0
+      },
+      {
+        "command": "php sif/tests/run-uc080-hmac-claim-no-db.php",
+        "status": "PASS",
+        "passed": 19,
+        "failed": 0
+      },
+      {
+        "command": "php sif/tests/run-uc080-http-errors-no-db.php",
+        "status": "PASS",
+        "passed": 15,
+        "failed": 0
+      },
+      {
+        "command": "php -l [13 exact PHP sources including three UC-080 runners]",
+        "status": "PASS",
+        "passed": 13,
+        "failed": 0
+      }
+    ],
+    "baseline_expected_fail": [
+      {
+        "source": "sif/src/Repository/InternalApiRequestRepository.php",
+        "blob": "a5d0ff91152416d3c8692439c20767cddf87078e",
+        "observation": "caller-owned transaction allowed a replay INSERT that could later be rolled back",
+        "status": "FAIL before fix in synthetic PDO"
+      },
+      {
+        "source": "sif/public/api/documents/download.php",
+        "blob": "c5f40c25cf019e518207ef6e8fe8b73732348166",
+        "observation": "HTTP 500 response exposed a synthetic private runtime exception message",
+        "exit_code": 255,
+        "status": "FAIL before fix in real PHP endpoint fixture"
+      }
+    ]
+  },
+  "exact_git_blobs": {
+    "sif/src/Repository/InternalApiRequestRepository.php": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+    "sif/public/api/documents/download.php": "f99005cc59cdee75716d4ad9ce0979f0bee612be",
+    "sif/src/Repository/FiscalDocumentAccessRepository.php": "cff17f5b7b12e48ee994543d4d757f0a7ad30856",
+    "sif/src/Service/InvoiceDocumentAccessService.php": "bb7b6d220841dfe3f349304e77dba3832124927f",
+    "sif/tests/run-uc080-hmac-claim-no-db.php": "e991fe6f16bc80b99f544ff70a86a5667a1108e7",
+    "sif/tests/run-uc080-http-errors-no-db.php": "f149210f99f86c958583cd806040981e33ed19ef",
+    "sif/tests/run-uc080-document-access-no-db.php": "6a837aac5fbd528caa2afad38b7ee353eb0e223f",
+    "sif/src/Http/JsonResponse.php": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+    "sif/src/Service/PrivateDocumentStore.php": "903738a2ce356cc0ea37dddfd47c9f257a855202",
+    "sif/src/Repository/DocumentAccessRepository.php": "e9e958148620bfd04ac9ddbdb8b4c84b98ddbd8c",
+    "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php": "6a98804ccda22444475253631369e042809510ea",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23"
+  },
+  "companion_pr": {
+    "pr": 1362,
+    "status": "OPEN/DRAFT at review",
+    "policy": "PDF-only and fiscal document-invoice UUID binding; separate ownership, must not count as main or replicate in UC-080"
+  },
+  "static_manifest": {
+    "source_sha": "e94a10e1426968d72205e8238c8a41e80531e54d",
+    "paths_found": 9,
+    "paths_required": 9,
+    "status": "PASS static; no deployed-file verification"
+  },
+  "no_execution": [
+    "full checkout",
+    "real PDO MySQL 8 or SQLite",
+    "real HTTP signed HMAC with actors and replay journal",
+    "UI/browser",
+    "external recipient/group/enterprise access",
+    "PAY-DEV/TEST",
+    "SMTP",
+    "AEAT",
+    "GitHub Actions PHP runtime"
+  ],
+  "expressly_deferred": [
+    "physical PDF crash #696"
+  ],
+  "prohibitions_respected": [
+    "no merge",
+    "no FTP/deployment",
+    "no database migrations",
+    "no flags toggled",
+    "no production data or real secrets"
+  ],
+  "db_schema_static": {
+    "sif/database/migrations/2026_09_29_000009_add_internal_api_replay_guard.sql": {
+      "blob": "3ceb5aea757ce007dd45afda509cee33b998fd61",
+      "table": "internal_api_request",
+      "requires": [
+        "ENGINE=InnoDB",
+        "UNIQUE KEY uq_internal_api_request_id (REQUEST_ID)"
+      ],
+      "result": "PASS static, physical target DB not verified"
+    }
+  },
+  "uc078_composition_probe": {
+    "owner_pr": 1362,
+    "owner_head_seen": "d41ad866322e40b9d7fab9b84ded91bcd5953b18",
+    "owner_policy_blob": "e621acd99ff446c56468b4180df55cc8ecbebcd7",
+    "execution": "Temporary overlay of exact owner policy blob in the UC-080 local subset, then restored original main policy; no repository changes",
+    "results": [
+      {
+        "suite": "run-uc080-document-access-no-db.php",
+        "checks": 17,
+        "status": "PASS"
+      },
+      {
+        "suite": "PDF/XML/QR, other invoice UUID, ambiguous case alias",
+        "checks": 5,
+        "status": "PASS"
+      }
+    ],
+    "limit": "Isolated subset, no combined GitHub checkout, MySQL or HTTP HMAC real; owner head may change"
+  },
+  "ci_observed": {
+    "run_id": 40447166057,
+    "job": "document-access-no-db",
+    "conclusion": "failure",
+    "steps": [],
+    "classification": "CI infrastructure blocked, no PHP tests started"
+  }
+}

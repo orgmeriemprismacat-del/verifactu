@@ -142,8 +142,9 @@ final class UsocCourseChangeLegacyHandoffService
                 );
             }
 
+            $typedDocuments = $this->typedDocumentSchema($legacyDb);
             try {
-                $source = $this->source($legacyDb, $sourceIdInsc);
+                $source = $this->source($legacyDb, $sourceIdInsc, $typedDocuments);
             } catch (SifException $exception) {
                 $this->review(
                     $sifDb,
@@ -154,7 +155,7 @@ final class UsocCourseChangeLegacyHandoffService
             }
 
             try {
-                $destination = $this->destination($legacyDb, $destinationIdInsc);
+                $destination = $this->destination($legacyDb, $destinationIdInsc, $typedDocuments);
             } catch (SifException $exception) {
                 $this->review(
                     $sifDb,
@@ -162,6 +163,16 @@ final class UsocCourseChangeLegacyHandoffService
                     'LEGACY_DESTINATION_MISSING_OR_DUPLICATE',
                     $bound
                 );
+            }
+
+            // Academic classification is an immutable copy, not a new fiscal
+            // identity. Reject incomplete/changed metadata before advancing a
+            // checkpoint; never infer a missing declaration from the number.
+            $academicDocument = $this->documentClassification($source, $typedDocuments);
+            if ($academicDocument !== $this->documentClassification($destination, $typedDocuments)
+                || (array_key_exists('academic_document', $bound)
+                    && (!$typedDocuments || !$this->documentSnapshotMatches($bound['academic_document'], $academicDocument)))) {
+                throw SifException::conflict('USOC academic document classification differs from reservation');
             }
 
             try {
@@ -195,6 +206,26 @@ final class UsocCourseChangeLegacyHandoffService
                     'LEGACY_DESTINATION_MISMATCH',
                     $bound
                 );
+            }
+
+            $sourceDni = strtoupper(trim((string)($source['dni'] ?? '')));
+            if ($sourceDni === '' || $sourceDni !== strtoupper(trim((string)($destination['dni'] ?? '')))
+                || ($source['usoc_payment_model'] ?? '') !== 'ENTITY_FINANCING'
+                || ($destination['usoc_payment_model'] ?? '') !== 'ENTITY_FINANCING') {
+                $this->review($sifDb,$requestId,'LEGACY_USOC_PAYER_IDENTITY_MISMATCH',$bound);
+            }
+            try {
+                $quote = (new \Prisma\Sif\Repository\UsocApprovedContractQuoteReader())->load($legacyDb,[
+                    'ID'=>$destinationIdInsc,'IDPAG'=>$destinationIdpag,'ANY'=>$destination['year'],
+                    'MES'=>$destination['month'],'CURS'=>$destination['course'],'TIPUS_DESC'=>4,'VALID_DESC'=>1,
+                    'USOC_PAYMENT_MODEL'=>'ENTITY_FINANCING'],['ID_PREU'=>$targetMeta['price_id'] ?? null]);
+                foreach (['base_amount','discount_amount','contract_amount','student_amount','entity_amount','contract_ref','approval_ref'] as $key) {
+                    if (($quote[$key] ?? null) !== ($targetMeta['contract_quote'][$key] ?? null)) {
+                        throw SifException::conflict('USOC destination frozen quote differs from prepared convention');
+                    }
+                }
+            } catch (SifException $exception) {
+                $this->review($sifDb,$requestId,'LEGACY_DESTINATION_CONTRACT_QUOTE_MISMATCH',$bound);
             }
 
             $sourceStatus = strtoupper(trim((string) ($source['status'] ?? '')));
@@ -260,6 +291,11 @@ final class UsocCourseChangeLegacyHandoffService
             $confirmed['legacy_source_status'] = 'C';
             $confirmed['legacy_source_closed_at'] = (string) $source['data_baixa'];
             $confirmed['effects_applied'] = false;
+            if ($typedDocuments && $phase !== 'LEGACY_COMPLETED') {
+                // Freeze only a new handoff. Historical completed checkpoints
+                // lacking this field retain their previous replay contract.
+                $confirmed['academic_document'] = $academicDocument;
+            }
 
             if ($phase === 'LEGACY_COMPLETED') {
                 if ($confirmed != $bound) {
@@ -310,10 +346,110 @@ final class UsocCourseChangeLegacyHandoffService
         }
     }
 
-    private function source(\PDO $db, int $idInsc): array
+    /** Read only the two optional UC087 columns; an incomplete upgrade is unsafe. */
+    private function typedDocumentSchema(\PDO $db): bool
     {
         $stmt = $db->prepare(
-            "SELECT ID, IDPAG, TIPUS_DESC, VALID_DESC, `INSC CURS`,
+            "SELECT COLUMN_NAME, DATA_TYPE, CHARACTER_MAXIMUM_LENGTH, IS_NULLABLE, EXTRA
+             FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'
+               AND COLUMN_NAME IN ('TIPUS_DOCUMENT','PAIS_EMISSOR_DOCUMENT')"
+        );
+        if ($stmt === false) {
+            throw SifException::unavailable('Academic document schema is unavailable');
+        }
+        try {
+            if ($stmt->execute() !== true) {
+                throw SifException::unavailable('Academic document schema read failed');
+            }
+            $this->documentReadSucceeded($stmt);
+            $columns = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+            $this->documentReadSucceeded($stmt);
+        } finally {
+            $closed = $stmt->closeCursor();
+        }
+        if ($closed !== true) {
+            throw SifException::unavailable('Academic document schema read did not close');
+        }
+        return $this->documentSchemaFromColumns($columns);
+    }
+
+    private function documentReadSucceeded(\PDOStatement $stmt): void
+    {
+        $info = $stmt->errorInfo();
+        if ($stmt->errorCode() !== '00000'
+            || !is_array($info) || ($info[0] ?? null) !== '00000'
+            || !in_array($info[1] ?? null, [null, 0, '0'], true)
+            || !in_array($info[2] ?? null, [null, ''], true)) {
+            throw SifException::unavailable('Academic document schema read is incomplete');
+        }
+    }
+
+    private function documentSchemaFromColumns(array $columns): bool
+    {
+        if ($columns === []) return false; // Pre-UC087 schema, unchanged legacy copy.
+        if (count($columns) !== 2) {
+            throw SifException::unavailable('Academic document schema is only partially available');
+        }
+        $seen = [];
+        foreach ($columns as $column) {
+            $name = strtoupper((string) ($column['COLUMN_NAME'] ?? ''));
+            $kind = strtolower((string) ($column['DATA_TYPE'] ?? ''));
+            $length = $column['CHARACTER_MAXIMUM_LENGTH'] ?? null;
+            $validType = $name === 'TIPUS_DOCUMENT' ? $kind === 'varchar'
+                : ($name === 'PAIS_EMISSOR_DOCUMENT' && in_array($kind, ['char', 'varchar'], true));
+            $minimum = $name === 'TIPUS_DOCUMENT' ? 24 : 2;
+            if (!$validType || isset($seen[$name])
+                || (!is_int($length) && !is_string($length)) || !ctype_digit((string) $length)
+                || (int) $length < $minimum || ($column['IS_NULLABLE'] ?? null) !== 'YES'
+                || ($column['EXTRA'] ?? null) !== '') {
+                throw SifException::unavailable('Academic document columns require schema review');
+            }
+            $seen[$name] = true;
+        }
+        return true;
+    }
+
+    /** Preserve the declared values exactly; never classify a legacy number. */
+    private function documentClassification(array $row, bool $typedDocuments): array
+    {
+        $row = array_change_key_case($row, CASE_UPPER);
+        $hasType = array_key_exists('TIPUS_DOCUMENT', $row);
+        $hasCountry = array_key_exists('PAIS_EMISSOR_DOCUMENT', $row);
+        if (!$typedDocuments) {
+            if ($hasType || $hasCountry) {
+                throw SifException::conflict('Academic document schema changed during the operation');
+            }
+            return ['type' => null, 'country' => null];
+        }
+        if (!$hasType || !$hasCountry) {
+            throw SifException::conflict('Academic document classification is incomplete');
+        }
+        $type = $row['TIPUS_DOCUMENT'];
+        $country = $row['PAIS_EMISSOR_DOCUMENT'];
+        if ($type === null && $country === null) return ['type' => null, 'country' => null];
+        if (!is_string($type) || !in_array($type, ['DNI', 'NIE', 'PASSAPORT', 'DOC_ID_ESTRANGER', 'ALTRE_ACREDITATIU'], true)
+            || !is_string($country) || preg_match('/^[A-Z]{2}$/D', $country) !== 1
+            || (in_array($type, ['DNI', 'NIE'], true) && $country !== 'ES')) {
+            throw SifException::conflict('Academic document classification is incomplete');
+        }
+        return ['type' => $type, 'country' => $country];
+    }
+
+    /** Native JSON storage may reorder object keys; values remain exact. */
+    private function documentSnapshotMatches(mixed $stored, array $current): bool
+    {
+        return is_array($stored) && count($stored) === 2
+            && array_key_exists('type', $stored) && array_key_exists('country', $stored)
+            && $stored['type'] === $current['type']
+            && $stored['country'] === $current['country'];
+    }
+
+    private function source(\PDO $db, int $idInsc, bool $typedDocuments): array
+    {
+        $documentColumns = $typedDocuments ? ', TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT' : '';
+        $stmt = $db->prepare(
+            "SELECT ID, IDPAG, DNI{$documentColumns}, USOC_PAYMENT_MODEL, TIPUS_DESC, VALID_DESC, `INSC CURS`,
                     PAGAMENT, DATA_BAIXA
              FROM inscripcions
              WHERE ID = ?
@@ -331,10 +467,11 @@ final class UsocCourseChangeLegacyHandoffService
         return $this->normalizeKeys($rows[0]);
     }
 
-    private function destination(\PDO $db, int $idInsc): array
+    private function destination(\PDO $db, int $idInsc, bool $typedDocuments): array
     {
+        $documentColumns = $typedDocuments ? ', TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT' : '';
         $stmt = $db->prepare(
-            "SELECT ID, IDPAG, `ANY`, MES, CURS, A_PAGAR, PAGAMENT,
+            "SELECT ID, IDPAG, DNI{$documentColumns}, USOC_PAYMENT_MODEL, `ANY`, MES, CURS, A_PAGAR, PAGAMENT,
                     TIPUS_DESC, VALID_DESC, `INSC CURS`, OBSERVACIONS
              FROM inscripcions
              WHERE ID = ?

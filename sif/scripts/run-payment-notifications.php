@@ -4,11 +4,12 @@ declare(strict_types=1);
 
 /**
  * Private CLI; never expose under DocumentRoot or invoke from a Redsys
- * callback. A dry-run is the DEFAULT and does not claim or mutate outbox rows.
+ * callback. DEV defaults to redirected test SMTP; other environments stay dry-run.
+ * Explicit --dry-run does not claim or mutate outbox rows.
  *
  * php sif/scripts/run-payment-notifications.php --limit=25
  * php sif/scripts/run-payment-notifications.php --uuid=... --send-real
- * ONLY PACK receipt and REGAL purchase; never competes with COURSE/WEB.
+ * PACK/GRUP/REGAL receipts and USOC course changes; course receipts and WEB gift mailers remain separate.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -16,8 +17,6 @@ if (PHP_SAPI !== 'cli') {
 }
 
 require dirname(__DIR__) . '/src/autoload.php';
-require dirname(__DIR__) . '/config/load-runtime-secrets.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\NotificationMailComposer;
@@ -30,6 +29,8 @@ use Prisma\Sif\Service\PrivatePaymentNotificationWorker;
 $limit = 25;
 $uuid = null;
 $sendReal = false;
+$explicitSendReal = false;
+$explicitDryRun = false;
 $retryPreSend = null;
 $operator = '';
 $reason = '';
@@ -40,8 +41,10 @@ $evidenceRef = '';
 foreach (array_slice($argv, 1) as $arg) {
     if ($arg === '--send-real') {
         $sendReal = true;
+        $explicitSendReal = true;
     } elseif ($arg === '--dry-run') {
         $sendReal = false;
+        $explicitDryRun = true;
     } elseif (preg_match('/^--limit=(\d{1,3})$/D', $arg, $m)) {
         $limit = (int) $m[1];
     } elseif (str_starts_with($arg, '--uuid=')) {
@@ -66,18 +69,23 @@ foreach (array_slice($argv, 1) as $arg) {
     }
 }
 if ($limit < 1 || $limit > 100
-    || ($uuid !== null && preg_match('/^[0-9a-f-]{36}$/D', $uuid) !== 1)
+    // Contradictory send modes and dry-run combined with a write action
+    // must be rejected regardless of CLI argument ordering.
+    || ($explicitSendReal && $explicitDryRun)
+    || ($explicitDryRun && ($retryPreSend !== null || $reconcileAccepted !== null))
+    || ($uuid !== null && !PrivatePaymentNotificationWorker::validNotificationUuid($uuid))
+    || ($attempt !== '' && !PrivatePaymentNotificationWorker::validNotificationUuid($attempt))
     || ($retryPreSend === null && $reconcileAccepted === null
         && ($operator !== '' || $reason !== '' || $attempt !== ''
             || $providerRef !== '' || $evidenceRef !== ''))
     || ($retryPreSend !== null && (
-        preg_match('/^[0-9a-f-]{36}$/D', $retryPreSend) !== 1
+        !PrivatePaymentNotificationWorker::validNotificationUuid($retryPreSend)
         || $reconcileAccepted !== null || $uuid !== null || $sendReal
         || $operator === '' || $reason === '' 
         || $attempt !== '' || $providerRef !== '' || $evidenceRef !== ''
     ))
     || ($reconcileAccepted !== null && (
-        preg_match('/^[0-9a-f-]{36}$/D', $reconcileAccepted) !== 1
+        !PrivatePaymentNotificationWorker::validNotificationUuid($reconcileAccepted)
         || $retryPreSend !== null || $uuid !== null || $sendReal || $operator === ''
         || $reason !== '' || $attempt === '' || $providerRef === '' || $evidenceRef === ''
     ))) {
@@ -85,8 +93,18 @@ if ($limit < 1 || $limit > 100
     exit(2);
 }
 
+// Validate the requested action BEFORE loading private runtime secrets.
+// Invalid CLI scopes never read configuration, connect to PDO or send mail.
 try {
+    require dirname(__DIR__) . '/config/load-runtime-secrets.php';
     $config = require dirname(__DIR__) . '/config/sif.php';
+    // DEV delivery is redirected by the transport to the private test inbox.
+    // Never turn explicit dry-run or a manual recovery action into SMTP.
+    if (!$explicitSendReal && !$explicitDryRun
+        && ($config['env'] ?? null) === 'development'
+        && $retryPreSend === null && $reconcileAccepted === null) {
+        $sendReal = true;
+    }
     if ($sendReal) {
         if (getenv('SIF_NOTIFICATION_SMTP_ENABLED') !== '1') {
             throw new RuntimeException('Real notification SMTP disabled by environment');
@@ -161,6 +179,8 @@ try {
         in_array($entry['status'] ?? '', [
             'REVIEW_REQUIRED', 'FAILED_PRE_SEND',
             'AMBIGUOUS_REVIEW', 'ACCEPTED_UNRECORDED_REVIEW',
+            'UNSUPPORTED_TEMPLATE_REVIEW', 'NOT_FOUND',
+            'SENDING', 'FAILED', 'CANCELLED',
         ], true));
     exit($blocked ? 1 : 0);
 } catch (Throwable $error) {

@@ -159,6 +159,9 @@ final class RedsysCoursePaymentIntentService
                     throw SifException::conflict('Pending course intent snapshot is unavailable');
                 }
                 CourseBillingConfirmationPolicy::assertSameFrozen($storedSnapshot, $confirmation);
+                if (array_key_exists('uc130_commercial_snapshot', $context)) {
+                    Uc130CourseCheckoutContext::assertSameAcademicDocument($storedSnapshot['inscription'] ?? [], $context['inscription']);
+                }
                 if (array_key_exists('uc130_commercial_snapshot', $context)
                     && ($this->canonicalJson($storedSnapshot['uc130_commercial_snapshot'] ?? [])
                         !== $this->canonicalJson($context['uc130_commercial_snapshot'])
@@ -228,9 +231,22 @@ final class RedsysCoursePaymentIntentService
         // Always preflight SIF case lineage, including a reclassified 0/1,
         // before any DS_ORDER, commercial staging or payment-intent write.
         // A missing or ambiguous origin fails closed for 5-8.
-        (new DiscountEvidenceCheckoutProvenanceGuard())->verify(
+        $documentaryQualification=(new DiscountEvidenceCheckoutProvenanceGuard())->verify(
             $sifDb, $legacyDb, $inscription
         );
+        if(($documentaryQualification['provenance']??null)==='UC020B_VERIFIED'
+            || (($documentaryQualification['provenance']??null)==='UC116_VERIFIED'
+                && isset($documentaryQualification['projection_sha256']))){
+            // Backend-only provenance, freshly read from SIF+WEB; never POST.
+            $context['documentary_price_projection']=$documentaryQualification;
+        }
+        if(($documentaryQualification['provenance']??null)==='UC020B_VERIFIED'
+            &&($documentaryQualification['decision']??null)==='APPROVED'){
+            if(isset($context['discount']))throw SifException::conflict('Documentary discount cannot stack another frozen promotion.');
+            // Existing fiscal splitter/rounding handles the component. The
+            // safe factory exposes no category, cause or private document ID.
+            $context['discount']=$documentaryQualification['public_discount'];
+        }
         // Includes direct internal callers that do not use the PAY named lock.
         // Source-level revocations must not be bypassed by a fresh DS_ORDER.
         (new PaymentLinkSourceBlockGuard())->assertCourseLinkUsable(
@@ -313,14 +329,16 @@ final class RedsysCoursePaymentIntentService
                 throw SifException::conflict('Alumne PrisMa checkout staging is not configured.');
             }
             $uc019DenialProof = null;
-            if ((int) ($inscription['VALID_DESC'] ?? 0) === 2) {
+            if ((int) ($inscription['VALID_DESC'] ?? 0) === 2
+                &&($documentaryQualification['provenance']??null)!=='UC020B_VERIFIED') {
                 // UC-019 denial is NOT an ordinary discount approval. Only
                 // the immutable WEB offer and latest actor-bound COMMITTED
                 // SIF decision allow the special path. This is shared by
                 // PAY and direct internal callers before any DS_ORDER.
                 $uc019DenialProof = (new UsocDeniedOfferCheckoutProof())
                     ->load($sifDb, $legacyDb, $context, 1);
-            } elseif ((int) ($inscription['VALID_DESC'] ?? 0) !== 1) {
+            } elseif ((int) ($inscription['VALID_DESC'] ?? 0) !== 1
+                &&($documentaryQualification['provenance']??null)!=='UC020B_VERIFIED') {
                 throw SifException::conflict('Alumne PrisMa discount is not in a payable state.');
             }
             // Alumne PrisMa is a frozen NET course price, not an all-at-once
@@ -380,7 +398,8 @@ final class RedsysCoursePaymentIntentService
         }
 
         if ((int) ($inscription['TIPUS_DESC'] ?? 0) === 0
-            && (int) ($inscription['VALID_DESC'] ?? 1) === 2) {
+            && (int) ($inscription['VALID_DESC'] ?? 1) === 2
+            &&($documentaryQualification['provenance']??null)!=='UC020B_VERIFIED') {
             // UC-019 rejected affiliate/funded course reclassified to
             // ordinary: full current WEB payable, no entity obligation.
             // The generic course stager and SIF locks still apply; a

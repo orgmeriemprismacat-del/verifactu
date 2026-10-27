@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/inc/RecipientScopedCheckout.php';
 /**
 * @class PagamentGrupAutomatic
 * @brief Conté tota la informació relacionada amb una pagament.
@@ -42,18 +43,71 @@ class PagamentGrupAutomatic {
       $connexio4 = new ConnexioBBDDSTMT();
       $connexio4->connectarBD();
 
+      // A stable representative row and exact whole-group sums. Do not mix
+      // arbitrary non-aggregated course/person columns with GROUP BY IDPAG:
+      // ONLY_FULL_GROUP_BY rejects that legacy query and permissive MySQL
+      // selects an arbitrary participant. The SIF/PAY scope remains authoritative.
       $cnsGroup = "SELECT i.ANY, i.MES, i.CURS, c.NOM_CURS, c.HORES, c.DATAI, c.DATAF,
-      i.A_PAGAR, SUM(i.PAGAMENT), rg.CORREU, i.DNI, SUM(A_PAGAR) AS total, c.CURS_ESCOLAR,
-      c.FISS, c.GTAF, c.DATA_RESOL, c.ESTAT
-      FROM inscripcions as i INNER JOIN curs as c
-      ON i.ANY = c.ANY and i.MES = c.MES and i.CURS = c.CURS
-      INNER JOIN respGrups AS rg ON i.IDPAG = rg.IDPAG
-      WHERE rg.IDPAG = ? AND TIPUS_INSC = 'G' AND (`INSC CURS` = '0' OR `INSC CURS` = '1' OR `INSC CURS`='M')
-      AND GTAF IS NOT NULL AND GTAF!='' GROUP BY rg.IDPAG";
+         i.A_PAGAR,
+         (SELECT COALESCE(SUM(p.PAGAMENT), 0) FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='G'
+               AND p.`INSC CURS` IN ('0','1','M')) AS group_paid,
+         rg.CORREU, i.DNI,
+         (SELECT CASE WHEN COUNT(*) = COUNT(p.A_PAGAR) THEN SUM(p.A_PAGAR) ELSE NULL END FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='G'
+               AND p.`INSC CURS` IN ('0','1','M')) AS group_due,
+         c.CURS_ESCOLAR, c.FISS, c.GTAF, c.DATA_RESOL, c.ESTAT
+         FROM inscripcions i
+         INNER JOIN curs c ON i.ANY=c.ANY AND i.MES=c.MES AND i.CURS=c.CURS
+         INNER JOIN respGrups rg ON i.IDPAG=rg.IDPAG
+         WHERE i.IDPAG=? AND i.TIPUS_INSC='G'
+           AND i.`INSC CURS` IN ('0','1','M')
+           AND c.GTAF IS NOT NULL AND c.GTAF<>''
+           AND (SELECT COUNT(*) FROM respGrups r2 WHERE r2.IDPAG=i.IDPAG)=1
+           -- The same IDPAG must not mix active payment types; PAY refuses it.
+           AND NOT EXISTS (
+              SELECT 1 FROM inscripcions mixed
+              WHERE mixed.IDPAG=i.IDPAG
+                AND mixed.`INSC CURS` IN ('0','1','M')
+                AND mixed.TIPUS_INSC<>'G'
+           )
+           -- A missing/unsupported course cannot silently disappear from
+           -- the visible list while its debt remains in the group totals.
+           AND NOT EXISTS (
+              SELECT 1 FROM inscripcions member
+              LEFT JOIN curs member_course ON member_course.ANY=member.ANY
+                  AND member_course.MES=member.MES AND member_course.CURS=member.CURS
+              WHERE member.IDPAG=i.IDPAG AND member.TIPUS_INSC='G'
+                AND member.`INSC CURS` IN ('0','1','M')
+                AND (member_course.CURS IS NULL
+                    OR member_course.GTAF IS NULL OR member_course.GTAF='')
+           )
+         ORDER BY i.ID ASC LIMIT 1";
 
-      $cnsInscPack = "SELECT SUM(i.A_PAGAR), SUM(i.PAGAMENT), i.CORREU, i.DNI, i.OBSERVACIONS, FRACCIONAT
-         FROM inscripcions AS i WHERE IDPAG = ? AND TIPUS_INSC = 'P' AND
-         (`INSC CURS` = '0' OR `INSC CURS` = '1' OR `INSC CURS`='M') GROUP BY IDPAG";
+      // A deterministic PACK representative with full active-member totals.
+      // Selecting DNI/OBSERVACIONS beside SUM() with GROUP BY IDPAG was
+      // nondeterministic and invalid with ONLY_FULL_GROUP_BY.
+      $cnsInscPack = "SELECT
+         (SELECT CASE WHEN COUNT(*) = COUNT(p.A_PAGAR) THEN SUM(p.A_PAGAR) ELSE NULL END FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='P'
+               AND p.`INSC CURS` IN ('0','1','M')) AS pack_due,
+         (SELECT COALESCE(SUM(p.PAGAMENT),0) FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='P'
+               AND p.`INSC CURS` IN ('0','1','M')) AS pack_paid,
+         i.CORREU, i.DNI, i.OBSERVACIONS,
+         (SELECT MAX(p.FRACCIONAT) FROM inscripcions p
+             WHERE p.IDPAG=i.IDPAG AND p.TIPUS_INSC='P'
+               AND p.`INSC CURS` IN ('0','1','M')) AS pack_fractioned
+         FROM inscripcions i
+         WHERE i.IDPAG=? AND i.TIPUS_INSC='P'
+           AND i.`INSC CURS` IN ('0','1','M')
+           AND NOT EXISTS (
+              SELECT 1 FROM inscripcions mixed
+              WHERE mixed.IDPAG=i.IDPAG
+                AND mixed.`INSC CURS` IN ('0','1','M')
+                AND mixed.TIPUS_INSC<>'P'
+           )
+         ORDER BY i.ID ASC LIMIT 1";
 
       $cnsInscripcionsPack = "SELECT ANY, MES, CURS
       FROM inscripcions AS i WHERE IDPAG = ? AND TIPUS_INSC = 'P' AND
@@ -72,17 +126,27 @@ class PagamentGrupAutomatic {
       require_once 'Numero.php';
 
       if ( $stmt=$connexio->prepare($cnsGroup) ) {
-         $stmt->bind_param("d", $idPag);
-         $stmt->execute();
-         $stmt->store_result();
-         if ( $stmt->num_rows() > 0 ) {
+         if (!$stmt->bind_param("i", $idPag)
+             || !$stmt->execute()
+             || !$stmt->store_result()) {
+            $connexio->closeStmt();
+            throw new RuntimeException('GROUP_VIEW_QUERY_UNAVAILABLE');
+         }
+         if ($stmt->num_rows > 1) {
+            $connexio->closeStmt();
+            throw new RuntimeException('GROUP_VIEW_SCOPE_AMBIGUOUS');
+         }
+         if ( $stmt->num_rows === 1 ) {
+            if (!$stmt->bind_result($any, $mes, $curs, $nomCurs, $hores, $datai, $dataf,
+                $apagar, $pagament, $correu, $dni, $totalPag, $cursEscolar, $fiss,
+                $gtaf, $dataRes, $estatEd) || $stmt->fetch() !== true) {
+               $connexio->closeStmt();
+               throw new RuntimeException('GROUP_VIEW_QUERY_UNAVAILABLE');
+            }
+            // Rendering cannot assert a paid-in-full GRUP from corrupt,
+            // negative or over-collected legacy totals.
+            self::assertDisplayBalance($totalPag, $pagament);
             $this->tipusInsc = 'G';
-
-   			$stmt->bind_result($any, $mes, $curs, $nomCurs, $hores, $datai, $dataf,
-            $apagar, $pagament, $correu, $dni, $totalPag, $cursEscolar, $fiss,
-            $gtaf, $dataRes, $estatEd);
-
-            $stmt->fetch();
 
             if ($any!=null and $any!='')
                $this->any = new Numero($any);
@@ -134,8 +198,11 @@ class PagamentGrupAutomatic {
             if ($idPag==0)
                throw new Exception('',2401);
 
+            // Edicio has 14 arguments: after DATA_RESOL come FISS, ESTAT and CDD.
+            // The historical extra $dniTutor was undefined and shifted all three.
+            require_once __DIR__ . '/Edicio.php';
             $this->edicions[0] = new Edicio($curs, "N", "ordinador", $any, $mes,
-            $hores, $datai, $dataf, $cursEscolar, $gtaf, $dataRes, $dniTutor, $fiss, $estatEd, "0");
+            $hores, $datai, $dataf, $cursEscolar, $gtaf, $dataRes, $fiss, $estatEd, "0");
 
          }
          $connexio->closeStmt();
@@ -163,21 +230,25 @@ class PagamentGrupAutomatic {
           throw new Exception('',24043);
         }
 
-        $stmtAlumne->bind_param("d", $idPag);
-        $stmtInscAlumne->bind_param("d", $idPag);
-        $stmtInfoPack->bind_param("d", $idInfoPack);
-        $stmtInfoCurs->bind_param("dds", $anyInsc, $mesInsc, $cursInsc);
+        $stmtAlumne->bind_param("i", $idPag);
+        $stmtInscAlumne->bind_param("i", $idPag);
+        $stmtInfoPack->bind_param("i", $idInfoPack);
+        $stmtInfoCurs->bind_param("iss", $anyInsc, $mesInsc, $cursInsc);
         $this->tipusInsc = 'P';
 
         /* Calculem les dades de la inscripcio */
-        $stmtAlumne->execute();
-        $stmtAlumne->store_result();
-        if ( $stmtAlumne->num_rows() > 0 ) {
-          $stmtAlumne->bind_result($totalPag, $pagament, $correu, $dni, $observacions, $fraccInsc);
-          $stmtAlumne->fetch();
+        if (!$stmtAlumne->execute() || !$stmtAlumne->store_result()) {
+          throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
+        }
+        if ( $stmtAlumne->num_rows === 1 ) {
+          if (!$stmtAlumne->bind_result($totalPag, $pagament, $correu, $dni, $observacions, $fraccInsc)
+             || $stmtAlumne->fetch() !== true) {
+             throw new RuntimeException('PACK_VIEW_SCOPE_QUERY_UNAVAILABLE');
+          }
 
-          // echo $cnsInscPack."<br>";
-          // echo $totalPag." ".$pagament." ".$correu." ".$dni." ".$observacions." ".$fraccInsc."<br>";
+          // No derived balance becomes a bank/fiscal entitlement here.
+          // PAY/SIF perform independent locked checks before any intent.
+          self::assertDisplayBalance($totalPag, $pagament);
 
           if ($totalPag!=null and $totalPag!='')
              $this->aPagar = new Numero($totalPag);
@@ -202,55 +273,59 @@ class PagamentGrupAutomatic {
           if ($fraccInsc == 0) $this->fraccInsc = false;
           else $this->fraccInsc = true;
 
-          //A partir d'observacions, busco el idpag
-          $arrObs = explode(' ',$observacions);
-          $i = 0; $trobat = 0;
-          while ( $i < count($arrObs) && !$trobat ) {
-             if ( explode('|', $arrObs[$i])[0] == 'PACK' ) {
-                $idPack = explode('|', $arrObs[$i])[1];
-                $trobat = 1;
-             }
-             $i++;
-          }
-
-          if ($idPack!=null and $idPack!='')
-             $this->codi = new Text($idPack);
-          else
-             $this->codi = null;
-
+          // Historical PACK identity is a single marker in OBSERVACIONS.
+          // Missing, malformed and conflicting markers must never be treated
+          // as a valid PAY checkout or as a different pack's title.
+          $idPack = self::packIdFromLegacyObservations((string) $observacions);
+          $this->codi = new Text((string) $idPack);
           $idInfoPack = $idPack;
-          $stmtInfoPack->execute();
-          $stmtInfoPack->bind_result($titolPack);
-          $stmtInfoPack->fetch();
-
-          if ($titolPack!=null and $titolPack!='')
-            $this->titol = new Text($titolPack);
-          else
-            $this->titol = null;
+          if (!$stmtInfoPack->execute() || !$stmtInfoPack->bind_result($titolPack)
+             || $stmtInfoPack->fetch() !== true
+             || !is_string($titolPack) || trim($titolPack) === '') {
+             throw new RuntimeException('PACK_VIEW_INFO_NOT_FOUND');
+          }
+          $this->titol = new Text($titolPack);
 
           $cnt = 0;
 
           require_once 'EdicioPack.php';
-          $stmtInscAlumne->execute();
-          $stmtInscAlumne->bind_result($anyEd, $mesEd, $cursEd);
-          while ( $stmtInscAlumne->fetch() ) {
+          if (!$stmtInscAlumne->execute()
+             || !$stmtInscAlumne->bind_result($anyEd, $mesEd, $cursEd)) {
+             throw new RuntimeException('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE');
+          }
+          while (true) {
+            $memberFetch = $stmtInscAlumne->fetch();
+            if ($memberFetch === null) break;
+            if ($memberFetch !== true || $cnt >= 2000) {
+               throw new RuntimeException('PACK_VIEW_MEMBERS_QUERY_UNAVAILABLE');
+            }
             $anyInsc = $anyEd;
             $mesInsc = $mesEd;
             $cursInsc = $cursEd;
 
-            $stmtInfoCurs->execute();
-            $stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
-            $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd);
-            $stmtInfoCurs->fetch();
+            if (!$stmtInfoCurs->execute()
+                || !$stmtInfoCurs->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
+                    $dataResEd, $horesEd, $idInfoEd, $idUrl, $estatEd)
+                || $stmtInfoCurs->fetch() !== true) {
+               throw new RuntimeException('PACK_VIEW_EDITION_INFO_UNAVAILABLE');
+            }
 
-            $this->edicions[$cnt] = new EdicioPack($cursEd, $idUrl, $dispositiu,
+            // This WEB constructor only receives IDPAG; $dispositiu was never
+            // initialized. Preserve the same desktop fallback as the GRUP view.
+            $this->edicions[$cnt] = new EdicioPack($cursEd, $idUrl, 'ordinador',
             $anyEd, $mesEd, $horesEd, $dataiEd, $datafEd, $cursEscEd, $gtafEd,
             $dataResEd, $fissEd, $estatEd);
 
             $this->edicions[$cnt]->setInfo();
             $cnt++;
           }
+          if ($cnt < 1) {
+             throw new RuntimeException('PACK_VIEW_MEMBERS_NOT_FOUND');
+          }
 
+        }
+        else {
+           throw new RuntimeException('PACK_VIEW_SCOPE_NOT_FOUND');
         }
         $connexio4->closeStmt();
         $connexio3->closeStmt();
@@ -262,6 +337,63 @@ class PagamentGrupAutomatic {
       $connexio3->desconectarBD();
       $connexio2->desconectarBD();
       $connexio->desconectarBD();
+   }
+
+   /**
+    * Validate read-only legacy group/pack totals in integer cents.
+    * This is a display safety boundary, never fiscal coverage or permission
+    * to allocate another CHARGE. The PAY/SIF intent checks remain mandatory.
+    */
+   private static function assertDisplayBalance(mixed $due, mixed $paid): void {
+      require_once __DIR__ . '/inc/RedsysExactMoney.php';
+      if ((!is_string($due) && !is_int($due))
+          || (!is_string($paid) && !is_int($paid))) {
+         throw new RuntimeException('GROUPED_VIEW_BALANCE_UNAVAILABLE');
+      }
+      try {
+         $dueCents = RedsysExactMoney::cents(
+            RedsysExactMoney::canonicalizeRequest((string) $due)
+         );
+         $paidCents = RedsysExactMoney::cents(
+            RedsysExactMoney::canonicalizeRequest((string) $paid)
+         );
+      } catch (RuntimeException $error) {
+         throw new RuntimeException('GROUPED_VIEW_BALANCE_UNAVAILABLE', 0, $error);
+      }
+      if ($dueCents <= 0 || $paidCents > $dueCents) {
+         throw new RuntimeException('GROUPED_VIEW_BALANCE_UNAVAILABLE');
+      }
+   }
+
+   /**
+    * Read one historical PACK|ID_PACK marker from the legacy description.
+    * ID_PACK is an INT column. This is display metadata only, not a payer,
+    * bank, fiscal-recipient or invoice authorization.
+    */
+   private static function packIdFromLegacyObservations(string $observacions): int {
+      $packId = null;
+      foreach (preg_split('/\\s+/', trim($observacions), -1, PREG_SPLIT_NO_EMPTY) ?: [] as $token) {
+         if ($token !== 'PACK' && !str_starts_with($token, 'PACK|')) {
+            continue;
+         }
+         if (preg_match('/^PACK\\|([0-9]+)$/D', $token, $match) !== 1) {
+            throw new RuntimeException('PACK_VIEW_REFERENCE_MALFORMED');
+         }
+         $number = ltrim($match[1], '0');
+         if ($number === '' || strlen($number) > 10
+             || ($number !== '' && (strlen($number) === 10 && strcmp($number, '2147483647') > 0))) {
+            throw new RuntimeException('PACK_VIEW_REFERENCE_MALFORMED');
+         }
+         $current = (int) $number;
+         if ($packId !== null && $packId !== $current) {
+            throw new RuntimeException('PACK_VIEW_REFERENCE_CONFLICT');
+         }
+         $packId = $current;
+      }
+      if ($packId === null) {
+         throw new RuntimeException('PACK_VIEW_REFERENCE_NOT_FOUND');
+      }
+      return $packId;
    }
 
    /*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -423,14 +555,22 @@ class PagamentGrupAutomatic {
    */
    private function textInfoPack() {
       $text = "";
-      for ( $i = 0 ; $i < count($this->cursos); $i++ ) {
-         //Això hauria de mostrar: Mans creatives ( del 2 de març al 3 de maig );
-         $text .= "<li class='dada titol'><span class='font-weight-bold>'".$this->cursos[$i][0]."</span> (".$$this->cursos[$i][1].")</li>";
+      if (!is_array($this->cursos)) {
+         return $text;
       }
-
+      foreach ($this->cursos as $course) {
+         if (!is_array($course) || !isset($course[0], $course[1])) {
+            throw new RuntimeException('PACK_VIEW_COURSE_INFO_UNAVAILABLE');
+         }
+         $name = htmlspecialchars((string) $course[0],
+            ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+         $dates = htmlspecialchars((string) $course[1],
+            ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+         $text .= "<li class='dada titol'><span class='font-weight-bold'>"
+            . $name . "</span> (" . $dates . ")</li>";
+      }
       return $text;
    }
-
    /*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/
    /*
    * @brief Mostra la pàgina de pagament d'un curs
@@ -441,6 +581,18 @@ class PagamentGrupAutomatic {
       $preuPagat = floatval($this->obtenirPreuPagat()->obtenirNumero());
       $faltaPagar = $preuAPagar - $preuPagat;
       $preumarcat = false;
+      // These placeholders are consumed by the shared GRUP/PACK view.
+      // They must be defined even when no transfer or group-course loop runs.
+      $mostrar = '';
+      $vistaPag = '';
+      $textDades = '';
+      $priceTotalOrig = 0;
+      $textPriceCourseOffer = '';
+      $dates = '';
+      $durada = '';
+      $numeroCursosDiff = $this->tipusInsc === 'P' && is_array($this->edicions)
+         ? max(1, count($this->edicions)) : 0;
+      $fracc = $this->obtenirFraccionat();
 
       $mostrar .= "<h1 class='mb-4'>Pagament d'inscripci&oacute</h1>";
       $titolPage = "Pagament d'inscripci&oacute";
@@ -453,24 +605,50 @@ class PagamentGrupAutomatic {
          $connexio = new ConnexioBBDDSTMT();
          $connexio->connectarBD();
 
-         $cnsNumCurs = "SELECT any, mes, curs FROM inscripcions WHERE idpag = ? GROUP BY any, mes, curs";
+         // Aggregate only active GRUP enrollments, never PACK/inactive rows.
+         // Count ALL members (not only distinct courses) before rendering.
+         // No unbounded cursor, no arbitrary member selected by GROUP BY.
+         $cnsNumCurs = "SELECT COUNT(*) AS member_count,
+             COUNT(DISTINCT `ANY`, `MES`, `CURS`) AS course_count
+            FROM inscripcions WHERE IDPAG = ? AND TIPUS_INSC = 'G'
+             AND `INSC CURS` IN ('0','1','M')";
          if ( $stmt=$connexio->prepare($cnsNumCurs) ) {
-            $stmt->bind_param("d", $idPag);
             $idPag = $this->idpag;
-            $stmt->execute();
-            $stmt->store_result();
-            $numeroCursosDiff = $stmt->num_rows();
+            if (!$stmt->bind_param("i", $idPag)
+               || !$stmt->execute()
+               || !$stmt->store_result()
+               || !$stmt->bind_result($groupMemberCount, $numeroCursosDiff)
+               || $stmt->fetch() !== true) {
+               $connexio->closeStmt();
+               throw new RuntimeException('GROUP_VIEW_SCOPE_QUERY_UNAVAILABLE');
+            }
+            $connexio->closeStmt();
+         }
+         else {
+            throw new RuntimeException('GROUP_VIEW_SCOPE_QUERY_UNAVAILABLE');
+         }
+         $numeroCursosDiff = (int) $numeroCursosDiff;
+         if ((int) $groupMemberCount < 1 || (int) $groupMemberCount > 2000
+            || $numeroCursosDiff < 1 || $numeroCursosDiff > 2000) {
+            throw new RuntimeException('GROUP_VIEW_SCOPE_NOT_FOUND');
          }
          if ( $numeroCursosDiff > 1 ) {
             $cnsNumCurs2 = "SELECT i.any, i.mes, i.curs, a_pagar, c.datai, c.dataf, c.hores, c.id_preu
             FROM inscripcions as i INNER JOIN curs as c
-            ON i.any = c.any and i.mes = c.mes and i.curs = c.curs WHERE idpag = ? ";
+            ON i.any = c.any and i.mes = c.mes and i.curs = c.curs
+            WHERE i.IDPAG = ? AND i.TIPUS_INSC = 'G'
+              AND i.`INSC CURS` IN ('0','1','M')
+            LIMIT 2001";
             $numPersona = 0;
             if ( $stmt=$connexio->prepare($cnsNumCurs2) ) {
-               $stmt->bind_param("d", $idPag);
+               $stmt->bind_param("i", $idPag);
                $stmt->execute();
                $stmt->store_result();
-               $numeroCursosDiff = $stmt->num_rows();
+               $numeroCursosDiff = $stmt->num_rows;
+               if ($numeroCursosDiff < 1 || $numeroCursosDiff > 2000) {
+                  $connexio->closeStmt();
+                  throw new RuntimeException('GROUP_VIEW_COURSE_DATA_UNAVAILABLE');
+               }
                $priceTotalOrig = 0;
                $priceTotalAct = 0;
                $stmt->bind_result($anyCurs, $mesCurs, $codiCurs, $aPagar, $datai, $dataf, $hores, $idPreu);
@@ -496,12 +674,17 @@ class PagamentGrupAutomatic {
                $preumarcat = 1;
                $textPrice = new Text($priceTotalAct);
                $textPriceCourseOffer = $textPrice->replace(".", ",");
+               $connexio->closeStmt();
+            }
+            else {
+               throw new RuntimeException('GROUP_VIEW_COURSE_QUERY_UNAVAILABLE');
             }
          }
          else {
             $durada = $this->obtenirHores()->obtenirNumero();
             $dates = $this->__obtenirEdicio(0)->mostrarEdicio();
          }
+         $connexio->desconectarBD();
       }
       else if ( $this->tipusInsc == 'P' ) {
          $textInfoPack = "";
@@ -532,7 +715,7 @@ class PagamentGrupAutomatic {
          $mostrar = str_replace($names_template, $names_function, $msg);
       }
       else if ( $this->tipusInsc == 'P'  ) {
-         $msg = $templates->getTemplate_Pagament_VistaPack( $numeroCursosDiff, $fracc );
+         $msg = $templates->getTemplate_Pagament_VistaPack( $numeroCursosDiff, $fracc, $preuPagat );
          $names_template = array("[TITOL_PAGE]", "[TITOL]", "[PAY]", "[VISTA_PAY]",
             "[PREU_PAGAT]", "[FALTA_PAGAR]", "[TEXT_INFO_PACK]");
          $names_function   = array($titolPage, $titol, $preuAPagar, $vistaPag,
@@ -593,7 +776,7 @@ class PagamentGrupAutomatic {
                            (DATAF IS NULL OR DATAF >= CURRENT_TIMESTAMP)";
 
      if ( $stmt=$connexio->prepare( $dadesCurs ) ) {
-        $stmt->bind_param("dss", $any, $mes, $codiCurs);
+        $stmt->bind_param("iss", $any, $mes, $codiCurs);
         $stmt->execute();
         $stmt->bind_result($datai, $dataf, $idPreu);
         $stmt->fetch();
@@ -604,7 +787,7 @@ class PagamentGrupAutomatic {
         throw new Exception('',2415);
 
      if ( $stmt=$connexio->prepare( $getPreuCar ) ) {
-        $stmt->bind_param("d", $idPreu);
+        $stmt->bind_param("i", $idPreu);
 
         $stmt->execute();
         $stmt->bind_result($price);
@@ -695,14 +878,20 @@ class PagamentGrupAutomatic {
       $groupCheckoutToken = '';
       $packCheckoutToken = '';
       if ($this->tipusInsc === 'G'
-          && filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+          && (filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+              || RecipientScopedCheckout::enabled())) {
          require_once __DIR__ . '/GroupCheckoutToken.php';
          $groupCheckoutToken = GroupCheckoutToken::issue((int) $this->obtenirIdPag());
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioGrup/');
       }
 
-      if ($this->tipusInsc === 'P'
-          && filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+      if ($this->tipusInsc === 'P') {
+         // DEC-PAY-BILLING-CONFIRM: no new PACK card payment can skip
+         // the editable fiscal confirmation screen while its cutover is OFF.
+         if (!filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)
+             && !RecipientScopedCheckout::enabled()) {
+            return '<p role="status">El pagament del pack no està disponible temporalment. Contacta amb secretaria.</p>';
+         }
          require_once __DIR__ . '/PackCheckoutToken.php';
          $packCheckoutToken = PackCheckoutToken::issue((int) $this->obtenirIdPag());
          $urlEfectPagament = PrismaPayUrls::url('/confirmarFacturacioPack/');
@@ -710,13 +899,13 @@ class PagamentGrupAutomatic {
 
       $inputNom = $templates->getTemplate_Web_Formulari_Nom();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
-      $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
-      $formNom .= str_replace($names_template, $names_function, $inputNom);
+      $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular', 'nom_cognom_titular_erroni');
+      $formNom = str_replace($names_template, $names_function, $inputNom);
 
       $inputDni = $templates->getTemplate_Web_Formulari_Dni();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
       $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
-      $formDni .= str_replace($names_template, $names_function, $inputDni);
+      $formDni = str_replace($names_template, $names_function, $inputDni);
 
       $input = $templates->getTemplate_Web_Formulari_Fraccionat();
       $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
@@ -724,17 +913,20 @@ class PagamentGrupAutomatic {
       'importPagare', 'import_erroni', 'import', 'importPagat');
       $formFracc = str_replace($names_template, $names_function, $input);
 
+      // The installment variant also builds the full replacement array below.
+      // Keep this local defined on BOTH form branches (display only).
+      $valueInputPayFalta = $faltaPagar;
       if ( $this->obtenirFraccionat() ) {
          $valueInputPayOrig = $aPagar;
          $valueInputPayPayed = $preuPagat;
       }
       else {
          $valueInputPayOrig = $faltaPagar;
-         $valueInputPayFalta = $faltaPagar;
          $valueInputPayPayed = $preuPagat;
       }
 
-      $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
+      $escapedIdpag = htmlspecialchars((string) $this->obtenirIdPag(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $textInputs = "<input type='hidden' id='idPag' name='idPag' value='" . $escapedIdpag . "'>";
       if ($packCheckoutToken !== '') {
          $textInputs .= "<input type='hidden' id='pack_checkout_token' name='pack_checkout_token' value='"
             . htmlspecialchars($packCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
@@ -743,8 +935,10 @@ class PagamentGrupAutomatic {
          $textInputs .= "<input type='hidden' id='group_checkout_token' name='group_checkout_token' value='"
             . htmlspecialchars($groupCheckoutToken, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8') . "'>";
       }
-      $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"".$this->obtenirDni()->obtenirText()."\">";
-      $textInputs .= "<input type='hidden' id='email' name='email' value='".$this->obtenirCorreu()->obtenirText()."'>";
+      $escapedDni = htmlspecialchars((string) $this->obtenirDni()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $textInputs .= "<input type='hidden' id='dniInscrit' name='dniInscrit' value=\"" . $escapedDni . "\">";
+      $escapedEmail = htmlspecialchars((string) $this->obtenirCorreu()->obtenirText(), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+      $textInputs .= "<input type='hidden' id='email' name='email' value='" . $escapedEmail . "'>";
 
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTargeta( $vista, "R", 1, $this->obtenirFraccionat() );
    	$names_template = array("[PAY_ORIG]", "[PAY_PAGAT]", "[PAY_FALTA]",
@@ -767,8 +961,20 @@ class PagamentGrupAutomatic {
       $templates = new Template();
 
       $msg = $templates->getTemplate_Web_Pagaments_PagamentAmbTransferencies( $vista, $this->tipusInsc);
+      if ($this->tipusInsc === 'P') {
+         // PACK transfer instructions use only its PACK code, not course/month.
+         if (!($this->codi instanceof Text)) {
+            throw new RuntimeException('PACK_TRANSFER_REFERENCE_NOT_AVAILABLE');
+         }
+         $transferCode = $this->codi->obtenirText();
+         $transferMonth = '';
+      }
+      else {
+         $transferCode = $this->obtenirCodi()->obtenirText();
+         $transferMonth = $this->obtenirMesEdicio()->obtenirText();
+      }
    	$names_template = array("[CODI]", "[MES]");
-   	$names_function   = array($this->obtenirCodi()->obtenirText(), $this->obtenirMesEdicio()->obtenirText());
+   	$names_function   = array($transferCode, $transferMonth);
    	$mostrar = str_replace($names_template, $names_function, $msg);
 
       return $mostrar;

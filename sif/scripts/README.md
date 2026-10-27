@@ -2,6 +2,16 @@
 **Precisió de recompte (18/10/2026):** el runner actual té **32 escenaris explícits i 6 absències de taula generades dinàmicament: 38 casos PHP preparats**. Les xifres anteriors de 31 casos eren un recompte estàtic incomplet, **SUPERAT PER aquest inventari**. La correcció del nombre **no implica haver executat** la suite nativa del nou SHA; es conserven els PASS històrics només per als blobs corresponents.
 # Scripts operatius del SIF
 
+
+> **UC-002 ordinària · recuperació postcommit 26/10, candidata #1331:** `recover-uc002-web-payment.php` conserva `--list` / consulta com a SELECT-only. Amb `UUID_FACTURA --apply`, després de confirmar la projecció WEB, fa una represa idempotent dels resums UC-047 i intents d'outbox UC-058 amb l'`UUID_PAYMENT` ORIGINAL, reutilitzant `Uc002OrdinaryManualReceiptPostcommitRuntime` i els flags privats OFF. No registra un altre CHARGE/F1 ni envia SMTP. [Dossier](../../documentacio/04-casos-us/UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md). No executat sobre MySQL/DEV (#1239), 503/410 intactes.
+
+
+
+## Recuperació UC-023 → UC-047 → UC-058 · candidata conjunta #1331 (26/10)
+
+`recover-uc023-web-family.php` és **l'únic CLI privat** del recorregut: `--list` i consulta ID_INSC continuen inspect-only; `ID_INSC --apply` requereix opt-in i un WEB `sync()` confirmat abans de provar resums UC-047 i outbox UC-058 del mateix rebut SIF. `Uc023FamilyPostcommitRecovery` revalida IDPAG, F1/A, assignació de fons única i import acumulat contra el pagament WEB reconegut; si hi ha incertesa retorna `PENDING_OR_REVIEW`, `retry_payment=false`. **No és un segon recuperador, un reintent bancari o un enviament SMTP.** Codi en PR #1331, no integrat a main ni provat PHP/MySQL/SMTP/DEV (#1239); mantenir 503/410 i flags OFF. [Dossier](../../documentacio/04-casos-us/UC-002/2026-10-26-recuperacio-postcommit-uc023-047-058.md).
+
+
 Aquesta carpeta conté utilitats executables per preparar, validar i operar fluxos del SIF.
 
 Per a la separació WWW/PAY:
@@ -73,3 +83,12 @@ Abans de producció, executar sempre `preflight-aeat-worker.php`. La seva sortid
 
 La porta productiva és deliberadament doble: el script worker valida l'autorització i `SoapTransport` la revalida. Un preflight verd, per si sol, no obre producció.
 
+
+
+## UC-058 — worker CURS i inspecció privada (codi integrat; transport OFF)
+
+**Tall de codi:** `main@62755589d449ea8ba2ce49a43f37bf2987e4bd74`. `process-course-notification-outbox.php [UUID] [--dry-run]` té consulta read-only dels estats terminals, retorn `NOT_DUE_YET` per PENDING futur, i lots limitats a 20 registres. `--dry-run` valida només destinatari i plantilla; **no** valida de manera funcional el CHARGE ni autoritza SMTP. El consum real només és possible amb els opt-ins d'entorn específics, SMTP i CHARGE/CONFIRMED + vincle fiscal coherents abans i després del claim. Un enviament dubtós queda `SENDING` per revisió, sense reenviament automàtic.
+
+`inspect-notification-outbox.php` és un CLI **privat de només lectura** (fila de cua i fins a cinc intents, sense revelar el missatge ni destinatari). Les dues rutes d'inspector ja estan declarades exactament una vegada a `sif/config/pay-domain-deployment.json` de main. La presència al manifest no acredita desplegament o permisos de hosting. El rebut manual UC-002/023 usa una via separada en HOLD; `SAVE_SEND` de notes/acord no és notificació UC-058.
+
+**Decisions de lot i replay:** `DEC-UC058-BATCH-PRECLAIM-2026-10-16-01` i `DEC-UC058-HISTORICAL-RECEIPT-2026-10-16-02`, registrades a la candidata #1221; la descripció històrica dels primers desplegaments està **SUPERADA PER** aquesta revalidació. Validacions PHP/Node, MySQL8, SMTP i E2E **NO EXECUTADES** per ajornament #1239. Sense activar flags, SMTP, cron, FTP ni canviar 503/410.

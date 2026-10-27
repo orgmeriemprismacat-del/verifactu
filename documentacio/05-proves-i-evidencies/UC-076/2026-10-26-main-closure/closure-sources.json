@@ -1,0 +1,97 @@
+{
+  "main": "bf529eff422da73372b4441a9e2944f9456cd4b8",
+  "shared_source": "2ad35a6dd94f307cb67fa7060c026b0f552cf28d",
+  "application_sources": "UC075/2026-10-26-fonts-finalitzacio.json and prior UC076 inventories, preserved; shared front owns implementation",
+  "files": [
+    {
+      "path": "sif/tests/run-uc076-common-closure-no-db.php",
+      "classification": "adaptat — nova prova nativa",
+      "sha256": "81c506cc088b09e5a0460da1cc0c0b4aea64494897fd6fbda30cd07c0d01c778",
+      "origin": "canonical main + shared owner #1332; UC076 test/documentation increment",
+      "dependencies": [
+        "canonical UC074/075/076 services and existing synthetic fixture"
+      ],
+      "evidence": "results.json; canonical provenance checker"
+    },
+    {
+      "path": "sif/tests/run-uc077-queue-sqlite.php",
+      "classification": "adaptat",
+      "sha256": "20a76ed1e9efca0714c7614d488e256154e772ecdf4eb5b30d48782bee20616d",
+      "origin": "canonical main + shared owner #1332; UC076 test/documentation increment",
+      "dependencies": [
+        "canonical UC074/075/076 services and existing synthetic fixture"
+      ],
+      "evidence": "results.json; canonical provenance checker"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC076-FUSIO-2026-10-26-02.md",
+      "classification": "adaptat",
+      "sha256": "4f7e01b159edb11a08b1d6b383e8a8b221e756d4458625f0a11477ad7485f0ba",
+      "origin": "canonical main + shared owner #1332; UC076 test/documentation increment",
+      "dependencies": [
+        "canonical UC074/075/076 services and existing synthetic fixture"
+      ],
+      "evidence": "results.json; canonical provenance checker"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC076-IMPLEMENTACIO-2026-10-26-01.md",
+      "classification": "adaptat",
+      "sha256": "ba83a1850c818e96a7cec0878afc9dc1820b691e717ca365e82216199565629e",
+      "origin": "canonical main + shared owner #1332; UC076 test/documentation increment",
+      "dependencies": [
+        "canonical UC074/075/076 services and existing synthetic fixture"
+      ],
+      "evidence": "results.json; canonical provenance checker"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "classification": "adaptat",
+      "sha256": "ffc771a93e7b97e92e2cda4bd4d0f789ff05a001049bbdcabd1c46e42c138b38",
+      "origin": "canonical main + shared owner #1332; UC076 test/documentation increment",
+      "dependencies": [
+        "canonical UC074/075/076 services and existing synthetic fixture"
+      ],
+      "evidence": "results.json; canonical provenance checker"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/README.md",
+      "classification": "adaptat",
+      "sha256": "d6af2a8e46aeebb493201f7c68d35e9a474d1781bfcf41786af0d691c3360158",
+      "origin": "canonical main + shared owner #1332; UC076 test/documentation increment",
+      "dependencies": [
+        "canonical UC074/075/076 services and existing synthetic fixture"
+      ],
+      "evidence": "results.json; canonical provenance checker"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/12-tancament-implementacio-main-2026-10-26.md",
+      "classification": "adaptat",
+      "sha256": "34a4fc44f2c8fb2d828d79e314b7cdcbc62360d39e7d437895d068b6e983a156",
+      "origin": "canonical main + shared owner #1332; UC076 test/documentation increment",
+      "dependencies": [
+        "canonical UC074/075/076 services and existing synthetic fixture"
+      ],
+      "evidence": "results.json; canonical provenance checker"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "classification": "adaptat",
+      "sha256": "7b3b6b90deaf51493a055f94f98b19483e1d66a28e0b97f6b594afa76fdd382d",
+      "origin": "canonical main + shared owner #1332; UC076 test/documentation increment",
+      "dependencies": [
+        "canonical UC074/075/076 services and existing synthetic fixture"
+      ],
+      "evidence": "results.json; canonical provenance checker"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-077/2026-10-26-candidate-provenance.json",
+      "classification": "adaptat",
+      "sha256": "c0cd7ddbdbb2a5573e429176ca6f1a314cb9aab805b716e535e854968e16c3ab",
+      "origin": "canonical main + shared owner #1332; UC076 test/documentation increment",
+      "dependencies": [
+        "canonical UC074/075/076 services and existing synthetic fixture"
+      ],
+      "evidence": "results.json; canonical provenance checker"
+    }
+  ]
+}

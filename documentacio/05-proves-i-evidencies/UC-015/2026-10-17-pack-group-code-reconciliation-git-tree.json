@@ -1,0 +1,92 @@
+{
+  "id": "UC015_UC016_MAIN_TREE_CONSOLIDATION_20261017",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main": "f76463b7fedddbd566518c9fcb2b9967f3ba12f6",
+  "parent_sha": "f76463b7fedddbd566518c9fcb2b9967f3ba12f6",
+  "original_pr_heads": {
+    "1006": "c3110fd765cde45e94e69dc89c88db987eaab5d7",
+    "1099": "e198c51f6b142db068e051851f9ead1cd63d8af0"
+  },
+  "candidate_commit": "7e01db1f514d30d1029f910a13630bb952386871",
+  "backup": "backup/uc015-uc016-before-integrator-reconcile-20261017-e198c51f",
+  "source_paths": {
+    "pack": 81,
+    "shared": 101,
+    "common": 36,
+    "identical_common": 23,
+    "different_common": 13,
+    "union": 146
+  },
+  "reconciled_blob_sha": {
+    "sif/config/pay-domain-deployment.json": "7d11e0bcc3fd004e3fe70ccf84e201dc295a975b",
+    "web/pagina_efectuar_pagament_grup_automatic.php": "e9dc0c2b0743ec2356ec4b27f2c902abfa4e4d15",
+    "sif/tests/uc016_shared_consolidation_contract.test.cjs": "59c3e65212319db73e8f7caa6d6df9b37355196e"
+  },
+  "release_inventories": {
+    "sif": 961,
+    "web": 124,
+    "web_runtime": 674,
+    "pay_private": 78,
+    "main_sif": 956,
+    "main_web": 124,
+    "main_web_runtime": 673,
+    "main_pay_private": 72
+  },
+  "executed": [
+    {
+      "type": "SOURCE_STATIC",
+      "result": "PASS",
+      "assertions": 28,
+      "failed": 0,
+      "source": "GitHub exact candidate SHA"
+    },
+    {
+      "type": "GIT_TREE_EXACT_BLOB",
+      "result": "PASS",
+      "expected": 146,
+      "matched": 146,
+      "mismatches": 0
+    },
+    {
+      "type": "GIT_TREE_RECURSIVE_EXISTENCE",
+      "result": "PASS",
+      "expected": {
+        "sif": 961,
+        "web": 124,
+        "web_runtime": 674,
+        "pay_private": 78
+      },
+      "missing": {
+        "sif": 0,
+        "web": 0,
+        "web_runtime": 0,
+        "pay_private": 0
+      },
+      "truncated": false
+    },
+    {
+      "type": "MANIFEST_UNIQUENESS",
+      "result": "PASS",
+      "duplicates": 0
+    }
+  ],
+  "written_not_executed": [
+    "Node native shared consolidation contract (new early origin checks)",
+    "full PHP suites on exact assembled checkout",
+    "PHP lint on assembled shared page",
+    "physical release builder",
+    "MySQL Redsys outbox AEAT hosting E2E"
+  ],
+  "fiscal_blocker": "multi fiscal recipient N new F1 / one CHARGE executor absent; main SharedSingleRecipientWorkerBoundary fail-closed; #856 DRAFT",
+  "operations_not_performed": [
+    "merge to main",
+    "DDL",
+    "database migration",
+    "FTP",
+    "flag activation",
+    "real bank charge",
+    "deployment"
+  ],
+  "global_status": "IN_BRANCH_CONSOLIDATED_NO_GO"
+}

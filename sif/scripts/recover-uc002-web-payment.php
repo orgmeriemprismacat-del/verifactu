@@ -19,6 +19,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Service\OrdinaryEnrollmentPaymentProjection;
 use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
+use Prisma\Sif\Service\Uc002OrdinaryManualReceiptPostcommitRuntime;
 use Prisma\Sif\Domain\ExactSqlDecimal;
 use Prisma\Sif\Domain\StrictMoneyCents;
 
@@ -64,7 +65,9 @@ try {
     // Do not confuse ordinary single-invoice recovery with UC-023 installments
     // or shared receipts. The ledger is inspected before any writer is opened.
     // Do not filter an invalid allocation out and project the remaining rows.
-    $stmt = $sif->prepare("SELECT pt.UUID_PAYMENT, pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO,
+    $stmt = $sif->prepare("SELECT pt.UUID_PAYMENT, pt.IDEMPOTENCY_KEY, pt.IDPAG,
+            pt.METODE, pt.REFERENCIA_BANCARIA, pt.BANK_NAME,
+            pa.IMPORT_ASSIGNAT, pa.TIPUS_ASSIGNACIO,
             pt.IMPORT AS PAYMENT_TOTAL, pt.DATA_MOVIMENT,
             (SELECT COUNT(*) FROM payment_allocation payment_pa
              WHERE payment_pa.UUID_PAYMENT = pt.UUID_PAYMENT) AS PAYMENT_ALLOCATION_COUNT,
@@ -74,11 +77,16 @@ try {
                AND NOT (other_pa.TIPUS_ASSIGNACIO <=> 'INVOICE_PAYMENT')) AS NONORDINARY_INVOICE_COUNT
         FROM payment_allocation pa JOIN payment_transaction pt ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
         WHERE pa.UUID_FACTURA = ? AND pt.ESTAT = 'CONFIRMED' AND pt.TIPUS_MOVIMENT = 'CHARGE'
-          AND pt.SOURCE_CHANNEL = 'INTRANET' AND pt.METODE IN ('MANUAL','TRANSFERENCIA') ORDER BY pt.UUID_PAYMENT");
+          AND pt.SOURCE_CHANNEL = 'INTRANET' AND pt.METODE IN ('MANUAL','TRANSFERENCIA') ORDER BY pt.UUID_PAYMENT LIMIT 101");
     $stmt->execute([$invoice]);
     $receipts = $stmt->fetchAll(PDO::FETCH_ASSOC);
     if (!is_array($receipts) || $receipts === []) {
         throw new RuntimeException('UC002_CONFIRMED_RECEIPT_NOT_FOUND');
+    }
+    // Never materialize unbounded receipt history; over 100 entries must be
+    // reconciled in a dedicated reviewed batch, not silently truncated.
+    if (count($receipts) > 100) {
+        throw new RuntimeException('UC002_RECOVERY_RECEIPT_BATCH_UNBOUNDED');
     }
     foreach ($receipts as $receipt) {
         if (!is_array($receipt)
@@ -104,7 +112,84 @@ try {
     $writer = Uc002WebPaymentProjectionRuntime::writerConfig($config);
     $web = ConnectionFactory::makeLegacy($writer);
     $result = (new OrdinaryEnrollmentPaymentProjection())->sync($sif, $web, $invoice);
-    echo json_encode($result + ['status' => 'PROJECTED', 'retry_payment' => false]), PHP_EOL;
+    if (($result['ok'] ?? null) !== true || ($result['uuid_factura'] ?? null) !== $invoice
+        || !is_array($result['enrollments'] ?? null)) {
+        throw new RuntimeException('UC002_WEB_RECOVERY_ACK_NOT_VERIFIED');
+    }
+    // WEB has COMMITTED. The following optional UC-047/UC-058 consumers
+    // re-read the ORIGINAL SIF CHARGE/recipient by UUID_PAYMENT. Never submit
+    // another payment or build an alternative HTTP notice endpoint.
+    $postcommit = [];
+    $projectionAck = [
+        'status' => 'PROJECTED',
+        'uuid_factura' => $invoice,
+        'enrollments' => $result['enrollments'],
+        'retry_payment' => false,
+    ];
+    if (count($receipts) > 100) {
+        $postcommit[] = [
+            'status' => 'PENDING',
+            'code' => 'UC002_POSTCOMMIT_RECEIPT_BATCH_UNBOUNDED',
+            'notification_queued' => false,
+            'retry_payment' => false,
+        ];
+    } else {
+        foreach ($receipts as $original) {
+            // Fields are read from the SIF persistent ledger, never browser
+            // input. "idempotency_reused=true" denotes recovering the same
+            // previously committed CHARGE; no new registration can occur here.
+            $originalCommand = [
+                'source_channel' => 'INTRANET',
+                'method' => $original['METODE'] ?? null,
+                'movement_type' => 'CHARGE',
+                'idempotency_key' => $original['IDEMPOTENCY_KEY'] ?? null,
+                'reference' => $original['REFERENCIA_BANCARIA'] ?? null,
+                'bank' => $original['BANK_NAME'] ?? null,
+                'amount' => $original['PAYMENT_TOTAL'] ?? null,
+                'allocations' => [[
+                    'allocation_type' => 'INVOICE_PAYMENT',
+                    'uuid_factura' => $invoice,
+                    'amount' => $original['IMPORT_ASSIGNAT'] ?? null,
+                ]],
+            ];
+            $typedReceipt = [
+                'ok' => true,
+                'uuid_payment' => $original['UUID_PAYMENT'],
+                'uuid_factura' => $invoice,
+                'idempotency_reused' => true,
+                'retry_payment' => false,
+            ];
+            try {
+                $notice = (new Uc002OrdinaryManualReceiptPostcommitRuntime())
+                    ->afterCommit($sif, $config, $originalCommand, $typedReceipt, $projectionAck);
+            } catch (\Throwable) {
+                // A failed postcommit consumer NEVER negates the WEB commit,
+                // and MUST NOT invite repetition of the original CHARGE.
+                $notice = [
+                    'status' => 'PENDING',
+                    'web_summary_status' => 'PENDING_OR_REVIEW',
+                    'notification_queued' => false,
+                    'code' => 'UC002_RECOVERED_NOTICE_REQUIRES_REVIEW',
+                    'retry_payment' => false,
+                ];
+            }
+            $postcommit[] = [
+                'uuid_payment' => $original['UUID_PAYMENT'],
+                'web_summary_status' => $notice['web_summary_status'] ?? 'PENDING_OR_REVIEW',
+                'notification_status' => $notice['status'] ?? 'PENDING',
+                'outbox_status' => $notice['outbox_status'] ?? null,
+                'notification_queued' => $notice['notification_queued'] ?? false,
+                'smtp_attempted' => false,
+                'retry_payment' => false,
+            ];
+        }
+    }
+    echo json_encode($result + [
+        'status' => 'PROJECTED',
+        'postcommit_receipts' => $postcommit,
+        'smtp_attempted' => false,
+        'retry_payment' => false,
+    ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
 } catch (Throwable) {
     echo json_encode(['ok' => false, 'status' => 'PENDING_OR_REVIEW', 'uuid_factura' => $invoice,
         'code' => 'UC002_WEB_PROJECTION_NOT_VERIFIED', 'retry_payment' => false]), PHP_EOL;

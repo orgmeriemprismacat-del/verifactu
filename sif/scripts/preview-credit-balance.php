@@ -85,16 +85,7 @@ function amount(mixed $value): string
         usage('preview');
     }
 
-    if (!is_numeric($value)) {
-        throw SifException::validation('Invalid credit amount');
-    }
-
-    $amount = (float) $value;
-    if ($amount <= 0.0) {
-        throw SifException::validation('Invalid credit amount');
-    }
-
-    return number_format($amount, 2, '.', '');
+    return \Prisma\Sif\Service\ManualCliMoneyAmount::normalize($value);
 }
 
 function optionValue(array $args, array $prefixes): ?string

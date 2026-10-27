@@ -1,0 +1,13 @@
+[PASS] testPreviewReadsTheFrozenInvoiceWithoutCreatingAnyGraph
+[PASS] testApprovalExecutionAndRecoveryUseTheSameImmutableRecord
+[PASS] testEveryCanonicalModeCanExecuteThroughTheSameService
+[PASS] testReadOnlyRecoveryStillWorksWhenWriteFlagsAreOff
+[PASS] testNoPermissionOrDisabledFlagCanStartAnExecution
+[PASS] testTheBrowserCannotSupplyFiscalTreesOrChangeTheExecutedCommand
+[PASS] testAChangedProposalRequiresAnotherPreview
+[PASS] testAStaleAeatStateBlocksExecutionOfAnExistingApproval
+[PASS] testMissingOrAlteredSourceNeverBecomesASyntheticFiscalRecord
+[PASS] testControlOrAuditSqlFailureRollsBackTheWholeCorrection
+[PASS] testLostCommitAcknowledgementIsRecoveredWithoutAnotherFiscalRecord
+[PASS] testACommitFailureBeforeDurabilityLeavesTheApprovalAvailable
+UC076 implementation: 12 PASS / 0 FAIL; SQLite memory fixture, no MySQL/HTTP/AEAT

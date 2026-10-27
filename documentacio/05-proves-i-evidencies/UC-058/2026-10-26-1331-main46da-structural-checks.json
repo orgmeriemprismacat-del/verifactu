@@ -1,0 +1,103 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-26",
+  "main_commit": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "candidate_commit": "7af446efaf0f0d87ce11438a2c7d9e04d1b1fcb9",
+  "scope": "source-only structural inspection of GitHub blobs; no PHP, MySQL, SMTP or HTTP execution",
+  "checks": [
+    {
+      "name": "governance decision batch",
+      "result": "PASS"
+    },
+    {
+      "name": "governance decision historical receipt",
+      "result": "PASS"
+    },
+    {
+      "name": "main latest UC074 merge decision preserved",
+      "result": "PASS"
+    },
+    {
+      "name": "main latest UC086 decision preserved",
+      "result": "PASS"
+    },
+    {
+      "name": "manifest unique",
+      "result": "PASS"
+    },
+    {
+      "name": "manifest includes ordinary handoff",
+      "result": "PASS"
+    },
+    {
+      "name": "manifest includes family recovery",
+      "result": "PASS"
+    },
+    {
+      "name": "main payment audit gateway preserved",
+      "result": "PASS"
+    },
+    {
+      "name": "postcommit WEB projection protected",
+      "result": "PASS"
+    },
+    {
+      "name": "postcommit manual notice protected",
+      "result": "PASS"
+    },
+    {
+      "name": "manual notice begin guarded",
+      "result": "PASS"
+    },
+    {
+      "name": "manual notice has rollback on uncertain BEGIN",
+      "result": "PASS"
+    },
+    {
+      "name": "manual notice commit ack handling",
+      "result": "PASS"
+    },
+    {
+      "name": "manual delivery original source reread",
+      "result": "PASS"
+    },
+    {
+      "name": "manual delivery no duplicate send after SMTP ambiguity",
+      "result": "PASS"
+    },
+    {
+      "name": "family recovery bounded",
+      "result": "PASS"
+    },
+    {
+      "name": "family recovery no payment retry",
+      "result": "PASS"
+    },
+    {
+      "name": "ordinary postcommit checks exact cents",
+      "result": "PASS"
+    },
+    {
+      "name": "ordinary postcommit gate OFF default",
+      "result": "PASS"
+    },
+    {
+      "name": "UC023 requires VERIFIED UC047 summary",
+      "result": "PASS"
+    },
+    {
+      "name": "outbox claiming uses row lock",
+      "result": "PASS"
+    },
+    {
+      "name": "outbox committed ack before SMTP",
+      "result": "PASS"
+    }
+  ],
+  "pass": 22,
+  "fail": 0,
+  "sif_manifest_count": 1114,
+  "main_unchanged": true,
+  "environment_tested": false,
+  "deployed": false
+}

@@ -1,0 +1,188 @@
+{
+  "date": "2026-10-26",
+  "mode": "Python/source/hash preservation only; no native runtime, SQL, browser/HTTP, builder or environment execution",
+  "baseline_main": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "own_code_head": "7a032a6c4a8cf56f367184a47d0ed5a39078af2d",
+  "upstream_main": "33f16191f1d8006c94a742e011ddd04162a02a90",
+  "merge_commit": "8dd7ed4869f67a6033b6308e3a613bad8a04dde6",
+  "checks": [
+    {
+      "name": "merge has expected parents",
+      "pass": true
+    },
+    {
+      "name": "upstream has no WEB paths",
+      "pass": true
+    },
+    {
+      "name": "upstream has no UC087/UC107 paths",
+      "pass": true
+    },
+    {
+      "name": "sifFiles retains every incoming entry exactly once",
+      "pass": true
+    },
+    {
+      "name": "sifFiles has no duplicate entries",
+      "pass": true
+    },
+    {
+      "name": "webFiles retains every incoming entry exactly once",
+      "pass": true
+    },
+    {
+      "name": "webFiles has no duplicate entries",
+      "pass": true
+    },
+    {
+      "name": "webRuntimeFiles retains every incoming entry exactly once",
+      "pass": true
+    },
+    {
+      "name": "webRuntimeFiles has no duplicate entries",
+      "pass": true
+    },
+    {
+      "name": "WEB destination arrays remain disjoint",
+      "pass": true
+    },
+    {
+      "name": "required WEB/PAY source retained once: inc/FiscalRecipientIdentification.php",
+      "pass": true
+    },
+    {
+      "name": "required WEB/PAY source retained once: inc/uc087/AeatRecipientCountryCatalog.php",
+      "pass": true
+    },
+    {
+      "name": "required WEB/PAY source retained once: inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "pass": true
+    },
+    {
+      "name": "required WEB/PAY source retained once: inc/uc087/SifException.php",
+      "pass": true
+    },
+    {
+      "name": "required WEB/PAY source retained once: inc/Uc087EnrollmentDocumentInput.php",
+      "pass": true
+    },
+    {
+      "name": "required WEB/PAY source retained once: inc/Uc087EnrollmentSchemaGuard.php",
+      "pass": true
+    },
+    {
+      "name": "required WEB/PAY source retained once: inc/Uc087GroupStudentDocument.php",
+      "pass": true
+    },
+    {
+      "name": "required WEB/PAY source retained once: inc/Uc087LegacyStudentAccount.php",
+      "pass": true
+    },
+    {
+      "name": "required WEB/PAY source retained once: inc/Uc087StudentDocument.php",
+      "pass": true
+    },
+    {
+      "name": "academic helper byte-identical own cut: web/inc/Uc087EnrollmentDocumentInput.php",
+      "pass": true
+    },
+    {
+      "name": "academic helper byte-identical own cut: web/inc/Uc087EnrollmentSchemaGuard.php",
+      "pass": true
+    },
+    {
+      "name": "academic helper byte-identical own cut: web/inc/Uc087GroupStudentDocument.php",
+      "pass": true
+    },
+    {
+      "name": "academic helper byte-identical own cut: web/inc/Uc087LegacyStudentAccount.php",
+      "pass": true
+    },
+    {
+      "name": "academic helper byte-identical own cut: web/inc/Uc087StudentDocument.php",
+      "pass": true
+    },
+    {
+      "name": "all own changed WEB sources retained byte-identically",
+      "pass": true
+    },
+    {
+      "name": "every new upstream SIF declaration retained once",
+      "pass": true
+    },
+    {
+      "name": "imported configuration exact upstream: sif/config/sif.php",
+      "pass": true
+    },
+    {
+      "name": "imported configuration exact upstream: sif/config/environments/development.runtime-secrets.example.ini",
+      "pass": true
+    },
+    {
+      "name": "imported configuration exact upstream: sif/config/environments/test.runtime-secrets.example.ini",
+      "pass": true
+    },
+    {
+      "name": "imported configuration exact upstream: sif/config/environments/preproduction.runtime-secrets.example.ini",
+      "pass": true
+    },
+    {
+      "name": "imported configuration exact upstream: sif/config/environments/production.runtime-secrets.example.ini",
+      "pass": true
+    },
+    {
+      "name": "IDOtro boundary unchanged by reconciliation: web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "pass": true
+    },
+    {
+      "name": "IDOtro remains explicit opt-in: web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "pass": true
+    },
+    {
+      "name": "IDOtro boundary unchanged by reconciliation: sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "pass": true
+    },
+    {
+      "name": "IDOtro remains explicit opt-in: sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "pass": true
+    },
+    {
+      "name": "registry retains new UC054 append",
+      "pass": true
+    },
+    {
+      "name": "registry retains own pending UC087/37 entry",
+      "pass": true
+    }
+  ],
+  "passed": true,
+  "new_upstream_sif_entries": [
+    "src/Service/AeatLatestSubmissionAttemptGuard.php",
+    "src/Service/AeatQueueOperationalAlerts.php",
+    "src/Service/AeatReconciliationRecordGuard.php",
+    "src/Service/AeatTerminalResponseConsistency.php",
+    "src/Service/AeatQueueIdInput.php",
+    "src/Service/AeatQueueHeadJsonProjection.php"
+  ],
+  "required_sources": 9,
+  "academic_helpers": 5,
+  "own_changed_web_sources_preserved": 69,
+  "manifest_counts": {
+    "sifFiles": 1077,
+    "webFiles": 128,
+    "webRuntimeFiles": 683
+  },
+  "source_sha256": {
+    "sif/config/pay-domain-deployment.json": "db4c3faea6016c6e0384f81b01b8927b0b6b3d019fceaf3937d34c7cbc577bb7",
+    "sif/config/pay-web-dependencies.json": "1c3a78e6b62e21ec53cf325b617c2a439b048a08903a125eab19f748f1f4492f",
+    "sif/config/sif.php": "36826473325218546d76a199b34512c1164b2bff289017c57f497aa2904b106b",
+    "web/inc/Uc087EnrollmentDocumentInput.php": "a6c5c1c513f98b182d72da5d76ff456cf752afc00f85bdbf95ed07c434d1141b",
+    "web/inc/Uc087EnrollmentSchemaGuard.php": "23ef611fdea2c681286f8bb9521c7ff59124ceb46d47e55e4681241d270d6b15",
+    "web/inc/Uc087GroupStudentDocument.php": "139b2f1e72455a6c6028d228cf49ebab12dc8d05265f75700705a059c82ddc47",
+    "web/inc/Uc087LegacyStudentAccount.php": "73045345ca561beab7508d7504e6dec660959eeaaafbdf7ef5bd358e3100a2c5",
+    "web/inc/Uc087StudentDocument.php": "492021fba94fe8673a23a2ca15ebcec953ab75eabd79b441c5e10abcf6fea1e3",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674",
+    "sif/src/Service/FiscalRecipientIdentificationBoundary.php": "a283babd6dfc32be130b297d89fe28e35ad998215e0724b748da6bfba810a674"
+  },
+  "authorization_scope": "UC009/UC054 approvals and native PASS artifacts belong to that upstream scope; no UC087 native or environment tests have been authorized/executed."
+}

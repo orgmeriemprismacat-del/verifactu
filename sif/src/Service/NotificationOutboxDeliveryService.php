@@ -513,8 +513,18 @@ final class NotificationOutboxDeliveryService
     private function one(\PDO $db, string $sql, array $params): ?array
     {
         $statement = $db->prepare($sql);
-        $statement->execute($params);
+        if (!$statement instanceof \PDOStatement || !$statement->execute($params)) {
+            // PDO::ERRMODE_SILENT must not turn a failed locking/read query
+            // into a missing outbox row or a successful delivery state.
+            throw new \RuntimeException('Notification outbox row query failed');
+        }
         $row = $statement->fetch(\PDO::FETCH_ASSOC);
+        if ($row === false
+            && !in_array($statement->errorCode(), ['00000', '02000'], true)) {
+            // An exhausted SELECT is legitimate; a silent fetch failure
+            // is not permission to claim/cancel/complete a missing row.
+            throw new \RuntimeException('Notification outbox row fetch failed');
+        }
 
         return is_array($row) ? $row : null;
     }
@@ -522,15 +532,34 @@ final class NotificationOutboxDeliveryService
     private function scalar(\PDO $db, string $sql, array $params): mixed
     {
         $statement = $db->prepare($sql);
-        $statement->execute($params);
+        if (!$statement instanceof \PDOStatement || !$statement->execute($params)) {
+            throw new \RuntimeException('Notification outbox scalar query failed');
+        }
 
-        return $statement->fetchColumn();
+        // The only caller is COALESCE(MAX(ATTEMPT_NO), 0) + 1.
+        // False/null are query failures, never a valid next attempt number.
+        $result = $statement->fetchColumn();
+        if ($result === false || $result === null
+            || !(is_int($result) || (is_string($result)
+                && preg_match('/^[1-9][0-9]*$/D', $result) === 1))
+            || (int) $result < 1 || (int) $result > 2147483647
+        ) {
+            throw new \RuntimeException('Notification next delivery attempt is unavailable');
+        }
+
+        return $result;
     }
 
     private function execute(\PDO $db, string $sql, array $params): void
     {
         $statement = $db->prepare($sql);
-        $statement->execute($params);
+        // All current callers INSERT one attempt or UPDATE one locked
+        // notification/attempt. A zero-row race or silent SQL failure must
+        // roll back, never return CLAIMED, CANCELLED, SENT or FAILED.
+        if (!$statement instanceof \PDOStatement || !$statement->execute($params)
+            || $statement->rowCount() !== 1) {
+            throw new \RuntimeException('Notification outbox mutation not acknowledged');
+        }
     }
 
     private function optional(?string $value, int $maxLength): ?string

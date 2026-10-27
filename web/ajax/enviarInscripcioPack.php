@@ -21,18 +21,29 @@ include("../MailSMTP.php");
 require_once __DIR__ . '/../inc/PackConfirmationToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentAccessToken.php';
 require_once __DIR__ . '/../inc/GroupedPaymentTokenPolicy.php';
+require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
+require_once dirname(__DIR__) . '/inc/Uc087LegacyStudentAccount.php';
+require_once dirname(__DIR__) . '/inc/Uc087EnrollmentSchemaGuard.php';
+require_once __DIR__ . '/../inc/PackEnrollmentMoneyAllocator.php';
+require_once __DIR__ . '/../inc/PackEnrollmentPostCommitMailer.php';
+require_once __DIR__ . '/../inc/PackEnrollmentRequestFingerprint.php';
 
+// Preserve the historical function signatures for callers/tests. The exact
+// scalar canonicalization is unchanged; malformed nested POST data now fails
+// before an idempotency lock, IDPAG reservation or mail can be sent.
 function uc015PackRequestPayload(array $request) {
-	$fields = [
-		'nom', 'cog', 'dni', 'telf', 'email', 'adreca', 'codiPostal', 'poblacio',
-		'perfil', 'perfilAltres', 'titulacio', 'titulacioAltres', 'titulacioSecundaria',
-		'titulacioEstudiant', 'tbTitulacio', 'conegut', 'comentaris', 'mailing', 'idPack'
-	];
-
-	$payload = [];
-	foreach ($fields as $field) {
-		$value = trim((string) ($request[$field] ?? ''));
-		$payload[$field] = str_replace(["\r\n", "\r"], "\n", $value);
+	$payload = PackEnrollmentRequestFingerprint::canonicalPayload($request);
+	foreach (['tipus_document', 'pais_emissor_document'] as $field) {
+		$value = $request[$field] ?? '';
+		if (!is_scalar($value)) {
+			throw new InvalidArgumentException('PACK_REQUEST_FIELD_INVALID', 422);
+		}
+		$payload[$field] = str_replace(["\r\n", "\r"], "\n", trim((string) $value));
+	}
+	// Preserve the pre-upgrade RH1 only for a genuinely untyped original
+	// request. Typed requests can never retry using this legacy fingerprint.
+	if (Uc087EnrollmentDocumentInput::isLegacyReplayRequest($request)) {
+		unset($payload['tipus_document'], $payload['pais_emissor_document']);
 	}
 	ksort($payload);
 
@@ -40,14 +51,16 @@ function uc015PackRequestPayload(array $request) {
 }
 
 function uc015PackRequestHash(array $request) {
+	if (Uc087EnrollmentDocumentInput::isLegacyReplayRequest($request)) {
+		return PackEnrollmentRequestFingerprint::hash($request);
+	}
 	$json = json_encode(
 		uc015PackRequestPayload($request),
 		JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_PRESERVE_ZERO_FRACTION
 	);
 	if (!is_string($json)) {
-		throw new Exception('No es pot calcular el hash idempotent del pack');
+		throw new InvalidArgumentException('PACK_REQUEST_ENCODING_INVALID', 422);
 	}
-
 	return hash('sha256', $json);
 }
 
@@ -81,8 +94,16 @@ if ($fetchSite !== '' && !in_array($fetchSite, ['same-origin', 'same-site', 'non
 }
 
 $request = $_POST;
+// Validate academic data before request locks, banking or enrollment inserts.
+try {
+    $uc087Student = Uc087EnrollmentDocumentInput::fromRequest($request);
+} catch (InvalidArgumentException $error) {
+    http_response_code(422);
+    exit('Error: revisa el tipus, número i país emissor del document de matrícula.');
+}
 
-$requestId = strtolower(trim((string) ($request['requestId'] ?? '')));
+$requestId = is_string($request['requestId'] ?? null)
+	? strtolower(trim($request['requestId'])) : '';
 if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D', $requestId) !== 1) {
 	http_response_code(422);
 	exit('Error: identificador de petició PACK invàlid');
@@ -91,8 +112,12 @@ $requestHash = null;
 
 $idPagReserved = false;
 $packTransactionStarted = false;
+$packCommitAttempted = false;
 $packEnrollmentCommitted = false;
 $packRequestLockReserved = false;
+$uc087SchemaPreflightPending = false;
+$uc087PackReplayPending = false;
+$uc087PackCompositionPending = false;
 $packRequestLockName = 'prisma_pack_req_' . substr(hash('sha256', $requestId), 0, 48);
 
 try {
@@ -100,6 +125,11 @@ try {
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+	// Reject an incompletely migrated WEB schema before any UC107 lock,
+	// IDPAG reservation, outgoing mail or enrollment transaction.
+	$uc087SchemaPreflightPending = true;
+	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
+	$uc087SchemaPreflightPending = false;
 
 	/* ######################################################################### */
 	//consulta per buscar la key de prisma $key
@@ -134,15 +164,26 @@ try {
 	$existingHash = null;
 	$existingOrdinals = [];
 
+	$uc087PackReplayPending = true;
 	if ( $stmtExisting = $connexio->prepare($cnsExistingRequest) ) {
-		$stmtExisting->bind_param("s", $existingPattern);
-		if (!$stmtExisting->execute()) {
+		if (!$stmtExisting->bind_param("s", $existingPattern)
+			|| !$stmtExisting->execute() || !$stmtExisting->store_result()) {
 			$stmtExisting->close();
 			throw new Exception('',2915);
 		}
-		$stmtExisting->bind_result($existingRowId, $existingRowIdPag, $existingObservations);
+		if (!$stmtExisting->bind_result($existingRowId, $existingRowIdPag, $existingObservations)) {
+			$stmtExisting->close();
+			throw new RuntimeException('UC087_PACK_REPLAY_LOOKUP_UNAVAILABLE', 503);
+		}
+		$existingRowsSeen = 0;
+		$existingRowsExpected = $stmtExisting->num_rows;
+		if (!is_int($existingRowsExpected) || $existingRowsExpected < 0) {
+			$stmtExisting->close();
+			throw new RuntimeException('UC087_PACK_REPLAY_LOOKUP_UNAVAILABLE', 503);
+		}
 
-		while ($stmtExisting->fetch()) {
+		while (($existingFetched = $stmtExisting->fetch()) === true) {
+			++$existingRowsSeen;
 			$existingId = (int) $existingRowId;
 
 			if ($existingIdPag === null) {
@@ -180,11 +221,17 @@ try {
 			}
 			$existingOrdinals[] = (int) $ordinalMatch[1];
 		}
+		if ($existingFetched !== null || $stmtExisting->errno !== 0
+			|| $existingRowsSeen !== $existingRowsExpected) {
+			$stmtExisting->close();
+			throw new RuntimeException('UC087_PACK_REPLAY_LOOKUP_UNAVAILABLE', 503);
+		}
 		$stmtExisting->close();
 	}
 	else {
 		throw new Exception('',2915);
 	}
+	$uc087PackReplayPending = false;
 
 	if ($existingId !== null) {
 		if ($existingHash === null || !hash_equals($existingHash, $requestHash)) {
@@ -209,10 +256,16 @@ try {
 	}
 
 	/* ######################################################################### */
+	// A pre-upgrade RID can only return the original proven product replay.
+	Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
+    // Preserve the current numeric account mapping without overflow or a float.
+    Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+    $usuariBD = Uc087LegacyStudentAccount::fromDocument($uc087Student['number']);
+
 	/* Només una alta nova valida i normalitza el formulari legacy. */
 	$textNom = new Text($request['nom']);
 	$textCog = new Text($request['cog']);
-	$textDocumentacio = new Text($request['dni']);
+	$textDocumentacio = new Text($uc087Student === null ? $request['dni'] : $uc087Student['number']);
 	$numTelf = new Numero($request['telf']);
 	$textEmail = new Text($request['email']);
 	$textAdreca = new Text($request['adreca']);
@@ -305,6 +358,9 @@ try {
 
 	$edicions = [];
 
+	// A partial list of PACK courses must never become the enrollment plan.
+	// Existing committed replays above do not depend on this current catalog.
+	$uc087PackCompositionPending = true;
 	$cnsInfoOrig = "SELECT DATAI, DATAF, CURS_ESCOLAR, FISS, GTAF, DATA_RESOL, ANY, MES,
 		c.CURS, p.ID_CURS, HORES, i.ID, i.ID_AMIGABLE, i.TITOL, c.ESTAT
 		FROM packs AS p INNER JOIN info_pack AS ip ON p.ID_PACK = ip.ID_PACK INNER JOIN curs AS c
@@ -313,21 +369,32 @@ try {
 		c.CURS NOT LIKE '%0%' AND c.ESTAT!='0' AND i.ESTAT = 1
 		AND c.CURS NOT LIKE '%JOR%' ORDER BY c.DATAI, p.ID_CURS";
 	if ( $stmt = $connexio->prepare($cnsInfoOrig) ) {
-		$stmt->bind_param("d", $idPack);
-		$stmt->execute();
-		$stmt->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
-			$dataResEd, $anyEd, $mesEd, $cursEd, $idCursEd, $horesEd, $idInfoEd, $idUrl, $idTitol, $estatEd);
-		$i = 0; $dispositiu = "ordinador";
-		$datesRealitzacioCursos = "<ul style='list-style: square; margin-bottom: 0px; margin-left: 30px; padding: 0;'>";
-		while ( $stmt->fetch() ) {
-			$edicio = new EdicioPack($cursEd, $idUrl, $dispositiu, $anyEd, $mesEd, $horesEd, $dataiEd, $datafEd, $cursEscEd, $gtafEd, $dataResEd, $fissEd, $estatEd);
-			$edicio->setInfo();
-			$datesRealitzacioCursos .= "<li style='margin-top: 8px; line-height: 24px;'>".$edicio->mostrarEdicioInscripcioPack()."</li>";
-			$edicions[$i] = $edicio;
-			$i++;
+		try {
+			if (!$stmt->bind_param("d", $idPack) || !$stmt->execute() || !$stmt->store_result()
+				|| !$stmt->bind_result($dataiEd, $datafEd, $cursEscEd, $fissEd, $gtafEd,
+					$dataResEd, $anyEd, $mesEd, $cursEd, $idCursEd, $horesEd, $idInfoEd, $idUrl, $idTitol, $estatEd)) {
+				throw new RuntimeException('UC087_PACK_COMPOSITION_UNAVAILABLE', 503);
+			}
+			$compositionRowsExpected = $stmt->num_rows;
+			if (!is_int($compositionRowsExpected) || $compositionRowsExpected < 0) {
+				throw new RuntimeException('UC087_PACK_COMPOSITION_UNAVAILABLE', 503);
+			}
+			$i = 0; $dispositiu = "ordinador";
+			$datesRealitzacioCursos = "<ul style='list-style: square; margin-bottom: 0px; margin-left: 30px; padding: 0;'>";
+			while (($compositionFetched = $stmt->fetch()) === true) {
+				$edicio = new EdicioPack($cursEd, $idUrl, $dispositiu, $anyEd, $mesEd, $horesEd, $dataiEd, $datafEd, $cursEscEd, $gtafEd, $dataResEd, $fissEd, $estatEd);
+				$edicio->setInfo();
+				$datesRealitzacioCursos .= "<li style='margin-top: 8px; line-height: 24px;'>".$edicio->mostrarEdicioInscripcioPack()."</li>";
+				$edicions[$i] = $edicio;
+				$i++;
+			}
+			if ($compositionFetched !== null || $stmt->errno !== 0 || $i !== $compositionRowsExpected) {
+				throw new RuntimeException('UC087_PACK_COMPOSITION_UNAVAILABLE', 503);
+			}
+			$datesRealitzacioCursos .= "</ul>";
+		} finally {
+			$stmt->close();
 		}
-		$datesRealitzacioCursos .= "</ul>";
-		$connexio->closeStmt();
 	}
 	else {
 		throw new Exception('',2912);
@@ -336,6 +403,7 @@ try {
 	if (count($edicions) < 2) {
 		throw new Exception('',2912);
 	}
+	$uc087PackCompositionPending = false;
 
 	/* ######################################################################### */
 	/* Disponibilitat autoritativa: totes les edicions han de continuar obertes. */
@@ -405,10 +473,10 @@ try {
 			$connexio->closeStmt();
 			throw new Exception('',2906);
 		}
-		$preuPack = floatval($preuPackServidor);
+		$preuPackServidor = (string) $preuPackServidor;
 		$connexio->closeStmt();
 
-		$preuCursos = 0.0;
+		// Preserve MySQL price strings until integer-cent allocation.
 		$preusCursosServidor = [];
 		foreach ($edicions as $edicioPreu) {
 			if ( $stmtPreuServidor = $connexio->prepare($cnsPreuServidor) ) {
@@ -420,9 +488,7 @@ try {
 					$connexio->closeStmt();
 					throw new Exception('',2907);
 				}
-				$preuCursServidor = round((float) $preuCursServidor, 2);
-				$preuCursos += $preuCursServidor;
-				$preusCursosServidor[] = $preuCursServidor;
+				$preusCursosServidor[] = (string) $preuCursServidor;
 				$connexio->closeStmt();
 			}
 			else {
@@ -434,11 +500,19 @@ try {
 		throw new Exception('',2916);
 	}
 
-	$preuPackCents = (int) round($preuPack * 100);
-	$preuCursosCents = (int) round($preuCursos * 100);
-	if ($preuPackCents < 0 || $preuCursosCents < 0 || $preuPackCents > $preuCursosCents) {
-		throw new Exception('',2906);
+	// Server-authoritative commercial split in exact cents before IDPAG/SMTP.
+	try {
+		$packPriceAllocation = PackEnrollmentMoneyAllocator::allocate(
+			$preuPackServidor, $preusCursosServidor
+		);
+	} catch (RuntimeException $priceError) {
+		error_log('UC015_PACK_PRICE_REVIEW_REQUIRED');
+		throw new Exception('', 2906, $priceError);
 	}
+	$preuPackCents = $packPriceAllocation['pack_cents'];
+	$preuCursosCents = $packPriceAllocation['original_cents'];
+	$preuPack = $packPriceAllocation['pack_amount'];
+	$preuCursos = $packPriceAllocation['original_amount'];
 
 	$datai = $edicions[0]->obtenirDataInici()->obtenirText();
 	$dataf = $edicions[count($edicions)-1]->obtenirDataFi()->obtenirText();
@@ -491,7 +565,7 @@ try {
 		];
 	}
 	$uc107Batch = Uc107EnrollmentBatchScope::begin(
-		new Uc107MysqliEnrollmentMutexStore($connexio->connexio), $uc107Identities
+		new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student), $uc107Identities
 	);
 	$uc107Engine = $connexio->connexio->prepare(
 		"SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='inscripcions'"
@@ -641,6 +715,9 @@ try {
 
 	$subject = "Inscripció al pack ".$titolPack;
 
+	// DEC-IDPAG-RESERVA-PERSISTENT-2026-10-14-01: these three
+	// *internal recovery* emails intentionally precede the enrollment INSERT.
+	// They are distinct from post-commit confirmations and must not be moved.
 	$nomFromHead = 'Secretaria PrisMa';
 	$correuFromHead = 'inscripcions@prisma.cat';
 	$nomReplyHead = $nomCognoms;
@@ -722,28 +799,27 @@ try {
 	else if ($mailing=='Yes') $mailingBD = '1';
 	else $mailingBD = '0';
 
-	$usuariBD = '';
-	$clean = preg_replace('~[^0-9]+~', '', $documentacioBD);
-	preg_match_all('!\d+!', $clean, $numero);
-	$usuariBD = implode(' ', $numero[0]);
+	// $usuariBD was validated before the new receipt/IDPAG/SMTP path.
 
 	$perenne = 'X';
 
-	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
-					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
+	// Student document classification is committed atomically with the enrollment.
+    $uc087StudentType = $uc087Student['type'];
+    $uc087Issuer = $uc087Student['country'];
+    $insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
+					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, COMENTARIS, FRACCIONAT, INSC_MAILING,
 					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_INSC, OBSERVACIONS)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	$connexio->beginTransaction();
 	$packTransactionStarted = true;
 
 	if ( $stmt=$connexio->prepare($insertBD) ) {
-		$stmt->bind_param("dsssssssssssdsdsdddssss", $anyEd, $mesEd, $codiCursEd,
-			$nomBD, $cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
+		$stmt->bind_param("dsssssssssssssdsdsssissss", $anyEd, $mesEd, $codiCursEd,
+			$nomBD, $cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
 			$perfilsBD, $titulacionsBD, $telfBD, $comentarisBD, $pagFraccBD, $mailingBD,
 			$preuCurs, $usuariBD, $idPag, $perenne, $conegutBD, $tipusInsc, $observacions);
 
-		$aux = round((float) $preuPack, 2);
 		$totalPackLinesCents = 0;
 		$tipusInsc = 'P';
 		for ( $i=0; $i<count($edicions); $i++ ) {
@@ -759,23 +835,19 @@ try {
 			 * abans d'iniciar la transacció. No es rellegeix la taula preu
 			 * entre la validació comercial i la persistència del PACK.
 			 */
-			$preuCursOriginal = $preusCursosServidor[$i] ?? null;
-			if (!is_numeric($preuCursOriginal)) {
-				throw new Exception('',2916);
+			$priceLine = $packPriceAllocation['lines'][$i] ?? null;
+			if (!is_array($priceLine)) {
+				throw new Exception('', 2916);
 			}
-			$preuCursOriginal = round((float) $preuCursOriginal, 2);
-
-			$preuCurs = round(min($aux, $preuCursOriginal), 2);
-			$aux = round(max(0, $aux - $preuCurs), 2);
-			$totalPackLinesCents += (int) round($preuCurs * 100);
-			$descompteCurs = round(max(0, $preuCursOriginal - $preuCurs), 2);
-			$descomptePct = $preuCursOriginal > 0
-				? round(($descompteCurs / $preuCursOriginal) * 100, 2)
-				: 0.0;
+			$preuCursOriginal = $priceLine['original'];
+			$preuCurs = $priceLine['payable'];
+			$descompteCurs = $priceLine['discount'];
+			$descomptePct = $priceLine['discount_percent'];
+			$totalPackLinesCents += $priceLine['payable_cents'];
 
 			/* Snapshot comercial mínim per no reconstruir ordre/imports després del cobrament. */
 			$observacions = sprintf(
-				'PACK|%s PACK_ORDINAL|%d PACK_BASE|%.2f PACK_DISCOUNT|%.2f PACK_DISCOUNT_PCT|%.2f PACK_TOTAL|%.2f RID|%s RH1|%s',
+				'PACK|%s PACK_ORDINAL|%d PACK_BASE|%s PACK_DISCOUNT|%s PACK_DISCOUNT_PCT|%s PACK_TOTAL|%s RID|%s RH1|%s',
 				$idPack,
 				$i + 1,
 				$preuCursOriginal,
@@ -797,13 +869,16 @@ try {
 			);
 		}
 
-		if ((int) round($aux * 100) !== 0 || $totalPackLinesCents !== $preuPackCents) {
+		if ($totalPackLinesCents !== $preuPackCents) {
 			throw new Exception('',2915);
 		}
 
 		$idInserit = $uc107LastPackId;
 		$connexio->closeStmt();
 		$uc107Batch->assertOwned();
+		// A network loss while COMMIT is in flight has an unknown outcome.
+		// Preserve an explicit REVIEW signal instead of inviting a new IDPAG.
+		$packCommitAttempted = true;
 		$connexio->commitTransaction();
 		$packTransactionStarted = false;
 		$packEnrollmentCommitted = true;
@@ -820,18 +895,33 @@ try {
 
 	echo $hashIdInserit;
 
-	$nomFromHead = $nameUser;
-	$correuFromHead = $username;
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = "Inscripcions PrisMa";
-	$correuTo = "inscripcions.prisma@gmail.com";
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subjectMailInsc, $msgInsc);
+	// The 3 mandated internal recovery emails have already been attempted
+	// before INSERT (DEC-IDPAG). These are the 3 distinct confirmation
+	// notices and only run after the durable PACK transaction commits.
+	// Send before optional mailing/location writes: their failure must not
+	// suppress a confirmed student's receipt.
+	$packPostCommitMails = [
+		[$username, $password, $nameUser, $username, $nomCognoms, $email,
+			'Inscripcions PrisMa', 'inscripcions.prisma@gmail.com',
+			$subjectMailInsc, $msgInsc],
+		[$username, $password, $nameUser, $username, $nomCognoms, $email,
+			'PrisMa Secretaria', 'resguard.secretaria@prisma.cat',
+			$subject2, $missatge],
+		[$username, $password, $nameUser, $username, $nomCognoms, $email,
+			$nomCognoms, $email, $subject, $missatge],
+	];
+	$packDevMock = getenv('SIF_ENV') === 'development'
+		&& strtolower(trim((string) getenv('WEB_DEV_SMTP_MODE'))) === 'mock';
+	$packMailResult = PackEnrollmentPostCommitMailer::deliver(
+		$packEnrollmentCommitted,
+		$packPostCommitMails,
+		static fn (array $args): MailSMTPComvive => new MailSMTPComvive(...$args),
+		$packDevMock
+	);
+	if ($packMailResult['failed'] > 0) {
+		// Preserve the committed enrollment; notify operations without PII.
+		error_log('UC015_PACK_POSTCOMMIT_MAIL_REVIEW failed=' . $packMailResult['failed']);
+	}
 
 	if ($mailingBD == '1') {
 		$cnsMailing = "SELECT ID FROM mailing WHERE MAIL=?";
@@ -844,7 +934,7 @@ try {
 
 				$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 				$stmt=$connexio->prepare($insertMailing);
-				$stmt->bind_param("ssd", $emailBD, $nomBD, $usuariBD);
+				$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
 				$stmt->execute();
 				$stmt->fetch();
 			}
@@ -875,55 +965,18 @@ try {
 		throw new Exception('',2918);
 	}
 
-	/* ######################################################################### */
-
-	//buscar el username i el password d'autentificació de prisma
-	$cnsParam = "SELECT VALOR FROM params WHERE TIPUS=? AND DATAI<=CURRENT_TIMESTAMP
-					AND (DATAF IS NULL OR DATAF>=CURRENT_TIMESTAMP)";
-	if ( $stmt=$connexio->prepare($cnsParam) ) {
-		$stmt->bind_param("s", $tipusParam);
-		$tipusParam = 'autentificacioInscripcio';
-		$stmt->execute();
-		$stmt->bind_result($valor);
-		$stmt->fetch();
-		$autentificacioInscripcio = explode('|',$valor);
-		$username = $autentificacioInscripcio[0];
-		$password = $autentificacioInscripcio[1];
-		$nameUser = $autentificacioInscripcio[2];
-		$connexio->closeStmt();
-	}
-	else {
-		throw new Exception('',2919);
-	}
-
-	$subject = "Inscripció al pack ".$titolPack;
-	$subject2 = "Inscripció al pack ".$titolPack." ".$dataInsc;
-
-	$nomFromHead = $nameUser;
-	$correuFromHead = $username;
-	$nomReplyHead = $nomCognoms;
-	$correuReplyHead = $email;
-
-	$nomTo = "PrisMa Secretaria";
-	$correuTo = "resguard.secretaria@prisma.cat";
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subject2, $missatge);
-
-	$nomTo = $nomCognoms;
-	$correuTo = $email;
-	// $correuTo = 'meriem.prisma.cat@gmail.com';
-
-	$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
-										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
-										$subject, $missatge);
-
 	$connexio->desconectarBD();
 
 }
 catch(Throwable $e) {
+	// Invalid POST structure is a client input error. It has no side effect:
+	// the request fingerprint is calculated before the DB is even opened.
+	if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+		&& !isset($connexio) && !$idPagReserved && !$packTransactionStarted && !$uc107Attempted) {
+		http_response_code(422);
+		echo 'Error: dades de la inscripció PACK invàlides.';
+		return;
+	}
 	if ($packTransactionStarted && isset($connexio)) {
 		try { $connexio->rollbackTransaction(); }
 		catch (Throwable $rollbackFailure) { error_log('UC107_PACK_ROLLBACK_FAILED'); }
@@ -933,7 +986,82 @@ catch(Throwable $e) {
 		try { $uc107Batch->release($e); }
 		catch (Throwable $cleanup) { $e = $cleanup; }
 	}
-	if ($uc107Attempted && !$uc107Acknowledged) {
+	if ($packEnrollmentCommitted && !$uc107Acknowledged) {
+		// The N academic rows may already be durable. A post-COMMIT UC107
+		// receipt acknowledgement failure is NOT an enrollment rollback.
+		// Never invite a fresh signup/IDPAG; manual journal review is needed.
+		error_log('UC015_PACK_COMMITTED_RECEIPT_REVIEW ' . get_class($e));
+		http_response_code(409);
+		echo 'La inscripció s’ha registrat però la confirmació està pendent de verificació. Contacta amb secretaria abans de repetir-la.';
+	}
+	else if ($packCommitAttempted && !$packEnrollmentCommitted) {
+		// A failed COMMIT call may have persisted the rows server-side;
+		// rollback attempts do not prove that no transaction committed.
+		error_log('UC015_PACK_COMMIT_OUTCOME_UNKNOWN ' . get_class($e));
+		http_response_code(409);
+		echo 'No es pot determinar encara l’estat de la inscripció. Contacta amb secretaria abans de tornar a provar-la.';
+	}
+	else if ($uc087SchemaPreflightPending) {
+		// The legacy error renderer sends support mail. Schema unavailability
+		// must stop here, including mysqli failures, without SMTP or a false 200.
+		error_log('UC087_PACK_SCHEMA_PREFLIGHT_REFUSED ' . get_class($e));
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC087_PACK_SCHEMA_CONNECTION_CLOSE_FAILED'); }
+		http_response_code(503);
+		echo "Error: temporalment no es pot preparar la inscripció al pack. Torna-ho a provar més tard.";
+	}
+	else if ($uc087PackReplayPending) {
+		// A failed replay read must not authorize a new claim or reach the
+		// legacy error renderer, which sends support SMTP and writes logs.
+		error_log('UC087_PACK_REPLAY_LOOKUP_REFUSED ' . get_class($e));
+		if ($packRequestLockReserved) {
+			try { $connexio->releaseNamedLock($packRequestLockName); }
+			catch (Throwable $unlockFailure) { error_log('UC087_PACK_REPLAY_UNLOCK_FAILED'); }
+			$packRequestLockReserved = false;
+		}
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC087_PACK_REPLAY_CONNECTION_CLOSE_FAILED'); }
+		http_response_code(503);
+		echo "Error: no es pot confirmar el resultat de la inscripció al pack. Conserva aquesta pestanya i consulta Secretaria abans de tornar-ho a provar.";
+	}
+	else if ($uc087PackCompositionPending) {
+		// A failed current-catalog read is not proof of a smaller PACK.
+		// Stop before claims/IDPAG and before the legacy SMTP error renderer.
+		error_log('UC087_PACK_COMPOSITION_REFUSED ' . get_class($e));
+		if ($packRequestLockReserved) {
+			try { $connexio->releaseNamedLock($packRequestLockName); }
+			catch (Throwable $unlockFailure) { error_log('UC087_PACK_COMPOSITION_UNLOCK_FAILED'); }
+			$packRequestLockReserved = false;
+		}
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC087_PACK_COMPOSITION_CONNECTION_CLOSE_FAILED'); }
+		http_response_code(503);
+		echo "Error: temporalment no es pot confirmar la composició del pack. Conserva aquesta pestanya i torna-ho a provar més tard.";
+	}
+	else if ($e instanceof Uc087LegacyStudentAccountStorageException) {
+        error_log('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_REFUSED ' . get_class($e));
+        http_response_code(503);
+        echo 'Error: temporalment no es pot preparar la inscripció. Torna-ho a provar més tard.';
+    }
+    else if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+        && $e->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        http_response_code(422);
+        echo 'Error: el format del document és vàlid, però supera la capacitat numèrica del sistema actual. No s’ha creat cap nova inscripció. Contacta amb PrisMa per resoldre la incidència.';
+    }
+	else if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+		&& $e->getMessage() === 'UC087_DOCUMENT_FIELDS_REQUIRED') {
+		http_response_code(422);
+		echo 'Error: selecciona el tipus i el país emissor del document abans de crear una nova inscripció.';
+	}
+	else if ($uc107Attempted && !$uc107Acknowledged
+		&& $e->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+		// The UC107 academic lock identified incompatible declarations.
+		// This is not a document-authenticity investigation.
+		error_log('UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION ' . get_class($e));
+		http_response_code(409);
+		echo "Error: revisa el tipus i el país emissor del document de matrícula. Si les dades són correctes, contacta amb Secretaria per resoldre una coincidència administrativa; no cal enviar cap còpia del document.";
+	}
+	else if ($uc107Attempted && !$uc107Acknowledged) {
 		error_log('UC107_PACK_REVIEW_REQUIRED ' . get_class($e));
 		http_response_code(409);
 		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";

@@ -55,6 +55,20 @@ final class PrismaPayUrls
         }
     }
 
+    /**
+     * Redsys must send signed server-to-server notifications to the single
+     * current PAY ingestion route. A legitimate PAY host is not enough:
+     * legacy custody routes and arbitrary PAY paths cannot settle SIF.
+     */
+    public static function assertSignedRedsysCallbackUrl(string $url): string
+    {
+        self::assertPayUrl($url);
+        if (!hash_equals(self::url('/api/redsys/callback.php'), $url)) {
+            throw new RuntimeException('REDSYS_SIGNED_CALLBACK_PATH_INVALID');
+        }
+        return $url;
+    }
+
     /** Never send Redsys to www, another environment, credentials or a fragment. */
     public static function assertPayUrl(string $url): string
     {

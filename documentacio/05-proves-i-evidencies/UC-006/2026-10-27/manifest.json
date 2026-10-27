@@ -1,0 +1,74 @@
+{
+  "baseline_commit": "1597450897953a9b8f4252aebec943292a21376b",
+  "date": "2026-10-27",
+  "php": "8.4.24",
+  "mysql": "8.4.13",
+  "environment": "local synthetic localhost sif_test_uc006; HTTP loopback; no hosting",
+  "command": "php sif/tests/run-uc006-tests.php",
+  "scope": "local working-tree changes, no integration or deployment asserted",
+  "comparison": {
+    "baseline": {
+      "passed": 138,
+      "failed": 34
+    },
+    "candidate": {
+      "passed": 154,
+      "failed": 18
+    },
+    "new_failures": [],
+    "resolved_failures": [
+      "Prisma\\Sif\\Tests\\Integration\\CompositePaymentAuditTest::testCancellationReplayRejectsChangedDecisionWithoutDuplicatingEffects",
+      "Prisma\\Sif\\Tests\\Integration\\CompositePaymentAuditTest::testEconomicReplayAfterMoodleFailureDoesNotConsumeFundsAgain",
+      "Prisma\\Sif\\Tests\\Integration\\CompositePaymentAuditTest::testStandaloneCancellationRollsBackFallbackReconciliationOnAuditFailure",
+      "Prisma\\Sif\\Tests\\Integration\\EnrollmentCancellationFinalizeServiceTest::testMoodleFailureBecomesRecoverableAcademicReview",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testBeginFailureDoesNotReadOrWriteTheCase",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testCallerOwnsTransactionForBothSuccessfulAndRejectedReplay",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testChangedAdministrativeOrFiscalEvidenceConflicts",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testChangedEconomicDecisionConflictsInEveryAppliedState",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testDatabaseJsonObjectKeyOrderDoesNotBreakReplay",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testEquivalentInputReplaysUsingOriginalSnapshotAfterFundsWereConsumed",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testMissingOrCorruptStoredEvidenceNeverReturnsSuccess",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testOtherActorAndMissingCaseRemainRejected",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testRollbackFailurePreservesOriginalConflict",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testSameDecisionReplaysEveryAppliedStateUnderLock",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testStandaloneMethodRejectsNestedTransactionWithoutTouchingIt",
+      "Prisma\\Sif\\Tests\\Unit\\EnrollmentCancellationExecutionReplayTest::testUnconfirmedCommitNeverReturnsSuccess"
+    ],
+    "persistent_failures": [
+      "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testCreditCompensationBindsReplacementInvoiceToTarget",
+      "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testEconomicCompleteReallocatesFundsBeforeAcademic",
+      "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testEconomicCompleteRejectsLedgerDriftAfterConfirmation",
+      "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testFingerprintCoversHolderAndSourceFunds",
+      "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testLedgerBackedExcessCreatesCreditWithoutSifInvoice",
+      "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testLedgerPaidMismatchBlocksBeforeCourseChangeEvent",
+      "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testSameIdempotencyKeyCannotChangeExcessResolution",
+      "Prisma\\Sif\\Tests\\Integration\\CourseChangeCommandServiceTest::testSecondChangeIsBlockedWhileFirstEventIsPending",
+      "Prisma\\Sif\\Tests\\Integration\\CourseEnrollmentFundAllocationServiceTest::testEquivalentExternalAllocationReusesBusinessMovementAcrossKeys",
+      "Prisma\\Sif\\Tests\\Integration\\CourseEnrollmentFundAllocationServiceTest::testExternalAllocationsCannotExceedConfirmedCharge",
+      "Prisma\\Sif\\Tests\\Integration\\CreditBalanceActionServiceTest::testFailedAuditedCompensationRollsBackAndWritesFailed",
+      "Prisma\\Sif\\Tests\\Integration\\CreditBalanceServiceTest::testAllowsTwoLegitimateSameAmountCompensationsWithDifferentExplicitKeys",
+      "Prisma\\Sif\\Tests\\Integration\\CreditBalanceServiceTest::testAppliesCreditToEnrollmentAndRecordsCompensationAllocation",
+      "Prisma\\Sif\\Tests\\Integration\\EnrollmentFundTransferActionServiceTest::testFailedAuditedTransferRollsBackAndWritesFailed",
+      "Prisma\\Sif\\Tests\\Integration\\LegacyPrismaStudentCourseChangeBoundaryTest::testPostEconomicLegacyFailureOpensIdempotentIncident",
+      "Prisma\\Sif\\Tests\\Integration\\ManualRefundActionServiceTest::testAuditedRefundRejectsMissingSourceWithFailedAuditAndNoEconomicSideEffects",
+      "Prisma\\Sif\\Tests\\Integration\\ManualRefundActionServiceTest::testFailedAuditedRefundRollsBackPaymentAndWritesFailed",
+      "Prisma\\Sif\\Tests\\Integration\\ManualRefundServiceTest::testSameExternalRefundReferenceReusesAcrossDifferentKeys"
+    ]
+  },
+  "source_sha256": {
+    "00-control/01-governanca/registre-decisions.md": "ae0f944b51e407fcd99048e886625f0be8088bdc0d8af2246b336972a9967690",
+    "documentacio/04-casos-us/UC-006/01-fitxa-funcional-i-tracabilitat.md": "0e6c29c7ec741ad423270d10bc542f407fcb7c5d3e44cefd0cbbaf6a72c12351",
+    "documentacio/04-casos-us/UC-006/15-auditoria-implementacio-2026-10-27.md": "20f63b63e2526f5b688972e7c53791ad69e9105fe0c23858e14f888c4e6ba59b",
+    "documentacio/04-casos-us/UC-006/README.md": "1b8336514e043f013545c25196edf073308d710cb1cd3584ba28a77964fa5b33",
+    "sif/src/Service/EnrollmentCancellationExecutionService.php": "a78aac3b326a28c8299210d6b2470d1e4c0a15fe64b97c91093b3c6446fbddef",
+    "sif/src/Service/EnrollmentCancellationFinalizeService.php": "7dd5607d96671b887766215e706bd03a3f04a0717bf13ba0de6a96ca581d3199",
+    "sif/tests/Integration/CompositePaymentAuditTest.php": "f069de7faad85e6a035587c498d0f92d5e1f2b3ed071055dd940a01d794d1158",
+    "sif/tests/Integration/EnrollmentCancellationFinalizeServiceTest.php": "ff8b8fffe4eea29959b2213c6e584f90cc8f0f0a0030c2ac384bdb2b754ba68e",
+    "sif/tests/README.md": "81922a1d8a63f47b767b3612164af432fa188d41d07f471ccb027b6093815fa3",
+    "sif/tests/Unit/EnrollmentCancellationExecutionReplayTest.php": "f4d5c980b26e36c01a9c2d3818b1950be969f6a9f7c8a73c7a610d9d319398e6",
+    "sif/tests/Unit/GroupSchoolDebtReadServiceBoundaryTest.php": "6ddf9b1a71fe64dbfb0392c02c5e292a3a3e0afd4389dfaaa436b6c3c9f3009c",
+    "sif/tests/Unit/GroupSchoolPayerTakeoverGuardTest.php": "684c7193933871f177dffe0357ca6a289cf0740916a8147e2ba2ab8b4bfc3b9c",
+    "sif/tests/run-uc006-cancellation-replay-no-db.php": "e874b047b201b381dc979e079dbf8854b0c29ace390c3020f13f8340c8b42837",
+    "sif/tests/run-uc006-tests.php": "20670eb90c2a5ddd2d126283cb69c5152e322e1ec48b41d4feb226e179e24acf"
+  }
+}

@@ -1,0 +1,57 @@
+[
+  {
+    "source": "codi-drive/intranet-actual/alumnes-usoc-financament.php",
+    "source_sha256": "ad895c7ba54136043b0449911db0754b6b8fa11cf91f60609b1698c6a828c6ad",
+    "target": "intranet/alumnes-usoc-financament.php",
+    "target_sha256": "f7506d206164dd1ce8a02b4fd7f6a999c858d12948394ea6032f31d146a65036",
+    "status": "adapted_locally",
+    "action": "selective_promotion",
+    "priority": "UC-013 financing channel",
+    "dependencies": "See 2026-10-26-continuacio-financament-intranet.md",
+    "evidence": "../../05-proves-i-evidencies/uc013-2026-10-26/resultats-desbloqueig-execucio.json"
+  },
+  {
+    "source": "codi-drive/intranet-actual/js/alumnes-usoc-financament.js",
+    "source_sha256": "0f699b992d3848fe1932d40e78a50cfe3dbc456d9c23071888796ac971d6a75f",
+    "target": "intranet/js/alumnes-usoc-financament.js",
+    "target_sha256": "78b0dff9a36d0262f9b6e4f2b128cfc77b88d61279f0d8f1e82978924710d7bb",
+    "status": "adapted_locally",
+    "action": "selective_promotion",
+    "priority": "UC-013 financing channel",
+    "dependencies": "See 2026-10-26-continuacio-financament-intranet.md",
+    "evidence": "../../05-proves-i-evidencies/uc013-2026-10-26/resultats-desbloqueig-execucio.json"
+  },
+  {
+    "source": "codi-drive/intranet-actual/js/alumnes-mostrar-alumne-usoc.js",
+    "source_sha256": "fc4c2acabd70e163bdc71c5ed8fae3eb0078fb481d606f8296694346fced1176",
+    "target": "intranet/js/alumnes-mostrar-alumne-usoc.js",
+    "target_sha256": "575ccd8c2df0ec93159e0cbbc560b89ff97113f563d82aa1d8f36b0c3cd5dfa3",
+    "status": "adapted_locally",
+    "action": "selective_promotion",
+    "priority": "UC-013 financing channel",
+    "dependencies": "See 2026-10-26-continuacio-financament-intranet.md",
+    "evidence": "../../05-proves-i-evidencies/uc013-2026-10-26/resultats-desbloqueig-execucio.json"
+  },
+  {
+    "source": "codi-drive/intranet-actual/ajax/alumnes/usocFinancament.php",
+    "source_sha256": "f72d17aaef42507f84b7b8ccfc59c831506573a20ce1966fd66d51d7cf0464b0",
+    "target": "intranet/ajax/alumnes/usocFinancament.php",
+    "target_sha256": "29753fd8acb4f3bd58e38ec0a2cbb34c5a7b154a7a2f855feca9b267d33ff847",
+    "status": "adapted_locally",
+    "action": "selective_promotion",
+    "priority": "UC-013 financing channel",
+    "dependencies": "See 2026-10-26-continuacio-financament-intranet.md",
+    "evidence": "../../05-proves-i-evidencies/uc013-2026-10-26/resultats-desbloqueig-execucio.json"
+  },
+  {
+    "source": "codi-drive/intranet-actual/ajax/alumnes/sifUsoc.php",
+    "source_sha256": "d47fbcf19716f29abea1ad473350ddfdc42fc6d854d4715f35aedd763038a101",
+    "target": "intranet/ajax/alumnes/sifUsoc.php",
+    "target_sha256": "9e817598980d30495aa0536ea4c6434bed4f59e6593ae46d129b15b0ca4e07e7",
+    "status": "adapted_locally",
+    "action": "selective_promotion",
+    "priority": "UC-013 financing channel",
+    "dependencies": "See 2026-10-26-continuacio-financament-intranet.md",
+    "evidence": "../../05-proves-i-evidencies/uc013-2026-10-26/resultats-desbloqueig-execucio.json"
+  }
+]

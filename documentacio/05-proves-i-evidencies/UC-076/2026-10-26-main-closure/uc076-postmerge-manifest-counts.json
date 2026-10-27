@@ -1,0 +1,11 @@
+{
+  "counts": {
+    "sifFiles": 1194,
+    "webFiles": 128,
+    "webRuntimeFiles": 690
+  },
+  "critical": 967,
+  "bindings": 190,
+  "release_sources": 2012,
+  "adaptations": 25
+}

@@ -1,0 +1,180 @@
+name: UC-080 signed document access and durable audit (offline)
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/uc080-document-access.yml'
+      - 'sif/src/Repository/FiscalDocumentAccessRepository.php'
+      - 'sif/src/Repository/InternalApiRequestRepository.php'
+      - 'sif/src/Repository/SifAuditEventRepository.php'
+      - 'sif/src/Repository/DocumentAccessRepository.php'
+      - 'sif/src/Repository/InvoiceReadRepository.php'
+      - 'sif/src/Service/InvoiceDocumentAccessService.php'
+      - 'sif/src/Service/ResolvedDocumentAuthorizationPolicy.php'
+      - 'sif/src/Service/ExternalDocumentGrantPolicy.php'
+      - 'sif/src/Service/ExternalDocumentAccessService.php'
+      - 'sif/src/Service/ExternalDocumentGrantIssuer.php'
+      - 'sif/src/Service/ExternalDocumentPrincipalResolver.php'
+      - 'sif/src/Service/ExternalDocumentGrantAdministrationService.php'
+      - 'sif/public/api/documents/external-download.php'
+      - 'sif/public/api/documents/external-admin.php'
+      - 'intranet-alumne/inc/CampusFiscalDocumentClient.php'
+      - 'intranet-alumne/ajax/documents/download.php'
+      - 'intranet-alumne/meus-documents.php'
+      - 'intranet-alumne/tests/run-uc080-*.php'
+      - 'web/inc/PrismaPayUrls.php'
+      - 'sif/config/load-runtime-secrets.php'
+      - 'sif/src/Repository/ExternalDocumentGrantRepository.php'
+      - 'sif/database/migrations/2026_10_27_000080_external_fiscal_document_grants.sql'
+      - 'sif/src/Service/PrivateDocumentStore.php'
+      - 'sif/src/Service/InternalApiAuthenticator.php'
+      - 'sif/public/api/documents/download.php'
+      - 'intranet/ajax/alumnes/sifDocument.php'
+      - 'intranet/SifInternalDocumentClient.php'
+      - 'intranet/js/alumnes-factura.js'
+      - 'intranet/tests/uc080-*.cjs'
+      - 'intranet/tests/run-uc080-*.php'
+      - 'sif/tests/run-uc080-*.php'
+      - 'documentacio/04-casos-us/UC-080/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  document-access-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the actual PR commit
+        uses: actions/checkout@v4
+      - name: PHP 8.4 with SQLite for existing integration regression
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_sqlite
+          coverage: none
+      - name: Check PHP syntax on exact checkout
+        run: |
+          php -l sif/src/Repository/FiscalDocumentAccessRepository.php
+          php -l sif/src/Repository/DocumentAccessRepository.php
+          php -l sif/src/Repository/InternalApiRequestRepository.php
+          php -l sif/src/Service/InternalApiAuthenticator.php
+          php -l sif/src/Service/InternalInvoiceScopeResolver.php
+          php -l sif/src/Service/InvoiceDocumentAccessService.php
+          php -l sif/src/Service/ExternalDocumentGrantPolicy.php
+          php -l sif/src/Service/ExternalDocumentAccessService.php
+          php -l sif/src/Service/ExternalDocumentGrantIssuer.php
+          php -l sif/src/Service/ExternalDocumentPrincipalResolver.php
+          php -l sif/src/Service/ExternalDocumentGrantAdministrationService.php
+          php -l sif/public/api/documents/external-download.php
+          php -l sif/public/api/documents/external-admin.php
+          php -l intranet-alumne/inc/CampusFiscalDocumentClient.php
+          php -l intranet-alumne/ajax/documents/download.php
+          php -l intranet-alumne/meus-documents.php
+          php -l intranet-alumne/tests/run-uc080-fiscal-document-client-boundary-no-network.php
+          php -l sif/tests/run-uc080-external-boundaries-http-no-db.php
+          php -l sif/tests/run-uc080-external-principal-resolver-no-db.php
+          php -l sif/tests/run-uc080-external-grant-administration-no-db.php
+          php -l sif/tests/run-uc080-external-grant-issuer-no-db.php
+          php -l sif/src/Repository/ExternalDocumentGrantRepository.php
+          php -l sif/tests/run-uc080-external-document-grant-policy-no-db.php
+          php -l sif/tests/run-uc080-external-document-grant-repository-no-db.php
+          php -l sif/public/api/documents/download.php
+          php -l sif/tests/run-uc080-document-access-no-db.php
+          php -l sif/tests/run-uc080-pdf-signature-no-db.php
+          php -l sif/tests/run-uc080-hmac-claim-no-db.php
+          php -l sif/tests/run-uc080-real-hmac-no-db.php
+          php -l sif/tests/run-uc080-sif-audit-writer-no-db.php
+          php -l sif/tests/run-uc080-signed-denial-http-no-db.php
+          php -l sif/tests/run-uc080-http-errors-no-db.php
+          php -l sif/tests/run-uc080-unresolved-attempt-http-no-db.php
+          php -l sif/src/Repository/SifAuditEventRepository.php
+          php -l intranet/ajax/alumnes/sifDocument.php
+          php -l intranet/SifInternalDocumentClient.php
+          php -l intranet/tests/run-uc080-pdf-proxy-http-no-db.php
+          php -l intranet/tests/run-uc080-signed-client-header-hygiene-no-db.php
+      - name: Shared audit event writer rejects silent SQL failures (no DB)
+        run: php sif/tests/run-uc080-sif-audit-writer-no-db.php
+      - name: Signed request replay is always claimed (no DB)
+        run: php sif/tests/run-uc080-hmac-claim-no-db.php
+      - name: Actual HMAC authenticator signs body, actor, roles and path (fake PDO only)
+        run: php sif/tests/run-uc080-real-hmac-no-db.php
+      - name: Access/denial audit is durable before bytes (no DB)
+        run: php sif/tests/run-uc080-document-access-no-db.php
+      - name: Recipient PDF metadata must match actual verified PDF bytes (no DB)
+        run: php sif/tests/run-uc080-pdf-signature-no-db.php
+      - name: Document endpoint redacts internal failures (synthetic config, no DB)
+        run: php sif/tests/run-uc080-http-errors-no-db.php
+      - name: Unresolved document access uses existing audit journal (loopback, fake PDO)
+        run: php sif/tests/run-uc080-unresolved-attempt-http-no-db.php
+      - name: Signed HTTP HMAC, scope and transversal audit (127.0.0.1 and fake PDO)
+        run: php sif/tests/run-uc080-signed-denial-http-no-db.php
+      - name: Existing UC-036 Intranet disabled document gates (no DB)
+        run: php intranet/tests/run-uc036-document-disabled-gates-pure.php
+      - name: Real Intranet OFF HTTP routes remain safe
+        run: php intranet/tests/run-uc036-entrypoints-http-offline.php
+      - name: Intranet recipient PDF proxy over local HTTP (synthetic PAY)
+        run: php intranet/tests/run-uc080-pdf-proxy-http-no-db.php
+      - name: Signed client rejects injected headers and malformed roles (no network)
+        run: php intranet/tests/run-uc080-signed-client-header-hygiene-no-db.php
+      - name: Existing invoice document action (Node DOM-free)
+        run: node intranet/tests/uc036-document-download-ui.test.cjs
+      - name: Only published PDF appears downloadable, signed client Accept=PDF
+        run: node intranet/tests/uc080-pdf-download-ui.test.cjs
+      - name: Release manifest contains every required UC-080 production boundary
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('sif/config/pay-domain-deployment.json', 'utf8'));
+          if (!Array.isArray(manifest.sifFiles)) throw new Error('Missing PAY SIF file allowlist');
+          for (const path of [
+            'public/api/documents/download.php',
+            'src/Repository/FiscalDocumentAccessRepository.php',
+            'src/Repository/InternalApiRequestRepository.php',
+            'src/Repository/SifAuditEventRepository.php',
+            'src/Repository/DocumentAccessRepository.php',
+            'src/Repository/InvoiceReadRepository.php',
+            'src/Service/InvoiceDocumentAccessService.php',
+            'src/Service/InternalApiAuthenticator.php',
+            'src/Service/PrivateDocumentStore.php',
+            'src/Service/ResolvedDocumentAuthorizationPolicy.php'
+          ]) {
+            if (!manifest.sifFiles.includes(path)) throw new Error('Missing PAY document boundary: ' + path);
+          }
+          NODE
+      - name: External grants strictly require fresh verified identity and live representation
+        run: php sif/tests/run-uc080-external-document-grant-policy-no-db.php
+      - name: External grant tokens are hashed, scoped and revocable (fake PDO)
+        run: php sif/tests/run-uc080-external-document-grant-repository-no-db.php
+      - name: External grant issuance defaults OFF and commits with audit atomically
+        run: php sif/tests/run-uc080-external-grant-issuer-no-db.php
+      - name: UC-080 external release manifest is complete
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const m = JSON.parse(fs.readFileSync('sif/config/pay-domain-deployment.json', 'utf8'));
+          for (const p of [
+            'src/Service/ExternalDocumentAccessService.php',
+            'src/Service/ExternalDocumentGrantPolicy.php',
+            'src/Service/ExternalDocumentGrantIssuer.php',
+            'src/Repository/ExternalDocumentGrantRepository.php',
+            'database/migrations/2026_10_27_000080_external_fiscal_document_grants.sql',
+          ]) if (!m.sifFiles.includes(p)) throw Error('UC-080 absent: '+p);
+          NODE
+      - name: Verified Moodle account requires current fiscal identity and representation
+        run: php sif/tests/run-uc080-external-principal-resolver-no-db.php
+      - name: External PDF and grant-admin endpoints deny requests while feature flags are OFF
+        run: |
+          for path in sif/public/api/documents/external-download.php sif/public/api/documents/external-admin.php intranet-alumne/ajax/documents/download.php intranet-alumne/meus-documents.php; do
+            output=$(env -u SIF_UC080_EXTERNAL_ENABLED -u SIF_UC080_GRANT_ADMIN_ENABLED php "$path" 2>&1)
+            case "$output" in *unavailable*|*disponible*) ;; *) echo "Gate missing for $path"; exit 1;; esac
+          done
+      - name: Fiscal identity approval and grant revocation preserve atomic audit
+        run: php sif/tests/run-uc080-external-grant-administration-no-db.php
+      - name: External endpoints load private flags, preserve signed audit and classify errors
+        run: php sif/tests/run-uc080-external-boundaries-http-no-db.php
+      - name: Campus document client stays on the same PAY environment before transport
+        run: php intranet-alumne/tests/run-uc080-fiscal-document-client-boundary-no-network.php
+      - name: Existing ACL, custody and journal regression (synthetic SQLite only)
+        run: php sif/tests/run-uc036-document-access-sqlite.php

@@ -51,7 +51,14 @@ final class ManualCourseReceiptMailComposer
                 throw SifException::conflict('Manual notice changed since SIF commitment');
             }
         }
-        if ($storedPayload !== $plan['payload']) {
+        // JSON object member order is not part of receipt identity. Native
+        // JSON storage may return keys in a different order from insertion.
+        // This payload is a flat schema: sort keys only, then retain strict
+        // PHP value/type equality. Missing, extra or altered fields still fail.
+        $expectedPayload = $plan['payload'];
+        ksort($storedPayload, SORT_STRING);
+        ksort($expectedPayload, SORT_STRING);
+        if ($storedPayload !== $expectedPayload) {
             throw SifException::conflict('Manual notice receipt amounts or enrollment changed');
         }
 

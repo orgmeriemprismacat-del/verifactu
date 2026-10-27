@@ -1,0 +1,118 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-17",
+  "scope": "Fail-closed TIPUS_ASSIGNACIO=INVOICE_PAYMENT for SIF PACK readonly status",
+  "git_repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "feat/uc015-pack-verified-return-status-20261016",
+  "tested_candidate_parent_sha": "a7ef6ebf0df86221953715f6811a4994e03041eb",
+  "main_reference_sha": "40a7c5cfae8b277d2aa4dbe923025b81388d72bb",
+  "runtime": {
+    "php": "8.4.24 CLI",
+    "node": "22.16.0",
+    "mysql": "NOT_EXECUTED",
+    "redsys": "NOT_EXECUTED"
+  },
+  "exact_verified_blobs": {
+    "sif/src/Service/PackReturnReceiptStatusPolicy.php": "da567ea83bddd50f224eae1dc14e48f24073f013",
+    "sif/src/Service/RedsysPackPaymentStatusService.php": "ccf99c0c0caad66b2fc33a89cfd1467aa471ad05",
+    "sif/scripts/check-uc015-pack-release.cjs": "0f479d92be73510bb4b4c9817c20115686de7329",
+    "sif/tests/run-uc015-pack-release-no-db.cjs": "2257751d79987875cb4c09176270c7445a2423ed"
+  },
+  "executions": [
+    {
+      "description": "php -l on both exact production PHP classes",
+      "assertions": "2/2",
+      "status": "PASS",
+      "kind": "native syntax",
+      "verified_by": "git hash-object before execution"
+    },
+    {
+      "description": "Standalone PHP probe executing exact PackReturnReceiptStatusPolicy class with synthetic arrays",
+      "assertions": "20/20",
+      "status": "PASS",
+      "kind": "native PHP policy, isolated probe not the repository test runner",
+      "local_harness_sha256": "d5e9404cb5bce0ac190d3e3a47d57be7c215ba91ba776624acedd182e57c0036",
+      "cases": [
+        "2 F1 valid",
+        "1 F1 valid",
+        "non-INVOICE_PAYMENT",
+        "missing/empty/modified type",
+        "PENDING",
+        "PROCESSING",
+        "RETRY",
+        "INCIDENT",
+        "cancelled/late callback",
+        "bank rejection",
+        "bad amounts",
+        "duplicate CHARGE",
+        "bad currency/intent",
+        "no fund lots"
+      ]
+    },
+    {
+      "description": "Standalone PHP probe executing exact RedsysPackPaymentStatusService + policy with fake PDO and fake repositories",
+      "assertions": "10/10",
+      "status": "PASS",
+      "kind": "native PHP service with fake SELECT transport, not a real MySQL connection",
+      "local_harness_sha256": "41d19fca2ebb8cf400ca95f6741c6df5694085a92103a29df7e761668ef76568",
+      "cases": [
+        "2 F1 valid",
+        "3 SELECTs only",
+        "query pa.TIPUS_ASSIGNACIO",
+        "no mutating SQL",
+        "wrong/missing type to REVIEW",
+        "PENDING",
+        "INCIDENT",
+        "foreign UUID_INTENT denied"
+      ]
+    },
+    {
+      "description": "node sif/tests/run-uc015-pack-release-no-db.cjs (exact repository runner and checker blobs)",
+      "assertions": "15/15",
+      "status": "PASS",
+      "kind": "native Node pure contract, no actual manifests"
+    },
+    {
+      "description": "node --check exact repository release checker and runner",
+      "assertions": "2/2",
+      "status": "PASS",
+      "kind": "native JS syntax"
+    }
+  ],
+  "repo_test_runners_not_executed_on_complete_checkout": [
+    "php sif/tests/run-uc015-pack-return-no-db.php",
+    "php sif/tests/run-uc015-pack-status-service-no-db.php",
+    "php web/tests/uc015_pack_return_offline_test.php",
+    "node web/tests/uc015_pack_return_browser_test.cjs"
+  ],
+  "release_manifest_static_comparison": {
+    "main_manifest_sha": "ed6511e40884ec3a30455ffbce048158e8d9900f",
+    "main_manifest_sifFiles_count": 891,
+    "draft_976_manifest_sha": "7834898f0cffdb6eb969fd3b375addb4180ac0e6",
+    "draft_976_manifest_sifFiles_count": 879,
+    "missing_sif_paths": [
+      "public/api/redsys/pack-status.php",
+      "src/Service/PackReturnReceiptStatusPolicy.php",
+      "src/Service/RedsysPackPaymentStatusService.php"
+    ],
+    "pay_manifest_sha": "bc4519191670a4f3042fd9eb83e1976e7b57c187",
+    "pay_manifest_entry_count": 77,
+    "pay_required_entries_missing": [],
+    "result": "NO_GO_MISSING_RELEASE_PATHS",
+    "native_full_repo_builder": "NOT_EXECUTED",
+    "strict_gate_on_actual_full_manifest": "NOT_EXECUTED",
+    "owner": "PR #976 / SIF deployment manifest; no competing edit"
+  },
+  "not_executed": [
+    "GitHub Actions on final branch head",
+    "MySQL8 two connections and locks",
+    "Redsys bank/callback/real queue",
+    "WEB-PAY-SIF HTTP/cookie end-to-end",
+    "SMTP/outbox delivery",
+    "fact_rels real data",
+    "AEAT/PDF/QR",
+    "PRE/PROD/FTP/release"
+  ],
+  "status": "UC_PARTIAL_NO_GO",
+  "note": "Historical passed assertions from other SHAs not added to counts; no merge, secrets, DDL, deploy, flag activation or actual payments."
+}

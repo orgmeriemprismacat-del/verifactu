@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require dirname(__DIR__) . '/src/Exception/SifException.php';
+require dirname(__DIR__) . '/src/autoload.php';
+require_once dirname(__DIR__) . '/src/Exception/SifException.php';
 require dirname(__DIR__) . '/src/Domain/DecimalAmount.php';
 require dirname(__DIR__) . '/src/Service/DiscountEvidenceCommercialProjectionPolicy.php';
 require dirname(__DIR__) . '/src/Service/DiscountEvidenceCommercialProjectionService.php';
@@ -28,7 +29,11 @@ class Uc116ProjectStmt extends PDOStatement {
         $p=$params??[];$s=$this->db->state;$q=$this->sql;$this->rows=[];$this->affected=0;
         if($this->db->which==='sif') {
             if(str_contains($q,'FROM discount_evidence_work w')) {
-                $this->rows=[['REQUEST_ID'=>$p[0],'WORK_STATUS'=>$s['validation'],
+                $review=json_encode(['actor'=>'secretary','validation'=>'validation-1','operation'=>'operation-1',
+                    'subject'=>'legacy-dni-sha256:'.hash('sha256','AB2341'),'decision'=>$this->db->reject?'REJECTED':'APPROVED',
+                    'content_hash'=>str_repeat('a',64)],JSON_THROW_ON_ERROR);
+                $this->rows=[['PAYLOAD_JSON'=>$review,'PAYLOAD_HASH'=>hash('sha256',$review),
+                    'REQUEST_ID'=>$p[0],'WORK_STATUS'=>$s['validation'],
                     'UUID_VALIDATION'=>'validation-1','UUID_EVIDENCE'=>'evidence-1','UUID_OPERATION'=>'operation-1',
                     'DISCOUNT_TYPE'=>'5','SUBJECT_PARTY_KEY'=>'legacy-dni-sha256:'.hash('sha256','AB2341'),
                     'DECISION'=>$this->db->reject?'REJECTED':'APPROVED','VALIDATED_AT'=>'2026-10-17 12:00:00',
@@ -38,7 +43,7 @@ class Uc116ProjectStmt extends PDOStatement {
             } elseif(str_contains($q,'FROM commercial_operation_party')) {
                 $this->rows=[['PARTY_KEY'=>'legacy-dni-sha256:'.hash('sha256','AB2341')]];
             } elseif(str_contains($q,'FROM discount_evidence WHERE')) {
-                $this->rows=$s['proof']?[['UUID_EVIDENCE'=>'evidence-1']]:[];
+                $this->rows=$s['proof']?[['UUID_EVIDENCE'=>'evidence-1','ACCESS_CLASSIFICATION'=>'RESTRICTED','CONTENT_HASH'=>str_repeat('a',64),'STORAGE_STATUS'=>'READY','DELETED_AT'=>null]]:[];
             } elseif(str_contains($q,'FROM redsys_payment_intent')||str_contains($q,'FROM factura_linia')||str_contains($q,'FROM commercial_operation WHERE')) {
                 $this->rows=$s['economic']?[['UUID_OPERATION'=>'economic']]:[];
             } elseif(str_starts_with($q,'UPDATE discount_evidence_work')) {
@@ -85,8 +90,8 @@ foreach([false,true] as $denied){foreach([false,true] as $eligible){
     $result=$worker->project($sif,$web,'UC116:REQUEST-123456',true);
     check($result['applied']===true,'apply true');
     check($web->state['journal']!==null,'WEB journal durable');
-    check($sif->state['validation']===($denied?'AWAITING_RECONFIRMATION':'PROJECTED'),'SIF acknowledged');
-    check($web->state['web_status']===($denied?0:1),'denial remains blocked');
+    check($sif->state['validation']==='PROJECTED','SIF acknowledged');
+    check($web->state['web_status']===1,'both decisions are projected without student acceptance');
     check($result['target_type']===($denied?($eligible?1:0):5),'target category');
     check($result['target_amount']===($denied?($eligible?'82.00':'100.00'):'74.00'),'target money');
 }}

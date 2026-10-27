@@ -11,6 +11,36 @@ use Prisma\Sif\Tests\Support\TestDatabase;
 
 final class UsocCourseChangeLegacyHandoffServiceTest
 {
+    // UC087 additions PREPARED ONLY in #1307; no native/DB execution here.
+    public function testTypedClassificationMismatchDoesNotAdvanceTheHandoff(): void
+    {
+        [$db,$repository,$requestId]=$this->checkpoint();
+        $web=$this->legacy('C','0.00','2026-10-03 15:00:00');
+        $web->exec('ALTER TABLE inscripcions ADD TIPUS_DOCUMENT VARCHAR(24) NULL, ADD PAIS_EMISSOR_DOCUMENT CHAR(2) NULL');
+        $web->exec("UPDATE inscripcions SET TIPUS_DOCUMENT='PASSAPORT',PAIS_EMISSOR_DOCUMENT='FR'");
+        $web->exec("UPDATE inscripcions SET PAIS_EMISSOR_DOCUMENT='DE' WHERE ID=1880");
+        Assert::throws(SifException::class,fn()=>(new UsocCourseChangeLegacyHandoffService($repository))->confirm($db,$web,$requestId,'secretaria-test'),409);
+        $stored=$repository->findByRequestId($db,$requestId);
+        Assert::same('REQUESTED',$stored['STATE']);
+        Assert::same('DESTINATION_RESERVED',json_decode((string)$stored['RESULT_JSON'],true)['phase']);
+    }
+
+    public function testTypedHandoffFreezesClassificationWithoutChangingHistoricalCheckpoints(): void
+    {
+        [$db,$repository,$requestId]=$this->checkpoint();
+        $web=$this->legacy('C','0.00','2026-10-03 15:00:00');
+        $web->exec('ALTER TABLE inscripcions ADD TIPUS_DOCUMENT VARCHAR(24) NULL, ADD PAIS_EMISSOR_DOCUMENT CHAR(2) NULL');
+        $web->exec("UPDATE inscripcions SET TIPUS_DOCUMENT='PASSAPORT',PAIS_EMISSOR_DOCUMENT='FR'");
+        $service=new UsocCourseChangeLegacyHandoffService($repository);
+        Assert::same(true,$service->confirm($db,$web,$requestId,'secretaria-test')['completed']);
+        $stored=$repository->findByRequestId($db,$requestId);
+        $document=json_decode((string)$stored['RESULT_JSON'],true)['academic_document'];
+        Assert::same('PASSAPORT',$document['type']); Assert::same('FR',$document['country']);
+        $web->exec("UPDATE inscripcions SET PAIS_EMISSOR_DOCUMENT='DE'");
+        Assert::throws(SifException::class,fn()=>$service->confirm($db,$web,$requestId,'secretaria-test'),409);
+        Assert::same($stored['RESULT_JSON'],$repository->findByRequestId($db,$requestId)['RESULT_JSON']);
+    }
+
     public function testPendingLegacySourceKeepsExecutionReadyWithoutApplyingEffects(): void
     {
         [$db, $repository, $requestId] = $this->checkpoint();
@@ -138,7 +168,7 @@ final class UsocCourseChangeLegacyHandoffServiceTest
     {
         [$db, $repository, $requestId] = $this->checkpoint();
         $legacy = $this->legacy('C', '0.00', '2026-10-03 15:00:00');
-        $legacy->rows[1880]['A_PAGAR'] = '96.00';
+        $legacy->exec('UPDATE inscripcions SET A_PAGAR=16 WHERE ID=1880');
 
         Assert::throws(
             SifException::class,
@@ -161,9 +191,39 @@ final class UsocCourseChangeLegacyHandoffServiceTest
         Assert::same(false, $payload['legacy_handoff_completed']);
     }
 
+    public function testMismatchedPayerIdentityOrFinancingModelRequiresReview(): void
+    {
+        foreach (["UPDATE inscripcions SET DNI='99999999R' WHERE ID=1880",
+                  "UPDATE inscripcions SET USOC_PAYMENT_MODEL='AFFILIATE_DISCOUNT' WHERE ID=1880"] as $sql) {
+            [$db,$repository,$requestId]=$this->checkpoint();
+            $web=$this->legacy('C','0.00','2026-10-03 15:00:00'); $web->exec($sql);
+            Assert::throws(SifException::class,fn()=> (new UsocCourseChangeLegacyHandoffService($repository))->confirm($db,$web,$requestId,'secretaria-test'),409);
+            $stored=$repository->findByRequestId($db,$requestId);
+            Assert::same('REVIEW_REQUIRED',$stored['STATE']); Assert::same('LEGACY_USOC_PAYER_IDENTITY_MISMATCH',$stored['REVIEW_REASON']);
+        }
+    }
+    public function testAlteredDestinationQuoteRequiresReview(): void
+    {
+        [$db,$repository,$requestId]=$this->checkpoint();
+        $web=$this->legacy('C','0.00','2026-10-03 15:00:00');
+        $web->exec('UPDATE usoc_enrollment_contract_quote SET ENTITY_AMOUNT=91 WHERE ID_INSC=1880');
+        Assert::throws(SifException::class,fn()=> (new UsocCourseChangeLegacyHandoffService($repository))->confirm($db,$web,$requestId,'secretaria-test'),409);
+        $stored=$repository->findByRequestId($db,$requestId);
+        Assert::same('REVIEW_REQUIRED',$stored['STATE']); Assert::same('LEGACY_DESTINATION_CONTRACT_QUOTE_MISMATCH',$stored['REVIEW_REASON']);
+    }
+    public function testAnotherActorCannotConfirmOwnedPreparation(): void
+    {
+        [$db,$repository,$requestId]=$this->checkpoint();
+        $web=$this->legacy('C','0.00','2026-10-03 15:00:00');
+        Assert::throws(SifException::class,fn()=> (new UsocCourseChangeLegacyHandoffService($repository))->confirm($db,$web,$requestId,'another-actor'),409);
+        Assert::same('REQUESTED',$repository->findByRequestId($db,$requestId)['STATE']);
+    }
+
     private function checkpoint(): array
     {
         $db = TestDatabase::fresh();
+        $invoice=IssueInvoiceTest::serviceFor($db)->issueInvoice(\Prisma\Sif\Tests\Support\Fixtures::invoicePayload());
+        (new \Prisma\Sif\Repository\UsocFinancingCaseRepository(new UuidGenerator()))->recordStudentInvoice($db,880,980,$invoice['uuid_factura'],'10.00','90.00','handoff-test');
         $repository = new UsocLifecycleExecutionRepository(new UuidGenerator());
         $requestId = 'uc013-course-change-880-handoff';
 
@@ -175,15 +235,16 @@ final class UsocCourseChangeLegacyHandoffServiceTest
                 'kind' => 'COURSE',
                 'title' => 'Curs B',
                 'price_id' => 77,
-                'target_standard_course_amount' => '120.00',
-                'target_student_course_amount' => '90.00',
+                'contract_quote'=>['base_amount'=>'120.00','discount_amount'=>'20.00','contract_amount'=>'100.00','student_amount'=>'10.00','entity_amount'=>'90.00','contract_ref'=>'synthetic-target','approval_ref'=>'descomptes:77|synthetic-approved'],
+                'target_standard_course_amount' => '100.00',
+                'target_student_course_amount' => '10.00',
                 'management_fee' => '5.00',
             ],
         ];
         $plan = [
             'target' => [
-                'target_student_total' => '95.00',
-                'target_entity_total' => '30.00',
+                'target_student_total' => '15.00',
+                'target_entity_total' => '90.00',
             ],
         ];
 
@@ -211,7 +272,7 @@ final class UsocCourseChangeLegacyHandoffServiceTest
                     'source_idpag' => 980,
                     'destination_idpag' => 1980,
                     'reservation_marker' => 'SIF-USOC-CC:' . str_repeat('a', 32),
-                    'target_student_total' => '95.00',
+                    'target_student_total' => '15.00',
                     'effects_applied' => false,
                     'source_closed' => false,
                 ]
@@ -227,80 +288,17 @@ final class UsocCourseChangeLegacyHandoffServiceTest
         return [$db, $repository, $requestId];
     }
 
-    private function legacy(
-        string $sourceStatus,
-        string $sourcePayment,
-        ?string $closedAt,
-        ?bool $academicComplete = null
-    ): UsocCourseChangeLegacyHandoffFakePdo {
-        $academicComplete ??= $sourceStatus === 'C';
-        $destinationObservations =
-            'Canvi de curs [SIF-USOC-CC:' . str_repeat('a', 32) . ']';
-        if ($academicComplete) {
-            $destinationObservations .=
-                ' [SIF_USOC_CC_ACADEMIC_COMPLETE:' . str_repeat('a', 32) . ']';
-        }
-        return new UsocCourseChangeLegacyHandoffFakePdo([
-            880 => [
-                'ID' => 880,
-                'IDPAG' => 980,
-                'TIPUS_DESC' => 4,
-                'VALID_DESC' => 1,
-                'INSC CURS' => $sourceStatus,
-                'PAGAMENT' => $sourcePayment,
-                'DATA_BAIXA' => $closedAt,
-            ],
-            1880 => [
-                'ID' => 1880,
-                'IDPAG' => 1980,
-                'ANY' => 2027,
-                'MES' => '01',
-                'CURS' => 'CURS-B',
-                'A_PAGAR' => '95.00',
-                'PAGAMENT' => '0.00',
-                'TIPUS_DESC' => 4,
-                'VALID_DESC' => 1,
-                'INSC CURS' => '0',
-                'OBSERVACIONS' => $destinationObservations,
-            ],
-        ]);
-    }
-}
-
-final class UsocCourseChangeLegacyHandoffFakePdo extends \PDO
-{
-    public function __construct(public array $rows)
+    private function legacy(string $sourceStatus,string $sourcePayment,?string $closedAt,?bool $academicComplete=null): \PDO
     {
-    }
-
-    public function prepare(string $query, array $options = []): \PDOStatement|false
-    {
-        return new UsocCourseChangeLegacyHandoffFakeStatement($this);
-    }
-}
-
-final class UsocCourseChangeLegacyHandoffFakeStatement extends \PDOStatement
-{
-    private array $rows = [];
-
-    public function __construct(
-        private UsocCourseChangeLegacyHandoffFakePdo $db
-    ) {
-    }
-
-    public function execute(?array $params = null): bool
-    {
-        $id = (int) (($params ?? [])[0] ?? 0);
-        $row = $this->db->rows[$id] ?? null;
-        $this->rows = is_array($row) ? [$row] : [];
-
-        return true;
-    }
-
-    public function fetchAll(
-        int $mode = \PDO::FETCH_DEFAULT,
-        mixed ...$args
-    ): array {
-        return $this->rows;
+        $db=\Prisma\Sif\Tests\Support\UsocCheckoutWebFixture::create(TestDatabase::connect());
+        $db->exec('ALTER TABLE inscripcions ADD DATA_BAIXA DATETIME NULL');
+        $stmt=$db->prepare('UPDATE inscripcions SET `INSC CURS`=?,PAGAMENT=?,DATA_BAIXA=? WHERE ID=880');
+        $stmt->execute([$sourceStatus,$sourcePayment,$closedAt]);
+        $marker='Canvi de curs [SIF-USOC-CC:'.str_repeat('a',32).']';
+        if ($academicComplete ?? $sourceStatus==='C') $marker.=' [SIF_USOC_CC_ACADEMIC_COMPLETE:'.str_repeat('a',32).']';
+        $stmt=$db->prepare("INSERT INTO inscripcions(ID,IDPAG,`ANY`,MES,CURS,DNI,TIPUS_DESC,VALID_DESC,`INSC CURS`,A_PAGAR,PAGAMENT,USOC_PAYMENT_MODEL,ENTITAT,OBSERVACIONS)
+            VALUES(1880,1980,2027,'01','CURS-B','12345678Z',4,1,'0',15,0,'ENTITY_FINANCING','USOC',?)"); $stmt->execute([$marker]);
+        $db->exec("INSERT INTO usoc_enrollment_contract_quote VALUES(2,1880,1980,77,2027,'01','CURS-B','synthetic-target','descomptes:77|synthetic-approved','operator','2020-01-01',NULL,120,20,100,10,90)");
+        return $db;
     }
 }

@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\CommercialOperationPartyDocumentCapacityGuard;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CommercialOperationLineRepository;
@@ -79,6 +80,17 @@ final class GroupInvoiceCommercialStager
 
         $operation = $this->operations->findByIdempotencyKey($db, $idempotencyKey, true);
         if ($operation === null) {
+            // Preserve UC-087 main's participant-capacity preflight before creating
+            // a new fiscal commercial operation. This is not a browser-derived scope.
+            $participantDocuments = [];
+            foreach ($items as $item) {
+                if (!is_array($item)) {
+                    throw SifException::validation('Invalid group participant snapshot');
+                }
+                $inscription = $this->requiredArray($item, 'inscription');
+                $participantDocuments[] = trim((string) ($inscription['DNI'] ?? ''));
+            }
+            CommercialOperationPartyDocumentCapacityGuard::assertParticipantsFit($db, $participantDocuments);
             $uuidOperation = $this->uuids->generate();
             try {
                 $this->operations->insert($db, [
@@ -716,44 +728,58 @@ final class GroupInvoiceCommercialStager
 
     private function positiveInt(mixed $value, string $label): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
-            throw SifException::validation('Invalid ' . $label);
+        // Invoice/source and enrollment IDs are literal positive integers.
+        // Converting an overlarge number, float or leading-zero alias would
+        // silently connect a different enrollment to fiscal coverage.
+        if (is_int($value)) {
+            if ($value > 0) return $value;
+        } elseif (is_string($value)
+            && preg_match('/^[1-9][0-9]*$/D', $value) === 1
+            && (string) (int) $value === $value) {
+            return (int) $value;
         }
-
-        return (int) $raw;
+        throw SifException::validation('Invalid ' . $label);
     }
 
     private function money(mixed $value, string $label): string
     {
-        if (!is_numeric($value)) {
+        // Commercial and fiscal money may only be validated in exact cents.
+        // PDO DECIMAL fields are strings; floats would lose source precision.
+        if (!is_string($value) && !is_int($value)) {
             throw SifException::validation('Invalid ' . $label);
         }
-
-        $amount = number_format((float) $value, 2, '.', '');
-        if ((float) $amount < 0) {
+        try {
+            $cents = \Prisma\Sif\Domain\DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException) {
             throw SifException::validation('Invalid ' . $label);
         }
-
-        return $amount;
+        if ($cents < 0) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        return \Prisma\Sif\Domain\DecimalAmount::format($cents);
     }
 
     private function positiveMoney(mixed $value, string $label): string
     {
         $amount = $this->money($value, $label);
-        if ((float) $amount <= 0) {
+        if (\Prisma\Sif\Domain\DecimalAmount::cents($amount) <= 0) {
             throw SifException::validation('Invalid ' . $label);
         }
-
         return $amount;
     }
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        if ((!is_string($left) && !is_int($left))
+            || (!is_string($right) && !is_int($right))) {
+            return false;
+        }
+        try {
+            return \Prisma\Sif\Domain\DecimalAmount::cents($left)
+                === \Prisma\Sif\Domain\DecimalAmount::cents($right);
+        } catch (\InvalidArgumentException) {
+            return false;
+        }
     }
 
     private function canonicalNif(string $nif): string

@@ -1,0 +1,68 @@
+{
+  "schema": "UC091_NATIVE_INTEGRATION_EVIDENCE_V2",
+  "date": "2026-10-27",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "target_pr": 1364,
+  "candidate_parent_before_change": "fcc69c7e0185f66875a79bfdc8b77d8a61212a62",
+  "web_parent_preserved": "8ad37e6e294126876b9a737428d325653d5b95b7",
+  "uc016_selective_source": "3634b9ee42d1c1f75a7198656d843b4af9247d3e",
+  "main_observed_not_modified": "d2c434cc0ec07d2364f9ee13970753c4da95522b",
+  "environment": {
+    "php": "8.4.24",
+    "node": "22.16.0",
+    "checkout": "SELECTIVE_SOURCE_COPY_GIT_BLOB_VERIFIED",
+    "mysql": "NOT_AVAILABLE_NOT_EXECUTED"
+  },
+  "native_results": [
+    {"command":"php sif/tests/run-uc091-two-phase-integration-fake-pdo.php","passed":80,"failed":0,"real":"six UC091 services","doubles":"PDO and fiscal builder"},
+    {"command":"php sif/tests/run-uc091-real-intent-transaction-fake-pdo.php","passed":36,"failed":0,"real":"whole RedsysGroupPaymentIntentService, UC091 services, GroupIntentSnapshotValidator","doubles":"PDO, ledger, billing/recipient collaborators, fiscal builder, DS_ORDER generator and intent repository"},
+    {"command":"php sif/tests/run-uc091-real-builder-bank-boundary-pure.php","passed":55,"failed":0,"real":"LegacyGroupInvoicePayloadBuilder, DecimalAmount, FiscalYearResolver, UC091 services, GroupIntentSnapshotValidator","doubles":"PDO"},
+    {"command":"node sif/tests/uc091_runtime_manifest_pure.cjs","passed":18,"failed":0,"real":"runtime inventory extension"},
+    {"command":"node sif/tests/uc091_real_package_builder_pure.cjs","passed":25,"failed":0,"real":"existing build-pay-dev-overlay.cjs plus inventory extension","doubles":"synthetic runtime inventory/file contents in temporary directory, removed after test"}
+  ],
+  "case_totals": {"php":171,"node":43,"total":214,"failed":0},
+  "native_gate": {
+    "command":"node scripts/uc091-sif-native-gate.cjs --integration-core",
+    "passed_jobs":26,"failed_jobs":0,
+    "includes_php_lint":16,"includes_node_syntax_checks":5,
+    "no_full_checkout_claim":true
+  },
+  "additional_node_syntax":{"file":"scripts/uc118-uc091-native-gate.cjs","result":"PASS"},
+  "baseline_reproductions":{"two_phase":{"passed":49,"failed":31},"actual_intent_producer":{"passed":18,"failed":18}},
+  "full_gate":{"execution":"NOT_RUN_ON_FULL_CHECKOUT","negative_missing_manifest":"exit 1, 0/43 jobs executed; expected fail closed","aggregate_web_gate":"NOT_EXECUTED"},
+  "files_tested": [
+    {"path":"scripts/uc091-sif-native-gate.cjs","git_blob_sha":"c5a29f9b7c2d64f26fd88d7c7c031d6b98ea8c25"},
+    {"path":"scripts/uc118-uc091-native-gate.cjs","git_blob_sha":"dde0ca2a002ebf731b18037112eb8e8f9383b31e"},
+    {"path":"sif/config/uc091-runtime-manifest.cjs","git_blob_sha":"08480beef08b7c39fa33a7ae0d9111fc0c2a59a3"},
+    {"path":"sif/scripts/build-pay-dev-overlay.cjs","git_blob_sha":"0b7c7cf1ce770b82458badaa8aacb9d2d55ff83b"},
+    {"path":"sif/src/Domain/DecimalAmount.php","git_blob_sha":"1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"},
+    {"path":"sif/src/Exception/SifException.php","git_blob_sha":"666b776e462322f5112b52908a178e9a026cc979"},
+    {"path":"sif/src/Repository/Uc091FrozenGroupQuoteReader.php","git_blob_sha":"7cf2521689a85fbcc6a24283f799421907359ce5"},
+    {"path":"sif/src/Service/FiscalYearResolver.php","git_blob_sha":"74970ea0cb520aefefc75c4e6d9ccca82ad98172"},
+    {"path":"sif/src/Service/GroupIntentSnapshotValidator.php","git_blob_sha":"5390e2e34d9f8fb4603d5d314eacc9699d7970df"},
+    {"path":"sif/src/Service/LegacyGroupInvoicePayloadBuilder.php","git_blob_sha":"a26a734f7b48ae92341b2cfeb6129c5b4d8f8449"},
+    {"path":"sif/src/Service/RedsysGroupPaymentIntentService.php","git_blob_sha":"1f2117df39942216fa40c6d133f616726c9dcaae"},
+    {"path":"sif/src/Service/Uc091FrozenGroupQuoteContract.php","git_blob_sha":"1c687ee004200a172031828230f90776b10c3418"},
+    {"path":"sif/src/Service/Uc091FrozenGroupSnapshotEnricher.php","git_blob_sha":"8856ce6faec936f927dde50a141888e470235d4d"},
+    {"path":"sif/src/Service/Uc091GroupCommercialPreflight.php","git_blob_sha":"7dd99d1de6a8c5dfaf1d9439f6190043ad6eb64b"},
+    {"path":"sif/src/Service/Uc091GroupInvoicePayloadVerifier.php","git_blob_sha":"7b4708fc65302052a5b15e472a0b1a3337344d07"},
+    {"path":"sif/src/Service/Uc091GroupLockedPreIntentBoundary.php","git_blob_sha":"09dd8ca0b7fa2346d7c0ad0b5a3a0bc530f1f78c"},
+    {"path":"sif/tests/run-uc091-real-builder-bank-boundary-pure.php","git_blob_sha":"eb654e2c60e5a5ebf2137f54d394b014bf0aefdb"},
+    {"path":"sif/tests/run-uc091-real-intent-transaction-fake-pdo.php","git_blob_sha":"6837ac288310ac6814b7dcfddbda94e2a03e0201"},
+    {"path":"sif/tests/run-uc091-two-phase-integration-fake-pdo.php","git_blob_sha":"bd5e2eaae85f4aea65774fd43785387e8ce58b4d"},
+    {"path":"sif/tests/support/Uc091TwoPhaseFixture.php","git_blob_sha":"586f722b4200b3e7b12a2a23b7d217d0b45839b5"},
+    {"path":"sif/tests/uc091_real_package_builder_pure.cjs","git_blob_sha":"13a5bea08856cf983558f62c1a496b2fbf49fe2e"},
+    {"path":"sif/tests/uc091_runtime_manifest_pure.cjs","git_blob_sha":"bd20d930e2158397a3715a873d7fb438885036c6"}
+  ],
+  "not_executed": [
+    "MySQL8 locking, phantoms, two-session concurrency and real savepoints",
+    "real WEB schema migration/grants and tariff CURS/MES data",
+    "HTTP session, CSRF, HMAC environment and browser E2E",
+    "real SIF ledger and fiscal worker settlement",
+    "SMTP, Redsys sandbox/live, AEAT and hosting",
+    "full repository PHP/Node regression and deployment package",
+    "merge into main, DDL outside test fixtures, deployment or flags"
+  ],
+  "development_scope":"ordinary UC091 single-course WEB group, accepted immutable quote, 3-500 members, one fiscal recipient per payment; current approved fail-closed ambiguity behavior",
+  "release_status":"NO_GO_PENDING_INTEGRATED_ENVIRONMENT_VALIDATION"
+}

@@ -31,16 +31,48 @@ final class RedsysGroupPaymentIntentService
 
     public function create(\PDO $sifDb, \PDO $legacyDb, array $input): array
     {
+        // This legacy entrypoint is GRUP-only. An explicit different source
+        // type must never acquire UC-130 ownership locks or be silently
+        // transformed into a GRUP bank instruction.
+        if (array_key_exists('source_type', $input) && $input['source_type'] !== 'GRUP') {
+            throw SifException::validation('GRUP legacy payment intent requires source_type GRUP');
+        }
+        // Reject an unsupported fiscal selection before UC-130 takes owner
+        // locks or connects to its commercial authority. This validation does
+        // not select a fiscal recipient or bypass the UC-130 ownership gate.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
+        SharedSingleRecipientWorkerBoundary::assertSupported($input, 'GRUP');
+        // Opt-in is checked before UC-130 authorization or SQL, including
+        // rejection of attempted activation in PRE/PROD.
+        $uc091Enabled = Uc091GroupLockedPreIntentBoundary::enabled();
         return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
             $sifDb,
             $legacyDb,
             $input['idpag'] ?? null,
-            fn (): array => $this->createInternal($sifDb, $legacyDb, $input)
+            fn (): array => $this->createInternal($sifDb, $legacyDb, $input, $uc091Enabled)
         );
     }
 
-    private function createInternal(\PDO $sifDb, \PDO $legacyDb, array $input): array
+    /** Separate UC-088 command; legacy group checkout retains its contract. */
+    public function createRecipientScoped(
+        \PDO $sifDb, \PDO $legacyDb, array $input, array $authoritativeSnapshot
+    ): array {
+        if (($input['source_type'] ?? null) !== 'GRUP') {
+            throw SifException::validation('GRUP recipient intent requires source_type GRUP');
+        }
+        return Uc130LegacyCheckoutOwnershipGuard::withLegacyIdpag(
+            $sifDb, $legacyDb, $input['idpag'] ?? null,
+            fn (): array => (new SharedRecipientPaymentIntentService($this->intents))
+                ->create($sifDb, $input, $authoritativeSnapshot)
+        );
+    }
+
+    private function createInternal(\PDO $sifDb, \PDO $legacyDb, array $input, bool $uc091Enabled): array
     {
+        // UC-088: cannot silently turn a selected recipient fraction into
+        // an operation-wide GRUP charge.
+        SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($input);
+        SharedSingleRecipientWorkerBoundary::assertSupported($input, 'GRUP');
         $idpag = $this->positiveInt($input['idpag'] ?? null, 'group IDPAG');
         $requestedAmount = $this->positiveMoney(
             $input['requested_amount'] ?? null,
@@ -52,11 +84,26 @@ final class RedsysGroupPaymentIntentService
         }
         $createdBy = trim((string) ($input['created_by'] ?? 'pay-prisma-cat'));
 
+        $ownsWebRead = false;
+        if ($uc091Enabled) {
+            if ($sifDb === $legacyDb) {
+                throw SifException::conflict('UC091 requires independent SIF and WEB connections');
+            }
+            if (!$legacyDb->inTransaction()) {
+                if ($legacyDb->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ') === false
+                    || !$legacyDb->beginTransaction()) {
+                    throw SifException::conflict('UC091 WEB read transaction is unavailable');
+                }
+                $ownsWebRead = true;
+            }
+        }
+        try {
         $snapshot = $this->legacySnapshots->loadByIdpag(
             $legacyDb,
             $idpag,
             $requestedAmount
         );
+        SharedSingleRecipientWorkerBoundary::assertSupported($snapshot, 'GRUP');
         $confirmation = null;
         if (array_key_exists('billing_confirmation', $input)) {
             $confirmation = GroupBillingConfirmationPolicy::normalize(
@@ -67,7 +114,19 @@ final class RedsysGroupPaymentIntentService
             $snapshot['billing_confirmed_at'] = $confirmation['confirmed_at'];
             $snapshot['confirmed_group_scope'] = $confirmation['group_scope'];
         }
-        $invoicePayload = $this->legacyPayloads->build($snapshot);
+        if ($uc091Enabled) {
+            // This staging preview is not evidence of payment or banking.
+            // Its identities and commercial prices come from the accepted WEB
+            // quote inside the same RR transaction as legacy enrollment.
+            $preStage = Uc091GroupCommercialPreflight::previewAndBuild(
+                $legacyDb, $snapshot, $idpag, $requestedAmount,
+                fn (array $trusted): array => $this->legacyPayloads->build($trusted)
+            );
+            $snapshot = $preStage['snapshot'];
+            $invoicePayload = $preStage['invoice_payload'];
+        } else {
+            $invoicePayload = $this->legacyPayloads->build($snapshot);
+        }
 
         $totalCents = $this->moneyToCents(
             (string) ($invoicePayload['totals']['total'] ?? '0.00')
@@ -86,8 +145,18 @@ final class RedsysGroupPaymentIntentService
         }
 
         $ownsTransaction = !$sifDb->inTransaction();
+        $uc091Savepoint = null;
         if ($ownsTransaction) {
-            $sifDb->beginTransaction();
+            if (!$sifDb->beginTransaction()) {
+                throw SifException::unavailable('Group SIF transaction could not be started');
+            }
+        } elseif ($uc091Enabled) {
+            // Preserve the caller's earlier work, but never leave an
+            // unverified UC091 stage available for an accidental outer COMMIT.
+            $uc091Savepoint = 'uc091_group_' . bin2hex(random_bytes(8));
+            if ($sifDb->exec('SAVEPOINT ' . $uc091Savepoint) === false) {
+                throw SifException::unavailable('UC091 transaction savepoint is unavailable');
+            }
         }
 
         try {
@@ -167,6 +236,15 @@ final class RedsysGroupPaymentIntentService
                     || $this->moneyToCents($fiscal['paid_before']) !== $paidBeforeCents) {
                     throw SifException::conflict('Legacy and locked SIF group balances differ before Redsys');
                 }
+                if ($uc091Enabled) {
+                    // Inside uncommitted SIF staging and locked invoice graph.
+                    // On failure no DS_ORDER or external banking effect exists.
+                    $snapshot = Uc091GroupLockedPreIntentBoundary::verify(
+                        $sifDb, $legacyDb, $snapshot, $invoicePayload, $fiscal,
+                        $idpag, $requestedAmount,
+                        fn (array $verified): array => $this->legacyPayloads->build($verified)
+                    );
+                }
                 // The operation's historical PAYER is a fiscal recipient,
                 // never the PAY-declared bank payer. Reject conflicts before
                 // opening Redsys instead of failing after a confirmed charge.
@@ -233,6 +311,13 @@ final class RedsysGroupPaymentIntentService
 
             $eventSourceId = 'IDPAG:' . $idpag
                 . '|PAID_BEFORE:' . $paidBeforeCents;
+            if ($uc091Enabled) {
+                // Last immutable snapshot boundary, for BOTH new and reused
+                // bank orders. A fraction is not the full commercial price.
+                (new GroupIntentSnapshotValidator())->validate(
+                    $snapshot, $idpag, $eventSourceId, $requestedAmount
+                );
+            }
 
             $unnotified = $this->intentRecords->findUnnotifiedBySource(
                 $sifDb,
@@ -273,19 +358,20 @@ final class RedsysGroupPaymentIntentService
                     $terminal,
                     $snapshot
                 );
-                if ($ownsTransaction) {
-                    $sifDb->commit();
-                }
-
-                return $result + $this->summary(
-                    $uuidOperation,
-                    $idpag,
-                    $requestedAmount,
-                    $totalCents,
-                    $paidBeforeCents,
-                    $pendingBeforeCents,
+                $summary = $this->summary(
+                    $uuidOperation, $idpag, $requestedAmount, $totalCents,
+                    $paidBeforeCents, $pendingBeforeCents,
                     (array) ($invoicePayload['billing'] ?? [])
                 );
+                if ($ownsTransaction && !$sifDb->commit()) {
+                    throw SifException::unavailable('Group SIF COMMIT was not confirmed; reconcile before retry');
+                }
+                if ($uc091Savepoint !== null
+                    && $sifDb->exec('RELEASE SAVEPOINT ' . $uc091Savepoint) === false) {
+                    throw SifException::unavailable('UC091 transaction savepoint could not be released');
+                }
+
+                return $result + $summary;
             }
 
             if ($this->intentRecords->hasValidatedNotificationForSource(
@@ -328,24 +414,40 @@ final class RedsysGroupPaymentIntentService
                 );
             }
 
-            if ($ownsTransaction) {
-                $sifDb->commit();
-            }
-
-            return $result + $this->summary(
-                $uuidOperation,
-                $idpag,
-                $requestedAmount,
-                $totalCents,
-                $paidBeforeCents,
-                $pendingBeforeCents,
+            $summary = $this->summary(
+                $uuidOperation, $idpag, $requestedAmount, $totalCents,
+                $paidBeforeCents, $pendingBeforeCents,
                 (array) ($invoicePayload['billing'] ?? [])
             );
+            if ($ownsTransaction && !$sifDb->commit()) {
+                throw SifException::unavailable('Group SIF COMMIT was not confirmed; reconcile before retry');
+            }
+            if ($uc091Savepoint !== null
+                && $sifDb->exec('RELEASE SAVEPOINT ' . $uc091Savepoint) === false) {
+                throw SifException::unavailable('UC091 transaction savepoint could not be released');
+            }
+
+            return $result + $summary;
         } catch (\Throwable $exception) {
             if ($ownsTransaction && $sifDb->inTransaction()) {
-                $sifDb->rollBack();
+                if (!$sifDb->rollBack()) {
+                    throw SifException::unavailable('Group SIF rollback was not confirmed; manual reconciliation required');
+                }
+            } elseif ($uc091Savepoint !== null && $sifDb->inTransaction()) {
+                if ($sifDb->exec('ROLLBACK TO SAVEPOINT ' . $uc091Savepoint) === false
+                    || $sifDb->exec('RELEASE SAVEPOINT ' . $uc091Savepoint) === false) {
+                    throw SifException::unavailable('UC091 stage rollback failed; enclosing transaction must be rolled back');
+                }
             }
             throw $exception;
+        }
+        } finally {
+            // The WEB-side read transaction is independent: it never writes
+            // or commits academic rows, and cannot make two DBs atomic.
+            // SIF decides rollback/commit for its own staged operations.
+            if ($ownsWebRead && $legacyDb->inTransaction() && !$legacyDb->rollBack()) {
+                throw SifException::unavailable('UC091 WEB read transaction cleanup failed; reconcile response');
+            }
         }
     }
 
@@ -583,43 +685,42 @@ final class RedsysGroupPaymentIntentService
 
     private function paidTotalForInvoice(\PDO $db, string $uuidFactura): string
     {
-        $stmt = $db->prepare(
-            "SELECT COALESCE(SUM(
-                CASE
-                    WHEN pt.TIPUS_MOVIMENT IN ('CHARGE', 'COMPENSATION')
-                        THEN pa.IMPORT_ASSIGNAT
-                    WHEN pt.TIPUS_MOVIMENT = 'REFUND'
-                        THEN -pa.IMPORT_ASSIGNAT
-                    ELSE 0
-                END
-             ), 0)
-             FROM payment_allocation pa
-             INNER JOIN payment_transaction pt
-                ON pt.UUID_PAYMENT = pa.UUID_PAYMENT
-             WHERE pa.UUID_FACTURA = ?"
-        );
-        $stmt->execute([$uuidFactura]);
-
-        return number_format(max(0.0, (float) $stmt->fetchColumn()), 2, '.', '');
+        // Reuse the SIF ledger authority also used by the invoice worker:
+        // only CONFIRMED movements, exact integer cents, no silent clamp.
+        // An over-refund or unrecognised confirmed movement is REVIEW/409.
+        return (new ConfirmedInvoicePaymentBalanceReader())
+            ->totalForInvoice($db, $uuidFactura);
     }
 
     private function positiveInt(mixed $value, string $label): int
     {
-        $raw = trim((string) $value);
-        if ($raw === '' || !ctype_digit($raw) || (int) $raw <= 0) {
-            throw SifException::validation('Invalid ' . $label);
+        // The signed PAY API sends an integer IDPAG. Preserve exact legacy
+        // decimal strings only when they encode that same positive integer.
+        // A boolean, float, whitespace, leading zero or overflow cannot
+        // silently become a different group before any SIF/WEB lookup.
+        if (is_int($value)) {
+            if ($value > 0) return $value;
+        } elseif (is_string($value)
+            && preg_match('/^[1-9][0-9]*$/D', $value) === 1
+            && (string) (int) $value === $value) {
+            return (int) $value;
         }
-
-        return (int) $raw;
+        throw SifException::validation('Invalid ' . $label);
     }
 
     private function positiveMoney(mixed $value, string $label): string
     {
-        $cents = $this->moneyToCents((string) $value);
+        // The PAY client sends a canonical DECIMAL string. Do not convert a
+        // boolean, integer, float, leading zero or malformed subcent into a
+        // different immutable bank amount before SIF intent creation.
+        if (!is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $value) !== 1) {
+            throw SifException::validation('Invalid ' . $label);
+        }
+        $cents = $this->moneyToCents($value);
         if ($cents <= 0) {
             throw SifException::validation('Invalid ' . $label);
         }
-
         return $this->amount($cents);
     }
 
@@ -643,10 +744,16 @@ final class RedsysGroupPaymentIntentService
 
     private function moneyEquals(mixed $left, mixed $right): bool
     {
-        return is_numeric($left)
-            && is_numeric($right)
-            && number_format((float) $left, 2, '.', '')
-                === number_format((float) $right, 2, '.', '');
+        // Reusing a DS_ORDER is only safe for a byte-exact canonical
+        // DECIMAL snapshot; floats, exponents and subcents must not
+        // become equal by rounding before the bank.
+        if (!is_string($left) || !is_string($right)) {
+            return false;
+        }
+        $canonical = '/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D';
+        return preg_match($canonical, $left) === 1
+            && preg_match($canonical, $right) === 1
+            && hash_equals($left, $right);
     }
 
     private function canonicalSnapshot(string|array $snapshot): string

@@ -1,5 +1,10 @@
 # UC-75 · Crear un registre fiscal d'anul·lació
 
+> **Històric preservat. SUPERADA PARCIALMENT PER la [revalidació UC-075 del
+> 26/10/2026](../../documentacio/04-casos-us/UC-075/README.md)** quant a fotografia
+> de main/branques, rutes, recuperació i proves. Els diagrames següents no
+> acrediten la integració de l'aprovació UC-074 ni el desplegament.
+
 **Objectiu canònic:** registrar una anul·lació fiscal immutable, encadenada, en cua i vinculada al document original **quan la classificació UC-74 determina que aquesta és la via correcta**. **Estat del catàleg: [DISSENY/BLOQUEJANT], però l'executor PHP de registre d'anul·lació sí existeix.** Pendent: condicions fiscals i circuit d'aprovació/autorització, proves de l'entorn real i coherència completa amb l'AEAT. No confondre amb cancel·lació de matrícula, devolució bancària o factura rectificativa.
 
 ## 1. Implementació acreditada i límits
