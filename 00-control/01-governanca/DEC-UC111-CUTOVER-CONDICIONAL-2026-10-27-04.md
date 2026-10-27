@@ -31,7 +31,7 @@ No s'alteren identitat DNI/NIE, preu original, règim fiscal EXEMPT/E1, càlcul 
 `intranet/NoviceSecretaryRuntimeGate.php` és el gate pur, sense DB; el handler propietari continua al path canònic. Proves PHP 8.4.24 offline executades sobre els blobs Git exactes:
 - Matriu pura d'estats del gate: **69 PASS / 0 FAIL**.
 - Handler real en POST desactivat i GET/PUT habilitats: **16 PASS / 0 FAIL**.
-- Handler real amb permisos, WEB i PAY/SIF simulats, guards i memo reals: **12 PASS / 0 FAIL**, incloent retorn incert SIF després de WEB i recuperació sense segona mutació.
+- Handler real amb permisos, WEB i PAY/SIF simulats, guards i memo reals: **18 PASS / 0 FAIL**, incloent retorn incert SIF després de WEB i recuperació sense segona mutació.
 - PHP lint del gate, handler i proves: sense errors de sintaxi.
 
 Els serveis externs de les dues fases han estat simulats en un directori temporal; les proves no executen MySQL real, autenticació efectiva, HMAC/TLS sobre xarxa ni SMTP. La suite consolidada sobre tot l'HEAD, les migracions i la qualificació DEV són independents i pendents. Aquest document no constitueix una autorització de merge directe a main ni un certificat de desplegament.
