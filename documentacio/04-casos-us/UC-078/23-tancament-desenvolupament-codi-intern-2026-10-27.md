@@ -1,4 +1,7 @@
 # UC-078 — tancament de DESENVOLUPAMENT del circuit documental intern (27/10/2026)
+
+> **ADDENDA POSTMERGE 27/10/2026:** La classificació històrica «desenvolupament complet en branques» s'ha superat: [#1362](https://github.com/orgmeriemprismacat-del/verifactu/pull/1362) merge `b97250c3007ea6686fef71985165450e91dea53e` i [#1369](https://github.com/orgmeriemprismacat-del/verifactu/pull/1369) merge `3b9dadb5014a99cb8006ab7ed13ee553b8e04c01`. El circuit UC-078 intern ja és a main. [Dossier 24](24-integracio-main-2026-10-27.md) fixa el perímetre exacte i les proves d'entorn pendents. #1363 UC-080 global continua oberta i no hi ha desplegament.
+
  
 > **ADDENDA DE TANCAMENT DE CODI — 27/10/2026:** La descàrrega, propietat d'UC-080 **#1363**, comprova ara tant la capçalera `%PDF-` com el marcador terminal `%%EOF` amb blancs finals opcionals abans d'auditar `ALLOWED`. Rebutja bytes truncats, XML/PNG mal etiquetats o revisions tallades sense canviar custòdia ni emissió. Blobs #1363: servei `138cf2ff6b9d8a08e5c61285a8f84256e4a7247a`, test `c63a28a166ce907083d9c8ea62338d81f56fb928`; test actualitzat a **35 assertions escrites**, sense execució completa acreditada. Predicate PHP 8.4.24: **7/7 PASS aïllats**, no E2E. Aquesta addenda **supera** els passatges històrics de validació només amb capçalera. Estat: **DESENVOLUPAMENT COMPLET DEL CODI INTERN EN MAIN + #1362 + #1363**, no integrat ni verificat en entorn; QA composta #1288 pendent.
 
