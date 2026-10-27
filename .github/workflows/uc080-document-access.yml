@@ -38,12 +38,16 @@ jobs:
           php -l sif/src/Repository/FiscalDocumentAccessRepository.php
           php -l sif/src/Repository/InternalApiRequestRepository.php
           php -l sif/src/Service/InvoiceDocumentAccessService.php
+          php -l sif/public/api/documents/download.php
           php -l sif/tests/run-uc080-document-access-no-db.php
           php -l sif/tests/run-uc080-hmac-claim-no-db.php
+          php -l sif/tests/run-uc080-http-errors-no-db.php
       - name: Signed request replay is always claimed (no DB)
         run: php sif/tests/run-uc080-hmac-claim-no-db.php
       - name: Access/denial audit is durable before bytes (no DB)
         run: php sif/tests/run-uc080-document-access-no-db.php
+      - name: Document endpoint redacts internal failures (synthetic config, no DB)
+        run: php sif/tests/run-uc080-http-errors-no-db.php
       - name: Release manifest contains every required UC-080 production boundary
         run: |
           node - <<'NODE'
