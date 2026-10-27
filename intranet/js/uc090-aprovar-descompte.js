@@ -33,6 +33,7 @@
       invalidate();
     }
     const ids = [intake.value.trim(), approval.value.trim(), request.value.trim()];
+    const expectedScope = scope();
     if (!ids.every(id => uuid.test(id))) {
       status.textContent = 'Calen els tres UUIDv4 de la sol·licitud i la concessió.';
       return;
@@ -55,7 +56,9 @@
       if (!response.ok || data?.ok !== true || !data?.result) throw new Error('UNKNOWN_RESPONSE');
       const value = data.result;
       if (action === 'preview') {
-        if (value.status !== 'COMMERCIAL_PREVIEW_REVIEW_ONLY') throw new Error('INVALID_PREVIEW');
+        if (value.status !== 'COMMERCIAL_PREVIEW_REVIEW_ONLY' || scope() !== expectedScope) {
+          throw new Error('INVALID_OR_STALE_PREVIEW');
+        }
         byId('uc090-approval-amount').textContent =
           'Preu original: ' + cents(value.before_net_cents) +
           ' · Nou preu proposat: ' + cents(value.after_net_cents) +
@@ -64,7 +67,7 @@
           'Norma: ' + value.rule_ref + ' · Versió: ' + value.rule_version +
           ' · Revisió privada validada al SIF.';
         section.hidden = false;
-        acceptedScope = scope();
+        acceptedScope = expectedScope;
         status.textContent = 'Previsualització consultada. Encara no hi ha concessió registrada.';
       } else {
         if (value.status !== 'COMMERCIAL_APPROVAL_RECORDED_FISCAL_REVIEW') throw new Error('INVALID_ACK');
