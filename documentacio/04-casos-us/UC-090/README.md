@@ -1,5 +1,11 @@
 # UC-090 — Descompte validat després de la compra
 
+## 27/10/2026 · Nou preu autoritzat, prova privada i concessió per Secretaria
+
+[Dossier 19 — circuit comercial postcobrament](19-preu-aprovat-prova-privada-aprovacio-secretaria-2026-10-27.md) i [evidència local](../../05-proves-i-evidencies/UC-090/2026-10-27-aprovacio-comercial-endpoint-local.md): lector de preu nou lligat a F1 + norma i actor, verificació dels bytes del justificant amb el servei privat existent, data humana congelada per reintents, endpoint HMAC `preview/approve`, nova pantalla Intranet amb sessió/rol/CSRF i dues migracions preparades. **26 + 18 + 12 PASS exactes** en proves locals; 8 PASS addicionals de replay amb dependències preparatòries diferents del HEAD final; lints PHP/JS PASS.
+
+**NO-GO global:** falta el productor/autoria autoritzada de preus aprovats i revisions privades, així com el tractament multipagador/multifactura, fiscal UC074/005, consentiment del pagador, executor i outbox. Cap migració aplicada ni endpoint activat.
+
 ## 27/10/2026 · Preu original de factura F1 simple
 
 [Dossier 18 — preu original immutable](18-font-preu-original-f1-2026-10-27.md): nou reader de factura SIF F1 emesa, una línia INSCRIPCIO i relació ORIGIN, amb imports exactes i hash; rebutja factures compartides/multifactura, rectificació i dubtes de procedència. **21 PASS locals / 0 FAIL sobre blobs exactes**. No calcula la nova tarifa descomptada, ni certifica pagador, elegibilitat o fiscalitat. Manté NO-GO global.
