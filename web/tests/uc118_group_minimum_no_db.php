@@ -88,7 +88,7 @@ $committed->setValue($group, false);
 $quoteId->setValue($group, 15);
 $quoteHash->setValue($group, str_repeat('a', 64));
 $person = ['Anna', 'Exemple', '12345678Z', '600000000', 'a@example.test',
-    'Carrer Exemple', '08000', 'Barcelona', 'docent', 'grau', ''];
+    'Carrer Exemple', '08000', 'Barcelona', 'docent', 'grau', '', 'DNI', 'ES'];
 $group->afegirDadesAlumne(...$person);
 if (count($members->getValue($group)) === 1
     && $quoteId->getValue($group) === null
@@ -143,31 +143,31 @@ else {
 // UC091/UC118 both cap the commercial group at 2000 members.
 // Check the boundary without any database or browser.
 $group = $reflection->newInstanceWithoutConstructor();
-$members->setValue($group, array_fill(0, 1999, []));
+$members->setValue($group, array_fill(0, 499, []));
 $group->afegirDadesAlumne(...$person);
-if (count($members->getValue($group)) === 2000) ++$pass;
+if (count($members->getValue($group)) === 500) ++$pass;
 else {
     ++$fail;
-    fwrite(STDERR, "FAIL: member 2000 was unexpectedly rejected\n");
+    fwrite(STDERR, "FAIL: member 500 was unexpectedly rejected\n");
 }
 try {
     $newMember = $person;
     $newMember[2] = '87654321X';
     $group->afegirDadesAlumne(...$newMember);
     ++$fail;
-    fwrite(STDERR, "FAIL: 2001st member was added to session\n");
+    fwrite(STDERR, "FAIL: 501st member was added to session\n");
 } catch (InvalidArgumentException $error) {
     if ($error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED'
-        && count($members->getValue($group)) === 2000) ++$pass;
+        && count($members->getValue($group)) === 500) ++$pass;
     else ++$fail;
 }
-$members->setValue($group, array_fill(0, 2001, []));
+$members->setValue($group, array_fill(0, 501, []));
 foreach (['enviarDades', 'mostraResumDades'] as $operation) {
     try {
         if ($operation === 'enviarDades') $group->enviarDades('', '', 'grup');
         else $group->mostraResumDades('CURS', 2001, 'grup', '', 2026, '10', '');
         ++$fail;
-        fwrite(STDERR, "FAIL: oversize group accepted by $operation\n");
+        fwrite(STDERR, "FAIL: oversize academic group accepted by $operation\n");
     } catch (InvalidArgumentException $error) {
         if ($error->getMessage() === 'UC118_GROUP_MEMBER_LIMIT_EXCEEDED') ++$pass;
         else ++$fail;
