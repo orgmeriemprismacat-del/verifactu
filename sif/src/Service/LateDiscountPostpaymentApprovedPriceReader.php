@@ -38,7 +38,7 @@ final class LateDiscountPostpaymentApprovedPriceReader
         }
         // The original invoice reader rejects shared invoices, discounts,
         // already-rectified F1, F2 and unbound fiscal lines before this query.
-        $original = (new LateDiscountPostpaymentOriginalInvoiceQuoteReader())->inspect($db, $intake);
+        $original = (new LateDiscountOriginalQuoteAuthority())->inspect($db, $intake);
         if (($original['status'] ?? null) !== 'ORIGINAL_PRICE_FROZEN_ONLY'
             || ($original['after_net_cents'] ?? null) !== null
             || ($original['intake_source_hash'] ?? null) !== $intake['source_fingerprint']) {
