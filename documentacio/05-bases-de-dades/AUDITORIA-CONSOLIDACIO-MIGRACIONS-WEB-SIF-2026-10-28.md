@@ -31,6 +31,44 @@ Intranet fora de fase, exceptuant la lectura de descomptes/fonament de preus.
   renumerar-los, executar-los ni assumir que estan integrats. Revalidar
   dependències i recompte si es fusiona la UC-090 després.
 
+## Matrius camp a camp materialitzades des del codi de GitHub
+
+Aquesta auditoria ha processat les migracions vigents de
+main@ab65afea8a6fbf55f2415f5cb43deccd30980f7a i ha publicat
+CSV per consultar la procedència SQL de cada camp:
+
+| Model lògic | Font versionada | Taules del codi | Camps del codi | Avisos de parser |
+| --- | --- | ---: | ---: | ---: |
+| SIF_DEV | 119 SQL SIF | **137** | **1.819** | 28 |
+| WEB_DEV | Candidata 66 taules + 26 SQL WEB | **88** | **917** | 1 |
+| GESTIO_DEV | Candidata legacy + staging facts_rels | **15** | **129** | 0 |
+| **TOTAL** | Fonts fixades | **240** | **2.865** | **29** |
+
+**Són taules i camps reconeguts al model de codi, NO migracions aplicades
+ni dades físiques comprovades.** Els camps de NULL/default/índex/FK
+són declaracions o inferències del parser i s'han de verificar en MySQL.
+Els avisos SIF inclouen SQL dinàmic PREPARE/EXECUTE, ALTER no additius
+i CREATE duplicats; el document no certifica aquests efectes.
+WEB UC106 comment-only no s'aplica. No s'ha executat cap SQL a DEV.
+
+- [SIF · camps](diagnostics/2026_10_28_sif_model_fields_main.csv) i [taules](diagnostics/2026_10_28_sif_model_tables_main.csv).
+- [WEB · camps](diagnostics/2026_10_28_web_model_fields_main.csv) i [taules](diagnostics/2026_10_28_web_model_tables_main.csv).
+- [GESTIO · camps](diagnostics/2026_10_28_gestio_model_fields_main.csv) i [taules](diagnostics/2026_10_28_gestio_model_tables_main.csv).
+- [Fonts/avisos SIF](diagnostics/2026_10_28_sif_model_source_inventory.json), [WEB](diagnostics/2026_10_28_web_model_source_inventory.json) i [GESTIO](diagnostics/2026_10_28_gestio_model_source_inventory.json).
+
+Els 2.865 registres de camps s'han comprovat sense parelles taula–camp
+duplicades i amb estat físic UNVERIFIED_28OCT. Els consumidors PHP
+complets es poden censar amb el generador local sobre el checkout del
+repositori; aquesta extracció de DDL no inventa un cens de consumidors.
+
+### Revisió humana de divergències
+
+[23 codis normalitzats](diagnostics/2026_10_28_migration_divergence_codes.json)
+i [plantilla CSV buida](diagnostics/2026_10_28_migration_divergence_template.csv).
+L'arxiu de divergències emplenat és privat, amb identitats
+pseudonimitzades i hashes de prova: no pujar-ne files reals a Git.
+Els estats BLOCK, REVIEW i INFO NO són incidències mesurades avui.
+
 ## Classificació dels treballs (tres operacions diferents)
 
 | Categoria | Font de veritat | Activitat | Prohibit |
