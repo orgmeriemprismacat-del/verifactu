@@ -1,5 +1,7 @@
 > **Cobertura d’implementació UC077:** [matriu completa de requisits, codi, proves i límits](09-cobertura-completa-implementacio-2026-10-26.md). Validació DEV/PRE ajornada per la responsable.
 
+**Actualització UC031 integrada:** certificat terminal, selector FIFO i consumidors operatius incorporats a main per #1392, merge `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`. [Verificació i límits](../UC-031/06-integracio-main-2026-10-28.md). **SUPERADES PER aquesta integració** les mencions de candidata no integrada de la continuació següent; es conserven els altres perímetres UC077, HOLD, incidències i verificacions d'entorn ajornades.
+
 ## Continuació UC031 — recuperació terminal certificada, 28/10/2026
 
 [Contracte complet i proves](../UC-031/04-desenvolupament-complet-2026-10-28.md), continuació del front #922 i composició #1392. El terminal conegut REJECTED/DEAD_LETTER es conserva. Només el certificat atòmic d'una correcció fiscal aprovada, verificat contra registre, cua, control, historial d'intents i auditoria, elimina el seu bloqueig de selecció. FiscalQueueSchedulingHead és compartit per SerialWorker, claimNext i mètriques; no salta altres factures, no reobre el terminal, no tanca incidents i no neteja HOLD. El detall operatiu exposa l'enllaç verificat al successor separat de l'acceptació AEAT. **Implementat i provat localment en candidata, no integrat ni desplegat.** Els altres perímetres i fotografies UC077 següents es conserven; aquesta nota no declara tancament global de la UC077.

@@ -5,8 +5,8 @@
   "candidate_pr": 1392,
   "candidate_branch": "audit/uc031-consolidacio-20261028",
   "candidate_parent_commit": "00cb2042be913e8a36f488fee5cc5377a535c1e3",
-  "development_status": "DESENVOLUPAMENT COMPLET EN CANDIDATA",
-  "integrated_main": false,
+  "development_status": "DESENVOLUPAMENT COMPLET INTEGRAT A MAIN",
+  "integrated_main": true,
   "source_commits": [
     {
       "pr": 1316,
@@ -3364,5 +3364,18 @@
       "action": "Font integrada consultada; preservada. No implica revalidació de totes les UC del document."
     }
   ],
-  "classification_method": "Reuse reviewed provenance for original 134 paths; compare additional dependencies against exact logical paths and basenames in codi-drive/original trees. Only generic README name matches were unrelated library/vendor documentation; no missing promotion identified."
+  "classification_method": "Reuse reviewed provenance for original 134 paths; compare additional dependencies against exact logical paths and basenames in codi-drive/original trees. Only generic README name matches were unrelated library/vendor documentation; no missing promotion identified.",
+  "integration": {
+    "pr": 1392,
+    "merge_commit": "ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc",
+    "main_before_merge": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+    "reviewed_head": "9820d754085b3ddfdb972fde1d1347d5abcedd18",
+    "tree": "780313b27196c2d6fd48e0582e5ef0edc8efff2f",
+    "necessary_blobs_verified": 185,
+    "executed_source_blobs_verified": 123,
+    "evidence": "../../05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/main-integration-verified.json",
+    "runtime_retested": false,
+    "environment_verified": false,
+    "deployed": false
+  }
 }

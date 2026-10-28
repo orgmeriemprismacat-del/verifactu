@@ -1,5 +1,7 @@
 # UC-076 — Crear un registre de subsanació
 
+**Actualització UC031 integrada:** el recorregut de subsanació i recuperació d'aquesta addenda s'ha incorporat a main per #1392, merge `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`. [Verificació, abast i límits](../UC-031/06-integracio-main-2026-10-28.md). **SUPERADES PER aquesta integració** les mencions «en candidata / no integrat» de l'addenda següent, que es conserva com a fotografia anterior; entorn i validació fiscal operativa continuen pendents.
+
 ## Reconciliació UC031 — 28/10/2026
 
 **SUPERADA PARCIALMENT PER la [implementació UC031](../UC-031/04-desenvolupament-complet-2026-10-28.md)** la declaració històrica següent «cap pendent de codi»: l'auditoria posterior va reproduir la incompatibilitat REJECTED/DEAD_LETTER i els modes X/S. La continuació del front #1316, composta a #1392, els resol amb font provada, aprovació vinculada, consumidor actualitzat i certificat de recuperació UC077/054. **Desenvolupament complet en aquesta candidata; encara no integrat a main.** Es preserven les integracions i SHA històrics següents, el snapshot immutable, el replay i els permisos. Entorn/validació fiscal operativa ajornats; cap merge o activació autoritzats per aquest increment.

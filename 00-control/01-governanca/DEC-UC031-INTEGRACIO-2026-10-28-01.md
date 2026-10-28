@@ -1,5 +1,7 @@
 # DEC-UC031-INTEGRACIO-2026-10-28-01 — Integració expressament autoritzada
 
+**Execució comprovada:** #1392 fusionada a main en `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`, arbre `780313b27196c2d6fd48e0582e5ef0edc8efff2f`, igual al de la candidata autoritzada. [Tancament i verificació de fonts](../../documentacio/04-casos-us/UC-031/06-integracio-main-2026-10-28.md). L'autorització prèvia i el seu estat en registrar-la es conserven a continuació; entorn i desplegament continuen separats.
+
 **Data:** 28/10/2026. **Estat:** ACORDADA.  
 **Responsable:** Meriem, responsable del projecte.  
 **Autorització literal:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET. SI JA ESTA COMPLET INTEGRA'L AMB EL MAIN».

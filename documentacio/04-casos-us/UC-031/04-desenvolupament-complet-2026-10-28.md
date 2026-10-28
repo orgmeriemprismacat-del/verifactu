@@ -1,5 +1,9 @@
 # UC-031 — Desenvolupament complet del recorregut de subsanació
 
+**Estat d'integració actualitzat:** [DESENVOLUPAMENT COMPLET integrat a main](06-integracio-main-2026-10-28.md), merge `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc` de #1392, amb arbre i fonts verificats. **SUPERADA PER aquest tancament** la qualificació d'integració pendent del dictamen històric següent; el contracte tècnic, les proves i els límits d'entorn es conserven.
+
+## Dictamen de la candidata — històric conservat
+
 **DESENVOLUPAMENT COMPLET EN LA CANDIDATA #1392, pendent d'integració i de verificació d'entorn.** Aquest lliurament completa el codi després de l'auditoria inicial; no declara que la PR ja sigui main ni que s'hagi enviat cap registre a AEAT. L'abast és la correcció del registre perquè reflecteixi una factura expedida immutable correcta, incloent-hi rebuig conegut, aprovació, execució, recuperació i continuació serial.
 
 Autorització expressa: «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET». [Decisió, fonts i límits](../../../00-control/01-governanca/DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01.md). No autoritza merge, desplegament, FTP, migracions ni activació de flags.

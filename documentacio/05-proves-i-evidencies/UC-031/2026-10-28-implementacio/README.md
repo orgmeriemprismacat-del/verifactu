@@ -1,5 +1,7 @@
 # UC031 — Evidència de la implementació completada
 
+**Integració posterior comprovada:** #1392 fusionada en `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`. [Rebut de main](../2026-10-28-integracio-main/main-integration-verified.json): 123/123 fonts executades i 185/185 fitxers necessaris amb els blobs previstos. Les bateries d'aquest directori no s'han repetit durant el merge; els PASS mantenen els seus hashes i entorns. **SUPERADA PER aquesta integració** la qualificació d'integració pendent del tall original següent.
+
 Base main `ebc252d5fbe687741405b14262c1feddb821b272`. Composició sobre l'auditoria `00cb2042be913e8a36f488fee5cc5377a535c1e3`, publicada a la mateixa PR #1392. [Dictamen, regla i límits](../../../04-casos-us/UC-031/04-desenvolupament-complet-2026-10-28.md) i [procedència final/commits font](../../../04-casos-us/UC-031/05-consolidacio-implementacio-2026-10-28.json).
 
 ## Proves executades
