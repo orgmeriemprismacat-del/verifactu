@@ -16,6 +16,12 @@ final class LateDiscountFamilyReservedLotFence
         if (!$db->inTransaction()) {
             throw new \LogicException('UC090 reserved fund check requires a transaction.');
         }
+        // UC090 can capture and reserve funds only in isolated SIF DEV.
+        // Preserve the unchanged normal/production UC028/029 path when
+        // family-specific tables cannot legitimately exist in that runtime.
+        if (getenv('SIF_ENV') !== 'development') {
+            return false;
+        }
         // Turning the feature OFF must not release historic frozen funds.
         // The table is additive, so old installs without it remain compatible.
         $meta = $db->prepare('SELECT TABLE_NAME FROM information_schema.TABLES '
