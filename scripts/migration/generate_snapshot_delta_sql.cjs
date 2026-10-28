@@ -76,9 +76,18 @@ function compilePackage(opts, data, manifest){
   from:table,to:table,targetDb:'gestio_dev'});
  entries.push({from:'facts_rels',to:'legacy_facts_rels_snapshot',targetDb:'gestio_dev'});
  if(entries.length!==80)throw Error('SOURCE_TABLE_COUNT_UNEXPECTED');
+ // Durable runtime outboxes are not historical source-of-truth.
+ // Replaying a production outbox/resource link can trigger stale side effects
+ // when DEV workers are enabled; these two need separate SIF reconciliation.
+ const runtimeExcluded=new Set(['web_sif_integration_outbox','web_sif_resource_link']);
+ const exclusions=entries.filter(e=>runtimeExcluded.has(e.from)).map(e=>({
+   source:e.from,target:e.targetDb+'.'+e.to,
+   reason:'RUNTIME_SIF_OUTBOX_OR_LINK_REQUIRES_SEPARATE_RECONCILIATION'
+ }));
  const compiled=[];
  const failed=[];
  for(const e of entries) {
+   if(runtimeExcluded.has(e.from))continue;
    try {
     compiled.push(planner.compile({
      stageDb:opts['stage-db'],from:e.from,to:e.to,targetDb:e.targetDb,
@@ -98,7 +107,7 @@ function compilePackage(opts, data, manifest){
   dry_run_only:true,database_queried:false,source_rows_read:false,
   script_execution_authorized:false,category:'WEB_GESTIO_LEGACY_DATA_DELTA',
   table_sources:entries.length,compiled_tables:compiled.length,
-  table_blockers:failed.length,
+  runtime_excluded_tables:exclusions,table_blockers:failed.length,
   approved_encoding_conversion:opts['encoding-reviewed']==='YES',
   scripts:compiled,blockers:failed};
 }
