@@ -30,3 +30,10 @@ S'han executat les 20 comprovacions del runner exactament versionat `LateDiscoun
 4. **Reconciliació amb main actual** i controls transversals de mutacions de fons. No fusionar la PR draft sense contrast de tots els blocs concurrents.
 
 QA de migracions, HMAC, concurrència MySQL, DEV/host i E2E està separada a [#1403](https://github.com/orgmeriemprismacat-del/verifactu/issues/1403). Sense cap activació ni autorització econòmica.
+
+
+## Addenda de protecció de consentiment (mateix 28/10)
+
+`LateDiscountFamilyPayerLiveSourceGuard::inspect()` construeix el certificat dels `UUID_MOVEMENT`, `UUID_PAYMENT`, F1/línia i cèntims exactes, amb fingerprint immutable. S'inclou al mandat i al document de consentiment; les noves respostes comproven la coincidència de la font bancària i la mateixa versió d'aquest certificat. Les relectures del consentiment ja enregistrat comproven l'identificador de transport, l'actor, el mandat original, la moneda i els hash de custòdia. Un reintent de Secretaria no pot considerar confirmada la tria si no hi ha consentiment privat verificat, encara que l'estat de la fila sigui `CHOICE_RECORDED_PENDING_SETTLEMENT`.
+
+Regressió de fonts exactes: **20/20 PASS** PHP 8.4.24 amb PDO simulat, hashes de GitHub comprovats. La nova prova del journal inclou una alteració del hash del mandat seguida de recàlcul del hash JSON; està **versionada però no executada**. No afirmar aprovació de MySQL/HTTP o de l'executor monetari per aquestes comprovacions. Ni merge ni DDL/flags activats.
