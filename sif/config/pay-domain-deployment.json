@@ -1,6 +1,12 @@
 {
   "environment": "development",
   "sifFiles": [
+    "src/Repository/FiscalQueueSchedulingHead.php",
+    "src/Repository/FiscalQueueTerminalResolutionRepository.php",
+    "src/Service/AeatLatestSubmissionAttemptGuard.php",
+    "src/Service/AeatReconciliationRecordGuard.php",
+    "src/Service/AeatTerminalResponseConsistency.php",
+    "src/Service/FiscalSubsanationAeatState.php",
     "config/ENVIRONMENTS.md",
     "config/README.md",
     "config/SifDatabaseCredentialBoundary.php",

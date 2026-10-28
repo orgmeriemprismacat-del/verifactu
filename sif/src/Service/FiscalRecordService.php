@@ -93,6 +93,45 @@ final class FiscalRecordService
         return $input;
     }
 
+    /** Validate the existing record pipeline without persisting a new record. */
+    public function previewByUuid(string $uuidFactura, string $recordType, array $input): array
+    {
+        if (!in_array($recordType, ['ANULACIO', 'SUBSANACIO'], true)) {
+            throw SifException::validation('Unsupported fiscal record preview type');
+        }
+        return $this->transactions->run(function (\PDO $db) use ($uuidFactura, $recordType, $input): array {
+            $invoice = $this->loadInvoice($db, 'uuid', $uuidFactura, true);
+            $this->assertVerifactuInvoice($invoice);
+            $previous = $this->records->latestForInvoice($db, $invoice['UUID_FACTURA'], true);
+            if ($previous === null) {
+                throw SifException::validation('Invoice has no fiscal registration record');
+            }
+            $delivery = $this->records->queueStateForRecord(
+                $db, (string) $invoice['UUID_FACTURA'], (int) $previous['FISCAL_ORDER'], true
+            );
+            $previous['QUEUE_STATUS'] = $delivery['status'] ?? null;
+            $previous['QUEUE_ATTEMPTS'] = $delivery['attempts'] ?? null;
+            $source = (new FiscalCorrectionSourceFingerprint())->calculate($invoice, $previous);
+            if (!array_key_exists('expected_source_fingerprint', $input)) {
+                $input['expected_source_fingerprint'] = $source;
+            }
+            $this->assertExpectedSource($invoice, $previous, $input);
+            $payload = $recordType === 'ANULACIO'
+                ? $this->payloads->cancellation($invoice, $previous, $input)
+                : $this->payloads->subsanation($invoice, $previous, $input);
+            $key = $this->payloads->idempotencyKey($recordType, $invoice, $payload, $input);
+            $existing = $this->records->findQueuedResult($db, $key, true, $payload['request_hash']);
+            if ($existing === null) {
+                $payload = (new FiscalRecordUc075CancellationOrigin())->restore($db, $invoice, $previous, $payload);
+                (new FiscalRecordTransitionValidator())->validate($invoice, $previous, $payload);
+            }
+            return ['source_fingerprint' => $source, 'record_input' => $input,
+                'idempotency_key' => $key, 'request_hash' => $payload['request_hash'],
+                'payload' => $this->records->previewPayload($db, $recordType, $payload),
+                'existing_result' => $existing];
+        });
+    }
+
     private function create(
         string $recordType, string $selectorType, string $selector, array $input,
         ?string $approvalEventUuid = null, ?FiscalRecordUc075ExecutionContext $execution = null
@@ -105,7 +144,7 @@ final class FiscalRecordService
                 throw $exception;
             }
 
-            return $this->reuseAfterDuplicate($recordType, $selectorType, $selector, $input, $approvalEventUuid);
+            return $this->reuseAfterDuplicate($recordType, $selectorType, $selector, $input, $approvalEventUuid, $exception);
         }
     }
 
@@ -147,6 +186,9 @@ final class FiscalRecordService
                 // the approval UUID. Never issue an additional fiscal record.
                 return $existing;
             }
+
+            // Preserve main source binding after exact replay lookup.
+            $this->assertExpectedSource($invoice, $previous, $input);
 
             if ($approvalEventUuid !== null) {
                 if ($this->uc074Guard === null) {
@@ -205,9 +247,9 @@ final class FiscalRecordService
         string $selectorType,
         string $selector,
         array $input,
-        ?string $approvalEventUuid
+        ?string $approvalEventUuid, \PDOException $integrityFailure
     ): array {
-        return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input, $approvalEventUuid): array {
+        return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input, $approvalEventUuid, $integrityFailure): array {
             // Even an explicitly issued TEST capability cannot write via a
             // PDO connection pointing at any real production/DEV/PRE DB.
             if ($approvalEventUuid === null) {
@@ -216,7 +258,7 @@ final class FiscalRecordService
             $invoice = $this->loadInvoice($db, $selectorType, $selector, true);
             $previous = $this->records->latestForInvoice($db, $invoice['UUID_FACTURA'], true);
             if ($previous === null) {
-                throw new \RuntimeException('Duplicate key detected, but fiscal record could not be loaded.');
+                throw $integrityFailure;
             }
             $delivery = $this->records->queueStateForRecord(
                 $db,
@@ -233,7 +275,9 @@ final class FiscalRecordService
             $key = $this->payloads->idempotencyKey($recordType, $invoice, $payload, $input);
             $existing = $this->records->findQueuedResult($db, $key, true, $payload['request_hash'], $approvalEventUuid);
             if ($existing === null) {
-                throw new \RuntimeException('Duplicate key detected, but queued fiscal record could not be loaded.');
+                // SQLSTATE 23000 also includes failed audit/control constraints.
+                // Without an exact committed winner, preserve the actual error.
+                throw $integrityFailure;
             }
 
             return $existing;
@@ -257,6 +301,16 @@ final class FiscalRecordService
     {
         if (($invoice['ESTAT_AEAT'] ?? '') === 'NO_VERIFACTU' || ($invoice['ESTAT_FACTURA'] ?? '') === 'HISTORICAL') {
             throw SifException::validation('Historical NO_VERIFACTU invoices do not accept fiscal records');
+        }
+    }
+
+    private function assertExpectedSource(array $invoice, array $previous, array $input): void
+    {
+        if (!array_key_exists('expected_source_fingerprint', $input)) return;
+        $expected = $input['expected_source_fingerprint'];
+        if (!is_string($expected) || preg_match('/^[a-f0-9]{64}$/D', $expected) !== 1
+            || !hash_equals($expected, (new FiscalCorrectionSourceFingerprint())->calculate($invoice, $previous))) {
+            throw SifException::conflict('Fiscal record source changed after the approved proposal');
         }
     }
 }

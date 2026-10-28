@@ -92,20 +92,34 @@ final class Uc076SubsanationWorkflow
                 ] + (isset($request['detail']) && $request['detail'] !== '' ? ['detail' => $request['detail']] : []));
                 $work['approval_evidence'] = $this->evidence(array_intersect_key($request, array_flip(['legal_basis', 'business_facts'])));
                 $work['approval_request_id'] = 'uc076.' . $operation;
-                $preview = $send($actor['actor_id'], $actor['roles'],
-                    $this->identity($work, 'preview_record') + ['input' => $work['input']]);
-                if (!$this->remoteOk($preview) || ($preview['state'] ?? null) !== 'PROPOSED'
+                try {
+                    $preview = $send($actor['actor_id'], $actor['roles'],
+                        $this->identity($work, 'preview_record') + ['input' => $work['input']]);
+                } catch (Throwable $error) {
+                    throw $this->previewFailure((int) $error->getCode());
+                }
+                if (!$this->remoteOk($preview)) {
+                    $status = ($preview['ok'] ?? null) === false && is_int($preview['_http_status'] ?? null)
+                        ? $preview['_http_status'] : 503;
+                    throw $this->previewFailure($status);
+                }
+                if (($preview['state'] ?? null) !== 'PROPOSED'
                     || ($preview['record_type'] ?? null) !== 'SUBSANACIO'
+                    || !is_array($preview['invoice'] ?? null) || !is_array($preview['source'] ?? null)
                     || ($preview['invoice']['uuid_factura'] ?? null) !== $work['uuid_factura']
                     || ($preview['source']['contract'] ?? null) !== 'FROZEN_INVOICE_V1') {
-                    throw new RuntimeException('SIF no ha confirmat una proposta de subsanació coherent; revisa el cas a UC-074', 409);
+                    throw $this->previewFailure(503);
                 }
-                $work['proposal_fingerprint'] = self::hash($preview['proposal_fingerprint'] ?? null);
-                $work['invoice_summary'] = ['uuid_factura' => $work['uuid_factura'],
-                    'num_visible' => self::text($preview['invoice'], 'num_visible', 1, 100),
-                    'total' => self::text($preview['invoice'], 'total', 1, 80)];
-                $work['source'] = ['contract' => 'FROZEN_INVOICE_V1',
-                    'snapshot_sha256' => self::hash($preview['source']['snapshot_sha256'] ?? null)];
+                try {
+                    $work['proposal_fingerprint'] = self::hash($preview['proposal_fingerprint'] ?? null);
+                    $work['invoice_summary'] = ['uuid_factura' => $work['uuid_factura'],
+                        'num_visible' => self::text($preview['invoice'], 'num_visible', 1, 100),
+                        'total' => self::text($preview['invoice'], 'total', 1, 80)];
+                    $work['source'] = ['contract' => 'FROZEN_INVOICE_V1',
+                        'snapshot_sha256' => self::hash($preview['source']['snapshot_sha256'] ?? null)];
+                } catch (RuntimeException) {
+                    throw $this->previewFailure(503);
+                }
                 $work['state'] = 'PROPOSED';
             }
             if (($this->session[self::SESSION_KEY] ?? null) !== $initial) {
@@ -219,6 +233,11 @@ final class Uc076SubsanationWorkflow
             throw new RuntimeException('El resultat ha canviat d’identitat', 409);
         }
         if (($work['result']['delivery_status'] ?? null) === 'SENT' && $remote['delivery']['STATUS'] !== 'SENT') return $work;
+        if (($work['result']['delivery_status'] ?? null) === 'DEAD_LETTER'
+            && ($work['result']['aeat_status'] ?? null) === 'REJECTED'
+            && in_array($remote['delivery']['STATUS'], ['PENDING', 'PROCESSING', 'RETRY', 'REVIEW'], true)) {
+            return $work; // A delayed nonterminal read cannot erase the known AEAT rejection.
+        }
         $work['state'] = match ($remote['delivery']['STATUS']) { 'SENT' => 'DELIVERED', 'REVIEW', 'DEAD_LETTER' => 'REQUIRES_REVIEW', default => 'QUEUED' };
         if (($remote['state'] ?? null) !== $work['state']) throw new RuntimeException('Estat remot incoherent', 503);
         $work['result'] = ['fiscal_order' => $record['fiscal_order'], 'queue_idempotency_key' => $record['queue_idempotency_key'],
@@ -250,6 +269,19 @@ final class Uc076SubsanationWorkflow
     {
         return is_int($remote['_http_status'] ?? null) && $remote['_http_status'] >= 200
             && $remote['_http_status'] < 300 && ($remote['ok'] ?? null) === true;
+    }
+    /** Preview never writes: preserve authorization/availability without exposing upstream text. */
+    private function previewFailure(int $status): RuntimeException
+    {
+        if (!in_array($status, [401, 403, 409, 422, 503], true)) $status = 503;
+        $message = match ($status) {
+            401 => 'La identitat fiscal de la sessió no és vàlida. Torna a iniciar sessió.',
+            403 => 'No tens permís per preparar aquesta subsanació fiscal.',
+            409 => 'SIF no ha pogut validar la proposta amb la font i l’estat del registre anterior. Consulta la remissió i revisa el cas abans de continuar.',
+            422 => 'Les dades de la proposta de subsanació no són vàlides. Revisa els camps.',
+            default => 'No es pot consultar la proposta de subsanació a SIF. Torna a consultar el mateix cas.',
+        };
+        return new RuntimeException($message, $status);
     }
     private function input(mixed $input): array
     {

@@ -1,5 +1,9 @@
 # UC-076 — Crear un registre de subsanació
 
+## Reconciliació UC031 — 28/10/2026
+
+**SUPERADA PARCIALMENT PER la [implementació UC031](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc031-consolidacio-20261028/documentacio/04-casos-us/UC-031/04-desenvolupament-complet-2026-10-28.md)** la declaració històrica següent «cap pendent de codi»: l'auditoria posterior va reproduir la incompatibilitat REJECTED/DEAD_LETTER i els modes X/S. La continuació del front #1316, composta a #1392, els resol amb font provada, aprovació vinculada, consumidor actualitzat i certificat de recuperació UC077/054. **Desenvolupament complet en aquesta candidata; encara no integrat a main.** Es preserven les integracions i SHA històrics següents, el snapshot immutable, el replay i els permisos. Entorn/validació fiscal operativa ajornats; cap merge o activació autoritzats per aquest increment.
+
 **Continuació d’identitat:** [suport PRE/PROD preparat, inactiu i amb proves](10-preparacio-identitat-pre-prod-2026-10-26.md). SUPERADA PARCIALMENT la manca d’aquest codi compartit; no autoritza activacions.
 
 **Entrada comuna implementada (continuació 26/10):** [traspàs autoritzat de la
