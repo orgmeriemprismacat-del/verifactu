@@ -42,7 +42,8 @@ function compile({webSchema,gestioSchema,files}){
   const active=withoutComments(f.sql).trim();
   if(f.path.endsWith('/'+obsolete)&&active)throw Error('OBSOLETE_UC106_SQL_ACTIVATED');
   if(/\bUSE\s+/i.test(active))throw Error('WEB_ADDITIVE_UNEXPECTED_USE:'+f.path);
-  all.push({source:f.path,purpose:active?'WEB_ADDITIVE_TEST':'COMMENT_ONLY_NO_ACTION',sql:f.sql});
+  all.push({source:f.path,purpose:active?'WEB_ADDITIVE_TEST':'COMMENT_ONLY_NO_ACTION',
+    sql:active?('USE '+tick+webSchema+tick+';\n'+f.sql):f.sql});
  }
  all.push({source:gestioBase,purpose:'GESTIO_EMPTY_SCHEMA_ONLY',
     sql:retarget(byPath.get(gestioBase),'gestio_dev',gestioSchema)});
@@ -51,7 +52,7 @@ function compile({webSchema,gestioSchema,files}){
  // Last candidate DDL is a separate additional integrity constraint,
  // not part of the 26 main migrations and never assumed applied.
  all.push({source:uniqueCandidate,purpose:'WEB_FACT_RELS_PAIR_UNIQUE_REVIEW',
-    sql:byPath.get(uniqueCandidate)});
+    sql:'USE '+tick+webSchema+tick+';\n'+byPath.get(uniqueCandidate)});
  const rows=all.map((item,i)=>({
   order:i+1,source:item.source,purpose:item.purpose,
   filename:String(i+1).padStart(3,'0')+'_'+path.basename(item.source),
