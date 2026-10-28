@@ -1,0 +1,1 @@
+divergence_id,detected_at,environment,source_check,reason_code,severity,source_key_digest,related_sif_uuid_or_digest,source_evidence_sha256,affected_count,comparison_baseline_sha,human_reviewer,decision,decision_evidence_sha256,status,approved_fix_commit_sha
