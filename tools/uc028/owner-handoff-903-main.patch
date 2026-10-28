@@ -1,0 +1,23 @@
+--- a/sif/src/Repository/EnrollmentFundMovementRepository.php
++++ b/sif/src/Repository/EnrollmentFundMovementRepository.php
+@@ -1828,6 +1828,20 @@
+             true
+         );
+         if ($existing !== []) {
++            // UC028 may prove a completed indirect refund; never allocate a new
++            // indirect refund here and never trust a caller flag or key prefix.
++            $needsApprovedRefundLineage = $isRefund && array_filter(
++                $existing,
++                static fn (array $row): bool =>
++                    strtoupper((string) ($row['SOURCE_MOVEMENT_TYPE'] ?? '')) !== 'EXTERNAL_ALLOCATION'
++                    || strtolower(trim((string) ($row['SOURCE_UUID_FACTURA'] ?? ''))) !== $refundInvoice
++            ) !== [];
++            if ($needsApprovedRefundLineage
++                && class_exists(\Prisma\Sif\Service\RefundRegistrationMonetaryLineage::class)
++                && \Prisma\Sif\Service\RefundRegistrationMonetaryLineage::assertCompletedRefund($db, $uuidConsumer)
++            ) {
++                return $existing;
++            }
+             $existingCents = 0;
+             foreach ($existing as $row) {
+                 $existingCents += $this->cents(

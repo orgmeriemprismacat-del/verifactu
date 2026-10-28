@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "uc": "UC-028",
+  "recorded_at": "2026-10-28 01:49:27 UTC",
+  "pass": 37,
+  "fail": 0,
+  "command": "/tmp/uc028-php-runtime/bin/php tools/uc028/tests/test-independent-attestor.php",
+  "exit_code": 0,
+  "stdout": "UC028 independent attestor: 37 PASS / 0 FAIL (native PHP/CLI, synthetic private evidence, no DB/network)\n",
+  "scope": "Native PHP and real CLI subprocesses; ephemeral signing keys, synthetic private evidence, no DB/network",
+  "added_coverage": "CLI signs explicit intermediate-credit UUID ownership bindings accepted by the real PAY verifier; missing right proof cannot create a signed envelope",
+  "previous_publication": "b75318acf7ec029c6233ea1e3042f5c1dbb68f8f",
+  "log": "independent-attestor-course-change-validation.log",
+  "not_executed": [
+    "operational signer provisioning",
+    "real bank/source evidence",
+    "DB",
+    "network",
+    "SMTP",
+    "deployment"
+  ],
+  "files": {
+    "tools/uc028/attest-refund-evidence.php": {
+      "sha256": "ce95704ea3b714e43a55f8b189dda5527ab0881ed1161794cd51d6997aab2ebd",
+      "git_blob": "19ae9420f7053ae2bef082e54997450b19099825"
+    },
+    "tools/uc028/tests/test-independent-attestor.php": {
+      "sha256": "818309a79a79b7c75d503859d64d5571d160c30d4f0623f78ecbab48f2b6cd8d",
+      "git_blob": "328dca305f60c9d437248ae561a7a28199a0ed7b"
+    },
+    "sif/src/Service/RefundRegistrationEvidenceVerifier.php": {
+      "sha256": "f701f4603510e742a5a6adb1798b57f69cf3894022b12fe1cfab9ceee0a1f4fa",
+      "git_blob": "04e50fdf450f37054631b8b66eace2fd3923f254"
+    },
+    "sif/src/Service/RefundRegistrationEvidenceSource.php": {
+      "sha256": "338c1d914e074e3d6cde589b179d684652f4175851ec611294ff898d30d14a70",
+      "git_blob": "fb20eb0d8e1d31777a986b568561c5db0f0a8a29"
+    },
+    "sif/src/autoload.php": {
+      "sha256": "12d02df5522a96ab19dfb8ac4a0b30aa06e5fc2092a73122c242cd5f950ba110",
+      "git_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    }
+  }
+}

@@ -1,0 +1,73 @@
+{
+  "observed_at_utc": "2026-10-28 02:17:14 UTC",
+  "target": "sif/src/Service/EnrollmentCancellationSnapshotService.php",
+  "target_main_blob": "0f7e4bc4d1dac89eb49b478a2039da8260f68293",
+  "scope": "Bounded read-only ownership review: #905/#908/#1337/#1338 and UC027/UC072 keyword results #1313/#1296. This is not a complete new scan of every open PR.",
+  "result": "No exact-path owner found among the inspected PRs; do not attribute SnapshotService to #905 by association.",
+  "prs": [
+    {
+      "number": 905,
+      "head_sha": "35a2034ca0f7aedef40b892c0a2b28eb3ed9e9b0",
+      "state": "open",
+      "merged": false,
+      "changed_file_count": 5,
+      "exact_target_match": false,
+      "cancellation_matches": [
+        "sif/src/Service/CancellationRedsysRefundEvidenceGuard.php",
+        "sif/src/Service/EnrollmentCancellationExecutionService.php",
+        "sif/tests/Unit/CancellationRedsysRefundEvidenceGuardTest.php"
+      ]
+    },
+    {
+      "number": 1338,
+      "head_sha": "a420989fe463aaf21115ee7e48ef64138edf2889",
+      "state": "open",
+      "merged": false,
+      "changed_file_count": 172,
+      "exact_target_match": false,
+      "cancellation_matches": [
+        "sif/src/Service/EnrollmentCancellationFinalizeService.php",
+        "sif/tests/Integration/EnrollmentCancellationFinalizeServiceTest.php"
+      ]
+    },
+    {
+      "number": 1337,
+      "head_sha": "7dda753456ca73db6a1325c0f7aeda84f31ec87e",
+      "state": "open",
+      "merged": false,
+      "changed_file_count": 29,
+      "exact_target_match": false,
+      "cancellation_matches": []
+    },
+    {
+      "number": 908,
+      "head_sha": "8372ecb0cb490743ac89d3965de600f250e8a756",
+      "state": "open",
+      "merged": false,
+      "changed_file_count": 4,
+      "exact_target_match": false,
+      "cancellation_matches": [
+        "sif/src/Service/EnrollmentCancellationInputValidator.php"
+      ]
+    },
+    {
+      "number": 1313,
+      "head_sha": "7039d528ede10dc7e7fee99a364fef8d7d8ed7d2",
+      "state": "open",
+      "merged": false,
+      "changed_file_count": 15,
+      "exact_target_match": false,
+      "cancellation_matches": []
+    },
+    {
+      "number": 1296,
+      "head_sha": "b55604b9812964e39d6291559621818c2f079a07",
+      "state": "open",
+      "merged": false,
+      "changed_file_count": 94,
+      "exact_target_match": false,
+      "cancellation_matches": []
+    }
+  ],
+  "actions": "Read-only. No source modification, publication, migration or fiscal operation."
+}

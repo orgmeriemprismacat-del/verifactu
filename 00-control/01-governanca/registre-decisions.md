@@ -3564,3 +3564,22 @@ La candidata completa no acredita certificació canònica **DESENVOLUPAMENT COMP
 DEC-GOV-UC-DEV-2026-10-16-01 exigeix integració a main, i el merge continua expressament
 no autoritzat. DDL només versionada, flags OFF; cap desplegament, FTP, concessió real,
 activació, AEAT o SMTP. Es conserva l'ajornament exprés de l'entorn.
+
+## 2026-10-28 · EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02 — compleció del registre de devolucions
+
+**Encàrrec expressament acordat:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET». Es completa el recorregut general UC-028 segons els contractes vigents: atestació independent i custòdia, operador/preview/confirmació/consulta, un REFUND amb N assignacions, procedència monetària directa o indirecta, consum de saldo i notificació recuperable. [Traçabilitat, fonts, alternatives i límits](EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02.md) i [dossier de desenvolupament](../../documentacio/04-casos-us/UC-028/03-desenvolupament-recorregut-complet-2026-10-28.md). Publicació a [#1390](https://github.com/orgmeriemprismacat-del/verifactu/pull/1390); no equival a integració a main. La verificació d'entorn segueix ajornada a [#1396](https://github.com/orgmeriemprismacat-del/verifactu/issues/1396). Es preserven els fronts #905/#1295/#903 i les millores de main. No és nova aprovació fiscal, designació d'un signador real ni autorització de merge, desplegament, FTP, DDL, flags, banc o SMTP.
+
+**Bloqueig de codi revalidat:** main i #903 encara rebutgen als consumidors futurs les sortides REFUND de procedència indirecta. UC028 comprova aquesta compatibilitat dins la transacció i desfà el retorn quan falta. La prova i la dependència #739 queden documentades sense modificar el fitxer d'aquell front. **No es declara DESENVOLUPAMENT COMPLET global** mentre aquest recorregut aprovat continuï bloquejat; no es confon amb QA d'entorn pendent.
+
+
+
+**Continuació additiva del mateix encàrrec:** lectors UC028 de CourseChange/Cancellation, drets signats per UUID de crèdit, bindings immutables del resultat i verificació completa abans de notificar. La manca inicial de lector queda superada només per aquestes peces en branca; el bloqueig compartit #903 i la limitació separada de CREDIT_CREATE sobre traspassos sense scope continuen documentats. No es canvien productors, guards fiscals ni titulars llegats.
+
+
+## 2026-10-28 · DEC-UC028-INTEGRACIO-MAIN-2026-10-28-01 — compleció i autorització de fusió UC-028
+
+**ACORDADA EXPRESSAMENT:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET. SI JA ESTA COMPLET INTEGRA'L AMB EL MAIN». [Decisió i límits](DEC-UC028-INTEGRACIO-MAIN-2026-10-28-01.md); [tancament de desenvolupament](../../documentacio/04-casos-us/UC-028/07-tancament-desenvolupament-2026-10-28.md).
+
+**SUPERADA PER aquest encàrrec**, només per al registre UC028, la restricció anterior de no fusionar #1390. El hunk de 14 línies de compatibilitat de procedència ha estat publicat al seu front propietari #903@431315be15166b26a5ce45d2da0bcd52f6679f11; s'extreu idèntic a #1390 sobre el fitxer canònic, sense integrar tota #903. La revisió selectiva conserva la política de factura/pagador/ordre i verifica exclusivament un REFUND indirecte ja existent d'un cas UC028 COMPLETED. No és autorització per crear retorns bancaris, fiscalitat ni crèdits ficticis.
+
+**Estat del perímetre UC028:** DESENVOLUPAMENT COMPLET EN CANDIDATA, subjecte a comprovació dels SHA integrats en main segons DEC-GOV-UC-DEV-2026-10-16-01. La limitació anterior de CREDIT_CREATE sense scopes físics en UC071/029 continua #739/#927 i no s'atribueix a la funció de registrar un retorn amb drets ja existents. Proves d'entorn ajornades #1396, CI sense passos #235. No desplegament, FTP, DDL/migracions, flags, banc, SMTP ni AEAT.
