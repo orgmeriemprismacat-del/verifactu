@@ -37,19 +37,21 @@ $payer = ['name' => '', 'document' => ''];
 try {
     $token = $_POST[$tokenField] ?? null; $rawIdpag = $_POST['idPag'] ?? null;
     $phase = $_POST['recipient_confirm'] ?? null;
+    // A submitted challenge is a correction attempt even if its action marker
+    // is missing or malformed. Never fall back to a fresh resume in that case.
+    $confirmationAttempt = array_key_exists('recipient_confirm', $_POST)
+        || array_key_exists('billing_csrf', $_POST);
     if (!is_string($token) || !is_string($rawIdpag)
-        || !preg_match('/^[1-9][0-9]*$/D', $rawIdpag) || (string) (int) $rawIdpag !== $rawIdpag
-        || ($phase !== null && $phase !== '1')) {
+        || !preg_match('/^[1-9][0-9]*$/D', $rawIdpag) || (string) (int) $rawIdpag !== $rawIdpag) {
         throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
     }
     $idpag = (int) $rawIdpag;
     RecipientScopedCheckout::token($sourceType, $token, $idpag);
     $client = new SifRecipientPaymentIntentClient();
-    $resume = RecipientScopedBillingConfirmation::resume($sourceType, $idpag, $token);
     $previousView = $_POST['recipient_previous_view'] ?? null;
     $settledRequestKey = null;
     if ($previousView !== null) {
-        if (!is_string($previousView) || $phase !== null) {
+        if (!is_string($previousView) || $confirmationAttempt) {
             throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
         }
         $previousIdentity = RecipientScopedReturnContext::resolve($previousView);
@@ -62,7 +64,33 @@ try {
         }
         $settledRequestKey = $handoff['request_key'];
     }
-    if ($previousView === null && $resume !== null && ($phase !== '1' || $resume['attempted'])) {
+    $resume = null;
+    if ($confirmationAttempt) {
+        $csrf = $_POST['billing_csrf'] ?? null;
+        if (!is_string($csrf) || !preg_match('/^[a-f0-9]{64}$/D', $csrf)) {
+            throw new RuntimeException('RECIPIENT_BILLING_CONFIRMATION_STALE', 409);
+        }
+        // Collect malformed values without reflecting or rejecting them here:
+        // the session boundary must authenticate and revoke prior consent first.
+        $confirmationInputValid = $phase === '1';
+        $input = [];
+        foreach (['name','nif','address','cp','city','province','country','email','id_type','id_country'] as $field) {
+            if (!array_key_exists('billing_' . $field, $_POST) && in_array($field, ['id_type','id_country'], true)) continue;
+            $value = $_POST['billing_' . $field] ?? null;
+            if (!is_string($value)) $confirmationInputValid = false;
+            $input[$field] = $value;
+        }
+        $payer = ['name' => $_POST['payer_name'] ?? null, 'document' => $_POST['payer_document'] ?? null];
+        if (!is_string($payer['name']) || !is_string($payer['document'])) $confirmationInputValid = false;
+        $selection = $_POST['selected_inscription_ids'] ?? null;
+        $amountInput = $_POST['recipient_amount'] ?? null;
+        $resume = RecipientScopedBillingConfirmation::resumeForConfirmation(
+            $sourceType, $idpag, $token, $csrf, $confirmationInputValid
+        );
+    } elseif ($previousView === null) {
+        $resume = RecipientScopedBillingConfirmation::resume($sourceType, $idpag, $token);
+    }
+    if ($resume !== null) {
         // A lost first response must not discard the only stable SIF request
         // key. No scope preview is attempted while this receipt is unresolved.
         $scope = $resume['scope']; $request = $resume['request']; $nonce = $resume['nonce'];
@@ -77,27 +105,9 @@ try {
         echo '<!doctype html><html lang="ca"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Saldo de la compra · PrisMa</title><main><h1>La compra no té saldo pendent</h1><p>Totes les inscripcions d’aquesta compra estan cobertes pels cobraments registrats. No cal efectuar un altre pagament.</p></main></html>';
         return;
     }
-    if ($phase === '1') {
-        $csrf = $_POST['billing_csrf'] ?? null;
-        if (!is_string($csrf) || !preg_match('/^[a-f0-9]{64}$/D', $csrf)) {
-            throw new RuntimeException('RECIPIENT_BILLING_CONFIRMATION_STALE', 409);
-        }
-        $input = [];
-        foreach (['name','nif','address','cp','city','province','country','email','id_type','id_country'] as $field) {
-            if (!array_key_exists('billing_' . $field, $_POST) && in_array($field, ['id_type','id_country'], true)) continue;
-            if (!is_string($_POST['billing_' . $field] ?? null)) {
-                throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
-            }
-            $input[$field] = $_POST['billing_' . $field];
-        }
-        if (!is_string($_POST['payer_name'] ?? null) || !is_string($_POST['payer_document'] ?? null)) {
-            throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
-        }
-        $payer = ['name' => $_POST['payer_name'], 'document' => $_POST['payer_document']];
-        $selection = $_POST['selected_inscription_ids'] ?? null;
-        $amountInput = $_POST['recipient_amount'] ?? null;
+    if ($confirmationAttempt) {
         $result = RecipientScopedBillingConfirmation::confirm(
-            $scope, $token, $csrf, $selection, $amountInput, $input, $payer
+            $scope, $token, $csrf, $selection, $amountInput, $input, $payer, $confirmationInputValid
         );
         $request = $result['request']; $nonce = $result['nonce'];
         $billing = $request['billing_confirmation']['billing'];
@@ -115,7 +125,7 @@ try {
     }
 } catch (Throwable $error) {
     $recoverable = CourseBillingConfirmation::validationMessage($error);
-    if (isset($scope, $csrf, $input, $payer) && ($recoverable !== null
+    if (($confirmationInputValid ?? false) && isset($scope, $csrf, $input, $payer) && ($recoverable !== null
         || in_array($error->getMessage(), ['RECIPIENT_CHECKOUT_SELECTION_INVALID',
             'PAYMENT_PAYER_DATA_INVALID', 'RECIPIENT_BILLING_SELECTION_DIFFERENT_RECEIVER'], true))) {
         http_response_code(422);
