@@ -11,7 +11,7 @@ use Prisma\Sif\Repository\InternalApiRequestRepository;
 final class FiscalAuditQueryHandler
 {
     public const SIGNED_PATH = '/api/fiscal-records/query.php';
-    public const MAX_BODY_BYTES = 1024;
+    public const MAX_BODY_BYTES = 8192;
 
     public function handle(\PDO $db, array $config, array $server, string $rawBody): array
     {
@@ -38,14 +38,19 @@ final class FiscalAuditQueryHandler
             ->authenticate($server, $rawBody, 'POST', self::SIGNED_PATH);
         $this->assertReplayClaimAcknowledged($db, $internal, $actor, $rawBody);
         try {
-            $payload = json_decode($rawBody, true, 8, JSON_THROW_ON_ERROR);
+            $payload = json_decode($rawBody, true, 16, JSON_THROW_ON_ERROR);
         } catch (\JsonException $exception) {
             throw SifException::validation('Invalid fiscal audit JSON');
         }
         if (!is_array($payload)) {
             throw SifException::validation('Invalid fiscal audit request');
         }
-        return ['ok' => true, 'data' => (new FiscalAuditReadService())->history($db, $actor, $payload, $config)];
+        if (!array_key_exists('action', $payload) && strlen($rawBody) > 1024) {
+            throw new SifException('Legacy fiscal audit request too large', 413);
+        }
+        return ['ok' => true, 'data' => array_key_exists('action', $payload)
+            ? (new FiscalAuditWorkspaceService())->query($db, $actor, $payload, $config)
+            : (new FiscalAuditReadService())->history($db, $actor, $payload, $config)];
     }
 
     private function assertReplayClaimAcknowledged(\PDO $db, array $internal, array $actor, string $body): void

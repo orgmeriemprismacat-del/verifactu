@@ -1,5 +1,7 @@
 # EXEC-UC035-AUDITORIA-2026-10-28-01 · Auditoria i consolidació de la consulta fiscal
 
+> **SUPERADA PARCIALMENT PER** [EXEC-UC035-DESENVOLUPAMENT-2026-10-28-02](EXEC-UC035-DESENVOLUPAMENT-2026-10-28-02.md) quant a les limitacions del primer lot: cerca, detall, paginació, cadena global, exportació de consulta, consolidació additiva del manifest i descoberta. Aquest registre es conserva íntegre com a històric; no es mantenen aquelles mancances com a estat actual de v2.
+
 **Data:** 28/10/2026, Europe/Madrid. **Origen:** encàrrec exprés de la responsable en el nou xat d'auditoria: «Auditar el UC-035 del recorregut i deixar resolta, quan sigui possible, la consolidació del codi i la documentació necessaris. No limitar-se a redactar un informe o un pla.»
 
 ## Autorització i estat de la decisió

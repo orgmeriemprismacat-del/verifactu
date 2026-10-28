@@ -155,9 +155,9 @@ try {
                 }
             });
     }
-    $test('Payload larger than 1024 bytes is 413 before application config', function () use ($request, $ini): void {
+    $test('Payload larger than 8192 bytes is 413 before application config', function () use ($request, $ini): void {
         file_put_contents($ini, "SIF_ENV=test\nSIF_UC035_READ_ENABLED=1\n");
-        $response = $request('POST', str_repeat('x', 1025));
+        $response = $request('POST', str_repeat('x', 8193));
         uc035HttpSame(413, $response['status']); uc035HttpSame(false, $response['json']['ok']);
     });
     $test('Query parameters cannot activate flag OFF', function () use ($request, $ini): void {

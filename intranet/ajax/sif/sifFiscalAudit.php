@@ -26,21 +26,21 @@ try {
     require_once $root . '/SifFiscalAuditClient.php';
     $context = SifAeatAccess::open();
     IntranetMutationCsrf::assertValid(SifFiscalAuditRuntimeGate::CSRF_SCOPE, $_SERVER);
-    $raw = file_get_contents('php://input', false, null, 0, 1025);
-    if (!is_string($raw) || strlen($raw) > 1024) throw new RuntimeException('Request too large', 413);
-    try { $payload = json_decode($raw, true, 8, JSON_THROW_ON_ERROR); }
+    $raw = file_get_contents('php://input', false, null, 0, 8193);
+    if (!is_string($raw) || strlen($raw) > 8192) throw new RuntimeException('Request too large', 413);
+    try { $payload = json_decode($raw, true, 16, JSON_THROW_ON_ERROR); }
     catch (JsonException) { throw new RuntimeException('Invalid query object', 422); }
-    if (!is_array($payload) || array_keys($payload) !== ['uuid_factura']) {
-        throw new RuntimeException('Only an invoice UUID is accepted', 422);
+    if (is_array($payload) && !array_key_exists('action', $payload) && strlen($raw) > 1024) {
+        throw new RuntimeException('Request too large', 413);
     }
-    $uuid = SifFiscalAuditClient::normalizeUuid($payload['uuid_factura']);
+    $payload = SifFiscalAuditClient::normalizeRequest($payload);
     // Flush refreshed session/CSRF state and release its lock before a bounded SIF read.
     SifAeatAccess::persist($context);
     $actor = $context['actor_id'];
     $roles = $context['roles'];
     $context = null;
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();
-    $response = (new SifFiscalAuditClient())->query($actor, $roles, $uuid);
+    $response = (new SifFiscalAuditClient(timeout: isset($payload['action']) ? 30 : 10))->request($actor, $roles, $payload);
 } catch (Throwable $error) {
     $failure = $error;
 } finally {

@@ -1,0 +1,8 @@
+PASS manifest preserves 1291 original paths/order and appends exactly 12 UC035 paths
+PASS unrelated manifest fields, WEB inventories and reviewed baseline remain unchanged
+PASS 27 SIF runtime sources exist and the invoked namespace/include closure is in the manifest
+PASS shared SIF runtime dependency bytes match their reviewed main blobs
+PASS every new canonical SIF/Intranet runtime file, direct PHP include and referenced local asset exists
+PASS all 15 audited legacy runtime sources match their canonical main blobs
+PASS navigation is exactly additive; the remaining UC009 bytes equal reviewed main and owner #995
+PASS UC035 package/source consolidation; NO EXECUTAT: hosting, credentials, real sessions, MySQL, deployment or flags

@@ -1,0 +1,42 @@
+{
+  "time_utc": "2026-10-28T00:57:27.412394+00:00",
+  "result": "FAIL",
+  "passed": 57,
+  "failed": 2,
+  "log": "uc035-workspace-first.log",
+  "test_hashes": [
+    {
+      "path": "sif/tests/run-uc035-workspace-sqlite.php",
+      "sha256": "2b4ea90dd3efe8d32152a34d0fc5809d058308fd18fa6c1e1ce57730ab9150bb",
+      "git_blob_sha": "35413204d8633009b2f4486b92ecdad8960daf25"
+    },
+    {
+      "path": "sif/tests/export-uc035-workspace-ui-fixtures.php",
+      "sha256": "25261d2eb68eeef729f5b120fbd9292681418320a14bbd65dd5a5db055afc15f",
+      "git_blob_sha": "44848292f604dae88001349c1d12461b8bd7fcb0"
+    }
+  ],
+  "defects": [
+    "Last supported day9999-12-31 upper bound rolls to10000-01-01 and returnsfalseempty",
+    "Queue frozen fiscal_order INT64overflow produces503 instead of visibleINVALID binding"
+  ],
+  "fixture_export": {
+    "result": "PASS",
+    "path": "uc035-workspace-ui-fixtures.json",
+    "keys": [
+      "search",
+      "search_next",
+      "search_empty",
+      "history",
+      "history_complete",
+      "record",
+      "chain",
+      "export",
+      "record_invalid_transport",
+      "chain_fail",
+      "record_bigint"
+    ],
+    "bytes": 47037
+  },
+  "scope": "Native PHP SQLite synthetic fixtures only; no application migrations, environment DB or hosting."
+}

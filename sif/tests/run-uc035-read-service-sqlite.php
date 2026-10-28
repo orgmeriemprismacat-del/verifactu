@@ -156,6 +156,7 @@ function uc035Uuid(): string
 function uc035Config(): array
 {
     return ['env' => 'test', 'aeat' => ['read_roles' => ['AUDITOR_FISCAL']],
+        'uc035' => ['internal_read_roles' => ['AUDITOR_FISCAL']],
         'internal_api' => ['key_id' => 'uc035-synthetic-key',
             'secret' => str_repeat('synthetic-test-secret-', 3), 'max_clock_skew_seconds' => 300]];
 }
@@ -282,6 +283,9 @@ function uc035Test(string $name, callable $test): void
         echo "FAIL {$name}: {$exception->getMessage()}\n";
     }
 }
+
+// Reuse the same fault-injecting fixture in the v2 regressions without executing this suite twice.
+if (defined('UC035_FIXTURES_ONLY') && UC035_FIXTURES_ONLY === true) return;
 
 uc035Test('Full invoice history uses global predecessor, redacts payload and preserves business data', function (): void {
     $db = uc035Fixture();
@@ -508,7 +512,7 @@ uc035Test('Handler accepts no mutating action even with a valid HMAC', function 
 uc035Test('Handler method and byte limit reject requests before authentication', function () use ($body): void {
     $db = uc035Fixture(); $handler = new FiscalAuditQueryHandler();
     uc035Error(405, fn () => $handler->handle($db, uc035Config(), ['REQUEST_METHOD' => 'GET'], $body));
-    uc035Error(413, fn () => $handler->handle($db, uc035Config(), ['REQUEST_METHOD' => 'POST'], str_repeat('X', 1025)));
+    uc035Error(413, fn () => $handler->handle($db, uc035Config(), ['REQUEST_METHOD' => 'POST'], str_repeat('X', FiscalAuditQueryHandler::MAX_BODY_BYTES + 1)));
     uc035Same([], $db->prepared);
 });
 uc035Test('Unconfigured short HMAC secret is unavailable', function () use ($body): void {

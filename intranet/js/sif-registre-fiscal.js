@@ -32,7 +32,10 @@
             || !object(data.chain) || !['PASS', 'FAIL', 'NOT_APPLICABLE'].includes(data.chain.status)
             || data.chain.scope !== 'INVOICE_AND_GLOBAL_NEIGHBOURS' || data.chain.full_chain_verified !== false
             || !strings(data.chain.issues)
-            || !(data.chain.head === null || hasScalars(data.chain.head, ['LAST_FISCAL_ORDER', 'LAST_HASH']))) {
+            || !(data.chain.head === null || (hasScalars(data.chain.head, ['LAST_FISCAL_ORDER', 'LAST_HASH'])
+                && (data.chain.head.LAST_FISCAL_ORDER === null
+                    || (typeof data.chain.head.LAST_FISCAL_ORDER === 'string' && /^(0|[1-9][0-9]*)$/.test(data.chain.head.LAST_FISCAL_ORDER)))
+                && (data.chain.head.LAST_FISCAL_ORDER !== null || data.chain.status === 'FAIL')))) {
             throw new Error(unavailable);
         }
         const checks = ['payload_hash', 'previous_link', 'aeat_hash', 'aeat_previous_link'];

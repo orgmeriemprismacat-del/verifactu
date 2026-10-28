@@ -51,11 +51,12 @@ final class SifFiscalAuditRuntimeGate
     public static function error(Throwable $error): array
     {
         $status = (int) $error->getCode();
-        if (!in_array($status, [401, 403, 404, 405, 413, 415, 422, 502, 503], true)) $status = 503;
+        if (!in_array($status, [401, 403, 404, 405, 409, 413, 415, 422, 502, 503], true)) $status = 503;
         $message = match ($status) {
             401 => 'Cal iniciar sessió per consultar el registre fiscal.',
             403 => 'No tens permís o la sessió de consulta ha caducat. Torna a obrir la pàgina.',
             404 => 'No s’ha trobat la factura dins l’àmbit de consulta autoritzat.',
+            409 => 'La consulta ha canviat o ha caducat. Torna a començar la cerca.',
             405, 413, 415, 422 => 'La petició de consulta no és vàlida. Revisa l’UUID de la factura.',
             default => 'La consulta fiscal no està disponible. Torna a consultar quan el servei s’hagi recuperat.',
         };

@@ -1,5 +1,7 @@
 # UC-035 · Publicació i comprovació remota · 28/10/2026
 
+> **HISTÒRIC DEL PRIMER LOT — SUPERADA PARCIALMENT PER** [desenvolupament v2](04-desenvolupament-canal-intern-2026-10-28.md), [proves actuals](06-proves-desenvolupament-2026-10-28.md) i [publicació actual](05-publicacio-desenvolupament-2026-10-28.md). Les execucions i SHA següents corresponen al codi v1 publicat, no substitueixen l'evidència v2.
+
 **PR:** [#1394 — consulta fiscal auditada i consolidació de només lectura](https://github.com/orgmeriemprismacat-del/verifactu/pull/1394), **OPEN / DRAFT**.
 
 **Branca:** `audit/uc035-consulta-fiscal-20261028`.

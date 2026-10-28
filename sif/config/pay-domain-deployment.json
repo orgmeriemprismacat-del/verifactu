@@ -1291,7 +1291,19 @@
     "src/Service/PackMultiRecipientFrozenRecipientGuard.php",
     "src/Service/SharedPaymentFiscalRecipientScopePolicy.php",
     "src/Service/GroupReceiptMailPolicy.php",
-    "src/Domain/CreditCompensationReceiptIdentity.php"
+    "src/Domain/CreditCompensationReceiptIdentity.php",
+    "public/api/fiscal-records/query.php",
+    "src/Repository/FiscalAuditReadRepository.php",
+    "src/Repository/FiscalAuditWorkspaceRepository.php",
+    "src/Service/FiscalAuditReadService.php",
+    "src/Service/FiscalAuditReadProjector.php",
+    "src/Service/FiscalAuditQueryHandler.php",
+    "src/Service/FiscalAuditWorkspaceService.php",
+    "src/Service/FiscalAuditScope.php",
+    "src/Service/FiscalAuditInput.php",
+    "src/Service/FiscalAuditCursor.php",
+    "src/Service/FiscalAuditChainVerifier.php",
+    "src/Service/FiscalAuditEvidenceProjector.php"
   ],
   "webFiles": [
     ".htaccess",

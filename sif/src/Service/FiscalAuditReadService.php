@@ -23,6 +23,26 @@ final class FiscalAuditReadService
 
     public function history(\PDO $db, array $actor, array $input, array $config): array
     {
+        return $this->read($db, $actor, $config, 'history', function (array $context) use ($db, $input): array {
+            if (array_keys($input) !== ['uuid_factura'] || !is_string($input['uuid_factura'])
+                || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD',
+                    $input['uuid_factura']) !== 1) {
+                throw SifException::validation('A single canonical invoice UUID is required');
+            }
+            $uuid = strtolower($input['uuid_factura']);
+            $data = $this->projector->project($this->repository->snapshot($db, $uuid));
+            return ['data' => $data, 'audit' => ['resource_id' => $uuid, 'resource_type' => 'FISCAL_HISTORY',
+                'changeset' => ['contract_version' => $data['contract_version'],
+                    'record_count' => count($data['records']), 'integrity_status' => $data['chain']['status']]]];
+        });
+    }
+
+    /** All UC035 operations share authorization, one snapshot and durable audit acknowledgement. */
+    public function read(\PDO $db, array $actor, array $config, string $operation, callable $reader): array
+    {
+        $actions = ['history' => 'VIEW_FISCAL_HISTORY', 'search' => 'SEARCH_FISCAL_RECORDS',
+            'record' => 'VIEW_FISCAL_RECORD', 'chain' => 'VERIFY_FISCAL_CHAIN', 'export' => 'EXPORT_FISCAL_QUERY'];
+        if (!isset($actions[$operation])) throw SifException::validation('Unsupported fiscal audit operation');
         $context = $this->authenticatedContext($actor);
         if ($db->inTransaction()) {
             throw SifException::unavailable('Fiscal audit cannot use a caller transaction');
@@ -36,6 +56,7 @@ final class FiscalAuditReadService
         $data = null;
         $denial = null;
         $effectiveRole = null;
+        $eventDetails = [];
         try {
             $driver = $db->getAttribute(\PDO::ATTR_DRIVER_NAME);
             if ($driver === 'mysql') {
@@ -58,38 +79,37 @@ final class FiscalAuditReadService
                     throw SifException::forbidden('Fiscal audit read access denied');
                 }
                 $effectiveRole = $allowed[0];
-                if (array_keys($input) !== ['uuid_factura'] || !is_string($input['uuid_factura'])
-                    || preg_match('/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iD',
-                        $input['uuid_factura']) !== 1
-                ) {
-                    throw SifException::validation('A single canonical invoice UUID is required');
-                }
-                $invoiceUuid = strtolower($input['uuid_factura']);
-                $data = $this->projector->project($this->repository->snapshot($db, $invoiceUuid));
+                $context['effective_role'] = $effectiveRole;
+                $context['environment'] = $environment;
+                $context['queried_at'] = $queriedAt;
+                $context['scope'] = (new FiscalAuditScope())->resolve($context, $config);
+                $effectiveRole = $context['scope']['role'];
+                $context['effective_role'] = $effectiveRole;
+                $read = $reader($context);
+                $data = $read['data'];
+                $eventDetails = $read['audit'] ?? [];
+                $invoiceUuid = $eventDetails['resource_id'] ?? null;
             } catch (SifException $exception) {
-                if (!in_array($exception->getCode(), [403, 404, 422], true)) {
+                if (!in_array($exception->getCode(), [403, 404, 409, 422], true)) {
                     throw $exception;
                 }
                 $denial = $exception;
             }
 
             $result = $denial === null ? 'READ' : match ($denial->getCode()) {
-                403 => 'DENIED', 404 => 'NOT_FOUND', default => 'INVALID_REQUEST',
+                403 => 'DENIED', 404 => 'NOT_FOUND', 409 => 'STALE_QUERY', default => 'INVALID_REQUEST',
             };
             $event = [
                 'request_id' => $context['request_id'],
                 'correlation_id' => $context['request_id'],
-                'action' => 'VIEW_FISCAL_HISTORY', 'result' => $result,
-                'resource_type' => 'FISCAL_HISTORY', 'resource_id' => $invoiceUuid,
+                'action' => $actions[$operation], 'result' => $result,
+                'resource_type' => $eventDetails['resource_type'] ?? ($operation === 'history' ? 'FISCAL_HISTORY' : 'FISCAL_QUERY'),
+                'resource_id' => $invoiceUuid,
                 'source_environment' => $environment, 'source_channel' => 'INTERNAL_API',
                 'actor_type' => 'USER', 'actor_id' => $context['actor_id'],
                 'actor_role' => $effectiveRole,
                 'reason_code' => $denial === null ? 'UC035_READ_ONLY' : 'UC035_' . $result,
-                'changeset' => $data === null ? null : [
-                    'contract_version' => $data['contract_version'],
-                    'record_count' => count($data['records']),
-                    'integrity_status' => $data['chain']['status'],
-                ],
+                'changeset' => $eventDetails['changeset'] ?? null,
             ];
             $eventUuid = $this->audit->append($db, $event);
             $this->assertAccessAudit($db, $eventUuid, $event);
@@ -145,14 +165,22 @@ final class FiscalAuditReadService
             throw SifException::unavailable('Fiscal audit access attribution is unconfirmed');
         }
         $changes = $storedChanges === null ? null
-            : json_decode($storedChanges, true, 8, JSON_THROW_ON_ERROR);
+            : json_decode($storedChanges, true, 32, JSON_THROW_ON_ERROR);
         $expectedChanges = $event['changeset'];
         // MySQL JSON storage can reorder object keys without changing content.
-        if (is_array($changes)) ksort($changes);
-        if (is_array($expectedChanges)) ksort($expectedChanges);
+        $changes = $this->canonicalMetadata($changes);
+        $expectedChanges = $this->canonicalMetadata($expectedChanges);
         if ($changes !== $expectedChanges) {
             throw SifException::unavailable('Fiscal audit access metadata is unconfirmed');
         }
+    }
+
+    private function canonicalMetadata(mixed $value): mixed
+    {
+        if (!is_array($value)) return $value;
+        if (!array_is_list($value)) ksort($value);
+        foreach ($value as $key => $item) $value[$key] = $this->canonicalMetadata($item);
+        return $value;
     }
 
     private function authenticatedContext(array $actor): array

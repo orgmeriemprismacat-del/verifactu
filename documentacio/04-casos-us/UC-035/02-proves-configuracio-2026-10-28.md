@@ -1,5 +1,7 @@
 # UC-035 · Proves, configuració i verificació posterior · 28/10/2026
 
+> **HISTÒRIC DEL PRIMER LOT — SUPERADA PARCIALMENT PER** [desenvolupament v2](04-desenvolupament-canal-intern-2026-10-28.md), [proves actuals](06-proves-desenvolupament-2026-10-28.md) i [publicació actual](05-publicacio-desenvolupament-2026-10-28.md). Les execucions i SHA següents corresponen al codi v1 publicat, no substitueixen l'evidència v2.
+
 ## 1. Resultats executats sobre les fonts candidates
 
 Runtime: **PHP 8.3.6 natiu**, PDO SQLite **3.45.1**, Node **24.22.1** i Python 3. El binari PHP temporal no forma part del canvi. Els hashes Git blob/SHA-256 identifiquen les fonts de cada execució; no s'atribueixen PASS antics a la candidata.

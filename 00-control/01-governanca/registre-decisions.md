@@ -3386,3 +3386,18 @@ fronts propietaris. Notes SUPERADA PARCIALMENT PER a les fonts històriques UC03
 sense promoció íntegra ni supressió dels objectius pendents. Proves locals separades
 de MySQL/CI/hosting; es conserva l'ajornament d'entorn de 26/10. Cap merge,
 desplegament, FTP, migració de BD, flag o notificació operativa autoritzats.
+
+## 2026-10-28 · EXEC-UC035-DESENVOLUPAMENT-2026-10-28-02 · Completar el recorregut intern
+
+Encàrrec exprés de la responsable: «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET».
+[Autorització, límits, alternatives i procedència](EXEC-UC035-DESENVOLUPAMENT-2026-10-28-02.md).
+SUPERADA PARCIALMENT la limitació del primer lot UC035 quant a cerca, detall, paginació,
+verificació global, exportació auditada de consulta, manifest PAY i descoberta autoritzada.
+Es manté la mateixa PR #1394, sobre main `ebc252d5fbe687741405b14262c1feddb821b272`, sense merge.
+
+Desenvolupament complet del **recorregut intern UC035 v2**, segons [dossier i proves fixades](../../documentacio/04-casos-us/UC-035/README.md),
+separat de main, CI, entorn i desplegament. L'allowlist interna explícita reutilitza el resolver canònic;
+no es concedeixen permisos ni es converteix el grant PDF UC080 en consulta fiscal.
+L'auditor temporal/restringit continua bloquejat per **codi UC045/059 absent**, no per una simple prova d'entorn;
+exportació per període/custòdia/paquet complet són UC037/084. Sense nova aprovació fiscal ni autorització
+de desplegament, FTP, DDL de hosting, flags, grants, AEAT o SMTP. Entorn expressament ajornat preservat.

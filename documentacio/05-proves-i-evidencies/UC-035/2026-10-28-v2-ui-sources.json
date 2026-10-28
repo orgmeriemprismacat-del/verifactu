@@ -1,0 +1,80 @@
+[
+  {
+    "path": "intranet/SifFiscalAuditClient.php",
+    "git_blob": "0fd1a9c9ef091b0e6b1115463b00508e536ff3f8",
+    "sha256": "0b9cf73ee76e012e7acccf41620fbf85f4f933236a77d1bb7ad51e7eda46f7b1",
+    "bytes": 11444
+  },
+  {
+    "path": "intranet/SifFiscalAuditRuntimeGate.php",
+    "git_blob": "b20948324e7a2755eb87c438a6ee0fa2d1531566",
+    "sha256": "ba24385602451e34c762fa1fc70e0958de052aaacf1432869892c96668247649",
+    "bytes": 3228
+  },
+  {
+    "path": "intranet/sif-registre-fiscal.php",
+    "git_blob": "ee36d23c2a9923b60da4a206b16f43ac87eeac80",
+    "sha256": "297977e9f53cd3323101112f8a4195e60da6b45d44b65f6de063321ec1c104cb",
+    "bytes": 7443
+  },
+  {
+    "path": "intranet/ajax/sif/sifFiscalAudit.php",
+    "git_blob": "51bb11c26ad88bcf1e9fd035905e925418f25abe",
+    "sha256": "cc4f1bb854257ab55f3fb4d6f7407fa86a02e6515fbdaf5264f25420fb11ed03",
+    "bytes": 2771
+  },
+  {
+    "path": "intranet/js/sif-registre-fiscal.js",
+    "git_blob": "7d938047573a40ead5b7bad663e6fe37bbc6a701",
+    "sha256": "77a31cc9c0abf11fafe66ccf9b8643b0ea2ef49d780ca07b3d47bdd093bfbec7",
+    "bytes": 13944
+  },
+  {
+    "path": "intranet/css/sif-registre-fiscal.css",
+    "git_blob": "7afb9c351e1664d1816542d15a9b4cd8d0ff43ed",
+    "sha256": "75717c155864d914eba8348be40768cfa99ec8313d1ffa3a6d9f5f43fb4d01ca",
+    "bytes": 4356
+  },
+  {
+    "path": "intranet/config/uc035-fiscal-audit.env.example",
+    "git_blob": "abdd931f985d6ff254d8219a26063fcab6dd0055",
+    "sha256": "d0d732fe73638e345390bd950c26833fe45d60f8a5170ebb079a66a8195c9764",
+    "bytes": 1224
+  },
+  {
+    "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+    "git_blob": "a48b55386725ffb74731b364971cc87ac307950a",
+    "sha256": "342dbae170c0fd821930443a6376751ea835676c2945c5f944e2cd8e0d6ca08b",
+    "bytes": 12807
+  },
+  {
+    "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+    "git_blob": "54083dc631cbeebfc9098981dad2665c8cec1d79",
+    "sha256": "8aed837bb35a01ce590b4e54214422b1e12576f50932520ad502453cdfa1e12f",
+    "bytes": 6027
+  },
+  {
+    "path": "intranet/tests/test_uc035_channel_http.py",
+    "git_blob": "1cfc648dd7988939978bfc89df5271a1cdd9043a",
+    "sha256": "54d29006af1a7cd158c278970c8058a810c13e5aa351130be111ab9962d49cea",
+    "bytes": 20947
+  },
+  {
+    "path": "intranet/js/sif-fiscal-workspace.js",
+    "git_blob": "bc058674ca78efcdf173114f28534822742eb2ab",
+    "sha256": "abbe517b331edfd36c7bde69ee1f643e5ebd5b2f6b3b5b0437e56e4fee228d1b",
+    "bytes": 32668
+  },
+  {
+    "path": "intranet/tests/run-uc035-request-contract-no-db.php",
+    "git_blob": "ca5c4f58178586a49f373898959cbde1edf5af78",
+    "sha256": "1793dd3faecfa1d63ff85f59fee5beefc3e403bc7eab48d71d973bf0b1acd5f9",
+    "bytes": 4846
+  },
+  {
+    "path": "intranet/tests/run-uc035-workspace-contract-no-db.cjs",
+    "git_blob": "4eb31d573c421e622b5e4bcf9df45cde99a436a5",
+    "sha256": "c39e61704f15d00165fe13df20dcd421970bdee37adf0a3eee5225ebd73f962c",
+    "bytes": 25755
+  }
+]

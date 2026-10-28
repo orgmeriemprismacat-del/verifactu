@@ -44,7 +44,8 @@ with tempfile.TemporaryDirectory(prefix="uc035-http-") as temporary:
     (root / "sessions").mkdir()
     for name in ["SifFiscalAuditRuntimeGate.php", "SifFiscalAuditClient.php", "sif-registre-fiscal.php",
                  "IntranetMutationCsrf.php", "SifAeatAccess.php", "SifAuthenticatedActor.php",
-                 "ajax/sif/sifFiscalAudit.php", "js/sif-registre-fiscal.js", "css/sif-registre-fiscal.css"]:
+                 "SifFiscalAuditNavigation.php", "sif-registres-aeat.php",
+                 "ajax/sif/sifFiscalAudit.php", "js/sif-fiscal-workspace.js", "css/sif-registre-fiscal.css"]:
         target = site / name
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copyfile(source / name, target)
@@ -64,6 +65,7 @@ final class LegacyInvoiceReadContext {
         return [new Uc035FixtureUser(), (object) ['synthetic'=>true]];
     }
     public static function persist($user, $intranet): void {
+        if (($_SERVER['HTTP_X_TEST_PERSIST_FAILURE'] ?? '') === '1') throw new RuntimeException('PRIVATE_PERSIST_DETAILS');
         $_SESSION['fixture_refreshed'] = true;
         file_put_contents(getenv('UC035_FIXTURE_TRACE'), json_encode(['phase'=>'persist'])."\n", FILE_APPEND);
     }
@@ -79,6 +81,48 @@ final class SifInternalAeatClient {
             'payload'=>$payload, 'session_status'=>session_status()])."\n", FILE_APPEND);
         $mode = $_SERVER['HTTP_X_TEST_UPSTREAM'] ?? '';
         if (ctype_digit($mode)) return ['ok'=>false, '_http_status'=>(int)$mode, 'error'=>'PRIVATE_UPSTREAM_DETAILS'];
+        if (isset($payload['action'])) {
+            $action = $payload['action'];
+            $data = ['contract_version'=>'uc035.v2', 'operation'=>$action, 'queried_at'=>'2026-10-28T00:00:00Z',
+                'audit_event_uuid'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','scope'=>['kind'=>'INTERNAL'], 'warnings'=>[]];
+            $invoice = ['UUID_FACTURA'=>$payload['uuid_factura'] ?? 'a1111111-b222-4333-8444-e55555555555',
+                'NUM_VISIBLE'=>'A-TEST','ESTAT_FACTURA'=>'ISSUED','ESTAT_COBRAMENT'=>'PENDING','ESTAT_AEAT'=>'PENDING'];
+            $page = ['next_cursor'=>null,'has_more'=>false,'limit'=>$payload['limit'] ?? 25,
+                'anchor'=>['fiscal_order'=>'0','hash'=>null],'consistency'=>'FISCAL_HIGH_WATERMARK_LIVE_AEAT'];
+            if ($action === 'search') $data += ['records'=>[], 'page'=>$page, 'criteria'=>$payload['filters']];
+            if ($action === 'history') $data += ['invoice'=>$invoice,'records'=>[], 'page'=>$page,
+                'chain'=>['status'=>'NOT_APPLICABLE','scope'=>'PAGE_AND_GLOBAL_NEIGHBOURS','full_chain_verified'=>false,'head'=>null,'issues'=>[]],
+                'supplemental'=>'OPEN_RECORD_FOR_TRANSPORT'];
+            if ($action === 'record') $data += ['invoice'=>$invoice,'record'=>['ID'=>$payload['record_id']],
+                'technical'=>[], 'queues'=>['items'=>[]], 'attempts'=>['items'=>[]]];
+            if ($action === 'chain') $data['chain'] = ['status'=>'NOT_APPLICABLE','scope'=>'GLOBAL_SNAPSHOT',
+                'complete'=>true,'full_chain_verified'=>false,'record_count'=>'0','head'=>null,'issues'=>[],
+                'warnings'=>[],'issue_count'=>'0','issues_truncated'=>false];
+            if ($action === 'export') {
+                $query = $payload['query']; unset($query['cursor'], $query['queue_cursor'], $query['attempt_cursor']);
+                $content = json_encode(['criteria'=>$query,'data'=>'synthetic authorized fields']);
+                $canonical = static function ($value) use (&$canonical) {
+                    if ($value instanceof stdClass) $value = (array) $value;
+                    if (!is_array($value)) return $value;
+                    if (!array_is_list($value)) ksort($value, SORT_STRING);
+                    foreach ($value as $key => $item) $value[$key] = $canonical($item);
+                    return $value;
+                };
+                $data['export'] = ['filename'=>'uc035-export.json','mime'=>'application/json','content'=>$content,
+                    'sha256'=>hash('sha256',$content),'bytes'=>strlen($content),'scope'=>'SELECTED_QUERY_PAGE',
+                    'criteria'=>$query,'reason'=>$payload['reason'],'actor_id'=>$actor,'authorized_by'=>$actor,
+                    'authorization_basis'=>'INTERNAL_READ_ROLE','authorization_role'=>$roles[0],
+                    'created_at'=>'2026-10-28T00:00:00Z','request_id'=>'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb',
+                    'selection'=>['query_sha256'=>hash('sha256',json_encode($canonical($payload['query']),JSON_THROW_ON_ERROR))]];
+                if ($mode === 'export_tamper') $data['export']['content'] .= 'tampered';
+                if ($mode === 'export_actor') $data['export']['authorized_by'] = 'wrong-actor';
+                if ($mode === 'export_query') $data['export']['selection']['query_sha256'] = str_repeat('0',64);
+            }
+            if ($mode === 'wrong_operation') $data['operation'] = 'other';
+            if ($mode === 'wrong_invoice' && isset($data['invoice'])) $data['invoice']['UUID_FACTURA'] = 'ffffffff-ffff-4fff-8fff-ffffffffffff';
+            if ($mode === 'wrong_record' && isset($data['record'])) $data['record']['ID'] = '999';
+            return ['ok'=>true,'_http_status'=>200,'data'=>$data];
+        }
         $data = [
             'contract_version'=>'uc035.v1', 'queried_at'=>'2026-10-28T00:00:00Z',
             'audit_event_uuid'=>'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -167,7 +211,9 @@ return false;
         token = token_match.group(1)
         check(events[0]["page"] == "/sif-registres-aeat.php", "Subview inherits only the existing AEAT menu grant")
         check("frame-ancestors 'self'" in response_headers.get("Content-Security-Policy", ""), "Page framing policy")
-        check(body.count("<script") == 1 and 'src="/js/sif-registre-fiscal.js"' in body, "Only the dedicated local script")
+        check(body.count("<script") == 1 and 'src="/js/sif-fiscal-workspace.js"' in body, "Only the v2 workspace script is loaded")
+        check('id="uc035-history-form"' in body and 'id="uc035-query-form"' not in body,
+              "All invoice UI paths use uncapped paginated v2; v1 remains API compatibility only")
         code, body, _, events = request(endpoint, "POST", {"uuid_factura": invoice_uuid.upper()}, {"X-CSRF-Token": token})
         check(code == 200 and json.loads(body)["data"]["invoice"]["UUID_FACTURA"] == invoice_uuid, "Nominal query of exact invoice")
         check([event["phase"] for event in events] == ["open", "persist", "transport"], "Refresh and persist context before the SIF query")
@@ -188,7 +234,8 @@ return false;
             code, _, _, events = request(endpoint, "POST", payload, {"X-CSRF-Token": token}, raw=json.dumps(payload).encode())
             check(code == 422 and not any(event["phase"] == "transport" for event in events), "Invalid or mutating payload must not reach SIF")
             check(events[-1]["phase"] == "persist", "Shared context persists after rejected payload")
-        for raw, expected in [(b"{", 422), (b"x" * 1025, 413)]:
+        for raw, expected in [(b"{", 422), (b"x" * 8193, 413),
+                              (json.dumps({"uuid_factura": invoice_uuid}).encode() + b" " * 1024, 413)]:
             code, _, _, events = request(endpoint, "POST", headers={"X-CSRF-Token": token}, raw=raw)
             check(code == expected and not any(event["phase"] == "transport" for event in events), "Malformed or oversized JSON rejected")
         for mode, expected in [("403", 403), ("404", 404), ("422", 422), ("503", 503),
@@ -197,6 +244,61 @@ return false;
                                       {"X-CSRF-Token": token, "X-Test-Upstream": mode})
             check(code == expected and json.loads(body)["ok"] is False and '"data"' not in body,
                   "Upstream failure must return no fiscal snapshot")
+
+        reads = [{"action": "search", "filters": {}, "limit": 25},
+                 {"action": "history", "uuid_factura": invoice_uuid, "limit": 25},
+                 {"action": "record", "record_id": "9007199254740993", "limit": 25,
+                  "queue_cursor": "opaque.queue", "attempt_cursor": "opaque.attempt"},
+                 {"action": "chain"},
+                 {"action": "export", "query": {"action": "search", "filters": {}, "limit": 25},
+                  "reason": "Auditoria interna"}]
+        for read in reads:
+            code, body, _, events = request(endpoint, "POST", read, {"X-CSRF-Token": token})
+            check(code == 200 and json.loads(body)["data"]["operation"] == read["action"], "V2 operation reaches the fixed read channel")
+            transport = events[-1]
+            check(transport["actor"] == "server-reader" and transport["roles"] == ["READER"]
+                  and transport["session_status"] == 1, "Every operation uses server identity after releasing session lock")
+            if read["action"] == "search":
+                check(transport["payload"]["filters"] == {}, "Empty search filters remain object across HMAC boundary")
+        invalid_reads = [
+            {"action": "retry", "record_id": "1"}, {"action": "chain", "complete": True},
+            {"action": "search", "filters": {"actor_id": "forged"}},
+            {"action": "history", "uuid_factura": invoice_uuid, "cursor": None},
+            {"action": "record", "record_id": 9007199254740993},
+            {"action": "export", "query": {"action": "chain"}, "reason": "audit"},
+            {"action": "export", "query": {"action": "search"}, "reason": ""},
+            {"action": "export", "query": {"action": "search"}, "reason": "audit", "authorized_by": "forged"},
+        ]
+        for read in invalid_reads:
+            code, _, _, events = request(endpoint, "POST", read, {"X-CSRF-Token": token})
+            check(code == 422 and not any(event["phase"] == "transport" for event in events), "V2 closed grammar rejects before transport")
+        for read in reads:
+            code, _, _, events = request(endpoint, "POST", read)
+            check(code == 403 and not any(event["phase"] == "transport" for event in events), "All v2 operations retain purpose CSRF")
+        for read, mode in [(reads[0], "wrong_operation"), (reads[1], "wrong_invoice"),
+                           (reads[2], "wrong_record"), (reads[4], "export_tamper"), (reads[4], "export_actor"), (reads[4], "export_query")]:
+            code, body, _, _ = request(endpoint, "POST", read, {"X-CSRF-Token": token, "X-Test-Upstream": mode})
+            check(code == 502 and '"data"' not in body, "V2 wrong identity/export evidence fails closed")
+        code, _, _, _ = request(endpoint, "POST", reads[0], {"X-CSRF-Token": token, "X-Test-Upstream": "409"})
+        check(code == 409, "Expired/conflicting cursor remains a recoverable conflict")
+
+        navigation = "/sif-registres-aeat.php"
+        for headers in [{"X-Test-Flag": "0"}, {"X-Test-Env": "production"}]:
+            code, body, _, events = request(navigation, headers=headers)
+            check(code == 503 and "UC009_PANEL_PENDING_CUTOVER" in body and not events,
+                  "Discovery OFF/other environment preserves old cutover before identity")
+        code, body, _, events = request(navigation, "POST", {})
+        check(code == 503 and "UC009_PANEL_PENDING_CUTOVER" in body and not events, "Non-GET cannot open discovery or UC009 runtime")
+        code, body, _, events = request(navigation)
+        check(code == 200 and 'href="/sif-registre-fiscal.php"' in body
+              and [event["phase"] for event in events] == ["open", "persist"], "Authorized menu discovery persists context and exposes only UC035 link")
+        check("<script" not in body and "sif-registres-aeat.js" not in body and "retry" not in body,
+              "Discovery does not load shared operational JS or actions")
+        for denial in [401, 403]:
+            code, body, _, _ = request(navigation, headers={"X-Test-Denial": str(denial)})
+            check(code == denial and 'href="/sif-registre-fiscal.php"' not in body, "Discovery preserves identity denial")
+        code, body, _, _ = request(navigation, headers={"X-Test-Persist-Failure": "1"})
+        check(code == 503 and 'href="/sif-registre-fiscal.php"' not in body, "Discovery persist failure does not expose link")
         print(f"UC-035 channel HTTP: {passed} PASS / 0 FAIL; loopback only, identity/transport doubled, no SQL")
     finally:
         server.terminate()

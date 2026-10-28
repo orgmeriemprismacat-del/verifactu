@@ -67,10 +67,30 @@ foreach ($cases as [$response, $expected]) {
         $check($error->getCode() === $expected && !str_contains($error->getMessage(), 'PRIVATE_UPSTREAM_DETAILS'), 'Wrong identity, malformed response or upstream error must fail closed');
     }
 }
+if (isset($argv[1])) {
+    $fixtures = json_decode(file_get_contents($argv[1]), true, 512, JSON_THROW_ON_ERROR);
+    foreach ($fixtures as $name => $data) {
+        $input = match ($data['operation']) {
+            'search' => ['action'=>'search','filters'=>$data['criteria'],'limit'=>$data['page']['limit']],
+            'history' => ['action'=>'history','uuid_factura'=>$data['invoice']['UUID_FACTURA'],'limit'=>$data['page']['limit']],
+            'record' => ['action'=>'record','record_id'=>$data['record']['ID'],'limit'=>$data['queues']['limit']],
+            'chain' => ['action'=>'chain'],
+            'export' => ['action'=>'export','query'=>$data['export']['criteria'],'reason'=>$data['export']['reason']],
+        };
+        if ($name === 'search_next') $input['cursor'] = $fixtures['search']['page']['next_cursor'];
+        SifInternalAeatClient::$response = ['_http_status'=>200,'ok'=>true,'data'=>$data];
+        $actor = $data['export']['actor_id'] ?? 'Synthetic auditor';
+        $role = $data['export']['authorization_role'] ?? 'AUDITOR_FISCAL';
+        $reply = $client->request($actor, [$role], $input);
+        $check($reply['data'] === $data, 'Actual SIF v2 DTO accepted with exact identity/evidence: ' . $name);
+    }
+}
 echo "UC-035 query client contract: {$passed} PASS / 0 FAIL; transport doubled, no network\n";
 PHP
     );
-    $process = proc_open([PHP_BINARY, $directory . '/invoke.php'], [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
+    $command = [PHP_BINARY, $directory . '/invoke.php'];
+    if (isset($argv[1])) $command[] = $argv[1];
+    $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
     if (!is_resource($process)) throw new RuntimeException('Cannot execute client fixture');
     fclose($pipes[0]);
     $output = stream_get_contents($pipes[1]); fclose($pipes[1]);

@@ -15,10 +15,11 @@ p { line-height: 1.5; }
 label, small { display: block; }
 label { font-weight: 650; margin-bottom: .4rem; }
 input { width: 100%; padding: .65rem; font: inherit; border: 1px solid #8795a8; border-radius: .3rem; }
+select { width: 100%; padding: .65rem; font: inherit; border: 1px solid #8795a8; border-radius: .3rem; background: white; color: inherit; }
 small { margin-top: .4rem; color: #526176; }
 button { padding: .7rem 1rem; border: 1px solid #235694; border-radius: .35rem; background: #235694; color: white; font: inherit; font-weight: 600; cursor: pointer; }
 button.secondary { background: white; color: #235694; }
-button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid #9a6700; outline-offset: 3px; }
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline: 3px solid #9a6700; outline-offset: 3px; }
 [hidden] { display: none !important; }
 .message { padding: .9rem 1rem; border-radius: .3rem; background: #e9f0f7; border: 1px solid #a8c2dd; }
 .error { background: #fff1f0; border-color: #d9a3a0; color: #842c29; }
@@ -41,4 +42,19 @@ ul { line-height: 1.6; }
 .record-title { display: flex; flex-wrap: wrap; gap: .75rem; align-items: center; }
 .record-title h2 { margin: 0; }
 .muted { color: #526176; }
+.workspace-nav, .workspace-controls, .pager, .record-actions { display: flex; gap: .8rem; flex-wrap: wrap; align-items: center; }
+.workspace-nav { margin: 0; }
+.workspace-controls { margin-top: 1.25rem; }
+.filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr)); gap: 1rem; }
+.lookup-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 1rem; }
+.lookup-grid button, #uc035-export-form button { margin-top: 1rem; }
+.pager { margin: 1rem 0; }
+.record-actions { margin-top: 1rem; }
+.table-scroll:focus-visible { outline-offset: -3px; }
+caption { text-align: left; font-weight: 650; padding-bottom: .6rem; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1rem; background: #f4f6f8; border-radius: .3rem; }
+summary { cursor: pointer; font-weight: 650; }
+[aria-busy="true"] > #uc035-workspace-status::before { content: ""; display: inline-block; width: .75rem; height: .75rem; margin-right: .6rem; border: 2px solid #b1c4da; border-top-color: #235694; border-radius: 50%; animation: uc035-spin 1s linear infinite; }
+@keyframes uc035-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { [aria-busy="true"] > #uc035-workspace-status::before { animation: none; } }
 @media (max-width: 580px) { .fiscal-audit { padding: 1rem; } .panel, .query-form { padding: 1rem; } .query-form button { flex: 1; } }

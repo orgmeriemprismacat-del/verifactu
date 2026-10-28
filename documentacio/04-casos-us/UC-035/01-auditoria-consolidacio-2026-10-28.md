@@ -1,5 +1,7 @@
 # UC-035 · Auditoria i consolidació · 28/10/2026
 
+> **HISTÒRIC DEL PRIMER LOT — SUPERADA PARCIALMENT PER** [desenvolupament v2](04-desenvolupament-canal-intern-2026-10-28.md), [proves actuals](06-proves-desenvolupament-2026-10-28.md) i [publicació actual](05-publicacio-desenvolupament-2026-10-28.md). Les execucions i SHA següents corresponen al codi v1 publicat, no substitueixen l'evidència v2.
+
 ## 1. Fonts i SHA fixats
 
 Repositori: `orgmeriemprismacat-del/verifactu`. Main revisat i reconsultat abans de preparar publicació: **`ebc252d5fbe687741405b14262c1feddb821b272`**; arbre **`60d4e64bfb154c302c0308201e93bf0f9b494949`**. La candidata es construeix additivament sobre l'arbre remot complet, no a partir del checkout local parcial.

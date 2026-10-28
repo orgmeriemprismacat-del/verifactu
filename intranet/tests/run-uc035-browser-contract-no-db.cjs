@@ -162,11 +162,12 @@ async function main() {
         const h = harness(); h.submit(uuidA); h.respond(0, report(uuidB)); await flush();
         check(h.element('uc035-result').hidden && !h.element('uc035-error').hidden, 'Wrong invoice response is rejected');
     }
-    for (const invalid of ['schema', 'missing_records', 'unsafe_id', 'whole_chain_claim']) {
+    for (const invalid of ['schema', 'missing_records', 'unsafe_id', 'unsafe_head_order', 'whole_chain_claim']) {
         const h = harness(); h.submit(uuidA); const data = report();
         if (invalid === 'schema') data.contract_version = 'unknown';
         if (invalid === 'missing_records') delete data.records;
         if (invalid === 'unsafe_id') data.records[0].queues[0].ID = Number(9007199254740993n);
+        if (invalid === 'unsafe_head_order') data.chain.head.LAST_FISCAL_ORDER = Number(9007199254740993n);
         if (invalid === 'whole_chain_claim') data.chain.full_chain_verified = true;
         h.respond(0, data); await flush();
         check(h.element('uc035-result').hidden && !h.element('uc035-error').hidden, 'Malformed or excessive response claim rejected: ' + invalid);
