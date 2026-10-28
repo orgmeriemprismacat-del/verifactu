@@ -18,7 +18,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const {parseCSV} = require('./compare_model_to_physical.cjs');
+const {parseCSVWithHeader} = require('./compare_model_to_physical.cjs');
 
 const migrationsDir = path.resolve(__dirname,'../../sif/database/migrations');
 function audit(namesAndHash, ledger, schema, expectedMainSha) {
@@ -88,12 +88,15 @@ function main(argv) {
     if(!m)throw new Error('UNKNOWN_ARGUMENT:'+arg);
     return [m[1],m[2]];
   }));
-  if(argv.length<2||argv.length>3||!flags.schema||!flags.ledger)
-    throw new Error('Usage: --schema=sif_dev --ledger=/private/ledger.csv [--baseline-sha=40hex]');
-  const rows=parseCSV(fs.readFileSync(flags.ledger,'utf8'));
-  if (!rows[0] || !['MIGRATION_FILE','SHA256'].every(key=>key in rows[0]))
+  if(argv.length!==3||!flags.schema||!flags.ledger||!flags['baseline-sha'])
+    throw new Error('Usage: --schema=sif_dev --ledger=/private/ledger.csv --baseline-sha=40hex');
+  const csv=parseCSVWithHeader(fs.readFileSync(flags.ledger,'utf8'));
+  if (!['MIGRATION_FILE','SHA256'].every(key=>csv.header.includes(key)))
     throw new Error('LEDGER_EXPORT_HEADER_MISMATCH');
-  const report=audit(catalogFromFiles(migrationsDir),rows,flags.schema,flags['baseline-sha']);
+  // A header-only export is valid for an empty isolated rebuild schema.
+  // Do not misclassify it as a failed import: all catalog files are pending
+  // and must be reconciled with physical DDL before execution.
+  const report=audit(catalogFromFiles(migrationsDir),csv.rows,flags.schema,flags['baseline-sha']);
   console.log(JSON.stringify(report,null,2));
   if(report.blocked_by_ledger)process.exitCode=2;
 }
