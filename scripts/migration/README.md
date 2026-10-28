@@ -37,6 +37,7 @@ node --test scripts/migration/tests/compare_model_to_physical.test.cjs
 node --test scripts/migration/tests/compare_sif_migration_ledger.test.cjs
 node --test scripts/migration/tests/build_dev_migration_order.test.cjs
 node --test scripts/migration/tests/snapshot_delta_planner.test.cjs
+node --test scripts/migration/tests/snapshot_delta_fk_planner.test.cjs
 node --test scripts/migration/tests/generate_snapshot_delta_sql.test.cjs
 node --test scripts/migration/tests/generate_uc011_test_claim_replay.test.cjs
 node --test scripts/migration/tests/prepare_uc011_reviewed_batches.test.cjs
@@ -71,15 +72,22 @@ poblades. S'han afegit tres scripts amb funcions diferents:
 - build_isolated_web_gestio_schema_package.cjs: 30 SQL ordenats
   per a esquema WEB/GESTIO NOU descartable, sense executar.
 - 2026_10_28_snapshot_delta_metadata_readonly.sql:
-  exporta 12 resultats metadata (columnes, índexs, taules, triggers)
+  exporta 15 resultats metadata (columnes, índexs, taules, triggers i FK)
   per al generador diferencial.
 - snapshot_delta_planner.cjs: compila SQL de només INSERT
   amb clau primària, comprovació exacta de fila existent i
   bloqueig de diferències; no genera nous UUID ni pagaments.
+  Exigeix STRICT_ALL_TABLES, NO_AUTO_VALUE_ON_ZERO,
+  foreign_key_checks=1 i unique_checks=1 a la sessió MySQL.
 - generate_snapshot_delta_sql.cjs: pren 12 exportacions privades
   de metadata del snapshot source i de WEB/GESTIO, i prepara
   **78 fitxers SQL** de dades quan totes les estructures
   tenen PK, tipus compatibles, InnoDB i zero triggers.
+- snapshot_delta_fk_planner.cjs: valida els FK exportats,
+  ordena els imports per dependències pare→fill i bloqueja
+  referències externes, self-reference i cicles.
+  L'ordre autoritzat és application_order del delta_manifest.json,
+  no l'ordre alfabètic dels noms SQL.
   Manté fora del replay els dos outbox/enllaços WEB-SIF.
   També admet destins descartables web_test_rebuild_* i
   gestio_test_rebuild_* per a la prova de reconstrucció.
