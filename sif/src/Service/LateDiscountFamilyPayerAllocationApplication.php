@@ -15,6 +15,27 @@ final class LateDiscountFamilyPayerAllocationApplication
     {
         $p=self::parse($input);
         if($this->db->inTransaction())throw new \LogicException('UC090 owner allocation must own transaction.');
+        $openIdentity=null;$privateProof=null;
+        if($p['action']==='mandate-open'){
+            if(getenv('SIF_ENV')!=='development'
+                ||getenv('SIF_UC090_FAMILY_PAYER_CONSENT_DEV_ENABLED')!=='1'){
+                throw new \DomainException('UC090 family mandate disabled.');
+            }
+            $mandateRoles=array_values(array_filter(array_map('trim',explode(',',
+                (string)(getenv('SIF_UC090_FAMILY_PAYER_MANDATE_ROLES')?:'')))));
+            if($mandateRoles===[]||array_intersect($mandateRoles,(array)($actor['roles']??[]))===[]){
+                throw new \DomainException('UC090 separate mandate administrator role denied.');
+            }
+            $openIdentity=LateDiscountPayerIdentity::forAdministration($this->db,
+                $p['identity_binding_id']);
+            $openIdentity->assertControlsPayerKey($p['payer_party_key']);
+            $config=require dirname(__DIR__,2).'/config/discount-evidence.php';
+            $privateProof=(new LateDiscountFamilyPayerPrivateMandateStaging(
+                LateDiscountPayerRuntime::storage(),(string)($config['private_root']??'')))
+                ->publish($p['mandate_id'],$p['evidence_base64']);
+            $privateProof['ttl_seconds']=$p['ttl_seconds'];
+            $privateProof['review_statement']=$p['review_statement'];
+        }
         $discovered=LateDiscountFamilyData::rows($this->db,
             "SELECT DISTINCT fl2.SOURCE_ID FROM factura_linia fl1 JOIN factura f ON f.UUID_FACTURA=fl1.UUID_FACTURA "
             ."JOIN factura_linia fl2 ON fl2.UUID_FACTURA=fl1.UUID_FACTURA "
@@ -40,6 +61,28 @@ final class LateDiscountFamilyPayerAllocationApplication
             }elseif($p['action']==='payer-preview'){
                 $result=$journal->payerPreview($this->db,$actor,$intake,
                     $p['approval_id'],$p['payer_party_key']);
+            }elseif(in_array($p['action'],['mandate-open','mandate-status'],true)){
+                if(getenv('SIF_ENV')!=='development'
+                    ||getenv('SIF_UC090_FAMILY_PAYER_CONSENT_DEV_ENABLED')!=='1'){
+                    throw new \DomainException('UC090 family mandate status disabled.');
+                }
+                $roleNames=array_values(array_filter(array_map('trim',explode(',',
+                    (string)(getenv('SIF_UC090_FAMILY_PAYER_MANDATE_ROLES')?:'')))));
+                (new LateDiscountPostpaymentCaseAccess($roleNames,'UC090_AUTHORIZE_PAYER'))
+                    ->allowed($this->db,(string)($actor['actor_id']??''),
+                        (array)($actor['roles']??[]),$intake);
+                $choiceJournal=new LateDiscountFamilyPayerChoiceJournal();
+                if($p['action']==='mandate-status'){
+                    $result=$choiceJournal->staffStatus($this->db,$intake,
+                        $p['approval_id'],$p['payer_party_key'],
+                        LateDiscountPayerRuntime::storage());
+                }else{
+                    $slice=$journal->payerPreview($this->db,$actor,$intake,
+                        $p['approval_id'],$p['payer_party_key']);
+                    $result=$choiceJournal->open($this->db,$intake,$p['approval_id'],
+                        $slice,$openIdentity,LateDiscountPayerRuntime::storage(),
+                        $privateProof,(string)$actor['actor_id']);
+                }
             }else{
                 $sealed=(new LateDiscountFamilyFiscalAllocationJournal([]))
                     ->lockedForFiscal($this->db,$intake,$p['approval_id']);
@@ -67,7 +110,7 @@ final class LateDiscountFamilyPayerAllocationApplication
                         $p['expected_allocation_fingerprint']);
                 }
             }
-            if($p['action']==='capture'){
+            if(in_array($p['action'],['capture','mandate-open'],true)){
                 $commitAttempted=true;
                 if($this->db->commit()!==true||$this->db->inTransaction()){
                     throw new \RuntimeException('UC090 owner allocation COMMIT outcome unknown.');
@@ -91,12 +134,16 @@ final class LateDiscountFamilyPayerAllocationApplication
 
     public static function parse(array $input):array
     {
-        if(!in_array($input['action']??null,['preview','capture','status','payer-preview'],true)){
+        if(!in_array($input['action']??null,['preview','capture','status','payer-preview','mandate-open','mandate-status'],true)){
             throw new \InvalidArgumentException('UC090 owner allocation action unsupported.');
         }
         $keys=['action','intake_request_id','approval_id','id_insc','uuid_payment'];
-        if($input['action']==='payer-preview'){
+        if(in_array($input['action'],['payer-preview','mandate-open','mandate-status'],true)){
             $keys[]='payer_party_key';
+            if($input['action']==='mandate-open'){
+                array_push($keys,'identity_binding_id','mandate_id',
+                    'ttl_seconds','evidence_base64','review_statement');
+            }
         }elseif($input['action']!=='status'){
             $keys[]='assignments';
             if($input['action']==='capture')$keys[]='expected_allocation_fingerprint';
@@ -107,10 +154,25 @@ final class LateDiscountFamilyPayerAllocationApplication
         LateDiscountPayerContext::uuid($input['uuid_payment']);
         LateDiscountPayerContext::token($input['approval_id'],100);
         $input['id_insc']=LateDiscountFamilyData::id($input['id_insc']);
-        if($input['action']==='payer-preview'){
+        if(in_array($input['action'],['payer-preview','mandate-open','mandate-status'],true)){
             if(!is_string($input['payer_party_key'])
                 || preg_match('/^verified-receipt-[a-f0-9]{64}$/D',$input['payer_party_key'])!==1){
                 throw new \InvalidArgumentException('UC090 exact original-payer key required.');
+            }
+            if($input['action']==='mandate-open'){
+                if(!is_string($input['identity_binding_id'])
+                    ||preg_match('/^[A-Za-z0-9._:-]{1,120}$/D',$input['identity_binding_id'])!==1
+                    ||!is_string($input['mandate_id'])
+                    ||!is_string($input['evidence_base64'])
+                    ||strlen($input['evidence_base64'])>2796204
+                    ||!is_int($input['ttl_seconds'])
+                    ||$input['ttl_seconds']<60||$input['ttl_seconds']>604800
+                    ||!is_string($input['review_statement'])
+                    ||strlen(trim($input['review_statement']))<30
+                    ||strlen($input['review_statement'])>2000){
+                    throw new \InvalidArgumentException('UC090 family mandate requires complete private proof and review.');
+                }
+                LateDiscountPayerContext::uuid($input['mandate_id']);
             }
         }elseif($input['action']!=='status'){
             if(!is_array($input['assignments'])||!array_is_list($input['assignments'])

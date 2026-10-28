@@ -27,8 +27,8 @@ try{
         ||getenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED')!=='1'){
         throw SifException::unavailable('UC090 family owner allocation disabled.');
     }
-    $raw=file_get_contents('php://input',false,null,0,65537);
-    if(!is_string($raw)||strlen($raw)>65536)throw SifException::validation('UC090 owner split request too large.');
+    $raw=file_get_contents('php://input',false,null,0,3000001);
+    if(!is_string($raw)||strlen($raw)>3000000)throw SifException::validation('UC090 owner split request too large.');
     $config=require dirname(__DIR__,3).'/config/sif.php';
     if(($config['env']??null)!=='development')throw SifException::unavailable('UC090 owner split requires DEV.');
     $db=ConnectionFactory::make($config);
@@ -44,6 +44,9 @@ try{
         ->authenticate($_SERVER,$raw,'POST','/api/late-discount/family-payer-allocation.php');
     $p=json_decode($raw,true,16,JSON_THROW_ON_ERROR);
     if(!is_array($p)||array_is_list($p))throw SifException::validation('UC090 owner split expects an object.');
+    if(($p['action']??null)!=='mandate-open' && strlen($raw)>65536){
+        throw SifException::validation('UC090 regular owner review command too large.');
+    }
     $roles=array_values(array_unique(array_filter(array_map('trim',
         explode(',',(string)(getenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_ROLES')?:''))))));
     if($roles===[])throw SifException::unavailable('UC090 original-payer review role policy missing.');
