@@ -3,7 +3,7 @@
 --   1. web_snapshot_20261013_<reviewed> (private restored source dump)
 --   2. web_dev (or disposable web_test_rebuild_<id>)
 --   3. gestio_dev (or disposable gestio_test_rebuild_<id>)
--- Store three *columns* CSVs and three *indexes* CSVs privately.
+-- Export four CSVs per schema plus one FK CSV: 15 total (all private).
 -- Never export raw data to Git, and never use the live production source
 -- in this operation. The source dump SHA256 must be independently verified.
 -- Inspect each result's DATABASE(), engine, trigger, FK and timestamp.
@@ -35,7 +35,10 @@ SELECT TABLE_NAME,CONSTRAINT_NAME,CONSTRAINT_TYPE
 FROM information_schema.TABLE_CONSTRAINTS
 WHERE CONSTRAINT_SCHEMA=DATABASE()
 ORDER BY TABLE_NAME,CONSTRAINT_NAME;
-SELECT TABLE_NAME,COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME
+-- Export ONLY this result as *_fks.csv. Empty results MUST be saved
+-- with the exact CSV header: they are evidence of no FK constraints.
+SELECT TABLE_NAME,CONSTRAINT_NAME,COLUMN_NAME,REFERENCED_TABLE_SCHEMA,
+       REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME,ORDINAL_POSITION
 FROM information_schema.KEY_COLUMN_USAGE
 WHERE TABLE_SCHEMA=DATABASE() AND REFERENCED_TABLE_NAME IS NOT NULL
 ORDER BY TABLE_NAME,CONSTRAINT_NAME,ORDINAL_POSITION;
