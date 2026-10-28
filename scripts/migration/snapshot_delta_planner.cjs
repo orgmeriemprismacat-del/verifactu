@@ -2,9 +2,15 @@
 // Deterministic MySQL SQL compiler for an approved, isolated 13-Oct legacy
 // snapshot -> populated WEB/GESTIO. Pure: no DB, DDL, fiscal or payment writes.
 const crypto=require('node:crypto');
-const stagePattern=/^web_snapshot_20261013_[a-z0-9_]{1,32}$/;
-const allowedTargets=/^(?:web_dev|gestio_dev|web_test_rebuild_[a-z0-9_]{1,32}|gestio_test_rebuild_[a-z0-9_]{1,32})$/;
+const stagePattern=/^(?:web_snapshot_20261013_|gestio_snapshot_20261013_|legacy_links_snapshot_20261013_|sif_snapshot_20261014_)[a-z0-9_]{1,32}$/;
+const allowedTargets=/^(?:web_dev|gestio_dev|web_test_rebuild_[a-z0-9_]{1,32}|gestio_test_rebuild_[a-z0-9_]{1,32}|sif_test_rebuild_[a-z0-9_]{1,32})$/;
 const typeStrings=new Set(['char','varchar','text','tinytext','mediumtext','longtext','enum','set']);
+const SOURCE_POLICIES=Object.freeze({
+ historical_invoice:[
+  ['ESTAT_FACTURA','HISTORICAL'],['ESTAT_AEAT','NO_VERIFACTU'],['SOURCE_CHANNEL','MIGRACIO']],
+ historical_payment:[['SOURCE_CHANNEL','MIGRACIO']],
+ historical_commercial_operation:[['CLASSIFICATION','HISTORICAL_ARCHIVE'],['STATUS','HISTORICAL']]
+});
 function ident(s,table=false){
  if(typeof s!=='string'||!(table?/^[A-Za-z_][A-Za-z0-9_]{0,63}$/:/^[A-Za-z0-9_][A-Za-z0-9_ ]{0,63}$/).test(s))throw Error('INVALID_IDENTIFIER');
  return String.fromCharCode(96)+s+String.fromCharCode(96);
@@ -80,6 +86,14 @@ function compile(options){
  const o=options;
  if(!stagePattern.test(o.stageDb))throw Error('SOURCE_NOT_ISOLATED_13OCT_SNAPSHOT');
  if(!allowedTargets.test(o.targetDb))throw Error('TARGET_NOT_DEV_OR_ISOLATED_TEST');
+ const isSif=o.targetDb.startsWith('sif_test_rebuild_');
+ if(isSif!==o.stageDb.startsWith('sif_snapshot_20261014_'))
+  throw Error('SIF_SOURCE_TARGET_BOUNDARY_VIOLATION');
+ if(o.sourceShaVariable
+   &&!/^@PRISMA_(?:WEB|GESTIO|LEGACY|SIF)_SOURCE_DUMP_SHA256$/.test(o.sourceShaVariable))
+  throw Error('UNAUTHORIZED_SHA_SESSION_VARIABLE');
+ if(o.sourcePolicy&&!Object.hasOwn(SOURCE_POLICIES,o.sourcePolicy))
+  throw Error('UNAUTHORIZED_SOURCE_ROW_POLICY');
  if(!/^[a-f0-9]{64}$/i.test(o.sourceDumpSha)||!/^[a-f0-9]{40}$/i.test(o.baselineSha))throw Error('MISSING_SHA');
  ident(o.from,true);ident(o.to,true);
  const src=columnsByTable(o.sourceColumns).get(o.from);
@@ -88,6 +102,8 @@ function compile(options){
  const dp=primaryByTable(o.targetIndexes).get(o.to);
  const check=validateColumns(src,dst,sp,dp,Boolean(o.allowEncodingChange));
  if(!check.ok)throw Error('REVIEW_SCHEMA:'+o.from+':'+check.errors.join('|'));
+ const policy=SOURCE_POLICIES[o.sourcePolicy]||[];
+ for(const [column] of policy)if(!src.has(column))throw Error('ROW_POLICY_FIELD_NOT_IN_SNAPSHOT:'+column);
  const from=ident(o.stageDb,true)+'.'+ident(o.from,true);
  const to=ident(o.targetDb,true)+'.'+ident(o.to,true);
  const join=sp.map(k=>'s.'+ident(k)+' = d.'+ident(k)).join(' AND ');
@@ -95,8 +111,14 @@ function compile(options){
  const mismatch='NOT ('+equal+')';
  const destFields=check.columns.map(k=>ident(k)).join(', ');
  const sourceFields=check.columns.map(k=>'s.'+ident(k)).join(', ');
- const auth=o.targetDb.startsWith('web_')?'@WEB_SNAPSHOT_DELTA_APPROVED':'@GESTIO_SNAPSHOT_DELTA_APPROVED';
- const token=o.targetDb.startsWith('web_')?'APPROVE_WEB_DEV_SNAPSHOT_DELTA':'APPROVE_GESTIO_DEV_SNAPSHOT_DELTA';
+ const auth=isSif?'@SIF_REHEARSAL_APPROVED':
+  o.targetDb.startsWith('web_')?'@WEB_SNAPSHOT_DELTA_APPROVED':'@GESTIO_SNAPSHOT_DELTA_APPROVED';
+ const token=isSif?'APPROVE_SIF_REVIEWED_TEST_REPLAY':
+  o.targetDb.startsWith('web_')?'APPROVE_WEB_DEV_SNAPSHOT_DELTA':'APPROVE_GESTIO_DEV_SNAPSHOT_DELTA';
+ const sourceShaVar=o.sourceShaVariable||'@PRISMA_SOURCE_DUMP_SHA256';
+ const policyWhere=policy.length?policy.map(([column,value])=>
+   'v.'+ident(column)+' <=> '+String.fromCharCode(39)+value+String.fromCharCode(39)).join(' AND '):null;
+ const invalidSource=policyWhere?'FROM '+from+' AS v WHERE NOT ('+policyWhere+')':null;
  const missing='FROM '+from+' AS s LEFT JOIN '+to+' AS d ON '+join+' WHERE d.'+ident(sp[0])+' IS NULL';
  const conflict='FROM '+from+' AS s INNER JOIN '+to+' AS d ON '+join+' WHERE '+mismatch;
  const sql=[
@@ -105,7 +127,7 @@ function compile(options){
  '-- The source is a frozen restored snapshot, never a live production DB.',
  '-- No SIF, invoices, monetary events, grants, DELETE, UPDATE, DROP or TRUNCATE.',
  '-- Table-specific gate: stop all writers and verify shape/backup/primary key.',
- '-- Set '+auth+' and @PRISMA_SOURCE_DUMP_SHA256 separately after review.',
+ '-- Set '+auth+' and '+sourceShaVar+' separately after review.',
  '-- Do NOT put approval SET commands into this file.',
  '-- Strict session modes are compulsory: they prevent silent coercion and',
  '-- auto-generating a new identity when the restored legacy PK is zero.',
@@ -113,6 +135,7 @@ function compile(options){
  '       @@SESSION.foreign_key_checks AS foreign_key_checks,',
  '       @@SESSION.unique_checks AS unique_checks;',
  'SELECT COUNT(*) AS source_rows FROM '+from+';',
+ ...(invalidSource?['SELECT COUNT(*) AS invalid_source_classification '+invalidSource+';']:[]),
  'SELECT COUNT(*) AS already_conflicting_rows '+conflict+';',
  'SELECT COUNT(*) AS rows_to_insert '+missing+';',
  'START TRANSACTION;',
@@ -120,7 +143,8 @@ function compile(options){
  'SELECT '+sourceFields+' '+missing,
  " AND DATABASE() = '"+o.targetDb+"'",
  " AND "+auth+" = '"+token+"'",
- " AND @PRISMA_SOURCE_DUMP_SHA256 = '"+o.sourceDumpSha+"'",
+ " AND "+sourceShaVar+" = '"+o.sourceDumpSha+"'",
+ ...(invalidSource?[' AND NOT EXISTS (SELECT 1 '+invalidSource+')']:[]),
  " AND FIND_IN_SET('STRICT_ALL_TABLES', @@SESSION.sql_mode) > 0",
  " AND FIND_IN_SET('NO_AUTO_VALUE_ON_ZERO', @@SESSION.sql_mode) > 0",
  ' AND @@SESSION.foreign_key_checks = 1',
@@ -135,6 +159,8 @@ function compile(options){
  return {filename:o.targetDb+'_'+o.to+'.sql',sql,
   sha256:crypto.createHash('sha256').update(sql).digest('hex'),
   source:o.stageDb+'.'+o.from,target:o.targetDb+'.'+o.to,
-  primaryKey:sp,columns:check.columns.length,state:'PREPARED_NOT_EXECUTED'};
+  primaryKey:sp,columns:check.columns.length,
+  source_policy:o.sourcePolicy||'NO_FILTER_ALL_ROWS_FROM_REVIEWED_SNAPSHOT',
+  source_sha_variable:sourceShaVar,state:'PREPARED_NOT_EXECUTED'};
 }
 module.exports={ident,columnsByTable,primaryByTable,validateColumns,compile};
