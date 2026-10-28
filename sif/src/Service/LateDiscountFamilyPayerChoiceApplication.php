@@ -50,12 +50,24 @@ final class LateDiscountFamilyPayerChoiceApplication
         $row=LateDiscountFamilyData::one($this->db,
             'SELECT ID_INSC FROM uc090_family_payer_case WHERE CASE_ID=? LIMIT 2',[$case]);
         $id=LateDiscountFamilyData::id($row['ID_INSC']??null);
+        $linked=LateDiscountFamilyData::rows($this->db,
+            "SELECT DISTINCT fl2.SOURCE_ID FROM factura_linia fl1 "
+            ."JOIN factura f ON f.UUID_FACTURA=fl1.UUID_FACTURA "
+            ."JOIN factura_linia fl2 ON fl2.UUID_FACTURA=fl1.UUID_FACTURA "
+            ."WHERE fl1.SOURCE_TYPE='INSCRIPCIO' AND fl1.SOURCE_ID=? "
+            ."AND f.TIPUS_FACTURA='F1' AND fl2.SOURCE_TYPE='INSCRIPCIO' "
+            ."AND fl2.TOTAL>0 ORDER BY fl2.SOURCE_ID LIMIT 301",[(string)$id]);
+        $members=[$id=>true];
+        foreach($linked as $member)$members[LateDiscountFamilyData::id($member['SOURCE_ID']??null)]=true;
+        ksort($members,SORT_NUMERIC);
         $commitAttempted=false;
         try {
             if ($this->db->beginTransaction()!==true||!$this->db->inTransaction()) {
                 throw new \RuntimeException('UC090 family payer BEGIN failed.');
             }
-            (new EnrollmentPaymentFlowLockRepository())->lockInscription($this->db,$id);
+            foreach(array_keys($members) as $member) {
+                (new EnrollmentPaymentFlowLockRepository())->lockInscription($this->db,$member);
+            }
             $j=new LateDiscountFamilyPayerChoiceJournal();
             if (($command['action']??null)==='view') {
                 $result=$j->view($this->db,$case,$identity,$this->storage);

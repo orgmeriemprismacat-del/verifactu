@@ -64,7 +64,7 @@ final class LateDiscountFamilyPayerChoiceJournal
         $old = $this->row($db,$case);
         if ($old !== null) {
             $snapshot = $this->checked($db,$old,$storage);
-            $this->assertFamily($db,$snapshot);
+            $this->assertFamily($db,$snapshot,($old['STATUS']??null)==='AWAITING_CHOICE');
             if (($old['STATUS'] ?? null) !== 'AWAITING_CHOICE'
                 && ($old['STATUS'] ?? null) !== 'CHOICE_RECORDED_PENDING_SETTLEMENT') {
                 throw new \DomainException('UC090 family consent case has an invalid replay state.');
@@ -110,7 +110,7 @@ final class LateDiscountFamilyPayerChoiceJournal
         ];
         // Re-read immutable family source and reserved original lots now,
         // before authorizing any campus invitation or case row.
-        $this->assertFamily($db,$snapshot);
+        $this->assertFamily($db,$snapshot,true);
         $json=LateDiscountFamilyData::json($snapshot);
         LateDiscountFamilyData::write($db,
             "INSERT INTO uc090_family_payer_case (CASE_ID,REQUEST_ID,APPROVAL_ID,ID_INSC,"
@@ -141,7 +141,7 @@ final class LateDiscountFamilyPayerChoiceJournal
             ||$p['id_insc']!==($intake['id_insc']??null)) {
             throw new \DomainException('UC090 family payer status belongs to another case.');
         }
-        $this->assertFamily($db,$p);
+        $this->assertFamily($db,$p,false);
         $result=self::result($p,$row['STATUS'],true);
         $result['payer_consent_verified']=false; // live portal verification required
         $result['current_identity_reverified']=false;
@@ -268,7 +268,7 @@ final class LateDiscountFamilyPayerChoiceJournal
             || strcmp($clock['NOW_UTC'],$snapshot['expires_at'])>=0) {
             throw new \DomainException('UC090 per-payer mandate expired; no customer choice permitted.');
         }
-        $this->assertFamily($db,$snapshot);
+        $this->assertFamily($db,$snapshot,($row['STATUS']??null)==='AWAITING_CHOICE');
         return $snapshot;
     }
 
@@ -304,7 +304,7 @@ final class LateDiscountFamilyPayerChoiceJournal
         return $p;
     }
 
-    private function assertFamily(\PDO $db,array $snapshot): void
+    private function assertFamily(\PDO $db,array $snapshot,bool $requireLive): void
     {
         $parent=LateDiscountFamilyData::one($db,
             'SELECT REQUEST_ID,APPROVAL_ID,ID_INSC,STATUS,ALLOCATION_JSON,ALLOCATION_HASH,CUSTODY_HASH '
@@ -330,6 +330,10 @@ final class LateDiscountFamilyPayerChoiceJournal
             || $slice['candidate_cents']!==$snapshot['candidate_cents']
             || $slice['source_fingerprint']!==$snapshot['source_fingerprint']) {
             throw new \DomainException('UC090 frozen payer lots no longer match authorization.');
+        }
+        if($requireLive){
+            (new LateDiscountFamilyPayerLiveSourceGuard())
+                ->assert($db,$snapshot['id_insc'],$slice);
         }
     }
 
