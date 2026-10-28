@@ -379,8 +379,18 @@ final class LateDiscountFamilyPayerChoiceJournal
             throw new \DomainException('UC090 recorded customer choice is not immutable or complete.');
         }
         $document=LateDiscountFamilyData::decode($consent['EVIDENCE_JSON'],16384);
-        if (($document['case_id']??null)!==$snapshot['case_id']
+        // A signed transport request belongs to the immutable private proof;
+        // a replay may inspect it but never replace it or the original nonce.
+        LateDiscountPayerContext::uuid($document['transport_request_id']??null);
+        LateDiscountPayerContext::uuid($document['request_id']??null);
+        if (($document['version']??null)!=='UC090_FAMILY_PAYER_PRIVATE_CONSENT_V1'
+            || ($document['case_id']??null)!==$snapshot['case_id']
             || ($document['request_id']??null)!==$consent['REQUEST_ID']
+            || ($document['actor_id']??null)!==$identity->actorId()
+            || ($document['identity_binding_id']??null)!==$identity->bindingId()
+            || ($document['mandate_snapshot_hash']??null)!==
+                hash('sha256',LateDiscountFamilyData::json($snapshot))
+            || ($document['currency']??null)!=='EUR'
             || ($document['payer_party_key']??null)!==$snapshot['payer_party_key']
             || ($document['identity_fingerprint']??null)!==$identity->fingerprint()
             || ($document['payer_slice_fingerprint']??null)!==$snapshot['payer_slice_fingerprint']
