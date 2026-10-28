@@ -46,6 +46,54 @@ SELECT s.ID,s.LAST_IDPAG,
          ELSE 'BEHIND_KNOWN_SOURCES' END AS status
 FROM idpag_sequence AS s WHERE s.ID=1;
 
+-- Complete high-water IDPAG audit. The original two-table sequence MAX
+-- can lag behind committed attempt/receipt/quote snapshots after a crash.
+-- These are technical maxima, NOT proof of a payment or unique enrollment.
+SELECT m.source_name,m.max_idpag
+FROM (
+  SELECT 'inscripcions' AS source_name,MAX(IDPAG) AS max_idpag FROM inscripcions
+  UNION ALL SELECT 'respGrups',MAX(IDPAG) FROM respGrups
+  UNION ALL SELECT 'group_enrollment_attempts',MAX(IDPAG) FROM group_enrollment_attempts
+  UNION ALL SELECT 'course_enrollment_attempt_journal',MAX(IDPAG) FROM course_enrollment_attempt_journal
+  UNION ALL SELECT 'uc107_enrollment_receipt',MAX(IDPAG) FROM uc107_enrollment_receipt
+  UNION ALL SELECT 'uc091_group_quote_snapshot',MAX(IDPAG) FROM uc091_group_quote_snapshot
+  UNION ALL SELECT 'course_enrollment_pricing_snapshot',MAX(IDPAG) FROM course_enrollment_pricing_snapshot
+  UNION ALL SELECT 'course_enrollment_temporal_snapshot',MAX(IDPAG) FROM course_enrollment_temporal_snapshot
+  UNION ALL SELECT 'course_enrollment_stacked_coupon_snapshot',MAX(IDPAG) FROM course_enrollment_stacked_coupon_snapshot
+  UNION ALL SELECT 'usoc_enrollment_contract_quote',MAX(IDPAG) FROM usoc_enrollment_contract_quote
+  UNION ALL SELECT 'usoc_secretary_denial_offer',MAX(IDPAG) FROM usoc_secretary_denial_offer
+  UNION ALL SELECT 'discount_documentary_projection',MAX(IDPAG) FROM discount_documentary_projection
+  UNION ALL SELECT 'discount_documentary_acceptance',MAX(IDPAG) FROM discount_documentary_acceptance
+  UNION ALL SELECT 'usoc_affiliate_enrollment_price_snapshot',MAX(IDPAG) FROM usoc_affiliate_enrollment_price_snapshot
+) AS m ORDER BY m.source_name;
+
+SELECT s.ID,s.LAST_IDPAG,
+       COALESCE(MAX(m.max_idpag),0) AS max_across_14_sources,
+       CASE WHEN s.LAST_IDPAG >= COALESCE(MAX(m.max_idpag),0)
+            THEN 'OK_HIGH_WATER_MARK'
+            ELSE 'REVIEW_SEQUENCE_BEHIND_DURABLE_EVIDENCE' END AS idpag_status
+FROM idpag_sequence AS s
+CROSS JOIN (
+  SELECT MAX(IDPAG) AS max_idpag FROM inscripcions
+  UNION ALL SELECT MAX(IDPAG) FROM respGrups
+  UNION ALL SELECT MAX(IDPAG) FROM group_enrollment_attempts
+  UNION ALL SELECT MAX(IDPAG) FROM course_enrollment_attempt_journal
+  UNION ALL SELECT MAX(IDPAG) FROM uc107_enrollment_receipt
+  UNION ALL SELECT MAX(IDPAG) FROM uc091_group_quote_snapshot
+  UNION ALL SELECT MAX(IDPAG) FROM course_enrollment_pricing_snapshot
+  UNION ALL SELECT MAX(IDPAG) FROM course_enrollment_temporal_snapshot
+  UNION ALL SELECT MAX(IDPAG) FROM course_enrollment_stacked_coupon_snapshot
+  UNION ALL SELECT MAX(IDPAG) FROM usoc_enrollment_contract_quote
+  UNION ALL SELECT MAX(IDPAG) FROM usoc_secretary_denial_offer
+  UNION ALL SELECT MAX(IDPAG) FROM discount_documentary_projection
+  UNION ALL SELECT MAX(IDPAG) FROM discount_documentary_acceptance
+  UNION ALL SELECT MAX(IDPAG) FROM usoc_affiliate_enrollment_price_snapshot
+) AS m
+WHERE s.ID=1
+GROUP BY s.ID,s.LAST_IDPAG;
+-- If any table does not exist: STOP. Complete approved WEB DDL first;
+-- do not silently drop it from the list or equate missing table with zero.
+
 -- WEB bridge is a GROUP-DOCUMENT projection, not an invoice line,
 -- personal authorization, fiscal registry or a proof of payment.
 SELECT SYNC_STATE,TIPUS_DOCUMENT,COUNT(*) AS link_rows
