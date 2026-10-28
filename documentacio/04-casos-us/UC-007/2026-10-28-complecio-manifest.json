@@ -5744,9 +5744,19 @@
       "scope": "UC128 integration by another front; no UC007 runtime/dependency path changed",
       "only_shared_delivery_path": "00-control/01-governanca/registre-decisions.md"
     },
-    "action": "Preserve latest main registry byte-for-byte as prefix and append both UC007 records; keep candidate as fast-forward continuation of b686 without a merge/rebase/force-push. Unrelated main UC128 code is not copied into the PR diff.",
+    "action": "Preserve every latest-main registry section byte for byte, insert both UC007 records in a separate leading block; keep a single-parent fast-forward continuation without merge/rebase/force-push or unrelated UC128 code in the PR diff.",
     "runtime_retest_required": false,
     "reason": "No audited UC007 runtime blob changed in the main delta; exact code hashes revalidated."
   },
-  "canonical_evidence_locations_updated": true
+  "canonical_evidence_locations_updated": true,
+  "registry_reconciliation": {
+    "status": "PASS_STATIC_TEXT_RECONCILIATION",
+    "initial_conflict": "Both fronts appended independent decision records to the former EOF. All source records were already preserved; the text merge still conflicted.",
+    "resolution": "Move both UC007 records into one leading block. Removing that exact block reconstructs the latest main registry byte for byte; no UC128 content altered.",
+    "three_way_check_exit": 0,
+    "three_way_output_equals_candidate": true,
+    "branch_merge_performed": false,
+    "initial_code_commit": "19d9373c6831e745f6b4fbda46c45cb8673f82ac",
+    "current_main": "673c94ab332e6495ce823fa0c101b76b0896b46b"
+  }
 }

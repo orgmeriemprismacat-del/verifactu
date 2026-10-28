@@ -171,11 +171,13 @@
   "candidate": {
     "pr": 1395,
     "branch": "audit/uc007-consolidacio-20261028",
-    "parent": "b6865276f04f3c5703e4facd71751c238e40ad02",
+    "parent": "19d9373c6831e745f6b4fbda46c45cb8673f82ac",
     "commit_identity": "Containing commit of this file; exact resulting head is also recorded in the PR body.",
-    "tree_basis": "b4c5f985c47e30753bb44395e31aa7823a14e42a",
+    "tree_basis": "e02f30bedbc1cd4204c983eac40e998662682e2a",
     "method": "Single-parent fast-forward of the existing audit branch. Latest main UC007 runtime blobs are unchanged; preserve its complete decision registry, without copying unrelated UC128 files into this PR.",
-    "new_product_test_config_files": 19
+    "new_product_test_config_files": 19,
+    "implementation_commit": "19d9373c6831e745f6b4fbda46c45cb8673f82ac",
+    "implementation_parent": "b6865276f04f3c5703e4facd71751c238e40ad02"
   },
   "source_port_contract": {
     "shared_runtime_and_tests": "Exact identical blobs from owner commits except the two page composition adaptations.",
@@ -223,5 +225,15 @@
     "environment flag/pin activation",
     "SMTP/AEAT/Redsys"
   ],
-  "scope_limit": "Owner branches are sources for the selective consolidation, not independently certified releases; HISTORY PRE/PROD, nonce retention/cleanup and other UC002/042/external grants retain separate ownership."
+  "scope_limit": "Owner branches are sources for the selective consolidation, not independently certified releases; HISTORY PRE/PROD, nonce retention/cleanup and other UC002/042/external grants retain separate ownership.",
+  "registry_reconciliation": {
+    "status": "PASS_STATIC_TEXT_RECONCILIATION",
+    "initial_conflict": "Both fronts appended independent decision records to the former EOF. All source records were already preserved; the text merge still conflicted.",
+    "resolution": "Move both UC007 records into one leading block. Removing that exact block reconstructs the latest main registry byte for byte; no UC128 content altered.",
+    "three_way_check_exit": 0,
+    "three_way_output_equals_candidate": true,
+    "branch_merge_performed": false,
+    "initial_code_commit": "19d9373c6831e745f6b4fbda46c45cb8673f82ac",
+    "current_main": "673c94ab332e6495ce823fa0c101b76b0896b46b"
+  }
 }

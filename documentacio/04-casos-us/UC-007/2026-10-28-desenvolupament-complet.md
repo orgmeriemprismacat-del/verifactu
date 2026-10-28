@@ -24,6 +24,8 @@ Els commits publicats, pares i variants exactes consten al [rebut de publicació
 
 La reconsulta final detecta sis commits i 28 paths nous/modificats d'UC128. L'única intersecció amb el lliurament és `registre-decisions.md`: se'n preserva el contingut complet del nou main i s'hi afegeixen els dos registres UC007. No es copien els canvis de codi UC128 al diff d'aquesta PR, no es fa merge/rebase/force-push i no s'atribueixen les proves UC128 a UC007. El recorregut UC007 manté exactament els blobs provats; la candidata continua per fast-forward de `b6865276…`.
 
+**Reconciliació documental posterior al commit de codi `19d9373c6831e745f6b4fbda46c45cb8673f82ac`:** els dos fronts havien afegit registres al final antic del mateix fitxer i GitHub encara indicava conflicte. Els dos registres UC007 es reubiquen en un bloc inicial; retirar només aquest bloc reconstrueix byte per byte el registre del main actual. La comprovació local de tres versions retorna 0 i produeix exactament la candidata, sense crear un merge de branca. El delta posterior és exclusivament documental; els 19 blobs de producte/proves/configuració i els 208 casos no canvien.
+
 No s'ha desenvolupat dins de `codi-drive`, ni modificat `original`. Diferent de l'origen no significa incorrecte: les retirades de writers/PDF legacy i les adaptacions d'entorn, sessió, permisos i projecció es conserven. No s'han fusionat PR completes ni duplicat serveis o endpoints fiscals.
 
 ## Recorregut executable i criteri funcional
