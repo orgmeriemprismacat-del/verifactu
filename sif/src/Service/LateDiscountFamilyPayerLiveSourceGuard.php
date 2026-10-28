@@ -7,6 +7,15 @@ final class LateDiscountFamilyPayerLiveSourceGuard
 {
     public function assert(\PDO $db,int $idInsc,array $slice):void
     {
+        $this->inspect($db,$idInsc,$slice);
+    }
+
+    /**
+     * Produces a locked, exact and ordered snapshot for an independently
+     * authorized settlement orchestrator. It is NEVER money authority.
+     */
+    public function inspect(\PDO $db,int $idInsc,array $slice):array
+    {
         LateDiscountFamilyData::transaction($db);
         $idInsc=LateDiscountFamilyData::id($idInsc);
         if(($slice['status']??null)!=='FAMILY_PAYER_SCOPE_PRIVATE_REVIEW_REQUIRED'
@@ -25,7 +34,7 @@ final class LateDiscountFamilyPayerLiveSourceGuard
         $lots=$slice['selected_fund_lots'];
         usort($lots,static fn(array $a,array $b):int=>strcmp(
             (string)($a['uuid_movement']??''),(string)($b['uuid_movement']??'')));
-        $seen=[];$verified=[];$sum=0;
+        $seen=[];$verified=[];$sum=0;$exact=[];
         foreach($lots as $lot){
             if(!is_array($lot)||array_keys($lot)!==['uuid_movement','line_ref','return_cents']){
                 throw new \DomainException('UC090 source lot fields changed.');
@@ -78,11 +87,33 @@ final class LateDiscountFamilyPayerLiveSourceGuard
                 }
                 $verified[$payment]=true;
             }
+            $exact[]=[
+                'uuid_movement'=>$uuid,
+                'uuid_payment'=>$payment,
+                'uuid_factura'=>LateDiscountFamilyData::uuid($row['UUID_FACTURA']),
+                'invoice_line_id'=>LateDiscountFamilyData::id($row['ID_FACTURA_LINIA']),
+                'line_ref'=>$line,
+                'payer_party_key'=>$payer,
+                'return_cents'=>$cents
+            ];
             $sum+=$cents;
             if($sum>99999999999)throw new \DomainException('UC090 source sum exceeds allowed cents.');
         }
         if($sum!==($slice['candidate_cents']??null)){
             throw new \DomainException('UC090 current receipts differ from frozen payer amount.');
         }
+        return [
+            'status'=>'FAMILY_ORIGINAL_PAYER_LOTS_LOCKED_VERIFIED',
+            'source_scope_fingerprint'=>LateDiscountFamilyData::digest([
+                'version'=>'UC090_FAMILY_ORIGINAL_LOT_SCOPE_V1',
+                'payer'=>$payer,'id_insc'=>$idInsc,'lots'=>$exact
+            ]),
+            'payer_party_key'=>$payer,
+            'candidate_cents'=>$sum,
+            'original_lots'=>$exact,
+            'payer_consent_verified'=>false,
+            'financial_effect_authorized'=>false,
+            'settlement_ready'=>false,
+        ];
     }
 }
