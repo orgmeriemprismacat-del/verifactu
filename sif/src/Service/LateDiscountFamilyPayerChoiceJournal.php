@@ -50,10 +50,13 @@ final class LateDiscountFamilyPayerChoiceJournal
         $hash = $evidence['evidence_hash'] ?? null;
         $size = $evidence['evidence_size'] ?? null;
         $ttl = $evidence['ttl_seconds'] ?? null;
+        $statement = $evidence['review_statement'] ?? null;
         if (!is_string($ref) || strlen($ref) > 200
             || !preg_match('~^discount-evidence/[a-f0-9-]{36}\.bin$~D',$ref)
             || !is_int($size) || $size < 1 || $size > 2097152
-            || !is_int($ttl) || $ttl < 60 || $ttl > 604800) {
+            || !is_int($ttl) || $ttl < 60 || $ttl > 604800
+            || !is_string($statement) || strlen(trim($statement)) < 30
+            || strlen($statement)>2000) {
             throw new \InvalidArgumentException('UC090 family payer requires reviewed private mandate and bounded TTL.');
         }
         LateDiscountFamilyData::hash($hash);
@@ -72,7 +75,7 @@ final class LateDiscountFamilyPayerChoiceJournal
                 'identity_binding_id'=>$identity->bindingId(),
                 'identity_fingerprint'=>$identity->fingerprint(),
                 'mandate_ref'=>$ref,'mandate_hash'=>$hash,'mandate_size'=>$size,
-                'reviewed_by'=>$staffActor
+                'reviewed_by'=>$staffActor,'review_statement'=>trim($statement)
             ] as $key=>$value) {
                 if (($snapshot[$key] ?? null) !== $value) {
                     throw new \DomainException('UC090 family mandate replay cannot replace its original owner/proof.');
@@ -101,7 +104,8 @@ final class LateDiscountFamilyPayerChoiceJournal
             'identity_binding_id'=>$identity->bindingId(),
             'identity_fingerprint'=>$identity->fingerprint(),
             'mandate_ref'=>$ref,'mandate_hash'=>$hash,'mandate_size'=>$size,
-            'reviewed_by'=>$staffActor,'authorized_at'=>$now->format('Y-m-d H:i:s.u'),
+            'reviewed_by'=>$staffActor,'review_statement'=>trim($statement),
+            'authorized_at'=>$now->format('Y-m-d H:i:s.u'),
             'expires_at'=>$expires
         ];
         // Re-read immutable family source and reserved original lots now,
@@ -119,6 +123,29 @@ final class LateDiscountFamilyPayerChoiceJournal
                 hash('sha256',$json),$expires]
         );
         return self::result($snapshot,'AWAITING_CHOICE',false);
+    }
+
+
+    /** Staff recovery: status is NEVER financial authorization or proof of live consent. */
+    public function staffStatus(\PDO $db,array $intake,string $approvalId,
+        string $payer,DiscountEvidencePrivateStorage $storage):array
+    {
+        LateDiscountFamilyData::transaction($db);
+        $request=LateDiscountFamilyData::uuid($intake['request_id']??null);
+        $case=self::caseId($request,$payer);
+        $row=$this->row($db,$case);
+        if($row===null)return ['case_id'=>$case,'status'=>'NOT_RECORDED',
+            'financial_effect_authorized'=>false,'payer_consent_verified'=>false];
+        $p=$this->checked($db,$row,$storage);
+        if($p['approval_id']!==$approvalId
+            ||$p['id_insc']!==($intake['id_insc']??null)) {
+            throw new \DomainException('UC090 family payer status belongs to another case.');
+        }
+        $this->assertFamily($db,$p);
+        $result=self::result($p,$row['STATUS'],true);
+        $result['payer_consent_verified']=false; // live portal verification required
+        $result['current_identity_reverified']=false;
+        return $result;
     }
 
     /** Called only from the separately HMAC-authenticated CAMPUS channel. */
