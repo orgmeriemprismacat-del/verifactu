@@ -35,6 +35,15 @@ test('complete guarded SQL inserts only absent source PK rows',()=>{
  assert.doesNotMatch(q.sql,/^\s*(?:UPDATE|DELETE|DROP|TRUNCATE|REPLACE)\b/im);
  assert.equal(q.state,'PREPARED_NOT_EXECUTED');
 });
+test('legacy replay requires strict session modes and preserves zero-valued IDs',()=>{
+ const q=compile(ctx());
+ assert.match(q.sql,/@@SESSION\.sql_mode AS sql_mode/);
+ assert.match(q.sql,/FIND_IN_SET\('STRICT_ALL_TABLES', @@SESSION\.sql_mode\) > 0/);
+ assert.match(q.sql,/FIND_IN_SET\('NO_AUTO_VALUE_ON_ZERO', @@SESSION\.sql_mode\) > 0/);
+ assert.match(q.sql,/@@SESSION\.foreign_key_checks = 1/);
+ assert.match(q.sql,/@@SESSION\.unique_checks = 1/);
+ assert.doesNotMatch(q.sql,/^\\s*SET\\s+(?:SESSION|@)/im);
+});
 test('ENTITAT nullable is allowed and no snapshot price is invented',()=>{
  const q=compile(ctx());
  assert.ok(q.sql.includes('\x60ENTITAT\x60'));
