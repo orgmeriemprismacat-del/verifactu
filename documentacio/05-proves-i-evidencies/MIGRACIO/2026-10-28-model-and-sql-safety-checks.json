@@ -2,45 +2,61 @@
   "date": "2026-10-28",
   "baseline_main_sha": "ab65afea8a6fbf55f2415f5cb43deccd30980f7a",
   "branch": "audit/migracions-web-sif-incremental-20261028",
-  "execution_status": "V8_EVALUATED_VERSIONED_CODE_WITH_STUBBED_NODE_MODULES_NO_DATABASE",
-  "scope": {
-    "physical_db_access": false,
-    "mysql_sql_execution": false,
-    "node_cli_execution": false,
-    "github_actions_execution": false,
-    "deploy_execution": false
+  "method": "V8_EVALUATED_CHECKED_IN_JS_AND_NODE_TEST_FILES_WITH_STUBBED_FS_NO_MYSQL",
+  "historical_previous_result": {
+    "pure": 10,
+    "sql_static": 24
   },
-  "tests": {
-    "model_parser_and_comparator": {
-      "source_file1": "scripts/migration/tests/build_model_schema_matrix.test.cjs",
-      "source_file2": "scripts/migration/tests/compare_model_to_physical.test.cjs",
-      "passed": 10,
+  "new_verified_result": {
+    "pure": {
+      "passed": 25,
       "failed": 0,
-      "subjects": [
-        "comments DDL masking",
-        "nested decimal/check and quoted fields",
-        "ALTER provenance",
-        "duplicate CREATE stability",
-        "nested comma string",
-        "CSV quoted parsing",
-        "column match",
-        "type drift",
-        "missing table",
-        "schema/duplicate fail-closed"
-      ]
+      "test_files": 4
     },
-    "safety_gate": {
-      "source_file": "scripts/migration/check_2026_10_28_migration_safety.cjs",
-      "checks": 24,
-      "passed": 24,
+    "sql_scope": {
+      "checks": 57,
+      "passed": 57,
       "failed": 0,
-      "read_only_scripts": 7
+      "select_only_scripts": 8,
+      "ddl_candidates": 1,
+      "guarded_backfills": 2
+    },
+    "code_model_source_inventory": {
+      "sif": {
+        "sql_migrations": 119,
+        "tables": 137,
+        "fields": 1819,
+        "parser_warnings": 28
+      },
+      "web": {
+        "baseline_tables": 66,
+        "sql_migrations": 26,
+        "tables": 88,
+        "fields": 917,
+        "parser_warnings": 1
+      },
+      "gestio": {
+        "base_plus_staging_tables": 15,
+        "fields": 129
+      },
+      "total_tables": 240,
+      "total_fields": 2865,
+      "duplicated_table_column_pairs": 0,
+      "all_physical_values_unverified": true
     }
   },
+  "coverage": [
+    "V8 unit tests for SQL parser/metadata comparator/SIF ledger/execution hazard analyzer",
+    "V8 read-only SQL gate and exact IDPAG source set",
+    "Repository migration DDL field inventory generated via pinned GitHub content",
+    "No existing applied migration files modified"
+  ],
   "limitations": [
-    "No full Node.js command execution on checked-out repository; V8 eval of same source with Node module mocks.",
-    "No MySQL, phpMyAdmin, PHP, FTP, bank receipts, AEAT, ledger SHA physical comparison.",
-    "The matrix generator has not been run against complete repo filesystem in real Node; do not claim all field counts/collation compliance.",
-    "No real production/personal data in this evidence."
+    "No real Node.js CLI execution from a checked-out repo. Node built-ins simulated in V8.",
+    "No MySQL 8 validation, phpMyAdmin, CLI MigrationRunner, FTP, hosting, bank records, AEAT, PDF/QR, or PHP runtime tests.",
+    "No current physical information_schema exports or migration ledger SHA pair audit against DEV.",
+    "No HISTORICAL imports or payments reconstructed; no claim of live DB reconciliation.",
+    "29 parser notices require physical DDL review; source-field inventory is not a physical database inventory.",
+    "No personal data or dumps were uploaded to GitHub."
   ]
 }
