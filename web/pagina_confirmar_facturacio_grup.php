@@ -30,9 +30,15 @@ if (!filter_var(getenv('SIF_REDSYS_GROUP_CUTOVER_ENABLED') ?: '0', FILTER_VALIDA
 // The first handoff originates on WEB of this environment; the following
 // CSRF-protected confirmation originates only on PAY. Neither admits a
 // foreign or cross-environment browser origin.
+$confirmationAttempt = array_key_exists('billing_csrf', $_POST)
+    || array_key_exists('confirmar_facturacio_grup', $_POST);
+$confirmationActionValid = ($_POST['confirmar_facturacio_grup'] ?? null) === '1';
 try {
+    // A challenge or action key denotes PAY stage 2 even when malformed.
+    // Authenticate that stricter origin here; validate the raw action only
+    // after session/CSRF/scope authentication in the confirmation owner.
     $confirmed = GroupBillingHandoffPolicy::assertPost(
-        $_SERVER, $_POST['confirmar_facturacio_grup'] ?? null
+        $_SERVER, $confirmationAttempt ? '1' : null
     );
 } catch (RuntimeException $error) {
     http_response_code(403);
@@ -64,7 +70,8 @@ try {
     } finally {
         $db->desconectarBD();
     }
-    // $confirmed was authenticated before any WEB SQL by GroupBillingHandoffPolicy.
+    // GroupBillingHandoffPolicy validated the origin/stage before WEB SQL;
+    // session CSRF and fiscal scope are authenticated by the owner below.
     if ($confirmed) {
         // Typed opaque challenge: arrays never become "Array" on recovery.
         $billingCsrf = $_POST['billing_csrf'] ?? null;
@@ -73,32 +80,30 @@ try {
             throw new RuntimeException('BILLING_CONFIRMATION_STALE');
         }
         $input = [];
+        $billingInputRecoverable = true;
         foreach (['name','nif','address','cp','city','province','country','email'] as $field) {
-            if (!is_string($_POST['billing_' . $field] ?? null)) {
-                throw new RuntimeException('GROUP_BILLING_FIELD_MISSING');
-            }
-            $input[$field] = $_POST['billing_' . $field];
+            $input[$field] = $_POST['billing_' . $field] ?? null;
+            $billingInputRecoverable = $billingInputRecoverable && is_string($input[$field]);
         }
         foreach (['id_type', 'id_country'] as $identityField) {
             if (array_key_exists('billing_' . $identityField, $_POST)) {
-                // Malformed POST arrays are not recoverable fiscal text. Never
-                // reflect them into the editable 422 confirmation form.
-                if (!is_string($_POST['billing_' . $identityField])) {
-                    throw new RuntimeException('BILLING_IDENTIFICATION_POST_MALFORMED');
-                }
                 $input[$identityField] = $_POST['billing_' . $identityField];
+                $billingInputRecoverable = $billingInputRecoverable
+                    && is_string($input[$identityField]);
             }
         }
-        if (!is_string($_POST['payer_name'] ?? null)
-            || !is_string($_POST['payer_document'] ?? null)) {
-            throw new RuntimeException('GROUP_DECLARED_PAYER_POST_MALFORMED');
-        }
+        $declaredPayer = [
+            'name' => $_POST['payer_name'] ?? null,
+            'document' => $_POST['payer_document'] ?? null,
+        ];
+        $billingInputRecoverable = $billingInputRecoverable
+            && is_string($declaredPayer['name']) && is_string($declaredPayer['document']);
+        // Pass untrusted field types to the owner. A valid CSRF correction
+        // revokes the prior nonce before fiscal/payer/action validation;
+        // only all-string input can be reflected in an editable 422 response.
         $result = GroupBillingConfirmation::confirm(
-            $approved, $token, $billingCsrf, $input,
-            [
-                'name' => (string) ($_POST['payer_name'] ?? ''),
-                'document' => (string) ($_POST['payer_document'] ?? ''),
-            ]
+            $approved, $token, $billingCsrf, $input, $declaredPayer,
+            $confirmationActionValid
         );
         $billing = $result['billing'];
         $payer = $result['payer'];
@@ -112,8 +117,7 @@ try {
 } catch (Throwable $error) {
     $billingError = CourseBillingConfirmation::validationMessage($error);
     if (($confirmed ?? false) && $billingError !== null && isset($input)
-        && is_string($_POST['payer_name'] ?? null)
-        && is_string($_POST['payer_document'] ?? null)) {
+        && ($confirmationActionValid ?? false) && ($billingInputRecoverable ?? false)) {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $input;

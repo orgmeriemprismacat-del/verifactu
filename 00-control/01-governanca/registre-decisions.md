@@ -3369,3 +3369,12 @@ operatius i fiscals preservats.
 ACORDADA expressament per la responsable: «integra en el main». Autoritza integrar selectivament la composició UC005 provada, preservant els avanços de main i les PR propietàries #880/#1296/#1322/#1333. SUPERADA només la restricció anterior de merge de DEC-UC005-CONSOLIDACIO-2026-10-27-01; no desplegament, migracions, flags/pins ni serveis reals. Base revalidada 0d5b08197dd7e6683f7cd8f1ba5e721f71e2190f. Es descarta fusionar les quatre branques històriques en bloc; es publica una candidata d'integració amb els mateixos blobs propietaris i adaptació de la pàgina actual. [Fonts, proves i límits](../../documentacio/04-casos-us/UC-005/2026-10-27-integracio-main.md). PENDENT VALIDACIÓ FISCAL dels casos reals; proves locals i integració no acrediten hosting.
 
 Decisió de rols ordinària UC074 preservada de la font propietària: [DEC-UC074-APROVACIO-ROLS-2026-10-24-01](DEC-UC074-APROVACIO-ROLS-2026-10-24-01.md). No activa allowlists ni atorga permisos executors UC005/075/076.
+
+
+## 2026-10-28 · DEC-UC128-COMPLECIO-2026-10-28-01 — completar la implementació fiscal auditada
+
+**ACORDADA com a encàrrec exprés de desenvolupament:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET». [Abast, procedència i límits](DEC-UC128-COMPLECIO-2026-10-28-01.md). Correccions de consentiment als fronts propietaris GRUP #1370, PACK #1006, CURS/proves #945 i documentació #1182; consolidació selectiva dels mateixos canvis a #1387 preservant el main revisat `ebc252d5fbe687741405b14262c1feddb821b272`. Cap nova política fiscal o postal.
+
+**SUPERADA PARCIALMENT PER la revalidació de 28/10** la fotografia d'UC128 del 18/10 que situava tota la pantalla PACK només a #1006: pantalla/sessió #1194, retorn #1202 i circuit per receptor #1349 ja estan integrats al main revisat. Les correccions d'aquest lot continuen **en candidata, no a main** fins a integració autoritzada. [Dossier de compleció](../../documentacio/04-casos-us/UC-128/2026-10-28-complecio-implementacio.md).
+
+**Continua vigent DEC-GOV-UC-DEV-2026-10-16-01:** certificació canònica de desenvolupament sobre codi i dependències integrats a main. Completar la candidata no equival a autorització de merge; la prohibició expressa de merge, deploy, FTP, DDL i flags es manté. Proves natives completes i d'entorn de #1150 **AJORNADES / NO EXECUTADES**, separades del desenvolupament.

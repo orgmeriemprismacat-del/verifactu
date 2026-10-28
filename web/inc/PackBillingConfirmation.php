@@ -41,7 +41,8 @@ final class PackBillingConfirmation
         string $token,
         string $csrf,
         array $billing,
-        ?array $declaredPayer = null
+        ?array $declaredPayer = null,
+        bool $actionValid = true
     ): array
     {
         self::assertToken($scope, $token);
@@ -66,6 +67,11 @@ final class PackBillingConfirmation
         // PACK session, commercial scope or CSRF has not been authenticated.
         // Keep the lock until validated consent is written to this IDPAG.
         try {
+            // A missing or malformed action is still an authenticated edit;
+            // it revokes old consent, but cannot create a replacement nonce.
+            if (!$actionValid) {
+                throw new RuntimeException('PACK_BILLING_CONFIRMATION_POST_MALFORMED');
+            }
             $fiscal = CourseBillingConfirmation::normalize($billing);
             // The AEAT immutable NombreRazon is at most 120 Unicode chars.
             // Check only the fiscal recipient AFTER CSRF and scope validation,
