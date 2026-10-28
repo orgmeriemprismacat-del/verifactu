@@ -49,13 +49,17 @@ const needed = [
   ...filesUnder('public/api', '.php'),
   ...filesUnder('database/migrations', '.sql'),
 ];
-const undeclared = needed.filter(relative => !unique.has(relative)).sort();
+const isolation = require('../scripts/lib/uc090-release-isolation.cjs').validate(root, declared);
+const undeclared = needed.filter(relative => !unique.has(relative) && !isolation.excluded.has(relative)).sort();
 const report = {
   ok: undeclared.length === 0 && missingSources.length === 0,
   declaredSifFiles: declared.length,
   criticalPhpAndSqlFiles: needed.length,
   missingSources,
   undeclaredRuntime: undeclared,
+  uc090ExcludedFromFtp: isolation.excluded.size,
+  uc090ExcludedCounts: isolation.counts,
+  uc090IsolationPolicy: isolation.policy,
   scope: 'STATIC_CODE_ONLY_NOT_DATABASE_OR_ENVIRONMENT',
 };
 console.log(JSON.stringify(report, null, 2));
