@@ -24,6 +24,7 @@ const path=require('node:path');
 const crypto=require('node:crypto');
 const {parseCSVWithHeader}=require('./compare_model_to_physical.cjs');
 const planner=require('./snapshot_delta_planner.cjs');
+const fkPlanner=require('./snapshot_delta_fk_planner.cjs');
 const ROOT=path.resolve(__dirname,'../..');
 const legacyManifestPath=path.join(__dirname,'web_prod_to_dev_tables_2026-10-11.json');
 const FIELDS=['TABLE_NAME','COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE',
@@ -31,6 +32,8 @@ const FIELDS=['TABLE_NAME','COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE',
 const TABLES=['TABLE_NAME','ENGINE','TABLE_COLLATION'];
 const TRIGGERS=['TRIGGER_NAME','EVENT_OBJECT_TABLE','EVENT_MANIPULATION','ACTION_STATEMENT'];
 const INDEXES=['TABLE_NAME','INDEX_NAME','NON_UNIQUE','SEQ_IN_INDEX','COLUMN_NAME','SUB_PART'];
+const FKS=['TABLE_NAME','CONSTRAINT_NAME','COLUMN_NAME','REFERENCED_TABLE_SCHEMA',
+ 'REFERENCED_TABLE_NAME','REFERENCED_COLUMN_NAME','ORDINAL_POSITION'];
 function readExport(file,header,allowEmpty=false){
  const raw=fs.readFileSync(file,'utf8');
  const csv=parseCSVWithHeader(raw);
@@ -47,14 +50,16 @@ function optionsFromArgs(args){
     'stage-indexes','web-columns','web-indexes','gestio-columns','gestio-indexes',
     'output-dir','mode','encoding-reviewed','web-dest','gestio-dest',
     'stage-tables','web-tables','gestio-tables',
-    'stage-triggers','web-triggers','gestio-triggers'])).has(m[1])||m[1] in opts)
+    'stage-triggers','web-triggers','gestio-triggers',
+    'stage-fks','web-fks','gestio-fks'])).has(m[1])||m[1] in opts)
     throw Error('UNSUPPORTED_ARGUMENT');
   opts[m[1]]=m[2];
  }
  const must=['stage-db','source-sha256','baseline-sha','stage-columns',
   'stage-indexes','web-columns','web-indexes','gestio-columns','gestio-indexes',
   'stage-tables','web-tables','gestio-tables',
-  'stage-triggers','web-triggers','gestio-triggers'];
+  'stage-triggers','web-triggers','gestio-triggers',
+  'stage-fks','web-fks','gestio-fks'];
  for(const name of must)if(!opts[name])throw Error('MISSING_ARGUMENT:'+name);
  if(opts.mode&& !['plan','build'].includes(opts.mode))throw Error('INVALID_MODE');
  if((opts.mode||'plan')==='build'&&!opts['output-dir'])
@@ -177,15 +182,23 @@ function run(opts) {
   gestioTables:readExport(opts['gestio-tables'],TABLES),
   stageTriggers:readExport(opts['stage-triggers'],TRIGGERS,true),
   webTriggers:readExport(opts['web-triggers'],TRIGGERS,true),
-  gestioTriggers:readExport(opts['gestio-triggers'],TRIGGERS,true)
+  gestioTriggers:readExport(opts['gestio-triggers'],TRIGGERS,true),
+  stageForeignKeys:readExport(opts['stage-fks'],FKS,true),
+  webForeignKeys:readExport(opts['web-fks'],FKS,true),
+  gestioForeignKeys:readExport(opts['gestio-fks'],FKS,true)
  };
  const manifest=JSON.parse(fs.readFileSync(legacyManifestPath,'utf8'));
  const result=compilePackage(opts,data,manifest);
  const unsafe=verifyStorageAndTriggers(result,data);
  result.blockers.push(...unsafe.map(x=>({source:x.table,code:x.code})));
+ const fkPlan=fkPlanner.planForeignKeys(result,data);
+ result.scripts=fkPlan.scripts;
+ result.blockers.push(...fkPlan.blockers);
+ result.foreign_key_edges=fkPlan.foreign_key_edges;
+ result.snapshot_fk_rows=fkPlan.snapshot_fk_rows;
  result.table_blockers=result.blockers.length;
  const {scripts,...report}=result;
- report.scripts=scripts.map(({sql,...meta})=>meta);
+ report.scripts=scripts.map(({sql,...meta},i)=>({...meta,application_order:i+1}));
  report.status=result.table_blockers===0?'ALL_TABLES_COMPILED_NOT_EXECUTED':
   'BLOCKED_SCHEMA_REVIEW_REQUIRED';
  if((opts.mode||'plan')==='build'){
