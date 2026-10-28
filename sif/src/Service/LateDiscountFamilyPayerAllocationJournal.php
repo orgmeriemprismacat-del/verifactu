@@ -39,6 +39,8 @@ final class LateDiscountFamilyPayerAllocationJournal
             if(!hash_equals($frozen['allocation_fingerprint'],$expectedFingerprint)) {
                 throw new \DomainException('UC090 original-payer frozen lot allocation cannot be changed.');
             }
+            (new LateDiscountFamilyPayerLotReservationJournal())
+                ->verify($db,$intake,$approvalId,$frozen);
             return $this->result($frozen,true);
         }
         if(($draft['status']??null)!=='FAMILY_OWNER_ALLOCATION_PRIVATE_REVIEW_REQUIRED'
@@ -58,6 +60,10 @@ final class LateDiscountFamilyPayerAllocationJournal
                 $draft['source_fingerprint'],$draft['allocation_fingerprint'],
                 $json,hash('sha256',$json),$actor['actor_id'],
             ]);
+        // The parent and every original movement are inserted in the same
+        // transaction; a duplicate movement across cases aborts both.
+        (new LateDiscountFamilyPayerLotReservationJournal())
+            ->reserve($db,$intake,$approvalId,$draft);
         (new SifAuditEventRepository())->append($db,[
             'request_id'=>$intake['request_id'],'correlation_id'=>$approvalId,
             'action'=>'UC090_FAMILY_PAYER_ALLOCATION_CAPTURED','result'=>'SUCCEEDED',
@@ -85,7 +91,10 @@ final class LateDiscountFamilyPayerAllocationJournal
             return ['status'=>'FAMILY_PAYER_ALLOCATION_NOT_RECORDED',
                 'request_id'=>$intake['request_id'],'financial_effect_authorized'=>false];
         }
-        return $this->result($this->assertStored($old,$intake,$approvalId),true);
+        $frozen=$this->assertStored($old,$intake,$approvalId);
+        (new LateDiscountFamilyPayerLotReservationJournal())
+            ->verify($db,$intake,$approvalId,$frozen);
+        return $this->result($frozen,true);
     }
 
     /** No transitive grant to refund, credit or consent. */
