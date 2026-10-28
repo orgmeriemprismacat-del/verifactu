@@ -3392,3 +3392,15 @@ Decisió de rols ordinària UC074 preservada de la font propietària: [DEC-UC074
 GitHub confirma #1387 **MERGED** a `main@e81663f6bbb10e00414387eda3bda74c0c562bf8`, pares `ebc252d5fbe687741405b14262c1feddb821b272` i `5b2cf1979d1b1b57a737e74da695b36e67934846`. Tree `d3df038d4d4e7fd81e27fbd048d8154f8aacb7cd` idèntic al HEAD autoritzat: 0 fitxers diferents. **DESENVOLUPAMENT COMPLET del perímetre mínim fiscal UC-128** segons revisió estàtica i DEC-GOV-UC-DEV-2026-10-16-01. [SHA, abast i addenda d'integració](../../documentacio/04-casos-us/UC-128/2026-10-28-complecio-implementacio.md).
 
 **SUPERAT PER aquesta comprovació** l'estat previ d'integració encara no acreditada, exclusivament per a #1387. Cap prova nova executada durant el merge; natives i entorn #1150 ajornats. Desplegament, FTP, DDL, flags i operacions reals no efectuats ni autoritzats per aquesta integració.
+
+## 2026-10-28 · DEC-UC053-COMPLECIO-2026-10-28-01
+
+**ACORDADA per la responsable**, instrucció expressa «completa la implementacio
+fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET». Completa el delta de
+desenvolupament del recorregut UC-053 a la mateixa [PR #1393](https://github.com/orgmeriemprismacat-del/verifactu/pull/1393),
+amb comparador canònic, prova versionada UC-047, investigació, derivació UC-081,
+recuperació i dependències declarades. Conserva l'evidència V2 i les correccions
+propietàries; no importa el ledger històric #918/#992. **Sense merge, desplegament,
+FTP, DDL ni flags**, tal com continua exigint l'encàrrec. DESENVOLUPAMENT COMPLET
+EN CANDIDATA no és integració a main ni validació d'entorn. [Instrucció, abast,
+alternatives i traçabilitat](DEC-UC053-COMPLECIO-2026-10-28-01.md).

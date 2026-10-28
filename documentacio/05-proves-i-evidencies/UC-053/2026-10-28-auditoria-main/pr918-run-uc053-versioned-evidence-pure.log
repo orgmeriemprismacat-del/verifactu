@@ -1,0 +1,26 @@
+PASS current verified
+PASS never projected
+PASS WEB never wrote state but UC-047 RETRY journal exists
+PASS WEB never wrote state but UC-047 REVIEW_REQUIRED exists
+PASS WEB never wrote state but UC-047 PENDING exists
+PASS WEB data lost but SIF verified journal survives
+PASS state lost
+PASS history lost
+PASS cursor lost
+PASS journal lost
+PASS journal pending
+PASS missing per-enrollment checkpoint
+PASS checkpoint for a different enrollment
+PASS per-enrollment checkpoint RETRY
+PASS boolean checkpoint cannot claim UPDATED
+PASS per-enrollment checkpoint has error
+PASS duplicate per-enrollment checkpoint
+PASS duplicate current state
+PASS stale revision
+PASS future revision
+PASS history revision differs
+PASS corrupt WEB hash
+PASS corrupt projection key
+PASS SIF cursor stale
+PASS foreign SIF journal
+UC053_VERSIONED_EVIDENCE_PURE: 25 PASS / 0 FAIL (no database)

@@ -1,0 +1,143 @@
+{
+  "date": "2026-10-28",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "pr918_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+  "runtime": "PHP8.3.6; Python3.12.14",
+  "suites": [
+    {
+      "file": "sif/tests/run-uc053-frozen-ledger-isolated-no-db.php",
+      "command": "php sif/tests/run-uc053-frozen-ledger-isolated-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 23,
+      "notes": "",
+      "log": "pr918-run-uc053-frozen-ledger-isolated-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-inspector-compatibility-no-db.php",
+      "command": "php sif/tests/run-uc053-inspector-compatibility-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 10,
+      "notes": "",
+      "log": "pr918-run-uc053-inspector-compatibility-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-operational-flow-isolated-no-db.php",
+      "command": "php sif/tests/run-uc053-operational-flow-isolated-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 20,
+      "notes": "",
+      "log": "pr918-run-uc053-operational-flow-isolated-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-pdo-boundaries-no-db.php",
+      "command": "php sif/tests/run-uc053-pdo-boundaries-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 45,
+      "notes": "",
+      "log": "pr918-run-uc053-pdo-boundaries-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-replay-frozen-isolated-no-db.php",
+      "command": "php sif/tests/run-uc053-replay-frozen-isolated-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 16,
+      "notes": "",
+      "log": "pr918-run-uc053-replay-frozen-isolated-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-shared-economic-no-db.php",
+      "command": "php sif/tests/run-uc053-shared-economic-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 18,
+      "notes": "",
+      "log": "pr918-run-uc053-shared-economic-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-shared-source-no-db.php",
+      "command": "php sif/tests/run-uc053-shared-source-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 7,
+      "notes": "",
+      "log": "pr918-run-uc053-shared-source-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-snapshot-no-db.php",
+      "command": "php sif/tests/run-uc053-snapshot-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 19,
+      "notes": "",
+      "log": "pr918-run-uc053-snapshot-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-uc082-compatibility-no-db.php",
+      "command": "php sif/tests/run-uc053-uc082-compatibility-no-db.php /path/to/pinned-pr992/sif",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 3,
+      "notes": "Requires2 source files from pr992@9d9d571",
+      "log": "pr918-run-uc053-uc082-compatibility-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-versioned-evidence-pure.php",
+      "command": "php sif/tests/run-uc053-versioned-evidence-pure.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 25,
+      "notes": "",
+      "log": "pr918-run-uc053-versioned-evidence-pure.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-versioned-source-no-db.php",
+      "command": "php sif/tests/run-uc053-versioned-source-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 23,
+      "notes": "Includes 45 base PDO checks already counted in pdo-boundaries; adds23",
+      "log": "pr918-run-uc053-versioned-source-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-versioned-summary-no-db.php",
+      "command": "php sif/tests/run-uc053-versioned-summary-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 22,
+      "notes": "",
+      "log": "pr918-run-uc053-versioned-summary-no-db.log"
+    },
+    {
+      "file": "sif/tests/run-uc053-workflow-no-db.php",
+      "command": "php sif/tests/run-uc053-workflow-no-db.php",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 57,
+      "notes": "",
+      "log": "pr918-run-uc053-workflow-no-db.log"
+    },
+    {
+      "file": "sif/tests/Contract/uc053_cli_contract_test.py",
+      "command": "python sif/tests/Contract/uc053_cli_contract_test.py",
+      "exit_code": 0,
+      "status": "PASS",
+      "assertions_not_recounting_included_base_suite": 13,
+      "notes": "",
+      "log": "pr918-cli-contract.log"
+    }
+  ],
+  "assertions": 301,
+  "lint_files": 34,
+  "limits": [
+    "Native PHP with PDO/test doubles, no MySQL",
+    "No environment, DDL, flags or services",
+    "Materialized exact dependency closure, not full repository checkout",
+    "3 compatibility assertions explicitly compose pr992@9d9d571; no branch integration",
+    "45 base PDO assertions re-executed by versioned-source not counted twice"
+  ]
+}

@@ -1,0 +1,18 @@
+test_apply_rejected_for_inspect_before_configuration (__main__.CliBoundary.test_apply_rejected_for_inspect_before_configuration) ... ok
+test_apply_rejected_for_preview_before_configuration (__main__.CliBoundary.test_apply_rejected_for_preview_before_configuration) ... ok
+test_apply_rejected_for_shared_economic_before_configuration (__main__.CliBoundary.test_apply_rejected_for_shared_economic_before_configuration) ... ok
+test_array_is_not_command (__main__.CliBoundary.test_array_is_not_command) ... ok
+test_caller_cannot_supply_identity_or_roles (__main__.CliBoundary.test_caller_cannot_supply_identity_or_roles) ... ok
+test_inspect_rejects_invalid_uuid_before_configuration (__main__.CliBoundary.test_inspect_rejects_invalid_uuid_before_configuration) ... ok
+test_invalid_json (__main__.CliBoundary.test_invalid_json) ... ok
+test_oversized_input (__main__.CliBoundary.test_oversized_input) ... ok
+test_resolve_requires_apply_before_configuration (__main__.CliBoundary.test_resolve_requires_apply_before_configuration) ... ok
+test_unbounded_preview_rejected_before_configuration (__main__.CliBoundary.test_unbounded_preview_rejected_before_configuration) ... ok
+test_unknown_action (__main__.CliBoundary.test_unknown_action) ... ok
+test_unknown_arguments (__main__.CliBoundary.test_unknown_arguments) ... ok
+test_unknown_secret_field_is_not_logged (__main__.CliBoundary.test_unknown_secret_field_is_not_logged) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 0.173s
+
+OK
