@@ -116,6 +116,22 @@ final class LateDiscountFamilyPayerReconciliation
         foreach($expected as $line){
             $sumReduction+=$line['net_before_cents']-$line['net_after_cents'];
         }
+        if ($plan['fiscal_reduction_cents']===0) {
+            // The commercial benefit is entirely on an unbilled obligation.
+            // No F1 delta exists and no bank refund/credit can be inferred.
+            return [
+                'status'=>'FAMILY_UNBILLED_REDUCTION_NO_CASH_CHOICE',
+                'case_id'=>$case,
+                'approved_reduction_cents'=>$plan['approved_reduction_cents'],
+                'fiscal_reduction_cents'=>0,
+                'unbilled_reduction_cents'=>$plan['unbilled_reduction_cents'],
+                'candidate_surplus_cents'=>0,
+                'remaining_debt_cents'=>null,
+                'family_fiscal_complete'=>true,'bank_owner_verified'=>false,
+                'customer_consent_verified'=>false,
+                'financial_effect_authorized'=>false,
+            ];
+        }
         // Unbilled commercial reductions lower future debt, never create
         // cash. Only corrected ISSUED invoice lines enter the money planner.
         $candidate=(new LateDiscountMultiPayerSettlementPreview())
@@ -142,7 +158,8 @@ final class LateDiscountFamilyPayerReconciliation
                 'owners'=>$payerProofs,'lots'=>$lots,
             ]),
             'family_fiscal_complete'=>true,'bank_owner_verified'=>true,
-            'customer_consent_verified'=>false,'financial_effect_authorized'=>false,
+            'customer_consent_verified'=>false,'payer_allocation_verified'=>false,
+            'financial_effect_authorized'=>false,
         ];
     }
 }
