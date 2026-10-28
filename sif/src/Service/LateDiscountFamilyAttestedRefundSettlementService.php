@@ -302,6 +302,32 @@ final class LateDiscountFamilyAttestedRefundSettlementService
             ||LateDiscountFamilyData::cents($bank['values']['amount'])!==$cert['amount_cents']){
             throw new \DomainException('UC090 terminal bank refund proof changed.');
         }
+        // A copied terminal certificate cannot substitute a current
+        // canonical REFUND with the original bank/provider claims.
+        $registered=LateDiscountFamilyData::one($this->db,
+            'SELECT UUID_PAYMENT,IDEMPOTENCY_KEY,TIPUS_MOVIMENT,ESTAT,IMPORT,'
+            .'DATA_MOVIMENT,PROVIDER_REF,REFERENCIA_BANCARIA,BANK_NAME,METODE '
+            .'FROM payment_transaction WHERE UUID_PAYMENT=? LIMIT 2 FOR UPDATE',
+            [$cert['refund_uuid']]);
+        $bankValues=$bank['values'];
+        if($registered===null
+            ||($registered['UUID_PAYMENT']??null)!==$cert['refund_uuid']
+            ||($registered['IDEMPOTENCY_KEY']??null)!==
+                'UC090|FAMILY|REFUND|'.hash('sha256',$case)
+            ||($registered['TIPUS_MOVIMENT']??null)!=='REFUND'
+            ||($registered['ESTAT']??null)!=='CONFIRMED'
+            ||LateDiscountFamilyData::cents($registered['IMPORT']??null)!==$cert['amount_cents']
+            ||($registered['PROVIDER_REF']??null)!==
+                'UC090-'.hash('sha256',$bankValues['external_reference'])
+            ||($registered['REFERENCIA_BANCARIA']??null)!==$bankValues['external_reference']
+            ||($registered['BANK_NAME']??null)!==$bankValues['bank_name']
+            ||($registered['METODE']??null)!==
+                ($bankValues['external_source']==='REDSYS_PROVIDER_VERIFIED'
+                    ?'REDSYS':'TRANSFERENCIA')){
+            throw new \DomainException('UC090 previously registered bank REFUND changed.');
+        }
+        LateDiscountBankSettlementClock::assertSamePostedTime(
+            $registered['DATA_MOVIMENT'],$bankValues['movement_date']);
         $effect=(new LateDiscountFamilyExactFundExitWriter())->verify(
             $this->db,$cert['plan'],$cert['refund_uuid'],$cert['plan_hash']);
         if($effect['evidence_hash']!==$cert['effect_hash']
