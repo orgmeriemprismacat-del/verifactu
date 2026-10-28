@@ -44,6 +44,16 @@ Proves PHP 8.4 CLI amb PDO simulat: **52 PASS / 0 FAIL** sobre tres runners de p
 
 **Resten mancances de desenvolupament:** consentiment i mandat individuals N:M, execució de saldo UC029/refund UC028 amb selecció exacta de lots (el resolver F1 i el FIFO actual no ho permeten), i confirmació externa bancària; no són merament QA. El canal de reconciliació SMTP incert ja existeix en branca. PR DRAFT / sense merge, DDL, flags, diners o desplegament.
 
+## 28/10 — consentiment familiar per pagador: implementació en branca, sense liquidació
+
+**Continuació sobre PR #1295:** nous registres `uc090_family_payer_case` / `uc090_family_payer_consent` amb migració additiva `000110` preparada, **no aplicada**. Un pagador original té un CASE_ID estable derivat del REQUEST_ID i la seva clau verificada, separat d'altres pagadors del mateix contracte; la resposta REFUND / CREDIT_BALANCE no té valor predeterminat i és immutable amb REQUEST_ID. El SIF comprova mandat i representació vigents via identitat verificada del campus, prova privada, font familiar congelada i reserves dels lots originals, i conserva l'empremta exacta dels fons dins la prova. Sense cap moviment econòmic.
+
+Els canals queden connectats de forma additiva: Secretaria `uc090-mandat-pagador-familia.php` amb CSRF, rol separat, custòdia privada i recuperació; API interna `family-payer-allocation.php` (`mandate-open/status`) amb grant `UC090_AUTHORIZE_PAYER`; Moodle `uc090-eleccio.php` amb nova ruta HMAC específica `/api/late-discount/family-payer.php`, sense canviar la d'una F1 directa. Els flags nous `SIF_UC090_FAMILY_PAYER_CONSENT_DEV_ENABLED` i rols de mandat estan a `sif/config/uc090-fiscal.env.example`, tots OFF.
+
+**Prova local nova reproduïda:** 20 PASS / 0 FAIL del test versionat `LateDiscountFamilyPayerLiveSourceGuardFakePdoTest.php`, amb els SHA exactes del servei i test de PR, PHP 8.4.24, `php -l` PASS i PDO simulat; la signatura HMAC familiar es va contrastar amb 3 comprovacions locals sobre el blob del signer exacte. El test versionat de registre/consentiment amb FakePDO continua **no executat** en aquest tall i no es pot imputar un PASS fictici. [Dossier 37](37-consentiment-familiar-per-pagador-2026-10-28.md) · [Evidència](../../05-proves-i-evidencies/UC-090/2026-10-28-consentiment-familia-i-lots.md).
+
+**DESENVOLUPAMENT GLOBAL PENDENT:** queda implementar l'executor monetari canònic amb selecció exacta de lots per pagador i diverses factures, saldo UC029, REFUND UC028 només després d'atestat bancari independent, certificat terminal per pagador i outbox recuperable. `CreditCreationSourceResolver` encara rebutja F1 compartida; `EnrollmentFundMovementRepository` usa FIFO. La reserva candidata i el consentiment no autoritzen utilitzar aquests writers com si ja fossin compatibles. `main` ha avançat respecte de la branca; la conciliació de SHA final continua pendent. Validacions MySQL8/HTTP/E2E/hosting a #1403, separades del codi absent.
+
 ## Mancances de codi que encara impedeixen declarar completitud global
 
 1. **Recorregut fiscal familiar:** ja hi ha captura de contracte complet, assignació per línia/F1, UC074 per factura i lectura dels ACK UC005 en branca; encara falten les variants que no encaixen a les fonts familiars revisades i la recuperació global de canvis postfiscals.
