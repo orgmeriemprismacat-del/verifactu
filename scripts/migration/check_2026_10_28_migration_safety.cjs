@@ -1,0 +1,59 @@
+'use strict';
+
+/**
+ * Offline contract gate for only the additive migration/audit package.
+ * node scripts/migration/check_2026_10_28_migration_safety.cjs
+ * Checks syntax/scope properties, NOT MySQL parsing, application or hashes.
+ */
+const fs=require('node:fs');
+const path=require('node:path');
+const {withoutComments}=require('./build_model_schema_matrix.cjs');
+const root=path.resolve(__dirname,'../..');
+const diagnosticPaths=[
+  'sif/database/diagnostics/2026_10_28_migration_schema_preflight_readonly.sql',
+  'sif/database/diagnostics/2026_10_28_migration_data_pre_postflight_readonly.sql',
+  'web/database/diagnostics/2026_10_28_migration_schema_preflight_readonly.sql',
+  'web/database/diagnostics/2026_10_28_migration_data_pre_postflight_readonly.sql',
+  'gestio/database/diagnostics/2026_10_28_legacy_staging_schema_readonly.sql',
+  'gestio/database/diagnostics/2026_10_28_legacy_staging_data_readonly.sql',
+  'scripts/migration/2026_10_28_cross_schema_reconciliation_readonly.sql'
+];
+const unsafe=/\b(?:INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|CREATE|REPLACE|SET|CALL|EXECUTE|GRANT|REVOKE)\b/i;
+const errors=[];
+let passed=0;
+function check(condition,label) {
+  if(!condition) errors.push(label);
+  else passed++;
+}
+function read(name) {
+  const file=path.join(root,name);
+  if (!fs.existsSync(file)) {errors.push('FILE_MISSING:'+name);return '';}
+  return withoutComments(fs.readFileSync(file,'utf8'));
+}
+for(const file of diagnosticPaths){
+  const sql=read(file);
+  check(!unsafe.test(sql),'NOT_READ_ONLY:'+file);
+  check(/\bSELECT\b/i.test(sql),'MISSING_SELECT:'+file);
+}
+const webDdl='web/database/migrations/2026_10_28_000001_fact_rels_group_document_unique.sql';
+const ddl=read(webDdl);
+check(/ALTER\s+TABLE\s+fact_rels\s+ADD\s+UNIQUE\s+KEY/i.test(ddl),'UNEXPECTED_WEB_DDL');
+check(!/\b(?:DROP|TRUNCATE|DELETE|UPDATE)\b/i.test(ddl),'WEB_DDL_NOT_ADDITIVE');
+const historyPath='sif/database/backfills/2026_10_28_uc011_post_snapshot_claims_guarded.sql';
+const history=read(historyPath);
+check(/DATABASE\(\)\s*=\s*'sif_dev'/i.test(history),'UC011_MISSING_SCHEMA_GUARD');
+check(/@UC011_CLAIMS_REPAIR_APPROVED\s*=\s*'APPROVE_ONLY_HISTORICAL_CLAIMS_DEV'/i.test(history),'UC011_MISSING_APPROVAL');
+check(/ESTAT_FACTURA\s*=\s*'HISTORICAL'/i.test(history)
+  && /ESTAT_AEAT\s*=\s*'NO_VERIFACTU'/i.test(history),'UC011_MISSING_HISTORICAL_GATE');
+check(!/\b(?:DROP|TRUNCATE|DELETE|UPDATE)\b/i.test(history),'UC011_DESTRUCTIVE_SQL');
+const seqPath='web/database/backfills/2026_10_28_idpag_sequence_postcopy_guarded.sql';
+const seq=read(seqPath);
+check(/DATABASE\(\)\s*=\s*'web_dev'/i.test(seq),'IDPAG_MISSING_SCHEMA_GUARD');
+check(/@IDPAG_POSTCOPY_APPROVED\s*=\s*'APPROVE_IDPAG_SEQUENCE_DEV_ONLY'/i.test(seq),'IDPAG_MISSING_APPROVAL');
+check(/GREATEST\(\s*idpag_sequence\.LAST_IDPAG\s*,\s*VALUES\(LAST_IDPAG\)\s*\)/i.test(seq),'IDPAG_NON_MONOTONE');
+check(!/\b(?:DROP|TRUNCATE|DELETE)\b/i.test(seq),'IDPAG_DESTRUCTIVE_SQL');
+const result={checks:passed+errors.length,passed,failed:errors.length,errors,read_only_sql_files:diagnosticPaths.length,
+  noDatabaseConnection:true};
+console.log(JSON.stringify(result,null,2));
+if(errors.length)process.exitCode=1;
+module.exports={check,read,diagnosticPaths};
