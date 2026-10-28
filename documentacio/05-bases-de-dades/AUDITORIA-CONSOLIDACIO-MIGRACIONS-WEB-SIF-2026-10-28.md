@@ -7,6 +7,62 @@ cap DDL aplicat, cap backfill executat sobre el hosting, cap dada personal al re
 gestio_dev és només font històrica autoritzada, NO una tercera BD de checkout.
 Intranet fora de fase, exceptuant la lectura de descomptes/fonament de preus.
 
+## CONTINUACIÓ D'IMPLEMENTACIÓ — dades i reproducció, no només auditoria
+
+El lot original inventariava esquemes i oferia dos backfills.
+La continuació ha implementat els **quatre mecanismes executables**
+següents en aquesta branca, sense tocar cap BD real:
+
+1. **Rebuild de l'esquema WEB/GESTIO en prova descartable:**
+   build_isolated_web_gestio_schema_package.cjs genera un
+   paquet de **30 SQL ordenats**, des de la base separada
+   11/10, 26 WEB migrations main, GESTIO legacy + staging,
+   i l'índex candidat grup-document. El destí només pot
+   ser web_test_rebuild_* / gestio_test_rebuild_*.
+   No crea bases, no altera originals, no executa SQL.
+2. **Actualització diferencial WEB/GESTIO ja poblades:**
+   generate_snapshot_delta_sql.cjs + snapshot_delta_planner.cjs
+   compilen **78 SQL per taula** des d'un snapshot del 13/10
+   restaurat i congelat en web_snapshot_20261013_*.
+   Les altres 2 fonts (web_sif_integration_outbox i
+   web_sif_resource_link) estan excloses: no es
+   reprodueixen operacions runtime obsoletes.
+   Cada SQL comprova PK, shape, exactitud de files, camps
+   de tipus/NULL/default, InnoDB i absència de triggers;
+   té gate per DATABASE(), SHA d'origen declarat, variable
+   externa d'aprovació i cap UPDATE/DELETE/REFUND/CHARGE.
+   La reexecució es dissenya idempotent: no fa res si
+   les PK ja coincideixen, i es bloqueja si divergeixen.
+3. **UC-011 factures històriques amb evidència privada:**
+   prepare_uc011_reviewed_batches.cjs divideix els IDs
+   d'origen i evidències fiscals verificades en lots
+   deterministes de **màxim 10** compatibles amb
+   sif/scripts/uc011-historical-dev-trial.php.
+   No duplica HistoricalInvoiceMigrationService;
+   no dedueix titularitat, pagaments, E_FACT abans de
+   cobrament, taxes ni línies d'una factura sense prova.
+   Una rectificativa antiga sense cadena original
+   validada continua bloquejada.
+4. **Assaig SIF UC011 després d'un snapshot aprovat:**
+   generate_uc011_test_claim_replay.cjs retargeta
+   exclusivament l'INSERT de claims ja verificats
+   a sif_test_rebuild_*. No crea document fiscal,
+   nou número, hash o registre/cua AEAT. El replay
+   complet del snapshot SIF segueix en #1005 DRAFT.
+
+**Codificació de les fonts:** en
+[matriu exacta de les 80 taules](diagnostics/2026_10_28_legacy_snapshot_delta_mapping.json)
+s'indiquen source, target, PK declarada al model,
+exclusió operativa i estat físic desconegut.
+
+**Execució:** [runbook reproduïble DEV/test](../../documentacio/07-operacio-i-desplegaments/REPRODUCCIO-MIGRACIO-2026-10-13-WEB-SIF-2026-10-28.md)
+i [README d'eines](../../scripts/migration/README.md).
+No s'ha executat Node CLI en el checkout físic ni
+MySQL 8; les proves descrites són pures/estàtiques.
+La migració completa del snapshot SIF no es pot donar
+per reproduïda sense el front #1005 ni la font
+històrica i l'evidència real de cobraments.
+
 ## Fonts, evidències i abast
 
 - AGENTS.md i registre canònic de decisions; els noms de fitxer SQL són identitats
@@ -369,13 +425,14 @@ com a PASS.
 
 - Verificat per codi: directoris, migracions, SHA de main,
   contractes del runner, schema candidates, PR i dependencies.
-- 25/25 proves pures PASS: quatre suites versionades node:test executades
-  en V8 amb mòduls Node (FS/path/assert) simulats. Node CLI/FS real i MySQL
-  continuen pendents.
-- 57/57 controls del verificador SQL PASS, amb els 11 SQL nous
-  (8 SELECT-only, 1 DDL, 2 backfills) en una simulació V8 FS.
-  Cap SQL executat a MySQL. Gates sobre 14 fonts IDPAG i aprovació
-  externa comprovats estàticament.
+- **63/63 proves pures PASS:** nou suites versionades node:test
+  executades en V8 amb mòduls Node (FS/path/crypto/assert) simulats.
+  Inclouen esquema de prova, els 78 SQL candidats, identitats
+  compostes, source/target safety, UC011 batch i reclamació de claims.
+  No és execució Node CLI real ni MySQL.
+- **59/59 controls SQL estàtics PASS:** 9 SQL SELECT-only,
+  1 DDL WEB candidata i 2 backfills guardats. Executats en V8
+  sobre els fitxers de GitHub; no contra MySQL.
 - Evidència amb el mètode exacte:
   documentacio/05-proves-i-evidencies/MIGRACIO/2026-10-28-model-and-sql-safety-checks.json.
   Encara cal executar les dues suites amb Node real en una còpia local del repo.
