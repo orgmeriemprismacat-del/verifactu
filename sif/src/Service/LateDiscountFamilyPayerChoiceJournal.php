@@ -92,6 +92,16 @@ final class LateDiscountFamilyPayerChoiceJournal
             throw new \RuntimeException('UC090 family consent database clock unavailable.');
         }
         $expires = $now->modify('+'.$ttl.' seconds')->format('Y-m-d H:i:s.u');
+        // Snapshot the locked, original receipt graph as an immutable source
+        // prerequisite. It is not a payout or a credit.
+        $verifiedFunds=(new LateDiscountFamilyPayerLiveSourceGuard())
+            ->inspect($db,LateDiscountFamilyData::id($intake['id_insc']??null),$slice);
+        if(($verifiedFunds['status']??null)!=='FAMILY_ORIGINAL_PAYER_LOTS_LOCKED_VERIFIED'
+            ||($verifiedFunds['candidate_cents']??null)!==$slice['candidate_cents']
+            ||($verifiedFunds['financial_effect_authorized']??null)!==false
+            ||($verifiedFunds['settlement_ready']??null)!==false){
+            throw new \DomainException('UC090 family mandate has no frozen original fund certificate.');
+        }
         $snapshot=[
             'version'=>'UC090_FAMILY_PAYER_MANDATE_V1',
             'case_id'=>$case,'request_id'=>$request,'approval_id'=>$approvalId,
@@ -101,6 +111,8 @@ final class LateDiscountFamilyPayerChoiceJournal
             'source_fingerprint'=>LateDiscountFamilyData::hash($slice['source_fingerprint'] ?? null),
             'parent_allocation_fingerprint'=>LateDiscountFamilyData::hash($slice['parent_allocation_fingerprint'] ?? null),
             'payer_slice_fingerprint'=>LateDiscountFamilyData::hash($slice['payer_slice_fingerprint'] ?? null),
+            'locked_fund_scope_hash'=>LateDiscountFamilyData::hash(
+                $verifiedFunds['source_scope_fingerprint']??null),
             'identity_binding_id'=>$identity->bindingId(),
             'identity_fingerprint'=>$identity->fingerprint(),
             'mandate_ref'=>$ref,'mandate_hash'=>$hash,'mandate_size'=>$size,
@@ -212,6 +224,7 @@ final class LateDiscountFamilyPayerChoiceJournal
             'mandate_snapshot_hash'=>hash('sha256',LateDiscountFamilyData::json($snapshot)),
             'payer_party_key'=>$snapshot['payer_party_key'],
             'payer_slice_fingerprint'=>$snapshot['payer_slice_fingerprint'],
+            'locked_fund_scope_hash'=>$snapshot['locked_fund_scope_hash'],
             'amount_cents'=>$snapshot['candidate_cents'],'currency'=>'EUR',
             'option'=>$option,'terms_version'=>self::TERMS_VERSION,
             'terms_hash'=>hash('sha256',LateDiscountPayerConsentStore::TERMS),
@@ -298,6 +311,7 @@ final class LateDiscountFamilyPayerChoiceJournal
             throw new \DomainException('UC090 payer case row is not bound to immutable family source.');
         }
         LateDiscountFamilyData::hash($p['payer_slice_fingerprint']);
+        LateDiscountFamilyData::hash($p['locked_fund_scope_hash']??null);
         LateDiscountFamilyData::hash($p['identity_fingerprint']);
         $storage->verifyPrivate($p['mandate_ref'],LateDiscountFamilyData::hash($p['mandate_hash']),
             LateDiscountFamilyData::integer($p['mandate_size'],2097152));
@@ -332,8 +346,13 @@ final class LateDiscountFamilyPayerChoiceJournal
             throw new \DomainException('UC090 frozen payer lots no longer match authorization.');
         }
         if($requireLive){
-            (new LateDiscountFamilyPayerLiveSourceGuard())
-                ->assert($db,$snapshot['id_insc'],$slice);
+            $live=(new LateDiscountFamilyPayerLiveSourceGuard())
+                ->inspect($db,$snapshot['id_insc'],$slice);
+            if(($live['status']??null)!=='FAMILY_ORIGINAL_PAYER_LOTS_LOCKED_VERIFIED'
+                ||($live['source_scope_fingerprint']??null)!==
+                    $snapshot['locked_fund_scope_hash']){
+                throw new \DomainException('UC090 family receipt certificate changed after mandate.');
+            }
         }
     }
 
@@ -362,6 +381,7 @@ final class LateDiscountFamilyPayerChoiceJournal
             || ($document['payer_party_key']??null)!==$snapshot['payer_party_key']
             || ($document['identity_fingerprint']??null)!==$identity->fingerprint()
             || ($document['payer_slice_fingerprint']??null)!==$snapshot['payer_slice_fingerprint']
+            || ($document['locked_fund_scope_hash']??null)!==$snapshot['locked_fund_scope_hash']
             || ($document['option']??null)!==$consent['CHOICE_OPTION']
             || ($document['amount_cents']??null)!==$snapshot['candidate_cents']
             || ($document['terms_hash']??null)!==hash('sha256',LateDiscountPayerConsentStore::TERMS)
