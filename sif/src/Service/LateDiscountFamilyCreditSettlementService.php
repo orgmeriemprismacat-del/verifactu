@@ -255,6 +255,27 @@ final class LateDiscountFamilyCreditSettlementService
             ||($cert['choice']??null)!=='CREDIT_BALANCE'){
             throw new \DomainException('UC090 family terminal certificate detached from owner.');
         }
+        // A stored certificate is NOT enough if the canonical UC029 holder
+        // changed after issuance. Credit use may reduce IMPORT_DISPONIBLE,
+        // but the original owner and amount must remain immutable.
+        $credit=LateDiscountFamilyData::one($this->db,
+            'SELECT UUID_CREDIT,HOLDER_TYPE,HOLDER_NIF_CIF,HOLDER_NOM_RAO,'
+            .'IMPORT_ORIGINAL,SOURCE_TYPE,IDEMPOTENCY_KEY FROM credit_balance '
+            .'WHERE UUID_CREDIT=? LIMIT 2 FOR UPDATE',[$cert['credit_uuid']]);
+        if($credit===null
+            ||($credit['UUID_CREDIT']??null)!==$cert['credit_uuid']
+            ||($credit['HOLDER_TYPE']??null)!==$cert['holder_type']
+            ||hash('sha256',strtoupper((string)($credit['HOLDER_NIF_CIF']??'')))!==
+                ($cert['holder_tax_fingerprint']??null)
+            ||hash('sha256',(string)($credit['HOLDER_NOM_RAO']??''))!==
+                ($cert['holder_name_fingerprint']??null)
+            ||($credit['SOURCE_TYPE']??null)!=='UC090_FAMILY'
+            ||($credit['IDEMPOTENCY_KEY']??null)!==
+                'UC090|FAMILY|CREDIT|'.hash('sha256',$case)
+            ||LateDiscountFamilyData::cents($credit['IMPORT_ORIGINAL']??null)!==
+                ($cert['amount_cents']??null)){
+            throw new \DomainException('UC090 original payer credit owner or amount changed.');
+        }
         $effect=(new LateDiscountFamilyExactFundExitWriter())->verify(
             $this->db,$cert['plan'],$cert['credit_uuid'],$cert['plan_hash']);
         if($effect['evidence_hash']!==$cert['effect_hash']
