@@ -235,10 +235,11 @@ final class LateDiscountPostpaymentCoverageJournal
                 }
                 $payments[$paymentId] = $payment;
                 if (($payment['TIPUS_MOVIMENT'] ?? null) === 'COMPENSATION') {
-                    // The canonical credit service also links compensation by
-                    // PROVIDER_REF. A fund lot can be absent in older records;
-                    // that must not hide the originating credit from the graph.
-                    $creditIds[self::uuid($payment['PROVIDER_REF'] ?? null)] = true;
+                    // Canonical COMP| receipts identify an application, not
+                    // the credit UUID. Resolve its locked funding identity.
+                    $creditId = (new LateDiscountCompensationCreditResolver())
+                        ->creditForPayment($db, $paymentId);
+                    $creditIds[$creditId] = true;
                 }
                 if (($payment['TIPUS_MOVIMENT'] ?? null) === 'CHARGE' && ($payment['ESTAT'] ?? null) === 'CONFIRMED') {
                     // The whole CHARGE is checked, including allocations belonging
@@ -282,6 +283,13 @@ final class LateDiscountPostpaymentCoverageJournal
                     throw new \DomainException('UC090 referenced credit balance is missing.');
                 }
                 $credits[$creditId] = $credit;
+                // Include uses on other invoices even without fund edges.
+                // A changed graph requires review; frozen snapshots stay intact.
+                foreach ((new LateDiscountCompensationCreditResolver())
+                    ->paymentsForCredit($db, $creditId) as $applicationId) {
+                    $paymentIds[$applicationId] = true;
+                }
+                self::bound(count($paymentIds));
                 foreach (['UUID_FACTURA_ORIGEN', 'UUID_FACTURA_RECTIFICATIVA'] as $key) {
                     if (($credit[$key] ?? null) !== null) $invoiceIds[self::uuid($credit[$key])] = true;
                 }
