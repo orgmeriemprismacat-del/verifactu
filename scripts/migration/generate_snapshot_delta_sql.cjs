@@ -43,7 +43,7 @@ function optionsFromArgs(args){
   const m=/^--([a-z0-9-]+)=(.+)$/.exec(arg);
   if(!m||!(new Set(['stage-db','source-sha256','baseline-sha','stage-columns',
     'stage-indexes','web-columns','web-indexes','gestio-columns','gestio-indexes',
-    'output-dir','mode','encoding-reviewed'])).has(m[1])||m[1] in opts)
+    'output-dir','mode','encoding-reviewed','web-dest','gestio-dest'])).has(m[1])||m[1] in opts)
     throw Error('UNSUPPORTED_ARGUMENT');
   opts[m[1]]=m[2];
  }
@@ -55,6 +55,11 @@ function optionsFromArgs(args){
   throw Error('OUTPUT_DIR_REQUIRED_FOR_BUILD');
  if(opts['encoding-reviewed']&&!['YES','NO'].includes(opts['encoding-reviewed']))
   throw Error('INVALID_ENCODING_REVIEW_FLAG');
+ const webDest=opts['web-dest']||'web_dev';
+ const gestioDest=opts['gestio-dest']||'gestio_dev';
+ if(!/^(?:web_dev|web_test_rebuild_[a-z0-9_]{1,32})$/.test(webDest)
+   ||!/^(?:gestio_dev|gestio_test_rebuild_[a-z0-9_]{1,32})$/.test(gestioDest))
+   throw Error('TARGET_SCHEMA_MUST_BE_DEV_OR_ISOLATED_TEST');
  return opts;
 }
 function compilePackage(opts, data, manifest){
@@ -90,7 +95,8 @@ function compilePackage(opts, data, manifest){
    if(runtimeExcluded.has(e.from))continue;
    try {
     compiled.push(planner.compile({
-     stageDb:opts['stage-db'],from:e.from,to:e.to,targetDb:e.targetDb,
+     stageDb:opts['stage-db'],from:e.from,to:e.to,
+     targetDb:e.targetDb==='web_dev'?(opts['web-dest']||'web_dev'):(opts['gestio-dest']||'gestio_dev'),
      sourceDumpSha:opts['source-sha256'],baselineSha:opts['baseline-sha'],
      sourceColumns:data.stageColumns,sourceIndexes:data.stageIndexes,
      targetColumns:e.targetDb==='web_dev'?data.webColumns:data.gestioColumns,
@@ -104,6 +110,8 @@ function compilePackage(opts, data, manifest){
  }
  return {baseline_main_sha:opts['baseline-sha'],
   source_dump_sha256:opts['source-sha256'],stage_schema:opts['stage-db'],
+  target_web_schema:opts['web-dest']||'web_dev',
+  target_gestio_schema:opts['gestio-dest']||'gestio_dev',
   dry_run_only:true,database_queried:false,source_rows_read:false,
   script_execution_authorized:false,category:'WEB_GESTIO_LEGACY_DATA_DELTA',
   table_sources:entries.length,compiled_tables:compiled.length,
