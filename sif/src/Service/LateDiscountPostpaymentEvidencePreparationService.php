@@ -53,7 +53,7 @@ final class LateDiscountPostpaymentEvidencePreparationService
         (new LateDiscountPostpaymentCaseAccess($this->approvalRoles))
             ->allowed($db, $actor, $this->trustedReviewer['roles'], $intake);
         $rule = (new LateDiscountPostpaymentRuleRegistryReader())->inspect($db, $intake);
-        $original = (new LateDiscountPostpaymentOriginalInvoiceQuoteReader())->inspect($db, $intake);
+        $original = (new LateDiscountOriginalQuoteAuthority())->inspect($db, $intake);
 
         // The two inputs are NOT browser claims. They must have already been
         // confirmed in independently permissioned commercial/private sources.
