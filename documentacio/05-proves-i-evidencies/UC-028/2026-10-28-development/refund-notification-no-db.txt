@@ -1,0 +1,37 @@
+Command: /tmp/uc028-php-runtime/bin/php sif/tests/run-uc028-refund-notification-no-db.php
+Result recorded UTC: 2026-10-28T00:47:30.411632+00:00
+Scope: actual PHP services; simulated PDO/SMTP; no DB, migrations or network
+
+[PASS] testQueueRequiresCallerTransactionAndAuthenticatedContext
+[PASS] testUnconfirmedCaseCannotQueueDespiteValidContact
+[PASS] testMissingContactRequiresExplicitRecoveryWithoutFinancialWrites
+[PASS] testSignedContactQueuesMinimalPrivatePayload
+[PASS] testRepeatedQueueUsesSameNoticeWithNewRequestId
+[PASS] testContactReferencesPreserveTheVerifiedUnicodeContract
+[PASS] testContactReferenceValidationRejectsControlsAndIdentityOverflow
+[PASS] testNewRecipientCannotCreateSecondNoticeForSameRefund
+[PASS] testChangedEvidenceCannotReuseTheSameNotice
+[PASS] testDifferentPaymentAmountOrMovementCannotBeCommunicated
+[PASS] testPrivateContactRequiresMatchingBeneficiaryAndProof
+[PASS] testAmbiguousOrUnverifiedPrivateContactsFailClosed
+[PASS] testInactiveContactDoesNotAuthorizeMail
+[PASS] testPrivateContactFileRejectsSymlinkReadablePermissionsAndPublicRoot
+[PASS] testMalformedOversizedPrivateContactsDoNotQueue
+[PASS] testTemplateDisclosesOnlyOwnRefundFacts
+[PASS] testTemplateRejectsInvalidAddressDateAndApproximateMoney
+[PASS] testComposerRechecksJournalIntegrityAndPersistentPayment
+[PASS] testAlteredOutboxRecipientOrAdditionalPayloadCannotBeSent
+[PASS] testDryRunDoesNotClaimOrExposeAddress
+[PASS] testWorkerCannotRunInsideTheEconomicTransaction
+[PASS] testMissingTransportFailsBeforeAnyLookup
+[PASS] testBatchAndDirectEntryNeverClaimOtherTemplates
+[PASS] testSuccessfulTransportUsesOneClaimAndNeverRepeatsEconomy
+[PASS] testTimeoutRetainsAmbiguityAndDoesNotResend
+[PASS] testPostclaimMutationStopsSmtpAndSupportsSafeNotificationOnlyRetry
+[PASS] testClaimCommitAckLossNeverReachesTransport
+[PASS] testAcceptedMessageWithLostPersistenceAckDoesNotResend
+[PASS] testManualProviderAcceptanceReconciliationSendsNoSecondMail
+[PASS] testRevokedPrivateContactPreventsDeliveryWithoutChangingMoney
+[PASS] testSilentOutboxInsertFailureCannotBecomeQueued
+[PASS] testInvalidCliScopeIsRejectedBeforeRuntimeConfiguration
+UC-028 refund notifications: 32 passed, 0 failed

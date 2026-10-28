@@ -1,0 +1,236 @@
+{
+  "reviewed_main": "d459ac45a1407994ea21a64aa3b97f054659518d",
+  "previous_reviewed_main": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+  "registry_blob": "9b20c32d1cd0b5afd5b2941a4c721503fb26d046",
+  "compare": {
+    "repository_full_name": "orgmeriemprismacat-del/verifactu",
+    "base": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+    "head": "d459ac45a1407994ea21a64aa3b97f054659518d",
+    "status": "ahead",
+    "ahead_by": 4,
+    "behind_by": 0,
+    "total_commits": 4,
+    "too_large": null,
+    "base_commit": {
+      "sha": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+      "url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/commits/94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+      "html_url": "https://github.com/orgmeriemprismacat-del/verifactu/commit/94a80d08f6ea42491c2eeb2452df22e2c1f03a6f"
+    },
+    "merge_base_commit": {
+      "sha": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+      "url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/commits/94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+      "html_url": "https://github.com/orgmeriemprismacat-del/verifactu/commit/94a80d08f6ea42491c2eeb2452df22e2c1f03a6f"
+    },
+    "files": [
+      {
+        "filename": "00-control/01-governanca/DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01.md",
+        "status": "modified",
+        "additions": 8,
+        "deletions": 0,
+        "changes": 8,
+        "previous_filename": null
+      },
+      {
+        "filename": "00-control/01-governanca/DEC-UC053-INTEGRACIO-2026-10-28-01.md",
+        "status": "modified",
+        "additions": 14,
+        "deletions": 0,
+        "changes": 14,
+        "previous_filename": null
+      },
+      {
+        "filename": "00-control/01-governanca/EXEC-UC007-AUDITORIA-CONSOLIDACIO-2026-10-28-01.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "00-control/01-governanca/EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "00-control/01-governanca/registre-decisions.md",
+        "status": "modified",
+        "additions": 25,
+        "deletions": 0,
+        "changes": 25,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-007/2026-10-28-defectes-compartits.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-007/2026-10-28-front1363-consulta-ui.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-007/2026-10-28-front945-consulta-proxy-entrada.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md",
+        "status": "added",
+        "additions": 87,
+        "deletions": 0,
+        "changes": 87,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-007/README.md",
+        "status": "modified",
+        "additions": 10,
+        "deletions": 0,
+        "changes": 10,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-053/08-desenvolupament-complet-candidata-2026-10-28.md",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-053/10-integracio-main-2026-10-28.md",
+        "status": "added",
+        "additions": 128,
+        "deletions": 0,
+        "changes": 128,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/04-casos-us/UC-053/README.md",
+        "status": "modified",
+        "additions": 63,
+        "deletions": 55,
+        "changes": 118,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/README.md",
+        "status": "added",
+        "additions": 17,
+        "deletions": 0,
+        "changes": 17,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/main-integration-verified.json",
+        "status": "added",
+        "additions": 365,
+        "deletions": 0,
+        "changes": 365,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/preservation-review.json",
+        "status": "added",
+        "additions": 752,
+        "deletions": 0,
+        "changes": 752,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/runtime-review.json",
+        "status": "added",
+        "additions": 1065,
+        "deletions": 0,
+        "changes": 1065,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/README.md",
+        "status": "modified",
+        "additions": 6,
+        "deletions": 0,
+        "changes": 6,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/README.md",
+        "status": "added",
+        "additions": 55,
+        "deletions": 0,
+        "changes": 55,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/main-integration-verified.json",
+        "status": "added",
+        "additions": 2283,
+        "deletions": 0,
+        "changes": 2283,
+        "previous_filename": null
+      },
+      {
+        "filename": "documentacio/README.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "intranet/README.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "sif/config/README.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 0,
+        "changes": 2,
+        "previous_filename": null
+      },
+      {
+        "filename": "sif/tests/README.md",
+        "status": "modified",
+        "additions": 2,
+        "deletions": 2,
+        "changes": 4,
+        "previous_filename": null
+      }
+    ]
+  },
+  "scope": "4 commits/26 documentation files only. No runtime, test implementation, schema or shared manifest changed. Latest registry exact bytes preserved plus own UC028 entry. No rerun of unchanged functional tests."
+}

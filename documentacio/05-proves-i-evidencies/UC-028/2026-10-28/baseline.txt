@@ -1,0 +1,139 @@
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testOwnedTransactionPersistsRefundAndCompleteProvenance
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testVisibleInvoiceNumberUsesTheSameAtomicComposition
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testExternalTransactionRemainsOwnedByCallerOnSuccess
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testExternalFundReadFailureCannotLeaveRefundAfterCallerCommit: Expected array (
+  0 => 1,
+  1 => 1,
+  2 => 0,
+  3 => 2,
+  4 => 0,
+  5 => 'PAID',
+), got array (
+  0 => 2,
+  1 => 2,
+  2 => 1,
+  3 => 2,
+  4 => 0,
+  5 => 'PARTIALLY_REFUNDED',
+)
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testOwnedFundReadFailureRollsBackWholeRefund
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testExternalFundInsertFailureCannotLeavePaymentOrReceiptClaim: Expected array (
+  0 => 1,
+  1 => 1,
+  2 => 0,
+  3 => 2,
+  4 => 0,
+  5 => 'PAID',
+), got array (
+  0 => 2,
+  1 => 2,
+  2 => 1,
+  3 => 2,
+  4 => 0,
+  5 => 'PARTIALLY_REFUNDED',
+)
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testPartialProvenanceWriteIsRolledBackWithRefund: Expected array (
+  0 => 1,
+  1 => 1,
+  2 => 0,
+  3 => 2,
+  4 => 0,
+  5 => 'PAID',
+), got array (
+  0 => 2,
+  1 => 2,
+  2 => 1,
+  3 => 3,
+  4 => 1,
+  5 => 'PARTIALLY_REFUNDED',
+)
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testInsufficientSameInvoiceFundsUndoPartialProvenance: Expected array (
+  0 => 1,
+  1 => 1,
+  2 => 0,
+  3 => 2,
+  4 => 0,
+  5 => 'PAID',
+), got array (
+  0 => 2,
+  1 => 2,
+  2 => 1,
+  3 => 3,
+  4 => 1,
+  5 => 'PARTIALLY_REFUNDED',
+)
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testEquivalentReplayKeepsOneRefundAndItsOriginalProvenance
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testReplayProvenanceRepairFailurePreservesExistingRefund: Expected array (
+  0 => 2,
+  1 => 2,
+  2 => 1,
+  3 => 3,
+  4 => 0,
+  5 => 'PARTIALLY_REFUNDED',
+), got array (
+  0 => 2,
+  1 => 2,
+  2 => 1,
+  3 => 3,
+  4 => 1,
+  5 => 'PARTIALLY_REFUNDED',
+)
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testDifferentKeyWithSameExternalReceiptReusesRefundAndProvenance
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testExternalReceiptReuseRepairFailurePreservesCallerAndOriginalRefund: Expected array (
+  0 => 2,
+  1 => 2,
+  2 => 1,
+  3 => 3,
+  4 => 0,
+  5 => 'PARTIALLY_REFUNDED',
+), got array (
+  0 => 2,
+  1 => 2,
+  2 => 1,
+  3 => 3,
+  4 => 1,
+  5 => 'PARTIALLY_REFUNDED',
+)
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testLegacyWithoutEnrollmentUsesExistingCallerTransaction: nested BEGIN on caller transaction
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testLegacyWithoutEnrollmentWritesOnlyToSuppliedConnection: Expected array (
+  0 => 2,
+  1 => 2,
+  2 => 1,
+  3 => 2,
+  4 => 0,
+  5 => 'PARTIALLY_REFUNDED',
+), got array (
+  0 => 1,
+  1 => 1,
+  2 => 0,
+  3 => 2,
+  4 => 0,
+  5 => 'PAID',
+)
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testRefusedBeginDoesNotInvokeWriterOrReturnSuccess: Expected exception Prisma\Sif\Exception\SifException, got RuntimeException
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testRefusedCommitDoesNotReturnSuccessAndCleansActiveTransaction: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testLostCommitAcknowledgementDoesNotRepeatTheWriter: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testAuditedWrapperSuccessAndReplayKeepExactRequestTerminalPairs
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testAuditedWrapperProvenanceFailurePreservesRequestedFailedOnly
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testAuditedWrapperTerminalFailureRollsBackEconomicAndSuccessWrites
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testManualAuditedRedsysRejectsDeclaredProviderBooleansBeforeMoney: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testManualAuditedRedsysHistoricalReplayIsRejectedWithoutAlteringHistory: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[FAIL] Prisma\Sif\Tests\Unit\ManualRefundTransactionBoundaryTest::testManualAuditedRejectsNonStringMethodWithoutCastingObject: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testBuildsRefundPayloadForExistingInvoice
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testBuildsFallbackRefundIdempotencyWithoutReference
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRegistersExternallyConfirmedRedsysRefund
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundAmountNeverRoundsAThirdDecimalIntoCash
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundExactCentIsPreserved
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsRoundedOrApproximateMoneyInRefundBuilder
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testExactOneDecimalRefundDoesNotRoundOrChangeAllocation
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsNonIntegralRefundSourceEnrollmentIds
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testCannotOverrideFiscalRefundAllocationType
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRefundKeyCannotExceedPaymentTransactionColumn
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testExplicitEmptyEnrollmentIdDoesNotBypassFundLedger
+[PASS] Prisma\Sif\Tests\Unit\ManualRefundPayloadBuilderTest::testRejectsInvalidRefundAmount
+[PASS] Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::testFalseBeginNeverInvokesTheWriter
+[PASS] Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::testFalseCommitCannotReturnFiscalSuccess
+[PASS] Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::testRollbackExceptionNeverHidesTheCommitFailure
+[PASS] Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::testRollbackExceptionNeverHidesTheCallbackFailure
+[PASS] Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::testCommitExceptionAfterDurabilityNeverRetriesTheCallback
+UC-028 refund transaction boundary: 26 passed, 14 failed
