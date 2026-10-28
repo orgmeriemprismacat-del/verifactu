@@ -14,6 +14,7 @@ final class SifInternalLateDiscountFamilyClient
         'settlement-preview'=>'/api/late-discount/family-settlement-preview.php',
         'settle-credit'=>'/api/late-discount/family-settle-credit.php',
         'settle-refund'=>'/api/late-discount/family-settle-refund.php',
+        'notification-contact'=>'/api/late-discount/family-notification-contact.php',
     ];
     public function __construct(private string $key,private string $secret)
     {
