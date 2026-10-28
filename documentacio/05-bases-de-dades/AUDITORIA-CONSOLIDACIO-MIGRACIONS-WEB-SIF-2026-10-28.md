@@ -134,6 +134,8 @@ es revisen amb els preflights SQL.
 | scripts/migration/build_model_schema_matrix.cjs | Eina local offline | CSV camp a camp dels 3 models + procedència DDL | Només llegeix codi |
 | scripts/migration/compare_model_to_physical.cjs | Eina local offline | Diferències amb CSV físic exportat, sense ALTER automàtic | Només llegeix fitxers privats |
 | scripts/migration/compare_sif_migration_ledger.cjs | Eina local offline | Classifica 119 fitxers SIF per parella nom/SHA del ledger exportat | No infereix DDL absent per una entrada sense ledger |
+| scripts/migration/build_dev_migration_order.cjs | Eina local offline | Ordre i SHA de cada SQL; alertes SQL dinàmic, triggers i DML | No autoritza execució |
+| sif/database/diagnostics/2026_10_28_redsys_receipt_integrity_readonly.sql | Diagnòstic SIF | Intents, callbacks, rebuts i titularitat de fons | SELECT-only |
 
 ## Seqüència DEV reproduïble, amb gates de NO-GO
 
@@ -164,8 +166,12 @@ desenvolupament amb Node.js i còpia del repositori, sense cap connexió MySQL:
 ~~~bash
 node scripts/audit-web-pay-sif-migration-catalog.cjs --full
 node scripts/migration/build_model_schema_matrix.cjs --output-dir=/private/reports/migracio-20261028
+node scripts/migration/build_dev_migration_order.cjs --baseline-sha=ab65afea8a6fbf55f2415f5cb43deccd30980f7a --output=/private/reports/migracio-20261028/exact-source-order.json
 node --test scripts/migration/tests/build_model_schema_matrix.test.cjs
 node --test scripts/migration/tests/compare_model_to_physical.test.cjs
+node --test scripts/migration/tests/compare_sif_migration_ledger.test.cjs
+node --test scripts/migration/tests/build_dev_migration_order.test.cjs
+node scripts/migration/check_2026_10_28_migration_safety.cjs
 ~~~
 
 L'eina produeix sif_model_fields.csv, web_model_fields.csv,
@@ -363,13 +369,13 @@ com a PASS.
 
 - Verificat per codi: directoris, migracions, SHA de main,
   contractes del runner, schema candidates, PR i dependencies.
-- 10/10 proves pures PASS: les dues suites versionades node:test s'han
-  executat en un entorn V8 amb mòduls Node (FS/path/assert) simulats;
-  no és una execució del runtime Node CLI ni del filesystem real.
-- 24/24 controls del verificador SQL PASS, amb els deu fitxers SQL nous
-  carregats des de GitHub en una simulació FS V8. Les set consultes
-  SELECT-only no contenen DML/DDL, el candidat WEB és additiu i els
-  backfills exigeixen esquema i variable de sessió d'autorització.
+- 25/25 proves pures PASS: quatre suites versionades node:test executades
+  en V8 amb mòduls Node (FS/path/assert) simulats. Node CLI/FS real i MySQL
+  continuen pendents.
+- 57/57 controls del verificador SQL PASS, amb els 11 SQL nous
+  (8 SELECT-only, 1 DDL, 2 backfills) en una simulació V8 FS.
+  Cap SQL executat a MySQL. Gates sobre 14 fonts IDPAG i aprovació
+  externa comprovats estàticament.
 - Evidència amb el mètode exacte:
   documentacio/05-proves-i-evidencies/MIGRACIO/2026-10-28-model-and-sql-safety-checks.json.
   Encara cal executar les dues suites amb Node real en una còpia local del repo.
