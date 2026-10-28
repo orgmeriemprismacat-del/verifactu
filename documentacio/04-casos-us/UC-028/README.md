@@ -1,5 +1,7 @@
 # UC-028 — Registrar una devolució
 
+**ESTAT VIGENT — DESENVOLUPAMENT COMPLET A MAIN.** PR [#1390](https://github.com/orgmeriemprismacat-del/verifactu/pull/1390) fusionada a `main@fdd153e718d26932e68f174e4d3a111dc6ae79c6`, amb comprovació dels blobs i de l'arbre integrat. [Certificació postmerge](08-verificacio-integracio-main-2026-10-28.md). Els estats «en candidata», «no merge» o «no complet» que figuren en l'històric són **SUPERATS PER aquesta verificació**, no descriuen el codi actual. Proves d'entorn/acceptació i activació continuen pendents a #1396; **DESPLEGAT: NO**.
+
 **VIGÈNCIA — SUPERADA PER [dossier 07](07-tancament-desenvolupament-2026-10-28.md):** el bloqueig #903 de REFUND indirecte s'ha resolt dins el seu front propietari i el mateix hunk s'ha promocionat a #1390. **DESENVOLUPAMENT COMPLET EN CANDIDATA**; la certificació A MAIN exigeix verificar la fusió. Els estats «encara no complet» posteriors són història. Proves d'entorn ajornades a #1396.
 
 **Auditoria nova: 28/10/2026.** Baseline revisada: `main@ebc252d5fbe687741405b14262c1feddb821b272`.
@@ -79,6 +81,7 @@ Fonts aplicades, sense nova regla de negoci o fiscal: [AGENTS](../../../AGENTS.m
 - [Font acreditada, rutes i operació](05-font-acreditada-i-operacio-2026-10-28.md).
 - [Procedència monetària i compatibilitat compartida](06-procedencia-monetaria-2026-10-28.md).
 - [Compleció i extracció del front propietari](07-tancament-desenvolupament-2026-10-28.md).
+- [Certificació postmerge a main](08-verificacio-integracio-main-2026-10-28.md).
 - [Proves de la continuació, manifests i publicació](../../05-proves-i-evidencies/UC-028/2026-10-28-development/README.md).
 - [Productor independent i proposta al front #903](../../../tools/uc028/README.md).
 - [Execució de l'encàrrec de compleció](../../../00-control/01-governanca/EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02.md).
