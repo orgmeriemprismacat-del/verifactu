@@ -85,6 +85,12 @@ comptes diferents o fonts incompletes s’han de conciliar abans de continuar.</
 <p>Part no facturada: <?= $esc($money((int)($result['unbilled_reduction_cents']??0))) ?>.</p>
 <p>Deute candidat: <?= isset($result['remaining_debt_cents'])
     ? $esc($money((int)$result['remaining_debt_cents'])) : 'pendent de conciliació' ?>.</p>
+<p>Deute de la part contractual encara no facturada:
+<?= $esc($money((int)($result['unbilled_remaining_debt_cents']??0))) ?>.</p>
+<p>Deute contractual total candidat (sense compensar superàvits d'altres pagadors):
+<?= isset($result['total_contract_remaining_debt_cents'])
+    ? $esc($money((int)$result['total_contract_remaining_debt_cents']))
+    : 'pendent de conciliació' ?>.</p>
 <p>Superàvit candidat, sense autorització econòmica:
 <?= $esc($money((int)($result['candidate_surplus_cents']??0))) ?>.</p>
 <p>Superàvit de línies amb diversos pagadors que exigeix assignació humana:
