@@ -42,7 +42,7 @@ test('legacy replay requires strict session modes and preserves zero-valued IDs'
  assert.match(q.sql,/FIND_IN_SET\('NO_AUTO_VALUE_ON_ZERO', @@SESSION\.sql_mode\) > 0/);
  assert.match(q.sql,/@@SESSION\.foreign_key_checks = 1/);
  assert.match(q.sql,/@@SESSION\.unique_checks = 1/);
- assert.doesNotMatch(q.sql,/^\\s*SET\\s+(?:SESSION|@)/im);
+ assert.doesNotMatch(q.sql,/^\s*SET\s+(?:SESSION|@)/im);
 });
 test('ENTITAT nullable is allowed and no snapshot price is invented',()=>{
  const q=compile(ctx());
