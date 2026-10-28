@@ -1,6 +1,14 @@
 # UC-031 — Subsanar un registre fiscal
 
-## Estat actual — implementació posterior a l'auditoria
+## Estat actual — DESENVOLUPAMENT COMPLET INTEGRAT A MAIN
+
+La PR [#1392](https://github.com/orgmeriemprismacat-del/verifactu/pull/1392) s'ha fusionat amb autorització expressa. **Main verificat: `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`**, arbre `780313b27196c2d6fd48e0582e5ef0edc8efff2f`, idèntic al de la candidata revisada. **123/123 fonts executades i 185/185 fitxers necessaris coincideixen amb els blobs previstos.** Cap pendent de codi o integració conegut dins del recorregut de subsanació sobre factura immutable correcta, amb rebuig i recuperació.
+
+[Integració, SHA, verificació i límits](06-integracio-main-2026-10-28.md). [Rebut de verificació](../../05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/main-integration-verified.json). Configuració efectiva, validació fiscal operativa, proves d'entorn i desplegament continuen separats i pendents. No s'han repetit bateries runtime en la fusió ni s'han activat flags.
+
+**SUPERADA PER aquesta integració** la limitació «en candidata / pendent d'integració» dels apartats històrics següents. Les proves i els SHA anteriors mantenen el seu context.
+
+## Fotografia en candidata — implementació posterior a l'auditoria
 
 **DESENVOLUPAMENT COMPLET EN LA CANDIDATA #1392**, per al recorregut de subsanació sobre factura immutable, inclosos rebuig conegut i recuperació. Main revisat continua a `ebc252d5fbe687741405b14262c1feddb821b272`; aquest encàrrec no autoritza integrar-lo, desplegar-lo, migrar BD ni activar flags.
 

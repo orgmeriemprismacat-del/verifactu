@@ -1,5 +1,7 @@
 # Decisió canònica — rectificatives, subsanacions, anul·lacions i recuperació AEAT
 
+**Reconciliació UC031 integrada a main:** #1392, merge `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`. [Autorització i verificació de la integració](../04-casos-us/UC-031/06-integracio-main-2026-10-28.md). **SUPERADA PER aquesta integració** la menció «en candidata / encara no main» del tall següent; la regla tècnica i la història de política es conserven. No acredita validació fiscal operativa ni entorn.
+
 ## Reconciliació vigent per UC031 en candidata — 28/10/2026
 
 **SUPERADES PARCIALMENT PER [DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01](../../00-control/01-governanca/DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01.md)** les precondicions de subsanació de §4 i la fila REJECTED→SENT de §6. La fotografia de 10/10 es conserva a sota; el codi canònic UC077 ja persisteix el rebuig com DEAD_LETTER. [Implementació i fonts AEAT revalidades](../04-casos-us/UC-031/04-desenvolupament-complet-2026-10-28.md), continuació #1316/#1296/#922/#924 i composició #1392, encara no main.
