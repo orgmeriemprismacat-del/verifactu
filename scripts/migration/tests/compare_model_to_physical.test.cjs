@@ -1,7 +1,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {parseCSV,compare} = require('../compare_model_to_physical.cjs');
+const {parseCSV,parseCSVWithHeader,compare} = require('../compare_model_to_physical.cjs');
 
 function model() {return [{
   dest_db:'sif_dev',table_name:'factura',column_name:'UUID_FACTURA',
@@ -33,4 +33,12 @@ test('missing table is classified separately from missing column',()=>{
 test('different schema or duplicated physical evidence fails closed',()=>{
   assert.throws(()=>compare(model(),physical(),'factures'),/UNAUTHORIZED_SCHEMA_NAME/);
   assert.throws(()=>compare(model(),[...physical(),...physical()],'sif_dev'),/DUPLICATE_PHYSICAL_COLUMN/);
+});
+
+test('BOM and header-only physical export describe a genuinely empty test schema',()=>{
+ const parsed=parseCSVWithHeader('\uFEFFTABLE_NAME,COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,CHARACTER_SET_NAME,COLLATION_NAME\n');
+ assert.deepEqual(parsed.header,['TABLE_NAME','COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE','COLUMN_DEFAULT','CHARACTER_SET_NAME','COLLATION_NAME']);
+ assert.deepEqual(parsed.rows,[]);
+ const outcome=compare(model(),parsed.rows,'sif_test_rebuild_demo');
+ assert.equal(outcome.differences[0].code,'TABLE_NOT_PRESENT_IN_PHYSICAL_EXPORT');
 });
