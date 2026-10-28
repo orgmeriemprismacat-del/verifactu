@@ -38,6 +38,16 @@ namespace Prisma\Sif\Service {
             return [];
         }
     }
+    final class LateDiscountFamilyPayerLiveSourceGuard
+    {
+        public static bool $valid=true;
+        public function assert(\PDO $db,int $idInsc,array $slice):void {
+            if(!self::$valid || $idInsc!==71
+                ||($slice['candidate_cents']??null)!==1300){
+                throw new \DomainException('UC090 live source no longer authorized.');
+            }
+        }
+    }
     final class LateDiscountFamilyPayerLotReservationJournal
     {
         public bool $valid=true;
@@ -183,6 +193,10 @@ namespace {
         '44444444-4444-4444-8444-444444444444','REFUND',str_repeat('f',64),
         'UC090_PAYER_CHOICE_V1','55555555-5555-4555-8555-555555555555'),
         'stale fingerprint rejected');
+    \Prisma\Sif\Service\LateDiscountFamilyPayerLiveSourceGuard::$valid=false;
+    $reject(fn()=>$journal->view($db,$opened['case_id'],$identity,$storage),
+        'spent or reversed original lot blocks pending consent');
+    \Prisma\Sif\Service\LateDiscountFamilyPayerLiveSourceGuard::$valid=true;
     $chosen=$journal->choose($db,$opened['case_id'],$identity,$storage,
         '44444444-4444-4444-8444-444444444444','CREDIT_BALANCE',
         $view['view_fingerprint'],'UC090_PAYER_CHOICE_V1',
@@ -192,6 +206,10 @@ namespace {
     $ok(count($db->consents)===1,'single immutable consent');
     $ok($journal->view($db,$opened['case_id'],$identity,$storage)['choice']==='CREDIT_BALANCE',
         'recorded choice visible to original payer');
+    \Prisma\Sif\Service\LateDiscountFamilyPayerLiveSourceGuard::$valid=false;
+    $ok($journal->view($db,$opened['case_id'],$identity,$storage)['choice']==='CREDIT_BALANCE',
+        'historical consent remains readable after legitimate fund consumption');
+    \Prisma\Sif\Service\LateDiscountFamilyPayerLiveSourceGuard::$valid=true;
     $ok($journal->choose($db,$opened['case_id'],$identity,$storage,
         '44444444-4444-4444-8444-444444444444','CREDIT_BALANCE',
         $view['view_fingerprint'],'UC090_PAYER_CHOICE_V1',
