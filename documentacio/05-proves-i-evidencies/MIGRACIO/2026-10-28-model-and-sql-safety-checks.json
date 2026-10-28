@@ -9,15 +9,16 @@
   },
   "new_verified_result": {
     "pure": {
-      "passed": 25,
+      "passed": 63,
       "failed": 0,
-      "test_files": 4
+      "test_files": 9,
+      "method": "V8 execution of checked-in suites with Node standard libraries stubbed; not Node CLI or MySQL"
     },
     "sql_scope": {
-      "checks": 57,
-      "passed": 57,
+      "checks": 59,
+      "passed": 59,
       "failed": 0,
-      "select_only_scripts": 8,
+      "select_only_scripts": 9,
       "ddl_candidates": 1,
       "guarded_backfills": 2
     },
@@ -43,6 +44,22 @@
       "total_fields": 2865,
       "duplicated_table_column_pairs": 0,
       "all_physical_values_unverified": true
+    },
+    "reproduction_development": {
+      "source_snapshot_manifest_tables": 80,
+      "web_gestio_safe_delta_candidates": 78,
+      "excluded_runtime_web_sif_tables": 2,
+      "isolated_schema_package_files": 30,
+      "model_pk_matrix_file": "documentacio/05-bases-de-dades/diagnostics/2026_10_28_legacy_snapshot_delta_mapping.json",
+      "data_rows_copied": 0,
+      "historical_sif_invoices_imported": 0,
+      "mysql_validation_performed": false,
+      "outstanding_dependencies": [
+        "SOURCE_DUMP_13OCT_SHA_AND_PHYSICAL_METADATA",
+        "SIF_SNAPSHOT_REPLAY_PR1005_DRAFT",
+        "FISCAL_EVIDENCE_UC011",
+        "MYSQL8_REBUILD_AND_IDEMPOTENCE"
+      ]
     }
   },
   "coverage": [
@@ -57,6 +74,8 @@
     "No current physical information_schema exports or migration ledger SHA pair audit against DEV.",
     "No HISTORICAL imports or payments reconstructed; no claim of live DB reconciliation.",
     "29 parser notices require physical DDL review; source-field inventory is not a physical database inventory.",
-    "No personal data or dumps were uploaded to GitHub."
+    "No personal data or dumps were uploaded to GitHub.",
+    "Generated SQL deltas have not been compiled from actual information_schema exports because physical DB is not accessible.",
+    "The isolated DDL package has been parsed/retargeted and pure-tested; MySQL 8 execution and all FK/triggers remain untested."
   ]
 }
