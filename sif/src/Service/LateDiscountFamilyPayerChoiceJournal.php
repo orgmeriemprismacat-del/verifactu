@@ -280,9 +280,13 @@ final class LateDiscountFamilyPayerChoiceJournal
             throw new \DomainException('UC090 authenticated principal does not own this frozen payer case.');
         }
         $clock=LateDiscountFamilyData::one($db,'SELECT UTC_TIMESTAMP(6) AS NOW_UTC',[]);
+        // Expiry prevents creating a NEW choice; it must not erase or hide an
+        // already recorded immutable consent. Authenticated history and
+        // idempotent replays still verify identity and private proof.
         if (!is_string($clock['NOW_UTC']??null)
-            || strcmp($clock['NOW_UTC'],$snapshot['expires_at'])>=0) {
-            throw new \DomainException('UC090 per-payer mandate expired; no customer choice permitted.');
+            || (($row['STATUS']??null)==='AWAITING_CHOICE'
+                && strcmp($clock['NOW_UTC'],$snapshot['expires_at'])>=0)) {
+            throw new \DomainException('UC090 per-payer mandate expired; no new customer choice permitted.');
         }
         $this->assertFamily($db,$snapshot,($row['STATUS']??null)==='AWAITING_CHOICE');
         return $snapshot;
