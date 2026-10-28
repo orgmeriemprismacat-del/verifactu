@@ -74,6 +74,14 @@ Noves migracions SQL **només preparades**: 000111 (terminal/outbox/credit grant
 
 **No s'ha declarat DESENVOLUPAMENT COMPLET ni s'ha executat el merge a main:** els executors monetaris, les rutes i dues proves PHP noves estan publicats però no s'han executat sobre els seus blobs finals amb PHP/MySQL. La comprovació estructural de 14 fonts detecta delimitadors balancejats, però **no és un PHP lint ni un test d'integració**. És un paquet de codi candidat que requereix com a mínim revisar sintaxi/regressions de PHP i els contractes compartits, de forma separada de MySQL/HTTP/E2E de l'entorn (#1403). No activar diners, SMTP, DDL ni flags. [Evidència de límits](../../05-proves-i-evidencies/UC-090/2026-10-28-executors-familiars-pendent-proves.md).
 
+## 28/10 — regressions bancàries natives amb codi exacte
+
+**PR #1295, increment de font i proves real, no només auditoria:** la lectura `LateDiscountFamilyExternalRefundAttestation::locked` contrasta també `CASE_ID` retornat amb el cas sol·licitat, a més del filtre SQL `WHERE CASE_ID=?`; no accepta un registre que es presenti com a un altre pagador. Prova nova `LateDiscountFamilyExternalRefundLockedCaseFakePdoTest.php`. El test nou `LateDiscountFamilyRefundImporterFakePdoTest.php` executa l'importador real amb PDO simulat, incloent INSERT confirmat i replay idempotent, origen bancari, consentiment anterior al moviment, flags i incompatibilitats; **no** registra cap devolució.
+
+**Proves verificades sobre SHA GitHub idèntics amb PHP 8.4.24 CLI:** **7 runners / 120 PASS / 0 FAIL** de font original, cobrament verificat, plans/reserves i banc. Inclou **21 PASS** de signatura Ed25519, **9 PASS** de custòdia bloquejada nova i **18 PASS** de l'importador. Els fitxers d'aquesta ampliació passen `php -l`; no són MySQL8 ni proves HTTP. [Dossier 40](40-proves-bancaries-php-2026-10-28.md).
+
+**Estat global encara NO declarat complet:** els serveis monetaris `LateDiscountFamilyCreditSettlementService`, `LateDiscountFamilyAttestedRefundSettlementService` i `LateDiscountFamilyExactFundExitWriter` tenen codi però **no disposen encara de regressions PHP natives completes executades** en aquest tall; la CI remota falla abans dels passos, sense logs concloents. No fer merge de la PR econòmica només perquè la custòdia bancària ara tingui cobertura. Continuar diferenciant codi/no-codi de les proves d'entorn separades a #1403.
+
 ## Mancances de codi que encara impedeixen declarar completitud global
 
 1. **Recorregut fiscal familiar:** ja hi ha captura de contracte complet, assignació per línia/F1, UC074 per factura i lectura dels ACK UC005 en branca; encara falten les variants que no encaixen a les fonts familiars revisades i la recuperació global de canvis postfiscals.
