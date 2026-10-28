@@ -57,6 +57,36 @@ node scripts/migration/compare_sif_migration_ledger.cjs --schema=sif_dev --basel
 **Missing ledger no significa missing DDL.** No s'ha de
 registrar a mà ni reexecutar SQL antic sense comparació física.
 
+## Reproducció real de dades del snapshot del 13/10
+
+La còpia legacy CLI antiga només admet destinacions buides i
+actualment no serveix per reprendre el dump sobre WEB_DEV/GESTIO_DEV
+poblades. S'han afegit tres scripts amb funcions diferents:
+
+- snapshot_delta_planner.cjs: compila SQL de només INSERT
+  amb clau primària, comprovació exacta de fila existent i
+  bloqueig de diferències; no genera nous UUID ni pagaments.
+- generate_snapshot_delta_sql.cjs: pren 12 exportacions privades
+  de metadata del snapshot source i de WEB/GESTIO, i prepara
+  **78 fitxers SQL** de dades quan totes les estructures
+  tenen PK, tipus compatibles, InnoDB i zero triggers.
+  Manté fora del replay els dos outbox/enllaços WEB-SIF.
+  També admet destins descartables web_test_rebuild_* i
+  gestio_test_rebuild_* per a la prova de reconstrucció.
+- prepare_uc011_reviewed_batches.cjs: transforma evidències
+  individuals de factures històriques aprovades en lots
+  de màxim 10 destinats a l'importador UC-011 canònic.
+  No importa factures sense prova ni confon E_FACT amb
+  emissió anterior al cobrament. Els JSON són **privats**.
+- generate_uc011_test_claim_replay.cjs: adapta l'SQL
+  existent de reparació d'identitats històriques a una
+  base sif_test_rebuild_* aïllada, sense modificar
+  l'SQL original ni crear registre AEAT.
+
+**Procediment complet amb comandes i gates:**
+documentacio/07-operacio-i-desplegaments/REPRODUCCIO-MIGRACIO-2026-10-13-WEB-SIF-2026-10-28.md.
+
+
 ## SQL preparat, no executat
 
 - WEB: DDL additiu de clau única grup-document a fact_rels,
@@ -64,7 +94,7 @@ registrar a mà ni reexecutar SQL antic sense comparació física.
 - SIF: backfill UC-011 només de claims històrics documentats 1:1.
 - WEB: backfill monòton d'IDPAG considerant 14 fonts
   persistents, totes creades/validades abans de l'ús.
-- Preflight/postflight: 8 fitxers SELECT-only per WEB, SIF,
+- Preflight/postflight: 9 fitxers SELECT-only per WEB, SIF,
   GESTIO, Redsys i les relacions transversals.
 
 El hosting no disposa de SSH: els scripts de comprovació SQL
