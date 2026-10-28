@@ -213,5 +213,8 @@ ni una ordre de devolució o saldo.</label></p>
 <p>La legitimació de qui respon i la seva elecció EXPRESSA continuen
 pendents de verificació individual. Secretaria no pot escollir entre
 REFUND i CREDIT_BALANCE en nom del client.</p>
+<?php if (getenv('SIF_UC090_FAMILY_PAYER_CONSENT_DEV_ENABLED') === '1'): ?>
+<p><a href="uc090-mandat-pagador-familia.php">Autoritzar per separat el mandat verificat de cada pagador</a> (sense diners).</p>
+<?php endif; ?>
 <p><a href="uc090-revisio-pagadors-familia.php">Tornar a la revisió dels pagadors</a></p>
 </main></body></html>
