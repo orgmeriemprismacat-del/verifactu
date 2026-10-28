@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {compilePackage,optionsFromArgs,verifyStorageAndTriggers}=require('../generate_snapshot_delta_sql.cjs');
+const {compilePackage,optionsFromArgs,verifyStorageAndTriggers,verifyExportSchema}=require('../generate_snapshot_delta_sql.cjs');
 const manifest=require('../web_prod_to_dev_tables_2026-10-11.json');
 function col(table){
  return {TABLE_NAME:table,COLUMN_NAME:'ID',COLUMN_TYPE:'int',
@@ -62,6 +62,13 @@ test('build never runs without its own new output path',()=>{
  assert.throws(()=>optionsFromArgs(args),/OUTPUT_DIR_REQUIRED_FOR_BUILD/);
 });
 
+test('metadata exports must prove they belong to the selected physical schema',()=>{
+ verifyExportSchema([{TABLE_SCHEMA:'web_dev',TABLE_NAME:'inscripcions'}],'web_dev','web.columns');
+ assert.throws(()=>verifyExportSchema([{TABLE_SCHEMA:'gestio',TABLE_NAME:'inscripcions'}],
+  'web_dev','web.columns'),/EXPORT_SCHEMA_MISMATCH/);
+ assert.throws(()=>verifyExportSchema([{TABLE_NAME:'inscripcions'}],
+  'web_dev','web.columns'),/EXPORT_SCHEMA_MISMATCH/);
+});
 test('rebuild mode compiles the same source into disposable databases, never DEV',()=>{
  const custom={...opt,'web-dest':'web_test_rebuild_verified','gestio-dest':'gestio_test_rebuild_verified'};
  const report=compilePackage(custom,fixtures(),manifest);
