@@ -1,0 +1,26 @@
+PASS frozen caller manifest is unchanged
+PASS base SIF order and membership are preserved
+PASS WEB lists and unrelated owner metadata are preserved
+PASS new arrays do not alias caller SIF inventory
+PASS overlapping worker entry appears exactly once
+PASS composition is idempotent
+PASS published addition list is immutable and unique
+PASS invalid base null is rejected
+PASS invalid base array is rejected
+PASS invalid base missing inventory is rejected
+PASS invalid base non-list is rejected
+PASS invalid base duplicate is rejected
+PASS invalid base empty path is rejected
+PASS invalid base non-string is rejected
+PASS invalid base absolute path is rejected
+PASS invalid base traversal is rejected
+PASS invalid base backslash is rejected
+PASS only the three intended UC053 panel files are public
+PASS review and relation workers remain outside the document root
+PASS runtime list excludes tests, legacy trees, database files and secrets
+PASS existing builder exposes its real manifest composition statement
+PASS builder composition includes every UC053 runtime addition
+PASS builder composition preserves UC091 and all base SIF files
+PASS builder composition preserves base WEB inventories
+PASS existing detail-reader and canonical workflow dependencies remain declared
+{"pass":25,"fail":0,"scope":"pure UC053 module and real builder manifest expression; no package or environment"}

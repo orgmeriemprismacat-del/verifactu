@@ -1,5 +1,8 @@
 # UC-31 · Subsanar un registre fiscal — fitxa i UML integrats
 
+> **SUPERADA PARCIALMENT PER la revisió UC-031 de 28/10/2026:** [recorregut i UML revalidats](../../documentacio/04-casos-us/UC-031/01-recorregut-i-contracte-2026-10-28.md), amb [defectes i proves de composició](../../documentacio/04-casos-us/UC-031/02-auditoria-proves-i-dependencies-2026-10-28.md). Les notes antigues sobre consumidor/font absents i entrada legacy operativa no descriuen main ebc252d5. L'històric i els seus límits es conserven; no s'acredita desplegament ni tancament de la recuperació després de rebuig.
+
+
 **Àmbit:** generar **un nou registre de subsanació** sobre la mateixa factura fiscal, conservant l'anterior i l'encadenament. **No** equival a emetre una rectificativa econòmica (UC-05), anul·lar registre improcedent (UC-30), donar de baixa una inscripció (UC-27) ni retornar diners (UC-28). La decisió sobre la via procedent és un control funcional i fiscal **pendent de verificar al canal**.
 
 **Estat de codi:** `FiscalRecordService::createSubsanationByUuid()`/`createSubsanationByNumVisible()`, `FiscalRecordPayloadBuilder::subsanation()` i `FiscalRecordRepository::create()` existeixen; aquest recorregut genera i encua un registre local. La remissió real és UC-09 separada, i el transport disponible al codi consultat està restringit a proves.

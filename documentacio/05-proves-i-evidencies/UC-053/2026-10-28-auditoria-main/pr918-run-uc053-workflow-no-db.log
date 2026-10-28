@@ -1,0 +1,58 @@
+PASS preview never creates a competing UC-082 run or item
+PASS unauthorized preview rejected
+PASS denied preview never reads source
+PASS existing batch item remains pending before recheck
+PASS unauthorized resolution rejected before intent
+PASS denied resolution cannot create durable intent
+PASS two-source stable recheck resolves supported dimensions
+PASS intent and terminal evidence recorded
+PASS resolve replay never repeats action
+PASS tampered terminal receipt rejected: changed hash
+PASS tampered terminal receipt rejected: foreign item
+PASS tampered terminal receipt rejected: different terminal status
+PASS tampered terminal receipt rejected: foreign correlation
+PASS tampered terminal receipt rejected: forged item-state version
+PASS tampered terminal receipt rejected: missing item state
+PASS tampered terminal receipt rejected: forged frozen scope
+PASS tampered terminal receipt rejected: forged original run
+PASS replay refusal never triggers new source read
+PASS same request incompatible decision rejected
+PASS same request and decision with changed correlation ID rejected
+PASS stale item version rejected
+PASS item inspection preserves recorded resolution
+PASS new disagreement reopens with new append-only evidence
+PASS original terminal receipt remains historical after a newer PENDING recheck
+PASS state change between reads blocks resolution
+PASS source outage not called resolved
+PASS interrupted intent remains recoverable
+PASS same request recovers interrupted read
+PASS intent failure blocks external repair
+PASS no WEB mutation before durable intent
+PASS journal failure after WEB commit remains visible
+PASS repair performed once, no false terminal
+PASS postcommit retry rechecks rather than repeating repair
+PASS repair receipt idempotent
+PASS amount conflict cannot use summary repair
+PASS group conflict cannot use summary repair
+PASS stale summary state cannot use summary repair
+PASS shared funds cannot use summary repair
+PASS lifecycle history cannot use summary repair
+PASS unverified bridge cannot use summary repair
+PASS SIF state conflicts with balance cannot use summary repair
+PASS overpaid amount without classification cannot use summary repair
+PASS absent #946 dependency stays pending
+PASS source hash mismatch rejected
+PASS invalid source never persisted
+PASS coverage reports invoice and enrollment without bridges
+PASS explicit missing identities are retained
+PASS WEB-only bridge is visible without inventing its invoice
+PASS duplicate snapshot relation visible for per-item review
+PASS cent difference exact at large values
+PASS floating monetary input rejected
+PASS ambiguous enrollment ID rejected
+PASS unbounded scan rejected
+PASS unknown scope rejected
+PASS relation type drift cannot turn frozen UC-082 item into RESOLVED
+PASS two distinct relation types for the same SIF/WEB pair require review
+PASS changed relation identity cannot trigger UC-047 summary projection
+UC-053 workflow: 57 PASS / 0 FAIL (in-memory store, synthetic two-source adapter).

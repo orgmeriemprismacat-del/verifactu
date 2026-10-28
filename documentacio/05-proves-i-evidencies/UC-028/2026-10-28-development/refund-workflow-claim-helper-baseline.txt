@@ -1,0 +1,3 @@
+Helper baseline git blob: 7a56ae4d431ec2435f2b1111083916efdbe8b501
+FAIL: Expected exception Prisma\Sif\Exception\SifException was not thrown
+exit=1

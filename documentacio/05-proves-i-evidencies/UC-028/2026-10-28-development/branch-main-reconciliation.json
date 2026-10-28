@@ -1,0 +1,681 @@
+{
+  "schema_version": 1,
+  "reason": "PR head mergeable=false after concurrent main changes; reconcile branch without merging into main",
+  "previous_pr_head": "6b3e204efff66a243cc79dfe8822a1bb3de6e5a1",
+  "archive_branch": "archive/uc028-pre-main-20261028-6b3e204",
+  "new_single_parent": "d459ac45a1407994ea21a64aa3b97f054659518d",
+  "new_base_tree": "747acb8a84cf40f0a2ed1c103eaebfc915d57ea4",
+  "source_paths": [
+    {
+      "path": "00-control/01-governanca/EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02.md",
+      "blob": "d06bbd4c25beb68b8bb6ec30b3fe65af4ee2da1a",
+      "status": "added"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "blob": "edbef8c299f03e0ca96b2497378350a46294d33e",
+      "status": "modified"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/01-auditoria-recorregut-2026-10-28.md",
+      "blob": "8dafb9f4df8dd2688a0e7f15b38bd433908cdff7",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/02-matriu-consolidacio-2026-10-28.md",
+      "blob": "0780271131589fdb0ee2017d0db475110867f532",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/03-desenvolupament-recorregut-complet-2026-10-28.md",
+      "blob": "b00c56f61453b95e757549fc247177d3b7c72e67",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/04-comunicacio-recuperable-2026-10-28.md",
+      "blob": "1b3e7245dcde915512a1d154ec008c237b09b518",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/05-font-acreditada-i-operacio-2026-10-28.md",
+      "blob": "67e7c8fbf53f665f89d10d44fec223c7b2b20b51",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/06-procedencia-monetaria-2026-10-28.md",
+      "blob": "08ada80aca1f133e127bc3e8e23b84743e6a104b",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/README.md",
+      "blob": "28674ba0d93c5ad830fa36724756a314f0f8d461",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/README.md",
+      "blob": "d7a9b5482a7323562e6a2f70b8216efc3a182d0c",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/cancellation-snapshot-owner-review.json",
+      "blob": "8f27cba24adb6289b4f61bf2712068b3708a78ba",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/development-manifest.json",
+      "blob": "f8472d9243ea54e164bf357e37a736e60245f071",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/final-evidence-source-consistency.json",
+      "blob": "e147c98c446cca48dcb35ea3e4622624f5093593",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/global-php-lint-producer-bindings.json",
+      "blob": "9a5448e4737fe419ba6c0d1819d7538b95c125e7",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/global-php-lint-producer-bindings.txt",
+      "blob": "5595e110918efc8aa0869c66414de7c0d5e14e6c",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/global-php-lint.txt",
+      "blob": "7874700c1944ce03e104820ebde66c6558d0acbf",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/independent-attestor-course-change-validation.json",
+      "blob": "c20fae2beebf19396115a3d23f762d3221dac521",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/independent-attestor-course-change-validation.log",
+      "blob": "61a057a2d5f95e31f2f774d31bf23dc2db8c23d9",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/independent-attestor-validation.json",
+      "blob": "df79c72b6b18eb3afef8558a39e5dfffcfac9c49",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/independent-attestor-validation.log",
+      "blob": "dda4b15acbddd5787f03175f5b45bff7296fa495",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/intranet-validation.json",
+      "blob": "1b598deb946730698dc92d6efe3a60127276804d",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/intranet-validation.log",
+      "blob": "14a95f618adde37e5690f7418d6b5ce6eea1e3e6",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/main-last-documentation-refresh.json",
+      "blob": "93d0655c893e0ee53b475b52472c00eee1458993",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/main-refresh-producer-bindings.json",
+      "blob": "cd9b8db769ebc9dee3ab4ddc1794eef2cf55bc5f",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/main-refresh.json",
+      "blob": "df55007390c8dfbf79381b36fa9ee6241480001b",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/owner-handoff-903-main-producer-bindings-manifest.json",
+      "blob": "16121b418d6979c8b90c67b9bcc5fa44e4063e8e",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/owner-handoff-903-main-producer-bindings-no-db.txt",
+      "blob": "56a56c0447e6da6ee65ddeee3a33c37db0c81f5d",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/owner-handoff-903-manifest.json",
+      "blob": "1a50fa8534145d07e47c90b6762859c7a738c406",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/owner-handoff-903-no-db.txt",
+      "blob": "1a72efddde30c20c64727601cdf12e348eaf62bb",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/owner-refresh.json",
+      "blob": "76bffe57ac67515f3c8d35d7cb2ae82e9a35bd3c",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/publication-ci.json",
+      "blob": "f9828848fa7c30a101d87e42ae466c1905106d7a",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-binding-cancellation-manifest.json",
+      "blob": "846306e4bcea208e859c0767afc0a9da30be15b6",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-binding-cancellation-no-db.txt",
+      "blob": "a8c3dc3061e070db6f08100ec32e315a00952cf8",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-binding-course-change-manifest.json",
+      "blob": "cc26139428524dace9f5d296fa4b5f86066e4044",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-binding-course-change-no-db.txt",
+      "blob": "44c1ae8d208ee186377fc50614109800c3af84f1",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-evidence-course-change-manifest.json",
+      "blob": "1ff7a155358dc090cdf3f4a283f36cd20794559a",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-evidence-course-change-no-db.txt",
+      "blob": "e32ac995f0a0259284a97d52ceb53393c341821f",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-evidence-no-db.txt",
+      "blob": "082291068b727e67ece4ac672e8461468895d9a0",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-notification-complete-result-baseline.txt",
+      "blob": "d52499c43672705cf49909aa1a140fae8579eee8",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-notification-complete-result-manifest.json",
+      "blob": "6becd346b7f53bb08ce593ec328ba02a47efaa08",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-notification-complete-result-no-db.txt",
+      "blob": "ae46e0c5db509c41d5c01c4e68f13e31b91bd0cb",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-notification-manifest.json",
+      "blob": "e4e0e237b7e4edb1e35faa24fd7a18ed8b9c70f1",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-notification-no-db.txt",
+      "blob": "4d55f68c2d3a7e4b7f691fcbb458cf376e6e99a6",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-notification-producer-bindings-manifest.json",
+      "blob": "73f1b74c613c7c973c32b823785865f09b18698d",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-notification-producer-bindings-no-db.txt",
+      "blob": "ae46e0c5db509c41d5c01c4e68f13e31b91bd0cb",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-transaction-no-db.txt",
+      "blob": "37a518a60993cc7e344000b866f008384baf7a69",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-claim-helper-baseline.txt",
+      "blob": "682337f30076e2df9f4007dc2e477b4e07ceebd9",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-course-change-manifest.json",
+      "blob": "71c99d5205d6b8928db65c307db175839d88223d",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-course-change-no-db.txt",
+      "blob": "3bd604d40cd23eda939017c56c7de5b50edba147",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-course-change-replay-manifest.json",
+      "blob": "86b869dc2ac1f20a90c125a9f8d241af518f40da",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-course-change-replay-no-db.txt",
+      "blob": "eff589498acdc55ab0f5f9cd374f07bccab0b90a",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-manifest.json",
+      "blob": "6d984443007137c29a1b4e4a0628a551faad1b67",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-no-db.txt",
+      "blob": "a77eb220731c9728006b57ec3b6da82b8a0999e1",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-producer-bindings-lint.txt",
+      "blob": "0de5d4f174be7c6fd01d20dbb17278a9cb82a6b6",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-producer-bindings-manifest.json",
+      "blob": "0a563abd0024cd08778d9d7aab36aae3d773eb52",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-producer-bindings-no-db.txt",
+      "blob": "f85cbd05dd01e752bb69d5ff9761cf5f73a5e8a8",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/runtime-overlay-producer-bindings-review.json",
+      "blob": "83316102b143a27a4e66d05f1c55fbb08910d824",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/runtime-overlay-review.json",
+      "blob": "d30f28d99b7fc9c80e39483186efb3462324fef0",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/shared-consumer-dependency.json",
+      "blob": "9196bafad8c1e223c797462ba8fd67709d76d870",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/unscoped-course-credit-producer-bindings-manifest.json",
+      "blob": "0891bf1d7774f2c3a2f80c71ecf54408e41d0404",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/unscoped-course-credit-producer-bindings-no-db.txt",
+      "blob": "7329741f64354f05116c4182f226f32bd1571fbe",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28/README.md",
+      "blob": "c18fb105244f71ee4ce9699676f4247f6856fdf8",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28/baseline.txt",
+      "blob": "99135b9a7e9a5e2ef4b316a0a9736d9087c41108",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28/final-owner-refresh.json",
+      "blob": "55ec08d994f662e840302da6b80bd8c07d38e88a",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28/fixed.txt",
+      "blob": "cd3a150448e61493fe39b7ffb409ab7ade7c13df",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28/lint-and-diff.txt",
+      "blob": "cbf2c9215fb7d9dd6a7a063710c0ec0a289de11d",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28/open-pr-overlaps.json",
+      "blob": "5d00724d61929eaba56ca36fcab16a365a9f8908",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28/publication-ci.json",
+      "blob": "8d9e3e335348264a4c06211950c752d44d574959",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28/runtime.txt",
+      "blob": "967e51b1a66b5329a5d1f0d29247bb43a404eec8",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28/source-manifest.json",
+      "blob": "867e3ba51f8d6b2a71154ef8015cd7d24a96ac44",
+      "status": "added"
+    },
+    {
+      "path": "intranet/RefundRegistrationAccess.php",
+      "blob": "a59fac24fb1e4f62404fed3195ed6aa7ff8921c9",
+      "status": "added"
+    },
+    {
+      "path": "intranet/RefundRegistrationClient.php",
+      "blob": "5bb611dce2eb5dfac46a3b7ae543028f66812762",
+      "status": "added"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifRefundRegistration.php",
+      "blob": "2925e7244db22779db85b297e460f600f257a8f6",
+      "status": "added"
+    },
+    {
+      "path": "intranet/alumnes-devolucio-sif.php",
+      "blob": "21866584b2103239235fadd91586811f66ec1d11",
+      "status": "added"
+    },
+    {
+      "path": "intranet/config/refund-registration-deployment.json",
+      "blob": "1217d43676c253424eed5e172c567057b854d54d",
+      "status": "added"
+    },
+    {
+      "path": "intranet/config/refund-registration.runtime.example.ini",
+      "blob": "58bca9a3ac8dfd137a96df5ffdb4b143379a9620",
+      "status": "added"
+    },
+    {
+      "path": "intranet/css/refund-registration.css",
+      "blob": "59c7ab83cce9463f4097eadeadcbf035de8fb358",
+      "status": "added"
+    },
+    {
+      "path": "intranet/js/refund-registration.js",
+      "blob": "b7bd0d6d7cd89d1aa801e5058abbbe7adfba4049",
+      "status": "added"
+    },
+    {
+      "path": "intranet/tests/refund-registration.browser.cjs",
+      "blob": "c603aa86807daef3272a688098fd10093fc9c834",
+      "status": "added"
+    },
+    {
+      "path": "intranet/tests/run-refund-registration.sh",
+      "blob": "b25c1d40f54ced03be22af04fe85f27586a2b2e3",
+      "status": "added"
+    },
+    {
+      "path": "intranet/tests/test-refund-registration-boundary.php",
+      "blob": "3d81960e421d379af5efee26f76752f29087811b",
+      "status": "added"
+    },
+    {
+      "path": "sif/config/refund-notification-contacts.example.json",
+      "blob": "5a557b7a20a92c3f3222862e4003499958b17ceb",
+      "status": "added"
+    },
+    {
+      "path": "sif/config/refund-registration.runtime.example.ini",
+      "blob": "bacf741630cbb3835b60a047b5c09a02cc32386e",
+      "status": "added"
+    },
+    {
+      "path": "sif/public/api/payments/refund-registration.php",
+      "blob": "e8531ba2e8b179cd9bdbaf4e93f8fe43dda7d483",
+      "status": "added"
+    },
+    {
+      "path": "sif/scripts/import-refund-evidence.php",
+      "blob": "52c5c303997df5617877fb4618c70543f4cb4932",
+      "status": "added"
+    },
+    {
+      "path": "sif/scripts/run-refund-notifications.php",
+      "blob": "b09b5fae4ddc40af95e9850a514993daa601ff65",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/ManualRefundActionService.php",
+      "blob": "90b4cd79fb8e2b4627092fc58bc92f19b9be72fe",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Service/ManualRefundService.php",
+      "blob": "dcae195e5ee42f01514d2d99303d7a83a6b2972e",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationCancellationBinding.php",
+      "blob": "038cb6838318892bc576d10fb59e7295633cb040",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationConfiguration.php",
+      "blob": "bbedb63f8767bd197ce59fc07854ab6326d2d6ed",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationCourseChangeBinding.php",
+      "blob": "a2297a43bbc4611c038b8fdcfff46e222cfa98f5",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationCreditConsumer.php",
+      "blob": "0410c4a27d2da0363287ea09128a3731cf62dc3c",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationEvidenceSource.php",
+      "blob": "fb20eb0d8e1d31777a986b568561c5db0f0a8a29",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "blob": "04e50fdf450f37054631b8b66eace2fd3923f254",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationFundWriter.php",
+      "blob": "5710a4107857e8bb7d4b86f48d6ef86632803942",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationJournal.php",
+      "blob": "49b3873a38e967eef8ebb1f27f246bab9cca2a53",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationMonetaryLineage.php",
+      "blob": "1e5b622cbe9d8580a9ca5be5aa378054dc5862a2",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationComposer.php",
+      "blob": "2d94e653c7741c98798738f01c3941c02d77c968",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationContactSource.php",
+      "blob": "e887442c8dbf8629b4b7a6d090e0a75715806f80",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationService.php",
+      "blob": "63d2ce81484d1bfed50c6ebd5ab8ba3d37514ac2",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationWorker.php",
+      "blob": "b0f484d85e2db79a2c1c2648212a66a238ae34fb",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationRequest.php",
+      "blob": "836892580c02a45f69a058ed79ed0cb3cd4350ac",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationSourceResolver.php",
+      "blob": "2161e185bdd5dc12cfc97fc496942c919eb88f3a",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationSql.php",
+      "blob": "61dd47c330530ce2804b7e2ad189fb2af3891605",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationWorkflow.php",
+      "blob": "92a0c2ac76dc1c452401236c5c5864f67192d79f",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Support/RefundCancellationFixture.php",
+      "blob": "bd9847caa95b6bd285e8ce10c3127ab744398ebe",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Support/RefundCancellationPdo.php",
+      "blob": "7f052c895e5b8da123977fb20db16fe97856d24b",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Support/RefundCourseChangeFixture.php",
+      "blob": "88802479dd42bb0fc9bb7d1fb42ffb85f63227b8",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Support/RefundCourseChangePdo.php",
+      "blob": "35c41a55ba16162cf4ea32d65194d06a97c9cefa",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Support/RefundWorkflowPdo.php",
+      "blob": "c736247d03373464295df7c580f93b8f4acd42c5",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Unit/ManualRefundTransactionBoundaryTest.php",
+      "blob": "050fd3d9eb702630cfd93a52b9a77ac04edd4cb0",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationCancellationBindingTest.php",
+      "blob": "3178dc0df1dfc3ba763ce6705356a5edbf35384b",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationCourseChangeBindingTest.php",
+      "blob": "efdfe8a5554228e28512d15c2d4bab0d3b616826",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationEvidenceTest.php",
+      "blob": "ea1e31e367af065f1b635fe3c0265d59c055d462",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationNotificationTest.php",
+      "blob": "092653f33177af3a5e12abe0787a564bd8beae99",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationWorkflowTest.php",
+      "blob": "2c9483d7225b5476ad1f7146be5a3ac36fa62d41",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc028-cancellation-binding-no-db.php",
+      "blob": "8b2bc67b84016a90d8637abe3045eb40c93182e4",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc028-course-change-binding-no-db.php",
+      "blob": "b2767cb612c40f50049d15e68040177bd70152ca",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc028-evidence-no-db.php",
+      "blob": "49773350c1671dbf8d5500b123fb204b2714b581",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc028-refund-notification-no-db.php",
+      "blob": "43b1618fd80a9cb8cdc1dc4a4c7b2d094d5e9de1",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc028-refund-transaction-no-db.php",
+      "blob": "5a897ce17c6f20cdcea3cffc3afe7e8b9347e9e4",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc028-workflow-no-db.php",
+      "blob": "2e4049462a75787f35e59e8a092031f6164e4059",
+      "status": "added"
+    },
+    {
+      "path": "tools/uc028/README.md",
+      "blob": "264dcdaa470114b505470dfe8163e381a6e114c9",
+      "status": "added"
+    },
+    {
+      "path": "tools/uc028/attest-refund-evidence.php",
+      "blob": "19ae9420f7053ae2bef082e54997450b19099825",
+      "status": "added"
+    },
+    {
+      "path": "tools/uc028/owner-handoff-903-main.patch",
+      "blob": "a5b64275cb99e931fb5aeefaecf22e260dbb6f62",
+      "status": "added"
+    },
+    {
+      "path": "tools/uc028/owner-handoff-903.patch",
+      "blob": "fc6b06a0591e02ca44ce7fa61f86d776c7710d73",
+      "status": "added"
+    },
+    {
+      "path": "tools/uc028/tests/reproduce-shared-consumer-dependency.php",
+      "blob": "73c35d3a6c60054441ef34b4025ffb7ca5ed4748",
+      "status": "added"
+    },
+    {
+      "path": "tools/uc028/tests/reproduce-unscoped-course-credit-dependency.php",
+      "blob": "e75912153bd1e510d1ab7d59fed26c630d8798ae",
+      "status": "added"
+    },
+    {
+      "path": "tools/uc028/tests/test-independent-attestor.php",
+      "blob": "328dca305f60c9d437248ae561a7a28199a0ed7b",
+      "status": "added"
+    },
+    {
+      "path": "tools/uc028/tests/test-owner-handoff-903.php",
+      "blob": "821aaab1f6ade363a2323131cbfdb58667f8adb9",
+      "status": "added"
+    }
+  ],
+  "source_count": 130,
+  "local_candidates_verified_against_published_blobs": 121,
+  "unchanged_historical_evidence_paths": 9,
+  "excluded_paths": [
+    "original/",
+    "codi-drive/",
+    "sif/src/Repository/EnrollmentFundMovementRepository.php",
+    "other-front producer changes"
+  ],
+  "scope": "Preserve every original UC028 blob except current documentation explaining this reconciliation. Build from the exact reviewed main tree, retain all unrelated main files, and create one commit with one main parent. Archive retains the previous five-commit branch history. No merge commit, main ref update, deployment, DDL or activation.",
+  "final_commit_and_remote_verification": "Recorded in PR #1390 after publication; no self-referential commit hash in this file.",
+  "registry_preservation": "Exact main registry bytes retained as prefix; only the UC028 entry is appended at the end, avoiding competing insertions at the head. No unrelated historical entry edited.",
+  "independent_review": {
+    "evidence": "rebase-tested-dependency-review.json",
+    "sha256": "05c5676d745403a100b2a8065a6ac12c1890073d08e55458960fe26fff34f29a",
+    "pinned_source_files": 79,
+    "local_mismatches": 0,
+    "canonical_dependencies_fetched_at_new_main": 33,
+    "matching_remote_blobs": 33,
+    "functional_tests_repeated": false
+  }
+}

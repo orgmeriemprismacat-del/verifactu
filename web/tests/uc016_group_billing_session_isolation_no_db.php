@@ -109,6 +109,53 @@ try {
     )['group_scope'] === $b['group_scope'],
         'invalid fiscal edit does not revoke unrelated GRUP consent');
 
+
+    // UC-128 / #1386: malformed replacements cannot preserve a prior nonce.
+    // These use the real session owner; HTTP parsing is covered separately.
+    $malformedCorrections = [
+        ['billing array', array_replace($billing, ['name' => ['spoofed']]), $payer, true],
+        ['missing billing', array_replace($billing, ['name' => null]), $payer, true],
+        ['identity array', array_replace($billing, ['id_type' => ['NIF']]), $payer, true],
+        ['payer name array', $billing, array_replace($payer, ['name' => ['spoofed']]), true],
+        ['payer document missing', $billing, array_replace($payer, ['document' => null]), true],
+        ['invisible payer', $billing, array_replace($payer, ['name' => "\u{200B}"]), true],
+        ['malformed or missing action', $billing, $payer, false],
+    ];
+    foreach ($malformedCorrections as [$label, $rawBilling, $rawPayer, $actionValid]) {
+        $beforeCorrection = GroupBillingConfirmation::confirm($a, $tokenA, $csrfA2, $billing, $payer);
+        $reject(static fn() => GroupBillingConfirmation::confirm(
+            $a, $tokenA, str_repeat('0', 64), $rawBilling, $rawPayer, $actionValid
+        ), 'GROUP_BILLING_CONFIRMATION_STALE', $label . ': forged CSRF is denied first');
+        $check(GroupBillingConfirmation::requireConfirmed(
+            $a, $tokenA, $beforeCorrection['nonce']
+        )['group_scope'] === $a['group_scope'], $label . ': forged CSRF preserves valid consent');
+        $reject(static fn() => GroupBillingConfirmation::confirm(
+            $changed, $tokenA, $csrfA2, $rawBilling, $rawPayer, $actionValid
+        ), 'GROUP_BILLING_CONFIRMATION_STALE', $label . ': changed scope is denied first');
+        $check(GroupBillingConfirmation::requireConfirmed(
+            $a, $tokenA, $beforeCorrection['nonce']
+        )['group_scope'] === $a['group_scope'], $label . ': changed scope cannot revoke valid consent');
+        $correctionError = null;
+        try {
+            GroupBillingConfirmation::confirm(
+                $a, $tokenA, $csrfA2, $rawBilling, $rawPayer, $actionValid
+            );
+        } catch (RuntimeException $error) {
+            $correctionError = $error;
+        }
+        $check($correctionError instanceof RuntimeException, $label . ': malformed correction denied');
+        if (!$actionValid) {
+            $check($correctionError->getMessage() === 'GROUP_BILLING_CONFIRMATION_POST_MALFORMED',
+                'invalid action has a terminal non-recoverable error');
+        }
+        $reject(static fn() => GroupBillingConfirmation::requireConfirmed(
+            $a, $tokenA, $beforeCorrection['nonce']
+        ), 'GROUP_BILLING_CONFIRMATION_REQUIRED', $label . ': previous nonce revoked');
+        $check(GroupBillingConfirmation::requireConfirmed(
+            $b, $tokenB, $verifiedB['nonce']
+        )['group_scope'] === $b['group_scope'], $label . ': unrelated IDPAG remains confirmed');
+    }
+
     $unicode = GroupBillingConfirmation::confirm(
         $a, $tokenA, $csrfA2, $billing,
         ['name' => 'Clínica Màrius', 'document' => 'B12345678']

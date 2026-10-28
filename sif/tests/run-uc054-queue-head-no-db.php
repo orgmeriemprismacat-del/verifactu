@@ -31,8 +31,8 @@ final class Uc054QueueHeadPdo extends \PDO
         if (str_contains($query, 'SELECT MIN(')) {
             return new Uc054QueueHeadStatement(null, $this->headRow === null ? null : '2026-10-18 00:00:00');
         }
-        if (str_contains($query, 'SELECT ID, STATUS, ATTEMPTS, NEXT_RETRY_AT, LOCKED_AT')) {
-            return new Uc054QueueHeadStatement(null, null, $this->headRow);
+        if (str_contains($query, "WHERE STATUS = 'DEAD_LETTER' ORDER BY ID")) {
+            return new Uc054QueueHeadStatement();
         }
         if (str_contains($query, 'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1')) {
             return new Uc054QueueHeadStatement(null, $this->held ? '9999-12-31 23:59:59' : null);
@@ -44,6 +44,9 @@ final class Uc054QueueHeadPdo extends \PDO
     public function prepare(string $query, array $options = []): \PDOStatement|false
     {
         $this->sql[] = $query;
+        if (str_contains($query, "WHERE STATUS <> 'SENT'")) {
+            return new Uc054QueueHeadStatement(null, null, $this->headRow);
+        }
         if (!str_contains($query, "WHERE STATUS = 'PROCESSING'")) {
             throw new \RuntimeException('Unexpected prepared SQL in UC054 queue head fixture.');
         }
@@ -136,6 +139,9 @@ foreach ($cases as $case) {
         }
         if ($metrics['flow_control_hold'] !== ($case['held'] ?? false)) {
             throw new \RuntimeException('Flow-control HOLD was not read correctly.');
+        }
+        if ($metrics['resolved_terminal'] !== 0 || $metrics['unresolved_dead_letter'] !== 0) {
+            throw new \RuntimeException('Unexpected terminal resolution counters.');
         }
         $expectedReview = $case['head'] === null ? 0 : 1;
         $expectedDue = $case['head'] === null ? 0 : 2;

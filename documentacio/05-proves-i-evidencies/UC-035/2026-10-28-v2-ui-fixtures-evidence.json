@@ -1,0 +1,156 @@
+{
+  "executed_at_utc": "2026-10-28T01:11:08.136145+00:00",
+  "command": [
+    "/tmp/uc035-php-runtime/bin/php",
+    "sif/tests/export-uc035-workspace-ui-fixtures.php"
+  ],
+  "result": "PASS",
+  "fixture_count": 17,
+  "fixture_names": [
+    "search",
+    "search_next",
+    "search_empty",
+    "history",
+    "history_complete",
+    "record",
+    "chain",
+    "export",
+    "record_invalid_transport",
+    "chain_fail",
+    "record_bigint",
+    "history_nonpositive",
+    "search_nonpositive",
+    "record_nonpositive",
+    "chain_incomplete",
+    "history_corrupt_anchor",
+    "search_corrupt_anchor"
+  ],
+  "bytes": 70150,
+  "sha256": "81e525914098af528d4a27f2c81d989aa4005df4512144d606710683c160d965",
+  "source_hashes_before": [
+    {
+      "path": "sif/src/Repository/FiscalAuditWorkspaceRepository.php",
+      "sha256": "42dc0c08a0df3d10461ee0208875ff5d3d0e40e109bf7597a93a461083f79cb9",
+      "git_blob_sha": "eefb81a2380859dbbeb6d2baa901aaae2544dd45"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditWorkspaceService.php",
+      "sha256": "2788e916cb6387c45aaaf3b8232521eea523b4adab98350e391a340409a3f17e",
+      "git_blob_sha": "60ada69e077d471ae563ffb9e2a5d5b2482d41da"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditScope.php",
+      "sha256": "3c64d2e932045ac54a2ddf0cd9ee1087091823e42de0116ce4c13521f0f90612",
+      "git_blob_sha": "5ba51f1533a3c7417a2fd25ca27b932854f98540"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditInput.php",
+      "sha256": "aa27afee98aefd57b653d967b88707014997caf445fad81c41a0bb0e9c3e8fba",
+      "git_blob_sha": "8aced1e76fdefede09933efc1b2028c8aecd4fc3"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditCursor.php",
+      "sha256": "275d6e40ea890b0761fdf8064fbb443838ec5f08956eb7d9ab43d8290e5a9144",
+      "git_blob_sha": "e43fe9b1a7613b387e0b5f4507e89ee2d7e2e05e"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadService.php",
+      "sha256": "62b2063e465b00b420f6104b3b2257ceb84800f1dc75d7b36b80dc4106bcbdcb",
+      "git_blob_sha": "c6fc5212aba04f58b6a5ff3caa76b7fcdc956632"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadProjector.php",
+      "sha256": "8e79a336928b71bf07e2697d0189f5c1401729150cd9a5912b4df73db0688314",
+      "git_blob_sha": "3e17b3580c37518851004c8e2a8fc51c4908a542"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditEvidenceProjector.php",
+      "sha256": "5448c885a1111ecb9834b9de30570f365e8a45eb7ddf356182b6dc1d35e0f0b1",
+      "git_blob_sha": "5d22a3da58807008a83db33b2f81d5db44224561"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditChainVerifier.php",
+      "sha256": "f26fcae9d4dd63678ba0db10d55b380c8b0fcb604582a565b01cfcc0169e8c5d",
+      "git_blob_sha": "cdf41afe2f922ca670808d740f6f5188674b31e6"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+      "sha256": "afb4a037ef42742869cbb1c3589fdb4f6e955f9b7bac410296cb4460939a8e27",
+      "git_blob_sha": "fb8c6f8284a8179385daa96c4dbd12db66cfe693"
+    },
+    {
+      "path": "sif/tests/run-uc035-workspace-sqlite.php",
+      "sha256": "f0567efce29bfab8f38dee76d833f7d3d1dca5269416e1cd1039b6d7a27c4c04",
+      "git_blob_sha": "207991ee50f83636d22517512b54d00902e3f387"
+    },
+    {
+      "path": "sif/tests/export-uc035-workspace-ui-fixtures.php",
+      "sha256": "3a0dee614ad1bd8bc7839f0d04daaa357fbaed2fcd942a9328589abc3a19c0b6",
+      "git_blob_sha": "04fcb0e5661abee3275fa8652ed024b74b1caa19"
+    }
+  ],
+  "source_hashes_after": [
+    {
+      "path": "sif/src/Repository/FiscalAuditWorkspaceRepository.php",
+      "sha256": "42dc0c08a0df3d10461ee0208875ff5d3d0e40e109bf7597a93a461083f79cb9",
+      "git_blob_sha": "eefb81a2380859dbbeb6d2baa901aaae2544dd45"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditWorkspaceService.php",
+      "sha256": "2788e916cb6387c45aaaf3b8232521eea523b4adab98350e391a340409a3f17e",
+      "git_blob_sha": "60ada69e077d471ae563ffb9e2a5d5b2482d41da"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditScope.php",
+      "sha256": "3c64d2e932045ac54a2ddf0cd9ee1087091823e42de0116ce4c13521f0f90612",
+      "git_blob_sha": "5ba51f1533a3c7417a2fd25ca27b932854f98540"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditInput.php",
+      "sha256": "aa27afee98aefd57b653d967b88707014997caf445fad81c41a0bb0e9c3e8fba",
+      "git_blob_sha": "8aced1e76fdefede09933efc1b2028c8aecd4fc3"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditCursor.php",
+      "sha256": "275d6e40ea890b0761fdf8064fbb443838ec5f08956eb7d9ab43d8290e5a9144",
+      "git_blob_sha": "e43fe9b1a7613b387e0b5f4507e89ee2d7e2e05e"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadService.php",
+      "sha256": "62b2063e465b00b420f6104b3b2257ceb84800f1dc75d7b36b80dc4106bcbdcb",
+      "git_blob_sha": "c6fc5212aba04f58b6a5ff3caa76b7fcdc956632"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadProjector.php",
+      "sha256": "8e79a336928b71bf07e2697d0189f5c1401729150cd9a5912b4df73db0688314",
+      "git_blob_sha": "3e17b3580c37518851004c8e2a8fc51c4908a542"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditEvidenceProjector.php",
+      "sha256": "5448c885a1111ecb9834b9de30570f365e8a45eb7ddf356182b6dc1d35e0f0b1",
+      "git_blob_sha": "5d22a3da58807008a83db33b2f81d5db44224561"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditChainVerifier.php",
+      "sha256": "f26fcae9d4dd63678ba0db10d55b380c8b0fcb604582a565b01cfcc0169e8c5d",
+      "git_blob_sha": "cdf41afe2f922ca670808d740f6f5188674b31e6"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+      "sha256": "afb4a037ef42742869cbb1c3589fdb4f6e955f9b7bac410296cb4460939a8e27",
+      "git_blob_sha": "fb8c6f8284a8179385daa96c4dbd12db66cfe693"
+    },
+    {
+      "path": "sif/tests/run-uc035-workspace-sqlite.php",
+      "sha256": "f0567efce29bfab8f38dee76d833f7d3d1dca5269416e1cd1039b6d7a27c4c04",
+      "git_blob_sha": "207991ee50f83636d22517512b54d00902e3f387"
+    },
+    {
+      "path": "sif/tests/export-uc035-workspace-ui-fixtures.php",
+      "sha256": "3a0dee614ad1bd8bc7839f0d04daaa357fbaed2fcd942a9328589abc3a19c0b6",
+      "git_blob_sha": "04fcb0e5661abee3275fa8652ed024b74b1caa19"
+    }
+  ],
+  "sources_unchanged_during_execution": true,
+  "scope": "Actual WorkspaceService DTOs from synthetic SQLite in-memory fixtures; includes corrupt signed keys, corrupt anchor and incomplete global scan; no environment or application migrations."
+}

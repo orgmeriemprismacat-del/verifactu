@@ -53,15 +53,14 @@ final class FiscalQueueMetricsRepository
 
         // Match SerialWorker/claimNext ordering. Counts and due totals alone can
         // hide a blocked fiscal chain head. This SELECT never claims or changes it.
-        $headRow = $db->query(
-            "SELECT ID, STATUS, ATTEMPTS, NEXT_RETRY_AT, LOCKED_AT
-             FROM fiscal_queue
-             WHERE STATUS <> 'SENT'
-             ORDER BY ID LIMIT 1"
-        )->fetch(\PDO::FETCH_ASSOC);
-        if ($headRow !== false && !is_array($headRow)) {
-            throw new \UnexpectedValueException('Invalid AEAT fiscal queue head.');
+        $scheduler = new FiscalQueueSchedulingHead();
+        $terminal = $scheduler->terminalCounts($db);
+        // A concurrent terminal transition may fall between the aggregate and
+        // certificate reads. Do not advertise READY from an incoherent snapshot.
+        if ($terminal['total'] !== $counts['DEAD_LETTER']) {
+            throw new \UnexpectedValueException('AEAT terminal counters changed during snapshot.');
         }
+        $headRow = $scheduler->next($db);
         $head = null;
         if (is_array($headRow)) {
             $id = $this->nonNegativeInteger($headRow['ID'] ?? null);
@@ -96,6 +95,8 @@ final class FiscalQueueMetricsRepository
 
         return [
             'counts' => $counts,
+            'resolved_terminal' => $terminal['resolved'],
+            'unresolved_dead_letter' => $terminal['unresolved'],
             'due' => $due,
             'stale_locks' => $this->nonNegativeInteger($stale->fetchColumn()),
             'oldest_actionable_at' => $this->oldestActionableAt($db),

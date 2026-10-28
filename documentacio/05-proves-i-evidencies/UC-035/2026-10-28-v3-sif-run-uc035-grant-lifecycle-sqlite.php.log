@@ -1,0 +1,108 @@
+PASS Creation atomically persists a hash-only credential, immutable sorted scope and attributed audit
+PASS Authorize returns only authority metadata within the caller transaction
+PASS Authorize requires a caller transaction and management refuses to commit someone else's transaction
+PASS Validly shaped unauthorized grant fails closed: wrong_actor
+PASS Validly shaped unauthorized grant fails closed: wrong_token
+PASS Validly shaped unauthorized grant fails closed: missing_grant
+PASS Validly shaped unauthorized grant fails closed: expired_at_boundary
+PASS Validly shaped unauthorized grant fails closed: before_start
+PASS Scheduled grants remain denied until inclusive UTC valid_from
+PASS Malformed access is distinguished from wrong credentials 0
+PASS Malformed access is distinguished from wrong credentials 1
+PASS Malformed access is distinguished from wrong credentials 2
+PASS Malformed access is distinguished from wrong credentials 3
+PASS Malformed access is distinguished from wrong credentials 4
+PASS Malformed access is distinguished from wrong credentials 5
+PASS Malformed access is distinguished from wrong credentials 6
+PASS Management requires the full role intersection: grant_manage_roles
+PASS Management requires the full role intersection: internal_read_roles
+PASS Management requires the full role intersection: aeat_read_roles
+PASS Management requires the full role intersection: actor_roles
+PASS Explicit malformed or disabled grant flag remains OFF: false
+PASS Explicit malformed or disabled grant flag remains OFF: "1"
+PASS Explicit malformed or disabled grant flag remains OFF: 1
+PASS Direct lifecycle and authorization also enforce the development boundary: "production"
+PASS Direct lifecycle and authorization also enforce the development boundary: "preproduction"
+PASS Direct lifecycle and authorization also enforce the development boundary: "local"
+PASS Direct lifecycle and authorization also enforce the development boundary: ""
+PASS Direct lifecycle and authorization also enforce the development boundary: null
+PASS An internal actor cannot self-grant and a direct service without verified identity cannot issue credentials
+PASS Verified identity mismatch or missing Intranet account never creates a grant
+PASS Creation validates explicit immutable authority: empty_scope
+PASS Creation validates explicit immutable authority: unknown_invoice
+PASS Creation validates explicit immutable authority: duplicate_scope
+PASS Creation validates explicit immutable authority: uppercase_scope
+PASS Creation validates explicit immutable authority: associative_scope
+PASS Creation validates explicit immutable authority: boolean_scope
+PASS Creation validates explicit immutable authority: too_many_resources
+PASS Creation validates explicit immutable authority: missing_reason
+PASS Creation validates explicit immutable authority: bad_utf8
+PASS Creation validates explicit immutable authority: control_character
+PASS Creation validates explicit immutable authority: long_reason
+PASS Creation validates explicit immutable authority: bad_actor_id
+PASS Creation validates explicit immutable authority: float_export
+PASS Creation validates explicit immutable authority: string_export
+PASS Creation validates explicit immutable authority: unknown_field
+PASS Creation validates explicit immutable authority: offset_date
+PASS Creation validates explicit immutable authority: invalid_calendar
+PASS Creation validates explicit immutable authority: fraction_input
+PASS Creation validates explicit immutable authority: backward_interval
+PASS Creation validates explicit immutable authority: already_expired
+PASS Creation validates explicit immutable authority: ttl_exceeded
+PASS Duration ceiling has no invented or floating default: null
+PASS Duration ceiling has no invented or floating default: 0
+PASS Duration ceiling has no invented or floating default: "01"
+PASS Duration ceiling has no invented or floating default: "9223372036854775808"
+PASS Duration ceiling has no invented or floating default: 1
+PASS Duration ceiling has no invented or floating default: "not-an-integer"
+PASS Equivalent requests cannot duplicate a grant or replay its one-time secret
+PASS List paginates exact grants without tokens and distinct explicit scopes are permitted
+PASS Management page limits reject ambiguous values: null
+PASS Management page limits reject ambiguous values: 0
+PASS Management page limits reject ambiguous values: 101
+PASS Management page limits reject ambiguous values: "1"
+PASS Management page limits reject ambiguous values: 1
+PASS Revocation locks the version, keeps history, is idempotent at the current version and takes effect immediately
+PASS Version arithmetic above 2^53 preserves the exact signed BIGINT value
+PASS Corrupt stored authority fails closed: VERSION=0
+PASS Corrupt stored authority fails closed: VERSION=9223372036854775807
+PASS Corrupt stored authority fails closed: BENEFICIARY_ACTOR_ID=' Authenticated auditor'
+PASS Corrupt stored authority fails closed: VALID_UNTIL='2026-10-28 14:00:00.000000'
+PASS Corrupt stored authority fails closed: CAN_EXPORT=2
+PASS Corrupt stored authority fails closed: TOKEN_HASH='not-a-hash'
+PASS Corrupt stored authority fails closed: REVOKED_AT='2026-10-28 12:00:00.000000'
+PASS Corrupt stored authority fails closed: AUTHORIZATION_DIGEST='bad-digest'
+PASS Stored scope cannot be emptied, reassigned or silently widened
+PASS Transaction uncertainty releases no grant secret: begin_false
+PASS Transaction uncertainty releases no grant secret: begin_throw
+PASS Transaction uncertainty releases no grant secret: begin_false_after
+PASS Transaction uncertainty releases no grant secret: begin_throw_after
+PASS Transaction uncertainty releases no grant secret: commit_false
+PASS Transaction uncertainty releases no grant secret: commit_throw
+PASS Transaction uncertainty releases no grant secret: commit_unclosed
+PASS Transaction uncertainty releases no grant secret: commit_false_after
+PASS Transaction uncertainty releases no grant secret: commit_throw_after
+PASS Persistence/readback failure rolls back credentials and journal: prepare_false FROM factura
+PASS Persistence/readback failure rolls back credentials and journal: execute_false INSERT INTO fiscal_audit_grant (
+PASS Persistence/readback failure rolls back credentials and journal: execute_throw INSERT INTO fiscal_audit_grant_invoice
+PASS Persistence/readback failure rolls back credentials and journal: fetch_error WHERE UUID_GRANT = ?
+PASS Persistence/readback failure rolls back credentials and journal: fetch_throw WHERE AUTHORIZATION_DIGEST = ?
+PASS Persistence/readback failure rolls back credentials and journal: execute_false INSERT INTO sif_audit_event
+PASS Persistence/readback failure rolls back credentials and journal: fetch_error SELECT UUID_EVENT
+PASS Persistence/readback failure rolls back credentials and journal: prepare_throw SELECT UUID_EVENT
+PASS A successful PDO call is insufficient without matching durable rows: grant_insert_ignored
+PASS A successful PDO call is insufficient without matching durable rows: scope_insert_ignored
+PASS A successful PDO call is insufficient without matching durable rows: grant_readback_changed
+PASS A successful PDO call is insufficient without matching durable rows: scope_readback_changed
+PASS A successful PDO call is insufficient without matching durable rows: audit_ignored
+PASS A successful PDO call is insufficient without matching durable rows: audit_actor_changed
+PASS A successful PDO call is insufficient without matching durable rows: audit_changes_changed
+PASS Missing schema with silent PDO fails cleanly without creating authority
+PASS Activity attributes actual read/export/denied resources and strips unrelated private fields
+PASS Activity keyset pagination ends even at limit one and preserves event IDs above 2^53
+PASS Activity retains the entire bounded v1 selection of one thousand record IDs
+PASS Activity never grants access to a missing grant or malformed cursor and failures are audited
+PASS Lifecycle has no reachable writer to fiscal, queue, payment or document tables
+PASS Static MySQL dialect uses compatible shared/read and exclusive/revoke locks, never a fiscal update
+
+UC035 grant lifecycle SQLite: 106 PASS / 0 FAIL

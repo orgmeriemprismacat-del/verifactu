@@ -1830,6 +1830,20 @@ final class EnrollmentFundMovementRepository
             true
         );
         if ($existing !== []) {
+            // UC028 may prove a completed indirect refund; never allocate a new
+            // indirect refund here and never trust a caller flag or key prefix.
+            $needsApprovedRefundLineage = $isRefund && array_filter(
+                $existing,
+                static fn (array $row): bool =>
+                    strtoupper((string) ($row['SOURCE_MOVEMENT_TYPE'] ?? '')) !== 'EXTERNAL_ALLOCATION'
+                    || strtolower(trim((string) ($row['SOURCE_UUID_FACTURA'] ?? ''))) !== $refundInvoice
+            ) !== [];
+            if ($needsApprovedRefundLineage
+                && class_exists(\Prisma\Sif\Service\RefundRegistrationMonetaryLineage::class)
+                && \Prisma\Sif\Service\RefundRegistrationMonetaryLineage::assertCompletedRefund($db, $uuidConsumer)
+            ) {
+                return $existing;
+            }
             $existingCents = 0;
             foreach ($existing as $row) {
                 $existingCents += $this->cents(
@@ -1938,11 +1952,8 @@ final class EnrollmentFundMovementRepository
             if ($remaining <= 0) {
                 break;
             }
-            // A customer-specific UC090 family allocation is durable money
-            // custody, not part of the generic FIFO pool. Never let another
-            // transfer/refund/credit consume a reserved external receipt.
-            // The independent per-payer settlement writer must verify and
-            // consume those exact movements, not pass a caller boolean.
+            // A reserved original customer receipt is never eligible for
+            // generic FIFO; UC090 consumes the exact reviewed sources.
             if (($source['MOVEMENT_TYPE'] ?? null) === 'EXTERNAL_ALLOCATION'
                 && LateDiscountFamilyReservedLotFence::isReserved(
                     $db, (string)($source['UUID_MOVEMENT'] ?? '')

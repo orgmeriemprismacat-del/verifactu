@@ -1,0 +1,23 @@
+PASS current structured revision ignores multiple historical notes
+PASS WEB state absent and never historically projected is recoverable
+PASS WEB absent with UC-047 RETRY journal is not never-projected
+PASS WEB absent with UC-047 REVIEW_REQUIRED journal is not never-projected
+PASS WEB current and history lost but VERIFIED SIF journal remains blocks recovery
+PASS WEB current missing but history survives is never reprojected blindly
+PASS missing WEB history is corruption not success
+PASS newer SIF revision rejects stale WEB state
+PASS WEB revision ahead of SIF is invalid
+PASS SIF cursor without the observed invoice state is stale
+PASS WEB row amount-state hash cannot be forged
+PASS history must correspond to the current revision
+PASS missing SIF cursor is not current state proof
+PASS missing SIF VERIFIED journal is not current state proof
+PASS unacknowledged UC047 projection is not VERIFIED
+PASS foreign journal invoice cannot attest the WEB projection
+PASS corrupt projection key is rejected
+PASS SIF journal without enrollment checkpoint cannot close item
+PASS SIF journal enrollment checkpoint in RETRY cannot close item
+PASS duplicate current state is not resolved
+PASS unrecognized evidence contract fails closed
+PASS historical-only fixture remains historical
+UC053_VERSIONED_SUMMARY: 22 PASS / 0 FAIL; pure fixture only, no DB

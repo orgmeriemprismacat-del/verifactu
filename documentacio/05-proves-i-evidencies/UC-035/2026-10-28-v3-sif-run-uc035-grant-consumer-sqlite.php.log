@@ -1,0 +1,52 @@
+PASS Grant search filters before LIMIT and exposes only the authorized anchor
+PASS Grant history verifies global neighbours without revealing the global head
+PASS An unrelated damaged global head does not become a false scoped-chain failure
+PASS A damaged predecessor still fails the authorized record link without exposing its identity
+PASS Grant detail enforces SQL scope and retains redacted technical evidence
+PASS Grant export cites the actual approving actor and contains no credential or cursor
+PASS Read-only grant rejects export before any fiscal query and records the denial
+PASS Grant search rejects an explicitly unauthorized invoice before a snapshot
+PASS Grant history rejects an explicitly unauthorized invoice before a snapshot
+PASS Unauthorized and nonexistent exact record reads are indistinguishable
+PASS Partial grant cannot verify the global chain through the direct service
+PASS Legacy v1 history consumes the same live scope and removes the global head
+PASS Every paginated read rechecks the authority and preserves a bounded grant scope
+PASS Continuation cannot survive changed grant binding: actor
+PASS Continuation cannot survive changed grant binding: version
+PASS Continuation cannot survive changed grant binding: scope
+PASS Continuation cannot survive changed grant binding: export_permission
+PASS Continuation cannot survive changed grant binding: grant_id
+PASS An issued cursor is blocked by current grant state or corrupted fields: revoked
+PASS An issued cursor is blocked by current grant state or corrupted fields: expired
+PASS An issued cursor is blocked by current grant state or corrupted fields: not_yet_valid
+PASS An issued cursor is blocked by current grant state or corrupted fields: deleted
+PASS An issued cursor is blocked by current grant state or corrupted fields: wrong_token
+PASS An issued cursor is blocked by current grant state or corrupted fields: empty_scope
+PASS An issued cursor is blocked by current grant state or corrupted fields: wrong_beneficiary
+PASS Explicit invalid grant never falls back to the same actor internal global role
+PASS A correctly persisted expired grant denies actual read and export without a worker
+PASS A correctly persisted not_yet_valid grant denies actual read and export without a worker
+PASS Explicit malformed grant credential cannot enable internal-role fallback null
+PASS Explicit malformed grant credential cannot enable internal-role fallback array
+PASS Explicit malformed grant credential cannot enable internal-role fallback array
+PASS A temporal role without a credential never inherits global AEAT read access
+PASS Configured temporal role is independent of the global internal read allowlist
+PASS Unconfigured temporal role denies the credential before fiscal reading []
+PASS Unconfigured temporal role denies the credential before fiscal reading ["UNRELATED_ROLE"]
+PASS Unavailable grant authority fails closed: prepare_false
+PASS Unavailable grant authority fails closed: execute_false
+PASS Unavailable grant authority fails closed: fetch_error
+PASS Missing grant schema cannot fall back to unrestricted reading
+PASS Disabled temporary-grant feature cannot fall back to an internal role
+PASS Ignored access audit blocks temporary-grant search
+PASS Ignored access audit blocks temporary-grant export
+PASS Grant-bound result waits for durable access audit commit: commit_false
+PASS Grant-bound result waits for durable access audit commit: commit_throw
+PASS Grant-bound result waits for durable access audit commit: commit_unclosed
+PASS The same transaction rechecks a grant before releasing data after a changed authority
+PASS Actual signed handler transports a live credential for search
+PASS Actual signed handler transports a live credential for legacy_history
+PASS Actual signed handler audits malformed credential null
+PASS Actual signed handler audits malformed credential array
+PASS Actual signed handler audits malformed credential array
+UC035 temporary-grant consumer SQLite: 51 PASS, 0 FAIL; synthetic fixtures only, MySQL locks not executed.

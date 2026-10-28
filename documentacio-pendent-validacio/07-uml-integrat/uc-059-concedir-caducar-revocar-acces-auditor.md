@@ -1,5 +1,8 @@
 # UC-59 · Concedir, caducar i revocar l'accés d'un auditor
 
+> **UC035, candidata de 28/10/2026 — SUPERADA PARCIALMENT PER** [la implementació d'accés auditor del recorregut UC035](../../documentacio/04-casos-us/UC-035/07-acces-auditor-i-complecio-2026-10-28.md), exclusivament quant a compte verificat, concessió de factures exactes, lectura/exportació de consulta, caducitat, revocació i historial. Es conserva íntegra la font històrica. No s'acredita integració a main, DDL executada, concessió real ni implementació general de PDF UC080 o paquet/custòdia UC037/084.
+
+
 **Objectiu original:** només lectura, abast temporal i registre de consultes/exportacions. **Estat [DISSENY].** UC-45 descriu l'activació inicial d'un auditor; UC-59 cobreix el **cicle complet de l'autorització**, incloent revalidació a cada accés, caducitat, revocació i revisió del que realment s'ha consultat. Una sessió oberta no pot conservar permisos després de la revocació.
 
 ## 1. Evidència real i buit de control

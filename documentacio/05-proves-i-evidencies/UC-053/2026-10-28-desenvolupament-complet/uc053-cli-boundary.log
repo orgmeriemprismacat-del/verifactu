@@ -1,0 +1,12 @@
+PASS no authenticated actor
+PASS invalid actor token
+PASS unrecognized option
+PASS extra positional input
+PASS malformed JSON
+PASS list payload
+PASS scalar payload
+PASS unknown action
+PASS referral needs apply
+PASS resolution needs apply
+PASS bounded input
+{"pass":11,"fail":0,"php":"8.3.6","scope":"native CLI rejection before config\/connection; no DB\/network\/business commands"}

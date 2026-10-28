@@ -1,0 +1,287 @@
+{
+  "uc": "UC-031 / UC-076 consumer",
+  "base_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "executed_at": "2026-10-28T01:00:06.300876+01:00",
+  "runtime": {
+    "php": "8.3.6 native CLI",
+    "phpunit": "10.5.66 (not used by these standalone runners)",
+    "sql": "SQLite memory fixture; no MySQL locks",
+    "browser_modules": "Node DOM/fetch doubles",
+    "http": "real PHP loopback, synthetic auth and SIF"
+  },
+  "tests": [
+    {
+      "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "command": [
+        "php",
+        "intranet/tests/test-uc076-subsanation-workflow.php"
+      ],
+      "exit_code": 0,
+      "checks_passed": 38,
+      "result": "PASS",
+      "log": "test-uc076-subsanation-workflow.php.log",
+      "tail": [
+        "[PASS] capability booleans cannot bypass current configured role",
+        "[PASS] known completed result may leave workspace",
+        "[PASS] slower preview cannot overwrite a concurrent operation",
+        "[PASS] definitive first denial requires review and a fresh proposal",
+        "UC076 consumer SQL contract: 38 PASS / 0 FAIL; SQLite memory, no HTTP/MySQL/AEAT"
+      ]
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-access.php",
+      "command": [
+        "php",
+        "intranet/tests/test-uc076-subsanation-access.php"
+      ],
+      "exit_code": 0,
+      "checks_passed": 19,
+      "result": "PASS",
+      "log": "test-uc076-subsanation-access.php.log",
+      "tail": [
+        "[PASS] XHR header alone cannot establish origin",
+        "[PASS] session purpose CSRF accepted",
+        "[PASS] UC075 token scope cannot authorize UC076",
+        "[PASS] forged CSRF rejected",
+        "UC076 authorization: 19 PASS / 0 FAIL; synthetic users, no HTTP/DB"
+      ]
+    },
+    {
+      "path": "intranet/tests/test-uc076-invoice-selection.php",
+      "command": [
+        "php",
+        "intranet/tests/test-uc076-invoice-selection.php"
+      ],
+      "exit_code": 0,
+      "checks_passed": 26,
+      "result": "PASS",
+      "log": "test-uc076-invoice-selection.php.log",
+      "tail": [
+        "[PASS] common-screen pending guard runs before authoritative read",
+        "[PASS] unknown operation cannot be replaced by another invoice entry",
+        "[PASS] pending operation protected before any remote lookup",
+        "[PASS] reopening same invoice preserves its uncertain operation",
+        "UC076 invoice selection: 26 PASS / 0 FAIL; synthetic view and real SQLite services, no HTTP/MySQL"
+      ]
+    },
+    {
+      "path": "intranet/tests/test-uc076-session-durability.php",
+      "command": [
+        "php",
+        "intranet/tests/test-uc076-session-durability.php"
+      ],
+      "exit_code": 0,
+      "checks_passed": 7,
+      "result": "PASS",
+      "log": "test-uc076-session-durability.php.log",
+      "tail": [
+        "[PASS] exact recovery updates rebound session",
+        "[PASS] approval survives subsequent page load",
+        "[PASS] changed login during network call fails closed",
+        "[PASS] stale identity does not overwrite new session",
+        "UC076 session durability: 7 PASS / 0 FAIL; local file sessions, no HTTP/DB"
+      ]
+    },
+    {
+      "path": "intranet/tests/test-uc076-entrypoint-gates.php",
+      "command": [
+        "php",
+        "intranet/tests/test-uc076-entrypoint-gates.php"
+      ],
+      "exit_code": 0,
+      "checks_passed": 7,
+      "result": "PASS",
+      "log": "test-uc076-entrypoint-gates.php.log",
+      "tail": [
+        "[PASS] ajax/alumnes/uc076-registre-subsanacio.php GET -> 405 before session/client/token",
+        "[PASS] ajax/alumnes/uc076-registre-subsanacio.php POST -> 503 before session/client/token",
+        "[PASS] ajax/alumnes/uc076-invoice-selection.php GET -> 405 before session/client/token",
+        "[PASS] ajax/alumnes/uc076-invoice-selection.php POST -> 503 before session/client/token",
+        "UC076 entrypoint gates: 7 PASS / 0 FAIL; PHP subprocesses, no HTTP/DB"
+      ]
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-browser.cjs",
+      "command": [
+        "node",
+        "intranet/tests/test-uc076-subsanation-browser.cjs"
+      ],
+      "exit_code": 0,
+      "checks_passed": 13,
+      "result": "PASS",
+      "log": "test-uc076-subsanation-browser.cjs.log",
+      "tail": [
+        "[PASS] explicit session recovery restores same uncertain operation",
+        "[PASS] uncertain operation warns before navigation",
+        "[PASS] selected context accompanies prepare without changing the existing fiscal command contract",
+        "[PASS] selected context cannot silently replace an uncertain operation of another invoice",
+        "UC076 browser contract: 13 PASS / 0 FAIL; DOM/fetch doubles, no browser or HTTP"
+      ]
+    },
+    {
+      "path": "intranet/tests/test-uc076-invoice-selection-browser.cjs",
+      "command": [
+        "node",
+        "intranet/tests/test-uc076-invoice-selection-browser.cjs"
+      ],
+      "exit_code": 0,
+      "checks_passed": 11,
+      "result": "PASS",
+      "log": "test-uc076-invoice-selection-browser.cjs.log",
+      "tail": [
+        "[PASS] authorization failure remains a visible denial",
+        "[PASS] uncertain prior operation is preserved",
+        "[PASS] transport error does not retry or navigate automatically",
+        "[PASS] changing invoice aborts and ignores stale selection response",
+        "UC076 selection browser: 11 PASS / 0 FAIL; DOM/fetch double only"
+      ]
+    },
+    {
+      "path": "intranet/tests/test-uc076-common-entry-http.py",
+      "command": [
+        "python3",
+        "intranet/tests/test-uc076-common-entry-http.py"
+      ],
+      "exit_code": 0,
+      "checks_passed": 20,
+      "result": "PASS",
+      "log": "test-uc076-common-entry-http.py.log",
+      "tail": [
+        "[PASS] navigation POST validates purpose CSRF",
+        "[PASS] unissued context cannot render a selected invoice",
+        "[PASS] opaque context cannot cross PHP sessions",
+        "[PASS] actual prepare adapter rejects switching selected invoice",
+        "[PASS] direct HTTP selection cannot bypass common-screen uncertain execution",
+        "[PASS] uncertain existing operation blocks different invoice handoff",
+        "[PASS] entire entry/render/refusal path performs no fiscal mutation call",
+        "UC076 common entry HTTP: 20 PASS / 0 FAIL; real loopback PHP/session/CSRF, auth and SIF doubles, no DB"
+      ]
+    }
+  ],
+  "checks_passed": 141,
+  "failed_runners": 0,
+  "not_executed": [
+    {
+      "path": "intranet/tests/test-uc076-common-entry-browser.cjs",
+      "reason": "Chromium executable unavailable; Playwright installed but bundled Chromium and /usr/bin/chromium absent."
+    }
+  ],
+  "initial_environment_obstacles": [
+    {
+      "cause": "FiscalMapper and dependencies not yet materialized",
+      "resolution": "Copied exact base files from core reviewer fixed SHA."
+    },
+    {
+      "cause": "Runtime session.save_path pointed to absent /var/lib/php/sessions",
+      "resolution": "Private temporary session path configured only in /tmp/uc031-php-runtime/php.ini."
+    },
+    {
+      "cause": "Sandbox denied AF_INET socket creation for loopback HTTP fixture",
+      "resolution": "Automatic escalation approved local test only; test passed and temporary server terminated."
+    }
+  ],
+  "modified_product_files": [],
+  "external_effects": [],
+  "limits": [
+    "Synthetic SQLite fixture strips FOR UPDATE and mocks advisory locks; it does not validate MySQL concurrency.",
+    "No real AEAT, SMTP, remote SIF, hosting, user data, DB migrations, flags or deployments.",
+    "JavaScript unit tests are DOM doubles, not real Chromium."
+  ],
+  "tested_file_fingerprints": [
+    {
+      "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "git_blob_sha1": "00c4a09d50351888af11fe37fe47ad629f011aef",
+      "sha256": "c21b1419a1a597a00a909ae7bce44d6add473e1d819203297ecc14321e3ae423"
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-access.php",
+      "git_blob_sha1": "7fc15ceb610109656a20786dd5de12db10d8d2fb",
+      "sha256": "f325942e0b704dc893b68cbae5acd91bed574b43e9049d51b7097ef312276648"
+    },
+    {
+      "path": "intranet/tests/test-uc076-invoice-selection.php",
+      "git_blob_sha1": "234f4058c0ad1cb964ffcc099d6eb63eb29d0668",
+      "sha256": "d9290983827c1a201b680731e02621cf9236cc991f359cf29d1e258a12c9a456"
+    },
+    {
+      "path": "intranet/tests/test-uc076-session-durability.php",
+      "git_blob_sha1": "6caaf7a28f755ecebdf28f1184e01be75636a8dc",
+      "sha256": "22723dc2273cd58e06d9d357deb4c06b864b0c34d5c2de80c4ab36355645a769"
+    },
+    {
+      "path": "intranet/tests/test-uc076-entrypoint-gates.php",
+      "git_blob_sha1": "f8fdcda793e96362879796adb01e664305bad302",
+      "sha256": "fdc344991e170cf4e35ea536e69da28484adecdd36fac2e8deb9a5b4e9e6abaf"
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-browser.cjs",
+      "git_blob_sha1": "efeb330799f48090614b35b40c0f501e6c7843a9",
+      "sha256": "ca3923459fa55f2d60cd5bed7b448f9f44be2deb16bfa7269d4b83a75f07ccd6"
+    },
+    {
+      "path": "intranet/tests/test-uc076-invoice-selection-browser.cjs",
+      "git_blob_sha1": "5765d03e5fb90738f2a0c71d06e1b309b627c03e",
+      "sha256": "f4cddc984ca2c3239d3b84d88c0b2a87551c461aa7f534af7a2e92b8c49d308f"
+    },
+    {
+      "path": "intranet/tests/test-uc076-common-entry-http.py",
+      "git_blob_sha1": "5bf9071adff251665a1f3b3f857be425e2334354",
+      "sha256": "872071dbc8b7f423731824a24c4d18a463749bf3e44a9252318c32f5d9cc87f9"
+    },
+    {
+      "path": "intranet/Uc076SubsanationConfig.php",
+      "git_blob_sha1": "e449f852e457e01392f621c8f37a2dcdc5b43f0d",
+      "sha256": "54f9f79a2ce2c560e7f4441a55019114104f22bd84e4fd8d10aebe58afecde2d"
+    },
+    {
+      "path": "intranet/Uc076SubsanationWorkflow.php",
+      "git_blob_sha1": "73d93c2405fd1e240c0a0961fd9fade32b22b5d2",
+      "sha256": "3dbad52c4ca3c1c1d47d8d720983f0aa847fe69bb2efdc920523cba97b0b669b"
+    },
+    {
+      "path": "intranet/Uc076SubsanationAccess.php",
+      "git_blob_sha1": "fbc0da9c756dedec9e83fe3dd4175fca9c6f9187",
+      "sha256": "dcb924d1299b91828fe0b7ed701b17e35b7764432dfe86771c7208da2e8b7e0e"
+    },
+    {
+      "path": "intranet/Uc076SubsanationSessionTransport.php",
+      "git_blob_sha1": "20ecd76386b12a0270c303201ea2fadebd453718",
+      "sha256": "c0f53655995ecab8245276325a651e33bb704c024957161d13c42797c1749959"
+    },
+    {
+      "path": "intranet/Uc076InvoiceSelection.php",
+      "git_blob_sha1": "4e0a3e8d058e85c4928f82803c94bd743aa39c2c",
+      "sha256": "d5cbc61882034cc34b67055c63051c8de78643f14a73391eb97f2a2f6bfe09fd"
+    },
+    {
+      "path": "intranet/uc076-registre-subsanacio.php",
+      "git_blob_sha1": "b8d5f8e25b093b36b2b8d8f0de4f4ca169f17516",
+      "sha256": "125a3dbaa9b752aa9aa9be8600b77b1bccb416c30a028fff45a3462b88a843de"
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc076-registre-subsanacio.php",
+      "git_blob_sha1": "8da367efaf2a65e70644fb8e11311c1d865d9fad",
+      "sha256": "3e2885e7007666e28b23aa02c60c31f85ec091969d6a364f6463ae6b5a065b61"
+    },
+    {
+      "path": "intranet/ajax/alumnes/uc076-invoice-selection.php",
+      "git_blob_sha1": "8931b018f921b331554beaa663585d95030691bd",
+      "sha256": "943346df98d27a55e64fe32019d397c11a819c70e141f447d9e3ddc5569f22d5"
+    },
+    {
+      "path": "intranet/js/uc076-registre-subsanacio.js",
+      "git_blob_sha1": "117c8b90c521436d2dbc8b56310bce518aa790c1",
+      "sha256": "d5303f225c90fd28675d7d52feeb491c54c60e0dced4a7b74086d8b8032c4f51"
+    },
+    {
+      "path": "intranet/js/uc076-invoice-selection.js",
+      "git_blob_sha1": "446c78577067f07c69b17d6e450b5e220c7a6959",
+      "sha256": "c2ad85c943078b4aef7ff65c96eb3607189e13b44265251f3a86cd5a68806822"
+    },
+    {
+      "path": "intranet/factura-tractament.php",
+      "git_blob_sha1": "4da5e76a0cc4ac9a9d3fdeed38099c0b42cb27f3",
+      "sha256": "cf882f443af37894ca717b1261720f9723ddf42c34a891e9ded6a89444a2ffd2"
+    }
+  ]
+}

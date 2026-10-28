@@ -4,16 +4,18 @@ declare(strict_types=1);
 
 require __DIR__ . '/bootstrap.php';
 
+use Prisma\Sif\Aeat\{ResponseParser, SerialWorker, XmlCodec};
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Exception\AeatNotSentException;
 use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueIncidentRepository, FiscalQueueRepository};
-use Prisma\Sif\Service\{FiscalQueueProcessor, PayloadIdempotencyValidator};
-use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Service\{FiscalQueueProcessor, FiscalSubsanationWorkflow, PayloadIdempotencyValidator};
+use Prisma\Sif\Tests\Support\{AeatFixtures, Assert, SubsanationDatabase};
 
 /** Real repositories and transactions with synthetic SQLite data. This adapter
- * only translates NOW and FOR UPDATE; it does NOT qualify MySQL locking/DDL. */
+ * translates SQL expressions and substitutes advisory-lock success; it does NOT
+ * qualify MySQL clocks, row/advisory locks, DDL, isolation or concurrency. */
 final class Uc077Sqlite extends PDO
 {
     public bool $failIntegrityRead = false;
@@ -23,6 +25,10 @@ final class Uc077Sqlite extends PDO
         parent::__construct('sqlite::memory:');
         $this->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
         $this->sqliteCreateFunction('NOW', static fn (...$args) => date('Y-m-d H:i:s'));
+        $this->sqliteCreateFunction('JSON_UNQUOTE', static fn (mixed $value): mixed => $value);
+        $this->sqliteCreateFunction('DATABASE', static fn (): string => 'synthetic_uc031_worker');
+        $this->sqliteCreateFunction('GET_LOCK', static fn (...$args): int => 1);
+        $this->sqliteCreateFunction('RELEASE_LOCK', static fn (...$args): int => 1);
     }
 
     private function sql(string $sql): string
@@ -47,6 +53,11 @@ final class Uc077Sqlite extends PDO
         return $fetchMode === null ? parent::query($this->sql($query))
             : parent::query($this->sql($query), $fetchMode, ...$fetchModeArgs);
     }
+
+    public function exec(string $statement): int|false
+    {
+        return parent::exec($this->sql(str_replace('INSERT IGNORE INTO', 'INSERT OR IGNORE INTO', $statement)));
+    }
 }
 
 function database(): Uc077Sqlite
@@ -62,6 +73,9 @@ function database(): Uc077Sqlite
         'sif_incident_action' => 'ID INTEGER PRIMARY KEY, UUID_ACTION TEXT, IDEMPOTENCY_KEY TEXT UNIQUE, PAYLOAD_HASH TEXT, INCIDENT_ID INTEGER, ACTION_TYPE TEXT, PREVIOUS_STATUS TEXT, NEW_STATUS TEXT, SEVERITY TEXT, ASSIGNEE_ID TEXT, ACTOR_ID TEXT, ACTOR_ROLE TEXT, REASON_CODE TEXT, DETAILS TEXT, EVIDENCE_JSON TEXT, CORRELATION_ID TEXT',
         'operational_event' => 'ID INTEGER PRIMARY KEY, UUID_OPERATIONAL_EVENT TEXT, OPERATION_TYPE TEXT, SOURCE_TYPE TEXT, SOURCE_ID TEXT, UUID_FACTURA TEXT, UUID_PAYMENT TEXT, FISCAL_IMPACT TEXT, ECONOMIC_IMPACT TEXT, STATUS TEXT, REASON_CODE TEXT, BEFORE_SNAPSHOT_JSON TEXT, AFTER_SNAPSHOT_JSON TEXT, BEFORE_HASH TEXT, AFTER_HASH TEXT, ACTOR_TYPE TEXT, ACTOR_ID TEXT, ACTOR_ROLE TEXT, SOURCE_CHANNEL TEXT, CORRELATION_ID TEXT, OCCURRED_AT TEXT',
         'aeat_submission_attempt' => 'ID INTEGER PRIMARY KEY, UUID_ATTEMPT TEXT, FACTURA_REGISTRE_ID INTEGER, FISCAL_QUEUE_ID INTEGER, ATTEMPT_NO INTEGER, ENVIRONMENT TEXT, ENDPOINT_CODE TEXT, RELEASE_ID TEXT, REQUEST_HASH TEXT, EVIDENCE_ID TEXT, EVIDENCE_RESPONSE_SHA256 TEXT, EVIDENCE_HTTP_STATUS INTEGER, STATUS TEXT, STARTED_AT TEXT, FINISHED_AT TEXT, ERROR_DETAIL TEXT, RESPONSE_CODE TEXT, RESPONSE_CSV TEXT, RESPONSE_JSON TEXT, ERROR_CODE TEXT',
+        // UC031 reads this existing audit table when a DEAD_LETTER is the head.
+        // No certificate is created by the ordinary UC077 response fixtures.
+        'sif_audit_event' => 'ID INTEGER PRIMARY KEY, ACTION TEXT, RESOURCE_TYPE TEXT, RESOURCE_ID TEXT',
     ];
     foreach ($tables as $name => $columns) {
         $db->exec("CREATE TABLE $name ($columns)");
@@ -93,6 +107,54 @@ function processor(Uc077Sqlite $db, AeatTransport $transport, bool $ledger = fal
 function value(PDO $db, string $table, string $column): mixed
 {
     return $db->query("SELECT $column FROM $table LIMIT 1")->fetchColumn();
+}
+
+/** Execute a real approved UC031 correction, then copy its synthetic in-memory
+ * database into the worker SQL adapter. No production schema or data is used. */
+function certifiedCorrectionDatabase(): Uc077Sqlite
+{
+    $source = new SubsanationDatabase();
+    $workflow = new FiscalSubsanationWorkflow($source,
+        ['env' => 'test', 'fiscal_correction' => ['policy_version' => 'test-policy-v1']],
+        ['approval_enabled' => true, 'execution_enabled' => true,
+            'approval_roles' => ['FACTURACIO'], 'execution_roles' => ['FACTURACIO'],
+            'allowed_record_types' => ['SUBSANACIO'],
+            'subsanacio_reason_codes' => ['TEST_REGISTRATION_ERROR']]);
+    $actor = ['actor_id' => 'synthetic-uc077-reviewer', 'request_id' => 'synthetic-uc077-request',
+        'roles' => ['FACTURACIO']];
+    $request = ['action' => 'preview_record', 'uuid_factura' => $source->uuid,
+        'record_type' => 'SUBSANACIO', 'input' => ['reason' => 'TEST_REGISTRATION_ERROR',
+            'reference' => 'TEST-UC077-TERMINAL-CORRECTION', 'subsanation_kind' => 'SIN_REGISTRO_PREVIO']];
+    $preview = $workflow->handle($actor, $request);
+    $approved = $workflow->handle($actor, array_replace($request, [
+        'action' => 'approve_record', 'approval_request_id' => 'test-uc077-terminal-approval',
+        'expected_proposal_fingerprint' => $preview['proposal_fingerprint'],
+        'approval_evidence' => ['legal_basis' => 'Synthetic approved registration-only correction',
+            'business_facts' => 'Issued invoice stays immutable; correct the frozen registration text']]));
+    $executed = $workflow->handle($actor, ['action' => 'execute_record',
+        'uuid_factura' => $source->uuid, 'record_type' => 'SUBSANACIO',
+        'classification_event_uuid' => $approved['decision_event_uuid']]);
+    Assert::same('QUEUED', $executed['state']);
+
+    $db = database();
+    foreach ($source->query("SELECT name, sql FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'")->fetchAll(PDO::FETCH_ASSOC) as $table) {
+        $name = $table['name'];
+        if (preg_match('/^[a-z][a-z0-9_]+$/D', $name) !== 1) {
+            throw new RuntimeException('Invalid synthetic table name');
+        }
+        $db->exec('DROP TABLE IF EXISTS "' . $name . '"');
+        $db->exec($table['sql']);
+        foreach ($source->query('SELECT * FROM "' . $name . '"')->fetchAll(PDO::FETCH_ASSOC) as $row) {
+            $db->prepare('INSERT INTO "' . $name . '" VALUES ('
+                . implode(',', array_fill(0, count($row), '?')) . ')')->execute(array_values($row));
+        }
+    }
+    // Model the already-persisted UC077 incident without closing it in UC031.
+    $db->beginTransaction();
+    (new FiscalQueueIncidentRepository())->terminalResponse($db,
+        $db->query('SELECT * FROM fiscal_queue WHERE ID=1')->fetch(PDO::FETCH_ASSOC), 'REJECTED');
+    $db->commit();
+    return $db;
 }
 
 $tests = [];
@@ -248,6 +310,66 @@ $tests['SOAP preflight errors explicitly certify that no request was sent'] = st
     } finally {
         rmdir($directory);
     }
+};
+$tests['serial worker delivers a certified UC031 correction without changing the rejected predecessor'] = static function (): void {
+    $db = certifiedCorrectionDatabase();
+    $originalQueue = $db->query('SELECT * FROM fiscal_queue WHERE ID=1')->fetch(PDO::FETCH_ASSOC);
+    $originalRecord = $db->query('SELECT * FROM factura_registres WHERE ID=1')->fetch(PDO::FETCH_ASSOC);
+    $incident = $db->query('SELECT * FROM errors_verifactu')->fetch(PDO::FETCH_ASSOC);
+    $calls = 0;
+    $worker = new SerialWorker($db, transport(static function (array $payload) use ($db, &$calls): array {
+        $calls++;
+        Assert::same(false, $db->inTransaction(), 'Transport must remain outside transactions');
+        Assert::same(2, $payload['fiscal_order'], 'Only the approved correction may be sent');
+        $xml = AeatFixtures::response($payload['aeat'], 'Correcto');
+        $response = (new ResponseParser())->parse($xml, $payload['aeat'])['response'];
+        $response['evidence_id'] = $payload['_sif_submission_attempt']['evidence_id'];
+        $response['response_sha256'] = hash('sha256', $xml);
+        $response['evidence_http_status'] = 200;
+        return ['status' => 'ACCEPTED', 'request_xml' => (new XmlCodec())->request($payload['aeat']),
+            'response' => $response];
+    }));
+    $result = $worker->runOnce();
+    Assert::same(true, $result['processed']);
+    Assert::same(2, $result['queue_id']);
+    Assert::same('SENT', $result['queue_status']);
+    Assert::same(1, $calls);
+    Assert::same($originalQueue, $db->query('SELECT * FROM fiscal_queue WHERE ID=1')->fetch(PDO::FETCH_ASSOC));
+    Assert::same($originalRecord, $db->query('SELECT * FROM factura_registres WHERE ID=1')->fetch(PDO::FETCH_ASSOC));
+    Assert::same($incident, $db->query('SELECT * FROM errors_verifactu')->fetch(PDO::FETCH_ASSOC));
+    Assert::same('OPEN', $incident['ESTAT']);
+    Assert::same(3, (int) value($db, 'sif_audit_event', 'COUNT(*)'));
+    Assert::same('ACCEPTED', $db->query('SELECT STATUS FROM aeat_submission_attempt WHERE FISCAL_QUEUE_ID=2')->fetchColumn());
+    Assert::same('EMPTY', $worker->runOnce()['reason']);
+    Assert::same(1, $calls, 'The historical rejected record must never be resent');
+};
+$tests['serial worker preserves global HOLD even with a legitimate terminal certificate'] = static function (): void {
+    $db = certifiedCorrectionDatabase();
+    $db->exec("UPDATE aeat_worker_state SET NEXT_SEND_AT='9999-12-31 23:59:59' WHERE ID=1");
+    $beforeQueue = $db->query('SELECT * FROM fiscal_queue ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
+    $beforeLedger = $db->query('SELECT * FROM aeat_submission_attempt ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
+    $calls = 0;
+    $worker = new SerialWorker($db, transport(static function () use (&$calls): array {
+        $calls++;
+        throw new LogicException('HOLD forbids transport');
+    }));
+    $result = $worker->runOnce();
+    Assert::same(false, $result['processed']);
+    Assert::same('FLOW_CONTROL_HOLD_REQUIRES_REVIEW', $result['reason']);
+    Assert::same(0, $calls);
+    Assert::same($beforeQueue, $db->query('SELECT * FROM fiscal_queue ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC));
+    Assert::same($beforeLedger, $db->query('SELECT * FROM aeat_submission_attempt ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC));
+    Assert::same('9999-12-31 23:59:59', value($db, 'aeat_worker_state', 'NEXT_SEND_AT'));
+    Assert::same(3, (int) value($db, 'sif_audit_event', 'COUNT(*)'));
+};
+$tests['missing terminal audit schema fails closed without claiming or sending'] = static function (): void {
+    $db = database();
+    $db->exec("UPDATE fiscal_queue SET STATUS='DEAD_LETTER'");
+    $db->exec('DROP TABLE sif_audit_event');
+    $worker = processor($db, transport(static fn () => throw new LogicException('Missing evidence forbids transport')));
+    Assert::throws(PDOException::class, fn () => $worker->processNext());
+    Assert::same('DEAD_LETTER', value($db, 'fiscal_queue', 'STATUS'));
+    Assert::same(0, (int) value($db, 'fiscal_queue', 'ATTEMPTS'));
 };
 $failures = 0;
 foreach ($tests as $name => $test) {

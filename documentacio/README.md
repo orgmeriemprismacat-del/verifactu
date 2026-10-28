@@ -1,5 +1,11 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-007 · DESENVOLUPAMENT COMPLET A MAIN (28/10/2026):** [certificació del recorregut intern F01–F07/AL16–AL18 DEV/TEST, SHA i límits](04-casos-us/UC-007/2026-10-28-integracio-main.md). #1395 fusionada a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`; 19/119/8 comprovacions de blobs/dependències i 69 paths d'integració verificats estàticament. **SUPERADES PARCIALMENT PER aquest tancament** les notes UC007 de candidata/main pendent següents, conservades com a antecedent. Proves prèvies vinculades als seus blobs, sense nova execució; entorn i #444/#1376/#696 ajornats, sense desplegament ni activació.
+
+**UC-007 · implementació completada en candidata (28/10/2026):** [recorregut F01–F07/AL16–AL18, defectes resolts, procedència, proves i límits](04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md). 208 casos nous PASS; consolidació amb els fronts #945/#1363 a #1395. Main continua pendent d'integració autoritzada; proves documentals/entorn ajornades. **SUPERADA PARCIALMENT PER aquesta compleció** la fotografia de pendents de codi de la nota següent, conservada com a antecedent; no implica integració, activació o desplegament.
+
+**UC-007 · auditoria nova i consolidació (28/10/2026):** [recorregut actual, correccions independents, preflight, proves i dependències](04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md). Base ebc252d5; consulta/documentació integrada diferenciada de fonts obertes. UC oberta pels pendents compartits; proves ajornades #444/#1376/#696 preservades, sense merge ni desplegament.
+
 **UC-006 · desenvolupament ordinari completat localment (27/10/2026):** [pantalla i backend canònics, recuperació econòmica/acadèmica i proves](04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md). 184/184 selectius MySQL/SIF, 23/23 HTTP i 5/5 Chromium; hosting, desplegament i gates de variants separats.
 **UC-029 · auditoria i correccions locals (27/10/2026):** [dossier, proves i pendents](04-casos-us/UC-029/README.md). Circuit d’alta amb titularitat comptable aprovada, consentiment, pantalla/API/CLI, recuperació i revisió manual. Desenvolupament provat localment; hosting i activació pendents.
 

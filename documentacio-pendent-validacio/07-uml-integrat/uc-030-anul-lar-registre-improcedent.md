@@ -1,3 +1,5 @@
+> **Revalidació UC-030 · 28/10/2026:** fotografia tècnica **SUPERADA PARCIALMENT PER** [el dossier canònic UC-030](../../documentacio/04-casos-us/UC-030/README.md), sobre `main@ebc252d5fbe687741405b14262c1feddb821b272`. UC-030 reutilitza UC-074/075 ja integrades; es conserva aquest text com a històric. Persistència, rutes i efectes s’han revalidat; recuperació després de rebuig AEAT pendent de DEP-UC030-01. No implica UC completa, validació fiscal ni desplegament.
+
 # UC-30 · Anul·lar un registre improcedent — fitxa i UML integrats
 
 **Objectiu:** crear un **registre fiscal d'anul·lació** vinculat a una factura SIF quan s'ha classificat que el registre anterior és improcedent. **No és** donar de baixa una inscripció (UC-27/72), tornar diners (UC-28) ni emetre una factura rectificativa (UC-05). La decisió de classificació fiscal està **pendent de verificar al canal**.

@@ -1,0 +1,108 @@
+{
+  "schema_version": 1,
+  "uc": "UC-028",
+  "recorded_at": "2026-10-28T02:24:04.295365+00:00",
+  "command": [
+    "/tmp/uc028-php-runtime/bin/php",
+    "sif/tests/run-uc028-refund-notification-no-db.php"
+  ],
+  "runtime": "PHP8.3.6",
+  "pass": 40,
+  "fail": 0,
+  "exit_code": 0,
+  "files": {
+    "sif/src/Service/RefundRegistrationCancellationBinding.php": {
+      "blob": "038cb6838318892bc576d10fb59e7295633cb040",
+      "sha256": "47ada6595e83eefdda757cb235a1f668da81994ebf894e374922e80815c717a8"
+    },
+    "sif/src/Service/RefundRegistrationConfiguration.php": {
+      "blob": "bbedb63f8767bd197ce59fc07854ab6326d2d6ed",
+      "sha256": "1c75a26df33ab300465a88e8fc04c194329e90a87c3540b19eac6e42c7bbbb21"
+    },
+    "sif/src/Service/RefundRegistrationCourseChangeBinding.php": {
+      "blob": "a2297a43bbc4611c038b8fdcfff46e222cfa98f5",
+      "sha256": "17b2761b3abdff0d90e7d4caee41a8fa927aeb5026ea44353af612cf4230a529"
+    },
+    "sif/src/Service/RefundRegistrationCreditConsumer.php": {
+      "blob": "0410c4a27d2da0363287ea09128a3731cf62dc3c",
+      "sha256": "006b45f299e7db222cd2f98e39c83f529d4671003b75fdbb1658e5318a3bfb9a"
+    },
+    "sif/src/Service/RefundRegistrationEvidenceSource.php": {
+      "blob": "fb20eb0d8e1d31777a986b568561c5db0f0a8a29",
+      "sha256": "338c1d914e074e3d6cde589b179d684652f4175851ec611294ff898d30d14a70"
+    },
+    "sif/src/Service/RefundRegistrationEvidenceVerifier.php": {
+      "blob": "04e50fdf450f37054631b8b66eace2fd3923f254",
+      "sha256": "f701f4603510e742a5a6adb1798b57f69cf3894022b12fe1cfab9ceee0a1f4fa"
+    },
+    "sif/src/Service/RefundRegistrationFundWriter.php": {
+      "blob": "5710a4107857e8bb7d4b86f48d6ef86632803942",
+      "sha256": "384a7dfb6905844a3e5229ea945ad25ebb9bce345115c63cc563e8e827ee369b"
+    },
+    "sif/src/Service/RefundRegistrationJournal.php": {
+      "blob": "49b3873a38e967eef8ebb1f27f246bab9cca2a53",
+      "sha256": "76feef06f7d9a07b83e95605f03fb208f8354de06ab8cd99bd6f9e045359c3ec"
+    },
+    "sif/src/Service/RefundRegistrationMonetaryLineage.php": {
+      "blob": "1e5b622cbe9d8580a9ca5be5aa378054dc5862a2",
+      "sha256": "5b6c79f13fdd94193bb0afb5f71e723259dca50f7567b4768737e156a9add5fd"
+    },
+    "sif/src/Service/RefundRegistrationNotificationComposer.php": {
+      "blob": "2d94e653c7741c98798738f01c3941c02d77c968",
+      "sha256": "52dc7c3ef41819921271b0b24d1c45031f398434e3ce8c6b4da1464d1ed834a9"
+    },
+    "sif/src/Service/RefundRegistrationNotificationContactSource.php": {
+      "blob": "e887442c8dbf8629b4b7a6d090e0a75715806f80",
+      "sha256": "e2dae058008a6464530b7cca0652c6ce97c826b906354a3e61e8766fddbeb4b2"
+    },
+    "sif/src/Service/RefundRegistrationNotificationService.php": {
+      "blob": "63d2ce81484d1bfed50c6ebd5ab8ba3d37514ac2",
+      "sha256": "eb4dd2934da1c562fb3661d1f85f26ef82f5a126f34c5b25e6fcb99d0d10119e"
+    },
+    "sif/src/Service/RefundRegistrationNotificationWorker.php": {
+      "blob": "b0f484d85e2db79a2c1c2648212a66a238ae34fb",
+      "sha256": "cdf6e47cda72f02e9558a0558bafee75b9bc504eababbeb07283df16311b6d35"
+    },
+    "sif/src/Service/RefundRegistrationRequest.php": {
+      "blob": "836892580c02a45f69a058ed79ed0cb3cd4350ac",
+      "sha256": "9a97115890d1732852edcf42a6e26a066880f8c9d2a61efc4f27b5e6e654507f"
+    },
+    "sif/src/Service/RefundRegistrationSourceResolver.php": {
+      "blob": "2161e185bdd5dc12cfc97fc496942c919eb88f3a",
+      "sha256": "c258968f16237d49e7e08d794909d1ba2d798e4e62bd429ee9c2200b4d932329"
+    },
+    "sif/src/Service/RefundRegistrationSql.php": {
+      "blob": "61dd47c330530ce2804b7e2ad189fb2af3891605",
+      "sha256": "8a81f1a7fdc09262d1c261e838aca24f43650c49cf71b62a23dc105e4e3bc5e4"
+    },
+    "sif/src/Service/RefundRegistrationWorkflow.php": {
+      "blob": "92a0c2ac76dc1c452401236c5c5864f67192d79f",
+      "sha256": "9b45dad235466e0aef9d429370c6b355c39ce38882840d04aa5cb7feb417dd75"
+    },
+    "sif/tests/Support/RefundWorkflowPdo.php": {
+      "blob": "c736247d03373464295df7c580f93b8f4acd42c5",
+      "sha256": "0db6dfcfcf02fa05bf2b58ed0a54bb6576de7060deb8dbe4d67811dbf6a5d6fc"
+    },
+    "sif/tests/Unit/RefundRegistrationNotificationTest.php": {
+      "blob": "092653f33177af3a5e12abe0787a564bd8beae99",
+      "sha256": "e7edeb428519fd95f15b0d9e981eaf757359652eb8a5fd5a21afefc75570de3b"
+    },
+    "sif/tests/run-uc028-refund-notification-no-db.php": {
+      "blob": "43b1618fd80a9cb8cdc1dc4a4c7b2d094d5e9de1",
+      "sha256": "6f8fc8c2bbce090436d55c450a187f6a276540a2e7efe521b86c2ce8cc4cdb88"
+    }
+  },
+  "source_bytes_stable": true,
+  "log": "refund-notification-producer-bindings-no-db.txt",
+  "log_sha256": "3421fcf145400a90b48339e663a569f677d874f603dd3c522312cb5decd56fe0",
+  "scope": "Final source/receipt verifier and producer-binding dispatch with strict simulated financial PDO and SMTP. No real DB/network. Completed transaction released before claim and before transport.",
+  "historical_regression": "refund-notification-complete-result-manifest.json preserves executed intermediate36PASS4FAIL and first corrected40PASS0FAIL. This execution fixes final core61 bytes without expanding the suite.",
+  "not_executed": [
+    "MySQL",
+    "bank",
+    "real SMTP",
+    "hosting",
+    "deployment",
+    "flags"
+  ]
+}

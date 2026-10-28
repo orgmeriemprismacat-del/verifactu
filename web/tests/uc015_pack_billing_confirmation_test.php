@@ -122,6 +122,83 @@ try {
         $scope, $token, $okAbroad['nonce']));
     packCheck(true, 'IDOtro OFF correction revokes previous NIF consent nonce');
 
+
+    // UC-128 / #1386: real owner sessions, no DB or HTTP. The page test covers
+    // action-key parsing; false represents an absent/noncanonical action.
+    $otherApproved = $approved;
+    $otherApproved['idpag'] = 941;
+    $otherApproved['snapshot']['payment']['idpag'] = 941;
+    foreach ($otherApproved['snapshot']['items'] as &$item) {
+        $item['inscription']['IDPAG'] = 941;
+        $item['inscription']['ID'] += 10;
+    }
+    unset($item);
+    $otherScope = PackBillingScope::fromApproved($otherApproved);
+    $otherToken = PackCheckoutToken::issue(941);
+    $otherCsrf = PackBillingConfirmation::begin($otherScope, $otherToken, $payer);
+    $otherConsent = PackBillingConfirmation::confirm($otherScope, $otherToken, $otherCsrf, $billing);
+    $correctionCsrf = PackBillingConfirmation::begin($scope, $token, $payer);
+    $changedScope = PackBillingScope::fromApproved($changed);
+    $malformedCorrections = [
+        ['billing array', array_replace($billing, ['name' => ['spoofed']]), $payer, true],
+        ['missing billing', array_replace($billing, ['name' => null]), $payer, true],
+        ['identity array', array_replace($billing, ['id_type' => ['NIF']]), $payer, true],
+        ['payer name array', $billing, array_replace($payer, ['name' => ['spoofed']]), true],
+        ['payer document missing', $billing, array_replace($payer, ['document' => null]), true],
+        ['invisible payer', $billing, array_replace($payer, ['name' => "\u{200B}"]), true],
+        ['malformed or missing action', $billing, $payer, false],
+    ];
+    foreach ($malformedCorrections as [$label, $rawBilling, $rawPayer, $actionValid]) {
+        $beforeCorrection = PackBillingConfirmation::confirm(
+            $scope, $token, $correctionCsrf, $billing, $payer
+        );
+        foreach ([
+            [$scope, str_repeat('0', 64), 'forged CSRF'],
+            [$changedScope, $correctionCsrf, 'changed scope'],
+        ] as [$attemptScope, $attemptCsrf, $authLabel]) {
+            $authError = null;
+            try {
+                PackBillingConfirmation::confirm(
+                    $attemptScope, $token, $attemptCsrf, $rawBilling, $rawPayer, $actionValid
+                );
+            } catch (RuntimeException $error) {
+                $authError = $error;
+            }
+            packCheck($authError instanceof RuntimeException
+                && $authError->getMessage() === 'PACK_BILLING_CONFIRMATION_STALE',
+                $label . ': ' . $authLabel . ' is denied before field validation');
+            packCheck(PackBillingConfirmation::requireConfirmed(
+                $scope, $token, $beforeCorrection['nonce']
+            )['pack_scope'] === $scope['pack_scope'],
+                $label . ': ' . $authLabel . ' cannot revoke valid consent');
+        }
+        $correctionError = null;
+        try {
+            PackBillingConfirmation::confirm(
+                $scope, $token, $correctionCsrf, $rawBilling, $rawPayer, $actionValid
+            );
+        } catch (RuntimeException $error) {
+            $correctionError = $error;
+        }
+        packCheck($correctionError instanceof RuntimeException, $label . ': correction denied');
+        if (!$actionValid) {
+            packCheck($correctionError->getMessage() === 'PACK_BILLING_CONFIRMATION_POST_MALFORMED',
+                'invalid action has a terminal non-recoverable error');
+        }
+        packReject(fn() => PackBillingConfirmation::requireConfirmed(
+            $scope, $token, $beforeCorrection['nonce']));
+        packCheck(true, $label . ': prior nonce revoked after authenticated malformed correction');
+        packCheck(PackBillingConfirmation::requireConfirmed(
+            $otherScope, $otherToken, $otherConsent['nonce']
+        )['pack_scope'] === $otherScope['pack_scope'], $label . ': unrelated PACK remains confirmed');
+    }
+    $reconfirmed = PackBillingConfirmation::confirm(
+        $scope, $token, $correctionCsrf, $billing, $payer
+    );
+    packCheck(PackBillingConfirmation::requireConfirmed(
+        $scope, $token, $reconfirmed['nonce']
+    )['billing']['name'] === $billing['name'], 'valid correction can confirm again after rejection');
+
     echo "UC015 PACK billing confirmation: {$count} checks PASS\n";
 } finally {
     if (session_status() === PHP_SESSION_ACTIVE) session_write_close();

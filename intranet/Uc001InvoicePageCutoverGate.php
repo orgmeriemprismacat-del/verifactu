@@ -9,9 +9,9 @@ declare(strict_types=1);
  */
 final class Uc001InvoicePageCutoverGate
 {
-    // Canonical UC078/080 PDF-only readiness guard already integrated in main.
+    // UC007 query/selection completion, preserving the canonical PDF-only guard.
     // This pin does not supply the separate environment release approval.
-    public const INVOICE_JS_BLOB = 'bf2bf0c56edf8b5c0dd56fd3dae83f3185a74710';
+    public const INVOICE_JS_BLOB = '1e76bf117b086e248a9b384dee3f0ea72a2945d1';
 
     private const REQUIRED_FLAGS = [
         'SIF_UC001_INVOICE_PAGE_ENABLED',
@@ -43,6 +43,8 @@ final class Uc001InvoicePageCutoverGate
         'Uc001LegacyInvoiceDetail.php',
         'Uc001LegacyLookupEndpoint.php',
         'Intranet.php',
+        'IntranetProva.php',
+        'LegacyConnexioWeb.php',
         'ConnexioIntranet.php',
         'ConnexioWeb.php',
         'ConnexioGestio.php',

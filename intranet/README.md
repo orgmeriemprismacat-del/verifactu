@@ -1,3 +1,18 @@
+> **UC-007 · DESENVOLUPAMENT COMPLET A MAIN (28/10/2026):** consulta interna i entrada de matrícula F01–F07/AL16–AL18 DEV/TEST integrades per #1395 a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`. [Certificació, dependències i límits](../documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md). **SUPERADA PARCIALMENT PER aquest tancament** la nota de candidata/main pendent següent. Codi comprovat estàticament al merge; proves prèvies no reexecutades. Configuració/hosting i #444/#1376/#696 continuen separats; sense desplegament ni activació.
+
+> **UC-007 · compleció del recorregut de consulta (28/10/2026, candidata #1395):**
+> proxy amb ID exacte/envelope lligat a UUID; controller amb MINIMAL coherent,
+> selecció vigent i modals sense cursa; entrada de matrícula des de Consulta
+> alumne independent d'UC116; PDFs històrics només READY/ARCHIVED.
+> [Recorregut, propietaris, matriu, 208 casos nous PASS i límits](../documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md).
+> `preflight-uc007-invoice-query.php` diagnostica només entorn del procés i
+> fitxers locals: 46 dependències del gate, 48 amb UC005, i comprovació separada
+> dels dos imports de composició UC049. `safe_to_deploy=false` sempre.
+> [Fragment de rutes de referència](uc007-apache-routes.example.conf), sense
+> instal·lació ni validació Apache. SUPERATS PARCIALMENT els recomptes/pins i
+> pendents de codi UC007 dels talls històrics inferiors. Main pendent
+> d'integració; #444/#1376/#696 ajornats; cap merge ni activació.
+
 > **UC-006 · baixa ordinària completada localment (27/10/2026):**
 > `alumnes-baixa-sif.php`, JS i dos endpoints canònics; petició conservada,
 > economia SIF abans de l'acadèmic, baixa WEB i retirada dels dos campus amb

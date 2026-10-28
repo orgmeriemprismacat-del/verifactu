@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "uc": "UC-028",
+  "decision": "DEC-UC028-INTEGRACIO-MAIN-2026-10-28-01",
+  "qualified_status": "DESENVOLUPAMENT COMPLET A MAIN",
+  "merge_pr": 1390,
+  "merged": true,
+  "pre_merge_main": "9b0d86f752190496d29bf57aa896b5ee9c87fe39",
+  "candidate": "6a152c85c0e27703f2c8553f29ee814fa441d0ec",
+  "merge_commit": "fdd153e718d26932e68f174e4d3a111dc6ae79c6",
+  "main_ref_after_merge": "fdd153e718d26932e68f174e4d3a111dc6ae79c6",
+  "parents": [
+    "9b0d86f752190496d29bf57aa896b5ee9c87fe39",
+    "6a152c85c0e27703f2c8553f29ee814fa441d0ec"
+  ],
+  "tree_sha": "e70ea8d36f45b5561874bd4c5fc50347eb450178",
+  "candidate_to_merge_diff_paths": 0,
+  "pre_merge_main_to_merge_diff_paths": 136,
+  "original_or_codi_drive_changes": 0,
+  "blobs": {
+    "ledger": "20ba6e18edf8d7678cae4e45aa379731df1dba90",
+    "lineage": "1e5b622cbe9d8580a9ca5be5aa378054dc5862a2",
+    "workflow": "92a0c2ac76dc1c452401236c5c5864f67192d79f",
+    "manual_service": "dcae195e5ee42f01514d2d99303d7a83a6b2972e",
+    "overlay": "c0027618038b66264ceea2899c8ebb12b135c7f9"
+  },
+  "owner_patch": {
+    "owner_pr": 903,
+    "owner_commit": "431315be15166b26a5ce45d2da0bcd52f6679f11",
+    "promoted_lines": 14,
+    "entire_owner_pr_merged": false
+  },
+  "local_tests": {
+    "manual": 40,
+    "evidence": 34,
+    "course_change": 42,
+    "cancellation": 41,
+    "workflow": 61,
+    "notification": 40,
+    "offline_attestor": 37,
+    "intranet_php": 59,
+    "browser": 13,
+    "ledger_exact_blob_compat": 72,
+    "php_lint": 49
+  },
+  "note": "Non-independent overlapping local tests; PDO/SQL synthetic. No new tests executed on merge; CI not green.",
+  "environment_validation": "NO EXECUTAT/AJORNAT #1396",
+  "activated": false,
+  "deployed": false,
+  "excluded_upstream_limitation": "UC071 CREDIT_CREATE without physical scopes (#739/#927)"
+}

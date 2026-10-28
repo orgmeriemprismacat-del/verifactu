@@ -1,0 +1,27 @@
+[PASS] selection channel defaults OFF
+[PASS] execution role alone cannot prepare a selection
+[PASS] selection cannot invent an approval
+[PASS] selection UUID cannot be coerced
+[PASS] invalid inputs and scopes stop before remote read
+[PASS] per-invoice read denial retained
+[PASS] foreign invoice response cannot enter handoff
+[PASS] read uses server actor and exact selected invoice
+[PASS] opaque navigation context contains only reviewed identity and display number
+[PASS] selection creates no fiscal proposal approval or record
+[PASS] selection bound to authenticated actor
+[PASS] selection cannot cross sessions
+[PASS] opaque identity remains strict text
+[PASS] selection expires after 30 minutes
+[PASS] future-dated selection rejected
+[PASS] parallel tabs retain bounded independent contexts
+[PASS] browser cannot switch selected invoice at prepare
+[PASS] selection mismatch stops before fiscal preview
+[PASS] real preview consumes server-bound selection
+[PASS] navigation token is not fiscal evidence and preview creates no approval
+[PASS] selected common-screen case reaches canonical approval writer queue execution and terminal-resolution audit
+[PASS] server common-screen uncertainty cannot be bypassed by direct selection POST
+[PASS] common-screen pending guard runs before authoritative read
+[PASS] unknown operation cannot be replaced by another invoice entry
+[PASS] pending operation protected before any remote lookup
+[PASS] reopening same invoice preserves its uncertain operation
+UC076 invoice selection: 26 PASS / 0 FAIL; synthetic view and real SQLite services, no HTTP/MySQL

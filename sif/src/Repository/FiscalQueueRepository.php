@@ -5,9 +5,24 @@ namespace Prisma\Sif\Repository;
 use Prisma\Sif\Contract\PayloadIdempotencyValidatorInterface;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\AeatRejectedHeadPolicy;
 
 final class FiscalQueueRepository
 {
+    private FiscalQueueSchedulingHead $schedulingHead;
+
+    public function __construct(?AeatRejectedHeadPolicy $continuationPolicy = null, array $context = [])
+    {
+        $this->schedulingHead = new FiscalQueueSchedulingHead($continuationPolicy, $context);
+    }
+
+    public function headForWorker(\PDO $db): ?array
+    {
+        $row = $this->schedulingHead->next($db);
+        if ($row !== null) $row['DUE'] = $row['IS_DUE']; // Preserve the UC030 caller projection.
+        return $row;
+    }
+
     public function recoverStaleLocks(\PDO $db, string $lockedBefore): int
     {
         $stmt = $db->prepare(
@@ -23,20 +38,11 @@ final class FiscalQueueRepository
 
     public function claimNext(\PDO $db, int $maxAttempts): ?array
     {
-        // The AEAT chain is global and serial. Never leapfrog a REVIEW,
-        // PROCESSING, RETRY-not-due or DEAD_LETTER item: later records are
-        // chained after it and must wait until the earlier outcome is resolved.
-        $stmt = $db->query(
-            "SELECT *,
-                    (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW()) AS IS_DUE
-             FROM fiscal_queue
-             WHERE STATUS <> 'SENT'
-             ORDER BY ID
-             LIMIT 1
-             FOR UPDATE"
-        );
-        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if ($row === false
+        // Re-evaluate under queue locks. Only a fully verified, approved
+        // correction certificate can resolve a known rejected terminal.
+        // All remaining obligations retain their original FIFO order.
+        $row = $this->schedulingHead->next($db, true);
+        if ($row === null
             || !in_array((string) $row['STATUS'], ['PENDING', 'RETRY'], true)
             || (int) $row['ATTEMPTS'] >= $maxAttempts
             || (int) $row['IS_DUE'] !== 1

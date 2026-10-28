@@ -1,0 +1,1067 @@
+{
+  "schema_version": 1,
+  "uc": "UC-007",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "reviewed_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "reviewed_main_tree": "60d4e64bfb154c302c0308201e93bf0f9b494949",
+  "source_branch": "audit/uc007-consolidacio-20261028",
+  "state": "IMPLEMENTED_IN_BRANCH_NOT_MERGED_UC_OPEN",
+  "scope": "Invoice query path and its read/security/document dependencies only.",
+  "changed_php": [
+    {
+      "path": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+      "bytes": 5232,
+      "git_blob_sha": "1b0dea6bf112832cec11fc1bcd2f2f0b0c5eb28b",
+      "sha256": "45e3e2f5133d45bed712967d531a8d1271c610d8dd7a9ec9a07c0579fd880584",
+      "baseline_blob": "28fe1668e7d509004cddb8f370b818bfd08f4872",
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "ADAPTAT"
+    },
+    {
+      "path": "sif/tests/Unit/InvoiceQueryCriteriaValidatorTest.php",
+      "bytes": 9380,
+      "git_blob_sha": "f373377a310853ffe93254b3987f90b1cbf5da2c",
+      "sha256": "9a0dfdee60e0d1aa152b512154fdd33f28fc1f59712a9de3fef9a5702cda51b6",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "NOU_SUPORT_DE_L_ADAPTACIO"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-criteria-no-db.php",
+      "bytes": 966,
+      "git_blob_sha": "c6220c1cb60168694c2ffab6d1db210dc3359cb6",
+      "sha256": "bd2782ec79e68bb725ef65eca7a7bfa4da8ee1be650fba0ab19eb47f70dd6e60",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "NOU_SUPORT_DE_L_ADAPTACIO"
+    },
+    {
+      "path": "sif/scripts/preflight-invoice-query.php",
+      "bytes": 2522,
+      "git_blob_sha": "a6fba757b8aa34fe2eb2a744bdaf03a9766503c6",
+      "sha256": "56d701081804bf2b63f00ac4e73b5280e352150ef9046d0209c4182d3df020f5",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "ADAPTAT"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryReadinessInspector.php",
+      "bytes": 11287,
+      "git_blob_sha": "466b1095ca76dc3fe0ddbb7aed35db027df4cf87",
+      "sha256": "03bea4dd481b50825ee88816ca64820beb69a298913a2a46e98ee3195763bb0a",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "NOU_SUPORT_DE_L_ADAPTACIO"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-preflight-no-db.php",
+      "bytes": 15996,
+      "git_blob_sha": "adfbccefaf8b5b0ea1862dffc19815ff233cdb2d",
+      "sha256": "5944e899de6cc1894758915f8a9a9fcadba1f80d5ffaa354402361c527d5d868",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "ADAPTAT"
+    },
+    {
+      "path": "sif/public/api/factures/query.php",
+      "bytes": 3722,
+      "git_blob_sha": "f21dd831dcb1e479df36e48134ab9415df42f9ed",
+      "sha256": "a034601b99d90f8c3e4df298da0e48da18e09b77c121c20638ef61f985f5b5ee",
+      "baseline_blob": "79d590f4ead2f0105e973d3e38b0e92744a2fe30",
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "ADAPTAT"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-errors-no-db.php",
+      "bytes": 8027,
+      "git_blob_sha": "a04a7259177a4d78e99f741f5c29f8d48f43edd6",
+      "sha256": "2fa0aeb09888a9484fdb71a94f5d4e7ca12adcdca96788d464612d5643ee0ed4",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "NOU_SUPORT_DE_L_ADAPTACIO"
+    }
+  ],
+  "selective_sources": {
+    "preflight": {
+      "pr": 219,
+      "commit": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+      "path": "sif/scripts/preflight-invoice-query.php",
+      "blob": "46aacbff6d6db60a1e55dcf83942c28a26223595"
+    },
+    "query_errors": {
+      "pr": 219,
+      "commit": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+      "path": "sif/public/api/factures/query.php",
+      "blob": "87207710c3c956633bb011b28359edc0f53d48b3"
+    },
+    "criteria": {
+      "path": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+      "baseline_blob": "28fe1668e7d509004cddb8f370b818bfd08f4872",
+      "method": "Adaptation of current canonical implementation; no restore from original/codi-drive."
+    }
+  },
+  "materialized_snapshot": {
+    "count": 90,
+    "files": [
+      {
+        "path": "AGENTS.md",
+        "sha": "8ece6077a291e927a528219a3fc70a4564fadaef"
+      },
+      {
+        "path": "README.md",
+        "sha": "387f259d868d93c534b7522287ea178b8d3a6de0"
+      },
+      {
+        "path": "documentacio/README.md",
+        "sha": "9f653618d287e118c98d62b15bffb595c3bed1e2"
+      },
+      {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "sha": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf"
+      },
+      {
+        "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+        "sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da"
+      },
+      {
+        "path": ".github/PULL_REQUEST_TEMPLATE.md",
+        "sha": "c3573d393dae5c1204c1d0986f837a28cd6eaa18"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-007/00-fitxa-quatre-estats-i-inventari.md",
+        "sha": "b0058d948520ff8cb38abc319936a06f0b4387fa"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-007/01-uml-i-tracabilitat.md",
+        "sha": "c199b17ddccb4f247251c51b0dc1a0373e35b702"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-007/02-proves-evidencies-i-gates.md",
+        "sha": "c7ba69c9fa4d7f32768b3b0750687f6273df6c0e"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-007/2026-10-13-consolidacio-consulta-pdf-645-696-manifest.json",
+        "sha": "6547db7fa68f716013bf7532de0632ccc1a31c10"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-007/2026-10-13-consolidacio-consulta-pdf-645-696.md",
+        "sha": "48d5fddb3c53179452ecebd15825fde86b1bba40"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-007/2026-10-14-auditoria-consolidacio-consulta-documents.md",
+        "sha": "4d393d498d512d1ecf5eb52aa62319957f6d9d47"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-007/2026-10-14-auditoria-manifest.json",
+        "sha": "e555971a330459d2b4a810246587d22b06ab0a74"
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-007/README.md",
+        "sha": "9e200ecdef57d7b253e61d41fae0e1cb5f3142f7"
+      },
+      {
+        "path": "sif/README.md",
+        "sha": "120f53b4f707390add3f42c446ffa00d1a54bb39"
+      },
+      {
+        "path": "sif/tests/README.md",
+        "sha": "5abb08192eb0d11b6aa12749eeb0f90cdb6bff7a"
+      },
+      {
+        "path": "sif/config/ENVIRONMENTS.md",
+        "sha": "fb5967509abdd37b9bb6e362d5d724fcdc63d53e"
+      },
+      {
+        "path": "sif/src/autoload.php",
+        "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+      },
+      {
+        "path": "intranet/README.md",
+        "sha": "a2c7c3249c045bb7d844c124b37f65d30129ec03"
+      },
+      {
+        "path": "intranet/alumnes-factura.php",
+        "sha": "7780fe35a1d10997f7d2b53658786998f24524f2"
+      },
+      {
+        "path": "intranet/ajax/alumnes/sifFactures.php",
+        "sha": "fa0a317449b1de00a159991e89f029825be6790e"
+      },
+      {
+        "path": "intranet/ajax/alumnes/sifDocument.php",
+        "sha": "5c6a5ff8f1ee5eefc331b4eda4451f2d965ee5f8"
+      },
+      {
+        "path": "intranet/js/alumnes-factura.js",
+        "sha": "bf2bf0c56edf8b5c0dd56fd3dae83f3185a74710"
+      },
+      {
+        "path": "intranet/SifInvoiceReadContext.php",
+        "sha": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e"
+      },
+      {
+        "path": "intranet/Uc001ReadChannelGate.php",
+        "sha": "d3d083ccd0427516be93c252bde1572021d6eff0"
+      },
+      {
+        "path": "intranet/Uc001InvoicePageCutoverGate.php",
+        "sha": "b6417062fe0704434bad5c819f842ce5d0642be8"
+      },
+      {
+        "path": "intranet/SifInternalApiClient.php",
+        "sha": "c44d612947c1da2a45a62d1dc71bf9495098c352"
+      },
+      {
+        "path": "intranet/SifInternalDocumentClient.php",
+        "sha": "8f17775d2ed985028e0628d782c4dc42b83f06d6"
+      },
+      {
+        "path": "intranet/ConnexioWeb.php",
+        "sha": "20c4b36e4fda1b1de658942d59f37e808f306ade"
+      },
+      {
+        "path": "intranet/InvoiceReadDatabaseConnection.php",
+        "sha": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d"
+      },
+      {
+        "path": "intranet/inc/comprovarSessio.php",
+        "sha": "d5a14eb918583ba487a547574c0c5df4635c324a"
+      },
+      {
+        "path": "intranet/LegacyInvoiceReadAuthorization.php",
+        "sha": "a3b88a836e5799ef581e4667abfab29532283acc"
+      },
+      {
+        "path": "intranet/LegacyInvoiceReadContext.php",
+        "sha": "d9454dffa94b5344d2380c75c4357a61f579d755"
+      },
+      {
+        "path": "intranet/SifLegacyInvoiceMutationGuard.php",
+        "sha": "529cab0875ba9d90ca29929014a67c3e37fda0ca"
+      },
+      {
+        "path": "intranet/Uc001LegacyInvoiceLookup.php",
+        "sha": "2411ff84d58ed14f181e40ff15896c36662c96be"
+      },
+      {
+        "path": "intranet/Uc001LegacyInvoiceDetail.php",
+        "sha": "2d409a86867f5e8e93c34c8449c4a6f324a63e37"
+      },
+      {
+        "path": "intranet/Uc001LegacyLookupEndpoint.php",
+        "sha": "22e5fadc043d913b1f138fa7d8bd1d9d84b99e6b"
+      },
+      {
+        "path": "sif/public/api/factures/query.php",
+        "sha": "79d590f4ead2f0105e973d3e38b0e92744a2fe30"
+      },
+      {
+        "path": "sif/public/api/documents/download.php",
+        "sha": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0"
+      },
+      {
+        "path": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+        "sha": "28fe1668e7d509004cddb8f370b818bfd08f4872"
+      },
+      {
+        "path": "sif/src/Service/InvoiceQueryGateway.php",
+        "sha": "772d80cb4bfa31e3457c5f705b9d01c9d1f56be2"
+      },
+      {
+        "path": "sif/src/Service/InvoiceQueryService.php",
+        "sha": "0d681c99857e864a2f65644c710461189232d31a"
+      },
+      {
+        "path": "sif/src/Service/InternalInvoiceScopeResolver.php",
+        "sha": "9b684ed9da47c893265ac65fc1ebaf107f480f27"
+      },
+      {
+        "path": "sif/src/Repository/InvoiceReadRepository.php",
+        "sha": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1"
+      },
+      {
+        "path": "sif/src/Service/InternalApiAuthenticator.php",
+        "sha": "23b43d847d8781e746d6571bc7c6f7dc31424ada"
+      },
+      {
+        "path": "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
+        "sha": "4044d82d5f908e7110de404be353c1b9c7ea6cdc"
+      },
+      {
+        "path": "sif/src/Service/InvoiceDocumentAccessService.php",
+        "sha": "0f879760240d764556902ac40f8656c9ce50c415"
+      },
+      {
+        "path": "sif/src/Service/PrivateDocumentStore.php",
+        "sha": "903738a2ce356cc0ea37dddfd47c9f257a855202"
+      },
+      {
+        "path": "sif/src/Repository/InternalApiRequestRepository.php",
+        "sha": "aa0e7fa5eb06cf5733ffa373081449f532b6b586"
+      },
+      {
+        "path": "sif/src/Exception/SifException.php",
+        "sha": "666b776e462322f5112b52908a178e9a026cc979"
+      },
+      {
+        "path": "sif/tests/bootstrap.php",
+        "sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+      },
+      {
+        "path": "sif/tests/run-tests.php",
+        "sha": "b557e08438757ee899c0d88d4dd8f99e591ac37f"
+      },
+      {
+        "path": "sif/tests/Unit/InternalInvoiceScopeResolverTest.php",
+        "sha": "a75769682d9985a0d8062bd1a57115a5e4e297ac"
+      },
+      {
+        "path": "sif/tests/Integration/InvoiceQueryServiceTest.php",
+        "sha": "7268e170e17503423cb06951c71490e8a6692804"
+      },
+      {
+        "path": "sif/tests/Integration/InvoiceFiscalFamilyQueryTest.php",
+        "sha": "0e7aea79892641732ffe84f1d3f92206d99ae026"
+      },
+      {
+        "path": "sif/tests/Integration/Uc007IntranetBoundaryTest.php",
+        "sha": "85f1fd75aae07a6fa13714bef3dd8e03ea473aac"
+      },
+      {
+        "path": "sif/scripts/query-invoice.php",
+        "sha": "0eece1c3dc01c1ba649b857b5385a8eec4b7a5e4"
+      },
+      {
+        "path": "sif/tests/Support/Assert.php",
+        "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+      },
+      {
+        "path": "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+        "sha": "098b5158b83ffb254cdd45699db47836c5dc7a08"
+      },
+      {
+        "path": "sif/src/Contract/InvoiceVisibilityPolicyInterface.php",
+        "sha": "69ea0a2978feab19974e69612c238c2d4c5209b8"
+      },
+      {
+        "path": "00-control/01-governanca/DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01.md",
+        "sha": "541d22e2611a57b54b78883d4ffc9c4fc15e87df"
+      },
+      {
+        "path": "00-control/01-governanca/DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md",
+        "sha": "ee0ac95c4c43a1a51a0e037827b3970b00026124"
+      },
+      {
+        "path": "00-control/01-governanca/DEC-UC001-INSC-FACTREL-2026-10-18-01.md",
+        "sha": "1fe65df05bdf46d692bdfa5a11463e7a1c18b747"
+      },
+      {
+        "path": "00-control/01-governanca/DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03.md",
+        "sha": "2d393a7242052300099c99e1ae8fc53ea9a16d07"
+      },
+      {
+        "path": "intranet/SifAuthenticatedActor.php",
+        "sha": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7"
+      },
+      {
+        "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+        "sha": "214e56495463059d426261cc20d1877fa2601944"
+      },
+      {
+        "path": "intranet/IntranetIdentityEnvironment.php",
+        "sha": "320abc7a7bcab5f7fac28178309f7c574367b4ba"
+      },
+      {
+        "path": "intranet/Uc001InvoicePageView.php",
+        "sha": "f6ce04664b1fdb056c3b04e890df99a2b9ab0830"
+      },
+      {
+        "path": "intranet/Uc001HistoricalDocumentReader.php",
+        "sha": "7a03a292458531a2c1a86ec445c8e52979bbf66c"
+      },
+      {
+        "path": "intranet/Uc001HistoricalDocumentRuntime.php",
+        "sha": "49a84cbc19d7f1f14f88f4c8ac8f483a5db42001"
+      },
+      {
+        "path": "intranet/factures-historiques.php",
+        "sha": "57c57fb9a2f746329f5747db7cb64590a4c630b6"
+      },
+      {
+        "path": "intranet/ajax/alumnes/sifDocumentsHistorics.php",
+        "sha": "8162834d2279fbdde01e5a7b742ed7022196c18d"
+      },
+      {
+        "path": "intranet/js/uc001-historical-documents.js",
+        "sha": "bde13e9379b559f7dcbbde1e4f8f265ecd22d341"
+      },
+      {
+        "path": "intranet/tests/Uc007ReadContextCutoverGate.php",
+        "sha": "37e46c6a09def7cfce01b85e7de31b9efc650eeb"
+      },
+      {
+        "path": "intranet/tests/run-uc007-legacy-relation-mysqli.sh",
+        "sha": "a23a18467161cc0782d6630d9caeafda8675331c"
+      },
+      {
+        "path": "intranet/tests/run-uc007-read-boundary.sh",
+        "sha": "4d5ba863645095c0e0ffcb2c2e69fc19096e498a"
+      },
+      {
+        "path": "intranet/tests/run-uc007-read-context-cutover.sh",
+        "sha": "ce944760a7c45b3864762bc73a8523dc9c974bfc"
+      },
+      {
+        "path": "intranet/tests/run-uc007-read-context.sh",
+        "sha": "cbba7972bed0477f739a23402c5a3327101e9ed3"
+      },
+      {
+        "path": "intranet/tests/run-uc007-role-revocation.sh",
+        "sha": "a41a5d9e8b7d7f1c499e68d10bd26543bc8ca7df"
+      },
+      {
+        "path": "intranet/tests/run-uc007-session-bootstrap.sh",
+        "sha": "87ceefe0bf4ac1ab8e5ba07b865ae65a05f4c5c5"
+      },
+      {
+        "path": "intranet/tests/test-uc007-invoice-read-authorization.php",
+        "sha": "ba228c541446bdbdb5e70527e75efea589a859d1"
+      },
+      {
+        "path": "intranet/tests/test-uc007-legacy-relation-mysqli.php",
+        "sha": "7970094b0ab974f00bf3a7dd9c37c2949579e6a1"
+      },
+      {
+        "path": "intranet/tests/test-uc007-read-context-cutover-gate.php",
+        "sha": "e0a042aef20e88a54a0fe55aad6f9861a20bbc2a"
+      },
+      {
+        "path": "intranet/tests/test-uc007-read-context.php",
+        "sha": "f169dfbf682486d40ca2753808bdbeedfdb781d1"
+      },
+      {
+        "path": "intranet/tests/test-uc007-role-revocation.php",
+        "sha": "8aba0e2e1c3cae68e7f743f09d67e928049ce91e"
+      },
+      {
+        "path": "intranet/tests/test-uc007-session-bootstrap.php",
+        "sha": "e0cf9aa054920b2c1b6ce30e7ebc071dff7525f4"
+      },
+      {
+        "path": "intranet/tests/test-uc007-unique-read-policy.php",
+        "sha": "98185ec58e44f832cce00cfe1a93a774ea106750"
+      },
+      {
+        "path": "sif/config/README.md",
+        "sha": "12e1227ae8d36d538bf042053d8c198db122fafe"
+      },
+      {
+        "path": "sif/src/Http/JsonResponse.php",
+        "sha": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8"
+      },
+      {
+        "path": "intranet/alumnes-mostrar-alumne.php",
+        "sha": "d3644f1c2f7b1e52e0e4567c36ebbca1bc1ddb0b"
+      }
+    ],
+    "limit": "Exact full-file downloads verified by Git blob hash. This is not a complete checkout or a claim that every line of these documents/services was audited; route-scoped body reviews and metadata-only limits are identified separately."
+  },
+  "channel_provenance": {
+    "base_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "date": "2026-10-28",
+    "scope": "UC007 browser page, read proxies, session boundary, legacy fallback and historical SIF PDF entry",
+    "required_gate_paths": 44,
+    "optional_gate_paths": 2,
+    "required_missing_in_main": [],
+    "runtime_transitive_completeness": "not certified",
+    "source_roots": {
+      "canonical": "intranet",
+      "drive": "codi-drive/intranet-actual",
+      "original": "original/intranet"
+    },
+    "files": [
+      {
+        "path": "SifRectificationAccess.php",
+        "main": "cf6b4c0f5849d7009f7935a0b345680249dd8ce9",
+        "drive": "cf6b4c0f5849d7009f7935a0b345680249dd8ce9",
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "ajax/alumnes/sifRectificarFactura.php",
+        "main": "57aa8b2a38938f0920d91536792174d1a2b8fe02",
+        "drive": "f285aecfa988a923f3a0dfb441368cd737e3ae43",
+        "original": null,
+        "classification": "PENDENT_DE_DETERMINAR",
+        "review_depth": "metadata",
+        "evidence": "Existència/SHA acreditats; comparació profunda reservada al front propietari/auditoria de runtime. No implica funcionalitat absent."
+      },
+      {
+        "path": "LegacyInvoiceReadContext.php",
+        "main": "d9454dffa94b5344d2380c75c4357a61f579d755",
+        "drive": "9aa7ac23ae848ec992e417392b457e4f33f58067",
+        "original": null,
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Comparació de SHA; revisió de cos limitada al recorregut UC007, no a tota la UC propietària."
+      },
+      {
+        "path": "SifInvoiceReadContext.php",
+        "main": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "Uc001ReadChannelGate.php",
+        "main": "d3d083ccd0427516be93c252bde1572021d6eff0",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "InvoiceReadDatabaseConnection.php",
+        "main": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "LegacyInvoiceReadAuthorization.php",
+        "main": "a3b88a836e5799ef581e4667abfab29532283acc",
+        "drive": "3ca78423c89e1f9f102aafa42264dc72f2b1ed97",
+        "original": null,
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Comparació de SHA; revisió de cos limitada al recorregut UC007, no a tota la UC propietària."
+      },
+      {
+        "path": "LegacyInvoiceMutationAuthorization.php",
+        "main": "214e56495463059d426261cc20d1877fa2601944",
+        "drive": "ecaa201f0c55ee776ac048afac13f330ea6d3799",
+        "original": null,
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Comparació de SHA; revisió de cos limitada al recorregut UC007, no a tota la UC propietària."
+      },
+      {
+        "path": "SifAuthenticatedActor.php",
+        "main": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+        "drive": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "SifInternalApiClient.php",
+        "main": "c44d612947c1da2a45a62d1dc71bf9495098c352",
+        "drive": "3744c655b8c044c704655634f112035ce7dc177e",
+        "original": null,
+        "classification": "PENDENT_DE_DETERMINAR",
+        "review_depth": "metadata",
+        "evidence": "Existència/SHA acreditats; comparació profunda reservada al front propietari/auditoria de runtime. No implica funcionalitat absent."
+      },
+      {
+        "path": "SifInternalDocumentClient.php",
+        "main": "8f17775d2ed985028e0628d782c4dc42b83f06d6",
+        "drive": "5e2d48ae8aca9c67abea8fe48f511ed3a4a315b7",
+        "original": null,
+        "classification": "PENDENT_DE_DETERMINAR",
+        "review_depth": "metadata",
+        "evidence": "Existència/SHA acreditats; comparació profunda reservada al front propietari/auditoria de runtime. No implica funcionalitat absent."
+      },
+      {
+        "path": "Uc001InvoicePageActorMode.php",
+        "main": "588a5a4df7c3758ba3aaf293330009992963f04e",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "Uc001InvoicePageView.php",
+        "main": "f6ce04664b1fdb056c3b04e890df99a2b9ab0830",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "Uc001HistoricalFullReadGate.php",
+        "main": "f593df082461e97586ac840f7299bd4af000e9f4",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "Uc001LegacyInvoiceLookup.php",
+        "main": "2411ff84d58ed14f181e40ff15896c36662c96be",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "Uc001LegacyInvoiceDetail.php",
+        "main": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "Uc001LegacyLookupEndpoint.php",
+        "main": "22e5fadc043d913b1f138fa7d8bd1d9d84b99e6b",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "Intranet.php",
+        "main": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+        "drive": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+        "original": "2aa4eeb9ced56f196c6119463623752e74c73356",
+        "classification": "PENDENT_DE_DETERMINAR",
+        "review_depth": "metadata",
+        "evidence": "Existència/SHA acreditats; GitHub Contents retorna cos buit per mida >1MB. No s'ha auditat el monòlit ni els seus mètodes globals."
+      },
+      {
+        "path": "ConnexioIntranet.php",
+        "main": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+        "drive": "429490d75c0d52aa65316c97121b92b94a0d6881",
+        "original": "429490d75c0d52aa65316c97121b92b94a0d6881",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Connector legacy substituït per wrapper sobre InvoiceReadDatabaseConnection SELECT-only amb configuració externa i frontera d'entorn; cap secret promocionat."
+      },
+      {
+        "path": "ConnexioWeb.php",
+        "main": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+        "drive": "052103d697b65c2836695a35acfb3344ad756d9f",
+        "original": "62b53e6c00cef453daacee36ad28129ca2bc0eb9",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Connector legacy substituït per wrapper sobre InvoiceReadDatabaseConnection SELECT-only amb configuració externa i frontera d'entorn; cap secret promocionat."
+      },
+      {
+        "path": "ConnexioGestio.php",
+        "main": "4f579e4c4346541151c5ccfd5fd949116ba815ec",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "Usuari.php",
+        "main": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+        "drive": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+        "original": "2cf8fc924a4c4eb04c64cbed74c68d946f1457f6",
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "Text.php",
+        "main": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+        "drive": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+        "original": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "inc/comprovarSessio.php",
+        "main": "d5a14eb918583ba487a547574c0c5df4635c324a",
+        "drive": "43cd0fe69ff80a89de3120091bf1a60dc82538d5",
+        "original": "4077aeff9d2a63a5071a579abe7ef59434b66728",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Sessió restringida, tipus/allowlist unserialize, checks de fila única, HMAC legacy, lligam contenidor DB i rols recarregats; no restaurar bootstrap anterior."
+      },
+      {
+        "path": "inc/missatgesError.php",
+        "main": "7eb3ec9b4b13ab64000904340ce90aaf5434bde8",
+        "drive": "3e2c31f6a68544da546451cbf9e4d4f70b3273a1",
+        "original": "3e2c31f6a68544da546451cbf9e4d4f70b3273a1",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Comparació de SHA; revisió de cos limitada al recorregut UC007, no a tota la UC propietària."
+      },
+      {
+        "path": "ajax/mostrarMain.php",
+        "main": "ab3dd6a9315474a7f4d6cbe88b013f68c7d7272a",
+        "drive": "d6cd4655737643d3e945f47a3e41c9b44c518152",
+        "original": "c1a41e186bb067a0cbf0b554a023a368be492292",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Comparació de SHA; revisió de cos limitada al recorregut UC007, no a tota la UC propietària."
+      },
+      {
+        "path": "ajax/alumnes/sifFactures.php",
+        "main": "fa0a317449b1de00a159991e89f029825be6790e",
+        "drive": "05c0107eedb7b8c42eaf8576321d12f39f7128d4",
+        "original": null,
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Comparació de SHA; revisió de cos limitada al recorregut UC007, no a tota la UC propietària."
+      },
+      {
+        "path": "ajax/alumnes/sifDocument.php",
+        "main": "5c6a5ff8f1ee5eefc331b4eda4451f2d965ee5f8",
+        "drive": "a3983004bf86e00b4f7014cd743f31e18dd56568",
+        "original": null,
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Comparació de SHA; revisió de cos limitada al recorregut UC007, no a tota la UC propietària."
+      },
+      {
+        "path": "ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+        "main": "e2ac8d65e0468ea3b0d2c6510a744e0ffa25b5ce",
+        "drive": "2f67b8b560409960fe1f4e638c263473956000ba",
+        "original": "a98eed000d891f43372b2a9c5ce9d6d9447d8d4c",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Adaptador substituït per lectura selectiva Uc001LegacyLookupEndpoint/Lookup/Detail; no renderers ni mutadors fiscals Intranet originals."
+      },
+      {
+        "path": "ajax/alumnes/mostrarTaulaUsuaris2.php",
+        "main": "eea97a0357afa213d7572b1748a8e6acc6c01a2e",
+        "drive": "8af03f2f1e8a2dc7d3cc145f2d14340daa3914e7",
+        "original": "15f89e7125a2111f5664303d6f95c39181f1f923",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Adaptador substituït per lectura selectiva Uc001LegacyLookupEndpoint/Lookup/Detail; no renderers ni mutadors fiscals Intranet originals."
+      },
+      {
+        "path": "ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+        "main": "109246887646d3d99ec81b9d60fa09417f5d86dc",
+        "drive": "c0d6c0d4968b4600a8510b9b27bb59478b9d8df4",
+        "original": "e72fe487e5864bd65e5dcc435ad9339a34349743",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Adaptador substituït per lectura selectiva Uc001LegacyLookupEndpoint/Lookup/Detail; no renderers ni mutadors fiscals Intranet originals."
+      },
+      {
+        "path": "ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+        "main": "1bdc0c66f3f6bdb874a35879311fe929285a157a",
+        "drive": "1603e1a49711189a9c34f9f5b1da2b9d3125c3cc",
+        "original": "92a8347872faa89da8756cf5e99a40daa271a0de",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Adaptador substituït per lectura selectiva Uc001LegacyLookupEndpoint/Lookup/Detail; no renderers ni mutadors fiscals Intranet originals."
+      },
+      {
+        "path": "ajax/alumnes/mostraModalPrevFactura_Factures.php",
+        "main": "b78d75f6b28a14a960c741db5f52db6785b8a262",
+        "drive": "d0900ef359847f28f1ee89a8b41c5cb3e3a7838b",
+        "original": "7dbf63b5990a6bb6582134fcaea9b01267874670",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Adaptador substituït per lectura selectiva Uc001LegacyLookupEndpoint/Lookup/Detail; no renderers ni mutadors fiscals Intranet originals."
+      },
+      {
+        "path": "ajax/alumnes/descarregaFactura.php",
+        "main": "a5c495f433b250f890861d8ebc919e6dff6da100",
+        "drive": "0c3c1d923331409c909684e06d8864a3e57d03c5",
+        "original": "188667c390d1367d834efb913671e498e427d581",
+        "classification": "SUBSTITUIT",
+        "review_depth": "body-main-original",
+        "evidence": "Via legacy retirada amb 410; no restaurar generació PDF ni escriptura fiscal antiga. Consulta/document immutable es resol per SIF."
+      },
+      {
+        "path": "ajax/alumnes/guardarDadesFactura_Factures.php",
+        "main": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+        "drive": "9c460c5f50cc575f85dbb93b0a492a7ce01bf812",
+        "original": "bf502220098c3f5151bc28c80b36c27ec0dc77b2",
+        "classification": "SUBSTITUIT",
+        "review_depth": "body-main-original",
+        "evidence": "Via legacy retirada amb 410; no restaurar generació PDF ni escriptura fiscal antiga. Consulta/document immutable es resol per SIF."
+      },
+      {
+        "path": "ajax/alumnes/anularFactura_Factures.php",
+        "main": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+        "drive": "3b9828ad37771a1b465dd14e0188f2107472ddeb",
+        "original": "3b619093356a8de0f20f68bd71b4d93fb5ae20f9",
+        "classification": "SUBSTITUIT",
+        "review_depth": "body-main-original",
+        "evidence": "Via legacy retirada amb 410; no restaurar generació PDF ni escriptura fiscal antiga. Consulta/document immutable es resol per SIF."
+      },
+      {
+        "path": "js/alumnes-factura.js",
+        "main": "bf2bf0c56edf8b5c0dd56fd3dae83f3185a74710",
+        "drive": "967395873d063b2b6564c331878c4b9e6a7a02bf",
+        "original": "4bbe64ccd7434c8aa907d04cb26c8a096be58422",
+        "classification": "ADAPTAT",
+        "review_depth": "focal-diff-main-drive",
+        "evidence": "Main elimina consumidor d'anul·lació legacy i usa rutes relatives/lecture/PDF-only. No sobreescriure des de codi-drive."
+      },
+      {
+        "path": "js/uc001-read-ui.js",
+        "main": "3bdea117738627e9875fe5cefcf8b30d49f5e6ff",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "css/general.min.css",
+        "main": "a63a0702edbabc9a14289a51eb6b2f877aa9e934",
+        "drive": "d9ff068bee755e278e839a2bf74a571f41bee132",
+        "original": "d9ff068bee755e278e839a2bf74a571f41bee132",
+        "classification": "ADAPTAT",
+        "review_depth": "exact-diff-main-drive",
+        "evidence": "Main és exactament codi-drive amb https://intranet.prisma.cat/ substituït per /; imatge local present."
+      },
+      {
+        "path": "css/variables.css",
+        "main": "6a1322380682d54cc0a765ac7a08f54d22c0ac21",
+        "drive": "6a1322380682d54cc0a765ac7a08f54d22c0ac21",
+        "original": "6a1322380682d54cc0a765ac7a08f54d22c0ac21",
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "img/sidebar.jpg",
+        "main": "6c8e6aebbe89a85bbbf701085e70d1267c19d733",
+        "drive": "6c8e6aebbe89a85bbbf701085e70d1267c19d733",
+        "original": "6c8e6aebbe89a85bbbf701085e70d1267c19d733",
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "css/forms.min.css",
+        "main": "90787228a673e423580bce7c6d4e5dece3687b30",
+        "drive": "90787228a673e423580bce7c6d4e5dece3687b30",
+        "original": "90787228a673e423580bce7c6d4e5dece3687b30",
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "css/table.css",
+        "main": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+        "drive": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+        "original": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "css/alerts.min.css",
+        "main": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+        "drive": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+        "original": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "css/modals.min.css",
+        "main": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+        "drive": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+        "original": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "css/alumnes-factura.css",
+        "main": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+        "drive": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+        "original": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Blob canònic idèntic a codi-drive; cap promoció requerida."
+      },
+      {
+        "path": "alumnes-factura.php",
+        "main": "7780fe35a1d10997f7d2b53658786998f24524f2",
+        "drive": "46c272b09ac4a0cd288e5c31d1dcf4ae208fa4cc",
+        "original": "ce505f9bf1e61ae46cac804a5a69fdbe8d18e5c9",
+        "classification": "ADAPTAT",
+        "review_depth": "body-main",
+        "evidence": "Pàgina GET, gate/pins, ACL, modals dedicats i UC005/UC049 separats; URLs locals. Source codi-drive usava assets productius i general.js."
+      },
+      {
+        "path": "Uc001InvoicePageCutoverGate.php",
+        "main": "b6417062fe0704434bad5c819f842ce5d0642be8",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "IntranetIdentityEnvironment.php",
+        "main": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "factures-historiques.php",
+        "main": "57c57fb9a2f746329f5747db7cb64590a4c630b6",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "Uc001HistoricalDocumentRuntime.php",
+        "main": "49a84cbc19d7f1f14f88f4c8ac8f483a5db42001",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "Uc001HistoricalDocumentReader.php",
+        "main": "7a03a292458531a2c1a86ec445c8e52979bbf66c",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "ajax/alumnes/sifDocumentsHistorics.php",
+        "main": "8162834d2279fbdde01e5a7b742ed7022196c18d",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "js/uc001-historical-documents.js",
+        "main": "bde13e9379b559f7dcbbde1e4f8f265ecd22d341",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "body-main",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      },
+      {
+        "path": "css/uc001-historical-documents.css",
+        "main": "38753e7c06e24812c2e57a92b32665a0043ba9c4",
+        "drive": null,
+        "original": null,
+        "classification": "JA_CONSOLIDAT",
+        "review_depth": "metadata",
+        "evidence": "Component canònic específic sense homònim a codi-drive/intranet-actual; no és un pendent de promoció."
+      }
+    ],
+    "restrictions": [
+      "No changes to original/codi-drive",
+      "No restore of retired 410 writers/Dompdf",
+      "No PHP/HTTP/MySQL/hosting tests executed by provenance subtask",
+      "Intranet.php huge body not retrieved; metadata alone not code review"
+    ],
+    "classification_counts": {
+      "JA_CONSOLIDAT": 30,
+      "PENDENT_DE_DETERMINAR": 4,
+      "ADAPTAT": 18,
+      "SUBSTITUIT": 3
+    }
+  },
+  "source219_reconciliation": {
+    "count": 59,
+    "source_head": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+    "classification_counts": {
+      "DEPENDENCIA_COMPARTIDA": 10,
+      "PATH_SUBSTITUIT": 13,
+      "MAIN_ACTUAL": 12,
+      "DOCUMENT_HISTORIC": 11,
+      "ADAPTAT_EN_AQUEST_LOT": 4,
+      "PENDENT_PROMOCIO": 9
+    },
+    "matrix": "2026-10-28-font219-reconciliacio.json",
+    "explanation": "2026-10-28-font219-reconciliacio.md",
+    "limit": "59 source entries mapped; neither complete functional absorption nor whole-document promotion."
+  },
+  "open_pr_ownership": {
+    "inspected_open_prs": 192,
+    "matrix": "2026-10-28-dependencies.json",
+    "additional_exact_path_owners": {
+      "sif/public/api/factures/query.php": [],
+      "intranet/js/alumnes-mostrar-alumne-economica-sif.js": [],
+      "sif/tests/Integration/Uc007IntranetBoundaryTest.php": [],
+      "intranet/js/alumnes-mostrar-alumne.js": [
+        {
+          "pr": 1130,
+          "state": "open",
+          "head": "79c195e73bb5dd852f5c3429751bba34c4b0efcf"
+        }
+      ],
+      "intranet/alumnes-mostrar-alumne.php": [
+        {
+          "pr": 1167,
+          "state": "open",
+          "head": "96b319c7cc716678da5d4279ee8ac2fe0febbc0e"
+        },
+        {
+          "pr": 945,
+          "state": "open",
+          "head": "ce882f3f826b84686841c83fdaaac63c1d7ad331"
+        },
+        {
+          "pr": 1098,
+          "state": "open",
+          "head": "e8bec1c9b6cfe0c4e2aadc19bac99bd47ae42c75"
+        },
+        {
+          "pr": 1113,
+          "state": "open",
+          "head": "994d37be3e651a6b43b63577878f6a241875cfcc"
+        },
+        {
+          "pr": 1114,
+          "state": "open",
+          "head": "508b86af66b052e877fcdabfc6df3fa7c425052d"
+        }
+      ]
+    },
+    "limit": "Filename ownership at reviewed heads; open/closed PR state does not establish presence or absence in main."
+  },
+  "governance": [
+    "EXEC-UC007-AUDITORIA-CONSOLIDACIO-2026-10-28-01",
+    "DEC-UC001-INSC-FACTREL-2026-10-18-01",
+    "DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02",
+    "DEC-INTRANET-FACTURACIO-ABAST-2026-10-26-01",
+    "DEC-UC080-INTEGRACIO-MAIN-2026-10-27-03"
+  ],
+  "tests": "../../05-proves-i-evidencies/UC-007/2026-10-28/results.json",
+  "limits": [
+    "Original and codi-drive unchanged.",
+    "No fiscal writes, old writers, secrets or legacy PDF generation restored.",
+    "Shared production files left with their owners.",
+    "Full Intranet.php not retrieved/audited; 1495831-byte metadata confirmed, not an empty source.",
+    "No historical test PASS reused as execution.",
+    "No merge, environment changes, deployments or database migration."
+  ]
+}

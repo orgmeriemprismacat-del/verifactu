@@ -1,0 +1,14 @@
+[
+  {
+    "log": "offline.log",
+    "command": [
+      "/workspace/scratch/a9184ab7fcec/uc030-runtime/bin/php",
+      "sif/tests/run-uc030-offline.php",
+      "--require-recovery"
+    ],
+    "started_utc": "2026-10-28T02:06:05.850990+00:00",
+    "finished_utc": "2026-10-28T02:06:30.933684+00:00",
+    "exit_code": 1,
+    "log_sha256": "a8bf877154fd2ab2a9b3bee72bedf9a8130da7c6b9596325bf6d5d7de240b978"
+  }
+]

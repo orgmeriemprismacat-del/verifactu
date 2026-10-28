@@ -89,6 +89,25 @@ final class AeatOperationsReadRepository
         }
         $item['ID'] = (string) $item['ID'];
 
+        // Read-only evidence of recovery, separate from AEAT acceptance and
+        // from incident resolution. An invalid or absent certificate stays
+        // blocking and must not appear as an approved recovery to operators.
+        $terminalResolution = null;
+        if ($item['STATUS'] === 'DEAD_LETTER') {
+            $fullQueue = $db->prepare('SELECT * FROM fiscal_queue WHERE ID = ?');
+            $fullQueue->execute([$queueId]);
+            $terminalQueue = $fullQueue->fetch(\PDO::FETCH_ASSOC);
+            if (is_array($terminalQueue)) {
+                $terminalResolution = (new FiscalQueueTerminalResolutionRepository())->verified($db, $terminalQueue);
+                if ($terminalResolution !== null) {
+                    foreach (['predecessor_queue_id', 'successor_queue_id', 'successor_record_id',
+                        'successor_fiscal_order'] as $field) {
+                        $terminalResolution[$field] = (string) $terminalResolution[$field];
+                    }
+                }
+            }
+        }
+
         $attempts = $db->prepare(
             'SELECT UUID_ATTEMPT, ATTEMPT_NO, ENVIRONMENT, ENDPOINT_CODE, RELEASE_ID, REQUEST_HASH,
                     EVIDENCE_ID,
@@ -134,6 +153,7 @@ final class AeatOperationsReadRepository
             'record' => $record,
             'attempts' => $attempts->fetchAll(\PDO::FETCH_ASSOC),
             'incidents' => $incidents->fetchAll(\PDO::FETCH_ASSOC),
+            'terminal_resolution' => $terminalResolution,
         ];
     }
 }

@@ -1,0 +1,206 @@
+{
+  "review_date": "2026-10-28",
+  "base_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "scope": "Audit branch only; no product runtime mutations",
+  "base_blobs_verified": 161,
+  "base_blob_mismatches": [],
+  "runtime_resources_in_inventory": 134,
+  "reference_documents_in_inventory": 27,
+  "original_history_preserved": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-031.md",
+      "original_lines_preserved": true,
+      "change": "additive dated note only"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-031-subsanar-registre.md",
+      "original_lines_preserved": true,
+      "change": "additive dated note only"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/12-tancament-implementacio-main-2026-10-26.md",
+      "original_lines_preserved": true,
+      "change": "additive dated note only"
+    }
+  ],
+  "relative_links_checked": 45,
+  "broken_relative_links": [],
+  "json_files_checked_before_this_manifest": 7,
+  "whitespace_check": "PASS",
+  "new_runner_checks": [
+    {
+      "name": "syntax",
+      "command": [
+        "php",
+        "-l",
+        "sif/tests/run-uc031-composition-diagnostic.php"
+      ],
+      "exit_code": 0,
+      "expected_exit_code_at_review": 0,
+      "matches_expected": true,
+      "stdout": "No syntax errors detected in sif/tests/run-uc031-composition-diagnostic.php\n",
+      "stderr": ""
+    },
+    {
+      "name": "composition",
+      "command": [
+        "php",
+        "sif/tests/run-uc031-composition-diagnostic.php"
+      ],
+      "exit_code": 1,
+      "expected_exit_code_at_review": 1,
+      "matches_expected": true,
+      "stdout": "{\n    \"diagnostic\": \"UC031 terminal and queue composition\",\n    \"php\": \"8.3.6\",\n    \"storage\": \"SQLite in memory\",\n    \"remote_services_called\": false,\n    \"mysql_concurrency\": \"NO EXECUTAT\",\n    \"summary\": {\n        \"PASS\": 3,\n        \"FAIL\": 2,\n        \"OBSERVATION\": 1\n    },\n    \"results\": [\n        {\n            \"id\": \"control_rejected_sent_executes\",\n            \"status\": \"PASS\",\n            \"queue_origin\": \"SENT\",\n            \"aeat_origin\": \"REJECTED\",\n            \"result\": \"QUEUED\",\n            \"invoice_unchanged\": true,\n            \"records\": 2\n        },\n        {\n            \"id\": \"known_rejection_reaches_subsanation_preview\",\n            \"status\": \"FAIL\",\n            \"aeat_origin\": \"REJECTED\",\n            \"queue_origin\": \"DEAD_LETTER\",\n            \"observed_http_status\": 409,\n            \"message\": \"Subsanation requires a reconciled prior AEAT delivery state\",\n            \"records\": 1,\n            \"audit_events\": 0,\n            \"dependency\": \"UC076 terminal-source contract and UC077/UC054 correction recovery\"\n        },\n        {\n            \"id\": \"serial_hold_is_preserved_for_later_correction\",\n            \"status\": \"PASS\",\n            \"head_status\": \"DEAD_LETTER\",\n            \"claimed\": null,\n            \"later_correction_pending\": true,\n            \"composition_limit\": \"A source-only fix does not make the new correction sendable; authorized recovery is still required\"\n        },\n        {\n            \"id\": \"without_previous_record_fifo_observation\",\n            \"status\": \"OBSERVATION\",\n            \"created_result\": \"QUEUED\",\n            \"correction_rechazo_previo\": \"X\",\n            \"first_claimed_queue_id\": 1,\n            \"first_claimed_key\": \"AEAT|ORIGINAL\",\n            \"remaining_correction_status\": \"PENDING\",\n            \"requires_validation\": \"The original ALTA is selected before the correction marked X; preserve FIFO and validate the approved delivery policy\"\n        },\n        {\n            \"id\": \"initial_rejection_aeat_section_9_1_3_flags\",\n            \"status\": \"FAIL\",\n            \"prior_record_type\": \"ALTA\",\n            \"prior_aeat_status\": \"REJECTED\",\n            \"runtime_mode\": \"RECHAZO_PREVIO\",\n            \"observed_flags\": {\n                \"Subsanacion\": \"S\",\n                \"RechazoPrevio\": \"S\"\n            },\n            \"aeat_section_9_1_3_flags\": {\n                \"Subsanacion\": \"S\",\n                \"RechazoPrevio\": \"X\"\n            },\n            \"local_xml_xsd\": \"PASS\",\n            \"alternative_x_mode_allowed_for_rejected_alta\": false,\n            \"source\": \"https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Veri-Factu_Descripcion_SWeb.pdf\",\n            \"source_version\": \"1.0.3 (2025-07-28), section 9.1.3, page 60/101\",\n            \"disposition\": \"PENDENT VALIDACIO FISCAL and owner UC074/UC076 correction; runtime unchanged\"\n        },\n        {\n            \"id\": \"rejected_subsanation_preserves_internal_mode_contract\",\n            \"status\": \"PASS\",\n            \"prior_record_type\": \"SUBSANACIO\",\n            \"prior_aeat_status\": \"REJECTED\",\n            \"runtime_mode\": \"SUBSANACION_RECHAZADA\",\n            \"basis\": \"INTERNAL_CONTRACT_CONTROL\",\n            \"observed_flags\": {\n                \"Subsanacion\": \"S\",\n                \"RechazoPrevio\": \"S\"\n            },\n            \"invoice_identity_preserved\": true,\n            \"local_xml_xsd\": \"PASS\"\n        }\n    ]\n}\n",
+      "stderr": ""
+    },
+    {
+      "name": "missing_mbstring",
+      "command": [
+        "php (isolated configuration with PDO SQLite and DOM, without mbstring)",
+        "sif/tests/run-uc031-composition-diagnostic.php"
+      ],
+      "exit_code": 2,
+      "expected_exit_code_at_review": 2,
+      "matches_expected": true,
+      "stdout": "{\n    \"status\": \"NO EXECUTAT\",\n    \"reason\": \"Requires PDO SQLite, DOM and mbstring\",\n    \"remote_services_called\": false\n}\n",
+      "stderr": ""
+    }
+  ],
+  "core_result_hash_checks": [
+    {
+      "file": "uc076-workflow.log",
+      "sha256": "89833ac4d4a2d3e2de993c5d8187ea2c8ae9bca818d696d948256669e5ce26c0",
+      "match": true
+    },
+    {
+      "file": "uc076-offline.log",
+      "sha256": "5497698a88e5603fbd33a337f8d25a976ba42ed83fcd92330eb0c8d7003ce487",
+      "match": true
+    },
+    {
+      "file": "uc031-composition.json",
+      "sha256": "20010a4668f14f54386dcc546954414db32a80d42139981f70c0ff81e65af26c",
+      "match": true
+    }
+  ],
+  "existing_suites": {
+    "PASS": 199,
+    "FAIL": 0,
+    "includes_static_checks": 2
+  },
+  "new_composition_diagnostic": {
+    "PASS": 3,
+    "FAIL": 2,
+    "OBSERVATION": 1,
+    "exit_code": 1
+  },
+  "no_runtime_or_original_drive_changes": true,
+  "no_removed_base_files": true,
+  "changed_files_excluding_this_manifest": [
+    {
+      "path": "documentacio/04-casos-us/UC-031/01-recorregut-i-contracte-2026-10-28.md",
+      "sha256": "e4007de4c37bd76deb03d062c2a07d8fd2ceff54fb6e2521a9545c9b0d12ccec"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/02-auditoria-proves-i-dependencies-2026-10-28.md",
+      "sha256": "ff85d7c4f2a53b9daf2b83aa7e5eb15775f98692ecb52b567fc3fa1d9934b409"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/03-inventari-consolidacio-2026-10-28.json",
+      "sha256": "7d7b674b80a1067ab519e5f15bfa0e8872ea7707745d66d1eee4e8f6a129daed"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/README.md",
+      "sha256": "f1c57de07fbc8e4a119db93113ae296d940cd8aea605cd3bd7e138b352ef69c9"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/12-tancament-implementacio-main-2026-10-26.md",
+      "sha256": "705fb2431f3922de114aa06d5f3bb5663ff6c70a322629a227f7844f09e88a08"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/README.md",
+      "sha256": "6b2806c3d559cd3db26494d2cd5d258761ffa152dc13824e26a9ccc35175dedc"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/bootstrap-dependencies.json",
+      "sha256": "1009527eda9d22006dc95aa732c23f7f213b2109c9435a48d569a3fd6748ac07"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/consumer-results.json",
+      "sha256": "539bcc0adb99ff157764e7b37a9a8b9b013c0a17a2ec44a0318d043eb9027232"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/core-source-verification.json",
+      "sha256": "735c900833fe5f44c484a517eebf6834eaffe93c9242f79affdf519eb9a24270"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/open-pr-ownership.json",
+      "sha256": "7e17331339a751a81775f563fd31cd7eaa5d04b907c4604d6daf6a9314aaeb77"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/pull-request-snapshot.json",
+      "sha256": "3faeeb99c6578c757a044bb326360d013de5f883155aa6e7a4221cdac978be02"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-common-entry-http.py.log",
+      "sha256": "33519ee4b256cc4ec6d0ebbda2e805bdb3903e4ca0cbd98e8b1241c1641e2443"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-entrypoint-gates.php.log",
+      "sha256": "227e923ff2bf29720d681de2062cc9c81acb26875576a5d36a2e0e6f98017423"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-invoice-selection-browser.cjs.log",
+      "sha256": "5f45bc88a15aef6e224003497f5d7fa6536bb31f5de3f4e900a1d0e50d4ea125"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-invoice-selection.php.log",
+      "sha256": "760e04cbf8eedb6cbfde24a7da2125264cf1ea05dfcd022a5dc0829061db94f7"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-session-durability.php.log",
+      "sha256": "3ce93865b6e38c11a282508f4def1b21e3494c5a0a3fa1e5bf8812c62122f330"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-subsanation-access.php.log",
+      "sha256": "d069b791f198ea65de8e863919a223c0bf860a2569548920b880b3f8e159ae5e"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-subsanation-browser.cjs.log",
+      "sha256": "3550bcf6b4d6c0e3b798d4821834651fe01fab94c5a6c81cb9c33a1760483d1c"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-subsanation-workflow.php.log",
+      "sha256": "9b9a140c00bd3f92b2375998685427cfc835d3ed70dade448c08dd3e246e57c9"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/uc031-composition.json",
+      "sha256": "20010a4668f14f54386dcc546954414db32a80d42139981f70c0ff81e65af26c"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/uc076-offline.log",
+      "sha256": "5497698a88e5603fbd33a337f8d25a976ba42ed83fcd92330eb0c8d7003ce487"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/uc076-workflow.log",
+      "sha256": "89833ac4d4a2d3e2de993c5d8187ea2c8ae9bca818d696d948256669e5ce26c0"
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-031.md",
+      "sha256": "33282a167a6f3cb465ad2d68d871dfcaf092ba6a81cf0d5e25e11bf332f025c1"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-031-subsanar-registre.md",
+      "sha256": "f3567b061a6a8369d2e00241dad0cbafd51c4aab7f803327fefd2a6bde5524cf"
+    },
+    {
+      "path": "sif/tests/run-uc031-composition-diagnostic.php",
+      "sha256": "ee56f8652bbfb975931644cf497f8137d695a36dce918a252a7984e2f93d99a1"
+    }
+  ],
+  "remote_ci": "Not yet observed at local validation; consult the published PR for remote state.",
+  "limits": [
+    "A matching diagnostic exit 1 confirms reproducibility of failures, not completion of UC031.",
+    "No MySQL, real Chromium, remote HMAC/hosting/AEAT, migrations, deployment or flag activation."
+  ]
+}

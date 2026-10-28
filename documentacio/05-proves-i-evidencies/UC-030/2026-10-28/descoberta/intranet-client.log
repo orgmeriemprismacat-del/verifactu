@@ -1,0 +1,28 @@
+exit_code=0
+[PASS] fixed DEV HTTPS endpoint accepted without network
+[PASS] endpoint environment/authority rejected http://pay-dev.prisma.cat
+[PASS] endpoint environment/authority rejected https://pay.prisma.cat
+[PASS] endpoint environment/authority rejected https://pay-dev.prisma.cat:444
+[PASS] endpoint environment/authority rejected https://user@pay-dev.prisma.cat
+[PASS] endpoint environment/authority rejected https://pay-dev.prisma.cat.evil.invalid
+[PASS] noncanonical path/query rejected
+[PASS] noncanonical path/query rejected
+[PASS] noncanonical path/query rejected
+[PASS] optional endpoint derived only from canonical query base
+[PASS] unrelated base cannot derive review endpoint
+[PASS] loopback HTTP requires explicit test opt-in
+[PASS] test HTTP cannot leave loopback
+[PASS] discovery uses the same signed route with no browser identifiers
+[PASS] HTTP sends exact fixed path and JSON payload
+[PASS] HMAC binds session actor, normalized roles, path, nonce and exact body
+[PASS] transport replay gets a fresh signed nonce
+[PASS] actor header injection rejected before HTTP
+[PASS] role header injection rejected before HTTP
+[PASS] empty session roles denied
+[PASS] client cannot issue a fiscal send command
+[PASS] redirect rejected
+[PASS] redirect target never followed
+[PASS] invalid remote JSON rejected
+[PASS] remote response bounded to one MiB
+[PASS] canonical conflict retained for redacted adapter response
+UC030 client: 26 PASS / 0 FAIL (synthetic loopback HTTP/HMAC; no SIF or AEAT)
