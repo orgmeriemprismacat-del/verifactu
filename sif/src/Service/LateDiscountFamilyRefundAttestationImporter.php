@@ -4,16 +4,38 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Service;
 
-/** Private CLI-only custody of independently executed, signed N:M bank refund. */
+/** Private custody of an independently executed, signed N:M bank refund. */
 final class LateDiscountFamilyRefundAttestationImporter
 {
     public function import(\PDO $db,array $values,string $signature,array $config,string $staff):array
     {
         if(PHP_SAPI!=='cli'||getenv('SIF_ENV')!=='development'
-            ||getenv('SIF_UC090_FAMILY_REFUND_IMPORT_DEV_ENABLED')!=='1'
-            ||$db->inTransaction()
+            ||getenv('SIF_UC090_FAMILY_REFUND_IMPORT_DEV_ENABLED')!=='1'){
+            throw new \LogicException('UC090 private CLI importer disabled.');
+        }
+        return $this->persist($db,$values,$signature,$config,$staff);
+    }
+
+    /**
+     * Only an independently authenticated collector HMAC endpoint invokes
+     * this method. PAY never holds the collector's Ed25519 private key.
+     */
+    public function importFromVerifiedCollector(\PDO $db,array $values,
+        string $signature,array $config,string $collector):array
+    {
+        if(getenv('SIF_ENV')!=='development'
+            ||getenv('SIF_UC090_FAMILY_REFUND_COLLECTOR_DEV_ENABLED')!=='1'){
+            throw new \LogicException('UC090 external bank collector endpoint disabled.');
+        }
+        return $this->persist($db,$values,$signature,$config,$collector);
+    }
+
+    private function persist(\PDO $db,array $values,string $signature,
+        array $config,string $staff):array
+    {
+        if($db->inTransaction()
             ||preg_match('/^[A-Za-z0-9@._:-]{8,100}$/D',$staff)!==1){
-            throw new \LogicException('UC090 independent family refund importer disabled.');
+            throw new \LogicException('UC090 independent family refund importer identity unavailable.');
         }
         $check=$db->query('SELECT DATABASE()');
         if(!$check instanceof \PDOStatement
