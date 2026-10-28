@@ -1,96 +1,141 @@
 'use strict';
-// Offline, read-only verifier for a WEB/PAY FTP bundle. Never runs PHP, SQL or HTTP.
+// Offline and read-only. Rejects a modified bundle, unexpected source placement
+// or leaked sensitive material; never probes MySQL, HTTP or the hosting.
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const directory = path.resolve(process.argv[2] || '');
 if (process.argv.length !== 3) {
-  console.error('Usage: node sif/scripts/verify-web-pay-ftp-bundle.cjs <generated-bundle-directory>');
+  console.error('Usage: node verify-web-pay-ftp-bundle.cjs <bundle-directory>');
   process.exit(2);
 }
-function fail(message) { throw new Error('UNSAFE_FTP_BUNDLE: ' + message); }
-function regularFile(relative) {
-  if (typeof relative !== 'string' || !relative ||
-      relative.includes('\\') || relative.startsWith('/') ||
-      relative.split('/').some(part => !part || part === '.' || part === '..')) {
-    fail('invalid path ' + relative);
-  }
-  let current = directory;
-  for (const component of relative.split('/')) {
-    current = path.join(current, component);
-    const stat = fs.lstatSync(current);
-    if (stat.isSymbolicLink()) fail('symlink ' + relative);
-  }
-  if (!fs.lstatSync(current).isFile()) fail('not regular file ' + relative);
-  return current;
+const directory = path.resolve(process.argv[2]);
+if (!fs.existsSync(directory) || fs.lstatSync(directory).isSymbolicLink() || !fs.lstatSync(directory).isDirectory()) {
+  throw new Error('UNSAFE_FTP_BUNDLE: invalid bundle directory');
 }
-function json(relative) { return JSON.parse(fs.readFileSync(regularFile(relative), 'utf8')); }
-function hash(relative) {
-  return crypto.createHash('sha256').update(fs.readFileSync(regularFile(relative))).digest('hex');
+const fail = message => { throw new Error('UNSAFE_FTP_BUNDLE: ' + message); };
+const safe = relative => typeof relative === 'string' && relative.length > 0 &&
+  !relative.startsWith('/') && !relative.includes('\\') && !relative.includes('\0') &&
+  relative.split('/').every(part => part !== '' && part !== '.' && part !== '..');
+function file(relative) {
+  if (!safe(relative)) fail('invalid path: ' + relative);
+  let pathname = directory;
+  for (const part of relative.split('/')) {
+    pathname = path.join(pathname, part);
+    let stat;
+    try { stat = fs.lstatSync(pathname); }
+    catch { fail('missing file: ' + relative); }
+    if (stat.isSymbolicLink()) fail('symlink: ' + relative);
+  }
+  if (!fs.lstatSync(pathname).isFile()) fail('not a regular file: ' + relative);
+  return pathname;
 }
+const sha = relative => crypto.createHash('sha256').update(fs.readFileSync(file(relative))).digest('hex');
+const json = relative => JSON.parse(fs.readFileSync(file(relative), 'utf8'));
 const integrity = json('bundle-integrity.json');
 const release = json('manifest.json');
 if (!Array.isArray(integrity.files) || !Array.isArray(release.files) ||
     integrity.readyToActivate !== false || release.readyToActivate !== false ||
-    release.sourceWorkingTreeModified !== false || !release.sourceCommit ||
-    integrity.sourceCommit !== release.sourceCommit) fail('release metadata or source commit');
-const expected = new Map();
+    release.codeDependenciesComplete !== true ||
+    release.sourceWorkingTreeModified !== false ||
+    !/^[a-f0-9]{40}$/i.test(release.sourceCommit || '') ||
+    integrity.sourceCommit !== release.sourceCommit ||
+    !Array.isArray(release.missingRuntimeDependencies) ||
+    release.missingRuntimeDependencies.length) fail('release metadata is incomplete');
+const included = new Map();
 for (const entry of integrity.files) {
-  if (!entry || typeof entry.sha256 !== 'string' ||
-      !/^[a-f0-9]{64}$/.test(entry.sha256) || expected.has(entry.path) ||
-      entry.path === 'bundle-integrity.json') fail('duplicate/invalid integrity entry');
-  expected.set(entry.path, entry.sha256);
+  if (!entry || !safe(entry.path) || !/^[a-f0-9]{64}$/.test(entry.sha256 || '') ||
+      included.has(entry.path) || entry.path === 'bundle-integrity.json') {
+    fail('invalid or duplicated hash inventory');
+  }
+  included.set(entry.path, entry.sha256);
 }
-function walk(dir, prefix = '') {
-  for (const entry of fs.readdirSync(dir, {withFileTypes:true})) {
-    const relative = prefix ? prefix + '/' + entry.name : entry.name;
-    if (entry.isSymbolicLink()) fail('symlink ' + relative);
-    if (entry.isDirectory()) walk(path.join(dir,entry.name), relative);
-    else if (entry.isFile()) {
+const legitSupport = new Set([
+  'manifest.json', 'dependency-report.json', 'sif-code-report.json',
+  'LLEGIU-ABANS-DE-PUJAR.md', 'INSTAL-LACIO-FTP.md',
+  'WEB-FULL-NO-GO-CHECKLIST.md'
+]);
+const releasePaths = new Set();
+const generatedPayPrivate = new Set([
+  'pay-dev/htdocs/private/config/.htaccess',
+  'pay-dev/htdocs/private/certificates/.htaccess',
+  'pay-dev/htdocs/private/documents/.htaccess',
+  'pay-dev/htdocs/private/logs/.htaccess',
+  'pay-dev/htdocs/private/aeat-evidence/.htaccess',
+  'pay-dev/htdocs/private/checkout-release/release-manifest.json'
+]);
+let payCount = 0, webCount = 0;
+for (const item of release.files) {
+  const destination = item && item.destination, source = item && item.source;
+  if (!safe(destination) || !safe(source) || releasePaths.has(destination) ||
+      !/^[a-f0-9]{64}$/.test(item.sha256 || '')) fail('invalid release file entry');
+  releasePaths.add(destination);
+  if (destination.startsWith('web-dev/htdocs/')) {
+    if (!source.startsWith('web/') || source !== 'web/' + destination.slice('web-dev/htdocs/'.length))
+      fail('WEB file source mismatch: ' + destination);
+    webCount++;
+  } else if (destination.startsWith('pay-dev/htdocs/private/checkout-release/')) {
+    if (source !== 'web/' + destination.slice('pay-dev/htdocs/private/checkout-release/'.length))
+      fail('PAY private checkout source mismatch: ' + destination);
+    payCount++;
+  } else if (destination.startsWith('pay-dev/htdocs/')) {
+    if (source !== 'sif/' + destination.slice('pay-dev/htdocs/'.length))
+      fail('SIF destination/source mismatch: ' + destination);
+    payCount++;
+  } else if (destination === 'configuration/pay-domain.development.runtime-secrets.example.ini') {
+    if (source !== 'sif/config/pay-domain.development.runtime-secrets.example.ini')
+      fail('unexpected PAY example source');
+  } else fail('unexpected release destination: ' + destination);
+  if (!included.has(destination) || included.get(destination) !== item.sha256)
+    fail('release file absent from global hash list: ' + destination);
+}
+if (!webCount || !payCount) fail('WEB or PAY file list empty');
+function noSensitivePath(relative) {
+  if (!safe(relative)) fail('unsafe path: ' + relative);
+  const lower = relative.toLowerCase();
+  if (/(^|\/)(?:original|codi-drive|\.git|tests)(\/|$)/.test(lower) ||
+      /(^|\/)(?:\.env(?:\.|$)|\.htpasswd$|runtime-secrets\.ini$)/.test(lower) ||
+      /\.(?:pem|p12|pfx|key|bak|backup|sql\.gz)$/.test(lower)) {
+    fail('forbidden file: ' + relative);
+  }
+  if (lower.startsWith('pay-dev/htdocs/public/') &&
+      /\.(?:sql|ini|json|pem|p12|pfx|key)$/.test(lower)) fail('private PAY public file: ' + relative);
+}
+function checkSupport(relative) {
+  if (releasePaths.has(relative)) return;
+  if (legitSupport.has(relative) ||
+      relative.startsWith('configuration/') || relative.startsWith('inventory/') ||
+      relative.startsWith('offline-migrations/web/') ||
+      generatedPayPrivate.has(relative)) return;
+  fail('unexpected non-manifested location: ' + relative);
+}
+function walk(current, prefix = '') {
+  for (const dirent of fs.readdirSync(current, {withFileTypes: true})) {
+    const relative = prefix ? prefix + '/' + dirent.name : dirent.name;
+    if (dirent.isSymbolicLink()) fail('symlink: ' + relative);
+    if (dirent.isDirectory()) walk(path.join(current, dirent.name), relative);
+    else if (dirent.isFile()) {
       if (relative === 'bundle-integrity.json') continue;
-      if (!expected.has(relative)) fail('unlisted file ' + relative);
-      if (hash(relative) !== expected.get(relative)) fail('hash mismatch ' + relative);
-      expected.delete(relative);
-    } else fail('special file ' + relative);
+      noSensitivePath(relative);
+      checkSupport(relative);
+      const expected = included.get(relative);
+      if (!expected || sha(relative) !== expected) fail('missing or mismatched SHA-256: ' + relative);
+      included.delete(relative);
+    } else fail('special file: ' + relative);
   }
 }
 walk(directory);
-if (expected.size) fail('files absent: ' + [...expected.keys()].slice(0, 10).join(', '));
-if (release.codeDependenciesComplete !== true || release.missingRuntimeDependencies.length) {
-  fail('dependency gate not complete');
-}
-const destinations = new Set();
-let web = 0, pay = 0;
-for (const f of release.files) {
-  if (!f || typeof f.destination !== 'string' || destinations.has(f.destination) ||
-      !/^[a-f0-9]{64}$/.test(f.sha256)) fail('invalid release file entry');
-  destinations.add(f.destination);
-  const target = f.destination;
-  if (!target.startsWith('web-dev/htdocs/') && !target.startsWith('pay-dev/htdocs/') &&
-      !target.startsWith('configuration/')) fail('unexpected release destination ' + target);
-  if (target.startsWith('web-dev/htdocs/')) web++;
-  if (target.startsWith('pay-dev/htdocs/')) pay++;
-  if (target.startsWith('pay-dev/htdocs/public/') &&
-      /\.(?:sql|ini|json|key|pem|p12|pfx)$/i.test(target)) fail('private data in PAY public ' + target);
-  if (target.includes('/original/') || target.includes('/codi-drive/') ||
-      /(?:^|\/)(?:private\/config\/runtime-secrets\.ini|\.env)(?:$|\/)/.test(target)) {
-    fail('forbidden release file ' + target);
-  }
-  if (hash(target) !== f.sha256) fail('release hash mismatch ' + target);
-}
-if (!web || !pay) fail('one deployment destination is empty');
+if (included.size) fail('missing files: ' + [...included.keys()].slice(0, 5).join(','));
+for (const entry of release.files) if (sha(entry.destination) !== entry.sha256) fail('invalid release SHA: ' + entry.destination);
 for (const required of ['INSTAL-LACIO-FTP.md', 'inventory/routes.json',
   'inventory/connections.json', 'inventory/migrations.json',
-  'inventory/physical-validation.json', 'dependency-report.json',
-  'sif-code-report.json']) {
-  regularFile(required);
+  'inventory/physical-validation.json', 'dependency-report.json', 'sif-code-report.json']) {
+  file(required);
 }
-const dependency = json('dependency-report.json');
-const core = json('sif-code-report.json');
-if (dependency.code_dependencies_complete !== true || core.code_dependencies_complete !== true)
-  fail('failed PHP code inspector');
-console.log(JSON.stringify({
-  ok:true,sourceCommit:release.sourceCommit,webFiles:web,payFiles:pay,
-  verifiedIntegrityEntries:integrity.files.length,
-  scope:'LOCAL_FILES_ONLY_NOT_HOSTING_OR_DATABASE',readyToActivate:false
-},null,2));
+if (json('dependency-report.json').code_dependencies_complete !== true ||
+    json('sif-code-report.json').code_dependencies_complete !== true) {
+  fail('PHP code inspector failed');
+}
+console.log(JSON.stringify({ok: true, sourceCommit: release.sourceCommit,
+  webFiles: webCount, payFiles: payCount,
+  verifiedIntegrityEntries: integrity.files.length,
+  scope: 'LOCAL_FILES_ONLY_NOT_HOSTING_OR_DATABASE', readyToActivate: false}, null, 2));
