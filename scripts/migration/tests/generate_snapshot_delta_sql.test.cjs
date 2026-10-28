@@ -69,5 +69,5 @@ test('rebuild mode compiles the same source into disposable databases, never DEV
 });
 test('cannot map an arbitrary production database as a rebuild target',()=>{
  const c=fixtures();
- assert.throws(()=>compilePackage({...opt,'web-dest':'gestio'},c,manifest),/TARGET_NOT_DEV/);
+ assert.throws(()=>compilePackage({...opt,'web-dest':'gestio'},c,manifest),/TARGET_SCHEMA_MUST_BE_DEV_OR_ISOLATED_TEST/);
 });
