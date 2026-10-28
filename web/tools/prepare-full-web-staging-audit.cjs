@@ -99,6 +99,22 @@ for (const route of pending) {
     // Code is packaged, but this is NOT an E2E or activation approval.
     fail(all.includes(route.file) && fs.existsSync(path.join(root, 'web', route.file)),
       'Integrated GRUP route not packaged: ' + route.file);
+    const groupScript = read('web/js1619773569/mostrarDescompteGrup.min.js');
+    const groupPage = read('web/pagina_descompte_grup.php');
+    for (const source of [
+      'ajax/mostrar_pagina_descompte_grup.php',
+      'ajax/mosrar_cursos_descompte_grup.php',
+      'ajax/mostrar_formulari_dades_contacte.php',
+      'ajax/mostrar_formulari_inscripcions_grup.php',
+    ]) {
+      fail(all.includes(source) && groupScript.includes('/' + source),
+        'UC-118 GRUP AJAX dependency not packaged: ' + source);
+    }
+    fail(all.includes('css1619773569/descompte-grup.min.css') &&
+      groupPage.includes('/css1619773569/descompte-grup.min.css'),
+      'UC-118 GRUP CSS dependency missing from release');
+    fail(all.includes('regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/prep.php'),
+      'Dompdf font table dependency missing from release');
     const groupPost = read('web/ajax/enviaDades_DescompteGrup.php');
     const groupPhp = read('web/DescompteGrup.php');
     fail(groupPost.includes("!== 'POST'") && groupPost.includes('group_enrollment_csrf')
