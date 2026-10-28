@@ -47,6 +47,10 @@ $yes($r['selected_fund_lots'][0]['uuid_movement']===$lotA['uuid_movement'],'no f
 $yes($r['financial_effect_authorized']===false,'no money authorization');
 $yes($r['payer_consent_verified']===false,'no invented consent');
 $yes($r['owner_legal_review_confirmed']===false,'staff review still needed');
+$yes($r['receipt_owner_verified_at_capture']===true,'historic bank ownership only');
+$yes($r['current_bank_owner_reverified']===false,'no live bank revalidation assumed');
+$yes($r['payer_identity_authenticated']===false,'no authenticated customer without portal');
+$yes($r['settlement_ready']===false,'cannot route candidate to UC028/029');
 $yes(strlen($r['payer_slice_fingerprint'])===64,'per-payer fingerprint present');
 $yes($r['status']==='FAMILY_PAYER_SCOPE_PRIVATE_REVIEW_REQUIRED','never executable');
 $s=$p->preview($allocation,$b);
