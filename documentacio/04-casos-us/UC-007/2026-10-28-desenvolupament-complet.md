@@ -1,5 +1,7 @@
 # UC-007 · implementació completada i consolidada en candidata · 28/10/2026
 
+> **POSTMERGE VIGENT · 28/10/2026:** [DESENVOLUPAMENT COMPLET a main del recorregut intern F01–F07/AL16–AL18 DEV/TEST](2026-10-28-integracio-main.md), integrat per #1395 a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f` i verificat després de la fusió. **SUPERADA PARCIALMENT PER aquesta addenda** la fotografia anterior de candidata o main pendent. Es conserven els SHA, fragments, procedència i resultats següents; no s'han reexecutat proves en la integració. #444/#1376/#696 i els límits d'entorn/desplegament continuen vigents.
+
 ## Resultat i criteri de tancament
 
 **IMPLEMENTACIÓ COMPLETA EN LA CANDIDATA #1395** per al recorregut intern F01–F07 i l'entrada AL16–AL18 descrits aquí, en el destí DEV establert a AGENTS.md i amb fixtures TEST aïllades. Els cinc defectes de codi identificats a la primera auditoria estan corregits; també s'han completat l'entrada des de Consulta alumne, la disponibilitat documental històrica, el diagnòstic local i les dependències transitives examinades. No es declara complet el desenvolupament integral d'UC002, UC042, UC005, UC049 ni dels portals externs UC102/126.

@@ -1,5 +1,7 @@
 # EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02
 
+> **Execució posterior verificada:** #1395 fusionada a main `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`. [DESENVOLUPAMENT COMPLET del perímetre intern F01–F07/AL16–AL18 DEV/TEST](../../documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md). **SUPERADA PER aquest tancament** només la fotografia d'integració pendent; es conserven l'encàrrec històric, la procedència i els ajornaments, sense desplegament ni activació.
+
 > **SUPERADA PARCIALMENT PER [DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01](DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01.md)** la prohibició de merge i permanència en candidata d'aquest encàrrec: la responsable autoritza expressament integrar UC-007 quan el recorregut estigui complet. Cal comprovar el SHA resultant de main abans de certificar. Es conserva a continuació la fotografia anterior; les restriccions d'entorn i els ajornaments de proves continuen vigents.
 
 - **Data:** 28/10/2026 (Europe/Madrid).
