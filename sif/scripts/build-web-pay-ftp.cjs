@@ -43,6 +43,33 @@ for (const source of new Set(manifest.files.map(f=>f.source))) {
     }
 }
 write('inventory/runtime-variable-consumers.json',variables);
+const privateScriptFiles = manifest.files.filter(file =>
+    file.source.startsWith('sif/scripts/') && file.destination.startsWith('pay-dev/htdocs/scripts/'));
+const workerNames = new Set([
+    'process-redsys-callback-queue.php','run-document-worker.php','run-aeat-worker.php',
+    'recover-missing-pdf-jobs.php','sync-web-invoice-relations.php',
+    'run-payment-notifications.php','process-course-notification-outbox.php',
+]);
+const privateScriptInventory=privateScriptFiles.map(file=>{
+    const name=path.basename(file.source);
+    let kind='PRIVATE_OPERATION_REVIEW_REQUIRED';
+    if (workerNames.has(name)) kind='PRIVATE_WORKER_SCHEDULER_PENDING';
+    else if (/^(?:preflight-|inspect-|audit-|verify-|preview-|e2e-|test-)/.test(name))
+        kind='PRIVATE_DIAGNOSTIC_OPTIONAL_REVIEW_EFFECTS';
+    else if (/(?:\\.ps1|\\.sh|\\.cjs)$/.test(name) || /^local-test/.test(name))
+        kind='LOCAL_BUILD_OR_TEST_SUPPORT_ONLY';
+    else if (/^(?:process-|run-|recover-|reconcile-|queue-|review-|project-|publish-|sync-|import-|grant-|purge-)/.test(name))
+        kind='PRIVATE_OPERATION_NOT_AUTOMATICALLY_SCHEDULED';
+    return {source:file.source,destination:file.destination,sha256:file.sha256,classification:kind,
+        exposedUnderDocumentRoot:false,executedByBuilder:false,scheduleConfigured:false};
+});
+write('inventory/private-scripts.json',{
+    scope:'DECLARED_PRIVATE_SIF_SCRIPTS_ONLY_NO_AUTOMATIC_DISCOVERY',
+    count:privateScriptInventory.length,
+    schedulerConfigured:false,operatorActivationAuthorized:false,
+    mustNotExposeWorkersOverHttp:true,scripts:privateScriptInventory
+});
+
 write('inventory/migrations.json',manifest.files.filter(f=>f.source.startsWith('sif/database/migrations/')).sort((a,b)=>a.source.localeCompare(b.source)).map(f=>({file:path.basename(f.source),sha256:f.sha256,destination:f.destination,appliedOnHosting:null})));
 // Stage WEB SQL only as an OFFLINE review artifact; never under a WEB DocumentRoot.
 // Reconcile hashes against the independent read-only migration catalog and the
