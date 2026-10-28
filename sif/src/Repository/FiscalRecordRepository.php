@@ -57,6 +57,22 @@ final class FiscalRecordRepository
                 $row,
                 new \Prisma\Sif\Service\PayloadIdempotencyValidator()
             );
+            $terminal = $payload['subsanation_state']['latest_terminal'] ?? null;
+            if (($payload['record_type'] ?? null) === 'SUBSANACIO'
+                && ($payload['subsanation_state']['protocol_version'] ?? null)
+                    === \Prisma\Sif\Service\FiscalSubsanationAeatState::PROTOCOL_VERSION
+                && is_array($terminal) && ($terminal['status'] ?? null) === 'REJECTED'
+                && ($terminal['queue_status'] ?? null) === 'DEAD_LETTER') {
+                // A replay never manufactures a missing certificate. An exact
+                // new command is successful only with its atomic recovery proof.
+                $predecessor = $db->prepare('SELECT * FROM fiscal_queue WHERE ID = ?');
+                $predecessor->execute([$terminal['queue_id'] ?? null]);
+                $held = $predecessor->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($held)) {
+                    throw \Prisma\Sif\Exception\SifException::conflict('Correction terminal predecessor is unavailable');
+                }
+                (new FiscalQueueTerminalResolutionRepository())->assertForQueue($db, $held);
+            }
         }
 
         $record = $db->prepare(
@@ -167,10 +183,14 @@ final class FiscalRecordRepository
                     XML_HASH, GENERATOR_VERSION, CORRELATION_ID
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
             )->execute([$recordId, (int) $previousId, 'SUBSANACIO', $kind,
-                in_array($kind, ['RECHAZO_PREVIO', 'SUBSANACION_RECHAZADA'], true) ? 1 : 0,
-                $kind === 'SIN_REGISTRO_PREVIO' ? 1 : 0,
+                ($payload['previous_record']['estat_aeat'] ?? null) === 'REJECTED' ? 1 : 0,
+                isset($payload['aeat'])
+                    ? (($payload['aeat']['record']['RechazoPrevio'] ?? null) === 'X' ? 1 : 0)
+                    : ($kind === 'SIN_REGISTRO_PREVIO' ? 1 : 0),
                 isset($payload['aeat']) ? hash('sha256', (new \Prisma\Sif\Aeat\XmlCodec())->request($payload['aeat'])) : null,
-                'uc076-frozen-invoice-v1', $correlation]);
+                ($payload['subsanation_state']['protocol_version'] ?? null)
+                    === \Prisma\Sif\Service\FiscalSubsanationAeatState::PROTOCOL_VERSION
+                    ? 'uc031-aeat-state-v2' : 'uc076-frozen-invoice-v1', $correlation]);
         }
 
         $db->prepare('UPDATE fiscal_chain_state SET LAST_FISCAL_ORDER = ?, LAST_HASH = ? WHERE ID = 1')

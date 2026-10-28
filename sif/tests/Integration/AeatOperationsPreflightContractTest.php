@@ -76,14 +76,18 @@ final class AeatOperationsPreflightContractTest
     {
         $root = dirname(__DIR__, 2);
         $source = file_get_contents($root . '/src/Repository/FiscalQueueMetricsRepository.php');
-        if (!is_string($source)) {
-            Assert::fail('Cannot inspect fiscal queue metrics repository.');
+        $scheduler = file_get_contents($root . '/src/Repository/FiscalQueueSchedulingHead.php');
+        $worker = file_get_contents($root . '/src/Aeat/SerialWorker.php');
+        $claims = file_get_contents($root . '/src/Repository/FiscalQueueRepository.php');
+        if (!is_string($source) || !is_string($scheduler) || !is_string($worker) || !is_string($claims)) {
+            Assert::fail('Cannot inspect fiscal queue metrics and shared scheduling path.');
         }
 
         foreach ([
-            'SELECT ID, STATUS, ATTEMPTS, NEXT_RETRY_AT, LOCKED_AT',
-            "WHERE STATUS <> 'SENT'",
-            'ORDER BY ID LIMIT 1',
+            '$scheduler = new FiscalQueueSchedulingHead();',
+            '$terminal = $scheduler->terminalCounts($db);',
+            "if (\$terminal['total'] !== \$counts['DEAD_LETTER'])",
+            '$headRow = $scheduler->next($db);',
             "\$id = \$this->nonNegativeInteger(\$headRow['ID'] ?? null);",
             "\$attempts = \$this->nonNegativeInteger(\$headRow['ATTEMPTS'] ?? null);",
             "'queue_id' => \$id",
@@ -91,6 +95,8 @@ final class AeatOperationsPreflightContractTest
             "if (\$status === 'PROCESSING'",
             "\$headRow['LOCKED_AT'] === null || \$attempts < 1",
             "'head' => \$head",
+            "'resolved_terminal' => \$terminal['resolved']",
+            "'unresolved_dead_letter' => \$terminal['unresolved']",
             "'flow_control_hold' => \$this->hasFlowControlHold(\$db)",
             'SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1',
             'LOCKED_AT < DATE_SUB(NOW(), INTERVAL ? SECOND)',
@@ -98,8 +104,35 @@ final class AeatOperationsPreflightContractTest
         ] as $required) {
             Assert::stringContainsString($required, $source);
         }
-        if (preg_match('/\\b(?:INSERT|UPDATE|DELETE|DROP|ALTER)\\s+(?:INTO|FROM|TABLE|fiscal_queue)\\b/i', $source) === 1) {
-            Assert::fail('AEAT operational metrics must remain read-only.');
+        // The worker, locked claim and read-only metrics must use the same FIFO
+        // selector. Internal evidence reads need complete rows; only the safe
+        // projected fields above may leave the metrics repository.
+        Assert::stringContainsString('(new FiscalQueueSchedulingHead())->next($this->db)', $worker);
+        Assert::stringContainsString('(new FiscalQueueSchedulingHead())->next($db, true)', $claims);
+        foreach ([
+            'bool $forUpdate = false',
+            "FROM fiscal_queue WHERE STATUS <> 'SENT'",
+            ' AND ID > ?',
+            ' ORDER BY ID LIMIT 1',
+            "(\$forUpdate ? ' FOR UPDATE' : '')",
+            "(\$row['STATUS'] ?? null) !== 'DEAD_LETTER'",
+            '$certificates->verified($db, $row) === null',
+            'return $row;',
+            "\$after = (int) \$row['ID'];",
+        ] as $required) {
+            Assert::stringContainsString($required, $scheduler);
+        }
+        Assert::same(true, strpos($scheduler, '$certificates->verified($db, $row) === null')
+            < strpos($scheduler, "\$after = (int) \$row['ID'];"));
+        foreach ([$source, $scheduler] as $readOnlySource) {
+            if (preg_match('/\\b(?:INSERT|UPDATE|DELETE|REPLACE|DROP|ALTER|TRUNCATE)\\s+(?:INTO|FROM|TABLE|fiscal_queue)\\b/i', $readOnlySource) === 1) {
+                Assert::fail('AEAT operational metrics and scheduling helper must remain read-only.');
+            }
+            foreach (['->exec(', '->claimNext(', '->record(', '->append(', '->send('] as $forbidden) {
+                if (str_contains($readOnlySource, $forbidden)) {
+                    Assert::fail('Read-only queue projection must not invoke mutations or transport.');
+                }
+            }
         }
         if (str_contains($source, "LOCKED_AT < ?")
             || str_contains($source, "DateTimeImmutable('now')")) {
@@ -155,9 +188,30 @@ final class AeatOperationsPreflightContractTest
             'AEAT_FLOW_CONTROL_HOLD',
             "\$headStatus === 'DEAD_LETTER'",
             "\$metrics['flow_control_hold']",
+            "\$metrics['resolved_terminal']",
+            "\$metrics['unresolved_dead_letter']",
         ] as $required) {
             Assert::stringContainsString($required, $source);
         }
+
+        // A certified historical rejection does not clear global HOLD or a
+        // different unresolved head. Pure policy checks; no queue or DB access.
+        $metrics = [
+            'counts' => ['PENDING' => 1, 'PROCESSING' => 0, 'RETRY' => 0,
+                'REVIEW' => 0, 'SENT' => 0, 'DEAD_LETTER' => 1],
+            'resolved_terminal' => 1, 'unresolved_dead_letter' => 0,
+            'due' => 0, 'stale_locks' => 0, 'flow_control_hold' => true,
+            'head' => ['queue_id' => 2, 'status' => 'PENDING', 'attempts' => 0,
+                'next_retry_at' => null, 'locked_at' => null],
+        ];
+        $alerts = new AeatQueueOperationalAlerts();
+        Assert::same(['AEAT_FLOW_CONTROL_HOLD'], $alerts->evaluate($metrics, 3, 100, 3));
+        $metrics['counts']['PENDING'] = 0;
+        $metrics['counts']['DEAD_LETTER'] = 2;
+        $metrics['unresolved_dead_letter'] = 1;
+        $metrics['head']['status'] = 'DEAD_LETTER';
+        Assert::same(['AEAT_DEAD_LETTER_HEAD_BLOCKED', 'AEAT_FLOW_CONTROL_HOLD'],
+            $alerts->evaluate($metrics, 3, 100, 3));
     }
 
     public function testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi(): void
@@ -225,6 +279,11 @@ final class AeatOperationsPreflightContractTest
             'flow_control_hold' => false,
         ];
         $alerts = new AeatQueueOperationalAlerts();
+        Assert::same(['AEAT_HEAD_ATTEMPTS_EXHAUSTED'], $alerts->evaluate($snapshot, 1, 100, 3));
+        Assert::same([], $alerts->evaluate($snapshot, 1, 100, 4));
+        $snapshot['counts']['DEAD_LETTER'] = 1;
+        $snapshot['resolved_terminal'] = 1;
+        $snapshot['unresolved_dead_letter'] = 0;
         Assert::same(['AEAT_HEAD_ATTEMPTS_EXHAUSTED'], $alerts->evaluate($snapshot, 1, 100, 3));
         Assert::same([], $alerts->evaluate($snapshot, 1, 100, 4));
     }

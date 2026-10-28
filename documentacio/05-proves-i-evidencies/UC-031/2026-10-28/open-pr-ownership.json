@@ -1,0 +1,1396 @@
+{
+  "audited_at_utc": "2026-10-28 00:01:12 UTC",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "main_tree_sha": "60d4e64bfb154c302c0308201e93bf0f9b494949",
+  "method": "GitHub open PR search: total_count=192, incomplete_results=false; both pages; changed-file listing for all 192 PRs. No source repository mutation.",
+  "open_pr_count": 192,
+  "changed_file_lists_checked": 192,
+  "errors": [],
+  "paths": [
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "main_blob_sha": "4cc155d893780902b081787d28900b0aa2ea0300",
+      "open_prs": [
+        1316
+      ]
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-031.md",
+      "main_blob_sha": "58e94c482d957c6e1444e31004eafec9da2ba317",
+      "open_prs": []
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-031-subsanar-registre.md",
+      "main_blob_sha": "ae431c64064f25f2baa4f62cbd4f28d93d71dbb3",
+      "open_prs": []
+    },
+    {
+      "path": "documentacio/README.md",
+      "main_blob_sha": "9f653618d287e118c98d62b15bffb595c3bed1e2",
+      "open_prs": [
+        1338,
+        1337,
+        945,
+        1137,
+        1113,
+        859,
+        851
+      ]
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/README.md",
+      "main_blob_sha": "e6c2125c448e5aab615993f65f028baa593591f5",
+      "open_prs": [
+        1316
+      ]
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/12-tancament-implementacio-main-2026-10-26.md",
+      "main_blob_sha": "a3031a2ec5bb192441b6f6caa59e0472cfd3c243",
+      "open_prs": []
+    }
+  ],
+  "owners": [
+    {
+      "n": 1316,
+      "t": "feat(UC-074/075/076): correccions fiscals aprovades i consumidors amb recuperació",
+      "count": 264,
+      "matches": [
+        "documentacio/04-casos-us/UC-076/README.md",
+        "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md"
+      ],
+      "state": "open",
+      "draft": true,
+      "head_sha": "8e888c791caeab0a881b5202a217b3f07411905b",
+      "base_sha": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+      "branch": "feat/uc074-fiscal-record-approval-boundary-20261024",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1316"
+    },
+    {
+      "n": 1338,
+      "t": "fix: regressions de SIF, CLI i proves (176 fallades resoltes)",
+      "count": 172,
+      "matches": [
+        "documentacio/README.md"
+      ],
+      "state": "open",
+      "draft": true,
+      "head_sha": "a420989fe463aaf21115ee7e48ef64138edf2889",
+      "base_sha": "7dda753456ca73db6a1325c0f7aeda84f31ec87e",
+      "branch": "fix/remaining-suite-review-20261026",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1338"
+    },
+    {
+      "n": 1337,
+      "t": "fix: corregeix regressions de les UC implementades (119 fallades resoltes)",
+      "count": 29,
+      "matches": [
+        "documentacio/README.md"
+      ],
+      "state": "open",
+      "draft": true,
+      "head_sha": "7dda753456ca73db6a1325c0f7aeda84f31ec87e",
+      "base_sha": "75b89d23d81886e301f5793a71d0bd14c64bf62f",
+      "branch": "fix/implemented-uc-regressions-20261026",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1337"
+    },
+    {
+      "n": 945,
+      "t": "fix(UC-128): fase mínima fiscal, recuperació PAY i presència Unicode",
+      "count": 1500,
+      "matches": [
+        "documentacio/README.md"
+      ],
+      "state": "open",
+      "draft": true,
+      "head_sha": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+      "base_sha": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+      "branch": "audit/uc-128-postal-boundary-20261016",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/945"
+    },
+    {
+      "n": 1137,
+      "t": "docs/test(UC-020d): revalidar fitxa i 13 UML sobre main, rutes i recuperació",
+      "count": 6,
+      "matches": [
+        "documentacio/README.md"
+      ],
+      "state": "open",
+      "draft": true,
+      "head_sha": "7dc7532be3c801336c48c328ef047cc01aff2892",
+      "base_sha": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+      "branch": "docs/uc020d-uml-reauditoria-20261018",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1137"
+    },
+    {
+      "n": 1113,
+      "t": "integration(UC-117/020cd): GIFT + promocions atòmiques i manifest PAY complet",
+      "count": 287,
+      "matches": [
+        "documentacio/README.md"
+      ],
+      "state": "open",
+      "draft": true,
+      "head_sha": "994d37be3e651a6b43b63577878f6a241875cfcc",
+      "base_sha": "74d5f2ea64072ec1107b63f2e8102d63ad8cd1dc",
+      "branch": "integration/uc117-uc020cd-main-74d5-20261017",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1113"
+    },
+    {
+      "n": 859,
+      "t": "docs(P1): consolidació inicial UC-017/018 i correcció de dispersió documental",
+      "count": 3,
+      "matches": [
+        "documentacio/README.md"
+      ],
+      "state": "open",
+      "draft": false,
+      "head_sha": "5cec76b1c3f47d84cee51096d5b63077aa62437d",
+      "base_sha": "ecd3690a8d24122ab54eed01e4272c8c55175453",
+      "branch": "docs/p1-consolidacio-uc017-uc018-2026-10-14",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/859"
+    },
+    {
+      "n": 851,
+      "t": "docs: índex de documentació alineat amb rutes reals, sense renames",
+      "count": 1,
+      "matches": [
+        "documentacio/README.md"
+      ],
+      "state": "open",
+      "draft": false,
+      "head_sha": "b0416d667a2897ed71989fca63b09d49f159948f",
+      "base_sha": "9a7c4d92216b71828be886036024b0cd99f533f2",
+      "branch": "docs/index-documentacio-rutes-reals-20261014",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/851"
+    }
+  ],
+  "all_prs": [
+    {
+      "n": 1295,
+      "t": "UC-090: descompte prepagament i postcobrament — consolidació parcial (DRAFT / NO-GO)",
+      "count": 307,
+      "matches": []
+    },
+    {
+      "n": 1372,
+      "t": "UC-016 · DESENVOLUPAMENT COMPLET EN CANDIDATA — WEB/PAY/SIF (DRAFT · QA ajornada)",
+      "count": 92,
+      "matches": []
+    },
+    {
+      "n": 1370,
+      "t": "UC-118 — reconciliació amb main pendent; manifest i runner publicats, validació ajornada",
+      "count": 367,
+      "matches": []
+    },
+    {
+      "n": 1365,
+      "t": "fix(UC-118): consentiment GET→POST preservat fins al COMMIT UC091",
+      "count": 16,
+      "matches": []
+    },
+    {
+      "n": 1366,
+      "t": "integration(UC-118/091): preservar consentiment WEB i enduriment SIF en un únic candidat",
+      "count": 17,
+      "matches": []
+    },
+    {
+      "n": 1379,
+      "t": "integration(UC016): reconciliar productor WEB UC118/091 amb candidata #1372",
+      "count": 138,
+      "matches": []
+    },
+    {
+      "n": 1296,
+      "t": "fix(UC005/074): font revisada sota lock, snapshot i composició main159",
+      "count": 51,
+      "matches": []
+    },
+    {
+      "n": 1099,
+      "t": "integration(UC-016): consolidació selectiva GRUP/PACK, ledger i F-01 defensiu (NO-GO)",
+      "count": 347,
+      "matches": []
+    },
+    {
+      "n": 1328,
+      "t": "DRAFT UC-118/UC-091: signed WEB group offer → atomic commercial journal",
+      "count": 92,
+      "matches": []
+    },
+    {
+      "n": 1363,
+      "t": "feat/fix(UC-080): auditar denegacions sense factura, HMAC i custòdia fail-closed",
+      "count": 47,
+      "matches": []
+    },
+    {
+      "n": 1367,
+      "t": "fix(UC-016/015): validar canal legacy abans de UC-130 (DRAFT)",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 936,
+      "t": "fix(UC-001): client documental IPv6 TEST i límit cURL sense recuperar legacy",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 1291,
+      "t": "audit/test/docs(UC-091): trams GRUP, gate sense efectes i pendents als owners",
+      "count": 52,
+      "matches": []
+    },
+    {
+      "n": 1350,
+      "t": "integration(UC-016): resoldre conflictes amb main sense pèrdua de proves ni release",
+      "count": 287,
+      "matches": []
+    },
+    {
+      "n": 1333,
+      "t": "fix(UC005): formulari seleccionat i recuperació amb guards de main159",
+      "count": 97,
+      "matches": []
+    },
+    {
+      "n": 1322,
+      "t": "fix(UC005): composició main159, PDF únic i evidència de 43 runners locals",
+      "count": 163,
+      "matches": []
+    },
+    {
+      "n": 1352,
+      "t": "fix(UC-016): portar guards fiscals a main preservant protocol de receptor per pagament",
+      "count": 8,
+      "matches": []
+    },
+    {
+      "n": 880,
+      "t": "fix(UC005): data original, línies fiscals i auditoria CLI preservades",
+      "count": 34,
+      "matches": []
+    },
+    {
+      "n": 1347,
+      "t": "docs(UC-009): revalidació postmerge i clausura estàtica PAY (NO-GO)",
+      "count": 1,
+      "matches": []
+    },
+    {
+      "n": 1334,
+      "t": "integration(UC-016): reunir guards SIF i release PAY amb hashes verificats (DRAFT)",
+      "count": 42,
+      "matches": []
+    },
+    {
+      "n": 1316,
+      "t": "feat(UC-074/075/076): correccions fiscals aprovades i consumidors amb recuperació",
+      "count": 264,
+      "matches": [
+        "documentacio/04-casos-us/UC-076/README.md",
+        "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md"
+      ]
+    },
+    {
+      "n": 1338,
+      "t": "fix: regressions de SIF, CLI i proves (176 fallades resoltes)",
+      "count": 172,
+      "matches": [
+        "documentacio/README.md"
+      ]
+    },
+    {
+      "n": 1324,
+      "t": "fix(UC-130): impedir handoff econòmic des de REVIEW",
+      "count": 16,
+      "matches": []
+    },
+    {
+      "n": 1339,
+      "t": "integration(UC-016): proposta sense pèrdues sobre main, PAY/GRUP i guards (DRAFT)",
+      "count": 293,
+      "matches": []
+    },
+    {
+      "n": 1218,
+      "t": "integration(UC-002): #903/#1167/#1214/#1231 i UC-023 #1235, DRAFT",
+      "count": 265,
+      "matches": []
+    },
+    {
+      "n": 922,
+      "t": "fix/docs(UC-077): visibilitat dels conflictes d'integritat AEAT i auditoria canònica",
+      "count": 14,
+      "matches": []
+    },
+    {
+      "n": 1337,
+      "t": "fix: corregeix regressions de les UC implementades (119 fallades resoltes)",
+      "count": 29,
+      "matches": [
+        "documentacio/README.md"
+      ]
+    },
+    {
+      "n": 1335,
+      "t": "test(UC-008): corregir literals del contracte de sessió de #1176",
+      "count": 2,
+      "matches": []
+    },
+    {
+      "n": 1312,
+      "t": "testdocs(UC-016): reconciliar regressions GRUP IDPAG, fraccions i projecció WEB",
+      "count": 20,
+      "matches": []
+    },
+    {
+      "n": 1330,
+      "t": "build(release): reconciliar 11 fonts main i manifest PAY sense pèrdues (DRAFT)",
+      "count": 12,
+      "matches": []
+    },
+    {
+      "n": 976,
+      "t": "integration(UC-016): unificar GRUP #862/#882, #872, #899, #964 i #858",
+      "count": 179,
+      "matches": []
+    },
+    {
+      "n": 1287,
+      "t": "fix(UC-118): mínim GRUP server-side i auditoria de la gestió pre-TPV",
+      "count": 24,
+      "matches": []
+    },
+    {
+      "n": 1327,
+      "t": "test(UC-054): regressió del rellotge i auditoria nativa de #1297 (NO-GO)",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 1326,
+      "t": "fix(release): actualitzar el preparador FTP WEB/PAY al codi vigent",
+      "count": 13,
+      "matches": []
+    },
+    {
+      "n": 1294,
+      "t": "docs(UC-058): auditoria postintegració main i pendents del circuit conjunt",
+      "count": 1,
+      "matches": []
+    },
+    {
+      "n": 973,
+      "t": "feat(UC-020b): expedient, preflight i protecció fiscal (PARCIAL)",
+      "count": 204,
+      "matches": []
+    },
+    {
+      "n": 1301,
+      "t": "docs(UC-118/UC-130): aprovar previsualització de preus i definir grups Intranet",
+      "count": 37,
+      "matches": []
+    },
+    {
+      "n": 1313,
+      "t": "feat(UC-074): productor NO_FISCAL_EFFECT amb prova de font obligatòria (DRAFT/NO-GO)",
+      "count": 15,
+      "matches": []
+    },
+    {
+      "n": 908,
+      "t": "audit(UC-072): parser estricte d'inscripció i dossier del recorregut canònic (NO-GO)",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 1292,
+      "t": "audit/test(UC-020/020a-d): consolidació selectiva, paritat AP i gates de codi",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 1306,
+      "t": "integration(UC-020): WEB AP/Jornada i 12 SIF PDO/ledger de #1162 sobre main",
+      "count": 39,
+      "matches": []
+    },
+    {
+      "n": 963,
+      "t": "fix(UC-020): fallback automàtic Alumne PrisMa després de denegació",
+      "count": 15,
+      "matches": []
+    },
+    {
+      "n": 1162,
+      "t": "fix/test/docs(UC-020): AP SIF i persistència comercial fail-closed",
+      "count": 52,
+      "matches": []
+    },
+    {
+      "n": 1302,
+      "t": "testdocs(UC-016): IDPAG conjunt, fraccions i ledger postcommit (20 proves pures)",
+      "count": 7,
+      "matches": []
+    },
+    {
+      "n": 1310,
+      "t": "feat(UC-130): política pura de previsualització i auditoria d'Intranet (parcial)",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1156,
+      "t": "fix/test/docs(UC-020): historial AP/Jornada fail-closed i auditoria selectiva",
+      "count": 7,
+      "matches": []
+    },
+    {
+      "n": 1303,
+      "t": "Integració selectiva dels canvis originals (WEB / INTRANET / portals)",
+      "count": 30,
+      "matches": []
+    },
+    {
+      "n": 1286,
+      "t": "fix/test/docs(UC-015): verificació d'evidència PACK en cèntims exactes",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1298,
+      "t": "integration(UC-015): consolidar PACK íntegre d'un sol receptor fiscal",
+      "count": 25,
+      "matches": []
+    },
+    {
+      "n": 930,
+      "t": "feat(UC-044): consulta i manteniment auditat del pont WEB amb recuperació",
+      "count": 38,
+      "matches": []
+    },
+    {
+      "n": 1290,
+      "t": "audit/test/docs(UC-016): contrast canònic GRUP, propietaris i evidència de no-GO",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1143,
+      "t": "fix(UC-004): consolidar marcadors legacy, IDs i claims d'inscripcions",
+      "count": 27,
+      "matches": []
+    },
+    {
+      "n": 1176,
+      "t": "integration(UC-008/081): composició selectiva de #1159 #864 #920 #1023 (DRAFT / NO-GO)",
+      "count": 83,
+      "matches": []
+    },
+    {
+      "n": 1285,
+      "t": "docs(UC-023): PlantUML versionat i registre de render pendent, sense Redsys ni PROD",
+      "count": 14,
+      "matches": []
+    },
+    {
+      "n": 1235,
+      "t": "integration(UC-023): unir #929 + #1228 i manifest PAY, sense activar cobraments",
+      "count": 84,
+      "matches": []
+    },
+    {
+      "n": 1261,
+      "t": "integration(UC-002/058): avís de rebut manual confirmat separat d'SAVE_SEND",
+      "count": 13,
+      "matches": []
+    },
+    {
+      "n": 1243,
+      "t": "integration(UC-002): nucli compartit amb opt-in OFF, revisió abans de main",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1167,
+      "t": "fix(UC-002): interceptar save/save-send del modal antic abans dels GET legacy",
+      "count": 37,
+      "matches": []
+    },
+    {
+      "n": 903,
+      "t": "feat/fix(UC-002): cobrament manual, repartiment i projecció WEB postcommit (DRAFT)",
+      "count": 226,
+      "matches": []
+    },
+    {
+      "n": 1238,
+      "t": "integration(UC-023): revisió bancària humana auditada → F1/CHARGE atòmics, mantenint 503 (NO-GO)",
+      "count": 27,
+      "matches": []
+    },
+    {
+      "n": 1234,
+      "t": "docs(decisió): Passar pagaments TPV/BBVA/Caixa, referència guiada i receptor fiscal d'entitat",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1236,
+      "t": "feat(UC-023): Passar pagaments staged i registre auditable de verificació humana (NO-GO)",
+      "count": 10,
+      "matches": []
+    },
+    {
+      "n": 1228,
+      "t": "feat(UC-023): emissor F1+CHARGE atòmic i ingesta d'evidència externa signada (STACKED/NO-GO)",
+      "count": 13,
+      "matches": []
+    },
+    {
+      "n": 929,
+      "t": "feat/fix(UC-023): ruta manual dedicada, identitat immutable i traça de fraccions",
+      "count": 69,
+      "matches": []
+    },
+    {
+      "n": 1169,
+      "t": "test/docs(UC-047): regressió ampliada lector WEB · 18 PASS, NO-GO entorn",
+      "count": 51,
+      "matches": []
+    },
+    {
+      "n": 1006,
+      "t": "integration(UC-015): PACK fraccions, confirmació per IDPAG i retorn PAY–SIF segur (DRAFT)",
+      "count": 92,
+      "matches": []
+    },
+    {
+      "n": 856,
+      "t": "fix(F-01): consentiment fiscal immutable PACK multi-receptor i fail-closed PAY/GRUP (DRAFT)",
+      "count": 75,
+      "matches": []
+    },
+    {
+      "n": 1227,
+      "t": "integration(UC-047): codi #946 + bootstrap i manifest #976, sense GO",
+      "count": 100,
+      "matches": []
+    },
+    {
+      "n": 1021,
+      "t": "test/docs/ci(UC-053): regressió dels recomptes corregits a #918 (NO-GO)",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1193,
+      "t": "fix(UC-081/#819): preflight read-only d'identitats abans del sync canònic",
+      "count": 9,
+      "matches": []
+    },
+    {
+      "n": 918,
+      "t": "feat/test/docs(UC-053): investigació i resolució auditada d’items UC-082",
+      "count": 48,
+      "matches": []
+    },
+    {
+      "n": 1027,
+      "t": "test/tool/docs(UC-082): porta estàtica de candidat sense duplicar fronts (NO-GO)",
+      "count": 19,
+      "matches": []
+    },
+    {
+      "n": 916,
+      "t": "feat(UC-025/025a): circuit diagnòstic TPV, custòdia i consulta IDPAG autoritzada",
+      "count": 93,
+      "matches": []
+    },
+    {
+      "n": 992,
+      "t": "feat(UC-082): lots recuperables, consulta i retorn UC-053 compatible (NO-GO global)",
+      "count": 50,
+      "matches": []
+    },
+    {
+      "n": 1130,
+      "t": "integration(Intranet #1120): portar fonts originals de Consulta alumne als camins canònics (DRAFT NO-GO)",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 926,
+      "t": "audit(UC-082): identitat offline del lot i dossier canònic sense duplicar UC-053 (NO-GO)",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 1223,
+      "t": "fix/test(UC-023): validació fail-closed de selectors CLI i traça de consolidació",
+      "count": 6,
+      "matches": []
+    },
+    {
+      "n": 1022,
+      "t": "test/docs(UC-023): diagnòstic immutable del workspace i revalidació main",
+      "count": 9,
+      "matches": []
+    },
+    {
+      "n": 1220,
+      "t": "test/docs(UC-058): gate offline de propietat de consumidors sense duplicar fronts",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 1020,
+      "t": "feat/test/docs(UC-058): inspecció privada read-only de notificacions sense duplicar workers",
+      "count": 16,
+      "matches": []
+    },
+    {
+      "n": 969,
+      "t": "feat(UC-058): consolidar CURS, lot preclaim, rebut històric i dry-run",
+      "count": 30,
+      "matches": []
+    },
+    {
+      "n": 1145,
+      "t": "test/docs(UC-023): regressió de cobertura fiscal i reconciliació independent",
+      "count": 30,
+      "matches": []
+    },
+    {
+      "n": 1214,
+      "t": "test/docs(UC-002): matriu SHA de procedència i reauditoria main sense solapaments",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 920,
+      "t": "fix(UC-081): replay coherent, criteris idempotents i journal AEAT",
+      "count": 13,
+      "matches": []
+    },
+    {
+      "n": 1196,
+      "t": "test/docs(UC-111): gate temporal de cutover i traçabilitat de l'auditoria (NO-GO)",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 945,
+      "t": "fix(UC-128): fase mínima fiscal, recuperació PAY i presència Unicode",
+      "count": 1500,
+      "matches": [
+        "documentacio/README.md"
+      ]
+    },
+    {
+      "n": 1083,
+      "t": "integration(UC-069): unir gates centrals #1067 a cadena fiscal #1073 (DRAFT)",
+      "count": 20,
+      "matches": []
+    },
+    {
+      "n": 1096,
+      "t": "fix/test/docs(UC-112): congelació i reús CURS atòmics i fail-closed",
+      "count": 49,
+      "matches": []
+    },
+    {
+      "n": 932,
+      "t": "test/docs(UC-088): consolidar contracte multiconcepte i límits multireceptor (NO-GO)",
+      "count": 11,
+      "matches": []
+    },
+    {
+      "n": 1052,
+      "t": "integration(UC-020d): consolidar codis promocionals sobre main, preu i inscripció atòmics",
+      "count": 143,
+      "matches": []
+    },
+    {
+      "n": 1187,
+      "t": "fix/audit(UC-101): frontera Host PAY a checkout, API natives i preflight (NO-GO)",
+      "count": 21,
+      "matches": []
+    },
+    {
+      "n": 864,
+      "t": "UC-008: consolidar errors del panell, regressions i estat auditat",
+      "count": 6,
+      "matches": []
+    },
+    {
+      "n": 1182,
+      "t": "test/docs(UC-128): governança selectiva de #945 i reauditoria independent sobre main",
+      "count": 13,
+      "matches": []
+    },
+    {
+      "n": 1191,
+      "t": "test/docs(UC-014): render PlantUML 15 UML i gates offline sense Redsys",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1186,
+      "t": "docs(audit UC-112): main/candidates i cobertura bancària AP intercanal (DRAFT)",
+      "count": 1,
+      "matches": []
+    },
+    {
+      "n": 1185,
+      "t": "test/docs(UC-002): no comptar el JS de codi-drive com a asset canònic",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 1016,
+      "t": "test/docs(UC-002): prova del workspace canònic i auditoria main sense solapaments",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1060,
+      "t": "UC-019: prova immutable d'oferta denegada i auditoria postmerge (NO-GO)",
+      "count": 40,
+      "matches": []
+    },
+    {
+      "n": 1180,
+      "t": "test/docs(UC-002): verificar barreres 503 i reauditar main sense duplicar fronts",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 1098,
+      "t": "integration(UC-116): composició selectiva WEB–SIF–Secretaria amb barreres NO-GO",
+      "count": 140,
+      "matches": []
+    },
+    {
+      "n": 1161,
+      "t": "fix/test/docs(UC-015): error 503 si falta clau gp2/V1 a PAY (DRAFT)",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 1078,
+      "t": "fix/docs(UC-016): escapar el formulari GRUP i reauditar la ruta canònica",
+      "count": 15,
+      "matches": []
+    },
+    {
+      "n": 1154,
+      "t": "fix/test/docs(UC-015): import de rebut PACK exacte al fallback legacy (DRAFT)",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1138,
+      "t": "fix/test/docs(UC-015): alta PACK exacta, RID/RH1 segur i recuperació COMMIT (DRAFT)",
+      "count": 16,
+      "matches": []
+    },
+    {
+      "n": 1159,
+      "t": "fix(UC-008): exigir bridge, revisió i frescor a les evidències PRE (NO-GO)",
+      "count": 14,
+      "matches": []
+    },
+    {
+      "n": 1163,
+      "t": "fix/test/docs(UC-016): pagador declarat i selector document segur a la vista GRUP",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 924,
+      "t": "fix(UC-054): alertar REVIEW en preflight i consolidar cua fiscal (NO-GO)",
+      "count": 20,
+      "matches": []
+    },
+    {
+      "n": 944,
+      "t": "feat(UC-069): receptor explícit V2, confirmació i evidència coordinades",
+      "count": 98,
+      "matches": []
+    },
+    {
+      "n": 1114,
+      "t": "feat(UC-116): consulta de descomptes per Gestió/Facturació i històric en validació",
+      "count": 13,
+      "matches": []
+    },
+    {
+      "n": 872,
+      "t": "fix(UC-016): precisió fiscal GRUP i consolidació auditada sense solapaments",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 1137,
+      "t": "docs/test(UC-020d): revalidar fitxa i 13 UML sobre main, rutes i recuperació",
+      "count": 6,
+      "matches": [
+        "documentacio/README.md"
+      ]
+    },
+    {
+      "n": 1158,
+      "t": "testdocs(UC-051): reauditoria postmerge i 25 proves PHP byte-exactes",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 975,
+      "t": "fix(UC-009): distingir SENT d'acceptació AEAT al panell inactiu",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1061,
+      "t": "feat(UC-111): saldo del titular Moodle verificat via WEB→PAY (OFF / NO-GO)",
+      "count": 14,
+      "matches": []
+    },
+    {
+      "n": 1141,
+      "t": "fix/test/docs(UC-106): guards DocumentRoot privats del portal i Secretaria",
+      "count": 21,
+      "matches": []
+    },
+    {
+      "n": 1026,
+      "t": "fix/audit(UC-009): coherència terminal AEAT + revisió canònica sense solapar fronts",
+      "count": 13,
+      "matches": []
+    },
+    {
+      "n": 878,
+      "t": "fix(UC-111): quarantena de pujada pública rebasada sobre main (sense cutover)",
+      "count": 6,
+      "matches": []
+    },
+    {
+      "n": 1015,
+      "t": "fix(UC-001/007): denegar lectures legacy amb false silenciós de MySQLi",
+      "count": 15,
+      "matches": []
+    },
+    {
+      "n": 1140,
+      "t": "fix/docs(UC-111): redacció del preflight i auditoria canònica sense cutover",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 927,
+      "t": "feat(UC-086): traça causal, consulta i connectors Redsys/canvi de curs",
+      "count": 60,
+      "matches": []
+    },
+    {
+      "n": 1128,
+      "t": "PAUSADA — UC-117/REGALA GIFT + preview mixt (DRAFT · NO MERGE)",
+      "count": 69,
+      "matches": []
+    },
+    {
+      "n": 1115,
+      "t": "integration(UC-117/020cd): consolidar #1092 + #1097 sobre main i manifest additiu",
+      "count": 129,
+      "matches": []
+    },
+    {
+      "n": 1113,
+      "t": "integration(UC-117/020cd): GIFT + promocions atòmiques i manifest PAY complet",
+      "count": 287,
+      "matches": [
+        "documentacio/README.md"
+      ]
+    },
+    {
+      "n": 1108,
+      "t": "docs(test)(UC-069): auditoria creuada main/candidates, SHA i proves delimitades",
+      "count": 2,
+      "matches": []
+    },
+    {
+      "n": 1073,
+      "t": "integration(UC-069): cadena UC004-V2 HMAC → consentiment → evidència atòmica (gates 503 OFF)",
+      "count": 63,
+      "matches": []
+    },
+    {
+      "n": 1089,
+      "t": "test/docs(UC-020c): paritat WEB→SIF dels codis d'import i preu fix",
+      "count": 11,
+      "matches": []
+    },
+    {
+      "n": 978,
+      "t": "feat(UC-020c): snapshot temporal immutable WEB → PAY/SIF amb proves i gates tancats",
+      "count": 82,
+      "matches": []
+    },
+    {
+      "n": 1000,
+      "t": "fix/test/docs(UC-020a): forçar validació CJ al POST amb pricing OFF (sobre #990)",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 1092,
+      "t": "integration(UC-117): GIFT + preview personal sobre main amb overlay PAY additiu",
+      "count": 53,
+      "matches": []
+    },
+    {
+      "n": 1049,
+      "t": "feat(UC-116): vincle WEB-SIF segur i projecció comercial recuperable",
+      "count": 21,
+      "matches": []
+    },
+    {
+      "n": 972,
+      "t": "feat(UC-116): API privada, revisió manual i purga recuperable",
+      "count": 20,
+      "matches": []
+    },
+    {
+      "n": 1029,
+      "t": "UC-116: inspecció read-only i traça de recuperació documental",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 1067,
+      "t": "integration(UC-069): UC004-V2 HMAC + receptor fiscal i evidència atòmica (NO-GO)",
+      "count": 100,
+      "matches": []
+    },
+    {
+      "n": 1086,
+      "t": "feat(UC-116): recuperació V2 auditada i barrera de release PAY",
+      "count": 17,
+      "matches": []
+    },
+    {
+      "n": 1075,
+      "t": "feat(UC-116): acceptació WEB, Secretaria i notificacions privades recuperables",
+      "count": 39,
+      "matches": []
+    },
+    {
+      "n": 1051,
+      "t": "fix/test/docs(UC-016): GRUP SIF-only, callback exacte i billing segur",
+      "count": 17,
+      "matches": []
+    },
+    {
+      "n": 837,
+      "t": "[APARCAT · NO-GO] UC-017/018 REGAL — compra, bescanvi i traçabilitat",
+      "count": 12,
+      "matches": []
+    },
+    {
+      "n": 950,
+      "t": "fix(UC-116): contenció de pujada pública i auditoria traçable (NO-GO)",
+      "count": 6,
+      "matches": []
+    },
+    {
+      "n": 1090,
+      "t": "test(UC-116): barrera de cutover WEB/INTRANET sense solapar PR propietàries",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 943,
+      "t": "test/audit(UC-117): regressions executables, cicle real i dependències",
+      "count": 48,
+      "matches": []
+    },
+    {
+      "n": 999,
+      "t": "fix/feat(UC-001): lector històric i retirada dels mètodes fiscals antics",
+      "count": 47,
+      "matches": []
+    },
+    {
+      "n": 967,
+      "t": "fix(UC-020d): revalidar titular i preu sota lock abans de CLAIM",
+      "count": 26,
+      "matches": []
+    },
+    {
+      "n": 1072,
+      "t": "integration(UC-069): receptor HTTP SIF UC004-V2 i controls JSON/HMAC de #944",
+      "count": 9,
+      "matches": []
+    },
+    {
+      "n": 1010,
+      "t": "audit(UC-112): revalidar main postmerge i fixar contractes de recuperació PAY",
+      "count": 11,
+      "matches": []
+    },
+    {
+      "n": 1074,
+      "t": "feat(UC-116): barrera d'acceptació d'oferta després de denegació",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 1070,
+      "t": "[SUPERADA PER #1067 · NO FUSIONAR] integration(UC-069): guard central UC004 sense F-03",
+      "count": 6,
+      "matches": []
+    },
+    {
+      "n": 1069,
+      "t": "DRAFT/BLOQUEJADA(UC-069): gate de cutover INTRANET després de #1067; no fusionar ara",
+      "count": 14,
+      "matches": []
+    },
+    {
+      "n": 1066,
+      "t": "feat(UC-116): acceptació segura d'oferta documental al portal Moodle",
+      "count": 14,
+      "matches": []
+    },
+    {
+      "n": 1062,
+      "t": "feat(UC-116): pantalla i API de Secretaria per revisar justificants privats",
+      "count": 9,
+      "matches": []
+    },
+    {
+      "n": 956,
+      "t": "audit(UC-020d): diagnòstic read-only de claims i traça sense competir amb #957",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 1017,
+      "t": "fix(UC-016): revalidar assignacions SIF abans de correu GRUP, sense segon compositor (DRAFT)",
+      "count": 13,
+      "matches": []
+    },
+    {
+      "n": 1035,
+      "t": "feat(UC-116): proveïment privat de justificant vinculat a matrícula UC-107 V2",
+      "count": 7,
+      "matches": []
+    },
+    {
+      "n": 970,
+      "t": "feat(UC-111): preparar consulta promocional intranet amb frontera canònica (NO-GO)",
+      "count": 10,
+      "matches": []
+    },
+    {
+      "n": 1023,
+      "t": "audit(UC-081): preflight de menú Intranet read-only, procedència i proves (NO-GO)",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 1009,
+      "t": "test/docs(UC-020a): executar preview real CJ→AP sense DB/SOAP extern",
+      "count": 2,
+      "matches": []
+    },
+    {
+      "n": 974,
+      "t": "test/docs(UC-020a): contracte SOAP executat i dossier auditat (sobre #963)",
+      "count": 2,
+      "matches": []
+    },
+    {
+      "n": 1005,
+      "t": "feat(migració): inventari i reconstrucció verificable del snapshot en prova",
+      "count": 8,
+      "matches": []
+    },
+    {
+      "n": 958,
+      "t": "feat(UC-116): custòdia privada i estat READY idempotent (lot 2, NO-GO)",
+      "count": 11,
+      "matches": []
+    },
+    {
+      "n": 995,
+      "t": "feat(UC-009): consolidar accés preparat, configuració AEAT i controls de release",
+      "count": 22,
+      "matches": []
+    },
+    {
+      "n": 997,
+      "t": "fix/test/docs(UC-053): recompte durable del pont WEB i cobertura pendent",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 980,
+      "t": "fix/test/docs(UC-053): tipus RECTIFICATIVA al diagnòstic offline 4 BD (NO-GO)",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 979,
+      "t": "test(UC-009): recuperar prova de release gate al runner principal",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 858,
+      "t": "docs(UC-016): regla de factura única SUPERADA i antecedent conservat",
+      "count": 1,
+      "matches": []
+    },
+    {
+      "n": 964,
+      "t": "fix(UC-016): cURL, cèntims i coherència de saldo GRUP abans de Redsys",
+      "count": 7,
+      "matches": []
+    },
+    {
+      "n": 899,
+      "t": "fix(P1 PACK/GRUP): reconciliar pagador precharge amb main actual",
+      "count": 11,
+      "matches": []
+    },
+    {
+      "n": 882,
+      "t": "fix(P1 GRUP): outbox atòmic de rebut i validació prèvia del destinatari",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 874,
+      "t": "[UC-014] Validació estricta del client PAY i consolidació d'auditoria amb proves offline",
+      "count": 6,
+      "matches": []
+    },
+    {
+      "n": 948,
+      "t": "[APARCADA] fix(UC-088): reserva IDPAG persistent a l'alta WEB de dues inscripcions",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 941,
+      "t": "docs(UC-116): revalidació parcial de custòdia i riscos sobre main",
+      "count": 1,
+      "matches": []
+    },
+    {
+      "n": 940,
+      "t": "docs(UC-020/020a-d): tall estàtic verificat, barrera P05 i dependències",
+      "count": 1,
+      "matches": []
+    },
+    {
+      "n": 879,
+      "t": "fix(UC-001): tancar la via genèrica de rectificació i consolidar auditoria",
+      "count": 6,
+      "matches": []
+    },
+    {
+      "n": 934,
+      "t": "test/docs(UC-017): auditoria main del regal i contracte estàtic sense duplicar fronts",
+      "count": 2,
+      "matches": []
+    },
+    {
+      "n": 925,
+      "t": "fix/docs(UC-061): límit de venciment i auditoria del portal pendent (NO-GO)",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 911,
+      "t": "fix(UC-024): import exacte en registre i reconciliació de rebuts; auditoria NO-GO",
+      "count": 7,
+      "matches": []
+    },
+    {
+      "n": 912,
+      "t": "test/docs(UC-096): auditoria canònica i regressió fail-closed sense cutover",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 910,
+      "t": "fix(UC-108): impedir reintents cecs del POST de tastets",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 907,
+      "t": "[UC-019] Promoure lector d'inscripcions WEB fail-closed (sense cutover)",
+      "count": 3,
+      "matches": []
+    },
+    {
+      "n": 869,
+      "t": "[UC-108] Consolidar confirmació segura i recuperació, sense habilitar altes",
+      "count": 11,
+      "matches": []
+    },
+    {
+      "n": 906,
+      "t": "fix(UC-019): reintents idempotents i auditoria canònica d'afiliació USOC",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 905,
+      "t": "fix(UC-006): tallar REFUND Redsys sense evidència autoritativa en baixes",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 870,
+      "t": "fix(UC-011): límits de payload, visibilitat estricta i consolidació contrastada",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 883,
+      "t": "docs: migració del 13/10 poblada; conciliació i writer WEB–SIF separats",
+      "count": 5,
+      "matches": []
+    },
+    {
+      "n": 859,
+      "t": "docs(P1): consolidació inicial UC-017/018 i correcció de dispersió documental",
+      "count": 3,
+      "matches": [
+        "documentacio/README.md"
+      ]
+    },
+    {
+      "n": 885,
+      "t": "Candidata CURS · lot 1: integrar #881/#874 i provar intenció → sessió → retorn",
+      "count": 47,
+      "matches": []
+    },
+    {
+      "n": 884,
+      "t": "fix(P1): runner PAY selectiu i evidència offline sense falsos PASS",
+      "count": 4,
+      "matches": []
+    },
+    {
+      "n": 877,
+      "t": "fix(UC-009): consolidar diagnòstic de menú amb proves i auditoria acotada, sense activar el panell",
+      "count": 9,
+      "matches": []
+    },
+    {
+      "n": 873,
+      "t": "UC-010: recuperació del panell, contracte canònic i auditoria revalidada",
+      "count": 8,
+      "matches": []
+    },
+    {
+      "n": 865,
+      "t": "fix(UC-012): saldo obligatori conegut, regressions i consolidació del dossier",
+      "count": 6,
+      "matches": []
+    },
+    {
+      "n": 851,
+      "t": "docs: índex de documentació alineat amb rutes reals, sense renames",
+      "count": 1,
+      "matches": [
+        "documentacio/README.md"
+      ]
+    },
+    {
+      "n": 853,
+      "t": "docs(intranet): conciliar baselines i documentar imports i migració de permisos",
+      "count": 2,
+      "matches": []
+    },
+    {
+      "n": 849,
+      "t": "test(C-03): verificar cèntims enters en el JSON real de Redsys",
+      "count": 2,
+      "matches": []
+    },
+    {
+      "n": 843,
+      "t": "docs(intranet): codi complet amb VeriFactu integrat",
+      "count": 6,
+      "matches": []
+    }
+  ],
+  "issue_search": {
+    "terms": [
+      "UC-031",
+      "UC-076",
+      "REJECTED DEAD_LETTER",
+      "FiscalSubsanationFrozenInvoiceSource",
+      "RechazoPrevio",
+      "SIN_REGISTRO_PREVIO",
+      "9.1.3"
+    ],
+    "specific_existing_issue_found": false,
+    "related_issues": [
+      {
+        "number": 723,
+        "state": "open",
+        "title": "AEAT: reconciliar requisits fiscals/documentals pendents de la font #180",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/723"
+      },
+      {
+        "number": 732,
+        "state": "open",
+        "title": "UC-009: reconciliar deltes de la font #213 després dels ports ledger/API i conservar panell #331",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/732"
+      },
+      {
+        "number": 528,
+        "state": "open",
+        "title": "P0 fiscal: completar la capa de negoci rectificatives I/S (UC-074/005, packs, grups i USOC)",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/528"
+      },
+      {
+        "number": 1309,
+        "state": "open",
+        "title": "UC-009 · codi integrat, gate estàtic PASS; executar 25/25 i validar entorn (NO-GO)",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/1309"
+      },
+      {
+        "number": 712,
+        "state": "open",
+        "title": "P0 · Verificació E2E real del PDF/QR custodiat i AEAT TEST (amb checkout Redsys)",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/issues/712"
+      }
+    ],
+    "related_comments_checked": {
+      "528": 5,
+      "712": 1,
+      "723": 0,
+      "732": 9,
+      "1309": 1
+    }
+  },
+  "limitations": [
+    "PR ownership is changed-file overlap at observed time, not an assignment or claim of absence of unpublished work.",
+    "Issue searches and inspected related comments yielded no exact known blocker or S/X discrepancy; #723 is an existing broad fiscal-reconciliation umbrella.",
+    "No PHP/DB/HTTP/AEAT execution."
+  ]
+}

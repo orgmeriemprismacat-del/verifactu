@@ -4,7 +4,7 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Aeat\{RecordFactory, ResponseParser, XmlCodec};
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Service\FiscalRecordTransitionValidator;
+use Prisma\Sif\Service\{FiscalRecordTransitionValidator, FiscalSubsanationAeatState};
 use Prisma\Sif\Tests\Support\{AeatFixtures, Assert};
 
 final class SubsanationContractTest
@@ -42,23 +42,39 @@ final class SubsanationContractTest
         }
     }
 
-    public function testSubsanationStatesMatchTheCanonicalFourModeTable(): void
+    public function testSubsanationModesDependOnProvedRemotePresenceAndTheLatestTerminal(): void
     {
         $validator = new FiscalRecordTransitionValidator();
-        foreach (['SUBSANACION', 'RECHAZO_PREVIO', 'SIN_REGISTRO_PREVIO', 'SUBSANACION_RECHAZADA'] as $kind) {
-            foreach (['PENDING', 'ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED'] as $state) {
-                $previous = ['TIPUS_REGISTRE' => 'SUBSANACIO', 'ESTAT_AEAT' => $state,
-                    'QUEUE_STATUS' => $state === 'PENDING' ? 'PENDING' : 'SENT',
+        // Explicit protocol cases, independent of the selector implementation.
+        foreach ([
+            ['ALTA', 'ACCEPTED', 'EXISTS', ['SUBSANACION']],
+            ['ALTA', 'ACCEPTED_WITH_ERRORS', 'EXISTS', ['SUBSANACION']],
+            ['SUBSANACIO', 'ACCEPTED', 'EXISTS', ['SUBSANACION']],
+            ['ALTA', 'REJECTED', 'ABSENT', ['SIN_REGISTRO_PREVIO']],
+            ['SUBSANACIO', 'REJECTED', 'ABSENT', ['SIN_REGISTRO_PREVIO']],
+            ['SUBSANACIO', 'REJECTED', 'EXISTS', ['SUBSANACION_RECHAZADA', 'RECHAZO_PREVIO']],
+            ['ALTA', 'REJECTED', 'EXISTS', []],
+            ['ALTA', 'PENDING', 'ABSENT', []],
+        ] as [$type, $state, $presence, $allowed]) {
+            foreach (['SUBSANACION', 'RECHAZO_PREVIO', 'SIN_REGISTRO_PREVIO', 'SUBSANACION_RECHAZADA'] as $kind) {
+                $previous = ['ID' => 1, 'FISCAL_ORDER' => 1, 'HASH_FACT' => str_repeat('a', 64),
+                    'TIPUS_REGISTRE' => $type, 'ESTAT_AEAT' => $state,
+                    'QUEUE_STATUS' => match ($state) {'REJECTED' => 'DEAD_LETTER', 'PENDING' => 'PENDING', default => 'SENT'},
                     'QUEUE_ATTEMPTS' => $state === 'PENDING' ? 0 : 1];
                 $payload = ['record_type' => 'SUBSANACIO', 'aeat_original' => ['type' => 'RegistroAlta'],
-                    'subsanation_kind' => $kind];
-                $allowed = match ($kind) {
-                    'SUBSANACION' => in_array($state, ['ACCEPTED', 'ACCEPTED_WITH_ERRORS'], true),
-                    'SIN_REGISTRO_PREVIO' => $state === 'PENDING',
-                    default => $state === 'REJECTED',
-                };
+                    'subsanation_kind' => $kind, 'subsanation_state' => [
+                        'protocol_version' => FiscalSubsanationAeatState::PROTOCOL_VERSION,
+                        'remote_presence' => $presence, 'history_sha256' => str_repeat('b', 64),
+                        'recommended_kind' => $allowed[0] ?? 'SIN_REGISTRO_PREVIO', 'allowed_kinds' => $allowed,
+                        'latest_terminal' => [
+                            'record_id' => 1, 'fiscal_order' => 1, 'record_hash' => $previous['HASH_FACT'],
+                            'status' => $state, 'record_type' => $type,
+                            'queue_status' => $previous['QUEUE_STATUS'], 'queue_attempts' => $previous['QUEUE_ATTEMPTS'],
+                            'attempt_no' => $previous['QUEUE_ATTEMPTS'], 'duplicate' => false,
+                        ],
+                    ]];
                 $check = fn () => $validator->validate(['ESTAT_FACTURA' => 'ISSUED'], $previous, $payload);
-                if ($allowed) {
+                if (in_array($kind, $allowed, true)) {
                     $check();
                 } else {
                     Assert::throws(SifException::class, $check, 409);
@@ -67,14 +83,14 @@ final class SubsanationContractTest
         }
     }
 
-    public function testUncertainQueueOrAnyPriorAttemptBlocksMissingRecordMode(): void
+    public function testPendingOrUncertainStateCannotBeSubstitutedForAuthoritativeProof(): void
     {
         $validator = new FiscalRecordTransitionValidator();
         $base = ['TIPUS_REGISTRE' => 'ALTA', 'ESTAT_AEAT' => 'PENDING',
             'QUEUE_STATUS' => 'PENDING', 'QUEUE_ATTEMPTS' => 0];
         $payload = ['record_type' => 'SUBSANACIO', 'aeat_original' => ['type' => 'RegistroAlta'],
             'subsanation_kind' => 'SIN_REGISTRO_PREVIO'];
-        foreach ([['QUEUE_STATUS' => 'REVIEW'], ['QUEUE_STATUS' => 'PROCESSING'],
+        foreach ([[], ['QUEUE_STATUS' => 'REVIEW'], ['QUEUE_STATUS' => 'PROCESSING'],
             ['QUEUE_STATUS' => null], ['QUEUE_ATTEMPTS' => 1], ['QUEUE_ATTEMPTS' => null]] as $changes) {
             Assert::throws(SifException::class, fn () => $validator->validate(
                 ['ESTAT_FACTURA' => 'ISSUED'], array_replace($base, $changes), $payload), 409);

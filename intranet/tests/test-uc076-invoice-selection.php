@@ -55,7 +55,7 @@ $send = static function ($id, $roles, $body) use ($server, &$calls): array {
     $calls[] = $body; return ['_http_status' => 200] + $server->handle(['actor_id' => $id, 'roles' => $roles, 'request_id' => 'selection-integration'], $body);
 };
 $prepare = ['action' => 'prepare', 'uuid_factura' => $db->uuid, 'selection_id' => $selected['selection_id'],
-    'reason' => 'TEST_REGISTRATION_ERROR', 'subsanation_kind' => 'RECHAZO_PREVIO',
+    'reason' => 'TEST_REGISTRATION_ERROR', 'subsanation_kind' => 'SIN_REGISTRO_PREVIO',
     'legal_basis' => 'Synthetic legal basis for registration correction', 'business_facts' => 'The immutable invoice is correct and the registration description is wrong'];
 $bad = $prepare; $bad['uuid_factura'] = '22222222-2222-4222-8222-222222222222';
 $reject(fn () => $workflow->handle($bad, $actor, $send), 409, 'browser cannot switch selected invoice at prepare');
@@ -67,8 +67,8 @@ $check(!isset($calls[0]['selection_id']) && $db->countRows('sif_audit_event') ==
 $approved = $workflow->handle(['action' => 'approve', 'operation_id' => $proposed['operation_id'], 'confirmed' => true], $actor, $send)['workspace'];
 $executed = $workflow->handle(['action' => 'execute', 'operation_id' => $proposed['operation_id'], 'confirmed' => true], $actor, $send)['workspace'];
 $check($approved['state'] === 'APPROVED_PENDING_EXECUTION' && $executed['state'] === 'QUEUED'
-    && $db->countRows('factura_registres') === 2 && $db->countRows('sif_audit_event') === 2,
-    'selected common-screen case reaches canonical approval writer queue and execution audit');
+    && $db->countRows('factura_registres') === 2 && $db->countRows('sif_audit_event') === 3,
+    'selected common-screen case reaches canonical approval writer queue execution and terminal-resolution audit');
 $session['invoice_treatment_workflow'][$actor['actor_id']][$db->uuid] = ['phase' => 'UNKNOWN'];
 $count = count($viewCalls);
 $reject(fn () => Uc076InvoiceSelection::create($session, $config, $actor, $request, $view), 409, 'server common-screen uncertainty cannot be bypassed by direct selection POST');

@@ -1,0 +1,3 @@
+[FAIL] UC054 focused source contract: testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering: Expected string to contain 'SELECT ID, STATUS, ATTEMPTS, NEXT_RETRY_AT, LOCKED_AT'
+[PASS] UC054 focused source contract: testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold
+[PASS] UC054 focused source contract: testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead
