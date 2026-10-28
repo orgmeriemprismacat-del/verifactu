@@ -41,7 +41,8 @@ final class GroupBillingConfirmation
         string $token,
         string $csrf,
         array $billing,
-        ?array $declaredPayer = null
+        ?array $declaredPayer = null,
+        bool $actionValid = true
     ): array {
         self::assertToken($scope, $token);
         self::openSession();
@@ -69,6 +70,11 @@ final class GroupBillingConfirmation
         // Validate consent and session BEFORE inspecting editable fiscal data.
         // Keep the PAY session lock until the authorized confirmation is saved.
         try {
+            // A missing or malformed action is still an authenticated edit;
+            // it revokes old consent, but cannot create a replacement nonce.
+            if (!$actionValid) {
+                throw new RuntimeException('GROUP_BILLING_CONFIRMATION_POST_MALFORMED');
+            }
             $fiscal = CourseBillingConfirmation::normalize($billing);
             $checkedPayer = $declaredPayer === null ? null : self::normalizePayer($declaredPayer);
         } catch (Throwable $error) {

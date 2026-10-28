@@ -1,5 +1,7 @@
 # DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01
 
+**SUPERADA PARCIALMENT PER [DEC-UC031-INTEGRACIO-2026-10-28-01](DEC-UC031-INTEGRACIO-2026-10-28-01.md):** la responsable autoritza ara integrar #1392 si el desenvolupament és complet. Només se supera la restricció de merge; es conserva l'històric següent i tots els límits d'entorn, desplegament, FTP, migracions i flags.
+
 ## Autorització, abast i estat
 
 Data: 28/10/2026. Responsable: la responsable del projecte. Confirmació expressa en aquesta tasca, posterior a l'auditoria #1392 i als defectes #1389: **«completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET»**.
