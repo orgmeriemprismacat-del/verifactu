@@ -12,6 +12,7 @@ const root=path.resolve(__dirname,'../..');
 const diagnosticPaths=[
   'sif/database/diagnostics/2026_10_28_migration_schema_preflight_readonly.sql',
   'sif/database/diagnostics/2026_10_28_migration_data_pre_postflight_readonly.sql',
+  'sif/database/diagnostics/2026_10_28_redsys_receipt_integrity_readonly.sql',
   'web/database/diagnostics/2026_10_28_migration_schema_preflight_readonly.sql',
   'web/database/diagnostics/2026_10_28_migration_data_pre_postflight_readonly.sql',
   'gestio/database/diagnostics/2026_10_28_legacy_staging_schema_readonly.sql',
