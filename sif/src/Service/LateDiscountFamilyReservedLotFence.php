@@ -1,0 +1,50 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Service;
+
+/**
+ * Keep UC090 money reserved for the verified original payer.
+ * Generic FIFO fund provenance must never consume a frozen family lot.
+ * A separate, explicitly authorized per-payer settlement path is required.
+ */
+final class LateDiscountFamilyReservedLotFence
+{
+    public static function isReserved(\PDO $db, string $uuidMovement): bool
+    {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('UC090 reserved fund check requires a transaction.');
+        }
+        if (getenv('SIF_ENV') !== 'development'
+            || getenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED') !== '1') {
+            return false;
+        }
+        if (!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuidMovement)) {
+            throw new \DomainException('UC090 reservation movement UUID invalid.');
+        }
+        // Feature ON with missing DDL, DB permissions or metadata outage must
+        // fail closed. The financial writer must not silently ignore an
+        // unverified reservation. Uniqueness is guaranteed by the PK.
+        $stmt = $db->prepare(
+            'SELECT UUID_MOVEMENT,REQUEST_ID FROM uc090_family_payer_lot_reservation '
+            . 'WHERE UUID_MOVEMENT=? LIMIT 2 FOR UPDATE'
+        );
+        if (!$stmt instanceof \PDOStatement || $stmt->execute([$uuidMovement]) !== true) {
+            throw new \RuntimeException('UC090 original payer reservation cannot be checked.');
+        }
+        $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($rows) || count($rows) > 1) {
+            throw new \DomainException('UC090 reserved source ambiguous.');
+        }
+        if ($rows === []) {
+            return false;
+        }
+        if (($rows[0]['UUID_MOVEMENT'] ?? null) !== $uuidMovement
+            || !is_string($rows[0]['REQUEST_ID'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $rows[0]['REQUEST_ID']) !== 1) {
+            throw new \DomainException('UC090 original payer reservation integrity invalid.');
+        }
+        return true;
+    }
+}
