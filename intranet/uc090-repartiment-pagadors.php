@@ -216,5 +216,6 @@ REFUND i CREDIT_BALANCE en nom del client.</p>
 <?php if (getenv('SIF_UC090_FAMILY_PAYER_CONSENT_DEV_ENABLED') === '1'): ?>
 <p><a href="uc090-mandat-pagador-familia.php">Autoritzar per separat el mandat verificat de cada pagador</a> (sense diners).</p>
 <?php endif; ?>
+<p><a href="uc090-pla-liquidacio-familia.php">Consultar pla monetari per pagador amb consentiment verificat (sense executar)</a></p>
 <p><a href="uc090-revisio-pagadors-familia.php">Tornar a la revisió dels pagadors</a></p>
 </main></body></html>
