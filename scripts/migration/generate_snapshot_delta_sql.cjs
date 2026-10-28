@@ -27,12 +27,12 @@ const planner=require('./snapshot_delta_planner.cjs');
 const fkPlanner=require('./snapshot_delta_fk_planner.cjs');
 const ROOT=path.resolve(__dirname,'../..');
 const legacyManifestPath=path.join(__dirname,'web_prod_to_dev_tables_2026-10-11.json');
-const FIELDS=['TABLE_NAME','COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE',
+const FIELDS=['TABLE_SCHEMA','TABLE_NAME','COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE',
  'COLUMN_DEFAULT','EXTRA','CHARACTER_SET_NAME','COLLATION_NAME','DATA_TYPE'];
-const TABLES=['TABLE_NAME','ENGINE','TABLE_COLLATION'];
-const TRIGGERS=['TRIGGER_NAME','EVENT_OBJECT_TABLE','EVENT_MANIPULATION','ACTION_STATEMENT'];
-const INDEXES=['TABLE_NAME','INDEX_NAME','NON_UNIQUE','SEQ_IN_INDEX','COLUMN_NAME','SUB_PART'];
-const FKS=['TABLE_NAME','CONSTRAINT_NAME','COLUMN_NAME','REFERENCED_TABLE_SCHEMA',
+const TABLES=['TABLE_SCHEMA','TABLE_NAME','ENGINE','TABLE_COLLATION'];
+const TRIGGERS=['TABLE_SCHEMA','TRIGGER_NAME','EVENT_OBJECT_TABLE','EVENT_MANIPULATION','ACTION_STATEMENT'];
+const INDEXES=['TABLE_SCHEMA','TABLE_NAME','INDEX_NAME','NON_UNIQUE','SEQ_IN_INDEX','COLUMN_NAME','SUB_PART'];
+const FKS=['TABLE_SCHEMA','TABLE_NAME','CONSTRAINT_NAME','COLUMN_NAME','REFERENCED_TABLE_SCHEMA',
  'REFERENCED_TABLE_NAME','REFERENCED_COLUMN_NAME','ORDINAL_POSITION'];
 function readExport(file,header,allowEmpty=false){
  const raw=fs.readFileSync(file,'utf8');
@@ -41,6 +41,10 @@ function readExport(file,header,allowEmpty=false){
    throw Error('EXPORT_HEADER_MISSING:'+col);
  if(!allowEmpty&&!csv.rows.length)throw Error('EMPTY_EXPORT_NOT_PROOF_OF_A_READY_SCHEMA');
  return csv.rows;
+}
+function verifyExportSchema(rows,expected,kind) {
+ if(!Array.isArray(rows)||rows.some(row=>row.TABLE_SCHEMA!==expected))
+   throw Error('EXPORT_SCHEMA_MISMATCH:'+kind+':expected='+expected);
 }
 function optionsFromArgs(args){
  const opts={};
@@ -187,6 +191,18 @@ function run(opts) {
   webForeignKeys:readExport(opts['web-fks'],FKS,true),
   gestioForeignKeys:readExport(opts['gestio-fks'],FKS,true)
  };
+ const destinations={web:opts['web-dest']||'web_dev',
+  gestio:opts['gestio-dest']||'gestio_dev'};
+ const scopes=[
+  ['stage',opts['stage-db'],['stageColumns','stageIndexes','stageTables',
+    'stageTriggers','stageForeignKeys']],
+  ['web',destinations.web,['webColumns','webIndexes','webTables',
+    'webTriggers','webForeignKeys']],
+  ['gestio',destinations.gestio,['gestioColumns','gestioIndexes',
+    'gestioTables','gestioTriggers','gestioForeignKeys']]
+ ];
+ for(const [label,schema,keys] of scopes)
+  for(const key of keys)verifyExportSchema(data[key],schema,label+'.'+key);
  const manifest=JSON.parse(fs.readFileSync(legacyManifestPath,'utf8'));
  const result=compilePackage(opts,data,manifest);
  const unsafe=verifyStorageAndTriggers(result,data);
@@ -226,4 +242,4 @@ if(require.main===module){
   process.exitCode=2;
  }
 }
-module.exports={optionsFromArgs,readExport,compilePackage,verifyStorageAndTriggers,run};
+module.exports={optionsFromArgs,readExport,verifyExportSchema,compilePackage,verifyStorageAndTriggers,run};
