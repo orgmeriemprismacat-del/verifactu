@@ -23,9 +23,18 @@ El bootstrap canònic només afegeix la configuració sintètica de tests al pro
 | Inventari de propietat de paths de les PR obertes | **REVISIÓ ESTÀTICA: 192/192, zero errors** | [open-pr-overlaps.json](open-pr-overlaps.json) |
 | Refresc de main i fronts abans de publicar | **REVISIÓ ESTÀTICA: mateix main, cap solapament nou** | [final-owner-refresh.json](final-owner-refresh.json) |
 | Integració MySQL, concurrència, HTTP entre hosts, banc/Redsys, fiscalitat i notificacions | **NO EXECUTAT** | Gates i proves posteriors al dossier |
-| Suite completa, CI remot i totes les branques dependents | **NO EXECUTAT en aquest lot** | Aquest conjunt no les substitueix |
+| Suite completa i branques dependents | **NO EXECUTAT en aquest lot** | Aquest conjunt no les substitueix |
+| CI automàtica sobre el commit de codi `60fd0dfb0327c9bd87f3de52ece41fc8272b9556` | **FAIL d'Actions; tests NO EXECUTATS:** 14 workflows / 18 jobs, tots amb `steps=[]` i sense logs | [publication-ci.json](publication-ci.json); patró de la [incidència #235](https://github.com/orgmeriemprismacat-del/verifactu/issues/235) |
 
 El log FAIL de baseline es conserva expressament: no és una fallada pendent dels fitxers candidats. Els defectes documentats als fronts #905/#1295 sí que continuen pendents del seu propietari/integració.
+
+## Publicació i límit de CI
+
+[PR #1390](https://github.com/orgmeriemprismacat-del/verifactu/pull/1390), esborrany obert. Commit de codi/dossier inicial: `60fd0dfb0327c9bd87f3de52ece41fc8272b9556`, parent directe del main fixat. Els 15 fitxers publicats es van tornar a llegir de GitHub i van coincidir byte a byte amb els preparats; els quatre PHP coincideixen amb els blobs provats del manifest. Main es mantenia a `ebc252d5fbe687741405b14262c1feddb821b272`.
+
+Després de la publicació, els 14 workflows observats van retornar `failure`. S'han consultat els 18 jobs i, separadament, l'API de passos de cadascun: tots retornen `steps=[]`, sense logs. És el patró ja descrit a #235; no hi ha evidència que hagin arribat al checkout o als tests. La causa específica de plataforma/configuració no queda establerta per aquesta observació. **CI no és PASS i no és un error de test PHP/MySQL reproduït.**
+
+Aquest afegit documental conserva els IDs de run/job del commit observat; no transfereix els resultats a futurs SHA. No s'han reexecutat workflows ni modificat permisos, facturació, configuració de runners o secrets. Quan es resolgui la incidència cal acreditar els checks del HEAD que s'hagi de revisar, mantenint separada qualsevol autorització de merge/desplegament.
 
 ## 2. Cobertura i reproducció dels defectes
 

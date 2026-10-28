@@ -40,6 +40,7 @@ Es conserven la [fitxa històrica](../../../documentacio-pendent-validacio/06-fi
 | IMPLEMENTAT A MAIN | Nucli i consumidors enumerats al dossier; les correccions d'aquest lot encara pertanyen a la candidata. |
 | IMPLEMENTAT EN BRANCA | Correccions de transacció i frontera manual Redsys, tests i dossier. |
 | PROVAT | PHP natiu amb PDO/persistència d'events simulats; recompte i logs a l'evidència. |
+| CI REMOTA | Primera publicació: 14 workflows FAIL / 18 jobs sense passos executats, patró de #235. Cap PASS de CI; IDs i SHA a l'evidència. |
 | VERIFICAT AL HOSTING | No; SQL, locks, HTTP entre hosts i proveïdors pendents. |
 | DESPLEGAT | No. Sense merge, FTP, migracions, flags ni serveis externs. |
 
