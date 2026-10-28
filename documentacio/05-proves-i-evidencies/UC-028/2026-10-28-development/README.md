@@ -1,5 +1,7 @@
 # UC-028 — Evidència de la continuació de desenvolupament
 
+**VIGÈNCIA — SUPERADA PER [dossier 07](../../../04-casos-us/UC-028/07-tancament-desenvolupament-2026-10-28.md):** el patch de #903 és a la candidata. Els **72 PASS** provenen del mateix blob de ledger, assajat prèviament amb PDO simulat; no s'ha tornat a executar MySQL ni CI. El manifest històric `overall_development_complete=false` continua com a fotografia anterior; [estat de compleció](owner-coordinated-release.json).
+
 **Codi de base:** `main@ebc252d5fbe687741405b14262c1feddb821b272`.  
 **Main reconsultat final:** `d459ac45a1407994ea21a64aa3b97f054659518d`.  
 **Publicació:** [PR #1390](https://github.com/orgmeriemprismacat-del/verifactu/pull/1390), branca `audit/uc028-consolidacio-20261028`; no merge ni desplegament.

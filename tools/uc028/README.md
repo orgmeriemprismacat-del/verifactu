@@ -1,5 +1,7 @@
 # UC-028 · Productor independent d’atestacions de devolució
 
+**VIGÈNCIA — SUPERADA PER [dossier 07](../../documentacio/04-casos-us/UC-028/07-tancament-desenvolupament-2026-10-28.md):** el hunk de 14 línies és ara a #903@431315be15166b26a5ce45d2da0bcd52f6679f11 i a la release UC028. No copiar el fitxer antic de la PR #903; els manifests i assajos anteriors es conserven com a històric.
+
 Aquest directori conté una eina **offline del responsable independent de conciliació**. Construeix el document que consumeix el circuit UC028 de PAY a partir dels fets i de la prova privada que aquest responsable ja ha comprovat. La signatura identifica l’autoritat de la clau configurada; l’eina no consulta un banc, no executa devolucions i no determina la veracitat d’un extracte o la titularitat d’un compte.
 
 **No desplegar aquest directori a PAY, WEB o Intranet.** El manifest `intranet/config/refund-registration-deployment.json` l’exclou del runtime. La clau privada ha de romandre en un entorn i compte d’execució independents, que PAY no pugui llegir. Aquest repositori no conté claus operatives ni les genera. La provisió d’autoritats/claus, els fets bancaris reals i la transferència privada de documents són preparació d’entorn posterior, sense activació autoritzada per aquest canvi.

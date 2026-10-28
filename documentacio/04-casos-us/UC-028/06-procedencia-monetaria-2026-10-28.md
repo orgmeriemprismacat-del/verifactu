@@ -1,5 +1,7 @@
 # UC-028 · Procedència monetària, recuperació i frontera compartida
 
+**VIGÈNCIA — SUPERADA PER [dossier 07](07-tancament-desenvolupament-2026-10-28.md):** la proposta de 14 línies «NO APLICADA» d'aquest text ara és codi publicat al front #903 i extret selectivament a #1390. La incidència independent de CREDIT_CREATE d'UC071 sense scopes continua a #739/#927; no s'ha relaxat.
+
 **Data:** 28/10/2026. **Base revisada:** main
 ebc252d5fbe687741405b14262c1feddb821b272. El codi UC028 d'aquest lot és
 candidat de la PR #1390; no es considera integrat ni desplegat.

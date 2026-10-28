@@ -1,5 +1,7 @@
 # UC-028 — Desenvolupament del recorregut complet de registre
 
+**VIGÈNCIA — SUPERADA PER [dossier 07](07-tancament-desenvolupament-2026-10-28.md):** la proposta del repositori compartit ja s'ha publicat a #903 i el mateix hunk exacte és al commit de preparació de #1390. Els estats històrics de bloqueig d'aquest dossier corresponen al tall anterior.
+
 **Traçabilitat:** `EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02`.  
 **Candidata:** [PR #1390](https://github.com/orgmeriemprismacat-del/verifactu/pull/1390).  
 **Baseline canònica:** `ebc252d5fbe687741405b14262c1feddb821b272`.  
@@ -16,7 +18,7 @@ Els 4 commits / 26 fitxers posteriors són només documentació; cap runtime,
 prova funcional ni manifest compartit canvia. El registre nou també es preserva.
 [Comparació final](../../05-proves-i-evidencies/UC-028/2026-10-28-development/main-last-documentation-refresh.json).
 
-**Estat global:** encara no qualificable com a DESENVOLUPAMENT COMPLET: queda una dependència de codi compartit reproduïda a main i al cap de #903. La candidata completa les peces pròpies i impedeix confirmar una sortida que després no puguin interpretar els altres consumidors. El README i l'evidència fixen el tall publicat.
+**Estat històric SUPERAT PER dossier 07:** encara no qualificable com a DESENVOLUPAMENT COMPLET: queda una dependència de codi compartit reproduïda a main i al cap de #903. La candidata completa les peces pròpies i impedeix confirmar una sortida que després no puguin interpretar els altres consumidors. El README i l'evidència fixen el tall publicat.
 
 ## 1. Què es completa
 

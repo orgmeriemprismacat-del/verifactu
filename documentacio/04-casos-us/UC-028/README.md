@@ -1,12 +1,14 @@
 # UC-028 — Registrar una devolució
 
+**VIGÈNCIA — SUPERADA PER [dossier 07](07-tancament-desenvolupament-2026-10-28.md):** el bloqueig #903 de REFUND indirecte s'ha resolt dins el seu front propietari i el mateix hunk s'ha promocionat a #1390. **DESENVOLUPAMENT COMPLET EN CANDIDATA**; la certificació A MAIN exigeix verificar la fusió. Els estats «encara no complet» posteriors són història. Proves d'entorn ajornades a #1396.
+
 **Auditoria nova: 28/10/2026.** Baseline revisada: `main@ebc252d5fbe687741405b14262c1feddb821b272`.
 **Continuació de desenvolupament: PR #1390, sense merge.** El canal general,
 la font acreditada i el seu productor independent, la proposta/confirmació,
 el registre amb N trams, el consum de saldo i la comunicació recuperable ja
 tenen implementació i proves pròpies en candidata.
 
-**Estat global: DESENVOLUPAMENT ENCARA NO COMPLET.** Queda una dependència de
+**Estat històric (SUPERADA PER dossier 07): DESENVOLUPAMENT ENCARA NO COMPLET.** Queda una dependència de
 codi demostrada en el repositori compartit propietat de #903: els consumidors
 futurs encara rebutgen una sortida REFUND de procedència indirecta. UC028
 detecta aquesta incompatibilitat i desfà tota la confirmació. No es confon
@@ -76,6 +78,7 @@ Fonts aplicades, sense nova regla de negoci o fiscal: [AGENTS](../../../AGENTS.m
 - [Comunicació i recuperació](04-comunicacio-recuperable-2026-10-28.md).
 - [Font acreditada, rutes i operació](05-font-acreditada-i-operacio-2026-10-28.md).
 - [Procedència monetària i compatibilitat compartida](06-procedencia-monetaria-2026-10-28.md).
+- [Compleció i extracció del front propietari](07-tancament-desenvolupament-2026-10-28.md).
 - [Proves de la continuació, manifests i publicació](../../05-proves-i-evidencies/UC-028/2026-10-28-development/README.md).
 - [Productor independent i proposta al front #903](../../../tools/uc028/README.md).
 - [Execució de l'encàrrec de compleció](../../../00-control/01-governanca/EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02.md).
