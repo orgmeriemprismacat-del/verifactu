@@ -56,3 +56,18 @@ test('build never runs without its own new output path',()=>{
   '--gestio-columns=g.csv','--gestio-indexes=g-index.csv','--mode=build'];
  assert.throws(()=>optionsFromArgs(args),/OUTPUT_DIR_REQUIRED_FOR_BUILD/);
 });
+
+test('rebuild mode compiles the same source into disposable databases, never DEV',()=>{
+ const custom={...opt,'web-dest':'web_test_rebuild_verified','gestio-dest':'gestio_test_rebuild_verified'};
+ const report=compilePackage(custom,fixtures(),manifest);
+ assert.equal(report.table_blockers,0);
+ assert.equal(report.compiled_tables,78);
+ assert.ok(report.scripts.every(s=>s.target.startsWith('web_test_rebuild_verified.')
+   ||s.target.startsWith('gestio_test_rebuild_verified.')));
+ assert.ok(!report.scripts.some(s=>s.target.startsWith('web_dev.')
+   ||s.target.startsWith('gestio_dev.')));
+});
+test('cannot map an arbitrary production database as a rebuild target',()=>{
+ const c=fixtures();
+ assert.throws(()=>compilePackage({...opt,'web-dest':'gestio'},c,manifest),/TARGET_NOT_DEV/);
+});
