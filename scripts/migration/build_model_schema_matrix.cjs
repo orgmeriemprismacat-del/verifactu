@@ -134,6 +134,10 @@ function recordKeyPieces(entry, pieces) {
 }
 function parseDdl(model, relPath, content, diagnostics) {
   const text = withoutComments(content);
+  if (/\bSET\s+@ddl\b/i.test(text) || /\bPREPARE\s+\w+\s+FROM\b/i.test(text))
+    diagnostics.push('DYNAMIC_SQL_MANUAL_REVIEW:' + relPath);
+  // Literal SQL constructed inside strings is only a code-model candidate.
+  // It can appear in the ALTER regex but is never proof of physical DDL.
   let m;
   const create = /\bCREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?(?:\x60?\w+\x60?\s*\.\s*)?\x60?([A-Za-z_]\w*)\x60?\s*\(/ig;
   while ((m = create.exec(text)) !== null) {
