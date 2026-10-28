@@ -29,19 +29,22 @@ final class LateDiscountFamilyPayerAllocationJournal
         array $assignments,string $expectedFingerprint):array
     {
         LateDiscountFamilyData::hash($expectedFingerprint);
-        $draft=$this->preview($db,$actor,$intake,$approvalId,$assignments);
-        if(!hash_equals($expectedFingerprint,$draft['allocation_fingerprint'])) {
-            throw new \DomainException('UC090 reviewed original-payer cash split changed after preview.');
-        }
+        // After the first payer has been refunded/credited, a fresh preview
+        // legitimately sees consumed funds. Replaying the SAME captured case
+        // must instead verify the immutable source, never mint a new right.
+        $this->authorize($db,$actor,$intake);
         $old=$this->stored($db,$intake['request_id']);
         if($old!==null) {
             $frozen=$this->assertStored($old,$intake,$approvalId);
-            if(!hash_equals($frozen['allocation_fingerprint'],$expectedFingerprint)) {
-                throw new \DomainException('UC090 original-payer frozen lot allocation cannot be changed.');
-            }
+            LateDiscountFamilyPayerCapturedReplay::assertSame(
+                $frozen,$assignments,$expectedFingerprint);
             (new LateDiscountFamilyPayerLotReservationJournal())
                 ->verify($db,$intake,$approvalId,$frozen);
             return $this->result($frozen,true);
+        }
+        $draft=$this->preview($db,$actor,$intake,$approvalId,$assignments);
+        if(!hash_equals($expectedFingerprint,$draft['allocation_fingerprint'])) {
+            throw new \DomainException('UC090 reviewed original-payer cash split changed after preview.');
         }
         if(($draft['status']??null)!=='FAMILY_OWNER_ALLOCATION_PRIVATE_REVIEW_REQUIRED'
             || ($draft['total_candidate_surplus_cents']??0)<=0
