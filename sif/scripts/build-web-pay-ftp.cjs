@@ -56,7 +56,7 @@ const privateScriptInventory=privateScriptFiles.map(file=>{
     if (workerNames.has(name)) kind='PRIVATE_WORKER_SCHEDULER_PENDING';
     else if (/^(?:preflight-|inspect-|audit-|verify-|preview-|e2e-|test-)/.test(name))
         kind='PRIVATE_DIAGNOSTIC_OPTIONAL_REVIEW_EFFECTS';
-    else if (/(?:\\.ps1|\\.sh|\\.cjs)$/.test(name) || /^local-test/.test(name))
+    else if (/(?:\.ps1|\.sh|\.cjs)$/.test(name) || /^local-test/.test(name))
         kind='LOCAL_BUILD_OR_TEST_SUPPORT_ONLY';
     else if (/^(?:process-|run-|recover-|reconcile-|queue-|review-|project-|publish-|sync-|import-|grant-|purge-)/.test(name))
         kind='PRIVATE_OPERATION_NOT_AUTOMATICALLY_SCHEDULED';
