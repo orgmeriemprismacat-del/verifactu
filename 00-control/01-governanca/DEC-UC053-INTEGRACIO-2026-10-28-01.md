@@ -68,3 +68,17 @@ Continua vigent [DEC-GOV-UC-DEV-2026-10-16-01](DEC-GOV-UC-DEV-2026-10-16-01.md):
 la qualificació canònica de **DESENVOLUPAMENT COMPLET** s'ha de referir al codi
 i dependències integrats a un SHA de main. La integració no aprova criteris
 fiscals nous ni acredita la validació operativa dels casos derivats a altres UC.
+
+## Execució verificada
+
+GitHub confirma #1393 **MERGED** el 28/10/2026 a les 02:08:44 UTC:
+`main@3fc0d618dd8d553dda7252dadea29c2206c19373`, pares `e1a7f3bd…` i `d99dc07d…`.
+L'arbre `21e09aa9bcea87a773b8043c95326b14406b8ae2` és idèntic al de la candidata
+revisada. **DESENVOLUPAMENT COMPLET A MAIN** del perímetre UC-053, després de
+verificar 123 paths, 32 fitxers de codi/proves, 67 fonts runtime i les 26 promocions
+pendents. [Dossier i SHA complets](../../documentacio/04-casos-us/UC-053/10-integracio-main-2026-10-28.md).
+
+**SUPERAT PER aquesta comprovació** l'estat d'integració efectiva pendent de la
+taula anterior. Es conserven el context previ i tots els límits operatius.
+No s'han executat proves noves durant el merge. CI del merge: 9 checks FAIL,
+8 runs, tots els jobs sense passos ni runner; no s'atribueix CI PASS.

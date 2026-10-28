@@ -1,5 +1,11 @@
 # UC-053 · Evidència del desenvolupament complet en candidata · 28/10/2026
 
+**Tall històric de proves conservat.** La integració posterior de #1393 a
+`main@3fc0d618dd8d553dda7252dadea29c2206c19373` es fixa a
+[l'evidència d'integració](../2026-10-28-integracio-main/README.md).
+Aquesta referència supera només l'estat de candidata pendent de merge;
+els resultats següents continuen atribuïts al seu codi i inputs, sense reexecució.
+
 **Resultat local final: 14 suites, 483 comprovacions PASS, 0 suites FAIL.**
 Les comprovacions inclouen condicions compartides i regressions; no són 483
 escenaris independents ni una certificació universal dels fluxos financers.
