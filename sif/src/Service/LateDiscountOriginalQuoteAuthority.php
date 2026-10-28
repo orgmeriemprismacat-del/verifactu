@@ -26,10 +26,11 @@ final class LateDiscountOriginalQuoteAuthority
             preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$request)!==1) {
             throw new \DomainException('UC090 original-price intake identity invalid.');
         }
-        // The feature is opt-in: no new DDL may be required for existing
-        // single-invoice checkouts while the family feature is disabled.
+        // The family DDL is additive and may be absent from old installs.
+        // Once a case was captured, flag-off must NOT downgrade it to an F1.
         if (getenv('SIF_ENV')!=='development'
             || getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1') {
+            self::rejectFrozenFamilyDowngrade($db,$request);
             return (new LateDiscountPostpaymentOriginalInvoiceQuoteReader())->inspect($db,$intake);
         }
         $rows=LateDiscountFamilyData::rows($db,
@@ -56,5 +57,30 @@ final class LateDiscountOriginalQuoteAuthority
             return $quote;
         }
         return (new LateDiscountPostpaymentOriginalInvoiceQuoteReader())->inspect($db,$intake);
+    }
+
+    /**
+     * Schema introspection works before the additive UC090 migration exists.
+     * An unavailable metadata query is never evidence of a missing frozen case.
+     * Caller already owns the locked case transaction.
+     */
+    private static function rejectFrozenFamilyDowngrade(\PDO $db,string $request):void
+    {
+        $statement=$db->prepare('SELECT TABLE_NAME FROM information_schema.TABLES '
+            ."WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='uc090_family_contract_scope' LIMIT 2");
+        if(!$statement instanceof \PDOStatement || $statement->execute()!==true) {
+            throw new \RuntimeException('UC090 family scope metadata unavailable; legacy fallback denied.');
+        }
+        $tables=$statement->fetchAll(\PDO::FETCH_ASSOC);
+        if(!is_array($tables)||count($tables)>1) {
+            throw new \DomainException('UC090 family scope schema is ambiguous.');
+        }
+        if($tables===[])return; // Older deployment: no family DDL.
+        $frozen=LateDiscountFamilyData::rows($db,
+            'SELECT REQUEST_ID FROM uc090_family_contract_scope WHERE REQUEST_ID=? LIMIT 2 FOR UPDATE',
+            [$request],1);
+        if($frozen!==[]) {
+            throw new \DomainException('UC090 frozen family contract cannot downgrade while feature disabled.');
+        }
     }
 }
