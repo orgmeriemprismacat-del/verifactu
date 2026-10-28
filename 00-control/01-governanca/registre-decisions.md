@@ -1,5 +1,16 @@
 # Registre de decisions
 
+## 2026-10-28 · UC-030 — autorització expressa d'integració després de la composició completa
+
+**AUTORITZACIÓ EXPRESSA DE LA RESPONSABLE, 28/10/2026:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET. SI JA ESTA COMPLET INTEGRA'L AMB EL MAIN». Aquesta instrucció **SUPERa PER** la prohibició anterior de fusionar UC-030, però només per al merge de codi revisat, no per a l'activació de l'excepció operativa o de les remissions AEAT.
+
+**Abast del tancament:** candidata #1391, codi de composició UC030/031 al commit `bdbb27e78d16b417d6f0f998af8822a282ed0d97`; 587 PASS PHP, 43 PASS JavaScript, 18 lint PASS (proves locals segons l'evidència datada). Revisió additiva sobre `main@8117e9524b660a9761363c1414963e0fcd8b23f4` per conservar UC035, UC031, UC053, UC007 i UC128; manifest PAY conserva les 18 fonts UC035 i incorpora les sis UC030.
+
+**Límits vigents:** els controls UC030 continuen OFF; cap prova d'entorn, DDL, desplegament, FTP, flags, credencials, transport real, ús operatiu ni ratificació de la política fiscal s'infereix del desenvolupament o d'aquest merge. El tancament canònic requereix comprovar el SHA final a main, i s'hi registrarà el resultat real a continuació.
+
+**SUPERADA PER l'autorització anterior** la frase històrica «prohibició expressa de merge» de l'entrada de compleció següent, només per a la integració de codi. La resta de límits i decisions queden intactes.
+
+
 ## 2026-10-28 · UC-030 — compleció i composició amb el selector canònic UC-031
 
 **ACORDADA com a encàrrec exprés de desenvolupament:** la responsable reitera
@@ -52,6 +63,12 @@ La verificació posterior confirma **123/123 fonts executades** i **185/185 fitx
 ## 2026-10-28 · DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01 — integració expressament autoritzada
 
 **ACORDADA EXPRESSAMENT** per la responsable: «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET. SI JA ESTA COMPLET INTEGRA'L AMB EL MAIN». [Decisió, abast, SHA i límits](DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01.md). Autoritza integrar la candidata #1395 després de revalidar el recorregut intern F01–F07/AL16–AL18 DEV/TEST, preservant UC128 i UC031 de main. **SUPERADA PARCIALMENT PER aquesta decisió** la prohibició de merge dels dos EXEC UC007 següents, exclusivament per a aquest lot i el seu tancament documental. La certificació canònica exigeix comprovar els blobs i les dependències al SHA real resultant; no s'anticipa la fusió. No autoritza fusionar #945/#1363/#219 senceres, ni desplegar, FTP, DDL, dades, flags o serveis reals. Proves #444/#1376/#696 ajornades i PASS previs vinculats als seus blobs.
+
+### Execució de DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01 — #1395 fusionada
+
+GitHub confirma #1395 **MERGED** a `main@94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`, pares `3fc0d618dd8d553dda7252dadea29c2206c19373` i `d527b1eae5c989a73ba259620a096620024ae342`, arbre `78f83eec8d2440f425e95cf14d1cb2ea16024484` idèntic a la candidata final. **DESENVOLUPAMENT COMPLET A MAIN del recorregut intern UC007 F01–F07/AL16–AL18 DEV/TEST**, segons DEC-GOV-UC-DEV. [Certificació, recorregut i límits](../../documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md) i [evidència postmerge](../../documentacio/05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/README.md).
+
+19/19 blobs de compleció, 119/119 entrades canòniques i 8/8 auxiliars comprovats estàticament; 69 paths exactes, registre i resta de main preservats, inclosos UC128/UC031/UC053. **SUPERADES PARCIALMENT PER aquest tancament** les fotografies inferiors de candidata/main pendent. Els 208 PASS de compleció i 81 del primer lot es conserven als seus blobs; cap nova execució en aquesta integració. #444/#1376/#696 ajornats. HISTORY PRE/PROD, altres UC i #715 no es tanquen per aquest lot. Sense desplegament, FTP, DDL, dades, flags ni serveis reals.
 
 ## 2026-10-28 · EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02 — completar i consolidar el recorregut de consulta
 
@@ -3497,3 +3514,53 @@ candidata i integració pendent del tall UC-053/08-09. Les proves anteriors
 483 PASS i sintaxi32/32 mantenen els seus SHA; cap execució nova en el merge.
 CI del merge: 9 checks FAIL sense passos ni runner. Entorn ajornat; sense
 desplegament, FTP, DDL, flags, secrets o operacions reals.
+
+## 2026-10-28 · EXEC-UC035-AUDITORIA-2026-10-28-01 · Consulta de registre, cadena i estat AEAT
+
+Encàrrec exprés de la responsable en un nou xat d'auditoria i consolidació, sense
+pressuposar revisions anteriors. [Abast, autorització i límits](EXEC-UC035-AUDITORIA-2026-10-28-01.md).
+Main revisat `ebc252d5fbe687741405b14262c1feddb821b272`: integracions #1297/#1340
+distingides de branques històriques obertes. Candidata additiva de lectura per UUID,
+història immutable, predecessor global, estat AEAT individual i auditoria confirmada;
+subvista Intranet inactiva que reutilitza sessió/menú/rols/HMAC. No hi ha criteri
+fiscal nou, grants o activació. [Dossier, procedència, proves i dependències](../../documentacio/04-casos-us/UC-035/README.md).
+
+Dos defectes de respostes tardanes del JS compartit es documenten amb sonda FAIL,
+sense implementació competidora. Manifest PAY i descoberta queden vinculats als
+fronts propietaris. Notes SUPERADA PARCIALMENT PER a les fonts històriques UC035,
+sense promoció íntegra ni supressió dels objectius pendents. Proves locals separades
+de MySQL/CI/hosting; es conserva l'ajornament d'entorn de 26/10. Cap merge,
+desplegament, FTP, migració de BD, flag o notificació operativa autoritzats.
+
+## 2026-10-28 · EXEC-UC035-DESENVOLUPAMENT-2026-10-28-02 · Completar el recorregut intern
+
+Encàrrec exprés de la responsable: «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET».
+[Autorització, límits, alternatives i procedència](EXEC-UC035-DESENVOLUPAMENT-2026-10-28-02.md).
+SUPERADA PARCIALMENT la limitació del primer lot UC035 quant a cerca, detall, paginació,
+verificació global, exportació auditada de consulta, manifest PAY i descoberta autoritzada.
+Es manté la mateixa PR #1394, sobre main `ebc252d5fbe687741405b14262c1feddb821b272`, sense merge.
+
+Desenvolupament complet del **recorregut intern UC035 v2**, segons [dossier i proves fixades](../../documentacio/04-casos-us/UC-035/README.md),
+separat de main, CI, entorn i desplegament. L'allowlist interna explícita reutilitza el resolver canònic;
+no es concedeixen permisos ni es converteix el grant PDF UC080 en consulta fiscal.
+L'auditor temporal/restringit continua bloquejat per **codi UC045/059 absent**, no per una simple prova d'entorn;
+exportació per període/custòdia/paquet complet són UC037/084. Sense nova aprovació fiscal ni autorització
+de desplegament, FTP, DDL de hosting, flags, grants, AEAT o SMTP. Entorn expressament ajornat preservat.
+
+## 2026-10-28 · EXEC-UC035-DESENVOLUPAMENT-2026-10-28-03 · Compleció amb auditor temporal
+
+Continua el mateix encàrrec exprés de completar UC035 i les dependències del recorregut.
+[Concreció tècnica, procedència i límits](EXEC-UC035-DESENVOLUPAMENT-2026-10-28-03.md).
+**SUPERADA PARCIALMENT PER aquesta continuació** la limitació interna d'EXEC-02: DISSENY
+acredita absència de codi UC045/059, però no s'ha localitzat prohibició ni front propietari
+que impedeixi implementar-la. Concessió de factures exactes, compte Intranet verificat,
+secret independent hash-only, dates UTC, exportació separada, revocació versionada i historial
+real queden desenvolupats dins d'UC035; no es creen comptes/rols ni drets PDF/paquet d'altres UC.
+
+Main revalidat `d459ac45a1407994ea21a64aa3b97f054659518d`; es preserven UC128/UC031/UC007/UC053,
+registre de decisions, manifest i productors canònics. El darrer delta respecte de
+`94a80d08f6ea42491c2eeb2452df22e2c1f03a6f` és exclusivament documental. [Dossier de compleció i proves](../../documentacio/04-casos-us/UC-035/07-acces-auditor-i-complecio-2026-10-28.md).
+La candidata completa no acredita certificació canònica **DESENVOLUPAMENT COMPLET**:
+DEC-GOV-UC-DEV-2026-10-16-01 exigeix integració a main, i el merge continua expressament
+no autoritzat. DDL només versionada, flags OFF; cap desplegament, FTP, concessió real,
+activació, AEAT o SMTP. Es conserva l'ajornament exprés de l'entorn.

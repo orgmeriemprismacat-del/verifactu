@@ -1,0 +1,36 @@
+PASS global ALTA, other invoice, ANULACIO, SUBSANACIO are verified without writes
+PASS 405 rows cross internal batches of 200 in one caller transaction
+PASS exactly 400 rows require the final empty batch before completion
+PASS global scan finds corruption outside selected invoice and all its immediate neighbours
+PASS missing global order remains a gap instead of a successful shorter chain
+PASS duplicate order spanning the batch boundary is read and diagnosed
+PASS duplicate record IDs at different orders are diagnosed
+PASS duplicate identical keys omitted by keyset cannot claim complete verification
+PASS record with no real invoice does not borrow identity from its payload
+PASS unknown payload UUID is detected even with a recomputed own digest
+PASS wrong head hash is global failure even when every local record is intact
+PASS missing or stale head cannot produce PASS
+PASS coherent empty chain with zero head or no head is NOT_APPLICABLE
+PASS empty chain with nonzero or invalid head is a visible failure
+PASS malformed AEAT huella fails instead of being reclassified as missing
+PASS issues are bounded but total count and final scan include all damaged rows
+PASS BIGINT orders are exact in evidence, never a rounded numeric cursor
+PASS transaction is required before the first SELECT
+PASS a second batch SQL failure throws 503, never a first-page PASS
+PASS unavailable transaction state returns controlled 503 without private driver errors
+PASS SQL boundary execute_false is controlled and never returns a partial report
+PASS SQL boundary fetch_error is controlled and never returns a partial report
+PASS SQL boundary fetch_throw is controlled and never returns a partial report
+PASS missing source table is unavailable instead of an empty chain
+PASS evidence contains exact stored byte hashes and safe frozen fields
+PASS reformatting stored JSON changes byte evidence without claiming a canonical digest change
+PASS all personal data, raw XML, paths and free errors remain outside evidence
+PASS XML presence is based only on the selected persisted column, never a payload string
+PASS malformed and non-finite JSON retain byte evidence but expose no content
+PASS response alias works but conflicting columns are not silently conflated
+PASS absent and unselected JSON are distinguished
+PASS floating, exponential and malformed amounts are never rounded into valid evidence
+PASS BIGINT frozen order and row IDs survive exactly as strings
+PASS metadata disagreement, invalid lines and impossible dates are visible without PII
+PASS legacy missing AEAT is not fabricated and malformed AEAT is not hidden
+UC035 global chain and evidence: 35 PASS, 0 FAIL; SQLite fixtures only, no MySQL or hosting.

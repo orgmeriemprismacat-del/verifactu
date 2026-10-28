@@ -1,5 +1,10 @@
 <?php
 // Consolidation candidate: activation and environment qualification pending.
+// Disjoint UC035 navigation only. The UC009 runtime below remains gated unchanged.
+if (is_file(__DIR__ . '/SifFiscalAuditNavigation.php')) {
+    require_once __DIR__ . '/SifFiscalAuditNavigation.php';
+    if (SifFiscalAuditNavigation::render()) return;
+}
 http_response_code(503);
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');

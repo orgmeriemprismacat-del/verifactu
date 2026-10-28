@@ -1,3 +1,13 @@
+# UC-007 · DESENVOLUPAMENT COMPLET A MAIN · 28/10/2026
+
+**Recorregut intern F01–F07 i entrada AL16–AL18 DEV/TEST integrats i verificats a main `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`**, per [PR #1395](https://github.com/orgmeriemprismacat-del/verifactu/pull/1395). [Certificació vigent, SHA, recorregut i límits](2026-10-28-integracio-main.md) · [evidència postmerge](../../05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/README.md).
+
+19/19 blobs de compleció, 119/119 entrades del manifest i 8/8 auxiliars verificats estàticament; cap manca essencial de codi o integració identificada dins del perímetre. 69 paths exactes del lot i la resta de main preservada, inclosos UC128/UC031/UC053. **SUPERADES PARCIALMENT PER aquest tancament** les qualificacions de candidata/main pendent conservades a continuació. La matriu i els rebuts anteriors continuen fixant les seves fotografies de publicació.
+
+Els **208 PASS/0 FAIL** de compleció i **81 PASS** del primer lot són evidència local prèvia vinculada als seus blobs, **no reexecutada** en aquesta integració. #444/#1376/#696 i els lints/regressions documentals ajornats es conserven. HISTORY PRE/PROD, Consulta alumne general i permisos externs mantenen el seu abast separat. Validació d'entorn pendent; sense desplegament, FTP, DDL, dades, flags ni serveis reals.
+
+## Antecedent conservat · candidata anterior a l'autorització
+
 # UC-007 · implementació completada en candidata · 28/10/2026
 
 **Codi consolidat a #1395 per F01–F07 i AL16–AL18 en DEV/TEST; main PENDENT D'INTEGRACIÓ.** [Dossier vigent de compleció, criteris i límits](2026-10-28-desenvolupament-complet.md), [matriu de fitxers](2026-10-28-complecio-manifest.json), [commits i procedència publicada](2026-10-28-complecio-publicacio.json) i [208 casos nous PASS / 0 FAIL](../../05-proves-i-evidencies/UC-007/2026-10-28-complecio/results.json).

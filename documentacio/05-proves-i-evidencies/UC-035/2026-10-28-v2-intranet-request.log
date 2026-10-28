@@ -1,0 +1,3 @@
+/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-request-contract-no-db.php
+UC-035 request contract: 56 PASS / 0 FAIL; real closed grammar, no session/network/SQL
+Exit code: 0

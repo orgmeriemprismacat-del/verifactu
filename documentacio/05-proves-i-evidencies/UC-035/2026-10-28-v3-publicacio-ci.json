@@ -1,0 +1,2403 @@
+{
+  "schema_version": 1,
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "uc": "UC-035",
+  "pr": 1394,
+  "pr_url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1394",
+  "main_sha": "d459ac45a1407994ea21a64aa3b97f054659518d",
+  "main_tree": "747acb8a84cf40f0a2ed1c103eaebfc915d57ea4",
+  "code_commit": "2ddf7ab26c63afb4aa40acf8cd78e402d87cb25a",
+  "code_tree": "4800448d06df8e042b62fc8cbb74cd04168c966c",
+  "published_branch": "audit/uc035-consulta-fiscal-20261028",
+  "published_head_readback": "2ddf7ab26c63afb4aa40acf8cd78e402d87cb25a",
+  "previous_head": "9fd69e3260cf097bd7bc4fd3d909aff67f48db13",
+  "archive_branch": "archive/uc035-v2-20261028",
+  "archive_head_readback": "9fd69e3260cf097bd7bc4fd3d909aff67f48db13",
+  "publication_method": "Single-parent reconstruction on reviewed main, preserving only own explicit 168-file delta. Lease-protected rebase of own draft branch; v1/v2 preserved in archive. Not a merge to main.",
+  "observed_at": "2026-10-28 02:27:17 UTC",
+  "diff": {
+    "total_files": 168,
+    "added": 159,
+    "modified": 9,
+    "removed": 0,
+    "unexpected_paths": [],
+    "missing_paths": [],
+    "base_sha": "d459ac45a1407994ea21a64aa3b97f054659518d",
+    "commits": 1
+  },
+  "remote_verification": {
+    "method": "Git tree readback of each expected path via 30 untruncated trees",
+    "passed": 168,
+    "failed": 0,
+    "files": [
+      {
+        "path": "00-control/01-governanca/EXEC-UC035-AUDITORIA-2026-10-28-01.md",
+        "expected": "9242efc1860c4a2978ef77b9a16f2fba6c844c4c",
+        "actual": "9242efc1860c4a2978ef77b9a16f2fba6c844c4c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "00-control/01-governanca/EXEC-UC035-DESENVOLUPAMENT-2026-10-28-02.md",
+        "expected": "2c422de81a371f0d8c55554d4c9861ed7f1ef9a7",
+        "actual": "2c422de81a371f0d8c55554d4c9861ed7f1ef9a7",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "00-control/01-governanca/EXEC-UC035-DESENVOLUPAMENT-2026-10-28-03.md",
+        "expected": "c9573c0cef0676a3953ae31764e907f9cc10af6b",
+        "actual": "c9573c0cef0676a3953ae31764e907f9cc10af6b",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "expected": "34f904543e8335477a36bde2d9d6aefed7580f4a",
+        "actual": "34f904543e8335477a36bde2d9d6aefed7580f4a",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-035.md",
+        "expected": "c4eca14714d316c3e5492e56446a1b0ba7b9a20f",
+        "actual": "c4eca14714d316c3e5492e56446a1b0ba7b9a20f",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-045.md",
+        "expected": "5f20851c817b726b53bd6558429ec9b78ba684f4",
+        "actual": "5f20851c817b726b53bd6558429ec9b78ba684f4",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-059.md",
+        "expected": "7dab4003817bb102e045d7baf4f3d5f44232f834",
+        "actual": "7dab4003817bb102e045d7baf4f3d5f44232f834",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio-pendent-validacio/07-uml-integrat/uc-035-consultar-registre-cadena-estat-aeat.md",
+        "expected": "e7ca8e96730ea48a021ab5d5ea6f04e76bd5c9f9",
+        "actual": "e7ca8e96730ea48a021ab5d5ea6f04e76bd5c9f9",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio-pendent-validacio/07-uml-integrat/uc-045-activar-auditor-temporal.md",
+        "expected": "eb796b7a7cffe5e69f7679d6ea21ebc43b0c615c",
+        "actual": "eb796b7a7cffe5e69f7679d6ea21ebc43b0c615c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio-pendent-validacio/07-uml-integrat/uc-059-concedir-caducar-revocar-acces-auditor.md",
+        "expected": "6fbaff91c82b850d856ea448c13769ef9acd502e",
+        "actual": "6fbaff91c82b850d856ea448c13769ef9acd502e",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/00-contracte-v1-historic-2026-10-28.md",
+        "expected": "d78679f2b6f7f8e9ad2523418be8e20bbe8023c5",
+        "actual": "d78679f2b6f7f8e9ad2523418be8e20bbe8023c5",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/00-contracte-v2-intern-historic-2026-10-28.md",
+        "expected": "9db3e5920bc6f51ba6a16f82d2af2210564e2a35",
+        "actual": "9db3e5920bc6f51ba6a16f82d2af2210564e2a35",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/01-auditoria-consolidacio-2026-10-28.md",
+        "expected": "dcc7070605836d69166bfa7be250130a227a7035",
+        "actual": "dcc7070605836d69166bfa7be250130a227a7035",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/02-proves-configuracio-2026-10-28.md",
+        "expected": "603ce403d29a7d6bb86f3df79e8d7d2d9af69fd4",
+        "actual": "603ce403d29a7d6bb86f3df79e8d7d2d9af69fd4",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/03-publicacio-i-ci-2026-10-28.md",
+        "expected": "ab242c53318a8d9a2083d22ec09f6ff20e8b7bc6",
+        "actual": "ab242c53318a8d9a2083d22ec09f6ff20e8b7bc6",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/04-desenvolupament-canal-intern-2026-10-28.md",
+        "expected": "a29f0003675b8326f4a6b2152898e70ff1a33b72",
+        "actual": "a29f0003675b8326f4a6b2152898e70ff1a33b72",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/05-publicacio-desenvolupament-2026-10-28.md",
+        "expected": "fe887f1750c7a109d72eb8333c799b39585515a6",
+        "actual": "fe887f1750c7a109d72eb8333c799b39585515a6",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/06-proves-desenvolupament-2026-10-28.md",
+        "expected": "4b0ee1547a5591f6842f07ef69a3443bfa70ffe7",
+        "actual": "4b0ee1547a5591f6842f07ef69a3443bfa70ffe7",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/07-acces-auditor-i-complecio-2026-10-28.md",
+        "expected": "d9bc97858ee6863b8cd56d714a37cef7dacdf398",
+        "actual": "d9bc97858ee6863b8cd56d714a37cef7dacdf398",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/08-proves-complecio-2026-10-28.md",
+        "expected": "28ce046b3511bbca56079b7f26278cad7b9dc508",
+        "actual": "28ce046b3511bbca56079b7f26278cad7b9dc508",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/09-publicacio-complecio-2026-10-28.md",
+        "expected": "c3cb899b472f63d95ff82c5f611a7a4eaba86716",
+        "actual": "c3cb899b472f63d95ff82c5f611a7a4eaba86716",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/README.md",
+        "expected": "a536476638d8d4998fe09d3e28cee2c9a12e6c90",
+        "actual": "a536476638d8d4998fe09d3e28cee2c9a12e6c90",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-backend.json",
+        "expected": "f41e4f2ef4da6ab58217829a6b03eec3c896226a",
+        "actual": "f41e4f2ef4da6ab58217829a6b03eec3c896226a",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-consolidacio.json",
+        "expected": "6fac9acc85f4be5271481fac0b81ad60e60a5051",
+        "actual": "6fac9acc85f4be5271481fac0b81ad60e60a5051",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-dependencies.json",
+        "expected": "c34c83fa4b6ddae18276a65085e66bb428035357",
+        "actual": "c34c83fa4b6ddae18276a65085e66bb428035357",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-prs.json",
+        "expected": "beff5124353f1c427f3b81761e9bf56faf47f69f",
+        "actual": "beff5124353f1c427f3b81761e9bf56faf47f69f",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-publicacio-ci.json",
+        "expected": "91f1f19f18d33082f45f73619651810e301361fd",
+        "actual": "91f1f19f18d33082f45f73619651810e301361fd",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-resultats.json",
+        "expected": "db6bf21a8b003edbbfbf5d8e8149de15b1dace43",
+        "actual": "db6bf21a8b003edbbfbf5d8e8149de15b1dace43",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-ui.json",
+        "expected": "f4974454bd3b23a9f1345545609c8a0ee074a4a1",
+        "actual": "f4974454bd3b23a9f1345545609c8a0ee074a4a1",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-chain-evidence.log",
+        "expected": "2f4289418bdfeabb20c3e07809961088d36d8ec8",
+        "actual": "2f4289418bdfeabb20c3e07809961088d36d8ec8",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-consolidacio.json",
+        "expected": "76a5eac593c988e221eea7326890a836caf1930d",
+        "actual": "76a5eac593c988e221eea7326890a836caf1930d",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-first-workspace-failures.json",
+        "expected": "778b5e9dc500b8bc2e3948f9ad3c562f65ac5437",
+        "actual": "778b5e9dc500b8bc2e3948f9ad3c562f65ac5437",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-first-workspace-failures.log",
+        "expected": "1c7d7cf1a25878dacb8fb90048e5fd83dbd644ef",
+        "actual": "1c7d7cf1a25878dacb8fb90048e5fd83dbd644ef",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-grant-dependencies.json",
+        "expected": "686354f8aec510c94799c5df659aa3153a912674",
+        "actual": "686354f8aec510c94799c5df659aa3153a912674",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-input-cursor.log",
+        "expected": "ac46d20d6d01f081c5f8c945fe682cafc82896eb",
+        "actual": "ac46d20d6d01f081c5f8c945fe682cafc82896eb",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-client.log",
+        "expected": "82295372d2f5e2740cd6b1cef7b4d853a7ea8b50",
+        "actual": "82295372d2f5e2740cd6b1cef7b4d853a7ea8b50",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-gate.log",
+        "expected": "c7ccb5b8e7871cc6a2684572b3d0942ed8ca3661",
+        "actual": "c7ccb5b8e7871cc6a2684572b3d0942ed8ca3661",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-http.log",
+        "expected": "42321b3a9ec8f351433e5d2d046a8a223c50257b",
+        "actual": "42321b3a9ec8f351433e5d2d046a8a223c50257b",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-legacy_ui.log",
+        "expected": "733961d8eef516194dd2fe30e26919b96a80d01a",
+        "actual": "733961d8eef516194dd2fe30e26919b96a80d01a",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-request.log",
+        "expected": "b56529a688f5fd19911661290e27f828ff4a5efb",
+        "actual": "b56529a688f5fd19911661290e27f828ff4a5efb",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-workspace.log",
+        "expected": "cadb2bc57823442fe49413a82b284bc9c52ea68a",
+        "actual": "cadb2bc57823442fe49413a82b284bc9c52ea68a",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-nonpositive-precheck.json",
+        "expected": "8cbf8ff7a74d31fe32b0e858d60310a4e1b225c0",
+        "actual": "8cbf8ff7a74d31fe32b0e858d60310a4e1b225c0",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-package.log",
+        "expected": "83751a366fe17912168bd68f64a1f1b31242c975",
+        "actual": "83751a366fe17912168bd68f64a1f1b31242c975",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-pay-http.log",
+        "expected": "7a2bd858bb1390bc3db9ac85ad3b62e198a58c8c",
+        "actual": "7a2bd858bb1390bc3db9ac85ad3b62e198a58c8c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-projector.log",
+        "expected": "8e8e87d1d0872cfa3270ead50d9b56004152ada4",
+        "actual": "8e8e87d1d0872cfa3270ead50d9b56004152ada4",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-publicacio-ci.json",
+        "expected": "f5efcc436de62595506348c633ed45362a982112",
+        "actual": "f5efcc436de62595506348c633ed45362a982112",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-resultats.json",
+        "expected": "9ca0972018864a38c6f97fa1c8c5263ed1f0ba1b",
+        "actual": "9ca0972018864a38c6f97fa1c8c5263ed1f0ba1b",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-service.log",
+        "expected": "a890d64ac46b4ada06bb40c54777004c821ec440",
+        "actual": "a890d64ac46b4ada06bb40c54777004c821ec440",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-execution.json",
+        "expected": "7faa84980982c7c4ac6f1b809cf2f963b609fa9b",
+        "actual": "7faa84980982c7c4ac6f1b809cf2f963b609fa9b",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-fixtures-evidence.json",
+        "expected": "4a5fcd266265194229700fd3774ac7e30bbdf85b",
+        "actual": "4a5fcd266265194229700fd3774ac7e30bbdf85b",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-fixtures.json",
+        "expected": "e3bf2c12777cf66b2d041d79b450b7b6bcafcddc",
+        "actual": "e3bf2c12777cf66b2d041d79b450b7b6bcafcddc",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-sources.json",
+        "expected": "09aef8c576b0befe219a56864b5ab8fa4ba48b50",
+        "actual": "09aef8c576b0befe219a56864b5ab8fa4ba48b50",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-workspace-execution.json",
+        "expected": "e5d9c08fb4c2a6b7bfb760e70a225c801a82f950",
+        "actual": "e5d9c08fb4c2a6b7bfb760e70a225c801a82f950",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-workspace.log",
+        "expected": "a6c69e89740d85c2771c84b93f8548f24a018299",
+        "actual": "a6c69e89740d85c2771c84b93f8548f24a018299",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-backend.json",
+        "expected": "515b212430e748ce5fde89b2db9c1e96cbfc731a",
+        "actual": "515b212430e748ce5fde89b2db9c1e96cbfc731a",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-bind-clear-after.json",
+        "expected": "71082d912af7d18d6564f4c3d40894f5d1602157",
+        "actual": "71082d912af7d18d6564f4c3d40894f5d1602157",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-bind-clear-before.json",
+        "expected": "1eb75dbdb702159b0e88f3f2d3dce7f6895b69d8",
+        "actual": "1eb75dbdb702159b0e88f3f2d3dce7f6895b69d8",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-consolidacio.json",
+        "expected": "26962908b83ae98f985716f3b5046bda8afa4454",
+        "actual": "26962908b83ae98f985716f3b5046bda8afa4454",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-env-after.json",
+        "expected": "57eac52b5597defe27e6655d482dd44127a246bc",
+        "actual": "57eac52b5597defe27e6655d482dd44127a246bc",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-env-before.json",
+        "expected": "a778b67e1a880a35b0c8a27773d3fe4520f0d4b3",
+        "actual": "a778b67e1a880a35b0c8a27773d3fe4520f0d4b3",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-fixtures-grants.json",
+        "expected": "547367be6eb4e3ba49ca80efe07de52dc2d804fe",
+        "actual": "547367be6eb4e3ba49ca80efe07de52dc2d804fe",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-fixtures-v1.json",
+        "expected": "cc98c43432ff317afdf8db1dc6c9d58de8601f1a",
+        "actual": "cc98c43432ff317afdf8db1dc6c9d58de8601f1a",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-fixtures-workspace.json",
+        "expected": "cd3fe964a5cc2aed11492027462738e571bff431",
+        "actual": "cd3fe964a5cc2aed11492027462738e571bff431",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-grants-http.json",
+        "expected": "e298948d78729c4a36863f22699abfc9d1e4b6f0",
+        "actual": "e298948d78729c4a36863f22699abfc9d1e4b6f0",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-grants-http.log",
+        "expected": "297a9ff1dd326b9c13bc2d65d6dc343e8ba3f61c",
+        "actual": "297a9ff1dd326b9c13bc2d65d6dc343e8ba3f61c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-http-boundaries.json",
+        "expected": "a0826a496ff3ecdd8e3514cb9fd0c8ea07d073f6",
+        "actual": "a0826a496ff3ecdd8e3514cb9fd0c8ea07d073f6",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-independent-review.json",
+        "expected": "65b2029ffff1f6437f28103a93620ec74818e429",
+        "actual": "65b2029ffff1f6437f28103a93620ec74818e429",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-intranet-client.log",
+        "expected": "f40b3fc53e2eb826b0f255a03e8ea14308af0481",
+        "actual": "f40b3fc53e2eb826b0f255a03e8ea14308af0481",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-intranet-gate.log",
+        "expected": "fe7a25c85a8fc542ebadb7269b2e259590b14e60",
+        "actual": "fe7a25c85a8fc542ebadb7269b2e259590b14e60",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-intranet-grants_channel.log",
+        "expected": "10880fea0c9bd14422d6ef2d305bcd166e806e61",
+        "actual": "10880fea0c9bd14422d6ef2d305bcd166e806e61",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-intranet-grants_ui.log",
+        "expected": "3697498475b39a19143c8e5ea1c2b377b0c8722b",
+        "actual": "3697498475b39a19143c8e5ea1c2b377b0c8722b",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-intranet-http.log",
+        "expected": "39ba5c2f929112356e5bc3414bf3c91b203fd6c7",
+        "actual": "39ba5c2f929112356e5bc3414bf3c91b203fd6c7",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-intranet-legacy_ui.log",
+        "expected": "c2f42e6bf1b74156692c8b54d3dc3f362f63525b",
+        "actual": "c2f42e6bf1b74156692c8b54d3dc3f362f63525b",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-intranet-request.log",
+        "expected": "819bbe14877cde237521d9d6dd268a7a42193526",
+        "actual": "819bbe14877cde237521d9d6dd268a7a42193526",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-intranet-workspace.log",
+        "expected": "8a98f99987d85b5d44fe07748319d06598a5a20c",
+        "actual": "8a98f99987d85b5d44fe07748319d06598a5a20c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-main-final-review.json",
+        "expected": "1f23031b6e59842441292628c8b2446365c50996",
+        "actual": "1f23031b6e59842441292628c8b2446365c50996",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-main-uc031-compatibility.json",
+        "expected": "efe5ac95db46ae41d6ac4c76b57d118ea9e3e7f8",
+        "actual": "efe5ac95db46ae41d6ac4c76b57d118ea9e3e7f8",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-main-uc031-review.json",
+        "expected": "4935ac1542eb93a073fde40ba4d21ad1a77674da",
+        "actual": "4935ac1542eb93a073fde40ba4d21ad1a77674da",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-package.json",
+        "expected": "9c9a82170c310b5bf06cc3204a6aec01dfcb3478",
+        "actual": "9c9a82170c310b5bf06cc3204a6aec01dfcb3478",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-package.log",
+        "expected": "b1bedcc9048569c0a4d97c8ad6e120509c8ddd9c",
+        "actual": "b1bedcc9048569c0a4d97c8ad6e120509c8ddd9c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-resultats.json",
+        "expected": "d1d8edb51618ec9d1cbbd6ba512efd6451981a77",
+        "actual": "d1d8edb51618ec9d1cbbd6ba512efd6451981a77",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-package-final.log",
+        "expected": "b1bedcc9048569c0a4d97c8ad6e120509c8ddd9c",
+        "actual": "b1bedcc9048569c0a4d97c8ad6e120509c8ddd9c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-run-uc035-chain-evidence-sqlite.php.log",
+        "expected": "2f4289418bdfeabb20c3e07809961088d36d8ec8",
+        "actual": "2f4289418bdfeabb20c3e07809961088d36d8ec8",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-run-uc035-grant-consumer-sqlite.php.log",
+        "expected": "37abcad966bfa1f2d42f61b512ba054528cf558c",
+        "actual": "37abcad966bfa1f2d42f61b512ba054528cf558c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-run-uc035-grant-handler-sqlite.php.log",
+        "expected": "0667b85ce5cb319793acc955d1f3bd9d77cdb862",
+        "actual": "0667b85ce5cb319793acc955d1f3bd9d77cdb862",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-run-uc035-grant-http-boundary-no-db.php.log",
+        "expected": "8ac03aa347a1968418ea51754ea188913ba229b2",
+        "actual": "8ac03aa347a1968418ea51754ea188913ba229b2",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-run-uc035-grant-lifecycle-sqlite.php.log",
+        "expected": "8a45d198e1987f9f88d4649ad1c2011c690d11c8",
+        "actual": "8a45d198e1987f9f88d4649ad1c2011c690d11c8",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-run-uc035-http-boundary-no-db.php.log",
+        "expected": "7a2bd858bb1390bc3db9ac85ad3b62e198a58c8c",
+        "actual": "7a2bd858bb1390bc3db9ac85ad3b62e198a58c8c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-run-uc035-input-cursor-no-db.php.log",
+        "expected": "ac46d20d6d01f081c5f8c945fe682cafc82896eb",
+        "actual": "ac46d20d6d01f081c5f8c945fe682cafc82896eb",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-run-uc035-projector-no-db.php.log",
+        "expected": "8e8e87d1d0872cfa3270ead50d9b56004152ada4",
+        "actual": "8e8e87d1d0872cfa3270ead50d9b56004152ada4",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-run-uc035-read-service-sqlite.php.log",
+        "expected": "a890d64ac46b4ada06bb40c54777004c821ec440",
+        "actual": "a890d64ac46b4ada06bb40c54777004c821ec440",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-sif-run-uc035-workspace-sqlite.php.log",
+        "expected": "a6c69e89740d85c2771c84b93f8548f24a018299",
+        "actual": "a6c69e89740d85c2771c84b93f8548f24a018299",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-syntax-sources.json",
+        "expected": "82b7ce5d513b6cfc9cf10f243beb45e01ca0a77e",
+        "actual": "82b7ce5d513b6cfc9cf10f243beb45e01ca0a77e",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-test-runner-initial-fail.log",
+        "expected": "e730e3fcf0b502d966c46c3450fc3bbca7ddf5cc",
+        "actual": "e730e3fcf0b502d966c46c3450fc3bbca7ddf5cc",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-ui-sources.json",
+        "expected": "1b27541c6b0bbca0dc3aec8d69867452be2dbb0e",
+        "actual": "1b27541c6b0bbca0dc3aec8d69867452be2dbb0e",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v3-ui.json",
+        "expected": "55633dc3c88d3f29e635a25bf65d8127e20a62d9",
+        "actual": "55633dc3c88d3f29e635a25bf65d8127e20a62d9",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/projector-ui-contract.log",
+        "expected": "e9e338c07d8f81003bf82abad9cc2b43c3a24281",
+        "actual": "e9e338c07d8f81003bf82abad9cc2b43c3a24281",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/shared-panel-races.log",
+        "expected": "66044269c5b0f4b206f95afa9a860cb8b5d3428c",
+        "actual": "66044269c5b0f4b206f95afa9a860cb8b5d3428c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/uc035-audit-secret-before.json",
+        "expected": "c2ab3e4c8754dbf6d02f3cc3dfbd7a8d809b38c0",
+        "actual": "c2ab3e4c8754dbf6d02f3cc3dfbd7a8d809b38c0",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/uc035-audit-secret-before.log",
+        "expected": "70351261cd4aa7e4a90aecc5c22f75ce4c1ebc89",
+        "actual": "70351261cd4aa7e4a90aecc5c22f75ce4c1ebc89",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/uc035-http-boundary.log",
+        "expected": "5619f6a59d6d24f3369d53ed0c4bef9e1c0264d3",
+        "actual": "5619f6a59d6d24f3369d53ed0c4bef9e1c0264d3",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/uc035-http-missing-dependencies-fixed.json",
+        "expected": "65425e8ec5c2fd9737b496af2d86d4e6d3031ac7",
+        "actual": "65425e8ec5c2fd9737b496af2d86d4e6d3031ac7",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/uc035-projector-final.log",
+        "expected": "8e8e87d1d0872cfa3270ead50d9b56004152ada4",
+        "actual": "8e8e87d1d0872cfa3270ead50d9b56004152ada4",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/uc035-read-service-sqlite-first.log",
+        "expected": "dd7e70d168064fc6b11118bda1e1de1ff3f0b48f",
+        "actual": "dd7e70d168064fc6b11118bda1e1de1ff3f0b48f",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/uc035-read-service-sqlite.log",
+        "expected": "a890d64ac46b4ada06bb40c54777004c821ec440",
+        "actual": "a890d64ac46b4ada06bb40c54777004c821ec440",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/SifFiscalAuditAccess.php",
+        "expected": "0814cfb2441274770bebb45c8899901bfdb1d87a",
+        "actual": "0814cfb2441274770bebb45c8899901bfdb1d87a",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/SifFiscalAuditBeneficiaryLookup.php",
+        "expected": "5d761abd5817f5bcf6585b439f22c00709e9f1cc",
+        "actual": "5d761abd5817f5bcf6585b439f22c00709e9f1cc",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/SifFiscalAuditClient.php",
+        "expected": "f33fee6c2e592fa163964e5992f4c75fe9f20e48",
+        "actual": "f33fee6c2e592fa163964e5992f4c75fe9f20e48",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/SifFiscalAuditGrantClient.php",
+        "expected": "4496dbf0aa029bb2e5abf0c26c16d77c4460b281",
+        "actual": "4496dbf0aa029bb2e5abf0c26c16d77c4460b281",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/SifFiscalAuditGrantSession.php",
+        "expected": "b81d1774bb568465a31dcefb58d590a664f8952c",
+        "actual": "b81d1774bb568465a31dcefb58d590a664f8952c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/SifFiscalAuditNavigation.php",
+        "expected": "65abbfc2faa85670da67bc22899769d90da5bd40",
+        "actual": "65abbfc2faa85670da67bc22899769d90da5bd40",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/SifFiscalAuditRuntimeGate.php",
+        "expected": "debf4b842dd32c008f33a720f57285e3ec084c55",
+        "actual": "debf4b842dd32c008f33a720f57285e3ec084c55",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/ajax/sif/sifFiscalAudit.php",
+        "expected": "2429eda094df5e951b811f1334efdc2910e6b73e",
+        "actual": "2429eda094df5e951b811f1334efdc2910e6b73e",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/ajax/sif/sifFiscalAuditGrant.php",
+        "expected": "ad82d47d0494a7a689de6817e334e002986f8e09",
+        "actual": "ad82d47d0494a7a689de6817e334e002986f8e09",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/config/uc035-fiscal-audit.env.example",
+        "expected": "7d5e00dffd442ba6285c80aada529741271d0e51",
+        "actual": "7d5e00dffd442ba6285c80aada529741271d0e51",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/css/sif-registre-fiscal.css",
+        "expected": "fbd051c46226f1aa27093f94f1d7ae544094adce",
+        "actual": "fbd051c46226f1aa27093f94f1d7ae544094adce",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/js/sif-auditor-grants.js",
+        "expected": "1fd292e9871953af3024a6ad8593f8c79428ba3b",
+        "actual": "1fd292e9871953af3024a6ad8593f8c79428ba3b",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/js/sif-fiscal-workspace.js",
+        "expected": "98f5b5511a88a3eb55e2c3ac897e92711bde899e",
+        "actual": "98f5b5511a88a3eb55e2c3ac897e92711bde899e",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/js/sif-registre-fiscal.js",
+        "expected": "7d938047573a40ead5b7bad663e6fe37bbc6a701",
+        "actual": "7d938047573a40ead5b7bad663e6fe37bbc6a701",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/sif-acces-auditor.php",
+        "expected": "0f451c64192fac463ec6e6c71fc3b6c4016d1200",
+        "actual": "0f451c64192fac463ec6e6c71fc3b6c4016d1200",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/sif-registre-fiscal.php",
+        "expected": "87a4c4d55f262ed04a41067c977f9eee381e6e3f",
+        "actual": "87a4c4d55f262ed04a41067c977f9eee381e6e3f",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/sif-registres-aeat.php",
+        "expected": "8addbb49eeef78315dc2e26791b199e9957f19cc",
+        "actual": "8addbb49eeef78315dc2e26791b199e9957f19cc",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/probe-uc035-shared-panel-races.cjs",
+        "expected": "ba3a7abf94add3c6f0cc28fea0b87c6d3a7f3889",
+        "actual": "ba3a7abf94add3c6f0cc28fea0b87c6d3a7f3889",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+        "expected": "a48b55386725ffb74731b364971cc87ac307950a",
+        "actual": "a48b55386725ffb74731b364971cc87ac307950a",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-channel-no-db.php",
+        "expected": "3f4106bc7a202a24fe6c0c6c1473d0fa2986d3cc",
+        "actual": "3f4106bc7a202a24fe6c0c6c1473d0fa2986d3cc",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+        "expected": "3a95dc129971879569761f471ee0e58b8783ee0f",
+        "actual": "3a95dc129971879569761f471ee0e58b8783ee0f",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-grants-browser-contract-no-db.cjs",
+        "expected": "737115414c613478c368da1906d934b1f85bdc42",
+        "actual": "737115414c613478c368da1906d934b1f85bdc42",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-grants-channel-no-db.php",
+        "expected": "87b2c7fc7add9017661e12658ebadca00c7e71ab",
+        "actual": "87b2c7fc7add9017661e12658ebadca00c7e71ab",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-request-contract-no-db.php",
+        "expected": "ca5c4f58178586a49f373898959cbde1edf5af78",
+        "actual": "ca5c4f58178586a49f373898959cbde1edf5af78",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-workspace-contract-no-db.cjs",
+        "expected": "7ca5ba6e8d8044ad848963fb8c79c55a1cbe51d6",
+        "actual": "7ca5ba6e8d8044ad848963fb8c79c55a1cbe51d6",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/test_uc035_bind_clear_race_http.py",
+        "expected": "3897ce07cd9d069e257ed413a2f47d7a5cdcb90e",
+        "actual": "3897ce07cd9d069e257ed413a2f47d7a5cdcb90e",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/test_uc035_channel_http.py",
+        "expected": "a9b91a68df04dee1d0b51e369c427a083331abad",
+        "actual": "a9b91a68df04dee1d0b51e369c427a083331abad",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/test_uc035_grants_channel_http.py",
+        "expected": "95ba7a3b7c80396a2b3244beb46cfe5468260702",
+        "actual": "95ba7a3b7c80396a2b3244beb46cfe5468260702",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/config/pay-domain-deployment.json",
+        "expected": "44df2e668677f3c8d3acbabbd7a32058fab1a684",
+        "actual": "44df2e668677f3c8d3acbabbd7a32058fab1a684",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/config/uc035-fiscal-audit-manifest-delta.json",
+        "expected": "7bcac61e1971af85c924daad6741cb2f49440eb6",
+        "actual": "7bcac61e1971af85c924daad6741cb2f49440eb6",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql",
+        "expected": "1db0bfb51b07ed4016cc59dfe33f2c078af3bda6",
+        "actual": "1db0bfb51b07ed4016cc59dfe33f2c078af3bda6",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/public/api/fiscal-audit-grants/command.php",
+        "expected": "3796ece1f766951b3eee9d327026f6a762f76f96",
+        "actual": "3796ece1f766951b3eee9d327026f6a762f76f96",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/public/api/fiscal-records/query.php",
+        "expected": "1a05feaea500c8cc069701832d265d2b13e7dbea",
+        "actual": "1a05feaea500c8cc069701832d265d2b13e7dbea",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Repository/FiscalAuditGrantRepository.php",
+        "expected": "024dbfd6b234e8f002c0838d09bd625ac7e1e663",
+        "actual": "024dbfd6b234e8f002c0838d09bd625ac7e1e663",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Repository/FiscalAuditReadRepository.php",
+        "expected": "f30ab31a7b6b24b7ff23325a2276197c08e0a880",
+        "actual": "f30ab31a7b6b24b7ff23325a2276197c08e0a880",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Repository/FiscalAuditWorkspaceRepository.php",
+        "expected": "fa9ebf93ddd4f7c2dd1af981bd98852f1293f29f",
+        "actual": "fa9ebf93ddd4f7c2dd1af981bd98852f1293f29f",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditChainVerifier.php",
+        "expected": "cdf41afe2f922ca670808d740f6f5188674b31e6",
+        "actual": "cdf41afe2f922ca670808d740f6f5188674b31e6",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditCursor.php",
+        "expected": "e43fe9b1a7613b387e0b5f4507e89ee2d7e2e05e",
+        "actual": "e43fe9b1a7613b387e0b5f4507e89ee2d7e2e05e",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditEvidenceProjector.php",
+        "expected": "5d22a3da58807008a83db33b2f81d5db44224561",
+        "actual": "5d22a3da58807008a83db33b2f81d5db44224561",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditGrantQueryHandler.php",
+        "expected": "3e9ca9f4122f8fcf94f6ce4b1755fc980f37bc5d",
+        "actual": "3e9ca9f4122f8fcf94f6ce4b1755fc980f37bc5d",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditGrantService.php",
+        "expected": "3daedfbb39d8bc10c1c474ee44eaccafba2b9c2c",
+        "actual": "3daedfbb39d8bc10c1c474ee44eaccafba2b9c2c",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditInput.php",
+        "expected": "8aced1e76fdefede09933efc1b2028c8aecd4fc3",
+        "actual": "8aced1e76fdefede09933efc1b2028c8aecd4fc3",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+        "expected": "a6218d63e8cf556a386a00cf03c6738e41a7fa6a",
+        "actual": "a6218d63e8cf556a386a00cf03c6738e41a7fa6a",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditReadProjector.php",
+        "expected": "3e17b3580c37518851004c8e2a8fc51c4908a542",
+        "actual": "3e17b3580c37518851004c8e2a8fc51c4908a542",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditReadService.php",
+        "expected": "56716374e2973d5c4a8f91042f42fb58145b1e86",
+        "actual": "56716374e2973d5c4a8f91042f42fb58145b1e86",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditScope.php",
+        "expected": "a8df49a9b85018fda4fbe5f42121376e6aa72e76",
+        "actual": "a8df49a9b85018fda4fbe5f42121376e6aa72e76",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditSignedRequest.php",
+        "expected": "61fb310101937eb0b0e54f2b2edf847a28897461",
+        "actual": "61fb310101937eb0b0e54f2b2edf847a28897461",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditWorkspaceService.php",
+        "expected": "9b8f65a3fdf00eac90cbbc6a2587050b3acb5ec5",
+        "actual": "9b8f65a3fdf00eac90cbbc6a2587050b3acb5ec5",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/check-uc035-package.py",
+        "expected": "9c566a743e67209cf56464dae0b36e43049ed85b",
+        "actual": "9c566a743e67209cf56464dae0b36e43049ed85b",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/export-uc035-grant-ui-fixtures.php",
+        "expected": "b74684603a407105e3c1c079a7cc7e049f1c1678",
+        "actual": "b74684603a407105e3c1c079a7cc7e049f1c1678",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/export-uc035-projector-ui-fixtures.php",
+        "expected": "c8178231b2f91f4c23ec7d0e97cc2ecc0ac41c11",
+        "actual": "c8178231b2f91f4c23ec7d0e97cc2ecc0ac41c11",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/export-uc035-workspace-ui-fixtures.php",
+        "expected": "ec72a9cd2b5b6f8550710d4bf4e623c3c8b7c137",
+        "actual": "ec72a9cd2b5b6f8550710d4bf4e623c3c8b7c137",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-chain-evidence-sqlite.php",
+        "expected": "3b0516373d090994b3495bc1e8fe3c2ca58a89e5",
+        "actual": "3b0516373d090994b3495bc1e8fe3c2ca58a89e5",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-grant-consumer-sqlite.php",
+        "expected": "67f5752296fbfe03c94010024ab53af1d1b029c4",
+        "actual": "67f5752296fbfe03c94010024ab53af1d1b029c4",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-grant-handler-sqlite.php",
+        "expected": "543561482bad8697e28d9d3bd37eb80daffa8ce6",
+        "actual": "543561482bad8697e28d9d3bd37eb80daffa8ce6",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-grant-http-boundary-no-db.php",
+        "expected": "1a687cfcd6c559ec47bce094dfbbbe6ca0a61049",
+        "actual": "1a687cfcd6c559ec47bce094dfbbbe6ca0a61049",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-grant-lifecycle-sqlite.php",
+        "expected": "fa10ba6acddfd19458ed8b195735874e518a0bbb",
+        "actual": "fa10ba6acddfd19458ed8b195735874e518a0bbb",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-http-boundary-no-db.php",
+        "expected": "63cef8100b51cbc8e9daff6362ff8b52e84597d6",
+        "actual": "63cef8100b51cbc8e9daff6362ff8b52e84597d6",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-input-cursor-no-db.php",
+        "expected": "eebbcec38f37fd11f0734b4cb35c1484930e050a",
+        "actual": "eebbcec38f37fd11f0734b4cb35c1484930e050a",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-main-uc031-compatibility-sqlite.php",
+        "expected": "d0c54adb9df5458043c92dd26640cdfe12f9cbf8",
+        "actual": "d0c54adb9df5458043c92dd26640cdfe12f9cbf8",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-projector-no-db.php",
+        "expected": "5cda7e53d01ea22211785fea7a6e644d0f94805e",
+        "actual": "5cda7e53d01ea22211785fea7a6e644d0f94805e",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-read-service-sqlite.php",
+        "expected": "f21fd06a37c74ed783f579eae76647bc1fbc5db4",
+        "actual": "f21fd06a37c74ed783f579eae76647bc1fbc5db4",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-workspace-sqlite.php",
+        "expected": "207991ee50f83636d22517512b54d00902e3f387",
+        "actual": "207991ee50f83636d22517512b54d00902e3f387",
+        "type": "blob",
+        "mode": "100644",
+        "ok": true
+      }
+    ]
+  },
+  "local_source_verification": {
+    "files": 62,
+    "result": "PASS; tested blobs unchanged at publication",
+    "evidence": "2026-10-28-v3-syntax-sources.json"
+  },
+  "tests": {
+    "suite_count": 21,
+    "passed": 1593,
+    "failed": 0,
+    "evidence": "2026-10-28-v3-resultats.json",
+    "environment": "Native PHP/PDO SQLite, Node/DOM doubles, synthetic loopback and two-process PHP session; no real service or application DDL"
+  },
+  "ci_initial": {
+    "observed_at": "2026-10-28 02:27:17 UTC",
+    "total_count": 61,
+    "counts": {
+      "queued": 30,
+      "failure": 31
+    },
+    "checks": [
+      {
+        "id": 122594784170,
+        "name": "isolated-php-checks",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621016681/job/122594784170"
+      },
+      {
+        "id": 122594773064,
+        "name": "offline-contract",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621013081/job/122594773064"
+      },
+      {
+        "id": 122594772830,
+        "name": "PHP 8.4 - source and synthetic bank replay",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012918/job/122594772830"
+      },
+      {
+        "id": 122594772803,
+        "name": "PHP 8.4 callback and REVIEW replay (no DB)",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012835/job/122594772803"
+      },
+      {
+        "id": 122594772801,
+        "name": "offline-contract",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012889/job/122594772801"
+      },
+      {
+        "id": 122594772798,
+        "name": "channel-scope",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012902/job/122594772798"
+      },
+      {
+        "id": 122594772756,
+        "name": "uc036-pay-package",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012845/job/122594772756"
+      },
+      {
+        "id": 122594772736,
+        "name": "uc036-php-boundary",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012845/job/122594772736"
+      },
+      {
+        "id": 122594772684,
+        "name": "uc082",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012916/job/122594772684"
+      },
+      {
+        "id": 122594772657,
+        "name": "manifest-no-db",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012935/job/122594772657"
+      },
+      {
+        "id": 122594772599,
+        "name": "uc006-tests",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012882/job/122594772599"
+      },
+      {
+        "id": 122594772588,
+        "name": "pure-contracts",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012896/job/122594772588"
+      },
+      {
+        "id": 122594772582,
+        "name": "sif-tests",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012905/job/122594772582"
+      },
+      {
+        "id": 122594772565,
+        "name": "offline-integration-contracts",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012903/job/122594772565"
+      },
+      {
+        "id": 122594772545,
+        "name": "PHP 8.2 - source and synthetic bank replay",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012918/job/122594772545"
+      },
+      {
+        "id": 122594772473,
+        "name": "pure",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012866/job/122594772473"
+      },
+      {
+        "id": 122594772468,
+        "name": "pure-boundaries",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012900/job/122594772468"
+      },
+      {
+        "id": 122594772449,
+        "name": "audit",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012841/job/122594772449"
+      },
+      {
+        "id": 122594772441,
+        "name": "pay-domain",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012920/job/122594772441"
+      },
+      {
+        "id": 122594772409,
+        "name": "mysql-receipts",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012896/job/122594772409"
+      },
+      {
+        "id": 122594772395,
+        "name": "uc054-pure-and-source-contracts",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012928/job/122594772395"
+      },
+      {
+        "id": 122594772393,
+        "name": "PHP 8.2 callback and REVIEW replay (no DB)",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012835/job/122594772393"
+      },
+      {
+        "id": 122594772363,
+        "name": "decisions-only",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012811/job/122594772363"
+      },
+      {
+        "id": 122594772361,
+        "name": "uc036-mysql-http-pdf",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012845/job/122594772361"
+      },
+      {
+        "id": 122594772340,
+        "name": "uc014-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012878/job/122594772340"
+      },
+      {
+        "id": 122594772313,
+        "name": "pure-atomic-stacked",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012895/job/122594772313"
+      },
+      {
+        "id": 122594772254,
+        "name": "uc111-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012846/job/122594772254"
+      },
+      {
+        "id": 122594772237,
+        "name": "static-contract",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012877/job/122594772237"
+      },
+      {
+        "id": 122594772187,
+        "name": "mysql",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012808/job/122594772187"
+      },
+      {
+        "id": 122594772108,
+        "name": "preparation-mysql",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012809/job/122594772108"
+      },
+      {
+        "id": 122594772067,
+        "name": "uc088-contracts",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012847/job/122594772067"
+      },
+      {
+        "id": 122594772059,
+        "name": "execution-and-migration-recovery",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012809/job/122594772059"
+      },
+      {
+        "id": 122594772056,
+        "name": "php-offline-contracts",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012863/job/122594772056"
+      },
+      {
+        "id": 122594772005,
+        "name": "notification-fake-smtp",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012837/job/122594772005"
+      },
+      {
+        "id": 122594772001,
+        "name": "guard-unit",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012711/job/122594772001"
+      },
+      {
+        "id": 122594771929,
+        "name": "group-funds-projection-no-db",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012864/job/122594771929"
+      },
+      {
+        "id": 122594771895,
+        "name": "pack-one-recipient",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012776/job/122594771895"
+      },
+      {
+        "id": 122594771886,
+        "name": "uc009-aeat",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012907/job/122594771886"
+      },
+      {
+        "id": 122594771872,
+        "name": "release-source-contract",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012863/job/122594771872"
+      },
+      {
+        "id": 122594771867,
+        "name": "uc088-mysql",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012847/job/122594771867"
+      },
+      {
+        "id": 122594771863,
+        "name": "offline",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012808/job/122594771863"
+      },
+      {
+        "id": 122594771850,
+        "name": "uc015-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012884/job/122594771850"
+      },
+      {
+        "id": 122594771848,
+        "name": "uc010-tests",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012766/job/122594771848"
+      },
+      {
+        "id": 122594771841,
+        "name": "boundary",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012809/job/122594771841"
+      },
+      {
+        "id": 122594771832,
+        "name": "offline-consolidation",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012784/job/122594771832"
+      },
+      {
+        "id": 122594771800,
+        "name": "pack-session",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012751/job/122594771800"
+      },
+      {
+        "id": 122594771748,
+        "name": "diagnostics (8.4)",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012770/job/122594771748"
+      },
+      {
+        "id": 122594771725,
+        "name": "prepared-controls",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012825/job/122594771725"
+      },
+      {
+        "id": 122594771707,
+        "name": "uc047-offline",
+        "status": "queued",
+        "conclusion": null,
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012759/job/122594771707"
+      },
+      {
+        "id": 122594771696,
+        "name": "uc009-offline",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012785/job/122594771696"
+      },
+      {
+        "id": 122594771672,
+        "name": "uc009-intranet",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012826/job/122594771672"
+      },
+      {
+        "id": 122594771652,
+        "name": "php-no-db",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012745/job/122594771652"
+      },
+      {
+        "id": 122594771647,
+        "name": "uc078-pdf-custody",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012757/job/122594771647"
+      },
+      {
+        "id": 122594771607,
+        "name": "migration-regressions",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012729/job/122594771607"
+      },
+      {
+        "id": 122594771594,
+        "name": "uc044-mysql-http",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012741/job/122594771594"
+      },
+      {
+        "id": 122594771544,
+        "name": "diagnostics (8.2)",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012770/job/122594771544"
+      },
+      {
+        "id": 122594771501,
+        "name": "unit-and-lint",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012804/job/122594771501"
+      },
+      {
+        "id": 122594771381,
+        "name": "uc047-release",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012759/job/122594771381"
+      },
+      {
+        "id": 122594771359,
+        "name": "witness-offline",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012742/job/122594771359"
+      },
+      {
+        "id": 122594771265,
+        "name": "uc044-offline",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012741/job/122594771265"
+      },
+      {
+        "id": 122594771176,
+        "name": "php-and-sif-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012738/job/122594771176"
+      }
+    ],
+    "status_contexts": {
+      "statuses": []
+    },
+    "workflow_runs": [
+      {
+        "id": 40621016681,
+        "name": "Developed channels checks",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 7276,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621016681/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621016681/logs",
+        "workflow_id": 379229424
+      },
+      {
+        "id": 40621013081,
+        "name": "UC-019 secretaria offline contracts",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 2387,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621013081/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621013081/logs",
+        "workflow_id": 386352983
+      },
+      {
+        "id": 40621012741,
+        "name": "UC-044 mapping maintenance offline checks",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 734,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012741/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012741/logs",
+        "workflow_id": 386636730
+      },
+      {
+        "id": 40621012751,
+        "name": "UC-015 PACK billing session isolation",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_number": 581,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012751/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012751/logs",
+        "workflow_id": 386632955
+      },
+      {
+        "id": 40621012759,
+        "name": "UC-047 SIF WEB postcommit and release contract",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 585,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012759/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012759/logs",
+        "workflow_id": 387194529
+      },
+      {
+        "id": 40621012785,
+        "name": "UC-009 consolidated offline gate",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 651,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012785/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012785/logs",
+        "workflow_id": 388053673
+      },
+      {
+        "id": 40621012766,
+        "name": "UC-010 SIF version governance checks",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 6439,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012766/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012766/logs",
+        "workflow_id": 374278187
+      },
+      {
+        "id": 40621012804,
+        "name": "F-03 school payer atomic staging (NO-GO)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 2224,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012804/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012804/logs",
+        "workflow_id": 383774420
+      },
+      {
+        "id": 40621012729,
+        "name": "Course-change migration checks",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 2030,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012729/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012729/logs",
+        "workflow_id": 380001511
+      },
+      {
+        "id": 40621012745,
+        "name": "UC-016 GRUP persisted ledger guard before mail (no DB)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 423,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012745/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012745/logs",
+        "workflow_id": 386770689
+      },
+      {
+        "id": 40621012770,
+        "name": "UC-052 queue diagnostics without database",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 1391,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012770/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012770/logs",
+        "workflow_id": 386617914
+      },
+      {
+        "id": 40621012776,
+        "name": "UC-015 PACK one recipient isolated (no DB)",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 467,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012776/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012776/logs",
+        "workflow_id": 395319219
+      },
+      {
+        "id": 40621012920,
+        "name": "PAY domain boundary",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 9878,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012920/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012920/logs",
+        "workflow_id": 380957388
+      },
+      {
+        "id": 40621012847,
+        "name": "UC-088 native and static contracts",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 747,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012847/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012847/logs",
+        "workflow_id": 386174138
+      },
+      {
+        "id": 40621012846,
+        "name": "UC-111 integration verification",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 18116,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012846/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012846/logs",
+        "workflow_id": 370244550
+      },
+      {
+        "id": 40621012742,
+        "name": "UC111 consolidated canonical sources (offline)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 210,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012742/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012742/logs",
+        "workflow_id": 396790531
+      },
+      {
+        "id": 40621012808,
+        "name": "UC-077 fiscal queue regressions",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 479,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012808/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012808/logs",
+        "workflow_id": 396882875
+      },
+      {
+        "id": 40621012935,
+        "name": "UC087 WEB PAY manifest composition offline",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 1303,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012935/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012935/logs",
+        "workflow_id": 388104219
+      },
+      {
+        "id": 40621012811,
+        "name": "UC-128 decision preservation (offline)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 42,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012811/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012811/logs",
+        "workflow_id": 389099088
+      },
+      {
+        "id": 40621012864,
+        "name": "UC-016 GRUP funds and postcommit projection (no DB)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 126,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012864/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012864/logs",
+        "workflow_id": 396665117
+      },
+      {
+        "id": 40621012905,
+        "name": "SIF PHP MySQL tests",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 17066,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012905/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012905/logs",
+        "workflow_id": 370631994
+      },
+      {
+        "id": 40621012877,
+        "name": "UC-004 SIF secure flow checks",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_number": 14334,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012877/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012877/logs",
+        "workflow_id": 371275376
+      },
+      {
+        "id": 40621012903,
+        "name": "UC-019 integrated WEB-PAY-SIF offline gate",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 1996,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012903/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012903/logs",
+        "workflow_id": 387414443
+      },
+      {
+        "id": 40621012841,
+        "name": "UC086 payment audit",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 673,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012841/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012841/logs",
+        "workflow_id": 397540522
+      },
+      {
+        "id": 40621012845,
+        "name": "UC-036 document ID and PAY manifest",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 1449,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012845/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012845/logs",
+        "workflow_id": 388053283
+      },
+      {
+        "id": 40621012902,
+        "name": "Staged web and intranet route checks",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 7197,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012902/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012902/logs",
+        "workflow_id": 380622781
+      },
+      {
+        "id": 40621012826,
+        "name": "UC-009 intranet AEAT overlay",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 206,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012826/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012826/logs",
+        "workflow_id": 379305745
+      },
+      {
+        "id": 40621012889,
+        "name": "UC-049 scoped invoice email (offline, no DB or SMTP)",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 266,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012889/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012889/logs",
+        "workflow_id": 390112076
+      },
+      {
+        "id": 40621012916,
+        "name": "UC-082 legacy reconciliation",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 547,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012916/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012916/logs",
+        "workflow_id": 397713565
+      },
+      {
+        "id": 40621012918,
+        "name": "UC-112 selective verified bank recovery (no DB)",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 4981,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012918/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012918/logs",
+        "workflow_id": 387419214
+      },
+      {
+        "id": 40621012835,
+        "name": "UC-051 Redsys signed callback offline regressions",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 1378,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012835/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012835/logs",
+        "workflow_id": 387188155
+      },
+      {
+        "id": 40621012825,
+        "name": "UC-009 prepared offline controls",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 195,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012825/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012825/logs",
+        "workflow_id": 386632282
+      },
+      {
+        "id": 40621012907,
+        "name": "UC-009 AEAT audit",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_number": 5455,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012907/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012907/logs",
+        "workflow_id": 374198864
+      },
+      {
+        "id": 40621012866,
+        "name": "UC-116 final consumers pure checks",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_number": 1514,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012866/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012866/logs",
+        "workflow_id": 387297676
+      },
+      {
+        "id": 40621012895,
+        "name": "UC020cd atomic stacked WEB to PAY offline",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 1709,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012895/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012895/logs",
+        "workflow_id": 387472522
+      },
+      {
+        "id": 40621012784,
+        "name": "UC-016 consolidated PAY/GRUP/PACK contracts (no DB)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 428,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012784/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012784/logs",
+        "workflow_id": 387476837
+      },
+      {
+        "id": 40621012809,
+        "name": "UC013 intranet financing boundary",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 510,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012809/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012809/logs",
+        "workflow_id": 397517215
+      },
+      {
+        "id": 40621012882,
+        "name": "UC-006 SIF economic flow checks",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 12718,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012882/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012882/logs",
+        "workflow_id": 374296534
+      },
+      {
+        "id": 40621012884,
+        "name": "UC-015 SIF pack checks",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 12769,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012884/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012884/logs",
+        "workflow_id": 374300347
+      },
+      {
+        "id": 40621012863,
+        "name": "UC078 composed PDF custody and signed download",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 135,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012863/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012863/logs",
+        "workflow_id": 388635942
+      },
+      {
+        "id": 40621012900,
+        "name": "PAY-DEV GRUP monetary, payer and worker boundaries (no DB)",
+        "status": "in_progress",
+        "conclusion": null,
+        "run_number": 2020,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012900/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012900/logs",
+        "workflow_id": 387185231
+      },
+      {
+        "id": 40621012928,
+        "name": "UC-054 AEAT queue read-only contracts",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 667,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012928/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012928/logs",
+        "workflow_id": 388070866
+      },
+      {
+        "id": 40621012896,
+        "name": "Reviewed course installment integration",
+        "status": "queued",
+        "conclusion": null,
+        "run_number": 8122,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012896/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012896/logs",
+        "workflow_id": 381554022
+      },
+      {
+        "id": 40621012837,
+        "name": "UC-019 supplemental PACK-REGAL fake SMTP",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 1940,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012837/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012837/logs",
+        "workflow_id": 384127756
+      },
+      {
+        "id": 40621012878,
+        "name": "UC-014 SIF course checks",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 14372,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012878/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012878/logs",
+        "workflow_id": 374171875
+      },
+      {
+        "id": 40621012738,
+        "name": "SIF checks",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 16395,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012738/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012738/logs",
+        "workflow_id": 370594602
+      },
+      {
+        "id": 40621012757,
+        "name": "UC-078 PDF custody pure contracts",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 1398,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012757/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012757/logs",
+        "workflow_id": 387198806
+      },
+      {
+        "id": 40621012711,
+        "name": "UC-003 Redsys guard unit (no MySQL)",
+        "status": "completed",
+        "conclusion": "failure",
+        "run_number": 1479,
+        "jobs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012711/jobs",
+        "logs_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/actions/runs/40621012711/logs",
+        "workflow_id": 379733219
+      }
+    ]
+  },
+  "ci_final": {
+    "observed_at": "2026-10-28T02:29:05.735Z",
+    "total_count": 61,
+    "completed": 61,
+    "failed": 61,
+    "passed": 0,
+    "evidence": "2026-10-28-v3-ci-investigation.json",
+    "investigated_jobs": [
+      {
+        "name": "php-and-sif-tests",
+        "job_id": 122594771176,
+        "run_id": 40621012738,
+        "status": "completed",
+        "conclusion": "failure",
+        "steps": [],
+        "log_available": false,
+        "annotations_reported": 2,
+        "annotations_retrieved": false,
+        "cause": "UNDETERMINED"
+      },
+      {
+        "name": "uc009-intranet",
+        "job_id": 122594771672,
+        "run_id": 40621012826,
+        "status": "completed",
+        "conclusion": "failure",
+        "steps": [],
+        "log_available": false,
+        "annotations_reported": 2,
+        "annotations_retrieved": false,
+        "cause": "UNDETERMINED"
+      },
+      {
+        "name": "pay-domain",
+        "job_id": 122594772441,
+        "run_id": 40621012920,
+        "status": "completed",
+        "conclusion": "failure",
+        "steps": [],
+        "log_available": false,
+        "annotations_reported": 2,
+        "annotations_retrieved": false,
+        "cause": "UNDETERMINED"
+      },
+      {
+        "name": "isolated-php-checks",
+        "job_id": 122594784170,
+        "run_id": 40621016681,
+        "status": "completed",
+        "conclusion": "failure",
+        "steps": [],
+        "log_available": false,
+        "annotations_reported": 2,
+        "annotations_retrieved": false,
+        "cause": "UNDETERMINED"
+      }
+    ],
+    "cause": "UNDETERMINED",
+    "limits": [
+      "These observations refer only to the published v3 SHA and the four job IDs listed here; no prior v1 missing-log observation is reused.",
+      "Two annotations are reported for each selected check, but their content is unavailable because the connector disallows that endpoint.",
+      "No claim that local PASS results substitute for GitHub CI success; no reexecution was requested or performed."
+    ]
+  },
+  "pr_snapshot": {
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "mergeable": true,
+    "head": "2ddf7ab26c63afb4aa40acf8cd78e402d87cb25a",
+    "base": "d459ac45a1407994ea21a64aa3b97f054659518d"
+  },
+  "canonical_development": "Implementation complete in candidate; canonical-main certification pending explicitly authorized integration under DEC-GOV-UC-DEV-2026-10-16-01.",
+  "not_performed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "application database migration",
+    "real grants",
+    "operational flags",
+    "AEAT",
+    "SMTP"
+  ],
+  "note": "A later evidence-only commit records this observed code commit; its own SHA cannot be self-embedded. PR head and CI must be reread at delivery.",
+  "pending": {
+    "own_implementation_gap_identified": false,
+    "canonical_main_integration": "Explicit merge authorization required; no merge performed",
+    "ci_diagnostic": "61 check failures; no cause established from accessible steps/logs/annotations",
+    "environment": "Expressly deferred; no request for credentials or activation"
+  }
+}

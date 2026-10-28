@@ -1,5 +1,7 @@
 # EXEC-UC007-AUDITORIA-CONSOLIDACIO-2026-10-28-01
 
+> **Execució posterior verificada:** #1395 fusionada a main `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`. [DESENVOLUPAMENT COMPLET del perímetre intern F01–F07/AL16–AL18 DEV/TEST](../../documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md). **SUPERADA PER aquest tancament** només la fotografia d'integració pendent; es conserven l'encàrrec històric, la procedència i els ajornaments, sense desplegament ni activació.
+
 > **SUPERADA PARCIALMENT PER [DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01](DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01.md)** la restricció de merge: l'ordre expressa posterior autoritza la integració del recorregut UC-007 complet i el tancament documental verificat. La resta de límits i la fotografia històrica següent es conserven, inclosos els ajornaments de proves i la manca d'autorització de desplegament/FTP/DDL/flags.
 
 - **Data:** 28/10/2026 (Europe/Madrid).

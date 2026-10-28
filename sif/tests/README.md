@@ -404,7 +404,7 @@ La prova també comprova, amb un PDO sintètic que prohibeix consultes, que invo
 
 ## UC-007 · consolidació de consulta del 28/10/2026
 
-**Continuació de compleció:** [proves canòniques noves d'Intranet](../../documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/README.md): 68 proxy, 55 controller, 25 adapter, 19 Tag i 41 preflight, tots PASS en fixtures sense BD/HTTP/navegador. No substitueixen les suites/documentals ajornades #444/#1376/#696 ni se sumen als PASS anteriors com si s'haguessin reexecutat. La regressió del lector històric i dos tests antics de comptatge estan preparats, NO EXECUTATS. `Uc007IntranetBoundaryTest` continua al harness però mira codi-drive; no acredita la nova entrada canònica. [Estat i criteri d'integració](../../documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md).
+**Continuació de compleció:** [proves canòniques noves d'Intranet](../../documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/README.md): 68 proxy, 55 controller, 25 adapter, 19 Tag i 41 preflight, tots PASS en fixtures sense BD/HTTP/navegador. No substitueixen les suites/documentals ajornades #444/#1376/#696 ni se sumen als PASS anteriors com si s'haguessin reexecutat. La regressió del lector històric i dos tests antics de comptatge estan preparats, NO EXECUTATS. `Uc007IntranetBoundaryTest` continua al harness però mira codi-drive; no acredita la nova entrada canònica. [Integració a main verificada, sense reexecució de proves](../../documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md).
 
 Proves noves acotades, sense MySQL ni xarxa:
 
@@ -414,7 +414,7 @@ Proves noves acotades, sense MySQL ni xarxa:
 
 El primer runner executa la classe unitària del validador i una frontera del servei amb PDO sentinella. El segon comprova configuració/esquema amb doubles i el CLI en fixtures locals; no carrega configuració efectiva ni declara preparació de MySQL quan falta pdo_mysql. El tercer comprova la resposta d'error de l'endpoint amb dependències sintètiques, sense HTTP/HMAC real. Les suites existents ajornades #444/#1376 i crash #696 no formen part d'aquestes ordres.
 
-[Resultats exactes, SHA i exclusions](../../documentacio/05-proves-i-evidencies/UC-007/2026-10-28/results.json) i [dossier vigent](../../documentacio/04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md). Un PASS local d'aquest lot no acredita tota la UC, hosting o desplegament.
+[Resultats exactes, SHA i exclusions](../../documentacio/05-proves-i-evidencies/UC-007/2026-10-28/results.json) i [dossier del primer lot](../../documentacio/04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md). Un PASS local d'aquest lot no acredita tota la UC, hosting o desplegament.
 
 Preflight preparat per a una comprovació posterior amb configuració autoritzada:
 
