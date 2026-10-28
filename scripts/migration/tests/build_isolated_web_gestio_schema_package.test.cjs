@@ -50,3 +50,14 @@ test('a source catalog drift blocks rather than silently skipping SQL',()=>{
  assert.throws(()=>compile({webSchema:'web_test_rebuild_a',
   gestioSchema:'gestio_test_rebuild_a',files:a}),/WEB_MAIN_SQL_COUNT_DRIFT/);
 });
+
+test('each active standalone WEB migration selects the disposable WEB schema',()=>{
+ const c=compile({webSchema:'web_test_rebuild_case2',
+  gestioSchema:'gestio_test_rebuild_case2',files:fixture()});
+ const active=c.files.filter(x=>x.purpose==='WEB_ADDITIVE_TEST'
+   ||x.purpose==='WEB_FACT_RELS_PAIR_UNIQUE_REVIEW');
+ const statement='USE '+String.fromCharCode(96)+'web_test_rebuild_case2'+String.fromCharCode(96)+';';
+ assert.ok(active.every(x=>x.sql.startsWith(statement)));
+ assert.ok(!c.files.filter(x=>x.purpose==='COMMENT_ONLY_NO_ACTION')
+   .some(x=>x.sql.includes('CREATE TABLE unauthorized')));
+});
