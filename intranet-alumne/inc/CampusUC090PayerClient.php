@@ -6,6 +6,7 @@ declare(strict_types=1);
 final class CampusUC090PayerClient
 {
     private const PATH = '/api/late-discount/payer.php';
+    private const FAMILY_PATH = '/api/late-discount/family-payer.php';
 
     public function __construct(private string $key, private string $secret)
     {
@@ -37,15 +38,19 @@ final class CampusUC090PayerClient
         if (strlen($body) > 8192) {
             throw new RuntimeException('UC090_PAYER_REQUEST_TOO_LARGE', 422);
         }
+        $path = is_string($command['case_id'] ?? null)
+            && preg_match('/^UC090\.FAMILY\.[a-f0-9]{64}$/D', $command['case_id']) === 1
+            ? self::FAMILY_PATH : self::PATH;
         require_once __DIR__ . '/CampusUC090PayerSession.php';
         $request = CampusUC090PayerSession::requestId();
         $time = (string)time();
         $actor = 'MOODLE:' . $principal['user_id'];
         $canonical = implode("\n", [
-            'POST', self::PATH, $time, $request, $actor, 'EXTERNAL_CAMPUS',
+            'POST', $path, $time, $request, $actor, 'EXTERNAL_CAMPUS',
             hash('sha256', $body),
         ]);
         return [
+            'path'=>$path,
             'body'=>$body,
             'headers'=>[
                 'Content-Type: application/json; charset=utf-8',
@@ -66,7 +71,7 @@ final class CampusUC090PayerClient
         if (!function_exists('curl_init')) {
             throw new RuntimeException('UC090_HTTPS_UNAVAILABLE', 503);
         }
-        $curl = curl_init('https://pay-dev.prisma.cat' . self::PATH);
+        $curl = curl_init('https://pay-dev.prisma.cat' . $wire['path']);
         $response = '';
         if ($curl === false) {
             throw new RuntimeException('UC090_HTTPS_UNAVAILABLE', 503);

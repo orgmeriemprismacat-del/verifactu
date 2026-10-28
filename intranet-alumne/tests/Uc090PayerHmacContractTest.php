@@ -45,6 +45,25 @@ $ok(!hash_equals(hash_hmac('sha256',$canonical,'another-secret'),$headers['X-SIF
     'unrelated staff secret cannot verify campus request');
 $ok(!hash_equals(hash_hmac('sha256',$canonical.'X',$secret),$headers['X-SIF-Signature']),
     'body/route tampering changes HMAC');
+$family='UC090.FAMILY.'.str_repeat('b',64);
+$f=$signer->prepare($principal,['action'=>'view','case_id'=>$family]);
+$ok(($f['path']??null)==='/api/late-discount/family-payer.php','family choice has separate signed HMAC route');
+$familyHeaders=[];
+foreach($f['headers'] as $line){[$keyName,$headerValue]=explode(': ',$line,2);$familyHeaders[$keyName]=$headerValue;}
+$familyCanonical=implode("\n",['POST',$f['path'],$familyHeaders['X-SIF-Timestamp'],
+    $familyHeaders['X-SIF-Request-Id'],$familyHeaders['X-SIF-Actor-Id'],
+    $familyHeaders['X-SIF-Actor-Roles'],hash('sha256',$f['body'])]);
+$ok(hash_equals(hash_hmac('sha256',$familyCanonical,$secret),
+    $familyHeaders['X-SIF-Signature']),'family HMAC binds endpoint and body');
+$ok(!hash_equals(hash_hmac('sha256',$canonical,$secret),
+    $familyHeaders['X-SIF-Signature']),'family cannot replay a direct payer signature');
+$familyChoose=$signer->prepare($principal,['action'=>'choose','case_id'=>$family,
+    'request_id'=>'11111111-1111-4111-8111-111111111111',
+    'choice'=>'REFUND','expected_fingerprint'=>str_repeat('a',64),
+    'terms_version'=>'UC090_PAYER_CHOICE_V1']);
+$ok(($familyChoose['path']??null)==='/api/late-discount/family-payer.php',
+    'family refund is only an explicit choice command');
+
 $choice=$signer->prepare($principal,[
     'action'=>'choose','case_id'=>$case,'request_id'=>'11111111-1111-4111-8111-111111111111',
     'choice'=>'CREDIT_BALANCE','expected_fingerprint'=>str_repeat('a',64),
@@ -69,5 +88,5 @@ $reject(fn()=>new CampusUC090PayerClient($key,$secret),
 putenv('SIF_ENV='.$old);
 $reject(fn()=>new CampusUC090PayerClient($key,'bad'),
     'short signer secret denied');
-$ok($pass===17,'full signer contract assertion count');
+$ok($pass===21,'direct and family signer contract assertion count');
 echo "$pass PASS / 0 FAIL\n";
