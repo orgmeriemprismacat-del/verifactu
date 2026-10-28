@@ -9,6 +9,7 @@ final class SifInternalLateDiscountFamilyClient
         'scope'=>'/api/late-discount/family-scope.php',
         'allocation'=>'/api/late-discount/family-fiscal-allocation.php',
         'fiscal'=>'/api/late-discount/family-fiscal-command.php',
+        'payer-review'=>'/api/late-discount/family-payer-review.php',
     ];
     public function __construct(private string $key,private string $secret)
     {
@@ -22,7 +23,7 @@ final class SifInternalLateDiscountFamilyClient
         $joined=implode(',',array_values(array_unique($roles)));
         if(strlen($joined)>500)throw new RuntimeException('UC090_FAMILY_ROLE_INVALID',403);
         $body=json_encode($payload,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES|JSON_UNESCAPED_UNICODE|JSON_PRESERVE_ZERO_FRACTION);
-        if(strlen($body)>($route==='scope'?2048:65536))throw new InvalidArgumentException('UC090_FAMILY_REQUEST_TOO_LARGE',422);
+        if(strlen($body)>(in_array($route,['scope','payer-review'],true)?2048:65536))throw new InvalidArgumentException('UC090_FAMILY_REQUEST_TOO_LARGE',422);
         $b=random_bytes(16);$b[6]=chr((ord($b[6])&15)|64);$b[8]=chr((ord($b[8])&63)|128);$h=bin2hex($b);
         $request=substr($h,0,8).'-'.substr($h,8,4).'-'.substr($h,12,4).'-'.substr($h,16,4).'-'.substr($h,20);
         $time=(string)time();$signature=hash_hmac('sha256',implode("\n",['POST',$path,$time,$request,$actor,$joined,hash('sha256',$body)]),$this->secret);
