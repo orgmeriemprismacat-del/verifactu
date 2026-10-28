@@ -5,8 +5,9 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\AeatDeliveryUncertainException;
+use Prisma\Sif\Exception\AeatNotSentException;
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, IncidentRepository};
+use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, FiscalQueueIncidentRepository};
 
 final class FiscalQueueProcessor
 {
@@ -45,14 +46,20 @@ final class FiscalQueueProcessor
 
         try {
             $this->transactions->run(function (\PDO $db) use ($item): void {
+                $this->queue->assertClaimOwnership($db, $item);
                 $this->queue->assertImmutablePayload($db, $item, new PayloadIdempotencyValidator());
             });
         } catch (\PDOException $exception) {
             // A failed read is not evidence of fiscal payload corruption.
             // No remote attempt has started: use the bounded retry policy.
             return $this->failure($item, $exception);
+        } catch (SifException $exception) {
+            if ($exception->getCode() === 409) {
+                return $this->integrityFailure($item, $exception);
+            }
+            return $this->reviewHold($item, null, $exception, 'AEAT_INTEGRITY_CHECK_UNAVAILABLE', false);
         } catch (\Throwable $exception) {
-            return $this->integrityFailure($item, $exception);
+            return $this->reviewHold($item, null, $exception, 'AEAT_INTEGRITY_CHECK_UNAVAILABLE', false);
         }
 
         // Fiscal dependency preflight must precede remote attempt persistence and HTTP.
@@ -169,6 +176,13 @@ final class FiscalQueueProcessor
                 $attemptEvidenceId
             );
         } catch (\Throwable $exception) {
+            // Only an explicit pre-send failure certifies that retry cannot
+            // duplicate an externally accepted record. Unknown failures hold.
+            if (!$exception instanceof AeatNotSentException) {
+                return $this->reviewHold(
+                    $item, $attemptUuid, $exception, 'AEAT_DELIVERY_UNCERTAIN', true, $attemptEvidenceId
+                );
+            }
             if ($attemptUuid !== null) {
                 try {
                     $this->transactions->run(
@@ -308,6 +322,7 @@ final class FiscalQueueProcessor
             'attempts' => (int) $item['ATTEMPTS'],
             'attempt_uuid' => $attemptUuid,
             'aeat_status' => $status,
+            'queue_status' => $status === 'REJECTED' ? 'DEAD_LETTER' : 'SENT',
             'requires_review' => ($response['requires_review'] ?? false) === true
                 || ($response['duplicate'] ?? false) === true || $status !== 'ACCEPTED',
         ];
@@ -357,10 +372,12 @@ final class FiscalQueueProcessor
                 : [$now->getTimestamp(), $olderThanSeconds]);
             $lockedBefore = $clock->fetchColumn();
             if (!is_string($lockedBefore)
-                || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $lockedBefore) !== 1
+                || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.0{1,6})?$/D', $lockedBefore) !== 1
             ) {
                 throw new \RuntimeException('AEAT stale recovery database clock is unavailable.');
             }
+            // PDO may expose redundant fractional zeros for these second-resolution expressions.
+            $lockedBefore = substr($lockedBefore, 0, 19);
 
             $stmt = $db->prepare(
                 "SELECT ID, UUID_FACTURA
@@ -398,7 +415,7 @@ final class FiscalQueueProcessor
 
             $recovered = $this->queue->recoverStaleLocks($db, $lockedBefore);
             foreach ($stale as $item) {
-                (new IncidentRepository())->openDetailedWithJournal($db, [
+                (new FiscalQueueIncidentRepository())->openDetailedWithJournal($db, [
                     'uuid_factura' => (string) $item['UUID_FACTURA'],
                     'resource_type' => 'FISCAL_QUEUE',
                     'resource_id' => (string) $item['ID'],
@@ -427,7 +444,7 @@ final class FiscalQueueProcessor
         $incident = $this->transactions->run(function (\PDO $db) use ($item, $message): array {
             $this->queue->rejectIntegrity($db, $item, $message);
 
-            return (new IncidentRepository())->openDetailedWithJournal($db, [
+            return (new FiscalQueueIncidentRepository())->openDetailedWithJournal($db, [
                 'uuid_factura' => (string) $item['UUID_FACTURA'],
                 'resource_type' => 'FISCAL_QUEUE',
                 'resource_id' => (string) $item['ID'],
@@ -482,10 +499,12 @@ final class FiscalQueueProcessor
                 $clock->execute([$delay]);
                 $nextRetryAt = $clock->fetchColumn();
                 if (!is_string($nextRetryAt)
-                    || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/D', $nextRetryAt) !== 1
+                    || preg_match('/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.0{1,6})?$/D', $nextRetryAt) !== 1
                 ) {
                     throw new \RuntimeException('AEAT retry database clock is unavailable.');
                 }
+                // Match the queue DATETIME(0) without discarding any non-zero precision.
+                $nextRetryAt = substr($nextRetryAt, 0, 19);
             }
             $status = $this->queue->fail(
                 $db,
@@ -497,7 +516,7 @@ final class FiscalQueueProcessor
 
             $incident = null;
             if ($status === 'DEAD_LETTER') {
-                $incident = (new IncidentRepository())->openDetailedWithJournal($db, [
+                $incident = (new FiscalQueueIncidentRepository())->openDetailedWithJournal($db, [
                     'uuid_factura' => (string) $item['UUID_FACTURA'],
                     'resource_type' => 'FISCAL_QUEUE',
                     'resource_id' => (string) $item['ID'],
@@ -560,7 +579,7 @@ final class FiscalQueueProcessor
             }
             $this->queue->holdForReview($db, $item, $message);
 
-            return (new IncidentRepository())->openDetailedWithJournal($db, [
+            return (new FiscalQueueIncidentRepository())->openDetailedWithJournal($db, [
                 'uuid_factura' => (string) $item['UUID_FACTURA'],
                 'resource_type' => 'FISCAL_QUEUE',
                 'resource_id' => (string) $item['ID'],

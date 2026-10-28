@@ -1,5 +1,9 @@
 # UC-077 · Operació d'enviament AEAT, reintents i `DEAD_LETTER`
 
+## Continuació UC031 — recuperació terminal certificada, 28/10/2026
+
+[Contracte complet i proves](https://github.com/orgmeriemprismacat-del/verifactu/blob/audit/uc031-consolidacio-20261028/documentacio/04-casos-us/UC-031/04-desenvolupament-complet-2026-10-28.md), continuació del front #922 i composició #1392. El terminal conegut REJECTED/DEAD_LETTER es conserva. Només el certificat atòmic d'una correcció fiscal aprovada, verificat contra registre, cua, control, historial d'intents i auditoria, elimina el seu bloqueig de selecció. FiscalQueueSchedulingHead és compartit per SerialWorker, claimNext i mètriques; no salta altres factures, no reobre el terminal, no tanca incidents i no neteja HOLD. El detall operatiu exposa l'enllaç verificat al successor separat de l'acceptació AEAT. **Implementat i provat localment en candidata, no integrat ni desplegat.** Els altres perímetres i fotografies UC077 següents es conserven; aquesta nota no declara tancament global de la UC077.
+
 **Auditoria tècnica i consolidació selectiva — 15/10/2026**  
 **Base immobilitzada:** `main@6f72def5b5b638e0582733a174190da7717bd9c6` (sense atribuir-hi canvis posteriors).  
 **Estat del lot:** codi del worker implementat a `main`; adaptació de projecció d'incidències, regressió i aquest dossier **en branca** fins a una fusió posterior autoritzada. **NO-GO operatiu PRE/PROD**: no hi ha evidència d'E2E AEAT, migracions aplicades o cutover al hosting en aquesta auditoria. **Cap desplegament ni activació feta aquí.**
