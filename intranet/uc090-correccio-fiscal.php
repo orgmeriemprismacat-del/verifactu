@@ -62,5 +62,11 @@ header('Content-Type: text/html; charset=utf-8');
 <?php if (getenv('SIF_UC090_NOTIFICATION_RECONCILIATION_DEV_ENABLED') === '1'): ?>
 <p><a href="uc090-recuperar-notificacio.php">Recuperar l’acceptació d’una notificació amb prova del proveïdor</a> (permís independent, sense reenviar el correu).</p>
 <?php endif; ?>
+<?php if (getenv('SIF_UC090_FAMILY_FISCAL_DEV_ENABLED') === '1'): ?>
+<p><a href="uc090-repartiment-fiscal.php">Aprovar el repartiment fiscal per línia i part no facturada</a> (permís propi, no emet factures).</p>
+<?php endif; ?>
+<?php if (getenv('SIF_UC090_FAMILY_FISCAL_EXECUTE_DEV_ENABLED') === '1'): ?>
+<p><a href="uc090-rectificatives-familia.php">Executar i recuperar rectificatives de tota la família via UC-074/UC-005</a> (permís fiscal independent, no mou diners).</p>
+<?php endif; ?>
 <p><a href="uc090-aprovar-descompte.php">Tornar a la concessió comercial</a></p>
 </main><script defer src="/js/uc090-correccio-fiscal.js"></script></body></html>
