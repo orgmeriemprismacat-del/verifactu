@@ -67,6 +67,53 @@ final class LateDiscountFamilyPayerSettlementPreviewApplication
             foreach(array_keys($members) as $member){
                 (new EnrollmentPaymentFlowLockRepository())->lockInscription($this->db,$member);
             }
+            $result=$this->lockedPlan($actor,$case,$pre,$identity,$members);
+            if($this->db->rollBack()!==true || $this->db->inTransaction()){
+                throw new \RuntimeException('UC090 read-only preview rollback unacknowledged.');
+            }
+            return $result;
+        }catch(\Throwable $e){
+            if($this->db->inTransaction()){
+                try{
+                    if($this->db->rollBack()!==true || $this->db->inTransaction()){
+                        throw new \RuntimeException('rollback');
+                    }
+                }catch(\Throwable){
+                    throw new \RuntimeException('UC090 preview connection uncertain.',0,$e);
+                }
+            }
+            throw $e;
+        }
+    }
+    /**
+     * For a separately authorized monetary executor. The caller has already
+     * opened a SIF transaction and locked every shared FLOW participant.
+     * This reader never commits, issues money or reports a bank settlement.
+     */
+    public function inspectLocked(array $actor,string $case,
+        LateDiscountPayerIdentity $identity,array $members):array
+    {
+        LateDiscountFamilyData::transaction($this->db);
+        if(getenv('SIF_ENV')!=='development'
+            ||getenv('SIF_UC090_FAMILY_SETTLEMENT_PREVIEW_DEV_ENABLED')!=='1'
+            ||!is_array($members)||$members===[]){
+            throw new \LogicException('UC090 locked family monetary source unavailable.');
+        }
+        LateDiscountPayerContext::token($case,100);
+        $pre=LateDiscountFamilyData::one($this->db,
+            'SELECT CASE_ID,REQUEST_ID,APPROVAL_ID,ID_INSC,PAYER_PARTY_KEY,IDENTITY_BINDING_ID '
+            .'FROM uc090_family_payer_case WHERE CASE_ID=? LIMIT 2 FOR UPDATE',[$case]);
+        if($pre===null||($pre['CASE_ID']??null)!==$case
+            ||!isset($members[LateDiscountFamilyData::id($pre['ID_INSC']??null)])){
+            throw new \DomainException('UC090 locked payer identity or FLOW scope invalid.');
+        }
+        return $this->lockedPlan($actor,$case,$pre,$identity,$members);
+    }
+
+    private function lockedPlan(array $actor,string $case,array $pre,
+        LateDiscountPayerIdentity $identity,array $members):array
+    {
+        $id=LateDiscountFamilyData::id($pre['ID_INSC']??null);
             $current=LateDiscountFamilyData::one($this->db,
                 'SELECT * FROM uc090_family_payer_case WHERE CASE_ID=? LIMIT 2 FOR UPDATE',[$case]);
             if($current===null)throw new \DomainException('UC090 payer case changed during locking.');
@@ -122,12 +169,24 @@ final class LateDiscountFamilyPayerSettlementPreviewApplication
             }
             $fiscal=(new LateDiscountFamilyFiscalAllocationJournal([]))
                 ->lockedForFiscal($this->db,$intake,$mandate['approval_id']);
-            $family=(new LateDiscountFamilyPayerReconciliation())->inspect(
-                $this->db,$mandate['approval_id'],$intake,$fiscal);
-            if(($family['status'] ?? null)!=='FAMILY_VERIFIED_PAYER_CANDIDATE_REVIEW'
-                ||($family['family_fiscal_complete'] ?? null)!==true
-                ||($family['financial_effect_authorized'] ?? null)!==false){
-                throw new \DomainException('UC090 all original F1 corrections must be recorded.');
+            // Reconcile ALL fiscal corrections, not the historic aggregate
+            // unspent cash. Another original payer may already have received
+            // a canonical settlement while this payer still owns unused lots.
+            $fiscalEffect=0;
+            foreach($fiscal['plan']['invoices'] as $uuid=>$entry){
+                if(($entry['fiscal_reduction_cents']??0)<1)continue;
+                $ack=(new LateDiscountFamilyFiscalAckReader())->inspect(
+                    $this->db,$mandate['approval_id'],$uuid,$fiscal);
+                if(($ack['status']??null)!=='FISCAL_CORRECTION_RECORDED'
+                    ||($ack['fiscal_effect_cents']??null)!==-$entry['fiscal_reduction_cents']
+                    ||($ack['financial_effect_authorized']??null)!==false){
+                    throw new \DomainException('UC090 all family UC005 corrections must be confirmed.');
+                }
+                $fiscalEffect+=$entry['fiscal_reduction_cents'];
+            }
+            if($fiscalEffect!==($fiscal['plan']['fiscal_reduction_cents']??null)
+                ||$fiscalEffect<1){
+                throw new \DomainException('UC090 fiscal family reduction incomplete.');
             }
             foreach($fiscal['family_quote']['affected_enrollment_ids'] as $member){
                 if(!isset($members[$member])){
@@ -145,21 +204,7 @@ final class LateDiscountFamilyPayerSettlementPreviewApplication
             ];
             $result=(new LateDiscountFamilySettlementPartsPolicy())
                 ->build($mandate,$verified,$live,$fiscal);
-            if($this->db->rollBack()!==true || $this->db->inTransaction()){
-                throw new \RuntimeException('UC090 read-only preview rollback unacknowledged.');
-            }
-            return $result;
-        }catch(\Throwable $e){
-            if($this->db->inTransaction()){
-                try{
-                    if($this->db->rollBack()!==true || $this->db->inTransaction()){
-                        throw new \RuntimeException('rollback');
-                    }
-                }catch(\Throwable){
-                    throw new \RuntimeException('UC090 preview connection uncertain.',0,$e);
-                }
-            }
-            throw $e;
-        }
+        return $result;
     }
+
 }
