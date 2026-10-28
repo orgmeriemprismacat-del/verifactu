@@ -2,6 +2,8 @@
 
 namespace Prisma\Sif\Repository;
 
+use Prisma\Sif\Service\LateDiscountFamilyReservedLotFence;
+
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 
@@ -1949,6 +1951,14 @@ final class EnrollmentFundMovementRepository
         foreach ($rows as $source) {
             if ($remaining <= 0) {
                 break;
+            }
+            // A reserved original customer receipt is never eligible for
+            // generic FIFO; UC090 consumes the exact reviewed sources.
+            if (($source['MOVEMENT_TYPE'] ?? null) === 'EXTERNAL_ALLOCATION'
+                && LateDiscountFamilyReservedLotFence::isReserved(
+                    $db, (string)($source['UUID_MOVEMENT'] ?? '')
+                )) {
+                continue;
             }
             if ($isRefund && (
                 strtoupper((string) $source['MOVEMENT_TYPE']) !== 'EXTERNAL_ALLOCATION'

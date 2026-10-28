@@ -73,6 +73,21 @@ final class FiscalCorrectionDecisionGuard
             ));
         }
 
+        // The resolver obtains these hashes from the immutable UC-074 audit
+        // event. Keep them through every normalization: UC-005 checks the
+        // source AGAIN under the original invoice lock at fiscal commit.
+        // This guard validates shape only; it does not authenticate an event.
+        foreach (['source_fingerprint', 'correction_fingerprint'] as $field) {
+            if (!array_key_exists($field, $classification)) {
+                continue; // Preserve explicitly supported legacy callers.
+            }
+            $hash = $classification[$field];
+            if (!is_string($hash) || preg_match('/^[a-f0-9]{64}$/D', $hash) !== 1) {
+                throw SifException::validation('Invalid UC-74 approved ' . $field);
+            }
+            $resolved[$field] = $hash;
+        }
+
         return $resolved;
     }
 }

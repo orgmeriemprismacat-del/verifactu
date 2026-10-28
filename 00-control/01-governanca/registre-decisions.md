@@ -1,3 +1,21 @@
+## 2026-10-28 · EXEC-UC090-DESENV-COMPLET-INTEGRACIO-2026-10-28-01 — codi UC090 complet en candidata, fusió condicionada a verificació final
+
+**Autorització de la responsable:** «completa la implementacio fins a tenir-lo en l'estat DESENVOLUPAMENT COMPLET. si esta complet, integral amb el main». **ACORDADA** per a UC090 quan el codi estigui acabat i conciliat, no per a cap activació operativa. No altera DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01.
+
+**Desenvolupament:** complet en la candidata #1295 al HEAD revisat `10f9807c5f8ee43752831107ae8d67367eb4ba61`. Inclou PRE/PAG i excepcional postpagament; per F1 i família PACK/GRUP/fracccional, congelació comercial i fiscalització UC074/005 per línia, titular bancari original, consentiment individual, saldo UC029 o REFUND UC028 ja confirmat externament, exits/procedència exactes, terminal i outbox, worker, recuperació d'ACK incert i guard antic→nou. [Dossier 41](../../documentacio/04-casos-us/UC-090/41-tancament-codi-uc090-2026-10-28.md).
+
+**Correccions i evidència noves:** [3d716d583175](https://github.com/orgmeriemprismacat-del/verifactu/commit/3d716d583175907872c91c04bbef5c66d8854c07) fa idempotent el replay de repartiment després de consumir fons; [aa8b62576c51](https://github.com/orgmeriemprismacat-del/verifactu/commit/aa8b62576c512fa421f8d1b5e4134f1c2a58692b) exigeix únic consumer per lot al certificat terminal; [10f9807c5f8e](https://github.com/orgmeriemprismacat-del/verifactu/commit/10f9807c5f8ee43752831107ae8d67367eb4ba61) versiona el test monetari N:F1. 9 runners locals PHP 8.4.24, **168 PASS / 0 FAIL**, 9/9 blobs de test comprovats contra GitHub i 12/12 contractes d'entrada/servici/DDL estàticament presents. [Evidència](../../documentacio/05-proves-i-evidencies/UC-090/2026-10-28-tancament-codi-natiu.md).
+
+**Integració:** `main@ab65afea8a6fbf55f2415f5cb43deccd30980f7a` ja incorporat en la candidata (behind=0). La fusió a main resta condicionada a verificar els SHA de la PR i main i el resultat GitHub; una declaració sense ACK de merge no equival a codi a main. La CI remota figura `failure` però dos jobs inspeccionats no exposen passos ni logs (steps=[]; 404 BlobNotFound): **no imputar-li PASS ni un defecte PHP concret**. Es distingeix de l'evidència de codi efectivament executada.
+
+**QA**: MySQL8/host/HTTP HMAC/SMTP/PSP/AEAT reals són #1403, **AJORNATS**, no són absència de codi. **PENDENT VALIDACIÓ FISCAL** dels casos especials. **Cap autorització** per desplegar, FTP, executar migracions, activar flags, donar ordres bancàries, enviar notificacions o AEAT.
+
+## 2026-10-28 · UC-090 — continuació de desenvolupament i autorització de fusió condicionada
+
+**Encàrrec explícit de la responsable:** «completa la implementacio fins a tenir-lo en l'estat DESENVOLUPAMENT COMPLET. si esta complet, integral amb el main». Autoritza fusionar **únicament** el codi UC090 quan el seu desenvolupament estigui complet i reconciliat, sense transformar-la en autorització per desplegar, aplicar DDL, activar flags, modificar dades reals, transferir fons, enviar SMTP o remetre AEAT.
+
+**Estat verificat d'aquest tall:** PR #1295 amb nous executors familiars, atestat bancari independent, terminal/outbox, recuperació i integració de main `01d82312f395f4fb8f72ea6dc957c2f92b0bc4a6` (49 commits, 2 solapaments preservats). Encara sense regressions del codi monetari acabat de publicar: **DESENVOLUPAMENT COMPLET NO CERTIFICAT; MERGE A MAIN NO EXECUTAT**. [Dossier 39](../../documentacio/04-casos-us/UC-090/39-executors-familiars-i-reconciliacio-main-2026-10-28.md). QA d'entorn ajornada #1403.
+
 # Registre de decisions
 
 ## 2026-10-28 · UC-030 — autorització expressa d'integració després de la composició completa
@@ -3587,3 +3605,9 @@ activació, AEAT o SMTP. Es conserva l'ajornament exprés de l'entorn.
 ### Certificació postmerge — fdd153e718d26932e68f174e4d3a111dc6ae79c6
 
 GitHub confirma PR #1390 **MERGED** a `main@fdd153e718d26932e68f174e4d3a111dc6ae79c6`; pares main `9b0d86f752190496d29bf57aa896b5ee9c87fe39` i candidata `6a152c85c0e27703f2c8553f29ee814fa441d0ec`, arbre `e70ea8d36f45b5561874bd4c5fc50347eb450178` idèntic a la candidata. S'han contrastat 136 fitxers de canvi, cap `original/` ni `codi-drive/`, ledger `20ba6e18edf8d7678cae4e45aa379731df1dba90` idèntic al que tenia 72 PASS, resta de serveis rellegits i activació OFF. **DESENVOLUPAMENT COMPLET A MAIN per UC-028, únicament el perímetre de registre. SUPERADA PER aquesta comprovació** la reserva anterior de qualificació «en candidata». [Dossier 08](../../documentacio/04-casos-us/UC-028/08-verificacio-integracio-main-2026-10-28.md). Les proves d'entorn/CI no es donen per executades (#1396/#235), ni s'han integrat les altres parts de #903 o les UCs #927/#905/#1295. Cap deploy, FTP, DDL, flags, banc, AEAT ni SMTP.
+
+## 2026-10-24 — DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01: descompte posterior al cobrament, decisió del client
+
+**ACORDADA expressament per la responsable el 24/10/2026.** En la compra ordinària, quan s'ha sol·licitat un descompte, es resol i s'aplica abans de facilitar l'enllaç de pagament. Si excepcionalment es reconeix un descompte després de pagar, es concilien factura, import ja pagat, deute pendent i pagador; només si existeix un import real a favor del pagador se li demana escollir entre **devolució** o **saldo a favor**. Sense resposta confirmada no s'executa cap dels dos. En PACK/GRUP, el pagador pot no ser l'alumne, i s'ha de respectar la identitat i titularitat de l'operació; sense fragmentar CHARGE, reescriure factura ni crear REFUND sense sortida real. No canvia la política d'elegibilitat ni resol la classificació fiscal.
+
+**Document complet:** [DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01](DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01.md). **PR #1295 DRAFT / EN BRANCA**, no integrat per aquest registre fins a fusió. S'hi afegeix política pura de confirmació del pagador sense efectes econòmics; integració Intranet/SIF, persistència de la tria, classificació UC-074, devolució/saldo i proves E2E PENDENTS. **PENDENT VALIDACIÓ FISCAL** quan pertoqui. Sense autorització de merge, DDL, flags, SMTP, FTP ni producció.
