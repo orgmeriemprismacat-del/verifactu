@@ -205,6 +205,16 @@ namespace {
         '44444444-4444-4444-8444-444444444444','REFUND',str_repeat('f',64),
         'UC090_PAYER_CHOICE_V1','55555555-5555-4555-8555-555555555555'),
         'stale fingerprint rejected');
+    $originalEvidence=$db->consents[$opened['case_id']];
+    $mutated=json_decode($originalEvidence['EVIDENCE_JSON'],true,16,JSON_THROW_ON_ERROR);
+    $mutated['mandate_snapshot_hash']=str_repeat('0',64);
+    $newEvidence=json_encode($mutated,JSON_THROW_ON_ERROR|JSON_UNESCAPED_SLASHES
+        |JSON_UNESCAPED_UNICODE|JSON_PRESERVE_ZERO_FRACTION);
+    $db->consents[$opened['case_id']]['EVIDENCE_JSON']=$newEvidence;
+    $db->consents[$opened['case_id']]['EVIDENCE_HASH']=hash('sha256',$newEvidence);
+    $reject(fn()=>$journal->view($db,$opened['case_id'],$identity,$storage),
+        'even rehashed private choice cannot detach from original mandate');
+    $db->consents[$opened['case_id']]=$originalEvidence;
     \Prisma\Sif\Service\LateDiscountFamilyPayerLiveSourceGuard::$valid=false;
     $reject(fn()=>$journal->view($db,$opened['case_id'],$identity,$storage),
         'spent or reversed original lot blocks pending consent');
