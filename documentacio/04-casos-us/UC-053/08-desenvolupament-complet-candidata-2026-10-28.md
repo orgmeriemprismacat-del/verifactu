@@ -1,8 +1,9 @@
 # UC-053 · Desenvolupament complet en candidata · 28/10/2026
 
-**Qualificació del perímetre:** **DESENVOLUPAMENT COMPLET EN CANDIDATA**,
-condicionada al PASS final del lot publicat identificat a l'apartat 1 i a la seva
-[evidència de validació](../../05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/README.md).
+**Qualificació del perímetre:** **DESENVOLUPAMENT COMPLET EN CANDIDATA**.
+El codi publicat identificat a l'apartat 1 acredita 14 suites, 483 comprovacions
+PASS i 32 comprovacions de sintaxi PASS; els blobs remots coincideixen amb el
+lot de l'[evidència de validació](../../05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/README.md).
 Aquesta qualificació descriu el desenvolupament del recorregut UC-053 i les
 dependències que necessita. No certifica la seva integració a `main`, l'execució
 en entorn ni el desplegament.
@@ -22,7 +23,7 @@ activacions de flags.
 | Base canònica revisada | `main@ebc252d5fbe687741405b14262c1feddb821b272`, arbre `60d4e64bfb154c302c0308201e93bf0f9b494949` | Implementació integrada que s'ha pres com a base. |
 | Base final reconsultada | `main@673c94ab332e6495ce823fa0c101b76b0896b46b`, arbre `cf376c31b73d6cbde0b708eda6d5b31809a7daaf` | Incorpora sis commits d'UC-128. Cap canvi a les 67 fonts de runtime UC-053; el registre comú es conserva íntegre i s'hi afegeix només la secció UC-053. |
 | Auditoria inicial | Codi `e4acc336c2cbd0e20800b57f22cd224b51ecba80`; addendum `d64c3d53523eb74f05f19a2d58a314bee588acd2` | Històric publicat a #1393; no contenia tot el desenvolupament d'aquesta continuació. |
-| Publicació d'aquesta continuació | `PENDENT_SHA_PUBLICACIO`, [PR #1393](https://github.com/orgmeriemprismacat-del/verifactu/pull/1393) | Candidata de desenvolupament. El SHA i els resultats finals han de correspondre als mateixos fitxers publicats. |
+| Publicació d'aquesta continuació | `8c615767c5bd233db3850072ac8f6c1d7de2e90f`, [PR #1393](https://github.com/orgmeriemprismacat-del/verifactu/pull/1393) | Codi publicat i verificat: 116 entrades del lot acumulat amb blob exacte. L'addendum posterior només fixa documentació i evidència de publicació. |
 | Integració i entorn | Sense merge ni desplegament | Proves d'entorn NO EXECUTADES; cap migració ni flag activat. |
 
 La publicació reubica la candidata sobre aquesta base final amb un commit d'un
@@ -397,9 +398,11 @@ no certifica cap build global ni desplegament.
 Les execucions finals, versions dels runtimes, logs i totals estan concentrats
 al [README d'evidència](../../05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/README.md)
 i a [`validation.json`](../../05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/validation.json).
-Aquest dossier evita convertir totals provisionals de desenvolupament en
-resultats finals. Només un PASS corresponent al codi publicat habilita la
-qualificació indicada a la capçalera.
+El resultat final és **483 PASS / 0 FAIL en 14 suites**, més **32 comprovacions
+de sintaxi PASS**. La [verificació de publicació](../../05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/publication.json)
+fixa el commit de codi, la seva base i la identitat dels blobs remots. Aquesta
+evidència habilita la qualificació de desenvolupament indicada a la capçalera
+amb els límits d'execució següents.
 
 | Tipus | Prova disponible i límit |
 | --- | --- |

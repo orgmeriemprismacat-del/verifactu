@@ -3,8 +3,9 @@
 **Dossier vigent de la candidata:**
 [08 · Desenvolupament complet en candidata · 28/10/2026](08-desenvolupament-complet-candidata-2026-10-28.md).
 La qualificació **DESENVOLUPAMENT COMPLET EN CANDIDATA** correspon al perímetre
-definit en aquest dossier i queda condicionada al PASS final del lot publicat a
-la [PR #1393](https://github.com/orgmeriemprismacat-del/verifactu/pull/1393).
+definit en aquest dossier, amb 483 comprovacions PASS i el codi publicat al commit
+`8c615767c5bd233db3850072ac8f6c1d7de2e90f` de la
+[PR #1393](https://github.com/orgmeriemprismacat-del/verifactu/pull/1393).
 El SHA de publicació i les proves definitives s'identifiquen al dossier i a
 l'[evidència de desenvolupament](../../05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/README.md).
 

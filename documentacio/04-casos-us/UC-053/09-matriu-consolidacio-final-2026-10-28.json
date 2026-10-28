@@ -9,7 +9,10 @@
     "pr": 1393,
     "published_parent_sha": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
     "commit_identity": "Els outputs es fixen per blob; cap SHA autoreferent del commit que contindrà aquesta matriu. El SHA de publicació queda al dossier08/PR.",
-    "main_integrated": false
+    "main_integrated": false,
+    "published_code_commit_sha": "8c615767c5bd233db3850072ac8f6c1d7de2e90f",
+    "git_parent_sha": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+    "published_parent_sha_role": "Previous candidate comparison baseline, not the final Git parent."
   },
   "history": {
     "document": "documentacio/04-casos-us/UC-053/07-matriu-consolidacio-2026-10-28.json",
@@ -486,7 +489,7 @@
   },
   "validation": {
     "document": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/validation.json",
-    "blob_sha": "b9c27f38f460025f1b36cd6fca2da818b82fba2b",
+    "blob_sha": "e3c26ec48e30a4a06cb953c04e353fac44533897",
     "recorded_at_utc": "2026-10-28T01:12:29.567059+00:00",
     "totals": {
       "suites": 14,
@@ -738,9 +741,9 @@
   },
   "pending": {
     "own_code_in_validated_scope": [],
-    "code_status": "Cap pendent de codi propi identificat al perímetre revalidat després de483 PASS /0 FAIL i closure67 PASS. Això no declara main complet.",
+    "code_status": "Cap pendent de codi propi identificat al perímetre revalidat després de 483 PASS / 0 FAIL i clausura de 67 fonts PASS. Això no declara main complet.",
     "integration": [
-      "Publicar/verificar els mateixos blobs a PR1393; merge només amb autorització expressa."
+      "Merge a main només amb autorització expressa; publicació i verificació dels blobs completades a PR1393."
     ],
     "environment": [
       "Configuració i permisos efectius, esquema/migracions requerits i grants de lectura/writer separat.",

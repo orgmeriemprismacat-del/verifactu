@@ -1,7 +1,7 @@
 {
   "status": "PASS_UC053_SCOPE",
-  "at_utc": "2026-10-28T01:24:19.319108+00:00",
-  "valid_links": 361,
+  "at_utc": "2026-10-28T01:36:25.624336+00:00",
+  "valid_links": 383,
   "broken_uc053_links": [],
   "inherited_outside_scope_links": [
     {
@@ -15,5 +15,8 @@
   ],
   "registry_current_main_prefix_exact": true,
   "json_syntax": "PASS",
-  "original_codi_drive_migrations_workflows_unchanged": true
+  "original_codi_drive_migrations_workflows_unchanged": true,
+  "publication_markers_resolved": true,
+  "code_commit_sha": "8c615767c5bd233db3850072ac8f6c1d7de2e90f",
+  "addendum_code_files_changed": 0
 }

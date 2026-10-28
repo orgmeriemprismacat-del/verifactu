@@ -13,11 +13,16 @@ Els blobs i SHA-256 del codi/proves es fixen a [code-manifest.json](code-manifes
 La [reconciliació de bases](base-reconciliation.json) acredita que el canvi
 concurrent d'UC-128 no modifica cap font runtime d'UC-053 ni els blobs provats;
 es preserven íntegres les noves decisions de l'altre front.
-**Parent de la continuació:** `d64c3d53523eb74f05f19a2d58a314bee588acd2`.
-**Publicació del codi comprovat:** `PENDENT_SHA_PUBLICACIO`,
+**Candidata anterior usada com a base de comparació:** `d64c3d53523eb74f05f19a2d58a314bee588acd2`.
+**Pare Git efectiu de la publicació:** `673c94ab332e6495ce823fa0c101b76b0896b46b`.
+**Publicació del codi comprovat:** `8c615767c5bd233db3850072ac8f6c1d7de2e90f`,
 [PR #1393](https://github.com/orgmeriemprismacat-del/verifactu/pull/1393).
-L'addendum de publicació fixa el commit del codi i comprova la identitat dels
-blobs a GitHub; no canvia el runtime després d'aquesta execució.
+La [verificació de publicació](publication.json) fixa el commit del codi i
+acredita la identitat de les 116 entrades del lot acumulat a GitHub. L'addendum
+documental no canvia el runtime ni els tests després d'aquesta execució.
+Els camps `parent_sha`/`candidate_parent_sha` dels manifests històrics identifiquen
+la candidata anterior contra la qual es va calcular el delta; no són el pare
+Git del commit final, que es declara separadament.
 
 ## Proves executades
 

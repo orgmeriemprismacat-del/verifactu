@@ -227,5 +227,8 @@
       "sha256": "cfd12d2dc63c14a0baca900489952f29fd9bafffa542130154d1563b044cc1a1",
       "bytes": 10119
     }
-  ]
+  ],
+  "previous_candidate_sha_role": "Comparison baseline for the completion delta; not the final Git parent.",
+  "publication_parent_sha": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "published_code_commit_sha": "8c615767c5bd233db3850072ac8f6c1d7de2e90f"
 }

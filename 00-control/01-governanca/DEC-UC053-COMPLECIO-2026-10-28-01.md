@@ -70,7 +70,7 @@ validació fiscal de les UC correctives.
 | Dimensió | Significat en aquest lliurament |
 | --- | --- |
 | DOCUMENTAT | Dossier, matriu, procedència, rutes, dependències i proves versionats amb el codi. |
-| IMPLEMENTAT | Delta complet del recorregut en la candidata #1393; `main` es manté al SHA revisat. |
+| IMPLEMENTAT | Delta complet del recorregut en la candidata #1393, codi `8c615767c5bd233db3850072ac8f6c1d7de2e90f`; el `main` observat és `673c94ab332e6495ce823fa0c101b76b0896b46b` i UC-053 encara no hi està integrada. |
 | PROVAT | Només les execucions locals i límits consignats a l'evidència final. |
 | VERIFICAT EN ENTORN | NO EXECUTAT: SSO/HTTP real, MySQL, grants, fixtures d'entorn i recuperació entre servidors. |
 | DESPLEGAT | NO. Cap autorització de desplegament o activació es deriva d'aquesta instrucció. |
