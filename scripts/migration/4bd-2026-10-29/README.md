@@ -24,6 +24,9 @@ Els fitxers `web_dev/01` (nucli), `02` (comercial/descomptes/documentació), `03
 
 Les 14 taules comercials/històriques de destinació ja existeixen. El fitxer `gestio_dev/01_optional_legacy_facts_rels_staging.sql` crea **únicament si cal** el staging utilitzat per UC011, sobre estructura de `main`; l'export `gestio.facts_rels` té 0 files. La taula `factures` de GESTIO no és el generador de factures noves del SIF.
 
+**Revisió ampliada de taules sense PK a origen:** `web_dev.reptes_enquestes.ID` i `gestio_dev.informe_tutor.id` són únics a ambdós exports. Per això s'han preparat 7 i 5 INSERT addicionals en dos fitxers **REVIEW_ONLY** del paquet privat (no dins de les 287+945 automàtiques). No executar-los sense revisió de la unicitat i de concurrència del MySQL viu. `info_pack`: 41/41 IDs sense diferències. Si tots aquests controls són positius, el total de files d'origen absents en DEV passa a **294 WEB i 950 GESTIO**, sense UPDATE dels conflictes.
+
+
 El contrast complet per PK dels dumps del 28/10 genera INSERT de les **PK absents**: **287 WEB** i **945 GESTIO**, amb zero UPDATE/DELETE; conserva les dades canviades a DEV. Els SQL de dades contenen dades personals i **no es versionen a GitHub**; es lliuren només com a paquet privat separat. Hi ha 120.060 files WEB i 42 GESTIO amb la mateixa PK però contingut comparat diferent; **cap UPDATE automàtic**. Les taules `web_dev.reptes_enquestes`, `gestio_dev.informe_tutor` i `web_dev.info_pack` requereixen revisió d'identitat/clau abans de backfill. El resultat dels scripts generats no acredita encara independència referencial MySQL ni compatibilitat dels writers.
 
 ## SIF_DEV · mantenir la cadena fiscal, NO reconstruir
