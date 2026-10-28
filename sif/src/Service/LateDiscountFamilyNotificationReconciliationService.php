@@ -135,7 +135,9 @@ final class LateDiscountFamilyNotificationReconciliationService
                 'recipient_hash'=>$contact['RECIPIENT_HASH'],
                 'identity_hash'=>$contact['IDENTITY_HASH'],
                 'authorization_hash'=>$outbox['AUTHORIZATION_HASH'],
-                'lease_hash'=>hash('sha256',(string)$outbox['LEASE_TOKEN'])
+                // This survives the canonical ACK, which clears LEASE_TOKEN.
+                // Original CLAIMED_AT is immutable, unlike a live lease.
+                'claimed_at'=>$outbox['CLAIMED_AT']
             ];
             $fingerprint=LateDiscountFamilyData::digest($binding);
             $ackHash=hash('sha256',implode('|',[$event,$outbox['RECIPIENT_HASH'],
