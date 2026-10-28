@@ -6,7 +6,7 @@ const stagePattern=/^web_snapshot_20261013_[a-z0-9_]{1,32}$/;
 const allowedTargets=new Set(['web_dev','gestio_dev']);
 const typeStrings=new Set(['char','varchar','text','tinytext','mediumtext','longtext','enum','set']);
 function ident(s,table=false){
- if(typeof s!=='string'||!(table?/^[A-Za-z_][A-Za-z0-9_]{0,63}$/:/^[A-Za-z_][A-Za-z0-9_ ]{0,63}$/).test(s))throw Error('INVALID_IDENTIFIER');
+ if(typeof s!=='string'||!(table?/^[A-Za-z_][A-Za-z0-9_]{0,63}$/:/^[A-Za-z0-9_][A-Za-z0-9_ ]{0,63}$/).test(s))throw Error('INVALID_IDENTIFIER');
  return String.fromCharCode(96)+s+String.fromCharCode(96);
 }
 function columnsByTable(rows) {
@@ -59,7 +59,7 @@ function validateColumns(src,dst,srcPK,dstPK,allowEncodingChange=false){
    if(text&&((s.CHARACTER_SET_NAME||'')!==(d.CHARACTER_SET_NAME||'')||(s.COLLATION_NAME||'')!==(d.COLLATION_NAME||''))){
       if(pks.has(key)||!allowEncodingChange)errors.push('TEXT_ENCODING_REVIEW:'+key);
    }
-   if(/^(?:var)?binary|blob$/i.test(typeOf(s)))errors.push('BINARY_FIELD_REVIEW:'+key);
+   if(/^(?:binary|varbinary|tinyblob|blob|mediumblob|longblob)$/i.test(typeOf(s)))errors.push('BINARY_FIELD_REVIEW:'+key);
    cols.push(key);
  }
  for(const [key,d] of dst){
