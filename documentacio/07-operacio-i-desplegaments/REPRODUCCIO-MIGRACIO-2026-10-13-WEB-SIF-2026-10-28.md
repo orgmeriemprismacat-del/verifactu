@@ -82,15 +82,19 @@ tres vegades, seleccionant:
 - web_dev (o web_test_rebuild_assai1)
 - gestio_dev (o gestio_test_rebuild_assai1)
 
-Guardar dotze fitxers CSV privats UTF-8 delimitats amb comes:
+Guardar quinze fitxers CSV privats UTF-8 delimitats amb comes:
 stage_columns.csv, stage_indexes.csv, stage_tables.csv, stage_triggers.csv;
 web_columns.csv, web_indexes.csv, web_tables.csv, web_triggers.csv;
 gestio_columns.csv, gestio_indexes.csv, gestio_tables.csv,
-gestio_triggers.csv. Les consultes del preflight declaren les
-capçaleres exactes. Els export de triggers poden ser de capçalera
-sola, si el resultat és buit. Sense PII: només information_schema.
+gestio_triggers.csv;
+stage_fks.csv, web_fks.csv, gestio_fks.csv. Les consultes del preflight declaren les
+capçaleres exactes. Els exports de triggers i claus foranes (*_fks.csv) poden ser
+només la capçalera, si el resultat SQL és buit. Sense PII: només information_schema.
 El generador **bloqueja físicament** motors que no són InnoDB,
 taules absents i triggers dels 78 destins previstos.
+Les claus foranes del destí determinen l'ordre pare→fill.
+Un FK cap a una taula no inclosa, un altre esquema, un cicle o una
+autoreferència BLOQUEJA el build fins a conciliació revisada.
 Si source i destination són servidors diferents, no executar
 el SQL cross-schema; cal staging same-server aprovat o
 adaptador transaccional privat revisat.
@@ -116,6 +120,9 @@ node scripts/migration/generate_snapshot_delta_sql.cjs \
   --stage-triggers=/private/stage_triggers.csv \
   --web-triggers=/private/web_triggers.csv \
   --gestio-triggers=/private/gestio_triggers.csv \
+  --stage-fks=/private/stage_fks.csv \
+  --web-fks=/private/web_fks.csv \
+  --gestio-fks=/private/gestio_fks.csv \
   --mode=plan
 ~~~
 
@@ -153,6 +160,13 @@ es materialitzen valors personals dins dels scripts.
   de fixar per l'operadora en la mateixa sessió SQL:
   WEB_SNAPSHOT_DELTA_APPROVED, GESTIO_SNAPSHOT_DELTA_APPROVED
   i PRISMA_SOURCE_DUMP_SHA256. Els fitxers no les estableixen.
+- Verificar a la mateixa sessió MySQL:
+  STRICT_ALL_TABLES i NO_AUTO_VALUE_ON_ZERO a @@SESSION.sql_mode,
+  @@SESSION.foreign_key_checks=1 i @@SESSION.unique_checks=1.
+  En cas contrari, l'INSERT queda bloquejat (0 files); no desactivar
+  controls per forçar-lo. Registrar els valors en l'evidència.
+- Aplicar els SQL únicament segons **application_order** del
+  delta_manifest.json; no ordenar-los alfabèticament.
 - Cada SQL calcula conflicts i missing; només inserta PK
   inexistents **si no hi ha cap fila existent incompatible**.
   No modifica cap target existent. Si un comptatge de
