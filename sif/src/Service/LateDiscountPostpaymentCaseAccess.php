@@ -19,6 +19,7 @@ final class LateDiscountPostpaymentCaseAccess
         'UC090_AUTHORIZE_PAYER',
         'UC090_SETTLE_CREDIT',
         'UC090_SETTLE_REFUND',
+        'UC090_RECONCILE_NOTIFICATION',
     ];
 
     /** @param list<string> $approvalRoles Trusted, explicitly configured role names. */
