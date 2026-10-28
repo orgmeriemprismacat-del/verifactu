@@ -44,12 +44,65 @@ for (const source of new Set(manifest.files.map(f=>f.source))) {
 }
 write('inventory/runtime-variable-consumers.json',variables);
 write('inventory/migrations.json',manifest.files.filter(f=>f.source.startsWith('sif/database/migrations/')).sort((a,b)=>a.source.localeCompare(b.source)).map(f=>({file:path.basename(f.source),sha256:f.sha256,destination:f.destination,appliedOnHosting:null})));
+// Stage WEB SQL only as an OFFLINE review artifact; never under a WEB DocumentRoot.
+// Reconcile hashes against the independent read-only migration catalog and the
+// actual SIF SQL files emitted under PAY's non-public database/ directory.
+const catalog = JSON.parse(execFileSync(process.execPath,
+    [path.join(root,'scripts/audit-web-pay-sif-migration-catalog.cjs'),'--full'],
+    {encoding:'utf8',windowsHide:true}));
+const sifCatalog = catalog.scopes?.find(scope=>scope.name==='SIF');
+const webCatalog = catalog.scopes?.find(scope=>scope.name==='WEB');
+if (catalog.ok !== true || catalog.migrationExecutionAuthorized !== false
+    || !sifCatalog || !webCatalog) throw new Error('MIGRATION_CATALOG_UNSAFE');
+const shippedSifMigrations = new Map(manifest.files
+    .filter(file=>file.source.startsWith('sif/database/migrations/'))
+    .map(file=>[file.source,{sha256:file.sha256,destination:file.destination}]));
+if (shippedSifMigrations.size !== sifCatalog.source.length) {
+    throw new Error('SIF_MIGRATION_RELEASE_COUNT_MISMATCH');
+}
+for (const item of sifCatalog.source) {
+    const included = shippedSifMigrations.get(item.path);
+    if (!included || included.sha256 !== item.sha256 ||
+        included.destination !== 'pay-dev/htdocs/' + item.path.slice('sif/'.length)) {
+        throw new Error('SIF_MIGRATION_RELEASE_HASH_MISMATCH: ' + item.path);
+    }
+}
+const webSql = [];
+const seenWebSql = new Set();
+for (const item of webCatalog.source) {
+    if (!/^web\/database\/migrations\/\d{4}_\d{2}_\d{2}_[A-Za-z0-9_]+\.sql$/.test(item.path)
+        || seenWebSql.has(item.path) || !/^[a-f0-9]{64}$/.test(item.sha256)) {
+        throw new Error('UNSAFE_WEB_MIGRATION_SOURCE: ' + item.path);
+    }
+    seenWebSql.add(item.path);
+    const source = path.join(root,item.path);
+    if (!fs.lstatSync(source).isFile() || fs.lstatSync(source).isSymbolicLink()
+        || !fs.realpathSync(source).startsWith(path.join(root,'web','database','migrations') + path.sep)) {
+        throw new Error('UNSAFE_WEB_MIGRATION_FILE: ' + item.path);
+    }
+    const contents = fs.readFileSync(source);
+    if (digest(contents) !== item.sha256) throw new Error('WEB_MIGRATION_HASH_MISMATCH: ' + item.path);
+    const destination = 'offline-migrations/web/' + path.basename(item.path);
+    const target = path.join(output,destination);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.writeFileSync(target,contents);
+    webSql.push({source:item.path,destination,sha256:item.sha256,
+        classification:item.classification,appliedOnHosting:null});
+}
+if (webSql.length !== webCatalog.source.length) throw new Error('WEB_MIGRATION_RELEASE_COUNT_MISMATCH');
+write('inventory/web-migrations.json',{scope:'WEB_SQL_OFFLINE_REVIEW_ONLY',count:webSql.length,
+    executionAuthorized:false,appliedSchemaVerified:false,
+    historicalSqlExcludedFromExecution:webSql.filter(x=>x.classification==='SUPERSEDED_HISTORICAL_COMMENT_ONLY')
+        .map(x=>x.source),files:webSql});
+write('inventory/migration-catalog.json',{scope:'WEB_AND_SIF_ONLY_NO_INTRAnet',
+    sif:{count:sifCatalog.count,files:sifCatalog.source},web:{count:webCatalog.count,files:webCatalog.source},
+    intranetExcluded:true,migrationExecutionAuthorized:false,appliedSchemaVerified:false});
 write('inventory/connections.json', {
     verifiedOnHosting:false,
     web:{host:'web-dev.prisma.cat',database:'web_dev',driver:'mysqli',configuration:'PHP process WEB_DB_*'},
     pay:{host:'pay-dev.prisma.cat',database:'sif_dev',driver:'pdo_mysql',configuration:'private/config/runtime-secrets.ini SIF_DB_*'},
     payBusinessData:{database:'web_dev',configuration:'PHP process WEB_DB_* plus SIF_LEGACY_DB_* for SIF adapters'},
-    intranetBridge:{database:'intra_dev',configuration:'SIF_LEGACY_INTRANET_DB_*; verify if enabled'},
+    intranetBridge:{status:'OUT_OF_SCOPE_NOT_REQUIRED_FOR_WEB_PAY_DEV',configuration:'Do not configure INTRANET credentials for this checkout bundle'},
     external:{smtp:'MailSMTP smtp.gmail.com: TLS; MailSMTPComvive/MailSMTPFile prisma.cat: TLS; credentials supplied by callers, not a universal SMTP env loader',redsys:'sandbox and keys pending physical verification',aeat:'TEST transport, private certificate and evidence paths pending physical verification',carnetJove:'disabled by default; HTTPS/SOAP configuration required'},
     runtimeLoader:'SIF_* only; WEB_* and REDSYS_* in INI are ignored'
 });
