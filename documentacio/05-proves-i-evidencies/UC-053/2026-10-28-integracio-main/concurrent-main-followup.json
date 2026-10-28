@@ -1,0 +1,160 @@
+{
+  "subject": "Second concurrent main advance before UC053 publication",
+  "recorded_at": "2026-10-28T01:56:35.674Z",
+  "base": "ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc",
+  "head": "e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+  "status": "ahead",
+  "ahead_by": 2,
+  "behind_by": 0,
+  "total_commits": 2,
+  "commits": [
+    {
+      "sha": "84f2e6034efcc58847fc2ed3c7cce46e582a46fc",
+      "subject": "docs(UC-031): certify completed development integrated in main",
+      "parents": [
+        "ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc"
+      ]
+    },
+    {
+      "sha": "e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+      "subject": "Merge UC-031: acreditar desenvolupament complet a main",
+      "parents": [
+        "ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc",
+        "84f2e6034efcc58847fc2ed3c7cce46e582a46fc"
+      ]
+    }
+  ],
+  "changed_paths": [
+    {
+      "path": "00-control/01-governanca/DEC-UC031-INTEGRACIO-2026-10-28-01.md",
+      "sha": "bf05f6a5c21ebe8b99a00b7d6f6f357937d634f2",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "sha": "f9a65186714fc8d5825ca2e4803b621dfc5792dd",
+      "status": "modified",
+      "additions": 8,
+      "deletions": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/04-desenvolupament-complet-2026-10-28.md",
+      "sha": "1a30e62f2e28a21ba86ae4c20ddb6ef3afd50d96",
+      "status": "modified",
+      "additions": 4,
+      "deletions": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/05-consolidacio-implementacio-2026-10-28.json",
+      "sha": "fa5535ea42b077e4db955f173b27052c8cc94c57",
+      "status": "modified",
+      "additions": 16,
+      "deletions": 3
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/06-integracio-main-2026-10-28.md",
+      "sha": "f923b4515aa559f812162489417a57c938fcbed7",
+      "status": "added",
+      "additions": 50,
+      "deletions": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/README.md",
+      "sha": "54ac047b179c2c525bfdd25ddcd96ab4af8c8c48",
+      "status": "modified",
+      "additions": 9,
+      "deletions": 1
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md",
+      "sha": "cf7c883c96d124bc7eb72d3d351c53562c27e132",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/README.md",
+      "sha": "5c82c0f681f6990f2b1503cc6ef538e3cc75b854",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-077/README.md",
+      "sha": "64a76d469ad36ae431edd16776e5471d3ddc964d",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/README.md",
+      "sha": "3ddff80870b319df29bb546b85e740b78d575b00",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/decision-register-closed-preservation.json",
+      "sha": "51f091ac28d557ecd58913c01a98cc1d8c7b8a97",
+      "status": "added",
+      "additions": 26,
+      "deletions": 0
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/decision-register-closed-preservation.log",
+      "sha": "730d41606e13954d855f63fae2b916ad2d5e4761",
+      "status": "added",
+      "additions": 1,
+      "deletions": 0
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/main-integration-verified.json",
+      "sha": "3d25a1adc992707c3199ea3721bacb17e94589b9",
+      "status": "added",
+      "additions": 2014,
+      "deletions": 0
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "sha": "611f2ef1df0c9b5982924a618d48278a4c79550c",
+      "status": "modified",
+      "additions": 2,
+      "deletions": 0
+    }
+  ],
+  "candidate_path_check": {
+    "published_pr1393_head": "db4ada526632d659256eb7f1fcb69b6ec3f43a1d",
+    "published_paths": 117,
+    "authorization_document_paths": [
+      "00-control/01-governanca/registre-decisions.md",
+      "00-control/01-governanca/DEC-UC053-INTEGRACIO-2026-10-28-01.md",
+      "00-control/01-governanca/DEC-UC053-COMPLECIO-2026-10-28-01.md",
+      "documentacio/04-casos-us/UC-053/README.md",
+      "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/concurrent-main.json",
+      "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/manifest-compatibility.json",
+      "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/preflight.json",
+      "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/review-gates.json"
+    ],
+    "candidate_union_count": 122,
+    "intersection": [
+      {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "sha": "f9a65186714fc8d5825ca2e4803b621dfc5792dd",
+        "status": "modified"
+      }
+    ]
+  },
+  "runtime67_intersection": [],
+  "code_or_configuration_changes": [],
+  "main_manifest_changed": false,
+  "register": {
+    "path": "00-control/01-governanca/registre-decisions.md",
+    "new_blob": "f9a65186714fc8d5825ca2e4803b621dfc5792dd",
+    "change": "Eight added lines record executed UC031 merge and development complete at main; preserve this subsection alongside prior UC031 authorization and completion entries.",
+    "preservation": "Use register from e1a7f3bd as the base before appending UC053 authorization. Preserve all other UC031 addendum files from new main."
+  },
+  "assessment": "Documentation/evidence addendum only. No runtime or configuration change; no new functional test required for this delta. The only shared candidate path is the decision register.",
+  "actions": "Read-only compare API and local evidence writes. No gates/tests rechecked, no ref/commit/PR/candidate mutation."
+}

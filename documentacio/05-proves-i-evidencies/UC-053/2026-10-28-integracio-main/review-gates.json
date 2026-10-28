@@ -1,0 +1,77 @@
+{
+  "subject": "UC053 PR1393 read-only review and rule-gate snapshot",
+  "recorded_at": "2026-10-28T01:52:52.574Z",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": {
+    "number": 1393,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1393",
+    "head": "db4ada526632d659256eb7f1fcb69b6ec3f43a1d",
+    "reported_base": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+    "state": "open",
+    "draft": true,
+    "mergeable": true,
+    "mergeable_state": "unstable",
+    "requested_reviewers": [],
+    "requested_teams": [],
+    "comments": 0,
+    "review_comments": 0,
+    "changed_files": 117
+  },
+  "reviews": {
+    "reviews": []
+  },
+  "review_threads": {
+    "review_threads": []
+  },
+  "discussion_count": 0,
+  "branch_observation": {
+    "sha": "ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc",
+    "protected": false,
+    "protection_summary": {
+      "enabled": false,
+      "required_status_checks": {
+        "enforcement_level": "off",
+        "contexts": [],
+        "checks": []
+      }
+    }
+  },
+  "unavailable_details": {
+    "active_branch_rules": {
+      "error": "HTTPError: 400: GitHub Fetch URL is not an allowed public GitHub repository or search endpoint. (Response: None)",
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "repository_rulesets": {
+      "error": "GitHub API error 403: {\"message\":\"Upgrade to GitHub Pro or make this repository public to enable this feature.\",\"documentation_url\":\"https://docs.github.com/rest/repos/rules#get-all-repository-rulesets\",\"status\":\"403\"}",
+      "error_code": "FORBIDDEN",
+      "error_data": {
+        "message": "Upgrade to GitHub Pro or make this repository public to enable this feature.",
+        "documentation_url": "https://docs.github.com/rest/repos/rules#get-all-repository-rulesets",
+        "status": "403"
+      }
+    },
+    "branch_protection": {
+      "error": "GitHub API error 403: {\"message\":\"Resource not accessible by integration\",\"documentation_url\":\"https://docs.github.com/rest/branches/branch-protection#get-branch-protection\",\"status\":\"403\"}",
+      "error_code": "FORBIDDEN",
+      "error_data": {
+        "message": "Resource not accessible by integration",
+        "documentation_url": "https://docs.github.com/rest/branches/branch-protection#get-branch-protection",
+        "status": "403"
+      }
+    }
+  },
+  "assessment": {
+    "reviews": "No submitted reviews returned; no CHANGES_REQUESTED review or requested reviewer/team observed.",
+    "threads": "No inline review threads returned; REST PR metadata also reports zero review comments.",
+    "draft": "PR is still draft. Normal ready-for-review transition is needed before an ordinary merge; no bypass requested or performed.",
+    "branch": "Branch endpoint reports protected=false and status-check enforcement off with empty required contexts/checks.",
+    "limits": "Detailed branch-protection response is denied to integration; active-rule endpoint is outside connector allowlist; rulesets endpoint returns feature-availability403. Absence of an accessible blocking rule is not a substitute for GitHub's normal merge enforcement.",
+    "new_main": "Main advanced beyond the PR metadata base during review. See uc053-integration-concurrent-main.json."
+  },
+  "ci": {
+    "requeried": false,
+    "rerun": false,
+    "claim": "No CI PASS claim. Parent independently reports21failedruns/28jobs with no steps and runner0; this review does not reinterpret or retry them."
+  },
+  "permissions_or_external_mutations": false
+}

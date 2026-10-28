@@ -1,5 +1,11 @@
 # UC-053 · Detectar, investigar i resoldre divergències SIF ↔ legacy
 
+**Integració a main autoritzada expressament:**
+[DEC-UC053-INTEGRACIO-2026-10-28-01](../../../00-control/01-governanca/DEC-UC053-INTEGRACIO-2026-10-28-01.md).
+La fusió i el SHA efectius s'han de comprovar a la PR #1393; aquest avís supera
+només la prohibició anterior de merge. La fotografia de candidata següent es
+conserva fins a registrar la verificació d'integració.
+
 **Dossier vigent de la candidata:**
 [08 · Desenvolupament complet en candidata · 28/10/2026](08-desenvolupament-complet-candidata-2026-10-28.md).
 La qualificació **DESENVOLUPAMENT COMPLET EN CANDIDATA** correspon al perímetre

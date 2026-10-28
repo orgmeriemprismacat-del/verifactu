@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Tests\Support;
 
-use Prisma\Sif\Aeat\{FiscalMapper, RecordFactory};
+use Prisma\Sif\Aeat\{FiscalMapper, RecordFactory, ResponseParser, XmlCodec};
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 
@@ -22,6 +22,7 @@ final class SubsanationDatabase extends \PDO
         parent::__construct('sqlite::memory:');
         $this->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
         $this->sqliteCreateFunction('NOW', static fn (): string => '2026-10-26 12:00:00');
+        $this->sqliteCreateFunction('JSON_UNQUOTE', static fn (mixed $value): mixed => $value);
         $this->exec('PRAGMA foreign_keys = ON');
         $this->exec('CREATE TABLE factura (UUID_FACTURA TEXT PRIMARY KEY, NUM_VISIBLE TEXT,
             TIPUS_FACTURA TEXT, ESTAT_FACTURA TEXT, ESTAT_AEAT TEXT, DATA_EMISSIO TEXT,
@@ -29,10 +30,25 @@ final class SubsanationDatabase extends \PDO
         $this->exec('CREATE TABLE factura_registres (ID INTEGER PRIMARY KEY AUTOINCREMENT,
             UUID_FACTURA TEXT REFERENCES factura(UUID_FACTURA), FISCAL_ORDER INTEGER UNIQUE,
             TIPUS_REGISTRE TEXT, HASH_FACT TEXT, HASH_FACT_ANT TEXT, PAYLOAD_JSON TEXT,
-            ESTAT_AEAT TEXT DEFAULT "PENDING", DATE_SENT TEXT)');
+            ESTAT_AEAT TEXT DEFAULT "PENDING", DATE_SENT TEXT, XML_PAYLOAD TEXT, AEAT_RESPONSE_JSON TEXT,
+            DATE_CREATED TEXT DEFAULT "2026-10-26 12:00:00")');
         $this->exec('CREATE TABLE fiscal_chain_state (ID INTEGER PRIMARY KEY, LAST_FISCAL_ORDER INTEGER, LAST_HASH TEXT)');
         $this->exec('CREATE TABLE fiscal_queue (ID INTEGER PRIMARY KEY AUTOINCREMENT, UUID_FACTURA TEXT,
-            IDEMPOTENCY_KEY TEXT UNIQUE, PAYLOAD_JSON TEXT, STATUS TEXT DEFAULT "PENDING", ATTEMPTS INTEGER DEFAULT 0)');
+            IDEMPOTENCY_KEY TEXT UNIQUE, PAYLOAD_JSON TEXT, STATUS TEXT DEFAULT "PENDING", ATTEMPTS INTEGER DEFAULT 0,
+            CREATED_AT TEXT DEFAULT "2026-10-26 12:00:00", NEXT_RETRY_AT TEXT, LOCKED_AT TEXT,
+            CLAIM_TOKEN TEXT, LAST_ERROR TEXT, AEAT_CSV TEXT, AEAT_ERROR_CODE TEXT,
+            AEAT_ERROR_MESSAGE TEXT, FLOW_WAIT_SECONDS INTEGER, SENT_AT TEXT)');
+        $this->exec('CREATE TABLE aeat_submission_attempt (ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            UUID_ATTEMPT TEXT UNIQUE, FACTURA_REGISTRE_ID INTEGER REFERENCES factura_registres(ID),
+            FISCAL_QUEUE_ID INTEGER REFERENCES fiscal_queue(ID), ATTEMPT_NO INTEGER,
+            ENVIRONMENT TEXT, ENDPOINT_CODE TEXT, RELEASE_ID TEXT, REQUEST_HASH TEXT,
+            EVIDENCE_ID TEXT, EVIDENCE_RESPONSE_SHA256 TEXT, EVIDENCE_HTTP_STATUS INTEGER,
+            RESPONSE_HTTP_CODE INTEGER, RESPONSE_CODE TEXT, RESPONSE_CSV TEXT, RESPONSE_JSON TEXT,
+            STATUS TEXT, ERROR_CODE TEXT, ERROR_DETAIL TEXT, STARTED_AT TEXT, FINISHED_AT TEXT,
+            CREATED_AT TEXT DEFAULT "2026-10-26 12:00:00",
+            UNIQUE (FACTURA_REGISTRE_ID, ATTEMPT_NO))');
+        $this->exec('CREATE TABLE aeat_worker_state (ID INTEGER PRIMARY KEY, NEXT_SEND_AT TEXT)');
+        $this->exec('INSERT INTO aeat_worker_state (ID) VALUES (1)');
         $this->exec('CREATE TABLE factura_registre_control (ID INTEGER PRIMARY KEY AUTOINCREMENT,
             FACTURA_REGISTRE_ID INTEGER UNIQUE REFERENCES factura_registres(ID),
             PREVIOUS_REGISTRE_ID INTEGER REFERENCES factura_registres(ID), RECORD_ACTION TEXT,
@@ -67,7 +83,66 @@ final class SubsanationDatabase extends \PDO
             ->execute([$this->uuid, 'ALTA', $hash, json_encode($record, JSON_THROW_ON_ERROR), $state]);
         $this->prepare('INSERT INTO fiscal_chain_state VALUES (1,1,?)')->execute([$hash]);
         $this->prepare('INSERT INTO fiscal_queue (UUID_FACTURA,IDEMPOTENCY_KEY,PAYLOAD_JSON,STATUS,ATTEMPTS) VALUES (?,?,?,?,?)')
-            ->execute([$this->uuid, 'AEAT|ORIGINAL', json_encode($record, JSON_THROW_ON_ERROR), $state === 'PENDING' ? 'PENDING' : 'SENT', $state === 'PENDING' ? 0 : 1]);
+            ->execute([$this->uuid, 'AEAT|ORIGINAL', json_encode($record, JSON_THROW_ON_ERROR), 'PENDING', 0]);
+        if (in_array($state, ['ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED'], true)) {
+            $this->setTerminal(1, $state);
+        }
+    }
+
+    /**
+     * Synthetic, locally anchored ledger/response, never real AEAT evidence.
+     * This seeds the state persisted by UC077; it does not execute its worker.
+     * Repeated calls append a new attempt, allowing stale-approval regressions.
+     */
+    public function setTerminal(int $recordId, string $status, array $responseOverrides = []): array
+    {
+        $lineState = match ($status) {
+            'ACCEPTED' => 'Correcto', 'ACCEPTED_WITH_ERRORS' => 'AceptadoConErrores',
+            'REJECTED' => 'Incorrecto', default => throw new \InvalidArgumentException('Invalid fixture terminal'),
+        };
+        $stmt = $this->prepare('SELECT * FROM factura_registres WHERE ID = ?');
+        $stmt->execute([$recordId]);
+        $record = $stmt->fetch(\PDO::FETCH_ASSOC);
+        if (!is_array($record)) throw new \RuntimeException('Fixture record unavailable');
+        $payload = json_decode($record['PAYLOAD_JSON'], true, 64, JSON_THROW_ON_ERROR);
+        $stmt = $this->prepare('SELECT * FROM fiscal_queue WHERE UUID_FACTURA = ? ORDER BY ID');
+        $stmt->execute([$record['UUID_FACTURA']]);
+        $queue = null;
+        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            $queued = json_decode($row['PAYLOAD_JSON'], true, 64, JSON_THROW_ON_ERROR);
+            if (($queued['fiscal_order'] ?? null) !== $payload['fiscal_order']) continue;
+            if ($queue !== null) throw new \RuntimeException('Ambiguous fixture queue');
+            $queue = $row;
+        }
+        if (!is_array($queue)) throw new \RuntimeException('Fixture queue unavailable');
+        $stmt = $this->prepare('SELECT COALESCE(MAX(ATTEMPT_NO),0) FROM aeat_submission_attempt WHERE FISCAL_QUEUE_ID = ?');
+        $stmt->execute([$queue['ID']]);
+        $attemptNo = (int) $stmt->fetchColumn() + 1;
+        $attemptUuid = sprintf('31000000-0000-4000-8000-%012x', $recordId * 65536 + $attemptNo);
+        $evidenceId = '20261028T120000Z-' . substr(hash('sha256', $attemptUuid), 0, 24);
+        $xml = (new XmlCodec())->request($payload['aeat']);
+        $remoteXml = AeatFixtures::response($payload['aeat'], $lineState);
+        $response = array_replace((new ResponseParser())->parse($remoteXml, $payload['aeat'])['response'],
+            ['evidence_id' => $evidenceId, 'evidence_http_status' => 200], $responseOverrides);
+        $json = json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+        $this->prepare('INSERT INTO aeat_submission_attempt (
+            UUID_ATTEMPT,FACTURA_REGISTRE_ID,FISCAL_QUEUE_ID,ATTEMPT_NO,ENVIRONMENT,ENDPOINT_CODE,
+            REQUEST_HASH,EVIDENCE_ID,EVIDENCE_RESPONSE_SHA256,EVIDENCE_HTTP_STATUS,RESPONSE_HTTP_CODE,
+            RESPONSE_CODE,RESPONSE_CSV,RESPONSE_JSON,STATUS,STARTED_AT,FINISHED_AT)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')->execute([
+                $attemptUuid, $recordId, $queue['ID'], $attemptNo, 'preproduction', 'AEAT_WORKER',
+                hash('sha256', $xml), $evidenceId, hash('sha256', $remoteXml), 200, 200,
+                $lineState, $response['csv'] ?? null, $json, $status,
+                '2026-10-28 12:00:00.000000', '2026-10-28 12:00:01.000000']);
+        $this->prepare('UPDATE factura_registres SET ESTAT_AEAT=?,XML_PAYLOAD=?,AEAT_RESPONSE_JSON=?,DATE_SENT=? WHERE ID=?')
+            ->execute([$status, $xml, $json, '2026-10-28 12:00:01', $recordId]);
+        $this->prepare('UPDATE fiscal_queue SET STATUS=?,ATTEMPTS=?,SENT_AT=?,LOCKED_AT=NULL,CLAIM_TOKEN=NULL,
+            NEXT_RETRY_AT=NULL,LAST_ERROR=NULL,AEAT_CSV=?,FLOW_WAIT_SECONDS=? WHERE ID=?')->execute([
+                $status === 'REJECTED' ? 'DEAD_LETTER' : 'SENT', $attemptNo, '2026-10-28 12:00:01',
+                $response['csv'] ?? null, $response['flow_wait_seconds'] ?? null, $queue['ID']]);
+        $this->prepare('UPDATE factura SET ESTAT_AEAT=? WHERE UUID_FACTURA=?')->execute([$status, $record['UUID_FACTURA']]);
+        return ['record_id' => $recordId, 'queue_id' => (int) $queue['ID'],
+            'attempt_uuid' => $attemptUuid, 'evidence_id' => $evidenceId];
     }
 
     private function sql(string $sql): string
@@ -79,6 +154,10 @@ final class SubsanationDatabase extends \PDO
         if (str_contains($sql, 'GET_LOCK(') || str_contains($sql, 'RELEASE_LOCK(')) {
             return 'SELECT CASE WHEN ? IS NOT NULL THEN 1 ELSE 0 END';
         }
+        // Compatibility expressions only: these do NOT emulate MySQL clock,
+        // timezone, DATE_SUB edge cases, row locks or advisory lock concurrency.
+        $sql = preg_replace('/DATE_SUB\(NOW\(\),\s*INTERVAL\s+\?\s+SECOND\)/i',
+            "datetime(NOW(), '-' || ? || ' seconds')", $sql);
         return preg_replace('/\s+FOR UPDATE\b/i', '', $sql);
     }
 

@@ -1,0 +1,91 @@
+{
+  "scope": "UC031 terminal certificate/FIFO independent regression, SQLite memory with real canonical approval/execution",
+  "captured_utc": "2026-10-28T00:39:34.994349+00:00",
+  "baseline_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "command": "/tmp/uc031-php-runtime/bin/php sif/tests/run-uc031-terminal-recovery.php",
+  "php": "PHP 8.3.6 (cli) (built: Oct 19 2026 15:16:58) (NTS)",
+  "status": "PASS",
+  "passed": 40,
+  "failed": 0,
+  "exit_code": 0,
+  "lint": "No syntax errors detected in /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/tests/run-uc031-terminal-recovery.php",
+  "log": "/tmp/uc031-terminal-recovery.log",
+  "log_hashes": {
+    "git_blob_sha": "a813ee63680454d694f974a6d317e2b4f73edca1",
+    "sha256": "90a4eddf7e78e642d2adb89b5318917158831fadba4938178a0c06842bb3d70c",
+    "bytes": 3164
+  },
+  "files_at_completion": {
+    "sif/tests/run-uc031-terminal-recovery.php": {
+      "git_blob_sha": "b4df556e635b17e02b006efa909da3661d5bfa8d",
+      "sha256": "7d71b8e7428bc5de5ea15e6d8730647060d73383444574f5b6bdd1bd0f2e7ed8",
+      "bytes": 26895
+    },
+    "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php": {
+      "git_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "sha256": "a978bd2c66ddf951b66eefa74ce7e2273d0e0c793a6823571be037e67f2a8f51",
+      "bytes": 19761
+    },
+    "sif/src/Repository/FiscalQueueSchedulingHead.php": {
+      "git_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "sha256": "11184b16e43ba92a5eb02ec8369703ce7d3fa02099cd98879c1530bbd6b389c8",
+      "bytes": 2361
+    },
+    "sif/src/Service/FiscalSubsanationExecutionAudit.php": {
+      "git_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "sha256": "e9fdfad3a3ba12909a609d8caf6192ceab22b22353be85ac7565d52055feaffc",
+      "bytes": 1613
+    },
+    "sif/src/Service/FiscalSubsanationAeatState.php": {
+      "git_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "sha256": "7b9f335fee93ee7e0718254f86ec3179d7fb44abe9ec8d6f88bf517628d17907",
+      "bytes": 16453
+    },
+    "sif/src/Repository/FiscalQueueRepository.php": {
+      "git_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "sha256": "4f631b43bc1830506420781cff009c07dec47e47f1d1be621b0306eb01d469fd",
+      "bytes": 14506
+    },
+    "sif/src/Repository/FiscalRecordRepository.php": {
+      "git_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "sha256": "d4f9de263bf71187744465e7a4352b6974602765812f34bb2a5fd923fadb52f6",
+      "bytes": 11798
+    },
+    "sif/src/Service/FiscalRecordService.php": {
+      "git_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "sha256": "8dc280aaa7f1e7f89fcbcee662755e89f7b691323abcb708ba73bcb63ebb2bc3",
+      "bytes": 15083
+    },
+    "sif/src/Service/FiscalSubsanationWorkflow.php": {
+      "git_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+      "sha256": "90834d6bc44aaab3d5c584a97002ba3a97f23eec86de1c544bd5cd4d43b02eff",
+      "bytes": 14515
+    },
+    "sif/src/Service/FiscalRecordUc074ApprovalService.php": {
+      "git_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+      "sha256": "b1715d4dff6332e530000311b1450953a47d7b6121415333d7184f7923c38503",
+      "bytes": 15927
+    },
+    "sif/src/Repository/SifAuditEventRepository.php": {
+      "git_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "sha256": "08316e4a3357daa452d87fd4ae2c2f45ad0c3dcffcfead0d8065d14c6731f711",
+      "bytes": 4843
+    },
+    "sif/tests/Support/SubsanationDatabase.php": {
+      "git_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "sha256": "10a4fa104e76446f5bf49128a9762c8a7cd79c856f0856f620d01b59e47ce9ad",
+      "bytes": 12383
+    }
+  },
+  "sqlstate_23000_original_exception_regression": "PASS after parent writer correction",
+  "not_executed": [
+    "MySQL locks/isolation/advisory locks",
+    "concurrent workers",
+    "native hosting",
+    "AEAT transport or real evidence",
+    "deployment"
+  ],
+  "changes_by_this_agent": [
+    "sif/tests/run-uc031-terminal-recovery.php"
+  ]
+}

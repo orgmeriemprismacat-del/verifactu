@@ -1,5 +1,23 @@
 # Registre de decisions
 
+## 2026-10-28 · DEC-UC031-INTEGRACIO-2026-10-28-01 — autorització expressa d'integració a main
+
+**ACORDADA EXPRESSAMENT per la responsable:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET. SI JA ESTA COMPLET INTEGRA'L AMB EL MAIN». [Autorització, condició i límits](DEC-UC031-INTEGRACIO-2026-10-28-01.md). Autoritza integrar la candidata UC031 #1392 un cop comprovada la completitud del recorregut declarat i la compatibilitat amb main, preservant les integracions posteriors, inclosa UC128. Main revalidat `673c94ab332e6495ce823fa0c101b76b0896b46b`; candidata revisada `05c50ec68fee491115a9f4f10b29af5a2d5b533f`. No autoritza fusionar en bloc les branques propietàries #1316/#1296/#922/#924.
+
+**SUPERADA PER aquesta autorització**, només per a la integració de #1392, la prohibició anterior de merge de DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01. La fusió i els SHA efectius s'han de verificar abans de declarar la integració completada segons DEC-GOV-UC-DEV-2026-10-16-01. [Implementació, proves existents i límits](../../documentacio/04-casos-us/UC-031/04-desenvolupament-complet-2026-10-28.md). Es mantenen les restriccions de desplegament, FTP, DDL/migracions i activació de flags. Aquesta autorització no acredita validació fiscal ni d'entorn: **PENDENT VALIDACIÓ FISCAL** dels casos operatius i verificacions #1309/#712/#723 ajornades.
+
+### Execució de DEC-UC031-INTEGRACIO-2026-10-28-01 — #1392 fusionada
+
+GitHub confirma #1392 **MERGED** a `main@ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`, amb pares `673c94ab332e6495ce823fa0c101b76b0896b46b` i `9820d754085b3ddfdb972fde1d1347d5abcedd18`; arbre `780313b27196c2d6fd48e0582e5ef0edc8efff2f`. Main rellegit després del merge: el mateix SHA. **DESENVOLUPAMENT COMPLET A MAIN del recorregut UC031 documentat**, segons DEC-GOV-UC-DEV-2026-10-16-01. [Abast i comprovació de la integració](../../documentacio/04-casos-us/UC-031/06-integracio-main-2026-10-28.md).
+
+La verificació posterior confirma **123/123 fonts executades** i **185/185 fitxers necessaris** amb els blobs esperats, i conserva el manifest PAY `68d8c775dd6a28e6184f06e8ef1115964e958ecd`. [Evidència de verificació de main](../../documentacio/05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/main-integration-verified.json). Aquesta comprovació acredita la preservació del codi i les dependències provades; no és una nova execució de les proves runtime.
+
+**SUPERAT PER aquesta comprovació** l'estat anterior de desenvolupament només en candidata i d'integració pendent, exclusivament per al perímetre UC031 de #1392. Es conserva l'autorització anterior i la traça de les fonts propietàries, sense fusionar-les en bloc. Continuen **PENDENT VALIDACIÓ FISCAL** els casos operatius i **AJORNADES / NO EXECUTADES** les verificacions d'entorn #1309/#712/#723. No s'ha efectuat ni s'autoritza per aquesta integració cap desplegament, FTP, DDL/migració, activació de flags o operació real.
+
+## 2026-10-28 · DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01
+
+**ACORDADA EXPRESSAMENT:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET». Completar UC031 i les dependències reals UC074/076/077/054, continuant els fronts propietaris i la mateixa candidata #1392. [Decisió i fonts](DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01.md); [implementació, recorregut, proves i límits](../../documentacio/04-casos-us/UC-031/04-desenvolupament-complet-2026-10-28.md). Resol REJECTED/DEAD_LETTER, selecció S/N–S/X–S/S amb proves vinculades i certificat atòmic de continuació FIFO. **DESENVOLUPAMENT COMPLET EN CANDIDATA**, separat de main, validació fiscal operativa, configuració i entorn. **SUPERADA PARCIALMENT PER** aquesta reconciliació la regla històrica SUBSANACIO X=PENDING/0 i REJECTED→SENT del tall 10/10; la cancel·lació UC075 es conserva. No autoritza merge, FTP, desplegament, DDL ni flags; els seguiments d'entorn #1309/#712/#723 continuen vigents.
+
 ## 2026-10-27 · DEC-UC016-INTEGRACIO-MAIN-2026-10-27-01 — fusió de la UC-016 base
 
 **ACORDADA EXPRESSAMENT:** «integrala a main». Autoritza integrar el codi complet UC-016 GRUP ordinari amb reconciliació selectiva i sense perdre modificacions recents de main. Les proves d'entorn segueixen ajornades a [#1381](https://github.com/orgmeriemprismacat-del/verifactu/issues/1381); la manca de QA no és bloqueig de classificació de desenvolupament complet ni de fusió del codi. No s'aproven desplegament, DDL, flags, SMTP real, Redsys, AEAT, UC-016A/B ni multireceptor. [Decisió canònica](DEC-UC016-INTEGRACIO-MAIN-2026-10-27-01.md) i [dossier de reconciliació](../../documentacio/04-casos-us/UC-016/44-integracio-selectiva-main-2026-10-27.md).
@@ -3404,3 +3422,21 @@ propietàries; no importa el ledger històric #918/#992. **Sense merge, desplega
 FTP, DDL ni flags**, tal com continua exigint l'encàrrec. DESENVOLUPAMENT COMPLET
 EN CANDIDATA no és integració a main ni validació d'entorn. [Instrucció, abast,
 alternatives i traçabilitat](DEC-UC053-COMPLECIO-2026-10-28-01.md).
+
+## 2026-10-28 · DEC-UC053-INTEGRACIO-2026-10-28-01 — integració expressament autoritzada
+
+**ACORDADA expressament per la responsable:** «completa la implementacio fins a
+donar el cas d'us com a DESENVOLUPAMENT COMPLET. SI JA ESTA COMPLET INTEGRA'L AMB
+EL MAIN». [Autorització, condició i límits](DEC-UC053-INTEGRACIO-2026-10-28-01.md).
+Autoritza integrar la candidata UC-053 #1393 després de comprovar la completitud
+dels 17 criteris revalidats i la compatibilitat amb el main actual.
+Codi provat `8c615767c5bd233db3850072ac8f6c1d7de2e90f`, candidata documental
+`db4ada526632d659256eb7f1fcb69b6ec3f43a1d`; main reconsultat
+`ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`. El canvi concurrent UC-031 es
+preserva, incloses les tres entrades noves del manifest PAY.
+
+**SUPERADA PER aquesta autorització**, només pel merge d'UC-053, la prohibició
+de fusió de DEC-UC053-COMPLECIO-2026-10-28-01. El resultat i SHA efectius s'han de
+verificar a GitHub abans de declarar la integració. No se superen els límits
+de desplegament, FTP, migracions, flags, configuració o proves d'entorn.
+La revisió d'integració és estàtica: no s'atribueixen proves noves ni CI PASS.

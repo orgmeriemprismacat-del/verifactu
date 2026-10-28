@@ -8,7 +8,7 @@ $checks = 0;
 function closureCheck(bool $ok, string $message): void {
     global $checks; commonRecordAssert($ok, $message); ++$checks; echo "PASS $message\n";
 }
-foreach (['ACCEPTED', 'REJECTED', 'PENDING'] as $state) {
+foreach (['ACCEPTED', 'REJECTED'] as $state) {
     $f = commonRecordFixture($state);
     $p = $f->core->handle($f->actor, commonRecordRequest($f, 'SUBSANACIO'));
     $f->db->failCommitAt = $f->db->commits + 2;
@@ -22,6 +22,22 @@ foreach (['ACCEPTED', 'REJECTED', 'PENDING'] as $state) {
     commonRecordConfirm($f, $p);
     closureCheck($f->db->countRows('factura_registres') === 2, "$state explicit replay never issues again");
 }
+// UC031_AEAT_STATE_V2: PENDING with zero attempts is not evidence of remote
+// absence. The common case remains reviewable; no fiscal approval is available.
+$f = commonRecordFixture('PENDING');
+$p = $f->core->handle($f->actor, commonRecordRequest($f, 'SUBSANACIO'));
+closureCheck($p['state'] === 'REVIEW_REQUIRED' && $p['proposal']['decision'] === 'REVIEW_REQUIRED'
+    && $p['proposal']['available'] === false && $p['capabilities']['confirm'] === false,
+    'PENDING0 UC076 requires manual review before fiscal approval');
+commonRecordReject(static fn () => commonRecordConfirm($f, $p), 409);
+closureCheck($f->db->countRows('factura_registres') === 1 && $f->db->countRows('fiscal_queue') === 1,
+    'PENDING0 confirmation is rejected without another registration or queue item');
+$status = $f->core->handle($f->actor, ['action' => 'case_status', 'case_uuid' => $p['case_uuid']]);
+closureCheck($status['state'] === 'REVIEW_REQUIRED'
+    && (int) $f->db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CASE_REVIEW_REQUIRED'")->fetchColumn() === 1,
+    'PENDING0 manual review remains durably visible in the common case');
+closureCheck((int) $f->db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION IN ('FISCAL_CORRECTION_CLASSIFIED', 'FISCAL_SUBSANATION_EXECUTED', 'FISCAL_QUEUE_TERMINAL_RESOLVED')")->fetchColumn() === 0,
+    'PENDING0 creates no fiscal approval, execution or terminal certificate');
 foreach (['approval_enabled', 'execution_enabled', 'approval_roles', 'execution_roles', 'allowed_record_types', 'subsanacio_reason_codes'] as $key) {
     $f = commonRecordFixture();
     $p = $f->core->handle($f->actor, commonRecordRequest($f, 'SUBSANACIO'));

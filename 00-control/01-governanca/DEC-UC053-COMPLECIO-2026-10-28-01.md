@@ -1,5 +1,10 @@
 # DEC-UC053-COMPLECIO-2026-10-28-01 · Completar el desenvolupament d'UC-053
 
+**SUPERADA PARCIALMENT PER [DEC-UC053-INTEGRACIO-2026-10-28-01](DEC-UC053-INTEGRACIO-2026-10-28-01.md):**
+la responsable autoritza integrar UC-053 a main si el desenvolupament és complet.
+Aquesta superació afecta només la prohibició de merge; la resta de límits i
+el tall històric d'aquesta decisió es conserven.
+
 **Data:** 28/10/2026. **Estat de la instrucció:** ACORDADA expressament per la responsable.
 **Font d'aprovació:** continuació de l'encàrrec d'auditoria i consolidació del mateix fil:
 «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET».
