@@ -48,7 +48,7 @@ write('inventory/migrations.json',manifest.files.filter(f=>f.source.startsWith('
 // Reconcile hashes against the independent read-only migration catalog and the
 // actual SIF SQL files emitted under PAY's non-public database/ directory.
 const catalog = JSON.parse(execFileSync(process.execPath,
-    [path.join(root,'scripts/audit-web-pay-sif-migration-catalog.cjs'),'--full'],
+    [path.join(root,'scripts/audit-web-pay-sif-migration-catalog.cjs'),'--full','--web-pay-only'],
     {encoding:'utf8',windowsHide:true}));
 const sifCatalog = catalog.scopes?.find(scope=>scope.name==='SIF');
 const webCatalog = catalog.scopes?.find(scope=>scope.name==='WEB');
@@ -57,10 +57,17 @@ if (catalog.ok !== true || catalog.migrationExecutionAuthorized !== false
 const shippedSifMigrations = new Map(manifest.files
     .filter(file=>file.source.startsWith('sif/database/migrations/'))
     .map(file=>[file.source,{sha256:file.sha256,destination:file.destination}]));
-if (shippedSifMigrations.size !== sifCatalog.source.length) {
-    throw new Error('SIF_MIGRATION_RELEASE_COUNT_MISMATCH');
+const releasedSifSql = sifCatalog.source.filter(item =>
+    item.classification !== 'UC090_ISOLATED_NOT_PART_OF_PAY_RELEASE');
+const withheldUc090Sql = sifCatalog.source.filter(item =>
+    item.classification === 'UC090_ISOLATED_NOT_PART_OF_PAY_RELEASE');
+if (shippedSifMigrations.size !== releasedSifSql.length
+    || withheldUc090Sql.length !== 26 || catalog.isolatedUc090Sql !== 26
+    || catalog.shippedSifSql !== releasedSifSql.length
+    || withheldUc090Sql.some(item => shippedSifMigrations.has(item.path))) {
+    throw new Error('SIF_MIGRATION_RELEASE_COUNT_OR_UC090_ISOLATION_MISMATCH');
 }
-for (const item of sifCatalog.source) {
+for (const item of releasedSifSql) {
     const included = shippedSifMigrations.get(item.path);
     if (!included || included.sha256 !== item.sha256 ||
         included.destination !== 'pay-dev/htdocs/' + item.path.slice('sif/'.length)) {
@@ -94,8 +101,10 @@ write('inventory/web-migrations.json',{scope:'WEB_SQL_OFFLINE_REVIEW_ONLY',count
     executionAuthorized:false,appliedSchemaVerified:false,
     historicalSqlExcludedFromExecution:webSql.filter(x=>x.classification==='SUPERSEDED_HISTORICAL_COMMENT_ONLY')
         .map(x=>x.source),files:webSql});
-write('inventory/migration-catalog.json',{scope:'WEB_AND_SIF_ONLY_NO_INTRAnet',
-    sif:{count:sifCatalog.count,files:sifCatalog.source},web:{count:webCatalog.count,files:webCatalog.source},
+write('inventory/migration-catalog.json',{scope:'WEB_AND_SIF_ONLY_NO_INTRANET',
+    sif:{discoveredCount:sifCatalog.count,shippedCount:releasedSifSql.length,
+        isolatedUc090Count:withheldUc090Sql.length,files:sifCatalog.source},
+    web:{count:webCatalog.count,files:webCatalog.source},
     intranetExcluded:true,migrationExecutionAuthorized:false,appliedSchemaVerified:false});
 write('inventory/connections.json', {
     verifiedOnHosting:false,
