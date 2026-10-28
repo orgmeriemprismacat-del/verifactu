@@ -109,8 +109,18 @@ final class LateDiscountFamilyAttestedRefundSettlementService
                     'bank_refund_executed_by_this_service'=>false,
                     'financial_effect_authorized'=>false];
             }
+            // Preview retrieves the original independent bank REQUEST_ID;
+            // neither the browser nor Secretary may invent a bank reference.
+            $bankRequest=$p['request_id']??null;
+            if($bankRequest===null){
+                $original=LateDiscountFamilyData::one($this->db,
+                    'SELECT SETTLEMENT_REQUEST_ID FROM uc090_family_refund_attestation '
+                    .'WHERE CASE_ID=? LIMIT 2 FOR UPDATE',[$case]);
+                $bankRequest=LateDiscountFamilyData::uuid(
+                    $original['SETTLEMENT_REQUEST_ID']??null);
+            }
             $external=(new LateDiscountFamilyExternalRefundAttestation())->locked(
-                $this->db,$case,$p['request_id'],$this->bankConfig);
+                $this->db,$case,$bankRequest,$this->bankConfig);
             $bank=$external['values'];
             $plan=(new LateDiscountFamilyPayerSettlementPreviewApplication(
                 $this->db,$this->storage,$this->roles))->inspectLocked(
@@ -132,6 +142,7 @@ final class LateDiscountFamilyAttestedRefundSettlementService
                 return ['case_id'=>$case,'status'=>'FAMILY_REFUND_CONFIRMED_READY_PREVIEW',
                     'amount_cents'=>$plan['amount_cents'],'invoice_count'=>$plan['invoice_count'],
                     'plan_hash'=>$plan['plan_hash'],'bank_attestation_hash'=>$external['hash'],
+                    'settlement_request_id'=>$bankRequest,
                     'preview_fingerprint'=>$review,'refund_registered'=>false,
                     'bank_refund_executed_by_this_service'=>false,
                     'financial_effect_authorized'=>false];
