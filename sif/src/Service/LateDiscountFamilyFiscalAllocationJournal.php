@@ -115,8 +115,7 @@ final class LateDiscountFamilyFiscalAllocationJournal
         $quote=$requireCurrent ? $journal->findCurrentQuote($db,$intake)
             : $journal->readFrozen($db,$intake);
         if(!is_array($quote)
-            || ($quote['original_quote_hash']??null)!==($grant['line_ref']??null)
-                && ($grant['line_ref']??null)!==($quote['line_ref']??null)
+            || ($grant['line_ref']??null)!==($quote['line_ref']??null)
             || ($grant['before_net_cents']??null)!==($quote['before_net_cents']??null)) {
             throw new \DomainException('UC090 family source and commercial grant do not agree.');
         }
@@ -145,7 +144,7 @@ final class LateDiscountFamilyFiscalAllocationJournal
             throw new \DomainException('UC090 family fiscal allocation stored evidence was altered.');
         }
         $plan=LateDiscountFamilyData::decode($json);
-        if ($plan['version']??null !== 'UC090_FAMILY_FISCAL_ALLOCATION_V1') {
+        if (($plan['version']??null)!=='UC090_FAMILY_FISCAL_ALLOCATION_V1') {
             throw new \DomainException('UC090 family fiscal allocation contract version invalid.');
         }
         if (($plan['intake_request_id']??null)!==$intake['request_id']
