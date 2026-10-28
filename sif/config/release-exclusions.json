@@ -2,7 +2,7 @@
   "version": 1,
   "referenceMainSha": "6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
   "classification": "CODE_RELEASE_DEFERRED_NOT_RUNTIME",
-  "note": "Explicit exclusion of UC-090 still in development and optional diagnostic/test utilities. This list is not an activation permission; adding any new source requires deliberate review.",
+  "note": "Explicit deployment deferral of UC-090 code already merged to main; post-merge hosting QA #1403 and fiscal qualification are independent. Optional diagnostic/test utilities are also excluded. This list is not an activation permission; adding any new source requires deliberate review.",
   "deferredUc090": [
     "database/migrations/2026_10_24_000090_uc090_late_discount_customer_choice.sql",
     "database/migrations/2026_10_26_000090_uc090_postpay_commercial_approval.sql",

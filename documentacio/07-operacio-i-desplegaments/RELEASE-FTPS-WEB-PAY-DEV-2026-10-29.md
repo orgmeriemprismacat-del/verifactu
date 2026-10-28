@@ -4,7 +4,7 @@ Només preparació de codi. No habilita pagaments, SMTP, AEAT ni treballadors; n
 
 ## Baseline i exclusions
 
-S'ha revisat main 6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7, inclosa PR #1404. El manifest base, UC091 i UC053 es componen sense perdre cap dels fitxers declarats. Els 166 fitxers d'UC090 encara en desenvolupament (26 SQL, 22 API i 118 serveis) queden fora del runtime; sif/config/release-exclusions.json en fixa la llista exacta. El builder falla si s'afegeix una nova font crítica sense aprovació. Els scripts exclusivament locals i els diagnòstics temporals identificats també queden fora de la càrrega automàtica.
+S'ha revisat main 6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7, inclosa PR #1404. El manifest base, UC091 i UC053 es componen sense perdre cap dels fitxers declarats. UC090 està fusionada a main com a codi complet (#1295, registre del 28/10), però els seus 166 fitxers nous (26 SQL, 22 API i 118 serveis) queden diferits d'aquest desplegament per l'abast acordat i la QA #1403 pendent; sif/config/release-exclusions.json en fixa la llista exacta. El builder falla si s'afegeix una nova font crítica sense aprovació. Els 13 scripts exclusivament locals i endpoints temporals seleccionats queden fora de la càrrega automàtica. Els scripts privats restants es classifiquen a inventory/private-script-classification.json; els diagnòstics opcionals requereixen selecció manual de l'operador.
 
 ## Compilar i verificar NOMÉS en una còpia local completa del repositori
 
@@ -16,7 +16,7 @@ Cal Node 18+ i PHP 8 CLI amb extensions WEB/SIF. No tenim SSH ni s'han d'executa
     node sif/scripts/build-web-pay-ftp.cjs .codex-temp/web-pay-ftp-20261029
     node sif/scripts/verify-web-pay-ftp.cjs .codex-temp/web-pay-ftp-20261029
 
-Cal execució real exit 0 abans de declarar el paquet generat i íntegre. A la carpeta de sortida s'obtenen WEB-DEV-FTPS.zip, PAY-DEV-FTPS.zip, manifest.json, bundle-integrity.json, inventory/, configuration/, migrations/web/, i guies. Els ZIP són deterministes, amb contingut ordenat, modes estables, timestamp fix i comprovació de bytes; cap certificat ni contrasenya és a les fonts autoritzades. Els SQL WEB són fora dels ZIP i fora dels DocumentRoot. Les migracions SIF continuen a PAY htdocs/database/migrations sense executar-se.
+Cal execució real exit 0 abans de declarar el paquet generat i íntegre. A la carpeta de sortida s'obtenen WEB-DEV-FTPS.zip, PAY-DEV-FTPS.zip, manifest.json, bundle-integrity.json, inventory/, configuration/, migrations/web/, i guies. L'inventari de rols diferencia els workers privats i les eines opcionals; la seva presència al ZIP no autoritza execució ni cron. Els ZIP són deterministes, amb contingut ordenat, modes estables, timestamp fix i comprovació de bytes; cap certificat ni contrasenya és a les fonts autoritzades. Els SQL WEB són fora dels ZIP i fora dels DocumentRoot. Les migracions SIF continuen a PAY htdocs/database/migrations sense executar-se.
 
 ## Destins físics FTPS
 

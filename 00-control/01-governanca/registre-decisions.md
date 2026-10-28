@@ -1,3 +1,13 @@
+## 2026-10-29 · DEC-REL-WEBPAY-FTPS-2026-10-29-01 — construcció reproduïble DEV sense activar serveis
+
+**ACORDADA expressament (encàrrec de la responsable, 29/10/2026):** auditar i corregir manifests/builders WEB-DEV i PAY-DEV sobre main, generar dues carpetes FTPS, inventari integritat SHA-256, ZIP reproduïble, pla Comvive i proves locals sense cap desplegament, DDL, SMTP, pagament o AEAT. [Guia i abast](../../documentacio/07-operacio-i-desplegaments/RELEASE-FTPS-WEB-PAY-DEV-2026-10-29.md).
+
+**Conciliació de main:** SHA base `6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`; #1404 ja integrada, no duplicar les 19 fonts. UC090 #1295 consta com a codi complet **a main**, però queda deliberadament fora del paquet de compra DEV d'aquest encàrrec: 166 fonts noves excloses amb llista exacta i sense alterar l'economia ni les migracions existents. La QA real #1403, activació i validació fiscal especial són independents. Excloure del paquet no revoca el merge de UC090.
+
+**Criteris i alternatives:** preservar manifest base + UC091 + UC053, no incloure UC090 de manera oportunista; no reemplaçar `main` ni copiar `original/`/`codi-drive/`; preferir exclusió explícita auditada a acceptar indiscriminadament qualsevol `src/`, API o SQL afegit. Guardar SQL WEB en zona local de migracions, fora del DocumentRoot i de qualsevol execució automàtica. PAY usa `htdocs/public` pla i secrets sota `htdocs/private`; DocumentRoot físic de WEB encara per confirmar.
+
+**Traça / estats:** desenvolupament del builder a la branca `fix/release-web-pay-dev-reproducible-20261029`, inclosos `sif/config/release-exclusions.json`, generadors ZIP, inventari de scripts i nova guia. Tests de ZIP amb dades sintètiques, sense MySQL/HTTP. Bundle de codi complet, PHP inspectors, hosting, migracions i transferència no certificats mentre no es puguin executar sobre checkout integral i verificar Comvive. **Cap autorització d'activació, cron, flags, AEAT o FTPS**.
+
 ## 2026-10-28 · EXEC-UC090-MAIN-VERIFICAT-2026-10-28-01 — UC090 DESENVOLUPAMENT COMPLET A MAIN
 
 **Fusió expressament autoritzada per la responsable i confirmada a GitHub:** la PR #1295 passa de DRAFT a READY i GitHub retorna `merged=true`, commit `114f744b19020754465f27495a38a13b940c0ad1`. El merge conté el parent de `main` `ab65afea8a6fbf55f2415f5cb43deccd30980f7a` i la candidata completa `544ac314d3beb69a3205c792d737745afefb4d53`, arbre `dec93fd4b7575a0063a8ab2a7b1690253712807e`. **Lectura posterior de main confirma exactament el SHA**, `compare=identical`; no queda la feina només en una branca. [Acta UC090 42](../../documentacio/04-casos-us/UC-090/42-integracio-main-2026-10-28.md).
