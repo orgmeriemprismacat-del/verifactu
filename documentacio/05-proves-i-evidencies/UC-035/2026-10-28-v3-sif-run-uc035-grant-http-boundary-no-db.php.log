@@ -1,0 +1,21 @@
+PASS Missing private runtime loader is controlled 503 before autoload/config
+PASS Default flag OFF rejects POST before application config
+PASS Exact flag gate rejects '0'
+PASS Exact flag gate rejects 'true'
+PASS Exact flag gate rejects '1 '
+PASS Exact flag gate rejects ''
+PASS Enabled flag cannot open environment 'production'
+PASS Enabled flag cannot open environment 'preproduction'
+PASS Enabled flag cannot open environment 'local'
+PASS Enabled flag cannot open environment ''
+PASS Private runtime-loaded gate enforces POST for GET
+PASS Private runtime-loaded gate enforces POST for PUT
+PASS Private runtime-loaded gate enforces POST for DELETE
+PASS Private runtime-loaded gate enforces POST for HEAD
+PASS Missing runtime dependency src/autoload.php returns controlled JSON 503
+PASS Missing runtime dependency src/Http/JsonResponse.php returns controlled JSON 503
+PASS Payload larger than 8192 bytes is 413 before application config
+PASS Grant flag ON cannot bypass read flag OFF
+PASS Query parameters cannot activate flag OFF
+PASS Ambiguous private INI files fail closed
+UC035 grant loopback HTTP boundary: 20 PASS, 0 FAIL; config sentinel, no DB or external services.

@@ -1,0 +1,106 @@
+{
+  "base_main": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "reviewed_main": "e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+  "comparison_url": "https://github.com/orgmeriemprismacat-del/verifactu/compare/673c94ab332e6495ce823fa0c101b76b0896b46b...e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+  "scope": "Read-only comparison of UC031 integration against the UC035 consumer contract; no producer edits",
+  "changed_sources": [
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "blob": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "blob": "48366296e8dd74dc907f7f5e436d7b648654531d",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "blob": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "blob": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+      "blob": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+      "blob": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "blob": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
+      "blob": "58486c59d981c298db28f33685c8da5d7ee6250f",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "blob": "c792227dd2688ef5881c936403c216b4853925fd",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "blob": "07a381ce10607e81fd61475e9362574042b6da48",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "blob": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "blob": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+      "blob": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "blob": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "blob": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "status": "modified"
+    }
+  ],
+  "schema_changes": [],
+  "direct_hash_dependencies": [
+    {
+      "path": "sif/src/Domain/HashCalculator.php",
+      "main_blob": "da961c77daca03a625e0cc70aa05241b5685df08"
+    },
+    {
+      "path": "sif/src/Aeat/RecordFactory.php",
+      "main_blob": "117624bf4614d40a2feecc786317d62bff22ffb4"
+    },
+    {
+      "path": "sif/src/Aeat/RecordHash.php",
+      "main_blob": "234a557dbf571bfd2d79287bd3c22bbf78561a18"
+    }
+  ],
+  "conclusions": [
+    "Frozen payload receives additive subsanation_source/subsanation_state blocks. UC035 hashes the full payload and exposes an allowlist.",
+    "The consumed record/queue/attempt column names and status enums are unchanged.",
+    "UC031 terminal certificates change scheduling eligibility while preserving historical DEAD_LETTER/REJECTED, incidents and HOLD. UC035 makes no scheduling-ready claim.",
+    "UC035 does not consume terminal-resolution certificates; the operational recovery read model remains owned by UC031/054/077.",
+    "No new fiscal write path is introduced by this compatibility review."
+  ],
+  "execution_evidence": "uc035-main-uc031-probe.json"
+}

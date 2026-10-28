@@ -1,0 +1,79 @@
+PASS Full invoice history uses global predecessor, redacts payload and preserves business data
+PASS Repository cannot run without a consistent caller snapshot
+PASS Orphan attempt attached to invoice queue is reported rather than silently hidden
+PASS Uppercase UUID is normalized without changing fiscal rows
+PASS Unknown invoice returns audited 404 and no fiscal data
+PASS Invalid input 0 is audited and rejected before fiscal SELECT
+PASS Invalid input 1 is audited and rejected before fiscal SELECT
+PASS Invalid input 2 is audited and rejected before fiscal SELECT
+PASS Invalid input 3 is audited and rejected before fiscal SELECT
+PASS Invalid input 4 is audited and rejected before fiscal SELECT
+PASS Invalid input 5 is audited and rejected before fiscal SELECT
+PASS Unconfigured actor roles [] fail before fiscal read
+PASS Unconfigured actor roles ["STUDENT"] fail before fiscal read
+PASS Unconfigured actor roles ["AEAT_OPERATOR"] fail before fiscal read
+PASS Empty configured read roles cannot open access
+PASS Unauthenticated context 0 never queries DB
+PASS Unauthenticated context 1 never queries DB
+PASS Unauthenticated context 2 never queries DB
+PASS Unauthenticated context 3 never queries DB
+PASS Environment gate production is closed
+PASS Environment gate preproduction is closed
+PASS Environment gate  is closed
+PASS Environment gate local is closed
+PASS Caller-owned transaction is rejected and remains owned by caller
+PASS Missing schema factura fails closed in silent PDO
+PASS Missing schema factura_registres fails closed in silent PDO
+PASS Missing schema fiscal_queue fails closed in silent PDO
+PASS Missing schema aeat_submission_attempt fails closed in silent PDO
+PASS Missing schema fiscal_chain_state fails closed in silent PDO
+PASS Missing schema sif_audit_event fails closed in silent PDO
+PASS Failed SELECT prepare_false is not an empty invoice history
+PASS Failed SELECT prepare_throw is not an empty invoice history
+PASS Failed SELECT execute_false is not an empty invoice history
+PASS Failed SELECT execute_throw is not an empty invoice history
+PASS Failed SELECT fetch_error is not an empty invoice history
+PASS Failed SELECT fetch_throw is not an empty invoice history
+PASS Audit INSERT RAISE(IGNORE) blocks result
+PASS Audit INSERT RAISE(ABORT, 'synthetic audit unavailable') blocks result
+PASS Audit readback prepare_false rolls back before release
+PASS Audit readback execute_false rolls back before release
+PASS Audit readback fetch_error rolls back before release
+PASS Audit row altered after INSERT blocks release even when event UUID and request match
+PASS Transaction fence begin_false releases no fiscal result
+PASS Transaction fence begin_throw releases no fiscal result
+PASS Transaction fence begin_false_after releases no fiscal result
+PASS Transaction fence begin_throw_after releases no fiscal result
+PASS Transaction fence commit_false releases no fiscal result
+PASS Transaction fence commit_throw releases no fiscal result
+PASS Transaction fence commit_unclosed releases no fiscal result
+PASS Transaction fence commit_false_after releases no fiscal result
+PASS Transaction fence commit_throw_after releases no fiscal result
+PASS History cap rejects truncation instead of claiming completeness
+PASS Queue cap rejects truncation
+PASS Attempt cap rejects truncation
+PASS Signed handler persists one replay claim and access audit, no business mutation
+PASS HMAC rejects tampered signature before journal/business data
+PASS HMAC rejects tampered body before journal/business data
+PASS HMAC rejects tampered path before journal/business data
+PASS HMAC rejects tampered signed_method before journal/business data
+PASS HMAC rejects tampered actor before journal/business data
+PASS HMAC rejects tampered roles before journal/business data
+PASS HMAC rejects tampered expired before journal/business data
+PASS HMAC rejects tampered key before journal/business data
+PASS Replay is rejected; explicit new signed query recovers a lost read response
+PASS Handler accepts no mutating action even with a valid HMAC
+PASS Handler method and byte limit reject requests before authentication
+PASS Unconfigured short HMAC secret is unavailable
+PASS Whitespace-only HMAC secret is unavailable even with a matching forged signature
+PASS HMAC credential padding follows the existing trimmed signing client contract
+PASS Broken replay-journal persistence cannot authenticate a read
+PASS Ignored duplicate INSERT cannot reuse a previously durable signed claim
+PASS Persisted but altered request claim cannot authorize fiscal reading
+PASS Replay INSERT acknowledgement query_false fails before fiscal reading
+PASS Replay INSERT acknowledgement fetch_column_false fails before fiscal reading
+PASS Replay INSERT acknowledgement fetch_error fails before fiscal reading
+PASS Replay claim readback prepare_false fails before fiscal reading
+PASS Replay claim readback execute_false fails before fiscal reading
+PASS Replay claim readback fetch_error fails before fiscal reading
+UC035 native SQLite/service/HMAC: 78 PASS, 0 FAIL; no application migrations or external services.

@@ -1,0 +1,532 @@
+{
+  "uc": "UC-035",
+  "increment": "v3 complete query and UC045/059 dependency for this route",
+  "recorded_at": "2026-10-28T02:18:09.094788+00:00",
+  "main_initial": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "main_reviewed": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+  "previous_published_head": "9fd69e3260cf097bd7bc4fd3d909aff67f48db13",
+  "candidate_commit": "See 2026-10-28-v3-publicacio-ci.json; hashes below bind the tested sources without circular commit references.",
+  "executed": {
+    "suite_count": 21,
+    "passed": 1593,
+    "failed": 0,
+    "sif_passed": 533,
+    "intranet_passed": 1060,
+    "counting": "Each complete suite counted once; DTO assertions included, retries not added."
+  },
+  "runs": [
+    {
+      "name": "sif/tests/run-uc035-projector-no-db.php",
+      "layer": "SIF",
+      "passed": 35,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-projector-no-db.php"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-projector-no-db.php"
+      ],
+      "log": "2026-10-28-v3-sif-run-uc035-projector-no-db.php.log"
+    },
+    {
+      "name": "sif/tests/run-uc035-read-service-sqlite.php",
+      "layer": "SIF",
+      "passed": 78,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-read-service-sqlite.php"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-read-service-sqlite.php"
+      ],
+      "log": "2026-10-28-v3-sif-run-uc035-read-service-sqlite.php.log"
+    },
+    {
+      "name": "sif/tests/run-uc035-input-cursor-no-db.php",
+      "layer": "SIF",
+      "passed": 93,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-input-cursor-no-db.php"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-input-cursor-no-db.php"
+      ],
+      "log": "2026-10-28-v3-sif-run-uc035-input-cursor-no-db.php.log"
+    },
+    {
+      "name": "sif/tests/run-uc035-chain-evidence-sqlite.php",
+      "layer": "SIF",
+      "passed": 35,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-chain-evidence-sqlite.php"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-chain-evidence-sqlite.php"
+      ],
+      "log": "2026-10-28-v3-sif-run-uc035-chain-evidence-sqlite.php.log"
+    },
+    {
+      "name": "sif/tests/run-uc035-workspace-sqlite.php",
+      "layer": "SIF",
+      "passed": 78,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-workspace-sqlite.php"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-workspace-sqlite.php"
+      ],
+      "log": "2026-10-28-v3-sif-run-uc035-workspace-sqlite.php.log"
+    },
+    {
+      "name": "sif/tests/run-uc035-grant-lifecycle-sqlite.php",
+      "layer": "SIF",
+      "passed": 106,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-grant-lifecycle-sqlite.php"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-grant-lifecycle-sqlite.php"
+      ],
+      "log": "2026-10-28-v3-sif-run-uc035-grant-lifecycle-sqlite.php.log"
+    },
+    {
+      "name": "sif/tests/run-uc035-grant-consumer-sqlite.php",
+      "layer": "SIF",
+      "passed": 51,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-grant-consumer-sqlite.php"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-grant-consumer-sqlite.php"
+      ],
+      "log": "2026-10-28-v3-sif-run-uc035-grant-consumer-sqlite.php.log"
+    },
+    {
+      "name": "sif/tests/run-uc035-grant-handler-sqlite.php",
+      "layer": "SIF",
+      "passed": 16,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-grant-handler-sqlite.php"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-grant-handler-sqlite.php"
+      ],
+      "log": "2026-10-28-v3-sif-run-uc035-grant-handler-sqlite.php.log"
+    },
+    {
+      "name": "sif/tests/run-uc035-http-boundary-no-db.php",
+      "layer": "SIF",
+      "passed": 19,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-http-boundary-no-db.php"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-http-boundary-no-db.php"
+      ],
+      "log": "2026-10-28-v3-sif-run-uc035-http-boundary-no-db.php.log"
+    },
+    {
+      "name": "sif/tests/run-uc035-grant-http-boundary-no-db.php",
+      "layer": "SIF",
+      "passed": 20,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-grant-http-boundary-no-db.php"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-grant-http-boundary-no-db.php"
+      ],
+      "log": "2026-10-28-v3-sif-run-uc035-grant-http-boundary-no-db.php.log"
+    },
+    {
+      "name": "gate",
+      "layer": "Intranet",
+      "passed": 61,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-channel-no-db.php",
+      "log": "2026-10-28-v3-intranet-gate.log"
+    },
+    {
+      "name": "request",
+      "layer": "Intranet",
+      "passed": 56,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-request-contract-no-db.php",
+      "log": "2026-10-28-v3-intranet-request.log"
+    },
+    {
+      "name": "client",
+      "layer": "Intranet",
+      "passed": 42,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-client-contract-no-db.php ../metadata/uc035-workspace-ui-fixtures.json",
+      "log": "2026-10-28-v3-intranet-client.log"
+    },
+    {
+      "name": "legacy_ui",
+      "layer": "Intranet",
+      "passed": 40,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": "node intranet/tests/run-uc035-browser-contract-no-db.cjs ../uc035-ui/projector-ui-fixtures.json",
+      "log": "2026-10-28-v3-intranet-legacy_ui.log"
+    },
+    {
+      "name": "workspace",
+      "layer": "Intranet",
+      "passed": 118,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": "node intranet/tests/run-uc035-workspace-contract-no-db.cjs ../metadata/uc035-workspace-ui-fixtures.json",
+      "log": "2026-10-28-v3-intranet-workspace.log"
+    },
+    {
+      "name": "grants_channel",
+      "layer": "Intranet",
+      "passed": 97,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": "/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-grants-channel-no-db.php ../uc035-grant-ui-fixtures.json",
+      "log": "2026-10-28-v3-intranet-grants_channel.log"
+    },
+    {
+      "name": "grants_ui",
+      "layer": "Intranet",
+      "passed": 50,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": "node intranet/tests/run-uc035-grants-browser-contract-no-db.cjs ../uc035-grant-ui-fixtures.json",
+      "log": "2026-10-28-v3-intranet-grants_ui.log"
+    },
+    {
+      "name": "legacy_http",
+      "layer": "Intranet",
+      "passed": 212,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": "python3 intranet/tests/test_uc035_channel_http.py --php /tmp/uc035-php-runtime/bin/php",
+      "log": "2026-10-28-v3-intranet-http.log"
+    },
+    {
+      "name": "grant_http",
+      "layer": "Intranet",
+      "passed": 379,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": "python3 intranet/tests/test_uc035_grants_channel_http.py --php /tmp/uc035-php-runtime/bin/php",
+      "log": "2026-10-28-v3-grants-http.log"
+    },
+    {
+      "name": "session_race",
+      "layer": "Intranet",
+      "passed": 5,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": "python3 intranet/tests/test_uc035_bind_clear_race_http.py --php /tmp/uc035-php-runtime/bin/php",
+      "log": "2026-10-28-v3-bind-clear-after.json"
+    },
+    {
+      "name": "sif/tests/run-uc035-main-uc031-compatibility-sqlite.php",
+      "layer": "SIF",
+      "passed": 2,
+      "failed": 0,
+      "exit_code": 0,
+      "executed_command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-main-uc031-compatibility-sqlite.php",
+        "../metadata/uc035-v3-root/main-uc031-compatibility.json"
+      ],
+      "portable_command": [
+        "php",
+        "sif/tests/run-uc035-main-uc031-compatibility-sqlite.php"
+      ],
+      "log": "2026-10-28-v3-main-uc031-compatibility.json"
+    }
+  ],
+  "backend_source_freeze": [
+    {
+      "path": "sif/public/api/fiscal-records/query.php",
+      "sha256": "3c836d5900c3004132670d3ba4975932080a9756471bbbbb1ce83ea4b7e9e828",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditReadRepository.php",
+      "sha256": "a02e598d9480f3db38789df00ed51c138d62477c6ddb769f0cde06a2be2a92c0",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditWorkspaceRepository.php",
+      "sha256": "89e27b0d9b07ba46b3aa6727562bee79c954ca3f6fc0c70a0a97e8e87b1f6268",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadService.php",
+      "sha256": "c18ff069e0006435ddb97b56312dfa4fb2bfd4f1b91308732bb44008a08d2f67",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadProjector.php",
+      "sha256": "8e79a336928b71bf07e2697d0189f5c1401729150cd9a5912b4df73db0688314",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+      "sha256": "08691e52866ae27ca5d3a1ab823ca46c53904067f3b6be359358f7f63fe63002",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditWorkspaceService.php",
+      "sha256": "617085b5bde299f2eac608d91ccfdc0d1b9973ae9275f0de3b97ff361b8e8326",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditScope.php",
+      "sha256": "8baf0b226a06c3d7e1fd57285d69a739a058ae7b55c897113c3464f9d01e5e3d",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditInput.php",
+      "sha256": "aa27afee98aefd57b653d967b88707014997caf445fad81c41a0bb0e9c3e8fba",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditCursor.php",
+      "sha256": "275d6e40ea890b0761fdf8064fbb443838ec5f08956eb7d9ab43d8290e5a9144",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditChainVerifier.php",
+      "sha256": "f26fcae9d4dd63678ba0db10d55b380c8b0fcb604582a565b01cfcc0169e8c5d",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditEvidenceProjector.php",
+      "sha256": "5448c885a1111ecb9834b9de30570f365e8a45eb7ddf356182b6dc1d35e0f0b1",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditSignedRequest.php",
+      "sha256": "4dafc5e1dd1346e903a9da3eb0c89c0ad7bff4a4229399e34801a8488de9526d",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditGrantRepository.php",
+      "sha256": "24022a57967562dcd8406a5ee0e5280893c47f4d51128f05c10eaa66e2b9c6f1",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditGrantService.php",
+      "sha256": "da4748d1928200c9bd3822f719f5298ff025c83acdb99d7b6391a4c16099a141",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditGrantQueryHandler.php",
+      "sha256": "3cfc5449a038cbb24c37a5519df57a29b270670f7e35bebda0a72f43be171685",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/public/api/fiscal-audit-grants/command.php",
+      "sha256": "d5aece0de0cbc203c65566e4455496437eccb8a1ea222e877938e1970d43c999",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql",
+      "sha256": "d99d7a4057331a555a8471dcbcc6c0254c343ad7d2ac223572934c68c8ea91de",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/tests/run-uc035-projector-no-db.php",
+      "sha256": "d3faf019f248da0a97a83b7cbf8cb3f4a230147e21eb813f4709a61c8d0eaec2",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/tests/run-uc035-read-service-sqlite.php",
+      "sha256": "998ae7ad4a2c28140176b1a376b469bbea8485da0806d29f38949823a6fde1c2",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/tests/run-uc035-input-cursor-no-db.php",
+      "sha256": "ad710afb8bb770f084e8697a6161fa24f07fe8140aec1260b4ec3054a110985a",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/tests/run-uc035-chain-evidence-sqlite.php",
+      "sha256": "3850afc5d46eba3fa8107d0c2c0c52f8682c6969061eeeae94d8a830260d06a4",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/tests/run-uc035-workspace-sqlite.php",
+      "sha256": "f0567efce29bfab8f38dee76d833f7d3d1dca5269416e1cd1039b6d7a27c4c04",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-lifecycle-sqlite.php",
+      "sha256": "53ddfb4a3b0e3e68a0ae4cf187ae7bda293915acdacbc699076f2f8ce0fcdc8a",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-consumer-sqlite.php",
+      "sha256": "0d207e5179b7e670a17f11dbaa0f99593d62750424dd3adbf7c49454ddb9fc25",
+      "matches_execution": true
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-handler-sqlite.php",
+      "sha256": "301073d827ca909234c448969e88458fe025459f3edf783f363b88eb6623759b",
+      "matches_execution": true
+    }
+  ],
+  "evidence": {
+    "backend.json": "2026-10-28-v3-backend.json",
+    "http-boundaries.json": "2026-10-28-v3-http-boundaries.json",
+    "ui.json": "2026-10-28-v3-ui.json",
+    "ui-sources.json": "2026-10-28-v3-ui-sources.json",
+    "grants-http.json": "2026-10-28-v3-grants-http.json",
+    "grants-http.log": "2026-10-28-v3-grants-http.log",
+    "bind-clear-before.json": "2026-10-28-v3-bind-clear-before.json",
+    "bind-clear-after.json": "2026-10-28-v3-bind-clear-after.json",
+    "env-before.json": "2026-10-28-v3-env-before.json",
+    "env-after.json": "2026-10-28-v3-env-after.json",
+    "independent-review.json": "2026-10-28-v3-independent-review.json",
+    "main-uc031-review.json": "2026-10-28-v3-main-uc031-review.json",
+    "main-uc031-compatibility.json": "2026-10-28-v3-main-uc031-compatibility.json",
+    "fixtures-v1.json": "2026-10-28-v3-fixtures-v1.json",
+    "fixtures-workspace.json": "2026-10-28-v3-fixtures-workspace.json",
+    "fixtures-grants.json": "2026-10-28-v3-fixtures-grants.json",
+    "test-runner-initial-fail.log": "2026-10-28-v3-test-runner-initial-fail.log",
+    "sif-run-uc035-http-boundary-no-db.php.log": "2026-10-28-v3-sif-run-uc035-http-boundary-no-db.php.log",
+    "sif-run-uc035-chain-evidence-sqlite.php.log": "2026-10-28-v3-sif-run-uc035-chain-evidence-sqlite.php.log",
+    "sif-run-uc035-workspace-sqlite.php.log": "2026-10-28-v3-sif-run-uc035-workspace-sqlite.php.log",
+    "sif-run-uc035-grant-consumer-sqlite.php.log": "2026-10-28-v3-sif-run-uc035-grant-consumer-sqlite.php.log",
+    "sif-run-uc035-grant-http-boundary-no-db.php.log": "2026-10-28-v3-sif-run-uc035-grant-http-boundary-no-db.php.log",
+    "sif-run-uc035-grant-handler-sqlite.php.log": "2026-10-28-v3-sif-run-uc035-grant-handler-sqlite.php.log",
+    "sif-package-final.log": "2026-10-28-v3-sif-package-final.log",
+    "sif-run-uc035-input-cursor-no-db.php.log": "2026-10-28-v3-sif-run-uc035-input-cursor-no-db.php.log",
+    "sif-run-uc035-projector-no-db.php.log": "2026-10-28-v3-sif-run-uc035-projector-no-db.php.log",
+    "sif-run-uc035-read-service-sqlite.php.log": "2026-10-28-v3-sif-run-uc035-read-service-sqlite.php.log",
+    "sif-run-uc035-grant-lifecycle-sqlite.php.log": "2026-10-28-v3-sif-run-uc035-grant-lifecycle-sqlite.php.log",
+    "intranet-gate.log": "2026-10-28-v3-intranet-gate.log",
+    "intranet-legacy_ui.log": "2026-10-28-v3-intranet-legacy_ui.log",
+    "intranet-client.log": "2026-10-28-v3-intranet-client.log",
+    "intranet-workspace.log": "2026-10-28-v3-intranet-workspace.log",
+    "intranet-request.log": "2026-10-28-v3-intranet-request.log",
+    "intranet-http.log": "2026-10-28-v3-intranet-http.log",
+    "intranet-grants_ui.log": "2026-10-28-v3-intranet-grants_ui.log",
+    "intranet-grants_channel.log": "2026-10-28-v3-intranet-grants_channel.log"
+  },
+  "fixture_policy": "Synthetic SQLite/no production data. Grant UI credential is replaced by a fixed synthetic 43-character token before writing fixtures. Runtime binary and downloaded dependencies are not versioned.",
+  "reproduced_fixed": [
+    {
+      "id": "SERVICE_ENVIRONMENT",
+      "before": "2026-10-28-v3-env-before.json",
+      "after": "2026-10-28-v3-env-after.json",
+      "scope": "Synthetic production-labelled configuration only; no production connection"
+    },
+    {
+      "id": "LATE_BIND_AFTER_CLEAR",
+      "before": "2026-10-28-v3-bind-clear-before.json",
+      "after": "2026-10-28-v3-bind-clear-after.json",
+      "scope": "Two native PHP workers/session filesystem, delayed bind before session_start, doubled identity/PAY"
+    },
+    {
+      "id": "NODE_WEBCRYPTO_WAIT",
+      "before": "2026-10-28-v3-test-runner-initial-fail.log",
+      "after": "2026-10-28-v3-intranet-workspace.log",
+      "scope": "Runner-only timing fix; three concurrent successful reruns counted once"
+    }
+  ],
+  "known_separate_failures": [
+    {
+      "path": "intranet/js/sif-registres-aeat.js",
+      "owner_pr": 975,
+      "passed": 0,
+      "failed": 2,
+      "evidence": "shared-panel-races.log",
+      "reexecuted_in_v3": false,
+      "consumed_by_new_uc035_ui": false,
+      "scope": "Historical v1 diagnostic on the shared operational panel, retained and not attributed to own UC035 suites"
+    }
+  ],
+  "not_executed": [
+    "MySQL schema/migration/locking and concurrent revocation on application DB",
+    "Native browser/rendering/accessibility/E2E",
+    "Real Intranet users/session/menu/account connection",
+    "Hosting/HTTPS/HMAC secrets and permissions",
+    "AEAT/SMTP/FTP/deployment/production",
+    "Real grants or operational flags",
+    "Merge or formal canonical-main completion certification"
+  ],
+  "ci": "Separate live observation at the published commit in 2026-10-28-v3-publicacio-ci.json; local PASS does not imply CI PASS.",
+  "authorization": "User authorized development and local tests; expressly deferred environment work and prohibited merge/deployment/FTP/application migrations/flag activation.",
+  "static": {
+    "result": "PASS",
+    "php_lint": 46,
+    "cjs_syntax": 4,
+    "js_syntax": 3,
+    "python_syntax": 4,
+    "json_parse": 2,
+    "fingerprinted_files": 62,
+    "sources": "2026-10-28-v3-syntax-sources.json",
+    "package_check": "strict PASS, no metadata-only bypass",
+    "package_evidence": "2026-10-28-v3-package.json",
+    "manifest_preservation": "1294 main entries in original order +18 UC035",
+    "sif_dependency_closure": 33,
+    "unchanged_legacy_dependency_pins": 15
+  },
+  "main_prepublication": "d459ac45a1407994ea21a64aa3b97f054659518d",
+  "main_preservation_evidence": "2026-10-28-v3-main-final-review.json",
+  "documentation_review": {
+    "mode": "independent static read only; no new functional execution",
+    "paths": [
+      "documentacio/04-casos-us/UC-035/07-acces-auditor-i-complecio-2026-10-28.md",
+      "documentacio/04-casos-us/UC-035/08-proves-complecio-2026-10-28.md"
+    ],
+    "result": "PASS after clarifying grant-DB hash vs authenticated-session secret, pretransport identity denial vs PAY audit, and real temporary PHP session in gate suite",
+    "routes_explicit": true,
+    "functional_recounts": {
+      "intranet": 1060,
+      "sif": 533,
+      "total": 1593,
+      "suites": 21
+    }
+  }
+}
