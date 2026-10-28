@@ -46,6 +46,33 @@ i aprovació; no certifica que ja s'hagi desplegat.
   legacy facts_rels de l'origen. El staging legítim és
   gestio_dev.legacy_facts_rels_snapshot.
 
+## 01B. Alternativa real: reconstruir esquema nou de prova
+
+No s'ha d'executar la candidata base en WEB_DEV/GESTIO_DEV
+poblades. Per a B, l'eina de codi
+scripts/migration/build_isolated_web_gestio_schema_package.cjs
+genera el paquet complet de DDL de WEB/GESTIO, retargetant
+exclusivament els SELECTOR USE a dues BDs descartables.
+
+~~~bash
+node scripts/migration/build_isolated_web_gestio_schema_package.cjs \
+  --web-schema=web_test_rebuild_assai1 \
+  --gestio-schema=gestio_test_rebuild_assai1 \
+  --baseline-sha=ab65afea8a6fbf55f2415f5cb43deccd30980f7a \
+  --output-dir=/private/rebuild_schema_run_001
+~~~
+
+Sortida esperada: **30 fitxers ordenats** (base WEB + 26
+migracions WEB main, inclosa UC106 inactiva + base GESTIO
++ staging històric + índex WEB nou candidat). Fitxer
+schema_manifest.json amb SHA original i SHA generat.
+No crea bases, no aplica SQL i no toca producció.
+El DBA crea abans els esquemes exactament nous i buits;
+després aplica els fitxers **en ordre**, inspeccionant
+cada resultat, DDL dinàmic, triggers, claus i tipus MySQL8.
+La UC106 comment-only no s'activa. No és un substitut
+del MigrationRunner SIF ni del snapshot històric #1005.
+
 ## 02. Exportar metadades de la mateixa instància MySQL
 
 Obrir phpMyAdmin i executar
