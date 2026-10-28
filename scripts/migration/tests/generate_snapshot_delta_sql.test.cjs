@@ -1,0 +1,58 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {compilePackage,optionsFromArgs}=require('../generate_snapshot_delta_sql.cjs');
+const manifest=require('../web_prod_to_dev_tables_2026-10-11.json');
+function col(table){
+ return {TABLE_NAME:table,COLUMN_NAME:'ID',COLUMN_TYPE:'int',
+  DATA_TYPE:'int',IS_NULLABLE:'NO',COLUMN_DEFAULT:null,EXTRA:'',
+  CHARACTER_SET_NAME:null,COLLATION_NAME:null};
+}
+function idx(table){
+ return {TABLE_NAME:table,INDEX_NAME:'PRIMARY',NON_UNIQUE:'0',
+  SEQ_IN_INDEX:'1',COLUMN_NAME:'ID',SUB_PART:null};
+}
+function fixtures(){
+ const web=manifest.target_schemas.web_dev;
+ const gestio=manifest.target_schemas.gestio_dev.concat(['legacy_facts_rels_snapshot']);
+ const stage=web.concat(manifest.target_schemas.gestio_dev,['facts_rels']);
+ return {stageColumns:stage.map(col),stageIndexes:stage.map(idx),
+  webColumns:web.map(col),webIndexes:web.map(idx),
+  gestioColumns:gestio.map(col),gestioIndexes:gestio.map(idx)};
+}
+const opt={'stage-db':'web_snapshot_20261013_test','source-sha256':'c'.repeat(64),
+ 'baseline-sha':'a'.repeat(40)};
+test('80 manifest source tables, 78 historical data scripts and two excluded live bridges',()=>{
+ const report=compilePackage(opt,fixtures(),manifest);
+ assert.equal(report.table_sources,80);
+ assert.equal(report.compiled_tables,78);
+ assert.equal(report.runtime_excluded_tables.length,2);
+ assert.equal(report.table_blockers,0);
+ assert.ok(!report.scripts.some(s=>s.source.endsWith('.web_sif_integration_outbox')));
+ assert.ok(!report.scripts.some(s=>s.source.endsWith('.web_sif_resource_link')));
+});
+test('legacy facts_rels maps only to separate gestio staging, never web.fact_rels',()=>{
+ const report=compilePackage(opt,fixtures(),manifest);
+ assert.ok(report.scripts.some(s=>s.source.endsWith('.facts_rels')
+   &&s.target.endsWith('.legacy_facts_rels_snapshot')));
+ assert.ok(!report.scripts.some(s=>s.target==='web_dev.fact_rels'));
+});
+test('any one source schema drift blocks that table without silent fallback',()=>{
+ const data=fixtures();
+ data.webColumns=data.webColumns.filter(x=>x.TABLE_NAME!=='inscripcions');
+ const report=compilePackage(opt,data,manifest);
+ assert.equal(report.table_blockers,1);
+ assert.equal(report.compiled_tables,77);
+ assert.match(report.blockers[0].code,/TABLE_MISSING_FROM_METADATA/);
+});
+test('cli parser rejects missing metadata paths and unsafe option names',()=>{
+ assert.throws(()=>optionsFromArgs(['--stage-db=web_snapshot_20261013_test']),/MISSING_ARGUMENT/);
+ assert.throws(()=>optionsFromArgs(['--execute=true']),/UNSUPPORTED_ARGUMENT/);
+});
+test('build never runs without its own new output path',()=>{
+ const args=['--stage-db=web_snapshot_20261013_test','--source-sha256='+opt['source-sha256'],
+  '--baseline-sha='+opt['baseline-sha'],'--stage-columns=a.csv',
+  '--stage-indexes=a-index.csv','--web-columns=w.csv','--web-indexes=w-index.csv',
+  '--gestio-columns=g.csv','--gestio-indexes=g-index.csv','--mode=build'];
+ assert.throws(()=>optionsFromArgs(args),/OUTPUT_DIR_REQUIRED_FOR_BUILD/);
+});
