@@ -28,6 +28,12 @@ La recuperació del saldo després d'un ACK incert usa l'acció `status` i el RE
 
 Els guards d'intents/enllaços són presents tant als productors especialitzats com als accessos genèrics CURS/USOC i a l'emissió/ús de tokens. Després de la fusió coexisteixen amb els guards de preu aprovat/denegat de main. [Dossier 32](32-barrera-impagament-reintents-intents-enllacos-2026-10-27.md).
 
+## Protecció contra downgrade de contractes familiars · 28/10/2026
+
+La lectura canònica de preu original comprova, també amb el flag de família **OFF**, si hi ha una captura immutable ja existent. Quan s'ha capturat, rebutja la degradació al lector d'una sola F1; una fallada en consultar metadades també falla tancat. Manté compatibilitat amb instal·lacions anteriors que encara no tenen la taula additiva. Codi i test: `sif/src/Service/LateDiscountOriginalQuoteAuthority.php` i `sif/tests/Unit/LateDiscountOriginalQuoteDisabledFenceFakePdoTest.php`. [Dossier 35](35-proteccio-downgrade-familia-2026-10-28.md).
+
+Aquesta protecció **no** converteix el flux N:M en executable: calen encara consentiment per titular, liquidació separada i recuperació acreditada. S'aplica només a la branca #1295, sense activar flags ni migracions.
+
 ## Mancances de codi que encara impedeixen declarar completitud global
 
 1. **Concessió i fiscalització de famílies:** el lector de preu original, l'enllaç de concessió i el recorregut fiscal encara exigeixen una F1 d'una sola línia que representi tot el contracte. Cal completar l'orquestració de diverses factures, fraccions i línies compartides, sense confondre el preu complet amb el rebut.
