@@ -34,7 +34,7 @@ try {
     $ready=true;
     if(($_SERVER['REQUEST_METHOD']??'')==='POST'){
         $action=$_POST['action']??null;
-        $expected=['action','case_id','csrf'];
+        $expected=['action','case_id','csrf','request_id'];
         if($action==='confirm')$expected[]='confirmed';
         $actual=array_keys($_POST);sort($actual,SORT_STRING);sort($expected,SORT_STRING);
         if($actual!==$expected||!is_string($_POST['csrf']??null)
@@ -43,6 +43,12 @@ try {
             throw new RuntimeException('UC090_REFUND_REQUEST_OR_CSRF_INVALID',403);
         }
         $case=$_POST['case_id']??null;
+        $requested=$_POST['request_id']??null;
+        if(!is_string($requested)||($requested!==''
+            &&preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',
+                $requested)!==1)){
+            throw new RuntimeException('UC090_REFUND_REQUEST_ID_INVALID',422);
+        }
         if(!is_string($case)
             ||preg_match('/^UC090\.FAMILY\.[a-f0-9]{64}$/D',$case)!==1){
             throw new RuntimeException('UC090_REFUND_CASE_INVALID',422);
@@ -68,8 +74,9 @@ try {
                     $result['settlement_request_id'])!==1){
                 throw new RuntimeException('UC090_REFUND_BANK_PREVIEW_INVALID',503);
             }
-            if(is_array($stored)&&($stored['binding']??null)===$binding
-                &&($stored['request_id']??null)!==$result['settlement_request_id']){
+            if((is_array($stored)&&($stored['binding']??null)===$binding
+                    &&($stored['request_id']??null)!==$result['settlement_request_id'])
+                ||($requested!==''&&$requested!==$result['settlement_request_id'])){
                 throw new RuntimeException('UC090_REFUND_CHANGED_BANK_REFERENCE_REVIEW',409);
             }
             $_SESSION['uc090_family_refund_review']=[
@@ -78,9 +85,15 @@ try {
                 'fingerprint'=>$result['preview_fingerprint'],
                 'at'=>time(),'pending'=>true];
         }else{
-            if(!is_array($stored)||($stored['binding']??null)!==$binding
+            if($action==='confirm'&&(!is_array($stored)
+                ||($stored['binding']??null)!==$binding
                 ||($stored['case_id']??null)!==$case
-                ||!is_string($stored['request_id']??null)){
+                ||!is_string($stored['request_id']??null))){
+                throw new RuntimeException('UC090_REFUND_SIGNED_PREVIEW_REQUIRED',409);
+            }
+            $originalRequest=$stored['request_id']??$requested;
+            if(!is_string($originalRequest)||$originalRequest===''
+                ||($requested!==''&&$originalRequest!==$requested)){
                 throw new RuntimeException('UC090_REFUND_ORIGINAL_SIGNED_REQUEST_REQUIRED',409);
             }
             if($action==='confirm'){
@@ -91,7 +104,7 @@ try {
                 }
             }
             $payload=['action'=>$action,'case_id'=>$case,
-                'request_id'=>$stored['request_id']];
+                'request_id'=>$originalRequest];
             if($action==='confirm'){
                 $payload['expected_fingerprint']=$stored['fingerprint'];
             }
@@ -110,7 +123,9 @@ try {
                         $result['refund_uuid_payment'])!==1){
                     throw new RuntimeException('UC090_REFUND_UUID_ACK_INVALID',503);
                 }
-                $_SESSION['uc090_family_refund_review']['pending']=false;
+                if(is_array($_SESSION['uc090_family_refund_review']??null)){
+                    $_SESSION['uc090_family_refund_review']['pending']=false;
+                }
             }
         }
     }
@@ -146,6 +161,9 @@ bancàries del formulari.</p>
 <input type="hidden" name="csrf" value="<?= $esc($csrf) ?>">
 <p><label>Cas immutable del pagador
 <input name="case_id" maxlength="77" required value="<?= $esc($case) ?>"></label></p>
+<p><label>REQUEST_ID original de la devolució bancària (per recuperar una sessió perduda)
+<input name="request_id" maxlength="36"
+value="<?= $esc($_SESSION['uc090_family_refund_review']['request_id']??'') ?>"></label></p>
 <button name="action" value="preview">Comprovar retorn bancari ja signat</button>
 <button name="action" value="status" formnovalidate>Consultar registre original</button>
 <?php if(($result['status']??null)==='FAMILY_REFUND_CONFIRMED_READY_PREVIEW'): ?>
