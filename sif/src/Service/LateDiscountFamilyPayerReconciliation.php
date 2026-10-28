@@ -116,12 +116,10 @@ final class LateDiscountFamilyPayerReconciliation
         foreach($expected as $line){
             $sumReduction+=$line['net_before_cents']-$line['net_after_cents'];
         }
+        // Unbilled commercial reductions lower future debt, never create
+        // cash. Only corrected ISSUED invoice lines enter the money planner.
         $candidate=(new LateDiscountMultiPayerSettlementPreview())
-            ->preview(array_values($expected),$lots,$plan['approved_reduction_cents']);
-        // The N:M preview must include unbilled reduction, which produces
-        // no fiscal cash surplus. Only feed the ISSUED portion into its
-        // line-level delta arithmetic.
-        // This call is re-evaluated below with the actual fiscal-only delta.
+            ->preview(array_values($expected),$lots,$plan['fiscal_reduction_cents']);
         if($sumReduction!==$plan['fiscal_reduction_cents']) {
             throw new \DomainException('UC090 recorded fiscal lines differ from approved family reduction.');
         }
