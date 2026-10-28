@@ -15,14 +15,14 @@ const write = (name, value) => {
 };
 const digest = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 // Configuration is generated only from checked-in examples, never local secrets.
-write('configuration/servidors-dev/pay-dev/htdocs/private/config/runtime-secrets.ini',
+write('configuration/servidors-dev/pay-dev/htdocs/private/config/runtime-secrets.example.ini',
     fs.readFileSync(path.join(root,'sif/config/environments/development.runtime-secrets.example.ini'),'utf8'));
 for (const host of ['web-dev','pay-dev']) {
-    write('configuration/servidors-dev/'+host+'/php-process.env',
+    write('configuration/servidors-dev/'+host+'/php-process.environment.example.txt',
         fs.readFileSync(path.join(root,'web/inc/development-php-process.environment.example.txt'),'utf8'));
 }
 write('configuration/servidors-dev/LLEGIU.txt',
-    'Complete <placeholders> before use. Merge PAY INI into the existing private runtime file; preserve secrets and activation flags.\nPHP process files are settings for the hosting PHP handler, not automatically loaded files.\nDo not copy configuration/ into a DocumentRoot.\n');
+    'All configuration files are examples, NOT direct-upload runtime files. Merge PAY INI into private runtime-secrets.ini; preserve existing secrets and activation flags.\nPHP process examples document settings for the hosting PHP handler, not automatically loaded files.\nDo not copy configuration/ into a DocumentRoot.\n');
 for (const directory of ['config','certificates','documents','logs','aeat-evidence']) {
     write('pay-dev/htdocs/private/'+directory+'/.htaccess', 'Require all denied\n');
 }
@@ -63,7 +63,10 @@ const webStage = JSON.parse(execFileSync(process.execPath,
     [path.join(root,'web/tools/prepare-full-web-staging-audit.cjs')],
     {encoding:'utf8',windowsHide:true}));
 if (webStage.staticInventoryOk !== true || webStage.candidates !== 24
-    || webStage.unimplementedTransactional !== 5 || webStage.readyToActivate !== false) {
+    || webStage.unimplementedTransactional !== 4
+    || webStage.historicalPendingRouteCount !== 5
+    || webStage.reviewedGroupCodeStaged !== 1
+    || webStage.readyToActivate !== false) {
     throw new Error('WEB_29_ROUTE_INVENTORY_UNSAFE');
 }
 write('inventory/full-web-staging.json',webStage);
