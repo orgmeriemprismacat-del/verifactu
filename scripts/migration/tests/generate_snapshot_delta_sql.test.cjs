@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test');
 const assert=require('node:assert/strict');
-const {compilePackage,optionsFromArgs}=require('../generate_snapshot_delta_sql.cjs');
+const {compilePackage,optionsFromArgs,verifyStorageAndTriggers}=require('../generate_snapshot_delta_sql.cjs');
 const manifest=require('../web_prod_to_dev_tables_2026-10-11.json');
 function col(table){
  return {TABLE_NAME:table,COLUMN_NAME:'ID',COLUMN_TYPE:'int',
@@ -53,7 +53,11 @@ test('build never runs without its own new output path',()=>{
  const args=['--stage-db=web_snapshot_20261013_test','--source-sha256='+opt['source-sha256'],
   '--baseline-sha='+opt['baseline-sha'],'--stage-columns=a.csv',
   '--stage-indexes=a-index.csv','--web-columns=w.csv','--web-indexes=w-index.csv',
-  '--gestio-columns=g.csv','--gestio-indexes=g-index.csv','--mode=build'];
+  '--gestio-columns=g.csv','--gestio-indexes=g-index.csv',
+  '--stage-tables=s-tables.csv','--web-tables=w-tables.csv',
+  '--gestio-tables=g-tables.csv','--stage-triggers=s-triggers.csv',
+  '--web-triggers=w-triggers.csv','--gestio-triggers=g-triggers.csv',
+  '--mode=build'];
  assert.throws(()=>optionsFromArgs(args),/OUTPUT_DIR_REQUIRED_FOR_BUILD/);
 });
 
@@ -70,4 +74,22 @@ test('rebuild mode compiles the same source into disposable databases, never DEV
 test('cannot map an arbitrary production database as a rebuild target',()=>{
  const c=fixtures();
  assert.throws(()=>compilePackage({...opt,'web-dest':'gestio'},c,manifest),/TARGET_SCHEMA_MUST_BE_DEV_OR_ISOLATED_TEST/);
+});
+
+test('physical engine and trigger preflight blocks SQL output on unsafe destinations',()=>{
+ const report=compilePackage(opt,fixtures(),manifest);
+ const tables={
+  stageTables:fixtures().stageColumns.map(x=>({TABLE_NAME:x.TABLE_NAME,ENGINE:'InnoDB'})),
+  webTables:fixtures().webColumns.map(x=>({TABLE_NAME:x.TABLE_NAME,ENGINE:'InnoDB'})),
+  gestioTables:fixtures().gestioColumns.map(x=>({TABLE_NAME:x.TABLE_NAME,ENGINE:'InnoDB'})),
+  stageTriggers:[],webTriggers:[],gestioTriggers:[]
+ };
+ assert.deepEqual(verifyStorageAndTriggers(report,tables),[]);
+ tables.webTables.find(x=>x.TABLE_NAME==='inscripcions').ENGINE='MyISAM';
+ assert.ok(verifyStorageAndTriggers(report,tables).some(x=>
+   x.table==='inscripcions'&&x.code==='TARGET_NOT_INNODB_OR_ABSENT'));
+ tables.webTables.find(x=>x.TABLE_NAME==='inscripcions').ENGINE='InnoDB';
+ tables.webTriggers.push({EVENT_OBJECT_TABLE:'inscripcions'});
+ assert.ok(verifyStorageAndTriggers(report,tables).some(x=>
+   x.table==='inscripcions'&&x.code==='TARGET_TRIGGER_PRESENT_REVIEW'));
 });
