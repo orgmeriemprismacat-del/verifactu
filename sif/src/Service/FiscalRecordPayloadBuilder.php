@@ -31,6 +31,18 @@ final class FiscalRecordPayloadBuilder
                 throw SifException::validation('Official subsanation requires complete corrected_fields');
             }
             $payload['corrected_fields'] = $input['corrected_fields'];
+            // Bind the server-owned protocol/terminal proof to the immutable
+            // registration, not only to the separately stored approval input.
+            // Historical inputs remain buildable for the exact replay lookup;
+            // source and transition guards require V2 for every NEW operation.
+            foreach (['subsanation_source', 'subsanation_state'] as $key) {
+                if (array_key_exists($key, $input)) {
+                    if (!is_array($input[$key])) {
+                        throw SifException::validation('Invalid subsanation evidence block');
+                    }
+                    $payload[$key] = $input[$key];
+                }
+            }
         }
 
         return $payload;
@@ -124,7 +136,16 @@ final class FiscalRecordPayloadBuilder
                 continue;
             }
 
-            $value = trim((string) $data[$key]);
+            // Keep null optional fields compatible, but never coerce arrays,
+            // booleans, numbers or objects into fiscal reasons/audit text.
+            $raw = $data[$key];
+            if ($raw === null) {
+                return null;
+            }
+            if (!is_string($raw)) {
+                throw SifException::validation('Fiscal record text fields must be strings');
+            }
+            $value = trim($raw);
 
             return $value === '' ? null : $value;
         }

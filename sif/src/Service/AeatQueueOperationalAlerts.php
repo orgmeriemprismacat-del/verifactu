@@ -30,9 +30,24 @@ final class AeatQueueOperationalAlerts
         return (int) $digits;
     }
 
-    public function evaluate(array $metrics, int $deadLetterThreshold = 1, int $dueThreshold = 100): array
+    /**
+     * The read-only stale-lock snapshot rejects thresholds below 60 seconds.
+     * Validate the operational override at the CLI/API boundary as configuration,
+     * before any SQL or fiscal queue access; do not silently default "0".
+     */
+    public static function staleLockSeconds(string|false $raw, int $default = 900): int
     {
-        if ($deadLetterThreshold < 1 || $dueThreshold < 1) {
+        $seconds = self::positiveThreshold($raw, $default);
+        if ($seconds < 60) {
+            throw new \InvalidArgumentException('AEAT stale lock threshold must be at least 60 seconds.');
+        }
+
+        return $seconds;
+    }
+
+    public function evaluate(array $metrics, int $deadLetterThreshold = 1, int $dueThreshold = 100, int $maxAttempts = 3): array
+    {
+        if ($deadLetterThreshold < 1 || $dueThreshold < 1 || $maxAttempts < 1) {
             throw new \InvalidArgumentException('AEAT alert thresholds must be positive.');
         }
 
@@ -58,12 +73,31 @@ final class AeatQueueOperationalAlerts
             }
         }
 
+        // Historical DEAD_LETTER rows remain visible. Only a verified,
+        // durably approved correction removes their scheduling block. Older
+        // callers without this projection conservatively count all as unresolved.
+        $unresolved = (int) $counts['DEAD_LETTER'];
+        if (array_key_exists('resolved_terminal', $metrics)
+            || array_key_exists('unresolved_dead_letter', $metrics)) {
+            if (!array_key_exists('resolved_terminal', $metrics)
+                || !array_key_exists('unresolved_dead_letter', $metrics)
+                || !$this->isNonNegativeCounter($metrics['resolved_terminal'])
+                || !$this->isNonNegativeCounter($metrics['unresolved_dead_letter'])
+                || (int) $metrics['resolved_terminal'] > (int) $counts['DEAD_LETTER']
+                || (int) $metrics['unresolved_dead_letter']
+                    !== (int) $counts['DEAD_LETTER'] - (int) $metrics['resolved_terminal']) {
+                throw new \InvalidArgumentException('Invalid AEAT terminal resolution counters.');
+            }
+            $unresolved = (int) $metrics['unresolved_dead_letter'];
+        }
+
         // Independent SELECTs may straddle a concurrent claim/recovery. Use
         // the ordered head conservatively as well as the aggregate counters.
         if (!array_key_exists('head', $metrics) || (!is_array($metrics['head']) && $metrics['head'] !== null)) {
             throw new \InvalidArgumentException('Invalid AEAT fiscal queue head.');
         }
         $headStatus = null;
+        $headAttempts = null;
         if ($metrics['head'] !== null) {
             $head = $metrics['head'];
             if (!array_key_exists('queue_id', $head)
@@ -82,6 +116,7 @@ final class AeatQueueOperationalAlerts
                 throw new \InvalidArgumentException('Invalid AEAT fiscal queue head.');
             }
             $headStatus = $head['status'];
+            $headAttempts = (int) $head['attempts'];
         }
 
         if (!array_key_exists('flow_control_hold', $metrics)
@@ -90,7 +125,7 @@ final class AeatQueueOperationalAlerts
         }
 
         $alerts = [];
-        $deadLetterCount = max((int) $counts['DEAD_LETTER'], $headStatus === 'DEAD_LETTER' ? 1 : 0);
+        $deadLetterCount = max($unresolved, $headStatus === 'DEAD_LETTER' ? 1 : 0);
         if ($deadLetterCount >= $deadLetterThreshold) {
             $alerts[] = 'DEAD_LETTER_THRESHOLD';
         } elseif ($headStatus === 'DEAD_LETTER') {
@@ -103,6 +138,11 @@ final class AeatQueueOperationalAlerts
         // transition to REVIEW after the aggregate counts were fetched.
         if ((int) $counts['REVIEW'] > 0 || $headStatus === 'REVIEW') {
             $alerts[] = 'AEAT_REVIEW_REQUIRED';
+        }
+        // SerialWorker exhausts a PENDING/RETRY chain head before SOAP when
+        // previous attempts already reach the configured maximum.
+        if (in_array($headStatus, ['PENDING', 'RETRY'], true) && $headAttempts >= $maxAttempts) {
+            $alerts[] = 'AEAT_HEAD_ATTEMPTS_EXHAUSTED';
         }
         if ((int) ($metrics['due'] ?? 0) >= $dueThreshold) {
             $alerts[] = 'DUE_QUEUE_THRESHOLD';
