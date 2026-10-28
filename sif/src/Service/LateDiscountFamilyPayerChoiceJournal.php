@@ -29,6 +29,7 @@ final class LateDiscountFamilyPayerChoiceJournal
         if (getenv('SIF_ENV') !== 'development'
             || getenv('SIF_UC090_FAMILY_PAYER_CONSENT_DEV_ENABLED') !== '1'
             || ($slice['status'] ?? null) !== 'FAMILY_PAYER_SCOPE_PRIVATE_REVIEW_REQUIRED'
+            || ($slice['case_id'] ?? null) !== $approvalId
             || ($slice['owner_legal_review_confirmed'] ?? null) !== false
             || ($slice['payer_consent_verified'] ?? null) !== false
             || ($slice['financial_effect_authorized'] ?? null) !== false
@@ -103,6 +104,9 @@ final class LateDiscountFamilyPayerChoiceJournal
             'reviewed_by'=>$staffActor,'authorized_at'=>$now->format('Y-m-d H:i:s.u'),
             'expires_at'=>$expires
         ];
+        // Re-read immutable family source and reserved original lots now,
+        // before authorizing any campus invitation or case row.
+        $this->assertFamily($db,$snapshot);
         $json=LateDiscountFamilyData::json($snapshot);
         LateDiscountFamilyData::write($db,
             "INSERT INTO uc090_family_payer_case (CASE_ID,REQUEST_ID,APPROVAL_ID,ID_INSC,"
@@ -276,10 +280,12 @@ final class LateDiscountFamilyPayerChoiceJournal
     private function assertFamily(\PDO $db,array $snapshot): void
     {
         $parent=LateDiscountFamilyData::one($db,
-            'SELECT REQUEST_ID,APPROVAL_ID,ALLOCATION_JSON,ALLOCATION_HASH,CUSTODY_HASH '
+            'SELECT REQUEST_ID,APPROVAL_ID,ID_INSC,STATUS,ALLOCATION_JSON,ALLOCATION_HASH,CUSTODY_HASH '
             .'FROM uc090_family_payer_allocation WHERE REQUEST_ID=? LIMIT 2 FOR UPDATE',
             [$snapshot['request_id']]);
         if ($parent===null || ($parent['APPROVAL_ID']??null)!==$snapshot['approval_id']
+            || (string)($parent['ID_INSC']??'')!==(string)$snapshot['id_insc']
+            || ($parent['STATUS']??null)!=='FAMILY_OWNER_REVIEW_REQUIRED'
             || !is_string($parent['ALLOCATION_JSON']??null)
             || !hash_equals((string)$parent['CUSTODY_HASH'],hash('sha256',$parent['ALLOCATION_JSON']))) {
             throw new \DomainException('UC090 original family payer source changed after mandate.');
