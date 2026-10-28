@@ -34,11 +34,21 @@ La lectura canònica de preu original comprova, també amb el flag de família *
 
 Aquesta protecció **no** converteix el flux N:M en executable: calen encara consentiment per titular, liquidació separada i recuperació acreditada. S'aplica només a la branca #1295, sense activar flags ni migracions.
 
+## Avenç 28/10 — reserves globals de lot i previsualització per pagador
+
+Codi en PR #1295, no fusionat: `LateDiscountFamilyPayerLotReservationJournal` incorpora una reserva per `UUID_MOVEMENT` amb PK global i la grava en la mateixa transacció que l'assignació familiar. Replay i `status` exigeixen les reserves originals i el hash immutable. DDL `000109` preparada, **no aplicada**.
+
+`LateDiscountFamilyPayerAllocationApplication` i la ruta staff HMAC existent admeten `payer-preview`, que després de l'autorització d'expedient retorna només els lots i cèntims del pagador seleccionat. `LateDiscountFamilyPayerSlicePolicy` contrasta totals, pagadors i hashes. Indica explícitament que **no** hi ha identitat de client autenticada, consentiment, revisió bancària actual ni cap liquidació autoritzada.
+
+Proves PHP 8.4 CLI amb PDO simulat: **52 PASS / 0 FAIL** sobre tres runners de preu, reserves i separació, fonts/tests amb hashes Git contrastats. [Dossier 36](36-reserves-i-scope-per-pagador-2026-10-28.md) · [Evidències](../../05-proves-i-evidencies/UC-090/2026-10-28-reserves-i-slices-php.md).
+
+**Resten mancances de desenvolupament:** consentiment i mandat individuals N:M, execució de saldo UC029/refund UC028 amb selecció exacta de lots (el resolver F1 i el FIFO actual no ho permeten), i confirmació externa bancària; no són merament QA. El canal de reconciliació SMTP incert ja existeix en branca. PR DRAFT / sense merge, DDL, flags, diners o desplegament.
+
 ## Mancances de codi que encara impedeixen declarar completitud global
 
-1. **Concessió i fiscalització de famílies:** el lector de preu original, l'enllaç de concessió i el recorregut fiscal encara exigeixen una F1 d'una sola línia que representi tot el contracte. Cal completar l'orquestració de diverses factures, fraccions i línies compartides, sense confondre el preu complet amb el rebut.
-2. **Liquidació per pagador:** els lectors de cobertura/procedència poden identificar graf i pagadors múltiples, però el camí operatiu ha de lligar l'assignació revisada de la reducció, les correccions fiscals i la selecció exacta dels lots de cada titular. No atribuir un saldo o un REFUND a l'alumne ni repartir-lo automàticament entre propietaris.
-3. **Recuperació externa:** els resultats SMTP incerts no es reenvien automàticament; falta completar la via operativa de reconciliació amb prova del proveïdor. L'atestat bancari independent disposa d'importador i verificació criptogràfica, però la font/col·lector de confirmació externa real no s'ha connectat ni validat. Això no autoritza PAY a simular la sortida de diners.
+1. **Recorregut fiscal familiar:** ja hi ha captura de contracte complet, assignació per línia/F1, UC074 per factura i lectura dels ACK UC005 en branca; encara falten les variants que no encaixen a les fonts familiars revisades i la recuperació global de canvis postfiscals.
+2. **Liquidació per pagador:** ja hi ha reserves exclusives de lots i previsualització per titular. Falta registrar mandat/consentiment de cadascun i un executor econòmic idempotent que consumeixi exactament aquests lots; els serveis UC028/029 actuals només accepten F1 directa i procedència FIFO.
+3. **Recuperació externa:** ja hi ha ruta de reconciliació SMTP incert per evidència privada, pendent validació d'entorn. La devolució bancària directa disposa d'importador Ed25519, però falta una font independent real de sortida de diners i la variant per múltiples pagadors. No s'autoritza PAY a simular moviments.
 
 Les classificacions fiscals especials continuen subjectes a revisió humana. La fusió de main aporta les dependències canòniques actuals: no considerar-les absents únicament perquè una PR històrica relacionada continuï oberta.
 
