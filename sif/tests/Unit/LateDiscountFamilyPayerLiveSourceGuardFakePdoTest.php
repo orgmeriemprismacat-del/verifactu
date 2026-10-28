@@ -90,6 +90,15 @@ namespace {
     };
     $guard->assert($db,71,$slice);
     $ok(true,'original confirmed and owner matches');
+    $proof=$guard->inspect($db,71,$slice);
+    $ok($proof['status']==='FAMILY_ORIGINAL_PAYER_LOTS_LOCKED_VERIFIED','read-only locked certificate status');
+    $ok(count($proof['original_lots'])===1,'only one original receipt lot');
+    $ok($proof['original_lots'][0]['uuid_payment']===$payment,'real confirmed receipt UUID frozen');
+    $ok($proof['original_lots'][0]['return_cents']===1300,'exact cents retained');
+    $ok($proof['financial_effect_authorized']===false && $proof['settlement_ready']===false,
+        'certificate cannot execute money');
+    $ok(preg_match('/^[a-f0-9]{64}$/D',$proof['source_scope_fingerprint'])===1,
+        'deterministic source fingerprint present');
     $bad=$slice;$bad['candidate_cents']=1400;
     $deny(fn()=>$guard->assert($db,71,$bad),'sum changed');
     $bad=$slice;$bad['selected_fund_lots'][]=$bad['selected_fund_lots'][0];
