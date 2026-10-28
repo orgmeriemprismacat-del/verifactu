@@ -1,0 +1,16 @@
+dest_db,table,model_fields,first_ddl,physical_status
+gestio_dev,aobservacions,6,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,bestretes,7,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,calendaris,4,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,cobraments,16,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,dates_cobraments,7,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,estat,5,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,factures,24,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,informe_tutor,15,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,intranet,8,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,legacy_facts_rels_snapshot,10,gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql,PHYSICAL_UNVERIFIED
+gestio_dev,mailing_centres,2,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,mailing_trobades,5,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,mesos,4,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,revisio_tutor,12,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
+gestio_dev,suspesos,4,gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql,PHYSICAL_UNVERIFIED
