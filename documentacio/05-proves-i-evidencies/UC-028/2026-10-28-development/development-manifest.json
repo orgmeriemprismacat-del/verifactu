@@ -12,7 +12,7 @@
   ],
   "environment_validation_issue": 1396,
   "runtime_dependency_manifest": "intranet/config/refund-registration-deployment.json",
-  "note": "Hashes describe reviewed local candidates. Publication is verified separately; owner handoff patch is a document, not an applied runtime change. This manifest excludes its own hash.",
+  "note": "Hashes describe the reviewed candidates including the documentation follow-up. Publication evidence fixes code commit b75318acf7ec029c6233ea1e3042f5c1dbb68f8f and its 76 matching read-back blobs. The owner handoff patch is a document, not an applied runtime change. This manifest excludes its own hash.",
   "files": [
     {
       "path": "00-control/01-governanca/EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02.md",
@@ -100,9 +100,9 @@
       "classification": "Adaptat",
       "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
       "baseline_blob": null,
-      "candidate_blob": "9fedbf1528b00484bfde5d50074ec54852ea06eb",
-      "sha256": "5541c537ddc0163bfeccf1ab64675d1cc2e8ffb62d8af09e876981570da0fdc2",
-      "bytes": 6709
+      "candidate_blob": "11d2ea48d298464e4b85cb9274ec9a636b33a297",
+      "sha256": "35952f45b95a10857a8b8253f2fc4bee9eb2251556ad70fa91b26d0a70bdd7fa",
+      "bytes": 7611
     },
     {
       "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/global-php-lint.txt",
@@ -184,6 +184,15 @@
       "candidate_blob": "76bffe57ac67515f3c8d35d7cb2ae82e9a35bd3c",
       "sha256": "50322f8751db0a8a7a6ad72ad5a1856c4dab3fb9c0665265a933d84c69e8260d",
       "bytes": 4048
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/publication-ci.json",
+      "classification": "Adaptat",
+      "source": "Evidència nova de lectura de GitHub del commit de desenvolupament b75318acf7ec029c6233ea1e3042f5c1dbb68f8f i els seus checks, sense inferir proves remotes",
+      "baseline_blob": null,
+      "candidate_blob": "f9828848fa7c30a101d87e42ae466c1905106d7a",
+      "sha256": "a88edddb0ca2bb0c13509166abe53ccae27542197bf2a86ef834cb49a89410e1",
+      "bytes": 31153
     },
     {
       "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-evidence-no-db.txt",
@@ -689,5 +698,7 @@
       "sha256": "2b806106cc7e451b0ee6b67dfa5056b0fa33308f9189eed6d01af407a9265ddb",
       "bytes": 9959
     }
-  ]
+  ],
+  "published_code_commit": "b75318acf7ec029c6233ea1e3042f5c1dbb68f8f",
+  "publication_evidence": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/publication-ci.json"
 }

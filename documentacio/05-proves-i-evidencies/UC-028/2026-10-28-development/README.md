@@ -90,6 +90,22 @@ reals; HMAC entre hosts amb sessió corporativa; SMTP i lliurament real; hosting
 FTP, migracions, activació de flags i desplegament. Seguiment específic a
 [#1396](https://github.com/orgmeriemprismacat-del/verifactu/issues/1396).
 
-**CI REMOTA:** es reconsulta sobre el SHA que es publiqui, sense atribuir-li els
-checks del primer lot. El resultat es conserva a la publicació/PR. El patró
-històric de #235 amb jobs sense passos no acredita cap prova executada.
+## Publicació verificada i CI del commit de codi
+
+Commit de desenvolupament publicat: `b75318acf7ec029c6233ea1e3042f5c1dbb68f8f`.
+Els **76 fitxers** del lot s'han rellegit de GitHub i els 76 blobs coincideixen
+amb els preparats; cap error de verificació. La branca continua oberta/draft,
+sense merge. [Evidència individual i CI](publication-ci.json).
+
+**CI REMOTA del commit de codi: FAIL; proves NO EXECUTADES.** Els 21 workflows
+consultats acaben en failure; els 29 jobs tenen `steps=[]` i `logs_url=null`.
+És coherent amb el patró d'arrencada/plataforma documentat a #235, sense
+determinar-ne una causa específica. No hi ha cap PASS remot ni s'ha reintentat
+cap workflow. Les comprovacions d'un eventual commit posterior de documentació
+s'identifiquen separadament a la PR; aquests IDs corresponen només al commit
+de codi indicat.
+
+El defecte i la proposta coordinada, amb els SHA i les proves, s'han afegit a
+[#739](https://github.com/orgmeriemprismacat-del/verifactu/issues/739) conservant
+l'històric. Aquesta publicació no aplica el patch al front #903 ni converteix
+la proposta provada en una dependència integrada.
