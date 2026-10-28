@@ -81,6 +81,9 @@ final class LateDiscountFamilyPayerChoiceJournal
                     throw new \DomainException('UC090 family mandate replay cannot replace its original owner/proof.');
                 }
             }
+            // A database status bit is not evidence that the customer's
+            // original private consent still exists and is byte-identical.
+            $this->checkRecordedChoice($db,$old,$snapshot,$identity);
             return self::result($snapshot,$old['STATUS'],true);
         }
         $clock = LateDiscountFamilyData::one($db,'SELECT UTC_TIMESTAMP(6) AS NOW_UTC',[]);
