@@ -1,0 +1,46 @@
+{
+  "date": "2026-10-28",
+  "baseline_main_sha": "ab65afea8a6fbf55f2415f5cb43deccd30980f7a",
+  "branch": "audit/migracions-web-sif-incremental-20261028",
+  "execution_status": "V8_EVALUATED_VERSIONED_CODE_WITH_STUBBED_NODE_MODULES_NO_DATABASE",
+  "scope": {
+    "physical_db_access": false,
+    "mysql_sql_execution": false,
+    "node_cli_execution": false,
+    "github_actions_execution": false,
+    "deploy_execution": false
+  },
+  "tests": {
+    "model_parser_and_comparator": {
+      "source_file1": "scripts/migration/tests/build_model_schema_matrix.test.cjs",
+      "source_file2": "scripts/migration/tests/compare_model_to_physical.test.cjs",
+      "passed": 10,
+      "failed": 0,
+      "subjects": [
+        "comments DDL masking",
+        "nested decimal/check and quoted fields",
+        "ALTER provenance",
+        "duplicate CREATE stability",
+        "nested comma string",
+        "CSV quoted parsing",
+        "column match",
+        "type drift",
+        "missing table",
+        "schema/duplicate fail-closed"
+      ]
+    },
+    "safety_gate": {
+      "source_file": "scripts/migration/check_2026_10_28_migration_safety.cjs",
+      "checks": 24,
+      "passed": 24,
+      "failed": 0,
+      "read_only_scripts": 7
+    }
+  },
+  "limitations": [
+    "No full Node.js command execution on checked-out repository; V8 eval of same source with Node module mocks.",
+    "No MySQL, phpMyAdmin, PHP, FTP, bank receipts, AEAT, ledger SHA physical comparison.",
+    "The matrix generator has not been run against complete repo filesystem in real Node; do not claim all field counts/collation compliance.",
+    "No real production/personal data in this evidence."
+  ]
+}
