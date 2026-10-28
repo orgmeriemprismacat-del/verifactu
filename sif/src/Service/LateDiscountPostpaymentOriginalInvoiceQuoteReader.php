@@ -7,10 +7,8 @@ namespace Prisma\Sif\Service;
 use Prisma\Sif\Domain\DecimalAmount;
 
 /**
- * Read-only UC090 source of the ORIGINAL price of one isolated, unrectified
- * F1 enrollment invoice. It does not compute a new discount or certify a
- * payer, consent, refunded cash, tax treatment or settlement entitlement.
- * Multi-invoice, mixed or legacy-incomplete cases require separate review.
+ * Original contractual source: a separately captured family when enabled,
+ * otherwise the unchanged isolated-F1 source. No after-price or money authority.
  */
 final class LateDiscountPostpaymentOriginalInvoiceQuoteReader
 {
@@ -28,6 +26,13 @@ final class LateDiscountPostpaymentOriginalInvoiceQuoteReader
             || !is_array($scope) || !is_array($scope['funds'] ?? null)
             || $scope['funds'] === [] || count($scope['funds']) > 200) {
             throw new \DomainException('UC090 price source requires a verified frozen intake.');
+        }
+        // A source is never synthesized from a partial receipt. It must have
+        // been reviewed/captured under the separate family command first.
+        if (getenv('SIF_ENV') === 'development'
+            && getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED') === '1') {
+            $family = (new LateDiscountFamilyContractScopeJournal())->findCurrentQuote($db, $intake);
+            if ($family !== null) return $family;
         }
         $invoice = null;
         $lineId = null;
