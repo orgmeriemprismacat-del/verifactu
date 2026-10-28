@@ -1,0 +1,133 @@
+{
+  "schema_version": 1,
+  "scope": "UC007 canonical UI completion and enrollment handoff",
+  "reviewed_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "candidate_observed_before_changes": {
+    "pr": 1395,
+    "head": "b6865276f04f3c5703e4facd71751c238e40ad02"
+  },
+  "status": "IMPLEMENTACIO_EN_CANDIDATA; main pendent integracio; no declaracio formal de DESENVOLUPAMENT COMPLET",
+  "files": [
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "git_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "sha256": "e2b714888110a7a00a18d91d0a91dfbb9843f86ecd4c1c74cc16b43154b776cb",
+      "bytes": 46732
+    },
+    {
+      "path": "intranet/tests/uc007-query-ui.test.cjs",
+      "git_blob": "f216b5498c48867495617c4fcf30a62f89285874",
+      "sha256": "ca36b5a4d6b19132d471900da80399df6c0c90af680583160a9a2f6a066cb8d8",
+      "bytes": 27601
+    }
+  ],
+  "tests": {
+    "baseline": {
+      "file": "baseline-results.json",
+      "source_blob": "bf2bf0c56edf8b5c0dd56fd3dae83f3185a74710",
+      "page_blob": "7780fe35a1d10997f7d2b53658786998f24524f2",
+      "passed": 10,
+      "failed": 45,
+      "node": "v24.22.1"
+    },
+    "old_fade_reproduction": {
+      "file": "fade-reproduction-results.json",
+      "source_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "page_blob": "7780fe35a1d10997f7d2b53658786998f24524f2",
+      "passed": 52,
+      "failed": 3,
+      "node": "v24.22.1"
+    },
+    "candidate": {
+      "file": "candidate-results.json",
+      "source_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "page_blob": "0b07ff1b48219c7e045fdd38a2e1ff6a1469458c",
+      "passed": 55,
+      "failed": 0,
+      "node": "v24.22.1"
+    }
+  },
+  "syntax_checks": {
+    "controller": "PASS",
+    "runner": "PASS"
+  },
+  "test_adapter": "Complete real JS evaluated in Node VM with jQuery/DOM adapter and Bootstrap4.5 modal transition model; actual PHP modal class markup is read, not executed.",
+  "preserved": [
+    {
+      "scope": "UC005 requests",
+      "identical_to_baseline": true,
+      "sha256": "63716009990db5e96590b1334c3fdb8a92c78e895546fe8f7963404d1f9d6cee"
+    },
+    {
+      "scope": "UC005 render/bind/errors",
+      "identical_to_baseline": true,
+      "sha256": "26d1558caa598a575ec4dac1312f3a8d0f747ae01d0e8e9647c871dc12dcdd17"
+    },
+    {
+      "scope": "UC080 existing downloader",
+      "identical_to_baseline": true,
+      "sha256": "03106dff08425043606508bb652abf93f96c9885de3d61861e72227503446ae4"
+    }
+  ],
+  "changes": [
+    "canonical asc=1 for first legacy candidate list",
+    "MINIMAL labels use only already-authorized fields; unknown remains explicit",
+    "search, secondary result and shared detail generations; stale success/errors ignored",
+    "empty form and invalid filters invalidate prior context; no silent broadening",
+    "view UUID/common envelope and search count/list validation",
+    "enrollment string deep-link with VIEW/MULTIPLE/NO_SIF handling",
+    "retired legacy PDF pagination/download and unused editing helpers removed"
+  ],
+  "enrollment_entry": {
+    "fragment": "#/enrollment/<id_decimal>",
+    "request": {
+      "action": "view_by_enrollment",
+      "id_insc": "decimal string, never JavaScript Number"
+    },
+    "outcomes": {
+      "VIEW": "same canonical invoice modal; server binds resolved UUID",
+      "MULTIPLE": "same canonical invoice selector; selected UUID revalidated by view",
+      "NO_SIF": "controlled empty state and existing historical-documents link",
+      "FEATURE_DISABLED_OR_ERROR": "controlled error, no fiscal fallback"
+    },
+    "producer_files": [
+      "intranet/Uc007InvoiceEntryPageTag.php",
+      "intranet/js/uc007-invoice-entry.js"
+    ],
+    "permission_dependency": "Independent of UC116/UC002; target enforces UC007 session/ACL/gates."
+  },
+  "adjacent_sources": {
+    "pr1130": {
+      "head": "79c195e73bb5dd852f5c3429751bba34c4b0efcf",
+      "js_blob": "e2c11a4db8b19b3783ac859a46fabe1ea91dec95",
+      "disposition": "Only AL16-18 invoice consumer is replaced by independent handoff; general student/financial UI stays with original owner."
+    },
+    "pr219": {
+      "head": "76b56becc96be1188cefa5aae77256a5b5f7f654",
+      "invoice_js_blob": "5b574d60582cc9b39a46a8d193d9929b00c5e86a",
+      "disposition": "Explicit XHR and retired-editor cleanup reused selectively; historical modal POST not ported because canonical reader is GET."
+    }
+  },
+  "modal_race": {
+    "primary_source": "https://github.com/twbs/bootstrap/blob/v4.5.0/js/src/modal.js",
+    "blob": "7338ffd376c5c01f3dfe54d1820bf6bd3bf3eee5",
+    "fix_owner_scope": "Canonical invoice-page markup removes fade from five local modals; no UC005/049 handler changes."
+  },
+  "deferred": [
+    "#444",
+    "#1376",
+    "#696"
+  ],
+  "not_executed": [
+    "real browser",
+    "HTTP",
+    "PHP runtime",
+    "database",
+    "real HMAC or nonce persistence",
+    "UC005 mutations",
+    "document download or UC080 suite",
+    "hosting",
+    "E2E"
+  ],
+  "publication": "No publication by this subtask; integration and owner-front publication handled by the parent lot."
+}

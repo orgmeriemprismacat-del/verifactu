@@ -1,5 +1,7 @@
 # UC-007 — defectes compartits de proxy/UI, revisió estàtica (28/10/2026)
 
+> **SUPERADA PARCIALMENT PER [la compleció del mateix dia](2026-10-28-desenvolupament-complet.md):** els defectes descrits s'han reproduït/corregit als fronts propietaris #945/#1363 i consolidat a la candidata #1395. Els fragments inferiors fixen la prova del baseline i es conserven íntegres. No són pendents de codi al nou conjunt candidat ni s'han integrat a main per aquest lliurament.
+
 ## Tall i límits
 
 Base GitHub: `ebc252d5fbe687741405b14262c1feddb821b272`.

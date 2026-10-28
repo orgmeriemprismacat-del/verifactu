@@ -1,0 +1,50 @@
+[
+  {
+    "command": "node --check intranet/js/uc007-invoice-entry.js",
+    "chunk_id": "b2a2eb",
+    "wall_time_seconds": 0.000019058,
+    "exit_code": 0,
+    "original_token_count": 0,
+    "output": ""
+  },
+  {
+    "command": "php -l intranet/Uc007InvoiceEntryPageTag.php",
+    "chunk_id": "a56971",
+    "wall_time_seconds": 0.000022438,
+    "exit_code": 0,
+    "original_token_count": 17,
+    "output": "No syntax errors detected in intranet/Uc007InvoiceEntryPageTag.php\n"
+  },
+  {
+    "command": "php -l intranet/tests/uc007-invoice-entry-tag-no-db.php",
+    "chunk_id": "92442a",
+    "wall_time_seconds": 0.000020235,
+    "exit_code": 0,
+    "original_token_count": 20,
+    "output": "No syntax errors detected in intranet/tests/uc007-invoice-entry-tag-no-db.php\n"
+  },
+  {
+    "command": "php -l intranet/alumnes-mostrar-alumne.php",
+    "chunk_id": "a45091",
+    "wall_time_seconds": 0.000022237,
+    "exit_code": 0,
+    "original_token_count": 17,
+    "output": "No syntax errors detected in intranet/alumnes-mostrar-alumne.php\n"
+  },
+  {
+    "command": "php -l intranet/Uc001InvoicePageCutoverGate.php",
+    "chunk_id": "c1462f",
+    "wall_time_seconds": 0.000025159,
+    "exit_code": 0,
+    "original_token_count": 18,
+    "output": "No syntax errors detected in intranet/Uc001InvoicePageCutoverGate.php\n"
+  },
+  {
+    "command": "php -l intranet/alumnes-factura.php",
+    "chunk_id": "4d6ba7",
+    "wall_time_seconds": 0.000022891,
+    "exit_code": 0,
+    "original_token_count": 15,
+    "output": "No syntax errors detected in intranet/alumnes-factura.php\n"
+  }
+]

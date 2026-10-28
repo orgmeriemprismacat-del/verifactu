@@ -1,4 +1,10 @@
-# UC-007 · tall vigent de l'auditoria del 28/10/2026
+# UC-007 · implementació completada en candidata · 28/10/2026
+
+**Codi consolidat a #1395 per F01–F07 i AL16–AL18 en DEV/TEST; main PENDENT D'INTEGRACIÓ.** [Dossier vigent de compleció, criteris i límits](2026-10-28-desenvolupament-complet.md), [matriu de fitxers](2026-10-28-complecio-manifest.json), [commits i procedència publicada](2026-10-28-complecio-publicacio.json) i [208 casos nous PASS / 0 FAIL](../../05-proves-i-evidencies/UC-007/2026-10-28-complecio/results.json).
+
+Resolts els defectes de proxy/UI, l'entrada de factura per matrícula i la disponibilitat històrica; afegits diagnòstic i exemple de configuració vigents. Canvis als fronts propietaris #945/#1363 i port selectiu preservant main. **SUPERADA PARCIALMENT PER aquest increment** la qualificació de manca de codi dels punts identificats al tall següent. Es preserven el criteri de certificació a main de DEC-GOV-UC-DEV i els ajornaments #444/#1376/#696. No s'ha fet merge, desplegament, FTP, DDL ni activació.
+
+## Antecedent conservat · auditoria inicial del 28/10/2026
 
 **UC OBERTA; consolidació acotada en branca.** [Recorregut actual, codi corregit, procedència i pendents](2026-10-28-auditoria-consolidacio.md), [manifest de fitxers](2026-10-28-manifest.json), [PR/dependències amb SHA](2026-10-28-dependencies.json) i [evidència de les proves noves](../../05-proves-i-evidencies/UC-007/2026-10-28/results.json).
 

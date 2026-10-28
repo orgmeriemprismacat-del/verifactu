@@ -1,3 +1,16 @@
+> **UC-007 · compleció del recorregut de consulta (28/10/2026, candidata #1395):**
+> proxy amb ID exacte/envelope lligat a UUID; controller amb MINIMAL coherent,
+> selecció vigent i modals sense cursa; entrada de matrícula des de Consulta
+> alumne independent d'UC116; PDFs històrics només READY/ARCHIVED.
+> [Recorregut, propietaris, matriu, 208 casos nous PASS i límits](../documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md).
+> `preflight-uc007-invoice-query.php` diagnostica només entorn del procés i
+> fitxers locals: 46 dependències del gate, 48 amb UC005, i comprovació separada
+> dels dos imports de composició UC049. `safe_to_deploy=false` sempre.
+> [Fragment de rutes de referència](uc007-apache-routes.example.conf), sense
+> instal·lació ni validació Apache. SUPERATS PARCIALMENT els recomptes/pins i
+> pendents de codi UC007 dels talls històrics inferiors. Main pendent
+> d'integració; #444/#1376/#696 ajornats; cap merge ni activació.
+
 > **UC-006 · baixa ordinària completada localment (27/10/2026):**
 > `alumnes-baixa-sif.php`, JS i dos endpoints canònics; petició conservada,
 > economia SIF abans de l'acadèmic, baixa WEB i retirada dels dos campus amb

@@ -72,6 +72,8 @@ L'absència del fitxer és tolerada per entorns locals/test; els fluxos sensible
 
 ## Consulta interna de factures — UC-007
 
+**Compleció del 28/10/2026, en candidata #1395:** [exemple acotat de configuració](environments/uc007-query.runtime.example.ini), amb flags OFF, pins/rols buits i claus actuals de consulta; no es carreguen ni activen els seus valors. Substitueix només les addicions UC007 dels exemples antics #219, sense editar els quatre exemples del front #995 ni inventar retenció de nonces. El [preflight Intranet](../../intranet/preflight-uc007-invoice-query.php) usa únicament variables del procés i gates canònics; el preflight SIF del primer lot continua separat. Cap dels dos aprova release, configuració d'HTTP, dades o desplegament. [Dossier, rutes i límits DEV/TEST/HISTORY](../../documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md). La certificació formal a main resta pendent d'integració autoritzada.
+
 La consulta HTTP de factures és **fail-closed**. Sense aquestes variables no s'ha d'activar el pont de la intranet.
 
 ### SIF / pay.prisma.cat

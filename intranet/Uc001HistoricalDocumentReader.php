@@ -57,7 +57,7 @@ final class Uc001HistoricalDocumentReader
             }
             $seen[$id] = true;
             if ($document['TIPUS'] === 'PDF'
-                && in_array($document['ESTAT'], ['CREATED', 'READY', 'ARCHIVED'], true)) {
+                && in_array($document['ESTAT'], ['READY', 'ARCHIVED'], true)) {
                 $documents[] = ['id' => $id, 'type' => 'PDF'];
             }
         }

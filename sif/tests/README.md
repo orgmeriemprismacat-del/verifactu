@@ -404,6 +404,8 @@ La prova també comprova, amb un PDO sintètic que prohibeix consultes, que invo
 
 ## UC-007 · consolidació de consulta del 28/10/2026
 
+**Continuació de compleció:** [proves canòniques noves d'Intranet](../../documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/README.md): 68 proxy, 55 controller, 25 adapter, 19 Tag i 41 preflight, tots PASS en fixtures sense BD/HTTP/navegador. No substitueixen les suites/documentals ajornades #444/#1376/#696 ni se sumen als PASS anteriors com si s'haguessin reexecutat. La regressió del lector històric i dos tests antics de comptatge estan preparats, NO EXECUTATS. `Uc007IntranetBoundaryTest` continua al harness però mira codi-drive; no acredita la nova entrada canònica. [Estat i criteri d'integració](../../documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md).
+
 Proves noves acotades, sense MySQL ni xarxa:
 
     php sif/tests/run-uc007-query-criteria-no-db.php

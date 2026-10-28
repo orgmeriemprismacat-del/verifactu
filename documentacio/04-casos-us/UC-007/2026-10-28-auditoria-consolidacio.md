@@ -1,5 +1,7 @@
 # UC-007 — auditoria i consolidació del 28/10/2026
 
+> **SUPERADA PARCIALMENT PER [la continuació de compleció](2026-10-28-desenvolupament-complet.md):** els pendents UC007-DEP-01..05, disponibilitat CREATED, entrada de matrícula, preflight Intranet i lectura transitiva limitada tenen resolució concreta a la candidata #1395. Aquest tall inicial es conserva amb els seus SHA, resultats i límits; no descriu el HEAD posterior. Main continua pendent d'integració autoritzada i els ajornaments no queden superats.
+
 ## Resultat i abast
 
 **UC-007 continua oberta.** Aquest lot corregeix la validació dels criteris de cerca, evita exposar missatges interns d'error de consulta i promociona, amb adaptacions, el preflight pendent de la font #219. La resta del recorregut es revalida contra codi, no contra els estats d'informes antics. Els defectes dels fitxers que també figuren en altres PR es documenten amb propietari i prova; no es crea una implementació competidora.

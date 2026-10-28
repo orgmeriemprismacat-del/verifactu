@@ -3370,6 +3370,33 @@ ACORDADA expressament per la responsable: «integra en el main». Autoritza inte
 
 Decisió de rols ordinària UC074 preservada de la font propietària: [DEC-UC074-APROVACIO-ROLS-2026-10-24-01](DEC-UC074-APROVACIO-ROLS-2026-10-24-01.md). No activa allowlists ni atorga permisos executors UC005/075/076.
 
+
+## 2026-10-28 · DEC-UC128-COMPLECIO-2026-10-28-01 — completar la implementació fiscal auditada
+
+**ACORDADA com a encàrrec exprés de desenvolupament:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET». [Abast, procedència i límits](DEC-UC128-COMPLECIO-2026-10-28-01.md). Correccions de consentiment als fronts propietaris GRUP #1370, PACK #1006, CURS/proves #945 i documentació #1182; consolidació selectiva dels mateixos canvis a #1387 preservant el main revisat `ebc252d5fbe687741405b14262c1feddb821b272`. Cap nova política fiscal o postal.
+
+**SUPERADA PARCIALMENT PER la revalidació de 28/10** la fotografia d'UC128 del 18/10 que situava tota la pantalla PACK només a #1006: pantalla/sessió #1194, retorn #1202 i circuit per receptor #1349 ja estan integrats al main revisat. Les correccions d'aquest lot continuen **en candidata, no a main** fins a integració autoritzada. [Dossier de compleció](../../documentacio/04-casos-us/UC-128/2026-10-28-complecio-implementacio.md).
+
+**Continua vigent DEC-GOV-UC-DEV-2026-10-16-01:** certificació canònica de desenvolupament sobre codi i dependències integrats a main. Completar la candidata no equival a autorització de merge; la prohibició expressa de merge, deploy, FTP, DDL i flags es manté. Proves natives completes i d'entorn de #1150 **AJORNADES / NO EXECUTADES**, separades del desenvolupament.
+
+
+## 2026-10-28 · DEC-UC128-INTEGRACIO-2026-10-28-01 — autorització expressa de merge
+
+**ACORDADA expressament per Meriem:** «SI EL CAS ESTÀ IMPLEMENTAT AUTORITZO EL MERGE». [Condició, abast i traça](DEC-UC128-INTEGRACIO-2026-10-28-01.md). Autoritza la fusió ordinària de #1387 si la implementació del perímetre mínim fiscal continua completa i compatible amb main. Codi revisat `cc972ed14c55e95c6f331f006eb7349dbd087899`, base `ebc252d5fbe687741405b14262c1feddb821b272`; el HEAD final després d'afegir aquesta autorització es reconsulta abans del merge. No s'autoritza fusionar en bloc les PR propietàries antigues.
+
+**SUPERADA PER aquesta autorització**, només per a #1387, la manca de permís de merge de DEC-UC128-COMPLECIO-2026-10-28-01. La integració encara s'ha de comprovar a GitHub: fixar el SHA real de main i contrastar-hi codi i dependències abans de declarar DESENVOLUPAMENT COMPLET segons DEC-GOV-UC-DEV-2026-10-16-01. Proves natives i d'entorn #1150 ajornades; sense desplegament, FTP, DDL, flags ni nova política fiscal o postal.
+
+
+### Execució de DEC-UC128-INTEGRACIO-2026-10-28-01 — #1387 fusionada
+
+GitHub confirma #1387 **MERGED** a `main@e81663f6bbb10e00414387eda3bda74c0c562bf8`, pares `ebc252d5fbe687741405b14262c1feddb821b272` i `5b2cf1979d1b1b57a737e74da695b36e67934846`. Tree `d3df038d4d4e7fd81e27fbd048d8154f8aacb7cd` idèntic al HEAD autoritzat: 0 fitxers diferents. **DESENVOLUPAMENT COMPLET del perímetre mínim fiscal UC-128** segons revisió estàtica i DEC-GOV-UC-DEV-2026-10-16-01. [SHA, abast i addenda d'integració](../../documentacio/04-casos-us/UC-128/2026-10-28-complecio-implementacio.md).
+
+**SUPERAT PER aquesta comprovació** l'estat previ d'integració encara no acreditada, exclusivament per a #1387. Cap prova nova executada durant el merge; natives i entorn #1150 ajornats. Desplegament, FTP, DDL, flags i operacions reals no efectuats ni autoritzats per aquesta integració.
+
 ## 2026-10-28 · EXEC-UC007-AUDITORIA-CONSOLIDACIO-2026-10-28-01
 
 Encàrrec exprés d'auditoria nova i consolidació UC-007, sense merge ni actuació d'entorn. [Traça de l'encàrrec i regles preservades](EXEC-UC007-AUDITORIA-CONSOLIDACIO-2026-10-28-01.md). Aplicació del contracte existent: IDs/tipus exactes abans del cast, errors interns de consulta redactats i preflight optatiu de configuració/esquema promogut selectivament de #219. [Dossier, fonts, proves i límits](../../documentacio/04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md). Els fronts compartits #945/#1363 i consumidors UC-002 es documenten sense duplicar-los; #444/#1376/#696 continuen ajornats. No s'aproven regles fiscals, permisos, retenció, dades o activacions noves. IMPLEMENTAT/PROVAT només segons l'evidència d'aquesta branca; UC-007 no es declara acabada.
+
+## 2026-10-28 · EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02 — completar i consolidar el recorregut de consulta
+
+**ENCÀRREC EXPRESSAMENT ACORDAT:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET». [Encàrrec, abast i límits](EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02.md) i [dossier de compleció](../../documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md). Proxy, UI, entrada per matrícula, disponibilitat històrica i diagnòstic consolidats sobre main ebc252d5, als fronts propietaris #945/#1363 i a la candidata #1395, preservant la composició posterior de main. **Implementació completa en candidata per al perímetre DEV/TEST F01–F07/AL16–AL18; qualificació canònica PENDENT D'INTEGRACIÓ.** DEC-GOV-UC-DEV es conserva: no es certifica main per una PR oberta i l'ordre no autoritza el merge prohibit. 208 casos nous PASS, proves documentals/globals i entorn ajornats #444/#1376/#696. SUPERADA PARCIALMENT la fotografia de defectes compartits encara sense implementar del primer dossier del mateix dia; no es tanquen #715, HISTORY PRE/PROD ni altres UC. Sense desplegament, FTP, DDL, dades o flags.
