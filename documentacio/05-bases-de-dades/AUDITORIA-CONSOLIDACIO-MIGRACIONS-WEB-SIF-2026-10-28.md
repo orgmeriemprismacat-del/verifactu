@@ -7,6 +7,20 @@ cap DDL aplicat, cap backfill executat sobre el hosting, cap dada personal al re
 gestio_dev és només font històrica autoritzada, NO una tercera BD de checkout.
 Intranet fora de fase, exceptuant la lectura de descomptes/fonament de preus.
 
+## Complement de seguretat de les reproduccions (28/10, PR #1405)
+
+Els deltes de dades ara exigeixen `STRICT_ALL_TABLES`, `NO_AUTO_VALUE_ON_ZERO`,
+`foreign_key_checks=1` i `unique_checks=1` durant l'INSERT: una sessió
+sense els quatre controls no importa files. Les 15 exportacions CSV de
+metadades (columnes, índexs, motors, triggers i FK de cadascun dels
+3 esquemes) inclouen `TABLE_SCHEMA` per detectar barreja de BDs.
+El planificador de FK ordena les 78 taules elegibles de pare a filla;
+FK cap a taula absent, esquema extern, autoreferència o cicle genera
+BLOCK i no es construeix cap paquet parcial. L'ordre oficial és
+`delta_manifest.json:scripts[].application_order`. No executa SQL.
+Aquest complement és desenvolupament de codi i **no** verifica
+que aquests CSV o dades físiques s'hagin obtingut del hosting.
+
 ## CONTINUACIÓ D'IMPLEMENTACIÓ — dades i reproducció, no només auditoria
 
 El lot original inventariava esquemes i oferia dos backfills.
