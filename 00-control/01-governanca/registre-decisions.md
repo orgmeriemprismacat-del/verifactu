@@ -3378,3 +3378,10 @@ Decisió de rols ordinària UC074 preservada de la font propietària: [DEC-UC074
 **SUPERADA PARCIALMENT PER la revalidació de 28/10** la fotografia d'UC128 del 18/10 que situava tota la pantalla PACK només a #1006: pantalla/sessió #1194, retorn #1202 i circuit per receptor #1349 ja estan integrats al main revisat. Les correccions d'aquest lot continuen **en candidata, no a main** fins a integració autoritzada. [Dossier de compleció](../../documentacio/04-casos-us/UC-128/2026-10-28-complecio-implementacio.md).
 
 **Continua vigent DEC-GOV-UC-DEV-2026-10-16-01:** certificació canònica de desenvolupament sobre codi i dependències integrats a main. Completar la candidata no equival a autorització de merge; la prohibició expressa de merge, deploy, FTP, DDL i flags es manté. Proves natives completes i d'entorn de #1150 **AJORNADES / NO EXECUTADES**, separades del desenvolupament.
+
+
+## 2026-10-28 · DEC-UC128-INTEGRACIO-2026-10-28-01 — autorització expressa de merge
+
+**ACORDADA expressament per Meriem:** «SI EL CAS ESTÀ IMPLEMENTAT AUTORITZO EL MERGE». [Condició, abast i traça](DEC-UC128-INTEGRACIO-2026-10-28-01.md). Autoritza la fusió ordinària de #1387 si la implementació del perímetre mínim fiscal continua completa i compatible amb main. Codi revisat `cc972ed14c55e95c6f331f006eb7349dbd087899`, base `ebc252d5fbe687741405b14262c1feddb821b272`; el HEAD final després d'afegir aquesta autorització es reconsulta abans del merge. No s'autoritza fusionar en bloc les PR propietàries antigues.
+
+**SUPERADA PER aquesta autorització**, només per a #1387, la manca de permís de merge de DEC-UC128-COMPLECIO-2026-10-28-01. La integració encara s'ha de comprovar a GitHub: fixar el SHA real de main i contrastar-hi codi i dependències abans de declarar DESENVOLUPAMENT COMPLET segons DEC-GOV-UC-DEV-2026-10-16-01. Proves natives i d'entorn #1150 ajornades; sense desplegament, FTP, DDL, flags ni nova política fiscal o postal.
