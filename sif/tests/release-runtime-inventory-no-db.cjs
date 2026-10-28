@@ -49,13 +49,18 @@ const needed = [
   ...filesUnder('public/api', '.php'),
   ...filesUnder('database/migrations', '.sql'),
 ];
-const undeclared = needed.filter(relative => !unique.has(relative)).sort();
+const {validateReleaseExclusions} = require('../scripts/release-exclusions.cjs');
+const releaseExclusions = validateReleaseExclusions(root, unique, needed);
+const exempt = new Set([...releaseExclusions.deferredUc090, ...releaseExclusions.manualDiagnostics]);
+const undeclared = needed.filter(relative => !unique.has(relative) && !exempt.has(relative)).sort();
 const report = {
   ok: undeclared.length === 0 && missingSources.length === 0,
   declaredSifFiles: declared.length,
   criticalPhpAndSqlFiles: needed.length,
   missingSources,
   undeclaredRuntime: undeclared,
+  deferredUc090Files: releaseExclusions.deferredUc090.length,
+  manualDiagnosticsExcluded: releaseExclusions.manualDiagnostics,
   scope: 'STATIC_CODE_ONLY_NOT_DATABASE_OR_ENVIRONMENT',
 };
 console.log(JSON.stringify(report, null, 2));
