@@ -15,7 +15,9 @@
 --    source maxima, uint/int compatibility, and independently issued IDs.
 -- 2) Stop all IDPAG writers (WEB + legitimate INTRANET allocators).
 -- 3) Read-only cross-system reconciliation, backup and approval.
--- 4) Run against EXACTLY web_dev, same SQL session as approval.
+-- 4) Require STRICT_ALL_TABLES, foreign_key_checks=1 and unique_checks=1
+--    in the same MySQL session; refuse silent integer coercion/overflow.
+-- 5) Run against EXACTLY web_dev, same SQL session as approval.
 --    Set @IDPAG_POSTCOPY_APPROVED externally to
 --      'APPROVE_IDPAG_SEQUENCE_DEV_ONLY'
 --    The script NEVER grants itself approval. Unset approval -> no INSERT.
@@ -72,6 +74,9 @@ FROM (
 ) AS src
 WHERE DATABASE()='web_dev'
   AND @IDPAG_POSTCOPY_APPROVED = 'APPROVE_IDPAG_SEQUENCE_DEV_ONLY'
+  AND FIND_IN_SET('STRICT_ALL_TABLES', @@SESSION.sql_mode) > 0
+  AND @@SESSION.foreign_key_checks = 1
+  AND @@SESSION.unique_checks = 1
 ON DUPLICATE KEY UPDATE LAST_IDPAG =
   GREATEST(idpag_sequence.LAST_IDPAG, VALUES(LAST_IDPAG));
 
