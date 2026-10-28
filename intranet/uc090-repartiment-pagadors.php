@@ -34,13 +34,13 @@ try{
             throw new RuntimeException('csrf',403);
         }
         $action=$_POST['action']??null;
-        if(!in_array($action,['preview','capture','status'],true)){
+        if(!in_array($action,['preview','capture','status','payer-preview'],true)){
             throw new RuntimeException('action',422);
         }
         // Textarea is always submitted, including on status: ignore its
         // contents for read-only recovery; never pass a new allocation.
         $keys=['action','csrf','intake_request_id','approval_id','id_insc',
-            'uuid_payment','assignments_json'];
+            'uuid_payment','assignments_json','payer_party_key'];
         if($action==='capture')$keys[]='confirmed';
         $actual=array_keys($_POST);sort($keys,SORT_STRING);sort($actual,SORT_STRING);
         if($keys!==$actual)throw new RuntimeException('unexpected_fields',422);
@@ -62,7 +62,19 @@ try{
         $p=['action'=>$action,'intake_request_id'=>$values['intake_request_id'],
             'approval_id'=>$values['approval_id'],'id_insc'=>(int)$values['id_insc'],
             'uuid_payment'=>$values['uuid_payment']];
-        if($action!=='status'){
+        $candidatePayer=$_POST['payer_party_key']??null;
+        if(!is_string($candidatePayer)||strlen($candidatePayer)>81){
+            throw new RuntimeException('payer_shape',422);
+        }
+        $values['payer_party_key']=trim($candidatePayer);
+        if($action==='payer-preview'){
+            if(preg_match('/^verified-receipt-[a-f0-9]{64}$/D',
+                $values['payer_party_key'])!==1){
+                throw new RuntimeException('verified_payer_required',422);
+            }
+            $p['payer_party_key']=$values['payer_party_key'];
+        }
+        if(in_array($action,['preview','capture'],true)){
             $json=$_POST['assignments_json']??null;
             if(!is_string($json)||strlen($json)>55000)throw new RuntimeException('json',422);
             $values['assignments_json']=$json;
@@ -102,7 +114,23 @@ try{
             ||($result['financial_effect_authorized']??null)!==false){
             throw new RuntimeException('ack_mismatch',503);
         }
-        if($action==='preview'){
+        if($action==='payer-preview'){
+            if(($result['status']??null)!=='FAMILY_PAYER_SCOPE_PRIVATE_REVIEW_REQUIRED'
+                ||($result['payer_party_key']??null)!==$values['payer_party_key']
+                ||($result['payer_identity_authenticated']??null)!==false
+                ||($result['current_bank_owner_reverified']??null)!==false
+                ||($result['payer_consent_verified']??null)!==false
+                ||($result['owner_legal_review_confirmed']??null)!==false
+                ||($result['settlement_ready']??null)!==false
+                ||($result['financial_effect_authorized']??null)!==false
+                ||!is_int($result['candidate_cents']??null)
+                ||$result['candidate_cents']<1
+                ||!is_array($result['selected_fund_lots']??null)
+                ||!array_is_list($result['selected_fund_lots'])
+                ||$result['selected_fund_lots']===[]){
+                throw new RuntimeException('payer_preview_uncertified',503);
+            }
+        }elseif($action==='preview'){
             if(($result['status']??null)!=='FAMILY_PAYER_ALLOCATION_PREVIEW'
                 ||!is_string($result['allocation_fingerprint']??null)
                 ||preg_match('/^[a-f0-9]{64}$/D',$result['allocation_fingerprint'])!==1){
@@ -142,6 +170,19 @@ dues persones, empreses o matrícules.</p>
 <h2><?= $esc($result['status']??'REVISIÓ') ?></h2>
 <p>Petjada del repartiment: <code><?= $esc($result['allocation_fingerprint']??'') ?></code></p>
 <p>Total candidat: <?= $esc($money((int)($result['total_candidate_surplus_cents']??0))) ?></p>
+<?php if(($result['status']??null)==='FAMILY_PAYER_SCOPE_PRIVATE_REVIEW_REQUIRED'): ?>
+<p>Import candidat d'aquest únic pagador: <?= $esc($money((int)$result['candidate_cents'])) ?></p>
+<p>Petjada de la selecció individual: <code><?= $esc($result['payer_slice_fingerprint']??'') ?></code></p>
+<p><strong>Només lectura.</strong> Titular del rebut verificat en la captura, però manca
+comprovació bancària actual, legitimació/mandat vigent i consentiment del pagador.
+Aquests lots NO es poden enviar a una devolució o saldo.</p>
+<table><thead><tr><th>Moviment original</th><th>Línia fiscal</th><th>Cèntims candidats</th></tr></thead><tbody>
+<?php foreach($result['selected_fund_lots'] as $lot): ?>
+<tr><td><code><?= $esc($lot['uuid_movement']??'') ?></code></td>
+<td><code><?= $esc($lot['line_ref']??'') ?></code></td>
+<td><?= $esc((string)($lot['return_cents']??'')) ?></td></tr>
+<?php endforeach; ?></tbody></table>
+<?php endif; ?>
 <?php if(is_array($result['by_payer_candidate_cents']??null)): ?>
 <table><thead><tr><th>Pagador (identificador opac)</th><th>Import candidat</th></tr></thead><tbody>
 <?php foreach($result['by_payer_candidate_cents'] as $payer=>$amount): ?>
@@ -154,10 +195,13 @@ dues persones, empreses o matrícules.</p>
 <p><label>Concessió UC090 <input name="approval_id" maxlength="100" required value="<?= $esc($values['approval_id']??'') ?>"></label></p>
 <p><label>ID matrícula <input name="id_insc" maxlength="10" required value="<?= $esc($values['id_insc']??'') ?>"></label></p>
 <p><label>UUID cobrament d’origen <input name="uuid_payment" maxlength="36" required value="<?= $esc($values['uuid_payment']??'') ?>"></label></p>
+<p><label>Pagador verificat (identificador opac, només per a consulta individual)
+<input name="payer_party_key" maxlength="81" value="<?= $esc($values['payer_party_key']??'') ?>"></label></p>
 <p><label>Lots JSON: uuid_movement i return_cents (enter exacte)
 <textarea name="assignments_json" rows="10" cols="95" maxlength="55000"><?= $esc($values['assignments_json']??'') ?></textarea></label></p>
 <button name="action" value="preview">Previsualitzar atribució per pagador</button>
 <button name="action" value="status" formnovalidate>Consultar registre sense modificar</button>
+<button name="action" value="payer-preview" formnovalidate>Consultar només aquest pagador (sense efectes econòmics)</button>
 <?php if(($result['status']??null)==='FAMILY_PAYER_ALLOCATION_PREVIEW'): ?>
 <p><label><input type="checkbox" name="confirmed" value="1">
 He revisat els imports i la identitat del pagador original. Autoritzo
