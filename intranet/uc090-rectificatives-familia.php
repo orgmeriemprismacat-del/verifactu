@@ -189,5 +189,8 @@ mostrada. No autoritzo cap moviment econòmic.</label></p>
 <p>Una factura d’una fracció no és el preu contractual complet. La part no
 facturada es descompta de l’obligació comercial però no s’inventa com a
 rectificativa F1. La política fiscal especial resta pendent de revisió humana.</p>
+<?php if (getenv('SIF_UC090_FAMILY_PAYER_REVIEW_DEV_ENABLED') === '1'): ?>
+<p><a href="uc090-revisio-pagadors-familia.php">Revisar titulars dels cobraments i superàvits candidats després de totes les rectificatives</a> (no crea crèdits ni devolucions).</p>
+<?php endif; ?>
 <p><a href="uc090-repartiment-fiscal.php">Tornar al repartiment fiscal aprovat</a></p>
 </main></body></html>
