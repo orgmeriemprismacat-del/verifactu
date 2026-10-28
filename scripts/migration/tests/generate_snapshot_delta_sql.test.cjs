@@ -57,6 +57,7 @@ test('build never runs without its own new output path',()=>{
   '--stage-tables=s-tables.csv','--web-tables=w-tables.csv',
   '--gestio-tables=g-tables.csv','--stage-triggers=s-triggers.csv',
   '--web-triggers=w-triggers.csv','--gestio-triggers=g-triggers.csv',
+  '--stage-fks=s-fks.csv','--web-fks=w-fks.csv','--gestio-fks=g-fks.csv',
   '--mode=build'];
  assert.throws(()=>optionsFromArgs(args),/OUTPUT_DIR_REQUIRED_FOR_BUILD/);
 });
