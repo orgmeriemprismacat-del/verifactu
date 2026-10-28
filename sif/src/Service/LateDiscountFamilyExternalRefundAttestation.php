@@ -84,7 +84,8 @@ final class LateDiscountFamilyExternalRefundAttestation
         $row=LateDiscountFamilyData::one($db,
             'SELECT * FROM uc090_family_refund_attestation WHERE CASE_ID=? LIMIT 2 FOR UPDATE',
             [$case]);
-        if($row===null||($row['SETTLEMENT_REQUEST_ID']??null)!==$request
+        if($row===null||($row['CASE_ID']??null)!==$case
+            ||($row['SETTLEMENT_REQUEST_ID']??null)!==$request
             ||($row['STATUS']??null)!=='CONFIRMED'
             ||($row['ENVIRONMENT']??null)!=='development'
             ||($row['KEY_ID']??null)!==($settings['key_id']??null)
