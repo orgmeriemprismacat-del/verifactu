@@ -3,7 +3,7 @@
 // snapshot -> populated WEB/GESTIO. Pure: no DB, DDL, fiscal or payment writes.
 const crypto=require('node:crypto');
 const stagePattern=/^web_snapshot_20261013_[a-z0-9_]{1,32}$/;
-const allowedTargets=new Set(['web_dev','gestio_dev']);
+const allowedTargets=/^(?:web_dev|gestio_dev|web_test_rebuild_[a-z0-9_]{1,32}|gestio_test_rebuild_[a-z0-9_]{1,32})$/;
 const typeStrings=new Set(['char','varchar','text','tinytext','mediumtext','longtext','enum','set']);
 function ident(s,table=false){
  if(typeof s!=='string'||!(table?/^[A-Za-z_][A-Za-z0-9_]{0,63}$/:/^[A-Za-z0-9_][A-Za-z0-9_ ]{0,63}$/).test(s))throw Error('INVALID_IDENTIFIER');
@@ -79,7 +79,7 @@ function equality(field,col){
 function compile(options){
  const o=options;
  if(!stagePattern.test(o.stageDb))throw Error('SOURCE_NOT_ISOLATED_13OCT_SNAPSHOT');
- if(!allowedTargets.has(o.targetDb))throw Error('TARGET_NOT_DEV');
+ if(!allowedTargets.test(o.targetDb))throw Error('TARGET_NOT_DEV_OR_ISOLATED_TEST');
  if(!/^[a-f0-9]{64}$/i.test(o.sourceDumpSha)||!/^[a-f0-9]{40}$/i.test(o.baselineSha))throw Error('MISSING_SHA');
  ident(o.from,true);ident(o.to,true);
  const src=columnsByTable(o.sourceColumns).get(o.from);
@@ -95,8 +95,8 @@ function compile(options){
  const mismatch='NOT ('+equal+')';
  const destFields=check.columns.map(k=>ident(k)).join(', ');
  const sourceFields=check.columns.map(k=>'s.'+ident(k)).join(', ');
- const auth=o.targetDb==='web_dev'?'@WEB_SNAPSHOT_DELTA_APPROVED':'@GESTIO_SNAPSHOT_DELTA_APPROVED';
- const token=o.targetDb==='web_dev'?'APPROVE_WEB_DEV_SNAPSHOT_DELTA':'APPROVE_GESTIO_DEV_SNAPSHOT_DELTA';
+ const auth=o.targetDb.startsWith('web_')?'@WEB_SNAPSHOT_DELTA_APPROVED':'@GESTIO_SNAPSHOT_DELTA_APPROVED';
+ const token=o.targetDb.startsWith('web_')?'APPROVE_WEB_DEV_SNAPSHOT_DELTA':'APPROVE_GESTIO_DEV_SNAPSHOT_DELTA';
  const missing='FROM '+from+' AS s LEFT JOIN '+to+' AS d ON '+join+' WHERE d.'+ident(sp[0])+' IS NULL';
  const conflict='FROM '+from+' AS s INNER JOIN '+to+' AS d ON '+join+' WHERE '+mismatch;
  const sql=[
