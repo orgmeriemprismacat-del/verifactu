@@ -1,5 +1,7 @@
 # UC-35 · Consultar registre fiscal, cadena i estat AEAT
 
+> **Vigència revisada el 28/10/2026 — SUPERADA PARCIALMENT PER** el [dossier UC-035](../../documentacio/04-casos-us/UC-035/README.md) quant a la fotografia de codi, rutes i proves. La candidata prepara `POST /api/fiscal-records/query.php` i una subvista Intranet OFF, amb `HASH_FACT/HASH_FACT_ANT`, història per factura, predecessor global i abast de cadena explícitament limitat. Les rutes GET/visor PAY següents es conserven com a disseny històric; no es declaren activades. Exportació/cerca ampla, verificació global exhaustiva, integració i entorn conserven pendents propis. Els requisits de no alterar registres i no equiparar SENT amb ACCEPTED continuen vigents.
+
 **Finalitat:** oferir una vista de lectura d'una factura, els seus registres fiscals encadenats i les respostes AEAT per **registre individual**, sense modificar-los. És diferent d'UC-07 (consulta de factura/document), UC-09 (enviament) i UC-54 (operació de cua).
 
 **Estat del codi:** `FiscalRecordRepository`, `FiscalQueueRepository`, `FiscalQueueMetricsRepository`, `factura_registres` i `fiscal_chain_state` permeten persistir/consultar dades del nucli. **No s'ha acreditat un endpoint de consulta segur i complet ni una interfície d'auditor desplegada** a `pay.prisma.cat/sif`. El transport SOAP del codi revisat és de proves: no s'infereix una resposta AEAT de producció de l'estat local.

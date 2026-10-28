@@ -3369,3 +3369,20 @@ operatius i fiscals preservats.
 ACORDADA expressament per la responsable: «integra en el main». Autoritza integrar selectivament la composició UC005 provada, preservant els avanços de main i les PR propietàries #880/#1296/#1322/#1333. SUPERADA només la restricció anterior de merge de DEC-UC005-CONSOLIDACIO-2026-10-27-01; no desplegament, migracions, flags/pins ni serveis reals. Base revalidada 0d5b08197dd7e6683f7cd8f1ba5e721f71e2190f. Es descarta fusionar les quatre branques històriques en bloc; es publica una candidata d'integració amb els mateixos blobs propietaris i adaptació de la pàgina actual. [Fonts, proves i límits](../../documentacio/04-casos-us/UC-005/2026-10-27-integracio-main.md). PENDENT VALIDACIÓ FISCAL dels casos reals; proves locals i integració no acrediten hosting.
 
 Decisió de rols ordinària UC074 preservada de la font propietària: [DEC-UC074-APROVACIO-ROLS-2026-10-24-01](DEC-UC074-APROVACIO-ROLS-2026-10-24-01.md). No activa allowlists ni atorga permisos executors UC005/075/076.
+
+## 2026-10-28 · EXEC-UC035-AUDITORIA-2026-10-28-01 · Consulta de registre, cadena i estat AEAT
+
+Encàrrec exprés de la responsable en un nou xat d'auditoria i consolidació, sense
+pressuposar revisions anteriors. [Abast, autorització i límits](EXEC-UC035-AUDITORIA-2026-10-28-01.md).
+Main revisat `ebc252d5fbe687741405b14262c1feddb821b272`: integracions #1297/#1340
+distingides de branques històriques obertes. Candidata additiva de lectura per UUID,
+història immutable, predecessor global, estat AEAT individual i auditoria confirmada;
+subvista Intranet inactiva que reutilitza sessió/menú/rols/HMAC. No hi ha criteri
+fiscal nou, grants o activació. [Dossier, procedència, proves i dependències](../../documentacio/04-casos-us/UC-035/README.md).
+
+Dos defectes de respostes tardanes del JS compartit es documenten amb sonda FAIL,
+sense implementació competidora. Manifest PAY i descoberta queden vinculats als
+fronts propietaris. Notes SUPERADA PARCIALMENT PER a les fonts històriques UC035,
+sense promoció íntegra ni supressió dels objectius pendents. Proves locals separades
+de MySQL/CI/hosting; es conserva l'ajornament d'entorn de 26/10. Cap merge,
+desplegament, FTP, migració de BD, flag o notificació operativa autoritzats.
