@@ -59,9 +59,10 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 <?php if ($selection !== null): ?><p>Factura seleccionada: <strong><?= $escape($selection['num_visible']) ?></strong>. Revisa la proposta del SIF abans de confirmar.</p><?php endif; ?>
 <label>UUID de la factura consultada<input name="uuid_factura" required maxlength="36" autocomplete="off" value="<?= $escape($selection['uuid_factura'] ?? '') ?>"<?= $selection !== null ? ' readonly' : '' ?>></label>
 <label>Motiu fiscal<select name="reason" required><option value="">Selecciona un motiu</option><?php foreach ($config['reason_codes'] as $reason): ?><option value="<?= $escape($reason) ?>"><?= $escape($reason) ?></option><?php endforeach; ?></select></label>
-<label>Modalitat que s’ha de verificar<select name="subsanation_kind" required>
-<option value="SUBSANACION">Subsanació d’un registre acceptat</option><option value="RECHAZO_PREVIO">Correcció després del rebuig de l’alta</option><option value="SIN_REGISTRO_PREVIO">Correcció abans de cap intent de remissió</option><option value="SUBSANACION_RECHAZADA">Correcció d’una subsanació rebutjada</option></select></label>
-<p>SIF comprova la modalitat contra l’estat real i reconstrueix els camps fiscals amb la font immutable.</p>
+<label>Situació que SIF ha de verificar<select name="subsanation_kind" required>
+<option value="SUBSANACION">Registre acceptat per l’AEAT</option><option value="SIN_REGISTRO_PREVIO">Rebuig confirmat sense registre admès a l’AEAT</option><option value="SUBSANACION_RECHAZADA">Subsanació rebutjada d’un registre existent a l’AEAT</option></select></label>
+<p>SIF verifica les respostes de remissió conservades i reconstrueix els camps fiscals amb la factura immutable. La selecció d’una opció no substitueix aquesta comprovació.</p>
+<p>Si l’alta encara no s’ha enviat o el resultat és incert, consulta l’estat de la remissió anterior abans de preparar una correcció.</p>
 <label>Detall<textarea name="detail" maxlength="2000"></textarea></label>
 <label>Base jurídica<textarea name="legal_basis" required minlength="12" maxlength="2000"></textarea></label>
 <label>Fets que justifiquen la subsanació<textarea name="business_facts" required minlength="12" maxlength="4000"></textarea></label>

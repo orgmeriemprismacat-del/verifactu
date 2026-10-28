@@ -144,7 +144,7 @@ final class FiscalRecordService
                 throw $exception;
             }
 
-            return $this->reuseAfterDuplicate($recordType, $selectorType, $selector, $input, $approvalEventUuid);
+            return $this->reuseAfterDuplicate($recordType, $selectorType, $selector, $input, $approvalEventUuid, $exception);
         }
     }
 
@@ -247,9 +247,9 @@ final class FiscalRecordService
         string $selectorType,
         string $selector,
         array $input,
-        ?string $approvalEventUuid
+        ?string $approvalEventUuid, \PDOException $integrityFailure
     ): array {
-        return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input, $approvalEventUuid): array {
+        return $this->transactions->run(function (\PDO $db) use ($recordType, $selectorType, $selector, $input, $approvalEventUuid, $integrityFailure): array {
             // Even an explicitly issued TEST capability cannot write via a
             // PDO connection pointing at any real production/DEV/PRE DB.
             if ($approvalEventUuid === null) {
@@ -258,7 +258,7 @@ final class FiscalRecordService
             $invoice = $this->loadInvoice($db, $selectorType, $selector, true);
             $previous = $this->records->latestForInvoice($db, $invoice['UUID_FACTURA'], true);
             if ($previous === null) {
-                throw new \RuntimeException('Duplicate key detected, but fiscal record could not be loaded.');
+                throw $integrityFailure;
             }
             $delivery = $this->records->queueStateForRecord(
                 $db,
@@ -275,7 +275,9 @@ final class FiscalRecordService
             $key = $this->payloads->idempotencyKey($recordType, $invoice, $payload, $input);
             $existing = $this->records->findQueuedResult($db, $key, true, $payload['request_hash'], $approvalEventUuid);
             if ($existing === null) {
-                throw new \RuntimeException('Duplicate key detected, but queued fiscal record could not be loaded.');
+                // SQLSTATE 23000 also includes failed audit/control constraints.
+                // Without an exact committed winner, preserve the actual error.
+                throw $integrityFailure;
             }
 
             return $existing;

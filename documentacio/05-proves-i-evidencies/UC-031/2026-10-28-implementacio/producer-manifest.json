@@ -1,0 +1,227 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "verification_utc": "2026-10-28T00:43:05.555144+00:00",
+  "checkout": "/workspace/scratch/4fbde24d82b0/uc031-implementation",
+  "php_binary": "/tmp/uc031-php-runtime/bin/php",
+  "php_version": "8.3.6",
+  "tests": {
+    "producer": {
+      "command": [
+        "/tmp/uc031-php-runtime/bin/php",
+        "sif/tests/run-uc031-producer-offline.php"
+      ],
+      "exit_code": 0,
+      "log": "/tmp/uc031-producer-final-logs/producer.log",
+      "log_sha256": "bf5a9c6ff442c03cbabca33fe52ddd6e657c32eacb3b5d0e769631378472ac3f",
+      "summary": {
+        "PASS": 37,
+        "FAIL": 0
+      },
+      "unit": "test methods"
+    },
+    "composition": {
+      "command": [
+        "/tmp/uc031-php-runtime/bin/php",
+        "sif/tests/run-uc031-composition-diagnostic.php"
+      ],
+      "exit_code": 0,
+      "log": "/tmp/uc031-producer-final-logs/composition.log",
+      "log_sha256": "a5ec63dc262d0cb0d2fe390b0d607b407490443f4f7bbd201d95b9959d6b47bb",
+      "summary": {
+        "PASS": 6,
+        "FAIL": 0,
+        "OBSERVATION": 0
+      },
+      "unit": "scenarios"
+    },
+    "common-case": {
+      "command": [
+        "/tmp/uc031-php-runtime/bin/php",
+        "sif/tests/run-uc031-common-case.php"
+      ],
+      "exit_code": 0,
+      "log": "/tmp/uc031-producer-final-logs/common-case.log",
+      "log_sha256": "1ce62243468611eff7571a33a884f10e6019015c2f837296903115726791d0a0",
+      "summary": {
+        "PASS": 6,
+        "FAIL": 0
+      },
+      "unit": "scenarios"
+    },
+    "uc076-offline": {
+      "command": [
+        "/tmp/uc031-php-runtime/bin/php",
+        "sif/tests/run-uc076-offline.php"
+      ],
+      "exit_code": 0,
+      "log": "/tmp/uc031-producer-final-logs/uc076-offline.log",
+      "log_sha256": "1d2d2ed1f580152f673c73bd7c671aabaa0865e099d4049f259a0b238e121c9b",
+      "summary": {
+        "PASS": 36,
+        "FAIL": 0
+      },
+      "unit": "test methods",
+      "runtime_no_db": 34,
+      "static_source_contract": 2
+    },
+    "common-closure": {
+      "command": [
+        "/tmp/uc031-php-runtime/bin/php",
+        "sif/tests/run-uc076-common-closure-no-db.php"
+      ],
+      "exit_code": 0,
+      "log": "/tmp/uc031-producer-final-logs/common-closure.log",
+      "log_sha256": "1b614a7d9da21687715354f400e2a18eb33da2c9aac5889a5e50a0195439f652",
+      "summary": {
+        "checks": 19,
+        "failed": 0,
+        "real_mysql": false,
+        "deployed": false
+      },
+      "unit": "runtime assertions"
+    }
+  },
+  "lint": {
+    "PASS": 14,
+    "FAIL": 0,
+    "failed_files": [],
+    "log": "/tmp/uc031-producer-final-logs/producer-lint.log",
+    "log_sha256": "ce4db2a067260137f5819a504e6512c7efced3efb685c551b573056aac4f8989"
+  },
+  "sources": [
+    {
+      "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+      "sha256": "7b9f335fee93ee7e0718254f86ec3179d7fb44abe9ec8d6f88bf517628d17907",
+      "base_sha256": null,
+      "note": null
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "sha256": "43684e0e588b14bc27fc89ccdb728e49d850b81ef07499010cde7aed65e89df4",
+      "base_sha256": "8746b1114ffb1dbd5a1eb1e76f981b10e3e20c55c7df9015931c5c74a655128a",
+      "note": null
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "sha256": "b3ca2bacbd3befa0e786aee18527701ab79745172b4fbff9a0c197f438ffbcf9",
+      "base_sha256": "e327cccd7fef1db5532b757c8023cfa156f04ac23c682d8f3e1b48894b89dea1",
+      "note": null
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "sha256": "df8a32723c241c75e2aa718e764ee8b7c198d646430a877dc5cabaad3ae653ee",
+      "base_sha256": "343afa0f8dd4c06b95fc0e493eeb18d4a6aa6d504980b349e9ba13d780d806f7",
+      "note": null
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "sha256": "d4f9de263bf71187744465e7a4352b6974602765812f34bb2a5fd923fadb52f6",
+      "base_sha256": "7b0585c235a0bbe6ec6369a26946f9751743d14d145eabefb16bbdd1c220950f",
+      "note": "Shared full file includes root replay-certificate verification"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "sha256": "f0b24166a74e2f4bb96f5a78c12b3f3f2155a0f5eb91aa18b785de11012b31b2",
+      "base_sha256": "f481e3efdbcf17650add25bf63bc6c542c2d18b60d5df1d6605fd26fdd1c23cb",
+      "note": null
+    },
+    {
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "sha256": "10a4fa104e76446f5bf49128a9762c8a7cd79c856f0856f620d01b59e47ce9ad",
+      "base_sha256": "5e5c680fbee587841414d193a0673c230771f5ae40ae745fbd54d7f041a5ff2f",
+      "note": null
+    },
+    {
+      "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+      "sha256": "313ada20486dbdb44eb21bb63bb7ce46c84b0b2ed2f119e658ec20b4cec20a90",
+      "base_sha256": "1ed9ab873deda8db72a07a51308cbcf0c8ce250845e63ddad9407ce66858afb4",
+      "note": null
+    },
+    {
+      "path": "sif/tests/Unit/SubsanationContractTest.php",
+      "sha256": "920653aefda1aa72b9e640d36b766222d78afaf980087f33bc3db28e616838f3",
+      "base_sha256": "5af2a991188c35d01b4029eba42bf3136f7a133f0146bb1fd99c2d779f528f10",
+      "note": null
+    },
+    {
+      "path": "sif/tests/Unit/AeatCorrectionPolicyTest.php",
+      "sha256": "0cbef17b1ef3ade9222a61ec2fcdc09c3f42bc9ce3ef2e9b95d04937992a531c",
+      "base_sha256": "c755f76d424bad9ec61d4e728988ab96bbcc31eeae8306014a97654f0cf0ed69",
+      "note": null
+    },
+    {
+      "path": "sif/tests/run-uc031-producer-offline.php",
+      "sha256": "947bbb5144c2767cc6dd1c55c0a7101e8e3f117e0a70622b9a75b2f49498f4b5",
+      "base_sha256": null,
+      "note": null
+    },
+    {
+      "path": "sif/tests/run-uc031-composition-diagnostic.php",
+      "sha256": "f791182882fa8d5df838c2d4b8fd3d8140d4ebe67b419d84c464fd5cc395947e",
+      "base_sha256": null,
+      "note": null
+    },
+    {
+      "path": "sif/tests/run-uc031-common-case.php",
+      "sha256": "3c7477fa9bd4eb611a8a49b50ebe67307482bde798a0932b0a6cc08ca395d015",
+      "base_sha256": null,
+      "note": null
+    },
+    {
+      "path": "sif/tests/run-uc076-common-closure-no-db.php",
+      "sha256": "785f5f63da0dee4f19bd2eca01f3e462c58091fb483b7d626e480a0d2eff8de5",
+      "base_sha256": "81c506cc088b09e5a0460da1cc0c0b4aea64494897fd6fbda30cd07c0d01c778",
+      "note": null
+    }
+  ],
+  "unchanged_dependencies": [
+    {
+      "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "git_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "sha256": "de625bb331e120b40475a57a406d51be21176ee31b953597b3b7f73f06d7ed01",
+      "state": "unchanged exact main dependency"
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+      "git_blob_sha": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+      "sha256": "74d596b131d11bee35866df4303281175a4367f622be64b2da1fcfd21fb8dcf6",
+      "state": "unchanged exact main dependency"
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseSourceInterface.php",
+      "git_blob_sha": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+      "sha256": "af410e4843b54d56fea56e6ae44814220da215b285b3a33e798183d2f1635617",
+      "state": "unchanged exact main dependency"
+    },
+    {
+      "path": "sif/src/Contract/FiscalCorrectionCaseStoreInterface.php",
+      "git_blob_sha": "70a188788e9bb710279eec8c701fb2d72af1c175",
+      "sha256": "ca11d2e2b28913b32144aa62e8e4c233263cfb0190912f4992b5e128dcfb7808",
+      "state": "unchanged exact main dependency"
+    },
+    {
+      "path": "sif/src/Service/InternalFiscalCorrectionScopeResolver.php",
+      "git_blob_sha": "ac0f7dbd1a5281ed16e09612e6833655e9946c76",
+      "sha256": "1e64d61d080607a6292c72686bb5bbb9083c41220f6fada36b57ee2743266094",
+      "state": "unchanged exact main dependency"
+    },
+    {
+      "path": "sif/tests/Support/CommonRecordCaseFixture.php",
+      "git_blob_sha": "c776485f21509ade73e4f24b77aad51796aa4c21",
+      "sha256": "193801b30a43b7f45524ccbd10e0633cfbea1462eed111cf3ff6c77e17c64fed",
+      "state": "unchanged exact main dependency"
+    }
+  ],
+  "overlap": "Producer and UC076 offline execute the same seven methods from SubsanationContractTest (4) and AeatCorrectionPolicyTest (3). Scenario/assertion counts are not unique test-method totals.",
+  "limits": [
+    "Synthetic SQLite in memory only; SQL compatibility shims do not validate MySQL dates, timezone, advisory locks or concurrency.",
+    "Local XML/XSD does not establish AEAT fiscal acceptance.",
+    "No real AEAT, HTTP, worker transport, production config, migration, deployment or flag activation.",
+    "Common-case route executes real source/store/proposal/confirmation/executor services with synthetic actor and explicit inline test configuration."
+  ],
+  "previous_regression": {
+    "log": "/tmp/uc031-producer-final-logs/common-closure-before-fix.log",
+    "exit_code": 255,
+    "cause": "Obsolete PENDING0 completion expectation; producer correctly required manual review."
+  }
+}

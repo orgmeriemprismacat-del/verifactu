@@ -1,0 +1,36 @@
+[PASS] preview preserves status 401 using a local controlled message
+[PASS] denied preview 401 creates no workspace or continuation
+[PASS] preview preserves status 403 using a local controlled message
+[PASS] denied preview 403 creates no workspace or continuation
+[PASS] preview preserves status 409 using a local controlled message
+[PASS] denied preview 409 creates no workspace or continuation
+[PASS] preview preserves status 422 using a local controlled message
+[PASS] denied preview 422 creates no workspace or continuation
+[PASS] preview preserves status 503 using a local controlled message
+[PASS] denied preview 503 creates no workspace or continuation
+[PASS] thrown transport failure 401 is classified without leaking its message
+[PASS] thrown transport failure 403 is classified without leaking its message
+[PASS] thrown transport failure 503 is classified without leaking its message
+[PASS] thrown transport failure 0 is classified without leaking its message
+[PASS] malformed or incoherent preview 0 is unavailable rather than a business rejection
+[PASS] malformed or incoherent preview 1 is unavailable rather than a business rejection
+[PASS] malformed or incoherent preview 2 is unavailable rather than a business rejection
+[PASS] malformed or incoherent preview 3 is unavailable rather than a business rejection
+[PASS] malformed or incoherent preview 4 is unavailable rather than a business rejection
+[PASS] malformed or incoherent preview 5 is unavailable rather than a business rejection
+[PASS] malformed or incoherent preview 6 is unavailable rather than a business rejection
+[PASS] malformed or incoherent preview 7 is unavailable rather than a business rejection
+[PASS] malformed or incoherent preview 8 is unavailable rather than a business rejection
+[PASS] a denied replacement preview preserves the permission failure
+[PASS] failed replacement does not erase the previously reviewed proposal
+[PASS] historical approval continuation preserves the exact business input and fingerprint as uncertain
+[PASS] historical uncertain approval cannot be reset to bypass recovery
+[PASS] historical uncertain approval cannot be replaced by a new X proposal
+[PASS] backend denial cannot rewrite the historical command or erase a possible committed approval
+[PASS] historical executed SIN_REGISTRO_PREVIO is read without mode translation or another write
+[PASS] historical SIN_REGISTRO_PREVIO recovery still rejects a different approval identity
+[PASS] unverified historical SIN_REGISTRO_PREVIO result never becomes a workspace
+[PASS] historical executed RECHAZO_PREVIO is read without mode translation or another write
+[PASS] historical RECHAZO_PREVIO recovery still rejects a different approval identity
+[PASS] unverified historical RECHAZO_PREVIO result never becomes a workspace
+UC076 preview and recovery: 35 PASS / 0 FAIL; synthetic SIF responses, no HTTP/DB

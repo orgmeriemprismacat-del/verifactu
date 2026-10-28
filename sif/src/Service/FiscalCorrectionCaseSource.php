@@ -116,7 +116,6 @@ final class FiscalCorrectionCaseSource implements FiscalCorrectionCaseSourceInte
                 if ($cancellation) {
                     $input['cancellation_mode'] = $rejected ? 'RECHAZO_PREVIO' : ($neverSent ? 'SIN_REGISTRO_PREVIO' : 'NORMAL');
                 } else {
-                    $input['subsanation_kind'] = $rejected ? 'RECHAZO_PREVIO' : ($neverSent ? 'SIN_REGISTRO_PREVIO' : 'SUBSANACION');
                     $input['correction_summary'] = $this->text($details['correction_summary'] ?? '', 2000, 12);
                     // Reuse UC076's authoritative immutable-invoice resolver,
                     // including source/hash/queue evidence revalidated by its writer.
@@ -125,6 +124,7 @@ final class FiscalCorrectionCaseSource implements FiscalCorrectionCaseSourceInte
                     $input += (new TransactionRunner($this->db))->run(function (PDO $db) use ($invoice, $previous): array {
                         return (new FiscalSubsanationFrozenInvoiceSource())->resolve($db, $invoice, $previous);
                     });
+                    $input['subsanation_kind'] = $input['subsanation_state']['recommended_kind'];
                 }
                 $type = $cancellation ? 'ANULACIO' : 'SUBSANACIO';
                 $preview = $this->records()->previewByUuid($request['uuid_factura'], $type, $input);

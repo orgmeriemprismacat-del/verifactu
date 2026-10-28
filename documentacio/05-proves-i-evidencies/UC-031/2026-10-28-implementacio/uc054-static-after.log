@@ -1,0 +1,3 @@
+[PASS] UC054 focused source contract: testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering
+[PASS] UC054 focused source contract: testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold
+[PASS] UC054 focused source contract: testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead

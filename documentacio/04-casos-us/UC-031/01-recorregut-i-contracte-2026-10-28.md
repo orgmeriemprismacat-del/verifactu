@@ -1,5 +1,7 @@
 # UC-031 — Recorregut i contracte observable
 
+**FOTOGRAFIA HISTÒRICA de main ebc252d5. SUPERADA PARCIALMENT PER la [implementació completa posterior](04-desenvolupament-complet-2026-10-28.md) a la mateixa PR #1392**, pel que fa a F-01/F-02/F-03/O-01, modes, certificat i recuperació. El text, el diagrama i les proves inicials es conserven per traçabilitat; no són el contracte actual de la candidata. [Evidència final separada](../../05-proves-i-evidencies/UC-031/2026-10-28-implementacio/README.md).
+
 Tall de desenvolupament: ebc252d5fbe687741405b14262c1feddb821b272. Aquesta és una revisió del codi integrat, no una descripció del hosting desplegat. La fitxa històrica UC-031 no s'ha promocionat en bloc.
 
 ## Finalitat, actors i fronteres

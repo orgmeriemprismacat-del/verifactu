@@ -1,5 +1,20 @@
 # UC-031 — Subsanar un registre fiscal
 
+## Estat actual — implementació posterior a l'auditoria
+
+**DESENVOLUPAMENT COMPLET EN LA CANDIDATA #1392**, per al recorregut de subsanació sobre factura immutable, inclosos rebuig conegut i recuperació. Main revisat continua a `ebc252d5fbe687741405b14262c1feddb821b272`; aquest encàrrec no autoritza integrar-lo, desplegar-lo, migrar BD ni activar flags.
+
+- [Codi completat, regla vigent, recorregut, errors i límits](04-desenvolupament-complet-2026-10-28.md).
+- [Consolidació final per fitxer, procedència i commits font](05-consolidacio-implementacio-2026-10-28.json).
+- [Proves finals executades i hashes](../../05-proves-i-evidencies/UC-031/2026-10-28-implementacio/README.md).
+- [Decisió d'implementació](../../../00-control/01-governanca/DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01.md).
+
+F-01/F-02/F-03/O-01 estan corregits i provats en la composició: font terminal coherent, modes AEAT vinculats a l'aprovació, certificat atòmic de correcció i FIFO compartit amb worker/mètriques. La sonda actual retorna **6 PASS / 0 FAIL / 0 observacions**. Els terminals originals i les incidències es conserven. Les proves d'entorn i els casos fiscals operatius segueixen ajornats; no hi ha cap pendent de codi conegut dins d'aquest perímetre.
+
+## Fotografia inicial preservada — SUPERADA PER la implementació anterior
+
+Tot el text següent descriu l'auditoria del commit `00cb2042be913e8a36f488fee5cc5377a535c1e3`, anterior a l'encàrrec de completar. Els seus FAIL i dependències són evidència històrica, no l'estat de la candidata actual.
+
 **Auditoria nova de 28/10/2026. UC-031 NO COMPLETA per al recorregut amb rebuig i recuperació.** El recorregut principal ja està integrat a main mitjançant UC-074/076. Aquesta revisió reprodueix una incompatibilitat entre la font de subsanació i els terminals UC-077, una discrepància de marques AEAT i una dependència de continuació de cua. Les proves positives de components no resolen aquests punts.
 
 ## Tall, autorització i fonts

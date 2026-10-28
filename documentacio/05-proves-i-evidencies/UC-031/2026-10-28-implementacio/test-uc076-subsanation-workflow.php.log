@@ -1,0 +1,44 @@
+[PASS] initial status does not call SIF
+[PASS] channel defaults OFF
+[PASS] native fiscal payload cannot enter channel
+[PASS] unconfigured cause refused
+[PASS] evidence is textual and cannot be coerced
+[PASS] executor cannot prepare an approval
+[PASS] historical rejection alias cannot prepare an initial rejected alta without remote registration
+[PASS] prepare really previews immutable SQL source without writing a decision or fiscal record
+[PASS] real backend invoice and proposal hash reach review
+[PASS] approval cannot replace prepared input
+[PASS] approval requires express confirmation
+[PASS] lost acknowledgement retains uncertainty after durable SIF approval
+[PASS] later denial cannot erase an earlier uncertain approval success
+[PASS] unknown approval cannot be reset
+[PASS] unknown approval cannot allocate another business reference
+[PASS] new session imports original proposal as uncertain
+[PASS] new-session replay uses exact proposal fingerprint input evidence and request ID
+[PASS] original session recovers same durable approval
+[PASS] approved unexecuted operation cannot be silently replaced
+[PASS] different actor cannot impersonate approver
+[PASS] continuation is strict business-only input
+[PASS] execution handoff really checks invoice and approval ownership at SIF
+[PASS] separate executor consults canonical approval without resubmitting fiscal input
+[PASS] separate executor reviews authoritative invoice reason evidence and approving actor without accepting a browser command
+[PASS] lost execution acknowledgement leaves recoverable record and uncertainty
+[PASS] confirmed first rejection reaches an X correction through the actual consumer and canonical writer
+[PASS] execution transmits only approved identity, never input or AEAT fields
+[PASS] unknown execution cannot be reset
+[PASS] concurrent absent read cannot erase uncertain execution
+[PASS] read-only recovery finds one record, control, execution actor and terminal-resolution certificate
+[PASS] exact execution replay recovers same fiscal order without duplicate records or resolution events
+[PASS] worker review and technical AEAT error remain explicit
+[PASS] known AEAT rejection remains explicit with the current worker dead-letter terminal
+[PASS] delayed queued response cannot overwrite the known rejected terminal
+[PASS] a known rejected result cannot execute the same approved correction again
+[PASS] foreign invoice result cannot replace known operation
+[PASS] workspace bound to actor
+[PASS] capability booleans cannot bypass current configured role
+[PASS] known completed result may leave workspace
+[PASS] slower preview cannot overwrite a concurrent operation
+[PASS] definitive first denial requires review and a fresh proposal
+[PASS] an unsent original cannot become a new X correction through the real consumer
+[PASS] unsent-original refusal creates no approval, fiscal record, queue entry or continuation
+UC076 consumer SQL contract: 43 PASS / 0 FAIL; SQLite memory, no HTTP/MySQL/AEAT

@@ -4,7 +4,7 @@ namespace Prisma\Sif\Aeat;
 
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
-use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, FiscalQueueIncidentRepository};
+use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, FiscalQueueIncidentRepository, FiscalQueueSchedulingHead};
 use Prisma\Sif\Service\FiscalQueueProcessor;
 
 /** All real submissions for this single issuer must use this entry point. */
@@ -58,8 +58,7 @@ final class SerialWorker
             if ($recoverStale) {
                 $processor->recoverStaleLocks(900);
             }
-            $head = $this->db->query("SELECT *, (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW()) AS DUE
-                FROM fiscal_queue WHERE STATUS <> 'SENT' ORDER BY ID LIMIT 1")->fetch(\PDO::FETCH_ASSOC);
+            $head = (new FiscalQueueSchedulingHead())->next($this->db);
             if (!$head) {
                 return ['ok' => true, 'processed' => false, 'reason' => 'EMPTY'];
             }
@@ -93,7 +92,7 @@ final class SerialWorker
                 return ['ok' => false, 'processed' => false,
                     'reason' => 'FLOW_CONTROL_HOLD_REQUIRES_REVIEW'];
             }
-            if (!(bool) $flow['READY'] || !(bool) $head['DUE']) {
+            if (!(bool) $flow['READY'] || !(bool) $head['IS_DUE']) {
                 return ['ok' => true, 'processed' => false, 'reason' => 'WAIT'];
             }
             $result = $processor->processNext();
