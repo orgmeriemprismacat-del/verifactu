@@ -12,6 +12,13 @@ RewriteRule \.(?:env|ini|log|sql|bak|backup|old|orig|save|swp|zip|gz|tar|7z)(?:[
 RewriteRule (^|/)parametres[-_]connexio[^/]*\.php(?:/|$) - [R=404,END,NC]
 RewriteRule ~ - [R=404,END]
 
+# WEB-DEV only: never execute fiscal/WEB-writing V1 COURSE/GIFT Redsys callbacks.
+# New signed notifications must go to PAY-DEV /api/redsys/callback.php.
+# 503 is deliberately not an acknowledgement: retain/reconcile old signed
+# notifications privately before enabling any real checkout.
+RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
+RewriteRule ^(?:realitzaPagamentAutomatic|realitzaPagamentRegalAutomatic)\.php$ - [R=503,END,NC]
+
 # Retired test entrypoints. A word inside an opaque confirmation token is not a route.
 RewriteRule ^(?:(?:confirmacio|pagament|pagaments|efectPagAuto|efectPagGrupsAuto)Prova(?:/|$)|(?:regal|bescanvia|packs|tallers|descompte-curs-grup)/(?:confirmacio|pagament|efectuarPagament)Prova(?:/|$)|(?:bescanvia-regal|descompte-curs-grup)-prova(?:/|$)) - [R=404,END,NC]
 RewriteRule ^(?:pagina_|realitzaPagament)[^/]*prova[^/]*\.php(?:/|$) - [R=404,END,NC]
