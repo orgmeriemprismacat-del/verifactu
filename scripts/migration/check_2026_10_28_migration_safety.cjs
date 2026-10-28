@@ -52,6 +52,29 @@ check(/DATABASE\(\)\s*=\s*'web_dev'/i.test(seq),'IDPAG_MISSING_SCHEMA_GUARD');
 check(/@IDPAG_POSTCOPY_APPROVED\s*=\s*'APPROVE_IDPAG_SEQUENCE_DEV_ONLY'/i.test(seq),'IDPAG_MISSING_APPROVAL');
 check(/GREATEST\(\s*idpag_sequence\.LAST_IDPAG\s*,\s*VALUES\(LAST_IDPAG\)\s*\)/i.test(seq),'IDPAG_NON_MONOTONE');
 check(!/\b(?:DROP|TRUNCATE|DELETE)\b/i.test(seq),'IDPAG_DESTRUCTIVE_SQL');
+
+check(!/^\s*SET\s+@IDPAG_POSTCOPY_APPROVED/im.test(seq),'IDPAG_SELF_AUTHORIZATION');
+check(/FROM\s*\(\s*SELECT\s+COALESCE\(MAX\(/i.test(seq),'IDPAG_OUTER_AGGREGATE_SCOPE');
+check(/AS\s+src\s+WHERE\s+DATABASE\(\)\s*=\s*'web_dev'/i.test(seq),
+      'IDPAG_APPROVAL_MUST_FILTER_AGGREGATE_RESULT');
+const webPostflight = read('web/database/diagnostics/2026_10_28_migration_data_pre_postflight_readonly.sql');
+const idpagSources=[
+  'inscripcions','respGrups','group_enrollment_attempts',
+  'course_enrollment_attempt_journal','uc107_enrollment_receipt',
+  'uc091_group_quote_snapshot','course_enrollment_pricing_snapshot',
+  'course_enrollment_temporal_snapshot',
+  'course_enrollment_stacked_coupon_snapshot',
+  'usoc_enrollment_contract_quote','usoc_secretary_denial_offer',
+  'discount_documentary_projection','discount_documentary_acceptance',
+  'usoc_affiliate_enrollment_price_snapshot'
+];
+for (const table of idpagSources) {
+  check(new RegExp('\\bFROM\\s+'+table+'\\b','i').test(seq),
+    'IDPAG_SOURCE_ABSENT_FROM_BACKFILL:'+table);
+  check(new RegExp('\\bFROM\\s+'+table+'\\b','i').test(webPostflight),
+    'IDPAG_SOURCE_ABSENT_FROM_POSTFLIGHT:'+table);
+}
+
 const result={checks:passed+errors.length,passed,failed:errors.length,errors,read_only_sql_files:diagnosticPaths.length,
   noDatabaseConnection:true};
 console.log(JSON.stringify(result,null,2));
