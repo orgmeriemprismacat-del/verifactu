@@ -43,7 +43,7 @@ final class LateDiscountPostpaymentPriceAuthorizationJournal
         (new LateDiscountPostpaymentCaseAccess($this->priceRoles,'UC090_AUTHORIZE_PRICE'))
             ->allowed($db,$who,$actor['roles'],$intake);
         $rule=(new LateDiscountPostpaymentRuleRegistryReader())->inspect($db,$intake);
-        $original=(new LateDiscountPostpaymentOriginalInvoiceQuoteReader())->inspect($db,$intake);
+        $original=(new LateDiscountOriginalQuoteAuthority())->inspect($db,$intake);
         // The original net can already contain an earlier discount even in
         // one F1 line. Until frozen historical discount scope is available,
         // only an explicitly stackable commercial rule may authorize a price.
