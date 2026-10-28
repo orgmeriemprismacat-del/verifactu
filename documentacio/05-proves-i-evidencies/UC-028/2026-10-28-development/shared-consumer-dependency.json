@@ -1,0 +1,108 @@
+{
+  "observed_at": "2026-10-28T01:18:17.996786+00:00",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "owner_pr": 903,
+  "owner_head": "34b1f6907ce37698620e2a2b7a8b9590fe3537fe",
+  "probe_file": {
+    "sha256": "b40f58377e4cd5f0b6cc64a8590b7a2b6155d2c76765ab4dadfbceb4e789767a",
+    "git_blob": "73c35d3a6c60054441ef34b4025ffb7ca5ed4748"
+  },
+  "runs": [
+    {
+      "reviewed": "main",
+      "exit_code": 1,
+      "result": {
+        "scope": "Real repository class; strict SQL-simulated PDO; no DB/network. Prior persisted REFUND fixture; upstream external validation and completed UC028 journal are intentionally not simulated.",
+        "ledger_git_blob": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+        "direct_control": {
+          "source_type": "EXTERNAL_ALLOCATION",
+          "source_amount": "100.00",
+          "previous_refund": "10.00",
+          "new_credit": "90.00",
+          "status": "PASS",
+          "economic_result": "credit90_provenance_valid",
+          "economic_commit_count": 0,
+          "rollback_count": 1,
+          "fixture_unchanged_after_rollback": true
+        },
+        "transfer_dependency": {
+          "source_type": "INTERNAL_TRANSFER",
+          "source_amount": "100.00",
+          "previous_refund": "10.00",
+          "new_credit": "90.00",
+          "status": "FAIL",
+          "exception_code": 409,
+          "exception_message": "Refund provenance references funds of a different invoice or unverified transfer",
+          "economic_commit_count": 0,
+          "rollback_count": 1,
+          "fixture_unchanged_after_rollback": true
+        },
+        "dependency_status": "FAIL_REPRODUCED_OWNER_CHANGE_REQUIRED"
+      }
+    },
+    {
+      "reviewed": "pr903",
+      "exit_code": 1,
+      "result": {
+        "scope": "Real repository class; strict SQL-simulated PDO; no DB/network. Prior persisted REFUND fixture; upstream external validation and completed UC028 journal are intentionally not simulated.",
+        "ledger_git_blob": "dba44f416f728ae7948878738a4a38b66056f0d8",
+        "direct_control": {
+          "source_type": "EXTERNAL_ALLOCATION",
+          "source_amount": "100.00",
+          "previous_refund": "10.00",
+          "new_credit": "90.00",
+          "status": "PASS",
+          "economic_result": "credit90_provenance_valid",
+          "economic_commit_count": 0,
+          "rollback_count": 1,
+          "fixture_unchanged_after_rollback": true
+        },
+        "transfer_dependency": {
+          "source_type": "INTERNAL_TRANSFER",
+          "source_amount": "100.00",
+          "previous_refund": "10.00",
+          "new_credit": "90.00",
+          "status": "FAIL",
+          "exception_code": 409,
+          "exception_message": "Refund provenance references funds of a different invoice or unverified transfer",
+          "economic_commit_count": 0,
+          "rollback_count": 1,
+          "fixture_unchanged_after_rollback": true
+        },
+        "dependency_status": "FAIL_REPRODUCED_OWNER_CHANGE_REQUIRED"
+      }
+    },
+    {
+      "reviewed": "temporary_candidate_historical_guard",
+      "exit_code": 1,
+      "result": {
+        "scope": "Real repository class; strict SQL-simulated PDO; no DB/network. Prior persisted REFUND fixture; upstream external validation and completed UC028 journal are intentionally not simulated.",
+        "ledger_git_blob": "f67067b419d7d3e52c92fa1db4ef21e0fc91d295",
+        "direct_control": {
+          "source_type": "EXTERNAL_ALLOCATION",
+          "source_amount": "100.00",
+          "previous_refund": "10.00",
+          "new_credit": "90.00",
+          "status": "PASS",
+          "economic_result": "credit90_provenance_valid",
+          "economic_commit_count": 0,
+          "rollback_count": 1,
+          "fixture_unchanged_after_rollback": true
+        },
+        "transfer_dependency": {
+          "source_type": "INTERNAL_TRANSFER",
+          "source_amount": "100.00",
+          "previous_refund": "10.00",
+          "new_credit": "90.00",
+          "status": "FAIL",
+          "exception_code": 409,
+          "exception_message": "Refund provenance references funds of a different invoice or unverified transfer",
+          "economic_commit_count": 0,
+          "rollback_count": 1,
+          "fixture_unchanged_after_rollback": true
+        },
+        "dependency_status": "FAIL_REPRODUCED_OWNER_CHANGE_REQUIRED"
+      }
+    }
+  ]
+}

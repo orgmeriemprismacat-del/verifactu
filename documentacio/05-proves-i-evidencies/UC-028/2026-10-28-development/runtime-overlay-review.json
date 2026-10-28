@@ -1,0 +1,216 @@
+{
+  "read_only": true,
+  "reviewed_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "baseline_manifest_blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+  "baseline_entry_count": 1291,
+  "overlay_sha256": "c12ac470397485bdae38e9777039da9b964feeb8a37e18f2a64d5edd56801e86",
+  "overlay_addition_count": 20,
+  "composed_entry_count": 1311,
+  "new_service_count": 15,
+  "declared_existing_dependency_count": 37,
+  "direct_reference_count": 42,
+  "checked_concrete_transitive_dependencies": [
+    "src/Repository/CommercialOperationRepository.php",
+    "src/Domain/ExactSqlDecimal.php",
+    "src/Service/PaymentSingleRecipientGuard.php",
+    "src/Service/SensitiveDiscountPaymentFence.php",
+    "src/Contract/PayloadIdempotencyValidatorInterface.php",
+    "src/Service/InstallmentInvoiceEligibilityPolicy.php"
+  ],
+  "missing_declared": [],
+  "missing_new_services": [],
+  "missing_direct_references": [],
+  "missing_concrete_transitive": [],
+  "direct_references": {
+    "src/Http/JsonResponse.php": [
+      "public/api/payments/refund-registration.php"
+    ],
+    "src/Service/RefundRegistrationConfiguration.php": [
+      "public/api/payments/refund-registration.php",
+      "scripts/import-refund-evidence.php",
+      "scripts/run-refund-notifications.php"
+    ],
+    "src/Exception/SifException.php": [
+      "public/api/payments/refund-registration.php",
+      "scripts/import-refund-evidence.php",
+      "src/Service/ManualRefundActionService.php",
+      "src/Service/ManualRefundService.php",
+      "src/Service/RefundRegistrationCreditConsumer.php",
+      "src/Service/RefundRegistrationEvidenceSource.php",
+      "src/Service/RefundRegistrationEvidenceVerifier.php",
+      "src/Service/RefundRegistrationFundWriter.php",
+      "src/Service/RefundRegistrationJournal.php",
+      "src/Service/RefundRegistrationMonetaryLineage.php",
+      "src/Service/RefundRegistrationNotificationComposer.php",
+      "src/Service/RefundRegistrationNotificationContactSource.php",
+      "src/Service/RefundRegistrationNotificationService.php",
+      "src/Service/RefundRegistrationNotificationWorker.php",
+      "src/Service/RefundRegistrationRequest.php",
+      "src/Service/RefundRegistrationSourceResolver.php",
+      "src/Service/RefundRegistrationSql.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/InternalApiAuthenticator.php": [
+      "public/api/payments/refund-registration.php"
+    ],
+    "src/Repository/InternalApiRequestRepository.php": [
+      "public/api/payments/refund-registration.php"
+    ],
+    "src/Database/ConnectionFactory.php": [
+      "public/api/payments/refund-registration.php",
+      "scripts/import-refund-evidence.php",
+      "scripts/run-refund-notifications.php"
+    ],
+    "src/Service/RefundRegistrationWorkflow.php": [
+      "public/api/payments/refund-registration.php"
+    ],
+    "src/Service/PaymentActionGateway.php": [
+      "scripts/import-refund-evidence.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/RefundRegistrationEvidenceVerifier.php": [
+      "scripts/import-refund-evidence.php",
+      "src/Service/RefundRegistrationEvidenceSource.php"
+    ],
+    "src/Repository/PaymentActionEventRepository.php": [
+      "scripts/import-refund-evidence.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Repository/SifAuditEventRepository.php": [
+      "scripts/import-refund-evidence.php",
+      "src/Service/RefundRegistrationCreditConsumer.php",
+      "src/Service/RefundRegistrationJournal.php"
+    ],
+    "src/Database/TransactionRunner.php": [
+      "scripts/import-refund-evidence.php",
+      "src/Service/ManualRefundService.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/RefundRegistrationEvidenceSource.php": [
+      "scripts/import-refund-evidence.php",
+      "src/Service/RefundRegistrationConfiguration.php",
+      "src/Service/RefundRegistrationNotificationContactSource.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/PaymentAuditContextFactory.php": [
+      "scripts/import-refund-evidence.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Domain/UuidGenerator.php": [
+      "scripts/import-refund-evidence.php",
+      "scripts/run-refund-notifications.php",
+      "src/Service/ManualRefundService.php",
+      "src/Service/RefundRegistrationCreditConsumer.php",
+      "src/Service/RefundRegistrationFundWriter.php",
+      "src/Service/RefundRegistrationNotificationService.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/RefundRegistrationNotificationComposer.php": [
+      "scripts/run-refund-notifications.php"
+    ],
+    "src/Service/RefundRegistrationNotificationWorker.php": [
+      "scripts/run-refund-notifications.php"
+    ],
+    "src/Service/NotificationOutboxDeliveryService.php": [
+      "scripts/run-refund-notifications.php"
+    ],
+    "src/Service/RefundRegistrationNotificationService.php": [
+      "scripts/run-refund-notifications.php",
+      "src/Service/RefundRegistrationNotificationComposer.php",
+      "src/Service/RefundRegistrationNotificationWorker.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/NotificationPhpMailerTransport.php": [
+      "scripts/run-refund-notifications.php"
+    ],
+    "src/Repository/EnrollmentFundMovementRepository.php": [
+      "src/Service/ManualRefundService.php",
+      "src/Service/RefundRegistrationFundWriter.php"
+    ],
+    "src/Repository/ManualPaymentInvoiceRepository.php": [
+      "src/Service/ManualRefundService.php"
+    ],
+    "src/Repository/CreditBalanceRepository.php": [
+      "src/Service/RefundRegistrationCreditConsumer.php"
+    ],
+    "src/Service/RefundRegistrationMonetaryLineage.php": [
+      "src/Service/RefundRegistrationCreditConsumer.php",
+      "src/Service/RefundRegistrationFundWriter.php",
+      "src/Service/RefundRegistrationSourceResolver.php"
+    ],
+    "src/Service/RefundRegistrationSourceResolver.php": [
+      "src/Service/RefundRegistrationCreditConsumer.php",
+      "src/Service/RefundRegistrationFundWriter.php",
+      "src/Service/RefundRegistrationMonetaryLineage.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/RefundRegistrationSql.php": [
+      "src/Service/RefundRegistrationCreditConsumer.php",
+      "src/Service/RefundRegistrationFundWriter.php",
+      "src/Service/RefundRegistrationJournal.php",
+      "src/Service/RefundRegistrationMonetaryLineage.php",
+      "src/Service/RefundRegistrationNotificationService.php",
+      "src/Service/RefundRegistrationNotificationWorker.php",
+      "src/Service/RefundRegistrationSourceResolver.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/RefundRegistrationJournal.php": [
+      "src/Service/RefundRegistrationCreditConsumer.php",
+      "src/Service/RefundRegistrationMonetaryLineage.php",
+      "src/Service/RefundRegistrationNotificationComposer.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/PayloadIdempotencyValidator.php": [
+      "src/Service/RefundRegistrationJournal.php",
+      "src/Service/RefundRegistrationNotificationComposer.php",
+      "src/Service/RefundRegistrationNotificationService.php",
+      "src/Service/RefundRegistrationNotificationWorker.php"
+    ],
+    "src/Domain/CreditCompensationReceiptIdentity.php": [
+      "src/Service/RefundRegistrationMonetaryLineage.php"
+    ],
+    "src/Service/RefundRegistrationNotificationContactSource.php": [
+      "src/Service/RefundRegistrationNotificationComposer.php",
+      "src/Service/RefundRegistrationNotificationService.php"
+    ],
+    "src/Domain/StrictMoneyCents.php": [
+      "src/Service/RefundRegistrationNotificationComposer.php",
+      "src/Service/RefundRegistrationNotificationService.php"
+    ],
+    "src/Repository/NotificationOutboxRepository.php": [
+      "src/Service/RefundRegistrationNotificationService.php"
+    ],
+    "src/Service/NotificationManualAcceptanceReconciliationService.php": [
+      "src/Service/RefundRegistrationNotificationWorker.php"
+    ],
+    "src/Service/NotificationPreSendRetryService.php": [
+      "src/Service/RefundRegistrationNotificationWorker.php"
+    ],
+    "src/Service/RefundRegistrationCreditConsumer.php": [
+      "src/Service/RefundRegistrationSourceResolver.php",
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/PaymentPayloadValidator.php": [
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/RefundRegistrationRequest.php": [
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/RefundRegistrationFundWriter.php": [
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Repository/PaymentRepository.php": [
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Domain/PaymentStatusCalculator.php": [
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Repository/OperationalEventRepository.php": [
+      "src/Service/RefundRegistrationWorkflow.php"
+    ],
+    "src/Service/PaymentService.php": [
+      "src/Service/RefundRegistrationWorkflow.php"
+    ]
+  },
+  "limit": "Static manifest coverage only. Does not build a package or execute code, environment, private configuration, database or deployment."
+}

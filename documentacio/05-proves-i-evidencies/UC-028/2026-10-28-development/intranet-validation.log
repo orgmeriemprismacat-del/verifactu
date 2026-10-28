@@ -1,0 +1,20 @@
+No syntax errors detected in /workspace/scratch/3cecccf2c6dc/verifactu/intranet/RefundRegistrationAccess.php
+No syntax errors detected in /workspace/scratch/3cecccf2c6dc/verifactu/intranet/RefundRegistrationClient.php
+No syntax errors detected in /workspace/scratch/3cecccf2c6dc/verifactu/intranet/alumnes-devolucio-sif.php
+No syntax errors detected in /workspace/scratch/3cecccf2c6dc/verifactu/intranet/ajax/alumnes/sifRefundRegistration.php
+No syntax errors detected in /workspace/scratch/3cecccf2c6dc/verifactu/intranet/tests/test-refund-registration-boundary.php
+UC028 intranet boundary: 59 PASS / 0 FAIL
+PASS GET page has no business mutation; methods/query parameters fail closed
+PASS real PHP proxy signs fixed SIF path; CSRF/origin/browser actor attacks never reach SIF
+PASS reload stores only case reference and requires status before any new operation
+PASS lost financial ACK preserves frozen data and original-key recovery without second REFUND
+PASS known uncommitted result permits explicit same-case/same-hash confirmation after status
+PASS malformed or foreign-case responses cannot enable confirmation or replace recovery identity
+PASS a delayed preview cannot confirm form data edited while the request was in flight
+PASS expired preview cannot be confirmed
+PASS all bank/payer/decision display uses text nodes, including hostile source strings
+PASS missing contact and lost notice ACK preserve financial completion and recover one queued notice
+PASS unavailable external evidence preserves known financial completion while blocking new commands
+PASS unknown current credit state warns safely, validates optional fields and preserves the completed refund UUID
+PASS read-only session cannot render editor page or obtain its CSRF
+UC028 HTTP/browser: 13 PASS / 0 FAIL (synthetic SIF/session seams; no DB or hosting)

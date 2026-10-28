@@ -1,0 +1,491 @@
+{
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "reviewed_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "reviewed_base_tree_sha": "60d4e64bfb154c302c0308201e93bf0f9b494949",
+  "generated_at_utc": "2026-10-28T00:08:49.768808+00:00",
+  "purpose": "Byte identity of the partial source materialization and exact PHP blobs executed. Presence in this manifest is not a claim of full functional or hosting verification.",
+  "candidate_php_files": [
+    {
+      "path": "sif/src/Service/ManualRefundService.php",
+      "main_blob_sha": "cf41203e3c743cd48adc18751a881773d35ed986",
+      "tested_blob_sha": "dcae195e5ee42f01514d2d99303d7a83a6b2972e",
+      "sha256": "6241122d7324a373646a0fbb0901f11333a76d5930da65ab4a21b439a29f904a"
+    },
+    {
+      "path": "sif/src/Service/ManualRefundActionService.php",
+      "main_blob_sha": "554fd8a526fbcafc64283c7962b6219802fbed24",
+      "tested_blob_sha": "90b4cd79fb8e2b4627092fc58bc92f19b9be72fe",
+      "sha256": "c92aff8b5d6a05e8f59e8aaa1ae9d4a36facfec4873bae8e17c805a83fbc102a"
+    },
+    {
+      "path": "sif/tests/Unit/ManualRefundTransactionBoundaryTest.php",
+      "main_blob_sha": null,
+      "tested_blob_sha": "050fd3d9eb702630cfd93a52b9a77ac04edd4cb0",
+      "sha256": "c5ed1f00e1c58865c3d57522b447ae6eae08b4c2b8618e8570af01273236a0f1"
+    },
+    {
+      "path": "sif/tests/run-uc028-refund-transaction-no-db.php",
+      "main_blob_sha": null,
+      "tested_blob_sha": "5a897ce17c6f20cdcea3cffc3afe7e8b9347e9e4",
+      "sha256": "57828e151d0ffa45efa8f9b3cd72a032cb2403e2bd0d7d1060e8327268547029"
+    }
+  ],
+  "unchanged_materialized_main_files": [
+    {
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "main_blob_sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "local_blob_sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "identical_to_main": true
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "main_blob_sha": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+      "local_blob_sha": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+      "identical_to_main": true
+    },
+    {
+      "path": "AGENTS.md",
+      "main_blob_sha": "8ece6077a291e927a528219a3fc70a4564fadaef",
+      "local_blob_sha": "8ece6077a291e927a528219a3fc70a4564fadaef",
+      "identical_to_main": true
+    },
+    {
+      "path": "README.md",
+      "main_blob_sha": "387f259d868d93c534b7522287ea178b8d3a6de0",
+      "local_blob_sha": "387f259d868d93c534b7522287ea178b8d3a6de0",
+      "identical_to_main": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md",
+      "main_blob_sha": "0b92b1176d7d031249545d54c71038b73c805f3d",
+      "local_blob_sha": "0b92b1176d7d031249545d54c71038b73c805f3d",
+      "identical_to_main": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-029/02-implementacio-completa-2026-10-27.md",
+      "main_blob_sha": "aacb9a4a653c4ae6e10d7fe11169d17224dfb606",
+      "local_blob_sha": "aacb9a4a653c4ae6e10d7fe11169d17224dfb606",
+      "identical_to_main": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-086/08-tancament-desenvolupament-2026-10-26.md",
+      "main_blob_sha": "c5f64832aa95bc82b99450b351ec0f14ee904d1c",
+      "local_blob_sha": "c5f64832aa95bc82b99450b351ec0f14ee904d1c",
+      "identical_to_main": true
+    },
+    {
+      "path": "documentacio/README.md",
+      "main_blob_sha": "9f653618d287e118c98d62b15bffb595c3bed1e2",
+      "local_blob_sha": "9f653618d287e118c98d62b15bffb595c3bed1e2",
+      "identical_to_main": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-028.md",
+      "main_blob_sha": "85a5d33025477bab375321e3cea35307a1df9ceb",
+      "local_blob_sha": "85a5d33025477bab375321e3cea35307a1df9ceb",
+      "identical_to_main": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-028-registrar-devolucio.md",
+      "main_blob_sha": "43bfdd95341c3367ae6c79c9ed66a01a1f4eb32e",
+      "local_blob_sha": "43bfdd95341c3367ae6c79c9ed66a01a1f4eb32e",
+      "identical_to_main": true
+    },
+    {
+      "path": "intranet/README.md",
+      "main_blob_sha": "a2c7c3249c045bb7d844c124b37f65d30129ec03",
+      "local_blob_sha": "a2c7c3249c045bb7d844c124b37f65d30129ec03",
+      "identical_to_main": true
+    },
+    {
+      "path": "intranet/ajax/alumnes/anularFactura_Factures.php",
+      "main_blob_sha": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "local_blob_sha": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "identical_to_main": true
+    },
+    {
+      "path": "intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "main_blob_sha": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "local_blob_sha": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/README.md",
+      "main_blob_sha": "120f53b4f707390add3f42c446ffa00d1a54bb39",
+      "local_blob_sha": "120f53b4f707390add3f42c446ffa00d1a54bb39",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/public/api/course-changes/manage.php",
+      "main_blob_sha": "c6bfe67fddb1e66baf551aa4c7e8238d21a7f8cd",
+      "local_blob_sha": "c6bfe67fddb1e66baf551aa4c7e8238d21a7f8cd",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/public/api/enrollment-cancellations/manage.php",
+      "main_blob_sha": "ba0dd16e0b79c8ff4808d446045181c3c9b9dbcd",
+      "local_blob_sha": "ba0dd16e0b79c8ff4808d446045181c3c9b9dbcd",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/public/api/payments/register.php",
+      "main_blob_sha": "7841f996a6a3893f3498df3c2d3391d3aa3ee823",
+      "local_blob_sha": "7841f996a6a3893f3498df3c2d3391d3aa3ee823",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/public/api/usoc/manage.php",
+      "main_blob_sha": "307239a1958c0e0740ad4986f95ab831a2399765",
+      "local_blob_sha": "307239a1958c0e0740ad4986f95ab831a2399765",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/scripts/preview-manual-refund.php",
+      "main_blob_sha": "13eabdd98d6cae1c7e58cccb7ac1ee90adde6b30",
+      "local_blob_sha": "13eabdd98d6cae1c7e58cccb7ac1ee90adde6b30",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/scripts/process-manual-refund.php",
+      "main_blob_sha": "bc55379ca01f0e63f3c797273ebaeae35257aaca",
+      "local_blob_sha": "bc55379ca01f0e63f3c797273ebaeae35257aaca",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "main_blob_sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "local_blob_sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "main_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "local_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Domain/ExactSqlDecimal.php",
+      "main_blob_sha": "990a19b1369c17b0690e008621532e054b234677",
+      "local_blob_sha": "990a19b1369c17b0690e008621532e054b234677",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Domain/PaymentStatusCalculator.php",
+      "main_blob_sha": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+      "local_blob_sha": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Domain/StrictMoneyCents.php",
+      "main_blob_sha": "672e608abc8c76f6a9976e33a1d227776bab649f",
+      "local_blob_sha": "672e608abc8c76f6a9976e33a1d227776bab649f",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "main_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "local_blob_sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "main_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "local_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "main_blob_sha": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+      "local_blob_sha": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Repository/ManualPaymentInvoiceRepository.php",
+      "main_blob_sha": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "local_blob_sha": "d3a408682a7c84d07ba2f562c77666382f6200c1",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventWriter.php",
+      "main_blob_sha": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9",
+      "local_blob_sha": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Repository/PaymentRepository.php",
+      "main_blob_sha": "78abec73ff54fdd4b067c9e47b043e22345a11a3",
+      "local_blob_sha": "78abec73ff54fdd4b067c9e47b043e22345a11a3",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/CourseChangeEconomicExecutionService.php",
+      "main_blob_sha": "8ded7e14b245c5884da78066fe63e5d212caedc3",
+      "local_blob_sha": "8ded7e14b245c5884da78066fe63e5d212caedc3",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/EnrollmentCancellationDecisionValidator.php",
+      "main_blob_sha": "b01c79beee50f56b9ecc347253a5c6a76e990a9d",
+      "local_blob_sha": "b01c79beee50f56b9ecc347253a5c6a76e990a9d",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/EnrollmentCancellationExecutionService.php",
+      "main_blob_sha": "d3fb92509ec6df3568895dea9317480e558b7fff",
+      "local_blob_sha": "d3fb92509ec6df3568895dea9317480e558b7fff",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/ManualRefundPayloadBuilder.php",
+      "main_blob_sha": "746b229a54e19e8349d984f6f89d3c8972012794",
+      "local_blob_sha": "746b229a54e19e8349d984f6f89d3c8972012794",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "main_blob_sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "local_blob_sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/PaymentActionAttempt.php",
+      "main_blob_sha": "0063d4e24c0a4087830f6ec5e6011f7a0d135410",
+      "local_blob_sha": "0063d4e24c0a4087830f6ec5e6011f7a0d135410",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "main_blob_sha": "5aedea378473c8b6a68e1622c3ad243c3e77c657",
+      "local_blob_sha": "5aedea378473c8b6a68e1622c3ad243c3e77c657",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/PaymentAuditContextFactory.php",
+      "main_blob_sha": "63dce34c0467239151a40a5ce163d501448e367e",
+      "local_blob_sha": "63dce34c0467239151a40a5ce163d501448e367e",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/PaymentCliReportAudit.php",
+      "main_blob_sha": "1d87fd1dc01abf2ebb6b2d63483f39d161681762",
+      "local_blob_sha": "1d87fd1dc01abf2ebb6b2d63483f39d161681762",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/PaymentPayloadValidator.php",
+      "main_blob_sha": "b27292b18847b1bcac4a00513e8c445e14a5a573",
+      "local_blob_sha": "b27292b18847b1bcac4a00513e8c445e14a5a573",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/PaymentService.php",
+      "main_blob_sha": "82f5f2d907b9352d0319b299b635b3eb6e36afa5",
+      "local_blob_sha": "82f5f2d907b9352d0319b299b635b3eb6e36afa5",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/PaymentSingleRecipientGuard.php",
+      "main_blob_sha": "16ee50be4a09511ed48679bbcb16ebd08980d2fc",
+      "local_blob_sha": "16ee50be4a09511ed48679bbcb16ebd08980d2fc",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "main_blob_sha": "84ecccea1a47642901ee7a0e0e11406483b22c79",
+      "local_blob_sha": "84ecccea1a47642901ee7a0e0e11406483b22c79",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/Uc002ManualReceiptAliasConsistency.php",
+      "main_blob_sha": "3e80991f6824351beb7ba2a13e47af5ed7fd1e92",
+      "local_blob_sha": "3e80991f6824351beb7ba2a13e47af5ed7fd1e92",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/Service/Uc002ManualReceiptReplayIdentity.php",
+      "main_blob_sha": "e77731f4701be5ccaa38fd2065135ecf73abdb23",
+      "local_blob_sha": "e77731f4701be5ccaa38fd2065135ecf73abdb23",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "main_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "local_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Integration/ManualRefundActionServiceTest.php",
+      "main_blob_sha": "8feb7ea5143f32aa6819ec137ec2cde7712f74c2",
+      "local_blob_sha": "8feb7ea5143f32aa6819ec137ec2cde7712f74c2",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Integration/ManualRefundPreproductionScriptTest.php",
+      "main_blob_sha": "77588597c616e8980b3492b992449e0db9b79c45",
+      "local_blob_sha": "77588597c616e8980b3492b992449e0db9b79c45",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Integration/ManualRefundPreviewScriptTest.php",
+      "main_blob_sha": "2e2456a984a27a53061a781b8976cb09c5c2a316",
+      "local_blob_sha": "2e2456a984a27a53061a781b8976cb09c5c2a316",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Integration/ManualRefundServiceTest.php",
+      "main_blob_sha": "0df7bcd696df39e74cba1e9ae21d993bf3f189df",
+      "local_blob_sha": "0df7bcd696df39e74cba1e9ae21d993bf3f189df",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Integration/RefundInvoiceLotIsolationTest.php",
+      "main_blob_sha": "03499053bc6919ee30865e39e71f4206b564eaa5",
+      "local_blob_sha": "03499053bc6919ee30865e39e71f4206b564eaa5",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/README.md",
+      "main_blob_sha": "5abb08192eb0d11b6aa12749eeb0f90cdb6bff7a",
+      "local_blob_sha": "5abb08192eb0d11b6aa12749eeb0f90cdb6bff7a",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "main_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "local_blob_sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Unit/ManualRefundPayloadBuilderTest.php",
+      "main_blob_sha": "90b69788945686660d4523ee174371af1b07f37e",
+      "local_blob_sha": "90b69788945686660d4523ee174371af1b07f37e",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentActionGatewayTransactionTest.php",
+      "main_blob_sha": "ea6a5b3dc42de149c01d1683cc6c3443a06f97c9",
+      "local_blob_sha": "ea6a5b3dc42de149c01d1683cc6c3443a06f97c9",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentDuplicateKeyClassificationTest.php",
+      "main_blob_sha": "c27c5c73f419617ede11b0745efbb0038ce9bcce",
+      "local_blob_sha": "c27c5c73f419617ede11b0745efbb0038ce9bcce",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentExternalReceiptClaimTransactionTest.php",
+      "main_blob_sha": "f7aa34945e8f2c4d45da14ac28f9d69032376b31",
+      "local_blob_sha": "f7aa34945e8f2c4d45da14ac28f9d69032376b31",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Unit/PaymentExternalReceiptLookupTest.php",
+      "main_blob_sha": "93edc3d9093b5f9794a97ea037826ebb7b3fa01a",
+      "local_blob_sha": "93edc3d9093b5f9794a97ea037826ebb7b3fa01a",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/Unit/TransactionRunnerFailureTest.php",
+      "main_blob_sha": "bf78767bfe7b6b050f7bf694e358bb16a972e0e8",
+      "local_blob_sha": "bf78767bfe7b6b050f7bf694e358bb16a972e0e8",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "main_blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "local_blob_sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/run-test-file.php",
+      "main_blob_sha": "40b93887905077ca1cd635f38a0e0acb9cc6f1fb",
+      "local_blob_sha": "40b93887905077ca1cd635f38a0e0acb9cc6f1fb",
+      "identical_to_main": true
+    },
+    {
+      "path": "sif/tests/run-uc006-refund-money-no-db.php",
+      "main_blob_sha": "e30efa4ce17d370c5740bb6cb7c5821f04033a29",
+      "local_blob_sha": "e30efa4ce17d370c5740bb6cb7c5821f04033a29",
+      "identical_to_main": true
+    }
+  ],
+  "test_results": {
+    "baseline": {
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "-d",
+        "auto_prepend_file=/tmp/uc028-refund-baseline-prepend.php",
+        "sif/tests/run-uc028-refund-transaction-no-db.php"
+      ],
+      "exit_code": 1,
+      "result_line": "UC-028 refund transaction boundary: 26 passed, 14 failed"
+    },
+    "fixed": {
+      "command": [
+        "/tmp/uc028-php-runtime/bin/php",
+        "sif/tests/run-uc028-refund-transaction-no-db.php"
+      ],
+      "exit_code": 0,
+      "result_line": "UC-028 refund transaction boundary: 40 passed, 0 failed"
+    }
+  },
+  "environment": "Native PHP 8.3.6; real production service/repository classes; simulated PDO/statements and audit persistence. No PDO drivers, SQL server, migrations or external services.",
+  "post_refund_static_dependency_blobs": [
+    {
+      "path": "intranet/EnrollmentCancellationAcademicService.php",
+      "main_blob_sha": "850346ddd7bb1c837f8b59392d96c66a58565f53",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    },
+    {
+      "path": "intranet/UsocCancellationAcademicService.php",
+      "main_blob_sha": "c1cf17e2780e7037c1406669d7e887d0724601aa",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    },
+    {
+      "path": "intranet/UsocCourseChangeAcademicRuntime.php",
+      "main_blob_sha": "c7dd32b97cf86656a150062f2103a7cce657594f",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    },
+    {
+      "path": "intranet/UsocMoodleCourseWithdrawal.php",
+      "main_blob_sha": "48b94bb27cfd78a8f49d0d7fc6068891610fab51",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifUsoc.php",
+      "main_blob_sha": "9730a92ee3810deeeab76974e5a90b287b639426",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    },
+    {
+      "path": "sif/src/Repository/AcademicEconomicStateEventRepository.php",
+      "main_blob_sha": "896f4720dba80c6604668ef8deeef2f5437a2566",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    },
+    {
+      "path": "sif/src/Repository/CourseChangeRepository.php",
+      "main_blob_sha": "dc9a86b321c8192997a2f17d1909c784507b8fbb",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentCancellationCaseRepository.php",
+      "main_blob_sha": "c2d29732256289ceb5cb19b7d2a0fa6e62a5919d",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    },
+    {
+      "path": "sif/src/Repository/NotificationOutboxRepository.php",
+      "main_blob_sha": "314cbff258a0d89659e1c5b122f0f1a8dc73546c",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    },
+    {
+      "path": "sif/src/Service/CourseChangeCommandService.php",
+      "main_blob_sha": "731a89036109fe44f0b14239d4f5bf78ca2963e2",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    },
+    {
+      "path": "sif/src/Service/EnrollmentCancellationFinalizeService.php",
+      "main_blob_sha": "a1db2d3889c67e19b294534785131bb4618139c4",
+      "verification": "Static post-refund dependency trace; no environment execution."
+    }
+  ]
+}

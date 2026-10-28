@@ -3477,3 +3477,13 @@ candidata i integració pendent del tall UC-053/08-09. Les proves anteriors
 483 PASS i sintaxi32/32 mantenen els seus SHA; cap execució nova en el merge.
 CI del merge: 9 checks FAIL sense passos ni runner. Entorn ajornat; sense
 desplegament, FTP, DDL, flags, secrets o operacions reals.
+
+## 2026-10-28 · EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02 — compleció del registre de devolucions
+
+**Encàrrec expressament acordat:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET». Es completa el recorregut general UC-028 segons els contractes vigents: atestació independent i custòdia, operador/preview/confirmació/consulta, un REFUND amb N assignacions, procedència monetària directa o indirecta, consum de saldo i notificació recuperable. [Traçabilitat, fonts, alternatives i límits](EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02.md) i [dossier de desenvolupament](../../documentacio/04-casos-us/UC-028/03-desenvolupament-recorregut-complet-2026-10-28.md). Publicació a [#1390](https://github.com/orgmeriemprismacat-del/verifactu/pull/1390); no equival a integració a main. La verificació d'entorn segueix ajornada a [#1396](https://github.com/orgmeriemprismacat-del/verifactu/issues/1396). Es preserven els fronts #905/#1295/#903 i les millores de main. No és nova aprovació fiscal, designació d'un signador real ni autorització de merge, desplegament, FTP, DDL, flags, banc o SMTP.
+
+**Bloqueig de codi revalidat:** main i #903 encara rebutgen als consumidors futurs les sortides REFUND de procedència indirecta. UC028 comprova aquesta compatibilitat dins la transacció i desfà el retorn quan falta. La prova i la dependència #739 queden documentades sense modificar el fitxer d'aquell front. **No es declara DESENVOLUPAMENT COMPLET global** mentre aquest recorregut aprovat continuï bloquejat; no es confon amb QA d'entorn pendent.
+
+
+
+**Continuació additiva del mateix encàrrec:** lectors UC028 de CourseChange/Cancellation, drets signats per UUID de crèdit, bindings immutables del resultat i verificació completa abans de notificar. La manca inicial de lector queda superada només per aquestes peces en branca; el bloqueig compartit #903 i la limitació separada de CREDIT_CREATE sobre traspassos sense scope continuen documentats. No es canvien productors, guards fiscals ni titulars llegats.

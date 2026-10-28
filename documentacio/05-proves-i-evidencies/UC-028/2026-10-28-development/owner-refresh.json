@@ -1,0 +1,125 @@
+{
+  "observed_at": "2026-10-28",
+  "main_reviewed": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "heads": [
+    {
+      "pr": 1390,
+      "head": "bcdc79863596a875c174b8b6693b80ff78656a78",
+      "branch": "audit/uc028-consolidacio-20261028",
+      "state": "open",
+      "merged": false,
+      "draft": true
+    },
+    {
+      "pr": 903,
+      "head": "34b1f6907ce37698620e2a2b7a8b9590fe3537fe",
+      "branch": "fix/uc002-confirmed-workspace-projection-20261015",
+      "state": "open",
+      "merged": false,
+      "draft": true
+    },
+    {
+      "pr": 927,
+      "head": "1753c435c067dd1785e5679d4e4717f8e1a0bbf1",
+      "branch": "audit/uc-086-traca-pagaments-20261015",
+      "state": "open",
+      "merged": false,
+      "draft": true
+    },
+    {
+      "pr": 905,
+      "head": "35a2034ca0f7aedef40b892c0a2b28eb3ed9e9b0",
+      "branch": "audit/uc006-refund-redsys-evidence-20261015",
+      "state": "open",
+      "merged": false,
+      "draft": true
+    },
+    {
+      "pr": 1295,
+      "head": "c0095a5dd0bbc983aa1d6a7d187e46beb4f69375",
+      "branch": "audit/uc090-late-discount-line-preview-20261024",
+      "state": "open",
+      "merged": false,
+      "draft": true
+    },
+    {
+      "pr": 1338,
+      "head": "a420989fe463aaf21115ee7e48ef64138edf2889",
+      "branch": "fix/remaining-suite-review-20261026",
+      "state": "open",
+      "merged": false,
+      "draft": true
+    }
+  ],
+  "owner1295_advance": {
+    "repository_full_name": "orgmeriemprismacat-del/verifactu",
+    "base": "ff877dc79ed3aef19c98ff0b35d66dbe1190ab36",
+    "head": "c0095a5dd0bbc983aa1d6a7d187e46beb4f69375",
+    "status": "ahead",
+    "ahead_by": 6,
+    "behind_by": 0,
+    "total_commits": 6,
+    "too_large": null,
+    "base_commit": {
+      "sha": "ff877dc79ed3aef19c98ff0b35d66dbe1190ab36",
+      "url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/commits/ff877dc79ed3aef19c98ff0b35d66dbe1190ab36",
+      "html_url": "https://github.com/orgmeriemprismacat-del/verifactu/commit/ff877dc79ed3aef19c98ff0b35d66dbe1190ab36"
+    },
+    "merge_base_commit": {
+      "sha": "ff877dc79ed3aef19c98ff0b35d66dbe1190ab36",
+      "url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/commits/ff877dc79ed3aef19c98ff0b35d66dbe1190ab36",
+      "html_url": "https://github.com/orgmeriemprismacat-del/verifactu/commit/ff877dc79ed3aef19c98ff0b35d66dbe1190ab36"
+    },
+    "files": [
+      {
+        "filename": "sif/src/Service/LateDiscountCompensationCreditResolver.php",
+        "status": "added",
+        "additions": 117,
+        "deletions": 0,
+        "changes": 117,
+        "previous_filename": null
+      },
+      {
+        "filename": "sif/src/Service/LateDiscountNotificationReconciliationService.php",
+        "status": "added",
+        "additions": 155,
+        "deletions": 0,
+        "changes": 155,
+        "previous_filename": null
+      },
+      {
+        "filename": "sif/src/Service/LateDiscountNotificationRecoveryInput.php",
+        "status": "added",
+        "additions": 48,
+        "deletions": 0,
+        "changes": 48,
+        "previous_filename": null
+      },
+      {
+        "filename": "sif/src/Service/LateDiscountPostpaymentCaseAccess.php",
+        "status": "modified",
+        "additions": 1,
+        "deletions": 0,
+        "changes": 1,
+        "previous_filename": null
+      },
+      {
+        "filename": "sif/src/Service/LateDiscountPostpaymentCoverageJournal.php",
+        "status": "modified",
+        "additions": 12,
+        "deletions": 4,
+        "changes": 16,
+        "previous_filename": null
+      },
+      {
+        "filename": "sif/tests/Unit/LateDiscountCompensationCreditResolverFakePdoTest.php",
+        "status": "added",
+        "additions": 110,
+        "deletions": 0,
+        "changes": 110,
+        "previous_filename": null
+      }
+    ]
+  },
+  "note": "PR1295 advanced six commits in separate LateDiscount classes; it did not change its attested refund settlement/API under review or any UC028 file. No competing edits. Main follow-up was documentation-only UC128."
+}
