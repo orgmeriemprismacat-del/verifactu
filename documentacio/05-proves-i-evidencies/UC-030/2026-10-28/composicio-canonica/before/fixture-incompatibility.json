@@ -1,0 +1,32 @@
+{
+  "observed_at": "2026-10-28T01:56:08.434556+00:00",
+  "uc030_commit": "c8d053bf80b677d670e1675f3775125bacf6e28a",
+  "uc031_commit": "9820d754085b3ddfdb972fde1d1347d5abcedd18",
+  "main_merge": "ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc",
+  "result": "REPRODUCED_COMPOSITION_FAILURE",
+  "exception": "PDOException",
+  "message": "SQLSTATE[HY000]: General error: 1 duplicate column name: XML_PAYLOAD",
+  "execution": "One Uc030RejectedHeadDatabase constructor; canonical SubsanationDatabase schema seeded in SQLite memory. The UC031 class name was changed only inside an isolated eval to coexist with the older class; schema and adapter constructor were unchanged.",
+  "exit_code": 0,
+  "exit_code_meaning": "Diagnostic confirmed the expected functional failure; not a PASS for composition.",
+  "schema_cause": "UC030 clones all canonical seed tables and then unconditionally recreates XML_PAYLOAD, AEAT_RESPONSE_JSON, queue columns, attempt table and worker state already introduced by canonical UC031.",
+  "files": {
+    "uc030_before": {
+      "path": "/workspace/scratch/a9184ab7fcec/uc030-completion-baseline/sif/tests/Support/Uc030RejectedHeadFixture.php",
+      "git_blob_sha": "ee328fde51841c410a2dd938f36cb01c58e5ad10",
+      "sha256": "7b3387687c326f975903682bcb591a75cab0c0c9ed3f1b471fcf7fa22f934dd3"
+    },
+    "uc031_seed": {
+      "path": "/workspace/scratch/a9184ab7fcec/uc030/sif/tests/Support/SubsanationDatabase.php",
+      "git_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "sha256": "10a4fa104e76446f5bf49128a9762c8a7cd79c856f0856f620d01b59e47ce9ad"
+    }
+  },
+  "not_executed": [
+    "No suite rerun for this diagnostic",
+    "MySQL",
+    "real AEAT",
+    "environment flags",
+    "deployment"
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "candidate030": "9159449ec3c09f5e6340a15ed5b4ba2960093cdc",
+  "front031": "e968050c02b6359412f54076e95b99b3f57641da",
+  "copied_root": "uc030/sif",
+  "notes": "Candidate review service is restored from exact published SHA before executing; unrelated nonexecuted runner may include ongoing root work. Only the two shared runtime files are replaced, with two new helper dependencies copied literally.",
+  "files": [
+    {
+      "side": "030",
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "expected_blob": "5ddf7aff2c518169aaddce2bf4ff6790453a78cb",
+      "actual_blob_before_restore": "5ddf7aff2c518169aaddce2bf4ff6790453a78cb",
+      "actual_blob": "5ddf7aff2c518169aaddce2bf4ff6790453a78cb"
+    },
+    {
+      "side": "030",
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "expected_blob": "3e5cc47a8d76f6f92fcf373224d1f8db065dceb8",
+      "actual_blob_before_restore": "3e5cc47a8d76f6f92fcf373224d1f8db065dceb8",
+      "actual_blob": "3e5cc47a8d76f6f92fcf373224d1f8db065dceb8"
+    },
+    {
+      "side": "030",
+      "path": "sif/src/Service/AeatEffectiveQueueHead.php",
+      "expected_blob": "ac87d7930c19ef96b06fe9c959f2abd4cde2cad9",
+      "actual_blob_before_restore": "ac87d7930c19ef96b06fe9c959f2abd4cde2cad9",
+      "actual_blob": "ac87d7930c19ef96b06fe9c959f2abd4cde2cad9"
+    },
+    {
+      "side": "030",
+      "path": "sif/src/Service/AeatRejectedHeadPolicy.php",
+      "expected_blob": "fc51845cb759d7558dd24256f62d5519c2bff5b0",
+      "actual_blob_before_restore": "fc51845cb759d7558dd24256f62d5519c2bff5b0",
+      "actual_blob": "fc51845cb759d7558dd24256f62d5519c2bff5b0"
+    },
+    {
+      "side": "030",
+      "path": "sif/src/Service/AeatRejectedHeadProof.php",
+      "expected_blob": "37883a8962ed4f9a58794115175c4a492f55e348",
+      "actual_blob_before_restore": "37883a8962ed4f9a58794115175c4a492f55e348",
+      "actual_blob": "37883a8962ed4f9a58794115175c4a492f55e348"
+    },
+    {
+      "side": "030",
+      "path": "sif/src/Service/AeatRejectedHeadReviewService.php",
+      "expected_blob": "a76d144d2a1e15af953db5c888045e599af657c0",
+      "actual_blob_before_restore": "973bd5b1c8ba06dbc65447140d14a80fddefa35a",
+      "actual_blob": "a76d144d2a1e15af953db5c888045e599af657c0"
+    },
+    {
+      "side": "030",
+      "path": "sif/src/Service/AeatReviewedHeadReceipt.php",
+      "expected_blob": "3efc5d0e2dea98daaf9049cc38a0ddfffc34c62f",
+      "actual_blob_before_restore": "3efc5d0e2dea98daaf9049cc38a0ddfffc34c62f",
+      "actual_blob": "3efc5d0e2dea98daaf9049cc38a0ddfffc34c62f"
+    },
+    {
+      "side": "030",
+      "path": "sif/tests/Support/Uc030RejectedHeadFixture.php",
+      "expected_blob": "ee328fde51841c410a2dd938f36cb01c58e5ad10",
+      "actual_blob_before_restore": "ee328fde51841c410a2dd938f36cb01c58e5ad10",
+      "actual_blob": "ee328fde51841c410a2dd938f36cb01c58e5ad10"
+    },
+    {
+      "side": "031",
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "blob": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "sha256": "b3bb8cadd9ae09706c90ee2ea05de80b2afaad6120e22ed9413eb92fbeed3047",
+      "verified_remote_ref": "e968050c02b6359412f54076e95b99b3f57641da"
+    },
+    {
+      "side": "031",
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "blob": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "sha256": "4f631b43bc1830506420781cff009c07dec47e47f1d1be621b0306eb01d469fd",
+      "verified_remote_ref": "e968050c02b6359412f54076e95b99b3f57641da"
+    },
+    {
+      "side": "031",
+      "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+      "blob": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "sha256": "11184b16e43ba92a5eb02ec8369703ce7d3fa02099cd98879c1530bbd6b389c8",
+      "verified_remote_ref": "e968050c02b6359412f54076e95b99b3f57641da"
+    },
+    {
+      "side": "031",
+      "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+      "blob": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "sha256": "a978bd2c66ddf951b66eefa74ce7e2273d0e0c793a6823571be037e67f2a8f51",
+      "verified_remote_ref": "e968050c02b6359412f54076e95b99b3f57641da"
+    }
+  ]
+}

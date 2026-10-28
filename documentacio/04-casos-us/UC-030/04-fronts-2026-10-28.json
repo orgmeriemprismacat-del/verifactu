@@ -1,0 +1,112 @@
+[
+  {
+    "number": 922,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/922",
+    "state": "open",
+    "merged": false,
+    "draft": true,
+    "head": "audit/uc077-aeat-incidents-20261015",
+    "head_sha": "417c1d6b629f6e2a31476c9eacef4d209e885023",
+    "merge_commit_sha": null,
+    "updated_at": "2026-10-26T07:43:10Z"
+  },
+  {
+    "number": 924,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/924",
+    "state": "open",
+    "merged": false,
+    "draft": true,
+    "head": "audit/uc054-queue-review-preflight-20261015",
+    "head_sha": "c034f93a19641e6efd4a215a75f6943739363d84",
+    "merge_commit_sha": null,
+    "updated_at": "2026-10-18T17:23:07Z"
+  },
+  {
+    "number": 1296,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1296",
+    "state": "open",
+    "merged": false,
+    "draft": true,
+    "head": "audit/uc074-policy-boundary-20261024",
+    "head_sha": "a24b5ab08cc64c89bc14f33b40e940237d82a584",
+    "merge_commit_sha": null,
+    "updated_at": "2026-10-27T08:14:23Z"
+  },
+  {
+    "number": 1297,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1297",
+    "state": "closed",
+    "merged": true,
+    "draft": false,
+    "head": "integration/uc009-main-sync-20261024",
+    "head_sha": "147145f699cfdd7422bbfc366459c9a261995c40",
+    "merge_commit_sha": "33f16191f1d8006c94a742e011ddd04162a02a90",
+    "updated_at": "2026-10-26T09:53:56Z"
+  },
+  {
+    "number": 1316,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1316",
+    "state": "open",
+    "merged": false,
+    "draft": true,
+    "head": "feat/uc074-fiscal-record-approval-boundary-20261024",
+    "head_sha": "8e888c791caeab0a881b5202a217b3f07411905b",
+    "merge_commit_sha": null,
+    "updated_at": "2026-10-26T20:47:56Z"
+  },
+  {
+    "number": 1332,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1332",
+    "state": "closed",
+    "merged": true,
+    "draft": false,
+    "head": "integration/uc075-main-candidate-20261026",
+    "head_sha": "ac732830f48b24f04998842b5e7638e1eba2d8fd",
+    "merge_commit_sha": "c9c055b642502ceab7777dc7256348061e807a30",
+    "updated_at": "2026-10-26T22:08:04Z"
+  },
+  {
+    "number": 1333,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1333",
+    "state": "open",
+    "merged": false,
+    "draft": true,
+    "head": "feat/intranet-invoice-treatment-review-20261024",
+    "head_sha": "4acf0f56bfc9a9fbd55f70e089a6d9b4016664e7",
+    "merge_commit_sha": null,
+    "updated_at": "2026-10-27T01:22:37Z"
+  },
+  {
+    "number": 1338,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1338",
+    "state": "open",
+    "merged": false,
+    "draft": true,
+    "head": "fix/remaining-suite-review-20261026",
+    "head_sha": "a420989fe463aaf21115ee7e48ef64138edf2889",
+    "merge_commit_sha": null,
+    "updated_at": "2026-10-26T10:13:50Z"
+  },
+  {
+    "number": 1340,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1340",
+    "state": "closed",
+    "merged": true,
+    "draft": false,
+    "head": "implementation/uc077-aeat-operation-20261026",
+    "head_sha": "0a9d71bd5d7e1178438e6d3766faa40a1248dc6d",
+    "merge_commit_sha": "688bbd7051c5f448f3a94c363bf317fbb64f0caa",
+    "updated_at": "2026-10-26T13:58:28Z"
+  },
+  {
+    "number": 1358,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1358",
+    "state": "closed",
+    "merged": true,
+    "draft": false,
+    "head": "integration/uc005-main-20261027",
+    "head_sha": "37df55be2ecb27d1801d26392b03376993c1987f",
+    "merge_commit_sha": "a1479e8ff1f309ab423f37f13edd19d4c4a82b05",
+    "updated_at": "2026-10-27T01:22:39Z"
+  }
+]

@@ -422,9 +422,33 @@ foreach (['sif_audit_event', 'aeat_submission_attempt'] as $table) {
         // this is neither an environment migration nor a mocked verifier.
         $db->exec('ALTER TABLE ' . $table . ' RENAME TO uc031_unavailable_table');
         $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_SILENT);
-        u31tBlocked($db);
-        $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
-        $db->exec('ALTER TABLE uc031_unavailable_table RENAME TO ' . $table);
+        try {
+            // The shared selector now preserves infrastructure failures instead
+            // of reporting a normal missing/invalid-certificate head. None of
+            // these callers may return an apparently successful read or claim.
+            foreach ([
+                'head' => static fn () => (new FiscalQueueSchedulingHead())->next($db),
+                'counters' => static fn () => (new FiscalQueueSchedulingHead())->terminalCounts($db),
+                'claim' => static fn () => u31tClaim($db),
+            ] as $boundary => $work) {
+                $unavailable = false;
+                try { $work(); }
+                catch (RuntimeException $error) {
+                    if ($error instanceof SifException) throw $error;
+                    $unavailable = str_contains($error->getMessage(), 'query failed');
+                }
+                catch (Error $error) {
+                    // The integrated UC031 reader still delegates a failed PDO
+                    // prepare directly; its technical error must now escape.
+                    $unavailable = preg_match('/execute\(\) on (?:false|bool)\b/', $error->getMessage()) === 1;
+                }
+                u31tSame(true, $unavailable, $boundary . ' preserves the SQL failure instead of false absence/readiness');
+                u31tSame(false, $db->inTransaction(), 'failed claim leaves no open transaction');
+            }
+        } finally {
+            $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+            $db->exec('ALTER TABLE uc031_unavailable_table RENAME TO ' . $table);
+        }
         u31tSame($before, u31tDurableSnapshot($db), 'silent read failure caused no persistent mutation');
     };
 }

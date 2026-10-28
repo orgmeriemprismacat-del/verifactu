@@ -1,0 +1,139 @@
+<?php
+declare(strict_types=1);
+
+// Temporary counterprobe only. No repository source, DB or AEAT endpoint is modified.
+if (PHP_SAPI !== 'cli' || count($argv) !== 2 || !in_array($argv[1], ['generate', 'candidate030', 'overlay031'], true)) {
+    fwrite(STDERR, "Usage: php probe.php generate|candidate030|overlay031\n");
+    exit(2);
+}
+$mode = $argv[1];
+$root = __DIR__ . '/' . ($mode === 'generate' ? 'candidate030' : $mode);
+require $root . '/sif/tests/bootstrap.php';
+require $root . '/sif/tests/Support/Uc030RejectedHeadFixture.php';
+
+use Prisma\Sif\Aeat\SerialWorker;
+use Prisma\Sif\Repository\{FiscalQueueRepository, FiscalQueueSchedulingHead, FiscalQueueTerminalResolutionRepository};
+use Prisma\Sif\Service\{AeatRejectedHeadPolicy, AeatReviewedHeadReceipt};
+use Prisma\Sif\Tests\Support\SubsanationDatabase;
+
+$passed = 0;
+function check(bool $valid, string $label): void
+{
+    global $passed;
+    if (!$valid) throw new RuntimeException('[FAIL] ' . $label);
+    ++$passed;
+    echo '[PASS] ' . $label . "\n";
+}
+function tables(PDO $db): array
+{
+    $out = [];
+    foreach ($db->query("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' ORDER BY name")->fetchAll(PDO::FETCH_COLUMN) as $name) {
+        $out[$name] = $db->query('SELECT * FROM ' . $name . ' ORDER BY rowid')->fetchAll(PDO::FETCH_ASSOC);
+    }
+    return $out;
+}
+function json(array $value): string
+{
+    return json_encode($value, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+}
+
+try {
+    if ($mode === 'generate') {
+        $f = uc030RejectedHeadFixture('ANULACIO');
+        $f->review->handle($f->actor, uc030ReviewCommand($f));
+        $head = $f->db->query('SELECT * FROM fiscal_queue WHERE ID=' . $f->headQueueId)->fetch(PDO::FETCH_ASSOC);
+        $reader = new AeatReviewedHeadReceipt();
+        $receipt = $reader->find($f->db, $f->headQueueId);
+        check($receipt !== null, 'Real UC030 service persists the human review receipt');
+        $reader->verify($f->db, $head, $receipt, $f->context);
+        check(true, 'Real UC030 proof verifies approved ANULACIO/RECHAZO_PREVIO and historical rejected attempt');
+        $state = ['tables' => tables($f->db), 'context' => $f->context,
+            'head_queue_id' => $f->headQueueId, 'successor_queue_id' => $f->successorQueueId,
+            'attempt_uuid' => $f->attemptUuid];
+        file_put_contents(__DIR__ . '/state030.json', json($state) . "\n");
+        echo json(['mode' => $mode, 'fixture_state_sha256' => hash('sha256', json($state['tables'])),
+            'head_queue_id' => $f->headQueueId, 'successor_queue_id' => $f->successorQueueId,
+            'review_action' => AeatReviewedHeadReceipt::ACTION, 'passes' => $passed]) . "\n";
+        exit(0);
+    }
+
+    // Restore exactly the same saved rows in both isolated class universes.
+    // This reuses the project's SQLite syntax adapter; no physical DB is read.
+    $state = json_decode(file_get_contents(__DIR__ . '/state030.json'), true, 64, JSON_THROW_ON_ERROR);
+    $db = new Uc030RejectedHeadDatabase(new SubsanationDatabase('ACCEPTED'));
+    $db->exec('PRAGMA foreign_keys=OFF');
+    foreach (array_keys($state['tables']) as $name) $db->exec('DELETE FROM ' . $name);
+    foreach ($state['tables'] as $name => $rows) {
+        foreach ($rows as $row) {
+            $sql = 'INSERT INTO ' . $name . ' (' . implode(',', array_keys($row)) . ') VALUES ('
+                . implode(',', array_fill(0, count($row), '?')) . ')';
+            $db->prepare($sql)->execute(array_values($row));
+        }
+    }
+    $db->exec('PRAGMA foreign_keys=ON');
+    check($db->query('PRAGMA foreign_key_check')->fetchAll() === [], 'Imported synthetic fixture has no foreign-key violation');
+    $before = tables($db);
+    check($before === $state['tables'], 'Saved UC030 receipt and fiscal state are byte-equivalent across both class universes');
+    $headId = $state['head_queue_id'];
+    $nextId = $state['successor_queue_id'];
+    $headBefore = $db->query('SELECT * FROM fiscal_queue WHERE ID=' . $headId)->fetch(PDO::FETCH_ASSOC);
+    $reader = new AeatReviewedHeadReceipt();
+    $receiptBefore = $reader->find($db, $headId);
+    check($receiptBefore !== null, 'Canonical UC030 receipt is present');
+    $reader->verify($db, $headBefore, $receiptBefore, $state['context']);
+    check(true, 'Canonical UC030 receipt remains fully valid in this class universe');
+    $policy = new AeatRejectedHeadPolicy(['enabled' => true, 'review_roles' => ['SYNTHETIC_STAFF']]);
+
+    if ($mode === 'candidate030') {
+        $queue = new FiscalQueueRepository($policy, $state['context']);
+        $selected = $queue->headForWorker($db);
+        check((int) $selected['ID'] === $nextId, 'UC030 worker selector chooses approved successor');
+    } else {
+        $queue = new FiscalQueueRepository();
+        check((new FiscalQueueTerminalResolutionRepository())->verified($db, $headBefore) === null,
+            'UC031 certificate reader does not interpret a UC030 receipt as its own certificate');
+        $selected = (new FiscalQueueSchedulingHead())->next($db);
+        check((int) $selected['ID'] === $headId && $selected['STATUS'] === 'DEAD_LETTER',
+            'Literal UC031 selector replacement returns rejected physical head despite valid UC030 receipt');
+    }
+    $db->beginTransaction();
+    $claimed = $queue->claimNext($db, 3);
+    $db->rollBack();
+    check($mode === 'candidate030' ? (int) ($claimed['ID'] ?? 0) === $nextId : $claimed === null,
+        $mode === 'candidate030' ? 'UC030 transactional claim agrees with successor selection'
+            : 'Literal UC031 transactional claim returns null on the same reviewed UC030 state');
+    check(tables($db) === $before, 'Rolled-back claim and both selector reads preserve exact fixture state');
+
+    $transport = new Uc030AcceptedSyntheticTransport();
+    $worker = $mode === 'candidate030'
+        ? new SerialWorker($db, $transport, 3, 60, 3600, 'preproduction', null, $policy, $state['context'])
+        : new SerialWorker($db, $transport, 3, 60, 3600, 'preproduction', null);
+    $result = $worker->runOnce();
+    if ($mode === 'candidate030') {
+        check(($result['processed'] ?? false) === true && $transport->calls === 1,
+            'UC030 worker sends the approved successor exactly once through the synthetic transport');
+        check($worker->runOnce()['reason'] === 'EMPTY' && $transport->calls === 1,
+            'UC030 second worker pass is empty with no duplicate transport');
+    } else {
+        check(($result['processed'] ?? false) === false && ($result['reason'] ?? null) === 'HEAD_REQUIRES_REVIEW'
+            && ($result['queue_id'] ?? null) === $headId && $transport->calls === 0,
+            'Literal UC031 worker returns HEAD_REQUIRES_REVIEW, queue=head, transport=0');
+        check(tables($db) === $before, 'Blocked UC031 replacement preserves all fiscal, queue, attempt, receipt and worker rows');
+    }
+    $headAfter = $db->query('SELECT * FROM fiscal_queue WHERE ID=' . $headId)->fetch(PDO::FETCH_ASSOC);
+    $receiptAfter = $reader->find($db, $headId);
+    check($headAfter === $headBefore && $headAfter['STATUS'] === 'DEAD_LETTER', 'Original rejected head remains immutable and DEAD_LETTER');
+    check($receiptAfter === $receiptBefore, 'Original UC030 review receipt is unchanged');
+    $report = ['mode' => $mode, 'fixture_state_sha256' => hash('sha256', json($before)),
+        'head_queue_id' => $headId, 'successor_queue_id' => $nextId, 'receipt_valid' => true,
+        'selected_queue_id' => (int) $selected['ID'], 'claimed_queue_id' => $claimed === null ? null : (int) $claimed['ID'],
+        'worker_result' => $result, 'transport_calls' => $transport->calls,
+        'head_status' => $headAfter['STATUS'],
+        'successor_status' => $db->query('SELECT STATUS FROM fiscal_queue WHERE ID=' . $nextId)->fetchColumn(),
+        'passes' => $passed, 'failures' => 0];
+    file_put_contents(__DIR__ . '/' . $mode . '-result.json', json($report) . "\n");
+    echo json($report) . "\n";
+} catch (Throwable $error) {
+    fwrite(STDERR, $error::class . ': ' . $error->getMessage() . "\n" . $error->getTraceAsString() . "\n");
+    exit(1);
+}

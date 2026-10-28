@@ -1,0 +1,12 @@
+[PASS] Imported synthetic fixture has no foreign-key violation
+[PASS] Saved UC030 receipt and fiscal state are byte-equivalent across both class universes
+[PASS] Canonical UC030 receipt is present
+[PASS] Canonical UC030 receipt remains fully valid in this class universe
+[PASS] UC030 worker selector chooses approved successor
+[PASS] UC030 transactional claim agrees with successor selection
+[PASS] Rolled-back claim and both selector reads preserve exact fixture state
+[PASS] UC030 worker sends the approved successor exactly once through the synthetic transport
+[PASS] UC030 second worker pass is empty with no duplicate transport
+[PASS] Original rejected head remains immutable and DEAD_LETTER
+[PASS] Original UC030 review receipt is unchanged
+{"mode":"candidate030","fixture_state_sha256":"7c567282ed292bb3085916c3acefc0ea289de29e68238e8d956ab83ce34a3a32","head_queue_id":2,"successor_queue_id":3,"receipt_valid":true,"selected_queue_id":3,"claimed_queue_id":3,"worker_result":{"ok":true,"processed":true,"queue_id":3,"attempts":1,"attempt_uuid":"98ba82b2-b60f-4518-a17e-55b3e683ec00","aeat_status":"ACCEPTED","queue_status":"SENT","requires_review":false},"transport_calls":1,"head_status":"DEAD_LETTER","successor_status":"SENT","passes":11,"failures":0}

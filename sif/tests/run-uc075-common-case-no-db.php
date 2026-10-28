@@ -20,9 +20,32 @@ require_once __DIR__ . '/Support/CommonRecordCaseFixture.php';
 $tests = [];
 foreach (['ANULACIO' => 'UC-075', 'SUBSANACIO' => 'UC-076'] as $type => $uc) {
     foreach (['ACCEPTED', 'REJECTED', 'PENDING'] as $state) {
-        $tests["$uc $state real common case creates one approved record and recovers it"] = static function () use ($type, $uc, $state): void {
+        $manualReview = $type === 'SUBSANACIO' && $state === 'PENDING';
+        $label = $manualReview ? "$uc PENDING keeps durable manual review without a new fiscal record"
+            : "$uc $state real common case creates one approved record and recovers it";
+        $tests[$label] = static function () use ($type, $uc, $state, $manualReview): void {
             $f = commonRecordFixture($state);
             $proposed = $f->core->handle($f->actor, commonRecordRequest($f, $type));
+            if ($manualReview) {
+                // Main UC031 deliberately rejects a subsanation before the
+                // initial record has a known terminal outcome. Preserve that
+                // shared contract instead of restoring the retired PENDING/0 path.
+                commonRecordAssert($proposed['state'] === 'REVIEW_REQUIRED'
+                    && $proposed['proposal']['decision'] === 'REVIEW_REQUIRED'
+                    && $proposed['proposal']['available'] === false
+                    && $proposed['capabilities']['confirm'] === false, 'Pending source cannot authorize subsanation');
+                commonRecordReject(static fn () => commonRecordConfirm($f, $proposed), 409);
+                $status = $f->core->handle($f->actor, ['action' => 'case_status', 'case_uuid' => $proposed['case_uuid']]);
+                commonRecordAssert($status['state'] === 'REVIEW_REQUIRED'
+                    && $f->db->countRows('factura_registres') === 1 && $f->db->countRows('fiscal_queue') === 1,
+                    'Readback preserves manual review without a second fiscal record or queue item');
+                commonRecordAssert((int) $f->db->query("SELECT COUNT(*) FROM sif_audit_event
+                    WHERE ACTION = 'FISCAL_CORRECTION_CASE_REVIEW_REQUIRED'")->fetchColumn() === 1
+                    && (int) $f->db->query("SELECT COUNT(*) FROM sif_audit_event
+                    WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'")->fetchColumn() === 0,
+                    'One durable review event and no human fiscal approval');
+                return;
+            }
             commonRecordAssert($proposed['state'] === 'PROPOSED', 'Executable canonical proposal');
             commonRecordAssert($f->db->countRows('factura_registres') === 1 && $f->db->countRows('fiscal_queue') === 1,
                 'Proposal creates neither a fiscal record nor a queue item');
@@ -58,9 +81,11 @@ $tests['common case recovers a rejected cancellation from the exact earlier immu
     $f = commonRecordFixture(); $first = $f->core->handle($f->actor, commonRecordRequest($f));
     commonRecordConfirm($f, $first);
     $origin = json_decode($f->db->query('SELECT PAYLOAD_JSON FROM factura_registres WHERE FISCAL_ORDER = 1')->fetchColumn(), true);
-    // Simulate the canonical worker's terminal rejection; no remote call occurs.
+    // Project the canonical REJECTED/DEAD_LETTER state for the origin/recovery
+    // boundary. Full anchored attempts and transport are covered by the
+    // UC030/031 composition runner; no remote call occurs in this case.
     $f->db->exec("UPDATE factura_registres SET ESTAT_AEAT = 'REJECTED' WHERE FISCAL_ORDER = 2");
-    $f->db->exec("UPDATE fiscal_queue SET STATUS = 'SENT', ATTEMPTS = 1 WHERE ID = 2");
+    $f->db->exec("UPDATE fiscal_queue SET STATUS = 'DEAD_LETTER', ATTEMPTS = 1 WHERE ID = 2");
     $f->db->exec("UPDATE factura SET ESTAT_AEAT = 'REJECTED'");
     $request = commonRecordRequest($f); $request['operation_request_id'] = '20000000-0000-4000-8000-000000000002';
     $p = $f->core->handle($f->actor, $request);

@@ -4,15 +4,17 @@ namespace Prisma\Sif\Aeat;
 
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Database\TransactionRunner;
-use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, FiscalQueueIncidentRepository, FiscalQueueSchedulingHead};
+use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalQueueRepository, FiscalQueueIncidentRepository};
 use Prisma\Sif\Service\FiscalQueueProcessor;
+use Prisma\Sif\Service\AeatRejectedHeadPolicy;
 
 /** All real submissions for this single issuer must use this entry point. */
 final class SerialWorker
 {
     public function __construct(private \PDO $db, private AeatTransport $transport,
         private int $maxAttempts = 3, private int $baseRetrySeconds = 60, private int $maxRetrySeconds = 3600,
-        private string $submissionEnvironment = 'preproduction', private ?string $releaseId = null)
+        private string $submissionEnvironment = 'preproduction', private ?string $releaseId = null,
+        private ?AeatRejectedHeadPolicy $continuationPolicy = null, private array $continuationContext = [])
     {
         // Direct callers bypass config/sif.php. Reject an invalid retry policy
         // before runOnce can acquire locks or initialize persistent worker state.
@@ -51,14 +53,17 @@ final class SerialWorker
         }
         try {
             $this->db->exec('INSERT IGNORE INTO aeat_worker_state (ID) VALUES (1)');
+            $queue = new FiscalQueueRepository($this->continuationPolicy,
+                array_replace($this->continuationContext, ['submission_environment' => $this->submissionEnvironment,
+                    'release_id' => $this->releaseId]));
             $processor = new FiscalQueueProcessor(new TransactionRunner($this->db),
-                new FiscalQueueRepository(), new FlowControlledTransport($this->db, $this->transport),
+                $queue, new FlowControlledTransport($this->db, $this->transport),
                 $this->maxAttempts, $this->baseRetrySeconds, $this->maxRetrySeconds,
                 new AeatSubmissionAttemptRepository($this->submissionEnvironment, $this->releaseId));
             if ($recoverStale) {
                 $processor->recoverStaleLocks(900);
             }
-            $head = (new FiscalQueueSchedulingHead())->next($this->db);
+            $head = $queue->headForWorker($this->db);
             if (!$head) {
                 return ['ok' => true, 'processed' => false, 'reason' => 'EMPTY'];
             }

@@ -1,0 +1,219 @@
+{
+  "generated_at_utc": "2026-10-28T00:53:52.077718+00:00",
+  "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "parent_commit": "c42e7caf2062e52264ba9f97218164fd2f3e8f7b",
+  "pull_request": 1391,
+  "candidate_source_manifest": "source-manifest.json",
+  "development_status": "DESENVOLUPAMENT COMPLET EN CANDIDATA; operational proposal inactive and pending ratification",
+  "runtime": {
+    "php": "8.3.6",
+    "sqlite": "3.45.1",
+    "pdo_drivers": [
+      "sqlite"
+    ],
+    "node": "v24.22.1",
+    "curl_extension_loaded": false,
+    "php_binary_sha256": "7f1ac2fe89d267364311651c0e7e6651d32ea006c9a701c0cab68eb2394a67d7",
+    "sqlite_module_package": "php8.3-sqlite3 8.3.6-0ubuntu0.24.04.13 amd64",
+    "runtime_is_temporary_and_not_published": true
+  },
+  "executed": [
+    {
+      "log": "offline-reviewed.log",
+      "status": "PASS",
+      "pass": 353,
+      "fail": 0,
+      "exit_code": 0,
+      "git_blob": "5c0b1a9e040b5acf3ecb1039891964517faae81f",
+      "sha256": "2b29d3bc91b63a68e107615e785c957e7d551b8ac9dc59ece7a486f56f614e97",
+      "bytes": 26788,
+      "started_at_utc": "2026-10-28T00:49:33.996225+00:00",
+      "reproduce_from_repository_root": "php sif/tests/run-uc030-offline.php --require-recovery",
+      "runners": {
+        "pass": 16,
+        "fail": 0,
+        "not_executed": 0
+      }
+    },
+    {
+      "log": "intranet-access.log",
+      "status": "PASS",
+      "pass": 38,
+      "fail": 0,
+      "exit_code": 0,
+      "git_blob": "13684b5b41e4fda83de52a26325fcbc96f52d05d",
+      "sha256": "d68b7657db535f52aa639db2163af0b0bc73fa7f8c14dd3dcd2c22d49423812c",
+      "bytes": 2064,
+      "started_at_utc": "2026-10-28T00:49:48.832762+00:00",
+      "reproduce_from_repository_root": "php intranet/tests/test-uc030-rejected-head-access.php"
+    },
+    {
+      "log": "intranet-client.log",
+      "status": "PASS",
+      "pass": 25,
+      "fail": 0,
+      "exit_code": 0,
+      "git_blob": "95440490e18976ac3cf71dada1819e3acee5d4ed",
+      "sha256": "11f9c041f38c9e88727598db05911d0cfffd336a85bf6717d9346b963371b37f",
+      "bytes": 1430,
+      "reproduce_from_repository_root": "php intranet/tests/test-uc030-rejected-head-client.php",
+      "execution": "Separate successful agent execution; final tested source blobs revalidated against ui-provenance.json",
+      "transport": "streams; local synthetic loopback server; 13 config + 12 HTTP/HMAC checks",
+      "sandbox": "Initial EPERM for socket; automatic review subsequently approved isolated loopback execution. Server stopped and temporary files removed."
+    },
+    {
+      "log": "intranet-browser.log",
+      "status": "PASS",
+      "pass": 23,
+      "fail": 0,
+      "exit_code": 0,
+      "git_blob": "a76d198a75c2a2614e792380d512fdbb514e4931",
+      "sha256": "e32c7df992069ed458b5d22ddb351e897d26c2014eba713c3c568cbdc0acfbd4",
+      "bytes": 1749,
+      "started_at_utc": "2026-10-28T00:49:48.861884+00:00",
+      "reproduce_from_repository_root": "node intranet/tests/test-uc030-rejected-head-browser.cjs"
+    },
+    {
+      "log": "uc075-browser.log",
+      "status": "PASS",
+      "pass": 11,
+      "fail": 0,
+      "exit_code": 0,
+      "git_blob": "7838a36be590be73196a6ee68fa4b763a5ad2ce3",
+      "sha256": "6660e8a453d167ba0eeb36ca1317ad5ffff9bdd17e41344a6eb8fa81fa3edc0a",
+      "bytes": 856,
+      "started_at_utc": "2026-10-28T00:49:48.929378+00:00",
+      "reproduce_from_repository_root": "node intranet/tests/test-uc075-cancellation-browser.cjs"
+    }
+  ],
+  "totals": {
+    "php_behavior_pass": 416,
+    "javascript_behavior_pass": 34,
+    "fail": 0,
+    "note": "55 continuation, 30 API and 18 shared SQLite cases are subsets of the 353 aggregate; lint and runner counts are separate."
+  },
+  "syntax_checks": {
+    "pass": 19,
+    "fail": 0,
+    "log": "php-lint.log",
+    "git_blob": "6896019adead4e5474971391a841403d0fec9cdb",
+    "sha256": "29ca2a9e3b6dcd0766b21d03609ae1ba4b81504f066189cd73713c5dae397523",
+    "bytes": 1383,
+    "files": [
+      {
+        "path": "intranet/Uc030RejectedHeadAccess.php",
+        "exit_code": 0,
+        "blob": "ced17a7e533d7d3e784ca07c1d98e3a0bf651ff3"
+      },
+      {
+        "path": "intranet/Uc030RejectedHeadClient.php",
+        "exit_code": 0,
+        "blob": "cf343123c03f3090187dbb99797cb1359a575165"
+      },
+      {
+        "path": "intranet/ajax/alumnes/uc030-revisio-capcal.php",
+        "exit_code": 0,
+        "blob": "d4f87f1fb72198691981e239c3fad21bb82e433c"
+      },
+      {
+        "path": "intranet/tests/test-uc030-rejected-head-access.php",
+        "exit_code": 0,
+        "blob": "993c27ad2029e9ee070684b884f6b03f39759c4a"
+      },
+      {
+        "path": "intranet/tests/test-uc030-rejected-head-client.php",
+        "exit_code": 0,
+        "blob": "b38cdf8ac4cdcb7fe6bbb8bfebc9135344798287"
+      },
+      {
+        "path": "intranet/uc030-revisio-capcal.php",
+        "exit_code": 0,
+        "blob": "786e195e68706f4f9fb5faf2652e99b29997b207"
+      },
+      {
+        "path": "sif/public/api/aeat/rejected-head-review.php",
+        "exit_code": 0,
+        "blob": "438cf3109f2093d2876c0b719d5970c25ad7d2dd"
+      },
+      {
+        "path": "sif/src/Aeat/SerialWorker.php",
+        "exit_code": 0,
+        "blob": "5ddf7aff2c518169aaddce2bf4ff6790453a78cb"
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueRepository.php",
+        "exit_code": 0,
+        "blob": "3e5cc47a8d76f6f92fcf373224d1f8db065dceb8"
+      },
+      {
+        "path": "sif/src/Service/AeatEffectiveQueueHead.php",
+        "exit_code": 0,
+        "blob": "ac87d7930c19ef96b06fe9c959f2abd4cde2cad9"
+      },
+      {
+        "path": "sif/src/Service/AeatRejectedHeadPolicy.php",
+        "exit_code": 0,
+        "blob": "fc51845cb759d7558dd24256f62d5519c2bff5b0"
+      },
+      {
+        "path": "sif/src/Service/AeatRejectedHeadProof.php",
+        "exit_code": 0,
+        "blob": "37883a8962ed4f9a58794115175c4a492f55e348"
+      },
+      {
+        "path": "sif/src/Service/AeatRejectedHeadReviewService.php",
+        "exit_code": 0,
+        "blob": "a76d144d2a1e15af953db5c888045e599af657c0"
+      },
+      {
+        "path": "sif/src/Service/AeatReviewedHeadReceipt.php",
+        "exit_code": 0,
+        "blob": "3efc5d0e2dea98daaf9049cc38a0ddfffc34c62f"
+      },
+      {
+        "path": "sif/tests/Support/Uc030RejectedHeadFixture.php",
+        "exit_code": 0,
+        "blob": "ee328fde51841c410a2dd938f36cb01c58e5ad10"
+      },
+      {
+        "path": "sif/tests/run-uc030-offline.php",
+        "exit_code": 0,
+        "blob": "d5e01778f4f74aa19385fa3d3407c3c7f9e913a7"
+      },
+      {
+        "path": "sif/tests/run-uc030-rejected-cancellation-boundary-no-db.php",
+        "exit_code": 0,
+        "blob": "a5c375d5acad0444df7732b9dd1f7366483b5808"
+      },
+      {
+        "path": "sif/tests/run-uc030-review-api-no-db.php",
+        "exit_code": 0,
+        "blob": "17aea051f261f57c8e004a104b29dfd830cadc23"
+      },
+      {
+        "path": "sif/tests/run-uc030-reviewed-continuation-no-db.php",
+        "exit_code": 0,
+        "blob": "1f18eb367f657ddcc5f8f6e441c882634b25aa50"
+      }
+    ]
+  },
+  "static_review": {
+    "status": "PASS for scoped provenance, ownership and code/dependency tracing",
+    "sources": [
+      "source-manifest.json",
+      "ownership.json",
+      "diagnostics-dependency.md"
+    ],
+    "not_an_environment_test": true
+  },
+  "not_executed": [
+    "Real MySQL advisory locks, concurrency and transaction isolation",
+    "Real browser/session and end-to-end Intranet -> SIF -> database",
+    "cURL branch, real TLS and certificates",
+    "Real private evidence custody",
+    "AEAT network/service/fiscal response",
+    "Hosting, deployment, FTP, database migrations and live flags"
+  ],
+  "deferred_environment_validation": "Preserved explicit project/user postponement; no credentials requested or environment activated",
+  "historical_boundary": "The original unreviewed fixture stays BLOCKED_UNREVIEWED. Its old direct --require-recovery probe still fails by construction. The aggregate --require-recovery now executes the reviewed-continuation suite."
+}

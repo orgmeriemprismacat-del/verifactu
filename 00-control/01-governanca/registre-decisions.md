@@ -1,5 +1,42 @@
 # Registre de decisions
 
+## 2026-10-28 · UC-030 — autorització expressa d'integració després de la composició completa
+
+**AUTORITZACIÓ EXPRESSA DE LA RESPONSABLE, 28/10/2026:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET. SI JA ESTA COMPLET INTEGRA'L AMB EL MAIN». Aquesta instrucció **SUPERa PER** la prohibició anterior de fusionar UC-030, però només per al merge de codi revisat, no per a l'activació de l'excepció operativa o de les remissions AEAT.
+
+**Abast del tancament:** candidata #1391, codi de composició UC030/031 al commit `bdbb27e78d16b417d6f0f998af8822a282ed0d97`; 587 PASS PHP, 43 PASS JavaScript, 18 lint PASS (proves locals segons l'evidència datada). Revisió additiva sobre `main@8117e9524b660a9761363c1414963e0fcd8b23f4` per conservar UC035, UC031, UC053, UC007 i UC128; manifest PAY conserva les 18 fonts UC035 i incorpora les sis UC030.
+
+**Límits vigents:** els controls UC030 continuen OFF; cap prova d'entorn, DDL, desplegament, FTP, flags, credencials, transport real, ús operatiu ni ratificació de la política fiscal s'infereix del desenvolupament o d'aquest merge. El tancament canònic requereix comprovar el SHA final a main, i s'hi registrarà el resultat real a continuació.
+
+**SUPERADA PER l'autorització anterior** la frase històrica «prohibició expressa de merge» de l'entrada de compleció següent, només per a la integració de codi. La resta de límits i decisions queden intactes.
+
+
+## 2026-10-28 · UC-030 — compleció i composició amb el selector canònic UC-031
+
+**ACORDADA com a encàrrec exprés de desenvolupament:** la responsable reitera
+«completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET».
+Es completa el recorregut UC-030 declarat en la mateixa candidata #1391, segons
+[DEC-UC030-CONTINUACIO-CAPCAL-2026-10-28-01](DEC-UC030-CONTINUACIO-CAPCAL-2026-10-28-01.md).
+La integració aliena #1392 ja és comprovada a
+`main@ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`; els selectors, worker, repositori
+i diagnòstics publicats pels fronts #922/#924 són idèntics als canònics en aquest
+tall. La composició reutilitza aquest selector i les dependències integrades;
+no desenvolupa una implementació competidora en aquells fronts ni els fusiona.
+
+**SUPERADES PARCIALMENT PER la composició revisada** les limitacions de la
+candidata anterior sobre dos selectors incompatibles, diagnòstic físic i sis
+fonts UC030 absents del manifest PAY. El rebuig històric, els certificats UC031,
+el rebut humà UC030, FIFO, HOLD, incidències i gates conserven els seus contractes.
+[Recorregut, procedència, proves i límits](../../documentacio/04-casos-us/UC-030/07-composicio-canonica-2026-10-28.md).
+
+**Continua vigent DEC-GOV-UC-DEV-2026-10-16-01:** la certificació canònica de
+desenvolupament requereix el codi i les dependències integrats a main. Aquest
+encàrrec completa i publica la candidata, però no supera la prohibició expressa
+de merge. Desplegament, FTP, migracions, flags i validació fiscal operativa no
+s'autoritzen; les verificacions d'entorn ajornades continuen separades.
+
+
+
 ## 2026-10-28 · DEC-UC031-INTEGRACIO-2026-10-28-01 — autorització expressa d'integració a main
 
 **ACORDADA EXPRESSAMENT per la responsable:** «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET. SI JA ESTA COMPLET INTEGRA'L AMB EL MAIN». [Autorització, condició i límits](DEC-UC031-INTEGRACIO-2026-10-28-01.md). Autoritza integrar la candidata UC031 #1392 un cop comprovada la completitud del recorregut declarat i la compatibilitat amb main, preservant les integracions posteriors, inclosa UC128. Main revalidat `673c94ab332e6495ce823fa0c101b76b0896b46b`; candidata revisada `05c50ec68fee491115a9f4f10b29af5a2d5b533f`. No autoritza fusionar en bloc les branques propietàries #1316/#1296/#922/#924.

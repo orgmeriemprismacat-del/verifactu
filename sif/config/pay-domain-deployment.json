@@ -1312,7 +1312,13 @@
     "src/Service/FiscalAuditGrantService.php",
     "src/Service/FiscalAuditGrantQueryHandler.php",
     "public/api/fiscal-audit-grants/command.php",
-    "database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql"
+    "database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql",
+    "public/api/aeat/rejected-head-review.php",
+    "src/Service/AeatEffectiveQueueHead.php",
+    "src/Service/AeatRejectedHeadPolicy.php",
+    "src/Service/AeatRejectedHeadProof.php",
+    "src/Service/AeatRejectedHeadReviewService.php",
+    "src/Service/AeatReviewedHeadReceipt.php"
   ],
   "webFiles": [
     ".htaccess",
