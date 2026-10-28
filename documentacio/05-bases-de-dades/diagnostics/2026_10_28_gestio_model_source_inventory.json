@@ -1,0 +1,12 @@
+{
+  "main_sha": "ab65afea8a6fbf55f2415f5cb43deccd30980f7a",
+  "source_files": [
+    "gestio/database/schema-candidates/gestio_dev_admin_historic_candidate_2026-10-11.sql",
+    "gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql"
+  ],
+  "tables": 15,
+  "fields": 129,
+  "warnings": [],
+  "physical_verified": false,
+  "cross_system_migration_executed": false
+}
