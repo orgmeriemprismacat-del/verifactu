@@ -7,6 +7,8 @@
 -- WEB links or fiscal states are created/changed by this file.
 -- Mandatory: export the companion SIF readonly preflight, reconcile ALL
 -- discrepancies (including duplicate origins), backup, and stop writers.
+-- Use STRICT_ALL_TABLES with FK/UNIQUE checks active; invalid NULL fiscal
+-- states or missing idempotency must fail the whole insert, not be skipped.
 -- The operator must set the following variable in the SAME phpMyAdmin SQL
 -- execution/session, only after explicit authorization:
 -- SET @UC011_CLAIMS_REPAIR_APPROVED = 'APPROVE_ONLY_HISTORICAL_CLAIMS_DEV';
@@ -26,6 +28,9 @@ INNER JOIN factura AS f
   ON f.UUID_FACTURA = fr.UUID_FACTURA
 WHERE DATABASE() = 'sif_dev'
   AND @UC011_CLAIMS_REPAIR_APPROVED = 'APPROVE_ONLY_HISTORICAL_CLAIMS_DEV'
+  AND FIND_IN_SET('STRICT_ALL_TABLES', @@SESSION.sql_mode) > 0
+  AND @@SESSION.foreign_key_checks = 1
+  AND @@SESSION.unique_checks = 1
   AND fr.SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'
   AND fr.RELATION_TYPE = 'HISTORIC_LINK'
   AND fr.SOURCE_ID > 0
@@ -49,9 +54,10 @@ WHERE DATABASE() = 'sif_dev'
         OR CAST(r.RELATION_TYPE AS BINARY) <> CAST('HISTORIC_LINK' AS BINARY)
         OR r.SOURCE_ID IS NULL OR r.SOURCE_ID <= 0
         OR rf.UUID_FACTURA IS NULL
-        OR rf.ESTAT_FACTURA <> 'HISTORICAL'
-        OR rf.ESTAT_AEAT <> 'NO_VERIFACTU'
-        OR rf.SOURCE_CHANNEL <> 'MIGRACIO'
+        OR NOT (rf.ESTAT_FACTURA <=> 'HISTORICAL')
+        OR NOT (rf.ESTAT_AEAT <=> 'NO_VERIFACTU')
+        OR NOT (rf.SOURCE_CHANNEL <=> 'MIGRACIO')
+        OR rf.IDEMPOTENCY_KEY IS NULL
       )
   )
   -- Two rows for the same legacy source require human review, even if their
@@ -78,10 +84,11 @@ WHERE DATABASE() = 'sif_dev'
      AND cr.RELATION_TYPE = 'HISTORIC_LINK'
     WHERE c.SOURCE_TYPE <> 'HISTORIC_WEB_FACTURES'
        OR cf.UUID_FACTURA IS NULL
-       OR cf.IDEMPOTENCY_KEY <> c.IDEMPOTENCY_KEY
-       OR cf.ESTAT_FACTURA <> 'HISTORICAL'
-       OR cf.ESTAT_AEAT <> 'NO_VERIFACTU'
-       OR cf.SOURCE_CHANNEL <> 'MIGRACIO'
+       OR cf.IDEMPOTENCY_KEY IS NULL OR c.IDEMPOTENCY_KEY IS NULL
+       OR NOT (cf.IDEMPOTENCY_KEY <=> c.IDEMPOTENCY_KEY)
+       OR NOT (cf.ESTAT_FACTURA <=> 'HISTORICAL')
+       OR NOT (cf.ESTAT_AEAT <=> 'NO_VERIFACTU')
+       OR NOT (cf.SOURCE_CHANNEL <=> 'MIGRACIO')
        OR cr.ID IS NULL
   );
 
