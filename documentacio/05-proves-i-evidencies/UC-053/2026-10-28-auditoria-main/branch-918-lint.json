@@ -1,0 +1,172 @@
+[
+  {
+    "file": "sif/scripts/diagnose-uc053-offline.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/scripts/diagnose-uc053-offline.php\n"
+  },
+  {
+    "file": "sif/scripts/reconcile-legacy-divergences.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/scripts/reconcile-legacy-divergences.php\n"
+  },
+  {
+    "file": "sif/src/Domain/DecimalAmount.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Domain/DecimalAmount.php\n"
+  },
+  {
+    "file": "sif/src/Domain/PaymentStatusCalculator.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Domain/PaymentStatusCalculator.php\n"
+  },
+  {
+    "file": "sif/src/Exception/SifException.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Exception/SifException.php\n"
+  },
+  {
+    "file": "sif/src/Repository/LegacyDivergenceStore.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Repository/LegacyDivergenceStore.php\n"
+  },
+  {
+    "file": "sif/src/Repository/PdoLegacyDivergenceStore.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Repository/PdoLegacyDivergenceStore.php\n"
+  },
+  {
+    "file": "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php\n"
+  },
+  {
+    "file": "sif/src/Service/GroupPaymentAllocationPlanner.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/GroupPaymentAllocationPlanner.php\n"
+  },
+  {
+    "file": "sif/src/Service/LegacyDivergenceContract.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/LegacyDivergenceContract.php\n"
+  },
+  {
+    "file": "sif/src/Service/LegacyDivergenceSnapshotInspector.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/LegacyDivergenceSnapshotInspector.php\n"
+  },
+  {
+    "file": "sif/src/Service/LegacyDivergenceSource.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/LegacyDivergenceSource.php\n"
+  },
+  {
+    "file": "sif/src/Service/LegacyDivergenceSummaryRecovery.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/LegacyDivergenceSummaryRecovery.php\n"
+  },
+  {
+    "file": "sif/src/Service/LegacySharedEnrollmentEconomicVerifier.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/LegacySharedEnrollmentEconomicVerifier.php\n"
+  },
+  {
+    "file": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/LegacyVersionedSummaryEvidence.php\n"
+  },
+  {
+    "file": "sif/src/Service/PdoLegacyDivergenceSource.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/PdoLegacyDivergenceSource.php\n"
+  },
+  {
+    "file": "sif/src/Service/PdoLegacySharedEnrollmentEconomicSource.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/PdoLegacySharedEnrollmentEconomicSource.php\n"
+  },
+  {
+    "file": "sif/src/Service/SharedReceiptLegacyLedgerPolicy.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/SharedReceiptLegacyLedgerPolicy.php\n"
+  },
+  {
+    "file": "sif/src/Service/SifLegacyReconciliationService.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/Service/SifLegacyReconciliationService.php\n"
+  },
+  {
+    "file": "sif/src/autoload.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/src/autoload.php\n"
+  },
+  {
+    "file": "sif/tests/bootstrap.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/bootstrap.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-frozen-ledger-isolated-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-frozen-ledger-isolated-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-inspector-compatibility-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-inspector-compatibility-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-operational-flow-isolated-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-operational-flow-isolated-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-pdo-boundaries-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-pdo-boundaries-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-replay-frozen-isolated-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-replay-frozen-isolated-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-shared-economic-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-shared-economic-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-shared-source-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-shared-source-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-snapshot-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-snapshot-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-uc082-compatibility-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-uc082-compatibility-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-versioned-evidence-pure.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-versioned-evidence-pure.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-versioned-source-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-versioned-source-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-versioned-summary-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-versioned-summary-no-db.php\n"
+  },
+  {
+    "file": "sif/tests/run-uc053-workflow-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in $AUDIT_ROOT/pr918/sif/tests/run-uc053-workflow-no-db.php\n"
+  }
+]

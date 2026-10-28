@@ -1,0 +1,420 @@
+{
+  "recorded_at": "2026-10-28T01:12:52.464Z",
+  "method": "GET Git Trees recursive for immutable #07 tree SHAs; persist only basename matches and tree metadata, not full trees. Equal basenames do not prove equivalence.",
+  "searched_paths": [
+    "00-control/01-governanca/DEC-UC053-COMPLECIO-2026-10-28-01.md",
+    "00-control/01-governanca/registre-decisions.md",
+    "codi-drive/intranet-actual/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php",
+    "codi-drive/intranet-actual/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php",
+    "codi-drive/intranet-actual/facturacio-comprovar-idpags.php",
+    "codi-drive/intranet-nova-canvis-verifactu/Intranet.php",
+    "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php",
+    "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php",
+    "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php",
+    "documentacio-pendent-validacio/06-fitxes-funcionals/uc-053.md",
+    "documentacio-pendent-validacio/07-uml-integrat/uc-053-detectar-resoldre-divergencies.md",
+    "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+    "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+    "sif/config/ENVIRONMENTS.md",
+    "sif/config/SifDatabaseCredentialBoundary.php",
+    "sif/config/load-runtime-secrets.php",
+    "sif/config/sif.php",
+    "sif/config/uc053-runtime-manifest.cjs",
+    "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
+    "sif/database/migrations/2026_10_27_000001_add_legacy_reconciliation_commands.sql",
+    "sif/public/sif/divergencies/actions.php",
+    "sif/public/sif/divergencies/app.js",
+    "sif/public/sif/divergencies/index.php",
+    "sif/public/sif/incidencies/app.js",
+    "sif/public/sif/incidencies/index.php",
+    "sif/public/sif/incidencies/style.css",
+    "sif/public/sif/reconciliacio/actions.php",
+    "sif/public/sif/reconciliacio/app.js",
+    "sif/public/sif/reconciliacio/index.php",
+    "sif/scripts/build-pay-dev-overlay.cjs",
+    "sif/scripts/diagnose-uc053-offline.php",
+    "sif/scripts/reconcile-legacy-divergences.php",
+    "sif/scripts/reconcile-sif-legacy.php",
+    "sif/scripts/recover-legacy-summary.php",
+    "sif/scripts/refresh-legacy-summaries.php",
+    "sif/scripts/review-legacy-divergence.php",
+    "sif/scripts/review-sif-legacy.php",
+    "sif/scripts/sync-web-invoice-relations.php",
+    "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+    "sif/src/Database/ConnectionFactory.php",
+    "sif/src/Database/TransactionRunner.php",
+    "sif/src/Database/Uc047LegacyWebWriterConnection.php",
+    "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+    "sif/src/Domain/CreditCompensationReceiptIdentity.php",
+    "sif/src/Domain/DecimalAmount.php",
+    "sif/src/Domain/EnrollmentInvoiceNetCapacity.php",
+    "sif/src/Domain/PaymentStatusCalculator.php",
+    "sif/src/Domain/StrictMoneyCents.php",
+    "sif/src/Domain/UuidGenerator.php",
+    "sif/src/Exception/SifException.php",
+    "sif/src/Http/IncidentIntranetUrl.php",
+    "sif/src/Http/IncidentPanelSession.php",
+    "sif/src/Http/JsonResponse.php",
+    "sif/src/Http/LegacyDivergencePanel.php",
+    "sif/src/Repository/EnrollmentFundMovementRepository.php",
+    "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+    "sif/src/Repository/IncidentActionRepository.php",
+    "sif/src/Repository/IncidentRepository.php",
+    "sif/src/Repository/InternalApiRequestRepository.php",
+    "sif/src/Repository/LegacyDivergenceStore.php",
+    "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+    "sif/src/Repository/LegacySummaryProjectionJournal.php",
+    "sif/src/Repository/LegacySummaryRevisionRepository.php",
+    "sif/src/Repository/LegacySyncRepository.php",
+    "sif/src/Repository/PaymentActionEventRepository.php",
+    "sif/src/Repository/PaymentActionEventWriter.php",
+    "sif/src/Repository/PdoLegacyDivergenceStore.php",
+    "sif/src/Repository/SifAuditEventRepository.php",
+    "sif/src/Repository/TpvReconciliationRepository.php",
+    "sif/src/Repository/VersionedLegacySummaryRepository.php",
+    "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+    "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+    "sif/src/Service/DiscountEvidenceReviewedCustody.php",
+    "sif/src/Service/LegacyDivergenceContract.php",
+    "sif/src/Service/LegacyDivergenceSnapshotInspector.php",
+    "sif/src/Service/LegacyDivergenceSource.php",
+    "sif/src/Service/LegacyDivergenceSummaryRecovery.php",
+    "sif/src/Service/LegacyReconciliationComparisonService.php",
+    "sif/src/Service/LegacyReconciliationDetailReader.php",
+    "sif/src/Service/LegacyReconciliationEvidence.php",
+    "sif/src/Service/LegacyReconciliationInvestigationService.php",
+    "sif/src/Service/LegacyReconciliationSummaryReader.php",
+    "sif/src/Service/LegacyReconciliationWorkflow.php",
+    "sif/src/Service/LegacySharedEnrollmentEconomicVerifier.php",
+    "sif/src/Service/LegacySummaryRecoveryService.php",
+    "sif/src/Service/LegacySyncPostCommitVerifier.php",
+    "sif/src/Service/LegacySyncService.php",
+    "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+    "sif/src/Service/PanelLaunchAuthenticator.php",
+    "sif/src/Service/PayloadIdempotencyValidator.php",
+    "sif/src/Service/PaymentActionAttempt.php",
+    "sif/src/Service/PaymentActionGateway.php",
+    "sif/src/Service/PaymentAuditContextFactory.php",
+    "sif/src/Service/PdoLegacyDivergenceSource.php",
+    "sif/src/Service/PdoLegacySharedEnrollmentEconomicSource.php",
+    "sif/src/Service/SensitiveDiscountPaymentFence.php",
+    "sif/src/Service/SensitiveDiscountProjectionPayload.php",
+    "sif/src/Service/SifLegacyReconciliationService.php",
+    "sif/src/Service/WebInvoiceRelationOutbox.php",
+    "sif/src/Service/WebInvoiceRelationProjectionPlan.php",
+    "sif/src/Service/WebInvoiceRelationWriter.php",
+    "sif/src/Service/WebSifInvoiceBridgePlanner.php",
+    "sif/src/autoload.php",
+    "sif/tests/Support/Uc053CanonicalPdo.php",
+    "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs",
+    "sif/tests/run-uc053-canonical-v3-no-db.php",
+    "sif/tests/run-uc053-canonical-v3-recovery-no-db.php",
+    "sif/tests/run-uc053-detail-reader-no-db.php",
+    "sif/tests/run-uc053-investigation-no-db.php",
+    "sif/tests/run-uc053-panel-boundary-no-db.php",
+    "sif/tests/run-uc053-versioned-evidence-pure.php",
+    "sif/tests/run-web-relation-worker-summary-no-db.php",
+    "sif/tests/uc053-investigation-panel.test.cjs"
+  ],
+  "trees": [
+    {
+      "path": "codi-drive/pay-prisma-cat-canvis-verifactu",
+      "sha": "870e7309e2881571d1c51458106a05ae15d587bd",
+      "entries": 41,
+      "truncated": false,
+      "endpoint": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/git/trees/870e7309e2881571d1c51458106a05ae15d587bd?recursive=1",
+      "matches": [
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/ajax/efectuarPagament.php",
+          "blob_sha": "88612afd1438ae5e877feeaf95df11f45553f20c",
+          "canonical_name_matches": [
+            "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php"
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php",
+          "blob_sha": "ac472b2073243441d1a74fcc7b7eb26e115da42d",
+          "canonical_name_matches": [
+            "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php"
+          ]
+        },
+        {
+          "path": "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php",
+          "blob_sha": "1bf577644a8c1600946671b602f067e1933d581c",
+          "canonical_name_matches": [
+            "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "codi-drive/intranet-nova-canvis-verifactu",
+      "sha": "b4ea13d11a131291baa59cca9540d266c96d4843",
+      "entries": 4,
+      "truncated": false,
+      "endpoint": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/git/trees/b4ea13d11a131291baa59cca9540d266c96d4843?recursive=1",
+      "matches": [
+        {
+          "path": "codi-drive/intranet-nova-canvis-verifactu/Intranet.php",
+          "blob_sha": "85ba427e683281a9649163cf1dc225be7ae098bb",
+          "canonical_name_matches": [
+            "codi-drive/intranet-nova-canvis-verifactu/Intranet.php"
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php",
+          "blob_sha": "c8494ae641e924352e5cb92b81bfd1278761c659",
+          "canonical_name_matches": [
+            "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "codi-drive/intranet-actual",
+      "sha": "ad4d10cc8a926a77dc9525cd9be7248385c815ae",
+      "entries": 746,
+      "truncated": false,
+      "endpoint": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/git/trees/ad4d10cc8a926a77dc9525cd9be7248385c815ae?recursive=1",
+      "matches": [
+        {
+          "path": "codi-drive/intranet-actual/Intranet.php",
+          "blob_sha": "1c264f683a9030c3e9954e0dd69dd6b42aeeef17",
+          "canonical_name_matches": [
+            "codi-drive/intranet-nova-canvis-verifactu/Intranet.php"
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/efectuarPagament.php",
+          "blob_sha": "c8494ae641e924352e5cb92b81bfd1278761c659",
+          "canonical_name_matches": [
+            "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php"
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php",
+          "blob_sha": "46d8277e43e58f57bf91a8dd5346089b22c36b5f",
+          "canonical_name_matches": [
+            "codi-drive/intranet-actual/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php"
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php",
+          "blob_sha": "627575a766158d3d26013ffb82c041131c2ad5d2",
+          "canonical_name_matches": [
+            "codi-drive/intranet-actual/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php"
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/facturacio-comprovar-idpags.php",
+          "blob_sha": "9a0a9f18b64cb6b74755f69ece102f19aa5a06a9",
+          "canonical_name_matches": [
+            "codi-drive/intranet-actual/facturacio-comprovar-idpags.php"
+          ]
+        },
+        {
+          "path": "codi-drive/intranet-actual/index.php",
+          "blob_sha": "a1106c38852da4da25fd880d2909a2cec232494d",
+          "canonical_name_matches": [
+            "sif/public/sif/divergencies/index.php",
+            "sif/public/sif/incidencies/index.php",
+            "sif/public/sif/reconciliacio/index.php"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "codi-drive/web-actual",
+      "sha": "25ca93294021a46bfb5e8013d408717826b120ed",
+      "entries": 799,
+      "truncated": false,
+      "endpoint": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/git/trees/25ca93294021a46bfb5e8013d408717826b120ed?recursive=1",
+      "matches": [
+        {
+          "path": "codi-drive/web-actual/ajax/efectuarPagament.php",
+          "blob_sha": "88612afd1438ae5e877feeaf95df11f45553f20c",
+          "canonical_name_matches": [
+            "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php"
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/index.php",
+          "blob_sha": "b35a3e9edc9d3cda58df78fda70a908ef2b3ab55",
+          "canonical_name_matches": [
+            "sif/public/sif/divergencies/index.php",
+            "sif/public/sif/incidencies/index.php",
+            "sif/public/sif/reconciliacio/index.php"
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/realitzaPagamentAutomatic.php",
+          "blob_sha": "ac648c72925675afa451a1c80a940a9ce0329171",
+          "canonical_name_matches": [
+            "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php"
+          ]
+        },
+        {
+          "path": "codi-drive/web-actual/realitzaPagamentGrupAutomatic.php",
+          "blob_sha": "1bf577644a8c1600946671b602f067e1933d581c",
+          "canonical_name_matches": [
+            "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php"
+          ]
+        }
+      ]
+    },
+    {
+      "path": "original",
+      "sha": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d",
+      "entries": 8644,
+      "truncated": false,
+      "endpoint": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/git/trees/5e97a8fa1cdb199f0458d5670d38631740c6dc0d?recursive=1",
+      "matches": [
+        {
+          "path": "original/intranet-alumne/index.php",
+          "blob_sha": "c95165331c97f4439dfa1da2193099152c5c435f",
+          "canonical_name_matches": [
+            "sif/public/sif/divergencies/index.php",
+            "sif/public/sif/incidencies/index.php",
+            "sif/public/sif/reconciliacio/index.php"
+          ]
+        },
+        {
+          "path": "original/intranet/Intranet.php",
+          "blob_sha": "2aa4eeb9ced56f196c6119463623752e74c73356",
+          "canonical_name_matches": [
+            "codi-drive/intranet-nova-canvis-verifactu/Intranet.php"
+          ]
+        },
+        {
+          "path": "original/intranet/ajax/alumnes/efectuarPagament.php",
+          "blob_sha": "ff46d67acc3e3a85ccca76b13b9add6f3d55deb3",
+          "canonical_name_matches": [
+            "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php"
+          ]
+        },
+        {
+          "path": "original/intranet/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php",
+          "blob_sha": "46d8277e43e58f57bf91a8dd5346089b22c36b5f",
+          "canonical_name_matches": [
+            "codi-drive/intranet-actual/ajax/alumnes/guardarDadesPagament_ConsultaInformacio.php"
+          ]
+        },
+        {
+          "path": "original/intranet/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php",
+          "blob_sha": "627575a766158d3d26013ffb82c041131c2ad5d2",
+          "canonical_name_matches": [
+            "codi-drive/intranet-actual/ajax/alumnes/guardarEnviarDadesPagament_ConsultaInformacio.php"
+          ]
+        },
+        {
+          "path": "original/intranet/facturacio-comprovar-idpags.php",
+          "blob_sha": "9a0a9f18b64cb6b74755f69ece102f19aa5a06a9",
+          "canonical_name_matches": [
+            "codi-drive/intranet-actual/facturacio-comprovar-idpags.php"
+          ]
+        },
+        {
+          "path": "original/intranet/index.php",
+          "blob_sha": "a1106c38852da4da25fd880d2909a2cec232494d",
+          "canonical_name_matches": [
+            "sif/public/sif/divergencies/index.php",
+            "sif/public/sif/incidencies/index.php",
+            "sif/public/sif/reconciliacio/index.php"
+          ]
+        },
+        {
+          "path": "original/intranet/lib/_dompdf/lib/php-font-lib/index.php",
+          "blob_sha": "7ed173a89fb906c276634811bbc2606b40be4fe9",
+          "canonical_name_matches": [
+            "sif/public/sif/divergencies/index.php",
+            "sif/public/sif/incidencies/index.php",
+            "sif/public/sif/reconciliacio/index.php"
+          ]
+        },
+        {
+          "path": "original/intranet/lib/_dompdf/lib/php-svg-lib/src/autoload.php",
+          "blob_sha": "679569c82b7f2606af74994a1b6af0ce7ffc1fd5",
+          "canonical_name_matches": [
+            "sif/src/autoload.php"
+          ]
+        },
+        {
+          "path": "original/intranet/lib/dompdf/vendor/autoload.php",
+          "blob_sha": "ad44ce8e5b63959bdd7d7a5bd151f85879b49d3a",
+          "canonical_name_matches": [
+            "sif/src/autoload.php"
+          ]
+        },
+        {
+          "path": "original/intranet/lib/google-api-php-client/vendor/autoload.php",
+          "blob_sha": "e7db37bd730444ee15d4eeb7754bb7c4ab7d8166",
+          "canonical_name_matches": [
+            "sif/src/autoload.php"
+          ]
+        },
+        {
+          "path": "original/intranet/lib/google-api-php-client/vendor/google/apiclient-services/autoload.php",
+          "blob_sha": "85a4e03a29ed674a0d9bdd5fa4c35eb71c152b8f",
+          "canonical_name_matches": [
+            "sif/src/autoload.php"
+          ]
+        },
+        {
+          "path": "original/web/ajax/efectuarPagament.php",
+          "blob_sha": "88612afd1438ae5e877feeaf95df11f45553f20c",
+          "canonical_name_matches": [
+            "codi-drive/intranet-nova-canvis-verifactu/ajax/alumnes/efectuarPagament.php"
+          ]
+        },
+        {
+          "path": "original/web/index.php",
+          "blob_sha": "b35a3e9edc9d3cda58df78fda70a908ef2b3ab55",
+          "canonical_name_matches": [
+            "sif/public/sif/divergencies/index.php",
+            "sif/public/sif/incidencies/index.php",
+            "sif/public/sif/reconciliacio/index.php"
+          ]
+        },
+        {
+          "path": "original/web/realitzaPagamentAutomatic.php",
+          "blob_sha": "2442d94719b0afed337dfba2e408385b2c3274c4",
+          "canonical_name_matches": [
+            "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentAutomatic.php"
+          ]
+        },
+        {
+          "path": "original/web/realitzaPagamentGrupAutomatic.php",
+          "blob_sha": "4e78c6f7f1b495d5b6e27c968e5057363fbe8a74",
+          "canonical_name_matches": [
+            "codi-drive/pay-prisma-cat-canvis-verifactu/realitzaPagamentGrupAutomatic.php"
+          ]
+        },
+        {
+          "path": "original/web/regal/codi/index.php",
+          "blob_sha": "9965878993e5e526c7752aa75adefb7f8421921b",
+          "canonical_name_matches": [
+            "sif/public/sif/divergencies/index.php",
+            "sif/public/sif/incidencies/index.php",
+            "sif/public/sif/reconciliacio/index.php"
+          ]
+        },
+        {
+          "path": "original/web/regal/dompdf/vendor/autoload.php",
+          "blob_sha": "ad44ce8e5b63959bdd7d7a5bd151f85879b49d3a",
+          "canonical_name_matches": [
+            "sif/src/autoload.php"
+          ]
+        },
+        {
+          "path": "original/web/regal/index.php",
+          "blob_sha": "57c75502572c5d724ec0447a709e0d44c1b15c7c",
+          "canonical_name_matches": [
+            "sif/public/sif/divergencies/index.php",
+            "sif/public/sif/incidencies/index.php",
+            "sif/public/sif/reconciliacio/index.php"
+          ]
+        }
+      ]
+    }
+  ]
+}

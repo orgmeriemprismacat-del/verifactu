@@ -1,0 +1,30 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "observed_at_utc": "2026-10-28T00:13:29.208762+00:00",
+  "original_inventory": {
+    "pr_count": 192,
+    "path_count": 8936,
+    "sha256": "1acd68106f48abb5c055310c52993bb52eb33869d6aa252b64b432e418b49228"
+  },
+  "rechecked_pr_count": 193,
+  "rechecked_path_count": 8943,
+  "changed_fronts": [
+    {
+      "number": 1387,
+      "sha": "11aa8c8d4873af73c5ee588b01356a23fe7a0ff9",
+      "changed_path_count": 6,
+      "filenames_sha256": "9076dfe16709abfb7e1a78e04cfd4c7ccfe2210375bf7d2b0296d0e97784ee3c",
+      "overlap_with_delivery": []
+    },
+    {
+      "number": 1295,
+      "sha": "ff877dc79ed3aef19c98ff0b35d66dbe1190ab36",
+      "changed_path_count": 308,
+      "filenames_sha256": "3f210afd0b34ef59d2ec48d0f91df88359fb7650cec5905ae1980e612b7395dc",
+      "overlap_with_delivery": []
+    }
+  ],
+  "delivery_paths_owned_by_other_open_prs": {},
+  "status": "PASS; initial complete inventory plus all changed fronts re-read; no competing path in delivery",
+  "limitations": "Snapshot before publishing; future PR changes still require coordination"
+}

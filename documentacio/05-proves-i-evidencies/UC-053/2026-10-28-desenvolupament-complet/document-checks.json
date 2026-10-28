@@ -1,0 +1,22 @@
+{
+  "status": "PASS_UC053_SCOPE",
+  "at_utc": "2026-10-28T01:36:25.624336+00:00",
+  "valid_links": 383,
+  "broken_uc053_links": [],
+  "inherited_outside_scope_links": [
+    {
+      "from": "00-control/01-governanca/registre-decisions.md",
+      "target": "DEC-UC130-PAQUET-MIGRACIONS-2026-10-25-07.md"
+    },
+    {
+      "from": "00-control/01-governanca/registre-decisions.md",
+      "target": "../../documentacio/04-casos-us/UC-130/21-resolucio-dependencies-migracions-2026-10-25.md"
+    }
+  ],
+  "registry_current_main_prefix_exact": true,
+  "json_syntax": "PASS",
+  "original_codi_drive_migrations_workflows_unchanged": true,
+  "publication_markers_resolved": true,
+  "code_commit_sha": "8c615767c5bd233db3850072ac8f6c1d7de2e90f",
+  "addendum_code_files_changed": 0
+}

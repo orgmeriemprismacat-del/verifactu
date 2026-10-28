@@ -71,6 +71,7 @@ try {
     $outbox = new WebInvoiceRelationOutbox();
     $writer = new WebInvoiceRelationWriter();
     $counts = ['DONE' => 0, 'RETRY' => 0, 'REVIEW_REQUIRED' => 0, 'SKIPPED' => 0];
+    $leaseLost = 0;
     for ($i = 0; $i < $max; $i++) {
         $claim = $outbox->claim($sif);
         if ($claim === null) break;
@@ -95,10 +96,12 @@ try {
         if (!$outbox->finish($sif, $claim, $state, $code)) {
             // Lease expired: another worker may own this UUID now.
             error_log('WEB_INVOICE_RELATION_LEASE_LOST');
+            $leaseLost++;
+            continue; // No persisted result belongs to this claim anymore.
         }
         $counts[$state]++;
     }
-    echo json_encode(['processed'=>array_sum($counts),'states'=>$counts],
+    echo json_encode(['processed'=>array_sum($counts),'states'=>$counts,'lease_lost'=>$leaseLost],
         JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
 } catch (Throwable $error) {
     error_log('WEB_INVOICE_RELATION_WORKER_ABORT:' . get_class($error));
