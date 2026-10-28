@@ -37,8 +37,10 @@ try{
         if(!in_array($action,['preview','capture','status'],true)){
             throw new RuntimeException('action',422);
         }
-        $keys=['action','csrf','intake_request_id','approval_id','id_insc','uuid_payment'];
-        if($action!=='status')array_push($keys,'allocation_json','unbilled_reduction_cents');
+        // A single HTML form always submits its two allocation inputs,
+        // even for "status". Ignore them entirely for read-only recovery.
+        $keys=['action','csrf','intake_request_id','approval_id','id_insc',
+            'uuid_payment','allocation_json','unbilled_reduction_cents'];
         if($action==='capture')$keys[]='confirmed';
         $actual=array_keys($_POST);sort($keys,SORT_STRING);sort($actual,SORT_STRING);
         if($keys!==$actual)throw new RuntimeException('unexpected_fields',422);
