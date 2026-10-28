@@ -1,6 +1,6 @@
 # UC-090 — Descompte validat després de la compra
 
-## Estat vigent, 28/10/2026
+## Estat històric anterior al tancament de codi, 28/10/2026
 
 **Integració tècnica de main a la branca: COMPLETADA. Desenvolupament funcional global UC090: PENDENT. PR #1295 no fusionada a main. Sense desplegament.**
 
@@ -82,7 +82,15 @@ Noves migracions SQL **només preparades**: 000111 (terminal/outbox/credit grant
 
 **Estat global encara NO declarat complet:** els serveis monetaris `LateDiscountFamilyCreditSettlementService`, `LateDiscountFamilyAttestedRefundSettlementService` i `LateDiscountFamilyExactFundExitWriter` tenen codi però **no disposen encara de regressions PHP natives completes executades** en aquest tall; la CI remota falla abans dels passos, sense logs concloents. No fer merge de la PR econòmica només perquè la custòdia bancària ara tingui cobertura. Continuar diferenciant codi/no-codi de les proves d'entorn separades a #1403.
 
-## Mancances de codi que encara impedeixen declarar completitud global
+## Històric de mancances de codi (fotografia anterior, SUPERADA pel tancament de codi)
+
+La llista següent queda conservada per procedència, no representa l'estat després del dossier 41.
+
+1. ~~Recorregut fiscal familiar incomplet~~ — captura, classificador per F1 i ACK verificable implementats.
+2. ~~No hi ha liquidació N:M per pagador~~ — executors UC028/029 amb procedència exacta i terminal implementats.
+3. ~~No hi ha recuperació externa~~ — atestat bancari independent, notificació once-only i conciliació d'acceptació implementats.
+
+## Mancances històriques originals, ja superades en codi
 
 1. **Recorregut fiscal familiar:** ja hi ha captura de contracte complet, assignació per línia/F1, UC074 per factura i lectura dels ACK UC005 en branca; encara falten les variants que no encaixen a les fonts familiars revisades i la recuperació global de canvis postfiscals.
 2. **Liquidació per pagador:** ja hi ha reserves exclusives de lots i previsualització per titular. Falta registrar mandat/consentiment de cadascun i un executor econòmic idempotent que consumeixi exactament aquests lots; els serveis UC028/029 actuals només accepten F1 directa i procedència FIFO.
@@ -97,6 +105,20 @@ Els recomptes PASS dels dossiers anteriors descriuen els seus SHA. **No s'ha ree
 La comparació de commits i la inspecció dels diffs acrediten la incorporació de main i la conservació del delta revisat, no MySQL8, concurrència, HTTP interhost, SMTP, Redsys, AEAT ni hosting. Aquestes validacions continuen ajornades i no es presenten com a mancances de desenvolupament.
 
 No s'han executat migracions, configurat secrets, activat flags, enviat correus ni efectuat operacions econòmiques. No s'ha fusionat UC090 a main.
+
+## 28/10 — Tancament del desenvolupament de codi i condició d'integració
+
+**Estat d'aquest tall (supera les fotografies històriques inferiors): DESENVOLUPAMENT COMPLET EN CANDIDATA #1295, amb proves locals de codi. Integració a main encara per executar/comprovar en aquesta mateixa continuació.** No vol dir PROVAT a MySQL/HTTP ni DESPLEGAT.
+
+La ruta directa F1 i els contractes N:M estan implementats: fixació de preu abans de pagar, sol·licitud excepcional de descompte postpagament, preu i concessió aprovats, reducció UC074/UC005 per F1, selecció de lots externs per pagador original, elecció privada autenticada, crèdit canònic UC029 o registre UC028 d'un retorn bancari que ja està confirmat i signat independentment, sortides exactes de fons sense FIFO, terminal immutable per CASE_ID, SMTP one-shot i reconciliació d'ACK incert. Les sortides de diners no les ordena PAY.
+
+S'han corregit dos defectes de codi rellevants de l'últim perímetre: (1) la captura d'un repartiment familiar congelat es recupera idempotentment després de liquidar el primer pagador, sense recalcular els fons consumits; (2) la verificació terminal requereix que cada lot d'origen reservat tingui **exactament un** consumer amb UUID, ordre i import correctes, i rebutja un consum addicional aliè. Els seus tests nadius estan versionats i executats amb els blobs exactes.
+
+**Evidència de codi:** 9 runners PHP 8.4.24, 168 PASS / 0 FAIL (inclou 20 PASS del replay i 28 PASS del writer, en la mateixa execució local). 9/9 fitxers de test identificats pel SHA de GitHub; `php -l` dels quatre fitxers font/test nous correcte; 12/12 comprovacions estàtiques addicionals d'endpoints, serveis i DDL. La prova de writer usa PDO simulat i comprova UC029/UC028 amb dues F1, duplicats, replays i consum aliè. No s'ha provat tot el conjunt contra MySQL real ni s'ha executat l'orquestració HTTP: **QA d'entorn i desplegament ajornada a #1403**, amb cap PASS inventat de CI. [Dossier 41](41-tancament-codi-uc090-2026-10-28.md) i [evidència](../../05-proves-i-evidencies/UC-090/2026-10-28-tancament-codi-natiu.md).
+
+**Reconciliació:** `main@ab65afea8a6fbf55f2415f5cb43deccd30980f7a` és avantpassat de la candidata; `behind=0`, sense eliminar integracions UC028 ni altres UCs. La fusió expressament autoritzada per la responsable és únicament del codi complet; abans de declarar-la feta s'han de revalidar el HEAD de main i el SHA resultant.
+
+**Límits obligatoris:** ni desplegament, ni FTP, ni DDL, ni activació de flags, ni credencials, ni SMS/SMTP real, ni diners/TPV, ni AEAT. Les excepcions fiscals segueixen **PENDENT VALIDACIÓ FISCAL**.
 
 ## Contracte i històric
 

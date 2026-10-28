@@ -1,3 +1,15 @@
+## 2026-10-28 · EXEC-UC090-DESENV-COMPLET-INTEGRACIO-2026-10-28-01 — codi UC090 complet en candidata, fusió condicionada a verificació final
+
+**Autorització de la responsable:** «completa la implementacio fins a tenir-lo en l'estat DESENVOLUPAMENT COMPLET. si esta complet, integral amb el main». **ACORDADA** per a UC090 quan el codi estigui acabat i conciliat, no per a cap activació operativa. No altera DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01.
+
+**Desenvolupament:** complet en la candidata #1295 al HEAD revisat `10f9807c5f8ee43752831107ae8d67367eb4ba61`. Inclou PRE/PAG i excepcional postpagament; per F1 i família PACK/GRUP/fracccional, congelació comercial i fiscalització UC074/005 per línia, titular bancari original, consentiment individual, saldo UC029 o REFUND UC028 ja confirmat externament, exits/procedència exactes, terminal i outbox, worker, recuperació d'ACK incert i guard antic→nou. [Dossier 41](../../documentacio/04-casos-us/UC-090/41-tancament-codi-uc090-2026-10-28.md).
+
+**Correccions i evidència noves:** [3d716d583175](https://github.com/orgmeriemprismacat-del/verifactu/commit/3d716d583175907872c91c04bbef5c66d8854c07) fa idempotent el replay de repartiment després de consumir fons; [aa8b62576c51](https://github.com/orgmeriemprismacat-del/verifactu/commit/aa8b62576c512fa421f8d1b5e4134f1c2a58692b) exigeix únic consumer per lot al certificat terminal; [10f9807c5f8e](https://github.com/orgmeriemprismacat-del/verifactu/commit/10f9807c5f8ee43752831107ae8d67367eb4ba61) versiona el test monetari N:F1. 9 runners locals PHP 8.4.24, **168 PASS / 0 FAIL**, 9/9 blobs de test comprovats contra GitHub i 12/12 contractes d'entrada/servici/DDL estàticament presents. [Evidència](../../documentacio/05-proves-i-evidencies/UC-090/2026-10-28-tancament-codi-natiu.md).
+
+**Integració:** `main@ab65afea8a6fbf55f2415f5cb43deccd30980f7a` ja incorporat en la candidata (behind=0). La fusió a main resta condicionada a verificar els SHA de la PR i main i el resultat GitHub; una declaració sense ACK de merge no equival a codi a main. La CI remota figura `failure` però dos jobs inspeccionats no exposen passos ni logs (steps=[]; 404 BlobNotFound): **no imputar-li PASS ni un defecte PHP concret**. Es distingeix de l'evidència de codi efectivament executada.
+
+**QA**: MySQL8/host/HTTP HMAC/SMTP/PSP/AEAT reals són #1403, **AJORNATS**, no són absència de codi. **PENDENT VALIDACIÓ FISCAL** dels casos especials. **Cap autorització** per desplegar, FTP, executar migracions, activar flags, donar ordres bancàries, enviar notificacions o AEAT.
+
 ## 2026-10-28 · UC-090 — continuació de desenvolupament i autorització de fusió condicionada
 
 **Encàrrec explícit de la responsable:** «completa la implementacio fins a tenir-lo en l'estat DESENVOLUPAMENT COMPLET. si esta complet, integral amb el main». Autoritza fusionar **únicament** el codi UC090 quan el seu desenvolupament estigui complet i reconciliat, sense transformar-la en autorització per desplegar, aplicar DDL, activar flags, modificar dades reals, transferir fons, enviar SMTP o remetre AEAT.
