@@ -17,7 +17,8 @@ const diagnosticPaths=[
   'web/database/diagnostics/2026_10_28_migration_data_pre_postflight_readonly.sql',
   'gestio/database/diagnostics/2026_10_28_legacy_staging_schema_readonly.sql',
   'gestio/database/diagnostics/2026_10_28_legacy_staging_data_readonly.sql',
-  'scripts/migration/2026_10_28_cross_schema_reconciliation_readonly.sql'
+  'scripts/migration/2026_10_28_cross_schema_reconciliation_readonly.sql',
+  'scripts/migration/2026_10_28_snapshot_delta_metadata_readonly.sql'
 ];
 const unsafe=/\b(?:INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|CREATE|REPLACE|SET|CALL|EXECUTE|GRANT|REVOKE)\b/i;
 const errors=[];
