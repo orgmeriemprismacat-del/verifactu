@@ -152,6 +152,16 @@ final class LateDiscountFamilyPayerReconciliation
             'unallocated_shared_surplus_cents'=>$candidate['unallocated_shared_surplus_cents'],
             'line_results'=>$candidate['line_results'],
             'by_payer'=>$candidate['by_payer'],
+            // Only the verified, unconsumed lot identifiers/amounts are
+            // exposed to case-authorized staff. No NIF, bank account or PII.
+            'verified_fund_lots'=>array_values(array_map(
+                static fn(array $lot):array=>[
+                    'uuid_movement'=>$lot['uuid_movement'],
+                    'uuid_payment'=>$lot['uuid_payment'],
+                    'line_ref'=>$lot['line_ref'],
+                    'payer_party_key'=>$lot['payer_party_key'],
+                    'available_cents'=>$lot['paid_cents'],
+                ],$lots)),
             'verified_owner_receipts'=>count($payerProofs),
             'source_fingerprint'=>LateDiscountFamilyData::digest([
                 'plan'=>$sealed['plan_hash'],'fiscal'=>$fiscalProofs,
