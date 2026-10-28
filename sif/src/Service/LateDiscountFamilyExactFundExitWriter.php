@@ -320,9 +320,12 @@ final class LateDiscountFamilyExactFundExitWriter
     private function assertOriginal(\PDO $db,array $plan,array $invoice,array $lot):void
     {
         $row=LateDiscountFamilyData::one($db,
-            'SELECT UUID_MOVEMENT,UUID_PAYMENT,UUID_FACTURA,ID_FACTURA_LINIA,'
-            .'ID_INSC_DESTI,ID_INSC_ORIGEN,MOVEMENT_TYPE,CURRENCY,IMPORT '
-            .'FROM enrollment_fund_movement WHERE UUID_MOVEMENT=? LIMIT 2 FOR UPDATE',
+            'SELECT m.UUID_MOVEMENT,m.UUID_PAYMENT,m.UUID_FACTURA,m.ID_FACTURA_LINIA,'
+            .'m.ID_INSC_DESTI,m.ID_INSC_ORIGEN,m.MOVEMENT_TYPE,m.CURRENCY,m.IMPORT,'
+            .'pt.TIPUS_MOVIMENT AS PAYMENT_TYPE,pt.ESTAT AS PAYMENT_STATUS '
+            .'FROM enrollment_fund_movement m JOIN payment_transaction pt '
+            .'ON pt.UUID_PAYMENT=m.UUID_PAYMENT '
+            .'WHERE m.UUID_MOVEMENT=? LIMIT 2 FOR UPDATE',
             [$lot['uuid_movement']]);
         if($row===null||($row['UUID_PAYMENT']??null)!==$lot['uuid_payment']
             ||($row['UUID_FACTURA']??null)!==$invoice['invoice_uuid']
@@ -330,9 +333,18 @@ final class LateDiscountFamilyExactFundExitWriter
             ||(string)($row['ID_INSC_DESTI']??'')!==(string)$plan['id_insc']
             ||($row['ID_INSC_ORIGEN']??null)!==null
             ||($row['MOVEMENT_TYPE']??null)!=='EXTERNAL_ALLOCATION'
+            ||($row['PAYMENT_TYPE']??null)!=='CHARGE'
+            ||($row['PAYMENT_STATUS']??null)!=='CONFIRMED'
             ||($row['CURRENCY']??null)!=='EUR'
             ||LateDiscountFamilyData::cents($row['IMPORT']??null)<$lot['return_cents']){
             throw new \DomainException('UC090 original payer source ledger mismatch.');
+        }
+        $reversals=LateDiscountFamilyData::rows($db,
+            "SELECT UUID_MOVEMENT FROM enrollment_fund_movement "
+            ."WHERE REVERSES_UUID_MOVEMENT=? AND MOVEMENT_TYPE='REVERSAL' "
+            ."ORDER BY ID LIMIT 2 FOR UPDATE",[$lot['uuid_movement']],1);
+        if($reversals!==[]){
+            throw new \DomainException('UC090 original payer receipt has a reversal.');
         }
     }
 
