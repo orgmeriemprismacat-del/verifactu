@@ -44,6 +44,27 @@ for (const source of new Set(manifest.files.map(f=>f.source))) {
 }
 write('inventory/runtime-variable-consumers.json',variables);
 write('inventory/migrations.json',manifest.files.filter(f=>f.source.startsWith('sif/database/migrations/')).sort((a,b)=>a.source.localeCompare(b.source)).map(f=>({file:path.basename(f.source),sha256:f.sha256,destination:f.destination,appliedOnHosting:null})));
+// WEB SQL is never placed under the WEB DocumentRoot or inside the FTP ZIP.
+// Keep versioned files available for separate DBA review and checksum matching.
+const webMigrationRoot=path.join(root,'web/database/migrations');
+const webMigrations=[];
+for(const name of fs.readdirSync(webMigrationRoot).filter(n=>n.endsWith('.sql')).sort()) {
+    if(!/^[A-Za-z0-9_.-]+\.sql$/.test(name)) throw Error('INVALID_WEB_MIGRATION_FILENAME');
+    const source=path.join(webMigrationRoot,name),stat=fs.lstatSync(source);
+    if(!stat.isFile()||stat.isSymbolicLink()) throw Error('UNSAFE_WEB_MIGRATION');
+    const bytes=fs.readFileSync(source),target=path.join(output,'migrations/web',name);
+    fs.mkdirSync(path.dirname(target),{recursive:true});
+    fs.writeFileSync(target,bytes);
+    webMigrations.push({source:'web/database/migrations/'+name,
+        destination:'migrations/web/'+name,sha256:digest(bytes),appliedOnHosting:null,
+        classification:name==='2026_10_17_uc106_verified_campus_binding.sql'
+            ? 'SUPERSEDED_HISTORICAL_COMMENT_ONLY' : 'REVIEW_REQUIRED_BEFORE_APPLY'});
+}
+write('inventory/web-migrations.json',{database:'web_dev',count:webMigrations.length,
+    migrationExecutionAuthorized:false,appliedSchemaVerified:false,files:webMigrations});
+write('inventory/release-exclusions.json',
+    fs.readFileSync(path.join(root,'sif/config/release-exclusions.json'),'utf8'));
+
 write('inventory/connections.json', {
     verifiedOnHosting:false,
     web:{host:'web-dev.prisma.cat',database:'web_dev',driver:'mysqli',configuration:'PHP process WEB_DB_*'},
@@ -71,6 +92,16 @@ fs.copyFileSync(
     path.join(root,'documentacio/07-operacio-i-desplegaments/WEB-FTP-DB-BROWSER-ACCEPTANCE-2026-10-12.md'),
     path.join(output,'WEB-FULL-NO-GO-CHECKLIST.md'));
 
+// Two deterministic FTPS archives, each rooted at htdocs/ (no secrets/templates).
+const {archiveDirectory,verifyArchive}=require('./reproducible-ftp-zip.cjs');
+const generatedArchives=[];
+for(const host of ['web-dev','pay-dev']) {
+    const name=host.toUpperCase()+'-FTPS.zip';
+    const zip=archiveDirectory(path.join(output,host),path.join(output,name));
+    verifyArchive(path.join(output,host),path.join(output,name));
+    generatedArchives.push({path:name,files:zip.files,sha256:zip.sha256});
+}
+write('inventory/ftp-archives.json',{reproducible:true,compression:'store',fixedDosDate:'1980-01-01',archives:generatedArchives});
 // Include generated support files and deny rules in a separate whole-bundle hash list.
 const all=[];
 function walk(directory) {
@@ -82,4 +113,5 @@ function walk(directory) {
 }
 walk(output);
 write('bundle-integrity.json',{sourceCommit:manifest.sourceCommit,files:all.sort((a,b)=>a.path.localeCompare(b.path)),readyToActivate:false});
-console.log(JSON.stringify({output,files:all.length,migrations:manifest.files.filter(f=>f.source.startsWith('sif/database/migrations/')).length,codeDependenciesComplete:manifest.codeDependenciesComplete,readyToActivate:false}));
+const verified=JSON.parse(execFileSync(process.execPath,[path.join(__dirname,'verify-web-pay-ftp.cjs'),output],{encoding:'utf8',windowsHide:true}));
+console.log(JSON.stringify({output,files:all.length,sifMigrations:manifest.files.filter(f=>f.source.startsWith('sif/database/migrations/')).length,webMigrations:webMigrations.length,archives:generatedArchives,verified:verified.ok,codeDependenciesComplete:manifest.codeDependenciesComplete,readyToActivate:false}));
