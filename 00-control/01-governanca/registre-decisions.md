@@ -6,6 +6,8 @@
 
 **Criteris i alternatives:** preservar manifest base + UC091 + UC053, no incloure UC090 de manera oportunista; no reemplaçar `main` ni copiar `original/`/`codi-drive/`; preferir exclusió explícita auditada a acceptar indiscriminadament qualsevol `src/`, API o SQL afegit. Guardar SQL WEB en zona local de migracions, fora del DocumentRoot i de qualsevol execució automàtica. PAY usa `htdocs/public` pla i secrets sota `htdocs/private`; DocumentRoot físic de WEB encara per confirmar.
 
+**Incidència posterior detectada i continguda:** el gate WEB de 12/10 considerava absent `pagina_descompte_grup.php`, malgrat que el codi d'UC118/091 ja l'havia recuperat i el JS requereix quatre AJAX històrics no inventariats (un inclou dades personals GET/unserialize). S'exclouen del FTPS WEB-DEV aquesta pàgina i el JS legacy, es mantenen les cinc rutes històriques en estat PENDING i es fixa 404 **només per al host WEB-DEV** a la ruta pública legacy, preservant explícitament la redirecció de `/descompte-curs-grup/confirmacio` al PAY canònic. No s'han copiat AJAX insegurs ni s'ha promogut cap flux alternatiu.
+
 **Traça / estats:** desenvolupament del builder a la branca `fix/release-web-pay-dev-reproducible-20261029`, inclosos `sif/config/release-exclusions.json`, generadors ZIP, inventari de scripts i nova guia. Tests de ZIP amb dades sintètiques, sense MySQL/HTTP. Bundle de codi complet, PHP inspectors, hosting, migracions i transferència no certificats mentre no es puguin executar sobre checkout integral i verificar Comvive. **Cap autorització d'activació, cron, flags, AEAT o FTPS**.
 
 ## 2026-10-28 · EXEC-UC090-MAIN-VERIFICAT-2026-10-28-01 — UC090 DESENVOLUPAMENT COMPLET A MAIN
