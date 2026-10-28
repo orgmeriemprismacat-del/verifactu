@@ -1,0 +1,161 @@
+{
+  "observed_at": "2026-10-28T02:10:13.189799+00:00",
+  "runtime": "PHP 8.3.6 (cli) (built: Oct 19 2026 15:16:58) (NTS)",
+  "scope": "native PHP / synthetic in-memory SQLite only",
+  "runs": [
+    {
+      "path": "sif/tests/run-uc035-projector-no-db.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-projector-no-db.php"
+      ],
+      "exit_code": 0,
+      "summary": "UC035 projector: 35 PASS / 0 FAIL",
+      "pass": 35,
+      "fail": 0,
+      "log": "run-uc035-projector-no-db.php.log"
+    },
+    {
+      "path": "sif/tests/run-uc035-read-service-sqlite.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-read-service-sqlite.php"
+      ],
+      "exit_code": 0,
+      "summary": "UC035 native SQLite/service/HMAC: 78 PASS, 0 FAIL; no application migrations or external services.",
+      "pass": 78,
+      "fail": 0,
+      "log": "run-uc035-read-service-sqlite.php.log"
+    },
+    {
+      "path": "sif/tests/run-uc035-input-cursor-no-db.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-input-cursor-no-db.php"
+      ],
+      "exit_code": 0,
+      "summary": "RESULT 93 PASS / 0 FAIL",
+      "pass": 93,
+      "fail": 0,
+      "log": "run-uc035-input-cursor-no-db.php.log"
+    },
+    {
+      "path": "sif/tests/run-uc035-chain-evidence-sqlite.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-chain-evidence-sqlite.php"
+      ],
+      "exit_code": 0,
+      "summary": "UC035 global chain and evidence: 35 PASS, 0 FAIL; SQLite fixtures only, no MySQL or hosting.",
+      "pass": 35,
+      "fail": 0,
+      "log": "run-uc035-chain-evidence-sqlite.php.log"
+    },
+    {
+      "path": "sif/tests/run-uc035-workspace-sqlite.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-workspace-sqlite.php"
+      ],
+      "exit_code": 0,
+      "summary": "UC035 workspace native SQLite: 78 PASS, 0 FAIL; synthetic fixtures only, no environment migrations.",
+      "pass": 78,
+      "fail": 0,
+      "log": "run-uc035-workspace-sqlite.php.log"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-lifecycle-sqlite.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-grant-lifecycle-sqlite.php"
+      ],
+      "exit_code": 0,
+      "summary": "UC035 grant lifecycle SQLite: 106 PASS / 0 FAIL",
+      "pass": 106,
+      "fail": 0,
+      "log": "run-uc035-grant-lifecycle-sqlite.php.log"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-consumer-sqlite.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-grant-consumer-sqlite.php"
+      ],
+      "exit_code": 0,
+      "summary": "UC035 temporary-grant consumer SQLite: 51 PASS, 0 FAIL; synthetic fixtures only, MySQL locks not executed.",
+      "pass": 51,
+      "fail": 0,
+      "log": "run-uc035-grant-consumer-sqlite.php.log"
+    },
+    {
+      "path": "sif/tests/run-uc035-grant-handler-sqlite.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "sif/tests/run-uc035-grant-handler-sqlite.php"
+      ],
+      "exit_code": 0,
+      "summary": "UC035 signed grant lifecycle: 16 PASS, 0 FAIL; synthetic SQLite and trusted-channel assertions only.",
+      "pass": 16,
+      "fail": 0,
+      "log": "run-uc035-grant-handler-sqlite.php.log"
+    }
+  ],
+  "sources_before": {
+    "sif/public/api/fiscal-records/query.php": "3c836d5900c3004132670d3ba4975932080a9756471bbbbb1ce83ea4b7e9e828",
+    "sif/src/Repository/FiscalAuditReadRepository.php": "a02e598d9480f3db38789df00ed51c138d62477c6ddb769f0cde06a2be2a92c0",
+    "sif/src/Repository/FiscalAuditWorkspaceRepository.php": "89e27b0d9b07ba46b3aa6727562bee79c954ca3f6fc0c70a0a97e8e87b1f6268",
+    "sif/src/Service/FiscalAuditReadService.php": "c18ff069e0006435ddb97b56312dfa4fb2bfd4f1b91308732bb44008a08d2f67",
+    "sif/src/Service/FiscalAuditReadProjector.php": "8e79a336928b71bf07e2697d0189f5c1401729150cd9a5912b4df73db0688314",
+    "sif/src/Service/FiscalAuditQueryHandler.php": "08691e52866ae27ca5d3a1ab823ca46c53904067f3b6be359358f7f63fe63002",
+    "sif/src/Service/FiscalAuditWorkspaceService.php": "617085b5bde299f2eac608d91ccfdc0d1b9973ae9275f0de3b97ff361b8e8326",
+    "sif/src/Service/FiscalAuditScope.php": "8baf0b226a06c3d7e1fd57285d69a739a058ae7b55c897113c3464f9d01e5e3d",
+    "sif/src/Service/FiscalAuditInput.php": "aa27afee98aefd57b653d967b88707014997caf445fad81c41a0bb0e9c3e8fba",
+    "sif/src/Service/FiscalAuditCursor.php": "275d6e40ea890b0761fdf8064fbb443838ec5f08956eb7d9ab43d8290e5a9144",
+    "sif/src/Service/FiscalAuditChainVerifier.php": "f26fcae9d4dd63678ba0db10d55b380c8b0fcb604582a565b01cfcc0169e8c5d",
+    "sif/src/Service/FiscalAuditEvidenceProjector.php": "5448c885a1111ecb9834b9de30570f365e8a45eb7ddf356182b6dc1d35e0f0b1",
+    "sif/src/Service/FiscalAuditSignedRequest.php": "4dafc5e1dd1346e903a9da3eb0c89c0ad7bff4a4229399e34801a8488de9526d",
+    "sif/src/Repository/FiscalAuditGrantRepository.php": "24022a57967562dcd8406a5ee0e5280893c47f4d51128f05c10eaa66e2b9c6f1",
+    "sif/src/Service/FiscalAuditGrantService.php": "da4748d1928200c9bd3822f719f5298ff025c83acdb99d7b6391a4c16099a141",
+    "sif/src/Service/FiscalAuditGrantQueryHandler.php": "3cfc5449a038cbb24c37a5519df57a29b270670f7e35bebda0a72f43be171685",
+    "sif/public/api/fiscal-audit-grants/command.php": "d5aece0de0cbc203c65566e4455496437eccb8a1ea222e877938e1970d43c999",
+    "sif/database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql": "d99d7a4057331a555a8471dcbcc6c0254c343ad7d2ac223572934c68c8ea91de",
+    "sif/tests/run-uc035-projector-no-db.php": "d3faf019f248da0a97a83b7cbf8cb3f4a230147e21eb813f4709a61c8d0eaec2",
+    "sif/tests/run-uc035-read-service-sqlite.php": "998ae7ad4a2c28140176b1a376b469bbea8485da0806d29f38949823a6fde1c2",
+    "sif/tests/run-uc035-input-cursor-no-db.php": "ad710afb8bb770f084e8697a6161fa24f07fe8140aec1260b4ec3054a110985a",
+    "sif/tests/run-uc035-chain-evidence-sqlite.php": "3850afc5d46eba3fa8107d0c2c0c52f8682c6969061eeeae94d8a830260d06a4",
+    "sif/tests/run-uc035-workspace-sqlite.php": "f0567efce29bfab8f38dee76d833f7d3d1dca5269416e1cd1039b6d7a27c4c04",
+    "sif/tests/run-uc035-grant-lifecycle-sqlite.php": "53ddfb4a3b0e3e68a0ae4cf187ae7bda293915acdacbc699076f2f8ce0fcdc8a",
+    "sif/tests/run-uc035-grant-consumer-sqlite.php": "0d207e5179b7e670a17f11dbaa0f99593d62750424dd3adbf7c49454ddb9fc25",
+    "sif/tests/run-uc035-grant-handler-sqlite.php": "301073d827ca909234c448969e88458fe025459f3edf783f363b88eb6623759b"
+  },
+  "sources_after": {
+    "sif/public/api/fiscal-records/query.php": "3c836d5900c3004132670d3ba4975932080a9756471bbbbb1ce83ea4b7e9e828",
+    "sif/src/Repository/FiscalAuditReadRepository.php": "a02e598d9480f3db38789df00ed51c138d62477c6ddb769f0cde06a2be2a92c0",
+    "sif/src/Repository/FiscalAuditWorkspaceRepository.php": "89e27b0d9b07ba46b3aa6727562bee79c954ca3f6fc0c70a0a97e8e87b1f6268",
+    "sif/src/Service/FiscalAuditReadService.php": "c18ff069e0006435ddb97b56312dfa4fb2bfd4f1b91308732bb44008a08d2f67",
+    "sif/src/Service/FiscalAuditReadProjector.php": "8e79a336928b71bf07e2697d0189f5c1401729150cd9a5912b4df73db0688314",
+    "sif/src/Service/FiscalAuditQueryHandler.php": "08691e52866ae27ca5d3a1ab823ca46c53904067f3b6be359358f7f63fe63002",
+    "sif/src/Service/FiscalAuditWorkspaceService.php": "617085b5bde299f2eac608d91ccfdc0d1b9973ae9275f0de3b97ff361b8e8326",
+    "sif/src/Service/FiscalAuditScope.php": "8baf0b226a06c3d7e1fd57285d69a739a058ae7b55c897113c3464f9d01e5e3d",
+    "sif/src/Service/FiscalAuditInput.php": "aa27afee98aefd57b653d967b88707014997caf445fad81c41a0bb0e9c3e8fba",
+    "sif/src/Service/FiscalAuditCursor.php": "275d6e40ea890b0761fdf8064fbb443838ec5f08956eb7d9ab43d8290e5a9144",
+    "sif/src/Service/FiscalAuditChainVerifier.php": "f26fcae9d4dd63678ba0db10d55b380c8b0fcb604582a565b01cfcc0169e8c5d",
+    "sif/src/Service/FiscalAuditEvidenceProjector.php": "5448c885a1111ecb9834b9de30570f365e8a45eb7ddf356182b6dc1d35e0f0b1",
+    "sif/src/Service/FiscalAuditSignedRequest.php": "4dafc5e1dd1346e903a9da3eb0c89c0ad7bff4a4229399e34801a8488de9526d",
+    "sif/src/Repository/FiscalAuditGrantRepository.php": "24022a57967562dcd8406a5ee0e5280893c47f4d51128f05c10eaa66e2b9c6f1",
+    "sif/src/Service/FiscalAuditGrantService.php": "da4748d1928200c9bd3822f719f5298ff025c83acdb99d7b6391a4c16099a141",
+    "sif/src/Service/FiscalAuditGrantQueryHandler.php": "3cfc5449a038cbb24c37a5519df57a29b270670f7e35bebda0a72f43be171685",
+    "sif/public/api/fiscal-audit-grants/command.php": "d5aece0de0cbc203c65566e4455496437eccb8a1ea222e877938e1970d43c999",
+    "sif/database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql": "d99d7a4057331a555a8471dcbcc6c0254c343ad7d2ac223572934c68c8ea91de",
+    "sif/tests/run-uc035-projector-no-db.php": "d3faf019f248da0a97a83b7cbf8cb3f4a230147e21eb813f4709a61c8d0eaec2",
+    "sif/tests/run-uc035-read-service-sqlite.php": "998ae7ad4a2c28140176b1a376b469bbea8485da0806d29f38949823a6fde1c2",
+    "sif/tests/run-uc035-input-cursor-no-db.php": "ad710afb8bb770f084e8697a6161fa24f07fe8140aec1260b4ec3054a110985a",
+    "sif/tests/run-uc035-chain-evidence-sqlite.php": "3850afc5d46eba3fa8107d0c2c0c52f8682c6969061eeeae94d8a830260d06a4",
+    "sif/tests/run-uc035-workspace-sqlite.php": "f0567efce29bfab8f38dee76d833f7d3d1dca5269416e1cd1039b6d7a27c4c04",
+    "sif/tests/run-uc035-grant-lifecycle-sqlite.php": "53ddfb4a3b0e3e68a0ae4cf187ae7bda293915acdacbc699076f2f8ce0fcdc8a",
+    "sif/tests/run-uc035-grant-consumer-sqlite.php": "0d207e5179b7e670a17f11dbaa0f99593d62750424dd3adbf7c49454ddb9fc25",
+    "sif/tests/run-uc035-grant-handler-sqlite.php": "301073d827ca909234c448969e88458fe025459f3edf783f363b88eb6623759b"
+  },
+  "stable": true,
+  "application_ddl_executed": false
+}

@@ -1,0 +1,221 @@
+{
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1394,
+  "head_sha": "2ddf7ab26c63afb4aa40acf8cd78e402d87cb25a",
+  "base_sha": "d459ac45a1407994ea21a64aa3b97f054659518d",
+  "observed_at": "2026-10-28T02:29:05.735Z",
+  "mode": "Read-only GitHub connector queries; no workflow rerun, code/workflow modification or local functional execution",
+  "check_runs_snapshot": {
+    "url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/commits/2ddf7ab26c63afb4aa40acf8cd78e402d87cb25a/check-runs?per_page=100&filter=latest",
+    "filter": "latest",
+    "total_count": 61,
+    "returned": 61,
+    "status_counts": {
+      "completed": 61
+    },
+    "conclusion_counts": {
+      "failure": 61
+    },
+    "all_returned_head_shas_match": true
+  },
+  "selected_checks": [
+    {
+      "requested_label": "SIF checks",
+      "name": "php-and-sif-tests",
+      "job_id": 122594771176,
+      "run_id": 40621012738,
+      "check_run_id": 122594771176,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012738/job/122594771176",
+      "head_sha": "2ddf7ab26c63afb4aa40acf8cd78e402d87cb25a",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-10-28T02:27:12Z",
+      "completed_at": "2026-10-28T02:27:14Z",
+      "duration_seconds": 2,
+      "steps": [],
+      "steps_retrieval_error": false,
+      "job_listing": [
+        {
+          "id": 122594771176,
+          "name": "php-and-sif-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40621012738,
+          "logs_url": null,
+          "steps": null
+        }
+      ],
+      "log_available": false,
+      "log_retrieval_error": "GitHub API error 404: ﻿<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:f81a01db-f01e-001b-0a83-66e573000000\nTime:2026-10-28T02:27:55.7605627Z</Message></Error>",
+      "check_output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122594771176/annotations"
+      },
+      "annotations": {
+        "reported_count": 2,
+        "retrieved": false,
+        "endpoint": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122594771176/annotations?per_page=100",
+        "unavailable_reason": "Connector endpoint allowlist rejects this check-annotations URL; not an annotation payload",
+        "retrieval_error": "HTTPError: 400: GitHub Fetch URL is not an allowed public GitHub repository or search endpoint. (Response: None)"
+      },
+      "cause": {
+        "status": "UNDETERMINED",
+        "attribution": null,
+        "evidence": "No returned job steps; job logs 404 BlobNotFound; check output title/summary/text null; two reported annotations not readable through this connector."
+      }
+    },
+    {
+      "requested_label": "uc009-intranet",
+      "name": "uc009-intranet",
+      "job_id": 122594771672,
+      "run_id": 40621012826,
+      "check_run_id": 122594771672,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012826/job/122594771672",
+      "head_sha": "2ddf7ab26c63afb4aa40acf8cd78e402d87cb25a",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-10-28T02:27:12Z",
+      "completed_at": "2026-10-28T02:27:14Z",
+      "duration_seconds": 2,
+      "steps": [],
+      "steps_retrieval_error": false,
+      "job_listing": [
+        {
+          "id": 122594771672,
+          "name": "uc009-intranet",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40621012826,
+          "logs_url": null,
+          "steps": null
+        }
+      ],
+      "log_available": false,
+      "log_retrieval_error": "GitHub API error 404: ﻿<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:df4369a4-201e-0027-2583-6637c6000000\nTime:2026-10-28T02:27:55.4036558Z</Message></Error>",
+      "check_output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122594771672/annotations"
+      },
+      "annotations": {
+        "reported_count": 2,
+        "retrieved": false,
+        "endpoint": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122594771672/annotations?per_page=100",
+        "unavailable_reason": "Connector endpoint allowlist rejects this check-annotations URL; not an annotation payload",
+        "retrieval_error": "HTTPError: 400: GitHub Fetch URL is not an allowed public GitHub repository or search endpoint. (Response: None)"
+      },
+      "cause": {
+        "status": "UNDETERMINED",
+        "attribution": null,
+        "evidence": "No returned job steps; job logs 404 BlobNotFound; check output title/summary/text null; two reported annotations not readable through this connector."
+      }
+    },
+    {
+      "requested_label": "pay-domain",
+      "name": "pay-domain",
+      "job_id": 122594772441,
+      "run_id": 40621012920,
+      "check_run_id": 122594772441,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621012920/job/122594772441",
+      "head_sha": "2ddf7ab26c63afb4aa40acf8cd78e402d87cb25a",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-10-28T02:27:12Z",
+      "completed_at": "2026-10-28T02:27:21Z",
+      "duration_seconds": 9,
+      "steps": [],
+      "steps_retrieval_error": false,
+      "job_listing": [
+        {
+          "id": 122594772441,
+          "name": "pay-domain",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40621012920,
+          "logs_url": null,
+          "steps": null
+        }
+      ],
+      "log_available": false,
+      "log_retrieval_error": "GitHub API error 404: ﻿<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:ce5b347b-101e-0017-3883-66318f000000\nTime:2026-10-28T02:27:55.3843390Z</Message></Error>",
+      "check_output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122594772441/annotations"
+      },
+      "annotations": {
+        "reported_count": 2,
+        "retrieved": false,
+        "endpoint": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122594772441/annotations?per_page=100",
+        "unavailable_reason": "Connector endpoint allowlist rejects this check-annotations URL; not an annotation payload",
+        "retrieval_error": "HTTPError: 400: GitHub Fetch URL is not an allowed public GitHub repository or search endpoint. (Response: None)"
+      },
+      "cause": {
+        "status": "UNDETERMINED",
+        "attribution": null,
+        "evidence": "No returned job steps; job logs 404 BlobNotFound; check output title/summary/text null; two reported annotations not readable through this connector."
+      }
+    },
+    {
+      "requested_label": "isolated-php-checks",
+      "name": "isolated-php-checks",
+      "job_id": 122594784170,
+      "run_id": 40621016681,
+      "check_run_id": 122594784170,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40621016681/job/122594784170",
+      "head_sha": "2ddf7ab26c63afb4aa40acf8cd78e402d87cb25a",
+      "status": "completed",
+      "conclusion": "failure",
+      "started_at": "2026-10-28T02:27:14Z",
+      "completed_at": "2026-10-28T02:27:18Z",
+      "duration_seconds": 4,
+      "steps": [],
+      "steps_retrieval_error": false,
+      "job_listing": [
+        {
+          "id": 122594784170,
+          "name": "isolated-php-checks",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40621016681,
+          "logs_url": null,
+          "steps": null
+        }
+      ],
+      "log_available": false,
+      "log_retrieval_error": "GitHub API error 404: ﻿<?xml version=\"1.0\" encoding=\"utf-8\"?><Error><Code>BlobNotFound</Code><Message>The specified blob does not exist.\nRequestId:9473727a-601e-0044-5683-66aa3d000000\nTime:2026-10-28T02:27:55.6758950Z</Message></Error>",
+      "check_output": {
+        "title": null,
+        "summary": null,
+        "text": null,
+        "annotations_count": 2,
+        "annotations_url": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122594784170/annotations"
+      },
+      "annotations": {
+        "reported_count": 2,
+        "retrieved": false,
+        "endpoint": "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/check-runs/122594784170/annotations?per_page=100",
+        "unavailable_reason": "Connector endpoint allowlist rejects this check-annotations URL; not an annotation payload",
+        "retrieval_error": "HTTPError: 400: GitHub Fetch URL is not an allowed public GitHub repository or search endpoint. (Response: None)"
+      },
+      "cause": {
+        "status": "UNDETERMINED",
+        "attribution": null,
+        "evidence": "No returned job steps; job logs 404 BlobNotFound; check output title/summary/text null; two reported annotations not readable through this connector."
+      }
+    }
+  ],
+  "conclusion": "61/61 returned latest check-runs are completed/failure. The four investigated jobs have no returned steps and unavailable logs. No code or infrastructure cause is established from the accessible evidence.",
+  "limits": [
+    "These observations refer only to the published v3 SHA and the four job IDs listed here; no prior v1 missing-log observation is reused.",
+    "Two annotations are reported for each selected check, but their content is unavailable because the connector disallows that endpoint.",
+    "No claim that local PASS results substitute for GitHub CI success; no reexecution was requested or performed."
+  ]
+}

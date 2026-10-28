@@ -3477,3 +3477,53 @@ candidata i integració pendent del tall UC-053/08-09. Les proves anteriors
 483 PASS i sintaxi32/32 mantenen els seus SHA; cap execució nova en el merge.
 CI del merge: 9 checks FAIL sense passos ni runner. Entorn ajornat; sense
 desplegament, FTP, DDL, flags, secrets o operacions reals.
+
+## 2026-10-28 · EXEC-UC035-AUDITORIA-2026-10-28-01 · Consulta de registre, cadena i estat AEAT
+
+Encàrrec exprés de la responsable en un nou xat d'auditoria i consolidació, sense
+pressuposar revisions anteriors. [Abast, autorització i límits](EXEC-UC035-AUDITORIA-2026-10-28-01.md).
+Main revisat `ebc252d5fbe687741405b14262c1feddb821b272`: integracions #1297/#1340
+distingides de branques històriques obertes. Candidata additiva de lectura per UUID,
+història immutable, predecessor global, estat AEAT individual i auditoria confirmada;
+subvista Intranet inactiva que reutilitza sessió/menú/rols/HMAC. No hi ha criteri
+fiscal nou, grants o activació. [Dossier, procedència, proves i dependències](../../documentacio/04-casos-us/UC-035/README.md).
+
+Dos defectes de respostes tardanes del JS compartit es documenten amb sonda FAIL,
+sense implementació competidora. Manifest PAY i descoberta queden vinculats als
+fronts propietaris. Notes SUPERADA PARCIALMENT PER a les fonts històriques UC035,
+sense promoció íntegra ni supressió dels objectius pendents. Proves locals separades
+de MySQL/CI/hosting; es conserva l'ajornament d'entorn de 26/10. Cap merge,
+desplegament, FTP, migració de BD, flag o notificació operativa autoritzats.
+
+## 2026-10-28 · EXEC-UC035-DESENVOLUPAMENT-2026-10-28-02 · Completar el recorregut intern
+
+Encàrrec exprés de la responsable: «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET».
+[Autorització, límits, alternatives i procedència](EXEC-UC035-DESENVOLUPAMENT-2026-10-28-02.md).
+SUPERADA PARCIALMENT la limitació del primer lot UC035 quant a cerca, detall, paginació,
+verificació global, exportació auditada de consulta, manifest PAY i descoberta autoritzada.
+Es manté la mateixa PR #1394, sobre main `ebc252d5fbe687741405b14262c1feddb821b272`, sense merge.
+
+Desenvolupament complet del **recorregut intern UC035 v2**, segons [dossier i proves fixades](../../documentacio/04-casos-us/UC-035/README.md),
+separat de main, CI, entorn i desplegament. L'allowlist interna explícita reutilitza el resolver canònic;
+no es concedeixen permisos ni es converteix el grant PDF UC080 en consulta fiscal.
+L'auditor temporal/restringit continua bloquejat per **codi UC045/059 absent**, no per una simple prova d'entorn;
+exportació per període/custòdia/paquet complet són UC037/084. Sense nova aprovació fiscal ni autorització
+de desplegament, FTP, DDL de hosting, flags, grants, AEAT o SMTP. Entorn expressament ajornat preservat.
+
+## 2026-10-28 · EXEC-UC035-DESENVOLUPAMENT-2026-10-28-03 · Compleció amb auditor temporal
+
+Continua el mateix encàrrec exprés de completar UC035 i les dependències del recorregut.
+[Concreció tècnica, procedència i límits](EXEC-UC035-DESENVOLUPAMENT-2026-10-28-03.md).
+**SUPERADA PARCIALMENT PER aquesta continuació** la limitació interna d'EXEC-02: DISSENY
+acredita absència de codi UC045/059, però no s'ha localitzat prohibició ni front propietari
+que impedeixi implementar-la. Concessió de factures exactes, compte Intranet verificat,
+secret independent hash-only, dates UTC, exportació separada, revocació versionada i historial
+real queden desenvolupats dins d'UC035; no es creen comptes/rols ni drets PDF/paquet d'altres UC.
+
+Main revalidat `d459ac45a1407994ea21a64aa3b97f054659518d`; es preserven UC128/UC031/UC007/UC053,
+registre de decisions, manifest i productors canònics. El darrer delta respecte de
+`94a80d08f6ea42491c2eeb2452df22e2c1f03a6f` és exclusivament documental. [Dossier de compleció i proves](../../documentacio/04-casos-us/UC-035/07-acces-auditor-i-complecio-2026-10-28.md).
+La candidata completa no acredita certificació canònica **DESENVOLUPAMENT COMPLET**:
+DEC-GOV-UC-DEV-2026-10-16-01 exigeix integració a main, i el merge continua expressament
+no autoritzat. DDL només versionada, flags OFF; cap desplegament, FTP, concessió real,
+activació, AEAT o SMTP. Es conserva l'ajornament exprés de l'entorn.

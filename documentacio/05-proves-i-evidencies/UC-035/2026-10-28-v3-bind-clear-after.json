@@ -1,0 +1,30 @@
+{
+  "scope": "Actual PHP session/bridge on loopback with two worker processes; identity and PAY are doubles",
+  "sequence": [
+    "old bind waits before session_start",
+    "clear completes",
+    "old bind resumes",
+    "inspect session"
+  ],
+  "source_blobs": {
+    "SifFiscalAuditRuntimeGate.php": "debf4b842dd32c008f33a720f57285e3ec084c55",
+    "SifFiscalAuditAccess.php": "0814cfb2441274770bebb45c8899901bfdb1d87a",
+    "SifFiscalAuditGrantSession.php": "b81d1774bb568465a31dcefb58d590a664f8952c",
+    "SifAuthenticatedActor.php": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+    "IntranetMutationCsrf.php": "6eba1e1ae2e6ae0bdea1494b77a8b69b0a7fb76c",
+    "ajax/sif/sifFiscalAudit.php": "2429eda094df5e951b811f1334efdc2910e6b73e"
+  },
+  "clear_status": 200,
+  "late_bind_status": 409,
+  "session_selected_after_clear": false,
+  "checks": {
+    "clear_confirmed": true,
+    "clear_rotates_selection_revision": true,
+    "delayed_old_bind_rejected": true,
+    "late_bind_does_not_restore_session": true,
+    "current_revision_returned_without_secret": true
+  },
+  "passed": 5,
+  "failed": 0,
+  "result": "PASS"
+}

@@ -1,0 +1,530 @@
+{
+  "schema_version": 1,
+  "uc": "UC-035",
+  "increment": "v2 internal reader",
+  "observation_utc": "2026-10-28T01:37:06Z",
+  "reviewed_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "subsequently_observed_main_ref": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "parent_sha": "03deeb92c473021d39c308dbf15e8e8676f65928",
+  "code_commit": "9fd69e3260cf097bd7bc4fd3d909aff67f48db13",
+  "code_tree": "48ace158a7840c570907d3b70c0856aee8c24ef9",
+  "pull_request": 1394,
+  "branch": "audit/uc035-consulta-fiscal-20261028",
+  "ref_readback_confirmed": true,
+  "remote_delta": {
+    "files": 70,
+    "removed": 0,
+    "by_status": {
+      "modified": 25,
+      "added": 45
+    },
+    "blob_verification": [
+      {
+        "path": "00-control/01-governanca/EXEC-UC035-AUDITORIA-2026-10-28-01.md",
+        "expected": "9242efc1860c4a2978ef77b9a16f2fba6c844c4c",
+        "actual": "9242efc1860c4a2978ef77b9a16f2fba6c844c4c",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "00-control/01-governanca/EXEC-UC035-DESENVOLUPAMENT-2026-10-28-02.md",
+        "expected": "3aae4723405c80b3f78b288318d8761b68c9fe4e",
+        "actual": "3aae4723405c80b3f78b288318d8761b68c9fe4e",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "00-control/01-governanca/registre-decisions.md",
+        "expected": "c878eedc0b8e1cd6314f5a1b0c0897034da79347",
+        "actual": "c878eedc0b8e1cd6314f5a1b0c0897034da79347",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-035.md",
+        "expected": "cbb452b1fe8264241a483d1ef0f16c519a92843e",
+        "actual": "cbb452b1fe8264241a483d1ef0f16c519a92843e",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio-pendent-validacio/07-uml-integrat/uc-035-consultar-registre-cadena-estat-aeat.md",
+        "expected": "05fed8d3ff4f3fc5bbc11459e97d415b3ef4f5ae",
+        "actual": "05fed8d3ff4f3fc5bbc11459e97d415b3ef4f5ae",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/00-contracte-v1-historic-2026-10-28.md",
+        "expected": "d78679f2b6f7f8e9ad2523418be8e20bbe8023c5",
+        "actual": "d78679f2b6f7f8e9ad2523418be8e20bbe8023c5",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/01-auditoria-consolidacio-2026-10-28.md",
+        "expected": "dcc7070605836d69166bfa7be250130a227a7035",
+        "actual": "dcc7070605836d69166bfa7be250130a227a7035",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/02-proves-configuracio-2026-10-28.md",
+        "expected": "603ce403d29a7d6bb86f3df79e8d7d2d9af69fd4",
+        "actual": "603ce403d29a7d6bb86f3df79e8d7d2d9af69fd4",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/03-publicacio-i-ci-2026-10-28.md",
+        "expected": "ab242c53318a8d9a2083d22ec09f6ff20e8b7bc6",
+        "actual": "ab242c53318a8d9a2083d22ec09f6ff20e8b7bc6",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/04-desenvolupament-canal-intern-2026-10-28.md",
+        "expected": "e99bcddf07ecd2c583e0540603baef3a4740bf9e",
+        "actual": "e99bcddf07ecd2c583e0540603baef3a4740bf9e",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/05-publicacio-desenvolupament-2026-10-28.md",
+        "expected": "65d836c3578bc1fbfcddccb9179ab57299ac87a6",
+        "actual": "65d836c3578bc1fbfcddccb9179ab57299ac87a6",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/06-proves-desenvolupament-2026-10-28.md",
+        "expected": "89f266002579377fcefb38f561d411bd59bb1124",
+        "actual": "89f266002579377fcefb38f561d411bd59bb1124",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/04-casos-us/UC-035/README.md",
+        "expected": "357ac33ca88d00af10b977fb79f04d4808b63078",
+        "actual": "357ac33ca88d00af10b977fb79f04d4808b63078",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-chain-evidence.log",
+        "expected": "2f4289418bdfeabb20c3e07809961088d36d8ec8",
+        "actual": "2f4289418bdfeabb20c3e07809961088d36d8ec8",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-consolidacio.json",
+        "expected": "76a5eac593c988e221eea7326890a836caf1930d",
+        "actual": "76a5eac593c988e221eea7326890a836caf1930d",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-first-workspace-failures.json",
+        "expected": "778b5e9dc500b8bc2e3948f9ad3c562f65ac5437",
+        "actual": "778b5e9dc500b8bc2e3948f9ad3c562f65ac5437",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-first-workspace-failures.log",
+        "expected": "1c7d7cf1a25878dacb8fb90048e5fd83dbd644ef",
+        "actual": "1c7d7cf1a25878dacb8fb90048e5fd83dbd644ef",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-grant-dependencies.json",
+        "expected": "686354f8aec510c94799c5df659aa3153a912674",
+        "actual": "686354f8aec510c94799c5df659aa3153a912674",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-input-cursor.log",
+        "expected": "ac46d20d6d01f081c5f8c945fe682cafc82896eb",
+        "actual": "ac46d20d6d01f081c5f8c945fe682cafc82896eb",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-client.log",
+        "expected": "82295372d2f5e2740cd6b1cef7b4d853a7ea8b50",
+        "actual": "82295372d2f5e2740cd6b1cef7b4d853a7ea8b50",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-gate.log",
+        "expected": "c7ccb5b8e7871cc6a2684572b3d0942ed8ca3661",
+        "actual": "c7ccb5b8e7871cc6a2684572b3d0942ed8ca3661",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-http.log",
+        "expected": "42321b3a9ec8f351433e5d2d046a8a223c50257b",
+        "actual": "42321b3a9ec8f351433e5d2d046a8a223c50257b",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-legacy_ui.log",
+        "expected": "733961d8eef516194dd2fe30e26919b96a80d01a",
+        "actual": "733961d8eef516194dd2fe30e26919b96a80d01a",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-request.log",
+        "expected": "b56529a688f5fd19911661290e27f828ff4a5efb",
+        "actual": "b56529a688f5fd19911661290e27f828ff4a5efb",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-intranet-workspace.log",
+        "expected": "cadb2bc57823442fe49413a82b284bc9c52ea68a",
+        "actual": "cadb2bc57823442fe49413a82b284bc9c52ea68a",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-nonpositive-precheck.json",
+        "expected": "8cbf8ff7a74d31fe32b0e858d60310a4e1b225c0",
+        "actual": "8cbf8ff7a74d31fe32b0e858d60310a4e1b225c0",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-package.log",
+        "expected": "83751a366fe17912168bd68f64a1f1b31242c975",
+        "actual": "83751a366fe17912168bd68f64a1f1b31242c975",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-pay-http.log",
+        "expected": "7a2bd858bb1390bc3db9ac85ad3b62e198a58c8c",
+        "actual": "7a2bd858bb1390bc3db9ac85ad3b62e198a58c8c",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-projector.log",
+        "expected": "8e8e87d1d0872cfa3270ead50d9b56004152ada4",
+        "actual": "8e8e87d1d0872cfa3270ead50d9b56004152ada4",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-resultats.json",
+        "expected": "9ca0972018864a38c6f97fa1c8c5263ed1f0ba1b",
+        "actual": "9ca0972018864a38c6f97fa1c8c5263ed1f0ba1b",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-service.log",
+        "expected": "a890d64ac46b4ada06bb40c54777004c821ec440",
+        "actual": "a890d64ac46b4ada06bb40c54777004c821ec440",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-execution.json",
+        "expected": "7faa84980982c7c4ac6f1b809cf2f963b609fa9b",
+        "actual": "7faa84980982c7c4ac6f1b809cf2f963b609fa9b",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-fixtures-evidence.json",
+        "expected": "4a5fcd266265194229700fd3774ac7e30bbdf85b",
+        "actual": "4a5fcd266265194229700fd3774ac7e30bbdf85b",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-fixtures.json",
+        "expected": "e3bf2c12777cf66b2d041d79b450b7b6bcafcddc",
+        "actual": "e3bf2c12777cf66b2d041d79b450b7b6bcafcddc",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-ui-sources.json",
+        "expected": "09aef8c576b0befe219a56864b5ab8fa4ba48b50",
+        "actual": "09aef8c576b0befe219a56864b5ab8fa4ba48b50",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-workspace-execution.json",
+        "expected": "e5d9c08fb4c2a6b7bfb760e70a225c801a82f950",
+        "actual": "e5d9c08fb4c2a6b7bfb760e70a225c801a82f950",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "documentacio/05-proves-i-evidencies/UC-035/2026-10-28-v2-workspace.log",
+        "expected": "a6c69e89740d85c2771c84b93f8548f24a018299",
+        "actual": "a6c69e89740d85c2771c84b93f8548f24a018299",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/SifFiscalAuditClient.php",
+        "expected": "0fd1a9c9ef091b0e6b1115463b00508e536ff3f8",
+        "actual": "0fd1a9c9ef091b0e6b1115463b00508e536ff3f8",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/SifFiscalAuditNavigation.php",
+        "expected": "c8475ed4a843701816b14e1a1017ac47f47b927a",
+        "actual": "c8475ed4a843701816b14e1a1017ac47f47b927a",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/SifFiscalAuditRuntimeGate.php",
+        "expected": "b20948324e7a2755eb87c438a6ee0fa2d1531566",
+        "actual": "b20948324e7a2755eb87c438a6ee0fa2d1531566",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/ajax/sif/sifFiscalAudit.php",
+        "expected": "51bb11c26ad88bcf1e9fd035905e925418f25abe",
+        "actual": "51bb11c26ad88bcf1e9fd035905e925418f25abe",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/config/uc035-fiscal-audit.env.example",
+        "expected": "abdd931f985d6ff254d8219a26063fcab6dd0055",
+        "actual": "abdd931f985d6ff254d8219a26063fcab6dd0055",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/css/sif-registre-fiscal.css",
+        "expected": "7afb9c351e1664d1816542d15a9b4cd8d0ff43ed",
+        "actual": "7afb9c351e1664d1816542d15a9b4cd8d0ff43ed",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/js/sif-fiscal-workspace.js",
+        "expected": "bc058674ca78efcdf173114f28534822742eb2ab",
+        "actual": "bc058674ca78efcdf173114f28534822742eb2ab",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/js/sif-registre-fiscal.js",
+        "expected": "7d938047573a40ead5b7bad663e6fe37bbc6a701",
+        "actual": "7d938047573a40ead5b7bad663e6fe37bbc6a701",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/sif-registre-fiscal.php",
+        "expected": "ee36d23c2a9923b60da4a206b16f43ac87eeac80",
+        "actual": "ee36d23c2a9923b60da4a206b16f43ac87eeac80",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/sif-registres-aeat.php",
+        "expected": "8addbb49eeef78315dc2e26791b199e9957f19cc",
+        "actual": "8addbb49eeef78315dc2e26791b199e9957f19cc",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+        "expected": "a48b55386725ffb74731b364971cc87ac307950a",
+        "actual": "a48b55386725ffb74731b364971cc87ac307950a",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+        "expected": "54083dc631cbeebfc9098981dad2665c8cec1d79",
+        "actual": "54083dc631cbeebfc9098981dad2665c8cec1d79",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-request-contract-no-db.php",
+        "expected": "ca5c4f58178586a49f373898959cbde1edf5af78",
+        "actual": "ca5c4f58178586a49f373898959cbde1edf5af78",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/run-uc035-workspace-contract-no-db.cjs",
+        "expected": "4eb31d573c421e622b5e4bcf9df45cde99a436a5",
+        "actual": "4eb31d573c421e622b5e4bcf9df45cde99a436a5",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "intranet/tests/test_uc035_channel_http.py",
+        "expected": "1cfc648dd7988939978bfc89df5271a1cdd9043a",
+        "actual": "1cfc648dd7988939978bfc89df5271a1cdd9043a",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/config/pay-domain-deployment.json",
+        "expected": "005f8b9466e3a6a822167d591b7d5e0b3d013852",
+        "actual": "005f8b9466e3a6a822167d591b7d5e0b3d013852",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/config/uc035-fiscal-audit-manifest-delta.json",
+        "expected": "3c76583143b308ee681b1ab4b289a76362e7ebd9",
+        "actual": "3c76583143b308ee681b1ab4b289a76362e7ebd9",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/src/Repository/FiscalAuditWorkspaceRepository.php",
+        "expected": "eefb81a2380859dbbeb6d2baa901aaae2544dd45",
+        "actual": "eefb81a2380859dbbeb6d2baa901aaae2544dd45",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditChainVerifier.php",
+        "expected": "cdf41afe2f922ca670808d740f6f5188674b31e6",
+        "actual": "cdf41afe2f922ca670808d740f6f5188674b31e6",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditCursor.php",
+        "expected": "e43fe9b1a7613b387e0b5f4507e89ee2d7e2e05e",
+        "actual": "e43fe9b1a7613b387e0b5f4507e89ee2d7e2e05e",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditEvidenceProjector.php",
+        "expected": "5d22a3da58807008a83db33b2f81d5db44224561",
+        "actual": "5d22a3da58807008a83db33b2f81d5db44224561",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditInput.php",
+        "expected": "8aced1e76fdefede09933efc1b2028c8aecd4fc3",
+        "actual": "8aced1e76fdefede09933efc1b2028c8aecd4fc3",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+        "expected": "fb8c6f8284a8179385daa96c4dbd12db66cfe693",
+        "actual": "fb8c6f8284a8179385daa96c4dbd12db66cfe693",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditReadService.php",
+        "expected": "c6fc5212aba04f58b6a5ff3caa76b7fcdc956632",
+        "actual": "c6fc5212aba04f58b6a5ff3caa76b7fcdc956632",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditScope.php",
+        "expected": "5ba51f1533a3c7417a2fd25ca27b932854f98540",
+        "actual": "5ba51f1533a3c7417a2fd25ca27b932854f98540",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/src/Service/FiscalAuditWorkspaceService.php",
+        "expected": "60ada69e077d471ae563ffb9e2a5d5b2482d41da",
+        "actual": "60ada69e077d471ae563ffb9e2a5d5b2482d41da",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/tests/check-uc035-package.py",
+        "expected": "653af4273d7611e21d4592802d4e6354e7c4065c",
+        "actual": "653af4273d7611e21d4592802d4e6354e7c4065c",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/tests/export-uc035-workspace-ui-fixtures.php",
+        "expected": "04fcb0e5661abee3275fa8652ed024b74b1caa19",
+        "actual": "04fcb0e5661abee3275fa8652ed024b74b1caa19",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-chain-evidence-sqlite.php",
+        "expected": "3b0516373d090994b3495bc1e8fe3c2ca58a89e5",
+        "actual": "3b0516373d090994b3495bc1e8fe3c2ca58a89e5",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-http-boundary-no-db.php",
+        "expected": "63cef8100b51cbc8e9daff6362ff8b52e84597d6",
+        "actual": "63cef8100b51cbc8e9daff6362ff8b52e84597d6",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-input-cursor-no-db.php",
+        "expected": "eebbcec38f37fd11f0734b4cb35c1484930e050a",
+        "actual": "eebbcec38f37fd11f0734b4cb35c1484930e050a",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-read-service-sqlite.php",
+        "expected": "f21fd06a37c74ed783f579eae76647bc1fbc5db4",
+        "actual": "f21fd06a37c74ed783f579eae76647bc1fbc5db4",
+        "isError": false,
+        "ok": true
+      },
+      {
+        "path": "sif/tests/run-uc035-workspace-sqlite.php",
+        "expected": "207991ee50f83636d22517512b54d00902e3f387",
+        "actual": "207991ee50f83636d22517512b54d00902e3f387",
+        "isError": false,
+        "ok": true
+      }
+    ]
+  },
+  "ci": {
+    "check_runs_total": 0,
+    "check_runs": [],
+    "pr_workflow_runs": [],
+    "commit_status": "pending",
+    "status_contexts": [],
+    "assessment": "NO EXECUTAT / no published execution observed; not PASS",
+    "historical_failures": "The 26 failures on v1 SHAs are preserved separately in 03-publicacio-i-ci; not attributed to this commit."
+  },
+  "states": {
+    "implemented_in_branch": true,
+    "integrated_to_main": false,
+    "deployed": false,
+    "application_ddl_executed": false,
+    "flags_activated": false
+  }
+}

@@ -1,0 +1,723 @@
+[
+    {
+        "contract_version": "uc035.v1",
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A2026\/000001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PENDING",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "records": [
+            {
+                "ID": "1",
+                "FISCAL_ORDER": "1",
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "996d2057cde42e46253d2c1c3d0ce61addfb5b99f00835fa222e427e41356508",
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "11",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": []
+            },
+            {
+                "ID": "3",
+                "FISCAL_ORDER": "3",
+                "TIPUS_REGISTRE": "ANULACIO",
+                "HASH_FACT": "42b75a5fdde9b8e59baace62351c18a6ff6ec8a5581c58acb28f1647d556ecf4",
+                "HASH_FACT_ANT": "e8f1724d2555abbce63ff31d5b35b0bcd09298c98f26a4017e73112516f291cd",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "13",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": [
+                    {
+                        "UUID_ATTEMPT": "33333333-3333-4333-8333-333333333333",
+                        "ATTEMPT_NO": "1",
+                        "ENVIRONMENT": "preproduction",
+                        "ENDPOINT_CODE": "AEAT_WORKER",
+                        "STATUS": "UNCERTAIN",
+                        "RESPONSE_CODE": null,
+                        "RESPONSE_CSV": null,
+                        "ERROR_CODE": null,
+                        "STARTED_AT": "2026-10-28 10:00:01",
+                        "FINISHED_AT": null
+                    }
+                ]
+            },
+            {
+                "ID": "4",
+                "FISCAL_ORDER": "4",
+                "TIPUS_REGISTRE": "SUBSANACIO",
+                "HASH_FACT": "cfae3c8649ac867d1ecf51c1a00713c0c941f78a64e3e2adcf6b25eb05d862fb",
+                "HASH_FACT_ANT": "42b75a5fdde9b8e59baace62351c18a6ff6ec8a5581c58acb28f1647d556ecf4",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "14",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": []
+            }
+        ],
+        "chain": {
+            "status": "PASS",
+            "scope": "INVOICE_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "cfae3c8649ac867d1ecf51c1a00713c0c941f78a64e3e2adcf6b25eb05d862fb"
+            },
+            "issues": []
+        },
+        "warnings": [],
+        "queried_at": "2026-10-28T12:00:00+01:00",
+        "audit_event_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    },
+    {
+        "contract_version": "uc035.v1",
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A2026\/000001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PENDING",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "records": [
+            {
+                "ID": "1",
+                "FISCAL_ORDER": "1",
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "b89fead6a575ec90511555ccc6ec41aa8453663e7fe813313a0029fb19ede5db",
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "11",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": []
+            },
+            {
+                "ID": "3",
+                "FISCAL_ORDER": "3",
+                "TIPUS_REGISTRE": "ANULACIO",
+                "HASH_FACT": "ea4e9cd55a01d7b332011a7e57921541444fc88451613b6762055303915e1bec",
+                "HASH_FACT_ANT": "9bd6f4b95e5637bcc2a6b3432ff8b6275923c0aea462d8b049a8675bfc004077",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "13",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": [
+                    {
+                        "UUID_ATTEMPT": "33333333-3333-4333-8333-333333333333",
+                        "ATTEMPT_NO": "1",
+                        "ENVIRONMENT": "preproduction",
+                        "ENDPOINT_CODE": "AEAT_WORKER",
+                        "STATUS": "UNCERTAIN",
+                        "RESPONSE_CODE": null,
+                        "RESPONSE_CSV": null,
+                        "ERROR_CODE": null,
+                        "STARTED_AT": "2026-10-28 10:00:01",
+                        "FINISHED_AT": null
+                    }
+                ]
+            },
+            {
+                "ID": "4",
+                "FISCAL_ORDER": "4",
+                "TIPUS_REGISTRE": "SUBSANACIO",
+                "HASH_FACT": "214c1e2e4a061c213bca685976b78428f8b613ef9de65a50a96cf7bf4761d99b",
+                "HASH_FACT_ANT": "ea4e9cd55a01d7b332011a7e57921541444fc88451613b6762055303915e1bec",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "NOT_AVAILABLE",
+                    "aeat_previous_link": "NOT_AVAILABLE",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "14",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": []
+            }
+        ],
+        "chain": {
+            "status": "PASS",
+            "scope": "INVOICE_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "214c1e2e4a061c213bca685976b78428f8b613ef9de65a50a96cf7bf4761d99b"
+            },
+            "issues": []
+        },
+        "warnings": [
+            "AEAT_HASH_NOT_AVAILABLE"
+        ],
+        "queried_at": "2026-10-28T12:00:00+01:00",
+        "audit_event_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    },
+    {
+        "contract_version": "uc035.v1",
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A2026\/000001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PENDING",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "records": [
+            {
+                "ID": null,
+                "FISCAL_ORDER": "1",
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "996d2057cde42e46253d2c1c3d0ce61addfb5b99f00835fa222e427e41356508",
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "FAIL",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": [
+                        "RECORD_ID_INVALID"
+                    ]
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "11",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": []
+            },
+            {
+                "ID": "3",
+                "FISCAL_ORDER": "3",
+                "TIPUS_REGISTRE": "ANULACIO",
+                "HASH_FACT": "42b75a5fdde9b8e59baace62351c18a6ff6ec8a5581c58acb28f1647d556ecf4",
+                "HASH_FACT_ANT": "e8f1724d2555abbce63ff31d5b35b0bcd09298c98f26a4017e73112516f291cd",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "13",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": [
+                    {
+                        "UUID_ATTEMPT": "33333333-3333-4333-8333-333333333333",
+                        "ATTEMPT_NO": "1",
+                        "ENVIRONMENT": "preproduction",
+                        "ENDPOINT_CODE": "AEAT_WORKER",
+                        "STATUS": "UNCERTAIN",
+                        "RESPONSE_CODE": null,
+                        "RESPONSE_CSV": null,
+                        "ERROR_CODE": null,
+                        "STARTED_AT": "2026-10-28 10:00:01",
+                        "FINISHED_AT": null
+                    }
+                ]
+            },
+            {
+                "ID": "4",
+                "FISCAL_ORDER": "4",
+                "TIPUS_REGISTRE": "SUBSANACIO",
+                "HASH_FACT": "cfae3c8649ac867d1ecf51c1a00713c0c941f78a64e3e2adcf6b25eb05d862fb",
+                "HASH_FACT_ANT": "42b75a5fdde9b8e59baace62351c18a6ff6ec8a5581c58acb28f1647d556ecf4",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "14",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": []
+            }
+        ],
+        "chain": {
+            "status": "FAIL",
+            "scope": "INVOICE_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "cfae3c8649ac867d1ecf51c1a00713c0c941f78a64e3e2adcf6b25eb05d862fb"
+            },
+            "issues": [
+                "INVOICE_RECORD_INTEGRITY_FAILED"
+            ]
+        },
+        "warnings": [],
+        "queried_at": "2026-10-28T12:00:00+01:00",
+        "audit_event_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    },
+    {
+        "contract_version": "uc035.v1",
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A2026\/000001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PENDING",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "records": [
+            {
+                "ID": "1",
+                "FISCAL_ORDER": "1",
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "996d2057cde42e46253d2c1c3d0ce61addfb5b99f00835fa222e427e41356508",
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "FAIL",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": [
+                        "DUPLICATE_RECORD_ID"
+                    ]
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "11",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": []
+            },
+            {
+                "ID": "1",
+                "FISCAL_ORDER": "3",
+                "TIPUS_REGISTRE": "ANULACIO",
+                "HASH_FACT": "42b75a5fdde9b8e59baace62351c18a6ff6ec8a5581c58acb28f1647d556ecf4",
+                "HASH_FACT_ANT": "e8f1724d2555abbce63ff31d5b35b0bcd09298c98f26a4017e73112516f291cd",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "FAIL",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": [
+                        "DUPLICATE_RECORD_ID"
+                    ]
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "13",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": []
+            },
+            {
+                "ID": "4",
+                "FISCAL_ORDER": "4",
+                "TIPUS_REGISTRE": "SUBSANACIO",
+                "HASH_FACT": "cfae3c8649ac867d1ecf51c1a00713c0c941f78a64e3e2adcf6b25eb05d862fb",
+                "HASH_FACT_ANT": "42b75a5fdde9b8e59baace62351c18a6ff6ec8a5581c58acb28f1647d556ecf4",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "14",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": []
+            }
+        ],
+        "chain": {
+            "status": "FAIL",
+            "scope": "INVOICE_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "cfae3c8649ac867d1ecf51c1a00713c0c941f78a64e3e2adcf6b25eb05d862fb"
+            },
+            "issues": [
+                "INVOICE_RECORD_INTEGRITY_FAILED"
+            ]
+        },
+        "warnings": [
+            "ATTEMPT_BINDING_INVALID"
+        ],
+        "queried_at": "2026-10-28T12:00:00+01:00",
+        "audit_event_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    },
+    {
+        "contract_version": "uc035.v1",
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A2026\/000001",
+            "ESTAT_FACTURA": "CANCELLED",
+            "ESTAT_COBRAMENT": "PENDING",
+            "ESTAT_AEAT": "PENDING"
+        },
+        "records": [
+            {
+                "ID": "3",
+                "FISCAL_ORDER": "3",
+                "TIPUS_REGISTRE": "ANULACIO",
+                "HASH_FACT": "42b75a5fdde9b8e59baace62351c18a6ff6ec8a5581c58acb28f1647d556ecf4",
+                "HASH_FACT_ANT": "e8f1724d2555abbce63ff31d5b35b0bcd09298c98f26a4017e73112516f291cd",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "13",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": [
+                    {
+                        "UUID_ATTEMPT": "33333333-3333-4333-8333-333333333333",
+                        "ATTEMPT_NO": "1",
+                        "ENVIRONMENT": "preproduction",
+                        "ENDPOINT_CODE": "AEAT_WORKER",
+                        "STATUS": "UNCERTAIN",
+                        "RESPONSE_CODE": null,
+                        "RESPONSE_CSV": null,
+                        "ERROR_CODE": null,
+                        "STARTED_AT": "2026-10-28 10:00:01",
+                        "FINISHED_AT": null
+                    }
+                ]
+            },
+            {
+                "ID": "4",
+                "FISCAL_ORDER": "4",
+                "TIPUS_REGISTRE": "SUBSANACIO",
+                "HASH_FACT": "cfae3c8649ac867d1ecf51c1a00713c0c941f78a64e3e2adcf6b25eb05d862fb",
+                "HASH_FACT_ANT": "42b75a5fdde9b8e59baace62351c18a6ff6ec8a5581c58acb28f1647d556ecf4",
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "PASS",
+                    "payload_hash": "PASS",
+                    "previous_link": "PASS",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "PASS",
+                    "issues": []
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [
+                    {
+                        "ID": "14",
+                        "STATUS": "PENDING",
+                        "ATTEMPTS": "0",
+                        "NEXT_RETRY_AT": null,
+                        "SENT_AT": null,
+                        "AEAT_ERROR_CODE": null
+                    }
+                ],
+                "attempts": []
+            },
+            {
+                "ID": "1",
+                "FISCAL_ORDER": null,
+                "TIPUS_REGISTRE": "ALTA",
+                "HASH_FACT": "996d2057cde42e46253d2c1c3d0ce61addfb5b99f00835fa222e427e41356508",
+                "HASH_FACT_ANT": null,
+                "ESTAT_AEAT": "PENDING",
+                "DATE_CREATED": "2026-10-28 10:00:00.000001",
+                "DATE_SENT": null,
+                "integrity": {
+                    "status": "FAIL",
+                    "payload_hash": "PASS",
+                    "previous_link": "FAIL",
+                    "aeat_hash": "PASS",
+                    "aeat_previous_link": "FAIL",
+                    "issues": [
+                        "FROZEN_RECORD_IDENTITY_INVALID",
+                        "GLOBAL_PREVIOUS_LINK_INVALID",
+                        "AEAT_PREVIOUS_LINK_INVALID"
+                    ]
+                },
+                "response": {
+                    "status": "ABSENT",
+                    "csv": null,
+                    "error_code": null
+                },
+                "queues": [],
+                "attempts": []
+            }
+        ],
+        "chain": {
+            "status": "FAIL",
+            "scope": "INVOICE_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": {
+                "LAST_FISCAL_ORDER": "4",
+                "LAST_HASH": "cfae3c8649ac867d1ecf51c1a00713c0c941f78a64e3e2adcf6b25eb05d862fb"
+            },
+            "issues": [
+                "INVOICE_RECORD_INTEGRITY_FAILED"
+            ]
+        },
+        "warnings": [
+            "QUEUE_BINDING_INVALID"
+        ],
+        "queried_at": "2026-10-28T12:00:00+01:00",
+        "audit_event_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    },
+    {
+        "contract_version": "uc035.v1",
+        "invoice": {
+            "UUID_FACTURA": "11111111-1111-4111-8111-111111111111",
+            "NUM_VISIBLE": "A2026\/000001",
+            "ESTAT_FACTURA": "HISTORICAL",
+            "ESTAT_COBRAMENT": "PENDING",
+            "ESTAT_AEAT": "NO_VERIFACTU"
+        },
+        "records": [],
+        "chain": {
+            "status": "NOT_APPLICABLE",
+            "scope": "INVOICE_AND_GLOBAL_NEIGHBOURS",
+            "full_chain_verified": false,
+            "head": null,
+            "issues": []
+        },
+        "warnings": [],
+        "queried_at": "2026-10-28T12:00:00+01:00",
+        "audit_event_uuid": "dddddddd-dddd-4ddd-8ddd-dddddddddddd"
+    }
+]
