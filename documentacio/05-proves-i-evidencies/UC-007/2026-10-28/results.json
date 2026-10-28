@@ -1,0 +1,302 @@
+{
+  "schema_version": 1,
+  "uc": "UC-007",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "recorded_utc": "2026-10-28T00:22:18.706038+00:00",
+  "reviewed_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "reviewed_main_tree": "60d4e64bfb154c302c0308201e93bf0f9b494949",
+  "delivery_state": "IMPLEMENTED_IN_BRANCH_NOT_MERGED",
+  "uc_status": "OPEN_CODE_DEPENDENCIES_AND_ENVIRONMENT_VERIFICATION",
+  "runtime": {
+    "php": "8.3.6",
+    "integer_bits": 64,
+    "pdo_mysql_present": false,
+    "database": "none",
+    "network": "none",
+    "checkout": "exact partial source snapshot; not a full repository checkout"
+  },
+  "tested_sources": [
+    {
+      "path": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+      "bytes": 5232,
+      "git_blob_sha": "1b0dea6bf112832cec11fc1bcd2f2f0b0c5eb28b",
+      "sha256": "45e3e2f5133d45bed712967d531a8d1271c610d8dd7a9ec9a07c0579fd880584",
+      "baseline_blob": "28fe1668e7d509004cddb8f370b818bfd08f4872",
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "ADAPTAT"
+    },
+    {
+      "path": "sif/tests/Unit/InvoiceQueryCriteriaValidatorTest.php",
+      "bytes": 9380,
+      "git_blob_sha": "f373377a310853ffe93254b3987f90b1cbf5da2c",
+      "sha256": "9a0dfdee60e0d1aa152b512154fdd33f28fc1f59712a9de3fef9a5702cda51b6",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "NOU_SUPORT_DE_L_ADAPTACIO"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-criteria-no-db.php",
+      "bytes": 966,
+      "git_blob_sha": "c6220c1cb60168694c2ffab6d1db210dc3359cb6",
+      "sha256": "bd2782ec79e68bb725ef65eca7a7bfa4da8ee1be650fba0ab19eb47f70dd6e60",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "NOU_SUPORT_DE_L_ADAPTACIO"
+    },
+    {
+      "path": "sif/scripts/preflight-invoice-query.php",
+      "bytes": 2522,
+      "git_blob_sha": "a6fba757b8aa34fe2eb2a744bdaf03a9766503c6",
+      "sha256": "56d701081804bf2b63f00ac4e73b5280e352150ef9046d0209c4182d3df020f5",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "ADAPTAT"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryReadinessInspector.php",
+      "bytes": 11287,
+      "git_blob_sha": "466b1095ca76dc3fe0ddbb7aed35db027df4cf87",
+      "sha256": "03bea4dd481b50825ee88816ca64820beb69a298913a2a46e98ee3195763bb0a",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "NOU_SUPORT_DE_L_ADAPTACIO"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-preflight-no-db.php",
+      "bytes": 15996,
+      "git_blob_sha": "adfbccefaf8b5b0ea1862dffc19815ff233cdb2d",
+      "sha256": "5944e899de6cc1894758915f8a9a9fcadba1f80d5ffaa354402361c527d5d868",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "ADAPTAT"
+    },
+    {
+      "path": "sif/public/api/factures/query.php",
+      "bytes": 3722,
+      "git_blob_sha": "f21dd831dcb1e479df36e48134ab9415df42f9ed",
+      "sha256": "a034601b99d90f8c3e4df298da0e48da18e09b77c121c20638ef61f985f5b5ee",
+      "baseline_blob": "79d590f4ead2f0105e973d3e38b0e92744a2fe30",
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "ADAPTAT"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-errors-no-db.php",
+      "bytes": 8027,
+      "git_blob_sha": "a04a7259177a4d78e99f741f5c29f8d48f43edd6",
+      "sha256": "2fa0aeb09888a9484fdb71a94f5d4e7ca12adcdca96788d464612d5643ee0ed4",
+      "baseline_blob": null,
+      "state": "IMPLEMENTAT_EN_BRANCA_NO_MAIN",
+      "classification": "NOU_SUPORT_DE_L_ADAPTACIO"
+    }
+  ],
+  "executed": [
+    {
+      "name": "Query criteria",
+      "command": "php sif/tests/run-uc007-query-criteria-no-db.php",
+      "status": "PASS",
+      "passed": 16,
+      "failed": 0,
+      "units": "test methods with multiple assertions/cases",
+      "log": "criteria-candidate.log",
+      "observed_utc": "2026-10-28 00:02:28 UTC",
+      "baseline": {
+        "blob": "28fe1668e7d509004cddb8f370b818bfd08f4872",
+        "passed": 8,
+        "failed": 8,
+        "exit_code": 1,
+        "expected_regression_failures": true,
+        "log": "criteria-baseline.log"
+      },
+      "scope": "Real validator and query service/repository boundary with PDO prepare sentinel. Invalid criteria rejected before any prepare; valid criterion reaches sentinel. No database."
+    },
+    {
+      "name": "Query readiness preflight",
+      "command": "php sif/tests/run-uc007-query-preflight-no-db.php",
+      "status": "PASS",
+      "passed": 48,
+      "failed": 0,
+      "units": "synthetic cases",
+      "log": "preflight-candidate.json",
+      "scope": "Configuration and metadata doubles plus isolated CLI fixtures. No actual application configuration, database, document bytes or HMAC. Missing native pdo_mysql remains a readiness failure, even in the synthetic schema-positive case."
+    },
+    {
+      "name": "Query exception boundary",
+      "command": "php sif/tests/run-uc007-query-errors-no-db.php",
+      "status": "PASS",
+      "passed": 17,
+      "failed": 0,
+      "units": "isolated endpoint cases",
+      "log": "query-errors-candidate.json",
+      "baseline": {
+        "blob": "79d590f4ead2f0105e973d3e38b0e92744a2fe30",
+        "passed": 8,
+        "failed": 9,
+        "expected_regression_failures": true,
+        "log": "query-errors-baseline.json",
+        "meaning": "One error-message exposure defect exercised through nine negative paths."
+      },
+      "scope": "Byte-identical copies of the real endpoint plus real JsonResponse/SifException; isolated synthetic configuration and ConnectionFactory throwables; no real PDO connection.",
+      "limits": [
+        "CLI fixture only; no HTTP headers/server verification",
+        "No database or network",
+        "No actual HMAC or nonce claims",
+        "No document/PDF/UC080 QA or lint",
+        "No hosting/configuration activation, migrations, flags, SMTP/AEAT, merge or deployment"
+      ]
+    }
+  ],
+  "lint": {
+    "passed": 8,
+    "failed": 0,
+    "files": [
+      {
+        "path": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+        "blob": "1b0dea6bf112832cec11fc1bcd2f2f0b0c5eb28b",
+        "status": "PASS",
+        "command": "php -l sif/src/Service/InvoiceQueryCriteriaValidator.php",
+        "exit_code": 0,
+        "output": "No syntax errors detected in sif/src/Service/InvoiceQueryCriteriaValidator.php\n"
+      },
+      {
+        "path": "sif/tests/Unit/InvoiceQueryCriteriaValidatorTest.php",
+        "blob": "f373377a310853ffe93254b3987f90b1cbf5da2c",
+        "status": "PASS",
+        "command": "php -l sif/tests/Unit/InvoiceQueryCriteriaValidatorTest.php",
+        "exit_code": 0,
+        "output": "No syntax errors detected in sif/tests/Unit/InvoiceQueryCriteriaValidatorTest.php\n"
+      },
+      {
+        "path": "sif/tests/run-uc007-query-criteria-no-db.php",
+        "blob": "c6220c1cb60168694c2ffab6d1db210dc3359cb6",
+        "status": "PASS",
+        "command": "php -l sif/tests/run-uc007-query-criteria-no-db.php",
+        "exit_code": 0,
+        "output": "No syntax errors detected in sif/tests/run-uc007-query-criteria-no-db.php\n"
+      },
+      {
+        "path": "sif/scripts/preflight-invoice-query.php",
+        "blob": "a6fba757b8aa34fe2eb2a744bdaf03a9766503c6",
+        "status": "PASS",
+        "command": "php -l sif/scripts/preflight-invoice-query.php",
+        "exit_code": 0,
+        "evidence": "Executed lint recorded by implementation/review subtask; tested blob verified in this manifest."
+      },
+      {
+        "path": "sif/src/Service/InvoiceQueryReadinessInspector.php",
+        "blob": "466b1095ca76dc3fe0ddbb7aed35db027df4cf87",
+        "status": "PASS",
+        "command": "php -l sif/src/Service/InvoiceQueryReadinessInspector.php",
+        "exit_code": 0,
+        "evidence": "Executed lint recorded by implementation/review subtask; tested blob verified in this manifest."
+      },
+      {
+        "path": "sif/tests/run-uc007-query-preflight-no-db.php",
+        "blob": "adfbccefaf8b5b0ea1862dffc19815ff233cdb2d",
+        "status": "PASS",
+        "command": "php -l sif/tests/run-uc007-query-preflight-no-db.php",
+        "exit_code": 0,
+        "evidence": "Executed lint recorded by implementation/review subtask; tested blob verified in this manifest."
+      },
+      {
+        "path": "sif/public/api/factures/query.php",
+        "blob": "f21dd831dcb1e479df36e48134ab9415df42f9ed",
+        "status": "PASS",
+        "command": "php -l sif/public/api/factures/query.php",
+        "exit_code": 0,
+        "evidence": "Executed lint recorded by implementation/review subtask; tested blob verified in this manifest."
+      },
+      {
+        "path": "sif/tests/run-uc007-query-errors-no-db.php",
+        "blob": "a04a7259177a4d78e99f741f5c29f8d48f43edd6",
+        "status": "PASS",
+        "command": "php -l sif/tests/run-uc007-query-errors-no-db.php",
+        "exit_code": 0,
+        "evidence": "Executed lint recorded by implementation/review subtask; tested blob verified in this manifest."
+      }
+    ],
+    "scope": "Only these eight PHP files; no deferred document/UC080 or legacy-relation lints or suites."
+  },
+  "static_review": [
+    {
+      "status": "PASS_WITH_LIMITS",
+      "scope": "Exact source blobs, 55 channel paths, 59 source219 entries, and filename ownership among 192 open PRs. Metadata-only entries and partial substitutions remain marked."
+    },
+    {
+      "status": "FAIL_BASELINE_CORRECTED_IN_BRANCH",
+      "scope": "Criteria coercion/range/text handling; query exception-message exposure."
+    },
+    {
+      "status": "FAIL_PENDING_SHARED_CODE",
+      "scope": "Enrollment ID cast, legacy asc parameter, MINIMAL display flags, secondary AJAX stale responses, view envelope validation, historical CREATED availability, adjacent Consulta alumne assets and tests still reading codi-drive.",
+      "evidence": "../../../04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md"
+    }
+  ],
+  "not_executed": [
+    {
+      "status": "NO_EXECUTAT_AJORNAT",
+      "issue": 444,
+      "scope": "Integrated legacy relation runner and subsequent data/MySQL/HTTP verification."
+    },
+    {
+      "status": "NO_EXECUTAT_AJORNAT",
+      "issue": 1376,
+      "scope": "Existing UC080/document PHP/lint/CI and UC036/007/078/102/126 document regressions, real MySQL/HMAC/Moodle/PDF checks."
+    },
+    {
+      "status": "NO_EXECUTAT_AJORNAT",
+      "issue": 696,
+      "scope": "Document crash/recovery test."
+    },
+    {
+      "status": "NO_EXECUTAT",
+      "scope": "Full repository suite, actual MySQL, HTTP/HMAC/nonce, browser, performance/concurrency, hosting, real configuration/data, SMTP/AEAT/Redsys."
+    },
+    {
+      "status": "NOT_PERFORMED",
+      "scope": "Manual CI dispatch, merge, deployment, FTP, database migrations/writes, flags/pins activation."
+    }
+  ],
+  "reproduction": {
+    "criteria_baseline_extract": "git show ebc252d5fbe687741405b14262c1feddb821b272:sif/src/Service/InvoiceQueryCriteriaValidator.php > /tmp/uc007-validator-baseline.php",
+    "criteria_baseline_run": "php -r 'require $argv[1]; require $argv[2];' /tmp/uc007-validator-baseline.php sif/tests/run-uc007-query-criteria-no-db.php",
+    "query_baseline_extract": "git show ebc252d5fbe687741405b14262c1feddb821b272:sif/public/api/factures/query.php > /tmp/uc007-query-errors-baseline.php",
+    "query_baseline_run": "php sif/tests/run-uc007-query-errors-no-db.php --endpoint-file=/tmp/uc007-query-errors-baseline.php",
+    "requirements": [
+      "PHP with mbstring and PDO",
+      "proc_open for isolated CLI fixtures",
+      "run from repository root",
+      "No real DB credentials or activation needed for these runners"
+    ]
+  },
+  "readiness_limit": "Optional inspector only: two information_schema SELECTs; canonical ConnectionFactory uses SET NAMES. It always reports safe_to_deploy=false. No readiness or release authorization is inferred.",
+  "publication_ci": {
+    "status": "NO_EXECUTAT_AJORNAT",
+    "commit_marker": "[skip ci]",
+    "issues": [
+      444,
+      1376
+    ],
+    "reason": "Draft PR alone does not prevent the broad sif/** pull_request workflows from running the general suite and full lint. Preserve the express deferrals without changing workflows.",
+    "workflows": [
+      {
+        "path": ".github/workflows/sif-tests.yml",
+        "blob": "4c820ce676275c9299f24c7da3a4c30148d638c5",
+        "trigger": "pull_request paths sif/**",
+        "command": "php sif/tests/run-tests.php",
+        "mysql_service": "8.4"
+      },
+      {
+        "path": ".github/workflows/sif-checks.yml",
+        "blob": "2b90d14b826359a2cbd2e6da7ca54bd8cac7f0c5",
+        "trigger": "pull_request paths sif/**",
+        "commands": [
+          "all SIF PHP lint",
+          "php sif/tests/run-tests.php"
+        ],
+        "mysql_service": "8.0"
+      }
+    ],
+    "reference": "https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs",
+    "limit": "Skip marker applies to push/pull_request only, not every event. Required checks may remain Pending. No workflow dispatch or successful-CI claim; not merge authorization."
+  }
+}

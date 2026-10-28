@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 // UC-001 staged invoice page. Disabled by default and fail-closed unless
-// the UC-005/007 runtime, both 410 endpoints and pinned JS are installed.
+// the UC-007 runtime, both 410 endpoints and pinned JS are installed.
+// UC-005 remains an independently authorized optional capability.
 // This is NOT a deploy authorization; see UC-001 dossier and E2E gates.
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -135,34 +136,35 @@ header('Content-Type: text/html; charset=utf-8');
         <div class="sidebar h-100 position-fixed bg-white"></div>
         <div class="mainpanel h-100 position-relative float-right ps"></div>
     </div>
-    <!-- Dedicated UC-001 read-only modals: no historic script bundle. -->
-    <div class="modal fade" id="modalLoading" tabindex="-1" role="dialog" aria-hidden="true">
+    <!-- Local modals use synchronous Bootstrap transitions: a fast query or
+         related-invoice response must not lose show/hide while transitioning. -->
+    <div class="modal" id="modalLoading" tabindex="-1" role="dialog" aria-hidden="true">
       <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content"><div class="modal-body text-center" role="status">Carregant la consulta…</div></div>
       </div>
     </div>
-    <div class="modal fade" id="modalErrors" tabindex="-1" role="alertdialog" aria-labelledby="uc001-error-title" aria-modal="true">
+    <div class="modal" id="modalErrors" tabindex="-1" role="alertdialog" aria-labelledby="uc001-error-title" aria-modal="true">
       <div class="modal-dialog" role="document"><div class="modal-content">
         <div class="modal-header"><h5 class="modal-title" id="uc001-error-title">Consulta no disponible</h5>
           <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
         <div class="modal-body" role="alert"></div>
       </div></div>
     </div>
-    <div class="modal fade" id="modalSuccess" tabindex="-1" role="dialog" aria-labelledby="uc001-success-title" aria-modal="true">
+    <div class="modal" id="modalSuccess" tabindex="-1" role="dialog" aria-labelledby="uc001-success-title" aria-modal="true">
       <div class="modal-dialog" role="document"><div class="modal-content">
         <div class="modal-header"><h5 class="modal-title" id="uc001-success-title">Operació completada</h5>
           <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
         <div class="modal-body"></div>
       </div></div>
     </div>
-    <div class="modal fade" id="modalConsultaInformacio" tabindex="-1" role="dialog" aria-labelledby="uc001-detail-title" aria-modal="true">
+    <div class="modal" id="modalConsultaInformacio" tabindex="-1" role="dialog" aria-labelledby="uc001-detail-title" aria-modal="true">
       <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
         <div class="modal-header"><h5 class="modal-title" id="uc001-detail-title">Consulta de factura</h5>
           <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
         <div class="modal-body"></div>
       </div></div>
     </div>
-    <div class="modal fade" id="modalPrevisualizaFactura" tabindex="-1" role="dialog" aria-labelledby="uc001-preview-title" aria-modal="true">
+    <div class="modal" id="modalPrevisualizaFactura" tabindex="-1" role="dialog" aria-labelledby="uc001-preview-title" aria-modal="true">
       <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
         <div class="modal-header"><h5 class="modal-title" id="uc001-preview-title">Resum de factura històrica</h5>
           <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
@@ -179,7 +181,7 @@ header('Content-Type: text/html; charset=utf-8');
             );
         ?>;
     </script>
-    <script src="/js/alumnes-factura.js?v=bf2bf0c56edf8b5c0dd56fd3dae83f3185a74710"></script>
+    <script src="/js/alumnes-factura.js?v=1e76bf117b086e248a9b384dee3f0ea72a2945d1"></script>
     <?php if ($invoiceMailConfig['enabled'] === true): ?>
     <script>
         window.sifUc049InvoiceMailConfig = <?php

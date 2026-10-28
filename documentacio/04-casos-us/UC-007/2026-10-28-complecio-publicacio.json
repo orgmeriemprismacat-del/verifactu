@@ -1,0 +1,239 @@
+{
+  "schema_version": 1,
+  "uc": "UC-007",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "reviewed_main_initial": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "reviewed_main_at_publication": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "owners": {
+    "945": {
+      "parent": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+      "commit": "75444187aecc57b5bd457f2aad7965d3fb16ddb2",
+      "tree": "f9eddef2c8120eb8184ee8e4f9a009506e612b3f",
+      "branch": "audit/uc-128-postal-boundary-20261016",
+      "entries": [
+        {
+          "path": "intranet/ajax/alumnes/sifFactures.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "86dadb110e299b81d4159a293e6238c17d1b9824"
+        },
+        {
+          "path": "intranet/tests/run-uc007-query-proxy-no-db.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "44004a31118c0c5fdcab45e02717987ab383f30f"
+        },
+        {
+          "path": "intranet/Uc001HistoricalDocumentReader.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "31719b6c1ff2fd85f7a16d77faf88a8a4380b56e"
+        },
+        {
+          "path": "intranet/tests/uc007-historical-document-availability-no-db.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "a32a451941bfadb1fc85e76e972ee31b2609c123"
+        },
+        {
+          "path": "intranet/Uc001InvoicePageCutoverGate.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "d63ea0586b49162726fd2ed9e4f5142c915cab97"
+        },
+        {
+          "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "fcda95c33c67907a284403927ee63c7f3a5b52c2"
+        },
+        {
+          "path": "intranet/tests/test-uc001-page-browser-assets.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "77c102c97c8e33aa32882be83b3c9fc488a82dfa"
+        },
+        {
+          "path": "intranet/Uc007InvoiceEntryPageTag.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "56f3fa110dc2d9f07cea0338ee49340cf91fa27e"
+        },
+        {
+          "path": "intranet/js/uc007-invoice-entry.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "24cd4bff1185928a8bf38719b12a61a6c1e5f38b"
+        },
+        {
+          "path": "intranet/tests/uc007-invoice-entry-tag-no-db.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "bb9ced8b2d749142a4b59ae452651d10ac4edafa"
+        },
+        {
+          "path": "intranet/tests/uc007-invoice-entry.test.cjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "37d747cbdc1701d95510cc3e5e5ff5fce8295b9d"
+        },
+        {
+          "path": "intranet/alumnes-factura.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "8b128aa5f53fe5752e72ce1c666bcbf498b28203"
+        },
+        {
+          "path": "intranet/alumnes-mostrar-alumne.php",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "3d8b6a0782f4f2ce95be89b1bb3f1220285c6057"
+        },
+        {
+          "path": "documentacio/04-casos-us/UC-007/2026-10-28-front945-consulta-proxy-entrada.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e7619e0859c1aff31005930be611fe2fd00e38f5"
+        },
+        {
+          "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/owner-page-composition.json",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "eead1d6d8ec4642ae5ae905104725f4f14557a71"
+        },
+        {
+          "path": "00-control/01-governanca/registre-decisions.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "68f584c976bb889bfac5935830b80f7c8a7e9478"
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4c53453727dd05684c0f95016df9452c231b5bca"
+        },
+        {
+          "path": "intranet/js/alumnes-factura.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1e76bf117b086e248a9b384dee3f0ea72a2945d1"
+        },
+        {
+          "path": "intranet/tests/uc007-query-ui.test.cjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f216b5498c48867495617c4fcf30a62f89285874"
+        }
+      ],
+      "ref_updated": true
+    },
+    "1363": {
+      "parent": "f6791954ce8ded382a159e2a067692da4cf8bf96",
+      "commit": "fc04443264992d7aaaec2e2e81d02dee2edc1d90",
+      "tree": "f7bea050ddce9b96948898ea2bca3bfdf7f348a0",
+      "branch": "audit/uc080-access-failclosed-20261027",
+      "entries": [
+        {
+          "path": "intranet/js/alumnes-factura.js",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1e76bf117b086e248a9b384dee3f0ea72a2945d1"
+        },
+        {
+          "path": "intranet/tests/uc007-query-ui.test.cjs",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "f216b5498c48867495617c4fcf30a62f89285874"
+        },
+        {
+          "path": "documentacio/04-casos-us/UC-007/2026-10-28-front1363-consulta-ui.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "1d8302843a791a7de2915af77f522da10b33d3d3"
+        },
+        {
+          "path": "00-control/01-governanca/EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "4c53453727dd05684c0f95016df9452c231b5bca"
+        },
+        {
+          "path": "00-control/01-governanca/registre-decisions.md",
+          "mode": "100644",
+          "type": "blob",
+          "sha": "e446e33cab74e4da871d4c4e1a157db81b20ead3"
+        }
+      ],
+      "ref_updated": true
+    }
+  },
+  "candidate": {
+    "pr": 1395,
+    "branch": "audit/uc007-consolidacio-20261028",
+    "parent": "19d9373c6831e745f6b4fbda46c45cb8673f82ac",
+    "commit_identity": "Containing commit of this file; exact resulting head is also recorded in the PR body.",
+    "tree_basis": "e02f30bedbc1cd4204c983eac40e998662682e2a",
+    "method": "Single-parent fast-forward of the existing audit branch. Latest main UC007 runtime blobs are unchanged; preserve its complete decision registry, without copying unrelated UC128 files into this PR.",
+    "new_product_test_config_files": 19,
+    "implementation_commit": "19d9373c6831e745f6b4fbda46c45cb8673f82ac",
+    "implementation_parent": "b6865276f04f3c5703e4facd71751c238e40ad02"
+  },
+  "source_port_contract": {
+    "shared_runtime_and_tests": "Exact identical blobs from owner commits except the two page composition adaptations.",
+    "page_composition_evidence": "../../05-proves-i-evidencies/UC-007/2026-10-28-complecio/owner-page-composition.json",
+    "pages": [
+      {
+        "path": "intranet/alumnes-factura.php",
+        "owner945_blob": "8b128aa5f53fe5752e72ce1c666bcbf498b28203",
+        "candidate_blob": "a50039169448553325c18afea0ec7200aa9f04e3"
+      },
+      {
+        "path": "intranet/alumnes-mostrar-alumne.php",
+        "owner945_blob": "3d8b6a0782f4f2ce95be89b1bb3f1220285c6057",
+        "candidate_blob": "fd033b579c1a1fb6aa84d186c7787a1341d156fb"
+      }
+    ]
+  },
+  "owner_publication_verification": {
+    "changed_path_allowlists": {
+      "945": 19,
+      "1363": 5
+    },
+    "single_parent_verified": true,
+    "expected_head_lease_used": true,
+    "force_push": false,
+    "merge": false,
+    "unrelated_owner_files_preserved": true
+  },
+  "prior_audit_artifacts": "Preserved from b686; this continuation supersedes only the defects explicitly resolved in the completion dossier.",
+  "statuses": {
+    "implementation": "COMPLETE_IN_CANDIDATE_FOR_DECLARED_DEV_TEST_ROUTE",
+    "canonical_main": "PENDING_AUTHORIZED_INTEGRATION",
+    "environment": "NO_EXECUTAT",
+    "deployment": "NO",
+    "ci": "NO_PASS_CLAIM; commits include [skip ci] to respect #444/#1376/#696; final remote status recorded in PR body."
+  },
+  "no_operations": [
+    "merge",
+    "rebase",
+    "force-push",
+    "deployment",
+    "FTP",
+    "database migration",
+    "real data writes",
+    "environment flag/pin activation",
+    "SMTP/AEAT/Redsys"
+  ],
+  "scope_limit": "Owner branches are sources for the selective consolidation, not independently certified releases; HISTORY PRE/PROD, nonce retention/cleanup and other UC002/042/external grants retain separate ownership.",
+  "registry_reconciliation": {
+    "status": "PASS_STATIC_TEXT_RECONCILIATION",
+    "initial_conflict": "Both fronts appended independent decision records to the former EOF. All source records were already preserved; the text merge still conflicted.",
+    "resolution": "Move both UC007 records into one leading block. Removing that exact block reconstructs the latest main registry byte for byte; no UC128 content altered.",
+    "three_way_check_exit": 0,
+    "three_way_output_equals_candidate": true,
+    "branch_merge_performed": false,
+    "initial_code_commit": "19d9373c6831e745f6b4fbda46c45cb8673f82ac",
+    "current_main": "673c94ab332e6495ce823fa0c101b76b0896b46b"
+  }
+}

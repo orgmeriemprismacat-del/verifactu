@@ -64,6 +64,12 @@ else {
 		<script src="https://kit.fontawesome.com/4c5c8acff3.js" crossorigin="anonymous"></script>
 	</head>
 	<body>
+<?php
+        // UC007 is an independent read entry. It does not depend on the
+        // UC116 discount capability or the unpromoted legacy student bundle.
+        require_once __DIR__ . '/Uc007InvoiceEntryPageTag.php';
+        echo Uc007InvoiceEntryPageTag::render();
+?>
 <?php if ($uc116DiscountSummaryAuthorized): ?>
         <section id="uc116-discount-direct" class="mx-auto my-3 p-3 border rounded" style="max-width:56rem" aria-labelledby="uc116-discount-direct-title">
             <h2 id="uc116-discount-direct-title" class="h5">Consulta del descompte d'una inscripció</h2>

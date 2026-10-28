@@ -1,0 +1,79 @@
+{
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "purpose": "Preparar les expectatives dels dos tests existents per les dues dependències transitives afegides al gate; no executar verificacions expressament ajornades.",
+  "owner": {
+    "pr": 945,
+    "head_at_read": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+    "state_at_read": "open",
+    "both_paths_in_changed_filename_list": true,
+    "publish_by_parent_with_fresh_expected_sha": true
+  },
+  "changes": [
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "baseline_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "baseline_blob": "12c6513558354865bce00c4ddc4d83ad1d981954",
+      "candidate_blob": "fcda95c33c67907a284403927ee63c7f3a5b52c2",
+      "edits": [
+        [
+          "$check('UC005 disabled requires 44 files', $report['required_file_count'] === 44);",
+          "$check('UC005 disabled requires 46 files', $report['required_file_count'] === 46);"
+        ],
+        [
+          "$check('UC005 enabled requires 46 files', $complete['required_file_count'] === 46);",
+          "$check('UC005 enabled requires 48 files', $complete['required_file_count'] === 48);"
+        ]
+      ],
+      "verification": "PASS: invertir només aquestes substitucions reprodueix exactament el blob baseline; cap altra modificació."
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "baseline_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "baseline_blob": "e2b96f7a34ef799172b6907b345467ac55845ba6",
+      "candidate_blob": "77c102c97c8e33aa32882be83b3c9fc488a82dfa",
+      "edits": [
+        [
+          "$check('read-only preflight requires 44 files',\n        ($initial['required_file_count'] ?? null) === 44);",
+          "$check('read-only preflight requires 46 files',\n        ($initial['required_file_count'] ?? null) === 46);"
+        ]
+      ],
+      "verification": "PASS: invertir només aquestes substitucions reprodueix exactament el blob baseline; cap altra modificació."
+    }
+  ],
+  "gate_counts": {
+    "uc005_disabled": {
+      "before": 44,
+      "after": 46
+    },
+    "uc005_enabled": {
+      "before": 46,
+      "after": 48
+    },
+    "new_required_dependencies": [
+      "IntranetProva.php",
+      "LegacyConnexioWeb.php"
+    ]
+  },
+  "execution": {
+    "status": "NO EXECUTAT / AJORNAT",
+    "php_executed": false,
+    "php_lint_executed": false,
+    "old_test_suites_executed": false,
+    "references": [
+      "https://github.com/orgmeriemprismacat-del/verifactu/issues/444",
+      "https://github.com/orgmeriemprismacat-del/verifactu/issues/1376"
+    ]
+  },
+  "git": {
+    "materialized_from_exact_baseline": true,
+    "staged": false,
+    "committed": false,
+    "published": false
+  },
+  "limits": [
+    "Aquesta evidència és una revisió estàtica de la coherència de recompte; no és un resultat PASS d'execució dels dos tests.",
+    "Els pins de JS dels tests provenen de constants del gate; no s'ha introduït cap pin literal ni s'ha assumit el pin final pendent del harness UI.",
+    "El nou runner UC007 de preflight és una prova separada; els seus resultats es registren després que el JS i el pin siguin coherents."
+  ]
+}
