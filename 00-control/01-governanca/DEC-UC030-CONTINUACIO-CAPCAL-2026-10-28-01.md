@@ -11,9 +11,11 @@ nova excepció de continuació del capçal. Implementar-la inactiva per a revisi
 proves locals no equival a ratificar-la ni activar-la.  
 **Aprovació de merge, desplegament, FTP, migracions de BD o flags:** cap en aquest
 encàrrec. Les prohibicions expresses de la responsable continuen vigents.  
-**Estat de la UC:** DESENVOLUPAMENT COMPLET en candidata #1391, acreditat per
-la matriu de recorregut, codi i proves del dossier enllaçat al final. Aquest
-estat de desenvolupament no ratifica la proposta ni n'autoritza l'ús operatiu.
+**Estat de la UC:** IMPLEMENTAT I PROVAT en candidata #1391. La certificació
+canònica DESENVOLUPAMENT COMPLET continua pendent de consolidació i integració
+segons DEC-GOV-UC-DEV-2026-10-16-01; la qualificació anterior de completitud
+en candidata queda SUPERADA PER aquesta precisió i el dossier 06. Cap estat
+de desenvolupament ratifica la proposta ni n'autoritza l'ús operatiu.
 
 ## 1. Problema, abast i fonts revalidades
 
@@ -272,3 +274,28 @@ Traça de seguiment: [matriu de tancament UC-030](../../documentacio/04-casos-us
 [evidències de continuació](../../documentacio/05-proves-i-evidencies/UC-030/2026-10-28/continuacio/README.md),
 [issue #1388](https://github.com/orgmeriemprismacat-del/verifactu/issues/1388) i
 [PR #1391](https://github.com/orgmeriemprismacat-del/verifactu/pull/1391).
+
+## 9. Descoberta de les referències i revalidació posterior
+
+La petició repetida de completar el desenvolupament ha fet revalidar l'entrada
+real. La pantalla demanava tres identificadors sense una font accessible dins
+del recorregut. **SUPERADA PARCIALMENT PER aquesta addenda** la qualificació
+anterior d'entrada completa: s'afegeix `discover` com a lectura funcional sota
+els mateixos permisos, sense cap nova excepció de continuació ni aprovació.
+Deriva capçal/intent/correcció des de la persistència canònica, exigeix una
+candidata inequívoca i la prova completa i retorna el mateix preview. La
+confirmació humana, el motiu, la comanda i el justificant continuen separats.
+
+El [dossier de descoberta i fronts](../../documentacio/04-casos-us/UC-030/06-descoberta-i-revalidacio-fronts-2026-10-28.md)
+i les [evidències noves](../../documentacio/05-proves-i-evidencies/UC-030/2026-10-28/descoberta/README.md)
+fixen l'increment: 375 PASS del nucli/suites compartides, 41 d'accés, 26 de
+client i 31+11 de JavaScript; els 22 casos nous i 55 de continuació ja són dins
+dels 375. El quadre de §8 conserva el recompte del tall anterior.
+
+Les branques UC031/077/054 han avançat després del tall inicial. El seu
+certificat de SUBSANACIO no supera ni equival al justificant humà UC030.
+DEP-UC030-04 documenta el FAIL executat de substituir literalment els fitxers
+compartits, els propietaris i el criteri de composició pendent. No es crea una
+tercera implementació competidora, ni s'atribueix a aquesta addenda l'aprovació
+dels altres fronts o de l'activació. La configuració del paquet compartit
+tampoc es presenta com a completada; els fitxers necessaris queden inventariats.

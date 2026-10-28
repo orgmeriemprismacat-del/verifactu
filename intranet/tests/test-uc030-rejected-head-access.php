@@ -74,6 +74,11 @@ $reject(fn () => Uc030RejectedHeadAccess::assertReviewRole(['actor', ['REVIEWER'
     'malformed session roles rejected');
 
 $normalize = static fn (array $request): array => Uc030RejectedHeadAccess::normalize((object) $request);
+$check($normalize(['action' => 'discover']) === ['action' => 'discover'], 'discovery derives identifiers at SIF');
+$reject(fn () => $normalize(['action' => 'discover', 'head_queue_id' => 10]), 422,
+    'discovery cannot select a browser-provided head');
+$reject(fn () => $normalize(['action' => 'discover', 'expected_fingerprint' => str_repeat('a', 64)]), 422,
+    'discovery accepts no additional override');
 $preview = ['action' => 'preview', 'head_queue_id' => 10, 'successor_queue_id' => 12,
     'attempt_uuid' => 'AAAAAAAA-AAAA-4AAA-8AAA-AAAAAAAAAAAA'];
 $check($normalize($preview)['attempt_uuid'] === strtolower($preview['attempt_uuid']), 'attempt identity normalized without remote lookup');

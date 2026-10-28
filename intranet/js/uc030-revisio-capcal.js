@@ -4,7 +4,7 @@
 (() => {
     const root = document.getElementById('uc030-head-review');
     if (!root) return;
-    const ids = ['identities', 'head', 'successor', 'attempt', 'preview', 'status-head', 'review',
+    const ids = ['discover', 'identities', 'head', 'successor', 'attempt', 'preview', 'status-head', 'review',
         'summary', 'reason', 'confirmed', 'confirm', 'refresh', 'reset', 'recovery', 'status'];
     const ui = Object.fromEntries(ids.map(id => [id, document.getElementById('uc030-' + id)]));
     const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
@@ -71,8 +71,27 @@
                 : ['PENDING', 'RETRY', 'PROCESSING', 'REVIEW', 'DEAD_LETTER'].includes(value.effective_head_status));
     }
     function validateResponse(value, request) {
-        if (!object(value) || value.ok !== true || value.head_queue_id !== request.head_queue_id
+        if (request.action === 'discover' && object(value) && value.ok === true && value.state === 'NO_REVIEWABLE_HEAD') {
+            const empty = value.reason_code === 'EMPTY';
+            if (!['EMPTY', 'HEAD_NOT_TERMINAL', 'NO_APPROVED_SUCCESSOR'].includes(value.reason_code)
+                || !validObservation(value.queue_observation)
+                || (empty ? value.head_queue_id !== null || value.head_status !== null
+                    : !positiveId(value.head_queue_id) || !['PENDING', 'RETRY', 'PROCESSING', 'REVIEW', 'DEAD_LETTER'].includes(value.head_status))
+                || value.queue_observation.effective_head_id !== value.head_queue_id
+                || value.queue_observation.effective_head_status !== value.head_status) {
+                throw new Error('La localització del capçal ha retornat un estat incoherent. No s’ha preparat cap revisió.');
+            }
+            return value;
+        }
+        if (!object(value) || value.ok !== true
+            || request.action !== 'discover' && value.head_queue_id !== request.head_queue_id
             || !positiveId(value.head_queue_id)) throw new Error('La resposta no identifica el capçal consultat. Conserva la referència i consulta’n l’estat.');
+        if (request.action === 'discover' && (value.state !== 'READY_FOR_REVIEW'
+            || !validObservation(value.queue_observation)
+            || value.queue_observation.effective_head_id !== value.head_queue_id
+            || value.queue_observation.effective_head_status !== 'DEAD_LETTER')) {
+            throw new Error('La localització no acredita un capçal rebutjat revisable.');
+        }
         if (value.state === 'NOT_REVIEWED') {
             if (request.action !== 'status' || value.receipt_event_uuid !== null) throw new Error('Resposta de revisió incoherent.');
             return value;
@@ -81,12 +100,12 @@
             || !isUuid(value.attempt_uuid) || !validReview(value.review) || !validObservation(value.queue_observation)) {
             throw new Error('La resposta de revisió o la seva evidència és incompleta. Consulta l’estat abans de continuar.');
         }
-        if (request.action !== 'status'
+        if (request.action !== 'status' && request.action !== 'discover'
             && (value.successor_queue_id !== request.successor_queue_id || value.attempt_uuid !== request.attempt_uuid)) {
             throw new Error('La resposta correspon a unes altres referències.');
         }
         if (value.state === 'READY_FOR_REVIEW') {
-            if (request.action !== 'preview' || !isSha(value.proof_fingerprint)) throw new Error('Prova de revisió invàlida.');
+            if (!['preview', 'discover'].includes(request.action) || !isSha(value.proof_fingerprint)) throw new Error('Prova de revisió invàlida.');
         } else if (value.state === 'REVIEWED_FOR_CONTINUATION') {
             if (!isUuid(value.receipt_event_uuid) || typeof value.command_id !== 'string' || !uuid4.test(value.command_id)
                 || typeof value.idempotency_reused !== 'boolean'
@@ -125,6 +144,7 @@
     }
     function render() {
         const locked = !!pending || state === 'REVIEWED';
+        ui.discover.disabled = busy || locked || recoveryCorrupt;
         for (const name of ['head', 'successor', 'attempt']) ui[name].disabled = busy || locked || recoveryCorrupt;
         ui.preview.disabled = busy || locked || recoveryCorrupt;
         ui['status-head'].disabled = busy || recoveryCorrupt;
@@ -207,6 +227,32 @@
                 + (pending && state !== 'REVIEWED' ? ' Conserva la petició. Consulta el resultat abans de repetir-la.' : ''));
         } finally { busy = false; render(); }
     }
+    function showPrepared(value) {
+        prepared = value; result = null; state = 'READY';
+        ui.head.value = String(value.head_queue_id); ui.successor.value = String(value.successor_queue_id);
+        ui.attempt.value = value.attempt_uuid;
+        message('Revisa les referències i l’evidència. El successor ANULACIO / RECHAZO_PREVIO ja està aprovat; ara només registraràs la revisió del capçal.');
+    }
+    ui.discover.addEventListener('click', () => {
+        if (pending || recoveryCorrupt || state === 'REVIEWED') return;
+        void work(async () => {
+            prepared = null; result = null; state = 'EMPTY'; ui.confirmed.checked = false;
+            const value = await request({action: 'discover'});
+            if (value.state === 'READY_FOR_REVIEW') { showPrepared(value); return; }
+            ui.head.value = value.head_queue_id === null ? '' : String(value.head_queue_id);
+            ui.successor.value = ''; ui.attempt.value = '';
+            const messages = {
+                EMPTY: 'No hi ha cap capçal pendent que requereixi aquesta revisió.',
+                HEAD_NOT_TERMINAL: 'El capçal actual no és un rebuig terminal revisable. Aquesta acció no el pot saltar.',
+                NO_APPROVED_SUCCESSOR: 'No s’ha trobat una anul·lació successora aprovada. Prepara o consulta el registre d’anul·lació i torna a localitzar el capçal.'
+            };
+            const observation = value.queue_observation;
+            message(messages[value.reason_code] + ' Capçal físic: ' + (observation.physical_head_id === null ? 'cap' : observation.physical_head_id)
+                + '. Capçal efectiu: ' + (observation.effective_head_id === null ? 'cap' : observation.effective_head_id)
+                + (value.head_status === null ? '' : ' (' + value.head_status + ')')
+                + (observation.flow_control_hold ? '. HOLD actiu; aquesta revisió no l’allibera.' : '. És una observació, no una autorització global d’enviament.'));
+        });
+    });
     ui.identities.addEventListener('submit', event => {
         event.preventDefault();
         if (pending || recoveryCorrupt || state === 'REVIEWED') return;
@@ -214,7 +260,7 @@
             prepared = null; result = null; ui.confirmed.checked = false;
             const value = await request({action: 'preview', ...identities()});
             if (value.state === 'REVIEWED_FOR_CONTINUATION') reviewed(value);
-            else { prepared = value; state = 'READY'; message('Revisa les referències i l’evidència. El successor ANULACIO / RECHAZO_PREVIO ja està aprovat; ara només registraràs la revisió del capçal.'); }
+            else showPrepared(value);
         });
     });
     ui.confirm.addEventListener('click', () => {

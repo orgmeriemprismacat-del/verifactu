@@ -60,7 +60,7 @@ final class Uc030RejectedHeadClient
             $normalized[$value] = true;
         }
         if ($normalized === []) throw new RuntimeException('Authenticated fiscal roles unavailable', 401);
-        if (!in_array($request['action'] ?? null, ['preview', 'confirm', 'status'], true)) {
+        if (!in_array($request['action'] ?? null, ['discover', 'preview', 'confirm', 'status'], true)) {
             throw new InvalidArgumentException('Invalid fiscal command', 422);
         }
         $body = json_encode($request, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

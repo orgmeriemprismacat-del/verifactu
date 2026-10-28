@@ -38,6 +38,9 @@ final class AeatRejectedHeadReviewService
                 if ((int) $stmt->fetchColumn() !== 1) throw SifException::conflict('AEAT worker or review is busy');
                 $lockedDb = $db;
                 $lockName = $name;
+                if ($request['action'] === 'discover') {
+                    return $this->discover($db);
+                }
                 $receipts = new AeatReviewedHeadReceipt();
                 if (isset($request['command_id'])) {
                     $sameCommand = $receipts->findByCommand($db, $request['command_id']);
@@ -82,10 +85,7 @@ final class AeatRejectedHeadReviewService
                     $request['successor_queue_id'], $request['attempt_uuid'], $this->context, true);
                 $fingerprint = AeatReviewedHeadReceipt::proofHash($proof);
                 if ($request['action'] === 'preview') {
-                    return ['ok' => true, 'state' => 'READY_FOR_REVIEW', 'proof_fingerprint' => $fingerprint,
-                        'head_queue_id' => $request['head_queue_id'], 'successor_queue_id' => $request['successor_queue_id'],
-                        'attempt_uuid' => $request['attempt_uuid'], 'review' => $this->reviewProjection($proof),
-                        'queue_observation' => $this->observation($db)];
+                    return $this->previewResponse($db, $proof);
                 }
                 if (!hash_equals($request['expected_fingerprint'], $fingerprint)) {
                     throw SifException::conflict('Review evidence changed after preview');
@@ -137,6 +137,101 @@ final class AeatRejectedHeadReviewService
         return (new PayloadIdempotencyValidator())->calculateHash(['review_command' => $request, 'reviewer_id' => $actorId]);
     }
 
+    /** Derive the review references from canonical state; never require manual SQL. */
+    private function discover(\PDO $db): array
+    {
+        $head = (new AeatEffectiveQueueHead())->select($db, $this->context, true);
+        if ($head === null) return $this->noDiscovery($db, null, 'EMPTY');
+        if (($head['STATUS'] ?? null) !== 'DEAD_LETTER') {
+            return $this->noDiscovery($db, $head, 'HEAD_NOT_TERMINAL');
+        }
+        $headId = $this->discoveryId($head['ID'] ?? null);
+        $invoice = $head['UUID_FACTURA'] ?? null;
+        if (!is_string($invoice)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $invoice) !== 1) {
+            throw SifException::conflict('Rejected head has no valid invoice identity');
+        }
+        $latest = $db->prepare('SELECT * FROM aeat_submission_attempt
+            WHERE FISCAL_QUEUE_ID = ? ORDER BY ATTEMPT_NO DESC, ID DESC LIMIT 2 FOR UPDATE');
+        if ($latest === false || $latest->execute([$headId]) !== true) {
+            throw SifException::unavailable('Rejected-head discovery attempt lookup failed');
+        }
+        $attempts = $latest->fetchAll(\PDO::FETCH_ASSOC);
+        if ($attempts === [] || !is_array($attempts[0])
+            || ($attempts[0]['STATUS'] ?? null) !== 'REJECTED') {
+            throw SifException::conflict('Rejected-head discovery requires a known rejected terminal attempt');
+        }
+        $attempt = $attempts[0];
+        $number = $this->discoveryId($attempt['ATTEMPT_NO'] ?? null);
+        if (isset($attempts[1]) && $this->discoveryId($attempts[1]['ATTEMPT_NO'] ?? null) === $number) {
+            throw SifException::conflict('Rejected-head discovery attempt is ambiguous');
+        }
+        $attemptUuid = $attempt['UUID_ATTEMPT'] ?? null;
+        if (!is_string($attemptUuid)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $attemptUuid) !== 1) {
+            throw SifException::conflict('Rejected-head discovery attempt identity is invalid');
+        }
+        $recordId = $this->discoveryId($attempt['FACTURA_REGISTRE_ID'] ?? null);
+        $pending = $db->prepare("SELECT ID, PAYLOAD_JSON FROM fiscal_queue
+            WHERE UUID_FACTURA = ? AND ID > ? AND STATUS = 'PENDING' AND ATTEMPTS = 0
+            ORDER BY ID LIMIT 51 FOR UPDATE");
+        if ($pending === false || $pending->execute([$invoice, $headId]) !== true) {
+            throw SifException::unavailable('Rejected-head discovery successor lookup failed');
+        }
+        $rows = $pending->fetchAll(\PDO::FETCH_ASSOC);
+        if (count($rows) > 50) {
+            throw SifException::conflict('Rejected-head discovery exceeds the bounded candidate limit');
+        }
+        $successorId = null;
+        foreach ($rows as $row) {
+            try { $payload = json_decode((string) ($row['PAYLOAD_JSON'] ?? ''), true, 128, JSON_THROW_ON_ERROR); }
+            catch (\JsonException) { throw SifException::conflict('Rejected-head discovery found an invalid pending payload'); }
+            if (!is_array($payload) || array_is_list($payload)) {
+                throw SifException::conflict('Rejected-head discovery found an invalid pending payload');
+            }
+            if (($payload['record_type'] ?? null) !== 'ANULACIO'
+                || ($payload['cancellation_mode'] ?? null) !== 'RECHAZO_PREVIO') continue;
+            $parent = $payload['previous_record'] ?? null;
+            if (!is_array($parent) || $this->discoveryId($parent['id'] ?? null) !== $recordId) continue;
+            if ($successorId !== null) {
+                // Do not choose one of multiple correlated candidates by ID or
+                // by ignoring another candidate's broken approval/evidence.
+                throw SifException::conflict('Rejected-head discovery successor is ambiguous');
+            }
+            $successorId = $this->discoveryId($row['ID'] ?? null);
+        }
+        if ($successorId === null) return $this->noDiscovery($db, $head, 'NO_APPROVED_SUCCESSOR');
+        $proof = (new AeatRejectedHeadProof())->inspect($db, $head,
+            $successorId, strtolower($attemptUuid), $this->context, true);
+        return $this->previewResponse($db, $proof);
+    }
+
+    private function discoveryId(mixed $value): int
+    {
+        if ((!is_int($value) && !is_string($value))
+            || filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]) === false) {
+            throw SifException::conflict('Rejected-head discovery found an invalid stored identity');
+        }
+        return (int) $value;
+    }
+
+    private function noDiscovery(\PDO $db, ?array $head, string $reason): array
+    {
+        return ['ok' => true, 'state' => 'NO_REVIEWABLE_HEAD', 'reason_code' => $reason,
+            'head_queue_id' => $head === null ? null : $this->discoveryId($head['ID'] ?? null),
+            'head_status' => $head === null ? null : (string) $head['STATUS'],
+            'queue_observation' => $this->observation($db)];
+    }
+
+    private function previewResponse(\PDO $db, array $proof): array
+    {
+        return ['ok' => true, 'state' => 'READY_FOR_REVIEW',
+            'proof_fingerprint' => AeatReviewedHeadReceipt::proofHash($proof),
+            'head_queue_id' => $proof['head_queue_id'], 'successor_queue_id' => $proof['successor_queue_id'],
+            'attempt_uuid' => $proof['attempt_uuid'], 'review' => $this->reviewProjection($proof),
+            'queue_observation' => $this->observation($db)];
+    }
+
     private function response(\PDO $db, array $receipt, bool $reused): array
     {
         $data = $receipt['data'];
@@ -179,7 +274,11 @@ final class AeatRejectedHeadReviewService
     public static function normalize(array $request): array
     {
         $action = $request['action'] ?? null;
-        if (!in_array($action, ['preview', 'confirm', 'status'], true)) throw SifException::validation('Invalid rejected-head action');
+        if (!in_array($action, ['discover', 'preview', 'confirm', 'status'], true)) throw SifException::validation('Invalid rejected-head action');
+        if ($action === 'discover') {
+            if (array_keys($request) !== ['action']) throw SifException::validation('Unexpected rejected-head discovery input');
+            return ['action' => 'discover'];
+        }
         $keys = ['action', 'head_queue_id'];
         if ($action !== 'status') array_push($keys, 'successor_queue_id', 'attempt_uuid');
         if ($action === 'confirm') array_push($keys, 'command_id', 'expected_fingerprint', 'reason', 'confirmed');

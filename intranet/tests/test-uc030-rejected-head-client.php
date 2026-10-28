@@ -76,6 +76,9 @@ try {
     if (!$ready) throw new RuntimeException('Synthetic loopback HTTP did not start');
     putenv('SIF_UC030_HEAD_REVIEW_API_URL=http://' . $address . $path);
     $client = new Uc030RejectedHeadClient();
+    $discovered = $client->request('session-actor', ['REVIEWER'], ['action' => 'discover']);
+    $check($discovered['path'] === $path && $discovered['request'] === ['action' => 'discover']
+        && $discovered['signature_valid'] === true, 'discovery uses the same signed route with no browser identifiers');
     $input = ['action' => 'status', 'head_queue_id' => 10];
     $response = $client->request('session-actor', [' reviewer ', 'SECOND', 'reviewer'], $input);
     $check($response['_http_status'] === 200 && $response['path'] === $path && $response['request'] === $input,

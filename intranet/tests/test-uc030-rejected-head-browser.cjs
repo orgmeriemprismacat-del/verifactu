@@ -38,7 +38,7 @@ const receipt = {ok: true, state: 'REVIEWED_FOR_CONTINUATION', head_queue_id: 10
     idempotency_reused: false, review, queue_observation: {...observation, effective_head_id: 20, effective_head_status: 'PENDING'}};
 const absent = {ok: true, state: 'NOT_REVIEWED', head_queue_id: 10, receipt_event_uuid: null};
 function harness({stored, unavailable = false, responses = [], actor = actorContext} = {}) {
-    const ids = ['identities', 'head', 'successor', 'attempt', 'preview', 'status-head', 'review', 'summary',
+    const ids = ['discover', 'identities', 'head', 'successor', 'attempt', 'preview', 'status-head', 'review', 'summary',
         'reason', 'confirmed', 'confirm', 'refresh', 'reset', 'recovery', 'status'];
     const nodes = Object.fromEntries(ids.map(id => [id, new Element()]));
     const root = new Element(); root.dataset = {csrf: 'a'.repeat(64), actorContext: actor};
@@ -75,6 +75,59 @@ async function prepared(options) {
     let h = harness(); await flush();
     assert.equal(h.calls.length, 0); assert.equal(h.nodes.confirm.hidden, true);
     pass('opening an empty page sends no command');
+
+    h = harness(); h.responses.push(preview); h.click('discover'); await flush();
+    assert.deepEqual(h.calls[0].body, {action: 'discover'});
+    assert.equal(h.nodes.head.value, '10'); assert.equal(h.nodes.successor.value, '20');
+    assert.equal(h.nodes.attempt.value, attempt); assert.equal(h.nodes.confirm.hidden, false);
+    assert.equal(h.nodes.confirm.disabled, true); assert.equal(h.randomCalls(), 0);
+    assert.equal(h.storage.has(storageKey), false);
+    pass('discovery needs no identifiers and fills the server-proven review without creating a command');
+    h.nodes.reason.value = command.reason; h.check(); h.responses.push(receipt); h.click('confirm'); await flush();
+    assert.deepEqual(h.calls[1].body, command);
+    pass('discovered evidence still requires explicit human confirmation and the same fingerprint');
+
+    for (const [reason, head, status] of [['EMPTY', null, null], ['HEAD_NOT_TERMINAL', 10, 'PENDING'],
+        ['NO_APPROVED_SUCCESSOR', 10, 'DEAD_LETTER']]) {
+        h = harness(); h.responses.push({ok: true, state: 'NO_REVIEWABLE_HEAD', reason_code: reason,
+            head_queue_id: head, head_status: status, queue_observation: {...observation,
+                physical_head_id: head, effective_head_id: head, effective_head_status: status}});
+        h.click('discover'); await flush();
+        assert.equal(h.nodes.confirm.hidden, true); assert.equal(h.nodes.successor.value, '');
+        assert.equal(h.storage.has(storageKey), false); assert.equal(h.randomCalls(), 0);
+        assert(!h.nodes.status.textContent.includes('Revisió registrada'));
+        pass('discovery reports ' + reason + ' without preparing a mutation');
+    }
+    for (const invalid of [
+        {...preview, head_queue_id: '10'},
+        {...preview, queue_observation: {...observation, effective_head_id: 11}},
+        {...preview, review: {...review, invoice_uuid: [review.invoice_uuid]}},
+        {ok: true, state: 'NO_REVIEWABLE_HEAD', reason_code: 'UNKNOWN', head_queue_id: null,
+            head_status: null, queue_observation: {...observation, effective_head_id: null, effective_head_status: null}},
+        {ok: true, state: 'NO_REVIEWABLE_HEAD', reason_code: 'EMPTY', head_queue_id: 10,
+            head_status: 'DEAD_LETTER', queue_observation: observation},
+        {ok: true, state: 'NO_REVIEWABLE_HEAD', reason_code: 'HEAD_NOT_TERMINAL', head_queue_id: 10,
+            head_status: ['PENDING'], queue_observation: {...observation, effective_head_status: 'PENDING'}},
+        receipt
+    ]) {
+        h = harness(); h.responses.push(invalid); h.click('discover'); await flush();
+        assert.equal(h.nodes.confirm.hidden, true); assert.equal(h.storage.has(storageKey), false);
+    }
+    pass('discovery rejects coercions, mismatched head observations, unknown reasons and unsolicited receipts');
+
+    h = harness(); let finishDiscovery;
+    h.responses.push(() => new Promise(resolve => { finishDiscovery = () => resolve(response(preview)); }));
+    h.click('discover'); h.click('discover'); h.submit();
+    assert.equal(h.calls.length, 1); assert.equal(h.nodes.discover.disabled, true);
+    finishDiscovery(); await flush();
+    pass('busy discovery cannot race another discovery or manual preview');
+
+    h = await prepared();
+    h.responses.push(() => ({ok: false, text: async () => JSON.stringify({ok: false, error: 'Conflicte de candidats'})}));
+    h.click('discover'); await flush();
+    assert.equal(h.nodes.confirm.hidden, true); assert.equal(h.storage.has(storageKey), false);
+    assert(h.nodes.status.textContent.includes('Conflicte'));
+    pass('ambiguous discovery error invalidates the old preview without creating a command');
     h = await prepared();
     assert.deepEqual(h.calls[0].body, {action: 'preview', head_queue_id: 10, successor_queue_id: 20, attempt_uuid: attempt});
     assert.equal(h.calls[0].url, '/ajax/alumnes/uc030-revisio-capcal.php');
@@ -113,8 +166,11 @@ async function prepared(options) {
     h.click('confirm'); await flush();
     assert.equal(h.nodes.reset.hidden, true); assert.equal(h.nodes.head.disabled, true);
     assert.equal(h.nodes.confirm.disabled, true); assert(h.storage.has(storageKey));
+    const pendingBytes = h.storage.get(storageKey);
+    h.click('discover'); await flush(); assert.equal(h.calls.length, 2);
+    assert.equal(h.storage.get(storageKey), pendingBytes); assert.equal(h.nodes.discover.disabled, true);
     h.check(); h.click('confirm'); await flush(); assert.equal(h.calls.length, 2);
-    pass('unknown result preserves command and forbids another confirm before readback');
+    pass('unknown result preserves command and forbids discovery or another confirm before readback');
     h.responses.push(absent, preview); h.click('refresh'); await flush();
     assert.deepEqual(h.calls[2].body, {action: 'status', head_queue_id: 10, command_id: commandId});
     assert.equal(h.calls[3].body.action, 'preview');

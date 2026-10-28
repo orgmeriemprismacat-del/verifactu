@@ -1,5 +1,11 @@
 # UC-030 — Continuació revisada i tancament de desenvolupament
 
+> **Actualització posterior:** [descoberta operativa i fronts reconsultats](06-descoberta-i-revalidacio-fronts-2026-10-28.md).
+> La qualificació d'entrada completa queda SUPERADA PARCIALMENT: faltava obtenir
+> els identificadors dins del recorregut. El nou `discover` ho implementa.
+> La propietat dels dos fitxers compartits també ha canviat després d'aquest
+> tall; DEP-UC030-04 fixa una incompatibilitat de composició reproduïda.
+
 ## Estat i tall de codi
 
 **DESENVOLUPAMENT COMPLET del recorregut UC-030 en la candidata #1391**, amb

@@ -1,5 +1,12 @@
 # UC-030 — Evidències de la continuació implementada
 
+> **Tall històric 9159449.** La [descoberta i revalidació posterior](../descoberta/README.md)
+> afegeix el productor dels identificadors d'entrada i registra un FAIL de
+> composició amb les noves branques UC031. La qualificació anterior de
+> desenvolupament complet en candidata queda SUPERADA PER la separació actual
+> entre implementació provada en branca i certificació canònica pendent.
+> Els logs, recomptes i hashes d'aquest directori es conserven íntegres.
+
 ## Abast i estat
 
 **PASS local del desenvolupament en candidata #1391.** El circuit inclou

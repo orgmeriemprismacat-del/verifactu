@@ -51,7 +51,11 @@ final class Uc030RejectedHeadAccess
     {
         $request = (array) $object;
         $action = $request['action'] ?? null;
-        if (!in_array($action, ['preview', 'confirm', 'status'], true)) throw new InvalidArgumentException('Invalid review action', 422);
+        if (!in_array($action, ['discover', 'preview', 'confirm', 'status'], true)) throw new InvalidArgumentException('Invalid review action', 422);
+        if ($action === 'discover') {
+            if (array_keys($request) !== ['action']) throw new InvalidArgumentException('Discovery accepts no identifiers or overrides', 422);
+            return ['action' => 'discover'];
+        }
         $keys = ['action', 'head_queue_id'];
         if ($action !== 'status') array_push($keys, 'successor_queue_id', 'attempt_uuid');
         if ($action === 'confirm') array_push($keys, 'command_id', 'expected_fingerprint', 'reason', 'confirmed');

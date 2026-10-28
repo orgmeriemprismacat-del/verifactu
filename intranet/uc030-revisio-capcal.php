@@ -41,6 +41,8 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 <p><a href="/uc075-registre-anullacio.php">Preparar o consultar el registre d’anul·lació</a></p>
 <p>El registre rebutjat i la seva incidència es conserven. Registrar la revisió no envia res a l’AEAT ni allibera un HOLD global.</p>
 <p id="uc030-status" role="status" aria-live="polite"></p>
+<button id="uc030-discover" type="button">Localitza i previsualitza</button>
+<p>Localitza el capçal actual i l’anul·lació aprovada que li correspon. Les referències es recuperen del SIF; no cal obtenir identificadors de la base de dades.</p>
 <form id="uc030-identities" autocomplete="off">
 <label for="uc030-head">Identificador de cua del capçal rebutjat</label>
 <input id="uc030-head" name="head_queue_id" type="text" inputmode="numeric" pattern="[0-9]+" maxlength="16" required>

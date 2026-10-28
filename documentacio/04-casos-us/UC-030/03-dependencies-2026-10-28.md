@@ -2,6 +2,13 @@
 
 # UC-030 — Dependències reproduïdes i propietat, 28/10/2026
 
+> **Reconsulta posterior a 9159449:** [estat vigent i DEP-UC030-04](06-descoberta-i-revalidacio-fronts-2026-10-28.md).
+> La descoberta d'IDs ja està implementada al recorregut propi. DEP-UC030-02
+> té correcció en branca #1316, encara no a main. Les noves branques #922/#924
+> comparteixen fitxers amb UC030 i només consumeixen el certificat UC031:
+> substituir-les literalment provoca un FAIL de composició reproduït.
+> La propietat i la manca de codi descrites més avall són fotografies històriques.
+
 Base: `ebc252d5fbe687741405b14262c1feddb821b272`. No merge ni activació.
 
 **Incidència de seguiment:** [#1388](https://github.com/orgmeriemprismacat-del/verifactu/issues/1388),
