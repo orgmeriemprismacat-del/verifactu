@@ -47,12 +47,28 @@ fail(JSON.stringify(pending.map(r => r.file).sort()) === JSON.stringify(expected
 fail(new Set(all).size === all.length, 'Duplicate WEB release manifest entry');
 fail(all.includes('.htaccess'), 'WEB .htaccess is not included in the release manifest');
 
-const blockedPhpRule = 'RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\\.php(?:/|$) - [R=404,END,NC]';
+const blockedPhpRule = String.raw`RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic)\.php(?:/|$) - [R=404,END,NC]`;
+const groupDirectCond = String.raw`RewriteCond %{THE_REQUEST} "\s/+pagina_descompte_grup\.php(?:[?\s]|$)" [NC]`;
+const groupDirectRule = String.raw`RewriteRule ^pagina_descompte_grup\.php$ - [R=404,END,NC]`;
 const blockedLegacyRule = 'RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]';
 const redirectPosition = rewrite.indexOf('# BEGIN PAY migration');
+const devGroupHost = String.raw`RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]`;
+const devGroupRoot = String.raw`RewriteRule ^descompte-curs-grup/?$ - [R=404,END,NC]`;
+const devGroupSlug = String.raw`RewriteRule ^descompte-curs-grup/(?!confirmacio(?:/|$)).+ - [R=404,END,NC]`;
+fail(rewrite.includes(devGroupHost + '\n' + devGroupRoot) &&
+     rewrite.includes(devGroupHost + '\n' + devGroupSlug) &&
+     rewrite.indexOf(devGroupRoot) < redirectPosition &&
+     rewrite.indexOf(devGroupSlug) < redirectPosition,
+  'DEV legacy GRUP page must be blocked without blocking PAY confirmation');
 fail(redirectPosition > 0 && rewrite.indexOf(blockedPhpRule) >= 0 &&
   rewrite.indexOf(blockedPhpRule) < redirectPosition,
-  'The five PHP handler 404 rules must precede PAY redirects');
+  'The four unconditional PHP guards must precede PAY redirects');
+const groupDirectPosition = rewrite.indexOf(groupDirectRule);
+const groupCondPosition = rewrite.indexOf(groupDirectCond);
+fail(groupCondPosition >= 0 && groupDirectPosition > groupCondPosition &&
+    groupDirectPosition < redirectPosition &&
+    rewrite.slice(groupCondPosition, groupDirectPosition).trim() === groupDirectCond,
+  'GRUP direct PHP access must be denied without blocking internal friendly rewrites');
 fail(redirectPosition > 0 && rewrite.indexOf(blockedLegacyRule) >= 0 &&
   rewrite.indexOf(blockedLegacyRule) < redirectPosition,
   'Legacy URL 404 guard must precede PAY redirects');
@@ -81,6 +97,15 @@ for (const route of staged) {
     'Staged PHP entrypoint absent: ' + route.file);
 }
 for (const route of pending) {
+  if (route.file === 'pagina_descompte_grup.php') {
+    // UC-118/091 later restored this *legacy* presentation PHP for a friendly
+    // rewrite. The route is still transactionally PENDING and direct PHP GET
+    // must remain blocked. Its mere physical presence does not confer GO.
+    fail(!all.includes(route.file), 'Unsafe legacy GRUP source must stay outside DEV release');
+    fail(fs.existsSync(path.join(root, 'web', route.file)),
+      'GRUP source reference missing from repository');
+    continue;
+  }
   fail(!all.includes(route.file), 'Unapproved transactional PHP packaged: ' + route.file);
   fail(!fs.existsSync(path.join(root, 'web', route.file)),
     'Unreviewed transactional handler exists: ' + route.file);

@@ -54,14 +54,15 @@ function listRuntimeFiles(relativeRoot, extensions) {
     walk(rootPath);
     return found;
 }
-const undeclaredRuntime = [
+const criticalRuntime = [
     ...listRuntimeFiles('src', ['.php']),
     ...listRuntimeFiles('public/api', ['.php']),
     ...listRuntimeFiles('database/migrations', ['.sql']),
-].filter(file => !declaredSifFiles.has(file)).sort();
-if (undeclaredRuntime.length) {
-    throw new Error('FTP manifest missing SIF runtime: ' + undeclaredRuntime.join(', '));
-}
+];
+const {validateReleaseExclusions} = require('./release-exclusions.cjs');
+const releaseExclusions = validateReleaseExclusions(root, declaredSifFiles, criticalRuntime);
+// Deferred UC-090 code and temporary QA surfaces are deliberately NOT copied.
+// Unexpected newly-added sources still fail closed.
 
 const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));
 const revision = spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true});
@@ -222,7 +223,9 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
     codeDependenciesComplete:missingRuntimeDependencies.length === 0
         && dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,
-    missingRuntimeDependencies,files,releaseGuide
+    missingRuntimeDependencies,files,releaseGuide,
+    deferredUc090:{count:releaseExclusions.deferredUc090.length,paths:releaseExclusions.deferredUc090},
+    manualDiagnosticsExcluded:releaseExclusions.manualDiagnostics
 },null,2)+'\n');
 fs.writeFileSync(path.join(output,releaseGuide.destination),releaseGuideBytes);
 console.log(JSON.stringify({output,files:files.length,readyToActivate:false,containsSecrets:false,

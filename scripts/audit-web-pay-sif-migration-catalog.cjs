@@ -10,6 +10,8 @@ const manifest = require('../sif/config/uc053-runtime-manifest.cjs')
   .extend(require('../sif/config/uc091-runtime-manifest.cjs')
     .extend(require('../sif/config/pay-domain-deployment.json')));
 const sifDeclared = new Set(manifest.sifFiles);
+const releaseExclusions = require('../sif/config/release-exclusions.json');
+const deferredUc090 = new Set(releaseExclusions.deferredUc090);
 const scopes = [
   {name: 'SIF', directory: 'sif/database/migrations', delivery: 'MigrationRunner and PAY manifest'},
   {name: 'WEB', directory: 'web/database/migrations', delivery: 'WEB DBA-reviewed migration plan'},
@@ -45,7 +47,8 @@ function inventory(scope) {
     if (relative === obsolete && active !== '') {
       throw new Error('OBSOLETE_UC106_SQL_BECAME_EXECUTABLE: ' + relative);
     }
-    if (scope.name === 'SIF' && !sifDeclared.has('database/migrations/' + name)) {
+    if (scope.name === 'SIF' && !sifDeclared.has('database/migrations/' + name)
+        && !deferredUc090.has('database/migrations/' + name)) {
       throw new Error('SIF_MIGRATION_UNDECLARED_IN_PAY_RELEASE: ' + name);
     }
     // Duplicated timestamp prefixes are intentional and NOT deduplicated:
@@ -54,7 +57,9 @@ function inventory(scope) {
       path: relative,
       sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
       executable: active !== '',
-      classification: relative === obsolete ? 'SUPERSEDED_HISTORICAL_COMMENT_ONLY'
+      classification: (scope.name === 'SIF' && deferredUc090.has('database/migrations/' + name))
+        ? 'UC090_DEFERRED_NOT_IN_PAY_RELEASE'
+        : relative === obsolete ? 'SUPERSEDED_HISTORICAL_COMMENT_ONLY'
         : notificationAlternatives.includes(relative) ? 'INTRANET_ALTERNATIVE'
         : 'REVIEW_REQUIRED_BEFORE_APPLY',
     });
@@ -75,6 +80,7 @@ const output = {
   migrationExecutionAuthorized: false,
   appliedSchemaVerified: false,
   releaseSifManifestCoverage: true,
+  deferredUc090MigrationCount: reports[0].source.filter(x => x.classification === 'UC090_DEFERRED_NOT_IN_PAY_RELEASE').length,
   obsoleteHistoricalSql: obsolete,
   mutuallyExclusiveIntranetNotifications: notificationAlternatives,
   notes: [

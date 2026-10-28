@@ -13,6 +13,10 @@ const builder = path.resolve(process.argv[2] || path.join(root, 'sif/scripts/bui
 const guideRelative = 'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md';
 const inspectedRoot = path.resolve(path.dirname(builder), '../..');
 const builderBytes = fs.readFileSync(builder);
+const excludedSource = JSON.parse(fs.readFileSync(
+    path.join(inspectedRoot, 'sif/config/release-exclusions.json'), 'utf8'));
+const excludedGuardBytes = fs.readFileSync(
+    path.join(inspectedRoot, 'sif/scripts/release-exclusions.cjs'));
 const guideBytes = fs.readFileSync(path.join(inspectedRoot, guideRelative));
 const results = [];
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
@@ -41,6 +45,16 @@ function fixture(options, test) {
         }
         put('sif/scripts/build-pay-dev-overlay.cjs', options.builderTransform
             ? options.builderTransform(builderBytes.toString('utf8')) : builderBytes);
+        // Keep the release scope guard in every isolated fixture, including
+        // the exact UC-090 deferrals and optional diagnostics. No PHP is run.
+        put('sif/config/release-exclusions.json', JSON.stringify(excludedSource));
+        put('sif/scripts/release-exclusions.cjs', excludedGuardBytes);
+        for (const rel of [...excludedSource.deferredUc090, ...excludedSource.manualDiagnostics]) {
+            const relPath = 'sif/' + rel;
+            if (!fs.existsSync(path.join(source, relPath))) {
+                put(relPath, '// synthetic excluded source, not executed\n');
+            }
+        }
         put('sif/src/Fixture.php', '<?php // synthetic, never executed\n');
         put('web/index.php', '<?php // synthetic, never executed\n');
         // Synthetic PAY-private CURS, GRUP and PACK returns: no PHP/JS is executed.
