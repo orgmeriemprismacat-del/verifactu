@@ -21,6 +21,12 @@ WITH expected AS (
  SELECT 'course_enrollment_stacked_coupon_snapshot' UNION ALL
  SELECT 'group_enrollment_attempts' UNION ALL
  SELECT 'course_enrollment_attempt_journal' UNION ALL
+ SELECT 'uc107_enrollment_receipt' UNION ALL
+ SELECT 'usoc_enrollment_contract_quote' UNION ALL
+ SELECT 'usoc_secretary_denial_offer' UNION ALL
+ SELECT 'discount_documentary_projection' UNION ALL
+ SELECT 'discount_documentary_acceptance' UNION ALL
+ SELECT 'usoc_affiliate_enrollment_price_snapshot' UNION ALL
  SELECT 'uc091_group_quote_snapshot' UNION ALL
  SELECT 'web_sif_integration_outbox' UNION ALL
  SELECT 'fact_relation_maintenance_event'
