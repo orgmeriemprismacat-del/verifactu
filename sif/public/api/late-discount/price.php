@@ -11,7 +11,7 @@ use Prisma\Sif\Repository\EnrollmentPaymentFlowLockRepository;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
 use Prisma\Sif\Service\LateDiscountPostpaymentCaseAccess;
-use Prisma\Sif\Service\LateDiscountPostpaymentOriginalInvoiceQuoteReader;
+use Prisma\Sif\Service\LateDiscountOriginalQuoteAuthority;
 use Prisma\Sif\Service\LateDiscountPostpaymentPriceAuthorizationJournal;
 use Prisma\Sif\Service\LateDiscountPostpaymentRequestEvidenceReader;
 use Prisma\Sif\Service\LateDiscountPostpaymentRuleRegistryReader;
@@ -108,7 +108,7 @@ try {
                     'UC090 original discount provenance required for nonstackable price.'
                 );
             }
-            $original=(new LateDiscountPostpaymentOriginalInvoiceQuoteReader())
+            $original=(new LateDiscountOriginalQuoteAuthority())
                 ->inspect($db,$intake);
             $result=[
                 'status'=>'PRICE_PREVIEW_REVIEW_ONLY',
