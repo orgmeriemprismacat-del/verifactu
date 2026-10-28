@@ -7,10 +7,10 @@ declare(strict_types=1);
  * This is a local transition/queue-boundary regression, not a second emitter.
  * No PDO connection, transport, unlock operation or runtime configuration is used.
  *
- * Default: require the current fail-closed invariants and disclose the recovery gap.
- * --require-recovery: fail while a corrected successor remains behind DEAD_LETTER.
- * This diagnostic models the existing blocked boundary, not a release procedure
- * or an acceptance test for a future recovery implementation.
+ * Default: require fail-closed invariants WITHOUT a human continuation receipt.
+ * --require-recovery preserves the original diagnostic: this isolated fixture
+ * must refuse unreviewed recovery. The complete reviewed circuit now lives in
+ * run-uc030-offline.php --require-recovery, with its explicit synthetic policy.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -206,26 +206,26 @@ try {
 
     $recoveryBlocked = ($result['reason'] ?? null) === 'HEAD_REQUIRES_REVIEW'
         && $db->queue[1]['STATUS'] === 'PENDING' && $transport->calls === 0;
-    $check($recoveryBlocked, 'functional recovery limitation is reproduced by the real worker');
+    $check($recoveryBlocked, 'unreviewed recovery remains blocked by the real worker');
     if ($recoveryBlocked) {
-        echo '[BLOCKED] UC-030 end-to-end recovery: RECHAZO_PREVIO can pass local validation, '
+        echo '[BLOCKED_UNREVIEWED] UC-030: RECHAZO_PREVIO can pass local validation, '
             . 'but the corrected successor remains behind the rejected DEAD_LETTER head. '
-            . 'Owner UC-077/UC-054 must define and implement any authorized release; '
-            . 'this runner never unlocks or resends.' . PHP_EOL;
+            . 'An explicit validated continuation receipt is required; '
+            . 'this isolated fixture provides none and never unlocks or resends.' . PHP_EOL;
     }
     echo json_encode([
         'use_case' => 'UC-030',
         'scope' => 'real transition/serial-worker boundary with strict PDO model',
         'safety_passed' => $passed,
         'safety_failed' => $failed,
-        'functional_recovery' => $recoveryBlocked ? 'BLOCKED' : 'REVIEW_REQUIRED',
+        'unreviewed_recovery' => $recoveryBlocked ? 'BLOCKED' : 'REVIEW_REQUIRED',
         'require_recovery' => $requireRecovery,
         'database_connections' => 0,
         'transport_calls' => $transport->calls,
         'environment_acceptance' => 'NOT_EXECUTED',
     ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . PHP_EOL;
     if ($requireRecovery && $recoveryBlocked) {
-        fwrite(STDERR, "[FAIL] Required functional recovery is still blocked by the UC-077/UC-054 head dependency.\n");
+        fwrite(STDERR, "[FAIL] This isolated fixture has no review receipt. Use run-uc030-offline.php --require-recovery for the reviewed circuit.\n");
     }
     exit($failed > 0 || ($requireRecovery && $recoveryBlocked) ? 1 : 0);
 } catch (Throwable $error) {

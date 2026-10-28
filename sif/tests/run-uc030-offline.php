@@ -6,8 +6,8 @@ declare(strict_types=1);
  * UC-030 reuses the canonical UC-074 approval / UC-075 cancellation circuit.
  * Fixed offline allowlist: real services with PDO/transport doubles, local
  * codecs and file sessions. No database, server, AEAT or SMTP is started.
- * --require-recovery exposes the known rejected-head gap as a diagnostic failure.
- * It does not test an authorized release procedure or qualify future recovery.
+ * --require-recovery also executes the explicit reviewed-continuation circuit
+ * with SQLite memory and a synthetic transport. It never activates live gates.
  */
 if (PHP_SAPI !== 'cli') {
     http_response_code(404);
@@ -30,6 +30,7 @@ if (!is_callable('proc_open')) {
 }
 
 $root = dirname(__DIR__, 2);
+$requireRecovery = count($argv) === 2;
 $runners = [
     'sif/tests/run-uc075-cancellation-no-db.php',
     'sif/tests/run-uc075-cancellation-origin-no-db.php',
@@ -44,7 +45,10 @@ $runners = [
     'intranet/tests/test-uc075-invoice-selection.php',
     'intranet/tests/test-uc075-session-durability.php',
     'sif/tests/run-uc030-rejected-cancellation-boundary-no-db.php',
+    'sif/tests/run-uc075-common-case-no-db.php',
+    'sif/tests/run-uc030-review-api-no-db.php',
 ];
+if ($requireRecovery) $runners[] = 'sif/tests/run-uc030-reviewed-continuation-no-db.php';
 foreach ($runners as $runner) {
     if (!is_file($root . '/' . $runner)) {
         fwrite(STDERR, "NO EXECUTAT: missing reviewed runner {$runner}\n");
@@ -53,7 +57,6 @@ foreach ($runners as $runner) {
 }
 
 $passed = $failed = $notExecuted = 0;
-$requireRecovery = count($argv) === 2;
 foreach ($runners as $runner) {
     $command = [PHP_BINARY];
     // Keep extensions when a local PHP runtime uses an explicit ini file.
@@ -62,9 +65,6 @@ foreach ($runners as $runner) {
         array_push($command, '-c', $ini);
     }
     $command[] = $root . '/' . $runner;
-    if ($requireRecovery && $runner === 'sif/tests/run-uc030-rejected-cancellation-boundary-no-db.php') {
-        $command[] = '--require-recovery';
-    }
     echo "\n[RUN] {$runner}\n";
     $process = proc_open($command, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['redirect', 1]], $pipes, $root);
     if (!is_resource($process)) {
@@ -89,5 +89,7 @@ foreach ($runners as $runner) {
 
 echo "\nUC-030 offline runners: {$passed} PASS / {$failed} FAIL / {$notExecuted} NO EXECUTAT\n";
 echo "Scope: local safety/contract checks; no MySQL locks, real HTTP, browser, AEAT or hosting qualification.\n";
-echo "The rejected-head probe reports functional recovery separately; safety PASS does not close UC-030.\n";
+echo $requireRecovery
+    ? "Reviewed continuation exercised with an explicit synthetic policy; live defaults remain OFF.\n"
+    : "Reviewed continuation not executed in this mode; use --require-recovery for the complete local circuit.\n";
 exit($failed > 0 ? 1 : ($notExecuted > 0 ? 2 : 0));

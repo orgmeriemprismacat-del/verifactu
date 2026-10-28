@@ -1,3 +1,5 @@
+> **Evidència històrica del primer lliurament `c42e7caf2062e52264ba9f97218164fd2f3e8f7b`.** La [continuació posterior](continuacio/README.md) implementa i prova la revisió/represa i executa la suite SQLite. Aquests logs es conserven íntegres; els seus FAIL/NO EXECUTAT no descriuen el nou arbre.
+
 # UC-030 — Evidències executades el 28/10/2026
 
 **Base:** `main@ebc252d5fbe687741405b14262c1feddb821b272`.

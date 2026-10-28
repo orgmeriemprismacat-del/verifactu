@@ -1,3 +1,5 @@
+> **Actualització de la candidata:** DEP-UC030-01 té ara una [continuació implementada i provada localment](05-continuacio-revisada-2026-10-28.md), inactiva i pendent de ratificació operativa; encara no integrada a main. DEP-UC030-02 continua al propietari. DEP-UC030-03 separa la coherència del diagnòstic global #924/#922 del recorregut executable UC030. Es conserva a continuació la reproducció del primer tall.
+
 # UC-030 — Dependències reproduïdes i propietat, 28/10/2026
 
 Base: `ebc252d5fbe687741405b14262c1feddb821b272`. No merge ni activació.

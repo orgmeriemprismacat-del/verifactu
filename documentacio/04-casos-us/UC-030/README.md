@@ -8,9 +8,15 @@ l'executor **UC-075**. Aquesta correspondència és expressa a
 El circuit compartit ja és a `main`; no cal promoure el vell `anularFactura()`
 ni crear un segon emissor.
 
-**Estat del tall: implementació nominal integrada i regressions offline
-executades; recuperació completa després d'un rebuig AEAT BLOQUEJADA per
-DEP-UC030-01. UC-030 no es declara acabada.**
+**Estat de la candidata #1391: DESENVOLUPAMENT COMPLET del recorregut UC-030.**
+El circuit nominal continua integrat a main; la continuació explícita després
+d'un rebuig està implementada i provada en aquesta branca, amb gates OFF.
+El contracte tècnic de continuació és una proposta pendent de ratificació
+operativa: no s'ha integrat a main, activat, desplegat ni verificat a l'entorn.
+
+La fotografia inicial de manca de recuperació queda **SUPERADA PARCIALMENT PER
+[la continuació revisada i la matriu de tancament](05-continuacio-revisada-2026-10-28.md)**
+per a aquesta candidata. Els resultats històrics es conserven amb el seu SHA.
 
 Seguiment publicat: [#1388 — recuperació i reconciliació documental](https://github.com/orgmeriemprismacat-del/verifactu/issues/1388).
 
@@ -24,13 +30,20 @@ Seguiment publicat: [#1388 — recuperació i reconciliació documental](https:/
 
 ## Canvi consolidat en aquest lot
 
-Dos runners nous fan reproduïble el contracte UC-030 reutilitzant les proves
-dels propietaris i el worker real. El mode `--require-recovery` és una
-contraprova diagnòstica d'aquest tall, amb exit 1 esperat: una correcció queda
-darrere d'un capçal rebutjat `DEAD_LETTER`. No acredita ni executa un procediment
-d'alliberament. El mode normal comprova les garanties de seguretat i informa
-explícitament del bloqueig.
-Cap runner obre una BD ni envia a AEAT.
+El primer lliurament va afegir dos runners i va reproduir el bloqueig. La
+continuació afegeix revisió humana a Intranet/API, justificant append-only,
+prova immutable del terminal i del successor aprovat, i selecció comuna per
+al worker i el claim. No s'edita el resultat REJECTED/DEAD_LETTER ni s'envia
+de nou el predecessor. El nou endpoint exposa observació física/efectiva i HOLD,
+sense atribuir-se la disponibilitat global del preflight compartit.
+
+`php sif/tests/run-uc030-offline.php --require-recovery` comprova ara el
+nucli de continuació i les suites compartides en models locals. Les proves
+del nou consumidor Intranet, el client HTTP i el JavaScript s'executen
+separadament. El conjunt usa SQLite en memòria, PDO/transport sintètics i,
+per al client, loopback efímer; cap BD ni AEAT real.
+Les [evidències noves](../../05-proves-i-evidencies/UC-030/2026-10-28/continuacio/README.md)
+separen els PASS de cada àmbit dels límits d'entorn.
 
 La documentació històrica UC-030 queda **SUPERADA PARCIALMENT PER aquest
 dossier** quant a la fotografia d'implementació, les rutes i la persistència.

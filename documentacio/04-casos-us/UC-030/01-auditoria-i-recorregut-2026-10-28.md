@@ -1,3 +1,5 @@
+> **Fotografia inicial conservada. SUPERADA PARCIALMENT PER [la continuació implementada](05-continuacio-revisada-2026-10-28.md)** quant a la manca de codi de recuperació en la candidata i PDO SQLite. Els SHA i resultats següents corresponen al primer tall; no s’atribueixen a la continuació.
+
 # UC-030 — Auditoria i recorregut revalidat, 28/10/2026
 
 ## 1. Abast i fonts d'autoritat
