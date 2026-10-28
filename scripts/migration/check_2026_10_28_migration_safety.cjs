@@ -48,6 +48,18 @@ check(/@UC011_CLAIMS_REPAIR_APPROVED\s*=\s*'APPROVE_ONLY_HISTORICAL_CLAIMS_DEV'/
 check(/ESTAT_FACTURA\s*=\s*'HISTORICAL'/i.test(history)
   && /ESTAT_AEAT\s*=\s*'NO_VERIFACTU'/i.test(history),'UC011_MISSING_HISTORICAL_GATE');
 check(!/\b(?:DROP|TRUNCATE|DELETE|UPDATE)\b/i.test(history),'UC011_DESTRUCTIVE_SQL');
+check(/FIND_IN_SET\('STRICT_ALL_TABLES',\s*@@SESSION\.sql_mode\)\s*>\s*0/i.test(history),
+  'UC011_STRICT_MODE_NOT_REQUIRED');
+check(/@@SESSION\.foreign_key_checks\s*=\s*1/i.test(history),
+  'UC011_FK_CHECKS_NOT_REQUIRED');
+check(/NOT\s*\(rf\.ESTAT_FACTURA\s*<=>\s*'HISTORICAL'\)/i.test(history)
+  && /NOT\s*\(rf\.ESTAT_AEAT\s*<=>\s*'NO_VERIFACTU'\)/i.test(history)
+  && /NOT\s*\(rf\.SOURCE_CHANNEL\s*<=>\s*'MIGRACIO'\)/i.test(history),
+  'UC011_NULL_FISCAL_CLASSIFICATION_NOT_BLOCKED');
+check(/rf\.IDEMPOTENCY_KEY\s+IS\s+NULL/i.test(history)
+  && /c\.IDEMPOTENCY_KEY\s+IS\s+NULL/i.test(history)
+  && /NOT\s*\(cf\.IDEMPOTENCY_KEY\s*<=>\s*c\.IDEMPOTENCY_KEY\)/i.test(history),
+  'UC011_NULL_LEGACY_IDENTITY_NOT_BLOCKED');
 const seqPath='web/database/backfills/2026_10_28_idpag_sequence_postcopy_guarded.sql';
 const seq=read(seqPath);
 check(/DATABASE\(\)\s*=\s*'web_dev'/i.test(seq),'IDPAG_MISSING_SCHEMA_GUARD');
