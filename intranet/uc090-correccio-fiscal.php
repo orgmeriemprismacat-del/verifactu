@@ -59,5 +59,8 @@ header('Content-Type: text/html; charset=utf-8');
 <?php if (getenv('SIF_UC090_REFUND_SETTLEMENT_DEV_ENABLED') === '1'): ?>
 <p><a href="uc090-liquidacio-devolucio.php">Conciliar una devolució bancària ja confirmada externament</a> (permís de liquidació REFUND independent, sense ordenar una transferència).</p>
 <?php endif; ?>
+<?php if (getenv('SIF_UC090_NOTIFICATION_RECONCILIATION_DEV_ENABLED') === '1'): ?>
+<p><a href="uc090-recuperar-notificacio.php">Recuperar l’acceptació d’una notificació amb prova del proveïdor</a> (permís independent, sense reenviar el correu).</p>
+<?php endif; ?>
 <p><a href="uc090-aprovar-descompte.php">Tornar a la concessió comercial</a></p>
 </main><script defer src="/js/uc090-correccio-fiscal.js"></script></body></html>
