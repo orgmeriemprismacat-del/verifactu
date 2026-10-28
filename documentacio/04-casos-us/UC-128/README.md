@@ -1,6 +1,42 @@
 # UC-128 · Dades fiscals mínimes i verificació postal diferenciada
 
-## Estat vigent revalidat · 28/10/2026
+## Estat vigent · DESENVOLUPAMENT COMPLET del perímetre mínim fiscal
+
+La [PR #1387](https://github.com/orgmeriemprismacat-del/verifactu/pull/1387)
+està **fusionada a main**. SHA d'integració del codi:
+[`e81663f6bbb10e00414387eda3bda74c0c562bf8`](https://github.com/orgmeriemprismacat-del/verifactu/commit/e81663f6bbb10e00414387eda3bda74c0c562bf8).
+El tree `d3df038d4d4e7fd81e27fbd048d8154f8aacb7cd` coincideix exactament amb el HEAD autoritzat
+`5b2cf1979d1b1b57a737e74da695b36e67934846`; el merge no introdueix diferències de fitxers respecte d'aquella candidata.
+
+**DESENVOLUPAMENT COMPLET**, segons la revisió estàtica i
+[DEC-GOV-UC-DEV-2026-10-16-01](../../../00-control/01-governanca/DEC-GOV-UC-DEV-2026-10-16-01.md),
+per a la fase mínima de captura, confirmació, correcció, congelament i consum del
+receptor fiscal a **CURS, GRUP, PACK, REGAL i PACK/GRUP separat per receptor**.
+Les correccions de consentiment i les dependències revisades són al SHA indicat,
+sense cap altra manca de codi essencial identificada dins d'aquest perímetre.
+Les altres variants comercials i fiscals de les UC consumidores mantenen els seus
+estats propis.
+
+- **Documentat i implementat a main:** correccions compartides, GRUP/PACK de #1386,
+  acceptació UC019 de CURS, proves preparades i governança consolidada.
+- **Proves:** es conserven els resultats estàtics vinculats als blobs de la candidata.
+  No s'han executat proves noves durant aquesta integració.
+- **Proves natives i verificació d'entorn:** **NO EXECUTAT / AJORNAT** a
+  [#1150](https://github.com/orgmeriemprismacat-del/verifactu/issues/1150).
+- **Desplegament:** no. Tampoc s'han fet FTP, migracions, activacions de flags ni
+  operacions reals de pagament, AEAT o SMTP.
+
+[Autorització expressa de Meriem](../../../00-control/01-governanca/DEC-UC128-INTEGRACIO-2026-10-28-01.md)
+· [Compleció i addenda d'integració](2026-10-28-complecio-implementacio.md).
+La normalització postal avançada continua ajornada; no hi ha una nova política
+internacional ni una autorització d'activació implícita.
+
+**SUPERADA PARCIALMENT PER aquesta integració** la qualificació inferior
+«candidata / pendent d'integració» de la preparació del 28/10. Es conserven els
+SHA, motius i resultats anteriors com a històric. La integració selectiva de #1387
+no declara fusionades en bloc les PR propietàries antigues.
+
+## Històric de preparació de la candidata · 28/10/2026
 
 **Main revisat:** `ebc252d5fbe687741405b14262c1feddb821b272`.
 **Consolidació candidata:** [PR #1387](https://github.com/orgmeriemprismacat-del/verifactu/pull/1387), sense merge.
