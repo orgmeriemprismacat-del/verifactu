@@ -44,7 +44,11 @@ El JSON de fets admet exactament aquests camps:
 | `allocations` | Entre 1 i 50 trams amb factura, inscripció, import, cobraments originals, titularitat, proves de titularitat/consentiment i `uuid_credit` o `null`, segons el contracte UC028. |
 | `notification` | `null` o contacte acreditat amb `email` i `evidence_ref`. |
 
-Cada tram conté exactament `uuid_factura`, `source_enrollment_id`, `amount`, `origin_payment_uuids`, `owner_type`, `owner_ref`, `ownership_basis`, `ownership_evidence_ref`, `consent_evidence_ref` i `uuid_credit`. Els imports han de quadrar amb el total. La referència fiscal o l’alumne no es converteixen en titulars bancaris per defecte; les terceres persones i cessions necessiten el consentiment acreditat que exigeix el verificador.
+Cada tram conté els camps requerits `uuid_factura`, `source_enrollment_id`, `amount`, `origin_payment_uuids`, `owner_type`, `owner_ref`, `ownership_basis`, `ownership_evidence_ref`, `consent_evidence_ref` i `uuid_credit`. Els imports han de quadrar amb el total. La referència fiscal o l’alumne no es converteixen en titulars bancaris per defecte; les terceres persones i cessions necessiten el consentiment acreditat que exigeix el verificador.
+
+Opcionalment, un tram pot afegir `credit_ownership_bindings` per identificar explícitament el dret sobre crèdits intermedis ja aplicats: llista d’1 a 50 objectes amb els sis camps exactes `uuid_credit`, `owner_type`, `owner_ref`, `ownership_basis`, `ownership_evidence_ref` i `consent_evidence_ref`, màxim 100 entrades per document. No s’hi pot repetir una UUID dins del tram ni el seu `uuid_credit` directe. El titular signat coincideix amb el del tram; DIRECT exigeix el beneficiari correcte i THIRD_PARTY/ASSIGNMENT el consentiment propi del crèdit. L’atestador comprova el dret sobre aquella UUID concreta; un extracte de la devolució no ho prova tot sol. El lector no infereix propietat del NIF fiscal ni transforma BILLING_PARTY en PERSON/ENTITY. [Contracte i exemple](../../documentacio/04-casos-us/UC-028/05-font-acreditada-i-operacio-2026-10-28.md).
+
+L’eina preserva aquest camp i el signa com la resta de l’assignació; la comprovació canònica del receptor s’executa abans de publicar-lo. Ometre’l manté les atestacions existents sense afegir camps ni canviar hashes. Un crèdit intermedi legacy sense el dret explícit continuarà rebutjat pel lector, encara que els imports quadrin.
 
 L’eina deriva `source_evidence_sha256` dels bytes del document privat, fixa `verified_at` amb el moment de la comprovació/signatura i rebutja cronologia inconsistent, valors monetaris numèrics, camps addicionals o contractes incomplets. La signatura cobreix totes les dades. Cap camp `bank_verified=true`, actor del navegador o booleà de confirmació concedeix autoritat.
 
@@ -111,12 +115,51 @@ Tall comprovat: main `ebc252d5fbe687741405b14262c1feddb821b272`, blob `2f11eb5ad
 
 La proposta limita el canvi al consumidor amb procedència ja existent: només si el consumidor és REFUND i la seva font requereix procedència indirecta, delega en `RefundRegistrationMonetaryLineage::assertCompletedRefund(PDO, movementUuid)`. Aquesta API nova de UC028 exigeix cas `COMPLETED`, integritat del journal i hash de l’evidència, identitat del cas/actor/ambient, metadades del rebut, totes les assignacions i tots els efectes/procedències del pla. Una classe absent o un retorn `false` conserva el rebuig estricte anterior; un cas inconsistent continua donant error. No amplia l’assignador FIFO, no reconeix un prefix o booleà com a autoritat i no autoritza un consumidor nou o un cas `PREVIEWED`.
 
-**Validació executada de la proposta:** revisió estàtica independent; comprovació sintàctica PHP de la còpia temporal; control directe i rebuig històric sense cas UC028 acreditat; **52 PASS / 0 FAIL** en l’assaig temporal següent. Inclou 42 regressions existents, el workflow real transfer100 → REFUND10 amb journal `COMPLETED` → sortida `CREDIT_CREATE`90 i replay, un REFUND des de crèdit monetari aplicat i vuit rebutjos sense nou commit: cas absent, `PREVIEWED`, hash de cas, hash d’evidència, pla alterat, procedència parcial, actor i rebut divergents. La fixture de transferència passa pel verificador Ed25519 real amb clau efímera. El registre de crèdit usa un `credit_balance` sintètic `ACTIVE`, com exigeix el contracte previ del writer compartit; no prova tot el procés de creació de crèdits.
+**Validació històrica executada de la proposta contra el head owner:** revisió estàtica independent; comprovació sintàctica PHP de la còpia temporal; control directe i rebuig històric sense cas UC028 acreditat; **52 PASS / 0 FAIL** en l’assaig temporal següent. Inclou 42 regressions existents, el workflow real transfer100 → REFUND10 amb journal `COMPLETED` → sortida `CREDIT_CREATE`90 i replay, un REFUND des de crèdit monetari aplicat i vuit rebutjos sense nou commit: cas absent, `PREVIEWED`, hash de cas, hash d’evidència, pla alterat, procedència parcial, actor i rebut divergents. La fixture de transferència passa pel verificador Ed25519 real amb clau efímera. El registre de crèdit usa un `credit_balance` sintètic `ACTIVE`, com exigeix el contracte previ del writer compartit; no prova tot el procés de creació de crèdits.
 
 ```bash
 php tools/uc028/tests/test-owner-handoff-903.php /private/review/EnrollmentFundMovementRepository-owner-candidate.php
 ```
 
-El fitxer de candidat és una còpia temporal fora del repositori del blob #903, amb únicament el hunk documental. L’assaig exigeix exactament el blob resultant `f67067b419d7d3e52c92fa1db4ef21e0fc91d295`; no aplica el patch. Reutilitza les fixtures del runner UC028, el workflow, gateway, journal, repositoris i procedència reals, amb PDO de SQL simulat i notificació sintètica. Les dues regressions que afirmen expressament el bloqueig de **main sense adaptar** se substitueixen en aquest assaig pels casos positius del candidat; es continuen executant al runner principal sobre main.
+El fitxer de candidat és una còpia temporal fora del repositori del blob #903, amb únicament el hunk documental. En aquell tall, l’assaig exigeix el blob resultant `f67067b419d7d3e52c92fa1db4ef21e0fc91d295`; no aplica el patch. La versió actual del runner també admet la candidata reconciliada sobre main documentada a continuació. Reutilitza les fixtures del runner UC028, el workflow, gateway, journal, repositoris i procedència reals, amb PDO de SQL simulat i notificació sintètica. Les dues regressions que afirmen expressament el bloqueig de **main sense adaptar** se substitueixen en aquest assaig pels casos positius del candidat; es continuen executant al runner principal sobre main.
 
 **Continua NO EXECUTAT:** aplicar/publicar la proposta a la branca propietària, integrar-la a main, prova amb MySQL/concurrència i entorn operatiu. L’owner ha de reconciliar el seu head amb main i el lot UC028 i revalidar el candidat final abans d’acceptar-lo. Les proves de la còpia temporal no resolen la dependència publicada ni autoritzen activació. La reproducció anterior conserva la fixture històrica sense journal UC028 complet i segueix rebutjant-la fins i tot amb l’adaptació.
+
+
+### Continuació reconciliada amb main i lectors de productors
+
+**SUPERADA PARCIALMENT PER aquest apartat** la proposta com a punt de partida
+únic sobre #903. Aquell head és anterior al filtre de scope integrat a main:
+no se n'ha de copiar el fitxer sencer. `owner-handoff-903-main.patch` conté el
+mateix hunk de 14 línies sobre el blob main
+`2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5`, conservant les millores actuals.
+La còpia temporal resultant té blob
+`20ba6e18edf8d7678cae4e45aa379731df1dba90`. Cap dels dos adjunts s'ha aplicat
+al codi canònic ni a la branca propietària.
+
+```sh
+php tools/uc028/tests/test-owner-handoff-903.php /private/review/EnrollmentFundMovementRepository-main-candidate.php
+```
+
+El runner comprova el blob exacte abans d'executar el repositori. La continuació
+usa també els lectors CourseChange/Cancellation i les empremtes immutables
+fixades al cas. El recompte final i les versions executades figuren a
+l'[índex d'evidència](../../documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/README.md)
+i al [dossier 06](../../documentacio/04-casos-us/UC-028/06-procedencia-monetaria-2026-10-28.md).
+Les proves del candidat no substitueixen el bloqueig funcional del main intacte.
+
+Hi ha una limitació prèvia i diferent del repositori main: `CREDIT_CREATE` amb
+scope de factura rebutja un traspàs ordinari sense `DESTINATION_UUID_FACTURA`
+encara que no hi hagi cap REFUND. Aquest control crea el traspàs amb el mètode
+econòmic canònic i reprodueix el 409, amb rollback i cap commit addicional:
+
+```sh
+php tools/uc028/tests/reproduce-unscoped-course-credit-dependency.php sif/src/Repository/EnrollmentFundMovementRepository.php
+```
+
+El runner retorna 0 quan ha reproduït exactament la limitació esperada; això
+és **PASS de la reproducció, FAIL de capacitat funcional** del consumidor.
+No acredita un crèdit posterior reeixit. Només accepta el blob main indicat;
+la versió més antiga de #903 no té el mateix filtre. El hunk de REFUND no
+pretén corregir aquest contracte d'altres consumidors. La dependència continua
+separada a #739/#927 i no es presenta com un error introduït per UC028.

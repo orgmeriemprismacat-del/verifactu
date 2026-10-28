@@ -1,0 +1,75 @@
+{
+  "schema_version": 1,
+  "uc": "UC-028",
+  "recorded_at": "2026-10-28T02:09:48.388417+00:00",
+  "command": "/tmp/uc028-php-runtime/bin/php sif/tests/run-uc028-refund-notification-no-db.php",
+  "runtime": "PHP 8.3.6",
+  "scope": "Production composer, workflow verification, journal, source/receipt guards and delivery/recovery with strict simulated PDO and SMTP; no DB/network",
+  "baseline": {
+    "pass": 36,
+    "fail": 4,
+    "exit_code": 1,
+    "log": "refund-notification-complete-result-baseline.txt",
+    "composer": {
+      "blob": "9480cc1352a935c5e2f78d0dba4392117f543517",
+      "sha256": "502e98fa5d5dfc1fa8b7fb7a7d26b5e427dc5db6ed69423f8ed89e9429864c03"
+    },
+    "note": "Executed intermediate local compositor with SourceResolver only, not the published code commit. Same complete new test fixtures and suite."
+  },
+  "candidate": {
+    "pass": 40,
+    "fail": 0,
+    "exit_code": 0,
+    "log": "refund-notification-complete-result-no-db.txt",
+    "files": {
+      "sif/src/Service/RefundRegistrationNotificationComposer.php": {
+        "blob": "2d94e653c7741c98798738f01c3941c02d77c968",
+        "sha256": "52dc7c3ef41819921271b0b24d1c45031f398434e3ce8c6b4da1464d1ed834a9"
+      },
+      "sif/src/Service/RefundRegistrationNotificationService.php": {
+        "blob": "63d2ce81484d1bfed50c6ebd5ab8ba3d37514ac2",
+        "sha256": "eb4dd2934da1c562fb3661d1f85f26ef82f5a126f34c5b25e6fcb99d0d10119e"
+      },
+      "sif/src/Service/RefundRegistrationNotificationWorker.php": {
+        "blob": "b0f484d85e2db79a2c1c2648212a66a238ae34fb",
+        "sha256": "cdf6e47cda72f02e9558a0558bafee75b9bc504eababbeb07283df16311b6d35"
+      },
+      "sif/src/Service/RefundRegistrationWorkflow.php": {
+        "blob": "92a0c2ac76dc1c452401236c5c5864f67192d79f",
+        "sha256": "9b45dad235466e0aef9d429370c6b355c39ce38882840d04aa5cb7feb417dd75"
+      },
+      "sif/src/Service/RefundRegistrationSourceResolver.php": {
+        "blob": "2161e185bdd5dc12cfc97fc496942c919eb88f3a",
+        "sha256": "c258968f16237d49e7e08d794909d1ba2d798e4e62bd429ee9c2200b4d932329"
+      },
+      "sif/src/Service/RefundRegistrationMonetaryLineage.php": {
+        "blob": "7a56ae4d431ec2435f2b1111083916efdbe8b501",
+        "sha256": "39ed43c94f1ad6bde12ad061e65ab23b4b708c07be08c64d03c06942ec50dcc2"
+      },
+      "sif/src/Service/RefundRegistrationCreditConsumer.php": {
+        "blob": "0410c4a27d2da0363287ea09128a3731cf62dc3c",
+        "sha256": "006b45f299e7db222cd2f98e39c83f529d4671003b75fdbb1658e5318a3bfb9a"
+      },
+      "sif/tests/Support/RefundWorkflowPdo.php": {
+        "blob": "20b0bb208cd5034ce6a38dd33288fa058dc579c0",
+        "sha256": "8c22a1ba1b27c20bbd6cde0279857554c8f38f5145bb5be82bca9cbca12aa89c"
+      },
+      "sif/tests/Unit/RefundRegistrationNotificationTest.php": {
+        "blob": "092653f33177af3a5e12abe0787a564bd8beae99",
+        "sha256": "e7edeb428519fd95f15b0d9e981eaf757359652eb8a5fd5a21afefc75570de3b"
+      },
+      "sif/tests/run-uc028-refund-notification-no-db.php": {
+        "blob": "43b1618fd80a9cb8cdc1dc4a4c7b2d094d5e9de1",
+        "sha256": "6f8fc8c2bbce090436d55c450a187f6a276540a2e7efe521b86c2ce8cc4cdb88"
+      }
+    }
+  },
+  "independent_static_review": "uc028_pr_dependencies: transaction release before claim/SMTP and reuse of full workflow verification reviewed; no repeated test execution",
+  "not_executed": [
+    "MySQL",
+    "real SMTP",
+    "hosting",
+    "deployment",
+    "flags"
+  ]
+}

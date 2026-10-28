@@ -84,11 +84,14 @@ final class RefundRegistrationEvidenceVerifier
         }
         $sum = 0;
         $seen = [];
+        $creditBindingCount = 0;
         foreach ($payload['allocations'] as $part) {
             if (!is_array($part)) throw SifException::validation('Refund allocation must be an object');
-            self::keys($part, ['uuid_factura', 'source_enrollment_id', 'amount', 'origin_payment_uuids',
+            $partKeys = ['uuid_factura', 'source_enrollment_id', 'amount', 'origin_payment_uuids',
                 'owner_type', 'owner_ref', 'ownership_basis', 'ownership_evidence_ref',
-                'consent_evidence_ref', 'uuid_credit']);
+                'consent_evidence_ref', 'uuid_credit'];
+            if (array_key_exists('credit_ownership_bindings', $part)) $partKeys[] = 'credit_ownership_bindings';
+            self::keys($part, $partKeys);
             self::uuid($part['uuid_factura']);
             if (!is_int($part['source_enrollment_id']) || $part['source_enrollment_id'] < 1) {
                 throw SifException::validation('Refund enrollment identity must be an exact positive integer');
@@ -112,6 +115,8 @@ final class RefundRegistrationEvidenceVerifier
             if ($part['ownership_basis'] !== 'DIRECT') self::text($part['consent_evidence_ref'], 160);
             elseif ($part['consent_evidence_ref'] !== null) self::text($part['consent_evidence_ref'], 160);
             if ($part['uuid_credit'] !== null) self::uuid($part['uuid_credit']);
+            $creditBindingCount += self::creditOwnershipBindings($part, $beneficiary);
+            if ($creditBindingCount > 100) throw SifException::validation('Refund evidence has too many intermediate credit ownership bindings');
             $identity = $part['uuid_factura'] . '|' . $part['source_enrollment_id'] . '|' . ($part['uuid_credit'] ?? 'DIRECT');
             if (isset($seen[$identity])) throw SifException::conflict('Refund source allocation is duplicated');
             $seen[$identity] = true;
@@ -128,6 +133,40 @@ final class RefundRegistrationEvidenceVerifier
         }
         $payload['evidence_id'] = self::documentId($document);
         return $payload;
+    }
+
+    /** Optional signed rights over exact intermediate credits; never a fiscal-owner alias. */
+    private static function creditOwnershipBindings(array $part, array $beneficiary): int
+    {
+        if (!array_key_exists('credit_ownership_bindings', $part)) return 0;
+        $bindings = $part['credit_ownership_bindings'];
+        if (!is_array($bindings) || !array_is_list($bindings) || count($bindings) < 1 || count($bindings) > 50) {
+            throw SifException::validation('Intermediate credit ownership bindings must be a bounded nonempty list');
+        }
+        $seen = [];
+        foreach ($bindings as $binding) {
+            if (!is_array($binding)) throw SifException::validation('Intermediate credit ownership binding must be an object');
+            self::keys($binding, ['uuid_credit', 'owner_type', 'owner_ref', 'ownership_basis',
+                'ownership_evidence_ref', 'consent_evidence_ref']);
+            self::uuid($binding['uuid_credit']);
+            if ($binding['uuid_credit'] === $part['uuid_credit'] || isset($seen[$binding['uuid_credit']])) {
+                throw SifException::conflict('Refund credit ownership identity is duplicated');
+            }
+            $seen[$binding['uuid_credit']] = true;
+            self::identity($binding['owner_type'], $binding['owner_ref']);
+            if ($binding['owner_type'] !== $part['owner_type'] || $binding['owner_ref'] !== $part['owner_ref']) {
+                throw SifException::conflict('Intermediate credit ownership does not match the attested source owner');
+            }
+            self::text($binding['ownership_evidence_ref'], 160);
+            $sameOwner = $binding['owner_type'] === $beneficiary['type'] && $binding['owner_ref'] === $beneficiary['ref'];
+            if (!in_array($binding['ownership_basis'], ['DIRECT', 'THIRD_PARTY', 'ASSIGNMENT'], true)
+                || ($binding['ownership_basis'] === 'DIRECT' && !$sameOwner)) {
+                throw SifException::conflict('Refund beneficiary has no attested right to the intermediate credit');
+            }
+            if ($binding['ownership_basis'] !== 'DIRECT') self::text($binding['consent_evidence_ref'], 160);
+            elseif ($binding['consent_evidence_ref'] !== null) self::text($binding['consent_evidence_ref'], 160);
+        }
+        return count($bindings);
     }
 
     /** Published format for an independent source. No private key belongs in PAY. */

@@ -26,7 +26,7 @@ la comunicació. No hi ha cap crida al banc en aquest recorregut.
 | --- | --- |
 | `sif/src/Service/RefundRegistrationNotificationContactSource.php` | Resol el contacte de l'evidència signada o del mapa privat verificat. |
 | `sif/src/Service/RefundRegistrationNotificationService.php` | Rellegix el REFUND confirmat, importa només dades de comunicació necessàries i encola amb K estable. |
-| `sif/src/Service/RefundRegistrationNotificationComposer.php` | Rellegix el journal amb hash verificat, reconstrueix el missatge autoritzat i renderitza la plantilla. |
+| `sif/src/Service/RefundRegistrationNotificationComposer.php` | Rellegix el journal, el pagament i la procedència amb locks, comprova les empremtes de fonts consumides, reconstrueix el missatge i tanca la lectura abans de claim/SMTP. |
 | `sif/src/Service/RefundRegistrationNotificationWorker.php` | Selecciona exclusivament `REFUND_REGISTERED/UC028-v1`; claim, transport i recuperació. |
 | `sif/scripts/run-refund-notifications.php` | Consumidor CLI privat; consulta sense mutació per defecte i enviament només explícit. |
 | `sif/config/refund-notification-contacts.example.json` | Esquema buit, sense contactes actius ni dades personals. |
@@ -140,11 +140,28 @@ php sif/scripts/run-refund-notifications.php --dry-run --limit=25
 php sif/scripts/run-refund-notifications.php --dry-run --uuid=UUID_NOTIFICACIO
 ```
 
-`READY` vol dir que cas, moviment, contacte i plantilla són coherents en aquella
-lectura. No acredita SMTP. El compositor carrega
-`RefundRegistrationJournal::load(..., false)`, comprova el hash del cas
-`COMPLETED` i confronta tots els camps de la fila amb el pla reconstruït. La
-serialització JSON de MySQL no altera la comparació semàntica.
+`READY` vol dir que cas, moviment, procedència, contacte i plantilla són
+coherents en aquella lectura. No acredita SMTP. El compositor usa una
+transacció de lectura pròpia amb `TransactionRunner`, carrega el journal i el
+pagament amb locks i executa `RefundRegistrationWorkflow::verifyCompletedResult`.
+Aquest accés intern de lectura reutilitza exactament la verificació de
+consulta/replay: mètode, data, identitat de retorn, banc/referència, assignacions
+completes per factura i claims externs, a més de tota la procedència.
+La comprovació central de fonts contrasta també `case.source_binding_hashes`, les
+empremtes immutables dels vincles de productor efectivament consumits. Un
+canvi posterior coherent del productor no es pot acceptar només perquè els
+imports continuïn quadrant.
+
+El compositor confronta tots els camps de la fila amb el pla reconstruït i
+allibera la transacció abans que el worker reclami o enviï. Un COMMIT de lectura
+no confirmat no autoritza claim ni SMTP. Després del claim es repeteix la
+verificació, igualment amb lectura tancada abans de xarxa. No s'afegeix cap
+writer econòmic ni es manté un lock financer mentre s'espera el transport.
+
+**SUPERADA PER aquesta continuació**, només per al compositor propi: la
+comprovació inicial limitada a journal/pagament/contacte sense revalidar la
+procedència i els vincles persistits. El tall inicial i les seves proves es
+conserven al commit `b75318acf7ec029c6233ea1e3042f5c1dbb68f8f`.
 
 L'enviament requereix `--send-real`, `SIF_REFUND_NOTIFICATION_SMTP_ENABLED=1`,
 `SIF_NOTIFICATION_SMTP_ENABLED=1` i els guards d'entorn existents. PRE/PROD
@@ -161,6 +178,7 @@ cas, contacte i contingut, i s'exigeix que no hagin canviat.
 | Fallada o resultat | Tractament |
 | --- | --- |
 | Contacte/font no verificable abans del claim | `REVIEW_REQUIRED`, fila continua PENDING; zero SMTP. |
+| Empremta de productor divergent, procedència absent o ACK de la lectura no confirmat | `REVIEW_REQUIRED`, sense claim ni transport; el cas financer i UUID originals es conserven. |
 | Dades canvien després del claim però abans de transport | `FAILED_PRE_SEND`, intent amb `PRE_SEND_CONFLICT`; zero SMTP. |
 | Timeout/excepció de transport | `AMBIGUOUS_REVIEW`; SENDING conservat, cap reintent automàtic. |
 | Acceptació SMTP i ACK del COMMIT perdut | `ACCEPTED_UNRECORDED_REVIEW`; consultar l'intent original. |
@@ -203,16 +221,32 @@ Dependències de main reutilitzades sense modificar:
 | `NotificationManualAcceptanceReconciliationService.php` | `90bf545ba219355db3649bb5b442bf8584e75e51` |
 | `NoviceSecretaryOutboxDeliveryGate.php` | `9d3d141f4bdacbeb3cd0c7f0cbfcf02aa6d7e8b1` |
 
-El lector/verificador d'evidència, configuració, journal i helper SQL de UC028
-són dependències del mateix lot de compleció. Els permisos/schema d'outbox i
+El lector/verificador d'evidència, configuració, journal, SourceResolver,
+procedència i helper SQL de UC028 són dependències del mateix lot de compleció.
+`TransactionRunner` és el canònic, sense modificacions. Els permisos/schema d'outbox i
 delivery_attempt i el paquet PHPMailer ja pertanyen a la base canònica.
 
-**PROVAT localment:** `php sif/tests/run-uc028-refund-notification-no-db.php`,
+**PROVAT al tall inicial:** `php sif/tests/run-uc028-refund-notification-no-db.php`,
 32 PASS / 0 FAIL; lint dels set PHP propis, 7 PASS. Classes productives reals,
 PDO amb estat i transport simulats, fixtures sintètiques. Comprova contacte
 absent/verificat/revocat, duplicats, quantitats discordants, receptor alterat,
 text Unicode verificat, controls rebutjats, privacitat, dry-run, filtre de plantilla, claim, timeout, ACK perdut i recuperació
 només de comunicació. La bateria rebutja qualsevol SQL econòmic d'escriptura.
+
+**Continuació amb verificació completa del resultat:** **40 PASS / 0 FAIL** del mateix
+runner, amb el compositor, Workflow i SourceResolver productius. La fixture té ledger,
+assignacions i arestes complets, llegits mitjançant el PDO simulat estricte del
+nucli; només delega SELECT financers i no substitueix el guard per un booleà.
+Vuit regressions noves cobreixen mapa divergent, procedència absent, ACK de
+lectura perdut, metadades del retorn incoherents, assignacions absents/extres,
+claims absents/aliens i canvis després del claim amb recuperació de la mateixa
+notificació. El compositor intermedi que només revalidava la procedència va
+reproduir **36 PASS / 4 FAIL** davant les quatre darreres regressions; no
+s'atribueix aquest tall local intermedi al commit publicat anterior. Reutilitzar
+la verificació completa existent corregeix els quatre casos sense duplicar el
+guard ni afegir una nova acció HTTP. El transport sintètic també comprova que el PDO és fora de
+transacció quan rep l'enviament. Logs i hashes de cada tall a
+la [carpeta d'evidències](../../05-proves-i-evidencies/UC-028/2026-10-28-development/README.md).
 
 **NO EXECUTAT:** MySQL i locks reals, permisos del hosting, configuració/fitxer
 de contactes real, SMTP/PHPMailer en xarxa, lliurament de correu, migracions i

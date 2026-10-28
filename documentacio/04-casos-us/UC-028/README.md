@@ -45,9 +45,16 @@ Fonts aplicades, sense nova regla de negoci o fiscal: [AGENTS](../../../AGENTS.m
 - Una transacció per al retorn complet: N factures/inscripcions, titular i
   consentiment, procedència monetària, consum de crèdit, claims, journal,
   event operatiu i terminal. Preserva altres pagadors i evita consum duplicat.
+- Lectors additius dels productors canònics CourseChange i Cancellation:
+  vinculen els moviments sense scopes i els crèdits `BILLING_PARTY` amb el
+  cas aprovat, la decisió, les factures i els efectes. El dret econòmic sobre
+  cada UUID de crèdit procedeix de l'atestació, mai del NIF fiscal. Les
+  empremtes de les fonts consumides queden fixades al resultat `COMPLETED`.
 - Outbox postcommit, contacte verificat, plantilla mínima, worker privat
   exclusiu i recuperació de transport sense repetir diners o correus amb
-  resultat incert.
+  resultat incert. Abans del claim i abans del transport es comproven el
+  rebut complet, totes les assignacions, claims, procedència i empremtes;
+  el transport s'executa fora de la transacció de lectura.
 - Manifest additiu PAY/Intranet amb dependències i frontera pública/privada;
   eina de signatura fora dels canals. Plantilles inertes, cap DDL nou.
 - Reproducció executable del bloqueig #903/#739 i proposta acotada per al seu
@@ -84,10 +91,17 @@ branca:** la manca de codi del canal general d'operador/recuperació, font
 acreditada executable, proposta versionada i notificació general. La lectura
 de procedència indirecta i el consum monetari de saldo també tenen codi propi.
 
-**No superats:** compatibilitat de la sortida indirecta amb #903; productor
-de canvi ordinari sense scopes/titular econòmic acreditats (#927); defectes
-específics #905/#1295; prova bancària/dades/identitats reals i qualificació
-d'entorn. La instrucció genèrica de la fitxa històrica sobre «emetre factura
+**SUPERADA PARCIALMENT PER la continuació dels lectors de productors:** l'absència
+de lector UC028 per a canvis ordinaris i cancel·lacions ja acreditats. Es
+reutilitzen els productors actuals sense editar-los. Això no completa altres
+consumidors compartits ni crea bindings o drets que no constin a les fonts.
+
+**No superats:** compatibilitat de la sortida indirecta amb #903; limitació
+separada del consumidor `CREDIT_CREATE` amb scope davant traspassos ordinaris
+sense scope, reproduïda fins i tot sense retorn previ (#739/#927); defectes
+específics #905/#1295; classificacions fiscals o vinculacions no acreditades;
+prova bancària/dades/identitats reals i qualificació d'entorn. La instrucció
+genèrica de la fitxa històrica sobre «emetre factura
 abans de cobrar si no existeix» no s'aplica a UC-028: aquest servei exigeix
 factura existent i no crea una venda per registrar una devolució.
 
@@ -98,7 +112,7 @@ factura existent i no crea una venda per registrar una devolució.
 | DOCUMENTAT | Sí, abast revalidat i fonts fixades. |
 | IMPLEMENTAT A MAIN | Nucli i consumidors enumerats al dossier; les correccions d'aquest lot encara pertanyen a la candidata. |
 | IMPLEMENTAT EN BRANCA | Correccions inicials i recorregut nou descrit als dossiers 03–06; proposta d'adaptació #903 sense aplicar al fitxer owner. |
-| DESENVOLUPAMENT COMPLET GLOBAL | No. Bloqueig de codi compartit reproduït i bindings del productor ordinari pendents; no són només QA. |
+| DESENVOLUPAMENT COMPLET GLOBAL | No. El lector dels productors està implementat; el bloqueig compartit #903 continua reproduït i no és només QA. |
 | PROVAT | PHP natiu amb PDO/transport simulats i navegador HTTP loopback amb sessió/SIF sintètics. Recompte, ordres i límits a l'evidència. |
 | DEPENDÈNCIA REPRODUÏDA | FAIL del consum posterior a REFUND indirecte, tant a main com al cap revisat de #903; el guard UC028 impedeix confirmar-lo. |
 | CI REMOTA | Resultat del SHA publicat a l'evidència. La primera publicació va tenir 14 workflows FAIL / 18 jobs sense passos; cap PASS inferit. |

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 /** Actual notification services, simulated PDO/SMTP; no network, DB or migrations. */
 require __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/Support/RefundWorkflowPdo.php';
 require_once __DIR__ . '/Unit/RefundRegistrationNotificationTest.php';
 $test = new \Prisma\Sif\Tests\Unit\RefundRegistrationNotificationTest();
 $passed = 0; $failed = 0;

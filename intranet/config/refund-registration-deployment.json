@@ -138,7 +138,9 @@
       "public/api/payments/refund-registration.php"
     ],
     "private_additions": [
+      "src/Service/RefundRegistrationCancellationBinding.php",
       "src/Service/RefundRegistrationConfiguration.php",
+      "src/Service/RefundRegistrationCourseChangeBinding.php",
       "src/Service/RefundRegistrationCreditConsumer.php",
       "src/Service/RefundRegistrationEvidenceSource.php",
       "src/Service/RefundRegistrationEvidenceVerifier.php",
@@ -205,10 +207,36 @@
       "src/Service/NotificationManualAcceptanceReconciliationService.php",
       "vendor/phpmailer/src/Exception.php",
       "vendor/phpmailer/src/PHPMailer.php",
-      "vendor/phpmailer/src/SMTP.php"
+      "vendor/phpmailer/src/SMTP.php",
+      "src/Service/CourseChangeImpactClassifier.php",
+      "src/Service/EnrollmentCancellationDecisionValidator.php",
+      "src/Service/CancellationNoFiscalEffectEvidenceGuard.php",
+      "src/Service/CancellationRectificationEvidenceGuard.php"
     ],
     "layout": "PAY-DEV: sif/public/* maps to htdocs/public/*; sif/src, config, scripts and vendor are siblings of public. Do not add another sif/ or public/ level.",
-    "private_evidence": "Content-addressed *.json and *.source in the configured private directory outside DocumentRoot. Effective keys/contacts/configuration are never release files."
+    "private_evidence": "Content-addressed *.json and *.source in the configured private directory outside DocumentRoot. Effective keys/contacts/configuration are never release files.",
+    "reviewed_course_change_classifier": {
+      "path": "src/Service/CourseChangeImpactClassifier.php",
+      "main_git_blob": "e52114a6c64b20e34d8bcff033cd03654785bcd2",
+      "purpose": "Read-only recomputation of the canonical persisted classification; no new fiscal effect or producer mutation"
+    },
+    "reviewed_cancellation_dependencies": [
+      {
+        "path": "src/Service/EnrollmentCancellationDecisionValidator.php",
+        "main_git_blob": "b01c79beee50f56b9ecc347253a5c6a76e990a9d",
+        "purpose": "Read-only canonical decision/fiscal guard; no producer mutation or fiscal rule change"
+      },
+      {
+        "path": "src/Service/CancellationNoFiscalEffectEvidenceGuard.php",
+        "main_git_blob": "3e5dadf4fe423c83144ac937e61478dffe765913",
+        "purpose": "Read-only canonical decision/fiscal guard; no producer mutation or fiscal rule change"
+      },
+      {
+        "path": "src/Service/CancellationRectificationEvidenceGuard.php",
+        "main_git_blob": "7515820aa03d9f11b883606b58aadce3880e2a33",
+        "purpose": "Read-only canonical decision/fiscal guard; no producer mutation or fiscal rule change"
+      }
+    ]
   },
   "private_configuration_requirements": {
     "flags_default_off": [
@@ -246,7 +274,27 @@
     "new_migrations": [],
     "requires_existing_main_schema": true,
     "schema_source": "sif/database/migrations",
-    "schema_execution_authorized": false
+    "schema_execution_authorized": false,
+    "additional_read_only_sources": [
+      "course_change_event",
+      "course_change_phase_event",
+      "course_change_economic_movement",
+      "course_change_fiscal_effect",
+      "factura_rectificacio",
+      "fact_rels",
+      "factura_linia",
+      "operational_event",
+      "sif_audit_event",
+      "credit_balance",
+      "enrollment_cancellation_case",
+      "enrollment_cancellation_case_revision",
+      "enrollment_cancellation_event",
+      "enrollment_fund_movement",
+      "factura",
+      "payment_allocation",
+      "payment_transaction"
+    ],
+    "read_only_source_note": "Existing CourseChange and Cancellation producer records are reconciled under the same transaction. No INSERT/UPDATE/backfill into producer cases, fiscal bindings or legacy holder types; no new schema."
   },
   "release_instructions": [
     "Prepare a complete checkout at the final reviewed UC028 PR commit, and reconcile concurrent main/owner changes before assembling any candidate. This baseline record is provenance, not a rollback instruction.",
@@ -275,5 +323,11 @@
     "http_browser": "intranet/tests/refund-registration.browser.cjs",
     "runner": "intranet/tests/run-refund-registration.sh",
     "scope": "synthetic SIF and session/ACL seams, no DB or hosting"
+  },
+  "latest_reviewed_main": {
+    "sha": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+    "pay_manifest_git_blob": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+    "pay_manifest_entries": 1294,
+    "note": "Original baseline retained; latest shared allowlist adds other UCs. UC028 declared runtime dependencies unchanged."
   }
 }

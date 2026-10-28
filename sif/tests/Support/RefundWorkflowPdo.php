@@ -146,8 +146,22 @@ final class RefundWorkflowPdo extends \PDO
 
     public function executeSql(string $sql, array $p): array
     {
-        $sql = preg_replace('/\s+/', ' ', preg_replace('/(?<![<>!])=/', ' = ', $sql));
         $this->affectedRows = 0;
+        if (isset($this->state['course_change'])) {
+            $rows = RefundCourseChangeFixture::select($this->state['course_change'], $sql, $p);
+            if ($rows !== null) return $rows;
+        }
+        if (isset($this->state['cancellation'])) {
+            $rows = RefundCancellationFixture::select($this->state['cancellation'], $sql, $p);
+            if ($rows !== null) return $rows;
+        }
+        $sql = preg_replace('/\s+/', ' ', preg_replace('/(?<![<>!])=/', ' = ', $sql));
+        if (isset($this->state['cancellation'])) {
+            $rows = $this->cancellationProducerSql($sql, $p);
+            if ($rows !== null) return $rows;
+        }
+        if ($sql === 'SELECT * FROM operational_event WHERE UUID_OPERATIONAL_EVENT = ? LIMIT 2 FOR UPDATE'
+            || $sql === 'SELECT * FROM sif_audit_event WHERE UUID_EVENT = ? LIMIT 2 FOR UPDATE') return [];
         if (str_starts_with($sql, 'SELECT GET_LOCK(')) { $this->lockCalls[] = ['acquire', $p[0]]; return [['locked' => 1]]; }
         if (str_starts_with($sql, 'SELECT RELEASE_LOCK(')) { $this->lockCalls[] = ['release', $p[0]]; return [['released' => $this->refuseRelease ? 0 : 1]]; }
         if (str_starts_with($sql, 'INSERT INTO payment_action_event (')) {
@@ -227,7 +241,8 @@ final class RefundWorkflowPdo extends \PDO
             if (str_contains($sql, 'WHERE m.ID_INSC_DESTI =')) {
                 return $this->filter('funds', static fn ($r) => $r['ID_INSC_DESTI'] === $p[0]
                     && ((in_array($r['MOVEMENT_TYPE'], ['EXTERNAL_ALLOCATION', 'COMPENSATION_ALLOCATION'], true) && $r['UUID_FACTURA'] === $p[1])
-                        || ($r['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER' && $r['DESTINATION_UUID_FACTURA'] === $p[2])));
+                        || ($r['MOVEMENT_TYPE'] === 'INTERNAL_TRANSFER' && ($r['DESTINATION_UUID_FACTURA'] === $p[2]
+                            || ($r['SOURCE_UUID_FACTURA'] === null && $r['DESTINATION_UUID_FACTURA'] === null)))));
             }
             return $this->filter('funds', static fn ($r) => $r['ID_INSC_ORIGEN'] === $p[0] || $r['ID_INSC_DESTI'] === $p[1]);
         }
@@ -250,6 +265,9 @@ final class RefundWorkflowPdo extends \PDO
             $row = $this->state['credits'][$p[0]] ?? null;
             return $row ? [$row] : [];
         }
+        if ($sql === 'SELECT * FROM credit_balance WHERE IDEMPOTENCY_KEY = ? FOR UPDATE') {
+            return $this->filter('credits', static fn ($r) => ($r['IDEMPOTENCY_KEY'] ?? null) === $p[0]);
+        }
         if (str_starts_with($sql, 'UPDATE credit_balance SET')) {
             $credit = $this->state['credits'][$p[2]] ?? null;
             if ($this->failure === 'credit-update') return [];
@@ -269,9 +287,47 @@ final class RefundWorkflowPdo extends \PDO
                         'ID_INSC_DESTI' => null, 'REVERSES_UUID_MOVEMENT' => null, 'SOURCE_UUID_FACTURA' => null, 'DESTINATION_UUID_FACTURA' => null];
                 return [];
             }
+            if ($p[2] === 'INTERNAL_TRANSFER') {
+                preg_match('/^INSERT INTO enrollment_fund_movement \(([^)]+)\) VALUES /D', $sql, $match);
+                $columns = isset($match[1]) ? array_map('trim', explode(',', $match[1])) : [];
+                $common = ['UUID_MOVEMENT', 'IDEMPOTENCY_KEY', 'MOVEMENT_TYPE', 'ORDRE', 'UUID_PAYMENT', 'UUID_CREDIT',
+                    'UUID_FACTURA', 'ID_FACTURA_LINIA', 'ID_INSC_ORIGEN', 'ID_INSC_DESTI', 'IMPORT', 'CURRENCY',
+                    'UUID_OPERATION', 'CORRELATION_ID', 'NOTES'];
+                $bound = ['UUID_MOVEMENT', 'IDEMPOTENCY_KEY', 'MOVEMENT_TYPE', 'ORDRE', 'ID_INSC_ORIGEN', 'ID_INSC_DESTI',
+                    'IMPORT', 'CURRENCY', 'UUID_OPERATION', 'CORRELATION_ID', 'NOTES'];
+                if ($columns === [...$common, 'SOURCE_UUID_FACTURA', 'DESTINATION_UUID_FACTURA'] && count($p) === 13) {
+                    array_push($bound, 'SOURCE_UUID_FACTURA', 'DESTINATION_UUID_FACTURA');
+                } elseif ($columns !== $common || count($p) !== 11) {
+                    throw new \RuntimeException('Unexpected internal-transfer insert shape in UC028 PDO double');
+                }
+                $this->state['funds'][$p[0]] = array_combine($bound, $p)
+                    + ['ID' => max(array_column($this->state['funds'], 'ID')) + 1, 'UUID_PAYMENT' => null, 'UUID_CREDIT' => null,
+                        'UUID_FACTURA' => null, 'ID_FACTURA_LINIA' => null, 'REVERSES_UUID_MOVEMENT' => null,
+                        'SOURCE_UUID_FACTURA' => null, 'DESTINATION_UUID_FACTURA' => null];
+                return [];
+            }
         }
         if (preg_match('/^(?:INSERT|UPDATE|DELETE) /D', $sql) && !$this->active && !str_starts_with($sql, 'INSERT INTO payment_action_event ')) {
             throw new \RuntimeException('write outside transaction in UC028 PDO double');
+        }
+        if (str_starts_with($sql, 'INSERT INTO credit_balance (')) {
+            $this->state['credits'][$p[0]] = array_combine(['UUID_CREDIT', 'IDEMPOTENCY_KEY', 'IDEMPOTENCY_PAYLOAD_HASH',
+                'HOLDER_TYPE', 'HOLDER_ID', 'HOLDER_NIF_CIF', 'HOLDER_NOM_RAO', 'IMPORT_ORIGINAL', 'IMPORT_DISPONIBLE',
+                'SOURCE_TYPE', 'SOURCE_ID', 'UUID_FACTURA_ORIGEN', 'UUID_FACTURA_RECTIFICATIVA', 'REVIEW_AFTER'], $p)
+                + ['ID' => count($this->state['credits']) + 1, 'ESTAT' => 'ACTIVE'];
+            return [];
+        }
+        if (str_starts_with($sql, "SELECT o.* FROM commercial_operation o WHERE o.SOURCE_TYPE = 'INSCRIPCIO' AND (JSON_UNQUOTE(JSON_EXTRACT(o.PRICE_SNAPSHOT_JSON,'$.schema')) = 'UC020B_WEB_PENDING_V1'")) {
+            // Synthetic producer fixtures have no documentary-discount operation or pending fence.
+            return [];
+        }
+        if ($sql === 'INSERT IGNORE INTO enrollment_payment_flow_lock (SOURCE_TYPE, SOURCE_ID) VALUES (?, ?)') {
+            $this->state['enrollment_locks'][$p[0] . '|' . $p[1]] = $p[1];
+            return [];
+        }
+        if ($sql === 'SELECT SOURCE_ID FROM enrollment_payment_flow_lock WHERE SOURCE_TYPE = ? AND SOURCE_ID = ? FOR UPDATE') {
+            $id = $this->state['enrollment_locks'][$p[0] . '|' . $p[1]] ?? null;
+            return $id === null ? [] : [['SOURCE_ID' => $id]];
         }
         if (str_starts_with($sql, 'SELECT * FROM factura WHERE ')) {
             $column = str_contains($sql, 'NUM_VISIBLE =') ? 'NUM_VISIBLE' : 'UUID_FACTURA';
@@ -414,6 +470,101 @@ final class RefundWorkflowPdo extends \PDO
             return [];
         }
         throw new \RuntimeException('Unexpected SQL in UC028 PDO double: ' . $sql);
+    }
+
+    /** Selected SQL used by the real cancellation snapshot/execution repositories. */
+    private function cancellationProducerSql(string $sql, array $p): ?array
+    {
+        $f = &$this->state['cancellation'];
+        if (preg_match('/^(?:INSERT|UPDATE|DELETE) /D', $sql) && !$this->active
+            && !str_starts_with($sql, 'INSERT INTO payment_action_event ')) throw new \RuntimeException('Cancellation producer write outside transaction');
+        if ($sql === 'SELECT DISTINCT UUID_FACTURA FROM fact_rels WHERE SOURCE_TYPE = ? AND SOURCE_ID IN (?)') {
+            $ids = [];
+            foreach ($f['relations'] as $row) if (($row['SOURCE_TYPE'] ?? 'INSCRIPCIO') === $p[0] && (int) $row['SOURCE_ID'] === (int) $p[1]) $ids[$row['UUID_FACTURA']] = true;
+            return array_map(static fn ($id) => ['UUID_FACTURA' => $id], array_keys($ids));
+        }
+        if (str_starts_with($sql, 'SELECT UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA IN (')) {
+            return array_values(array_filter($f['rectifications'], static fn ($row) => in_array($row['UUID_FACTURA_RECTIFICATIVA'], $p, true) || in_array($row['UUID_FACTURA_RECTIFICADA'], $p, true)));
+        }
+        if (str_starts_with($sql, 'SELECT f.* FROM factura f WHERE f.UUID_FACTURA IN (') && str_ends_with($sql, 'LIMIT 100 OFFSET 0')) {
+            return array_values(array_filter($this->state['invoices'], static fn ($row) => in_array($row['UUID_FACTURA'], $p, true)));
+        }
+        if (str_starts_with($sql, 'SELECT fr.ID, fr.UUID_FACTURA_RECTIFICATIVA, fr.UUID_FACTURA_RECTIFICADA, fr.MOTIU, fr.MODE_RECTIFICACIO')) {
+            $rows = array_values(array_filter($f['rectifications'], static fn ($r) => in_array($r['UUID_FACTURA_RECTIFICATIVA'], $p, true) || in_array($r['UUID_FACTURA_RECTIFICADA'], $p, true)));
+            return array_map(fn ($r) => $r + ['ID' => 1, 'MOTIU' => 'Synthetic approved fiscal correction', 'DETAILS' => null,
+                'CREATED_AT' => '2026-10-20 09:00:00', 'RECTIFICATIVA_NUM_VISIBLE' => $this->state['invoices'][$r['UUID_FACTURA_RECTIFICATIVA']]['NUM_VISIBLE'],
+                'RECTIFICADA_NUM_VISIBLE' => $this->state['invoices'][$r['UUID_FACTURA_RECTIFICADA']]['NUM_VISIBLE']], $rows);
+        }
+        if (str_starts_with($sql, 'SELECT pt.UUID_PAYMENT, pt.TIPUS_MOVIMENT, pt.METODE, pt.SOURCE_CHANNEL,')) {
+            $rows = $this->filter('allocations', static fn ($r) => $r['UUID_FACTURA'] === $p[0]);
+            return array_map(fn ($r) => $this->state['payments'][$r['UUID_PAYMENT']] + $r, $rows);
+        }
+        if ($sql === "SELECT COUNT(DISTINCT SOURCE_ID) FROM factura_linia WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO'") {
+            $rows = array_filter($f['direct_lines'], static fn ($r) => $r['UUID_FACTURA'] === $p[0]);
+            return [['count' => count(array_unique(array_column($rows, 'SOURCE_ID')))]];
+        }
+        if ($sql === "SELECT COUNT(*) FROM factura_linia WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'INSCRIPCIO' AND SOURCE_ID = ?") {
+            return [['count' => count(array_filter($f['direct_lines'], static fn ($r) => $r['UUID_FACTURA'] === $p[0] && (int) $r['SOURCE_ID'] === (int) $p[1]))]];
+        }
+        if ($sql === 'SELECT COUNT(*) FROM enrollment_fund_movement WHERE ID_INSC_ORIGEN = ? OR ID_INSC_DESTI = ?') {
+            return [['count' => count(array_filter($this->state['funds'], static fn ($r) => $r['ID_INSC_ORIGEN'] === $p[0] || $r['ID_INSC_DESTI'] === $p[1]))]];
+        }
+        if ($sql === 'SELECT UUID_EVENT, ACTION, RESULT, RESOURCE_TYPE, RESOURCE_ID, REASON_CODE, SOURCE_ENVIRONMENT, CHANGESET_JSON, OCCURRED_AT, RECORDED_AT FROM sif_audit_event WHERE UUID_EVENT = ? LIMIT 1') {
+            return isset($f['audit'][$p[0]]) ? [$f['audit'][$p[0]]] : [];
+        }
+        if (in_array($sql, ['SELECT * FROM enrollment_cancellation_case WHERE REQUEST_ID = ?',
+            'SELECT * FROM enrollment_cancellation_case WHERE REQUEST_ID = ? FOR UPDATE'], true)) {
+            return is_array($f['case']) && $f['case']['REQUEST_ID'] === $p[0] ? [$f['case']] : [];
+        }
+        if (str_starts_with($sql, 'INSERT INTO enrollment_cancellation_case (')) {
+            $f['case'] = array_combine(['UUID_CASE', 'REQUEST_ID', 'CORRELATION_ID', 'ENROLLMENT_ID', 'REASON_CODE',
+                'ACTOR_ID', 'ACTOR_ROLES', 'REQUEST_HASH', 'REQUEST_JSON'], $p)
+                + ['ID' => 1, 'STATE' => 'ADMIN_REGISTERED', 'SNAPSHOT_HASH' => null, 'SNAPSHOT_JSON' => null,
+                    'DECISION_HASH' => null, 'DECISION_JSON' => null, 'RESULT_JSON' => null, 'REVIEW_REASON' => null,
+                    'CREATED_AT' => '2026-10-20 10:00:00', 'UPDATED_AT' => '2026-10-20 10:00:00', 'COMPLETED_AT' => null];
+            return [];
+        }
+        if (str_starts_with($sql, 'UPDATE enrollment_cancellation_case SET SNAPSHOT_HASH = COALESCE(')) {
+            if ($f['case']['REQUEST_ID'] === $p[2]) {
+                $f['case']['SNAPSHOT_HASH'] ??= $p[0]; $f['case']['SNAPSHOT_JSON'] ??= $p[1];
+                if ($f['case']['STATE'] === 'ADMIN_REGISTERED') $f['case']['STATE'] = 'DECISION_REQUIRED';
+            }
+            return [];
+        }
+        if ($sql === 'SELECT COALESCE(MAX(REVISION_NO), 0) + 1 FROM enrollment_cancellation_case_revision WHERE REQUEST_ID = ?') {
+            $rows = array_filter($f['revisions'], static fn ($r) => $r['REQUEST_ID'] === $p[0]);
+            return [['next_revision' => $rows === [] ? 1 : max(array_column($rows, 'REVISION_NO')) + 1]];
+        }
+        if (str_starts_with($sql, 'INSERT INTO enrollment_cancellation_case_revision (')) {
+            $f['revisions'][] = array_combine(['UUID_REVISION', 'REQUEST_ID', 'REVISION_NO', 'DECISION_HASH', 'DECISION_JSON',
+                'RESULT_JSON', 'REVIEW_REQUIRED', 'REVIEW_REASON', 'ACTOR_ID'], $p)
+                + ['ID' => count($f['revisions']) + 1, 'CREATED_AT' => '2026-10-20 10:01:00'];
+            return [];
+        }
+        if ($sql === 'UPDATE enrollment_cancellation_case SET DECISION_HASH = ?, DECISION_JSON = ?, RESULT_JSON = ?, STATE = ?, REVIEW_REASON = ? WHERE REQUEST_ID = ?') {
+            if ($f['case']['REQUEST_ID'] === $p[5]) {
+                foreach (['DECISION_HASH', 'DECISION_JSON', 'RESULT_JSON', 'STATE', 'REVIEW_REASON'] as $index => $column) $f['case'][$column] = $p[$index];
+            }
+            return [];
+        }
+        if (str_starts_with($sql, 'INSERT INTO operational_event (') && $p[1] === 'ENROLLMENT_CANCELLATION') {
+            $this->state['operational'][] = $p;
+            $f['operational'][$p[0]] = array_combine(['UUID_OPERATIONAL_EVENT', 'OPERATION_TYPE', 'SOURCE_TYPE', 'SOURCE_ID',
+                'UUID_FACTURA', 'UUID_PAYMENT', 'FISCAL_IMPACT', 'ECONOMIC_IMPACT', 'STATUS', 'REASON_CODE',
+                'BEFORE_SNAPSHOT_JSON', 'AFTER_SNAPSHOT_JSON', 'BEFORE_HASH', 'AFTER_HASH', 'ACTOR_TYPE', 'ACTOR_ID',
+                'ACTOR_ROLE', 'SOURCE_CHANNEL', 'CORRELATION_ID', 'OCCURRED_AT'], $p);
+            return [];
+        }
+        if ($sql === 'SELECT * FROM enrollment_cancellation_event WHERE UUID_OPERATIONAL_EVENT = ?') {
+            return array_values(array_filter($f['cancellation_events'], static fn ($r) => $r['UUID_OPERATIONAL_EVENT'] === $p[0]));
+        }
+        if (str_starts_with($sql, 'INSERT INTO enrollment_cancellation_event (')) {
+            $f['cancellation_events'][] = array_combine(['UUID_CANCELLATION', 'UUID_OPERATIONAL_EVENT', 'ENROLLMENT_ID',
+                'CANCELLATION_REASON', 'EFFECTIVE_AT', 'ECONOMIC_DECISION', 'RETURN_AMOUNT', 'CREDIT_AMOUNT', 'NON_RETURN_REASON',
+                'FISCAL_DECISION', 'UUID_RECTIFYING_INVOICE', 'UUID_REFUND_PAYMENT', 'UUID_CREDIT'], $p);
+            return [];
+        }
+        return null;
     }
 
     private function filter(string $table, callable $predicate): array

@@ -33,7 +33,7 @@ final class RefundRegistrationSourceResolver
             throw SifException::conflict('Refund requires verified settled evidence and a complete source plan');
         }
         $parts = $evidence['allocations'];
-        $total = 0; $invoices = []; $identities = []; $creditIds = [];
+        $total = 0; $invoices = []; $identities = []; $creditIds = []; $creditBindingCount = 0;
         foreach ($parts as &$part) {
             if (!is_array($part) || !is_int($part['source_enrollment_id'] ?? null)
                 || $part['source_enrollment_id'] < 1 || self::cents($part['amount'] ?? null) < 1
@@ -62,6 +62,29 @@ final class RefundRegistrationSourceResolver
                 if (isset($creditIds[$part['uuid_credit']])) throw SifException::conflict('Refund monetary credit is duplicated');
                 $creditIds[$part['uuid_credit']] = true;
             }
+            if (array_key_exists('credit_ownership_bindings', $part)) {
+                $bindings = $part['credit_ownership_bindings'];
+                if (!is_array($bindings) || !array_is_list($bindings) || count($bindings) < 1 || count($bindings) > 50) {
+                    throw SifException::conflict('Intermediate credit ownership bindings are malformed');
+                }
+                $seenBindings = [];
+                foreach ($bindings as $binding) {
+                    if (!is_array($binding)) throw SifException::conflict('Intermediate credit ownership binding is malformed');
+                    self::uuid($binding['uuid_credit'] ?? null);
+                    if (isset($seenBindings[$binding['uuid_credit']]) || $binding['uuid_credit'] === $part['uuid_credit']
+                        || ($binding['owner_type'] ?? null) !== $part['owner_type'] || ($binding['owner_ref'] ?? null) !== $part['owner_ref']
+                        || !in_array($binding['ownership_basis'] ?? null, ['DIRECT', 'THIRD_PARTY', 'ASSIGNMENT'], true)
+                        || !is_string($binding['ownership_evidence_ref'] ?? null) || $binding['ownership_evidence_ref'] === ''
+                        || ($binding['ownership_basis'] === 'DIRECT' && !$ownerMatches)
+                        || ($binding['ownership_basis'] !== 'DIRECT' && (!is_string($binding['consent_evidence_ref'] ?? null)
+                            || $binding['consent_evidence_ref'] === ''))) {
+                        throw SifException::conflict('Intermediate monetary credit ownership is not attested');
+                    }
+                    $seenBindings[$binding['uuid_credit']] = true;
+                    if (++$creditBindingCount > 100) throw SifException::conflict('Refund has too many intermediate credit ownership bindings');
+                }
+                // Preserve the signed values and their ordering; the evidence hash is never rewritten here.
+            }
             $key = $part['uuid_factura'] . '|' . $part['source_enrollment_id'] . '|' . ($part['uuid_credit'] ?? 'DIRECT');
             if (isset($identities[$key])) throw SifException::conflict('Refund source allocation is duplicated');
             $identities[$key] = true;
@@ -85,8 +108,13 @@ final class RefundRegistrationSourceResolver
         self::transaction($db);
         $plan = $this->plan($evidence);
         $snapshot = $this->lockOrigins($db, $plan);
+        $snapshot['credit_ownership_bindings'] = [];
         $directByEnrollment = [];
         foreach ($plan['parts'] as $part) {
+            if (isset($part['credit_ownership_bindings'])) {
+                $identity = $part['uuid_factura'] . '|' . $part['source_enrollment_id'] . '|' . ($part['uuid_credit'] ?? 'DIRECT');
+                $snapshot['credit_ownership_bindings'][$identity] = $part['credit_ownership_bindings'];
+            }
             if ($part['uuid_credit'] !== null) {
                 $snapshot['credits'][$part['uuid_credit']] = (new RefundRegistrationCreditConsumer())->inspect($db, $part, $this);
                 continue;
@@ -121,7 +149,7 @@ final class RefundRegistrationSourceResolver
             WHERE UUID_PAYMENT=? AND MOVEMENT_TYPE='REFUND_EXIT' ORDER BY ID FOR UPDATE", [$uuidPayment]);
         $expected = array_values(array_filter($plan['parts'], static fn ($p) => $p['uuid_credit'] === null));
         if (count($rows) !== count($expected)) throw SifException::conflict('Recorded refund does not have its complete source plan');
-        $matched = []; $proofs = [];
+        $matched = []; $proofs = []; $bindingHashes = [];
         foreach ($expected as $part) {
             $found = null;
             foreach ($rows as $row) {
@@ -133,13 +161,36 @@ final class RefundRegistrationSourceResolver
             }
             if ($found === null) throw SifException::conflict('Recorded refund source is missing');
             $matched[$found['UUID_MOVEMENT']] = true;
-            $proofs[] = $this->verifyProvenance($db, $found, $part);
+            $proof = $this->verifyProvenance($db, $found, $part);
+            $proofs[] = $proof;
+            if ($proof['binding_hashes'] !== []) $bindingHashes[$this->partIdentity($part)] = $proof['binding_hashes'];
         }
         $creditProofs = [];
         foreach ($plan['parts'] as $part) {
-            if ($part['uuid_credit'] !== null) $creditProofs[] = (new RefundRegistrationCreditConsumer())->verifyRecorded($db, $caseId, $uuidPayment, $part, $this);
+            if ($part['uuid_credit'] !== null) {
+                $credit = (new RefundRegistrationCreditConsumer())->verifyRecorded($db, $caseId, $uuidPayment, $part, $this);
+                $creditProofs[] = $credit;
+                if ($credit['source_binding_hashes'] !== []) $bindingHashes[$this->partIdentity($part)] = $credit['source_binding_hashes'];
+            }
         }
-        return ['funds' => $rows, 'provenance' => $proofs, 'credit_consumptions' => $creditProofs];
+        ksort($bindingHashes, SORT_STRING);
+        // Every reader of committed effects, including the private notification worker,
+        // must prove the same immutable origin bindings. Current spendable balances may differ.
+        $journal = new RefundRegistrationJournal();
+        $case = $journal->load($db, $caseId);
+        if ($case !== null && $case['state'] === 'COMPLETED') {
+            $approved = array_key_exists('source_binding_hashes', $case) ? $case['source_binding_hashes'] : [];
+            if (($case['result']['uuid_payment'] ?? null) !== $uuidPayment || !is_array($approved)
+                || !hash_equals($journal->hash($approved), $journal->hash($bindingHashes))) {
+                throw SifException::conflict('Recorded refund origin binding changed or lacks its immutable approval');
+            }
+        }
+        return ['funds' => $rows, 'provenance' => $proofs, 'credit_consumptions' => $creditProofs, 'source_binding_hashes' => $bindingHashes];
+    }
+
+    private function partIdentity(array $part): string
+    {
+        return $part['uuid_factura'] . '|' . $part['source_enrollment_id'] . '|' . ($part['uuid_credit'] ?? 'DIRECT');
     }
 
     public function verifyProvenance(PDO $db, array $consumer, array $part): array

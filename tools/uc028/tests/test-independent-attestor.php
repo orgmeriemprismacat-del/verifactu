@@ -130,6 +130,22 @@ try {
     [$status, $out, $err] = $cli(['--attest', ...$base, '--payload=' . $dir . '/facts.json', '--output=' . $dir . '/missing-key.json']);
     $check($status === 1 && $out === '' && !file_exists($dir . '/missing-key.json'), 'fresh CLI signing fails without private key');
     rename($dir . '/secret-held-offline.hex', $dir . '/secret.hex');
+    $creditFacts = $payload;
+    $creditRights = ['uuid_credit' => '55555555-5555-4555-8555-555555555555',
+        'owner_type' => 'PERSON', 'owner_ref' => 'SYNTHETIC-OWNER', 'ownership_basis' => 'DIRECT',
+        'ownership_evidence_ref' => 'TEST-RIGHT-OVER-EXACT-INTERMEDIATE-CREDIT', 'consent_evidence_ref' => null];
+    $creditFacts['allocations'][0]['credit_ownership_bindings'] = [$creditRights];
+    $write($dir . '/facts.json', $creditFacts);
+    [$status, $out, $err] = $cli(['--attest', ...$base, '--payload=' . $dir . '/facts.json', '--output=' . $dir . '/credit-rights.json']);
+    $creditDocument = $status === 0 ? json_decode(file_get_contents($dir . '/credit-rights.json'), true, 32, JSON_THROW_ON_ERROR) : [];
+    $creditVerified = $status === 0 ? (new Verifier(['env' => 'test', 'refund_registration' => ['evidence_keys' => $keys]]))->verify($creditDocument, $source) : [];
+    $check($status === 0 && $err === '' && Verifier::canonicalJson($creditVerified['allocations'][0]['credit_ownership_bindings'] ?? []) === Verifier::canonicalJson([$creditRights]),
+        'real CLI preserves and signs exact intermediate-credit rights accepted by PAY');
+    unset($creditFacts['allocations'][0]['credit_ownership_bindings'][0]['ownership_evidence_ref']);
+    $write($dir . '/facts.json', $creditFacts);
+    [$status, $out, $err] = $cli(['--attest', ...$base, '--payload=' . $dir . '/facts.json', '--output=' . $dir . '/unproved-credit.json']);
+    $check($status === 1 && $out === '' && !file_exists($dir . '/unproved-credit.json'),
+        'real CLI refuses an intermediate-credit identity without its exact right evidence');
     $write($dir . '/facts.json', $payload + ['bank_verified' => true]);
     [$status, $out, $err] = $cli(['--attest', ...$base, '--payload=' . $dir . '/facts.json', '--output=' . $dir . '/boolean.json']);
     $check($status === 1 && $out === '' && !file_exists($dir . '/boolean.json'), 'CLI cannot turn a human browser boolean into a signed contract');

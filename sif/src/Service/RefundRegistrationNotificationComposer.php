@@ -15,6 +15,16 @@ final class RefundRegistrationNotificationComposer
 
     public function prepare(\PDO $db, array $row): array
     {
+        if ($db->inTransaction()) throw new \LogicException('Refund notification preparation requires committed business state');
+        // Release all read locks before the delivery owner claims or contacts SMTP.
+        // An unconfirmed read-transaction COMMIT cannot authorize transmission.
+        return (new \Prisma\Sif\Database\TransactionRunner($db))->run(
+            fn (\PDO $connection): array => $this->prepareLocked($connection, $row)
+        );
+    }
+
+    private function prepareLocked(\PDO $db, array $row): array
+    {
         if (($row['TEMPLATE_CODE'] ?? null) !== RefundRegistrationNotificationService::TEMPLATE
             || ($row['TEMPLATE_VERSION'] ?? null) !== RefundRegistrationNotificationService::VERSION) {
             throw SifException::conflict('Unsupported refund notification template');
@@ -28,10 +38,13 @@ final class RefundRegistrationNotificationComposer
         if (!is_array($payload) || !is_string($caseId) || !preg_match('/^[a-f0-9]{64}$/D', $caseId)) {
             throw SifException::conflict('Refund notification case is invalid');
         }
-        $case = (new RefundRegistrationJournal())->load($db, $caseId, false);
+        $case = (new RefundRegistrationJournal())->load($db, $caseId);
         if ($case === null) throw SifException::conflict('Refund notification case is unavailable');
-        $message = (new RefundRegistrationNotificationService($this->config))->plan($db, $case);
+        $message = (new RefundRegistrationNotificationService($this->config))->plan($db, $case, true);
         if ($message === null) throw SifException::conflict('Refund contact requires verification');
+        // Reuse the same receipt/allocations/claims/provenance verification as
+        // status and replay, rather than maintaining a weaker sender contract.
+        (new RefundRegistrationWorkflow($db, $this->config))->verifyCompletedResult($case);
         foreach ([
             'IDEMPOTENCY_KEY' => 'idempotency_key', 'TEMPLATE_CODE' => 'template_code',
             'TEMPLATE_VERSION' => 'template_version', 'RECIPIENT_TYPE' => 'recipient_type',

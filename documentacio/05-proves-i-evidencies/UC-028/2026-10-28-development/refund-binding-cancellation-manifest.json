@@ -1,0 +1,98 @@
+{
+  "schema_version": 1,
+  "scope": "UC028 read-only binding for canonical cancellation credits and transfers",
+  "observed_at_utc": "2026-10-28 02:18:39 UTC",
+  "code_base_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "last_main_review_sha": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+  "runtime": "PHP 8.3.6 (cli) (built: Oct 19 2026 15:16:58) (NTS)",
+  "results": {
+    "passed": 41,
+    "failed": 0,
+    "lint_passed": 5,
+    "lint_failed": 0,
+    "runner_exit_code": 0
+  },
+  "files": [
+    {
+      "path": "sif/src/Service/RefundRegistrationCancellationBinding.php",
+      "git_blob_sha": "038cb6838318892bc576d10fb59e7295633cb040",
+      "sha256": "47ada6595e83eefdda757cb235a1f668da81994ebf894e374922e80815c717a8",
+      "bytes": 36290
+    },
+    {
+      "path": "sif/tests/Support/RefundCancellationFixture.php",
+      "git_blob_sha": "bd9847caa95b6bd285e8ce10c3127ab744398ebe",
+      "sha256": "0b32afaf1b542c688c48eb424ba5c97e1a82fdf4e6dae67f46fc2ca22028142f",
+      "bytes": 13817
+    },
+    {
+      "path": "sif/tests/Support/RefundCancellationPdo.php",
+      "git_blob_sha": "7f052c895e5b8da123977fb20db16fe97856d24b",
+      "sha256": "0e3e6f05caf543e7ac3ccdf8d08e3c340954eadb31cfe984498a1f8779b3ad16",
+      "bytes": 3520
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationCancellationBindingTest.php",
+      "git_blob_sha": "3178dc0df1dfc3ba763ce6705356a5edbf35384b",
+      "sha256": "5aa3e950add4279760c65a2ec2bcc5eb6890ed91f0cca2105f4d66d790a185d2",
+      "bytes": 27193
+    },
+    {
+      "path": "sif/tests/run-uc028-cancellation-binding-no-db.php",
+      "git_blob_sha": "8b2bc67b84016a90d8637abe3045eb40c93182e4",
+      "sha256": "a0c8bf52e89cc798a1c82c142431cff39c5c12b87e36577616e1732a0e1d402c",
+      "bytes": 1192
+    }
+  ],
+  "canonical_dependencies": [
+    {
+      "path": "sif/src/Service/EnrollmentCancellationDecisionValidator.php",
+      "git_blob_sha": "b01c79beee50f56b9ecc347253a5c6a76e990a9d",
+      "sha256": "88ba50cc12f74887f2ab4feb8a6315e30acb70bafea7323ccb76de799ead8b4a",
+      "bytes": 9644
+    },
+    {
+      "path": "sif/src/Service/CancellationNoFiscalEffectEvidenceGuard.php",
+      "git_blob_sha": "3e5dadf4fe423c83144ac937e61478dffe765913",
+      "sha256": "46c8640dabb2562e8d77026a2c9718a80147609270e2e3f8ff4dd18f4472a4ee",
+      "bytes": 2530
+    },
+    {
+      "path": "sif/src/Service/CancellationRectificationEvidenceGuard.php",
+      "git_blob_sha": "7515820aa03d9f11b883606b58aadce3880e2a33",
+      "sha256": "bd7898aa5a003d90c4817815aafbf58d8660fdc12d2de9ac15e23091b7a28a5f",
+      "bytes": 2948
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "git_blob_sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "sha256": "463f4805a48f6540c8311b25f9fff23306a6859b367be4be6c601495863f656d",
+      "bytes": 776
+    }
+  ],
+  "uc028_runtime_dependencies": [
+    {
+      "path": "sif/src/Service/RefundRegistrationSql.php",
+      "git_blob_sha": "61dd47c330530ce2804b7e2ad189fb2af3891605",
+      "sha256": "8a81f1a7fdc09262d1c261e838aca24f43650c49cf71b62a23dc105e4e3bc5e4",
+      "bytes": 2328
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "git_blob_sha": "04e50fdf450f37054631b8b66eace2fd3923f254",
+      "sha256": "f701f4603510e742a5a6adb1798b57f69cf3894022b12fe1cfab9ceee0a1f4fa",
+      "bytes": 14207
+    }
+  ],
+  "log_sha256": "8d6c9a608489d369005791c834a017fa6c4b38049825cf440daecbbbdd917545",
+  "independent_review": "Read-only sibling review completed after nullable fiscal labels, payment schema, exact dates and malformed-decision fixes. No material defect remaining within declared contract. No duplicate execution.",
+  "proof_limits": [
+    "PDO is simulated; no live MySQL, locks, migrations or concurrency certification.",
+    "Actual canonical decision validator and cancellation fiscal guards execute. Fiscal and case persistence are synthetic in this suite; full cancellation economic producer execution is covered separately by workflow tests.",
+    "Positive fiscal fixtures use RECTIFICATION_COMPLETED and SUBSTITUCIO, with positive rectification TOTAL; no NO_FISCAL_EFFECT producer approval is fabricated.",
+    "Reader can consume an already-valid persisted case with a negative rectification TOTAL; this does not claim the current unsigned CancellationSnapshotService can produce that case.",
+    "Available credit/status and academic/communication progress are excluded from origin fingerprints; economic identity, approved decision, revision, physical effects and independent signed UUID claim remain required.",
+    "Target scopes require one independently resolved issued normal invoice with actual direct-line/fact_rels binding; missing or ambiguous scope is rejected.",
+    "No bank, fiscal issuer, SMTP, external environment, deployment or flags executed."
+  ]
+}

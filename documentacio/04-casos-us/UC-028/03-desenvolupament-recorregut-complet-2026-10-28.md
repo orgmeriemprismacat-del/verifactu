@@ -3,10 +3,19 @@
 **Traçabilitat:** `EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02`.  
 **Candidata:** [PR #1390](https://github.com/orgmeriemprismacat-del/verifactu/pull/1390).  
 **Baseline canònica:** `ebc252d5fbe687741405b14262c1feddb821b272`.  
-**Main reconsultat abans de publicar:** `673c94ab332e6495ce823fa0c101b76b0896b46b`;
-6 commits / 28 fitxers d'UC128, cap dependència runtime UC028 canviada. Les
-23 línies noves del registre compartit es preserven exactament juntament amb
-l'entrada UC028; no s'ha fet merge ni copiat aquell codi aliè. [Comparació](../../05-proves-i-evidencies/UC-028/2026-10-28-development/main-refresh.json).
+**Main reconsultat en la continuació:** `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`.
+Es conserva la [primera comparació](../../05-proves-i-evidencies/UC-028/2026-10-28-development/main-refresh.json)
+fins a `673c94ab332e6495ce823fa0c101b76b0896b46b` (6 commits / 28 fitxers UC128).
+El [refresc posterior](../../05-proves-i-evidencies/UC-028/2026-10-28-development/main-refresh-producer-bindings.json)
+afegeix 17 commits / 299 fitxers, principalment UC007/031/053. Les dependències
+runtime concretes d'UC028 es conserven; l'allowlist PAY compartida passa de
+1.291 a 1.294 entrades. El registre de decisions final es preserva íntegrament
+amb l'entrada UC028. No s'ha fet merge, rebase ni promoció del codi dels altres fronts.
+**Darrer tall abans de publicar:** `d459ac45a1407994ea21a64aa3b97f054659518d`.
+Els 4 commits / 26 fitxers posteriors són només documentació; cap runtime,
+prova funcional ni manifest compartit canvia. El registre nou també es preserva.
+[Comparació final](../../05-proves-i-evidencies/UC-028/2026-10-28-development/main-last-documentation-refresh.json).
+
 **Estat global:** encara no qualificable com a DESENVOLUPAMENT COMPLET: queda una dependència de codi compartit reproduïda a main i al cap de #903. La candidata completa les peces pròpies i impedeix confirmar una sortida que després no puguin interpretar els altres consumidors. El README i l'evidència fixen el tall publicat.
 
 ## 1. Què es completa
@@ -62,10 +71,12 @@ tancament global. És codi pendent, no una prova d'entorn ajornada.
 | Titular i consentiment | Atestació per origen i beneficiari; compareix amb el titular del crèdit quan participa. No dedueix propietari de factura/alumne. |
 | Procedència directa o indirecta | Lector i writer específics UC028; cobraments CHARGE, scopes, transferències, compensació monetària i consum històric. La confirmació de REFUND_EXIT indirecte té dependència de compatibilitat #903; vegeu dossier 06. |
 | Retorn d'un saldo monetari | CreditConsumer bloqueja i consumeix el saldo dins el commit; no duplica la sortida ja registrada en crear el crèdit. |
+| Productors CourseChange/Cancellation ordinaris | Dos lectors de només lectura reconcilien cas/decisió/event/efectes/fiscalitat; scopes virtuals sustentats per fonts reals i dret signat sobre la UUID de crèdit. No canvien els productors ni converteixen el receptor fiscal en titular. |
+| Estabilitat de fonts després del commit | `source_binding_hashes` fixa cada binding consumit al cas COMPLETED; replay/status/queue i compositor comparen de nou la mateixa font. Alteració implica conflicte, sense repetir efectes ni perdre el UUID durable. |
 | Idempotència i referències externes | Identitat de cas estable; claims canòniques; comparació estricta de moviment, data, import, banc, referència, destinatari i pla. |
 | Atomicitat i errors | Gateway/TransactionRunner + callback afterPersist, verificació de lectures/escriptures i rollback si manca qualsevol tram, procedència, journal o terminal. |
 | ACK perdut i consulta | refund_status, comprovació del resultat persistent i UI que conserva case_id; cap clau econòmica nova ni repetició automàtica. |
-| Comunicació recuperable | Queue postcommit, contacte verificat, outbox estable, compositor mínim, worker exclusiu i recuperació de transport. Vegeu dossier 04. |
+| Comunicació recuperable | Queue postcommit, contacte verificat, outbox estable, comprovació completa de resultat abans/després del claim, transport fora de la transacció i recuperació exclusiva del missatge. Vegeu dossier 04. |
 | Rutes i dependències empaquetables | Overlay additiu PAY/Intranet; fitxers públics/privats distingits, dependències canòniques amb blobs i eina independent exclosa. |
 | Documentació i històric | Dossiers 03–06, registre d'execució, README vigent i referències SUPERADA PER acotades; 01/02 es conserven. |
 
@@ -164,6 +175,12 @@ Defectes de composició detectats i corregits durant el desenvolupament:
 - Les referències de contacte signades amb Unicode eren acceptades per la
   font però rebutjades pel consumidor. Ara tots dos apliquen el mateix text
   opac, amb límits i controls.
+- La primera versió del compositor amb comprovació de procedència encara
+  permetia el transport si es canviaven metadades del rebut, assignacions o
+  claims. Quatre regressions ho van reproduir; el compositor ara reutilitza
+  `Workflow::verifyCompletedResult` dins una transacció de lectura confirmada.
+  L'evidència conserva l'intent intermedi 36 PASS / 4 FAIL i el candidat
+  corregit 40 PASS / 0 FAIL; no atribueix aquest baseline al commit inicial.
 
 La revisió també va identificar els orígens indirectes i el productor absent
 com a **feina de codi**, no com a simples proves d'entorn ajornades. El productor
@@ -217,3 +234,16 @@ La dependència es conserva a [#739](https://github.com/orgmeriemprismacat-del/v
 i al dossier 06, amb prova delegable i proposta acotada per al seu owner.
 No s'ha substituït el repositori per una còpia, modificat el tipus del moviment
 per esquivar el guard ni creat un saldo intermedi fictici.
+
+La proposta revisada `tools/uc028/owner-handoff-903-main.patch` aplica el mateix
+hunk mínim a la versió actual de main, preservant-ne el filtre per factura.
+L'adjunt anterior contra el head owner queda com a històric: copiar sencer el
+fitxer més antic de #903 perdria millores de main. Ambdues són propostes en
+còpies temporals, no canvis aplicats al repositori compartit.
+
+Existeix una limitació diferent: `CREDIT_CREATE` amb scope no reconeix el
+traspàs ordinari sense `DESTINATION_UUID_FACTURA`, fins i tot sense cap REFUND
+anterior. El lector nou resol aquest vincle per UC028; el hunk de REFUND no
+modifica aquella política d'altres consumidors. La prova separada, el fitxer
+i la dependència es conserven al dossier 06. Tampoc s'anul·len els guards
+fiscals de Cancellation ni es dedueix un destí que sigui absent o ambigu.

@@ -46,6 +46,28 @@ com a signatura del banc o de Redsys**. L'eina offline de preparació no consult
 ni executa el banc i no converteix una declaració no comprovada en realitat
 bancària. Identitat, prova, clau i autoritat efectives són dades d'operació.
 
+La continuació additiva concreta també els drets sobre un crèdit intermedi ja
+aplicat: l'atestació pot identificar-ne la UUID exacta amb
+`credit_ownership_bindings`, titular econòmic, prova del dret i consentiment
+quan pertoqui. Aquest camp implementa la necessitat de prova existent; no
+aprova una cessió ni atribueix propietat al receptor fiscal. La lectura de
+CourseChange i Cancellation reconcilia els snapshots del productor sense modificar-los;
+`BILLING_PARTY` continua sent el valor original i no es converteix en un tipus
+de titular econòmic. Els documents signats anteriors sense l'extensió es
+conserven. Contracte complet al dossier 05 i cobertura executable al dossier 06.
+
+Els bindings econòmics consumits queden fixats al journal terminal. Una
+alteració posterior impedeix el replay, la consulta certificada i l'enviament
+fins a la reconciliació; conserva el cas durable i el mateix UUID del retorn.
+El compositor reutilitza la verificació completa del workflow, amb el rebut,
+N assignacions, claims i procedència, i allibera els locks abans del transport.
+
+El lector de cancel·lacions conserva els guards fiscals canònics: no acredita
+`NO_FISCAL_EFFECT` quan el productor vigent el rebutja, ni inventa la factura
+de destí d'una compensació. Un destí absent o ambigu necessita dades/font
+autoritzades. Les proves del productor real sobre PDO simulat no executen
+UC-005 ni acrediten una decisió fiscal real.
+
 ## Alternatives descartades en executar el contracte
 
 - Restaurar `anularFactura` o promocionar el modal que escrivia fiscalitat

@@ -13,6 +13,7 @@ use Prisma\Sif\Service\RefundRegistrationNotificationContactSource;
 use Prisma\Sif\Service\RefundRegistrationNotificationService;
 use Prisma\Sif\Service\RefundRegistrationNotificationWorker;
 use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\RefundWorkflowPdo;
 
 /** Real services and repositories; PDO and SMTP are explicit synthetic doubles. */
 final class RefundRegistrationNotificationTest
@@ -257,6 +258,7 @@ final class RefundRegistrationNotificationTest
     public function testSuccessfulTransportUsesOneClaimAndNeverRepeatsEconomy(): void
     {
         $db = new RefundNoticePdo(); $queued = $this->queue($db); $before = $db->payments; $transport = new RefundNoticeTransport();
+        $transport->db = $db;
         $result = $this->worker($transport)->processOne($db, $queued['uuid_notification'], true);
         Assert::same('SENT', $result['status']); Assert::same(true, $result['sent']); Assert::same(1, $transport->sends);
         Assert::same(false, $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['sent']);
@@ -291,7 +293,7 @@ final class RefundRegistrationNotificationTest
 
     public function testClaimCommitAckLossNeverReachesTransport(): void
     {
-        $db = new RefundNoticePdo(); $queued = $this->queue($db); $db->failCommitAt = $db->commits + 1;
+        $db = new RefundNoticePdo(); $queued = $this->queue($db); $db->failCommitState = 'SENDING';
         $transport = new RefundNoticeTransport();
         Assert::throws(\Throwable::class, fn () => $this->worker($transport)->processOne($db, $queued['uuid_notification'], true));
         Assert::same(0, $transport->sends); Assert::same('SENDING', $db->outbox[$queued['uuid_notification']]['STATUS']);
@@ -299,7 +301,7 @@ final class RefundRegistrationNotificationTest
 
     public function testAcceptedMessageWithLostPersistenceAckDoesNotResend(): void
     {
-        $db = new RefundNoticePdo(); $queued = $this->queue($db); $db->failCommitAt = $db->commits + 2;
+        $db = new RefundNoticePdo(); $queued = $this->queue($db); $db->failCommitState = 'SENT';
         $transport = new RefundNoticeTransport();
         Assert::same('ACCEPTED_UNRECORDED_REVIEW', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
         Assert::same(1, $transport->sends); Assert::same('SENT', $db->outbox[$queued['uuid_notification']]['STATUS']);
@@ -315,6 +317,108 @@ final class RefundRegistrationNotificationTest
         $result = $this->worker()->reconcileAccepted($db, $id, $attempt, 'operator-1', 'SMTP-ACCEPTED-1', 'SMTP:EVIDENCE-1');
         Assert::same('SENT', $result['status']); Assert::same(false, $result['sent_another_email']);
         Assert::same(1, $transport->sends); Assert::same($before, $db->payments);
+    }
+
+    public function testDivergentCompletedSourceBindingsPreventClaimAndTransport(): void
+    {
+        $db = new RefundNoticePdo(); $queued = $this->queue($db); $before = $db->payments;
+        $db->case['source_binding_hashes'] = [RefundWorkflowPdo::INVOICE . '|28|DIRECT' =>
+            ['UC071|credit:' . RefundWorkflowPdo::CREDIT => str_repeat('f', 64)]];
+        $transport = new RefundNoticeTransport();
+        Assert::same('REVIEW_REQUIRED', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
+        Assert::same(0, $transport->sends); Assert::same([], $db->attempts);
+        Assert::same($before, $db->payments); Assert::same('COMPLETED', $db->case['state']);
+        Assert::same(RefundNoticePdo::PAYMENT, $db->case['result']['uuid_payment']);
+    }
+
+    public function testRecordedRefundWithMissingProvenanceCannotBeSent(): void
+    {
+        $db = new RefundNoticePdo(); $queued = $this->queue($db); $before = $db->payments;
+        $db->finance->state['provenance'] = [];
+        $transport = new RefundNoticeTransport();
+        Assert::same('REVIEW_REQUIRED', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
+        Assert::same(0, $transport->sends); Assert::same([], $db->attempts); Assert::same($before, $db->payments);
+    }
+
+    public function testUnconfirmedReadCommitNeverAuthorizesNotificationClaim(): void
+    {
+        $db = new RefundNoticePdo(); $queued = $this->queue($db); $db->failCommitAt = $db->commits + 1;
+        $transport = new RefundNoticeTransport();
+        Assert::same('REVIEW_REQUIRED', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
+        Assert::same(0, $transport->sends); Assert::same([], $db->attempts);
+        Assert::same('PENDING', $db->outbox[$queued['uuid_notification']]['STATUS']);
+    }
+
+    public function testSourceBindingDriftAfterClaimStopsBeforeSmtp(): void
+    {
+        $db = new RefundNoticePdo(); $queued = $this->queue($db); $before = $db->payments;
+        $db->afterCommit = function () use ($db): void {
+            $db->case['source_binding_hashes'] = [RefundWorkflowPdo::INVOICE . '|28|DIRECT' =>
+                ['UC071|transfer:' . RefundWorkflowPdo::SOURCE_ONE => str_repeat('e', 64)]];
+        };
+        $transport = new RefundNoticeTransport();
+        Assert::same('FAILED_PRE_SEND', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
+        Assert::same(0, $transport->sends); Assert::same($before, $db->payments);
+        Assert::same('FAILED', $db->outbox[$queued['uuid_notification']]['STATUS']);
+        $db->case['source_binding_hashes'] = [];
+        Assert::same(true, $this->worker()->requeuePreSend($db, $queued['uuid_notification'], 'operator-1', 'RECONCILED_SOURCE')['requeued']);
+        Assert::same('SENT', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
+        Assert::same(1, $transport->sends); Assert::same($before, $db->payments);
+    }
+
+    public function testRefundReceiptMetadataChangesBlockTransport(): void
+    {
+        foreach (['METODE' => 'MANUAL', 'DATA_MOVIMENT' => '2026-10-25 12:30:00',
+            'PROVIDER_REF' => 'OTHER-RETURN', 'REFERENCIA_BANCARIA' => 'OTHER-REFERENCE',
+            'BANK_NAME' => 'OTHER-BANK', 'DS_ORDER' => 'ORIGINAL-CHARGE-ORDER'] as $field => $value) {
+            $db = new RefundNoticePdo(); $queued = $this->queue($db);
+            $db->payments[RefundNoticePdo::PAYMENT][$field] = $value; $before = $db->payments;
+            $transport = new RefundNoticeTransport();
+            Assert::same('REVIEW_REQUIRED', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
+            Assert::same(0, $transport->sends); Assert::same([], $db->attempts); Assert::same($before, $db->payments);
+        }
+    }
+
+    public function testMissingOrExtraRefundInvoiceAllocationsBlockTransport(): void
+    {
+        foreach (['missing', 'extra'] as $mutation) {
+            $db = new RefundNoticePdo(); $queued = $this->queue($db);
+            if ($mutation === 'missing') {
+                $db->finance->state['allocations'] = array_values(array_filter($db->finance->state['allocations'],
+                    fn ($row) => $row['UUID_PAYMENT'] !== RefundNoticePdo::PAYMENT));
+            } else {
+                $db->finance->state['allocations'][] = ['ID' => 4, 'UUID_PAYMENT' => RefundNoticePdo::PAYMENT,
+                    'UUID_FACTURA' => RefundWorkflowPdo::INVOICE_TWO, 'IMPORT_ASSIGNAT' => '1.00', 'TIPUS_ASSIGNACIO' => 'INVOICE_REFUND'];
+            }
+            $transport = new RefundNoticeTransport();
+            Assert::same('REVIEW_REQUIRED', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
+            Assert::same(0, $transport->sends); Assert::same([], $db->attempts);
+        }
+    }
+
+    public function testMissingOrForeignExternalReceiptClaimsBlockTransport(): void
+    {
+        foreach (['missing', 'foreign'] as $mutation) {
+            $db = new RefundNoticePdo(); $queued = $this->queue($db);
+            if ($mutation === 'missing') unset($db->finance->state['claims']['PROVIDER_REF|SYNTHETIC-RETURN-28']);
+            else $db->finance->state['claims']['PROVIDER_REF|SYNTHETIC-RETURN-28']['UUID_PAYMENT'] = RefundWorkflowPdo::CHARGE;
+            $transport = new RefundNoticeTransport();
+            Assert::same('REVIEW_REQUIRED', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
+            Assert::same(0, $transport->sends); Assert::same([], $db->attempts);
+        }
+    }
+
+    public function testPostclaimReceiptMutationStopsAndRecoversTheSameNotice(): void
+    {
+        $db = new RefundNoticePdo(); $queued = $this->queue($db); $original = $db->payments[RefundNoticePdo::PAYMENT]['PROVIDER_REF'];
+        $db->afterCommit = function () use ($db): void { $db->payments[RefundNoticePdo::PAYMENT]['PROVIDER_REF'] = 'SUBSTITUTED-AFTER-CLAIM'; };
+        $transport = new RefundNoticeTransport();
+        Assert::same('FAILED_PRE_SEND', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
+        Assert::same(0, $transport->sends);
+        $db->payments[RefundNoticePdo::PAYMENT]['PROVIDER_REF'] = $original;
+        Assert::same(true, $this->worker()->requeuePreSend($db, $queued['uuid_notification'], 'operator-1', 'RECONCILED_RECEIPT')['requeued']);
+        Assert::same('SENT', $this->worker($transport)->processOne($db, $queued['uuid_notification'], true)['status']);
+        Assert::same(1, $transport->sends); Assert::same(1, count($db->outbox));
     }
 
     public function testRevokedPrivateContactPreventsDeliveryWithoutChangingMoney(): void
@@ -383,9 +487,11 @@ final class RefundNoticeTransport implements NotificationMailTransportInterface
 {
     public int $sends = 0;
     public bool $fail = false;
+    public ?\PDO $db = null;
     public function send(array $message, string $messageKey): string
     {
         ++$this->sends;
+        if ($this->db !== null) Assert::same(false, $this->db->inTransaction());
         Assert::same('recipient@example.invalid', $message['to']); Assert::same([], $message['attachments']);
         if ($this->fail) throw new \RuntimeException('Synthetic transport timeout; no network used');
         return 'SYNTHETIC-MESSAGE-ID';
@@ -396,6 +502,8 @@ final class RefundNoticeTransport implements NotificationMailTransportInterface
 final class RefundNoticePdo extends \PDO
 {
     public const PAYMENT = '00000000-0000-4000-8000-000000000028';
+    public const EXIT = '99999999-9999-4999-8999-999999999928';
+    public RefundWorkflowPdo $finance;
     public array $payments;
     public array $outbox = [];
     public array $attempts = [];
@@ -404,6 +512,7 @@ final class RefundNoticePdo extends \PDO
     public int $queries = 0;
     public int $commits = 0;
     public int $failCommitAt = -1;
+    public ?string $failCommitState = null;
     public bool $failInsert = false;
     public ?\Closure $afterCommit = null;
     private bool $active = false;
@@ -411,14 +520,37 @@ final class RefundNoticePdo extends \PDO
 
     public function __construct()
     {
-        $this->payments = [self::PAYMENT => ['UUID_PAYMENT' => self::PAYMENT, 'IDEMPOTENCY_KEY' => 'REFUND|REF:UC028-EXTERNAL-1',
-            'TIPUS_MOVIMENT' => 'REFUND', 'IMPORT' => '40.00', 'ESTAT' => 'CONFIRMED']];
+        $this->finance = new RefundWorkflowPdo();
+        $this->payments =& $this->finance->state['payments'];
+        $this->payments[self::PAYMENT] = ['UUID_PAYMENT' => self::PAYMENT, 'IDEMPOTENCY_KEY' => 'REFUND|REF:UC028-EXTERNAL-1',
+            'TIPUS_MOVIMENT' => 'REFUND', 'IMPORT' => '40.00', 'ESTAT' => 'CONFIRMED', 'METODE' => 'TRANSFERENCIA',
+            'DATA_MOVIMENT' => '2026-10-26 12:30:00', 'PROVIDER_REF' => 'SYNTHETIC-RETURN-28',
+            'REFERENCIA_BANCARIA' => 'BANK-SECRET', 'BANK_NAME' => 'SYNTHETIC-BANK', 'DS_ORDER' => null];
+        foreach (['PROVIDER_REF|SYNTHETIC-RETURN-28', 'BANK_REFERENCE|BANK-SECRET'] as $key) {
+            $this->finance->state['claims'][$key] = ['RECEIPT_KEY' => $key, 'UUID_PAYMENT' => self::PAYMENT];
+        }
+        $this->finance->state['allocations'][] = ['ID' => 3, 'UUID_PAYMENT' => self::PAYMENT,
+            'UUID_FACTURA' => RefundWorkflowPdo::INVOICE, 'IMPORT_ASSIGNAT' => '40.00', 'TIPUS_ASSIGNACIO' => 'INVOICE_REFUND'];
+        $this->finance->state['funds'][self::EXIT] = array_replace($this->finance->state['funds'][RefundWorkflowPdo::SOURCE_ONE], [
+            'ID' => 4, 'UUID_MOVEMENT' => self::EXIT, 'IDEMPOTENCY_KEY' => 'UC028|REFUND_EXIT|' . str_repeat('a', 64) . '|0',
+            'MOVEMENT_TYPE' => 'REFUND_EXIT', 'UUID_PAYMENT' => self::PAYMENT, 'ID_INSC_ORIGEN' => 28,
+            'ID_INSC_DESTI' => null, 'IMPORT' => '40.00', 'CORRELATION_ID' => str_repeat('a', 64)]);
+        foreach ([RefundWorkflowPdo::SOURCE_ONE, RefundWorkflowPdo::SOURCE_TWO] as $i => $source) {
+            $this->finance->state['provenance'][] = ['ID' => $i + 1, 'UUID_MOVEMENT' => self::EXIT,
+                'UUID_SOURCE_MOVEMENT' => $source, 'RELATION_TYPE' => 'CONSUMES', 'ORDRE' => $i + 1, 'IMPORT' => '20.00'];
+        }
         $this->case = ['state' => 'COMPLETED', 'case_id' => str_repeat('a', 64),
-            'evidence' => ['amount' => '40.00', 'currency' => 'EUR', 'settled_at' => '2026-10-26 12:30:00',
+            'evidence' => ['version' => 'UC028-EXTERNAL-REFUND-v1', 'status' => 'SETTLED', 'method' => 'TRANSFERENCIA',
+                'external_refund_id' => 'SYNTHETIC-RETURN-28', 'bank' => 'SYNTHETIC-BANK',
+                'amount' => '40.00', 'currency' => 'EUR', 'settled_at' => '2026-10-26 12:30:00',
                 'reference' => 'BANK-SECRET', 'beneficiary' => ['type' => 'ENTITY', 'ref' => 'ENTITY-REF-1',
                     'name' => 'PRIVATE COMPANY', 'destination_sha256' => str_repeat('d', 64)],
                 'notification' => ['email' => 'recipient@example.invalid', 'evidence_ref' => 'CONTACT:SIGNED-1'],
-                'allocations' => [['amount' => '40.00', 'private_label' => 'PRIVATE PARTICIPANT']]],
+                'allocations' => [['uuid_factura' => RefundWorkflowPdo::INVOICE, 'source_enrollment_id' => 28,
+                    'amount' => '40.00', 'origin_payment_uuids' => [RefundWorkflowPdo::CHARGE],
+                    'owner_type' => 'ENTITY', 'owner_ref' => 'ENTITY-REF-1', 'ownership_basis' => 'DIRECT',
+                    'ownership_evidence_ref' => 'PRIVATE-RIGHT', 'consent_evidence_ref' => null,
+                    'uuid_credit' => null, 'private_label' => 'PRIVATE PARTICIPANT']]],
             'result' => ['uuid_payment' => self::PAYMENT, 'payment_idempotency_key' => 'REFUND|REF:UC028-EXTERNAL-1']];
     }
     public function inTransaction(): bool { return $this->active; }
@@ -431,8 +563,11 @@ final class RefundNoticePdo extends \PDO
     {
         if (!$this->active) throw new \LogicException('No test transaction');
         $this->active = false; ++$this->commits;
-        if ($this->afterCommit !== null) { $hook = $this->afterCommit; $this->afterCommit = null; $hook(); }
-        return $this->commits !== $this->failCommitAt;
+        $mutated = $this->outbox !== $this->snapshot[1] || $this->attempts !== $this->snapshot[2];
+        $failState = $mutated && $this->failCommitState !== null
+            && count(array_filter($this->outbox, fn ($row) => $row['STATUS'] === $this->failCommitState)) > 0;
+        if ($mutated && $this->afterCommit !== null) { $hook = $this->afterCommit; $this->afterCommit = null; $hook(); }
+        return $this->commits !== $this->failCommitAt && !$failState;
     }
     public function rollBack(): bool
     {
@@ -444,7 +579,7 @@ final class RefundNoticePdo extends \PDO
     public function run(string $raw, array $p): array
     {
         ++$this->queries; $sql = preg_replace('/\s+/', ' ', trim($raw));
-        if (str_starts_with($sql, 'SELECT') && str_contains($sql, 'FROM payment_transaction')) return [isset($this->payments[$p[0]]) ? [$this->payments[$p[0]]] : [], 0];
+        if (str_starts_with($sql, 'SELECT') && str_contains($sql, 'FROM payment_transaction WHERE UUID_PAYMENT')) return [isset($this->payments[$p[0]]) ? [$this->payments[$p[0]]] : [], 0];
         if (str_contains($sql, 'FROM sif_audit_event')) {
             $data = ['schema_version' => 1, 'case' => $this->case, 'case_sha256' => $this->journalHash ?? (new PayloadIdempotencyValidator())->calculateHash($this->case)];
             return [$p[0] === $this->case['case_id'] ? [['CHANGESET_JSON' => json_encode($data)]] : [], 0];
@@ -502,6 +637,9 @@ final class RefundNoticePdo extends \PDO
                 $this->attempts[$p[2]] = array_replace($this->attempts[$p[2]], ['STATUS' => 'SENT', 'PROVIDER_REF' => $p[0], 'ERROR_DETAIL' => $p[1]]);
             } else throw new \LogicException('Unsupported attempt mutation');
             return [[], 1];
+        }
+        if (str_starts_with($sql, 'SELECT') && preg_match('/FROM (?:factura|payment_transaction|payment_allocation|payment_external_receipt_claim|enrollment_fund_movement|enrollment_fund_movement_provenance|credit_balance)\b/', $sql)) {
+            return [$this->finance->executeSql($sql, $p), 0];
         }
         throw new \LogicException('Unexpected SQL in notification-only test: ' . $sql);
     }

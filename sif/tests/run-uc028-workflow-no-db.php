@@ -3,6 +3,8 @@
 declare(strict_types=1);
 /** UC028 workflow regressions over production classes and a strict simulated PDO. No database or migrations. */
 require __DIR__ . '/bootstrap.php';
+require_once __DIR__ . '/Support/RefundCourseChangeFixture.php';
+require_once __DIR__ . '/Support/RefundCancellationFixture.php';
 require_once __DIR__ . '/Support/RefundWorkflowPdo.php';
 require_once __DIR__ . '/Unit/RefundRegistrationWorkflowTest.php';
 set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {

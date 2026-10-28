@@ -157,6 +157,128 @@ final class RefundRegistrationEvidenceTest
         }
     }
 
+    public function testSignedIntermediateCreditRightsPreserveExistingAttestations(): void
+    {
+        [$config, $document, $proof, $secret] = $this->fixture();
+        $originalId = Verifier::documentId($document);
+        $legacy = (new Verifier($config))->verify($document, $proof);
+        Assert::same(false, array_key_exists('credit_ownership_bindings', $legacy['allocations'][0]));
+        Assert::same($originalId, $legacy['evidence_id']);
+        $binding = $this->creditBinding();
+        $document['allocations'][0]['credit_ownership_bindings'] = [$binding];
+        $document = $this->sign($document, $secret);
+        $result = (new Verifier($config))->verify($document, $proof);
+        Assert::same([$binding], $result['allocations'][0]['credit_ownership_bindings']);
+        Assert::same(null, $result['allocations'][0]['uuid_credit']);
+        Assert::same(false, $originalId === $result['evidence_id']);
+        Assert::same(Verifier::documentId($document), $result['evidence_id']);
+    }
+
+    public function testSignatureCoversIntermediateCreditUuidAndRights(): void
+    {
+        [$config, $document, $proof, $secret] = $this->fixture();
+        $document['allocations'][0]['credit_ownership_bindings'] = [$this->creditBinding()];
+        $document = $this->sign($document, $secret);
+        foreach (['uuid_credit' => '66666666-6666-4666-8666-666666666666',
+            'ownership_evidence_ref' => 'SUBSTITUTED-RIGHT', 'consent_evidence_ref' => 'SUBSTITUTED-CONSENT'] as $key => $value) {
+            $changed = $document;
+            $changed['allocations'][0]['credit_ownership_bindings'][0][$key] = $value;
+            Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($changed, $proof), 409);
+        }
+    }
+
+    public function testIntermediateCreditBindingRequiresExactIdentityAndProof(): void
+    {
+        [$config, $document, $proof, $secret] = $this->fixture();
+        foreach (['uuid_credit' => ['not-a-uuid', 422], 'owner_type' => ['BILLING_PARTY', 422],
+            'owner_ref' => ['ANOTHER-OWNER', 409], 'ownership_evidence_ref' => ['', 422],
+            'ownership_basis' => ['INFERRED_FROM_INVOICE', 409]] as $key => [$value, $status]) {
+            $invalid = $document; $binding = $this->creditBinding(); $binding[$key] = $value;
+            $invalid['allocations'][0]['credit_ownership_bindings'] = [$binding];
+            $invalid = $this->sign($invalid, $secret);
+            Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($invalid, $proof), $status);
+        }
+        $binding = $this->creditBinding(); unset($binding['ownership_evidence_ref']);
+        $document['allocations'][0]['credit_ownership_bindings'] = [$binding];
+        $document = $this->sign($document, $secret);
+        Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($document, $proof), 422);
+    }
+
+    public function testIntermediateCreditRightRequiresItsOwnConsent(): void
+    {
+        [$config, $document, $proof, $secret] = $this->fixture();
+        $document['beneficiary']['ref'] = 'AUTHORIZED-ASSIGNEE';
+        $document['allocations'][0]['ownership_basis'] = 'ASSIGNMENT';
+        $document['allocations'][0]['consent_evidence_ref'] = 'PRIVATE-CURRENT-FUNDS-CONSENT';
+        $document['allocations'][0]['credit_ownership_bindings'] = [$this->creditBinding()];
+        $document = $this->sign($document, $secret);
+        Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($document, $proof), 409);
+        $document['allocations'][0]['credit_ownership_bindings'][0]['ownership_basis'] = 'ASSIGNMENT';
+        $document = $this->sign($document, $secret);
+        Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($document, $proof), 422);
+        $document['allocations'][0]['credit_ownership_bindings'][0]['consent_evidence_ref'] = 'PRIVATE-EXACT-CREDIT-CONSENT';
+        $document = $this->sign($document, $secret);
+        Assert::same('PRIVATE-EXACT-CREDIT-CONSENT', (new Verifier($config))->verify($document, $proof)
+            ['allocations'][0]['credit_ownership_bindings'][0]['consent_evidence_ref']);
+    }
+
+    public function testIntermediateCreditBindingsAreBoundedLists(): void
+    {
+        [$config, $document, $proof, $secret] = $this->fixture();
+        $tooMany = [];
+        for ($i = 1; $i <= 51; $i++) {
+            $binding = $this->creditBinding();
+            $binding['uuid_credit'] = sprintf('%08x-5555-4555-8555-555555555555', $i);
+            $tooMany[] = $binding;
+        }
+        foreach ([null, true, [], 'verified', ['uuid' => $this->creditBinding()], $tooMany] as $bindings) {
+            $invalid = $document; $invalid['allocations'][0]['credit_ownership_bindings'] = $bindings;
+            $invalid = $this->sign($invalid, $secret);
+            Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($invalid, $proof), 422);
+        }
+    }
+
+    public function testIntermediateCreditBindingsHaveADocumentWideBound(): void
+    {
+        [$config, $document, $proof, $secret] = $this->fixture();
+        $bindings = [];
+        for ($i = 1; $i <= 50; $i++) {
+            $binding = $this->creditBinding();
+            $binding['uuid_credit'] = sprintf('%08x-5555-4555-8555-555555555555', $i);
+            $bindings[] = $binding;
+        }
+        $part = $document['allocations'][0]; $part['credit_ownership_bindings'] = $bindings;
+        $document['allocations'] = [$part, $part]; $document['allocations'][1]['source_enrollment_id'] = 29;
+        $document['amount'] = '80.00'; $document = $this->sign($document, $secret);
+        Assert::same(2, count((new Verifier($config))->verify($document, $proof)['allocations']));
+        $part['source_enrollment_id'] = 30; $part['credit_ownership_bindings'] = [$bindings[0]];
+        $document['allocations'][] = $part; $document['amount'] = '120.00';
+        $document = $this->sign($document, $secret);
+        Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($document, $proof), 422);
+    }
+
+    public function testCreditOwnershipIdentityCannotBeDuplicated(): void
+    {
+        [$config, $document, $proof, $secret] = $this->fixture();
+        $binding = $this->creditBinding();
+        $duplicate = $document; $duplicate['allocations'][0]['credit_ownership_bindings'] = [$binding, $binding];
+        $duplicate = $this->sign($duplicate, $secret);
+        Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($duplicate, $proof), 409);
+        $document['allocations'][0]['uuid_credit'] = $binding['uuid_credit'];
+        $document['allocations'][0]['credit_ownership_bindings'] = [$binding];
+        $document = $this->sign($document, $secret);
+        Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($document, $proof), 409);
+    }
+
+    public function testIntermediateCreditOwnershipNeverAcceptsProofBooleans(): void
+    {
+        [$config, $document, $proof, $secret] = $this->fixture();
+        $binding = $this->creditBinding(); $binding['owner_verified'] = true;
+        $document['allocations'][0]['credit_ownership_bindings'] = [$binding];
+        $document = $this->sign($document, $secret);
+        Assert::throws(SifException::class, fn () => (new Verifier($config))->verify($document, $proof), 422);
+    }
+
     public function testOriginIdsAreExactAndCannotBeRepeated(): void
     {
         [$config, $document, $proof, $secret] = $this->fixture();
@@ -297,6 +419,13 @@ final class RefundRegistrationEvidenceTest
                 'ownership_evidence_ref' => 'PRIVATE-OWNERSHIP-1', 'consent_evidence_ref' => null, 'uuid_credit' => null]],
             'notification' => ['email' => 'recipient@example.invalid', 'evidence_ref' => 'PRIVATE-CONTACT-1']];
         return [$config, $this->sign($payload, $secret), $proof, $secret];
+    }
+
+    private function creditBinding(): array
+    {
+        return ['uuid_credit' => '55555555-5555-4555-8555-555555555555',
+            'owner_type' => 'PERSON', 'owner_ref' => 'SYNTHETIC-OWNER', 'ownership_basis' => 'DIRECT',
+            'ownership_evidence_ref' => 'PRIVATE-RIGHT-OVER-EXACT-CREDIT', 'consent_evidence_ref' => null];
     }
 
     private function sign(array $payload, string $secret): array

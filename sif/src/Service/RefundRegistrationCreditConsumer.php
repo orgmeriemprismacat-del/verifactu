@@ -19,8 +19,20 @@ final class RefundRegistrationCreditConsumer
         if ($credit === null) throw SifException::conflict('Refund monetary credit does not exist');
         $holder = $credit['HOLDER_ID'] ?? null;
         if ($holder === null || $holder === '') $holder = $credit['HOLDER_NIF_CIF'] ?? null;
-        if ($credit['UUID_FACTURA_ORIGEN'] !== $part['uuid_factura'] || $credit['HOLDER_TYPE'] !== $part['owner_type']
-            || $holder === null || (string) $holder !== $part['owner_ref']
+        $binding = null;
+        if (($credit['HOLDER_TYPE'] ?? null) === 'BILLING_PARTY') {
+            $source = match ($credit['SOURCE_TYPE'] ?? null) {
+                'COURSE_CHANGE' => new RefundRegistrationCourseChangeBinding($db),
+                'CANCELLATION' => new RefundRegistrationCancellationBinding($db),
+                default => throw SifException::conflict('Legacy credit has no supported authoritative producer binding'),
+            };
+            $binding = $source->resolveCredit($credit, $part);
+            $ownerMatches = $binding['owner_type'] === $part['owner_type'] && $binding['owner_ref'] === $part['owner_ref']
+                && $binding['source_invoice'] === $part['uuid_factura'] && $binding['source_enrollment_id'] === $part['source_enrollment_id'];
+        } else {
+            $ownerMatches = $credit['HOLDER_TYPE'] === $part['owner_type'] && $holder !== null && (string) $holder === $part['owner_ref'];
+        }
+        if ($credit['UUID_FACTURA_ORIGEN'] !== $part['uuid_factura'] || !$ownerMatches
             || ($spending && $credit['ESTAT'] !== 'ACTIVE')) {
             throw SifException::conflict('Refund monetary credit owner, origin or state does not match the attestation');
         }
@@ -39,7 +51,9 @@ final class RefundRegistrationCreditConsumer
         }
         if ($sum !== $original || $sum < 1) throw SifException::conflict('Promotional or unproven credit cannot fund a cash refund');
         $proof = (new RefundRegistrationMonetaryLineage($db, $part, $ignoreRefundPayment))->verifyCredit($credit, $spending);
-        return ['credit' => $credit, 'backing' => $backing, 'provenance' => $proof];
+        return ['credit' => $credit, 'backing' => $backing, 'provenance' => $proof,
+            'course_change_binding' => ($credit['SOURCE_TYPE'] ?? null) === 'COURSE_CHANGE' ? $binding : null,
+            'cancellation_binding' => ($credit['SOURCE_TYPE'] ?? null) === 'CANCELLATION' ? $binding : null];
     }
 
     public function consume(PDO $db, string $caseId, string $uuidPayment, array $part, array $context): array
@@ -89,7 +103,8 @@ final class RefundRegistrationCreditConsumer
         // Later legitimate spends can change availability; the immutable consumption proves this refund.
         $snapshot = $this->inspect($db, $part, $sources, false);
         return $record + ['current_credit_state' => $snapshot['credit']['ESTAT'],
-            'current_credit_state_review_required' => !in_array($snapshot['credit']['ESTAT'], ['ACTIVE', 'USED'], true)];
+            'current_credit_state_review_required' => !in_array($snapshot['credit']['ESTAT'], ['ACTIVE', 'USED'], true),
+            'source_binding_hashes' => $snapshot['provenance']['binding_hashes']];
     }
 
     private function record(PDO $db, string $caseId, string $uuidCredit): ?array

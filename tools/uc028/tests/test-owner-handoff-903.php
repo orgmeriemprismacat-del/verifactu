@@ -8,9 +8,16 @@ $ledger = $argv[1] ?? '';
 if (count($argv) !== 2 || !is_file($ledger)) { fwrite(STDERR, "Usage: php test-owner-handoff-903.php /temporary/reviewed-owner-patched-ledger.php\n"); exit(2); }
 $bytes = file_get_contents($ledger);
 $blob = sha1('blob ' . strlen($bytes) . "\0" . $bytes);
-if ($blob !== 'f67067b419d7d3e52c92fa1db4ef21e0fc91d295') {
-    fwrite(STDERR, "This assay requires the exact documented temporary #903 candidate; it does not apply or accept another patch.\n"); exit(2);
+$candidates = [
+    '20ba6e18edf8d7678cae4e45aa379731df1dba90' => ['kind' => 'MAIN_PRESERVING',
+        'source_git_blob' => '2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5', 'patch' => 'tools/uc028/owner-handoff-903-main.patch'],
+    'f67067b419d7d3e52c92fa1db4ef21e0fc91d295' => ['kind' => 'OLDER_OWNER_903_BASELINE',
+        'source_git_blob' => 'dba44f416f728ae7948878738a4a38b66056f0d8', 'patch' => 'tools/uc028/owner-handoff-903.patch'],
+];
+if (!isset($candidates[$blob])) {
+    fwrite(STDERR, "This assay requires an exact documented temporary candidate; it does not apply or accept another patch.\n"); exit(2);
 }
+$candidate = $candidates[$blob];
 require_once $ledger;
 require_once dirname(__DIR__, 3) . '/sif/tests/bootstrap.php';
 
@@ -19,6 +26,7 @@ use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\EnrollmentFundMovementRepository;
 use Prisma\Sif\Service\RefundRegistrationEvidenceVerifier;
 use Prisma\Sif\Service\RefundRegistrationJournal;
+use Prisma\Sif\Service\RefundRegistrationMonetaryLineage;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\RefundWorkflowPdo;
 use Prisma\Sif\Tests\Unit\RefundRegistrationWorkflowTest;
@@ -96,10 +104,14 @@ $run = static function (string $name, callable $test) use (&$passed, &$failed, &
 };
 
 // Preserve all existing regressions whose expected result does not deliberately
-// assert the unpatched shared-consumer blocker. Those two expectations are
+// assert the unpatched shared-consumer blocker. Those expectations are
 // replaced by the explicit positive/negative candidate tests below.
 $replaced = ['testIndirectWorkflowRollsBackAtRealSharedCompatibilityGateWithoutCommittingJournal',
-    'testAppliedCreditBridgeUsesCanonicalReceiptIdentityAndPreservesAncestorDebit'];
+    'testAppliedCreditBridgeUsesCanonicalReceiptIdentityAndPreservesAncestorDebit',
+    'testCanonicalCourseChangeUnscopedTransferHasVirtualScopeAndRealSharedRollback',
+    'testCourseChangeAppliedCreditPreservesExplicitSignedBindingsAndStillRequiresSharedCompatibility',
+    'testCanonicalCancellationTransferUsesUniqueTargetAndRealSharedRollback',
+    'testCancellationAppliedCreditRequiresExplicitOwnershipAndRealSharedCompatibility'];
 foreach ((new ReflectionClass($tests))->getMethods(ReflectionMethod::IS_PUBLIC) as $method) {
     if (!str_starts_with($method->getName(), 'test') || in_array($method->getName(), $replaced, true)) continue;
     $run('existing:' . $method->getName(), static fn () => $method->invoke($tests));
@@ -129,7 +141,66 @@ $run('candidate:applied_credit_completed_without_spending_ancestor_twice', stati
     Assert::same($r['uuid_payment'], fixtureMethod($tests, 'confirm', $f, $p)['uuid_payment']);
 });
 
-foreach (['absent', 'previewed', 'case_hash', 'evidence_hash', 'plan', 'partial_provenance', 'actor', 'payment'] as $defect) {
+function attestProducerFixture(stdClass $f, string $producer): void
+{
+    $source = 'Synthetic independent evidence for the canonical ' . $producer . ' owner-patch assessment';
+    $pair = sodium_crypto_sign_keypair(); $secret = sodium_crypto_sign_secretkey($pair);
+    $document = $f->evidence; unset($document['evidence_id']);
+    $document['source_evidence_sha256'] = hash('sha256', $source);
+    $f->config['refund_registration']['evidence_keys'] = ['SYNTHETIC' => [
+        'public_key_hex' => bin2hex(sodium_crypto_sign_publickey($pair)), 'environment' => 'test',
+        'methods' => ['TRANSFERENCIA'], 'providers' => ['SYNTHETIC-BANK']]];
+    $document['signature'] = base64_encode(sodium_crypto_sign_detached(RefundRegistrationEvidenceVerifier::signingMessage($document), $secret));
+    sodium_memzero($secret); sodium_memzero($pair);
+    $f->evidence = (new RefundRegistrationEvidenceVerifier($f->config))->verify($document, $source);
+}
+
+foreach (['NONE', 'TRANSFER', 'APPLIED_CREDIT'] as $mode) {
+    $run('candidate:canonical_uc071_' . strtolower($mode) . '_completed_replay_and_approved_helper', static function () use ($tests, $mode): void {
+        $f = $mode === 'APPLIED_CREDIT' ? fixtureMethod($tests, 'courseChangeAppliedFixture') : fixtureMethod($tests, 'courseChangeFixture', $mode);
+        attestProducerFixture($f, 'UC071');
+        $creditsBefore = $f->db->state['credits'];
+        $p = fixtureMethod($tests, 'preview', $f); $r = fixtureMethod($tests, 'confirm', $f, $p);
+        Assert::same('COMPLETED', $r['state']); Assert::same('10.00', $r['proposal']['amount']);
+        Assert::same($creditsBefore, $f->db->state['credits']);
+        $transfer = $f->db->state['funds'][$f->courseTransfer['uuid_movement']];
+        Assert::same(null, $transfer['SOURCE_UUID_FACTURA']); Assert::same(null, $transfer['DESTINATION_UUID_FACTURA']);
+        $money = fixtureMethod($tests, 'money', $f->db);
+        Assert::same($r['uuid_payment'], fixtureMethod($tests, 'confirm', $f, $p)['uuid_payment']);
+        Assert::same($money, fixtureMethod($tests, 'money', $f->db));
+        Assert::same(1, $f->db->paymentInsertAttempts);
+        $f->db->beginTransaction(); $approved = 0;
+        foreach ($f->db->state['funds'] as $row) if ($row['MOVEMENT_TYPE'] === 'REFUND_EXIT' && $row['UUID_PAYMENT'] === $r['uuid_payment']) {
+            Assert::same(true, RefundRegistrationMonetaryLineage::assertCompletedRefund($f->db, $row['UUID_MOVEMENT'])); ++$approved;
+        }
+        Assert::same(1, $approved); $f->db->rollBack();
+    });
+}
+
+foreach (['TRANSFER', 'APPLIED_CREDIT'] as $mode) {
+    $run('candidate:canonical_cancellation_' . strtolower($mode) . '_completed_replay_and_approved_helper', static function () use ($tests, $mode): void {
+        $f = $mode === 'APPLIED_CREDIT' ? fixtureMethod($tests, 'cancellationAppliedFixture') : fixtureMethod($tests, 'cancellationFixture', 'TRANSFER');
+        attestProducerFixture($f, 'UC027');
+        $creditsBefore = $f->db->state['credits'];
+        $p = fixtureMethod($tests, 'preview', $f); $r = fixtureMethod($tests, 'confirm', $f, $p);
+        Assert::same('COMPLETED', $r['state']); Assert::same('10.00', $r['proposal']['amount']);
+        Assert::same($creditsBefore, $f->db->state['credits']);
+        if ($mode === 'TRANSFER') {
+            $transfer = $f->db->state['funds'][$f->cancellationTransfer['uuid_movement']];
+            Assert::same(null, $transfer['SOURCE_UUID_FACTURA']); Assert::same(null, $transfer['DESTINATION_UUID_FACTURA']);
+        }
+        $money = fixtureMethod($tests, 'money', $f->db);
+        Assert::same($r['uuid_payment'], fixtureMethod($tests, 'confirm', $f, $p)['uuid_payment']);
+        Assert::same($money, fixtureMethod($tests, 'money', $f->db)); Assert::same(1, $f->db->paymentInsertAttempts);
+        $f->db->beginTransaction(); $approved = 0;
+        foreach ($f->db->state['funds'] as $row) if ($row['MOVEMENT_TYPE'] === 'REFUND_EXIT' && $row['UUID_PAYMENT'] === $r['uuid_payment']) {
+            Assert::same(true, RefundRegistrationMonetaryLineage::assertCompletedRefund($f->db, $row['UUID_MOVEMENT'])); ++$approved;
+        }
+        Assert::same(1, $approved); $f->db->rollBack();
+    });
+}
+
+foreach (['absent', 'previewed', 'case_hash', 'evidence_hash', 'plan', 'partial_provenance', 'actor', 'payment', 'receipt_claim_absent', 'receipt_claim_foreign'] as $defect) {
     $run('candidate:reject_' . $defect . '_without_new_commit', static function () use ($tests, $defect): void {
         $f = completedTransfer($tests);
         if ($defect === 'absent') $f->db->state['sif_audit'] = [];
@@ -148,9 +219,12 @@ foreach (['absent', 'previewed', 'case_hash', 'evidence_hash', 'plan', 'partial_
         }
         if ($defect === 'actor') alterLatestCase($f, static function (&$case): void { $case['completed_by'] = 'unapproved-actor'; });
         if ($defect === 'payment') $f->db->state['payments'][$f->result['uuid_payment']]['IMPORT'] = '9.00';
+        if ($defect === 'receipt_claim_absent') $f->db->state['claims'] = [];
+        if ($defect === 'receipt_claim_foreign') foreach ($f->db->state['claims'] as &$claim) $claim['UUID_PAYMENT'] = RefundWorkflowPdo::CHARGE_TWO;
+        unset($claim);
         $before = $f->db->state; $commits = $f->db->transactionCalls['commit'];
         $f->db->beginTransaction();
-        Assert::throws(SifException::class, static fn () => createRemainingCredit($f), 409);
+        Assert::throws(SifException::class, static fn () => createRemainingCredit($f), $defect === 'receipt_claim_absent' ? 503 : 409);
         $f->db->rollBack();
         Assert::same($commits, $f->db->transactionCalls['commit']);
         Assert::same($before, $f->db->state);
@@ -158,7 +232,8 @@ foreach (['absent', 'previewed', 'case_hash', 'evidence_hash', 'plan', 'partial_
 }
 
 echo json_encode(['owner_pr' => 903, 'owner_base_head' => '34b1f6907ce37698620e2a2b7a8b9590fe3537fe',
-    'temporary_candidate_git_blob' => $blob, 'pass' => $passed, 'fail' => $failed,
+    'candidate' => $candidate, 'temporary_candidate_git_blob' => $blob, 'pass' => $passed, 'fail' => $failed,
     'scope' => 'Temporary owner candidate only; real workflow/gateway/journal/lineage and real signature verifier for transfer fixture; SQL-simulated PDO, synthetic notice, no DB/network or repository patch application',
+    'separate_preexisting_limit' => 'The reviewed main ledger has a scopedCredit filter that rejects physically unscoped UC071 transfers before any refund; see reproduce-unscoped-course-credit-dependency.php. The older exact #903 candidate lacks that filter. This assay does not establish integration of newer main behavior into the owner branch.',
     'replaced_unpatched_expectations' => $replaced], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) . "\n";
 exit($failed === 0 && $passed > 0 ? 0 : 1);

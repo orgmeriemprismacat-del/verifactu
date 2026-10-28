@@ -29,8 +29,10 @@ que el receptor fiscal sigui titular dels diners.
 
 ## 2. Document signat i identitat immutable
 
-Versió exacta: `UC028-EXTERNAL-REFUND-v1`. Tots els camps estan tancats; es
-rebutgen camps desconeguts, absents i valors aproximats. Format principal:
+Versió exacta: `UC028-EXTERNAL-REFUND-v1`. Els objectes tenen camps tancats; es
+rebutgen camps desconeguts, camps requerits absents i valors aproximats. L'única
+extensió opcional de cada tram és `credit_ownership_bindings`, descrita més
+avall; no s'afegeix als documents antics ni en canvia la identitat. Format principal:
 
 | Camp | Contracte |
 | --- | --- |
@@ -45,7 +47,7 @@ rebutgen camps desconeguts, absents i valors aproximats. Format principal:
 | `notification` | `null` o `{email,evidence_ref}` verificat; no es dedueix del destinatari fiscal. |
 | `signature` | Signatura Ed25519 detached, Base64; 64 bytes després de descodificar. |
 
-Cada tram conté exactament:
+Cada tram conté aquests camps requerits:
 
 ```json
 {
@@ -73,6 +75,51 @@ fins a aquests cobraments, amb els scopes de factura de cada salt.
 signatura vàlida amb un altre titular, consentiment absent, origen aliè o cadena
 incompleta es rebutja. `uuid_credit` identifica un dret monetari existent a
 consumir; no converteix un bo promocional en diners.
+
+### Drets sobre crèdits intermedis ja aplicats
+
+Quan `uuid_credit` és `null`, el retorn consumeix fons de la inscripció actual.
+Si la procedència d'aquests fons passa per un crèdit antic `BILLING_PARTY`,
+el receptor fiscal d'aquell crèdit no n'acredita el titular econòmic. Per aquest
+cas, el tram pot afegir la llista signada `credit_ownership_bindings`:
+
+```json
+{
+  "credit_ownership_bindings": [
+    {
+      "uuid_credit": "55555555-5555-4555-8555-555555555555",
+      "owner_type": "PERSON",
+      "owner_ref": "PERSON-EXAMPLE-1",
+      "ownership_basis": "DIRECT",
+      "ownership_evidence_ref": "RIGHT-OVER-EXACT-CREDIT:EXAMPLE-1",
+      "consent_evidence_ref": null
+    }
+  ]
+}
+```
+
+És un fragment sintètic, no una atestació importable. Cada entrada té exactament
+aquests sis camps i acredita el **dret sobre la UUID de crèdit concreta**.
+L'atestador ha de comprovar aquest dret, a més del retorn bancari; un extracte
+que només acredita la sortida no substitueix la prova de titularitat del saldo.
+El titular de cada entrada ha de coincidir amb el titular econòmic del tram.
+`DIRECT` exigeix el mateix beneficiari; `THIRD_PARTY`/`ASSIGNMENT` exigeixen el
+consentiment propi del crèdit intermedi, sense reutilitzar-lo implícitament del
+tram actual.
+
+La llista, si existeix, conté entre 1 i 50 entrades, amb un màxim de 100 per
+document; no admet UUID repetides dins del tram ni repetir-hi el seu
+`uuid_credit` directe, que ja queda acreditat pels camps requerits. Ometre
+el camp conserva el contracte i els hashes de les atestacions anteriors.
+Modificar una UUID o una prova exigeix una nova signatura i identitat d'evidència.
+
+El lector només utilitza un dret quan la procedència monetària arriba a aquella
+UUID exacta i el productor canònic es pot reconciliar. No crea ni aplica un
+saldo per aparèixer en aquesta llista. `BILLING_PARTY` es conserva al registre
+original: la seva referència es contrasta amb el snapshot del productor per
+integritat, però no es compara ni es converteix en la identitat del titular.
+Els vincles de factura del canvi de curs es comproven separadament; no proven
+la propietat dels diners. Vegeu el [dossier de procedència](06-procedencia-monetaria-2026-10-28.md).
 
 Missatge signat, en bytes:
 
@@ -171,6 +218,7 @@ de sortida acreditats, i no d'una nova clau inventada després d'un timeout.
 | Error de qualsevol tram, procedència, crèdit o terminal | Rollback de tota la confirmació. REQUESTED queda com a traça; FAILED/REJECTED quan és possible persistir-lo. |
 | Commit amb resposta incerta | No afirmar fracàs definitiu ni generar una altra identitat. Consulta/reconciliació del cas original. |
 | Cas complet però prova actual inaccessible/revocada | Es conserva èxit financer verificat i UUID; `UNAVAILABLE`/`REVIEW`, destinació no revalidada i accions noves bloquejades. |
+| Font CourseChange/Cancellation alterada després del commit | Conflicte de verificació dels bindings immutables; cas COMPLETED i UUID durables preservats, sense nou retorn ni enviament. Reconciliar la font i recuperar el mateix cas. |
 | Contacte absent o error d'outbox | Finances COMPLETED; comunicació CONTACT_REQUIRED/PENDING i recuperació només d'aquesta fase. |
 | Error de transport o acceptació amb ACK perdut | Revisió del mateix intent SMTP; mai reenviament automàtic. Vegeu dossier 04. |
 
@@ -203,6 +251,13 @@ No s'introdueix DDL: es reutilitzen les taules canòniques de factures,
 pagaments/assignacions/claims, fons/procedència, crèdits, auditoria, events i
 outbox. La composició de release ha d'unir l'allowlist PAY existent amb l'overlay
 UC-028; copiar només els fitxers nous no crea un runtime complet.
+
+Els lectors CourseChange/Cancellation consulten també els casos, revisions,
+moviments, events i classificacions fiscals existents dels productors, amb
+locks en la mateixa transacció. El manifest additiu declara les taules i les
+dependències canòniques; no introdueix escriptures ni backfills als productors.
+La classificació fiscal i el dret signat sobre el crèdit són comprovacions
+diferents: cap NIF, etiqueta BILLING_PARTY o similitud d'import n'és substitut.
 
 Provisionament, dades sintètiques, permisos SQL, dues connexions, HMAC entre
 hosts, entorn real i SMTP QA romanen a [#1396](https://github.com/orgmeriemprismacat-del/verifactu/issues/1396).

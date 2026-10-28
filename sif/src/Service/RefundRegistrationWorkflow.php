@@ -33,6 +33,14 @@ final class RefundRegistrationWorkflow
         $this->sources = new RefundRegistrationSourceResolver();
     }
 
+    /** Internal read boundary for the private sender; no new browser action or financial mutation. */
+    public function verifyCompletedResult(array $case): array
+    {
+        if (!$this->db->inTransaction()) throw new \LogicException('Completed refund verification requires a transaction');
+        if (($case['state'] ?? null) !== 'COMPLETED') throw SifException::conflict('Only a completed financial refund can be verified');
+        return $this->verifyResult($case);
+    }
+
     public function run(array $actor, array $raw, string $channel = 'INTRANET'): array
     {
         if ($this->db->inTransaction()) throw new \LogicException('Refund registration owns its transaction');
@@ -187,8 +195,9 @@ final class RefundRegistrationWorkflow
         if (!hash_equals($case['source_hash'], $this->journal->hash($source))) throw SifException::conflict('Refund sources changed; preview the complete plan again');
         $plan = $this->sources->plan($evidence);
         $payload = $this->payload($evidence, $case['case_id']);
+        $bindingHashes = null;
         $result = $this->paymentService->registerPaymentInTransaction($this->db, $payload,
-            function (PDO $db, array $actualPayload, array $payment) use ($case, $evidence, $plan, $context): void {
+            function (PDO $db, array $actualPayload, array $payment) use ($case, $evidence, $plan, $context, &$bindingHashes): void {
                 $this->verifyPayment($evidence, $payment['uuid_payment'], true);
                 foreach ($plan['parts'] as $index => $part) {
                     if ($part['uuid_credit'] !== null) {
@@ -198,10 +207,13 @@ final class RefundRegistrationWorkflow
                     }
                 }
                 // Repository reuse/repair must not leave partial provenance or an extra unapproved source.
-                $this->sources->verifyRecorded($db, $evidence, $payment['uuid_payment'], $case['case_id']);
+                $effects = $this->sources->verifyRecorded($db, $evidence, $payment['uuid_payment'], $case['case_id']);
+                $bindingHashes = $effects['source_binding_hashes'];
             });
+        if (!is_array($bindingHashes)) throw SifException::unavailable('Refund origin binding verification did not complete');
         $payment = $this->verifyPayment($evidence, $result['uuid_payment'], true);
         $case['state'] = 'COMPLETED';
+        $case['source_binding_hashes'] = $bindingHashes;
         $case['completed_by'] = $context['actor_id'];
         $case['completed_at'] = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Madrid')))->format('Y-m-d H:i:s');
         $case['result'] = $result + ['payment_idempotency_key' => $payment['IDEMPOTENCY_KEY'],

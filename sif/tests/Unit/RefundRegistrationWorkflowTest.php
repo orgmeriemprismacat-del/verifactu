@@ -15,6 +15,8 @@ use Prisma\Sif\Service\RefundRegistrationFundWriter;
 use Prisma\Sif\Domain\CreditCompensationReceiptIdentity;
 use Prisma\Sif\Tests\Support\Assert;
 use Prisma\Sif\Tests\Support\RefundWorkflowPdo;
+use Prisma\Sif\Tests\Support\RefundCourseChangeFixture;
+use Prisma\Sif\Tests\Support\RefundCancellationFixture;
 
 /** Real workflow, gateway, writers and repositories. PDO models selected SQL, transactions and savepoints only. */
 final class RefundRegistrationWorkflowTest
@@ -553,6 +555,439 @@ final class RefundRegistrationWorkflowTest
             Assert::throws(SifException::class, fn () => RefundRegistrationMonetaryLineage::assertCompletedRefund($f->db, $exits[0]['UUID_MOVEMENT']), 409);
             $f->db->rollBack();
         }
+    }
+
+    public function testSharedApprovalRequiresCompleteReceiptClaimsWithoutWritingMoney(): void
+    {
+        foreach (['missing-provider', 'missing-bank', 'another-owner'] as $defect) {
+            $f = $this->fixture(); $this->confirm($f, $this->preview($f));
+            $exits = array_values(array_filter($f->db->state['funds'], static fn ($r) => $r['MOVEMENT_TYPE'] === 'REFUND_EXIT'));
+            $f->db->beginTransaction();
+            foreach ($f->db->state['claims'] as $key => &$claim) {
+                if (($defect === 'missing-provider' && str_starts_with($key, 'PROVIDER_REF|'))
+                    || ($defect === 'missing-bank' && (str_starts_with($key, 'BANK_REFERENCE|') || str_starts_with($key, 'BANK_REF|')))) {
+                    unset($f->db->state['claims'][$key]);
+                } elseif ($defect === 'another-owner') $claim['UUID_PAYMENT'] = RefundWorkflowPdo::CHARGE;
+            }
+            unset($claim);
+            $before = $f->db->state;
+            Assert::throws(SifException::class,
+                fn () => RefundRegistrationMonetaryLineage::assertCompletedRefund($f->db, $exits[0]['UUID_MOVEMENT']),
+                $defect === 'another-owner' ? 409 : 503);
+            Assert::same($before, $f->db->state);
+            Assert::same(1, $f->db->paymentInsertAttempts);
+            $f->db->rollBack();
+        }
+    }
+
+    public function testCanonicalCourseChangeCreditUsesSignedOwnerWithoutFiscalAliasOrSecondFundExit(): void
+    {
+        $f = $this->courseChangeFixture('CREDIT'); $credit = $f->courseCredit['uuid_credit'];
+        Assert::same('BILLING_PARTY', $f->db->state['credits'][$credit]['HOLDER_TYPE']);
+        Assert::notSame($f->evidence['beneficiary']['ref'], $f->db->state['credits'][$credit]['HOLDER_NIF_CIF']);
+        $before = $this->money($f->db); $p = $this->preview($f); $result = $this->confirm($f, $p);
+        Assert::same('COMPLETED', $result['state']); Assert::same('40.00', $f->db->state['credits'][$credit]['IMPORT_DISPONIBLE']);
+        Assert::same($before[2], count($f->db->state['funds'])); Assert::same($before[3], count($f->db->state['provenance']));
+        Assert::same([], array_values(array_filter($f->db->state['funds'], static fn ($r) => $r['MOVEMENT_TYPE'] === 'REFUND_EXIT')));
+        Assert::same($result['uuid_payment'], $this->confirm($f, $p)['uuid_payment']);
+        $f->db->state['credits'][$credit]['ESTAT'] = 'LEGACY_REVIEW';
+        $status = $this->command($f, ['action' => 'refund_status', 'case_id' => $p['case_id']]);
+        Assert::same('COMPLETED', $status['state']); Assert::same(true, $status['credit_review_required']);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+    public function testCanonicalCourseChangeUnscopedTransferHasVirtualScopeAndRealSharedRollback(): void
+    {
+        foreach (['TRANSFER', 'NONE'] as $kind) {
+            $f = $this->courseChangeFixture($kind); $uuid = $f->courseTransfer['uuid_movement'];
+            $raw = $f->db->state['funds'][$uuid]; Assert::same(null, $raw['SOURCE_UUID_FACTURA']); Assert::same(null, $raw['DESTINATION_UUID_FACTURA']);
+            $f->db->beginTransaction();
+            $lineage = (new RefundRegistrationMonetaryLineage($f->db, $f->evidence['allocations'][0]))->availableSources();
+            $binding = $lineage['lineage']['course_change_bindings']['transfer:' . $uuid];
+            Assert::same(RefundWorkflowPdo::INVOICE, $binding['source_invoice']);
+            Assert::same($f->evidence['allocations'][0]['uuid_factura'], $binding['destination_invoice']);
+            Assert::same([['uuid_source_movement' => $uuid, 'amount' => '10.00']], $lineage['selection']);
+            Assert::same($raw, $f->db->state['funds'][$uuid]); $f->db->rollBack();
+            $before = $this->money($f->db); $p = $this->preview($f);
+            $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+            Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+            Assert::same($raw, $f->db->state['funds'][$uuid]);
+            Assert::same('PREVIEWED', $this->command($f, ['action' => 'refund_status', 'case_id' => $p['case_id']])['state']);
+        }
+    }
+
+    public function testCourseChangeImmutableProofDriftRejectsButAcademicProgressKeepsThePreview(): void
+    {
+        $f = $this->courseChangeFixture('CREDIT'); $p = $this->preview($f);
+        $f->db->state['course_change']['event']['STATUS'] = 'COMPLETED';
+        Assert::same('COMPLETED', $this->confirm($f, $p)['state']);
+        $f = $this->courseChangeFixture('CREDIT'); $p = $this->preview($f);
+        $f->db->state['course_change']['event']['REASON'] = 'Changed immutable producer reason';
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+        Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+    public function testCourseChangeAppliedCreditPreservesExplicitSignedBindingsAndStillRequiresSharedCompatibility(): void
+    {
+        $f = $this->courseChangeAppliedFixture();
+        $bytes = 'Synthetic settled course-credit refund source'; $pair = sodium_crypto_sign_keypair();
+        $document = $f->evidence; unset($document['evidence_id']);
+        $document['source_evidence_sha256'] = hash('sha256', $bytes);
+        $document['signature'] = base64_encode(sodium_crypto_sign_detached(RefundRegistrationEvidenceVerifier::signingMessage($document), sodium_crypto_sign_secretkey($pair)));
+        $f->config['refund_registration']['evidence_keys'] = ['SYNTHETIC' => ['public_key_hex' => bin2hex(sodium_crypto_sign_publickey($pair)),
+            'environment' => 'test', 'methods' => ['TRANSFERENCIA'], 'providers' => ['SYNTHETIC-BANK']]];
+        $f->evidence = (new RefundRegistrationEvidenceVerifier($f->config))->verify($document, $bytes);
+        $originalEvidence = $f->evidence;
+        $sources = new RefundRegistrationSourceResolver(); $plan = $sources->plan($f->evidence);
+        Assert::same($f->evidence['allocations'][0]['credit_ownership_bindings'], $plan['parts'][0]['credit_ownership_bindings']);
+        $f->db->beginTransaction(); $snapshot = $sources->resolve($f->db, $f->evidence); $f->db->rollBack();
+        Assert::same([$plan['parts'][0]['credit_ownership_bindings']], array_values($snapshot['credit_ownership_bindings']));
+        Assert::same($originalEvidence, $f->evidence);
+        $before = $this->money($f->db); $p = $this->preview($f);
+        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+        Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        Assert::same('30.00', $f->db->state['credits'][$f->courseCredit['uuid_credit']]['IMPORT_DISPONIBLE']);
+    }
+
+    public function testCourseChangeAppliedCreditCannotUseMissingWrongOrAmbiguousOwnershipProof(): void
+    {
+        foreach (['missing', 'another-credit', 'another-owner', 'duplicate', 'missing-consent'] as $defect) {
+            $f = $this->courseChangeAppliedFixture();
+            $bindings = &$f->evidence['allocations'][0]['credit_ownership_bindings'];
+            if ($defect === 'missing') unset($f->evidence['allocations'][0]['credit_ownership_bindings']);
+            if ($defect === 'another-credit') $bindings[0]['uuid_credit'] = RefundWorkflowPdo::CREDIT;
+            if ($defect === 'another-owner') $bindings[0]['owner_ref'] = 'ANOTHER-OWNER';
+            if ($defect === 'duplicate') $bindings[] = $bindings[0];
+            if ($defect === 'missing-consent') $bindings[0]['ownership_basis'] = 'ASSIGNMENT';
+            unset($bindings);
+            Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+            Assert::same(0, $f->db->paymentInsertAttempts);
+        }
+    }
+
+    public function testForeignCourseChangeAppliedCreditIsIntactWithoutAClaimFromTheNewOwner(): void
+    {
+        $f = $this->courseChangeAppliedFixture(); $credit = $f->courseCredit['uuid_credit'];
+        $this->addForeignPayerSource($f, $f->invoiceThree, 30);
+        unset($f->evidence['allocations'][0]['credit_ownership_bindings']);
+        $beforeCredit = $f->db->state['credits'][$credit]; $beforeLot = $f->db->state['funds'][$f->compensationLot];
+        $result = $this->confirm($f, $this->preview($f)); Assert::same('COMPLETED', $result['state']);
+        Assert::same($beforeCredit, $f->db->state['credits'][$credit]); Assert::same($beforeLot, $f->db->state['funds'][$f->compensationLot]);
+        $exits = array_values(array_filter($f->db->state['funds'], static fn ($r) => $r['UUID_PAYMENT'] === $result['uuid_payment']));
+        $edges = array_values(array_filter($f->db->state['provenance'], static fn ($r) => $r['UUID_MOVEMENT'] === $exits[0]['UUID_MOVEMENT']));
+        Assert::same([RefundWorkflowPdo::SOURCE_THREE], array_column($edges, 'UUID_SOURCE_MOVEMENT'));
+    }
+
+    public function testCourseChangeTransferBoundToAnotherInvoiceIsPreservedWhole(): void
+    {
+        $f = $this->courseChangeFixture('TRANSFER'); $f->invoiceThree = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+        $f->db->state['invoices'][$f->invoiceThree] = array_replace($f->db->state['invoices'][RefundWorkflowPdo::INVOICE_TWO],
+            ['UUID_FACTURA' => $f->invoiceThree, 'NUM_VISIBLE' => 'A2026/30', 'TOTAL' => '60.00']);
+        $this->addForeignPayerSource($f, $f->invoiceThree, 29);
+        $raw = $f->db->state['funds'][$f->courseTransfer['uuid_movement']];
+        Assert::same('COMPLETED', $this->confirm($f, $this->preview($f))['state']);
+        Assert::same($raw, $f->db->state['funds'][$f->courseTransfer['uuid_movement']]);
+    }
+
+    public function testCourseChangeAmbiguousOrCorruptedProducerEvidenceRejectsBeforeMoney(): void
+    {
+        foreach (['duplicate-phase', 'changed-execution', 'different-target'] as $defect) {
+            $f = $this->courseChangeFixture('CREDIT');
+            if ($defect === 'duplicate-phase') $f->db->state['course_change']['phases'][] = $f->db->state['course_change']['phases'][0];
+            if ($defect === 'changed-execution') {
+                $operation = &$f->db->state['course_change']['operational'][RefundCourseChangeFixture::OPERATIONAL];
+                $after = json_decode($operation['AFTER_SNAPSHOT_JSON'], true, 64, JSON_THROW_ON_ERROR);
+                $after['executions']['CREATE_CREDIT_EXCESS']['uuid_credit'] = RefundWorkflowPdo::CREDIT;
+                $operation['AFTER_SNAPSHOT_JSON'] = RefundCourseChangeFixture::json($after);
+                unset($operation);
+            }
+            if ($defect === 'different-target') $f->db->state['course_change']['event']['TARGET_ENROLLMENT_ID'] = 30;
+            Assert::throws(SifException::class, fn () => $this->preview($f), 409);
+            Assert::same(0, $f->db->paymentInsertAttempts);
+        }
+    }
+
+    public function testCompletedCourseChangeBindingDriftBlocksReplayStatusAndNoticeUntilReconciled(): void
+    {
+        $f = $this->courseChangeFixture('CREDIT'); $p = $this->preview($f); $result = $this->confirm($f, $p);
+        $case = (new RefundRegistrationJournal())->load($f->db, $p['case_id'], false);
+        Assert::same(1, count($case['source_binding_hashes']));
+        Assert::same(['UC071|credit:' . $f->courseCredit['uuid_credit']], array_keys(array_values($case['source_binding_hashes'])[0]));
+        $money = $this->money($f->db); $notices = $f->db->state['notices'];
+        $originalReason = $f->db->state['course_change']['event']['REASON'];
+        // This still forms a self-consistent current producer tuple. Only the frozen approval detects its drift.
+        $f->db->state['course_change']['event']['REASON'] = 'Coherent but rewritten immutable course-change reason';
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+        foreach (['refund_status', 'queue_refund_notice'] as $action) {
+            Assert::throws(SifException::class, fn () => $this->command($f, ['action' => $action, 'case_id' => $p['case_id']]), 409);
+        }
+        $f->db->beginTransaction();
+        Assert::throws(SifException::class, fn () => (new RefundRegistrationSourceResolver())->verifyRecorded(
+            $f->db, $f->evidence, $result['uuid_payment'], $p['case_id']), 409);
+        $f->db->rollBack();
+        Assert::same($money, $this->money($f->db)); Assert::same($notices, $f->db->state['notices']);
+        $f->db->state['course_change']['event']['REASON'] = $originalReason;
+        Assert::same($result['uuid_payment'], $this->confirm($f, $p)['uuid_payment']);
+        Assert::same($result['uuid_payment'], $this->command($f, ['action' => 'refund_status', 'case_id' => $p['case_id']])['uuid_payment']);
+        Assert::same(1, $f->db->paymentInsertAttempts); Assert::same($money, $this->money($f->db));
+    }
+
+    public function testMissingCommittedBindingHashFailsClosedWhileLegacyDirectCasesRemainReadable(): void
+    {
+        $f = $this->courseChangeFixture('CREDIT'); $p = $this->preview($f); $result = $this->confirm($f, $p);
+        $this->mutateLatestCase($f->db, static function (&$case) { unset($case['source_binding_hashes']); });
+        Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+        Assert::same('REFUND', $f->db->state['payments'][$result['uuid_payment']]['TIPUS_MOVIMENT']);
+        $f = $this->fixture(); $p = $this->preview($f); $result = $this->confirm($f, $p);
+        $this->mutateLatestCase($f->db, static function (&$case) { unset($case['source_binding_hashes']); });
+        Assert::same($result['uuid_payment'], $this->confirm($f, $p)['uuid_payment']);
+        Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+    public function testCanonicalCancellationCreditHasRealProducerHistoryAndNoSecondFundExit(): void
+    {
+        $f = $this->cancellationFixture('CREDIT'); $credit = $f->cancellationCredit['uuid_credit'];
+        Assert::same('ECONOMIC_FISCAL_APPLIED', $f->cancellationExecution['state']);
+        Assert::same('CANCELLATION', $f->db->state['credits'][$credit]['SOURCE_TYPE']);
+        Assert::same('BILLING_PARTY', $f->db->state['credits'][$credit]['HOLDER_TYPE']);
+        Assert::notSame($f->evidence['beneficiary']['ref'], $f->db->state['credits'][$credit]['HOLDER_NIF_CIF']);
+        $before = $this->money($f->db); $p = $this->preview($f); $r = $this->confirm($f, $p);
+        Assert::same('COMPLETED', $r['state']); Assert::same('90.00', $f->db->state['credits'][$credit]['IMPORT_DISPONIBLE']);
+        Assert::same($before[2], count($f->db->state['funds'])); Assert::same($before[3], count($f->db->state['provenance']));
+        $case = (new RefundRegistrationJournal())->load($f->db, $p['case_id'], false);
+        Assert::same(['CANCELLATION|credit:' . $credit], array_keys(array_values($case['source_binding_hashes'])[0]));
+        $f->db->state['cancellation']['case']['STATE'] = 'COMPLETED';
+        Assert::same($r['uuid_payment'], $this->confirm($f, $p)['uuid_payment']); Assert::same(1, $f->db->paymentInsertAttempts);
+    }
+
+    public function testCanonicalCancellationTransferUsesUniqueTargetAndRealSharedRollback(): void
+    {
+        $f = $this->cancellationFixture('TRANSFER'); $uuid = $f->cancellationTransfer['uuid_movement'];
+        $raw = $f->db->state['funds'][$uuid]; Assert::same(null, $raw['SOURCE_UUID_FACTURA']); Assert::same(null, $raw['DESTINATION_UUID_FACTURA']);
+        $f->db->beginTransaction();
+        $proof = (new RefundRegistrationMonetaryLineage($f->db, $f->evidence['allocations'][0]))->availableSources();
+        Assert::same(RefundWorkflowPdo::INVOICE_TWO, $proof['lineage']['cancellation_bindings']['transfer:' . $uuid]['destination_invoice']);
+        Assert::same([['uuid_source_movement' => $uuid, 'amount' => '10.00']], $proof['selection']); $f->db->rollBack();
+        $before = $this->money($f->db); $p = $this->preview($f);
+        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+        Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        Assert::same($raw, $f->db->state['funds'][$uuid]);
+    }
+
+    public function testCancellationMissingAmbiguousOrContradictoryProducerBindingCannotCreateMoney(): void
+    {
+        foreach (['missing-target', 'ambiguous-target', 'changed-execution', 'unknown-credit-source'] as $defect) {
+            $f = $this->cancellationFixture($defect === 'unknown-credit-source' ? 'CREDIT' : 'TRANSFER');
+            if ($defect === 'missing-target') {
+                foreach (['relations', 'direct_lines'] as $key) $f->db->state['cancellation'][$key] = array_values(array_filter(
+                    $f->db->state['cancellation'][$key], static fn ($r) => $r['SOURCE_ID'] !== 29));
+            }
+            if ($defect === 'ambiguous-target') {
+                $f->db->state['cancellation']['direct_lines'][] = ['ID' => 20, 'UUID_FACTURA' => RefundWorkflowPdo::INVOICE,
+                    'SOURCE_ID' => 29, 'ORDRE' => 2, 'TOTAL' => '100.00'];
+            }
+            if ($defect === 'changed-execution') {
+                $case = &$f->db->state['cancellation']['case']; $result = json_decode($case['RESULT_JSON'], true, 64, JSON_THROW_ON_ERROR);
+                $result['economic']['compensation']['uuid_movement'] = RefundCancellationFixture::TRANSFER;
+                $case['RESULT_JSON'] = RefundCancellationFixture::json($result); unset($case);
+            }
+            if ($defect === 'unknown-credit-source') $f->db->state['credits'][$f->cancellationCredit['uuid_credit']]['SOURCE_TYPE'] = 'LEGACY_UNPROVEN';
+            Assert::throws(SifException::class, fn () => $this->preview($f), 409); Assert::same(0, $f->db->paymentInsertAttempts);
+        }
+    }
+
+    public function testCancellationAppliedCreditRequiresExplicitOwnershipAndRealSharedCompatibility(): void
+    {
+        $f = $this->cancellationAppliedFixture(); $before = $this->money($f->db); $p = $this->preview($f);
+        $error = Assert::throws(SifException::class, fn () => $this->confirm($f, $p), 409);
+        Assert::stringContainsString('PR #903', $error->getMessage()); Assert::same($before, $this->money($f->db));
+        Assert::same('80.00', $f->db->state['credits'][$f->cancellationCredit['uuid_credit']]['IMPORT_DISPONIBLE']);
+        $f = $this->cancellationAppliedFixture(); unset($f->evidence['allocations'][0]['credit_ownership_bindings']);
+        Assert::throws(SifException::class, fn () => $this->preview($f), 409); Assert::same(0, $f->db->paymentInsertAttempts);
+    }
+
+    public function testCancellationCreditAndDirectMoneyShareOneRefundAndRollbackTogether(): void
+    {
+        foreach ([false, true] as $failTerminal) {
+            $f = $this->cancellationFixture('CREDIT'); $part = $this->fixture()->evidence['allocations'][1];
+            $f->evidence['allocations'][] = $part; $f->evidence['amount'] = '30.00';
+            $before = $this->money($f->db); $p = $this->preview($f);
+            if ($failTerminal) {
+                $f->db->failure = 'operational';
+                Assert::throws(\RuntimeException::class, fn () => $this->confirm($f, $p));
+                Assert::same($before, $this->money($f->db));
+                Assert::same('100.00', $f->db->state['credits'][$f->cancellationCredit['uuid_credit']]['IMPORT_DISPONIBLE']);
+            } else {
+                $r = $this->confirm($f, $p); Assert::same('COMPLETED', $r['state']); Assert::same(2, $r['result']['allocation_count']);
+                Assert::same(1, $f->db->paymentInsertAttempts); Assert::same($before[2] + 1, count($f->db->state['funds']));
+                Assert::same('90.00', $f->db->state['credits'][$f->cancellationCredit['uuid_credit']]['IMPORT_DISPONIBLE']);
+            }
+        }
+    }
+
+    public function testForeignCancellationCreditLotNeedsNoNewOwnerClaimAndIsNeverSpent(): void
+    {
+        $f = $this->cancellationAppliedFixture(); $credit = $f->cancellationCredit['uuid_credit'];
+        $this->addForeignPayerSource($f, $f->invoiceThree, 30); unset($f->evidence['allocations'][0]['credit_ownership_bindings']);
+        $before = $f->db->state['credits'][$credit]; $lot = $f->db->state['funds'][$f->compensationLot];
+        $p = $this->preview($f); $r = $this->confirm($f, $p); Assert::same('COMPLETED', $r['state']);
+        Assert::same($before, $f->db->state['credits'][$credit]); Assert::same($lot, $f->db->state['funds'][$f->compensationLot]);
+        $case = (new RefundRegistrationJournal())->load($f->db, $p['case_id'], false);
+        Assert::same([], $case['source_binding_hashes']);
+    }
+
+    /** Full economic cancellation execution, snapshot, decision and repositories; fiscal issuance/academic work is simulated. */
+    private function cancellationFixture(string $kind): \stdClass
+    {
+        $f = $this->fixture(); $f->cancellationRequest = 'synthetic-uc028-cancellation-producer';
+        $dummy = $kind === 'CREDIT' ? ['credit' => ['uuid_credit' => RefundCancellationFixture::CREDIT, 'import_disponible' => '100.00']]
+            : ['compensation' => ['uuid_movement' => RefundCancellationFixture::TRANSFER, 'amount' => '100.00']];
+        $seed = RefundCancellationFixture::make($dummy, ['request_id' => $f->cancellationRequest,
+            'fiscal_action' => 'RECTIFICATION_COMPLETED', 'rectification_mode' => 'SUBSTITUCIO', 'rectification_total' => '50.00']);
+        $input = json_decode($seed['case']['DECISION_JSON'], true, 64, JSON_THROW_ON_ERROR);
+        // Only fiscal and target context is seeded. The producer below creates the case, revision, event, operation and money.
+        $seed['case'] = null; $seed['revisions'] = []; $seed['operational'] = []; $seed['cancellation_events'] = [];
+        $seed['relations'] = [
+            ['ID' => 1, 'UUID_FACTURA' => RefundWorkflowPdo::INVOICE, 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 28,
+                'ID_FACTURA_LINIA' => 10, 'RELATION_TYPE' => 'ORIGIN', 'LINE_UUID_FACTURA' => RefundWorkflowPdo::INVOICE, 'LINE_TOTAL' => '100.00'],
+            ['ID' => 2, 'UUID_FACTURA' => RefundWorkflowPdo::INVOICE_TWO, 'SOURCE_TYPE' => 'INSCRIPCIO', 'SOURCE_ID' => 29,
+                'ID_FACTURA_LINIA' => 11, 'RELATION_TYPE' => 'ORIGIN', 'LINE_UUID_FACTURA' => RefundWorkflowPdo::INVOICE_TWO, 'LINE_TOTAL' => '60.00'],
+        ];
+        $seed['direct_lines'] = [
+            ['ID' => 10, 'UUID_FACTURA' => RefundWorkflowPdo::INVOICE, 'SOURCE_ID' => 28, 'ORDRE' => 1, 'TOTAL' => '100.00'],
+            ['ID' => 11, 'UUID_FACTURA' => RefundWorkflowPdo::INVOICE_TWO, 'SOURCE_ID' => 29, 'ORDRE' => 1, 'TOTAL' => '60.00'],
+            ['ID' => 12, 'UUID_FACTURA' => RefundCancellationFixture::RECTIFICATION, 'SOURCE_ID' => 28, 'ORDRE' => 1, 'TOTAL' => '50.00'],
+        ];
+        $f->db->state['cancellation'] = $seed;
+        $f->db->state['invoices'] = array_replace($f->db->state['invoices'], $seed['invoices']);
+        $f->db->state['invoices'][RefundWorkflowPdo::INVOICE_TWO]['TIPUS_FACTURA'] = 'F1';
+        $f->db->state['invoices'][RefundWorkflowPdo::INVOICE_TWO]['TIPUS_SERIE'] = 'F';
+        $f->db->state['invoice'] = $f->db->state['invoices'][RefundWorkflowPdo::INVOICE];
+        $uuid = new \Prisma\Sif\Domain\UuidGenerator();
+        $funds = new \Prisma\Sif\Repository\EnrollmentFundMovementRepository($uuid);
+        $invoices = new \Prisma\Sif\Repository\InvoiceReadRepository();
+        $cases = new \Prisma\Sif\Repository\EnrollmentCancellationCaseRepository($uuid);
+        $snapshots = new \Prisma\Sif\Service\EnrollmentCancellationSnapshotService($f->db, $invoices, $funds);
+        $payments = new \Prisma\Sif\Repository\PaymentRepository($uuid, new \Prisma\Sif\Domain\PaymentStatusCalculator());
+        $runner = new \Prisma\Sif\Database\TransactionRunner($f->db);
+        $validator = new \Prisma\Sif\Service\PaymentPayloadValidator();
+        $manualInvoices = new \Prisma\Sif\Repository\ManualPaymentInvoiceRepository();
+        $credits = new \Prisma\Sif\Service\CreditBalanceService($runner, new \Prisma\Sif\Repository\CreditBalanceRepository($uuid),
+            $manualInvoices, new \Prisma\Sif\Service\CreditBalancePayloadBuilder(), $validator, $payments, null, $funds);
+        $producer = new \Prisma\Sif\Service\EnrollmentCancellationExecutionService($f->db, $cases, $invoices, $funds,
+            new \Prisma\Sif\Service\EnrollmentCancellationDecisionValidator(), $snapshots,
+            new \Prisma\Sif\Service\EnrollmentCancellationFundReconciliationService($f->db, $invoices, $funds),
+            new \Prisma\Sif\Service\ManualRefundService($manualInvoices, new \Prisma\Sif\Service\ManualRefundPayloadBuilder(),
+                new \Prisma\Sif\Service\PaymentService($runner, $validator, $payments), $funds), $credits,
+            new \Prisma\Sif\Repository\FiscalCorrectionDecisionRepository(), new \Prisma\Sif\Repository\OperationalEventRepository($uuid),
+            new \Prisma\Sif\Repository\EnrollmentCancellationEventRepository($uuid));
+        $f->db->beginTransaction();
+        $cases->begin($f->db, $f->cancellationRequest, 28, 'UC027_CANCELLATION', 'synthetic-operator-027', ['ADMIN'],
+            ['enrollment_id' => 28, 'reason_code' => 'UC027_CANCELLATION']);
+        $cases->attachSnapshot($f->db, $f->cancellationRequest, $snapshots->resolve(28));
+        $f->cancellationExecution = $producer->executeInTransaction($f->cancellationRequest, 'synthetic-operator-027', ['ADMIN'], $input);
+        $f->db->commit();
+        $part = $f->evidence['allocations'][0]; $part['amount'] = '10.00';
+        if ($kind === 'CREDIT') {
+            $f->cancellationCredit = $f->cancellationExecution['result']['economic']['credit'];
+            $part['uuid_credit'] = $f->cancellationCredit['uuid_credit'];
+        } else {
+            $f->cancellationTransfer = $f->cancellationExecution['result']['economic']['compensation'];
+            $part['uuid_factura'] = RefundWorkflowPdo::INVOICE_TWO; $part['source_enrollment_id'] = 29;
+        }
+        $f->evidence['amount'] = '10.00'; $f->evidence['allocations'] = [$part];
+        $f->db->paymentInsertAttempts = 0; $f->db->fundInsertAttempts = 0; $f->db->provenanceInsertAttempts = 0;
+        return $f;
+    }
+
+    /** Real economic producer methods and repositories; fiscal/academic persistence is explicitly simulated. */
+    private function courseChangeFixture(string $kind): \stdClass
+    {
+        $f = $this->fixture();
+        unset($f->db->state['funds'][RefundWorkflowPdo::SOURCE_THREE], $f->db->state['payments'][RefundWorkflowPdo::CHARGE_TWO]);
+        $f->db->state['allocations'] = [$f->db->state['allocations'][0]];
+        $f->courseEvent = 'a1000000-0000-4000-8000-000000000001'; $correlation = 'UC028-CC-SYNTHETIC';
+        $invoice = ['uuid_factura' => RefundWorkflowPdo::INVOICE, 'billing_name' => 'Synthetic fiscal recipient', 'billing_nif' => 'SYNTHETIC-FISCAL-NIF'];
+        $uuid = new \Prisma\Sif\Domain\UuidGenerator();
+        $funds = new \Prisma\Sif\Repository\EnrollmentFundMovementRepository($uuid);
+        $credits = new \Prisma\Sif\Service\CreditBalanceService(new \Prisma\Sif\Database\TransactionRunner($f->db),
+            new \Prisma\Sif\Repository\CreditBalanceRepository($uuid), new \Prisma\Sif\Repository\ManualPaymentInvoiceRepository(),
+            new \Prisma\Sif\Service\CreditBalancePayloadBuilder(), new \Prisma\Sif\Service\PaymentPayloadValidator(),
+            new \Prisma\Sif\Repository\PaymentRepository($uuid, new \Prisma\Sif\Domain\PaymentStatusCalculator()), null, $funds);
+        $reflection = new \ReflectionClass(\Prisma\Sif\Service\CourseChangeEconomicExecutionService::class);
+        $producer = $reflection->newInstanceWithoutConstructor();
+        foreach (['db' => $f->db, 'funds' => $funds, 'credits' => $credits] as $name => $value) $reflection->getProperty($name)->setValue($producer, $value);
+        $f->db->beginTransaction();
+        $f->courseTransfer = $reflection->getMethod('executeTransfer')->invoke($producer, $f->courseEvent, 28, 29,
+            $kind === 'NONE' ? '100.00' : '50.00', $correlation);
+        $executions = ['REALLOCATE_COLLECTED_FUNDS' => $f->courseTransfer];
+        if ($kind !== 'NONE') {
+            $f->courseCredit = $reflection->getMethod('executeCredit')->invoke($producer, $f->courseEvent, 28, '50.00', $correlation, ['invoice' => $invoice]);
+            $executions['CREATE_CREDIT_EXCESS'] = $f->courseCredit;
+        }
+        $f->db->commit();
+        $f->db->state['course_change'] = RefundCourseChangeFixture::make($executions, ['event_id' => $f->courseEvent,
+            'correlation_id' => $correlation, 'billing_name' => $invoice['billing_name'], 'billing_nif' => $invoice['billing_nif'],
+            'fiscal_action' => $kind === 'NONE' ? 'NONE' : 'RECTIFY_AND_REISSUE']);
+        $f->db->state['invoices'] = array_replace($f->db->state['invoices'], $f->db->state['course_change']['invoices']);
+        $f->db->state['invoice'] = $f->db->state['invoices'][RefundWorkflowPdo::INVOICE];
+        $part = $f->evidence['allocations'][0]; $part['amount'] = '10.00';
+        if ($kind === 'CREDIT') $part['uuid_credit'] = $f->courseCredit['uuid_credit'];
+        else { $part['uuid_factura'] = $kind === 'NONE' ? RefundWorkflowPdo::INVOICE : RefundWorkflowPdo::INVOICE_TWO; $part['source_enrollment_id'] = 29; }
+        $f->evidence['amount'] = '10.00'; $f->evidence['allocations'] = [$part];
+        $f->db->paymentInsertAttempts = 0; $f->db->fundInsertAttempts = 0; $f->db->provenanceInsertAttempts = 0;
+        return $f;
+    }
+
+    private function courseChangeAppliedFixture(): \stdClass
+    {
+        $f = $this->courseChangeFixture('CREDIT');
+        return $this->applyCreditToThirdInvoice($f, $f->courseCredit['uuid_credit']);
+    }
+
+    private function cancellationAppliedFixture(): \stdClass
+    {
+        $f = $this->cancellationFixture('CREDIT');
+        return $this->applyCreditToThirdInvoice($f, $f->cancellationCredit['uuid_credit']);
+    }
+
+    private function applyCreditToThirdInvoice(\stdClass $f, string $credit): \stdClass
+    {
+        $f->invoiceThree = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'; $f->compensation = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+        $f->compensationLot = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'; $key = 'COURSE-CREDIT-APPLICATION';
+        $f->db->state['invoices'][$f->invoiceThree] = array_replace($f->db->state['invoices'][RefundWorkflowPdo::INVOICE_TWO],
+            ['UUID_FACTURA' => $f->invoiceThree, 'NUM_VISIBLE' => 'A2026/30', 'TOTAL' => '20.00']);
+        $f->db->state['payments'][$f->compensation] = ['UUID_PAYMENT' => $f->compensation, 'IDEMPOTENCY_KEY' => $key,
+            'TIPUS_MOVIMENT' => 'COMPENSATION', 'METODE' => 'COMPENSACIO', 'IMPORT' => '20.00', 'ESTAT' => 'CONFIRMED',
+            'PROVIDER_REF' => CreditCompensationReceiptIdentity::reference($credit, $key)];
+        $f->db->state['allocations'][] = ['ID' => max(array_column($f->db->state['allocations'], 'ID')) + 1, 'UUID_PAYMENT' => $f->compensation, 'UUID_FACTURA' => $f->invoiceThree,
+            'IMPORT_ASSIGNAT' => '20.00', 'TIPUS_ASSIGNACIO' => 'CREDIT_COMPENSATION'];
+        $f->db->state['funds'][$f->compensationLot] = array_replace($f->db->state['funds'][RefundWorkflowPdo::SOURCE_ONE],
+            ['ID' => max(array_column($f->db->state['funds'], 'ID')) + 1, 'UUID_MOVEMENT' => $f->compensationLot,
+                'IDEMPOTENCY_KEY' => 'COURSE-CREDIT-APPLICATION-LOT', 'MOVEMENT_TYPE' => 'COMPENSATION_ALLOCATION',
+                'UUID_PAYMENT' => $f->compensation, 'UUID_CREDIT' => $credit, 'UUID_FACTURA' => $f->invoiceThree,
+                'ID_INSC_DESTI' => 30, 'IMPORT' => '20.00']);
+        $f->db->state['credits'][$credit]['IMPORT_DISPONIBLE'] = RefundRegistrationSourceResolver::amount(
+            RefundRegistrationSourceResolver::cents($f->db->state['credits'][$credit]['IMPORT_DISPONIBLE']) - 2000);
+        $part = &$f->evidence['allocations'][0]; $part['uuid_factura'] = $f->invoiceThree; $part['source_enrollment_id'] = 30; $part['uuid_credit'] = null;
+        $part['credit_ownership_bindings'] = [['uuid_credit' => $credit] + array_intersect_key($part,
+            array_flip(['owner_type', 'owner_ref', 'ownership_basis', 'ownership_evidence_ref', 'consent_evidence_ref']))];
+        return $f;
+    }
+
+    private function addForeignPayerSource(\stdClass $f, string $invoice, int $enrollment): void
+    {
+        $base = $this->fixture();
+        $f->db->state['payments'][RefundWorkflowPdo::CHARGE_TWO] = $base->db->state['payments'][RefundWorkflowPdo::CHARGE_TWO];
+        $f->db->state['allocations'] = array_values(array_filter($f->db->state['allocations'], static fn ($r) => $r['UUID_PAYMENT'] !== RefundWorkflowPdo::CHARGE_TWO));
+        $f->db->state['allocations'][] = array_replace($base->db->state['allocations'][1],
+            ['ID' => count($f->db->state['allocations']) + 1, 'UUID_FACTURA' => $invoice]);
+        $f->db->state['funds'][RefundWorkflowPdo::SOURCE_THREE] = array_replace($base->db->state['funds'][RefundWorkflowPdo::SOURCE_THREE],
+            ['ID' => max(array_column($f->db->state['funds'], 'ID')) + 1, 'UUID_FACTURA' => $invoice, 'ID_INSC_DESTI' => $enrollment]);
+        $f->evidence['beneficiary']['ref'] = 'SECOND-ATTESTED-OWNER';
+        $part = &$f->evidence['allocations'][0]; $part['uuid_factura'] = $invoice; $part['source_enrollment_id'] = $enrollment;
+        $part['origin_payment_uuids'] = [RefundWorkflowPdo::CHARGE_TWO]; $part['owner_ref'] = 'SECOND-ATTESTED-OWNER'; $part['uuid_credit'] = null;
     }
 
     private function transferFixture(): \stdClass

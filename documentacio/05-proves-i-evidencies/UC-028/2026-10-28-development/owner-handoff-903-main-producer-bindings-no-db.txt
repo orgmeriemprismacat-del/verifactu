@@ -1,0 +1,94 @@
+[PASS] existing:testPreviewDoesNotCreateAnyMoneyAndRedactsPrivateEvidence
+[PASS] existing:testConfirmCreatesOneRefundForNInvoicesAndCompleteProvenance
+[PASS] existing:testMultipleEnrollmentsOfOneInvoiceAreAggregatedExactly
+[PASS] existing:testReplayAndStatusUseCommittedEffectsWithoutRecalculatingSpentFunds
+[PASS] existing:testSourceDriftRejectsConfirmationAndCanBePreviewedAgain
+[PASS] existing:testExpiredPreviewRejectsBeforeMoney
+[PASS] existing:testChangedEvidenceCannotRewriteFrozenDestinationOrDecision
+[PASS] existing:testUnavailableEvidencePreservesFinancialStatusAndPreventsConfirmation
+[PASS] existing:testWrongActorAndReadOnlyRoleAreAuditedRejections
+[PASS] existing:testBrowserMoneyAndActorFieldsAreRejectedBeforeEvidenceRead
+[PASS] existing:testPlanRejectsUnbalancedMoneyDuplicateSourcesAndMoreThanFiftyParts
+[PASS] existing:testAttestedOwnerAndConsentAreRequiredWithoutFiscalRecipientInference
+[PASS] existing:testUnconfirmedChargeAndAnotherInvoiceCannotFundRefund
+[PASS] existing:testTransferredSourcesAndIncompleteOriginalReceiptListAreRejected
+[PASS] existing:testNthFundFailureRollsBackRefundAllocationsAndFirstProvenance
+[PASS] existing:testPartialProvenanceAndSuccessTraceFailuresRollBackAllEconomicEffects
+[PASS] existing:testCheckedLockAndSourceSqlFailClosedForPrepareExecuteAndSqlstate
+[PASS] existing:testRejectedBeginAndCommitCannotReturnFinancialSuccess
+[PASS] existing:testLostCommitAcknowledgementRecoversStatusWithoutSecondRefund
+[PASS] existing:testPostCommitNoticeFailureIsRecoverableWithoutRepeatingMoney
+[PASS] existing:testQueueBeforeFinancialCompletionIsRejected
+[PASS] existing:testReleaseFailurePreservesConfirmedFinancialResultAndIsVisible
+[PASS] existing:testExternalReceiptReuseChecksMetadataAndEntirePlanBeforeAdoption
+[PASS] existing:testCompletedCaseDoesNotHideMissingProvenanceOrExtraFundExits
+[PASS] existing:testExistingMonetaryCreditIsConsumedWithoutSecondEnrollmentExit
+[PASS] existing:testCreditZeroRemainderBecomesUsedAndReplayRemainsReadable
+[PASS] existing:testPromotionalWrongOwnerAndInsufficientCreditAreRejected
+[PASS] existing:testCreditUpdateMustAffectExactlyOneRowAndRollbackRefundOnFailure
+[PASS] existing:testMixedDirectAndCreditPlanRollsBackCreditWhenLaterTraceFails
+[PASS] existing:testCreditCannotUseProvenanceFromAnEqualOrFutureLedgerId
+[PASS] existing:testRealPrivateSignedSourceConnectsToWorkflowForTransferAndRedsys
+[PASS] existing:testSilentSharedReceiptClaimAndProvenanceWritesCannotCommitIncompleteMoney
+[PASS] existing:testTwoScopedTransfersPreservePartialAmountsAndConsumeOnlyImmediateSource
+[PASS] existing:testMissingTransferScopesReversedAncestorsAndCyclesAreRejected
+[PASS] existing:testAWholeForeignPayerLotIsPreservedWhileTheAttestedLotFundsTheReturn
+[PASS] existing:testPartialRefundCannotAttributeAMixedTransferToOnlyItsFirstRoot
+[PASS] existing:testCreditCreatedFromTransferredMoneyCanBeRefundedWithoutNewFundExit
+[PASS] existing:testWrongCreditBridgeOverspentBalanceAndContradictoryAllocationCannotAuthorizeMoney
+[PASS] existing:testUnattributedAndPartiallyAttributedHistoricalRefundsBlockAnotherReturn
+[PASS] existing:testUnknownCurrentCreditStatePreservesHistoricalRefundButPreventsNewSpending
+[PASS] existing:testSharedApprovalSeamRequiresCompletedCaseAndWholeImmutableEffect
+[PASS] existing:testSharedApprovalRejectsMissingMalformedJournalPaymentPlanAndDuplicateExit
+[PASS] existing:testSharedApprovalRequiresCompleteReceiptClaimsWithoutWritingMoney
+[PASS] existing:testCanonicalCourseChangeCreditUsesSignedOwnerWithoutFiscalAliasOrSecondFundExit
+[PASS] existing:testCourseChangeImmutableProofDriftRejectsButAcademicProgressKeepsThePreview
+[PASS] existing:testCourseChangeAppliedCreditCannotUseMissingWrongOrAmbiguousOwnershipProof
+[PASS] existing:testForeignCourseChangeAppliedCreditIsIntactWithoutAClaimFromTheNewOwner
+[PASS] existing:testCourseChangeTransferBoundToAnotherInvoiceIsPreservedWhole
+[PASS] existing:testCourseChangeAmbiguousOrCorruptedProducerEvidenceRejectsBeforeMoney
+[PASS] existing:testCompletedCourseChangeBindingDriftBlocksReplayStatusAndNoticeUntilReconciled
+[PASS] existing:testMissingCommittedBindingHashFailsClosedWhileLegacyDirectCasesRemainReadable
+[PASS] existing:testCanonicalCancellationCreditHasRealProducerHistoryAndNoSecondFundExit
+[PASS] existing:testCancellationMissingAmbiguousOrContradictoryProducerBindingCannotCreateMoney
+[PASS] existing:testCancellationCreditAndDirectMoneyShareOneRefundAndRollbackTogether
+[PASS] existing:testForeignCancellationCreditLotNeedsNoNewOwnerClaimAndIsNeverSpent
+[PASS] candidate:transfer100_refund10_completed_credit90
+[PASS] candidate:applied_credit_completed_without_spending_ancestor_twice
+[PASS] candidate:canonical_uc071_none_completed_replay_and_approved_helper
+[PASS] candidate:canonical_uc071_transfer_completed_replay_and_approved_helper
+[PASS] candidate:canonical_uc071_applied_credit_completed_replay_and_approved_helper
+[PASS] candidate:canonical_cancellation_transfer_completed_replay_and_approved_helper
+[PASS] candidate:canonical_cancellation_applied_credit_completed_replay_and_approved_helper
+[PASS] candidate:reject_absent_without_new_commit
+[PASS] candidate:reject_previewed_without_new_commit
+[PASS] candidate:reject_case_hash_without_new_commit
+[PASS] candidate:reject_evidence_hash_without_new_commit
+[PASS] candidate:reject_plan_without_new_commit
+[PASS] candidate:reject_partial_provenance_without_new_commit
+[PASS] candidate:reject_actor_without_new_commit
+[PASS] candidate:reject_payment_without_new_commit
+[PASS] candidate:reject_receipt_claim_absent_without_new_commit
+[PASS] candidate:reject_receipt_claim_foreign_without_new_commit
+{
+    "owner_pr": 903,
+    "owner_base_head": "34b1f6907ce37698620e2a2b7a8b9590fe3537fe",
+    "candidate": {
+        "kind": "MAIN_PRESERVING",
+        "source_git_blob": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+        "patch": "tools/uc028/owner-handoff-903-main.patch"
+    },
+    "temporary_candidate_git_blob": "20ba6e18edf8d7678cae4e45aa379731df1dba90",
+    "pass": 72,
+    "fail": 0,
+    "scope": "Temporary owner candidate only; real workflow/gateway/journal/lineage and real signature verifier for transfer fixture; SQL-simulated PDO, synthetic notice, no DB/network or repository patch application",
+    "separate_preexisting_limit": "The reviewed main ledger has a scopedCredit filter that rejects physically unscoped UC071 transfers before any refund; see reproduce-unscoped-course-credit-dependency.php. The older exact #903 candidate lacks that filter. This assay does not establish integration of newer main behavior into the owner branch.",
+    "replaced_unpatched_expectations": [
+        "testIndirectWorkflowRollsBackAtRealSharedCompatibilityGateWithoutCommittingJournal",
+        "testAppliedCreditBridgeUsesCanonicalReceiptIdentityAndPreservesAncestorDebit",
+        "testCanonicalCourseChangeUnscopedTransferHasVirtualScopeAndRealSharedRollback",
+        "testCourseChangeAppliedCreditPreservesExplicitSignedBindingsAndStillRequiresSharedCompatibility",
+        "testCanonicalCancellationTransferUsesUniqueTargetAndRealSharedRollback",
+        "testCancellationAppliedCreditRequiresExplicitOwnershipAndRealSharedCompatibility"
+    ]
+}
