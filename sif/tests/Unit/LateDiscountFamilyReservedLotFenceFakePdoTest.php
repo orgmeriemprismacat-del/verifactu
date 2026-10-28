@@ -18,14 +18,22 @@ final class ReservationFencePdo extends PDO
     public bool $executeOk = true;
     public bool $prepared = false;
     public array $rows = [];
+    public bool $tableExists = false;
+    public bool $metadataWorks = true;
+    public int $reservationReads = 0;
     public function __construct() {}
     public function inTransaction(): bool { return $this->active; }
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         $this->prepared = true;
+        if (str_contains($query, 'information_schema.TABLES')) {
+            return new ReservationFenceStmt($this->tableExists
+                ? [['TABLE_NAME'=>'uc090_family_payer_lot_reservation']] : [], $this->metadataWorks);
+        }
         if (!str_contains($query, 'FOR UPDATE') || !str_contains($query, 'uc090_family_payer_lot_reservation')) {
             throw new RuntimeException('Wrong reservation lock SQL');
         }
+        ++$this->reservationReads;
         return new ReservationFenceStmt($this->rows, $this->executeOk);
     }
 }
@@ -44,8 +52,10 @@ $db = new ReservationFencePdo();
 putenv('SIF_ENV=development');
 putenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED=0');
 $ok(Fence::isReserved($db, $id) === false, 'flag OFF keeps old source');
-$ok($db->prepared === false, 'flag OFF no new table');
+$ok($db->reservationReads === 0, 'no DDL avoids table reads');
 putenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED=1');
+$deny(fn() => Fence::isReserved($db, $id), 'enabled flag requires migration');
+$db->tableExists = true;
 $ok(Fence::isReserved($db, $id) === false, 'unreserved source allowed');
 $ok($db->prepared, 'flag ON checks locked table');
 $db->rows = [['UUID_MOVEMENT'=>$id, 'REQUEST_ID'=>$request]];
@@ -66,7 +76,11 @@ $db->active=true;
 putenv('SIF_ENV=production');
 $db->prepared=false;
 $ok(Fence::isReserved($db, $id) === false, 'production feature OFF');
-$ok($db->prepared === false, 'production no feature table read');
+$ok($db->reservationReads > 0, 'production rechecks existing reservation table');
 putenv('SIF_ENV=development');
 putenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED=0');
+$db->rows=[['UUID_MOVEMENT'=>$id,'REQUEST_ID'=>$request]];
+$ok(Fence::isReserved($db,$id)===true,'flag OFF still protects captured reservations');
+$db->metadataWorks=false;
+$deny(fn()=>Fence::isReserved($db,$id),'metadata failure blocks spending even with flag OFF');
 echo "$n PASS / 0 FAIL\n";

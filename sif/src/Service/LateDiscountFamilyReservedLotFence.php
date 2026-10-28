@@ -16,9 +16,26 @@ final class LateDiscountFamilyReservedLotFence
         if (!$db->inTransaction()) {
             throw new \LogicException('UC090 reserved fund check requires a transaction.');
         }
-        if (getenv('SIF_ENV') !== 'development'
-            || getenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED') !== '1') {
+        // Turning the feature OFF must not release historic frozen funds.
+        // The table is additive, so old installs without it remain compatible.
+        $meta = $db->prepare('SELECT TABLE_NAME FROM information_schema.TABLES '
+            . "WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='uc090_family_payer_lot_reservation' LIMIT 2");
+        if (!$meta instanceof \PDOStatement || $meta->execute() !== true) {
+            throw new \RuntimeException('UC090 reservation table metadata is unavailable.');
+        }
+        $tables = $meta->fetchAll(\PDO::FETCH_ASSOC);
+        if (!is_array($tables) || count($tables) > 1) {
+            throw new \DomainException('UC090 reservation schema is ambiguous.');
+        }
+        if ($tables === []) {
+            if (getenv('SIF_ENV')==='development'
+                && getenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED')==='1') {
+                throw new \LogicException('UC090 family custody enabled without its SQL table.');
+            }
             return false;
+        }
+        if (($tables[0]['TABLE_NAME']??null)!=='uc090_family_payer_lot_reservation') {
+            throw new \DomainException('UC090 family reservation schema identity mismatch.');
         }
         if (!preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $uuidMovement)) {
             throw new \DomainException('UC090 reservation movement UUID invalid.');
