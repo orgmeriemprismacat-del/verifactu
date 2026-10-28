@@ -1,0 +1,86 @@
+{
+  "schema_version": 1,
+  "scope": "UC007 owner-page composition for PR945",
+  "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "owner_pr": 945,
+  "owner_before_commit": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+  "owner_before_commit_note": "HEAD #945 revalidated by the publication lot; latest UC128 commit does not change these Intranet page baselines.",
+  "candidate_pr": 1395,
+  "candidate_pre_completion_head": "b6865276f04f3c5703e4facd71751c238e40ad02",
+  "candidate_note": "Candidate blobs refer to local completion contents, not a claim that an open PR already contains them.",
+  "files": [
+    {
+      "path": "intranet/alumnes-factura.php",
+      "classification": "ADAPTACIO_DE_COMPOSICIO_AL_MATEIX_FRONT",
+      "main_blob": "7780fe35a1d10997f7d2b53658786998f24524f2",
+      "owner_before_blob": "d05d8dd086913b6547384f1a1b6441b380c58b8d",
+      "owner_after_blob": "8b128aa5f53fe5752e72ce1c666bcbf498b28203",
+      "candidate_blob": "a50039169448553325c18afea0ec7200aa9f04e3",
+      "owner_delta_reversible_byte_for_byte": true,
+      "same_uc007_delta_as_main_candidate": true,
+      "identical_full_page": false,
+      "owner_after_sha256": "e20ce9c845c0c17a97be35f10f5a67ece779da78a424a2b3a3ba5fd5eadb4e9a"
+    },
+    {
+      "path": "intranet/alumnes-mostrar-alumne.php",
+      "classification": "ADAPTACIO_DE_COMPOSICIO_AL_MATEIX_FRONT",
+      "main_blob": "d3644f1c2f7b1e52e0e4567c36ebbca1bc1ddb0b",
+      "owner_before_blob": "7c047b7323a5b29e09ae98c31d4a3b7f4974324b",
+      "owner_after_blob": "3d8b6a0782f4f2ce95be89b1bb3f1220285c6057",
+      "candidate_blob": "fd033b579c1a1fb6aa84d186c7787a1341d156fb",
+      "owner_delta_reversible_byte_for_byte": true,
+      "same_uc007_delta_as_main_candidate": true,
+      "identical_full_page": false,
+      "owner_after_sha256": "521a8834f056d7c48ced3ccc03bf5f0091ac669648d04355b987eee1d2a73905"
+    }
+  ],
+  "shared_blobs": [
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "candidate_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "publication_rule": "Same exact blob in owner and candidate; no alternate implementation."
+    },
+    {
+      "path": "intranet/tests/uc007-query-ui.test.cjs",
+      "candidate_blob": "f216b5498c48867495617c4fcf30a62f89285874",
+      "publication_rule": "Same exact blob in owner and candidate; no alternate implementation."
+    },
+    {
+      "path": "intranet/Uc007InvoiceEntryPageTag.php",
+      "candidate_blob": "56f3fa110dc2d9f07cea0338ee49340cf91fa27e",
+      "publication_rule": "Same exact blob in owner and candidate; no alternate implementation."
+    },
+    {
+      "path": "intranet/js/uc007-invoice-entry.js",
+      "candidate_blob": "24cd4bff1185928a8bf38719b12a61a6c1e5f38b",
+      "publication_rule": "Same exact blob in owner and candidate; no alternate implementation."
+    }
+  ],
+  "composition": {
+    "invoice_owner": "Apply UC007 optional-UC005 comment, five synchronous modals, modal-race comment and JS pin to existing owner page. Do not introduce UC049 classes/assets absent from this branch.",
+    "invoice_candidate": "Keep main UC049 page composition and apply the same UC007 delta.",
+    "student_owner": "Insert exact same UC007 PageTag block before body UC116 condition. Preserve all remaining owner code byte for byte; do not introduce missing UC002 PageTag or other fronts.",
+    "student_candidate": "Keep main UC002 guard, UC002 PageTag, UC087 validation and other integrated features; insert same independent UC007 block.",
+    "common": "Same UC007 behavior and shared dependencies; branch-context composition is adapted, not a competing implementation or legacy restoration."
+  },
+  "verification": {
+    "static_inverse_deltas": "PASS 2/2",
+    "same_uc007_delta_on_main_and_owner": "PASS 2/2",
+    "student_entry_independent_of_uc116": "PASS",
+    "extra_uc049_uc002_dependencies_introduced_in_owner": "NO",
+    "php_lint": "PASS 2/2; /tmp/uc028-php-runtime/root/usr/bin/php8.3 -n -l; syntax only, without PHP configuration or includes.",
+    "runtime": "NOT_EXECUTED",
+    "deferred_suites": [
+      "#444",
+      "#1376",
+      "#696"
+    ],
+    "php_lint_outputs": [
+      "No syntax errors detected in intranet/alumnes-factura.php",
+      "No syntax errors detected in intranet/alumnes-mostrar-alumne.php"
+    ]
+  },
+  "publication": "Prepared locally only. No repository product file modified by this composition task and no publication performed.",
+  "core_owner_pr": 1363,
+  "core_owner_before_commit": "f6791954ce8ded382a159e2a067692da4cf8bf96"
+}

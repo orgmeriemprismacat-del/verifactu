@@ -2220,3 +2220,8 @@ Mateixa DEC-UC019-SECRETARIA-DEV-2026-10-16-01 i mateixa #987: cua de pendents, 
 
 
 **Integració del codi UC-019 (17/10/2026):** la decisió es conserva a main amb secretaria restringida a DEV i flags OFF; la integració del repositori no equival a DDL aplicada, avisos SMTP, factures, cobrament ni validació fiscal/operativa. No s'ha autoritzat deploy.
+
+
+## 2026-10-28 · EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02 — consulta proxy/entrada al front propietari
+
+Encàrrec expressament acordat: «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET». [Abast i restriccions](EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02.md) i [delta d'aquest front](../../documentacio/04-casos-us/UC-007/2026-10-28-front945-consulta-proxy-entrada.md). Proxy, històric, gate i entrada de matrícula corregits a la mateixa branca; JS/test portats idèntics del propietari #1363. Mateix delta de pàgines adaptat a composicions diferents a #1395, sense perdre millores de main ni tocar UC128. Main pendent d'integració autoritzada segons DEC-GOV-UC-DEV; #444/#1376/#696 ajornats. Sense merge, deploy, DDL, dades, flags ni enviaments. Commit [skip ci].

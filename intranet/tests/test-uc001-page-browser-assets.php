@@ -58,8 +58,8 @@ $clear = static function () use ($tmp): void {
 
 try {
     $initial = $inspect();
-    $check('read-only preflight requires 44 files',
-        ($initial['required_file_count'] ?? null) === 44);
+    $check('read-only preflight requires 46 files',
+        ($initial['required_file_count'] ?? null) === 46);
     $check('does not certify deployment', $initial['safe_to_deploy'] === false);
     $check('read-only configuration keeps UC005 disabled', $initial['rectification_enabled'] === false);
 
