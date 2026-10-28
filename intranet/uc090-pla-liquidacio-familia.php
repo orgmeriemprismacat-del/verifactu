@@ -109,5 +109,6 @@ continuen pendents.</p>
 <input name="case_id" maxlength="77" required value="<?= $esc($case) ?>"></label></p>
 <button type="submit">Verificar factures i lots (només lectura)</button>
 </form><?php endif; ?>
+<p><a href="uc090-liquidacio-saldo-familia.php">Registrar saldo familiar escollit pel pagador (només CREDIT_BALANCE)</a></p>
 <p><a href="uc090-repartiment-pagadors.php">Tornar al repartiment</a></p>
 </main></body></html>
