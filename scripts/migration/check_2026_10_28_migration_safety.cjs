@@ -54,6 +54,12 @@ check(/DATABASE\(\)\s*=\s*'web_dev'/i.test(seq),'IDPAG_MISSING_SCHEMA_GUARD');
 check(/@IDPAG_POSTCOPY_APPROVED\s*=\s*'APPROVE_IDPAG_SEQUENCE_DEV_ONLY'/i.test(seq),'IDPAG_MISSING_APPROVAL');
 check(/GREATEST\(\s*idpag_sequence\.LAST_IDPAG\s*,\s*VALUES\(LAST_IDPAG\)\s*\)/i.test(seq),'IDPAG_NON_MONOTONE');
 check(!/\b(?:DROP|TRUNCATE|DELETE)\b/i.test(seq),'IDPAG_DESTRUCTIVE_SQL');
+check(/FIND_IN_SET\('STRICT_ALL_TABLES',\s*@@SESSION\.sql_mode\)\s*>\s*0/i.test(seq),
+  'IDPAG_STRICT_MODE_NOT_REQUIRED');
+check(/@@SESSION\.foreign_key_checks\s*=\s*1/i.test(seq),
+  'IDPAG_FK_CHECKS_NOT_REQUIRED');
+check(/@@SESSION\.unique_checks\s*=\s*1/i.test(seq),
+  'IDPAG_UNIQUE_CHECKS_NOT_REQUIRED');
 
 check(!/^\s*SET\s+@IDPAG_POSTCOPY_APPROVED/im.test(seq),'IDPAG_SELF_AUTHORIZATION');
 check(/FROM\s*\(\s*SELECT\s+COALESCE\(MAX\(/i.test(seq),'IDPAG_OUTER_AGGREGATE_SCOPE');
