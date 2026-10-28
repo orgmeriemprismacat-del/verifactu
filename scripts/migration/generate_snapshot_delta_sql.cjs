@@ -28,13 +28,15 @@ const ROOT=path.resolve(__dirname,'../..');
 const legacyManifestPath=path.join(__dirname,'web_prod_to_dev_tables_2026-10-11.json');
 const FIELDS=['TABLE_NAME','COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE',
  'COLUMN_DEFAULT','EXTRA','CHARACTER_SET_NAME','COLLATION_NAME','DATA_TYPE'];
+const TABLES=['TABLE_NAME','ENGINE','TABLE_COLLATION'];
+const TRIGGERS=['TRIGGER_NAME','EVENT_OBJECT_TABLE','EVENT_MANIPULATION','ACTION_STATEMENT'];
 const INDEXES=['TABLE_NAME','INDEX_NAME','NON_UNIQUE','SEQ_IN_INDEX','COLUMN_NAME','SUB_PART'];
-function readExport(file,header){
+function readExport(file,header,allowEmpty=false){
  const raw=fs.readFileSync(file,'utf8');
  const csv=parseCSVWithHeader(raw);
  for(const col of header)if(!csv.header.includes(col))
    throw Error('EXPORT_HEADER_MISSING:'+col);
- if(!csv.rows.length)throw Error('EMPTY_EXPORT_NOT_PROOF_OF_A_READY_SCHEMA');
+ if(!allowEmpty&&!csv.rows.length)throw Error('EMPTY_EXPORT_NOT_PROOF_OF_A_READY_SCHEMA');
  return csv.rows;
 }
 function optionsFromArgs(args){
@@ -43,12 +45,16 @@ function optionsFromArgs(args){
   const m=/^--([a-z0-9-]+)=(.+)$/.exec(arg);
   if(!m||!(new Set(['stage-db','source-sha256','baseline-sha','stage-columns',
     'stage-indexes','web-columns','web-indexes','gestio-columns','gestio-indexes',
-    'output-dir','mode','encoding-reviewed','web-dest','gestio-dest'])).has(m[1])||m[1] in opts)
+    'output-dir','mode','encoding-reviewed','web-dest','gestio-dest',
+    'stage-tables','web-tables','gestio-tables',
+    'stage-triggers','web-triggers','gestio-triggers'])).has(m[1])||m[1] in opts)
     throw Error('UNSUPPORTED_ARGUMENT');
   opts[m[1]]=m[2];
  }
  const must=['stage-db','source-sha256','baseline-sha','stage-columns',
-  'stage-indexes','web-columns','web-indexes','gestio-columns','gestio-indexes'];
+  'stage-indexes','web-columns','web-indexes','gestio-columns','gestio-indexes',
+  'stage-tables','web-tables','gestio-tables',
+  'stage-triggers','web-triggers','gestio-triggers'];
  for(const name of must)if(!opts[name])throw Error('MISSING_ARGUMENT:'+name);
  if(opts.mode&& !['plan','build'].includes(opts.mode))throw Error('INVALID_MODE');
  if((opts.mode||'plan')==='build'&&!opts['output-dir'])
@@ -124,6 +130,40 @@ function compilePackage(opts, data, manifest){
   approved_encoding_conversion:opts['encoding-reviewed']==='YES',
   scripts:compiled,blockers:failed};
 }
+function verifyStorageAndTriggers(pkg,data) {
+ const issues=[];
+ const byName=(rows,label)=> {
+  const o=new Map();
+  for(const row of rows){
+   if(o.has(row.TABLE_NAME))throw Error('DUPLICATE_ENGINE_METADATA:'+label+'.'+row.TABLE_NAME);
+   o.set(row.TABLE_NAME,row);
+  }
+  return o;
+ };
+ const source=byName(data.stageTables,'stage');
+ const web=byName(data.webTables,'web');
+ const gestio=byName(data.gestioTables,'gestio');
+ const triggerKey=(rows)=>new Set(rows.map(x=>x.EVENT_OBJECT_TABLE));
+ const forbiddenStage=triggerKey(data.stageTriggers);
+ const forbiddenWeb=triggerKey(data.webTriggers);
+ const forbiddenGestio=triggerKey(data.gestioTriggers);
+ for(const item of pkg.scripts) {
+  const sourceTable=item.source.split('.')[1];
+  const targetTable=item.target.split('.')[1];
+  const destIsWeb=item.target.startsWith(pkg.target_web_schema+'.');
+  const target=destIsWeb?web:gestio;
+  const targetTriggers=destIsWeb?forbiddenWeb:forbiddenGestio;
+  if(source.get(sourceTable)?.ENGINE!=='InnoDB')
+   issues.push({table:sourceTable,code:'SOURCE_NOT_INNODB_OR_ABSENT'});
+  if(target.get(targetTable)?.ENGINE!=='InnoDB')
+   issues.push({table:targetTable,code:'TARGET_NOT_INNODB_OR_ABSENT'});
+  if(targetTriggers.has(targetTable))
+   issues.push({table:targetTable,code:'TARGET_TRIGGER_PRESENT_REVIEW'});
+  if(forbiddenStage.has(sourceTable))
+   issues.push({table:sourceTable,code:'SOURCE_TRIGGER_PRESENT_REVIEW'});
+ }
+ return issues;
+}
 function run(opts) {
  const data={
   stageColumns:readExport(opts['stage-columns'],FIELDS),
@@ -131,10 +171,19 @@ function run(opts) {
   webColumns:readExport(opts['web-columns'],FIELDS),
   webIndexes:readExport(opts['web-indexes'],INDEXES),
   gestioColumns:readExport(opts['gestio-columns'],FIELDS),
-  gestioIndexes:readExport(opts['gestio-indexes'],INDEXES)
+  gestioIndexes:readExport(opts['gestio-indexes'],INDEXES),
+  stageTables:readExport(opts['stage-tables'],TABLES),
+  webTables:readExport(opts['web-tables'],TABLES),
+  gestioTables:readExport(opts['gestio-tables'],TABLES),
+  stageTriggers:readExport(opts['stage-triggers'],TRIGGERS,true),
+  webTriggers:readExport(opts['web-triggers'],TRIGGERS,true),
+  gestioTriggers:readExport(opts['gestio-triggers'],TRIGGERS,true)
  };
  const manifest=JSON.parse(fs.readFileSync(legacyManifestPath,'utf8'));
  const result=compilePackage(opts,data,manifest);
+ const unsafe=verifyStorageAndTriggers(result,data);
+ result.blockers.push(...unsafe.map(x=>({source:x.table,code:x.code})));
+ result.table_blockers=result.blockers.length;
  const {scripts,...report}=result;
  report.scripts=scripts.map(({sql,...meta})=>meta);
  report.status=result.table_blockers===0?'ALL_TABLES_COMPILED_NOT_EXECUTED':
@@ -164,4 +213,4 @@ if(require.main===module){
   process.exitCode=2;
  }
 }
-module.exports={optionsFromArgs,readExport,compilePackage,run};
+module.exports={optionsFromArgs,readExport,compilePackage,verifyStorageAndTriggers,run};
