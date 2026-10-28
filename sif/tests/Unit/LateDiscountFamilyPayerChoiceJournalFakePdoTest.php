@@ -42,10 +42,18 @@ namespace Prisma\Sif\Service {
     {
         public static bool $valid=true;
         public function assert(\PDO $db,int $idInsc,array $slice):void {
+            $this->inspect($db,$idInsc,$slice);
+        }
+        public function inspect(\PDO $db,int $idInsc,array $slice):array {
             if(!self::$valid || $idInsc!==71
                 ||($slice['candidate_cents']??null)!==1300){
                 throw new \DomainException('UC090 live source no longer authorized.');
             }
+            return ['status'=>'FAMILY_ORIGINAL_PAYER_LOTS_LOCKED_VERIFIED',
+                'source_scope_fingerprint'=>str_repeat('f',64),
+                'candidate_cents'=>1300,
+                'financial_effect_authorized'=>false,
+                'settlement_ready'=>false];
         }
     }
     final class LateDiscountFamilyPayerLotReservationJournal
@@ -184,6 +192,10 @@ namespace {
     $ok($opened['payer_consent_verified']===false,'no staff consent');
     $ok($opened['financial_effect_authorized']===false,'no bank or credit');
     $ok(count($db->cases)===1,'one case per owner');
+    $caseSnapshot=json_decode($db->cases[$opened['case_id']]['SNAPSHOT_JSON'],true,
+        20,JSON_THROW_ON_ERROR);
+    $ok(($caseSnapshot['locked_fund_scope_hash']??null)===str_repeat('f',64),
+        'family mandate freezes independently verified original lot fingerprint');
     $ok($journal->open($db,$intake,$approval,$slice,$identity,$storage,
         $evidence,'secretary.staff')['reused']===true,'same proof replay');
     $view=$journal->view($db,$opened['case_id'],$identity,$storage);
