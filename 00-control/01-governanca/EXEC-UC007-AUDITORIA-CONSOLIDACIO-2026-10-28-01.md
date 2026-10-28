@@ -1,5 +1,7 @@
 # EXEC-UC007-AUDITORIA-CONSOLIDACIO-2026-10-28-01
 
+> **SUPERADA PARCIALMENT PER [DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01](DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01.md)** la restricció de merge: l'ordre expressa posterior autoritza la integració del recorregut UC-007 complet i el tancament documental verificat. La resta de límits i la fotografia històrica següent es conserven, inclosos els ajornaments de proves i la manca d'autorització de desplegament/FTP/DDL/flags.
+
 - **Data:** 28/10/2026 (Europe/Madrid).
 - **Estat:** encàrrec exprés de la responsable; aplicació tècnica de regles vigents.
 - **Font:** nou xat d'auditoria: «Auditar el UC-007 del recorregut i deixar resolta, quan sigui possible, la consolidació del codi i la documentació necessaris», amb instruccions explícites de fixar SHA, no duplicar fronts i publicar el canvi sense merge/desplegament.

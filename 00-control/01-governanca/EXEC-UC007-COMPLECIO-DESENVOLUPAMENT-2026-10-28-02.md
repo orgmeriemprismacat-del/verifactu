@@ -1,5 +1,7 @@
 # EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02
 
+> **SUPERADA PARCIALMENT PER [DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01](DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01.md)** la prohibició de merge i permanència en candidata d'aquest encàrrec: la responsable autoritza expressament integrar UC-007 quan el recorregut estigui complet. Cal comprovar el SHA resultant de main abans de certificar. Es conserva a continuació la fotografia anterior; les restriccions d'entorn i els ajornaments de proves continuen vigents.
+
 - **Data:** 28/10/2026 (Europe/Madrid).
 - **Estat de l'encàrrec:** ACORDAT expressament per la responsable; el criteri de desenvolupament s'acredita al dossier i als blobs publicats.
 - **Font:** continuació del mateix encàrrec: «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET».
