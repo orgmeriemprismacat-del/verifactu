@@ -52,3 +52,12 @@ test('string quoted commas are not interpreted as DDL separators', () => {
   const x = untilBalanced("a('b,c', d(1,2)) end",1);
   assert.equal(x.body,"'b,c', d(1,2)");
 });
+
+test('dynamic prepared ALTER is flagged as an unverified source candidate',()=>{
+  const model=new Map(), warnings=[];
+  parseDdl(model,'redsys.sql',
+    "SET @ddl=IF(1=0,'ALTER TABLE redsys_notifications ADD COLUMN CURRENCY_CODE VARCHAR(3) NULL','SELECT 1'); PREPARE stmt FROM @ddl; EXECUTE stmt;",
+    warnings);
+  assert.ok(warnings.includes('DYNAMIC_SQL_MANUAL_REVIEW:redsys.sql'));
+  assert.equal(model.get('redsys_notifications').fields.get('CURRENCY_CODE').sql_type,'VARCHAR(3)');
+});
