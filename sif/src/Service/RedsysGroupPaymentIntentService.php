@@ -193,6 +193,12 @@ final class RedsysGroupPaymentIntentService
                     'Group commercial operation disappeared during intent creation'
                 );
             }
+            (new LateDiscountPendingReviewFence())->assertReady(
+                $sifDb, (string) $operation['UUID_OPERATION']
+            );
+            (new LateDiscountPendingReviewFence())->assertSnapshotItemsReady(
+                $sifDb, $snapshot['items'] ?? [], $idpag
+            );
 
             // Do not offer new TPV sessions after an atomic school takeover.
             (new GroupSchoolPayerTakeoverGuard())

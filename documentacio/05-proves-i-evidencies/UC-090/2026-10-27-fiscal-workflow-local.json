@@ -1,0 +1,101 @@
+{
+  "date": "2026-10-27",
+  "scope": "UC090 canonical fiscal phase, single original F1/single line only",
+  "global_development_complete": false,
+  "base_commit": "204d92607eef5809d92f6a47a42ea81b3e8e417d",
+  "main_reviewed": "e9ef6ea38dc612a1b32ca40f6874dce5f9c0579c",
+  "code_tree": "a09156e1766d60cffb72dd431edfc4470b5fa957",
+  "php_version": "8.4.24",
+  "node_version": "22.16.0",
+  "assertions": 306,
+  "runners": [
+    {
+      "path": "sif/tests/Unit/LateDiscountFiscalDisabledHttpTest.php",
+      "local_mbstring_shim": false,
+      "exit_code": 0,
+      "stdout": "30 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Unit/LateDiscountFiscalFingerprintPreservationPureTest.php",
+      "local_mbstring_shim": true,
+      "exit_code": 0,
+      "stdout": "30 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Unit/LateDiscountFiscalHttpPolicyPureTest.php",
+      "local_mbstring_shim": false,
+      "exit_code": 0,
+      "stdout": "59 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Unit/LateDiscountFiscalRectificationHandoffPureTest.php",
+      "local_mbstring_shim": false,
+      "exit_code": 0,
+      "stdout": "46 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "path": "sif/tests/Unit/LateDiscountFiscalWorkflowContractTest.php",
+      "local_mbstring_shim": false,
+      "exit_code": 0,
+      "stdout": "95 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "path": "intranet/tests/Uc090InternalFiscalClientPureTest.php",
+      "local_mbstring_shim": false,
+      "exit_code": 0,
+      "stdout": "29 PASS / 0 FAIL\n",
+      "stderr": ""
+    },
+    {
+      "path": "intranet/tests/Uc090SecretaryFiscalGatePureTest.php",
+      "local_mbstring_shim": false,
+      "exit_code": 0,
+      "stdout": "17 PASS / 0 FAIL\n",
+      "stderr": ""
+    }
+  ],
+  "changed_php_lints_passed": 19,
+  "unchanged_dependency_lints_passed": 3,
+  "node_syntax_passed": true,
+  "files": [
+    {"path":"intranet/SifInternalLateDiscountFiscalClient.php","git_blob_sha1":"f0007ba6a5db0c03d85d106793d11cdd6ffc4694","bytes":4111},
+    {"path":"intranet/UC090SecretaryFiscalAccess.php","git_blob_sha1":"d8c9477925208af806325a71bfa6143c1b4eb6c6","bytes":1820},
+    {"path":"intranet/ajax/uc090-correccio-fiscal.php","git_blob_sha1":"b0a7c53a05618d64ac4953cdd530502feb19197d","bytes":5102},
+    {"path":"intranet/js/uc090-correccio-fiscal.js","git_blob_sha1":"76fef4a8a9d35e5076afbf213acaa43846784c80","bytes":3669},
+    {"path":"intranet/tests/Uc090InternalFiscalClientPureTest.php","git_blob_sha1":"1045e28aecb2979d9414983246eca3a0a59ecaec","bytes":3625},
+    {"path":"intranet/tests/Uc090SecretaryFiscalGatePureTest.php","git_blob_sha1":"e5707cd2c3acac8d8fe9f744920a50d299b76c14","bytes":2294},
+    {"path":"intranet/uc090-aprovar-descompte.php","git_blob_sha1":"dd39922d282734b41f4bff5a31f7d6b1b0039d66","bytes":3634},
+    {"path":"intranet/uc090-correccio-fiscal.php","git_blob_sha1":"3da66531eb7239b48dcf1f6423db30dc24502c87","bytes":3210},
+    {"path":"sif/config/uc090-fiscal.env.example","git_blob_sha1":"f680036195626f5183bd2f73c8e2ac580204b523","bytes":822},
+    {"path":"sif/public/api/late-discount/fiscal.php","git_blob_sha1":"b4ff6afc2727d530bc0f3fb9fa1cf6d9bf1977ec","bytes":3524},
+    {"path":"sif/src/Service/FiscalCorrectionDecisionGuard.php","git_blob_sha1":"2c58ad182eeec38a9ada8b9e788ac6594c850512","bytes":3962},
+    {"path":"sif/src/Service/LateDiscountFiscalHttpPolicy.php","git_blob_sha1":"af93e6801d5d04ebe44a630bccf5f68a666e3e91","bytes":2313},
+    {"path":"sif/src/Service/LateDiscountFiscalRectificationHandoff.php","git_blob_sha1":"8075c4ccb71a81189c00cfef964b428d9f7fd3e3","bytes":9520},
+    {"path":"sif/src/Service/LateDiscountFiscalRuntime.php","git_blob_sha1":"4e1ae7729059156e0e6a74f4d26e74c59b5506f7","bytes":3541},
+    {"path":"sif/src/Service/LateDiscountFiscalWorkflow.php","git_blob_sha1":"5856620e22602c68e20a1feeb99eb4546a52999b","bytes":11162},
+    {"path":"sif/src/Service/LateDiscountRecordedFiscalSource.php","git_blob_sha1":"74e55bd8218da1b715348b9b11fad3df8e4673ef","bytes":12602},
+    {"path":"sif/tests/Unit/LateDiscountFiscalDisabledHttpTest.php","git_blob_sha1":"52b0814c0a644742317ab966bc9e418fa6cef117","bytes":2854},
+    {"path":"sif/tests/Unit/LateDiscountFiscalFingerprintPreservationPureTest.php","git_blob_sha1":"9c1b6ab524b3bb5ec41f22d6e753431498ecc1d0","bytes":2688},
+    {"path":"sif/tests/Unit/LateDiscountFiscalHttpPolicyPureTest.php","git_blob_sha1":"7374deac9d9b6e8f6ea8f6364987eca8d555cbc0","bytes":2798},
+    {"path":"sif/tests/Unit/LateDiscountFiscalRectificationHandoffPureTest.php","git_blob_sha1":"09382cc495c37689f241695e69c22aadd0f0fba2","bytes":6905},
+    {"path":"sif/tests/Unit/LateDiscountFiscalWorkflowContractTest.php","git_blob_sha1":"95cb1fdeb76162c90465ac38dffd1accbf916aa1","bytes":23424}
+  ],
+  "unchanged_dependencies": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Http/JsonResponse.php": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "limitations": [
+    "PDO and canonical dependencies doubled in workflow tests; no actual MySQL or invoice issuance.",
+    "Native PHP loopback HTTP tests cover disabled routes and method guards only; not authenticated live traffic.",
+    "Container lacks mbstring. Fingerprint guard runner used a local-only iconv_strlen compatibility function for ASCII fixtures, not committed. Native mbstring not tested.",
+    "Runtime factory composition statically checked against pinned canonical sources; full native dependency graph not executed.",
+    "No global regression, real concurrency, hosting migration, SMTP, banking, AEAT request, deployment or main merge."
+  ],
+  "git_blob_verification": "Creating a tree with all 21 local tested blob SHA1 values returned the same code tree a09156e1766d60cffb72dd431edfc4470b5fa957 as inline uploaded source/test tree."
+}

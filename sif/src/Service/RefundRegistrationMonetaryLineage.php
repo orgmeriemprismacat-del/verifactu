@@ -68,6 +68,14 @@ final class RefundRegistrationMonetaryLineage
                 AND r.REVERSES_UUID_MOVEMENT=m.UUID_MOVEMENT) ORDER BY m.ID FOR UPDATE", [$enrollment, $invoice, $invoice]);
         $sources = []; $remaining = RefundRegistrationSourceResolver::cents($this->part['amount']); $selection = [];
         foreach ($rows as $row) {
+            // Owner-reserved UC090 funds cannot be reused for an unrelated
+            // UC028 refund even when the family switch is later disabled.
+            if (($row['MOVEMENT_TYPE'] ?? null) === 'EXTERNAL_ALLOCATION'
+                && LateDiscountFamilyReservedLotFence::isReserved(
+                    $this->db, (string)($row['UUID_MOVEMENT'] ?? '')
+                )) {
+                continue;
+            }
             $available = $this->remaining($row);
             if ($available === 0) continue;
             $candidate = new self($this->db, $this->part, $this->ignoreRefundPayment);

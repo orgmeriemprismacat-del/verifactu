@@ -298,7 +298,7 @@ final class CreditBalanceService
             'ok' => true,
             'idempotency_reused' => $reused,
             'uuid_credit' => (string) $existing['UUID_CREDIT'],
-            'import_disponible' => number_format((float) $existing['IMPORT_DISPONIBLE'], 2, '.', ''),
+            'import_disponible' => \Prisma\Sif\Domain\DecimalAmount::normalize((string) $existing['IMPORT_DISPONIBLE']),
             'estat' => (string) $existing['ESTAT'],
         ];
     }

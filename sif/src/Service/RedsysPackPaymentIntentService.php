@@ -169,6 +169,12 @@ final class RedsysPackPaymentIntentService
                 $createdBy
             );
 
+            (new LateDiscountPendingReviewFence())->assertReady(
+                $db, (string) $staged['uuid_operation']
+            );
+            (new LateDiscountPendingReviewFence())->assertSnapshotItemsReady(
+                $db, $snapshot['items'] ?? [], $idpag
+            );
             $snapshot = $this->withCommercialReferences(
                 $snapshot,
                 (string) $staged['uuid_operation'],
@@ -276,6 +282,10 @@ final class RedsysPackPaymentIntentService
                 $db, $snapshot, $idpag, $contractTotal, $createdBy
             );
             $operation = strtolower((string) $staged['uuid_operation']);
+            (new LateDiscountPendingReviewFence())->assertReady($db, $operation);
+            (new LateDiscountPendingReviewFence())->assertSnapshotItemsReady(
+                $db, $snapshot['items'] ?? [], $idpag
+            );
             $snapshot = $this->withCommercialReferences(
                 $snapshot, $operation, (array) $staged['line_uuids_by_ordinal']
             );
