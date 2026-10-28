@@ -26,6 +26,12 @@ final class LateDiscountOriginalQuoteAuthority
             preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di',$request)!==1) {
             throw new \DomainException('UC090 original-price intake identity invalid.');
         }
+        // The feature is opt-in: no new DDL may be required for existing
+        // single-invoice checkouts while the family feature is disabled.
+        if (getenv('SIF_ENV')!=='development'
+            || getenv('SIF_UC090_FAMILY_SCOPE_DEV_ENABLED')!=='1') {
+            return (new LateDiscountPostpaymentOriginalInvoiceQuoteReader())->inspect($db,$intake);
+        }
         $rows=LateDiscountFamilyData::rows($db,
             'SELECT REQUEST_ID FROM uc090_family_contract_scope WHERE REQUEST_ID=? LIMIT 2 FOR UPDATE',
             [$request],1);
