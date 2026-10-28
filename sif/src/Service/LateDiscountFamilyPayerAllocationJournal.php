@@ -51,12 +51,12 @@ final class LateDiscountFamilyPayerAllocationJournal
         LateDiscountFamilyData::write($db,
             'INSERT INTO uc090_family_payer_allocation '
             .'(REQUEST_ID,APPROVAL_ID,ID_INSC,FISCAL_PLAN_HASH,SOURCE_FINGERPRINT,'
-            .'ALLOCATION_HASH,ALLOCATION_JSON,REVIEWED_BY,STATUS) '
-            ."VALUES (?,?,?,?,?,?,?,?,'FAMILY_OWNER_REVIEW_REQUIRED')",[
+            .'ALLOCATION_HASH,ALLOCATION_JSON,CUSTODY_HASH,REVIEWED_BY,STATUS) '
+            ."VALUES (?,?,?,?,?,?,?,?,?,'FAMILY_OWNER_REVIEW_REQUIRED')",[
                 $intake['request_id'],$approvalId,$intake['id_insc'],
                 $this->fiscalPlanHash($db,$intake,$approvalId),
                 $draft['source_fingerprint'],$draft['allocation_fingerprint'],
-                $json,$actor['actor_id'],
+                $json,hash('sha256',$json),$actor['actor_id'],
             ]);
         (new SifAuditEventRepository())->append($db,[
             'request_id'=>$intake['request_id'],'correlation_id'=>$approvalId,
@@ -127,9 +127,8 @@ final class LateDiscountFamilyPayerAllocationJournal
             || strlen($row['ALLOCATION_JSON'])>1048576
             || !hash_equals(LateDiscountFamilyData::hash($row['FISCAL_PLAN_HASH']??null),
                 $this->fiscalPlanHash($db,$intake,$approvalId))
-            || !hash_equals(LateDiscountFamilyData::hash($row['ALLOCATION_HASH']??null),
-                hash('sha256',LateDiscountFamilyData::json(LateDiscountFamilyData::canonical(
-                    LateDiscountFamilyData::decode($row['ALLOCATION_JSON'])))))) {
+            || !hash_equals(LateDiscountFamilyData::hash($row['CUSTODY_HASH']??null),
+                hash('sha256',$row['ALLOCATION_JSON']))) {
             throw new \DomainException('UC090 owner-allocation custody or fiscal parent changed.');
         }
         $v=LateDiscountFamilyData::decode($row['ALLOCATION_JSON']);
