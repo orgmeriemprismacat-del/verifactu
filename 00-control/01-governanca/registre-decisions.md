@@ -1,3 +1,13 @@
+## 2026-10-28 · EXEC-UC090-MAIN-VERIFICAT-2026-10-28-01 — UC090 DESENVOLUPAMENT COMPLET A MAIN
+
+**Fusió expressament autoritzada per la responsable i confirmada a GitHub:** la PR #1295 passa de DRAFT a READY i GitHub retorna `merged=true`, commit `114f744b19020754465f27495a38a13b940c0ad1`. El merge conté el parent de `main` `ab65afea8a6fbf55f2415f5cb43deccd30980f7a` i la candidata completa `544ac314d3beb69a3205c792d737745afefb4d53`, arbre `dec93fd4b7575a0063a8ab2a7b1690253712807e`. **Lectura posterior de main confirma exactament el SHA**, `compare=identical`; no queda la feina només en una branca. [Acta UC090 42](../../documentacio/04-casos-us/UC-090/42-integracio-main-2026-10-28.md).
+
+**DESENVOLUPAMENT COMPLET A MAIN** exclusivament del codi per al flux UC090 documentat (preu, excepció postpagament, validació, concessió, F1 UC074/005, família N:M, pagadors, consentiment, saldo UC029, registre de REFUND extern UC028, outbox, recuperació). Es mantenen exactament les decisions funcionals prèvies, no s'aprova cap interpretació fiscal nova.
+
+**PROVAT localment:** 9/9 runners PHP 8.4.24, **168 PASS/0 FAIL** en els blobs de la PR, preservats exactes a main. Els quatre blobs de tancament monetari/replay verificats són `b2cf43603172a2d6905bef78cf3becfee0eed1cb`, `1cbe178d1acba33c09991dd8aed8705521f874bc`, `257c011c2232c6ac786874d90813e562a777a0bc`, `0b7d50a1d2f508d9334dbefa36ee625f04b37f6c`. Les proves d'entorn no s'han executat ni hi ha CI PASS; el codi probat no equival a E2E.
+
+**VERIFICACIÓ / ACTIVACIÓ INDEPENDENTS:** #1403 conserva QA MySQL8, concurrència física, hosting, HMAC, banc, SMTP, AEAT. `PENDENT VALIDACIÓ FISCAL` en casos especials. **PROHIBIT INFERIR** per aquest merge desplegament/FTP, DDL, flags/secret, pagaments, factures, notificacions reals o remissions AEAT. La documentació antiga de “sense merge / PENDENT” queda **SUPERADA** per aquest ACK; es conserva com a històric.
+
 ## 2026-10-28 · EXEC-UC090-DESENV-COMPLET-INTEGRACIO-2026-10-28-01 — codi UC090 complet en candidata, fusió condicionada a verificació final
 
 **Autorització de la responsable:** «completa la implementacio fins a tenir-lo en l'estat DESENVOLUPAMENT COMPLET. si esta complet, integral amb el main». **ACORDADA** per a UC090 quan el codi estigui acabat i conciliat, no per a cap activació operativa. No altera DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01.
