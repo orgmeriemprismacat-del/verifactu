@@ -2,7 +2,7 @@
   "kind": "SIF_CODE_FIELD_MODEL_INVENTORY",
   "baseline_main_sha": "ab65afea8a6fbf55f2415f5cb43deccd30980f7a",
   "source_files": 119,
-  "cursor": 36,
+  "cursor": 48,
   "ordered_files": [
     "2026_06_02_000001_create_sif_core.sql",
     "2026_06_19_000002_create_redsys_payment_intent.sql",
@@ -3306,9 +3306,41 @@
               "first_ddl": "sif/database/migrations/2026_06_02_000001_create_sif_core.sql",
               "latest_ddl": "sif/database/migrations/2026_06_02_000001_create_sif_core.sql"
             }
+          ],
+          [
+            "IDEMPOTENCY_KEY",
+            {
+              "column": "IDEMPOTENCY_KEY",
+              "sql_type": "VARCHAR(160)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000033_add_credit_balance_idempotency.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000033_add_credit_balance_idempotency.sql"
+            }
+          ],
+          [
+            "IDEMPOTENCY_PAYLOAD_HASH",
+            {
+              "column": "IDEMPOTENCY_PAYLOAD_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000033_add_credit_balance_idempotency.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000033_add_credit_balance_idempotency.sql"
+            }
           ]
         ],
-        "unique": [],
+        "unique": [
+          "IDEMPOTENCY_KEY"
+        ],
         "fk": [],
         "duplicate_creates": []
       }
@@ -6323,11 +6355,27 @@
               "first_ddl": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
               "latest_ddl": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
             }
+          ],
+          [
+            "EVIDENCE_ID",
+            {
+              "column": "EVIDENCE_ID",
+              "sql_type": "VARCHAR(64)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_04_000033_add_aeat_attempt_evidence_id.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_04_000033_add_aeat_attempt_evidence_id.sql"
+            }
           ]
         ],
         "unique": [
           "FACTURA_REGISTRE_ID",
-          "ATTEMPT_NO"
+          "ATTEMPT_NO",
+          "EVIDENCE_ID"
         ],
         "fk": [
           "FACTURA_REGISTRE_ID",
@@ -7733,9 +7781,57 @@
               "first_ddl": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
               "latest_ddl": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
             }
+          ],
+          [
+            "IDEMPOTENCY_KEY",
+            {
+              "column": "IDEMPOTENCY_KEY",
+              "sql_type": "VARCHAR(140)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "IDEMPOTENCY_PAYLOAD_HASH",
+            {
+              "column": "IDEMPOTENCY_PAYLOAD_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "ACTIVE_UNIQUE_GUARD",
+            {
+              "column": "ACTIVE_UNIQUE_GUARD",
+              "sql_type": "TINYINT",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_04_000001_harden_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_04_000001_harden_uc010_version_governance.sql"
+            }
           ]
         ],
-        "unique": [],
+        "unique": [
+          "IDEMPOTENCY_KEY",
+          "ACTIVE_UNIQUE_GUARD"
+        ],
         "fk": [],
         "duplicate_creates": []
       }
@@ -7894,11 +7990,42 @@
               "first_ddl": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql",
               "latest_ddl": "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
             }
+          ],
+          [
+            "IDEMPOTENCY_KEY",
+            {
+              "column": "IDEMPOTENCY_KEY",
+              "sql_type": "VARCHAR(140)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "IDEMPOTENCY_PAYLOAD_HASH",
+            {
+              "column": "IDEMPOTENCY_PAYLOAD_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
           ]
         ],
         "unique": [
           "UUID_VERSION",
-          "DECLARATION_VERSION"
+          "DECLARATION_VERSION",
+          "IDEMPOTENCY_KEY"
         ],
         "fk": [
           "UUID_VERSION"
@@ -11196,11 +11323,102 @@
               "first_ddl": "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql",
               "latest_ddl": "sif/database/migrations/2026_09_16_000005_add_operation_lifecycle_tables.sql"
             }
+          ],
+          [
+            "STORAGE_STATUS",
+            {
+              "column": "STORAGE_STATUS",
+              "sql_type": "VARCHAR(30)",
+              "nullable": "NO",
+              "default": "'LEGACY_UNVERIFIED'",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql"
+            }
+          ],
+          [
+            "UPLOAD_IDEMPOTENCY_KEY",
+            {
+              "column": "UPLOAD_IDEMPOTENCY_KEY",
+              "sql_type": "VARCHAR(140)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql"
+            }
+          ],
+          [
+            "ORIGINAL_NAME_HASH",
+            {
+              "column": "ORIGINAL_NAME_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql"
+            }
+          ],
+          [
+            "STORED_AT",
+            {
+              "column": "STORED_AT",
+              "sql_type": "DATETIME",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql"
+            }
+          ],
+          [
+            "STORAGE_FAILED_AT",
+            {
+              "column": "STORAGE_FAILED_AT",
+              "sql_type": "DATETIME",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql"
+            }
+          ],
+          [
+            "LAST_STORAGE_ERROR_CODE",
+            {
+              "column": "LAST_STORAGE_ERROR_CODE",
+              "sql_type": "VARCHAR(80)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_harden_novice_evidence_storage.sql"
+            }
           ]
         ],
         "unique": [
           "UUID_VALIDATION",
-          "CONTENT_HASH"
+          "CONTENT_HASH",
+          "UPLOAD_IDEMPOTENCY_KEY"
         ],
         "fk": [
           "UUID_VALIDATION"
@@ -18245,6 +18463,1534 @@
         ],
         "duplicate_creates": []
       }
+    ],
+    [
+      "usoc_financing_case",
+      {
+        "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+        "fields": [
+          [
+            "ID",
+            {
+              "column": "ID",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "UUID_CASE",
+            {
+              "column": "UUID_CASE",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "IDPAG",
+            {
+              "column": "IDPAG",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "UUID_STUDENT_INVOICE",
+            {
+              "column": "UUID_STUDENT_INVOICE",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "UUID_ENTITY_INVOICE",
+            {
+              "column": "UUID_ENTITY_INVOICE",
+              "sql_type": "CHAR(36)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "STUDENT_AMOUNT",
+            {
+              "column": "STUDENT_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "ENTITY_AMOUNT",
+            {
+              "column": "ENTITY_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "STUDENT_PAYMENT_STATUS",
+            {
+              "column": "STUDENT_PAYMENT_STATUS",
+              "sql_type": "VARCHAR(30)",
+              "nullable": "NO",
+              "default": "'PAID'",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "ENTITY_PAYMENT_STATUS",
+            {
+              "column": "ENTITY_PAYMENT_STATUS",
+              "sql_type": "VARCHAR(30)",
+              "nullable": "NO",
+              "default": "'PENDING'",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "STATUS",
+            {
+              "column": "STATUS",
+              "sql_type": "VARCHAR(40)",
+              "nullable": "NO",
+              "default": "'PENDING_ENTITY_INVOICE'",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "CORRELATION_ID",
+            {
+              "column": "CORRELATION_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ],
+          [
+            "UPDATED_AT",
+            {
+              "column": "UPDATED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000029_add_usoc_financing_case.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "ID_INSC",
+          "IDPAG",
+          "UUID_STUDENT_INVOICE",
+          "UUID_ENTITY_INVOICE"
+        ],
+        "fk": [
+          "UUID_STUDENT_INVOICE",
+          "UUID_ENTITY_INVOICE"
+        ],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "enrollment_fund_movement",
+      {
+        "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+        "fields": [
+          [
+            "ID",
+            {
+              "column": "ID",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "UUID_MOVEMENT",
+            {
+              "column": "UUID_MOVEMENT",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "IDEMPOTENCY_KEY",
+            {
+              "column": "IDEMPOTENCY_KEY",
+              "sql_type": "VARCHAR(160)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "MOVEMENT_TYPE",
+            {
+              "column": "MOVEMENT_TYPE",
+              "sql_type": "VARCHAR(40)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "ORDRE",
+            {
+              "column": "ORDRE",
+              "sql_type": "INT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "UUID_PAYMENT",
+            {
+              "column": "UUID_PAYMENT",
+              "sql_type": "CHAR(36)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "UUID_FACTURA",
+            {
+              "column": "UUID_FACTURA",
+              "sql_type": "CHAR(36)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "ID_FACTURA_LINIA",
+            {
+              "column": "ID_FACTURA_LINIA",
+              "sql_type": "BIGINT",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "ID_INSC_ORIGEN",
+            {
+              "column": "ID_INSC_ORIGEN",
+              "sql_type": "BIGINT",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "ID_INSC_DESTI",
+            {
+              "column": "ID_INSC_DESTI",
+              "sql_type": "BIGINT",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "IMPORT",
+            {
+              "column": "IMPORT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "CURRENCY",
+            {
+              "column": "CURRENCY",
+              "sql_type": "CHAR(3)",
+              "nullable": "NO",
+              "default": "'EUR'",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "UUID_OPERATION",
+            {
+              "column": "UUID_OPERATION",
+              "sql_type": "CHAR(36)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "CORRELATION_ID",
+            {
+              "column": "CORRELATION_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "REVERSES_UUID_MOVEMENT",
+            {
+              "column": "REVERSES_UUID_MOVEMENT",
+              "sql_type": "CHAR(36)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "NOTES",
+            {
+              "column": "NOTES",
+              "sql_type": "VARCHAR(255)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000030_add_enrollment_fund_movement.sql"
+            }
+          ]
+        ],
+        "unique": [],
+        "fk": [
+          "UUID_PAYMENT",
+          "UUID_FACTURA",
+          "ID_FACTURA_LINIA",
+          "UUID_OPERATION",
+          "REVERSES_UUID_MOVEMENT"
+        ],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "usoc_validation_decision",
+      {
+        "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+        "fields": [
+          [
+            "ID",
+            {
+              "column": "ID",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "UUID_DECISION",
+            {
+              "column": "UUID_DECISION",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "REQUEST_ID",
+            {
+              "column": "REQUEST_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "CORRELATION_ID",
+            {
+              "column": "CORRELATION_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "DESIRED_VALID_DESC",
+            {
+              "column": "DESIRED_VALID_DESC",
+              "sql_type": "TINYINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "STATE",
+            {
+              "column": "STATE",
+              "sql_type": "VARCHAR(30)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "ACTOR_ID",
+            {
+              "column": "ACTOR_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "ACTOR_ROLES",
+            {
+              "column": "ACTOR_ROLES",
+              "sql_type": "VARCHAR(255)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "LEGACY_BEFORE_VALID_DESC",
+            {
+              "column": "LEGACY_BEFORE_VALID_DESC",
+              "sql_type": "TINYINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "LEGACY_AFTER_VALID_DESC",
+            {
+              "column": "LEGACY_AFTER_VALID_DESC",
+              "sql_type": "TINYINT",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "LEGACY_STATE_HASH",
+            {
+              "column": "LEGACY_STATE_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "REQUESTED_AT",
+            {
+              "column": "REQUESTED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "COMMITTED_AT",
+            {
+              "column": "COMMITTED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "LAST_RECONCILED_AT",
+            {
+              "column": "LAST_RECONCILED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ],
+          [
+            "REVIEW_REASON",
+            {
+              "column": "REVIEW_REASON",
+              "sql_type": "VARCHAR(255)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql",
+              "latest_ddl": "sif/database/migrations/2026_09_30_000031_add_usoc_validation_decision.sql"
+            }
+          ]
+        ],
+        "unique": [],
+        "fk": [],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "usoc_lifecycle_execution",
+      {
+        "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+        "fields": [
+          [
+            "ID",
+            {
+              "column": "ID",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "UUID_EXECUTION",
+            {
+              "column": "UUID_EXECUTION",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "REQUEST_ID",
+            {
+              "column": "REQUEST_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "CORRELATION_ID",
+            {
+              "column": "CORRELATION_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "IDPAG",
+            {
+              "column": "IDPAG",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "OPERATION",
+            {
+              "column": "OPERATION",
+              "sql_type": "VARCHAR(30)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "STATE",
+            {
+              "column": "STATE",
+              "sql_type": "VARCHAR(30)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "ACTOR_ID",
+            {
+              "column": "ACTOR_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "ACTOR_ROLES",
+            {
+              "column": "ACTOR_ROLES",
+              "sql_type": "VARCHAR(255)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "REQUEST_HASH",
+            {
+              "column": "REQUEST_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "REQUEST_JSON",
+            {
+              "column": "REQUEST_JSON",
+              "sql_type": "JSON",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "PLAN_HASH",
+            {
+              "column": "PLAN_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "PLAN_JSON",
+            {
+              "column": "PLAN_JSON",
+              "sql_type": "JSON",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "RESULT_JSON",
+            {
+              "column": "RESULT_JSON",
+              "sql_type": "JSON",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "REVIEW_REASON",
+            {
+              "column": "REVIEW_REASON",
+              "sql_type": "VARCHAR(255)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "UPDATED_AT",
+            {
+              "column": "UPDATED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ],
+          [
+            "COMPLETED_AT",
+            {
+              "column": "COMPLETED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_02_000032_add_usoc_lifecycle_execution.sql"
+            }
+          ]
+        ],
+        "unique": [],
+        "fk": [],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "sif_version_state",
+      {
+        "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+        "fields": [
+          [
+            "ID",
+            {
+              "column": "ID",
+              "sql_type": "TINYINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "ACTIVE_UUID_VERSION",
+            {
+              "column": "ACTIVE_UUID_VERSION",
+              "sql_type": "CHAR(36)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "LOCK_VERSION",
+            {
+              "column": "LOCK_VERSION",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "0",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "UPDATED_AT",
+            {
+              "column": "UPDATED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ]
+        ],
+        "unique": [],
+        "fk": [
+          "ACTIVE_UUID_VERSION"
+        ],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "sif_version_activation",
+      {
+        "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+        "fields": [
+          [
+            "ID",
+            {
+              "column": "ID",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "UUID_ACTIVATION",
+            {
+              "column": "UUID_ACTIVATION",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "IDEMPOTENCY_KEY",
+            {
+              "column": "IDEMPOTENCY_KEY",
+              "sql_type": "VARCHAR(140)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "IDEMPOTENCY_PAYLOAD_HASH",
+            {
+              "column": "IDEMPOTENCY_PAYLOAD_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "UUID_VERSION",
+            {
+              "column": "UUID_VERSION",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "PREVIOUS_UUID_VERSION",
+            {
+              "column": "PREVIOUS_UUID_VERSION",
+              "sql_type": "CHAR(36)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "UUID_DECLARATION",
+            {
+              "column": "UUID_DECLARATION",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "UUID_BACKUP_EVIDENCE",
+            {
+              "column": "UUID_BACKUP_EVIDENCE",
+              "sql_type": "CHAR(36)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "ACTOR_ID",
+            {
+              "column": "ACTOR_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "ACTOR_ROLE",
+            {
+              "column": "ACTOR_ROLE",
+              "sql_type": "VARCHAR(80)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "REASON_CODE",
+            {
+              "column": "REASON_CODE",
+              "sql_type": "VARCHAR(80)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "CORRELATION_ID",
+            {
+              "column": "CORRELATION_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "ENVIRONMENT",
+            {
+              "column": "ENVIRONMENT",
+              "sql_type": "VARCHAR(30)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "RUNTIME_GIT_REVISION",
+            {
+              "column": "RUNTIME_GIT_REVISION",
+              "sql_type": "CHAR(40)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "RUNTIME_ARTIFACT_HASH",
+            {
+              "column": "RUNTIME_ARTIFACT_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "RUNTIME_CONFIG_HASH",
+            {
+              "column": "RUNTIME_CONFIG_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "RUNTIME_DATABASE_VERSION",
+            {
+              "column": "RUNTIME_DATABASE_VERSION",
+              "sql_type": "VARCHAR(80)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "RUNTIME_EVIDENCE_JSON",
+            {
+              "column": "RUNTIME_EVIDENCE_JSON",
+              "sql_type": "JSON",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "STATUS",
+            {
+              "column": "STATUS",
+              "sql_type": "VARCHAR(30)",
+              "nullable": "NO",
+              "default": "'ACTIVATED'",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_03_000001_add_uc010_version_governance.sql"
+            }
+          ]
+        ],
+        "unique": [],
+        "fk": [
+          "UUID_VERSION",
+          "PREVIOUS_UUID_VERSION",
+          "UUID_DECLARATION",
+          "UUID_BACKUP_EVIDENCE"
+        ],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "payment_external_receipt_claim",
+      {
+        "first_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql",
+        "fields": [
+          [
+            "RECEIPT_KEY",
+            {
+              "column": "RECEIPT_KEY",
+              "sql_type": "VARCHAR(180)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql"
+            }
+          ],
+          [
+            "RECEIPT_TYPE",
+            {
+              "column": "RECEIPT_TYPE",
+              "sql_type": "VARCHAR(30)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql"
+            }
+          ],
+          [
+            "RECEIPT_VALUE",
+            {
+              "column": "RECEIPT_VALUE",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql"
+            }
+          ],
+          [
+            "UUID_PAYMENT",
+            {
+              "column": "UUID_PAYMENT",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "DATETIME",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql",
+              "latest_ddl": "sif/database/migrations/2026_10_04_000033_add_payment_external_receipt_claim.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "RECEIPT_TYPE",
+          "RECEIPT_VALUE"
+        ],
+        "fk": [
+          "UUID_PAYMENT"
+        ],
+        "duplicate_creates": []
+      }
     ]
   ],
   "warnings": [
@@ -18258,7 +20004,8 @@
     "ALTER_NON_ADDITIVE_REVIEW:sif/database/migrations/2026_09_27_000025_close_novice_root_refund_recovery_workflow.sql:novice_promotion_root_refund_review",
     "ALTER_NON_ADDITIVE_REVIEW:sif/database/migrations/2026_09_27_000026_keep_origin_refund_evidence_after_recovery_closure.sql:novice_promotion_root_refund_review",
     "ALTER_NON_ADDITIVE_REVIEW:sif/database/migrations/2026_09_27_000027_reconcile_novice_root_refund_states.sql:novice_promotion_root_refund_review",
-    "ALTER_NON_ADDITIVE_REVIEW:sif/database/migrations/2026_09_27_000027_reconcile_novice_root_refund_states.sql:novice_promotion_root_refund_review"
+    "ALTER_NON_ADDITIVE_REVIEW:sif/database/migrations/2026_09_27_000027_reconcile_novice_root_refund_states.sql:novice_promotion_root_refund_review",
+    "ALTER_NON_ADDITIVE_REVIEW:sif/database/migrations/2026_10_02_000033_allow_usoc_course_change_execution.sql:usoc_lifecycle_execution"
   ],
   "physical_verified": false,
   "sql_executed": false,
