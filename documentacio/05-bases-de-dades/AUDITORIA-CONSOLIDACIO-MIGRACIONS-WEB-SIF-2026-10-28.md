@@ -53,7 +53,7 @@ substitueix INFORMATION_SCHEMA, que cal contrastar en el compare separat.**
 | WEB producció: cursos, PREU, ID_PREU, edicions | web_dev.cursos i recursos d'edició | WEB base separada 11/10; Curs.php/Edicio.php | Còpia de catàleg revisada; no aplicar preu actual a inscripcions antigues |
 | WEB inscripcions: ID, ANY, IDPAG, FACTURA_RELACIONADA, ENTITAT | web_dev.inscripcions (mateixes PK/columnes) | schema-candidates/web_dev_separated_candidate_2026-10-11.sql; WebInvoiceRelationWriter.php | IDs i grups exactes; ENTITAT buit/NULL és vàlid i NO exclou cap fila |
 | WEB inscripcions: A_PAGAR, PAGAMENT, FRACCIONAT, forma_pagament | WEB mateix origen, SIF comercial només amb prova | WEB schema 11/10; CoursePaymentCommercialStager.php / PaymentService.php | A_PAGAR no prova cobrament; PAGAMENT/forma_pagament no autoritzen CHARGE, REFUND o saldo |
-| WEB respGrups.IDPAG i inscripcions.IDPAG | web_dev.idpag_sequence.ID=1,LAST_IDPAG | WEB 2026_10_14_idpag_sequence.sql; backfill monòton d'aquest lot | Comparar MAX dels dos orígens i altres allocators; no renumerar PACK/GRUP |
+| WEB inscripcions.IDPAG, respGrups.IDPAG i **12 fonts persistents addicionals** (intents, rebuts, quotes aprovades i snapshots) | web_dev.idpag_sequence.ID=1,LAST_IDPAG | WEB 2026_10_14_idpag_sequence.sql; backfill monòton 28/10 d'aquest lot | Els 14 màxims preserven IDPAG compromesos fins i tot davant una projecció incompleta; exigeix totes les 26 migracions WEB de main aplicades i verificades; no renumerar PACK/GRUP |
 | WEB promocions: CODI_DESCOMPTE, ACUM, TIPUS_CALC, PERCENTATGE | web_dev.course_enrollment_pricing_snapshot, snapshots temporals i stacked | WEB 2026_10_14_course_enrollment_pricing_snapshot.sql, 2026_10_16/17...; serveis UC014/020/116 | Només snapshots aprovats al moment de checkout; NO backfill sintètic |
 | WEB descomptes sensibles i documentació | Taules i snapshots WEB 2026_10_17_000116.../000117... | DiscountEvidence... SIF i codi WEB | No inventar acceptació ni document, impedir activació si falta evidència |
 | WEB GRUP / responsables i cotització | web_dev.group_enrollment_attempts, uc091_group_quote_snapshot | WEB 2026_10_14_group_enrollment_idempotency.sql, 2026_10_24_uc091_group_quote_snapshot.sql; GroupPaymentIntentService.php | Mateix IDPAG per família admès; quote immutable i revisió de revisions |
@@ -95,6 +95,7 @@ es revisen amb els preflights SQL.
 | scripts/migration/2026_10_28_cross_schema_reconciliation_readonly.sql | Conciliació 3 BD | Relació exacta de font fiscal i projecció WEB | SELECT-ONLY; només si same-server/GRANT |
 | scripts/migration/build_model_schema_matrix.cjs | Eina local offline | CSV camp a camp dels 3 models + procedència DDL | Només llegeix codi |
 | scripts/migration/compare_model_to_physical.cjs | Eina local offline | Diferències amb CSV físic exportat, sense ALTER automàtic | Només llegeix fitxers privats |
+| scripts/migration/compare_sif_migration_ledger.cjs | Eina local offline | Classifica 119 fitxers SIF per parella nom/SHA del ledger exportat | No infereix DDL absent per una entrada sense ledger |
 
 ## Seqüència DEV reproduïble, amb gates de NO-GO
 
@@ -155,7 +156,17 @@ complet fins haver revisat també l'export de gestio_dev.
 
 **04. Ledger SIF, UC-010 i drift.** Només quan la taula existeixi,
 comparar totes les parelles MIGRATION_FILE/SHA256 del ledger real amb
-l'output de catàleg fixat. Classificar PENDING, APPLIED_VALID,
+l'output de catàleg fixat. El comparador offline versionat fa la
+classificació exacta i falla davant de noms o hashes inesperats:
+
+~~~bash
+node scripts/migration/compare_sif_migration_ledger.cjs --schema=sif_dev --ledger=/private/export_sif_schema_migration.csv --baseline-sha=ab65afea8a6fbf55f2415f5cb43deccd30980f7a
+~~~
+
+Cal que l'export CSV sigui de només les columnes MIGRATION_FILE, SHA256,
+APPLIED_AT (del SELECT de preflight), sense dades personals. La validació
+SHA de codi no certifica que la migració estigui físicament completa.
+ Classificar PENDING, APPLIED_VALID,
 HASH_MISMATCH, LEDGER_UNKNOWN, APPLIED_WITHOUT_DDL,
 DDL_WITHOUT_LEDGER i DDL_PARTIAL. Bloquejar SHA alterat/registre
 desconegut. Les antigues entrades UC-010
@@ -201,8 +212,16 @@ gestio_dev verificats, la migració additiva sola no crea les bases.
 
 **07. Dades WEB i allocator.** Conciliar IDs, cursos, edicions,
 inscripcions PACK/GRUP, preus històrics i quotes aprovades; conservar
-ENTITAT buit com a valor legítim. Comparar els dos MAX IDPAG
-i tots els productors auxiliars. Amb writers aturats, si el
+ENTITAT buit com a valor legítim. Comparar els **14 MAX IDPAG** de les taules WEB amb columna física
+IDPAG: inscripcions, respGrups, group_enrollment_attempts,
+course_enrollment_attempt_journal, uc107_enrollment_receipt,
+uc091_group_quote_snapshot, course_enrollment_pricing_snapshot,
+course_enrollment_temporal_snapshot, course_enrollment_stacked_coupon_snapshot,
+usoc_enrollment_contract_quote, usoc_secretary_denial_offer,
+discount_documentary_projection, discount_documentary_acceptance i
+usoc_affiliate_enrollment_price_snapshot. Les dues taules del DDL de
+14/10 són fonts importants però no exhaustives. Exigir totes les
+migracions WEB d'aquest tall i revisió d'IDs orfes persistents. Amb writers aturats, si el
 ledger de sequence existeix i s'autoritza expressament, executar
 el backfill monòton guardat. L'upsert no genera IDPAG i conserva
 LAST_IDPAG si és superior al màxim de les fonts conegudes.
@@ -286,7 +305,7 @@ que tingui efectes parcials:
 | --- | --- | --- | --- |
 | MIG-CODE-001 | WEB_FACT_RELS_PAIR_UNIQUE_NOT_DECLARED | WEB candidata 11/10 sense índex únic (grup,uuid) | Candidata WEB 28/10; duplicats zero, DDL/charset/engine abans |
 | MIG-CODE-002 | UC011_REPLAY_CLAIM_LATE | Migració UC011 backfilleja només fact_rels existents quan s'aplica; importació posterior no queda coberta per aquell INSERT | Backfill idempotent només per històriques preexistents 1:1 |
-| MIG-CODE-003 | IDPAG_SEQUENCE_POSTCOPY_MAX | Inicialitzador original 14/10 usa MAX en aquell moment | Reconciliar MAX després de còpia, sense disminuir valor |
+| MIG-CODE-003 | IDPAG_SEQUENCE_POSTCOPY_MAX | Inicialitzador original 14/10 consulta només inscripcions + respGrups; els 26 DDL WEB també creen 12 fonts IDPAG persistents | Reconciliar MAX de 14 orígens després de DDL/còpia, sense disminuir valor ni convertir quotes en pagaments |
 | MIG-CODE-004 | SIF_RUNNER_CLI_ONLY | scripts/run-migrations.php exigeix PHP_SAPI=cli; hosting sense SSH | Procediment manual privat i ledger auditat; cap endpoint nou |
 | MIG-EVID-005 | 13OCT_SNAPSHOT_NOT_CURRENT_PHYSICAL | PR #883/#1005 antigues i no fusionades; ledger de 16/10 no reflecteix 28/10 | Preguntar a BD física SELECT-only, no afirmar que falti DDL |
 | MIG-EVID-006 | UC010_DDL_VS_LEDGER_OLD_WARNING | PR #597 documentava possible estat parcial d'11/10 | Comprovar exactament CHECK, TRIGGERS, ledger i hashes actuals |
