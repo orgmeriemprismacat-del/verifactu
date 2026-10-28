@@ -88,7 +88,9 @@ web_columns.csv, web_indexes.csv, web_tables.csv, web_triggers.csv;
 gestio_columns.csv, gestio_indexes.csv, gestio_tables.csv,
 gestio_triggers.csv;
 stage_fks.csv, web_fks.csv, gestio_fks.csv. Les consultes del preflight declaren les
-capçaleres exactes. Els exports de triggers i claus foranes (*_fks.csv) poden ser
+capçaleres exactes i una columna TABLE_SCHEMA. El generador
+compara el nom físic de l'esquema en totes les files; un
+CSV extret per error d'una BD productiva bloqueja el paquet. Els exports de triggers i claus foranes (*_fks.csv) poden ser
 només la capçalera, si el resultat SQL és buit. Sense PII: només information_schema.
 El generador **bloqueja físicament** motors que no són InnoDB,
 taules absents i triggers dels 78 destins previstos.
