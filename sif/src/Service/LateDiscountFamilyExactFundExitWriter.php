@@ -130,6 +130,21 @@ final class LateDiscountFamilyExactFundExitWriter
                     throw new \DomainException('UC090 exact original payer provenance changed.');
                 }
                 $this->assertOriginal($db,$plan,$invoice,$lot);
+                // A later writer must not re-consume any reserved original
+                // source behind this certificate. Inspect the SOURCE side
+                // of the graph as well as the already checked consumer side.
+                $sourceEdges=LateDiscountFamilyData::rows($db,
+                    'SELECT UUID_MOVEMENT,UUID_SOURCE_MOVEMENT,RELATION_TYPE,ORDRE,IMPORT '
+                    .'FROM enrollment_fund_movement_provenance WHERE UUID_SOURCE_MOVEMENT=? '
+                    .'ORDER BY ID LIMIT 301 FOR UPDATE',[$lot['uuid_movement']]);
+                if(count($sourceEdges)!==1
+                    ||($sourceEdges[0]['UUID_MOVEMENT']??null)!==$movement
+                    ||($sourceEdges[0]['UUID_SOURCE_MOVEMENT']??null)!==$lot['uuid_movement']
+                    ||($sourceEdges[0]['RELATION_TYPE']??null)!=='CONSUMES'
+                    ||(string)($sourceEdges[0]['ORDRE']??'')!==(string)($j+1)
+                    ||LateDiscountFamilyData::cents($sourceEdges[0]['IMPORT']??null)!==$lot['return_cents']) {
+                    throw new \DomainException('UC090 reserved money has a second or changed consumer.');
+                }
                 $allOrigins[$lot['uuid_movement']]=true;
                 $invoiceCents+=$lot['return_cents'];
             }
