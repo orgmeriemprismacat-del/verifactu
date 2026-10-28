@@ -11,6 +11,7 @@ final class SifInternalLateDiscountFamilyClient
         'fiscal'=>'/api/late-discount/family-fiscal-command.php',
         'payer-review'=>'/api/late-discount/family-payer-review.php',
         'payer-allocation'=>'/api/late-discount/family-payer-allocation.php',
+        'settlement-preview'=>'/api/late-discount/family-settlement-preview.php',
     ];
     public function __construct(private string $key,private string $secret)
     {
