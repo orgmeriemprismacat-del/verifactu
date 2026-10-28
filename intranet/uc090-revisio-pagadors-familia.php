@@ -112,5 +112,8 @@ comptes diferents o fonts incompletes s’han de conciliar abans de continuar.</
 <p>Aquest informe és de revisió. No permet escollir per un pagador, generar
 crèdit ni registrar un REFUND. Les opcions econòmiques requereixen prova de
 representació, consentiment i un executor canònic independent.</p>
+<?php if (getenv('SIF_UC090_FAMILY_OWNER_ALLOCATION_DEV_ENABLED') === '1'): ?>
+<p><a href="uc090-repartiment-pagadors.php">Custodiar el repartiment explícit dels lots de fons per cada pagador original</a> (només candidat, no és un consentiment ni registra diners).</p>
+<?php endif; ?>
 <p><a href="uc090-rectificatives-familia.php">Tornar a les rectificatives familiars</a></p>
 </main></body></html>
