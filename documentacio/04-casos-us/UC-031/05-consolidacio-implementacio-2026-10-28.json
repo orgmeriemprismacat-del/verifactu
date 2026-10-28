@@ -1,7 +1,7 @@
 {
   "uc": "UC031",
   "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
-  "main_tree": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "main_tree": "60d4e64bfb154c302c0308201e93bf0f9b494949",
   "candidate_pr": 1392,
   "candidate_branch": "audit/uc031-consolidacio-20261028",
   "candidate_parent_commit": "00cb2042be913e8a36f488fee5cc5377a535c1e3",
