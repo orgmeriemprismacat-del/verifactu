@@ -1,5 +1,11 @@
 # UC-053 · Desenvolupament complet en candidata · 28/10/2026
 
+**SUPERAT PER [10 · Integració a main](10-integracio-main-2026-10-28.md)**, només
+pel que fa a l'estat d'integració: #1393 està fusionada a
+`3fc0d618dd8d553dda7252dadea29c2206c19373` i el desenvolupament del perímetre
+està complet a main. Aquest document conserva els criteris, el detall funcional,
+els SHA de candidata i les proves històriques; no s'han reexecutat durant el merge.
+
 **Qualificació del perímetre:** **DESENVOLUPAMENT COMPLET EN CANDIDATA**.
 El codi publicat identificat a l'apartat 1 acredita 14 suites, 483 comprovacions
 PASS i 32 comprovacions de sintaxi PASS; els blobs remots coincideixen amb el

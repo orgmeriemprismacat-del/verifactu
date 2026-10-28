@@ -3440,3 +3440,22 @@ de fusió de DEC-UC053-COMPLECIO-2026-10-28-01. El resultat i SHA efectius s'han
 verificar a GitHub abans de declarar la integració. No se superen els límits
 de desplegament, FTP, migracions, flags, configuració o proves d'entorn.
 La revisió d'integració és estàtica: no s'atribueixen proves noves ni CI PASS.
+
+### Execució de DEC-UC053-INTEGRACIO-2026-10-28-01 — #1393 fusionada
+
+GitHub confirma #1393 **MERGED** a `main@3fc0d618dd8d553dda7252dadea29c2206c19373`,
+pares `e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b` i
+`d99dc07dea8b2815fb6b22dd5a2abd3097174caf`; arbre
+`21e09aa9bcea87a773b8043c95326b14406b8ae2` idèntic al HEAD revisat.
+**DESENVOLUPAMENT COMPLET A MAIN del recorregut UC-053 revalidat**, segons
+DEC-GOV-UC-DEV-2026-10-16-01. [Dossier d'integració](../../documentacio/04-casos-us/UC-053/10-integracio-main-2026-10-28.md)
+i [verificació exacta](../../documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/main-integration-verified.json).
+
+Verificats 123/123 paths del lot, 32/32 fitxers de codi/proves, 67/67 fonts runtime,
+26/26 promocions pendents i 6/6 blobs propietaris. Es preserven 108 paths concurrents
+UC-031 i el prefix íntegre del registre, així com el manifest PAY actual.
+**SUPERADA PER aquesta comprovació** la qualificació de desenvolupament només en
+candidata i integració pendent del tall UC-053/08-09. Les proves anteriors
+483 PASS i sintaxi32/32 mantenen els seus SHA; cap execució nova en el merge.
+CI del merge: 9 checks FAIL sense passos ni runner. Entorn ajornat; sense
+desplegament, FTP, DDL, flags, secrets o operacions reals.
