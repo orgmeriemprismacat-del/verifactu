@@ -35,7 +35,8 @@ final class LateDiscountFamilyFiscalCommandApplication
         }
         $handoff=LateDiscountFamilyFiscalRuntime::make(
             $this->db,$this->config,$actor,$this->roles,$p);
-        $actor['request_id']=$p['intake_request_id'];
+        // Preserve the authenticated transport request ID per invoice;
+        // the deterministic UC005 correlation identifies case+invoice.
         if($p['action']==='preview') {
             $prepared=$handoff->preview($actor,$p['approval_id'],$p['invoice_uuid']);
             if(($prepared['financial_effect_authorized']??null)!==false
