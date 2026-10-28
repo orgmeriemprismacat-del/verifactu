@@ -1,5 +1,46 @@
 # UC-128 — Compleció de la implementació i consolidació selectiva (28/10/2026)
 
+## Addenda d'integració autoritzada · 28/10/2026
+
+**Estat canònic: DESENVOLUPAMENT COMPLET del perímetre mínim fiscal descrit a
+l'apartat 1.** GitHub confirma [#1387](https://github.com/orgmeriemprismacat-del/verifactu/pull/1387)
+fusionada. La responsable ha autoritzat expressament «SI EL CAS ESTÀ IMPLEMENTAT
+AUTORITZO EL MERGE»; [DEC-UC128-INTEGRACIO-2026-10-28-01](../../../00-control/01-governanca/DEC-UC128-INTEGRACIO-2026-10-28-01.md)
+i l'entrada al registre es van versionar abans de la fusió.
+
+| Referència verificada | SHA / resultat |
+| --- | --- |
+| Main abans del merge | `ebc252d5fbe687741405b14262c1feddb821b272` |
+| HEAD autoritzat de #1387, amb el registre d'autorització | `5b2cf1979d1b1b57a737e74da695b36e67934846` |
+| Commit de merge a main | `e81663f6bbb10e00414387eda3bda74c0c562bf8` |
+| Tree del merge i del HEAD autoritzat | `d3df038d4d4e7fd81e27fbd048d8154f8aacb7cd` — idèntics |
+| Comparació HEAD autoritzat → merge | **0 fitxers diferents**, 1 commit ahead / 0 behind |
+
+Els pares del commit de merge són el main anterior i el HEAD autoritzat indicats.
+La identitat del tree acredita que les correccions, dependències i documents de
+la candidata revisada són a main sense alteracions introduïdes per la fusió.
+El commit de codi previ `cc972ed14c55e95c6f331f006eb7349dbd087899` es va preservar
+quan s'hi van afegir els dos documents d'autorització.
+
+La revisió estàtica no identifica cap pendent de codi o integració essencial en
+la fase mínima fiscal d'aquest dossier. Queda complert el criteri canònic de
+DEC-GOV-UC-DEV; aquesta certificació no s'estén a totes les variants de les UC
+comercials relacionades ni a la normalització postal avançada ajornada.
+
+**Proves i operació:** no s'han executat proves noves durant el merge. Els PASS
+estàtics de l'apartat 7 mantenen el seu abast i els seus blobs; PHP natiu, render,
+HTTP/navegador, MySQL, Redsys, AEAT, PDF/QR, SMTP i hosting continuen
+**NO EXECUTAT / AJORNAT** segons #1150. No hi ha desplegament, FTP, migració,
+activació de flags ni operacions reals.
+
+**SUPERADES PARCIALMENT PER aquesta addenda** les frases inferiors «pendent
+d'autorització», «pendent d'integració» i «encara no integrada» corresponents a
+#1387. La manca d'integració descrita a #1386 queda resolta quant al codi del main
+indicat; les proves ajornades continuen pendents. La fotografia candidata
+següent es conserva íntegra, incloses la procedència i les limitacions.
+
+## Històric preservat de la candidata abans del merge
+
 **Implementació del perímetre mínim revisat:** completada en candidata, amb els defectes identificats corregits i sense una altra manca de codi essencial identificada en la revisió estàtica.  
 **Desenvolupament canònic:** **PENDENT D'INTEGRACIÓ A MAIN**. La candidata és la [PR #1387](https://github.com/orgmeriemprismacat-del/verifactu/pull/1387); aquest document no converteix una branca en codi integrat.  
 **Proves natives completes i entorn:** **NO EXECUTAT / AJORNAT** a #1150. **Desplegament:** no.
