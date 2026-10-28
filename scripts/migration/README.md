@@ -36,6 +36,11 @@ node --test scripts/migration/tests/build_model_schema_matrix.test.cjs
 node --test scripts/migration/tests/compare_model_to_physical.test.cjs
 node --test scripts/migration/tests/compare_sif_migration_ledger.test.cjs
 node --test scripts/migration/tests/build_dev_migration_order.test.cjs
+node --test scripts/migration/tests/snapshot_delta_planner.test.cjs
+node --test scripts/migration/tests/generate_snapshot_delta_sql.test.cjs
+node --test scripts/migration/tests/generate_uc011_test_claim_replay.test.cjs
+node --test scripts/migration/tests/prepare_uc011_reviewed_batches.test.cjs
+node --test scripts/migration/tests/build_isolated_web_gestio_schema_package.test.cjs
 node scripts/migration/check_2026_10_28_migration_safety.cjs
 ~~~
 
@@ -63,6 +68,11 @@ La còpia legacy CLI antiga només admet destinacions buides i
 actualment no serveix per reprendre el dump sobre WEB_DEV/GESTIO_DEV
 poblades. S'han afegit tres scripts amb funcions diferents:
 
+- build_isolated_web_gestio_schema_package.cjs: 30 SQL ordenats
+  per a esquema WEB/GESTIO NOU descartable, sense executar.
+- 2026_10_28_snapshot_delta_metadata_readonly.sql:
+  exporta 12 resultats metadata (columnes, índexs, taules, triggers)
+  per al generador diferencial.
 - snapshot_delta_planner.cjs: compila SQL de només INSERT
   amb clau primària, comprovació exacta de fila existent i
   bloqueig de diferències; no genera nous UUID ni pagaments.
