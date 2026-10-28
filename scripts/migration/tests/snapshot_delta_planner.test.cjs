@@ -86,3 +86,25 @@ test('generated columns, binary/large blobs need review not silent replay',()=>{
  c.targetColumns.push(col('inscripcions','PHOTO','mediumblob'));
  assert.throws(()=>compile(c),/BINARY_FIELD_REVIEW/);
 });
+
+test('composite legacy course primary key is required in join and is preserved',()=>{
+ const c=ctx();
+ c.from='cursos';c.to='cursos';
+ c.sourceColumns=[
+  col('cursos','id_Curs','varchar(15)'),
+  col('cursos','ANY'),col('cursos','MES','varchar(2)'),
+  col('cursos','CURS','varchar(10)'),col('cursos','PREU','decimal(18,2)')
+ ];
+ c.targetColumns=c.sourceColumns.map(x=>({...x}));
+ const keys=['id_Curs','ANY','MES','CURS'];
+ c.sourceIndexes=keys.map((name,i)=>({
+  TABLE_NAME:'cursos',INDEX_NAME:'PRIMARY',NON_UNIQUE:'0',
+  SEQ_IN_INDEX:String(i+1),COLUMN_NAME:name,SUB_PART:null
+ }));
+ c.targetIndexes=c.sourceIndexes.map(x=>({...x}));
+ const sql=compile(c);
+ assert.equal(sql.primaryKey.length,4);
+ assert.match(sql.sql,/s\.\x60id_Curs\x60 = d\.\x60id_Curs\x60 AND/);
+ assert.match(sql.sql,/s\.\x60CURS\x60 = d\.\x60CURS\x60/);
+ assert.match(sql.sql,/s\.\x60PREU\x60/);
+});
