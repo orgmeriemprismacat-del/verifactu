@@ -83,6 +83,23 @@ final class LateDiscountFamilyPayerAllocationJournal
         return $this->result($draft,false);
     }
 
+    /**
+     * Bounded read for one original receipt payer. Caller must be an
+     * independently case-authorized staff user; no settlement rights follow.
+     */
+    public function payerPreview(\PDO $db,array $actor,array $intake,
+        string $approvalId,string $payerPartyKey):array
+    {
+        $this->authorize($db,$actor,$intake);
+        $old=$this->stored($db,$intake['request_id']);
+        if($old===null)throw new \DomainException('UC090 family payer allocation missing.');
+        $frozen=$this->assertStored($old,$intake,$approvalId);
+        (new LateDiscountFamilyPayerLotReservationJournal())
+            ->verify($db,$intake,$approvalId,$frozen);
+        return (new LateDiscountFamilyPayerSlicePolicy())
+            ->preview($frozen,$payerPartyKey);
+    }
+
     public function status(\PDO $db,array $actor,array $intake,string $approvalId):array
     {
         $this->authorize($db,$actor,$intake);

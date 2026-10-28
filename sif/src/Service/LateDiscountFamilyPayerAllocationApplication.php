@@ -37,6 +37,9 @@ final class LateDiscountFamilyPayerAllocationApplication
             $journal=new LateDiscountFamilyPayerAllocationJournal($this->roles);
             if($p['action']==='status'){
                 $result=$journal->status($this->db,$actor,$intake,$p['approval_id']);
+            }elseif($p['action']==='payer-preview'){
+                $result=$journal->payerPreview($this->db,$actor,$intake,
+                    $p['approval_id'],$p['payer_party_key']);
             }else{
                 $sealed=(new LateDiscountFamilyFiscalAllocationJournal([]))
                     ->lockedForFiscal($this->db,$intake,$p['approval_id']);
@@ -88,11 +91,13 @@ final class LateDiscountFamilyPayerAllocationApplication
 
     public static function parse(array $input):array
     {
-        if(!in_array($input['action']??null,['preview','capture','status'],true)){
+        if(!in_array($input['action']??null,['preview','capture','status','payer-preview'],true)){
             throw new \InvalidArgumentException('UC090 owner allocation action unsupported.');
         }
         $keys=['action','intake_request_id','approval_id','id_insc','uuid_payment'];
-        if($input['action']!=='status'){
+        if($input['action']==='payer-preview'){
+            $keys[]='payer_party_key';
+        }elseif($input['action']!=='status'){
             $keys[]='assignments';
             if($input['action']==='capture')$keys[]='expected_allocation_fingerprint';
         }
@@ -102,7 +107,12 @@ final class LateDiscountFamilyPayerAllocationApplication
         LateDiscountPayerContext::uuid($input['uuid_payment']);
         LateDiscountPayerContext::token($input['approval_id'],100);
         $input['id_insc']=LateDiscountFamilyData::id($input['id_insc']);
-        if($input['action']!=='status'){
+        if($input['action']==='payer-preview'){
+            if(!is_string($input['payer_party_key'])
+                || preg_match('/^verified-receipt-[a-f0-9]{64}$/D',$input['payer_party_key'])!==1){
+                throw new \InvalidArgumentException('UC090 exact original-payer key required.');
+            }
+        }elseif($input['action']!=='status'){
             if(!is_array($input['assignments'])||!array_is_list($input['assignments'])
                 ||count($input['assignments'])>300)throw new \InvalidArgumentException('UC090 owner allocation requires bounded list.');
             foreach($input['assignments'] as $row){
