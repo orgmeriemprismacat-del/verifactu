@@ -111,5 +111,6 @@ continuen pendents.</p>
 </form><?php endif; ?>
 <p><a href="uc090-liquidacio-saldo-familia.php">Registrar saldo familiar escollit pel pagador (només CREDIT_BALANCE)</a></p>
 <p><a href="uc090-liquidacio-devolucio-familia.php">Registrar REFUND familiar ja confirmat pel banc (sense ordenar cap transferència)</a></p>
+<p><a href="uc090-contacte-notificacio-familia.php">Revisar contacte i prova privada per notificacions</a></p>
 <p><a href="uc090-repartiment-pagadors.php">Tornar al repartiment</a></p>
 </main></body></html>
