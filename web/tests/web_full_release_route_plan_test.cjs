@@ -22,7 +22,7 @@ for (const route of config.routes) {
   } else {
     if (route.file === 'pagina_descompte_grup.php') {
       assert.ok(!currentMissing.has(route.file), 'existing GRUP legacy presentation source');
-      assert.ok(deployment.webFiles.includes(route.file), 'existing GRUP legacy source inventoried');
+      assert.ok(!deployment.webFiles.includes(route.file), 'legacy GRUP source excluded from DEV release');
     } else {
       assert.ok(currentMissing.has(route.file), 'no untracked code promotion');
     }
@@ -242,6 +242,11 @@ assert.equal(config.deploymentAuthorized, false);
 assert.ok(rules.includes(String.raw`RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic)\.php(?:/|$) - [R=404,END,NC]`),'Four legacy transaction handler guards required');
 assert.ok(rules.includes(String.raw`RewriteCond %{THE_REQUEST} "\s/+pagina_descompte_grup\.php(?:[?\s]|$)" [NC]`),'GRUP THE_REQUEST guard required');
 assert.ok(rules.includes(String.raw`RewriteRule ^pagina_descompte_grup\.php$ - [R=404,END,NC]`),'GRUP direct PHP rewrite denial required');
+assert.ok(rules.includes(String.raw`RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]` + '\n' +
+    String.raw`RewriteRule ^descompte-curs-grup/?$ - [R=404,END,NC]`),
+  'WEB DEV legacy GRUP page root blocked');
+assert.ok(rules.includes(String.raw`RewriteRule ^descompte-curs-grup/(?!confirmacio(?:/|$)).+ - [R=404,END,NC]`),
+  'WEB DEV legacy GRUP slugs blocked while canonical PAY confirmation preserved');
 assert.ok(rules.includes("RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]"), 'legacy URL source guard required');
 assert.ok(rules.indexOf("RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]") < rules.indexOf('# BEGIN PAY migration'), 'do not redirect old untrusted tokens');
 assert.equal(config.paymentActivationAuthorized, false);

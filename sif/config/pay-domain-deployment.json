@@ -1465,9 +1465,7 @@
     "ajax/afegirAlumne_desompteGrup.php",
     "ajax/enviaDades_DescompteGrup.php",
     "ajax/mostrar_resum_dades_descompte_grup.php",
-    "ajax/mostra_dades_curs_i_grup.php",
-    "js1619773569/mostrarDescompteGrup.min.js",
-    "pagina_descompte_grup.php"
+    "ajax/mostra_dades_curs_i_grup.php"
   ],
   "webRuntimeFiles": [
     "Article.php",

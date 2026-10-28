@@ -29,7 +29,7 @@ for(const group of blocked.groupings){
   assert.equal(record.action,group.disposition,'action mismatch: '+file);
   if (file === 'pagina_descompte_grup.php') {
     assert.ok(fs.existsSync(path.join(root,'web',file)),'GRUP legacy page must be inventoried');
-    assert.ok(manifest.webFiles.includes(file),'GRUP existing presentation PHP must be represented');
+    assert.ok(!manifest.webFiles.includes(file),'legacy GRUP presentation must not be shipped on DEV');
   } else {
     assert.ok(!fs.existsSync(path.join(root,'web',file)),'unreviewed PHP present: '+file);
     assert.ok(!manifest.webFiles.includes(file),'unreviewed PHP published in release: '+file);
@@ -47,6 +47,13 @@ const groupCond = String.raw`RewriteCond %{THE_REQUEST} "\s/+pagina_descompte_gr
 const groupRule = String.raw`RewriteRule ^pagina_descompte_grup\.php$ - [R=404,END,NC]`;
 assert.ok(rules.includes(groupCond+'\n'+groupRule),'GRUP direct PHP access is guarded, preserving internal rewrite');
 assert.ok(rules.indexOf(groupRule)<rules.indexOf('# BEGIN PAY migration'),'GRUP direct guard precedes redirect');
+const devGroupHost = String.raw`RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]`;
+const devGroupRoot = String.raw`RewriteRule ^descompte-curs-grup/?$ - [R=404,END,NC]`;
+const devGroupSlug = String.raw`RewriteRule ^descompte-curs-grup/(?!confirmacio(?:/|$)).+ - [R=404,END,NC]`;
+assert.ok(rules.includes(devGroupHost + '\n' + devGroupRoot),'unsafe GRUP root blocked on DEV');
+assert.ok(rules.includes(devGroupHost + '\n' + devGroupSlug),'unsafe GRUP slugs blocked on DEV');
+assert.ok(!manifest.webFiles.includes('js1619773569/mostrarDescompteGrup.min.js'),
+  'legacy GRUP JS must not bypass canonical SIF checkout');
 const legacySourceGuard = "RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]";
 assert.ok(rules.includes(legacySourceGuard),'all three legacy URL sources must fail closed');
 assert.ok(rules.indexOf(legacySourceGuard) < rules.indexOf('# BEGIN PAY migration'),

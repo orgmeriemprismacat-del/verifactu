@@ -24,6 +24,13 @@ RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pa
 RewriteCond %{THE_REQUEST} "\s/+pagina_descompte_grup\.php(?:[?\s]|$)" [NC]
 RewriteRule ^pagina_descompte_grup\.php$ - [R=404,END,NC]
 
+# DEV ONLY: unaudited legacy GRUP discount page uses GET/session AJAX.
+# Block the page, but keep /descompte-curs-grup/confirmacio on canonical PAY.
+RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
+RewriteRule ^descompte-curs-grup/?$ - [R=404,END,NC]
+RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]
+RewriteRule ^descompte-curs-grup/(?!confirmacio(?:/|$)).+ - [R=404,END,NC]
+
 # BEGIN PAY migration: temporary GET/HEAD compatibility only
 RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
 RewriteCond %{REQUEST_METHOD} ^(?:GET|HEAD)$
