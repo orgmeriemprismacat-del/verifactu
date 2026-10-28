@@ -64,7 +64,11 @@ try {
     // begin(), where the old nonce could survive a rejected initial payload.
     $confirmed = array_key_exists('billing_csrf', $posted)
         || array_key_exists('confirmar_facturacio', $posted);
-    $confirmationActionValid = ($posted['confirmar_facturacio'] ?? null) === '1';
+    // Missing assent to the same UC019 offer is an invalid correction too.
+    // Authenticate and revoke its old fiscal nonce at confirm() before denying
+    // the replacement; a rejected checkbox must not preserve stale consent.
+    $confirmationActionValid = ($posted['confirmar_facturacio'] ?? null) === '1'
+        && (!$uc019AcceptanceRequired || ($posted['uc019_accept_offer'] ?? null) === '1');
 
     if ($confirmed) {
         // Typed opaque challenge: arrays never become "Array" on recovery.
@@ -73,7 +77,6 @@ try {
             || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
             throw new RuntimeException('BILLING_CONFIRMATION_STALE');
         }
-        Uc019DeniedOfferConsentPolicy::assertConfirmed($approved, $posted);
         $input = [];
         $billingInputRecoverable = true;
         foreach (['name','nif','address','cp','city','province','country','email'] as $key) {

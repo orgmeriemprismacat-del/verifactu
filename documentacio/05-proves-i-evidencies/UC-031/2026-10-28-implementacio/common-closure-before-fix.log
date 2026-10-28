@@ -1,0 +1,20 @@
+PASS ACCEPTED UC076 recovers lost durable COMMIT acknowledgement
+PASS ACCEPTED recovery retains one subsanation and queue item
+PASS ACCEPTED recovery retains one execution audit
+PASS ACCEPTED explicit replay never issues again
+PASS REJECTED UC076 recovers lost durable COMMIT acknowledgement
+PASS REJECTED recovery retains one subsanation and queue item
+PASS REJECTED recovery retains one execution audit
+PASS REJECTED explicit replay never issues again
+
+Fatal error: Uncaught Prisma\Sif\Exception\SifException: UC-074 treatment requires manual review in /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Exception/SifException.php:14
+Stack trace:
+#0 /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalCorrectionCaseService.php(282): Prisma\Sif\Exception\SifException::conflict('UC-074 treatmen...')
+#1 /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalCorrectionCaseService.php(133): Prisma\Sif\Service\FiscalCorrectionCaseService->assertExecutableProposal(Array)
+#2 /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalCorrectionCaseRepository.php(37): Prisma\Sif\Service\FiscalCorrectionCaseService->Prisma\Sif\Service\{closure}()
+#3 /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalCorrectionCaseService.php(117): Prisma\Sif\Repository\FiscalCorrectionCaseRepository->lock('case:971635d1-a...', Object(Closure))
+#4 /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalCorrectionCaseService.php(60): Prisma\Sif\Service\FiscalCorrectionCaseService->confirm(Array, Array)
+#5 /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/tests/Support/CommonRecordCaseFixture.php(46): Prisma\Sif\Service\FiscalCorrectionCaseService->handle(Array, Array)
+#6 /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/tests/run-uc076-common-closure-no-db.php(16): commonRecordConfirm(Object(stdClass), Array)
+#7 {main}
+  thrown in /workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Exception/SifException.php on line 14

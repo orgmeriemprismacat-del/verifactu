@@ -23,6 +23,21 @@ $reviewHead = [
 $deadHead = array_replace($reviewHead, ['status' => 'DEAD_LETTER']);
 $processingHead = array_replace($reviewHead, ['status' => 'PROCESSING', 'locked_at' => '2026-10-18 00:00:00']);
 $cases = [
+    ['name' => 'historical_rejections_with_verified_corrections', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 2], 'resolved_terminal' => 2, 'unresolved_dead_letter' => 0,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => []],
+    ['name' => 'one_unresolved_rejection_still_alerts', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 2], 'resolved_terminal' => 1, 'unresolved_dead_letter' => 1,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['DEAD_LETTER_THRESHOLD']],
+    ['name' => 'resolution_decimal_strings', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => '0002'], 'resolved_terminal' => '0002', 'unresolved_dead_letter' => '0000',
+    ]), 'dead' => 1, 'due' => 100, 'expected' => []],
+    ['name' => 'changed_head_overrides_resolved_aggregate', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 1], 'resolved_terminal' => 1, 'unresolved_dead_letter' => 0, 'head' => $deadHead,
+    ]), 'dead' => 3, 'due' => 100, 'expected' => ['AEAT_DEAD_LETTER_HEAD_BLOCKED']],
+    ['name' => 'correction_resolution_does_not_clear_hold', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 1], 'resolved_terminal' => 1, 'unresolved_dead_letter' => 0, 'flow_control_hold' => true,
+    ]), 'dead' => 1, 'due' => 100, 'expected' => ['AEAT_FLOW_CONTROL_HOLD']],
     ['name' => 'empty', 'metrics' => $healthy, 'dead' => 1, 'due' => 100, 'expected' => []],
     ['name' => 'review_even_without_due', 'metrics' => array_replace_recursive($healthy, [
         'counts' => ['REVIEW' => 1],
@@ -196,6 +211,15 @@ $missingId = $reviewHead;
 unset($missingId['queue_id']);
 
 $invalid = [
+    ['name' => 'partial_resolution_projection', 'metrics' => $healthy + ['resolved_terminal' => 0], 'dead' => 1, 'due' => 100],
+    ['name' => 'partial_unresolved_projection', 'metrics' => $healthy + ['unresolved_dead_letter' => 0], 'dead' => 1, 'due' => 100],
+    ['name' => 'negative_resolution_counter', 'metrics' => $healthy + ['resolved_terminal' => -1, 'unresolved_dead_letter' => 1], 'dead' => 1, 'due' => 100],
+    ['name' => 'boolean_resolution_counter', 'metrics' => $healthy + ['resolved_terminal' => false, 'unresolved_dead_letter' => 0], 'dead' => 1, 'due' => 100],
+    ['name' => 'overflow_resolution_counter', 'metrics' => $healthy + ['resolved_terminal' => (string) PHP_INT_MAX . '0', 'unresolved_dead_letter' => 0], 'dead' => 1, 'due' => 100],
+    ['name' => 'more_resolved_than_history', 'metrics' => $healthy + ['resolved_terminal' => 1, 'unresolved_dead_letter' => 0], 'dead' => 1, 'due' => 100],
+    ['name' => 'resolution_sum_mismatch', 'metrics' => array_replace_recursive($healthy, [
+        'counts' => ['DEAD_LETTER' => 2], 'resolved_terminal' => 1, 'unresolved_dead_letter' => 0,
+    ]), 'dead' => 1, 'due' => 100],
     ['name' => 'counts_not_array', 'metrics' => array_replace($healthy, ['counts' => 'invalid']), 'dead' => 1, 'due' => 100],
     ['name' => 'invalid_due_threshold', 'metrics' => $healthy, 'dead' => 1, 'due' => 0],
     ['name' => 'invalid_zero_attempt_budget', 'metrics' => $healthy, 'dead' => 1, 'due' => 100, 'max_attempts' => 0],

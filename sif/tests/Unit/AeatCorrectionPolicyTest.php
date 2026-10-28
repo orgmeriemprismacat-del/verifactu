@@ -66,11 +66,11 @@ final class AeatCorrectionPolicyTest
             'QUEUE_ATTEMPTS' => 0,
         ];
 
-        $validator->validate($invoice, $base, [
+        Assert::throws(SifException::class, fn () => $validator->validate($invoice, $base, [
             'record_type' => 'SUBSANACIO',
             'aeat_original' => ['type' => 'RegistroAlta'],
             'subsanation_kind' => 'SIN_REGISTRO_PREVIO',
-        ]);
+        ]), 409);
 
         $review = $base;
         $review['QUEUE_STATUS'] = 'REVIEW';
@@ -90,27 +90,35 @@ final class AeatCorrectionPolicyTest
 
         $rejected = $base;
         $rejected['ESTAT_AEAT'] = 'REJECTED';
-        $rejected['QUEUE_STATUS'] = 'SENT';
+        $rejected['QUEUE_STATUS'] = 'DEAD_LETTER';
         $rejected['QUEUE_ATTEMPTS'] = 1;
-        $validator->validate($invoice, $rejected, [
+        Assert::throws(SifException::class, fn () => $validator->validate($invoice, $rejected, [
             'record_type' => 'SUBSANACIO',
             'aeat_original' => ['type' => 'RegistroAlta'],
             'subsanation_kind' => 'RECHAZO_PREVIO',
-        ]);
+        ]), 409);
 
         $acceptedWithErrors = $rejected;
         $acceptedWithErrors['ESTAT_AEAT'] = 'ACCEPTED_WITH_ERRORS';
-        $validator->validate($invoice, $acceptedWithErrors, [
+        $acceptedWithErrors['QUEUE_STATUS'] = 'SENT';
+        Assert::throws(SifException::class, fn () => $validator->validate($invoice, $acceptedWithErrors, [
             'record_type' => 'SUBSANACIO',
             'aeat_original' => ['type' => 'RegistroAlta'],
             'subsanation_kind' => 'SUBSANACION',
-        ]);
+        ]), 409);
 
         Assert::throws(SifException::class, fn () => $validator->validate($invoice, $rejected, [
             'record_type' => 'SUBSANACIO',
             'aeat_original' => ['type' => 'RegistroAlta'],
             'subsanation_kind' => 'SUBSANACION',
         ]), 409);
+
+        // UC075's cancellation contract is intentionally independent. An
+        // unattempted cancellation remains covered by its existing policy.
+        $validator->validate($invoice, $base, [
+            'record_type' => 'ANULACIO', 'aeat_original' => ['type' => 'RegistroAlta'],
+            'cancellation_mode' => 'SIN_REGISTRO_PREVIO',
+        ]);
     }
 
     public function testF3IsAnExplicitFunctionalExclusion(): void

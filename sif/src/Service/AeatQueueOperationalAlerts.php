@@ -73,6 +73,24 @@ final class AeatQueueOperationalAlerts
             }
         }
 
+        // Historical DEAD_LETTER rows remain visible. Only a verified,
+        // durably approved correction removes their scheduling block. Older
+        // callers without this projection conservatively count all as unresolved.
+        $unresolved = (int) $counts['DEAD_LETTER'];
+        if (array_key_exists('resolved_terminal', $metrics)
+            || array_key_exists('unresolved_dead_letter', $metrics)) {
+            if (!array_key_exists('resolved_terminal', $metrics)
+                || !array_key_exists('unresolved_dead_letter', $metrics)
+                || !$this->isNonNegativeCounter($metrics['resolved_terminal'])
+                || !$this->isNonNegativeCounter($metrics['unresolved_dead_letter'])
+                || (int) $metrics['resolved_terminal'] > (int) $counts['DEAD_LETTER']
+                || (int) $metrics['unresolved_dead_letter']
+                    !== (int) $counts['DEAD_LETTER'] - (int) $metrics['resolved_terminal']) {
+                throw new \InvalidArgumentException('Invalid AEAT terminal resolution counters.');
+            }
+            $unresolved = (int) $metrics['unresolved_dead_letter'];
+        }
+
         // Independent SELECTs may straddle a concurrent claim/recovery. Use
         // the ordered head conservatively as well as the aggregate counters.
         if (!array_key_exists('head', $metrics) || (!is_array($metrics['head']) && $metrics['head'] !== null)) {
@@ -107,7 +125,7 @@ final class AeatQueueOperationalAlerts
         }
 
         $alerts = [];
-        $deadLetterCount = max((int) $counts['DEAD_LETTER'], $headStatus === 'DEAD_LETTER' ? 1 : 0);
+        $deadLetterCount = max($unresolved, $headStatus === 'DEAD_LETTER' ? 1 : 0);
         if ($deadLetterCount >= $deadLetterThreshold) {
             $alerts[] = 'DEAD_LETTER_THRESHOLD';
         } elseif ($headStatus === 'DEAD_LETTER') {

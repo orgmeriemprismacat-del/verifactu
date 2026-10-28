@@ -1,0 +1,11 @@
+[PASS] UC077 retry clock/backoff 0
+[PASS] UC077 retry clock/backoff 1
+[PASS] UC077 retry clock/backoff 2
+[PASS] UC077 retry clock/backoff 3
+[PASS] UC077 retry clock/backoff 4
+[PASS] UC077 retry clock/backoff 5
+[PASS] UC077 retry clock/backoff 6
+[PASS] UC077 retry clock/backoff 7
+[PASS] UC077 invalid retry clock 0
+[PASS] UC077 invalid retry clock 1
+[PASS] UC077 invalid retry clock 2

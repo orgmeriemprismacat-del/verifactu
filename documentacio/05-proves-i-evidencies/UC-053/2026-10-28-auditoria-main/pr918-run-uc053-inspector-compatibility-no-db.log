@@ -1,0 +1,11 @@
+PASS concurrent FULL output: base
+PASS frozen historical mode: base
+PASS concurrent FULL output: missing
+PASS frozen historical mode: missing
+PASS concurrent FULL output: duplicate
+PASS frozen historical mode: duplicate
+PASS concurrent FULL output: family
+PASS frozen historical mode: family
+PASS concurrent FULL output: unlinked
+PASS frozen historical mode: unlinked
+UC-053 inspector compatibility: 10 PASS / 0 FAIL.

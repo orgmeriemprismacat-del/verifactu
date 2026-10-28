@@ -1,0 +1,8 @@
+PASS two separate readonly transactions feed real verifier
+PASS unexpected source database forbidden before starting transactions
+PASS non-InnoDB source forbidden
+PASS WEB read error rolls back both sources
+PASS unsupported lifecycle returns REVIEW_REQUIRED without data writes
+PASS foreign issued invoice returns explicit review
+PASS extra confirmed payment cannot vanish from snapshot
+UC053_SHARED_SOURCE_READONLY: 7 PASS / 0 FAIL (PDO doubles, no live DB)

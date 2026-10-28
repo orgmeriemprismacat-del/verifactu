@@ -1,0 +1,72 @@
+PASS producer emits versioned V3 evidence
+PASS verified UC047 state resolves summary even with unrelated historical notes
+PASS historical notes are neither read nor persisted
+PASS source snapshots close before gateway terminal
+PASS matching legacy marker cannot conceal a conflicting current structured state
+PASS missing UC047 schema is pending even when a legacy marker matches
+PASS missing schema component stays pending: sif_legacy_summary_revision
+PASS partial schema does not enable historical notes: sif_legacy_summary_revision
+PASS missing schema component stays pending: sif_legacy_summary_projection
+PASS partial schema does not enable historical notes: sif_legacy_summary_projection
+PASS missing schema component stays pending: sif_legacy_summary_projection_item
+PASS partial schema does not enable historical notes: sif_legacy_summary_projection_item
+PASS missing schema component stays pending: sif_legacy_summary_projection_event
+PASS partial schema does not enable historical notes: sif_legacy_summary_projection_event
+PASS missing schema component stays pending: sif_legacy_summary_state
+PASS partial schema does not enable historical notes: sif_legacy_summary_state
+PASS missing schema component stays pending: sif_legacy_summary_history
+PASS partial schema does not enable historical notes: sif_legacy_summary_history
+PASS nontransactional summary tables stay pending
+PASS existing PENDING journal cannot become a new missing projection
+PASS existing RETRY journal cannot become a new missing projection
+PASS existing REVIEW_REQUIRED journal cannot become a new missing projection
+PASS VERIFIED header without enrollment checkpoint cannot close
+PASS nonconfirmed enrollment checkpoint cannot close
+PASS VERIFIED SIF journal with missing WEB state is loss, not never-projected
+PASS DV05: verified projection of A does not imply lost state for never-projected B
+PASS projection payload JSON key reorder preserves membership proof and V3 hash
+PASS group membership proof survives persisted V3 validation
+PASS checkpoint for B contradicting a payload containing only A remains pending
+PASS missing payload cannot prove never attempted or leak opaque payload
+PASS missing payload remains an inspectable pending item
+PASS payload hash mismatch cannot prove never attempted or leak opaque payload
+PASS payload hash mismatch remains an inspectable pending item
+PASS header payment mismatch cannot prove never attempted or leak opaque payload
+PASS header payment mismatch remains an inspectable pending item
+PASS future payload cannot prove never attempted or leak opaque payload
+PASS future payload remains an inspectable pending item
+PASS duplicated source cannot prove never attempted or leak opaque payload
+PASS duplicated source remains an inspectable pending item
+PASS real producer persists an actionable missing-summary item
+PASS same V3 comparison key reuses one immutable run and item
+PASS read-role inspect returns only the validated selected frozen entry
+PASS V3 hashes and item anchors tolerate MySQL JSON object-key reorder
+PASS current structured evidence closes the same frozen item atomically
+PASS completed V3 receipt replays with real audit validation and no live WEB read
+PASS final verification requests locks for revision and enrollment proof
+PASS canonical UC086 gateway and SIF audit record producer, resolution and replay phases
+PASS final WEB verification also owns one read snapshot across proof queries
+PASS false summary diagnosis with rehashed envelope is rejected
+PASS different detail source with rehashed envelope is rejected
+PASS conflicting duplicate legacy values with rehashed envelope is rejected
+PASS unsupported summary schema with rehashed envelope is rejected
+PASS historical notes restored in V3 with rehashed envelope is rejected
+PASS another fiscal identity in detail with rehashed envelope is rejected
+PASS wrong reviewed item anchor denied
+PASS anchor mismatch is rejected before live reads and reservation
+PASS internal locked read requires caller transaction
+PASS public inspect enforces server read role
+PASS old SYNC_PENDING cannot restart an existing retry journal
+PASS journal conflict remains pending before opening a WEB writer
+PASS renamed summary defect cannot make original missing-summary cause resolved
+PASS changed enrollment proof under terminal lock invalidates verification
+PASS failed final proof retains item and durable reservation
+PASS terminal audit failure surfaces
+PASS real gateway rollback keeps durable reservation and no false resolution
+PASS durable V3 reservation resumes after failed terminal without another writer
+PASS frozen V2 item remains readable under its original encoder
+PASS V2 item resolves against V3 structured sources without rewriting frozen evidence
+PASS V2 frozen item with current terminal remains replayable
+PASS source outage surfaces
+PASS read outage rolls back source snapshots and creates no false run
+{"pass":71,"fail":0,"php":"8.3.6","scope":"real canonical comparator\/workflow\/classifier\/gateway\/repositories; PDO doubles; no MySQL or environment"}

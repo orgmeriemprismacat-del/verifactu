@@ -5,7 +5,7 @@ namespace Prisma\Sif\Tests\Unit;
 
 use Prisma\Sif\Aeat\{XmlCodec, ResponseParser};
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Service\{FiscalSubsanationWorkflow, FiscalRecordUc074ApiRequest};
+use Prisma\Sif\Service\{FiscalSubsanationWorkflow, FiscalRecordUc074ApiRequest, FiscalSubsanationAeatState};
 use Prisma\Sif\Tests\Support\{SubsanationDatabase, Assert, AeatFixtures};
 
 final class FiscalSubsanationWorkflowTest
@@ -23,13 +23,13 @@ final class FiscalSubsanationWorkflowTest
                 'allowed_record_types' => ['SUBSANACIO'], 'subsanacio_reason_codes' => ['TEST_REGISTRATION_ERROR']], $policy));
     }
 
-    private function preview(SubsanationDatabase $db, string $kind = 'RECHAZO_PREVIO'): array
+    private function preview(SubsanationDatabase $db, string $kind = 'SIN_REGISTRO_PREVIO'): array
     {
         return ['action' => 'preview_record', 'uuid_factura' => $db->uuid, 'record_type' => 'SUBSANACIO',
             'input' => ['reason' => 'TEST_REGISTRATION_ERROR', 'reference' => 'TEST-UC076-001', 'subsanation_kind' => $kind]];
     }
 
-    private function confirmation(SubsanationDatabase $db, string $kind = 'RECHAZO_PREVIO', string $suffix = '001'): array
+    private function confirmation(SubsanationDatabase $db, string $kind = 'SIN_REGISTRO_PREVIO', string $suffix = '001'): array
     {
         $request = $this->preview($db, $kind);
         $request['input']['reference'] = 'TEST-UC076-' . $suffix;
@@ -75,14 +75,16 @@ final class FiscalSubsanationWorkflowTest
         Assert::same(2, $db->countRows('factura_registres'));
         Assert::same(2, $db->countRows('fiscal_queue'));
         Assert::same(1, $db->countRows('factura_registre_control'));
-        Assert::same(2, $db->countRows('sif_audit_event'));
+        Assert::same(3, $db->countRows('sif_audit_event'));
         Assert::same($invoice, $db->query('SELECT * FROM factura')->fetch(\PDO::FETCH_ASSOC));
         Assert::same($original, $db->query('SELECT * FROM factura_registres WHERE ID=1')->fetch(\PDO::FETCH_ASSOC));
         $record = $db->query('SELECT * FROM factura_registres WHERE ID=2')->fetch(\PDO::FETCH_ASSOC);
         $payload = json_decode($record['PAYLOAD_JSON'], true, 64, JSON_THROW_ON_ERROR);
         Assert::same('Formació', $payload['aeat']['record']['DescripcionOperacion']);
         Assert::same('S', $payload['aeat']['record']['Subsanacion']);
-        Assert::same('S', $payload['aeat']['record']['RechazoPrevio']);
+        Assert::same('X', $payload['aeat']['record']['RechazoPrevio']);
+        Assert::same(FiscalSubsanationAeatState::PROTOCOL_VERSION, $payload['subsanation_state']['protocol_version']);
+        Assert::same('ABSENT', $payload['subsanation_state']['remote_presence']);
         $xml = (new XmlCodec())->request($payload['aeat']);
         $control = $db->query('SELECT * FROM factura_registre_control')->fetch(\PDO::FETCH_ASSOC);
         Assert::same(hash('sha256', $xml), $control['XML_HASH']);
@@ -92,14 +94,13 @@ final class FiscalSubsanationWorkflowTest
 
     public function testEveryCanonicalModeCanExecuteThroughTheSameService(): void
     {
-        foreach (['SUBSANACION' => 'ACCEPTED', 'RECHAZO_PREVIO' => 'REJECTED',
-            'SIN_REGISTRO_PREVIO' => 'PENDING', 'SUBSANACION_RECHAZADA' => 'REJECTED'] as $kind => $state) {
+        foreach (['SUBSANACION' => 'ACCEPTED', 'RECHAZO_PREVIO' => 'ACCEPTED',
+            'SIN_REGISTRO_PREVIO' => 'REJECTED', 'SUBSANACION_RECHAZADA' => 'ACCEPTED'] as $kind => $state) {
             $db = new SubsanationDatabase($state);
-            if ($kind === 'SUBSANACION_RECHAZADA') {
-                $first = $this->workflow($db)->handle($this->actor(), $this->confirmation($db));
+            if (in_array($kind, ['RECHAZO_PREVIO', 'SUBSANACION_RECHAZADA'], true)) {
+                $first = $this->workflow($db)->handle($this->actor(), $this->confirmation($db, 'SUBSANACION'));
                 $this->workflow($db)->handle($this->actor(), $this->execute($db, $first['decision_event_uuid']));
-                $db->exec("UPDATE factura_registres SET ESTAT_AEAT='REJECTED' WHERE ID=2");
-                $db->exec("UPDATE fiscal_queue SET STATUS='SENT', ATTEMPTS=1 WHERE ID=2");
+                $db->setTerminal(2, 'REJECTED');
             }
             $approved = $this->workflow($db)->handle($this->actor(), $this->confirmation($db, $kind, '002'));
             $result = $this->workflow($db)->handle($this->actor(), $this->execute($db, $approved['decision_event_uuid']));
@@ -107,6 +108,7 @@ final class FiscalSubsanationWorkflowTest
             $control = $db->query('SELECT * FROM factura_registre_control ORDER BY ID DESC LIMIT 1')->fetch(\PDO::FETCH_ASSOC);
             Assert::same($kind, $control['CORRECTION_KIND']);
             Assert::same($kind === 'SIN_REGISTRO_PREVIO' ? 1 : 0, (int) $control['WITHOUT_PREVIOUS_RECORD']);
+            Assert::same($kind === 'SUBSANACION' ? 0 : 1, (int) $control['REJECTION_PREVIOUS']);
         }
     }
 
@@ -211,7 +213,7 @@ final class FiscalSubsanationWorkflowTest
         Assert::same('QUEUED', $status['state']);
         Assert::same(true, $this->workflow($db)->handle($this->actor(), $request)['idempotency_reused']);
         Assert::same(2, $db->countRows('factura_registres'));
-        Assert::same(2, $db->countRows('sif_audit_event'));
+        Assert::same(3, $db->countRows('sif_audit_event'));
     }
 
     public function testACommitFailureBeforeDurabilityLeavesTheApprovalAvailable(): void
@@ -282,10 +284,10 @@ final class FiscalSubsanationWorkflowTest
         $db = new SubsanationDatabase();
         $approved = $this->workflow($db)->handle($this->actor(), $this->confirmation($db));
         $this->workflow($db)->handle($this->actor(), $this->execute($db, $approved['decision_event_uuid']));
-        $db->exec("UPDATE fiscal_queue SET STATUS='SENT',ATTEMPTS=1 WHERE ID=2");
-        $db->exec("UPDATE factura_registres SET ESTAT_AEAT='REJECTED',DATE_SENT='2026-10-26 12:00:00' WHERE ID=2");
+        $db->setTerminal(2, 'REJECTED');
         $status = $this->workflow($db)->handle($this->actor(), $this->execute($db, $approved['decision_event_uuid'], 'get_record'));
-        Assert::same('DELIVERED', $status['state']);
+        Assert::same('REQUIRES_REVIEW', $status['state']);
+        Assert::same('DEAD_LETTER', $status['delivery']['STATUS']);
         Assert::same('REJECTED', $status['aeat']['ESTAT_AEAT']);
         Assert::same(2, $db->countRows('factura_registres'));
     }
@@ -346,11 +348,163 @@ final class FiscalSubsanationWorkflowTest
 
     public function testInconsistentTerminalDeliveryCannotProduceAProposal(): void
     {
-        foreach ([['RETRY', 1], ['DEAD_LETTER', 1], ['SENT', 0]] as [$status, $attempts]) {
+        foreach ([['RETRY', 1], ['SENT', 1], ['SENT', 0], ['DEAD_LETTER', 0]] as [$status, $attempts]) {
             $db = new SubsanationDatabase();
             $db->prepare('UPDATE fiscal_queue SET STATUS=?,ATTEMPTS=?')->execute([$status, $attempts]);
             Assert::throws(SifException::class, fn () => $this->workflow($db)->handle($this->actor(), $this->preview($db)), 409);
             Assert::same(0, $db->countRows('sif_audit_event'));
+        }
+    }
+
+    public function testPendingZeroNeverCreatesAProposalApprovalOrCorrection(): void
+    {
+        $db = new SubsanationDatabase('PENDING');
+        foreach (['SUBSANACION', 'RECHAZO_PREVIO', 'SIN_REGISTRO_PREVIO', 'SUBSANACION_RECHAZADA'] as $kind) {
+            Assert::throws(SifException::class,
+                fn () => $this->workflow($db)->handle($this->actor(), $this->preview($db, $kind)), 409);
+        }
+        Assert::same(1, $db->countRows('factura_registres'));
+        Assert::same(1, $db->countRows('fiscal_queue'));
+        Assert::same(0, $db->countRows('sif_audit_event'));
+        Assert::same(0, $db->countRows('aeat_submission_attempt'));
+    }
+
+    public function testRepeatedRejectionWithoutAnyRegisteredVersionKeepsFlagX(): void
+    {
+        $db = new SubsanationDatabase();
+        $first = $this->workflow($db)->handle($this->actor(), $this->confirmation($db));
+        $this->workflow($db)->handle($this->actor(), $this->execute($db, $first['decision_event_uuid']));
+        $db->setTerminal(2, 'REJECTED');
+        foreach (['SUBSANACION_RECHAZADA', 'RECHAZO_PREVIO'] as $wrong) {
+            Assert::throws(SifException::class,
+                fn () => $this->workflow($db)->handle($this->actor(), $this->preview($db, $wrong)), 409);
+        }
+        $next = $this->workflow($db)->handle($this->actor(), $this->confirmation($db, 'SIN_REGISTRO_PREVIO', '002'));
+        $this->workflow($db)->handle($this->actor(), $this->execute($db, $next['decision_event_uuid']));
+        $payload = json_decode($db->query('SELECT PAYLOAD_JSON FROM factura_registres WHERE ID=3')->fetchColumn(), true);
+        Assert::same('X', $payload['aeat']['record']['RechazoPrevio']);
+        Assert::same('ABSENT', $payload['subsanation_state']['remote_presence']);
+        Assert::same(2, $payload['subsanation_state']['latest_terminal']['record_id']);
+    }
+
+    public function testMissingContradictoryAndUncertainEvidenceCannotAuthorizeAbsence(): void
+    {
+        foreach ([
+            "DELETE FROM aeat_submission_attempt",
+            "UPDATE aeat_submission_attempt SET STATUS='UNCERTAIN'",
+            "UPDATE aeat_submission_attempt SET REQUEST_HASH='altered'",
+            "UPDATE aeat_submission_attempt SET EVIDENCE_RESPONSE_SHA256='altered'",
+            "UPDATE aeat_submission_attempt SET EVIDENCE_HTTP_STATUS=500",
+            "UPDATE aeat_submission_attempt SET FINISHED_AT=NULL",
+            "UPDATE aeat_submission_attempt SET ATTEMPT_NO=2",
+            "UPDATE aeat_submission_attempt SET ENVIRONMENT='production',RELEASE_ID=NULL",
+            "UPDATE factura_registres SET AEAT_RESPONSE_JSON='{}'",
+            "UPDATE factura_registres SET XML_PAYLOAD='altered'",
+            "UPDATE fiscal_queue SET STATUS='REVIEW'",
+            "UPDATE fiscal_queue SET STATUS='PROCESSING'",
+            "UPDATE factura_registres SET ESTAT_AEAT='ERROR'",
+        ] as $sql) {
+            $db = new SubsanationDatabase();
+            $db->exec($sql);
+            Assert::throws(SifException::class, fn () => $this->workflow($db)->handle($this->actor(), $this->preview($db)), 409);
+            Assert::same(1, $db->countRows('factura_registres'));
+            Assert::same(0, $db->countRows('sif_audit_event'));
+        }
+        $db = new SubsanationDatabase();
+        $db->setTerminal(1, 'REJECTED', ['duplicate' => true]);
+        Assert::throws(SifException::class, fn () => $this->workflow($db)->handle($this->actor(), $this->preview($db)), 409);
+    }
+
+    public function testChangedLatestAttemptInvalidatesApprovalEvenWhenQueueStateStaysTerminal(): void
+    {
+        $db = new SubsanationDatabase();
+        $approved = $this->workflow($db)->handle($this->actor(), $this->confirmation($db));
+        $db->setTerminal(1, 'REJECTED');
+        Assert::throws(SifException::class,
+            fn () => $this->workflow($db)->handle($this->actor(), $this->execute($db, $approved['decision_event_uuid'])), 409);
+        Assert::same(1, $db->countRows('factura_registres'));
+    }
+
+    public function testOldUnexecutedApprovalNeedsNewProposalWhileExecutedReplayStaysImmutable(): void
+    {
+        foreach ([false, true] as $executed) {
+            $db = new SubsanationDatabase('ACCEPTED');
+            $approved = $this->workflow($db)->handle($this->actor(), $this->confirmation($db, 'SUBSANACION'));
+            $request = $this->execute($db, $approved['decision_event_uuid']);
+            if ($executed) $this->workflow($db)->handle($this->actor(), $request);
+            // Simulate a genuinely older, internally consistent approval command.
+            $event = $db->query('SELECT * FROM sif_audit_event WHERE ID=1')->fetch(\PDO::FETCH_ASSOC);
+            $data = json_decode($event['CHANGESET_JSON'], true);
+            $data['approved_record_input']['subsanation_state'] = array_intersect_key(
+                $data['approved_record_input']['subsanation_state'],
+                array_flip(['source_fingerprint', 'queue_status', 'queue_attempts']));
+            $data['request_fingerprint'] = (new \Prisma\Sif\Service\FiscalRecordUc074Fingerprint())
+                ->calculate('SUBSANACIO', $data['approved_record_input']);
+            if (!$executed) {
+                $db->prepare('UPDATE sif_audit_event SET CHANGESET_JSON=? WHERE ID=1')->execute([json_encode($data)]);
+                Assert::throws(SifException::class, fn () => $this->workflow($db)->handle($this->actor(), $request), 409);
+                Assert::same(1, $db->countRows('factura_registres'));
+            } else {
+                // The immutable, already executed command is intentionally kept;
+                // no current source proof is needed for an exact retry after ACK loss.
+                $db->exec('DELETE FROM aeat_submission_attempt');
+                Assert::same(true, $this->workflow($db)->handle($this->actor(), $request)['idempotency_reused']);
+                Assert::same(2, $db->countRows('factura_registres'));
+            }
+        }
+    }
+
+    public function testTerminalProofReadOnlyModeAcquiresNoWriteLocks(): void
+    {
+        $db = new SubsanationDatabase();
+        $record = $db->query('SELECT * FROM factura_registres')->fetch(\PDO::FETCH_ASSOC);
+        $queue = $db->query('SELECT * FROM fiscal_queue')->fetch(\PDO::FETCH_ASSOC);
+        $db->executedSql = [];
+        $proof = (new FiscalSubsanationAeatState())->terminalProof($db, $record, $queue);
+        Assert::same('REJECTED', $proof['status']);
+        Assert::same(false, $db->inTransaction());
+        foreach ($db->executedSql as $sql) {
+            Assert::same(false, str_contains(strtoupper($sql), 'FOR UPDATE'));
+            Assert::same(true, str_starts_with(ltrim(strtoupper($sql)), 'SELECT'));
+        }
+    }
+
+    public function testTerminalProofRejectsAnAmbiguousLatestAttemptAndCrossRecordBinding(): void
+    {
+        foreach (['ambiguous', 'cross-record'] as $case) {
+            $db = new SubsanationDatabase();
+            $record = $db->query('SELECT * FROM factura_registres')->fetch(\PDO::FETCH_ASSOC);
+            $queue = $db->query('SELECT * FROM fiscal_queue')->fetch(\PDO::FETCH_ASSOC);
+            $db->prepare('INSERT INTO factura_registres (UUID_FACTURA,FISCAL_ORDER,TIPUS_REGISTRE,HASH_FACT,PAYLOAD_JSON,ESTAT_AEAT)
+                VALUES (?,2,?,?,?,?)')->execute([$db->uuid, 'SUBSANACIO', str_repeat('a', 64), '{}', 'REJECTED']);
+            if ($case === 'ambiguous') {
+                // The real uniqueness key is (record, attempt_no), not (queue, attempt_no).
+                $db->exec("INSERT INTO aeat_submission_attempt (UUID_ATTEMPT,FACTURA_REGISTRE_ID,FISCAL_QUEUE_ID,ATTEMPT_NO)
+                    VALUES ('31000000-0000-4000-8000-000000999999',2,1,1)");
+            } else {
+                $db->exec('UPDATE aeat_submission_attempt SET FACTURA_REGISTRE_ID=2');
+            }
+            $error = Assert::throws(SifException::class,
+                fn () => (new FiscalSubsanationAeatState())->terminalProof($db, $record, $queue), 409);
+            Assert::stringContainsString($case === 'ambiguous' ? 'ambiguous' : 'not bound', $error->getMessage());
+        }
+    }
+
+    public function testRegisteredHistoryDoesNotPermitMixedEnvironmentsOrDuplicateRejections(): void
+    {
+        foreach (['environment', 'duplicate'] as $case) {
+            $db = new SubsanationDatabase('ACCEPTED');
+            $approved = $this->workflow($db)->handle($this->actor(), $this->confirmation($db, 'SUBSANACION'));
+            $this->workflow($db)->handle($this->actor(), $this->execute($db, $approved['decision_event_uuid']));
+            $db->setTerminal(2, 'REJECTED', $case === 'duplicate' ? ['duplicate' => true] : []);
+            if ($case === 'environment') {
+                $db->exec("UPDATE aeat_submission_attempt SET ENVIRONMENT='production',RELEASE_ID='test-release-20261028'
+                    WHERE FACTURA_REGISTRE_ID=2");
+            }
+            $error = Assert::throws(SifException::class,
+                fn () => $this->workflow($db)->handle($this->actor(), $this->preview($db, 'SUBSANACION_RECHAZADA')), 409);
+            Assert::stringContainsString($case === 'environment' ? 'environments' : 'Duplicate', $error->getMessage());
+            Assert::same(2, $db->countRows('factura_registres'));
         }
     }
 }

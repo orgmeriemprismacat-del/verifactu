@@ -1,5 +1,8 @@
 # UC-076 — Tancament de la implementació i integració autoritzada
 
+> **Addenda de reauditoria, 28/10/2026 — SUPERADA PARCIALMENT la conclusió general de «cap pendent de codi»:** l'[auditoria nova UC-031](../UC-031/README.md), sobre main ebc252d5fbe687741405b14262c1feddb821b272, conserva la integració i els PASS històrics documentats a continuació, però reprodueix el bloqueig REJECTED/DEAD_LETTER abans de preview i una discrepància de marques d'alta inicial rebutjada. La continuació de cua també requereix el front UC-077/054. Vegeu [proves, fitxers i dependències F-01/F-02/F-03](../UC-031/02-auditoria-proves-i-dependencies-2026-10-28.md). El recorregut complet de rebuig/recuperació no queda certificat per aquest tancament anterior. Cap canvi de política, flags o desplegament s'autoritza amb aquesta addenda.
+
+
 
 **IMPLEMENTACIÓ TANCADA I INTEGRADA A MAIN.** PR [#1332](https://github.com/orgmeriemprismacat-del/verifactu/pull/1332) fusionada el26/10/2026,22:06:28UTC; commit `c9c055b642502ceab7777dc7256348061e807a30`. Arbre integrat `13b0b58ffa69faf0ecac1d08bfea6a02fc518a3e`, idèntic al publicat i verificat a main. [Rebut de verificació](../../05-proves-i-evidencies/UC-076/2026-10-26-main-closure/main-integration-verified.json). Cap pendent de codi per al recorregut auditat; configuració efectiva, entorn, validació fiscal i desplegament continuen pendents. Les fotografies anteriors es conserven com a històric.
 

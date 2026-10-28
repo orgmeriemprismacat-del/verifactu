@@ -30,11 +30,14 @@ Es preserven la procedència i els ports selectius dels fronts propietaris #945 
 | Main reconsultat després d'UC128 | `673c94ab332e6495ce823fa0c101b76b0896b46b`; sis commits/28 paths aliens al runtime UC007 |
 | Main reconsultat després d'UC031 | `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`; cinc commits/105 paths des del tall anterior; intersecció del lliurament: només registre de decisions |
 | Main reconsultat després del tancament documental UC031 | `e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b`; dos commits/14 paths exclusivament documentals; cap canvi runtime UC007; nota de tancament del registre també preservada |
+| Main reconsultat després d'UC053 | `3fc0d618dd8d553dda7252dadea29c2206c19373`; quatre commits/123 paths; cap intersecció amb les 119 entrades UC007, només registre compartit entre els 69 paths del lliurament |
 | Candidata funcional revisada #1395 | `3e6faa2ccf82a7c4f35837086bf82478921c42e2`; 19/19 blobs de compleció i 119/119 entrades del manifest contrastats estàticament |
 | Propietari #945 | `75444187aecc57b5bd457f2aad7965d3fb16ddb2`; ports selectius amb composició actual de main preservada |
 | Propietari #1363 | `fc04443264992d7aaaec2e2e81d02dee2edc1d90`; controller i proves compartits |
 
 Aquest registre s'afegeix abans de fusionar. El seu commit només reconcilia documentació; els SHA efectius de fusió i la certificació posterior s'han de comprovar en el tancament, sense predir-los. El registre canònic incorpora les decisions noves d'UC031 i conserva UC128; no es copien els seus canvis de codi al diff UC007.
+
+La integració concurrent UC053 ha avançat main després de publicar l'autorització i ha produït un nou conflicte al registre. Es reconcilia el main actual dins la candidata amb un commit de dos pares: el HEAD UC007 publicat `5a366239f3bfa06236e3963d2078b38835dec529` i el main `3fc0d618dd8d553dda7252dadea29c2206c19373`. L'arbre parteix d'aquest main i hi aplica exclusivament els 69 paths UC007 revisats, amb registre additiu i aquesta nota documental. Es comprova que el diff respecte de main continua acotat a aquests paths; els altres fitxers UC128/UC031/UC053 es conserven. Aquesta reconciliació d'ascendència no fusiona cap branca propietària antiga ni altera els blobs de runtime UC007.
 
 ## Proves, operació i alternatives
 

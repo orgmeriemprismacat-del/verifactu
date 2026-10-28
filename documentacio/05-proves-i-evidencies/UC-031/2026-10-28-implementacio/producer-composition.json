@@ -1,0 +1,97 @@
+{
+    "diagnostic": "UC031 terminal and queue composition",
+    "php": "8.3.6",
+    "storage": "SQLite in memory",
+    "remote_services_called": false,
+    "mysql_concurrency": "NO EXECUTAT",
+    "summary": {
+        "PASS": 6,
+        "FAIL": 0,
+        "OBSERVATION": 0
+    },
+    "results": [
+        {
+            "id": "known_initial_rejection_creates_immutable_correction_x",
+            "status": "PASS",
+            "queue_origin": "DEAD_LETTER",
+            "aeat_origin": "REJECTED",
+            "result": "QUEUED",
+            "invoice_unchanged": true,
+            "original_record_unchanged": true,
+            "observed_flags": {
+                "Subsanacion": "S",
+                "RechazoPrevio": "X"
+            },
+            "remote_presence": "ABSENT",
+            "records": 2,
+            "audit_events": 3,
+            "local_xml_xsd": "PASS",
+            "source": "https://sede.agenciatributaria.gob.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Veri-Factu_Descripcion_SWeb.pdf",
+            "source_version": "1.0.3 (2025-07-28), section 9.1.3, page 60/101"
+        },
+        {
+            "id": "pending_zero_cannot_create_a_subsanation",
+            "status": "PASS",
+            "aeat_origin": "PENDING",
+            "queue_origin": "PENDING",
+            "attempts": 0,
+            "observed_http_status": 409,
+            "all_four_modes_denied": true,
+            "records": 1,
+            "audit_events": 0,
+            "original_delivery_preserved": true
+        },
+        {
+            "id": "certified_terminal_preserves_fifo_of_real_pending_records",
+            "status": "PASS",
+            "uncertified_terminal_blocks": true,
+            "original_queue_status": "DEAD_LETTER",
+            "original_aeat_status": "REJECTED",
+            "first_claimed_queue_id": 2,
+            "first_claimed_key": "AEAT|UC031-OTHER-PENDING",
+            "correction_queue_id": 3,
+            "later_correction_pending": true,
+            "terminal_certificates": 1,
+            "composition_limit": "Local repository claim only; no worker transport or MySQL concurrency executed"
+        },
+        {
+            "id": "rejected_subsanation_of_registered_invoice_creates_s_s",
+            "status": "PASS",
+            "prior_record_type": "SUBSANACIO",
+            "prior_aeat_status": "REJECTED",
+            "remote_presence": "EXISTS",
+            "registered_history_record_id": 1,
+            "observed_flags": {
+                "Subsanacion": "S",
+                "RechazoPrevio": "S"
+            },
+            "invoice_identity_preserved": true,
+            "local_xml_xsd": "PASS",
+            "source": "https://www.agenciatributaria.es/static_files/AEAT_Desarrolladores/EEDD/IVA/VERI-FACTU/Validaciones_Errores_Veri-Factu.pdf",
+            "source_version": "1.2.2 (2026-04-08), section 6.1, page 27/28"
+        },
+        {
+            "id": "ordinary_registered_correction_preserves_s_n",
+            "status": "PASS",
+            "aeat_origin": "ACCEPTED_WITH_ERRORS",
+            "remote_presence": "EXISTS",
+            "observed_flags": {
+                "Subsanacion": "S",
+                "RechazoPrevio": "N"
+            },
+            "invoice_unchanged": true,
+            "terminal_certificates": 0,
+            "local_xml_xsd": "PASS"
+        },
+        {
+            "id": "legacy_modes_and_sent_rejection_cannot_bypass_proof",
+            "status": "PASS",
+            "wrong_mode_http_status": 409,
+            "unversioned_proof_http_status": 409,
+            "inconsistent_sent_rejection_http_status": 409,
+            "records": 1,
+            "audit_events": 0,
+            "historical_replay": "Covered separately by the producer workflow suite; no historical payload is rewritten"
+        }
+    ]
+}

@@ -1,0 +1,24 @@
+PASS valid frozen item reconstructs original relation
+PASS scope uses frozen enrollment and invoice
+PASS immutable SHA256 from producer survives
+PASS JSON key reordering is not false corruption
+PASS mismatched frozen SOURCE_REFERENCE
+PASS mismatched frozen DIFFERENCE_CODE
+PASS internally rehashed code cannot override diagnostic
+PASS foreign environment denied
+PASS corrupt original hash rejected
+PASS resolved item without any terminal event rejected
+PASS terminal event without matching persisted state is rejected
+PASS matching persisted status loads terminal snapshot
+PASS rehashed terminal target differing from frozen item rejected
+PASS original terminal remains recoverable after rejected forged event
+PASS terminal envelope rejects result
+PASS terminal envelope rejects item_id
+PASS terminal envelope rejects response_status
+PASS valid immutable terminal preserved after all negative cases
+PASS physical audit UUID_EVENT cannot disagree with frozen terminal
+PASS physical audit RESOURCE_ID cannot disagree with frozen terminal
+PASS physical audit RESULT cannot disagree with frozen terminal
+PASS physical audit AFTER_HASH cannot disagree with frozen terminal
+PASS correct physical audit envelope remains readable
+UC053_PDO_STORE_FROZEN: 23 PASS / 0 FAIL (PDO doubles, no MySQL)

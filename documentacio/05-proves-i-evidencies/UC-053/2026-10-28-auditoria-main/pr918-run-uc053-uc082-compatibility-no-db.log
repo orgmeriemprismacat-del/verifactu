@@ -1,0 +1,3 @@
+PASS #992 validator accepts immutable evidence after UC-053 resolution
+PASS #992 validator detects forbidden changes to frozen evidence
+UC-053/UC-082 compatibility: 3 PASS / 0 FAIL (owner validator only, no MySQL).

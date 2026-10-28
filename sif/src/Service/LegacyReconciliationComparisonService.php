@@ -16,7 +16,7 @@ use Prisma\Sif\Repository\TpvReconciliationRepository;
 /** UC-082: bounded diagnostics only. Never repairs fiscal, financial or WEB data. */
 final class LegacyReconciliationComparisonService
 {
-    private const RULE = 'UC082-ENROLLMENT-2';
+    private const RULE = 'UC082-ENROLLMENT-3';
 
     public function __construct(private \PDO $sif, private \PDO $legacy)
     {
@@ -80,7 +80,7 @@ final class LegacyReconciliationComparisonService
             // Read actual rows on each server. No cross-schema JOIN or distributed commit.
             $captureStartedAt = gmdate('Y-m-d H:i:s');
             $snapshot = $this->capture($enrollmentIds);
-            $hash = hash('sha256', json_encode($snapshot, JSON_THROW_ON_ERROR));
+            $hash = LegacyReconciliationEvidence::hash($snapshot);
             if ($expectedHash !== null && !hash_equals($hash, $expectedHash)) throw SifException::conflict('Preview is stale; compare the current sources again');
             $capturedAt = gmdate('Y-m-d H:i:s');
             return $gateway->runStarted($attempt, function (\PDO $db) use ($storedKey, $context, $snapshot, $hash, $capturedAt, $captureStartedAt, $preview): array {
@@ -110,7 +110,7 @@ final class LegacyReconciliationComparisonService
                                 'resolution_action' => 'REVIEW_SOURCE', 'resolution_status' => 'PENDING',
                                 // No notes, names, documents, signed callbacks or tokens are stored.
                                 'difference' => ['source_id' => $entry['id'], 'rule_version' => self::RULE,
-                                    'snapshot_hash' => hash('sha256', json_encode($entry, JSON_THROW_ON_ERROR)),
+                                    'snapshot_hash' => LegacyReconciliationEvidence::hash($entry),
                                     'invoice_uuids' => array_column($entry['invoices'], 'UUID_FACTURA')],
                             ]);
                             $summary['differences']++;
@@ -166,16 +166,26 @@ final class LegacyReconciliationComparisonService
                 }
             }
         }
+        $summaryReader = new LegacyReconciliationSummaryReader($this->sif, $this->legacy);
+        $summarySchema = $summaryReader->schema();
+        LegacyReconciliationSummaryReader::schemaStatus($summarySchema);
+        $detailReader = new LegacyReconciliationDetailReader($this->sif, $this->legacy);
         $snapshot = ['rule_version' => self::RULE, 'scope' => $ids, 'enrollments' => []];
+        // During final verification SIF belongs to the gateway and remains locked.
+        // WEB still needs one consistent read snapshot across all proof collections.
+        $owned = $ownTransactions ? [$this->sif, $this->legacy] : [$this->legacy];
         try {
-            foreach ($ownTransactions ? [$this->sif, $this->legacy] : [] as $db) {
-                $db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-                $db->exec('SET TRANSACTION READ ONLY');
+            foreach ($owned as $db) {
+                if ($db->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ') === false
+                    || $db->exec('SET TRANSACTION READ ONLY') === false) {
+                    throw SifException::unavailable('Cannot select reconciliation read isolation');
+                }
                 if (!$db->beginTransaction()) throw SifException::unavailable('Cannot capture reconciliation source');
             }
             foreach ($ids as $id) {
                 $legacy = $this->rows($this->legacy,
-                    'SELECT ID, IDPAG, FACTURA_RELACIONADA, A_PAGAR, PAGAMENT, OBSERVACIONS FROM inscripcions WHERE ID = ?', [$id]);
+                    'SELECT ID, IDPAG, FACTURA_RELACIONADA, A_PAGAR, PAGAMENT, NULL AS OBSERVACIONS
+                     FROM inscripcions WHERE ID = ?', [$id]);
                 $invoices = $this->rows($this->sif,
                     "SELECT DISTINCT f.UUID_FACTURA, f.NUM_VISIBLE, f.ESTAT_COBRAMENT, r.IDPAG, r.FACTURA_RELACIONADA
                      FROM fact_rels r JOIN factura f ON f.UUID_FACTURA = r.UUID_FACTURA
@@ -204,6 +214,7 @@ final class LegacyReconciliationComparisonService
                 }
                 if ($legacy === []) $codes[] = 'LEGACY_SOURCE_MISSING';
                 if ($invoices === []) $codes[] = 'SIF_SOURCE_MISSING';
+                $markerCounts = [];
                 if ($legacy !== []) {
                     $row = $legacy[0];
                     $this->sameReference($row['IDPAG'], $row['IDPAG']);
@@ -213,9 +224,6 @@ final class LegacyReconciliationComparisonService
                             || !$this->sameReference($row['FACTURA_RELACIONADA'], $invoice['FACTURA_RELACIONADA'])) {
                             $codes[] = 'SOURCE_CONFLICT';
                         }
-                        $marker = "\nSIF {$invoice['NUM_VISIBLE']} {$invoice['ESTAT_COBRAMENT']} {$invoice['UUID_FACTURA']}";
-                        if (!str_contains((string) $row['OBSERVACIONS'], $marker)) $codes[] = 'SYNC_PENDING';
-                        if (substr_count((string) $row['OBSERVACIONS'], $marker) > 1) $codes[] = 'DUPLICATE_SUMMARY_MARKER';
                     }
                     // Legacy summary is not bank evidence, nor an individual allocation ledger.
                     if ($funds !== [] && $this->cents($row['PAGAMENT']) !== $this->cents($available)) {
@@ -225,19 +233,23 @@ final class LegacyReconciliationComparisonService
                         $codes[] = $payments === [] ? 'PAYMENT_UNVERIFIED' : 'INDIVIDUAL_ALLOCATION_UNVERIFIED';
                     }
                     $this->cents($row['A_PAGAR']);
-                    // Hash only the relevant projection, never unrelated personal notes.
-                    $row['OBSERVACIONS'] = array_values(array_map(static fn(array $i): int =>
-                        substr_count((string) $row['OBSERVACIONS'], "\nSIF {$i['NUM_VISIBLE']} {$i['ESTAT_COBRAMENT']} {$i['UUID_FACTURA']}"), $invoices));
+                    // DEC-UC047-STATE: notes are history even before the required
+                    // structured schema is installed. Missing schema stays pending.
+                    $row['OBSERVACIONS'] = $markerCounts;
                     $legacy = [$row];
                 }
+                $summary = $summaryReader->capture($id, $invoices, $summarySchema, $markerCounts);
+                $detail = $detailReader->capture($id);
+                $codes = [...$codes, ...$summary['diagnostic_codes'], ...$detail['diagnostic_codes']];
                 $snapshot['enrollments'][] = ['id' => $id, 'legacy' => $legacy, 'invoices' => $invoices,
-                    'payments' => $payments, 'funds' => $funds, 'available_amount' => $available, 'differences' => array_values(array_unique($codes))];
+                    'payments' => $payments, 'funds' => $funds, 'available_amount' => $available,
+                    'differences' => array_values(array_unique($codes)), 'summary' => $summary, 'detail' => $detail];
             }
-            foreach ($ownTransactions ? [$this->legacy, $this->sif] : [] as $db) {
+            foreach (array_reverse($owned) as $db) {
                 if (!$db->commit()) throw SifException::unavailable('Source capture was not confirmed');
             }
         } catch (\Throwable $error) {
-            foreach ($ownTransactions ? [$this->legacy, $this->sif] : [] as $db) if ($db->inTransaction()) $db->rollBack();
+            foreach (array_reverse($owned) as $db) if ($db->inTransaction()) $db->rollBack();
             throw $error;
         }
         return $snapshot;

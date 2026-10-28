@@ -137,6 +137,12 @@ http_response_code(404);
             post=urllib.parse.urlencode({'selection_id':selected['selection_id'],'entry_csrf':entry_token}).encode()
             status, _, page=request('/uc076-registre-subsanacio.php','POST',post,{'Content-Type':'application/x-www-form-urlencoded'})
             check(status==200 and f'data-selected-uuid="{UUID}"' in page and 'TEST/76 &lt;script&gt;' in page and ' readonly' in page, 'actual navigation POST prefills verified invoice with escaped display text')
+            modes = re.search(r'<select name="subsanation_kind" required>(.*?)</select>', page, re.S)
+            check(modes is not None and re.findall(r'<option value="([A-Z_]+)"', modes.group(1)) ==
+                  ['SUBSANACION', 'SIN_REGISTRO_PREVIO', 'SUBSANACION_RECHAZADA'] and
+                  'Rebuig confirmat sense registre admès a l’AEAT' in modes.group(1) and
+                  'Correcció abans de cap intent' not in page,
+                  'new proposals offer evidence-backed modes without pre-delivery correction or the historical rejection alias')
             mutation_token=token(page,'data-csrf')
             check(request('/uc076-registre-subsanacio.php?uuid_factura='+UUID)[0]==422, 'invoice identity remains forbidden in navigation query')
             badpost=urllib.parse.urlencode({'selection_id':selected['selection_id'],'entry_csrf':'0'*64}).encode()
@@ -146,7 +152,7 @@ http_response_code(404);
             other=browser();_,_,otherpage=request('/factura-tractament.php',opener=other);other_token=token(otherpage,'data-uc076-entry-csrf')
             cross=urllib.parse.urlencode({'selection_id':selected['selection_id'],'entry_csrf':other_token}).encode()
             check(request('/uc076-registre-subsanacio.php','POST',cross,{'Content-Type':'application/x-www-form-urlencoded'},opener=other)[0]==403, 'opaque context cannot cross PHP sessions')
-            payload={'action':'prepare','uuid_factura':OTHER,'selection_id':selected['selection_id'],'reason':'SYNTHETIC_TEST','subsanation_kind':'RECHAZO_PREVIO','legal_basis':'Synthetic legal basis','business_facts':'Synthetic business facts'}
+            payload={'action':'prepare','uuid_factura':OTHER,'selection_id':selected['selection_id'],'reason':'SYNTHETIC_TEST','subsanation_kind':'SIN_REGISTRO_PREVIO','legal_basis':'Synthetic legal basis','business_facts':'Synthetic business facts'}
             h=dict(base_headers);h['X-CSRF-Token']=mutation_token
             check(request('/ajax/alumnes/uc076-registre-subsanacio.php','POST',json.dumps(payload).encode(),h)[0]==409, 'actual prepare adapter rejects switching selected invoice')
             request('/fixture/common-pending')

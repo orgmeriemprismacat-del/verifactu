@@ -4,7 +4,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Exception\SifException;
-use Prisma\Sif\Repository\SifAuditEventRepository;
+use Prisma\Sif\Repository\{SifAuditEventRepository, FiscalQueueTerminalResolutionRepository};
 
 final class FiscalSubsanationExecutionAudit implements FiscalRecordExecutionObserver
 {
@@ -15,7 +15,7 @@ final class FiscalSubsanationExecutionAudit implements FiscalRecordExecutionObse
         if (!$db->inTransaction() || ($this->actor['fiscal_record_execution_scope'] ?? false) !== true) {
             throw SifException::forbidden('Subsanation execution audit requires an authorized transaction');
         }
-        (new SifAuditEventRepository())->append($db, [
+        $executionUuid = (new SifAuditEventRepository())->append($db, [
             'request_id' => $this->actor['request_id'],
             'correlation_id' => $this->actor['request_id'],
             'causation_id' => $approvalUuid,
@@ -26,5 +26,8 @@ final class FiscalSubsanationExecutionAudit implements FiscalRecordExecutionObse
             'actor_role' => $this->actor['fiscal_record_execution_role'],
             'changeset' => ['classification_event_uuid' => $approvalUuid, 'fiscal_record' => $result],
         ]);
+        (new FiscalQueueTerminalResolutionRepository())->record(
+            $db, $result, $approvalUuid, $executionUuid, $this->actor, $this->environment
+        );
     }
 }

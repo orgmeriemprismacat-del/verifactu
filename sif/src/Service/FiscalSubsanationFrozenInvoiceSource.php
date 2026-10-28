@@ -13,12 +13,7 @@ final class FiscalSubsanationFrozenInvoiceSource implements FiscalRecordUc074Sub
 {
     public function resolve(\PDO $db, array $invoice, array $previous): array
     {
-        $terminal = in_array($previous['ESTAT_AEAT'] ?? '', ['ACCEPTED', 'ACCEPTED_WITH_ERRORS', 'REJECTED'], true);
-        $attempts = $previous['QUEUE_ATTEMPTS'] ?? null;
-        if (!is_int($attempts) || $attempts < 0
-            || ($terminal && (($previous['QUEUE_STATUS'] ?? null) !== 'SENT' || $attempts < 1))) {
-            throw SifException::conflict('Subsanation requires a reconciled prior AEAT delivery state');
-        }
+        $aeatState = (new FiscalSubsanationAeatState())->resolve($db, $invoice, $previous);
         $origin = (new FiscalSubsanationSourceRepository())->original($db, $invoice['UUID_FACTURA']);
         try {
             $payload = json_decode((string) $origin['PAYLOAD_JSON'], true, 64, JSON_THROW_ON_ERROR);
@@ -79,7 +74,7 @@ final class FiscalSubsanationFrozenInvoiceSource implements FiscalRecordUc074Sub
                 'source_fingerprint' => (new FiscalCorrectionSourceFingerprint())->calculate($invoice, $previous),
                 'queue_status' => $previous['QUEUE_STATUS'] ?? null,
                 'queue_attempts' => $previous['QUEUE_ATTEMPTS'] ?? null,
-            ],
+            ] + $aeatState,
         ];
     }
 

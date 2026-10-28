@@ -1,0 +1,18 @@
+PASS real UC047 projection starts after durable UC053 reservation and resolves after source reread
+PASS real journal proves header and enrollment checkpoint
+PASS real journal appends attempt and verified events
+PASS real WEB repositories persist coherent current state and immutable history
+PASS summary composition preserves fiscal sources and WEB money
+PASS completed receipt replay repeats no real UC047 write
+PASS DV05: real UC047 projects only new group participant B
+PASS A journal, checkpoint and WEB evidence remain unchanged
+PASS new immutable journal contains B alone and both participants retain evidence
+PASS terminal failure surfaces after real projection
+PASS UC053 rollback preserves committed UC047 proof and durable pending command
+PASS retry verifies committed UC047 proof without repeating WEB projection
+PASS WEB write failure surfaces
+PASS real WEB rollback and journal retain retry evidence without false synchronization
+PASS UC053 cannot restart RETRY journal
+PASS existing UC047 recovery resumes its own immutable journal
+PASS UC053 completes original command after UC047 recovery without another projection
+{"pass":17,"fail":0,"php":"8.3.6","scope":"real UC053 and UC047 services\/repositories\/gateway; PDO protocol doubles only; no MySQL\/environment"}

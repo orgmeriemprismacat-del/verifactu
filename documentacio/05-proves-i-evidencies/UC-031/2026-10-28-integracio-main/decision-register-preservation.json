@@ -1,0 +1,22 @@
+{
+  "status": "PASS",
+  "command": [
+    "python3",
+    "/tmp/uc031-integration/check-uc128-decision-register.py",
+    "--main",
+    "/tmp/uc031-integration/registre-decisions-main.md",
+    "--candidate",
+    "/tmp/uc031-integration/registre-decisions.md"
+  ],
+  "exit_code": 0,
+  "stdout": "UC128 decision registry: PASS (canonical main preserved; one UC128 entry)\n",
+  "stderr": "",
+  "main_commit": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "candidate_parent_commit": "05c50ec68fee491115a9f4f10b29af5a2d5b533f",
+  "main_blob_sha": "f87494b52768ef306c43a3897c78a025502de312",
+  "checker_blob_sha": "c9713c782ab6d25dce71926ea62e01f83976ff74",
+  "candidate_blob_sha": "cc825bb25e5df33327600b3700a44369ecded368",
+  "candidate_sha256": "8ec5a5210883fd4e5ebe82d47053a62308e8017c7331be3732bcead1890857a3",
+  "log": "/tmp/uc031-integration/decision-register-preservation.log",
+  "scope": "Canonical offline decision-register preservation gate only; no runtime tests, DB or external services."
+}

@@ -1,5 +1,11 @@
 # UC054 · Regla vigent de cua i correcció del dictamen anterior
 
+**Integració de l'addenda UC031 comprovada:** #1392, merge `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`. [Arbre, fonts i límits verificats](../UC-031/06-integracio-main-2026-10-28.md). **SUPERADA PER aquesta comprovació** la qualificació de candidata de l'addenda següent. La política de reintents, HOLD i les verificacions d'entorn es conserven.
+
+## Addenda UC031 — 28/10/2026
+
+La continuació del front #924 comparteix FiscalQueueSchedulingHead amb worker/claim i conserva `counts.DEAD_LETTER` com a recompte històric. Afegeix `resolved_terminal` i `unresolved_dead_letter`, verificats contra certificats atòmics de correcció; les alertes fan servir els no resolts i el capçal real. Un canvi concurrent incoherent falla tancat; els callers antics sense projecció compten tots els terminals com a bloquejats. HOLD, REVIEW, pressupost d'intents, llindars i rellotge SQL es conserven. [Regla i proves de la candidata UC031](../UC-031/04-desenvolupament-complet-2026-10-28.md). Aquesta addenda no modifica la política de reintents ni acredita main o entorn.
+
 **ID:** DEC-UC054-RETRY-CONFIRMACIO-2026-10-26-01. **Estat:** CONFIRMACIÓ EXPRESSA d'una regla preexistent; no nova política fiscal ni d'activació.
 
 La responsable recorda expressament: «quan detectàvem un problema, es reintentava a partir de la cua 3 vegades i si segueix fallant es marca a revisar com a incidència» i autoritza continuar després de comprovar-ne la documentació. El dossier UC077 §2.6 ja documentava maxAttempts=3 per defecte, comptat com tres reclamacions/intents totals, no tres HTTP demostrats ni un primer intent més tres. Aquesta continuació conserva exactament aquest contracte; no varia el parser configurable ni interpreta una proposta de diagnòstic com una nova regla de remissió.
