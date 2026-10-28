@@ -16,7 +16,8 @@
  * SHA verification or FK/index/trigger conformance.
  */
 const fs = require('node:fs');
-function parseCSV(text) {
+function parseCSVWithHeader(text) {
+  text=String(text).replace(/^\uFEFF/,''); // phpMyAdmin/Excel UTF-8 BOM
   const out=[],row=[];let value='',quoted=false;
   for (let i=0;i<text.length;i++) {
     const c=text[i],n=text[i+1];
@@ -34,11 +35,13 @@ function parseCSV(text) {
   if (!out.length) throw new Error('EMPTY_CSV');
   const header=out.shift(),seen=new Set();
   for (const key of header) {if(seen.has(key))throw new Error('DUPLICATE_CSV_COLUMN:'+key);seen.add(key);}
-  return out.filter(r=>r.length&&r.some(x=>x!=='')).map((cells,i)=>{
+  const rows=out.filter(r=>r.length&&r.some(x=>x!=='')).map((cells,i)=>{
     if (cells.length!==header.length)throw new Error('CSV_COLUMN_COUNT_ROW:'+(i+2));
     return Object.fromEntries(header.map((key,j)=>[key,cells[j]]));
   });
+  return {header,rows};
 }
+function parseCSV(text) { return parseCSVWithHeader(text).rows; }
 const normType=s=>String(s||'').trim().toLowerCase()
   .replace(/\b(integer)\b/g,'int').replace(/\bint\(\d+\)(?!\s*unsigned)/g,'int')
   .replace(/\bbigint\(\d+\)(?!\s*unsigned)/g,'bigint')
@@ -109,14 +112,17 @@ function main(args) {
   }));
   if (args.length!==3 || !config.schema||!config.model||!config.physical)
     throw new Error('Usage: --schema=sif_dev --model=/private/sif_model_fields.csv --physical=/private/sif_columns.csv');
-  const modelRows=parseCSV(fs.readFileSync(config.model,'utf8'));
-  const physicalRows=parseCSV(fs.readFileSync(config.physical,'utf8'));
+  const modelExport=parseCSVWithHeader(fs.readFileSync(config.model,'utf8'));
+  const physicalExport=parseCSVWithHeader(fs.readFileSync(config.physical,'utf8'));
   for (const name of ['dest_db','table_name','column_name','model_type'])
-    if (!(name in (modelRows[0]||{})))throw new Error('INVALID_MODEL_HEADER:'+name);
+    if (!modelExport.header.includes(name))throw new Error('INVALID_MODEL_HEADER:'+name);
   for (const name of ['TABLE_NAME','COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE',
     'COLUMN_DEFAULT','CHARACTER_SET_NAME','COLLATION_NAME'])
-    if (!(name in (physicalRows[0]||{})))throw new Error('INVALID_PHYSICAL_HEADER:'+name);
-  console.log(JSON.stringify(compare(modelRows,physicalRows,config.schema),null,2));
+    if (!physicalExport.header.includes(name))throw new Error('INVALID_PHYSICAL_HEADER:'+name);
+  if(modelExport.rows.length===0)throw new Error('EMPTY_MODEL_NOT_A_VALID_AUDIT');
+  // Header-only exports are valid for an empty, isolated test schema: the
+  // comparator must classify missing tables rather than silently reporting PASS.
+  console.log(JSON.stringify(compare(modelExport.rows,physicalExport.rows,config.schema),null,2));
 }
 if (require.main===module) main(process.argv.slice(2));
-module.exports={parseCSV,compare,normType,normDefault};
+module.exports={parseCSV,parseCSVWithHeader,compare,normType,normDefault};
