@@ -306,10 +306,16 @@ com a PASS.
 
 - Verificat per codi: directoris, migracions, SHA de main,
   contractes del runner, schema candidates, PR i dependencies.
-- S'ha realitzat una primera execució en V8 de funcions pures del
-  generador, amb 7 assertions PASS (sense Node FS, MySQL ni CLI); les
-  suites Node test versionades continuen pendents d'executar amb Node
-  al checkout real. No etiquetar-les PASS per existir al repositori.
+- 10/10 proves pures PASS: les dues suites versionades node:test s'han
+  executat en un entorn V8 amb mòduls Node (FS/path/assert) simulats;
+  no és una execució del runtime Node CLI ni del filesystem real.
+- 24/24 controls del verificador SQL PASS, amb els deu fitxers SQL nous
+  carregats des de GitHub en una simulació FS V8. Les set consultes
+  SELECT-only no contenen DML/DDL, el candidat WEB és additiu i els
+  backfills exigeixen esquema i variable de sessió d'autorització.
+- Evidència amb el mètode exacte:
+  documentacio/05-proves-i-evidencies/MIGRACIO/2026-10-28-model-and-sql-safety-checks.json.
+  Encara cal executar les dues suites amb Node real en una còpia local del repo.
 - Pendent: export físic, comparació CSV, hash del ledger real,
   MYSQL8 greenfield, upgrade existent, execució SQL amb phpMyAdmin,
   recuperació d'una fallada parcial, PHP, AEAT i E2E Redsys.
