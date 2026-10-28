@@ -1,5 +1,15 @@
 # UC-090 — Descompte validat després de la compra
 
+## Integració main verificada — #1295, 28/10/2026
+
+**DESENVOLUPAMENT COMPLET A MAIN (codi UC-090) — PR #1295 fusionada i validada a GitHub.** Commit de fusió `114f744b19020754465f27495a38a13b940c0ad1`, pares `ab65afea8a6fbf55f2415f5cb43deccd30980f7a` i `544ac314d3beb69a3205c792d737745afefb4d53`; arbre `dec93fd4b7575a0063a8ab2a7b1690253712807e`. Lectura de la branca `main` després de merge: el mateix SHA. El compare `main@114f744` contra aquest commit és idèntic (0 ahead/0 behind). GitHub confirma `merged=true`.
+
+**Proves natives efectuades abans del merge:** 168/168 PASS PHP 8.4.24 en 9 runners del codi de la candidata, 9/9 blobs de tests comparats amb main; el writer monetari `b2cf43603172a2d6905bef78cf3becfee0eed1cb` i el test `1cbe178d1acba33c09991dd8aed8705521f874bc` coincideixen a `main`. El guard de replay `257c011c2232c6ac786874d90813e562a777a0bc` i test `0b7d50a1d2f508d9334dbefa36ee625f04b37f6c` també. No s'han reexecutat 168 tests després del merge: el seu codi SHA és idèntic. El wiring de 12 contractes d'entrada/servei/migració ha estat inspeccionat (no HTTP real).
+
+**NO desplegat; entorn ajornat a #1403:** MySQL8/DDL, host, PSP/banc, SMTP, HTTP E2E, AEAT; la CI remota presenta `failure` sense logs fiables; cap PASS remot afirmat. Sense FTP, execució de migracions, flags, credencials, transferències, correus o factures reals. Casuística especial: **PENDENT VALIDACIÓ FISCAL**. [Acta postmerge](42-integracio-main-2026-10-28.md), [evidència nativa](../../05-proves-i-evidencies/UC-090/2026-10-28-tancament-codi-natiu.md).
+
+---
+
 ## Estat històric anterior al tancament de codi, 28/10/2026
 
 **Integració tècnica de main a la branca: COMPLETADA. Desenvolupament funcional global UC090: PENDENT. PR #1295 no fusionada a main. Sense desplegament.**
