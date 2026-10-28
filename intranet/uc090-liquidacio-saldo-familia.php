@@ -34,7 +34,7 @@ try {
     $ready=true;
     if(($_SERVER['REQUEST_METHOD']??'')==='POST'){
         $actual=array_keys($_POST);sort($actual,SORT_STRING);
-        $expected=['action','case_id','csrf','holder_name'];
+        $expected=['action','case_id','csrf','holder_name','request_id'];
         if(($_POST['action']??null)==='confirm')$expected[]='confirmed';
         sort($expected,SORT_STRING);
         if($actual!==$expected
@@ -48,6 +48,11 @@ try {
         }
         $case=$_POST['case_id']??null;
         $holderName=$_POST['holder_name']??null;
+        $requested=$_POST['request_id']??null;
+        if(!is_string($requested)||($requested!==''
+            && preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/D',$requested)!==1)){
+            throw new RuntimeException('UC090_CREDIT_REQUEST_ID_INVALID',422);
+        }
         if(!is_string($case)||preg_match('/^UC090\.FAMILY\.[a-f0-9]{64}$/D',$case)!==1
             ||!is_string($holderName)||strlen($holderName)>180
             ||($action!=='status'&&(strlen(trim($holderName))<3
@@ -68,6 +73,13 @@ try {
             if(is_array($previewState)
                 &&($previewState['binding']??null)===$binding){
                 $request=$previewState['request_id'];
+                if($requested!=='' && $requested!==$request){
+                    throw new RuntimeException('UC090_CREDIT_PREVIOUS_REQUEST_UNRESOLVED',409);
+                }
+            }elseif($requested!==''){
+                // Recover a stable, previously issued request in a new session;
+                // the SIF terminal still checks the original case and payload.
+                $request=$requested;
             }else{
                 $bytes=random_bytes(16);$bytes[6]=chr((ord($bytes[6])&15)|64);
                 $bytes[8]=chr((ord($bytes[8])&63)|128);
@@ -92,14 +104,18 @@ try {
                 'at'=>time(),'pending'=>true
             ];
         }else{
-            if(!is_array($previewState)
+            if($action==='confirm' && (!is_array($previewState)
                 ||($previewState['case_id']??null)!==$case
                 ||($previewState['binding']??null)!==$binding
-                ||!is_string($previewState['request_id']??null)){
-                throw new RuntimeException('UC090_CREDIT_REQUEST_MISSING',409);
+                ||!is_string($previewState['request_id']??null))){
+                throw new RuntimeException('UC090_CREDIT_PREVIEW_MISSING',409);
             }
-            $p=['action'=>$action,'case_id'=>$case,
-                'request_id'=>$previewState['request_id']];
+            $request=$previewState['request_id']??$requested;
+            if(!is_string($request)||$request===''
+                ||($requested!==''&&$requested!==$request)){
+                throw new RuntimeException('UC090_CREDIT_ORIGINAL_REQUEST_REQUIRED',409);
+            }
+            $p=['action'=>$action,'case_id'=>$case,'request_id'=>$request];
             if($action==='confirm'){
                 if(!is_int($previewState['at']??null)
                     ||$previewState['at']>time()
@@ -123,7 +139,9 @@ try {
                     ||preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/D',$result['uuid_credit'])!==1){
                     throw new RuntimeException('UC090_CREDIT_UUID_ACK_INVALID',503);
                 }
-                $_SESSION['uc090_family_credit_preview']['pending']=false;
+                if(is_array($_SESSION['uc090_family_credit_preview']??null)){
+                    $_SESSION['uc090_family_credit_preview']['pending']=false;
+                }
             }
         }
     }
@@ -157,6 +175,9 @@ No es mou cap import bancari.</p>
 <input type="hidden" name="csrf" value="<?= $esc($csrf) ?>">
 <p><label>Cas immutable de pagador <input name="case_id" maxlength="77"
 required value="<?= $esc($case) ?>"></label></p>
+<p><label>REQUEST_ID original (per recuperar un ACK després de perdre la sessió)
+<input name="request_id" maxlength="36"
+value="<?= $esc($_SESSION['uc090_family_credit_preview']['request_id']??'') ?>"></label></p>
 <p><label>Nom fiscal verificat del titular <input name="holder_name"
 maxlength="180" required value="<?= $esc($holderName) ?>"></label></p>
 <button name="action" value="preview">Previsualitzar saldo</button>
