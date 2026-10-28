@@ -104,5 +104,6 @@ header('Content-Type: text/html; charset=utf-8');
 <button name="action" value="authorize">Custodiar contacte</button>
 <button name="action" value="status" formnovalidate>Consultar registre</button>
 </form><?php endif; ?>
+<p><a href="uc090-recuperar-notificacio-familia.php">Conciliar una notificació familiar amb ACK incert (mai reenviar)</a></p>
 <p><a href="uc090-pla-liquidacio-familia.php">Tornar al pla</a></p>
 </main></body></html>
