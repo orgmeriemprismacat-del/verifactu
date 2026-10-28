@@ -1,3 +1,9 @@
+## 2026-10-28 · UC-090 — continuació de desenvolupament i autorització de fusió condicionada
+
+**Encàrrec explícit de la responsable:** «completa la implementacio fins a tenir-lo en l'estat DESENVOLUPAMENT COMPLET. si esta complet, integral amb el main». Autoritza fusionar **únicament** el codi UC090 quan el seu desenvolupament estigui complet i reconciliat, sense transformar-la en autorització per desplegar, aplicar DDL, activar flags, modificar dades reals, transferir fons, enviar SMTP o remetre AEAT.
+
+**Estat verificat d'aquest tall:** PR #1295 amb nous executors familiars, atestat bancari independent, terminal/outbox, recuperació i integració de main `01d82312f395f4fb8f72ea6dc957c2f92b0bc4a6` (49 commits, 2 solapaments preservats). Encara sense regressions del codi monetari acabat de publicar: **DESENVOLUPAMENT COMPLET NO CERTIFICAT; MERGE A MAIN NO EXECUTAT**. [Dossier 39](../../documentacio/04-casos-us/UC-090/39-executors-familiars-i-reconciliacio-main-2026-10-28.md). QA d'entorn ajornada #1403.
+
 # Registre de decisions
 
 ## 2026-10-28 · UC-030 — autorització expressa d'integració després de la composició completa

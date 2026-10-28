@@ -64,6 +64,16 @@ Proves locals PHP 8.4: **16 PASS / 0 FAIL** barrera de reserves (FakePDO) i **25
 
 **DESENVOLUPAMENT COMPLET ENCARA PENDENT:** la previsualització no grava un saldo, no registra una devolució, no crea un certificat terminal ni una notificació; cal executar cada efecte amb els `UUID_MOVEMENT` seleccionats, sense FIFO, a través dels writers canònics UC029/UC028, amb comprovació d'ACK/reintents i prova externa de devolució. El col·lector bancari independent no s'ha connectat. La revisió de dependències de `main` també continua pendent. No declarar la UC desenvolupada per aquest nou pla.
 
+## Tall 28/10 — execució canònica familiar N:M en branca, pendent de verificació de codi
+
+L'avanç posterior **supera les mancances històriques d'absència d'executors** descrites més avall. S'han publicat a #1295 els serveis `LateDiscountFamilyCreditSettlementService` (saldo UC029), `LateDiscountFamilyAttestedRefundSettlementService` (registrar UC028 d'una sortida bancària independent ja confirmada), `LateDiscountFamilyExactFundExitWriter` (sortides i procedència exacta dels `UUID_MOVEMENT` per F1), terminals per CASE_ID, notificació familiar SMTP amb claim un sol cop i reconciliació de l'ACK incert amb prova privada. El col·lector independent disposa d'entrada HTTPS HMAC/Ed25519 sense SSH, separada de les credencials de Moodle i Secretaria. Les pantalles mantenen REQUEST_ID per recuperació i el verificat bancari no s'infereix de formularis.
+
+**Main reconciliat dins la branca** a `main@ab65afea8a6fbf55f2415f5cb43deccd30980f7a`, merge `01d82312f395f4fb8f72ea6dc957c2f92b0bc4a6`. Preservades totes les peces alienes, les decisions, les proteccions UC028 i la reserva UC090; la ruta `RefundRegistrationMonetaryLineage` també evita escollir lots reservats per la UC090. Comparació: 0 commits darrere en el tall verificat. **Aquesta és una fusió main→branca, NO UC090→main.**
+
+Noves migracions SQL **només preparades**: 000111 (terminal/outbox/credit grant), 000112 (atestat bancari), 000113 (contacte privat), 000114 (reconciliació provider). Flags DEV OFF. [Dossier 39](39-executors-familiars-i-reconciliacio-main-2026-10-28.md).
+
+**No s'ha declarat DESENVOLUPAMENT COMPLET ni s'ha executat el merge a main:** els executors monetaris, les rutes i dues proves PHP noves estan publicats però no s'han executat sobre els seus blobs finals amb PHP/MySQL. La comprovació estructural de 14 fonts detecta delimitadors balancejats, però **no és un PHP lint ni un test d'integració**. És un paquet de codi candidat que requereix com a mínim revisar sintaxi/regressions de PHP i els contractes compartits, de forma separada de MySQL/HTTP/E2E de l'entorn (#1403). No activar diners, SMTP, DDL ni flags. [Evidència de límits](../../05-proves-i-evidencies/UC-090/2026-10-28-executors-familiars-pendent-proves.md).
+
 ## Mancances de codi que encara impedeixen declarar completitud global
 
 1. **Recorregut fiscal familiar:** ja hi ha captura de contracte complet, assignació per línia/F1, UC074 per factura i lectura dels ACK UC005 en branca; encara falten les variants que no encaixen a les fonts familiars revisades i la recuperació global de canvis postfiscals.
