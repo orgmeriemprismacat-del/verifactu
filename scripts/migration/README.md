@@ -83,6 +83,8 @@ poblades. S'han afegit tres scripts amb funcions diferents:
   de metadata del snapshot source i de WEB/GESTIO, i prepara
   **78 fitxers SQL** de dades quan totes les estructures
   tenen PK, tipus compatibles, InnoDB i zero triggers.
+  Els CSV porten TABLE_SCHEMA i es rebutgen els exports d'un
+  esquema diferent de l'origen/destí seleccionat.
 - snapshot_delta_fk_planner.cjs: valida els FK exportats,
   ordena els imports per dependències pare→fill i bloqueja
   referències externes, self-reference i cicles.
