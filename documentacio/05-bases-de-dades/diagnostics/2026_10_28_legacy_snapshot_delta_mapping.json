@@ -1050,7 +1050,9 @@
       "source_table": "facts_rels",
       "destination_schema": "gestio_dev",
       "destination_table": "legacy_facts_rels_snapshot",
-      "model_primary_key": null,
+      "model_primary_key": [
+        "ID"
+      ],
       "data_operation": "GUARDED_INSERT_ONLY_NOT_EXECUTED",
       "physical_key_verified": false,
       "historical_rows_verified": false,
