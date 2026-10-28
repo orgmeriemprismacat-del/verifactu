@@ -48,7 +48,7 @@ final class LateDiscountPostpaymentApprovalReadinessService
             return self::blocked($requestId, 'RULE_REVIEW_REQUIRED');
         }
         try {
-            (new LateDiscountPostpaymentOriginalInvoiceQuoteReader())
+            (new LateDiscountOriginalQuoteAuthority())
                 ->inspect($db, $intake);
         } catch (\DomainException) {
             return self::blocked($requestId, 'FISCAL_SOURCE_REVIEW_REQUIRED');
