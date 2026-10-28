@@ -1,3 +1,13 @@
+# UC-007 · tall vigent de l'auditoria del 28/10/2026
+
+**UC OBERTA; consolidació acotada en branca.** [Recorregut actual, codi corregit, procedència i pendents](2026-10-28-auditoria-consolidacio.md), [manifest de fitxers](2026-10-28-manifest.json), [PR/dependències amb SHA](2026-10-28-dependencies.json) i [evidència de les proves noves](../../05-proves-i-evidencies/UC-007/2026-10-28/results.json).
+
+Base reconsultada: main **ebc252d5fbe687741405b14262c1feddb821b272**. El lot corregeix els criteris de cerca, consolida la redacció d'errors de consulta i adapta el preflight de #219. Les peces ja integrades per #822/#939/#1177/#1362/#1369/#1373/#1377 es preserven. Els defectes de proxy/UI i dependències de Consulta alumne queden identificats als seus fronts, sense implementació competidora.
+
+**SUPERADA PARCIALMENT PER aquest tall** la fotografia d'integració/recorregut dels antecedents següents. Històric conservat íntegrament; no es requalifiquen els seus PASS. Proves #444/#1376 i crash #696 expressament ajornades. Cap merge, deploy, FTP, DDL ni activació.
+
+## Antecedents conservats
+
 > **POSTMERGE VIGENT (18/10/2026):** `PrivateDocumentStore::readVerified` reforçat contra symlinks del fitxer i ancestres **integrat a main per [#1177](https://github.com/orgmeriemprismacat-del/verifactu/pull/1177)**, merge `1a584036647f73aec9477973264df85e5ef63125`. La fotografia inferior «candidat/no main» queda **SUPERADA PER #1177** quant a codi. Proxy INTRANET idèntic a main; 17/17 PASS històrics del propietari #876, no reexecució de suite completa. E2E, MySQL, HMAC/ACL/hosting, permisos i crash #696 **NO EXECUTATS/AJORNATS**. Sense FTP, DDL, flags, desplegament ni GO.
 
 > **ESTAT DE LECTURA PRIVADA 18/10/2026:** el `PrivateDocumentStore::readVerified` reforçat contra symlinks interns i en directoris ancestres ha estat **PROMOGUT EN LA CANDIDATA** `integration/uc087-uc078-secure-download-20261018`, font propietària [#876](https://github.com/orgmeriemprismacat-del/verifactu/pull/876), blob `b07c8d0b7fc45966d037a384d6ce37fbcb5f462d`. El proxy `intranet/ajax/alumnes/sifFactures.php@fa0a317449b1de00a159991e89f029825be6790e` **ja era idèntic a main** i no s'ha copiat. [Recorregut i dependències UC078/13](../UC-078/13-integracio-descarrega-segura-2026-10-18.md) i [evidència](../../05-proves-i-evidencies/UC-078/2026-10-18-integracio-descarrega-segura-main.json). Els 17/17 PASS locals del runner propietari són sobre el mateix blob, **no reexecutats** en el conjunt. MySQL, HMAC/ACL HTTP, host, permisos/TOCTOU físic i crash #696 encara NO EXECUTATS / AJORNATS. **Codi no fusionat en aquest lot; no desplegat ni activat.** Aquesta nota SUPERA PARCIALMENT la fotografia de #876 sense deixar obsolet l'històric de UC007.

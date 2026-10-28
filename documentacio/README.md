@@ -1,5 +1,7 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
+**UC-007 · auditoria nova i consolidació (28/10/2026):** [recorregut actual, correccions independents, preflight, proves i dependències](04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md). Base ebc252d5; consulta/documentació integrada diferenciada de fonts obertes. UC oberta pels pendents compartits; proves ajornades #444/#1376/#696 preservades, sense merge ni desplegament.
+
 **UC-006 · desenvolupament ordinari completat localment (27/10/2026):** [pantalla i backend canònics, recuperació econòmica/acadèmica i proves](04-casos-us/UC-006/16-complecio-implementacio-2026-10-27.md). 184/184 selectius MySQL/SIF, 23/23 HTTP i 5/5 Chromium; hosting, desplegament i gates de variants separats.
 **UC-029 · auditoria i correccions locals (27/10/2026):** [dossier, proves i pendents](04-casos-us/UC-029/README.md). Circuit d’alta amb titularitat comptable aprovada, consentiment, pantalla/API/CLI, recuperació i revisió manual. Desenvolupament provat localment; hosting i activació pendents.
 

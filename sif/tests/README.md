@@ -401,3 +401,21 @@ La prova també comprova, amb un PDO sintètic que prohibeix consultes, que invo
 **Runner de referència (15 suites preparades):** `php sif/tests/run-uc058-implementation-offline.php`. El test nou prepara 37 assercions, però **NO s'ha executat nativament sobre un checkout complet**. Executats fora del checkout en PHP 8.4.24: 17/17 casos del mètode exacte (FNV1a32 `e585ad63`) i 3/3 de la frontera d'entrada reproduïda amb PDO fals, amb `php -l` de les fixtures localment. Els totals 12/13/14 anteriors queden superats en nombre de scripts, **no en proves acreditades**.
 
 [Contracte i evidències](../../documentacio/04-casos-us/UC-058/2026-10-27-uuid-transport-preclaim-guards.md). No executar tests MySQL destructius fora de BDs descartables; no habilitar SMTP ni flags per un PASS local de font. Les proves conjuntes d'entorn segueixen [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
+
+## UC-007 · consolidació de consulta del 28/10/2026
+
+Proves noves acotades, sense MySQL ni xarxa:
+
+    php sif/tests/run-uc007-query-criteria-no-db.php
+    php sif/tests/run-uc007-query-preflight-no-db.php
+    php sif/tests/run-uc007-query-errors-no-db.php
+
+El primer runner executa la classe unitària del validador i una frontera del servei amb PDO sentinella. El segon comprova configuració/esquema amb doubles i el CLI en fixtures locals; no carrega configuració efectiva ni declara preparació de MySQL quan falta pdo_mysql. El tercer comprova la resposta d'error de l'endpoint amb dependències sintètiques, sense HTTP/HMAC real. Les suites existents ajornades #444/#1376 i crash #696 no formen part d'aquestes ordres.
+
+[Resultats exactes, SHA i exclusions](../../documentacio/05-proves-i-evidencies/UC-007/2026-10-28/results.json) i [dossier vigent](../../documentacio/04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md). Un PASS local d'aquest lot no acredita tota la UC, hosting o desplegament.
+
+Preflight preparat per a una comprovació posterior amb configuració autoritzada:
+
+    php sif/scripts/preflight-invoice-query.php --help
+
+L'ajuda no carrega config/BD. Sense arguments, el CLI inventaria la configuració i metadades SQL de l'entorn configurat; no s'ha executat contra cap BD real en aquest lot. No modifica flags ni aprova desplegament.

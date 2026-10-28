@@ -1,0 +1,17 @@
+[PASS] testCanonicalTextSearchesRemainCompatible
+[PASS] testOptionalNullAndBlankCriteriaRemainOmitted
+[PASS] testTextCriteriaRejectScalarCoercions
+[PASS] testArraysAndObjectsAreNeverConvertedToText
+[PASS] testMalformedTextCannotReachTheDatabase
+[PASS] testExistingTextLengthsAndFormatsRemainEnforced
+[PASS] testBooleansAndFloatsCannotSelectAnIntegerId
+[PASS] testIdsRejectArraysAndObjectsWithoutCasting
+[PASS] testIdsRequirePositiveDecimalNotation
+[PASS] testIntegerBoundariesAreExactBeforeCasting
+[PASS] testDecimalStringsAndDeduplicationRemainCompatible
+[PASS] testSourceIdsMustBeAList
+[PASS] testSourceTypeAndNonemptyIdsAreRequiredTogether
+[PASS] testDistinctSourceIdLimitRemainsTwoHundred
+[PASS] testUnknownAndEmptyCriteriaRemainRejected
+[PASS] testQueryRejectsMalformedCriteriaBeforeAnyDatabaseRead
+16 passed, 0 failed (pure criteria tests; no DB)
