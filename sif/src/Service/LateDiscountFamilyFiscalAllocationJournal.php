@@ -122,6 +122,37 @@ final class LateDiscountFamilyFiscalAllocationJournal
         return [$quote,$grant];
     }
 
+    /**
+     * Read a previously frozen N:M plan for the independent UC074/UC005
+     * executor. Its caller MUST already own the FLOW and UC090_EXECUTE
+     * permission. Do not re-quote originals already rectified by this plan.
+     */
+    public function lockedForFiscal(\PDO $db,array $intake,string $approvalId):array
+    {
+        LateDiscountFamilyData::transaction($db);
+        $row=$this->stored($db,$intake['request_id']);
+        if($row===null)throw new \DomainException('UC090 family fiscal execution has no approved allocation.');
+        $by=$row['APPROVED_BY']??null;
+        if (!is_string($by)||preg_match('/^[A-Za-z0-9@._:-]{1,100}$/D',$by)!==1) {
+            throw new \DomainException('UC090 fiscal allocation author unavailable.');
+        }
+        $plan=$this->assertStored($row,$intake,$approvalId,['actor_id'=>$by]);
+        $grant=(new LateDiscountPostpaymentApprovalEvidenceReader())
+            ->inspect($db,$approvalId,$intake['source_ref'],$intake['uuid_payment'],$intake['id_insc']);
+        $quote=(new LateDiscountFamilyContractScopeJournal())->readFrozen($db,$intake);
+        if(($grant['status']??null)!=='COMMERCIAL_APPROVAL_RECORDED_FISCAL_REVIEW'
+            || ($grant['snapshot_fingerprint']??null)!==$plan['grant_fingerprint']
+            || ($grant['line_ref']??null)!==($quote['line_ref']??null)
+            || ($plan['family_quote_hash']??null)!==$quote['original_quote_hash']
+            || ($plan['before_contract_cents']??null)!==$grant['before_net_cents']
+            || ($plan['after_contract_cents']??null)!==$grant['after_net_cents']
+            || ($plan['approved_reduction_cents']??null)!==$grant['candidate_reduction_cents']) {
+            throw new \DomainException('UC090 fiscal allocation detached from approved family contract.');
+        }
+        return ['plan'=>$plan,'plan_hash'=>$row['PLAN_HASH'],
+            'commercial_grant'=>$grant,'family_quote'=>$quote];
+    }
+
     private function stored(\PDO $db,string $request):?array
     {
         return LateDiscountFamilyData::one($db,
