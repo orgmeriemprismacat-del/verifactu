@@ -1,5 +1,7 @@
 # UC-007 — auditoria i consolidació del 28/10/2026
 
+> **POSTMERGE VIGENT · 28/10/2026:** [DESENVOLUPAMENT COMPLET a main del recorregut intern F01–F07/AL16–AL18 DEV/TEST](2026-10-28-integracio-main.md), integrat per #1395 a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f` i verificat després de la fusió. **SUPERADA PARCIALMENT PER aquesta addenda** la fotografia anterior de candidata o main pendent. Es conserven els SHA, fragments, procedència i resultats següents; no s'han reexecutat proves en la integració. #444/#1376/#696 i els límits d'entorn/desplegament continuen vigents.
+
 > **SUPERADA PARCIALMENT PER [la continuació de compleció](2026-10-28-desenvolupament-complet.md):** els pendents UC007-DEP-01..05, disponibilitat CREATED, entrada de matrícula, preflight Intranet i lectura transitiva limitada tenen resolució concreta a la candidata #1395. Aquest tall inicial es conserva amb els seus SHA, resultats i límits; no descriu el HEAD posterior. Main continua pendent d'integració autoritzada i els ajornaments no queden superats.
 
 ## Resultat i abast

@@ -48,3 +48,11 @@ La revisió d'integració és **estàtica**. Els resultats existents conserven e
 **Alternatives descartades:** deixar una implementació completa només en informe/PR malgrat l'ordre expressa d'integrar; fusionar fronts antics sencers; sobreescriure aportacions concurrents; exigir executar les proves ajornades per certificar desenvolupament; certificar abans de comprovar `main`.
 
 **Estats independents en publicar aquesta decisió:** DOCUMENTAT (aquest acord), IMPLEMENTAT (candidata citada), PROVAT (resultats previs en els seus blobs), VERIFICAT (revisió estàtica prèvia; main resultant encara pendent), DESPLEGAT (NO). El tancament posterior n'acreditarà només els estats realment assolits.
+
+## Execució verificada de l'acord
+
+La PR #1395 està **MERGED** a main `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`, amb pares `3fc0d618dd8d553dda7252dadea29c2206c19373` i `d527b1eae5c989a73ba259620a096620024ae342`. Arbre `78f83eec8d2440f425e95cf14d1cb2ea16024484`, idèntic a la candidata final reconciliada. Ref de main reconsultada després del merge: el mateix SHA.
+
+**DESENVOLUPAMENT COMPLET A MAIN** del recorregut intern F01–F07/AL16–AL18 DEV/TEST: 19/19 blobs de compleció, 119/119 entrades i 8/8 auxiliars comprovats estàticament; 69 paths exactes i tots els altres fitxers de main preservats. [Certificació i límits](../../documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md) i [evidència postmerge](../../documentacio/05-proves-i-evidencies/UC-007/2026-10-28-integracio-main/README.md).
+
+DOCUMENTAT / IMPLEMENTAT A MAIN / VERIFICAT estàticament. PROVAT conserva només les evidències locals prèvies i els seus blobs; cap nova execució en la integració. ENTORN pendent i DESPLEGAT: NO. Es manté la resta de límits de la decisió. Aquesta addenda supera la fotografia de verificació de main encara pendent de la publicació inicial, preservada més amunt.

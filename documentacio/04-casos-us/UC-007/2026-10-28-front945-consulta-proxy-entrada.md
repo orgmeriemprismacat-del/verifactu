@@ -1,5 +1,7 @@
 # UC-007 · correcció al front propietari #945 · 28/10/2026
 
+> **POSTMERGE VIGENT · 28/10/2026:** [DESENVOLUPAMENT COMPLET a main del recorregut intern F01–F07/AL16–AL18 DEV/TEST](2026-10-28-integracio-main.md), integrat per #1395 a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f` i verificat després de la fusió. **SUPERADA PARCIALMENT PER aquesta addenda** la fotografia anterior de candidata o main pendent. Es conserven els SHA, fragments, procedència i resultats següents; no s'han reexecutat proves en la integració. #444/#1376/#696 i els límits d'entorn/desplegament continuen vigents. La integració és el port selectiu de #1395 amb les composicions actuals de main; no acredita fusió global ni desplegabilitat autònoma de la branca propietària.
+
 ## Encàrrec, propietat i base
 
 Ordre expressa: «completa la implementacio fins a donar el cas d'us com a DESENVOLUPAMENT COMPLET». EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02 manté l'abast intern DEV/TEST F01–F07/AL16–AL18 i totes les prohibicions operatives. Aquesta correcció s'aplica al front que ja porta proxy, lector històric, pàgines i gate.

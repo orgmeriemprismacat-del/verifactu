@@ -1,0 +1,1065 @@
+{
+  "schema_version": 1,
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "uc": "UC-007",
+  "reviewer": "uc007_runtime_audit",
+  "review_kind": "Independent static post-merge Git metadata and exact-blob review; no application execution",
+  "observed_utc": "2026-10-28T02:12:57Z",
+  "verdict": "CONFORME_STATIC_POSTMERGE",
+  "development_status": "DESENVOLUPAMENT CANONIC ACABAT within the explicit internal DEV/TEST scope at the reviewed main commit",
+  "scope": [
+    "Internal F01-F07 invoice search, selection, view, fiscal family, authorized metadata/document handoff, errors and recovery",
+    "AL16-AL18 invoice enrollment entry and reuse of the canonical internal query controller",
+    "DEV target established by AGENTS.md and isolated TEST fixtures; no production-environment acceptance"
+  ],
+  "repository_evidence": {
+    "pr": {
+      "number": 1395,
+      "state": "closed",
+      "merged": true,
+      "merged_at": "2026-10-28T02:11:36Z",
+      "head_sha": "d527b1eae5c989a73ba259620a096620024ae342",
+      "merge_commit_sha": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1395"
+    },
+    "main_ref_at_observation": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+    "reviewed_main": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+    "merge_parents": [
+      "3fc0d618dd8d553dda7252dadea29c2206c19373",
+      "d527b1eae5c989a73ba259620a096620024ae342"
+    ],
+    "merge_tree": "78f83eec8d2440f425e95cf14d1cb2ea16024484",
+    "final_candidate_commit": "d527b1eae5c989a73ba259620a096620024ae342",
+    "final_candidate_tree": "78f83eec8d2440f425e95cf14d1cb2ea16024484",
+    "candidate_and_merge_trees_identical": true,
+    "prior_functional_candidate": "3e6faa2ccf82a7c4f35837086bf82478921c42e2",
+    "main_baseline": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "manifest": {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-complecio-manifest.json",
+      "blob": "3d6ea6893ae390f69a1059291c7cfd039f8417ba"
+    },
+    "results": {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/results.json",
+      "blob": "831a05a8fc7ec301d8c864c596eaf976819d2d3a"
+    },
+    "integration_authorization": {
+      "path": "00-control/01-governanca/DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01.md",
+      "blob": "09f38e3a18eceb33c787d97aa22288e2ba2fd7ec",
+      "reviewed_full_text": true
+    },
+    "governing_development_decision": {
+      "path": "00-control/01-governanca/DEC-GOV-UC-DEV-2026-10-16-01.md",
+      "reviewed_blob": "19f5d06c68f4a5d40f055a6a1767f2c16023f4bc",
+      "rule": "Certification requires implemented code and necessary dependencies integrated at a fixed main SHA; environment verification and expressly deferred tests remain separate."
+    }
+  },
+  "remote_tree_checks": [
+    {
+      "path": "intranet",
+      "sha": "df5328a4296beb40f317a3d4ee03ab7e0a088761",
+      "truncated": false,
+      "entries": 718
+    },
+    {
+      "path": "sif",
+      "sha": "64b180e70e014ce9d4d608c4592cf1b36a137f2b",
+      "truncated": false,
+      "entries": 3042
+    }
+  ],
+  "summary": {
+    "product_test_config": {
+      "checked": 19,
+      "matched": 19,
+      "failed": 0
+    },
+    "canonical_manifest": {
+      "checked": 119,
+      "unique_paths": 119,
+      "matched": 119,
+      "failed": 0
+    },
+    "supplemental_transitives": {
+      "checked": 8,
+      "matched": 8,
+      "failed": 0
+    },
+    "identified_missing_essential_code": [],
+    "identified_new_functional_defects": [],
+    "all_checks_are_static_metadata_comparisons_not_new_runtime_tests": true
+  },
+  "product_test_config_blob_checks": [
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "expected_blob": "86dadb110e299b81d4159a293e6238c17d1b9824",
+      "integrated_blob": "86dadb110e299b81d4159a293e6238c17d1b9824",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc007-query-proxy-no-db.php",
+      "expected_blob": "44004a31118c0c5fdcab45e02717987ab383f30f",
+      "integrated_blob": "44004a31118c0c5fdcab45e02717987ab383f30f",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "expected_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "integrated_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/uc007-query-ui.test.cjs",
+      "expected_blob": "f216b5498c48867495617c4fcf30a62f89285874",
+      "integrated_blob": "f216b5498c48867495617c4fcf30a62f89285874",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentReader.php",
+      "expected_blob": "31719b6c1ff2fd85f7a16d77faf88a8a4380b56e",
+      "integrated_blob": "31719b6c1ff2fd85f7a16d77faf88a8a4380b56e",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/uc007-historical-document-availability-no-db.php",
+      "expected_blob": "a32a451941bfadb1fc85e76e972ee31b2609c123",
+      "integrated_blob": "a32a451941bfadb1fc85e76e972ee31b2609c123",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "expected_blob": "d63ea0586b49162726fd2ed9e4f5142c915cab97",
+      "integrated_blob": "d63ea0586b49162726fd2ed9e4f5142c915cab97",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "expected_blob": "fcda95c33c67907a284403927ee63c7f3a5b52c2",
+      "integrated_blob": "fcda95c33c67907a284403927ee63c7f3a5b52c2",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "expected_blob": "77c102c97c8e33aa32882be83b3c9fc488a82dfa",
+      "integrated_blob": "77c102c97c8e33aa32882be83b3c9fc488a82dfa",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc007InvoiceEntryPageTag.php",
+      "expected_blob": "56f3fa110dc2d9f07cea0338ee49340cf91fa27e",
+      "integrated_blob": "56f3fa110dc2d9f07cea0338ee49340cf91fa27e",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/js/uc007-invoice-entry.js",
+      "expected_blob": "24cd4bff1185928a8bf38719b12a61a6c1e5f38b",
+      "integrated_blob": "24cd4bff1185928a8bf38719b12a61a6c1e5f38b",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/uc007-invoice-entry-tag-no-db.php",
+      "expected_blob": "bb9ced8b2d749142a4b59ae452651d10ac4edafa",
+      "integrated_blob": "bb9ced8b2d749142a4b59ae452651d10ac4edafa",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/uc007-invoice-entry.test.cjs",
+      "expected_blob": "37d747cbdc1701d95510cc3e5e5ff5fce8295b9d",
+      "integrated_blob": "37d747cbdc1701d95510cc3e5e5ff5fce8295b9d",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/alumnes-factura.php",
+      "expected_blob": "a50039169448553325c18afea0ec7200aa9f04e3",
+      "integrated_blob": "a50039169448553325c18afea0ec7200aa9f04e3",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/alumnes-mostrar-alumne.php",
+      "expected_blob": "fd033b579c1a1fb6aa84d186c7787a1341d156fb",
+      "integrated_blob": "fd033b579c1a1fb6aa84d186c7787a1341d156fb",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/preflight-uc007-invoice-query.php",
+      "expected_blob": "f093749e6cd84ae3ee78e8c0028fefba891339e7",
+      "integrated_blob": "f093749e6cd84ae3ee78e8c0028fefba891339e7",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/uc007-intranet-preflight-no-db.php",
+      "expected_blob": "072ac54e166047047c1406a1aa48cde455f45ea9",
+      "integrated_blob": "072ac54e166047047c1406a1aa48cde455f45ea9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/environments/uc007-query.runtime.example.ini",
+      "expected_blob": "0521cc86387ecc045e53c10313beb214bcea6e1c",
+      "integrated_blob": "0521cc86387ecc045e53c10313beb214bcea6e1c",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/uc007-apache-routes.example.conf",
+      "expected_blob": "59ff3c94d54cd52a813316eae083ec15799564cd",
+      "integrated_blob": "59ff3c94d54cd52a813316eae083ec15799564cd",
+      "status": "PASS"
+    }
+  ],
+  "canonical_manifest_blob_checks": [
+    {
+      "path": "intranet/ConnexioGestio.php",
+      "expected_blob": "4f579e4c4346541151c5ccfd5fd949116ba815ec",
+      "integrated_blob": "4f579e4c4346541151c5ccfd5fd949116ba815ec",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "expected_blob": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "integrated_blob": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "expected_blob": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "integrated_blob": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Intranet.php",
+      "expected_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "integrated_blob": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/IntranetIdentityEnvironment.php",
+      "expected_blob": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "integrated_blob": "320abc7a7bcab5f7fac28178309f7c574367b4ba",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/IntranetProva.php",
+      "expected_blob": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "integrated_blob": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/InvoiceReadDatabaseConnection.php",
+      "expected_blob": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "integrated_blob": "df0528930ee7dd9c09037fd652f2acf1e7e5e19d",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/LegacyConnexioWeb.php",
+      "expected_blob": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "integrated_blob": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "expected_blob": "214e56495463059d426261cc20d1877fa2601944",
+      "integrated_blob": "214e56495463059d426261cc20d1877fa2601944",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadAuthorization.php",
+      "expected_blob": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "integrated_blob": "a3b88a836e5799ef581e4667abfab29532283acc",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/LegacyInvoiceReadContext.php",
+      "expected_blob": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "integrated_blob": "d9454dffa94b5344d2380c75c4357a61f579d755",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/SifAuthenticatedActor.php",
+      "expected_blob": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "integrated_blob": "74f5970bf8bb12ff68cf00cce93b71d19b10f4b7",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "expected_blob": "c44d612947c1da2a45a62d1dc71bf9495098c352",
+      "integrated_blob": "c44d612947c1da2a45a62d1dc71bf9495098c352",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/SifInternalDocumentClient.php",
+      "expected_blob": "8f17775d2ed985028e0628d782c4dc42b83f06d6",
+      "integrated_blob": "8f17775d2ed985028e0628d782c4dc42b83f06d6",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/SifInvoiceReadContext.php",
+      "expected_blob": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "integrated_blob": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/SifLegacyInvoiceMutationGuard.php",
+      "expected_blob": "529cab0875ba9d90ca29929014a67c3e37fda0ca",
+      "integrated_blob": "529cab0875ba9d90ca29929014a67c3e37fda0ca",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/SifRectificationAccess.php",
+      "expected_blob": "cf6b4c0f5849d7009f7935a0b345680249dd8ce9",
+      "integrated_blob": "cf6b4c0f5849d7009f7935a0b345680249dd8ce9",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Text.php",
+      "expected_blob": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "integrated_blob": "5ce3ca65ed0e33cfecd63e642a27108e4cd86734",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentReader.php",
+      "expected_blob": "31719b6c1ff2fd85f7a16d77faf88a8a4380b56e",
+      "integrated_blob": "31719b6c1ff2fd85f7a16d77faf88a8a4380b56e",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentRuntime.php",
+      "expected_blob": "49a84cbc19d7f1f14f88f4c8ac8f483a5db42001",
+      "integrated_blob": "49a84cbc19d7f1f14f88f4c8ac8f483a5db42001",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001HistoricalFullReadGate.php",
+      "expected_blob": "f593df082461e97586ac840f7299bd4af000e9f4",
+      "integrated_blob": "f593df082461e97586ac840f7299bd4af000e9f4",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageActorMode.php",
+      "expected_blob": "588a5a4df7c3758ba3aaf293330009992963f04e",
+      "integrated_blob": "588a5a4df7c3758ba3aaf293330009992963f04e",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "expected_blob": "d63ea0586b49162726fd2ed9e4f5142c915cab97",
+      "integrated_blob": "d63ea0586b49162726fd2ed9e4f5142c915cab97",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageView.php",
+      "expected_blob": "f6ce04664b1fdb056c3b04e890df99a2b9ab0830",
+      "integrated_blob": "f6ce04664b1fdb056c3b04e890df99a2b9ab0830",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001LegacyInvoiceDetail.php",
+      "expected_blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "integrated_blob": "2d409a86867f5e8e93c34c8449c4a6f324a63e37",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001LegacyInvoiceLookup.php",
+      "expected_blob": "2411ff84d58ed14f181e40ff15896c36662c96be",
+      "integrated_blob": "2411ff84d58ed14f181e40ff15896c36662c96be",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001LegacyLookupEndpoint.php",
+      "expected_blob": "22e5fadc043d913b1f138fa7d8bd1d9d84b99e6b",
+      "integrated_blob": "22e5fadc043d913b1f138fa7d8bd1d9d84b99e6b",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "expected_blob": "d3d083ccd0427516be93c252bde1572021d6eff0",
+      "integrated_blob": "d3d083ccd0427516be93c252bde1572021d6eff0",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc007InvoiceEntryPageTag.php",
+      "expected_blob": "56f3fa110dc2d9f07cea0338ee49340cf91fa27e",
+      "integrated_blob": "56f3fa110dc2d9f07cea0338ee49340cf91fa27e",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc049InvoiceMailPageConfig.php",
+      "expected_blob": "37348ca07ae5de10c25f2f6ab54157837c3712a4",
+      "integrated_blob": "37348ca07ae5de10c25f2f6ab54157837c3712a4",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Usuari.php",
+      "expected_blob": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "integrated_blob": "1b24e7839b3950be3ec9449f7a32bfa79a143e91",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/anularFactura_Factures.php",
+      "expected_blob": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "integrated_blob": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "expected_blob": "e2ac8d65e0468ea3b0d2c6510a744e0ffa25b5ce",
+      "integrated_blob": "e2ac8d65e0468ea3b0d2c6510a744e0ffa25b5ce",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/descarregaFactura.php",
+      "expected_blob": "a5c495f433b250f890861d8ebc919e6dff6da100",
+      "integrated_blob": "a5c495f433b250f890861d8ebc919e6dff6da100",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "expected_blob": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "integrated_blob": "20548601e3e226e056567daea0d6f6125ac2d7e2",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php",
+      "expected_blob": "1bdc0c66f3f6bdb874a35879311fe929285a157a",
+      "integrated_blob": "1bdc0c66f3f6bdb874a35879311fe929285a157a",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php",
+      "expected_blob": "b78d75f6b28a14a960c741db5f52db6785b8a262",
+      "integrated_blob": "b78d75f6b28a14a960c741db5f52db6785b8a262",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "expected_blob": "eea97a0357afa213d7572b1748a8e6acc6c01a2e",
+      "integrated_blob": "eea97a0357afa213d7572b1748a8e6acc6c01a2e",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "expected_blob": "109246887646d3d99ec81b9d60fa09417f5d86dc",
+      "integrated_blob": "109246887646d3d99ec81b9d60fa09417f5d86dc",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifDocument.php",
+      "expected_blob": "5c6a5ff8f1ee5eefc331b4eda4451f2d965ee5f8",
+      "integrated_blob": "5c6a5ff8f1ee5eefc331b4eda4451f2d965ee5f8",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifDocumentsHistorics.php",
+      "expected_blob": "8162834d2279fbdde01e5a7b742ed7022196c18d",
+      "integrated_blob": "8162834d2279fbdde01e5a7b742ed7022196c18d",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "expected_blob": "86dadb110e299b81d4159a293e6238c17d1b9824",
+      "integrated_blob": "86dadb110e299b81d4159a293e6238c17d1b9824",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifRectificarFactura.php",
+      "expected_blob": "57aa8b2a38938f0920d91536792174d1a2b8fe02",
+      "integrated_blob": "57aa8b2a38938f0920d91536792174d1a2b8fe02",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/ajax/mostrarMain.php",
+      "expected_blob": "ab3dd6a9315474a7f4d6cbe88b013f68c7d7272a",
+      "integrated_blob": "ab3dd6a9315474a7f4d6cbe88b013f68c7d7272a",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/alumnes-factura.php",
+      "expected_blob": "a50039169448553325c18afea0ec7200aa9f04e3",
+      "integrated_blob": "a50039169448553325c18afea0ec7200aa9f04e3",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/alumnes-mostrar-alumne.php",
+      "expected_blob": "fd033b579c1a1fb6aa84d186c7787a1341d156fb",
+      "integrated_blob": "fd033b579c1a1fb6aa84d186c7787a1341d156fb",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/css/alerts.min.css",
+      "expected_blob": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+      "integrated_blob": "30d4dffc799c5cadd5c27bb6aa909f9e9c2ffc65",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/css/alumnes-factura.css",
+      "expected_blob": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+      "integrated_blob": "e8a8ec6d225f7736895a0d9c863677d33ae7d65f",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/css/forms.min.css",
+      "expected_blob": "90787228a673e423580bce7c6d4e5dece3687b30",
+      "integrated_blob": "90787228a673e423580bce7c6d4e5dece3687b30",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/css/general.min.css",
+      "expected_blob": "a63a0702edbabc9a14289a51eb6b2f877aa9e934",
+      "integrated_blob": "a63a0702edbabc9a14289a51eb6b2f877aa9e934",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/css/modals.min.css",
+      "expected_blob": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+      "integrated_blob": "fdfeec4883fff56401cb7fa9c8f6ec0c5ab11713",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/css/table.css",
+      "expected_blob": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+      "integrated_blob": "8831447c43e0417a866b02f1b75a2dfcc5bf3025",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/css/uc001-historical-documents.css",
+      "expected_blob": "38753e7c06e24812c2e57a92b32665a0043ba9c4",
+      "integrated_blob": "38753e7c06e24812c2e57a92b32665a0043ba9c4",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/css/variables.css",
+      "expected_blob": "6a1322380682d54cc0a765ac7a08f54d22c0ac21",
+      "integrated_blob": "6a1322380682d54cc0a765ac7a08f54d22c0ac21",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/factures-historiques.php",
+      "expected_blob": "57c57fb9a2f746329f5747db7cb64590a4c630b6",
+      "integrated_blob": "57c57fb9a2f746329f5747db7cb64590a4c630b6",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/img/sidebar.jpg",
+      "expected_blob": "6c8e6aebbe89a85bbbf701085e70d1267c19d733",
+      "integrated_blob": "6c8e6aebbe89a85bbbf701085e70d1267c19d733",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/inc/comprovarSessio.php",
+      "expected_blob": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "integrated_blob": "d5a14eb918583ba487a547574c0c5df4635c324a",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/inc/missatgesError.php",
+      "expected_blob": "7eb3ec9b4b13ab64000904340ce90aaf5434bde8",
+      "integrated_blob": "7eb3ec9b4b13ab64000904340ce90aaf5434bde8",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "expected_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "integrated_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/js/uc001-historical-documents.js",
+      "expected_blob": "bde13e9379b559f7dcbbde1e4f8f265ecd22d341",
+      "integrated_blob": "bde13e9379b559f7dcbbde1e4f8f265ecd22d341",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/js/uc001-read-ui.js",
+      "expected_blob": "3bdea117738627e9875fe5cefcf8b30d49f5e6ff",
+      "integrated_blob": "3bdea117738627e9875fe5cefcf8b30d49f5e6ff",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/js/uc007-invoice-entry.js",
+      "expected_blob": "24cd4bff1185928a8bf38719b12a61a6c1e5f38b",
+      "integrated_blob": "24cd4bff1185928a8bf38719b12a61a6c1e5f38b",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/preflight-uc007-invoice-query.php",
+      "expected_blob": "f093749e6cd84ae3ee78e8c0028fefba891339e7",
+      "integrated_blob": "f093749e6cd84ae3ee78e8c0028fefba891339e7",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/Uc007ReadContextCutoverGate.php",
+      "expected_blob": "37e46c6a09def7cfce01b85e7de31b9efc650eeb",
+      "integrated_blob": "37e46c6a09def7cfce01b85e7de31b9efc650eeb",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc007-legacy-relation-mysqli.sh",
+      "expected_blob": "a23a18467161cc0782d6630d9caeafda8675331c",
+      "integrated_blob": "a23a18467161cc0782d6630d9caeafda8675331c",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc007-query-proxy-no-db.php",
+      "expected_blob": "44004a31118c0c5fdcab45e02717987ab383f30f",
+      "integrated_blob": "44004a31118c0c5fdcab45e02717987ab383f30f",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc007-read-boundary.sh",
+      "expected_blob": "4d5ba863645095c0e0ffcb2c2e69fc19096e498a",
+      "integrated_blob": "4d5ba863645095c0e0ffcb2c2e69fc19096e498a",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc007-read-context-cutover.sh",
+      "expected_blob": "ce944760a7c45b3864762bc73a8523dc9c974bfc",
+      "integrated_blob": "ce944760a7c45b3864762bc73a8523dc9c974bfc",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc007-read-context.sh",
+      "expected_blob": "cbba7972bed0477f739a23402c5a3327101e9ed3",
+      "integrated_blob": "cbba7972bed0477f739a23402c5a3327101e9ed3",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc007-role-revocation.sh",
+      "expected_blob": "a41a5d9e8b7d7f1c499e68d10bd26543bc8ca7df",
+      "integrated_blob": "a41a5d9e8b7d7f1c499e68d10bd26543bc8ca7df",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/run-uc007-session-bootstrap.sh",
+      "expected_blob": "87ceefe0bf4ac1ab8e5ba07b865ae65a05f4c5c5",
+      "integrated_blob": "87ceefe0bf4ac1ab8e5ba07b865ae65a05f4c5c5",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "expected_blob": "fcda95c33c67907a284403927ee63c7f3a5b52c2",
+      "integrated_blob": "fcda95c33c67907a284403927ee63c7f3a5b52c2",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "expected_blob": "77c102c97c8e33aa32882be83b3c9fc488a82dfa",
+      "integrated_blob": "77c102c97c8e33aa32882be83b3c9fc488a82dfa",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc007-invoice-read-authorization.php",
+      "expected_blob": "ba228c541446bdbdb5e70527e75efea589a859d1",
+      "integrated_blob": "ba228c541446bdbdb5e70527e75efea589a859d1",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc007-legacy-relation-mysqli.php",
+      "expected_blob": "7970094b0ab974f00bf3a7dd9c37c2949579e6a1",
+      "integrated_blob": "7970094b0ab974f00bf3a7dd9c37c2949579e6a1",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc007-read-context-cutover-gate.php",
+      "expected_blob": "e0a042aef20e88a54a0fe55aad6f9861a20bbc2a",
+      "integrated_blob": "e0a042aef20e88a54a0fe55aad6f9861a20bbc2a",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc007-read-context.php",
+      "expected_blob": "f169dfbf682486d40ca2753808bdbeedfdb781d1",
+      "integrated_blob": "f169dfbf682486d40ca2753808bdbeedfdb781d1",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc007-role-revocation.php",
+      "expected_blob": "8aba0e2e1c3cae68e7f743f09d67e928049ce91e",
+      "integrated_blob": "8aba0e2e1c3cae68e7f743f09d67e928049ce91e",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc007-session-bootstrap.php",
+      "expected_blob": "e0cf9aa054920b2c1b6ce30e7ebc071dff7525f4",
+      "integrated_blob": "e0cf9aa054920b2c1b6ce30e7ebc071dff7525f4",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc007-unique-read-policy.php",
+      "expected_blob": "98185ec58e44f832cce00cfe1a93a774ea106750",
+      "integrated_blob": "98185ec58e44f832cce00cfe1a93a774ea106750",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/uc007-historical-document-availability-no-db.php",
+      "expected_blob": "a32a451941bfadb1fc85e76e972ee31b2609c123",
+      "integrated_blob": "a32a451941bfadb1fc85e76e972ee31b2609c123",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/uc007-intranet-preflight-no-db.php",
+      "expected_blob": "072ac54e166047047c1406a1aa48cde455f45ea9",
+      "integrated_blob": "072ac54e166047047c1406a1aa48cde455f45ea9",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/uc007-invoice-entry-tag-no-db.php",
+      "expected_blob": "bb9ced8b2d749142a4b59ae452651d10ac4edafa",
+      "integrated_blob": "bb9ced8b2d749142a4b59ae452651d10ac4edafa",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/uc007-invoice-entry.test.cjs",
+      "expected_blob": "37d747cbdc1701d95510cc3e5e5ff5fce8295b9d",
+      "integrated_blob": "37d747cbdc1701d95510cc3e5e5ff5fce8295b9d",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/uc007-query-ui.test.cjs",
+      "expected_blob": "f216b5498c48867495617c4fcf30a62f89285874",
+      "integrated_blob": "f216b5498c48867495617c4fcf30a62f89285874",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/uc007-apache-routes.example.conf",
+      "expected_blob": "59ff3c94d54cd52a813316eae083ec15799564cd",
+      "integrated_blob": "59ff3c94d54cd52a813316eae083ec15799564cd",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/environments/uc007-query.runtime.example.ini",
+      "expected_blob": "0521cc86387ecc045e53c10313beb214bcea6e1c",
+      "integrated_blob": "0521cc86387ecc045e53c10313beb214bcea6e1c",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "expected_blob": "21c83b79d4e78f3528efea65b050b96cf3510232",
+      "integrated_blob": "21c83b79d4e78f3528efea65b050b96cf3510232",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/api/documents/download.php",
+      "expected_blob": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
+      "integrated_blob": "1ae94a0698c8d1cfe714922bdb13e73b270d8cd0",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/api/factures/query.php",
+      "expected_blob": "f21dd831dcb1e479df36e48134ab9415df42f9ed",
+      "integrated_blob": "f21dd831dcb1e479df36e48134ab9415df42f9ed",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/preflight-invoice-query.php",
+      "expected_blob": "a6fba757b8aa34fe2eb2a744bdaf03a9766503c6",
+      "integrated_blob": "a6fba757b8aa34fe2eb2a744bdaf03a9766503c6",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/query-invoice.php",
+      "expected_blob": "0eece1c3dc01c1ba649b857b5385a8eec4b7a5e4",
+      "integrated_blob": "0eece1c3dc01c1ba649b857b5385a8eec4b7a5e4",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Contract/InvoiceVisibilityPolicyInterface.php",
+      "expected_blob": "69ea0a2978feab19974e69612c238c2d4c5209b8",
+      "integrated_blob": "69ea0a2978feab19974e69612c238c2d4c5209b8",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "expected_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "integrated_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/JsonResponse.php",
+      "expected_blob": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+      "integrated_blob": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/InternalApiRequestRepository.php",
+      "expected_blob": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "integrated_blob": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "expected_blob": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "integrated_blob": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/InternalApiAuthenticator.php",
+      "expected_blob": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "integrated_blob": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "expected_blob": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "integrated_blob": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/InvoiceDocumentAccessService.php",
+      "expected_blob": "0f879760240d764556902ac40f8656c9ce50c415",
+      "integrated_blob": "0f879760240d764556902ac40f8656c9ce50c415",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+      "expected_blob": "1b0dea6bf112832cec11fc1bcd2f2f0b0c5eb28b",
+      "integrated_blob": "1b0dea6bf112832cec11fc1bcd2f2f0b0c5eb28b",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryGateway.php",
+      "expected_blob": "772d80cb4bfa31e3457c5f705b9d01c9d1f56be2",
+      "integrated_blob": "772d80cb4bfa31e3457c5f705b9d01c9d1f56be2",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryReadinessInspector.php",
+      "expected_blob": "466b1095ca76dc3fe0ddbb7aed35db027df4cf87",
+      "integrated_blob": "466b1095ca76dc3fe0ddbb7aed35db027df4cf87",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryService.php",
+      "expected_blob": "0d681c99857e864a2f65644c710461189232d31a",
+      "integrated_blob": "0d681c99857e864a2f65644c710461189232d31a",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PrivateDocumentStore.php",
+      "expected_blob": "903738a2ce356cc0ea37dddfd47c9f257a855202",
+      "integrated_blob": "903738a2ce356cc0ea37dddfd47c9f257a855202",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
+      "expected_blob": "4044d82d5f908e7110de404be353c1b9c7ea6cdc",
+      "integrated_blob": "4044d82d5f908e7110de404be353c1b9c7ea6cdc",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/ResolvedInvoiceVisibilityPolicy.php",
+      "expected_blob": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+      "integrated_blob": "098b5158b83ffb254cdd45699db47836c5dc7a08",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "expected_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "integrated_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceFiscalFamilyQueryTest.php",
+      "expected_blob": "0e7aea79892641732ffe84f1d3f92206d99ae026",
+      "integrated_blob": "0e7aea79892641732ffe84f1d3f92206d99ae026",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Integration/InvoiceQueryServiceTest.php",
+      "expected_blob": "7268e170e17503423cb06951c71490e8a6692804",
+      "integrated_blob": "7268e170e17503423cb06951c71490e8a6692804",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Integration/Uc007IntranetBoundaryTest.php",
+      "expected_blob": "85f1fd75aae07a6fa13714bef3dd8e03ea473aac",
+      "integrated_blob": "85f1fd75aae07a6fa13714bef3dd8e03ea473aac",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "expected_blob": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "integrated_blob": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Unit/InternalInvoiceScopeResolverTest.php",
+      "expected_blob": "a75769682d9985a0d8062bd1a57115a5e4e297ac",
+      "integrated_blob": "a75769682d9985a0d8062bd1a57115a5e4e297ac",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Unit/InvoiceQueryCriteriaValidatorTest.php",
+      "expected_blob": "f373377a310853ffe93254b3987f90b1cbf5da2c",
+      "integrated_blob": "f373377a310853ffe93254b3987f90b1cbf5da2c",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "expected_blob": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "integrated_blob": "09006c1a13385290e249d24cc0f7306fc6c3b98f",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-tests.php",
+      "expected_blob": "b557e08438757ee899c0d88d4dd8f99e591ac37f",
+      "integrated_blob": "b557e08438757ee899c0d88d4dd8f99e591ac37f",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-criteria-no-db.php",
+      "expected_blob": "c6220c1cb60168694c2ffab6d1db210dc3359cb6",
+      "integrated_blob": "c6220c1cb60168694c2ffab6d1db210dc3359cb6",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-errors-no-db.php",
+      "expected_blob": "a04a7259177a4d78e99f741f5c29f8d48f43edd6",
+      "integrated_blob": "a04a7259177a4d78e99f741f5c29f8d48f43edd6",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-preflight-no-db.php",
+      "expected_blob": "adfbccefaf8b5b0ea1862dffc19815ff233cdb2d",
+      "integrated_blob": "adfbccefaf8b5b0ea1862dffc19815ff233cdb2d",
+      "status": "PASS"
+    }
+  ],
+  "auxiliary_blob_checks": [
+    {
+      "path": "sif/src/Database/ConnectionFactory.php",
+      "expected_blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "integrated_blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/RectificationDecisionFingerprint.php",
+      "expected_blob": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+      "integrated_blob": "566fb9422e9b2a9e4929e62bd40d0c8fdcd22448",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/DocumentAccessRepository.php",
+      "expected_blob": "45ffbc09e0d3c5e518c1aa51fa06996f7fbc1834",
+      "integrated_blob": "45ffbc09e0d3c5e518c1aa51fa06996f7fbc1834",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/FiscalDocumentAccessRepository.php",
+      "expected_blob": "cff17f5b7b12e48ee994543d4d757f0a7ad30856",
+      "integrated_blob": "cff17f5b7b12e48ee994543d4d757f0a7ad30856",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "expected_blob": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "integrated_blob": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "expected_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "integrated_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/load-runtime-secrets.php",
+      "expected_blob": "f75129acfc3e6f3f2db1578ed464ca3769167d45",
+      "integrated_blob": "f75129acfc3e6f3f2db1578ed464ca3769167d45",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/SifDatabaseCredentialBoundary.php",
+      "expected_blob": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f",
+      "integrated_blob": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f",
+      "status": "PASS"
+    }
+  ],
+  "composition": {
+    "declared_checks": 53,
+    "distinct_paths": 52,
+    "missing_paths": [],
+    "required_gate_count": 46,
+    "with_optional_uc005_count": 48,
+    "separate_uc049_imports": [
+      "intranet/SifRectificationAccess.php",
+      "intranet/Uc049InvoiceMailPageConfig.php"
+    ],
+    "optional_gate_and_separate_composition_counts_overlap_not_unique_global_dependencies": true,
+    "reviewed_gate_blob": "d63ea0586b49162726fd2ed9e4f5142c915cab97",
+    "reviewed_page_blob": "a50039169448553325c18afea0ec7200aa9f04e3",
+    "expected_javascript_pin": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+    "integrated_javascript_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+    "javascript_pin_matches": true,
+    "no_new_body_inference": "Exact identity to the previously read bodies preserves the reviewed pin/cachebuster, five synchronous modals, entry and proxy contracts; no browser execution is attributed."
+  },
+  "concurrent_main_review": {
+    "previous_reviewed_main": "ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc",
+    "premerge_main": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+    "commit_count": 6,
+    "changed_paths": 136,
+    "intersecting_runtime_paths": [],
+    "qualification": "Concurrent UC031 documentary closure and UC053 work do not alter the 119 reviewed entries or 8 auxiliary read dependencies; their own behavior is not certified here."
+  },
+  "governance_and_source_preservation": [
+    {
+      "path": "AGENTS.md",
+      "previously_reviewed": "8ece6077a291e927a528219a3fc70a4564fadaef",
+      "integrated": "8ece6077a291e927a528219a3fc70a4564fadaef",
+      "unchanged": true
+    },
+    {
+      "path": "original",
+      "previously_reviewed": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d",
+      "integrated": "5e97a8fa1cdb199f0458d5670d38631740c6dc0d",
+      "unchanged": true
+    },
+    {
+      "path": "codi-drive",
+      "previously_reviewed": "162bed8e8165308b0efb216d61ef85427d1901dd",
+      "integrated": "162bed8e8165308b0efb216d61ef85427d1901dd",
+      "unchanged": true
+    }
+  ],
+  "completion_reasoning": {
+    "unresolved_classification_scope": "Five PENDENT_DE_DETERMINAR entries concern full source equivalence/shared monolith or clients, the optional UC005 mutation endpoint, and a historical codi-drive test. They do not identify an absent essential invocation within this limited read route. Client read-path contracts were reviewed before integration.",
+    "no_source219_global_absorption": true,
+    "inherited_evidence_only": {
+      "new_completion_cases": 208,
+      "prior_lot_cases": 81,
+      "all_not_reexecuted_in_this_review": true
+    },
+    "historic_limits_preserved": [
+      "GESTIO HISTORY PRE/PROD has no approved mapping and is outside the DEV/TEST contract; it is a code/contract limitation, not merely pending QA",
+      "General UC002/042 controls, other UC005/049 operations and external UC102/126 grants remain outside scope",
+      "Nonce cleanup/retention #715 remains its own code/decision scope; current anti-replay protection is integrated"
+    ]
+  },
+  "execution": {
+    "application_runtime_executed": false,
+    "tests_executed": false,
+    "lint_executed": false,
+    "database_access": false,
+    "application_network_or_document_bytes": false,
+    "deferred_issues": [
+      444,
+      1376,
+      696
+    ],
+    "deferred_document_and_legacy_suites_executed": false,
+    "verification_of_environment": "NO EXECUTAT",
+    "deployment": "NO",
+    "operational_go": false
+  },
+  "writes_by_this_review": {
+    "only_evidence_file": "/workspace/scratch/34662cf35439/audit_cache/uc007-postmerge-runtime-review.json",
+    "product_or_documentation_files": false,
+    "github_refs_or_pull_requests": false
+  },
+  "sources": [
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/1395",
+    "https://github.com/orgmeriemprismacat-del/verifactu/commit/94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+    "https://github.com/orgmeriemprismacat-del/verifactu/commit/d527b1eae5c989a73ba259620a096620024ae342",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/git/ref/heads/main",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/git/trees/df5328a4296beb40f317a3d4ee03ab7e0a088761?recursive=1",
+    "https://api.github.com/repos/orgmeriemprismacat-del/verifactu/git/trees/64b180e70e014ce9d4d608c4592cf1b36a137f2b?recursive=1",
+    "https://github.com/orgmeriemprismacat-del/verifactu/blob/94a80d08f6ea42491c2eeb2452df22e2c1f03a6f/documentacio/04-casos-us/UC-007/2026-10-28-complecio-manifest.json",
+    "https://github.com/orgmeriemprismacat-del/verifactu/blob/94a80d08f6ea42491c2eeb2452df22e2c1f03a6f/documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/results.json"
+  ]
+}
+
