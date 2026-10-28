@@ -41,8 +41,10 @@ try {
     $token = $_POST['pack_checkout_token'] ?? null;
     $idpag = $_POST['idPag'] ?? null;
     $phase = $_POST['confirmar_facturacio_pack'] ?? null;
-    if (!is_string($token) || !is_string($idpag)
-        || ($phase !== null && $phase !== '1')) {
+    $confirmed = array_key_exists('billing_csrf', $_POST)
+        || array_key_exists('confirmar_facturacio_pack', $_POST);
+    $confirmationActionValid = $phase === '1';
+    if (!is_string($token) || !is_string($idpag)) {
         throw new RuntimeException('PACK_BILLING_POST_MALFORMED');
     }
     $identity = PackCheckoutToken::verify($token);
@@ -55,7 +57,7 @@ try {
     if (!isset($posted['dni']) && is_string($posted['nif'] ?? null)) {
         $posted['dni'] = $posted['nif'];
     }
-    if ((array_key_exists('nom-titular', $posted)
+    if ((!$confirmed && array_key_exists('nom-titular', $posted)
             && !is_string($posted['nom-titular']))
         || !is_string($posted['dni'] ?? null)) {
         throw new RuntimeException('PACK_DECLARED_PAYER_POST_MALFORMED');
@@ -70,7 +72,6 @@ try {
     }
     $amount = $verifiedScope['amount'];
     $sourceDni = (string) $posted['dni'];
-    $confirmed = $phase === '1';
     if ($confirmed) {
         // Typed opaque challenge: arrays never become "Array" on recovery.
         $billingCsrf = $_POST['billing_csrf'] ?? null;
@@ -78,38 +79,30 @@ try {
             || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
             throw new RuntimeException('BILLING_CONFIRMATION_STALE');
         }
-        // PACK's session confirmator is owned by a separate closed/unmerged PR.
-        // Do not create a competing confirmator; reject an invisible payer
-        // before a PAY page can display confirmation/nonce.
-        $declaredPayerName = $_POST['payer_name'] ?? null;
-        if (!is_string($declaredPayerName)
-            || !is_string($_POST['payer_document'] ?? null)
-            || preg_match('/[^\p{Z}\p{C}]/u', trim($declaredPayerName)) !== 1) {
-            throw new RuntimeException('PACK_DECLARED_PAYER_INVALID');
-        }
         $input = [];
+        $billingInputRecoverable = true;
         foreach (['name','nif','address','cp','city','province','country','email'] as $field) {
-            if (!is_string($_POST['billing_' . $field] ?? null)) {
-                throw new RuntimeException('PACK_BILLING_FIELD_MISSING');
-            }
-            $input[$field] = $_POST['billing_' . $field];
+            $input[$field] = $_POST['billing_' . $field] ?? null;
+            $billingInputRecoverable = $billingInputRecoverable && is_string($input[$field]);
         }
         foreach (['id_type', 'id_country'] as $identityField) {
             if (array_key_exists('billing_' . $identityField, $_POST)) {
-                // Malformed POST arrays are not recoverable fiscal text. Never
-                // reflect them into the editable 422 confirmation form.
-                if (!is_string($_POST['billing_' . $identityField])) {
-                    throw new RuntimeException('BILLING_IDENTIFICATION_POST_MALFORMED');
-                }
                 $input[$identityField] = $_POST['billing_' . $identityField];
+                $billingInputRecoverable = $billingInputRecoverable
+                    && is_string($input[$identityField]);
             }
         }
+        $declaredPayer = [
+            'name' => $_POST['payer_name'] ?? null,
+            'document' => $_POST['payer_document'] ?? null,
+        ];
+        $billingInputRecoverable = $billingInputRecoverable
+            && is_string($declaredPayer['name']) && is_string($declaredPayer['document']);
+        // Keep the existing #1006 session/nonce owner. It authenticates first,
+        // revokes old consent, then validates the raw fiscal/payer/action data.
         $result = PackBillingConfirmation::confirm(
-            $verifiedScope, $token, $billingCsrf, $input,
-            [
-                'name' => (string) ($_POST['payer_name'] ?? ''),
-                'document' => (string) ($_POST['payer_document'] ?? ''),
-            ]
+            $verifiedScope, $token, $billingCsrf, $input, $declaredPayer,
+            $confirmationActionValid
         );
         $billing = $result['billing'];
         $payer = $result['payer'];
@@ -128,8 +121,7 @@ try {
 } catch (Throwable $error) {
     $billingError = CourseBillingConfirmation::validationMessage($error);
     if (($confirmed ?? false) && $billingError !== null && isset($input)
-        && is_string($_POST['payer_name'] ?? null)
-        && is_string($_POST['payer_document'] ?? null)) {
+        && ($confirmationActionValid ?? false) && ($billingInputRecoverable ?? false)) {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $input;
