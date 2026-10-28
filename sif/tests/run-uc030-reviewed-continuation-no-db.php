@@ -269,13 +269,13 @@ $tests['audit persistence failure cannot enable continuation'] = static function
 $corruptions = [
     'head is REVIEW instead of terminal rejection' => static fn ($f) => $f->db->exec("UPDATE fiscal_queue SET STATUS = 'REVIEW' WHERE ID = {$f->headQueueId}"),
     'head attempt budget contradicts ledger' => static fn ($f) => $f->db->exec("UPDATE fiscal_queue SET ATTEMPTS = 2 WHERE ID = {$f->headQueueId}"),
-    'attempt is unresolved STARTED' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET STATUS = 'STARTED'"),
-    'attempt is uncertain' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET STATUS = 'UNCERTAIN'"),
-    'attempt request hash differs from XML' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET REQUEST_HASH = '" . str_repeat('0', 64) . "'"),
-    'response line contradicts REJECTED' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET RESPONSE_CODE = 'Correcto'"),
-    'HTTP response anchor is not successful' => static fn ($f) => $f->db->exec('UPDATE aeat_submission_attempt SET EVIDENCE_HTTP_STATUS = 500'),
-    'response hash anchor differs' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET EVIDENCE_RESPONSE_SHA256 = '" . str_repeat('0', 64) . "'"),
-    'AEAT destination environment differs' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET ENVIRONMENT = 'production', RELEASE_ID = 'SYNTHETIC-OTHER-RELEASE'"),
+    'attempt is unresolved STARTED' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET STATUS = 'STARTED' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}"),
+    'attempt is uncertain' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET STATUS = 'UNCERTAIN' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}"),
+    'attempt request hash differs from XML' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET REQUEST_HASH = '" . str_repeat('0', 64) . "' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}"),
+    'response line contradicts REJECTED' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET RESPONSE_CODE = 'Correcto' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}"),
+    'HTTP response anchor is not successful' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET EVIDENCE_HTTP_STATUS = 500 WHERE FISCAL_QUEUE_ID = {$f->headQueueId}"),
+    'response hash anchor differs' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET EVIDENCE_RESPONSE_SHA256 = '" . str_repeat('0', 64) . "' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}"),
+    'AEAT destination environment differs' => static fn ($f) => $f->db->exec("UPDATE aeat_submission_attempt SET ENVIRONMENT = 'production', RELEASE_ID = 'SYNTHETIC-OTHER-RELEASE' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}"),
     'head response projection differs' => static fn ($f) => $f->db->exec("UPDATE factura_registres SET AEAT_RESPONSE_JSON = '{}' WHERE FISCAL_ORDER = 2"),
     'head XML projection differs' => static fn ($f) => $f->db->exec("UPDATE factura_registres SET XML_PAYLOAD = '<invalid/>' WHERE FISCAL_ORDER = 2"),
     'head immutable chain hash differs' => static fn ($f) => $f->db->exec("UPDATE factura_registres SET HASH_FACT = '" . str_repeat('0', 64) . "' WHERE FISCAL_ORDER = 2"),
@@ -295,7 +295,7 @@ foreach ($corruptions as $label => $corrupt) {
 }
 $tests['source drift between preview and confirmation cannot append a stale receipt'] = static function (): void {
     $f = uc030RejectedHeadFixture(); $command = uc030ReviewCommand($f);
-    $f->db->exec("UPDATE aeat_submission_attempt SET STATUS = 'UNCERTAIN'");
+    $f->db->exec("UPDATE aeat_submission_attempt SET STATUS = 'UNCERTAIN' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}");
     uc030ReviewReject(static fn () => $f->review->handle($f->actor, $command));
     commonRecordAssert(uc030ReviewCount($f->db) === 0, 'Preview is not authorization to ignore changed proof');
 };
@@ -320,10 +320,14 @@ $tests['stale and tied maximum attempt numbers cannot authorize a continuation']
                 json_decode($item['PAYLOAD_JSON'], true, 64, JSON_THROW_ON_ERROR));
             $f->db->exec('UPDATE fiscal_queue SET ATTEMPTS = 2 WHERE ID = ' . $f->headQueueId);
         } else {
-            $row = $f->db->query('SELECT * FROM aeat_submission_attempt ORDER BY ID LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+            $row = $f->db->query('SELECT * FROM aeat_submission_attempt WHERE FISCAL_QUEUE_ID = '
+                . $f->headQueueId . ' ORDER BY ID LIMIT 1')->fetch(PDO::FETCH_ASSOC);
             unset($row['ID']);
             $row['UUID_ATTEMPT'] = '40000000-0000-4000-8000-000000000001';
-            $row['FACTURA_REGISTRE_ID'] = 1; // Physical uniqueness is per record, not queue.
+            // Physical uniqueness is per record, not queue. Do not collide with
+            // the canonical seed's accepted ALTA attempt while forming this tie.
+            $row['FACTURA_REGISTRE_ID'] = (int) $f->db->query('SELECT ID FROM factura_registres WHERE FISCAL_ORDER = '
+                . $f->successorFiscalOrder)->fetchColumn();
             $f->db->prepare('INSERT INTO aeat_submission_attempt (' . implode(',', array_keys($row))
                 . ') VALUES (' . implode(',', array_fill(0, count($row), '?')) . ')')->execute(array_values($row));
             $f->previewRequest['attempt_uuid'] = $row['UUID_ATTEMPT'];
@@ -384,7 +388,7 @@ $tests['forged receipt and changed terminal attempt cannot bypass worker gates']
     foreach (['receipt', 'attempt'] as $kind) {
         $f = uc030RejectedHeadFixture(); $f->review->handle($f->actor, uc030ReviewCommand($f));
         if ($kind === 'receipt') $f->db->exec("UPDATE sif_audit_event SET CHANGESET_JSON = '{}' WHERE ACTION = 'AEAT_REJECTED_HEAD_REVIEWED'");
-        else $f->db->exec("UPDATE aeat_submission_attempt SET STATUS = 'UNCERTAIN'");
+        else $f->db->exec("UPDATE aeat_submission_attempt SET STATUS = 'UNCERTAIN' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}");
         uc030AssertCannotSend($f);
     }
 };
@@ -427,7 +431,7 @@ foreach ($receiptCorruptions as $label => $corrupt) {
 $lookupFailures = [
     'receipt find' => 'AND RESOURCE_ID = ? ORDER BY ID LIMIT 2',
     'receipt findByCommand' => 'AND REQUEST_ID = ? ORDER BY ID LIMIT 2',
-    'effective queue select' => "FROM fiscal_queue WHERE STATUS <> 'SENT' AND ID > ?",
+    'effective queue select' => "FROM fiscal_queue WHERE STATUS <> 'SENT'",
 ];
 foreach ($lookupFailures as $lookup => $needle) {
     foreach (['prepare', 'execute'] as $operation) {
@@ -468,6 +472,7 @@ $tests['canonical SerialWorker delivers the approved successor exactly once and 
     $f = uc030RejectedHeadFixture(); $f->review->handle($f->actor, uc030ReviewCommand($f));
     $head = $f->db->query('SELECT * FROM fiscal_queue WHERE ID = ' . $f->headQueueId)->fetch(PDO::FETCH_ASSOC);
     $record = $f->db->query('SELECT * FROM factura_registres WHERE FISCAL_ORDER = 2')->fetch(PDO::FETCH_ASSOC);
+    $attemptsBefore = $f->db->query('SELECT * FROM aeat_submission_attempt ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
     $transport = new Uc030AcceptedSyntheticTransport(); $worker = uc030Worker($f, $transport);
     $first = $worker->runOnce();
     commonRecordAssert(($first['processed'] ?? false) === true && ($first['aeat_status'] ?? null) === 'ACCEPTED'
@@ -478,8 +483,10 @@ $tests['canonical SerialWorker delivers the approved successor exactly once and 
     commonRecordAssert($head === $f->db->query('SELECT * FROM fiscal_queue WHERE ID = ' . $f->headQueueId)->fetch(PDO::FETCH_ASSOC)
         && $record === $f->db->query('SELECT * FROM factura_registres WHERE FISCAL_ORDER = 2')->fetch(PDO::FETCH_ASSOC),
         'Rejected immutable history and DEAD_LETTER projection remain unchanged');
-    commonRecordAssert($f->db->countRows('aeat_submission_attempt') === 2 && uc030ReviewCount($f->db) === 1,
-        'One old rejected attempt, one new accepted attempt, one review receipt');
+    $attemptsAfter = $f->db->query('SELECT * FROM aeat_submission_attempt ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
+    commonRecordAssert(count($attemptsAfter) === count($attemptsBefore) + 1
+        && array_slice($attemptsAfter, 0, count($attemptsBefore)) === $attemptsBefore
+        && uc030ReviewCount($f->db) === 1, 'Preserved accepted/rejected history, one new accepted attempt, one review receipt');
 };
 $tests['rejected ALTA can continue through a distinct approved ANULACIO without rewriting the ALTA'] = static function (): void {
     $f = uc030RejectedHeadFixture('ALTA');
@@ -498,7 +505,7 @@ $tests['historical proof survives current release rollover but binds the rejecte
     $f = uc030RejectedHeadFixture();
     // Pure historical-evidence inspection. This does not authorize a production
     // service context or transport for the synthetic test source environment.
-    $f->db->exec("UPDATE aeat_submission_attempt SET ENVIRONMENT = 'production', RELEASE_ID = 'old-release-0001'");
+    $f->db->exec("UPDATE aeat_submission_attempt SET ENVIRONMENT = 'production', RELEASE_ID = 'old-release-0001' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}");
     $f->context['submission_environment'] = 'production'; $f->context['release_id'] = 'new-release-0002';
     $head = $f->db->query('SELECT * FROM fiscal_queue WHERE ID = ' . $f->headQueueId)->fetch(PDO::FETCH_ASSOC);
     $proof = new AeatRejectedHeadProof();
@@ -510,11 +517,11 @@ $tests['historical proof survives current release rollover but binds the rejecte
     $next = $inspect();
     commonRecordAssert($first === $next,
         'Current deployment release is independent from historical rejection identity');
-    $f->db->exec("UPDATE aeat_submission_attempt SET RELEASE_ID = 'changed-release-0004'");
+    $f->db->exec("UPDATE aeat_submission_attempt SET RELEASE_ID = 'changed-release-0004' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}");
     $changed = $inspect();
     commonRecordAssert($first !== $changed && $changed['release_id'] === 'changed-release-0004',
         'Changing historical evidence changes the immutable proof');
-    $f->db->exec("UPDATE aeat_submission_attempt SET RELEASE_ID = 'bad'");
+    $f->db->exec("UPDATE aeat_submission_attempt SET RELEASE_ID = 'bad' WHERE FISCAL_QUEUE_ID = {$f->headQueueId}");
     uc030ReviewReject($inspect);
     commonRecordAssert(uc030ReviewCount($f->db) === 0, 'Evidence inspection never authorizes a receipt');
 };

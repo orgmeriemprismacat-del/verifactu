@@ -36,7 +36,7 @@ $send = static function (string $id, array $roles, array $request) use (&$calls,
     catch (Throwable $e) { return ['_http_status' => (int) $e->getCode(), 'ok' => false]; }
 };
 $prepare = ['action' => 'prepare', 'uuid_factura' => $db->uuid, 'reason' => 'TEST_REGISTRATION_ERROR',
-    'subsanation_kind' => 'RECHAZO_PREVIO', 'detail' => 'Detall de prova <script>never executed</script>',
+    'subsanation_kind' => 'SIN_REGISTRO_PREVIO', 'detail' => 'Detall de prova <script>never executed</script>',
     'legal_basis' => 'Synthetic legal basis for registration correction',
     'business_facts' => 'The immutable invoice is correct; its registration description is wrong'];
 $session = []; $client = new Uc076SubsanationWorkflow($session, $config);
@@ -49,6 +49,9 @@ $reject(fn () => $client->handle($bad, $actor, $send), 422, 'unconfigured cause 
 $bad = $prepare; $bad['legal_basis'] = false;
 $reject(fn () => $client->handle($bad, $actor, $send), 422, 'evidence is textual and cannot be coerced');
 $reject(fn () => $client->handle($prepare, $executor, $send), 403, 'executor cannot prepare an approval');
+$bad = $prepare; $bad['subsanation_kind'] = 'RECHAZO_PREVIO';
+$reject(fn () => $client->handle($bad, $actor, $send), 409,
+    'historical rejection alias cannot prepare an initial rejected alta without remote registration');
 $preview = $client->handle($prepare, $actor, $send);
 $work = $preview['workspace']; $approvalBundle = $preview['continuation'];
 $check($work['state'] === 'PROPOSED' && $db->countRows('sif_audit_event') === 0
@@ -103,6 +106,9 @@ $unknownExecution = $other->handle($execute, $executor, static function ($id, $r
 $firstExecution = end($calls);
 $check($unknownExecution['workspace']['state'] === 'EXECUTION_UNKNOWN' && $db->countRows('factura_registres') === 2,
     'lost execution acknowledgement leaves recoverable record and uncertainty');
+$created = json_decode($db->query('SELECT PAYLOAD_JSON FROM factura_registres WHERE ID=2')->fetchColumn(), true, 64, JSON_THROW_ON_ERROR);
+$check($created['aeat']['record']['Subsanacion'] === 'S' && $created['aeat']['record']['RechazoPrevio'] === 'X',
+    'confirmed first rejection reaches an X correction through the actual consumer and canonical writer');
 $check(array_keys($firstExecution) === ['action', 'record_type', 'uuid_factura', 'classification_event_uuid'],
     'execution transmits only approved identity, never input or AEAT fields');
 $reject(fn () => $other->handle(['action' => 'reset'], $executor, $send), 409, 'unknown execution cannot be reset');
@@ -112,27 +118,35 @@ $stillUnknown = $other->handle(['action' => 'refresh', 'operation_id' => $execut
 $check($stillUnknown['workspace']['state'] === 'EXECUTION_UNKNOWN', 'concurrent absent read cannot erase uncertain execution');
 $queued = $other->handle(['action' => 'refresh', 'operation_id' => $execute['operation_id']], $executor, $send);
 $check($queued['workspace']['state'] === 'QUEUED' && $db->countRows('factura_registres') === 2
-    && $db->countRows('factura_registre_control') === 1 && $db->countRows('sif_audit_event') === 2
+    && $db->countRows('factura_registre_control') === 1 && $db->countRows('sif_audit_event') === 3
+    && (int) $db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FISCAL_QUEUE_TERMINAL_RESOLVED'")->fetchColumn() === 1
     && $db->query("SELECT ACTOR_ID FROM sif_audit_event WHERE ACTION='FISCAL_SUBSANATION_EXECUTED'")->fetchColumn() === $executor['actor_id'],
-    'read-only recovery finds the single durable record control and executing actor event');
+    'read-only recovery finds one record, control, execution actor and terminal-resolution certificate');
 $queuedRemote = $send($executor['actor_id'], $executor['roles'], ['action' => 'get_record', 'record_type' => 'SUBSANACIO',
     'uuid_factura' => $db->uuid, 'classification_event_uuid' => $approved['workspace']['classification_event_uuid']]);
 $otherSession = $priorUnknown; $other->rebindSession($otherSession);
 $retried = $other->handle($execute, $executor, $send);
-$check($retried['workspace']['state'] === 'QUEUED' && end($calls) === $firstExecution && $db->countRows('factura_registres') === 2,
-    'exact execution replay recovers same fiscal order without duplicate writes');
+$check($retried['workspace']['state'] === 'QUEUED' && end($calls) === $firstExecution
+    && $db->countRows('factura_registres') === 2 && $db->countRows('sif_audit_event') === 3,
+    'exact execution replay recovers same fiscal order without duplicate records or resolution events');
 $db->exec("UPDATE fiscal_queue SET STATUS='REVIEW' WHERE ID=2");
 $db->exec("UPDATE factura_registres SET ESTAT_AEAT='ERROR' WHERE ID=2");
 $reviewResult = $other->handle(['action' => 'refresh', 'operation_id' => $execute['operation_id']], $executor, $send);
 $check($reviewResult['workspace']['state'] === 'REQUIRES_REVIEW' && $reviewResult['workspace']['result']['aeat_status'] === 'ERROR',
     'worker review and technical AEAT error remain explicit');
-$db->exec("UPDATE fiscal_queue SET STATUS='SENT', ATTEMPTS=1 WHERE ID=2");
-$db->exec("UPDATE factura_registres SET ESTAT_AEAT='REJECTED' WHERE ID=2");
-$delivered = $other->handle(['action' => 'refresh', 'operation_id' => $execute['operation_id']], $executor, $send);
-$check($delivered['workspace']['state'] === 'DELIVERED' && $delivered['workspace']['result']['aeat_status'] === 'REJECTED',
-    'sent delivery is displayed separately from AEAT rejection');
+$db->setTerminal(2, 'REJECTED');
+$rejectedResult = $other->handle(['action' => 'refresh', 'operation_id' => $execute['operation_id']], $executor, $send);
+$check($rejectedResult['workspace']['state'] === 'REQUIRES_REVIEW'
+    && $rejectedResult['workspace']['result']['delivery_status'] === 'DEAD_LETTER'
+    && $rejectedResult['workspace']['result']['aeat_status'] === 'REJECTED',
+    'known AEAT rejection remains explicit with the current worker dead-letter terminal');
 $stale = $other->handle(['action' => 'refresh', 'operation_id' => $execute['operation_id']], $executor, static fn () => $queuedRemote);
-$check($stale['workspace']['state'] === 'DELIVERED', 'delayed queued response cannot overwrite confirmed sent state');
+$check($stale['workspace']['state'] === 'REQUIRES_REVIEW'
+    && $stale['workspace']['result']['delivery_status'] === 'DEAD_LETTER'
+    && $stale['workspace']['result']['aeat_status'] === 'REJECTED',
+    'delayed queued response cannot overwrite the known rejected terminal');
+$reject(fn () => $other->handle($execute, $executor, $send), 409,
+    'a known rejected result cannot execute the same approved correction again');
 $broken = $queuedRemote; $broken['fiscal_record']['uuid_factura'] = '22222222-2222-4222-8222-222222222222';
 $reject(fn () => $other->handle(['action' => 'refresh', 'operation_id' => $execute['operation_id']], $executor, static fn () => $broken), 503,
     'foreign invoice result cannot replace known operation');
@@ -157,4 +171,14 @@ $preparedDenial = $deniedClient->handle($prepare, $actor, $raceSend);
 $denial = $deniedClient->handle(['action' => 'approve', 'operation_id' => $preparedDenial['workspace']['operation_id'], 'confirmed' => true],
     $actor, static fn (): array => ['_http_status' => 409, 'ok' => false]);
 $check(!$denial['ok'] && $denial['workspace']['state'] === 'REJECTED', 'definitive first denial requires review and a fresh proposal');
+$pendingDb = new SubsanationDatabase('PENDING');
+$pendingServer = new FiscalSubsanationWorkflow($pendingDb, $serverConfig, $policy);
+$pendingSession = []; $pendingClient = new Uc076SubsanationWorkflow($pendingSession, $config);
+$reject(fn () => $pendingClient->handle($prepare, $actor,
+    static fn ($id, $roles, $request): array => ['_http_status' => 200] + $pendingServer->handle([
+        'actor_id' => $id, 'roles' => $roles, 'request_id' => 'synthetic-unsent-original'], $request)),
+    409, 'an unsent original cannot become a new X correction through the real consumer');
+$check($pendingSession === [] && $pendingDb->countRows('factura_registres') === 1
+    && $pendingDb->countRows('fiscal_queue') === 1 && $pendingDb->countRows('sif_audit_event') === 0,
+    'unsent-original refusal creates no approval, fiscal record, queue entry or continuation');
 echo "UC076 consumer SQL contract: {$passed} PASS / 0 FAIL; SQLite memory, no HTTP/MySQL/AEAT\n";

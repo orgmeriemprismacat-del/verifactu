@@ -1,0 +1,21 @@
+PASS operational RECHECK resolves
+PASS intent and terminal audit committed
+PASS operational item fields updated
+PASS terminal state reloaded from audit
+PASS exactly two independent source observations
+PASS replay returns receipt without source call
+PASS correlation change rejected
+PASS later discrepancy becomes PENDING
+PASS two complete attempts persist exactly 4 audit events
+PASS historic receipt remains valid despite latest PENDING
+PASS historic receipt does not read SIF/WEB snapshot again
+PASS only 2 operational item updates and 4 audit appends
+PASS summary recovery delegated once to domain adapter
+PASS summary recovery has pre-read plus two postcommit observations
+PASS summary recovery terminal recorded
+PASS summary replay never repeats WEB projection
+PASS failure after WEB projection surfaces without false terminal
+PASS terminal rollback preserves durable intent and pending item
+PASS replay after post-WEB crash rechecks instead of mutating twice
+PASS recovery eventually commits the terminal
+UC053_OPER_FLOW_EXACT_SERVICES: 20 PASS / 0 FAIL (PDO and inspector doubles; no MySQL)

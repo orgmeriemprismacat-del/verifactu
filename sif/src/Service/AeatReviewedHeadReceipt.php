@@ -40,11 +40,14 @@ final class AeatReviewedHeadReceipt
         return $this->decode($rows[0], (int) $rows[0]['RESOURCE_ID']);
     }
 
-    public function verify(\PDO $db, array $head, array $receipt, array $context): array
+    public function verify(\PDO $db, array $head, array $receipt, array $context, bool $forUpdate = false): array
     {
         $data = $receipt['data'];
+        // Scheduling/read models verify immutable evidence without acquiring
+        // invoice or record locks after the queue lock. Initial human review
+        // still uses the proof's explicit locking path before persistence.
         $proof = (new AeatRejectedHeadProof())->inspect($db, $head, $data['successor_queue_id'],
-            $data['attempt_uuid'], $context, false);
+            $data['attempt_uuid'], $context, false, $forUpdate);
         if (!hash_equals($data['proof_fingerprint'], self::proofHash($proof))) {
             throw SifException::conflict('Rejected-head evidence no longer matches its immutable records');
         }

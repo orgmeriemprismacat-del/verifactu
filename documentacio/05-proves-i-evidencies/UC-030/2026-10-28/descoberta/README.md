@@ -1,5 +1,9 @@
 # UC-030 — Evidències de descoberta i revalidació
 
+> **Fotografia històrica preservada. SUPERADA PARCIALMENT PER [la composició final](../composicio-canonica/README.md)**
+> quant als pendents de selectors, diagnòstics i manifest. Els logs i SHA
+> d'aquest directori continuen atribuïts al seu tall; no s'han reescrit.
+
 ## Tall i qualificació
 
 Base de construcció/proves: `ebc252d5fbe687741405b14262c1feddb821b272`.

@@ -1,5 +1,11 @@
 # UC-030 — Descoberta operativa i revalidació dels fronts
 
+> **Tall històric preservat. SUPERADA PARCIALMENT PER [la composició canònica](07-composicio-canonica-2026-10-28.md)**
+> la situació dels selectors/diagnòstics/manifest, ara resolta a la candidata,
+> i la manca d'integració dels fronts031, ara comprovada a main. La restricció
+> pròpia de predecessor ALTA/ANULACIO queda superada: UC075 ja admetia també
+> SUBSANACIO rebutjada. Els SHA i resultats següents conserven el seu tall.
+
 ## Estat i abast d'aquest increment
 
 **IMPLEMENTACIÓ PRÒPIA COMPLETA I PROVADA EN CANDIDATA #1391; DESENVOLUPAMENT

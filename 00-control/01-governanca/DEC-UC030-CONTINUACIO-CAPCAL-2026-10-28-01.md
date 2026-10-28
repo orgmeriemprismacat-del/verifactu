@@ -1,20 +1,30 @@
 # DEC-UC030-CONTINUACIO-CAPCAL-2026-10-28-01 — continuació revisada després d'un rebuig terminal
 
+**Tall de consolidació vigent:** vegeu les addendes §10–11 i el
+[dossier de composició canònica](../../documentacio/04-casos-us/UC-030/07-composicio-canonica-2026-10-28.md).
+Main `e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b` ja integra UC-031 i la seva
+certificació documental; els apartats
+següents conserven els talls històrics amb els seus SHA i proves.
+
 **Data:** 28/10/2026 (Europe/Madrid).  
 **Autorització de desenvolupament:** ACORDADA quant a l'encàrrec. La responsable
 indica literalment en aquesta sessió: «completa la implementacio fins a donar el
 cas d'us com a DESENVOLUPAMENT COMPLET». Aquesta instrucció amplia el treball
 d'auditoria i consolidació d'UC-030 fins a completar-ne la implementació.  
-**Estat del contracte tècnic i operatiu següent:** PROPOSAT / PENDENT DE DECISIÓ
-per a la seva ratificació i ús operatiu. No consta una aprovació expressa de la
-nova excepció de continuació del capçal. Implementar-la inactiva per a revisió i
-proves locals no equival a ratificar-la ni activar-la.  
+**Concreció tècnica de desenvolupament:** disseny versionat i implementació
+en candidata sota l'encàrrec acordat, amb composició canònica descrita al §10.
+No s'atribueix a l'encàrrec una nova qualificació fiscal dels casos reals.  
+**Estat del contracte d'ús operatiu:** PROPOSAT / PENDENT DE DECISIÓ per a la
+seva ratificació i ús operatiu. No consta una aprovació expressa de la nova
+excepció operativa de continuació del capçal. Implementar-la inactiva per a
+revisió i proves locals no equival a ratificar-la ni activar-la.  
 **Aprovació de merge, desplegament, FTP, migracions de BD o flags:** cap en aquest
 encàrrec. Les prohibicions expresses de la responsable continuen vigents.  
-**Estat de la UC:** IMPLEMENTAT I PROVAT en candidata #1391. La certificació
-canònica DESENVOLUPAMENT COMPLET continua pendent de consolidació i integració
+**Estat de la UC:** IMPLEMENTACIÓ I COMPOSICIÓ COMPLETES I PROVADES en candidata
+#1391, segons el dossier07 i les evidències finals. La certificació
+canònica DESENVOLUPAMENT COMPLET continua pendent d'integració autoritzada
 segons DEC-GOV-UC-DEV-2026-10-16-01; la qualificació anterior de completitud
-en candidata queda SUPERADA PER aquesta precisió i el dossier 06. Cap estat
+en candidata queda SUPERADA PER aquesta precisió i els dossiers06/07. Cap estat
 de desenvolupament ratifica la proposta ni n'autoritza l'ús operatiu.
 
 ## 1. Problema, abast i fonts revalidades
@@ -76,8 +86,9 @@ La continuació proposada exigeix simultàniament:
    Un intent originàriament incert només pot servir després que la reconciliació
    canònica n'hagi fixat un terminal coherent; mai mentre continuï
    `UNCERTAIN`/`REVIEW`.
-2. **Successor específic.** El predecessor pot ser un registre `ALTA` o
-   `ANULACIO`; el successor suportat per aquesta proposta és exclusivament
+2. **Successor específic.** El predecessor pot ser un registre `ALTA`,
+   `SUBSANACIO` o `ANULACIO`, segons la revalidació del contracte UC-075 del
+   §11; el successor suportat per aquesta proposta és exclusivament
    `ANULACIO` amb `RECHAZO_PREVIO`, creat pel circuit UC-074/075. Cal verificar
    l'aprovació i l'evidència d'execució congelades, la mateixa factura i el
    vincle exacte amb el predecessor. No es recalcula una decisió antiga amb una
@@ -299,3 +310,120 @@ compartits, els propietaris i el criteri de composició pendent. No es crea una
 tercera implementació competidora, ni s'atribueix a aquesta addenda l'aprovació
 dels altres fronts o de l'activació. La configuració del paquet compartit
 tampoc es presenta com a completada; els fitxers necessaris queden inventariats.
+
+## 10. Composició tècnica sobre UC-031 ja integrada
+
+**Autorització de desenvolupament i consolidació:** continua ACORDADA per
+l'encàrrec exprés de completar UC-030. Aquesta addenda concreta com es resol
+la dependència de codi identificada al §9; no inventa una autorització
+d'operació fiscal, activació, merge o desplegament. El contracte operatiu
+UC-030 conserva l'estat PROPOSAT / PENDENT DE DECISIÓ indicat a la capçalera.
+La capçalera separa ara la concreció tècnica desenvolupada sota aquest mandat
+de la ratificació operativa pendent; aquesta precisió no aprova una regla
+fiscal nova ni modifica els gates.
+
+Main reconsultat: `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`, arbre
+`780313b27196c2d6fd48e0582e5ef0edc8efff2f`. GitHub confirma la fusió de #1392
+el 28/10/2026 a les 01:50:36 UTC, amb cap
+`9820d754085b3ddfdb972fde1d1347d5abcedd18`. L'arbre del merge és idèntic al de
+la candidata UC-031. L'autorització
+[DEC-UC031-INTEGRACIO-2026-10-28-01](DEC-UC031-INTEGRACIO-2026-10-28-01.md)
+és específica d'aquella PR; no autoritza integrar UC-030.
+
+La relectura dels SHA #922 `3c40534ac691b8ae8df6f6f97439bd180529bcb9` i #924
+`a06978916f28c56adbb6edba018fb6b2276de3cf` confirma que worker, repositori de
+cua, selector, verificador UC-031, mètriques i lector d'operacions tenen els
+mateixos blobs que main. La política d'alertes també coincideix amb #924.
+No hi ha un delta pendent d'aquests propietaris en aquests fitxers concrets.
+Les branques font antigues no es fusionen en bloc ni es qualifiquen íntegrament.
+
+**SUPERADA PARCIALMENT PER aquesta addenda** la fotografia del §5 i §9 que
+impedia compondre aquí perquè els selectors només eren en altres fronts
+oberts. Es completa una única extensió del selector canònic integrat dins de
+la mateixa #1391, amb procedència i dependències explícites. Es preserven els
+certificats `FISCAL_QUEUE_TERMINAL_RESOLVED` d'UC-031 i el seu productor
+SUBSANACIO; s'hi compon el justificant humà `AEAT_REJECTED_HEAD_REVIEWED`
+d'UC-030, amb el contracte ALTA/SUBSANACIO/ANULACIO → ANULACIO/RECHAZO_PREVIO
+dels §2–4 i la precisió d'abast del §11.
+Cap certificat substitueix els requisits de l'altre.
+
+Worker, claim, descoberta i diagnòstic han de consumir la mateixa selecció.
+Es conserven ordre FIFO, verificació immutable, intents, terminis, `HOLD`,
+estats terminals i incidències. El consumidor no ha de presentar el capçal
+físic com a capçal efectiu quan la resolució ja està verificada, ni deduir
+enviament o acceptació d'un justificant. El manifest es reconcilia com a unió
+del main actual i les dependències UC-030 necessàries, sense importar un
+manifest antic d'una branca font ni crear un paquet de desplegament.
+
+**Motiu:** les dependències UC-031 ja són canòniques i el bloqueig de
+composició s'ha de resoldre sobre la seva versió integrada, preservant tant
+UC-030 com UC-031. **Alternatives descartades:** substituir literalment el
+runtime UC-031 pel runtime antic UC-030; mantenir dos selectors divergents;
+publicar una altra implementació en una PR competidora; fusionar senceres
+#922/#924 o reinterpretar l'autorització UC-031 com un permís general.
+
+Els blobs d'origen, criteris de preservació i condicions de tancament consten
+al [dossier 07](../../documentacio/04-casos-us/UC-030/07-composicio-canonica-2026-10-28.md).
+La nova composició s'ha de revisar i publicar amb els resultats realment
+executats; aquesta addenda no atribueix els PASS històrics al nou codi.
+L'estat de desenvolupament canònic continua pendent d'integració segons
+[DEC-GOV-UC-DEV-2026-10-16-01](DEC-GOV-UC-DEV-2026-10-16-01.md). No es pot
+certificar només amb el dossier o la candidata. Una decisió essencial
+pendent, si s'identifica dins del perímetre, s'ha d'explicitar; les proves
+d'entorn expressament ajornades es mantenen separades i no són codi absent.
+
+## 11. Revalidació d'abast: anul·lació després d'una SUBSANACIO rebutjada
+
+**SUPERADA PARCIALMENT PER aquesta addenda** la restricció tècnica pròpia del
+§2 i dels dossiers anteriors a «predecessor ALTA o ANULACIO». Era una omissió
+implementada en la prova UC-030, sense suport en el contracte canònic UC-075.
+La revisió inclou ara predecessors `ALTA`, `SUBSANACIO` i `ANULACIO` rebutjats;
+el successor continua essent exclusivament `ANULACIO/RECHAZO_PREVIO` aprovat i
+executat per UC-074/075. No es crea una operació de subsanació en UC-030.
+
+La reconsulta a main `e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b` aporta aquestes
+fonts autoritatives:
+
+- `FiscalRecordUc075CancellationOrigin.php`, blob
+  `93fcdf8cc315edfa7e421b9be1bb4c30f7da4054`: admet explícitament els tres
+  tipus de predecessor i verifica la font immutable de la mateixa factura.
+- `FiscalCorrectionCaseSource.php`, blob
+  `c792227dd2688ef5881c936403c216b4853925fd`: el cas
+  `REGISTRATION_CANCELLATION` selecciona `RECHAZO_PREVIO` per al registre
+  anterior `REJECTED`, sense excloure SUBSANACIO, i crida el preview UC-075.
+- `FiscalRecordTransitionValidator.php`, blob
+  `2ff19b7f0e51ac05f57442b37b552e7ab9b941b0`, i política canònica §5, blob
+  `611f2ef1df0c9b5982924a618d48278a4c79550c`: exigeixen rebuig conegut i mode
+  coherent, mantenint les restriccions dels estats incerts.
+
+La font «ALTA immutable» de DEC-UC075-IMPLEMENTACIO es refereix al missatge
+AEAT `RegistroAlta`, que també és el tipus de missatge d'una SUBSANACIO.
+No permet excloure aquell tipus intern quan l'executor UC-075 ja el suporta.
+La correcció de `AeatRejectedHeadProof` amplia només la comprovació del tipus
+admès i la seva correspondència XML; manté la verificació del rebuig, últim
+intent, hashes/evidència, aprovació, execució, successor i entorn. El consumidor
+ha de validar també la projecció d'aquest predecessor, amb els mateixos controls.
+
+La contraprova ha reproduït **4 PASS / 1 FAIL** abans del canvi: el productor
+real UC-031 i el circuit UC-074/075 creen els registres correlacionats, però la
+revisió UC-030 retorna 409 per la restricció pròpia. Després del canvi, la sonda
+registra **9 PASS / 0 FAIL**, incloent descoberta, confirmació, remissió única
+del successor, status/replay i preservació del terminal. Els logs i les fonts
+consten a les [evidències de composició](../../documentacio/05-proves-i-evidencies/UC-030/2026-10-28/composicio-canonica/README.md)
+i al [dossier 07, §3.1](../../documentacio/04-casos-us/UC-030/07-composicio-canonica-2026-10-28.md).
+És una prova local amb transport sintètic; no s'afegeix als totals únics si el
+runner final de composició també cobreix el subcas, ni s'equipara a validació
+fiscal operativa, AEAT o entorn.
+
+**Motiu i límit:** completar un consumidor del contracte existent, sense
+retallar l'abast funcional d'UC-030 per adaptar-lo a la seva implementació.
+Es descarten mantenir la restricció injustificada, crear un segon writer o
+relaxar la prova del successor per acceptar qualsevol correcció. Causes,
+rols/configuració, ratificació operativa i qualificació fiscal real conserven
+els pendents vigents; aquest encàrrec no els aprova.
+
+L'avanç ef345ce3 → e1a7f3bd només incorpora catorze fitxers documentals de
+certificació UC-031. No altera runtime ni manifest i no integra UC-030.
+La consolidació preserva el registre de decisions nou i les seves addendes;
+la certificació de desenvolupament canònic UC-030 continua requerint integració
+expressament autoritzada i comprovada segons DEC-GOV-UC-DEV-2026-10-16-01.

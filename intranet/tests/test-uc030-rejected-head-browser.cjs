@@ -28,7 +28,8 @@ const review = {invoice_uuid: '00000000-0000-4000-8000-000000000001',
     evidence_id: '20261028T120000Z-' + 'c'.repeat(24), response_sha256: 'd'.repeat(64),
     source_environment: 'test', submission_environment: 'preproduction', historical_release_id: null};
 const observation = {physical_head_id: 10, effective_head_id: 10, effective_head_status: 'DEAD_LETTER',
-    flow_control_hold: false, observation_only: true, legacy_preflight_uses_physical_head: true};
+    flow_control_hold: false, observation_only: true, legacy_preflight_uses_physical_head: false,
+    preflight_uses_effective_head: true, scheduling_contract: 'UC030_UC031_TERMINAL_V1'};
 const preview = {ok: true, state: 'READY_FOR_REVIEW', head_queue_id: 10, successor_queue_id: 20,
     attempt_uuid: attempt, proof_fingerprint: 'f'.repeat(64), review, queue_observation: observation};
 const command = {action: 'confirm', head_queue_id: 10, successor_queue_id: 20, attempt_uuid: attempt,
@@ -87,6 +88,14 @@ async function prepared(options) {
     assert.deepEqual(h.calls[1].body, command);
     pass('discovered evidence still requires explicit human confirmation and the same fingerprint');
 
+    h = harness(); h.responses.push({...preview, review: {...review,
+        predecessor: {...review.predecessor, record_type: 'SUBSANACIO'}}});
+    h.click('discover'); await flush();
+    assert.equal(h.nodes.confirm.hidden, false); assert.equal(h.nodes.confirm.disabled, true);
+    assert(h.nodes.summary.children.some(node => node.textContent === 'SUBSANACIO · 10 · ordre 1'));
+    assert.equal(h.storage.has(storageKey), false);
+    pass('approved cancellation after a rejected SUBSANACIO is reviewable without authorizing another subsanation');
+
     for (const [reason, head, status] of [['EMPTY', null, null], ['HEAD_NOT_TERMINAL', 10, 'PENDING'],
         ['NO_APPROVED_SUCCESSOR', 10, 'DEAD_LETTER']]) {
         h = harness(); h.responses.push({ok: true, state: 'NO_REVIEWABLE_HEAD', reason_code: reason,
@@ -101,6 +110,9 @@ async function prepared(options) {
     for (const invalid of [
         {...preview, head_queue_id: '10'},
         {...preview, queue_observation: {...observation, effective_head_id: 11}},
+        {...preview, queue_observation: {...observation, legacy_preflight_uses_physical_head: true}},
+        {...preview, queue_observation: {...observation, preflight_uses_effective_head: false}},
+        {...preview, queue_observation: {...observation, scheduling_contract: 'UNKNOWN'}},
         {...preview, review: {...review, invoice_uuid: [review.invoice_uuid]}},
         {ok: true, state: 'NO_REVIEWABLE_HEAD', reason_code: 'UNKNOWN', head_queue_id: null,
             head_status: null, queue_observation: {...observation, effective_head_id: null, effective_head_status: null}},

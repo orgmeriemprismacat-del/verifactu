@@ -1,0 +1,22 @@
+COMMAND: ['$AUDIT_ROOT/runtime-bin/php', '$AUDIT_ROOT/aux-pr-tests/pr997/sif/tests/run-web-relation-worker-summary-no-db.php', '$AUDIT_ROOT/aux-pr-tests/main-baseline/sif/scripts/sync-web-invoice-relations.php']
+CWD: $AUDIT_ROOT/aux-pr-tests
+EXIT: 1
+STDOUT:
+PASS no claim
+PASS confirmed DONE
+PASS confirmed SKIPPED
+PASS confirmed REVIEW_REQUIRED
+PASS confirmed RETRY
+FAIL lost lease after WEB success
+FAIL lost lease after WEB outage
+FAIL lost lease after business conflict
+FAIL lost lease then accepted next claim
+WEB relation worker reporting: 5 PASS / 4 FAIL (fake I/O, actual source loop).
+
+STDERR:
+WEB_INVOICE_RELATION_RETRY:RuntimeException
+WEB_INVOICE_RELATION_LEASE_LOST
+WEB_INVOICE_RELATION_RETRY:RuntimeException
+WEB_INVOICE_RELATION_LEASE_LOST
+WEB_INVOICE_RELATION_LEASE_LOST
+WEB_INVOICE_RELATION_LEASE_LOST

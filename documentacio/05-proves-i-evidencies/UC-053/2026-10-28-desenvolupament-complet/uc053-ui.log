@@ -1,0 +1,81 @@
+PASS loads canonical comparison list
+PASS mutation requires a displayed investigation
+PASS opens selected run and its items
+PASS investigates the selected canonical item
+PASS all requests use same-origin POST and CSRF
+PASS current available evidence enables permitted resolution
+PASS renders frozen and current accounting references separately
+PASS untrusted invoice number remains text rather than executable markup
+PASS omits personal data, actor and free-text notes
+PASS does not expose internal fingerprints in product copy
+PASS shows referral history and declared reference with truncation notice
+PASS V3 detail displays decimal amounts and actual invoice state without legacy assumptions
+PASS V3 detail includes related documents, diagnostic and both summary versions
+PASS verification uses exactly the displayed current and frozen evidence
+PASS persists exact command before mutation I/O
+PASS matching success clears recovery and invalidates the review
+PASS acknowledged resolution refreshes the selected run
+PASS editing reason invalidates every mutation preview
+PASS event injection cannot resolve an invalidated preview
+PASS invalid UUID is rejected before a request
+PASS invalid reason is rejected before a request
+PASS late investigation response cannot authorize a changed item
+PASS wrong-item investigation response is rejected
+PASS wrong live source scope cannot become a preview
+PASS read-only actor can inspect without mutation controls
+PASS read-only actor cannot dispatch mutations through synthetic events
+PASS incident opening role is separately required for referral
+PASS manager without incident opening role cannot submit referral
+PASS unavailable live source is explicit and blocks verification
+PASS authorized referral remains possible from frozen evidence when live source is unavailable
+PASS referral preserves frozen anchor and communicates pending state
+PASS referral requires explicit confirmation
+PASS changing referral destination resets confirmation
+PASS changing tracking reference resets confirmation
+PASS tracking reference is bounded to 120 token characters
+PASS tracking reference rejects URLs or free-text payloads
+PASS referral destination must come from current guidance
+PASS confirmed referral sends the selected destination and declared reference with durable request
+PASS mismatching tracking reference cannot acknowledge a saved referral
+PASS referral recovery retains exact destination, reference and command key until matching receipt
+PASS malformed referral receipt (uuid_incident) preserves original pending request
+PASS malformed referral receipt (incident_id) preserves original pending request
+PASS malformed referral receipt (requires_verification) preserves original pending request
+PASS malformed referral receipt (external_reference_status) preserves original pending request
+PASS summary recovery is unavailable without explicit current guidance
+PASS resolved item requires a new comparison before further mutation
+PASS lost response retains exact serialized command and recovery prompt
+PASS uncertain command blocks a second mutation
+PASS retry ignores changed inputs and resends byte-identical saved command
+PASS only acknowledged retry clears recovery
+PASS reload exposes saved command without automatic mutation
+PASS reload retry preserves exact original payload and command key
+PASS role loss retains recovery without executing it
+PASS actor storage namespace prevents cross-session replay
+PASS explicit HTTP failure also preserves command for investigation
+PASS 409 enables explicit archive without automatically releasing pending command
+PASS archive preserves exact request, command key and definitive HTTP status before releasing active slot
+PASS archiving does not resolve the case and requires fresh investigation
+PASS archived rejection cannot reuse its old preview
+PASS fresh review can create a new command without losing the rejected original
+PASS archive restore cannot replace the single active pending command
+PASS 422 permits explicit archive while retaining earlier rejected attempts
+PASS restoring an archive preserves original bytes and archive history and invalidates any fresh preview
+PASS restored retry sends original bytes and acknowledgment leaves retained archive intact
+PASS network uncertainty cannot be bypassed by archiving even through injected click
+PASS 503 response never permits archive or a fresh mutation
+PASS definitive rejection initially offers local archive
+PASS later uncertain retry revokes an earlier rejection archive allowance
+PASS archive storage failure retains the original active command and blocks new mutation
+PASS reloaded archive remains accessible without automatic mutation
+PASS restore storage failure preserves archived originals and sends no mutation
+PASS wrong-item success cannot clear an outstanding command
+PASS mismatched successful response never permits definitive rejection archive
+PASS wrong-command success cannot clear an outstanding command
+PASS corrupt local receipt is retained and never sent
+PASS storage failure prevents mutation before I/O
+PASS silent storage removal failure preserves recovery until removal is confirmed
+PASS cleanup retry uses the original acknowledged command and then confirms removal
+PASS page uses shared environment/session boundary and configured read capability
+PASS page reuses existing styling and routes to comparison and incident management
+UC053 investigation panel: 80 PASS

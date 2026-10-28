@@ -1,5 +1,11 @@
 # UC-030 — Continuació revisada i tancament de desenvolupament
 
+> **Tall històric. SUPERADA PARCIALMENT PER [la composició canònica](07-composicio-canonica-2026-10-28.md)**
+> la selecció separada de cua, el diagnòstic físic i la restricció pròpia a
+> predecessors ALTA/ANULACIO. La candidata final també admet SUBSANACIO segons
+> UC075, preserva UC031 i té inventari/proves nous; la certificació canònica
+> continua pendent d'integració expressament autoritzada.
+
 > **Actualització posterior:** [descoberta operativa i fronts reconsultats](06-descoberta-i-revalidacio-fronts-2026-10-28.md).
 > La qualificació d'entrada completa queda SUPERADA PARCIALMENT: faltava obtenir
 > els identificadors dins del recorregut. El nou `discover` ho implementa.

@@ -6,7 +6,8 @@ declare(strict_types=1);
  * UC-030 reuses the canonical UC-074 approval / UC-075 cancellation circuit.
  * Fixed offline allowlist: real services with PDO/transport doubles, local
  * codecs and file sessions. No database server, AEAT or SMTP is started.
- * --require-recovery also executes discovery and the reviewed-continuation circuit
+ * --require-recovery also executes discovery, reviewed continuation and the
+ * shared UC030/031 composition (real writers, FIFO, metrics and recovery)
  * with SQLite memory and a synthetic transport. It never activates live gates.
  */
 if (PHP_SAPI !== 'cli') {
@@ -51,6 +52,7 @@ $runners = [
 if ($requireRecovery) {
     $runners[] = 'sif/tests/run-uc030-reviewed-continuation-no-db.php';
     $runners[] = 'sif/tests/run-uc030-discovery-no-db.php';
+    $runners[] = 'sif/tests/run-uc030-031-composition-no-db.php';
 }
 foreach ($runners as $runner) {
     if (!is_file($root . '/' . $runner)) {

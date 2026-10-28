@@ -85,10 +85,12 @@ $check((int) $db->query('SELECT COUNT(*) FROM internal_api_request')->fetchColum
     'recovery can use a fresh transport nonce for the same functional command');
 
 $endpoint = dirname(__DIR__) . '/public/api/aeat/rejected-head-review.php';
-foreach ([['GET', false, '', 405], ['POST', false, 'application/json', 403],
-    ['POST', true, 'text/plain', 415], ['POST', true, 'application/json', 422]] as [$method, $enabled, $type, $expected]) {
-    $program = 'putenv(' . var_export('SIF_UC030_HEAD_REVIEW_ENABLED=' . ($enabled ? '1' : '0'), true) . ');'
+$probeEndpoint = static function (string $method, ?bool $enabled, string $type, string $runtimeFile) use ($endpoint): array {
+    $program = 'putenv(' . var_export('SIF_UC030_HEAD_REVIEW_ENABLED'
+            . ($enabled === null ? '' : '=' . ($enabled ? '1' : '0')), true) . ');'
         . 'putenv("SIF_UC030_HEAD_REVIEW_ROLES=SYNTHETIC_STAFF");'
+        . 'putenv(' . var_export('SIF_RUNTIME_SECRETS_FILE=' . $runtimeFile, true) . ');'
+        . 'putenv("SIF_RUNTIME_SECRETS_LOADED");'
         . '$_SERVER["REQUEST_METHOD"]=' . var_export($method, true) . ';'
         . '$_SERVER["CONTENT_TYPE"]=' . var_export($type, true) . ';'
         . 'ob_start(); require ' . var_export($endpoint, true) . ';'
@@ -101,8 +103,31 @@ foreach ([['GET', false, '', 405], ['POST', false, 'application/json', 403],
     if (!is_resource($process)) throw new RuntimeException('Endpoint probe could not start');
     fclose($pipes[0]); $output = stream_get_contents($pipes[1]); fclose($pipes[1]); $code = proc_close($process);
     $result = json_decode($output, true, 32, JSON_THROW_ON_ERROR);
-    $check($code === 0 && ($result['status'] ?? null) === $expected && ($result['data']['ok'] ?? null) === false,
-        'endpoint rejects ' . $method . '/' . ($enabled ? 'ON' : 'OFF') . '/' . $type . ' before opening application DB (' . $expected . ')');
+    if ($code !== 0 || !is_array($result)) throw new RuntimeException('Endpoint probe failed');
+    return $result;
+};
+$runtimeFile = tempnam(sys_get_temp_dir(), 'uc030-synthetic-config-');
+if (!is_string($runtimeFile)) throw new RuntimeException('Could not create isolated synthetic configuration');
+try {
+    // Always select our synthetic file; never read a hosting secret in these probes.
+    file_put_contents($runtimeFile, "SIF_ENV=test\n");
+    foreach ([['GET', false, '', 405], ['POST', false, 'application/json', 403],
+        ['POST', true, 'text/plain', 415], ['POST', true, 'application/json', 422]] as [$method, $enabled, $type, $expected]) {
+        $result = $probeEndpoint($method, $enabled, $type, $runtimeFile);
+        $check(($result['status'] ?? null) === $expected && ($result['data']['ok'] ?? null) === false,
+            'endpoint rejects ' . $method . '/' . ($enabled ? 'ON' : 'OFF') . '/' . $type . ' before opening application DB (' . $expected . ')');
+    }
+    file_put_contents($runtimeFile, "SIF_ENV=test\nSIF_UC030_HEAD_REVIEW_ENABLED=1\nSIF_UC030_HEAD_REVIEW_ROLES=SYNTHETIC_STAFF\n");
+    $result = $probeEndpoint('POST', null, 'text/plain', $runtimeFile);
+    $check(($result['status'] ?? null) === 415, 'private INI gate is loaded before evaluation without connecting to DB');
+    file_put_contents($runtimeFile, "SIF_ENV=test\nSIF_UC030_HEAD_REVIEW_ENABLED=0\nSIF_UC030_HEAD_REVIEW_ROLES=SYNTHETIC_STAFF\n");
+    $result = $probeEndpoint('POST', true, 'application/json', $runtimeFile);
+    $check(($result['status'] ?? null) === 403, 'private INI OFF takes canonical precedence over a process ON value');
+    file_put_contents($runtimeFile, "SIF_ENV=test\nSIF_UC030_HEAD_REVIEW_ENABLED=1\nSIF_UC030_HEAD_REVIEW_ROLES=INVALID/ROLE\n");
+    $result = $probeEndpoint('POST', null, 'application/json', $runtimeFile);
+    $check(($result['status'] ?? null) === 503, 'invalid private review configuration fails before DB and nonce access');
+} finally {
+    unlink($runtimeFile);
 }
 echo 'UC030 API boundary: ' . $passed . " PASS / 0 FAIL; synthetic nonce journal and isolated entrypoint probes.\n";
 echo "NO EXECUTAT: real HTTP routing, real Intranet sessions, MySQL or hosting.\n";

@@ -1,0 +1,150 @@
+{
+  "schema": 1,
+  "scope": "UC031 minimum source manifest closure; no build, release generation or remote operation",
+  "baseline": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "modified_path": "sif/config/pay-domain-deployment.json",
+  "main_blob_sha": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+  "candidate_blob_sha": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+  "candidate_sha256": "862fa759a6c675377faf3d8d3bad745c1f288e0f005ee343fa066cbf6cd5d008",
+  "additions": [
+    "src/Repository/FiscalQueueSchedulingHead.php",
+    "src/Repository/FiscalQueueTerminalResolutionRepository.php",
+    "src/Service/FiscalSubsanationAeatState.php"
+  ],
+  "manifest_owner_for_this_increment": 1316,
+  "manifest_current_open_owners": [
+    1372,
+    1370,
+    1366,
+    1379,
+    1099,
+    1328,
+    1350,
+    1334,
+    1316,
+    1339,
+    1330,
+    976,
+    1298,
+    1235,
+    1261,
+    1006,
+    1227,
+    1020,
+    945,
+    1052,
+    1060,
+    1098,
+    1128,
+    1115,
+    1113,
+    978,
+    1092,
+    967,
+    1017,
+    899
+  ],
+  "source1316_manifest": {
+    "blob_sha": "87f5232ea9bae9d77b80af81f7eed5283ae720d4",
+    "sif_entries": 1091,
+    "missing_canonical_entries": 200,
+    "action": "adapt the three additions; never replace current main manifest with this stale whole file"
+  },
+  "executed_checks": {
+    "status": "PASS",
+    "canonical_baseline_git_blob_verified": true,
+    "only_three_added_lines": true,
+    "canonical_sif_entries_preserved": 1291,
+    "candidate_sif_entries": 1294,
+    "duplicates": 0,
+    "removed_entries": 0,
+    "unrelated_bytes_changed": false,
+    "canonical_tree_php_sql_closure": 1055,
+    "candidate_expected_php_sql_closure": 1058,
+    "unrepresented_runtime_files": 0
+  },
+  "not_executed": [
+    "Full package builder",
+    "Full release dependency inspector (partial checkout)",
+    "Generated release fingerprint builder",
+    "Real hosting, AEAT or FTP",
+    "New-class autoload until runtime class files are materialized"
+  ],
+  "reviewed_sources": [
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "sha": "f1603445b49787f5be82f67df4aae391c242ce06",
+      "open_prs": [
+        1370,
+        1099,
+        1350,
+        1334,
+        976,
+        1006,
+        945,
+        885
+      ]
+    },
+    {
+      "path": "sif/scripts/build-web-pay-ftp.cjs",
+      "sha": "82486a23260f809378af05821f87d5f13874ed92",
+      "open_prs": [
+        1326
+      ]
+    },
+    {
+      "path": "sif/scripts/inspect-sif-code-release.php",
+      "sha": "26f31cc19f01b3e37413c70b19615b7d42c62bf8",
+      "open_prs": []
+    },
+    {
+      "path": "sif/scripts/build-release-manifest.php",
+      "sha": "ccc04de8588f73553fd622862287b344a689c9ac",
+      "open_prs": []
+    },
+    {
+      "path": "sif/src/Service/ReleaseManifestBuilder.php",
+      "sha": "f140beb931792513bc9e390a55d29907501f7362",
+      "open_prs": []
+    },
+    {
+      "path": "sif/src/Service/ReleaseManifestVerifier.php",
+      "sha": "5bd683908fefbe2deaf306f6c2bac3d9694df82e",
+      "open_prs": []
+    },
+    {
+      "path": "sif/config/uc091-runtime-manifest.cjs",
+      "sha": "08480beef08b7c39fa33a7ae0d9111fc0c2a59a3",
+      "open_prs": [
+        1372
+      ]
+    },
+    {
+      "path": "sif/tests/run-pay-main-manifest-parity-no-db.cjs",
+      "sha": "946108d236552a13fc6d798a761ee218e1963ca6",
+      "open_prs": [
+        976,
+        945
+      ]
+    },
+    {
+      "path": "sif/tests/run-uc054-release-manifest-no-db.cjs",
+      "sha": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
+      "open_prs": [
+        924
+      ]
+    },
+    {
+      "path": "sif/tests/run-tests.php",
+      "sha": "b557e08438757ee899c0d88d4dd8f99e591ac37f",
+      "open_prs": []
+    }
+  ],
+  "findings": [
+    "build-pay-dev-overlay.cjs extends the base inventory with UC091 dependencies and rejects any undeclared src PHP, public/api PHP or migration SQL before output creation.",
+    "inspect-sif-code-release.php consumes pay-domain-deployment.json directly; the new classes must be in the base sifFiles list.",
+    "Dynamic namespace-to-path autoload and *Test.php glob discovery require no generated class index or runner registration for runtime classes.",
+    "ReleaseManifestBuilder/Verifier recursively govern src/public/config/scripts/migrations/seeds/resources. Eventual deployment manifests must be freshly generated from the completed release; no generated fingerprint or configuration pin is updated here.",
+    "The existing generic parity CLI still requires origin/main and all candidate source files, even with --baseline-file. The exact GitHub tree metadata closes the source inventory without building or materializing every release file."
+  ]
+}

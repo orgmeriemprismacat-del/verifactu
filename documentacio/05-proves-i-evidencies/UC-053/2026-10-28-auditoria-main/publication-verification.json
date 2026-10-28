@@ -1,0 +1,295 @@
+{
+  "use_case": "UC-053",
+  "observed_on": "2026-10-28",
+  "published_pull_request": {
+    "number": 1393,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1393",
+    "state": "open",
+    "draft": true,
+    "merged": false,
+    "head": "e4acc336c2cbd0e20800b57f22cd224b51ecba80",
+    "base": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "mergeable": true,
+    "mergeable_state": "unstable"
+  },
+  "scope": "Verification of the published implementation commit before the documentation-only CI addendum",
+  "compared_files": 47,
+  "verification": {
+    "expected": 47,
+    "actual": 47,
+    "mismatches": [],
+    "extras": []
+  },
+  "files": [
+    {
+      "path": "documentacio/04-casos-us/UC-053/06-auditoria-consolidacio-main-2026-10-28.md",
+      "git_blob_sha": "a3b1977bf16c392efe6229cd290297a9e3ea3ab9",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-053/07-matriu-consolidacio-2026-10-28.json",
+      "git_blob_sha": "cff5ec33f682c64243b02a3a7a98cafe00dfb23e",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/README.md",
+      "git_blob_sha": "c656ca3d374513121081291e4d178001c799377a",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/auxiliary-results.json",
+      "git_blob_sha": "1a6b02519a4c2146767b98babe29edc172a69e86",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/auxiliary-source-blobs.json",
+      "git_blob_sha": "af218e28d751531540e78e0a50b1a91ded2b0757",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/branch-918-lint.json",
+      "git_blob_sha": "f3a4fd24cc039bcbeba431f9754e051f4e243091",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/branch-918-results.json",
+      "git_blob_sha": "7b4fa464e3920ee27491e334aa8ba3de65718b43",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-candidate.log",
+      "git_blob_sha": "c1b7f314e70138679361fcdedd36fe48d1b12ae7",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-main-negative-control.log",
+      "git_blob_sha": "7a182b419e5d9f071a9756b0a7a00b3939d2b0af",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-red-green.json",
+      "git_blob_sha": "4f7f9e6c04215a0a19efceb60b1e4e7cb0fe0ad7",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-suite-lint.log",
+      "git_blob_sha": "bae64613cf410d8da04b89f6a8998e1f2e140289",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-validation.json",
+      "git_blob_sha": "817f63d12faea02dd9b980ddfcded1d6734f3da9",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-workflow-lint.log",
+      "git_blob_sha": "db17b588f4da64a67848b60eb25d12cd7b2cda5c",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/independent-review.json",
+      "git_blob_sha": "69b6a1f6f89e947c98de0ab3f48c5ab047b5ec95",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/independent-suite.log",
+      "git_blob_sha": "c1b7f314e70138679361fcdedd36fe48d1b12ae7",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/lint-LegacyDivergenceSnapshotInspector.log",
+      "git_blob_sha": "7569d5e1823e5ff97901cfcc679e8c69d437dc5d",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/lint-run-web-relation-worker-summary-no-db.log",
+      "git_blob_sha": "c516f1702bcad31d1f89f622804dcc549e43ae68",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/lint-sync-web-invoice-relations-main.log",
+      "git_blob_sha": "ee13bd2351ea7d6db912f7c5dd243cc1144f18eb",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/lint-sync-web-invoice-relations.log",
+      "git_blob_sha": "71d1c9aa21bd909880526d6dfdd9e57773c119e9",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/lint-uc053_detail_summary_contract.log",
+      "git_blob_sha": "67e1293d400f1f311bcd06f6f16f0478b08ad890",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/main-checks.json",
+      "git_blob_sha": "bc2a9072e728650ab24f9c961856202312120169",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/main-release-manifest.log",
+      "git_blob_sha": "0b0ebaf8e65665a2ade65ffd54c6db7b73631806",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/main-uc082-panel.log",
+      "git_blob_sha": "0dc58ba1d5fe704515475d22eb56fe3d69c9e163",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/main-with-pr980-negative-control.log",
+      "git_blob_sha": "827f48bab2551fdb91c51ac9ffff5da936fad408",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/main-with-pr997-negative-control.log",
+      "git_blob_sha": "5f9a60336c1ffae510ac3bca655a55dde9058f37",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/ownership.json",
+      "git_blob_sha": "f2c3757039539ce9bda09ccdffdca5dd5959cb50",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr1021-with-current-pr918-contract.log",
+      "git_blob_sha": "f487207262500e3c87092d87cd38a8fb1617de67",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-cli-contract.log",
+      "git_blob_sha": "3f2b8a2c201be4017fc5edee54131acf12fe424b",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-frozen-ledger-isolated-no-db.log",
+      "git_blob_sha": "7688b131d60b5394fb47b80028c2e96b458757cb",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-inspector-compatibility-no-db.log",
+      "git_blob_sha": "bab39560c32561e26239bbef17da6d0e765643c2",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-operational-flow-isolated-no-db.log",
+      "git_blob_sha": "ec31c0463ab32d6211adc8a1b9cbee7c234827f1",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-pdo-boundaries-no-db.log",
+      "git_blob_sha": "9c1c3b0d521a793c863933ce2e760806f2b3b175",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-replay-frozen-isolated-no-db.log",
+      "git_blob_sha": "78598f6a8ca1d4cf294f52d6de74096560998d4a",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-shared-economic-no-db.log",
+      "git_blob_sha": "2e14a08c81bea429d12eceb32a337189aea0180f",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-shared-source-no-db.log",
+      "git_blob_sha": "1aa5932e70643749e5be30c84da415b36f0a1573",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-snapshot-no-db.log",
+      "git_blob_sha": "bc3264242c94730c9246f5cc3b922913c534a099",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-uc082-compatibility-no-db.log",
+      "git_blob_sha": "b0a40bc2fa15bdd1b62a64c92c3b2413bad20459",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-versioned-evidence-pure.log",
+      "git_blob_sha": "769f4040ede5dae2b281a2cb573ac655efb927b6",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-versioned-source-no-db.log",
+      "git_blob_sha": "eb44e03a8417ef82aeae378ff1e0ec070687f3ac",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-versioned-summary-no-db.log",
+      "git_blob_sha": "6d456356506c19ee8fb258e68b88df7f2923a0ed",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-workflow-no-db.log",
+      "git_blob_sha": "2d9479b545c07feaff0b0ce9cdc4fb60e2b29b3c",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr980-python-tests.log",
+      "git_blob_sha": "76022701e5d173dc72de313ef514d6a7e9c5cb3c",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr997-worker-summary.log",
+      "git_blob_sha": "230f1d9e20e7147ec8533549f063ad08aa622527",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/publication-preflight.json",
+      "git_blob_sha": "10474c8516c69a0a06a275b639e28a214be7aeef",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/source-blobs.json",
+      "git_blob_sha": "e708a4f4199ae5a3c6a6e09140adaabcfcea7e95",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "git_blob_sha": "3719e88486410754b2767cf583739ae9fc1c6754",
+      "status": "modified"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php",
+      "git_blob_sha": "7d8213b339e2ecd8976d5fe61924bcfbdbd5e114",
+      "status": "added"
+    }
+  ],
+  "main_after_publication": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "additional_fronts_after_prepublication_snapshot": [
+    {
+      "number": 1006,
+      "sha": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+      "path_count": 93,
+      "overlap_with_this_change": []
+    },
+    {
+      "number": 1370,
+      "sha": "0ee99d0ffc890e85330954f2578209e527166249",
+      "path_count": 368,
+      "overlap_with_this_change": []
+    },
+    {
+      "number": 1392,
+      "sha": "00cb2042be913e8a36f488fee5cc5377a535c1e3",
+      "path_count": 26,
+      "overlap_with_this_change": []
+    },
+    {
+      "number": 1390,
+      "sha": "bcdc79863596a875c174b8b6693b80ff78656a78",
+      "path_count": 16,
+      "overlap_with_this_change": []
+    },
+    {
+      "number": 1391,
+      "sha": "c42e7caf2062e52264ba9f97218164fd2f3e8f7b",
+      "path_count": 18,
+      "overlap_with_this_change": []
+    }
+  ],
+  "automatic_ci": "See publication-ci.json: workflow failures must be separated from executed tests",
+  "merge_deployment_ftp_migration_flag_activation": false
+}

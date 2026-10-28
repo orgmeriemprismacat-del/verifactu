@@ -65,6 +65,6 @@ $escape = static fn (string $value): string => htmlspecialchars($value, ENT_QUOT
 <label for="uc030-recovery">Referències de recuperació</label>
 <textarea id="uc030-recovery" readonly rows="3" spellcheck="false"></textarea>
 </section>
-<p>El capçal físic i el capçal efectiu poden ser diferents després d’una revisió. El preflight general continua consultant el capçal físic i les alertes històriques. Aquesta pantalla mostra una observació, no una autorització global d’enviament.</p>
+<p>El capçal físic i el capçal efectiu poden ser diferents després d’una revisió. La cua i el diagnòstic general comparteixen el capçal efectiu i conserven els rebutjos i les incidències històriques. Aquesta pantalla mostra una observació, no una autorització global d’enviament.</p>
 <noscript>Cal JavaScript per consultar les proves i registrar aquesta revisió.</noscript>
 </main></body></html>

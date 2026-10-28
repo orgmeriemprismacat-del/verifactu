@@ -1,0 +1,2351 @@
+{
+  "1316": {
+    "parent": "8e888c791caeab0a881b5202a217b3f07411905b",
+    "published_commit": "07939f6150571881b1bd480314bac7dff0e02d6c",
+    "canonical_dependency_ports": [
+      {
+        "path": "sif/src/Repository/SifAuditEventRepository.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+        "main_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+        "target_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1363
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/SifAuditEventRepository.php",
+        "reason": "append must reject silent INSERT failure, not return a fabricated durable UUID.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+          "sif/src/Service/FiscalSubsanationExecutionAudit.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+        "target_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "reason": "Unambiguous latest attempt is part of the terminal proof.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+        "target_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatReconciliationRecordGuard.php",
+        "reason": "Exact invoice/queue/record tuple is part of the terminal proof.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+        "target_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatTerminalResponseConsistency.php",
+        "reason": "Persisted status/response fields must agree.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      }
+    ],
+    "exact_peer_dependency_ports": [
+      {
+        "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": null,
+        "target_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+        "primary_owner": 922,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalQueueSchedulingHead.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": []
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": null,
+        "target_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+        "primary_owner": 922,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueSchedulingHead.php",
+          "sif/src/Repository/FiscalRecordRepository.php",
+          "sif/src/Service/FiscalSubsanationExecutionAudit.php"
+        ]
+      }
+    ],
+    "existing_different_dependencies_retained": [
+      {
+        "path": "sif/src/Aeat/FiscalMapper.php",
+        "base_blob_sha": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+        "main_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+        "candidate_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Aeat/RegistrationSnapshot.php",
+        "base_blob_sha": "add111be29912d637bf6a1350acb7d26f799d164",
+        "main_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+        "candidate_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueRepository.php",
+        "base_blob_sha": "337b98e557e9ef2d8cc72423961e47d1e98d1d1d",
+        "main_blob_sha": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+        "candidate_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+        "base_blob_sha": "d0e3a846373f2bb4e23d426cbfda2737fba474d4",
+        "main_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+        "candidate_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Service/InvoicePayloadValidator.php",
+        "base_blob_sha": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+        "main_blob_sha": "073d3c79d031121b50490c90344a7e759033276d",
+        "candidate_blob_sha": "073d3c79d031121b50490c90344a7e759033276d",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/tests/Unit/AeatCorrectionPolicyTest.php",
+        "base_blob_sha": "191273fdbac5869978b5b9200ed371a845004763",
+        "main_blob_sha": "191273fdbac5869978b5b9200ed371a845004763",
+        "candidate_blob_sha": "d2a9be2ab15eafce27f759807cc3341b93c238c9",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+        "base_blob_sha": "9768270bb8a8bc234d010045b57915714a7f651e",
+        "main_blob_sha": "9768270bb8a8bc234d010045b57915714a7f651e",
+        "candidate_blob_sha": "f3c3186de98cf41957f5bea07b8f7a03efd4f03e",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/tests/Unit/SubsanationContractTest.php",
+        "base_blob_sha": "5eaaf50552063e0d9435f578144b0d3c339299da",
+        "main_blob_sha": "5eaaf50552063e0d9435f578144b0d3c339299da",
+        "candidate_blob_sha": "1a8ba8041da9d64a79c24a3c1a0549b9bfe6f99e",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      }
+    ],
+    "manifest": {
+      "path": "sif/config/pay-domain-deployment.json",
+      "base_blob_sha": "87f5232ea9bae9d77b80af81f7eed5283ae720d4",
+      "candidate_blob_sha": "77c969f14a1e15b3c3bbfa9b666e45ba273e5120",
+      "variant_local_path": "/tmp/uc031-publication-source-manifests/1316-candidate.json",
+      "base_count": 1091,
+      "candidate_count": 1097,
+      "additions": [
+        "src/Repository/FiscalQueueSchedulingHead.php",
+        "src/Repository/FiscalQueueTerminalResolutionRepository.php",
+        "src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "src/Service/AeatReconciliationRecordGuard.php",
+        "src/Service/AeatTerminalResponseConsistency.php",
+        "src/Service/FiscalSubsanationAeatState.php"
+      ],
+      "removed": [],
+      "unrelated_bytes_changed": false,
+      "primary_owner_for_manifest_delta": 1316,
+      "note": "Use this source-specific additive variant, not the #1392 whole-main manifest. Record shared-manifest dependency provenance."
+    }
+  },
+  "1296": {
+    "parent": "a24b5ab08cc64c89bc14f33b40e940237d82a584",
+    "published_commit": "b55604b9812964e39d6291559621818c2f079a07",
+    "canonical_dependency_ports": [
+      {
+        "path": "sif/config/uc074-fiscal-record.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+        "target_blob_sha": "adb8b54b1783397ec11a77f8b1e4c381fff0b16e",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/config/uc074-fiscal-record.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseRuntime.php"
+        ]
+      },
+      {
+        "path": "sif/src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+        "target_blob_sha": "e8ca7bbb8e9500bdedb62f196a2d334f7e5ede54",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+          "sif/src/Service/FiscalCorrectionCaseService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Contract/FiscalCorrectionCaseSourceInterface.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+        "target_blob_sha": "68fe81eb1ae56142a6a2ade89383b70a7caf3572",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Contract/FiscalCorrectionCaseSourceInterface.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseService.php",
+          "sif/src/Service/FiscalCorrectionCaseSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Contract/FiscalCorrectionCaseStoreInterface.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "70a188788e9bb710279eec8c701fb2d72af1c175",
+        "target_blob_sha": "70a188788e9bb710279eec8c701fb2d72af1c175",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Contract/FiscalCorrectionCaseStoreInterface.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/FiscalCorrectionCaseRepository.php",
+          "sif/src/Service/FiscalCorrectionCaseService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Database/TransactionRunner.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+        "main_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+        "target_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316,
+          927
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Database/TransactionRunner.php",
+        "reason": "A failed commit must not return a successful correction/certificate result.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+          "sif/src/Service/FiscalCorrectionCaseSource.php",
+          "sif/src/Service/FiscalRecordService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalCorrectionCaseRepository.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+        "target_blob_sha": "1d2b1e812ad01c65c695446f5ae971396bcb07e5",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalCorrectionCaseRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+          "sif/tests/run-uc031-common-case.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+        "target_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalSubsanationSourceRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/SifAuditEventRepository.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+        "main_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+        "target_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1363
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/SifAuditEventRepository.php",
+        "reason": "append must reject silent INSERT failure, not return a fabricated durable UUID.",
+        "required_by": [
+          "sif/src/Repository/FiscalCorrectionCaseRepository.php",
+          "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+          "sif/src/Service/FiscalSubsanationExecutionAudit.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+        "target_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "reason": "Unambiguous latest attempt is part of the terminal proof.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+        "target_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatReconciliationRecordGuard.php",
+        "reason": "Exact invoice/queue/record tuple is part of the terminal proof.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+        "target_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatTerminalResponseConsistency.php",
+        "reason": "Persisted status/response fields must agree.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "2e604a2b139df318c2469dff71728b687dd40c05",
+        "target_blob_sha": "2e604a2b139df318c2469dff71728b687dd40c05",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalCorrectionCaseRuntime.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/tests/Support/CommonRecordCaseFixture.php",
+          "sif/tests/run-uc031-common-case.php",
+          "sif/tests/run-uc076-common-closure-no-db.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalCorrectionCaseService.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+        "target_blob_sha": "d9ac5aa7c14672705edf88c4bd4a3e101a5cbb49",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalCorrectionCaseService.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseRuntime.php",
+          "sif/tests/run-uc031-common-case.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+        "target_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordExecutionObserver.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalSubsanationExecutionAudit.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+        "target_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordLegacyTestAuthorization.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+        "target_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+        "target_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc075CancellationOrigin.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+        "target_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074ApprovalService.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+        "target_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+          "sif/src/Service/FiscalRecordService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+        "target_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074Fingerprint.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc074EvidenceGuard.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+        "target_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+        "target_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+          "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+        "target_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+        "target_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+        "target_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+        "target_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php"
+        ]
+      }
+    ],
+    "exact_peer_dependency_ports": [
+      {
+        "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": null,
+        "target_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+        "primary_owner": 922,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalQueueSchedulingHead.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": []
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": null,
+        "target_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+        "primary_owner": 922,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueSchedulingHead.php",
+          "sif/src/Repository/FiscalRecordRepository.php",
+          "sif/src/Service/FiscalSubsanationExecutionAudit.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalRecordRepository.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "7caf9de9153c58b23ad8bacaa7590820f2fb8abd",
+        "main_blob_sha": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+        "target_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalRecordRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+          "sif/src/Service/FiscalCorrectionCaseSource.php",
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "b0481a585290d0091a7a1fab49f9cdf36687d284",
+        "main_blob_sha": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+        "target_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordPayloadBuilder.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+          "sif/src/Service/FiscalCorrectionCaseSource.php",
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordService.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "778295d0b32c02666cd3ad89e0dde9622376093f",
+        "main_blob_sha": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+        "target_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordService.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+          "sif/src/Service/FiscalCorrectionCaseSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "d5fc2faf5ab133de1e6719abdb5de671c967dcbc",
+        "main_blob_sha": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+        "target_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordTransitionValidator.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": null,
+        "target_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+        "primary_owner": 1316,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationAeatState.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+          "sif/src/Repository/FiscalRecordRepository.php",
+          "sif/src/Service/FiscalRecordTransitionValidator.php",
+          "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+        "target_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationExecutionAudit.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+        "target_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalCorrectionCaseExecutor.php",
+          "sif/src/Service/FiscalCorrectionCaseSource.php"
+        ]
+      },
+      {
+        "path": "sif/tests/Support/SubsanationDatabase.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "2360fbbd72567cd154409738a6a282b7e487bfd3",
+        "target_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/tests/Support/SubsanationDatabase.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/tests/Support/CommonRecordCaseFixture.php",
+          "sif/tests/run-uc031-common-case.php"
+        ]
+      }
+    ],
+    "existing_different_dependencies_retained": [
+      {
+        "path": "sif/src/Aeat/FiscalMapper.php",
+        "base_blob_sha": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+        "main_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+        "candidate_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Aeat/RegistrationSnapshot.php",
+        "base_blob_sha": "add111be29912d637bf6a1350acb7d26f799d164",
+        "main_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+        "candidate_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueRepository.php",
+        "base_blob_sha": "337b98e557e9ef2d8cc72423961e47d1e98d1d1d",
+        "main_blob_sha": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+        "candidate_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      }
+    ],
+    "manifest": {
+      "path": "sif/config/pay-domain-deployment.json",
+      "base_blob_sha": "efda9d2ec98f4b2ac31b2f394b6a27fe24225315",
+      "candidate_blob_sha": "a4ea7680e9086c25677fbdc39ef139f67e2e2905",
+      "variant_local_path": "/tmp/uc031-publication-source-manifests/1296-candidate.json",
+      "base_count": 1042,
+      "candidate_count": 1072,
+      "additions": [
+        "config/uc074-fiscal-record.php",
+        "src/Contract/FiscalCorrectionCaseExecutorInterface.php",
+        "src/Contract/FiscalCorrectionCaseSourceInterface.php",
+        "src/Contract/FiscalCorrectionCaseStoreInterface.php",
+        "src/Repository/FiscalCorrectionCaseRepository.php",
+        "src/Repository/FiscalQueueSchedulingHead.php",
+        "src/Repository/FiscalQueueTerminalResolutionRepository.php",
+        "src/Repository/FiscalSubsanationSourceRepository.php",
+        "src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "src/Service/AeatReconciliationRecordGuard.php",
+        "src/Service/AeatTerminalResponseConsistency.php",
+        "src/Service/FiscalCorrectionCaseRuntime.php",
+        "src/Service/FiscalCorrectionCaseService.php",
+        "src/Service/FiscalCorrectionCaseSource.php",
+        "src/Service/FiscalRecordExecutionObserver.php",
+        "src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "src/Service/FiscalRecordUc074ApprovalService.php",
+        "src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "src/Service/FiscalRecordUc074Fingerprint.php",
+        "src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "src/Service/FiscalRecordUc075CancellationOrigin.php",
+        "src/Service/FiscalRecordUc075ExecutionContext.php",
+        "src/Service/FiscalSubsanationAeatState.php",
+        "src/Service/FiscalSubsanationExecutionAudit.php",
+        "src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+        "src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "src/Service/InternalFiscalRecordExecutionScopeResolver.php"
+      ],
+      "removed": [],
+      "unrelated_bytes_changed": false,
+      "primary_owner_for_manifest_delta": 1316,
+      "note": "Use this source-specific additive variant, not the #1392 whole-main manifest. Record shared-manifest dependency provenance."
+    }
+  },
+  "922": {
+    "parent": "417c1d6b629f6e2a31476c9eacef4d209e885023",
+    "published_commit": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+    "canonical_dependency_ports": [
+      {
+        "path": "sif/src/Aeat/FlowControlledTransport.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "824ec64258d922f85beadc42773835bfd986221a",
+        "main_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+        "target_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Aeat/FlowControlledTransport.php",
+        "reason": "Propagate typed certified-not-sent failure to the canonical processor without weakening HOLD.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php"
+        ]
+      },
+      {
+        "path": "sif/src/Aeat/SoapTransport.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "ad26a6bd08236020633d1637a77bfa0cf0481419",
+        "main_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+        "target_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Aeat/SoapTransport.php",
+        "reason": "Preserve canonical typed pre-send failures and actual ledger destination binding.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php",
+          "sif/tests/run-uc077-queue-sqlite.php"
+        ]
+      },
+      {
+        "path": "sif/src/Contract/AeatTransport.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "aa4e35a3dbd57f54f95caebb2f2fe82fd0a71f67",
+        "main_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+        "target_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Contract/AeatTransport.php",
+        "reason": "Document the current send certainty contract used by worker and transports.",
+        "required_by": [
+          "sif/src/Aeat/FlowControlledTransport.php",
+          "sif/src/Aeat/SerialWorker.php",
+          "sif/src/Aeat/SoapTransport.php",
+          "sif/src/Service/FiscalQueueProcessor.php",
+          "sif/tests/run-uc077-queue-sqlite.php"
+        ]
+      },
+      {
+        "path": "sif/src/Database/TransactionRunner.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+        "main_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+        "target_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316,
+          927
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Database/TransactionRunner.php",
+        "reason": "A failed commit must not return a successful correction/certificate result.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php",
+          "sif/src/Service/FiscalQueueProcessor.php",
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php",
+          "sif/tests/run-uc077-queue-sqlite.php"
+        ]
+      },
+      {
+        "path": "sif/src/Exception/AeatNotSentException.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+        "target_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Exception/AeatNotSentException.php",
+        "reason": "Required by canonical UC077 typed safe-retry contract.",
+        "required_by": [
+          "sif/src/Aeat/FlowControlledTransport.php",
+          "sif/src/Aeat/SoapTransport.php",
+          "sif/src/Service/FiscalQueueProcessor.php",
+          "sif/tests/run-uc077-queue-sqlite.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueIncidentRepository.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+        "target_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalQueueIncidentRepository.php",
+        "reason": "Required durable terminal journal/alert dependency from main #1340.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php",
+          "sif/src/Repository/FiscalQueueRepository.php",
+          "sif/src/Service/FiscalQueueProcessor.php",
+          "sif/tests/run-uc077-queue-sqlite.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+        "target_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalSubsanationSourceRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/SifAuditEventRepository.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+        "main_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+        "target_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1363
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/SifAuditEventRepository.php",
+        "reason": "append must reject silent INSERT failure, not return a fabricated durable UUID.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+          "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+        "target_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "reason": "Unambiguous latest attempt is part of the terminal proof.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatQueueHeadJsonProjection.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+        "target_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatQueueHeadJsonProjection.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/AeatOperationsReadRepository.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+        "target_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatReconciliationRecordGuard.php",
+        "reason": "Exact invoice/queue/record tuple is part of the terminal proof.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+        "target_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatTerminalResponseConsistency.php",
+        "reason": "Persisted status/response fields must agree.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalQueueProcessor.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
+        "main_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+        "target_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+        "primary_owner": null,
+        "historical_open_prs": [
+          922
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalQueueProcessor.php",
+        "reason": "Keep integrated UC077 REJECTED terminal, durable incidents and typed not-sent/uncertain retry semantics.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php",
+          "sif/tests/run-uc077-queue-sqlite.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+        "target_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordExecutionObserver.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalSubsanationExecutionAudit.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+        "target_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordLegacyTestAuthorization.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+        "target_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+        "target_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+        "target_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074ApiRequest.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+        "target_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074ApprovalService.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+        "target_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+        "target_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074Fingerprint.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php",
+          "sif/tests/run-uc031-terminal-recovery.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+        "target_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+        "target_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+          "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+        "target_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+        "target_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+        "target_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationWorkflow.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/tests/run-uc031-terminal-recovery.php",
+          "sif/tests/run-uc077-queue-sqlite.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+        "target_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+        "target_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      }
+    ],
+    "exact_peer_dependency_ports": [
+      {
+        "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "55e7018f4c55ff71228ebc6ff9a944322a407ea9",
+        "main_blob_sha": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
+        "target_blob_sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+        "primary_owner": 924,
+        "historical_open_prs": [
+          924
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalQueueMetricsRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/AeatOperationsReadRepository.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalRecordRepository.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "7caf9de9153c58b23ad8bacaa7590820f2fb8abd",
+        "main_blob_sha": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+        "target_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalRecordRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php",
+          "sif/tests/run-uc031-terminal-recovery.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "b0481a585290d0091a7a1fab49f9cdf36687d284",
+        "main_blob_sha": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+        "target_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordPayloadBuilder.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordService.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "778295d0b32c02666cd3ad89e0dde9622376093f",
+        "main_blob_sha": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+        "target_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordService.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "d5fc2faf5ab133de1e6719abdb5de671c967dcbc",
+        "main_blob_sha": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+        "target_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordTransitionValidator.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": null,
+        "target_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+        "primary_owner": 1316,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationAeatState.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+          "sif/src/Repository/FiscalRecordRepository.php",
+          "sif/src/Service/FiscalRecordTransitionValidator.php",
+          "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+        "target_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationExecutionAudit.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+        "target_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/tests/Support/SubsanationDatabase.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "2360fbbd72567cd154409738a6a282b7e487bfd3",
+        "target_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/tests/Support/SubsanationDatabase.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/tests/run-uc031-terminal-recovery.php",
+          "sif/tests/run-uc077-queue-sqlite.php"
+        ]
+      }
+    ],
+    "existing_different_dependencies_retained": [
+      {
+        "path": "sif/src/Aeat/AeatReleaseGate.php",
+        "base_blob_sha": "9a8f416e502a9defe708315d2c53f2f5ce58057e",
+        "main_blob_sha": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+        "candidate_blob_sha": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Aeat/FiscalMapper.php",
+        "base_blob_sha": "9eeb87a74590af24df8d2ff5b486a3977e57cae1",
+        "main_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+        "candidate_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Aeat/RegistrationSnapshot.php",
+        "base_blob_sha": "5fc0cbe0eea4c299b8016778b06488e6e9514d37",
+        "main_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+        "candidate_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Aeat/SerialWorker.php",
+        "base_blob_sha": "e909da264a039b3a75da8f39d1af03299cd16080",
+        "main_blob_sha": "30b2a357f019eef56ca4cc4e6b28af666413df33",
+        "candidate_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueRepository.php",
+        "base_blob_sha": "337b98e557e9ef2d8cc72423961e47d1e98d1d1d",
+        "main_blob_sha": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+        "candidate_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Repository/IncidentRepository.php",
+        "base_blob_sha": "83812c081f6a68509af86a91faa70a171a2ce19f",
+        "main_blob_sha": "d4512ce408262165a10d3013bb528f992d983bbd",
+        "candidate_blob_sha": "d4512ce408262165a10d3013bb528f992d983bbd",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Repository/OperationalEventRepository.php",
+        "base_blob_sha": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0",
+        "main_blob_sha": "8765f00bce674af634fafb5d736d0d418094dbe9",
+        "candidate_blob_sha": "8765f00bce674af634fafb5d736d0d418094dbe9",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      }
+    ],
+    "manifest": {
+      "path": "sif/config/pay-domain-deployment.json",
+      "base_blob_sha": "9a98b9ca1954be7e94ac27c76c20ec0620cd7940",
+      "candidate_blob_sha": "2f30363de73a890af45bc01c633b5ae4c88b7760",
+      "variant_local_path": "/tmp/uc031-publication-source-manifests/922-candidate.json",
+      "base_count": 856,
+      "candidate_count": 883,
+      "additions": [
+        "src/Exception/AeatNotSentException.php",
+        "src/Repository/FiscalQueueIncidentRepository.php",
+        "src/Repository/FiscalQueueSchedulingHead.php",
+        "src/Repository/FiscalQueueTerminalResolutionRepository.php",
+        "src/Repository/FiscalSubsanationSourceRepository.php",
+        "src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "src/Service/AeatQueueHeadJsonProjection.php",
+        "src/Service/AeatReconciliationRecordGuard.php",
+        "src/Service/AeatTerminalResponseConsistency.php",
+        "src/Service/FiscalRecordExecutionObserver.php",
+        "src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "src/Service/FiscalRecordUc074ApiRequest.php",
+        "src/Service/FiscalRecordUc074ApprovalService.php",
+        "src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "src/Service/FiscalRecordUc074Fingerprint.php",
+        "src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "src/Service/FiscalRecordUc075CancellationOrigin.php",
+        "src/Service/FiscalRecordUc075ExecutionContext.php",
+        "src/Service/FiscalSubsanationAeatState.php",
+        "src/Service/FiscalSubsanationExecutionAudit.php",
+        "src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+        "src/Service/FiscalSubsanationWorkflow.php",
+        "src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "src/Service/InternalFiscalRecordExecutionScopeResolver.php"
+      ],
+      "removed": [],
+      "unrelated_bytes_changed": false,
+      "primary_owner_for_manifest_delta": 1316,
+      "note": "Use this source-specific additive variant, not the #1392 whole-main manifest. Record shared-manifest dependency provenance."
+    }
+  },
+  "924": {
+    "parent": "c034f93a19641e6efd4a215a75f6943739363d84",
+    "published_commit": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+    "canonical_dependency_ports": [
+      {
+        "path": "sif/src/Aeat/FlowControlledTransport.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "824ec64258d922f85beadc42773835bfd986221a",
+        "main_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+        "target_blob_sha": "e4025b7ce32df1a7db88cfb27180886f5578a3bb",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Aeat/FlowControlledTransport.php",
+        "reason": "Propagate typed certified-not-sent failure to the canonical processor without weakening HOLD.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php"
+        ]
+      },
+      {
+        "path": "sif/src/Aeat/SoapTransport.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "ad26a6bd08236020633d1637a77bfa0cf0481419",
+        "main_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+        "target_blob_sha": "7ce673b34eaad3ccefd35476cb989adf6462e4fe",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Aeat/SoapTransport.php",
+        "reason": "Preserve canonical typed pre-send failures and actual ledger destination binding.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php"
+        ]
+      },
+      {
+        "path": "sif/src/Contract/AeatTransport.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "aa4e35a3dbd57f54f95caebb2f2fe82fd0a71f67",
+        "main_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+        "target_blob_sha": "50e3531de3d32ca0c9828750b6763dc98d56c17e",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Contract/AeatTransport.php",
+        "reason": "Document the current send certainty contract used by worker and transports.",
+        "required_by": [
+          "sif/src/Aeat/FlowControlledTransport.php",
+          "sif/src/Aeat/SerialWorker.php",
+          "sif/src/Aeat/SoapTransport.php",
+          "sif/src/Service/FiscalQueueProcessor.php"
+        ]
+      },
+      {
+        "path": "sif/src/Database/TransactionRunner.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+        "main_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+        "target_blob_sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316,
+          927
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Database/TransactionRunner.php",
+        "reason": "A failed commit must not return a successful correction/certificate result.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php",
+          "sif/src/Service/FiscalQueueProcessor.php",
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Exception/AeatNotSentException.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+        "target_blob_sha": "f7b464deecfafde02388591f14f043e8f8d2526c",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Exception/AeatNotSentException.php",
+        "reason": "Required by canonical UC077 typed safe-retry contract.",
+        "required_by": [
+          "sif/src/Aeat/FlowControlledTransport.php",
+          "sif/src/Aeat/SoapTransport.php",
+          "sif/src/Service/FiscalQueueProcessor.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueIncidentRepository.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+        "target_blob_sha": "232e7a62de7d97fae427e2206286a36c9eaa6440",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalQueueIncidentRepository.php",
+        "reason": "Required durable terminal journal/alert dependency from main #1340.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php",
+          "sif/src/Repository/FiscalQueueRepository.php",
+          "sif/src/Service/FiscalQueueProcessor.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+        "target_blob_sha": "cbab313392c06825fc47c07f6592f746ec50c2e6",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalSubsanationSourceRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/SifAuditEventRepository.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "413ec87fa534d139ed7a7ad024f9032e510c7ba2",
+        "main_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+        "target_blob_sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1363
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/SifAuditEventRepository.php",
+        "reason": "append must reject silent INSERT failure, not return a fabricated durable UUID.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+          "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+        "target_blob_sha": "50df73477038927355e7367ee51fa92d39b57e55",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "reason": "Unambiguous latest attempt is part of the terminal proof.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatQueueHeadJsonProjection.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+        "target_blob_sha": "be66275b3e3300f8036b96596ba2025eef740cbd",
+        "primary_owner": null,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatQueueHeadJsonProjection.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/AeatOperationsReadRepository.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+        "target_blob_sha": "7013a918d3e88a243cc349ab162f8081df12b72f",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatReconciliationRecordGuard.php",
+        "reason": "Exact invoice/queue/record tuple is part of the terminal proof.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+        "target_blob_sha": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1026
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/AeatTerminalResponseConsistency.php",
+        "reason": "Persisted status/response fields must agree.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalQueueProcessor.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": "4f0e52916def2356de34888830f3bfb5fc8c9263",
+        "main_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+        "target_blob_sha": "44927c38c8fb5f6918788a9ca2992b4fb177f454",
+        "primary_owner": null,
+        "historical_open_prs": [
+          922
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalQueueProcessor.php",
+        "reason": "Keep integrated UC077 REJECTED terminal, durable incidents and typed not-sent/uncertain retry semantics.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordExecutionObserver.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+        "target_blob_sha": "25f988d42af7d607e37c51276b1a202c068b6b3a",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordExecutionObserver.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalSubsanationExecutionAudit.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+        "target_blob_sha": "5bb174394d48e646ddf42e5cf4828fbe3d29d385",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordLegacyTestAuthorization.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+        "target_blob_sha": "c4f057fc581a1083da45a931ae46d39d442d3e94",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+        "target_blob_sha": "fcd0421f80497dd361fd2a6b1743ff899a7f0ac3",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+        "target_blob_sha": "4059ff669b9bd7074a1c55fc2cdeaf11a5f60db8",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074ApiRequest.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+        "target_blob_sha": "3a50e966a4f75050687bbd391efd59aaf2de2591",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074ApprovalService.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+        "target_blob_sha": "fe225766e27d65ca049a0634f3ae0307f65a3d85",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074Fingerprint.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+        "target_blob_sha": "164732ebcbb0b9ecfc8a368dd7f67fed72e10661",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074Fingerprint.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc074EvidenceGuard.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+        "target_blob_sha": "a5089caa010adc45a1fe752604434e1df0d74df2",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+        "target_blob_sha": "0b3ab4823fa8f7011f6d0145c1e5837cf01b9285",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+          "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+        "target_blob_sha": "93fcdf8cc315edfa7e421b9be1bb4c30f7da4054",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordUc075CancellationOrigin.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+        "target_blob_sha": "76ff27d7d3025154a6d719ff9c126e92570b89b2",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/tmp/uc031-publication-main/sif/src/Service/FiscalRecordUc075ExecutionContext.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationWorkflow.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+        "target_blob_sha": "e2056fbf6cec4170d238fb9f114a3b182f6ea753",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationWorkflow.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/tests/run-uc031-read-model.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+        "target_blob_sha": "d8b07e405c2aa0d384e3d0dbf1239b0ca1887dd9",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+        "kind": "canonical_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+        "target_blob_sha": "d330984ad48e5fad40d000dd09c651160cbbb9fb",
+        "primary_owner": null,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/InternalFiscalRecordExecutionScopeResolver.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      }
+    ],
+    "exact_peer_dependency_ports": [
+      {
+        "path": "sif/src/Aeat/SerialWorker.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "e909da264a039b3a75da8f39d1af03299cd16080",
+        "main_blob_sha": "30b2a357f019eef56ca4cc4e6b28af666413df33",
+        "target_blob_sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+        "primary_owner": 922,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Aeat/SerialWorker.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": []
+      },
+      {
+        "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "0cec6163c1d2a1b2dd06e8c82a68e335c988f329",
+        "main_blob_sha": "f0fcbd59acc6be7048fe088743f34258ff257491",
+        "target_blob_sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+        "primary_owner": 922,
+        "historical_open_prs": [
+          922
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/AeatOperationsReadRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/tests/run-uc031-read-model.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueRepository.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "337b98e557e9ef2d8cc72423961e47d1e98d1d1d",
+        "main_blob_sha": "995896ee1227bfbaf0d69a8090b9a2e526809d04",
+        "target_blob_sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+        "primary_owner": 922,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalQueueRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php",
+          "sif/src/Repository/FiscalRecordRepository.php",
+          "sif/src/Service/AeatReconciliationRecordGuard.php",
+          "sif/src/Service/FiscalQueueProcessor.php",
+          "sif/src/Service/FiscalSubsanationAeatState.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": null,
+        "target_blob_sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+        "primary_owner": 922,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalQueueSchedulingHead.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Aeat/SerialWorker.php",
+          "sif/src/Repository/FiscalQueueMetricsRepository.php",
+          "sif/src/Repository/FiscalQueueRepository.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": null,
+        "target_blob_sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+        "primary_owner": 922,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/AeatOperationsReadRepository.php",
+          "sif/src/Repository/FiscalQueueSchedulingHead.php",
+          "sif/src/Repository/FiscalRecordRepository.php",
+          "sif/src/Service/FiscalSubsanationExecutionAudit.php"
+        ]
+      },
+      {
+        "path": "sif/src/Repository/FiscalRecordRepository.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "7caf9de9153c58b23ad8bacaa7590820f2fb8abd",
+        "main_blob_sha": "82226be9ad5bda80569b7d5ff87ea62c87b087ba",
+        "target_blob_sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Repository/FiscalRecordRepository.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "b0481a585290d0091a7a1fab49f9cdf36687d284",
+        "main_blob_sha": "341c9428fdbc64b33f900b5d7729001bd98cc8fd",
+        "target_blob_sha": "07a381ce10607e81fd61475e9362574042b6da48",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordPayloadBuilder.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordService.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "778295d0b32c02666cd3ad89e0dde9622376093f",
+        "main_blob_sha": "a65d03c2c370e36878e02fdeb03a25eafdbeda4f",
+        "target_blob_sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordService.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": "d5fc2faf5ab133de1e6719abdb5de671c967dcbc",
+        "main_blob_sha": "0bdc8d27b4d26e996cc02ade63bab3dd2d610217",
+        "target_blob_sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalRecordTransitionValidator.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalRecordService.php",
+          "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": null,
+        "target_blob_sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+        "primary_owner": 1316,
+        "historical_open_prs": [],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationAeatState.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+          "sif/src/Repository/FiscalRecordRepository.php",
+          "sif/src/Service/FiscalRecordTransitionValidator.php",
+          "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "3ca925fb403916d11fd244d8b0ac811b3e784551",
+        "target_blob_sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationExecutionAudit.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "dcae4ebe2437ad7a493b21abdb4c22ac9d3db6e9",
+        "target_blob_sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/src/Service/FiscalSubsanationWorkflow.php"
+        ]
+      },
+      {
+        "path": "sif/tests/Support/SubsanationDatabase.php",
+        "kind": "exact_peer_dependency_port",
+        "base_blob_sha": null,
+        "main_blob_sha": "2360fbbd72567cd154409738a6a282b7e487bfd3",
+        "target_blob_sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+        "primary_owner": 1316,
+        "historical_open_prs": [
+          1316
+        ],
+        "source": "/workspace/scratch/4fbde24d82b0/uc031-implementation/sif/tests/Support/SubsanationDatabase.php",
+        "reason": "Required definition/contract in the reviewed UC031 source graph.",
+        "required_by": [
+          "sif/tests/run-uc031-read-model.php"
+        ]
+      }
+    ],
+    "existing_different_dependencies_retained": [
+      {
+        "path": "sif/src/Aeat/AeatReleaseGate.php",
+        "base_blob_sha": "9a8f416e502a9defe708315d2c53f2f5ce58057e",
+        "main_blob_sha": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+        "candidate_blob_sha": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Aeat/FiscalMapper.php",
+        "base_blob_sha": "9eeb87a74590af24df8d2ff5b486a3977e57cae1",
+        "main_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+        "candidate_blob_sha": "c86224d9a3f13f154c243da32229d7ac84524350",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Aeat/RegistrationSnapshot.php",
+        "base_blob_sha": "5fc0cbe0eea4c299b8016778b06488e6e9514d37",
+        "main_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+        "candidate_blob_sha": "969c4226eb5257b6ad8cc3e2261ec83fe5961018",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Repository/IncidentRepository.php",
+        "base_blob_sha": "83812c081f6a68509af86a91faa70a171a2ce19f",
+        "main_blob_sha": "d4512ce408262165a10d3013bb528f992d983bbd",
+        "candidate_blob_sha": "d4512ce408262165a10d3013bb528f992d983bbd",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Repository/OperationalEventRepository.php",
+        "base_blob_sha": "9e9ff9d94460d7b4d4a14b7711f13301d292d5d0",
+        "main_blob_sha": "8765f00bce674af634fafb5d736d0d418094dbe9",
+        "candidate_blob_sha": "8765f00bce674af634fafb5d736d0d418094dbe9",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      },
+      {
+        "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
+        "base_blob_sha": "e1f290136e8928edf46c903c0681d0cc4cf9fd2a",
+        "main_blob_sha": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
+        "candidate_blob_sha": "58486c59d981c298db28f33685c8da5d7ee6250f",
+        "action": "retain_existing_compatible_interface; no transitive upgrade solely because blob differs"
+      }
+    ],
+    "manifest": {
+      "path": "sif/config/pay-domain-deployment.json",
+      "base_blob_sha": "9a98b9ca1954be7e94ac27c76c20ec0620cd7940",
+      "candidate_blob_sha": "77cacd6507a56d46c1b6b311440edb66acb8f72a",
+      "variant_local_path": "/tmp/uc031-publication-source-manifests/924-candidate.json",
+      "base_count": 856,
+      "candidate_count": 884,
+      "additions": [
+        "src/Exception/AeatNotSentException.php",
+        "src/Repository/FiscalQueueIncidentRepository.php",
+        "src/Repository/FiscalQueueSchedulingHead.php",
+        "src/Repository/FiscalQueueTerminalResolutionRepository.php",
+        "src/Repository/FiscalSubsanationSourceRepository.php",
+        "src/Service/AeatLatestSubmissionAttemptGuard.php",
+        "src/Service/AeatQueueHeadJsonProjection.php",
+        "src/Service/AeatQueueOperationalAlerts.php",
+        "src/Service/AeatReconciliationRecordGuard.php",
+        "src/Service/AeatTerminalResponseConsistency.php",
+        "src/Service/FiscalRecordExecutionObserver.php",
+        "src/Service/FiscalRecordLegacyCliWriteGate.php",
+        "src/Service/FiscalRecordLegacyTestAuthorization.php",
+        "src/Service/FiscalRecordUc074AeatOriginGuard.php",
+        "src/Service/FiscalRecordUc074ApiRequest.php",
+        "src/Service/FiscalRecordUc074ApprovalService.php",
+        "src/Service/FiscalRecordUc074EvidenceGuard.php",
+        "src/Service/FiscalRecordUc074Fingerprint.php",
+        "src/Service/FiscalRecordUc074SubsanationSourceUnavailable.php",
+        "src/Service/FiscalRecordUc074SubsanationSourceVerifier.php",
+        "src/Service/FiscalRecordUc075CancellationOrigin.php",
+        "src/Service/FiscalRecordUc075ExecutionContext.php",
+        "src/Service/FiscalSubsanationAeatState.php",
+        "src/Service/FiscalSubsanationExecutionAudit.php",
+        "src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+        "src/Service/FiscalSubsanationWorkflow.php",
+        "src/Service/InternalFiscalRecordApprovalScopeResolver.php",
+        "src/Service/InternalFiscalRecordExecutionScopeResolver.php"
+      ],
+      "removed": [],
+      "unrelated_bytes_changed": false,
+      "primary_owner_for_manifest_delta": 1316,
+      "note": "Use this source-specific additive variant, not the #1392 whole-main manifest. Record shared-manifest dependency provenance."
+    }
+  }
+}

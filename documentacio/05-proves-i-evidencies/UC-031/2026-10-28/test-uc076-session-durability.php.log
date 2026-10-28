@@ -1,0 +1,8 @@
+[PASS] session lock released before remote call
+[PASS] UNKNOWN state durably written before network call
+[PASS] lost response reopens same session and preserves uncertainty
+[PASS] exact recovery updates rebound session
+[PASS] approval survives subsequent page load
+[PASS] changed login during network call fails closed
+[PASS] stale identity does not overwrite new session
+UC076 session durability: 7 PASS / 0 FAIL; local file sessions, no HTTP/DB

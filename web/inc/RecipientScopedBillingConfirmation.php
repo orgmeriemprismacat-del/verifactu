@@ -45,7 +45,8 @@ final class RecipientScopedBillingConfirmation
 
     public static function confirm(
         array $scope, string $token, string $csrf,
-        mixed $selectedIds, mixed $amount, array $billing, array $payer
+        mixed $selectedIds, mixed $amount, array $billing, array $payer,
+        bool $inputValid = true
     ): array {
         RecipientScopedCheckout::token($scope['source_type'], $token, $scope['idpag']);
         $scope = RecipientScopedCheckout::scope($scope, $scope['source_type'], $scope['idpag']);
@@ -64,6 +65,12 @@ final class RecipientScopedBillingConfirmation
             // An authenticated correction revokes an older nonce even when
             // its replacement fields subsequently need a recoverable 422.
             unset($_SESSION[self::KEY][$slot]['confirmed']);
+            // The page parses action and field types without rejecting before
+            // this authenticated boundary. Malformed corrections must not leave
+            // an earlier recipient resumable or mint a replacement nonce.
+            if (!$inputValid) {
+                throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
+            }
             $selected = RecipientScopedCheckout::selection($scope, $selectedIds, $amount);
             $billing = CourseBillingConfirmation::normalize($billing);
             $payer = CourseBillingConfirmation::normalizePayer($payer);
@@ -116,16 +123,59 @@ final class RecipientScopedBillingConfirmation
     /** Fresh screens resume the exact request before attempting another scope read. */
     public static function resume(string $sourceType, int $idpag, string $token): ?array
     {
+        return self::resumeEntry($sourceType, $idpag, $token, null, true);
+    }
+
+    /**
+     * A repeated confirmation may recover an already attempted receipt, but
+     * only after authenticating its original CSRF. An unattempted correction
+     * revokes prior consent before any SIF scope lookup; confirm() alone may
+     * create a replacement after revalidating the current scope and fields.
+     */
+    public static function resumeForConfirmation(
+        string $sourceType, int $idpag, string $token, string $csrf,
+        bool $inputValid = true
+    ): ?array {
+        return self::resumeEntry($sourceType, $idpag, $token, $csrf, $inputValid);
+    }
+
+    private static function resumeEntry(
+        string $sourceType, int $idpag, string $token, ?string $csrf, bool $inputValid
+    ): ?array
+    {
         $identity = RecipientScopedCheckout::token($sourceType, $token, $idpag);
         self::open();
         try {
             $slot = self::slot($sourceType, $idpag);
             $entry = self::entries()[$slot] ?? null;
             $confirmed = is_array($entry) ? ($entry['confirmed'] ?? null) : null;
+            if ($csrf !== null && (!self::matches($entry, $token)
+                || !is_string($entry['csrf'] ?? null)
+                || !hash_equals($entry['csrf'], $csrf))) {
+                // A forged correction cannot rotate a valid nonce or rebind
+                // its token, even when the bank request has already started.
+                throw new RuntimeException('RECIPIENT_BILLING_CONFIRMATION_STALE', 409);
+            }
             if (!is_array($entry) || !is_array($confirmed)
                 || !is_array($confirmed['request'] ?? null) || !is_array($entry['scope'] ?? null)
                 || ($confirmed['request']['source_type'] ?? null) !== $sourceType
                 || ($confirmed['request']['idpag'] ?? null) !== $idpag) return null;
+            if ($csrf !== null) {
+                if (empty($confirmed['attempted'])) {
+                    // Do this before the caller reads the SIF scope: an outage
+                    // or a changed balance must not resurrect the old recipient.
+                    unset($_SESSION[self::KEY][$slot]['confirmed']);
+                    if (!$inputValid) {
+                        throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
+                    }
+                    return null;
+                }
+                if (!$inputValid) {
+                    // Preserve the unresolved immutable request for a fresh
+                    // recovery; an invalid action cannot silently resume it.
+                    throw new RuntimeException('RECIPIENT_CHECKOUT_POST_INVALID', 409);
+                }
+            }
             $nonce = bin2hex(random_bytes(32));
             // A renewed, authenticated token for this same family may recover
             // the original attempt; it never creates a different request key.

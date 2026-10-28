@@ -1,0 +1,2283 @@
+{
+  "schema": "UC053-MAIN-INTEGRATION-VERIFIED-1",
+  "observed_at_utc": "2026-10-28 02:10:40 UTC",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pull_request": 1393,
+  "status": "DESENVOLUPAMENT COMPLET A MAIN",
+  "authorization": "DEC-UC053-INTEGRACIO-2026-10-28-01",
+  "merge": {
+    "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+    "merged": true,
+    "at": "2026-10-28T02:08:44Z",
+    "parents": [
+      "e1a7f3bd9f0777b942e5a7e2bafba02af0bb6c6b",
+      "d99dc07dea8b2815fb6b22dd5a2abd3097174caf"
+    ],
+    "tree": "21e09aa9bcea87a773b8043c95326b14406b8ae2",
+    "tree_identical_to_reviewed_candidate": true
+  },
+  "main_observed_after_merge": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+  "verification_method": "GitHub merge result, PR state, current main ref and Git commit parents/tree. Whole merge tree equals the remotely read untruncated candidate trees; leaf SHA checks below therefore identify the exact files integrated at the merge SHA.",
+  "candidate_changed_files": [
+    {
+      "path": "00-control/01-governanca/DEC-UC053-COMPLECIO-2026-10-28-01.md",
+      "expected_blob": "84ab82bf51b9e7495219c4ca9180900ac2d61c7c",
+      "main_blob": "84ab82bf51b9e7495219c4ca9180900ac2d61c7c",
+      "status": "PASS"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "expected_blob": "fb35ac0faa77776f1f7253f0470524607c42fd0f",
+      "main_blob": "fb35ac0faa77776f1f7253f0470524607c42fd0f",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-053/06-auditoria-consolidacio-main-2026-10-28.md",
+      "expected_blob": "6fdb73f8f277ab5a614a06ac81a1844fcfed1da4",
+      "main_blob": "6fdb73f8f277ab5a614a06ac81a1844fcfed1da4",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-053/07-matriu-consolidacio-2026-10-28.json",
+      "expected_blob": "cff5ec33f682c64243b02a3a7a98cafe00dfb23e",
+      "main_blob": "cff5ec33f682c64243b02a3a7a98cafe00dfb23e",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-053/08-desenvolupament-complet-candidata-2026-10-28.md",
+      "expected_blob": "6e3d7ca9da350ed65c9d8193b59977a0f76a8b41",
+      "main_blob": "6e3d7ca9da350ed65c9d8193b59977a0f76a8b41",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-053/09-matriu-consolidacio-final-2026-10-28.json",
+      "expected_blob": "fd5d8d834b282997c2ef0105fd689d0fa03e431f",
+      "main_blob": "fd5d8d834b282997c2ef0105fd689d0fa03e431f",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-053/README.md",
+      "expected_blob": "7c0abf8199104766856a176a65bec5e364244f91",
+      "main_blob": "7c0abf8199104766856a176a65bec5e364244f91",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "expected_blob": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "main_blob": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "expected_blob": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "main_blob": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/README.md",
+      "expected_blob": "d81e9fe6e193974dccbc632274ba64b02f7d1122",
+      "main_blob": "d81e9fe6e193974dccbc632274ba64b02f7d1122",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/auxiliary-results.json",
+      "expected_blob": "1a6b02519a4c2146767b98babe29edc172a69e86",
+      "main_blob": "1a6b02519a4c2146767b98babe29edc172a69e86",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/auxiliary-source-blobs.json",
+      "expected_blob": "af218e28d751531540e78e0a50b1a91ded2b0757",
+      "main_blob": "af218e28d751531540e78e0a50b1a91ded2b0757",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/branch-918-lint.json",
+      "expected_blob": "f3a4fd24cc039bcbeba431f9754e051f4e243091",
+      "main_blob": "f3a4fd24cc039bcbeba431f9754e051f4e243091",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/branch-918-results.json",
+      "expected_blob": "7b4fa464e3920ee27491e334aa8ba3de65718b43",
+      "main_blob": "7b4fa464e3920ee27491e334aa8ba3de65718b43",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-candidate.log",
+      "expected_blob": "c1b7f314e70138679361fcdedd36fe48d1b12ae7",
+      "main_blob": "c1b7f314e70138679361fcdedd36fe48d1b12ae7",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-main-negative-control.log",
+      "expected_blob": "7a182b419e5d9f071a9756b0a7a00b3939d2b0af",
+      "main_blob": "7a182b419e5d9f071a9756b0a7a00b3939d2b0af",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-red-green.json",
+      "expected_blob": "4f7f9e6c04215a0a19efceb60b1e4e7cb0fe0ad7",
+      "main_blob": "4f7f9e6c04215a0a19efceb60b1e4e7cb0fe0ad7",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-suite-lint.log",
+      "expected_blob": "bae64613cf410d8da04b89f6a8998e1f2e140289",
+      "main_blob": "bae64613cf410d8da04b89f6a8998e1f2e140289",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-validation.json",
+      "expected_blob": "817f63d12faea02dd9b980ddfcded1d6734f3da9",
+      "main_blob": "817f63d12faea02dd9b980ddfcded1d6734f3da9",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/canonical-workflow-lint.log",
+      "expected_blob": "db17b588f4da64a67848b60eb25d12cd7b2cda5c",
+      "main_blob": "db17b588f4da64a67848b60eb25d12cd7b2cda5c",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/independent-review.json",
+      "expected_blob": "69b6a1f6f89e947c98de0ab3f48c5ab047b5ec95",
+      "main_blob": "69b6a1f6f89e947c98de0ab3f48c5ab047b5ec95",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/independent-suite.log",
+      "expected_blob": "c1b7f314e70138679361fcdedd36fe48d1b12ae7",
+      "main_blob": "c1b7f314e70138679361fcdedd36fe48d1b12ae7",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/lint-LegacyDivergenceSnapshotInspector.log",
+      "expected_blob": "7569d5e1823e5ff97901cfcc679e8c69d437dc5d",
+      "main_blob": "7569d5e1823e5ff97901cfcc679e8c69d437dc5d",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/lint-run-web-relation-worker-summary-no-db.log",
+      "expected_blob": "c516f1702bcad31d1f89f622804dcc549e43ae68",
+      "main_blob": "c516f1702bcad31d1f89f622804dcc549e43ae68",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/lint-sync-web-invoice-relations-main.log",
+      "expected_blob": "ee13bd2351ea7d6db912f7c5dd243cc1144f18eb",
+      "main_blob": "ee13bd2351ea7d6db912f7c5dd243cc1144f18eb",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/lint-sync-web-invoice-relations.log",
+      "expected_blob": "71d1c9aa21bd909880526d6dfdd9e57773c119e9",
+      "main_blob": "71d1c9aa21bd909880526d6dfdd9e57773c119e9",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/lint-uc053_detail_summary_contract.log",
+      "expected_blob": "67e1293d400f1f311bcd06f6f16f0478b08ad890",
+      "main_blob": "67e1293d400f1f311bcd06f6f16f0478b08ad890",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/main-checks.json",
+      "expected_blob": "bc2a9072e728650ab24f9c961856202312120169",
+      "main_blob": "bc2a9072e728650ab24f9c961856202312120169",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/main-release-manifest.log",
+      "expected_blob": "0b0ebaf8e65665a2ade65ffd54c6db7b73631806",
+      "main_blob": "0b0ebaf8e65665a2ade65ffd54c6db7b73631806",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/main-uc082-panel.log",
+      "expected_blob": "0dc58ba1d5fe704515475d22eb56fe3d69c9e163",
+      "main_blob": "0dc58ba1d5fe704515475d22eb56fe3d69c9e163",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/main-with-pr980-negative-control.log",
+      "expected_blob": "827f48bab2551fdb91c51ac9ffff5da936fad408",
+      "main_blob": "827f48bab2551fdb91c51ac9ffff5da936fad408",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/main-with-pr997-negative-control.log",
+      "expected_blob": "5f9a60336c1ffae510ac3bca655a55dde9058f37",
+      "main_blob": "5f9a60336c1ffae510ac3bca655a55dde9058f37",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/ownership.json",
+      "expected_blob": "f2c3757039539ce9bda09ccdffdca5dd5959cb50",
+      "main_blob": "f2c3757039539ce9bda09ccdffdca5dd5959cb50",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr1021-with-current-pr918-contract.log",
+      "expected_blob": "f487207262500e3c87092d87cd38a8fb1617de67",
+      "main_blob": "f487207262500e3c87092d87cd38a8fb1617de67",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-cli-contract.log",
+      "expected_blob": "3f2b8a2c201be4017fc5edee54131acf12fe424b",
+      "main_blob": "3f2b8a2c201be4017fc5edee54131acf12fe424b",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-frozen-ledger-isolated-no-db.log",
+      "expected_blob": "7688b131d60b5394fb47b80028c2e96b458757cb",
+      "main_blob": "7688b131d60b5394fb47b80028c2e96b458757cb",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-inspector-compatibility-no-db.log",
+      "expected_blob": "bab39560c32561e26239bbef17da6d0e765643c2",
+      "main_blob": "bab39560c32561e26239bbef17da6d0e765643c2",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-operational-flow-isolated-no-db.log",
+      "expected_blob": "ec31c0463ab32d6211adc8a1b9cbee7c234827f1",
+      "main_blob": "ec31c0463ab32d6211adc8a1b9cbee7c234827f1",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-pdo-boundaries-no-db.log",
+      "expected_blob": "9c1c3b0d521a793c863933ce2e760806f2b3b175",
+      "main_blob": "9c1c3b0d521a793c863933ce2e760806f2b3b175",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-replay-frozen-isolated-no-db.log",
+      "expected_blob": "78598f6a8ca1d4cf294f52d6de74096560998d4a",
+      "main_blob": "78598f6a8ca1d4cf294f52d6de74096560998d4a",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-shared-economic-no-db.log",
+      "expected_blob": "2e14a08c81bea429d12eceb32a337189aea0180f",
+      "main_blob": "2e14a08c81bea429d12eceb32a337189aea0180f",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-shared-source-no-db.log",
+      "expected_blob": "1aa5932e70643749e5be30c84da415b36f0a1573",
+      "main_blob": "1aa5932e70643749e5be30c84da415b36f0a1573",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-snapshot-no-db.log",
+      "expected_blob": "bc3264242c94730c9246f5cc3b922913c534a099",
+      "main_blob": "bc3264242c94730c9246f5cc3b922913c534a099",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-uc082-compatibility-no-db.log",
+      "expected_blob": "b0a40bc2fa15bdd1b62a64c92c3b2413bad20459",
+      "main_blob": "b0a40bc2fa15bdd1b62a64c92c3b2413bad20459",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-versioned-evidence-pure.log",
+      "expected_blob": "769f4040ede5dae2b281a2cb573ac655efb927b6",
+      "main_blob": "769f4040ede5dae2b281a2cb573ac655efb927b6",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-versioned-source-no-db.log",
+      "expected_blob": "eb44e03a8417ef82aeae378ff1e0ec070687f3ac",
+      "main_blob": "eb44e03a8417ef82aeae378ff1e0ec070687f3ac",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-versioned-summary-no-db.log",
+      "expected_blob": "6d456356506c19ee8fb258e68b88df7f2923a0ed",
+      "main_blob": "6d456356506c19ee8fb258e68b88df7f2923a0ed",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr918-run-uc053-workflow-no-db.log",
+      "expected_blob": "2d9479b545c07feaff0b0ce9cdc4fb60e2b29b3c",
+      "main_blob": "2d9479b545c07feaff0b0ce9cdc4fb60e2b29b3c",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr980-python-tests.log",
+      "expected_blob": "76022701e5d173dc72de313ef514d6a7e9c5cb3c",
+      "main_blob": "76022701e5d173dc72de313ef514d6a7e9c5cb3c",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/pr997-worker-summary.log",
+      "expected_blob": "230f1d9e20e7147ec8533549f063ad08aa622527",
+      "main_blob": "230f1d9e20e7147ec8533549f063ad08aa622527",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/publication-ci.json",
+      "expected_blob": "b45375afc79c8699196cb419084335098f7b02a5",
+      "main_blob": "b45375afc79c8699196cb419084335098f7b02a5",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/publication-preflight.json",
+      "expected_blob": "10474c8516c69a0a06a275b639e28a214be7aeef",
+      "main_blob": "10474c8516c69a0a06a275b639e28a214be7aeef",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/publication-verification.json",
+      "expected_blob": "f5877c6ac3953862aac83934792179f9cbb31865",
+      "main_blob": "f5877c6ac3953862aac83934792179f9cbb31865",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-auditoria-main/source-blobs.json",
+      "expected_blob": "e708a4f4199ae5a3c6a6e09140adaabcfcea7e95",
+      "main_blob": "e708a4f4199ae5a3c6a6e09140adaabcfcea7e95",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/README.md",
+      "expected_blob": "f74abb06ca3150122c17e9a13726735b225aa062",
+      "main_blob": "f74abb06ca3150122c17e9a13726735b225aa062",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/base-reconciliation.json",
+      "expected_blob": "ad49a7bfab3e4700c4a0df931595204e1d5804c3",
+      "main_blob": "ad49a7bfab3e4700c4a0df931595204e1d5804c3",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/baseline-red.log",
+      "expected_blob": "fe288179464eb3f8bbdc257517526f994b7976d7",
+      "main_blob": "fe288179464eb3f8bbdc257517526f994b7976d7",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/baseline-regression.json",
+      "expected_blob": "9276e6da7abbec71b2586e94e20780ddc4eb9fd5",
+      "main_blob": "9276e6da7abbec71b2586e94e20780ddc4eb9fd5",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/candidate-green.log",
+      "expected_blob": "ed56c6011f4af3bd43589a1c890694092cc91b21",
+      "main_blob": "ed56c6011f4af3bd43589a1c890694092cc91b21",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/code-manifest.json",
+      "expected_blob": "6a34e0e675cd8b8fc5e206750e7219d3afd440fc",
+      "main_blob": "6a34e0e675cd8b8fc5e206750e7219d3afd440fc",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/document-checks.json",
+      "expected_blob": "34663ae7122261712da91e65fae6ac19db7c591a",
+      "main_blob": "34663ae7122261712da91e65fae6ac19db7c591a",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/fronts-reviewed.json",
+      "expected_blob": "7d614016e7a27003e2748cbab7a0a773abfc912d",
+      "main_blob": "7d614016e7a27003e2748cbab7a0a773abfc912d",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/mysql-fixture-lint.log",
+      "expected_blob": "2cdb6402f39635737eaee5961f03c3e1e2b8fd4e",
+      "main_blob": "2cdb6402f39635737eaee5961f03c3e1e2b8fd4e",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/mysql-fixture.diff",
+      "expected_blob": "64682930a41a78e293654a540cbb6ce43b1c4cb6",
+      "main_blob": "64682930a41a78e293654a540cbb6ce43b1c4cb6",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/mysql-fixture.json",
+      "expected_blob": "baf91fa1f6bbbff72886b9d96af710c9586ca9bb",
+      "main_blob": "baf91fa1f6bbbff72886b9d96af710c9586ca9bb",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/origin-matches.json",
+      "expected_blob": "a3a6619655c854c904582e27ff5dae7cbad16efd",
+      "main_blob": "a3a6619655c854c904582e27ff5dae7cbad16efd",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/owner980.log",
+      "expected_blob": "9aba1e2c96e32e3056d27b17d2d16715d48ce9f6",
+      "main_blob": "9aba1e2c96e32e3056d27b17d2d16715d48ce9f6",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/owner997.log",
+      "expected_blob": "556f4b7280c255f5ce423d49fa213dd3cae6c51f",
+      "main_blob": "556f4b7280c255f5ce423d49fa213dd3cae6c51f",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/packaging.json",
+      "expected_blob": "0a3d939691f745d95cc0e5f6851a955dc071e3da",
+      "main_blob": "0a3d939691f745d95cc0e5f6851a955dc071e3da",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/requirements-before-completion.json",
+      "expected_blob": "354827af1c85c61bd8065f69406b19a3dc532862",
+      "main_blob": "354827af1c85c61bd8065f69406b19a3dc532862",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/runtime-manifest.json",
+      "expected_blob": "97c5173e2860fb212b092ba4c0878e7bae1eba73",
+      "main_blob": "97c5173e2860fb212b092ba4c0878e7bae1eba73",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/syntax.json",
+      "expected_blob": "94fea1175691795e70cf42b9acd6ec8544b78694",
+      "main_blob": "94fea1175691795e70cf42b9acd6ec8544b78694",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-cli-boundary.log",
+      "expected_blob": "bedeb4d638ca22639c0ef27e29ca4d545707f02c",
+      "main_blob": "bedeb4d638ca22639c0ef27e29ca4d545707f02c",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-detail.log",
+      "expected_blob": "d6603c65ad91d5642132b0159b2a91ab80f3bb76",
+      "main_blob": "d6603c65ad91d5642132b0159b2a91ab80f3bb76",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-investigation.log",
+      "expected_blob": "c0112bbe2d66442feeaf7739351ae2ed4690f8ee",
+      "main_blob": "c0112bbe2d66442feeaf7739351ae2ed4690f8ee",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-packaging.log",
+      "expected_blob": "2da78f7bbfaf786889f93c568d68a78beacfcd7b",
+      "main_blob": "2da78f7bbfaf786889f93c568d68a78beacfcd7b",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-panel-boundary.log",
+      "expected_blob": "ef89f508b40fdea1eb4797cdc0ae76eb4be3e363",
+      "main_blob": "ef89f508b40fdea1eb4797cdc0ae76eb4be3e363",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-recovery.log",
+      "expected_blob": "7cbcd32606af73d181736e9ae6a0819abfbe5a38",
+      "main_blob": "7cbcd32606af73d181736e9ae6a0819abfbe5a38",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-uc047-composition.log",
+      "expected_blob": "93ab2ce9620768e01ffb761883532c717f5eead0",
+      "main_blob": "93ab2ce9620768e01ffb761883532c717f5eead0",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-ui.log",
+      "expected_blob": "8d89fcd26d8494239c0cbffa0b8d3be360874773",
+      "main_blob": "8d89fcd26d8494239c0cbffa0b8d3be360874773",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-v2-anchor.log",
+      "expected_blob": "c1b7f314e70138679361fcdedd36fe48d1b12ae7",
+      "main_blob": "c1b7f314e70138679361fcdedd36fe48d1b12ae7",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-v3.log",
+      "expected_blob": "ccb1b97fa85b8eebd86653e53763898594fa9d48",
+      "main_blob": "ccb1b97fa85b8eebd86653e53763898594fa9d48",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc053-versioned-pure.log",
+      "expected_blob": "769f4040ede5dae2b281a2cb573ac655efb927b6",
+      "main_blob": "769f4040ede5dae2b281a2cb573ac655efb927b6",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/uc082-ui.log",
+      "expected_blob": "0dc58ba1d5fe704515475d22eb56fe3d69c9e163",
+      "main_blob": "0dc58ba1d5fe704515475d22eb56fe3d69c9e163",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/validation.json",
+      "expected_blob": "e3c26ec48e30a4a06cb953c04e353fac44533897",
+      "main_blob": "e3c26ec48e30a4a06cb953c04e353fac44533897",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/uc053-runtime-manifest.cjs",
+      "expected_blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "main_blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/actions.php",
+      "expected_blob": "79fd266de9eac382352b940d95aee3f715c59611",
+      "main_blob": "79fd266de9eac382352b940d95aee3f715c59611",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/app.js",
+      "expected_blob": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "main_blob": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/index.php",
+      "expected_blob": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "main_blob": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "expected_blob": "6bcd8dac5fbc1cdf0ab3325962c5b39698c8f7bc",
+      "main_blob": "6bcd8dac5fbc1cdf0ab3325962c5b39698c8f7bc",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/review-legacy-divergence.php",
+      "expected_blob": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "main_blob": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "expected_blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "main_blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/LegacyDivergencePanel.php",
+      "expected_blob": "70dc3a14df3810f044f1d2d47e07c2048bbec472",
+      "main_blob": "70dc3a14df3810f044f1d2d47e07c2048bbec472",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "expected_blob": "460971df3cbb2a9d1abb99da73bddddb3569047a",
+      "main_blob": "460971df3cbb2a9d1abb99da73bddddb3569047a",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "expected_blob": "a5dffd6355ece4613e9c60d73cf98fcac82c8fc0",
+      "main_blob": "a5dffd6355ece4613e9c60d73cf98fcac82c8fc0",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "expected_blob": "f20c09452f93c637c5060fcea87f1158290da285",
+      "main_blob": "f20c09452f93c637c5060fcea87f1158290da285",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "expected_blob": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "main_blob": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "expected_blob": "6cefee376aa461d806b1ff28b96de34a363f0b64",
+      "main_blob": "6cefee376aa461d806b1ff28b96de34a363f0b64",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "expected_blob": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "main_blob": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "expected_blob": "b545bdfc2f46120c849665dfed19c46ff6c4dc24",
+      "main_blob": "b545bdfc2f46120c849665dfed19c46ff6c4dc24",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "expected_blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "main_blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Support/Uc053CanonicalPdo.php",
+      "expected_blob": "ee7aad3e9628a57b8d4533595f8e5c36baa28c43",
+      "main_blob": "ee7aad3e9628a57b8d4533595f8e5c36baa28c43",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Support/Uc053SummaryCompositionPdo.php",
+      "expected_blob": "f6482a1343f0ddecb322b248fa28bacecf822cff",
+      "main_blob": "f6482a1343f0ddecb322b248fa28bacecf822cff",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php",
+      "expected_blob": "7d8213b339e2ecd8976d5fe61924bcfbdbd5e114",
+      "main_blob": "7d8213b339e2ecd8976d5fe61924bcfbdbd5e114",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs",
+      "expected_blob": "67a53bcba642422ebb35a090601459aa6c08da08",
+      "main_blob": "67a53bcba642422ebb35a090601459aa6c08da08",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-uc047-composition-no-db.php",
+      "expected_blob": "fc3e830dedf042fb76ca09eb8df61e17df6088c5",
+      "main_blob": "fc3e830dedf042fb76ca09eb8df61e17df6088c5",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-v3-no-db.php",
+      "expected_blob": "8f27af3ad4668abbf05d7553b03d199955318624",
+      "main_blob": "8f27af3ad4668abbf05d7553b03d199955318624",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-v3-recovery-no-db.php",
+      "expected_blob": "dd910ecc6f91fb602684e79508fa172bdfcf7405",
+      "main_blob": "dd910ecc6f91fb602684e79508fa172bdfcf7405",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-cli-boundary-no-db.php",
+      "expected_blob": "2cffdae7f5b869b2ad40d0042f2f779f89930dfb",
+      "main_blob": "2cffdae7f5b869b2ad40d0042f2f779f89930dfb",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-detail-reader-no-db.php",
+      "expected_blob": "44a7361a93958a3e6f144a661b0b5b3771cb61a9",
+      "main_blob": "44a7361a93958a3e6f144a661b0b5b3771cb61a9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-investigation-no-db.php",
+      "expected_blob": "30102158fc5a312bc43de0a38d606e5e7e5320c1",
+      "main_blob": "30102158fc5a312bc43de0a38d606e5e7e5320c1",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-panel-boundary-no-db.php",
+      "expected_blob": "660fbaf4aa88e74c9baea70b729151f7759c36fd",
+      "main_blob": "660fbaf4aa88e74c9baea70b729151f7759c36fd",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-versioned-evidence-pure.php",
+      "expected_blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "main_blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc082-mysql.php",
+      "expected_blob": "39d63bd33625c4216150570a6fc0aa2da4f040a0",
+      "main_blob": "39d63bd33625c4216150570a6fc0aa2da4f040a0",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-web-relation-worker-summary-no-db.php",
+      "expected_blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "main_blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/uc053-investigation-panel.test.cjs",
+      "expected_blob": "677f7880c0dc83cd8477b7166fb430abd4825f2c",
+      "main_blob": "677f7880c0dc83cd8477b7166fb430abd4825f2c",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-desenvolupament-complet/publication.json",
+      "expected_blob": "b5bd0d5e459cd0c903dae7b433e4c6a0dfb8d3f0",
+      "main_blob": "b5bd0d5e459cd0c903dae7b433e4c6a0dfb8d3f0",
+      "status": "PASS"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC053-INTEGRACIO-2026-10-28-01.md",
+      "expected_blob": "3048f3701cba0b79282e383230c92959403769ed",
+      "main_blob": "3048f3701cba0b79282e383230c92959403769ed",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/concurrent-main-followup.json",
+      "expected_blob": "c5725d4a262b1a1332cd78a62ada9f4c5e8fe781",
+      "main_blob": "c5725d4a262b1a1332cd78a62ada9f4c5e8fe781",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/concurrent-main.json",
+      "expected_blob": "cb9e3840f6e806b0204ec0231fcae80867802ae7",
+      "main_blob": "cb9e3840f6e806b0204ec0231fcae80867802ae7",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/manifest-compatibility.json",
+      "expected_blob": "e6c18e668e1152534ecdc4a19d6216f92e460b02",
+      "main_blob": "e6c18e668e1152534ecdc4a19d6216f92e460b02",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/preflight.json",
+      "expected_blob": "35539c3c0c4a3a29b4bcc6f693612e4489371ee2",
+      "main_blob": "35539c3c0c4a3a29b4bcc6f693612e4489371ee2",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-053/2026-10-28-integracio-main/review-gates.json",
+      "expected_blob": "dfcb427cf511fdba6879796512e7bffb9f8c9127",
+      "main_blob": "dfcb427cf511fdba6879796512e7bffb9f8c9127",
+      "status": "PASS"
+    }
+  ],
+  "code_manifest_files": [
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "sha": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "main_blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "sha": "6bcd8dac5fbc1cdf0ab3325962c5b39698c8f7bc",
+      "main_blob": "6bcd8dac5fbc1cdf0ab3325962c5b39698c8f7bc",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/review-legacy-divergence.php",
+      "sha": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "main_blob": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/uc053-runtime-manifest.cjs",
+      "sha": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "main_blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-cli-boundary-no-db.php",
+      "sha": "2cffdae7f5b869b2ad40d0042f2f779f89930dfb",
+      "main_blob": "2cffdae7f5b869b2ad40d0042f2f779f89930dfb",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-web-relation-worker-summary-no-db.php",
+      "sha": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "main_blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs",
+      "sha": "67a53bcba642422ebb35a090601459aa6c08da08",
+      "main_blob": "67a53bcba642422ebb35a090601459aa6c08da08",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-investigation-no-db.php",
+      "sha": "30102158fc5a312bc43de0a38d606e5e7e5320c1",
+      "main_blob": "30102158fc5a312bc43de0a38d606e5e7e5320c1",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/uc053-investigation-panel.test.cjs",
+      "sha": "677f7880c0dc83cd8477b7166fb430abd4825f2c",
+      "main_blob": "677f7880c0dc83cd8477b7166fb430abd4825f2c",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-detail-reader-no-db.php",
+      "sha": "44a7361a93958a3e6f144a661b0b5b3771cb61a9",
+      "main_blob": "44a7361a93958a3e6f144a661b0b5b3771cb61a9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-versioned-evidence-pure.php",
+      "sha": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "main_blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-v3-recovery-no-db.php",
+      "sha": "dd910ecc6f91fb602684e79508fa172bdfcf7405",
+      "main_blob": "dd910ecc6f91fb602684e79508fa172bdfcf7405",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-uc047-composition-no-db.php",
+      "sha": "fc3e830dedf042fb76ca09eb8df61e17df6088c5",
+      "main_blob": "fc3e830dedf042fb76ca09eb8df61e17df6088c5",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc082-mysql.php",
+      "sha": "39d63bd33625c4216150570a6fc0aa2da4f040a0",
+      "main_blob": "39d63bd33625c4216150570a6fc0aa2da4f040a0",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-panel-boundary-no-db.php",
+      "sha": "660fbaf4aa88e74c9baea70b729151f7759c36fd",
+      "main_blob": "660fbaf4aa88e74c9baea70b729151f7759c36fd",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-v3-no-db.php",
+      "sha": "8f27af3ad4668abbf05d7553b03d199955318624",
+      "main_blob": "8f27af3ad4668abbf05d7553b03d199955318624",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/app.js",
+      "sha": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "main_blob": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/index.php",
+      "sha": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "main_blob": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/actions.php",
+      "sha": "79fd266de9eac382352b940d95aee3f715c59611",
+      "main_blob": "79fd266de9eac382352b940d95aee3f715c59611",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "sha": "460971df3cbb2a9d1abb99da73bddddb3569047a",
+      "main_blob": "460971df3cbb2a9d1abb99da73bddddb3569047a",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/LegacyDivergencePanel.php",
+      "sha": "70dc3a14df3810f044f1d2d47e07c2048bbec472",
+      "main_blob": "70dc3a14df3810f044f1d2d47e07c2048bbec472",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "sha": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "main_blob": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "sha": "a5dffd6355ece4613e9c60d73cf98fcac82c8fc0",
+      "main_blob": "a5dffd6355ece4613e9c60d73cf98fcac82c8fc0",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "sha": "b545bdfc2f46120c849665dfed19c46ff6c4dc24",
+      "main_blob": "b545bdfc2f46120c849665dfed19c46ff6c4dc24",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "sha": "f20c09452f93c637c5060fcea87f1158290da285",
+      "main_blob": "f20c09452f93c637c5060fcea87f1158290da285",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "sha": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "main_blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "sha": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "main_blob": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "sha": "6cefee376aa461d806b1ff28b96de34a363f0b64",
+      "main_blob": "6cefee376aa461d806b1ff28b96de34a363f0b64",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Support/Uc053SummaryCompositionPdo.php",
+      "sha": "f6482a1343f0ddecb322b248fa28bacecf822cff",
+      "main_blob": "f6482a1343f0ddecb322b248fa28bacecf822cff",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Support/Uc053CanonicalPdo.php",
+      "sha": "ee7aad3e9628a57b8d4533595f8e5c36baa28c43",
+      "main_blob": "ee7aad3e9628a57b8d4533595f8e5c36baa28c43",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "sha": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "main_blob": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "sha": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "main_blob": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "status": "PASS"
+    }
+  ],
+  "runtime_sources": [
+    {
+      "path": "sif/config/uc053-runtime-manifest.cjs",
+      "sha": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "main_blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "sha": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "main_blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "sha": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "main_blob": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "sha": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "main_blob": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "sha": "f20c09452f93c637c5060fcea87f1158290da285",
+      "main_blob": "f20c09452f93c637c5060fcea87f1158290da285",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "sha": "6cefee376aa461d806b1ff28b96de34a363f0b64",
+      "main_blob": "6cefee376aa461d806b1ff28b96de34a363f0b64",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "sha": "460971df3cbb2a9d1abb99da73bddddb3569047a",
+      "main_blob": "460971df3cbb2a9d1abb99da73bddddb3569047a",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/LegacyDivergencePanel.php",
+      "sha": "70dc3a14df3810f044f1d2d47e07c2048bbec472",
+      "main_blob": "70dc3a14df3810f044f1d2d47e07c2048bbec472",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/index.php",
+      "sha": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "main_blob": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/actions.php",
+      "sha": "79fd266de9eac382352b940d95aee3f715c59611",
+      "main_blob": "79fd266de9eac382352b940d95aee3f715c59611",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/divergencies/app.js",
+      "sha": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "main_blob": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/review-legacy-divergence.php",
+      "sha": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "main_blob": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "sha": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "main_blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "sha": "a5dffd6355ece4613e9c60d73cf98fcac82c8fc0",
+      "main_blob": "a5dffd6355ece4613e9c60d73cf98fcac82c8fc0",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "sha": "b545bdfc2f46120c849665dfed19c46ff6c4dc24",
+      "main_blob": "b545bdfc2f46120c849665dfed19c46ff6c4dc24",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "main_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/sif.php",
+      "sha": "21c83b79d4e78f3528efea65b050b96cf3510232",
+      "main_blob": "21c83b79d4e78f3528efea65b050b96cf3510232",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/incidencies/style.css",
+      "sha": "d84cf76c71fed6b2c3ea3735fa78cf729d14b883",
+      "main_blob": "d84cf76c71fed6b2c3ea3735fa78cf729d14b883",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/incidencies/index.php",
+      "sha": "e36e441c11b335afd340e2d6762e8023676d9bb2",
+      "main_blob": "e36e441c11b335afd340e2d6762e8023676d9bb2",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/index.php",
+      "sha": "87d392b4dff5e4523c5b5cb45c4cf53a0fbc5052",
+      "main_blob": "87d392b4dff5e4523c5b5cb45c4cf53a0fbc5052",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/app.js",
+      "sha": "c8bacd320b5f66858fed3d052e58329c54948174",
+      "main_blob": "c8bacd320b5f66858fed3d052e58329c54948174",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/actions.php",
+      "sha": "9de090f5c73fb90d7707bce1062a59e0a0c8f7bf",
+      "main_blob": "9de090f5c73fb90d7707bce1062a59e0a0c8f7bf",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/load-runtime-secrets.php",
+      "sha": "f75129acfc3e6f3f2db1578ed464ca3769167d45",
+      "main_blob": "f75129acfc3e6f3f2db1578ed464ca3769167d45",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/SifDatabaseCredentialBoundary.php",
+      "sha": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f",
+      "main_blob": "605cd2bd56a89d7ffb96b93886f175fc68eedb2f",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/public/sif/incidencies/app.js",
+      "sha": "7d5e43825e5db332d7dee6d5ef676dea61dcbcd5",
+      "main_blob": "7d5e43825e5db332d7dee6d5ef676dea61dcbcd5",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979",
+      "main_blob": "666b776e462322f5112b52908a178e9a026cc979",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/LegacySummaryProjectionJournal.php",
+      "sha": "2eccf00be34a55d7aed991b0e96aa770accd2ec9",
+      "main_blob": "2eccf00be34a55d7aed991b0e96aa770accd2ec9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "sha": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "main_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/PaymentStatusCalculator.php",
+      "sha": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+      "main_blob": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+      "sha": "38a7ece70b50caf514ad508cef122f5808651f3c",
+      "main_blob": "38a7ece70b50caf514ad508cef122f5808651f3c",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Database/TransactionRunner.php",
+      "sha": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "main_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "sha": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "main_blob": "7576a02193023ac92b6385964a7a40986fac3d23",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/IncidentRepository.php",
+      "sha": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "main_blob": "d4512ce408262165a10d3013bb528f992d983bbd",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventRepository.php",
+      "sha": "82cd514cbc0227948d61d2e924f884d8ad45cb4a",
+      "main_blob": "82cd514cbc0227948d61d2e924f884d8ad45cb4a",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionGateway.php",
+      "sha": "5aedea378473c8b6a68e1622c3ad243c3e77c657",
+      "main_blob": "5aedea378473c8b6a68e1622c3ad243c3e77c657",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PaymentAuditContextFactory.php",
+      "sha": "63dce34c0467239151a40a5ce163d501448e367e",
+      "main_blob": "63dce34c0467239151a40a5ce163d501448e367e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PaymentActionAttempt.php",
+      "sha": "0063d4e24c0a4087830f6ec5e6011f7a0d135410",
+      "main_blob": "0063d4e24c0a4087830f6ec5e6011f7a0d135410",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/IncidentActionRepository.php",
+      "sha": "a8cc66eec98ba9316f6b1112de0f729d04b4c10a",
+      "main_blob": "a8cc66eec98ba9316f6b1112de0f729d04b4c10a",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/SifAuditEventRepository.php",
+      "sha": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "main_blob": "cca82bdd98446bf54a005ee8e1d1217145fab189",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Database/ConnectionFactory.php",
+      "sha": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "main_blob": "50008bd6516dcfa51f24b1d3c7b44ab0a1a1ad19",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Database/Uc047LegacyWebWriterConnection.php",
+      "sha": "8a1e2a5554bcac191a899ec3f79ee94e29c8ed41",
+      "main_blob": "8a1e2a5554bcac191a899ec3f79ee94e29c8ed41",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/IncidentPanelSession.php",
+      "sha": "d1a3ecf6c3f222f3649f7c9bc11379cf7e768ba4",
+      "main_blob": "d1a3ecf6c3f222f3649f7c9bc11379cf7e768ba4",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/JsonResponse.php",
+      "sha": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+      "main_blob": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/WebInvoiceRelationOutbox.php",
+      "sha": "bd1889f6c2ac80f22ec59b5099a2f256e1af6f08",
+      "main_blob": "bd1889f6c2ac80f22ec59b5099a2f256e1af6f08",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/WebInvoiceRelationWriter.php",
+      "sha": "a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf",
+      "main_blob": "a4ab7ac4f00ad2caf1fa4a15f59306298d207fbf",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "sha": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+      "main_blob": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/TpvReconciliationRepository.php",
+      "sha": "db86789cd691af232887f88deb9cc34c048fd570",
+      "main_blob": "db86789cd691af232887f88deb9cc34c048fd570",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/LegacySyncRepository.php",
+      "sha": "845b91751e871d5e9a4d8ccba6126533a2e0ac86",
+      "main_blob": "845b91751e871d5e9a4d8ccba6126533a2e0ac86",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacySummaryRecoveryService.php",
+      "sha": "1ee461ee329d1146e9da2dcb269f36d57cd65eec",
+      "main_blob": "1ee461ee329d1146e9da2dcb269f36d57cd65eec",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacySyncPostCommitVerifier.php",
+      "sha": "f603b38c61299e425235fe2a2f00e0276b41b55d",
+      "main_blob": "f603b38c61299e425235fe2a2f00e0276b41b55d",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Http/IncidentIntranetUrl.php",
+      "sha": "e1ad160aedb86c4c1137916c9d28f69238d3b704",
+      "main_blob": "e1ad160aedb86c4c1137916c9d28f69238d3b704",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/InternalApiRequestRepository.php",
+      "sha": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "main_blob": "aa0e7fa5eb06cf5733ffa373081449f532b6b586",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PanelLaunchAuthenticator.php",
+      "sha": "a794fe86c41fd37abfeb4ee9ca323d72a4d906ca",
+      "main_blob": "a794fe86c41fd37abfeb4ee9ca323d72a4d906ca",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/PayloadIdempotencyValidator.php",
+      "sha": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "main_blob": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/PaymentActionEventWriter.php",
+      "sha": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9",
+      "main_blob": "0173ab9f799eb4ec93bf6cc089e2a6959cbff3a9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/WebSifInvoiceBridgePlanner.php",
+      "sha": "f60a7fa78344d6527075dab07c352c47f3ec4174",
+      "main_blob": "f60a7fa78344d6527075dab07c352c47f3ec4174",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/EnrollmentInvoiceNetCapacity.php",
+      "sha": "8351561cee395c277a3e3eb63234ebfe761682f7",
+      "main_blob": "8351561cee395c277a3e3eb63234ebfe761682f7",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "sha": "84ecccea1a47642901ee7a0e0e11406483b22c79",
+      "main_blob": "84ecccea1a47642901ee7a0e0e11406483b22c79",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/CreditCompensationReceiptIdentity.php",
+      "sha": "d72e16f4393251667483a62d6a5dc1ddc104239b",
+      "main_blob": "d72e16f4393251667483a62d6a5dc1ddc104239b",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/LegacySummaryRevisionRepository.php",
+      "sha": "da7f5f9641e77a22ef258050aeb108ac391b9a08",
+      "main_blob": "da7f5f9641e77a22ef258050aeb108ac391b9a08",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/VersionedLegacySummaryRepository.php",
+      "sha": "bd890c23baffd27674f68167570d2d2edf26f890",
+      "main_blob": "bd890c23baffd27674f68167570d2d2edf26f890",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Contract/PayloadIdempotencyValidatorInterface.php",
+      "sha": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "main_blob": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Domain/StrictMoneyCents.php",
+      "sha": "672e608abc8c76f6a9976e33a1d227776bab649f",
+      "main_blob": "672e608abc8c76f6a9976e33a1d227776bab649f",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentPaymentFlowLockRepository.php",
+      "sha": "dffc0783e25a5ee4993df2a598a2cb2f2e89639c",
+      "main_blob": "dffc0783e25a5ee4993df2a598a2cb2f2e89639c",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionPayload.php",
+      "sha": "ba6b83055cb6effa0ba0d44cf4ce1155eeb4b75e",
+      "main_blob": "ba6b83055cb6effa0ba0d44cf4ce1155eeb4b75e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceReviewedCustody.php",
+      "sha": "42a7fd481a4e03fbeecb6fbb8a9b118effc50b78",
+      "main_blob": "42a7fd481a4e03fbeecb6fbb8a9b118effc50b78",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+      "sha": "29041fc52d53dfd205d0eafecd76941f0844f067",
+      "main_blob": "29041fc52d53dfd205d0eafecd76941f0844f067",
+      "status": "PASS"
+    }
+  ],
+  "promoted_from_candidate_to_main": [
+    {
+      "path": "sif/config/uc053-runtime-manifest.cjs",
+      "sha": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "main_blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/public/sif/divergencies/actions.php",
+      "sha": "79fd266de9eac382352b940d95aee3f715c59611",
+      "main_blob": "79fd266de9eac382352b940d95aee3f715c59611",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/public/sif/divergencies/app.js",
+      "sha": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "main_blob": "3dbb42ea42848260f679e6172e13eabd42bba19e",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/public/sif/divergencies/index.php",
+      "sha": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "main_blob": "d8426ccbe1ef9b1ba18c0830eb012bd33926b5f9",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/scripts/review-legacy-divergence.php",
+      "sha": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "main_blob": "b05ef8bc94c80c18b52acefabde5dd9f14690515",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/src/Http/LegacyDivergencePanel.php",
+      "sha": "70dc3a14df3810f044f1d2d47e07c2048bbec472",
+      "main_blob": "70dc3a14df3810f044f1d2d47e07c2048bbec472",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "sha": "460971df3cbb2a9d1abb99da73bddddb3569047a",
+      "main_blob": "460971df3cbb2a9d1abb99da73bddddb3569047a",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "sha": "f20c09452f93c637c5060fcea87f1158290da285",
+      "main_blob": "f20c09452f93c637c5060fcea87f1158290da285",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "sha": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "main_blob": "cfe124546451cb6aa7b4847de19e36109eddfa6c",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "sha": "6cefee376aa461d806b1ff28b96de34a363f0b64",
+      "main_blob": "6cefee376aa461d806b1ff28b96de34a363f0b64",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "sha": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "main_blob": "0af3689bf9b0bc4a6edf52b35c001a34b052918e",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "sha": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "main_blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/Support/Uc053CanonicalPdo.php",
+      "sha": "ee7aad3e9628a57b8d4533595f8e5c36baa28c43",
+      "main_blob": "ee7aad3e9628a57b8d4533595f8e5c36baa28c43",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/Support/Uc053SummaryCompositionPdo.php",
+      "sha": "f6482a1343f0ddecb322b248fa28bacecf822cff",
+      "main_blob": "f6482a1343f0ddecb322b248fa28bacecf822cff",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php",
+      "sha": "7d8213b339e2ecd8976d5fe61924bcfbdbd5e114",
+      "main_blob": "7d8213b339e2ecd8976d5fe61924bcfbdbd5e114",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs",
+      "sha": "67a53bcba642422ebb35a090601459aa6c08da08",
+      "main_blob": "67a53bcba642422ebb35a090601459aa6c08da08",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-uc047-composition-no-db.php",
+      "sha": "fc3e830dedf042fb76ca09eb8df61e17df6088c5",
+      "main_blob": "fc3e830dedf042fb76ca09eb8df61e17df6088c5",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-v3-no-db.php",
+      "sha": "8f27af3ad4668abbf05d7553b03d199955318624",
+      "main_blob": "8f27af3ad4668abbf05d7553b03d199955318624",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-v3-recovery-no-db.php",
+      "sha": "dd910ecc6f91fb602684e79508fa172bdfcf7405",
+      "main_blob": "dd910ecc6f91fb602684e79508fa172bdfcf7405",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-uc053-cli-boundary-no-db.php",
+      "sha": "2cffdae7f5b869b2ad40d0042f2f779f89930dfb",
+      "main_blob": "2cffdae7f5b869b2ad40d0042f2f779f89930dfb",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-uc053-detail-reader-no-db.php",
+      "sha": "44a7361a93958a3e6f144a661b0b5b3771cb61a9",
+      "main_blob": "44a7361a93958a3e6f144a661b0b5b3771cb61a9",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-uc053-investigation-no-db.php",
+      "sha": "30102158fc5a312bc43de0a38d606e5e7e5320c1",
+      "main_blob": "30102158fc5a312bc43de0a38d606e5e7e5320c1",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-uc053-panel-boundary-no-db.php",
+      "sha": "660fbaf4aa88e74c9baea70b729151f7759c36fd",
+      "main_blob": "660fbaf4aa88e74c9baea70b729151f7759c36fd",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-uc053-versioned-evidence-pure.php",
+      "sha": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "main_blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/run-web-relation-worker-summary-no-db.php",
+      "sha": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "main_blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "status": "INTEGRAT"
+    },
+    {
+      "path": "sif/tests/uc053-investigation-panel.test.cjs",
+      "sha": "677f7880c0dc83cd8477b7166fb430abd4825f2c",
+      "main_blob": "677f7880c0dc83cd8477b7166fb430abd4825f2c",
+      "status": "INTEGRAT"
+    }
+  ],
+  "owner_promotions": [
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "source_pr": 980,
+      "source_head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+      "source_blob": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "main_blob": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "source_pr": 980,
+      "source_head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+      "source_blob": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "main_blob": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "source_pr": 997,
+      "source_head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+      "source_blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "main_blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-web-relation-worker-summary-no-db.php",
+      "source_pr": 997,
+      "source_head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+      "source_blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "main_blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "main_blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-versioned-evidence-pure.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "main_blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "status": "PASS"
+    }
+  ],
+  "concurrent_files_preserved": [
+    {
+      "path": "00-control/01-governanca/DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01.md",
+      "sha": "3401245079eaa627b1e852d175badfb80caffd06",
+      "status": "PASS"
+    },
+    {
+      "path": "00-control/01-governanca/DEC-UC031-INTEGRACIO-2026-10-28-01.md",
+      "sha": "bf05f6a5c21ebe8b99a00b7d6f6f357937d634f2",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-031.md",
+      "sha": "eec72513c60fab9badb84b054056feba2f9b43c5",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-031-subsanar-registre.md",
+      "sha": "47323b01b3ca30704ee3348fbdae8d6bfcb7d9a0",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/01-recorregut-i-contracte-2026-10-28.md",
+      "sha": "61c647a0bdfdad0bdf069097d8ea2000c9737ad1",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/02-auditoria-proves-i-dependencies-2026-10-28.md",
+      "sha": "a8827080fe2d9c94dea777518d22feb625386597",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/03-inventari-consolidacio-2026-10-28.json",
+      "sha": "4b62ca456ce4dd32c501b36e0d4c15c808635447",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/04-desenvolupament-complet-2026-10-28.md",
+      "sha": "1a30e62f2e28a21ba86ae4c20ddb6ef3afd50d96",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/05-consolidacio-implementacio-2026-10-28.json",
+      "sha": "fa5535ea42b077e4db955f173b27052c8cc94c57",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/README.md",
+      "sha": "54ac047b179c2c525bfdd25ddcd96ab4af8c8c48",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md",
+      "sha": "cf7c883c96d124bc7eb72d3d351c53562c27e132",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/12-tancament-implementacio-main-2026-10-26.md",
+      "sha": "53009ecf30493db4ab19731019a920658fb53eeb",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-076/README.md",
+      "sha": "5c82c0f681f6990f2b1503cc6ef538e3cc75b854",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-077/README.md",
+      "sha": "64a76d469ad36ae431edd16776e5471d3ddc964d",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/README.md",
+      "sha": "3ddff80870b319df29bb546b85e740b78d575b00",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/autoload.log",
+      "sha": "8464ef2417753396494f9e1c439673ecd0c0bf7e",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/common-closure-before-fix.log",
+      "sha": "c4a42df15240f33eef386e5a7e68eed6a58a9934",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/documentation-check.json",
+      "sha": "6e53f0e5e099116ead8c8495cd0812e3cfdd82e2",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/executed-source-hashes.json",
+      "sha": "590a6b47fb6ba302ba6ef072ad6ac7fc682f4120",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/lint.json",
+      "sha": "69eb53dbf7c954b7cc683ac3c5713ebbad6e386f",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/packaging-inventory-review.json",
+      "sha": "05593744191519b049b03d6d572f51963e943b54",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/producer-common-case.log",
+      "sha": "acd90ccd531946005c9ef6b82a8a6fb8ec5f9a8d",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/producer-common-closure.log",
+      "sha": "0bb653bb781d36c89c22a872b9a2ee4ce5119236",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/producer-composition.json",
+      "sha": "20e1879829983cdd5e8157e491e6a7cff1181da3",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/producer-manifest.json",
+      "sha": "1b83c4082dca9e2100e3d61d22521e12dd98765e",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/producer-producer.log",
+      "sha": "a18f41d10a4962220c3382decaf26354837e5594",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/producer-uc076-offline.log",
+      "sha": "61799cfb9d5ebf9d7461e8bce1560ef3230f6ffd",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/read-model.log",
+      "sha": "3b83915b80cbd275e5b3327e2e801bdd152f7ade",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/run-uc054-queue-alerts-pure.php.log",
+      "sha": "4f9bcdc068ff338edc1c064e892d63f6303df748",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/run-uc054-queue-head-no-db.php.log",
+      "sha": "e1e95e20b96a788205d977caceaa924f58a11da1",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/run-uc077-queue-sqlite.php.log",
+      "sha": "bf9590c39a5cefe3501175baba0ddbe6b67439c7",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/run-uc077-recovery-clock-no-db.php.log",
+      "sha": "748725331c0edd90a8c99b0bfca85bf1d211c6cc",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/run-uc077-retry-clock-no-db.php.log",
+      "sha": "d115fe36e10bea002994c1c38bb71a3874a9a22b",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/source-dependency-ports.json",
+      "sha": "4b0b5821d22852811bbc8b4b3c064057d416e312",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/source-publication-verification.json",
+      "sha": "fd1c5ce5e5f92becc35a60e4327147154d4b6c76",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/terminal-recovery-manifest.json",
+      "sha": "9d1a54e842e73f09223886c8b75a7616b08ee6c7",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/terminal-recovery.log",
+      "sha": "a813ee63680454d694f974a6d317e2b4f73edca1",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/test-uc076-common-entry-http.py.log",
+      "sha": "fe50c79fba7483f82e2b31c071ec9d02d4ef8048",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/test-uc076-invoice-selection.php.log",
+      "sha": "627139b3baba4c9e442b2bbabbbe922cf52c4fba",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/test-uc076-preview-recovery-contract.php.log",
+      "sha": "2557ca9c553f7ea71076186e2d6bd14debb92ca7",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/test-uc076-session-durability.php.log",
+      "sha": "b484fab6465e14b93e033d30ccc8e594bcafbc77",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/test-uc076-subsanation-workflow.php.log",
+      "sha": "8c6d737268b12ad01f3890f51fdd7130e1a87bfd",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/uc054-static-after.log",
+      "sha": "0a93b737aeba92123036be83d0c7aa6399bb843d",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/uc054-static-before.log",
+      "sha": "fd4d7075c706abe3a65ae1fcb20060f33897c977",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/uc054-static-summary.json",
+      "sha": "abd4952fb5e4255848b431cc1c646226d662918a",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/validation.json",
+      "sha": "0025efec76a620cf41158923129f58db21f1be01",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-implementacio/worker-consumer-final-manifest.json",
+      "sha": "c0ec196a3b41c1579c0186348e28bb09bd44ce52",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/decision-register-preservation.json",
+      "sha": "cad69ada591c92b5bca2778e7b2c7510b926fcea",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/decision-register-preservation.log",
+      "sha": "730d41606e13954d855f63fae2b916ad2d5e4761",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/README.md",
+      "sha": "5130ce9e435f0b94e1f29804a91a84c2d03e3ceb",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/bootstrap-dependencies.json",
+      "sha": "03cb8f2e3d317aab1e8d9b20ec77fa08324278c5",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/consumer-results.json",
+      "sha": "455a44594a26a96eed0986b4b0ca36d914fc721a",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/core-source-verification.json",
+      "sha": "a907c82748e236a2e39edb473e2241d5dd8b42db",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/open-pr-ownership.json",
+      "sha": "560a7de63d1757c11629722e96f61734e4e67bb3",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/pull-request-snapshot.json",
+      "sha": "31deb3e95ea40bbb937054d96e9bb879c075d1e6",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-common-entry-http.py.log",
+      "sha": "0c0b793f5ad7483ddc960e4ec0ce9b39e8b99d90",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-entrypoint-gates.php.log",
+      "sha": "baea9fcdf316061c892304189141dc20c446007c",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-invoice-selection-browser.cjs.log",
+      "sha": "478361161ceff65793bb8ec08e745f671e0cd6d4",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-invoice-selection.php.log",
+      "sha": "1807fd7bbd699536bcad0c1a1dd558d37a4306e1",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-session-durability.php.log",
+      "sha": "b484fab6465e14b93e033d30ccc8e594bcafbc77",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-subsanation-access.php.log",
+      "sha": "c5c7470aa2dcb856a9838eaf7104e63f70d946a6",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-subsanation-browser.cjs.log",
+      "sha": "ff1d7e159146312dad36638b7632682990077144",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/test-uc076-subsanation-workflow.php.log",
+      "sha": "b844f6effed6b112ff9420f23de8d62a05e4ad57",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/uc031-composition.json",
+      "sha": "af0073eeb9382cc4a7f42a7a3caf4ca13c9f7821",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/uc076-offline.log",
+      "sha": "315bb668e4f7ffc42cda20f33d5d7cb44464b939",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/uc076-workflow.log",
+      "sha": "365a32782510f5677017ca24b2928f5967dd22fe",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28/validation.json",
+      "sha": "61bcc07db6e38a8ae9d79b7aa786c495fd01672a",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "sha": "611f2ef1df0c9b5982924a618d48278a4c79550c",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/Uc076SubsanationWorkflow.php",
+      "sha": "71aab6a21fae7f3b664504bb38491b3e573620be",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc076-common-entry-http.py",
+      "sha": "33ec05f27d06d778f3c15ea91d2ee869486aab32",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc076-invoice-selection.php",
+      "sha": "88fbf873c0b9100259c99130bb48412199ffb577",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc076-preview-recovery-contract.php",
+      "sha": "63a98eaf0114928344c8e65aa44c20374bdc7226",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+      "sha": "c07d230e0f5b2eef08b1a90bba133c80ba742dff",
+      "status": "PASS"
+    },
+    {
+      "path": "intranet/uc076-registre-subsanacio.php",
+      "sha": "f40430f6a3e3c28799860096facf15e57c04d3e8",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "sha": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "sha": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "sha": "48366296e8dd74dc907f7f5e436d7b648654531d",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "sha": "61a3d65915d49592c8d1e9909bf319aea607f9b6",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "sha": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+      "sha": "2e3b8e96a7505ba914a1cee492996e5fd653c6fd",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+      "sha": "735d1f7d528fdf494da4be6e42156ccf33b8c22c",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Repository/FiscalRecordRepository.php",
+      "sha": "5a7722aada58b7c0d4449b9468400328d4c1db6e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
+      "sha": "58486c59d981c298db28f33685c8da5d7ee6250f",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+      "sha": "c792227dd2688ef5881c936403c216b4853925fd",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+      "sha": "07a381ce10607e81fd61475e9362574042b6da48",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordService.php",
+      "sha": "0f2c5e2ee0ad0365a3a33f5f96d06cf0b8a4da84",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+      "sha": "2ff19b7f0e51ac05f57442b37b552e7ab9b941b0",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+      "sha": "774d4029c033c613766b6283b00591c3666e3ef6",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+      "sha": "a50808665e98ffd490d3ae6bbda6d99c6c4eb5c7",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+      "sha": "0227c5c0042979c00acd2cd08b653d5f76173d17",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+      "sha": "81a69fd7ddd47b57e75cc822df5765e7b8f9d611",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Support/SubsanationDatabase.php",
+      "sha": "865467921ebe9248abe89bab9ea3fe804c6c3289",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Unit/AeatCorrectionPolicyTest.php",
+      "sha": "d2a9be2ab15eafce27f759807cc3341b93c238c9",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+      "sha": "f3c3186de98cf41957f5bea07b8f7a03efd4f03e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/Unit/SubsanationContractTest.php",
+      "sha": "1a8ba8041da9d64a79c24a3c1a0549b9bfe6f99e",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc031-common-case.php",
+      "sha": "426b58bffea6d1c6708b1a99b1eefc5c789fd5de",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc031-composition-diagnostic.php",
+      "sha": "973bc1b923ca767f3c4cf2c905645a41838c48be",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc031-producer-offline.php",
+      "sha": "71a2d68297584e1f6de1f14f1186b1df376d8d1d",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc031-read-model.php",
+      "sha": "0e88b53eb7fb234744b8c255b620d681f557badd",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc031-terminal-recovery.php",
+      "sha": "b4df556e635b17e02b006efa909da3661d5bfa8d",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-alerts-pure.php",
+      "sha": "846e9cb298f47622ae157e01449d679951839678",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-head-no-db.php",
+      "sha": "a6c2c2de75f2c3837cb65ebd7a3f1f631d7784fe",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc076-common-closure-no-db.php",
+      "sha": "b5a27e5b4381a9fdea7b96e13db574246474416a",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc077-queue-sqlite.php",
+      "sha": "e5d389557bd3396765fb46f13c3137d9a7c83807",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-031/06-integracio-main-2026-10-28.md",
+      "sha": "f923b4515aa559f812162489417a57c938fcbed7",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/decision-register-closed-preservation.json",
+      "sha": "51f091ac28d557ecd58913c01a98cc1d8c7b8a97",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/decision-register-closed-preservation.log",
+      "sha": "730d41606e13954d855f63fae2b916ad2d5e4761",
+      "status": "PASS"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-031/2026-10-28-integracio-main/main-integration-verified.json",
+      "sha": "3d25a1adc992707c3199ea3721bacb17e94589b9",
+      "status": "PASS"
+    }
+  ],
+  "shared_registry": {
+    "main_prefix_blob": "f9a65186714fc8d5825ca2e4803b621dfc5792dd",
+    "prefix_preserved_exactly": true,
+    "integrated_blob": "fb35ac0faa77776f1f7253f0470524607c42fd0f"
+  },
+  "package_manifest": {
+    "current_base_blob": "68d8c775dd6a28e6184f06e8ef1115964e958ecd",
+    "base_entries": 1294,
+    "expected_composed_entries": 1307,
+    "verification": "STATIC; no test/module/global builder execution in this integration",
+    "evidence": "manifest-compatibility.json"
+  },
+  "previous_tests": {
+    "code_commit": "8c615767c5bd233db3850072ac8f6c1d7de2e90f",
+    "suites": 14,
+    "pass": 483,
+    "fail": 0,
+    "syntax_pass": 32,
+    "reexecuted_at_merge": false,
+    "limitation": "Runtime/test blobs preserved. Shared PAY manifest now includes the three concurrent UC031 entries; its new composition is statically checked, not reexecuted as a new 25-PASS package test."
+  },
+  "main_ci": {
+    "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+    "runs": 8,
+    "checks": 9,
+    "jobs": 9,
+    "failed": 9,
+    "jobs_with_steps": 0,
+    "jobs_with_runner": 0,
+    "new_functional_test_execution": false,
+    "ci_pass_claimed": false,
+    "root_cause": "Not determined; only lack of steps/runner is observed.",
+    "details": [
+      {
+        "id": "40619202108",
+        "jobs": [
+          {
+            "id": 122588804312,
+            "name": "uc014-tests",
+            "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+            "conclusion": "failure",
+            "steps": [],
+            "runner_id": 0,
+            "runner_name": "",
+            "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40619202108/job/122588804312"
+          }
+        ]
+      },
+      {
+        "id": "40619202066",
+        "jobs": [
+          {
+            "id": 122588804291,
+            "name": "audit",
+            "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+            "conclusion": "failure",
+            "steps": [],
+            "runner_id": 0,
+            "runner_name": "",
+            "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40619202066/job/122588804291"
+          }
+        ]
+      },
+      {
+        "id": "40619202069",
+        "jobs": [
+          {
+            "id": 122588804250,
+            "name": "uc010-tests",
+            "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+            "conclusion": "failure",
+            "steps": [],
+            "runner_id": 0,
+            "runner_name": "",
+            "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40619202069/job/122588804250"
+          }
+        ]
+      },
+      {
+        "id": "40619202034",
+        "jobs": [
+          {
+            "id": 122588803834,
+            "name": "uc047-release",
+            "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+            "conclusion": "failure",
+            "steps": [],
+            "runner_id": 0,
+            "runner_name": "",
+            "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40619202034/job/122588803834"
+          },
+          {
+            "id": 122588804221,
+            "name": "uc047-offline",
+            "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+            "conclusion": "failure",
+            "steps": [],
+            "runner_id": 0,
+            "runner_name": "",
+            "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40619202034/job/122588804221"
+          }
+        ]
+      },
+      {
+        "id": "40619202046",
+        "jobs": [
+          {
+            "id": 122588804185,
+            "name": "uc111-tests",
+            "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+            "conclusion": "failure",
+            "steps": [],
+            "runner_id": 0,
+            "runner_name": "",
+            "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40619202046/job/122588804185"
+          }
+        ]
+      },
+      {
+        "id": "40619202107",
+        "jobs": [
+          {
+            "id": 122588804118,
+            "name": "uc006-tests",
+            "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+            "conclusion": "failure",
+            "steps": [],
+            "runner_id": 0,
+            "runner_name": "",
+            "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40619202107/job/122588804118"
+          }
+        ]
+      },
+      {
+        "id": "40619202050",
+        "jobs": [
+          {
+            "id": 122588804089,
+            "name": "uc015-tests",
+            "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+            "conclusion": "failure",
+            "steps": [],
+            "runner_id": 0,
+            "runner_name": "",
+            "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40619202050/job/122588804089"
+          }
+        ]
+      },
+      {
+        "id": "40619202030",
+        "jobs": [
+          {
+            "id": 122588804041,
+            "name": "sif-tests",
+            "sha": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+            "conclusion": "failure",
+            "steps": [],
+            "runner_id": 0,
+            "runner_name": "",
+            "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40619202030/job/122588804041"
+          }
+        ]
+      }
+    ]
+  },
+  "new_tests_executed": false,
+  "remaining_own_code_gaps": [],
+  "remaining_uc053_integration_gaps": [],
+  "environment_validation": "NO EXECUTAT / AJORNAT",
+  "deployed": false,
+  "ftp": false,
+  "database_migrations_executed": false,
+  "flags_activated": false,
+  "documentation_followup": "A documentation-only addendum will record this verified merge; it changes neither code/test blobs nor configuration."
+}

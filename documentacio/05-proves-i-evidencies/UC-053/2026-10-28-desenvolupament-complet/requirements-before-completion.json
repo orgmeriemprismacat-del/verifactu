@@ -1,0 +1,693 @@
+{
+  "schema": "UC053-COMPLETION-REQUIREMENTS-1",
+  "date": "2026-10-28",
+  "purpose": "Criteris de DESENVOLUPAMENT COMPLET d'UC-053 derivats de fonts reconsultades; no equivalen a merge, activació, entorn o desplegament.",
+  "reviewed": {
+    "main": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "pr1393": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+    "pr918": "80a78582d1559a8941e136a38f432acba16ea1ee",
+    "remote_rechecked": true,
+    "pr1393_state": "OPEN/DRAFT",
+    "pr918_state": "OPEN/DRAFT",
+    "review": "Estàtica; no s'ha executat cap prova funcional nova per derivar aquesta matriu."
+  },
+  "authority_rules": [
+    "La instrucció expressa de completar el desenvolupament autoritza correccions dins les decisions vigents; no canvia la prohibició de merge/desplegament/DDL/flags.",
+    "AGENTS i DEC-GOV prioritzen decisions integrades i procedència revisada; la fitxa UC053 és STRUCTURED_DRAFT_NEEDS_CASE_REVIEW, no una aprovació de tots els seus textos genèrics.",
+    "DEC-UC082-INTEGRACIO-MAIN-2026-10-27-02 preserva el motor canònic LEGACY_ENROLLMENT/UC082-ENROLLMENT-2; LEGACY_IDENTITY/#918/#992 no són dependències runtime ni contractes equivalents.",
+    "UC053 necessita detecció, investigació i correcció traçada per causa; una discrepància fiscal/econòmica no autoritza UPDATE fiscal, nou CHARGE/REFUND ni correus.",
+    "Un resultat PENDING amb causa i derivació al servei propietari és correcte quan la correcció no és segura; no és correcte declarar MATCH/RESOLVED sense les dimensions anunciades."
+  ],
+  "sources": [
+    {
+      "id": "AGENTS",
+      "path": "AGENTS.md",
+      "blob_sha": "8ece6077a291e927a528219a3fc70a4564fadaef",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "vigent",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/AGENTS.md"
+    },
+    {
+      "id": "GOV",
+      "path": "00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md",
+      "blob_sha": "cbaed7b42c4f4134b3d9ecce75b8af2ecc1c63da",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "vigent",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md"
+    },
+    {
+      "id": "REGISTRY",
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "blob_sha": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "vigent; seccions DEC-UC082-IMPLEMENTACIO i INTEGRACIO 27/10",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/00-control/01-governanca/registre-decisions.md"
+    },
+    {
+      "id": "STATE",
+      "path": "00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md",
+      "blob_sha": "fb1c319331dcdf55b96802ba72d43277c1b776e8",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "vigent; capçalera històrica d'estat d'integració queda contrastada amb arbre main",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md"
+    },
+    {
+      "id": "CARD",
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-053.md",
+      "blob_sha": "cb9a9e0e078b39bcf8885e382b63b6684553dae0",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "esborrany funcional revalidat per requisit",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/documentacio-pendent-validacio/06-fitxes-funcionals/uc-053.md"
+    },
+    {
+      "id": "UML",
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-053-detectar-resoldre-divergencies.md",
+      "blob_sha": "33fe9aa621754ad4da352b3766e7fa323eb9bd78",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "històric de requisits; no estat actual",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/documentacio-pendent-validacio/07-uml-integrat/uc-053-detectar-resoldre-divergencies.md"
+    },
+    {
+      "id": "CATALOG",
+      "path": "documentacio-pendent-validacio/04-estat-final/33-casos-us-sif.md",
+      "blob_sha": "6796736085a5b7f3575c920b8ca744be5f26224f",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "catàleg: UC53 compara UUID/IDPAG/fact_rels/imports/estats",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/documentacio-pendent-validacio/04-estat-final/33-casos-us-sif.md"
+    },
+    {
+      "id": "UC082",
+      "path": "documentacio/04-casos-us/UC-082/README.md",
+      "blob_sha": "45dcb7e9eb01d724218984a5826c5ae01c0dc057",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "contracte canònic integrat",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/documentacio/04-casos-us/UC-082/README.md"
+    },
+    {
+      "id": "UC081",
+      "path": "documentacio/04-casos-us/UC-081/README.md",
+      "blob_sha": "8a7b293b66ecbad2387a72e0943353d351a979e9",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "dependència integrada; reparació material delegada",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/documentacio/04-casos-us/UC-081/README.md"
+    },
+    {
+      "id": "PR918-INDEX",
+      "path": "documentacio/04-casos-us/UC-053/README.md",
+      "blob_sha": "c362c2e2d23f0f3f5e0f5d0ca9722f04f4ee6c6c",
+      "commit": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "authority": "branca històrica no integrada",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/documentacio/04-casos-us/UC-053/README.md"
+    },
+    {
+      "id": "PR918-ITEM",
+      "path": "documentacio/04-casos-us/UC-053/02-implementacio-items-2026-10-16.md",
+      "blob_sha": "b0dada79e24976e3337f743f59d01878e45dc40a",
+      "commit": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "authority": "branca històrica no integrada",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/documentacio/04-casos-us/UC-053/02-implementacio-items-2026-10-16.md"
+    },
+    {
+      "id": "PR918-SHARED",
+      "path": "documentacio/04-casos-us/UC-053/03-comprovacio-economica-id-asc-2026-10-18.md",
+      "blob_sha": "7fc0e9ce220cd2ab1700abee27574d5c94c7343e",
+      "commit": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "authority": "branca històrica; no prova d'aprovació integrada del contracte de #1027",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/documentacio/04-casos-us/UC-053/03-comprovacio-economica-id-asc-2026-10-18.md"
+    },
+    {
+      "id": "PR918-STATE",
+      "path": "documentacio/04-casos-us/UC-053/04-resum-web-versionat-uc047-2026-10-18.md",
+      "blob_sha": "fa1ecb01f40ab281b904548d46935efd149703d5",
+      "commit": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "authority": "implementació candidata reutilitzable selectivament",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/documentacio/04-casos-us/UC-053/04-resum-web-versionat-uc047-2026-10-18.md"
+    },
+    {
+      "id": "COMPARATOR",
+      "path": "sif/src/Service/LegacyReconciliationComparisonService.php",
+      "blob_sha": "9013febb7c53f4093535aa3c93a76034bdbdeea6",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "codi integrat",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/sif/src/Service/LegacyReconciliationComparisonService.php"
+    },
+    {
+      "id": "WORKFLOW",
+      "path": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "blob_sha": "3719e88486410754b2767cf583739ae9fc1c6754",
+      "commit": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+      "authority": "correcció publicada #1393",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/d64c3d53523eb74f05f19a2d58a314bee588acd2/sif/src/Service/LegacyReconciliationWorkflow.php"
+    },
+    {
+      "id": "PANEL",
+      "path": "sif/public/sif/reconciliacio/app.js",
+      "blob_sha": "c8bacd320b5f66858fed3d052e58329c54948174",
+      "commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "authority": "codi integrat",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/ebc252d5fbe687741405b14262c1feddb821b272/sif/public/sif/reconciliacio/app.js"
+    }
+  ],
+  "scope": {
+    "own": [
+      "Entrada privada autoritzada i panell existent; abast explícit i traçable.",
+      "Comparar identitats SIF/WEB, relacions i estats/quantitats que tenen correspondència acreditable.",
+      "Persistir i presentar cada causa amb prova congelada i vigent, possibilitat de recuperar la mateixa ordre.",
+      "Reparar només el resum elegible per UC047; verificar una correcció externa sense tornar-la a executar.",
+      "Conservar PENDING i orientació de domini quan l'evidència sigui insuficient o la correcció correspon a un altre servei."
+    ],
+    "conditional_or_external": [
+      "UC082 produeix lots/items i el panell: ja integrat, no cal segon motor.",
+      "UC044 manté fact_rels; UC047 projecta el resum; UC056/105 i altres UC econòmiques fan atribucions; UC074/005/030/031 classifiquen correccions fiscals.",
+      "UC081/008 gestiona lifecycle d'incidència; UC053 no tanca automàticament incidència global.",
+      "UC025/051/052/TPV acrediten pagament/cua; UC053 no certifica liquidació bancària només amb un resum.",
+      "UC054/075-077, UC055/078-080/123, UC058/079 i UC124/129 cobreixen AEAT, documents, comunicacions i acadèmia; no es creen aquests efectes des d'UC053."
+    ],
+    "not_development_gates": [
+      "Merge a main",
+      "CI/billing",
+      "Hosting/FTP/desplegament",
+      "Aplicar migracions/grants/flags/rols reals",
+      "Proves d'entorn ajornades",
+      "Certificació fiscal o conciliació bancària universal"
+    ]
+  },
+  "matrix": [
+    {
+      "id": "UC053-AC01",
+      "requirement": "Abast explícit, fonts SIF/WEB i identitat per origen; IDPAG/grup no substitueixen UUID/source_id.",
+      "basis": [
+        "CARD:SUM-001",
+        "UML:1.1.1-3",
+        "REGISTRY:UC082"
+      ],
+      "entry": [
+        "/sif/reconciliacio/actions.php preview/compare",
+        "scripts/review-sif-legacy.php"
+      ],
+      "service": [
+        "LegacyReconciliationWorkflow",
+        "LegacyReconciliationComparisonService"
+      ],
+      "persistence": [
+        "reconciliation_run.SUMMARY_JSON",
+        "reconciliation_item"
+      ],
+      "tests": [
+        "run-uc082-mysql.php: orphan, IDPAG conflict, missing both sources, group"
+      ],
+      "status": "IMPLEMENTAT per 1–500 inscripcions explícites",
+      "gap": "No exigir crawler global/cron desplegat ni convertir la limitació d'abast en dades globalment reconciliades."
+    },
+    {
+      "id": "UC053-AC02",
+      "requirement": "Autenticació i permisos al backend, motiu i identitat de petició; denegació per defecte.",
+      "basis": [
+        "CARD:ACT-001/002,PRE-001,FLOW-001"
+      ],
+      "entry": [
+        "reconciliacio/actions.php",
+        "review-sif-legacy.php"
+      ],
+      "service": [
+        "IncidentPanelSession",
+        "LegacyReconciliationWorkflow::dispatch"
+      ],
+      "persistence": [
+        "payment_action_event",
+        "legacy_reconciliation_command"
+      ],
+      "tests": [
+        "run-uc082-mysql.php: HTTP/CLI/permission/CSRF/TTL",
+        "uc082-panel.test.cjs"
+      ],
+      "status": "IMPLEMENTAT",
+      "gap": "Rols/grants efectius són configuració posterior; preservar gates OFF i entorns autoritzats."
+    },
+    {
+      "id": "UC053-AC03",
+      "requirement": "Comparar relacions SIF i pont WEB per UUID/document/source, detectar enllaç absent, duplicat o contradictori sense equivalència per agrupador.",
+      "basis": [
+        "CATALOG:UC53",
+        "UML:1.1.2-5,DV-03/05",
+        "PR918-ITEM"
+      ],
+      "entry": [
+        "capture d'inscripció",
+        "detall de causa"
+      ],
+      "service": [
+        "LegacyReconciliationComparisonService::capture",
+        "WebSifInvoiceBridgePlanner",
+        "WebInvoiceRelationWriter (propietari de reparació)"
+      ],
+      "persistence": [
+        "SIF.fact_rels",
+        "WEB.fact_rels",
+        "factura_rectificacio",
+        "reconciliation_item"
+      ],
+      "tests": [
+        "nou lector: links absents/duplicats/tipusA-R/font aliena",
+        "run-uc044-fact-rels-no-db.php"
+      ],
+      "status": "GAP DE DETECCIÓ CANÒNICA",
+      "gap": "El comparador només llegeix SIF.fact_rels i inscripcions; WEB.fact_rels no es llegeix. #918 inspector té WEB_LINK_* i lector selectiu reutilitzable. Famílies A/R requereixen relació explícita, no inferència."
+    },
+    {
+      "id": "UC053-AC04",
+      "requirement": "Estat vigent del resum acreditat per revisions/estat/història/journal i checkpoint de la matrícula; les notes són historial.",
+      "basis": [
+        "STATE",
+        "PR918-STATE"
+      ],
+      "entry": [
+        "capture/preview/VERIFY"
+      ],
+      "service": [
+        "LegacyReconciliationComparisonService",
+        "LegacyVersionedSummaryEvidence de #918 (candidat)"
+      ],
+      "persistence": [
+        "sif_legacy_summary_revision",
+        "sif_legacy_summary_projection",
+        "sif_legacy_summary_projection_item/event",
+        "WEB.sif_legacy_summary_state/history"
+      ],
+      "tests": [
+        "run-uc053-versioned-evidence-pure.php",
+        "run-uc053-versioned-source-no-db.php",
+        "prova nota concordant però estat estructurat absent/obsolet/corrupt"
+      ],
+      "status": "GAP MATERIAL",
+      "gap": "main usa str_contains/substr_count OBSERVACIONS sense estat estructurat; no permet afirmar estat vigent ni resoldre per una nota històrica. Promoció/adaptació selectiva a contracte nou sense reescriure captures v2."
+    },
+    {
+      "id": "UC053-AC05",
+      "requirement": "Quantitats exactes i prova de diners/atribució; PAGAMENT/A_PAGAR no són prova bancària.",
+      "basis": [
+        "CARD:RUL-001/002,FIN-001",
+        "UML:1.2/1.3",
+        "UC082"
+      ],
+      "entry": [
+        "preview/compare",
+        "detall econòmic"
+      ],
+      "service": [
+        "DecimalAmount",
+        "EnrollmentFundMovementRepository",
+        "ConfirmedInvoicePaymentBalanceReader",
+        "PaymentStatusCalculator"
+      ],
+      "persistence": [
+        "payment_transaction",
+        "payment_allocation",
+        "enrollment_fund_movement"
+      ],
+      "tests": [
+        "run-uc082-mysql.php: amount, allocations, missing individual proof, invoice before payment",
+        "nou detall: confirmats/no confirmats/COMPENSATION/REFUND"
+      ],
+      "status": "PARCIAL",
+      "gap": "main sí prova saldo individual i sobreassignació; no calcula estat de cobrament des del balanç ni exposa el total fiscal del cas simple. Reutilitzar balanç/càlcul existent; no reconstruir repartidors ni inventar CHARGE."
+    },
+    {
+      "id": "UC053-AC06",
+      "requirement": "Detectar desajust entre estat de factura i balanç confirmat; qualificar quantitats complexes com a revisió quan no són comparables.",
+      "basis": [
+        "CARD:SUM-001",
+        "UML:1.1.3,1.3",
+        "PR918-ITEM"
+      ],
+      "entry": [
+        "capture detall"
+      ],
+      "service": [
+        "ConfirmedInvoicePaymentBalanceReader",
+        "PaymentStatusCalculator",
+        "inspector detall #918 com a referència"
+      ],
+      "persistence": [
+        "factura.TOTAL/TIPUS_FACTURA/ESTAT_FACTURA/ESTAT_COBRAMENT",
+        "factura_rectificacio",
+        "ledger"
+      ],
+      "tests": [
+        "fixture simple 100 confirmat vs PENDING",
+        "factura abans cobrament",
+        "grup/rectificativa/lifecycle sense falsMATCH"
+      ],
+      "status": "GAP DE DETECCIÓ",
+      "gap": "main no selecciona TOTAL/TIPUS_FACTURA/ESTAT_FACTURA. No s'ha d'afirmar que A_PAGAR divergent és automàticament error fiscal; emetre revisió informada i mantenir domini correctiu separat."
+    },
+    {
+      "id": "UC053-AC07",
+      "requirement": "Captura consistent, limitada i fail-closed: font indisponible/incompleta no equival a zero diferències.",
+      "basis": [
+        "CARD:ERR-001",
+        "UC082",
+        "PR918-ITEM"
+      ],
+      "entry": [
+        "comparador",
+        "lector detall"
+      ],
+      "service": [
+        "LegacyReconciliationComparisonService::capture",
+        "lector detall dins transaccions existents"
+      ],
+      "persistence": [
+        "sessions SIF/WEB RR READ ONLY",
+        "InnoDB"
+      ],
+      "tests": [
+        "run-uc082-mysql.php: source failure/nonInnoDB",
+        "nou lector: límits + taula absent + cap begin/commit/writer"
+      ],
+      "status": "IMPLEMENTAT base; ampliar coherentment a detalls",
+      "gap": "Les consultes noves han de ser acotades/ordenades; no obrir ni confirmar transaccions dins el helper i no proclamar instant distribuït."
+    },
+    {
+      "id": "UC053-AC08",
+      "requirement": "Un run i un item per causa amb evidència immutable, versió/hash i commit atòmic; clau contradictòria dóna conflicte.",
+      "basis": [
+        "CARD:OUT-001/002,AUD-001",
+        "UC082"
+      ],
+      "entry": [
+        "compare"
+      ],
+      "service": [
+        "LegacyReconciliationComparisonService",
+        "TpvReconciliationRepository"
+      ],
+      "persistence": [
+        "reconciliation_run",
+        "reconciliation_item",
+        "sif_audit_event",
+        "payment_action_event"
+      ],
+      "tests": [
+        "run-uc082-mysql.php: key reuse, hash reconstruction, audit rollback",
+        "run-uc053-canonical-resolution-boundary-no-db.php"
+      ],
+      "status": "IMPLEMENTAT; #1393 reforça consumidor",
+      "gap": "Si s'amplien camps/codis, nova versió de contracte i compatibilitat explícita amb UC082-ENROLLMENT-2; no reescriure evidència antiga."
+    },
+    {
+      "id": "UC053-AC09",
+      "requirement": "Operador pot investigar la prova per causa abans d'executar: valors comparats, UUIDs, instant, límits i acció propietària.",
+      "basis": [
+        "CARD:FLOW-001",
+        "UML:1.1.4-5,1.3"
+      ],
+      "entry": [
+        "/sif/reconciliacio/ panell",
+        "view"
+      ],
+      "service": [
+        "LegacyReconciliationWorkflow::view",
+        "app.js"
+      ],
+      "persistence": [
+        "SUMMARY_JSON.snapshot",
+        "DIFFERENCE_JSON",
+        "commands"
+      ],
+      "tests": [
+        "proves UI de detall escapada/no HTML, canvis de preview, derivació",
+        "uc082-panel.test.cjs"
+      ],
+      "status": "GAP D'INTERACCIÓ",
+      "gap": "UI actual mostra només SOURCE_REFERENCE/DIFFERENCE_CODE/RESOLUTION_STATUS. API ja retorna snapshot però la pantalla no l'exposa ni indica cas correctiu; aprofitar dades mínimes existents."
+    },
+    {
+      "id": "UC053-AC10",
+      "requirement": "Reparació de resum segura, només matrícula objecte, després de reserva durable; no tocar factura/diners ni altres participants.",
+      "basis": [
+        "UML:1.2,DV-05/08/10",
+        "UC082",
+        "STATE"
+      ],
+      "entry": [
+        "resolve/SYNC_SUMMARY"
+      ],
+      "service": [
+        "LegacyReconciliationWorkflow",
+        "LegacySummaryRecoveryService::project",
+        "LegacySyncPostCommitVerifier"
+      ],
+      "persistence": [
+        "legacy_reconciliation_command",
+        "UC047 journals",
+        "WEB summary state/history"
+      ],
+      "tests": [
+        "run-uc082-mysql.php: real UC047 selected participant, no fiscal/payment, interruption",
+        "nou contracte detalls/versionat"
+      ],
+      "status": "IMPLEMENTAT",
+      "gap": "Integrar nous diagnòstics d'estat mantenint propietat UC047 de RETRY/REVIEW_REQUIRED i sense iniciar reparació incompatible."
+    },
+    {
+      "id": "UC053-AC11",
+      "requirement": "Reverificar la mateixa causa i fonts després d'acció; RESOLVED només per causa acreditada; la resta continua PENDING.",
+      "basis": [
+        "UML:1.1.7,DV-06",
+        "UC082",
+        "CARD:ALT-002"
+      ],
+      "entry": [
+        "resolve/VERIFY",
+        "resolve/SYNC_SUMMARY"
+      ],
+      "service": [
+        "LegacyReconciliationWorkflow"
+      ],
+      "persistence": [
+        "reconciliation_item resolution fields",
+        "sif_audit_event",
+        "command receipt"
+      ],
+      "tests": [
+        "run-uc082-mysql.php: external correction, stale sources",
+        "run-uc053-canonical-resolution-boundary-no-db.php"
+      ],
+      "status": "IMPLEMENTAT amb límits anunciats",
+      "gap": "Les noves dimensions no poden quedar fora del hash/relectura final ni tancar-se només perquè ha desaparegut una nota; casos no comparables han de continuar amb revisió."
+    },
+    {
+      "id": "UC053-AC12",
+      "requirement": "Mateix item/prova immutable a través de reserva, WEB i terminal; resposta incerta recuperable sense duplicació.",
+      "basis": [
+        "CARD:PRE-001,ALT-001,ERR-001,AUD-001",
+        "UML:DV-53-07/08/10"
+      ],
+      "entry": [
+        "resolve/retry"
+      ],
+      "service": [
+        "LegacyReconciliationWorkflow #1393"
+      ],
+      "persistence": [
+        "legacy_reconciliation_command.RESULT_JSON",
+        "sif_audit_event"
+      ],
+      "tests": [
+        "run-uc053-canonical-resolution-boundary-no-db.php (61 checks publicats)",
+        "run-uc082-mysql.php"
+      ],
+      "status": "IMPLEMENTAT EN #1393",
+      "gap": "Preservar anchor UC053-CANONICAL-RESERVATION-1, política oldPENDING409 i replayantic compatible quan s'ampliï el contracte."
+    },
+    {
+      "id": "UC053-AC13",
+      "requirement": "Tota consulta/ordre sobre pagaments té REQUESTED i terminal correlacionats; mutació i terminal atòmics.",
+      "basis": [
+        "CARD:FIN-001,AUD-001/002",
+        "CATALOG:UC86"
+      ],
+      "entry": [
+        "panel/CLI"
+      ],
+      "service": [
+        "PaymentActionGateway",
+        "PaymentActionAttempt",
+        "SifAuditEventRepository"
+      ],
+      "persistence": [
+        "payment_action_event",
+        "sif_audit_event"
+      ],
+      "tests": [
+        "run-uc082-mysql.php: exact terminal pairs, audit failure rollback",
+        "testde novesentrades"
+      ],
+      "status": "IMPLEMENTAT EN MAIN",
+      "gap": "No importar la CLI antiga que només escriu sif_audit_event com a substitució del gateway canònic."
+    },
+    {
+      "id": "UC053-AC14",
+      "requirement": "Derivació supervisada als serveis correctius; no tancar incidència global ni confondre notes amb reparació de diners/accés.",
+      "basis": [
+        "UML:1.1.5,1.3,DV-06",
+        "UC081"
+      ],
+      "entry": [
+        "detall d'item/recomanació"
+      ],
+      "service": [
+        "FactRelationMaintenanceService UC044",
+        "IncidentLifecycleService UC081/008",
+        "serveis UC056/105/074 segons causa"
+      ],
+      "persistence": [
+        "item i eventual referència d'expedient existent"
+      ],
+      "tests": [
+        "UI/router: codis→UC, pendent sense writer",
+        "prove no new payment/fiscal effects"
+      ],
+      "status": "DEPENDÈNCIES JA INTEGRADES + CONNEXIÓ INFORMATIVA PENDENT",
+      "gap": "No és necessari crear lifecycle/ledger paral·lel; no hi ha aprovació per tancament automàtic general, política deduplicació notes o reparacions fiscals."
+    },
+    {
+      "id": "UC053-AC15",
+      "requirement": "Documents/correus/AEAT només si l'operació propietària els requereix; UC053 no els produeix per diagnosticar/reverificar.",
+      "basis": [
+        "CARD:NOT-001,AEAT-001 (condicionals)",
+        "PR918-ITEM",
+        "UC082"
+      ],
+      "entry": [
+        "cap emissor UC053"
+      ],
+      "service": [
+        "UC propietàries"
+      ],
+      "persistence": [
+        "cap outbox documental/SMTP nova requerida"
+      ],
+      "tests": [
+        "absència de nous productors monetaris/fiscals/notificacions"
+      ],
+      "status": "CORRECTE PER DISSENY",
+      "gap": "No ampliar UC053 fins a fer dependre completitud de transport SMTP/AEAT/PDF/Moodle universal."
+    },
+    {
+      "id": "UC053-AC16",
+      "requirement": "Fitxers runtime/dependències del recorregut declarats al paquet canònic.",
+      "basis": [
+        "AGENTS",
+        "PR918-STATE"
+      ],
+      "entry": [
+        "manifest de release"
+      ],
+      "service": [
+        "scripts/sync-web-invoice-relations.php",
+        "helpers nous"
+      ],
+      "persistence": [
+        "sif/config/pay-domain-deployment.json"
+      ],
+      "tests": [
+        "assert de presència sifFiles",
+        "contracte de dependencies (no desplegament)"
+      ],
+      "status": "GAP CONCRET DE CONSOLIDACIÓ",
+      "gap": "Worker ja existeix però main manifest l'omet. #976 comparteix propietat amb altres PR; #997 té comptatge lostlease. Consolidar coordinadament el delta existent, no crear worker competidor."
+    },
+    {
+      "id": "UC053-AC17",
+      "requirement": "Documentació vigent, procedència, rutes/errors/recuperació, estat integrat/branca i proves locals verificables.",
+      "basis": [
+        "AGENTS",
+        "GOV",
+        "CARD:TEST-001/002"
+      ],
+      "entry": [
+        "dossierUC053",
+        "matriu",
+        "README"
+      ],
+      "service": [
+        "contractes candidats"
+      ],
+      "persistence": [
+        "Git"
+      ],
+      "tests": [
+        "suiteslocals pertinents amb controlnegatiu i hashes",
+        "revisió estàtica separada",
+        "entorn NOEXECUTAT explícit"
+      ],
+      "status": "BASE #1393 DOCUMENTADA; completar juntament amb codi nou",
+      "gap": "Actualitzar límitshistòrics amb SUPERADA PER acotat; no importar #918documental sense revalidar, ni exigir provesd'entorn ajornades com a criteri de desenvolupament."
+    }
+  ],
+  "reusable_dependencies": [
+    {
+      "path": "sif/src/Service/LegacySummaryRecoveryService.php",
+      "sha": "1ee461ee329d1146e9da2dcb269f36d57cd65eec",
+      "where": "MAIN",
+      "purpose": "Únic reparador de resum; project/recover/reopen/refresh."
+    },
+    {
+      "path": "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+      "sha": "38a7ece70b50caf514ad508cef122f5808651f3c",
+      "where": "MAIN",
+      "purpose": "Balanç net confirmat, imports exactes; no duplicar algoritme."
+    },
+    {
+      "path": "sif/src/Domain/PaymentStatusCalculator.php",
+      "sha": "2bd641d8d7e251a1f8e4bc916786293b07b1e53c",
+      "where": "MAIN",
+      "purpose": "Càlcul existent d'estat de cobrament."
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "sha": "2f11eb5ad5c4a9cbc4e9aa67749afb0614e7a3d5",
+      "where": "MAIN",
+      "purpose": "Saldo atribuït per matrícula amb sortides/reversions; no nou repartidor."
+    },
+    {
+      "path": "sif/src/Service/FactRelationMaintenanceService.php",
+      "sha": "6168e3c5e17093463986317b806c31dc63e7ae74",
+      "where": "MAIN",
+      "purpose": "Manteniment UC044 amb polítiques vigents."
+    },
+    {
+      "path": "sif/src/Service/IncidentLifecycleService.php",
+      "sha": "a761a2b3a0a715b0baeb980440dc226d3876b86d",
+      "where": "MAIN",
+      "purpose": "Investigació/expedient UC081/008 existent."
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "sha": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "where": "PR918",
+      "purpose": "Classificador pur reutilitzable/adaptable amb procedència; no incorpora resolutor/ledger antic."
+    },
+    {
+      "path": "sif/src/Service/LegacyDivergenceSnapshotInspector.php",
+      "sha": "ef813113b30e8f84133fc8f8843c24204c85d208",
+      "where": "PR918",
+      "purpose": "Regles de detall a revalidar; contracte LEGACY_IDENTITY no equiparable al canònic."
+    },
+    {
+      "path": "sif/src/Service/PdoLegacyDivergenceSource.php",
+      "sha": "a395aa640cc2ec74c8bd60177ed46fb7e2b54e3a",
+      "where": "PR918",
+      "purpose": "Referència de SQL/limits/lectura; obre les seves transaccions, no encaixa directament al capture canònic."
+    }
+  ],
+  "recommended_completion": [
+    "Conservar un únic comparador/Workflow canònic i ampliar detall amb contracte versionat.",
+    "Connectar estatversionatUC047, diagnòstic pontWEB i detallbalanç/estat amb persistència i revalidació final.",
+    "Exposar evidència i recomanació per causa al panell; reparacions delegades o PENDING justificat.",
+    "Consolidar correccions propietàries necessàries sense competidors i declarar tot runtime nou al manifest.",
+    "Executar proves locals dels gaps i regressions actuals; publicar codi+dossier amb desenvolupament complet només després de satisfer aquests criteris, independentment d'entorn."
+  ]
+}

@@ -1,0 +1,1224 @@
+{
+  "observed_at_utc": "2026-10-28T00:49:44.759Z",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "objective": "Complete UC053 development in the candidate #1393 without merge or environment activation; canonical main certification remains separate",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "candidate_initial_head": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+  "scope_history": [
+    "Initial assignment: read-only front/source/ownership inventory.",
+    "Follow-up explicitly authorized exactly four byte-identical file promotions from #980/#997 to the local candidate and their two local offline suites. No owner branch, Git ref or PR was mutated.",
+    "Further explicit authorization: implement one new UC053 additive manifest module and its single composition call in the canonical builder, with focused pure tests. Preserve the shared PAY manifest, UC091 module and all other builder bytes."
+  ],
+  "pull_requests": [
+    {
+      "pr": 1393,
+      "title": "fix(UC-053): prova immutable, recuperació i auditoria canòniques",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_ref": "audit/uc053-main-anchor-20261028",
+      "head_sha": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+      "base_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "merge_commit_sha": "d2748ad8ee10c955a1d6f887a66840cb406c6e9a",
+      "updated_at": "2026-10-28T00:27:30Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1393"
+    },
+    {
+      "pr": 918,
+      "title": "feat/test/docs(UC-053): investigació i resolució auditada d’items UC-082",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_ref": "audit/uc-053-offline-identity-diagnostics-20261015",
+      "head_sha": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "base_sha": "6f72def5b5b638e0582733a174190da7717bd9c6",
+      "merge_commit_sha": "63b242d11e0c39f382aac35519110aec47dc4074",
+      "updated_at": "2026-10-22T13:16:22Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/918"
+    },
+    {
+      "pr": 992,
+      "title": "feat(UC-082): lots recuperables, consulta i retorn UC-053 compatible (NO-GO global)",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_ref": "audit/uc082-cli-contract-reaudit-20261016",
+      "head_sha": "9d9d57158a987315f205c2c7c480add019081c8c",
+      "base_sha": "0f26c771c20e01863a66637d59e715ebeece1566",
+      "merge_commit_sha": "e7284ac3fbe734c24ce18b6f847a93573ba47ec8",
+      "updated_at": "2026-10-22T13:10:30Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/992"
+    },
+    {
+      "pr": 980,
+      "title": "fix/test/docs(UC-053): tipus RECTIFICATIVA al diagnòstic offline 4 BD (NO-GO)",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_ref": "fix/uc053-4bd-rectificativa-diagnostic-20261016",
+      "head_sha": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+      "base_sha": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+      "merge_commit_sha": "d6382bef27a9caefaaaf6653d932ae5d694ab793",
+      "updated_at": "2026-10-16T02:56:32Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/980"
+    },
+    {
+      "pr": 997,
+      "title": "fix/test/docs(UC-053): recompte durable del pont WEB i cobertura pendent",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_ref": "audit/uc053-main-lease-reporting-20261016",
+      "head_sha": "49e38d1521d84c2ed9323e99760f66605958e68d",
+      "base_sha": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "merge_commit_sha": "c9ef8250645aceb09758ea0589f789d6c32ba584",
+      "updated_at": "2026-10-16T11:23:20Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/997"
+    },
+    {
+      "pr": 1021,
+      "title": "test/docs/ci(UC-053): regressió dels recomptes corregits a #918 (NO-GO)",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_ref": "audit/uc053-detail-summary-contract-20261016",
+      "head_sha": "2ac73d2d1e746b3e709d29421cb5d82206a090ff",
+      "base_sha": "900ac0588b099435d3d4165dfdf9a5fb531a7537",
+      "merge_commit_sha": "17460e8681410649b75138654d2ab2087510c035",
+      "updated_at": "2026-10-22T13:17:02Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1021"
+    },
+    {
+      "pr": 976,
+      "title": "integration(UC-016): unificar GRUP #862/#882, #872, #899, #964 i #858",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_ref": "integration/uc016-grup-unificat-20261016",
+      "head_sha": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+      "base_sha": "16e9b300680c1b1f8705ab7a26aabe5f6165d6f8",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-26T05:15:20Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/976"
+    },
+    {
+      "pr": 926,
+      "title": "audit(UC-082): identitat offline del lot i dossier canònic sense duplicar UC-053 (NO-GO)",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_ref": "audit/uc082-offline-run-identity-20261015",
+      "head_sha": "4a1f8953a99445456ab48c2534a79a7b2c966904",
+      "base_sha": "0f26c771c20e01863a66637d59e715ebeece1566",
+      "merge_commit_sha": "d314e751c6dae25998d50fd3a27e1bbaa557ddad",
+      "updated_at": "2026-10-22T12:59:00Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/926"
+    },
+    {
+      "pr": 1027,
+      "title": "test/tool/docs(UC-082): porta estàtica de candidat sense duplicar fronts (NO-GO)",
+      "state": "open",
+      "merged": false,
+      "draft": true,
+      "head_ref": "audit/uc082-static-candidate-gate-20261016",
+      "head_sha": "3ce83c9fb8118792b11b5164208d771fb7b9c80a",
+      "base_sha": "0f26c771c20e01863a66637d59e715ebeece1566",
+      "merge_commit_sha": null,
+      "updated_at": "2026-10-22T13:10:32Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1027"
+    },
+    {
+      "pr": 946,
+      "title": "feat/test/docs(UC-047): estat SIF versionat, historial WEB i recuperació durable",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_ref": "audit/uc-047-postcommit-legacy-20261016",
+      "head_sha": "1c4d21e0abf21f41a203aafb3a83a827a739b1e7",
+      "base_sha": "e82db51f2ee5a01f1a2d55ebf129d976637d3be7",
+      "merge_commit_sha": "bf529eff422da73372b4441a9e2944f9456cd4b8",
+      "updated_at": "2026-10-26T21:57:52Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/946"
+    },
+    {
+      "pr": 1356,
+      "title": "feat(UC082): integrar conciliació SIF/llegat amb resolució verificada",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_ref": "feat/uc082-main-integration-20261027",
+      "head_sha": "68a93862e4c7471f5afe667fe170a1814cfc3720",
+      "base_sha": "f9526d83805da15e8ec161756941cf388c9d1946",
+      "merge_commit_sha": "9dd5685d087ed291cb89e4e31411038548523208",
+      "updated_at": "2026-10-27T01:13:29Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1356"
+    },
+    {
+      "pr": 1348,
+      "title": "feat(UC081): lifecycle amb versió consultada i replay OPEN verificat",
+      "state": "closed",
+      "merged": true,
+      "draft": false,
+      "head_ref": "fix/uc081-opening-replay-audit-20261027",
+      "head_sha": "c4916933db5149b9be7cfe6e2c9cd6ec6f395052",
+      "base_sha": "1597450897953a9b8f4252aebec943292a21376b",
+      "merge_commit_sha": "4bf225b1eb70abbe2de52aef6d44050dcdab1028",
+      "updated_at": "2026-10-27T00:29:07Z",
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1348"
+    }
+  ],
+  "ownership_refresh": {
+    "open_pr_count": 199,
+    "previous_inventory": "uc053-open-pr-paths-20261028.json (192 PRs, 8936 changed paths)",
+    "reused_unchanged_heads": 187,
+    "new_or_changed_heads": [
+      {
+        "pr": 1182,
+        "title": "test/docs(UC-128): governança selectiva de #945 i reauditoria independent sobre main",
+        "head_sha": "576e06c5ff4d778e33b8518ca13fcd469f4a8bae",
+        "updated_at": "2026-10-28T00:32:47Z",
+        "changed_path_count": 13
+      },
+      {
+        "pr": 945,
+        "title": "fix(UC-128): fase mínima fiscal, recuperació PAY i presència Unicode",
+        "head_sha": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+        "updated_at": "2026-10-28T00:32:45Z",
+        "changed_path_count": 1501
+      },
+      {
+        "pr": 1006,
+        "title": "integration(UC-015): PACK fraccions, confirmació per IDPAG i retorn PAY–SIF segur (DRAFT)",
+        "head_sha": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+        "updated_at": "2026-10-28T00:32:43Z",
+        "changed_path_count": 93
+      },
+      {
+        "pr": 1370,
+        "title": "UC-118 — reconciliació amb main pendent; manifest i runner publicats, validació ajornada",
+        "head_sha": "0ee99d0ffc890e85330954f2578209e527166249",
+        "updated_at": "2026-10-28T00:32:41Z",
+        "changed_path_count": 368
+      },
+      {
+        "pr": 1387,
+        "title": "fix(UC-128): completar consentiment fiscal i consolidar fronts propietaris",
+        "head_sha": "cc972ed14c55e95c6f331f006eb7349dbd087899",
+        "updated_at": "2026-10-28T00:32:14Z",
+        "changed_path_count": 27
+      },
+      {
+        "pr": 1395,
+        "title": "fix(UC-007): criteris exactes, errors redactats i preflight de consulta",
+        "head_sha": "b6865276f04f3c5703e4facd71751c238e40ad02",
+        "updated_at": "2026-10-28T00:28:30Z",
+        "changed_path_count": 26
+      },
+      {
+        "pr": 1393,
+        "title": "fix(UC-053): prova immutable, recuperació i auditoria canòniques",
+        "head_sha": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+        "updated_at": "2026-10-28T00:27:30Z",
+        "changed_path_count": 49
+      },
+      {
+        "pr": 1394,
+        "title": "feat(UC-035): consulta fiscal auditada i consolidació de només lectura",
+        "head_sha": "03deeb92c473021d39c308dbf15e8e8676f65928",
+        "updated_at": "2026-10-28T00:26:33Z",
+        "changed_path_count": 46
+      },
+      {
+        "pr": 1392,
+        "title": "audit(UC-031): consolidació de recorregut, procedència i diagnòstic de recuperació",
+        "head_sha": "00cb2042be913e8a36f488fee5cc5377a535c1e3",
+        "updated_at": "2026-10-28T00:19:25Z",
+        "changed_path_count": 26
+      },
+      {
+        "pr": 1390,
+        "title": "UC-028: atomicitat del refund i consolidació auditada",
+        "head_sha": "bcdc79863596a875c174b8b6693b80ff78656a78",
+        "updated_at": "2026-10-28T00:17:23Z",
+        "changed_path_count": 16
+      },
+      {
+        "pr": 1391,
+        "title": "audit(UC-030): consolidació, proves executables i recuperació pendent",
+        "head_sha": "c42e7caf2062e52264ba9f97218164fd2f3e8f7b",
+        "updated_at": "2026-10-28T00:16:04Z",
+        "changed_path_count": 18
+      },
+      {
+        "pr": 1295,
+        "title": "UC-090: descompte prepagament i postcobrament — consolidació parcial (DRAFT / NO-GO)",
+        "head_sha": "ff877dc79ed3aef19c98ff0b35d66dbe1190ab36",
+        "updated_at": "2026-10-28T00:03:46Z",
+        "changed_path_count": 308
+      }
+    ],
+    "method": "Full current open-PR pagination; reuse old changed-path lists only when current HEAD equals stored HEAD; refetch every new/changed PR list. No CI queried."
+  },
+  "new_canonical_paths": [
+    {
+      "path": "sif/src/Service/LegacyReconciliationDetailReader.php",
+      "owners": []
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationSummaryReader.php",
+      "owners": []
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationSummaryContract.php",
+      "owners": []
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationInvestigationService.php",
+      "owners": []
+    },
+    {
+      "path": "sif/src/Repository/LegacyReconciliationCaseRepository.php",
+      "owners": []
+    },
+    {
+      "path": "sif/public/sif/divergencies/index.php",
+      "owners": []
+    },
+    {
+      "path": "sif/public/sif/divergencies/actions.php",
+      "owners": []
+    },
+    {
+      "path": "sif/public/sif/divergencies/app.js",
+      "owners": []
+    },
+    {
+      "path": "sif/scripts/review-legacy-divergence.php",
+      "owners": []
+    },
+    {
+      "path": "sif/src/Service/LegacyReconciliationEvidence.php",
+      "owners": []
+    },
+    {
+      "path": "sif/src/Http/LegacyDivergencePanel.php",
+      "owners": []
+    },
+    {
+      "path": "sif/config/uc053-runtime-manifest.cjs",
+      "owners": []
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs",
+      "owners": []
+    }
+  ],
+  "test_prefix_ownership": [
+    {
+      "prefix": "sif/tests/run-uc053-canonical-",
+      "owner_pr": 1393,
+      "head": "d64c3d53523eb74f05f19a2d58a314bee588acd2",
+      "existing_path": "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php",
+      "other_open_pr_owners": []
+    }
+  ],
+  "selective_source_catalog": [
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "source_pr": 980,
+      "source_head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+      "source_blob": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "main_blob": "b10c307e7e7c1f021633d5d61e77b384fbfcc6cc",
+      "candidate_current_blob": "b10c307e7e7c1f021633d5d61e77b384fbfcc6cc",
+      "classification": "eligible_exact_runtime",
+      "reason": "Published owner's one-line RECTIFICATIVA correction; no other runtime delta against current main",
+      "owners": [
+        {
+          "pr": 980,
+          "head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/3a36a882a924dfd9f4b029fc54b73cb12f0305c0/documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "composition_status": "PROMOTED_EXACTLY_TO_LOCAL_CANDIDATE"
+    },
+    {
+      "path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "source_pr": 980,
+      "source_head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+      "source_blob": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "main_blob": "ad05b7d300b14d56e031de5c8ae38f9f86dee242",
+      "candidate_current_blob": "ad05b7d300b14d56e031de5c8ae38f9f86dee242",
+      "classification": "eligible_exact_test",
+      "reason": "Published regression companion; pure synthetic diagnostic inputs",
+      "owners": [
+        {
+          "pr": 980,
+          "head": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/3a36a882a924dfd9f4b029fc54b73cb12f0305c0/documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "composition_status": "PROMOTED_EXACTLY_TO_LOCAL_CANDIDATE"
+    },
+    {
+      "path": "sif/scripts/sync-web-invoice-relations.php",
+      "source_pr": 997,
+      "source_head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+      "source_blob": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "main_blob": "0f439056fd5691c8b6dba5119ada4f8af6291a10",
+      "candidate_current_blob": "0f439056fd5691c8b6dba5119ada4f8af6291a10",
+      "classification": "eligible_exact_runtime",
+      "reason": "Published owner's lease-lost reporting fix; preserves all current-main worker logic outside this hunk",
+      "owners": [
+        {
+          "pr": 997,
+          "head": "49e38d1521d84c2ed9323e99760f66605958e68d"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/49e38d1521d84c2ed9323e99760f66605958e68d/sif/scripts/sync-web-invoice-relations.php",
+      "composition_status": "PROMOTED_EXACTLY_TO_LOCAL_CANDIDATE"
+    },
+    {
+      "path": "sif/tests/run-web-relation-worker-summary-no-db.php",
+      "source_pr": 997,
+      "source_head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+      "source_blob": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "main_blob": null,
+      "candidate_current_blob": null,
+      "classification": "eligible_exact_test",
+      "reason": "Published worker reporting test executes extracted real loop with I/O doubles",
+      "owners": [
+        {
+          "pr": 997,
+          "head": "49e38d1521d84c2ed9323e99760f66605958e68d"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/49e38d1521d84c2ed9323e99760f66605958e68d/sif/tests/run-web-relation-worker-summary-no-db.php",
+      "composition_status": "PROMOTED_EXACTLY_TO_LOCAL_CANDIDATE"
+    },
+    {
+      "path": "sif/scripts/diagnose-uc053-offline.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "ca747ecd9a2103e16c350fc5014acf8799bd82bc",
+      "main_blob": null,
+      "candidate_current_blob": null,
+      "classification": "eligible_exact_offline_entrypoint",
+      "reason": "Only the inspector/autoload are required; no legacy ledger or producer",
+      "owners": [
+        {
+          "pr": 918,
+          "head": "80a78582d1559a8941e136a38f432acba16ea1ee"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/sif/scripts/diagnose-uc053-offline.php",
+      "composition_status": "REUSE_CATALOG_ONLY_NOT_PROMOTED_BY_THIS_AGENT"
+    },
+    {
+      "path": "sif/src/Service/LegacyDivergenceSnapshotInspector.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "ef813113b30e8f84133fc8f8843c24204c85d208",
+      "main_blob": null,
+      "candidate_current_blob": null,
+      "classification": "eligible_exact_pure_dependency",
+      "reason": "Read-only snapshot inspector; detailed versioned branch requires LegacyVersionedSummaryEvidence",
+      "owners": [
+        {
+          "pr": 918,
+          "head": "80a78582d1559a8941e136a38f432acba16ea1ee"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/sif/src/Service/LegacyDivergenceSnapshotInspector.php",
+      "composition_status": "REUSE_CATALOG_ONLY_NOT_PROMOTED_BY_THIS_AGENT"
+    },
+    {
+      "path": "sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "dec47c5c9147fc8b2094a60b51d3b49ae8731f47",
+      "main_blob": null,
+      "candidate_current_blob": null,
+      "classification": "eligible_exact_pure_dependency",
+      "reason": "Pure read-model of UC047 state/history/journal; no PDO/store or old producer dependency",
+      "owners": [
+        {
+          "pr": 918,
+          "head": "80a78582d1559a8941e136a38f432acba16ea1ee"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/sif/src/Service/LegacyVersionedSummaryEvidence.php",
+      "composition_status": "REUSE_CATALOG_ONLY_NOT_PROMOTED_BY_THIS_AGENT"
+    },
+    {
+      "path": "sif/tests/run-uc053-snapshot-no-db.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "d6762f7f0570ab99da0bcf5ba9053a6e944ab854",
+      "main_blob": null,
+      "candidate_current_blob": null,
+      "classification": "eligible_exact_test",
+      "reason": "Inspector-only synthetic fixtures",
+      "owners": [
+        {
+          "pr": 918,
+          "head": "80a78582d1559a8941e136a38f432acba16ea1ee"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/sif/tests/run-uc053-snapshot-no-db.php",
+      "composition_status": "REUSE_CATALOG_ONLY_NOT_PROMOTED_BY_THIS_AGENT"
+    },
+    {
+      "path": "sif/tests/run-uc053-inspector-compatibility-no-db.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "c9518eb2c43a721b6b52211c704409c22641cfed",
+      "main_blob": null,
+      "candidate_current_blob": null,
+      "classification": "eligible_exact_test",
+      "reason": "Requires inspector and fixtures/uc053-inspector-v1.json",
+      "owners": [
+        {
+          "pr": 918,
+          "head": "80a78582d1559a8941e136a38f432acba16ea1ee"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/sif/tests/run-uc053-inspector-compatibility-no-db.php",
+      "composition_status": "REUSE_CATALOG_ONLY_NOT_PROMOTED_BY_THIS_AGENT"
+    },
+    {
+      "path": "sif/tests/fixtures/uc053-inspector-v1.json",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "3423a105f32fdeaf937eba49ad45c6cdfe62440a",
+      "main_blob": null,
+      "candidate_current_blob": null,
+      "classification": "eligible_exact_fixture",
+      "reason": "Historical v1/FULL compatibility fixture",
+      "owners": [
+        {
+          "pr": 918,
+          "head": "80a78582d1559a8941e136a38f432acba16ea1ee"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/sif/tests/fixtures/uc053-inspector-v1.json",
+      "composition_status": "REUSE_CATALOG_ONLY_NOT_PROMOTED_BY_THIS_AGENT"
+    },
+    {
+      "path": "sif/tests/run-uc053-versioned-evidence-pure.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_blob": "e30ed169fbeb1d789f14824cb3549362a35abcdc",
+      "main_blob": null,
+      "candidate_current_blob": null,
+      "classification": "eligible_exact_test",
+      "reason": "Pure versioned evidence classifier",
+      "owners": [
+        {
+          "pr": 918,
+          "head": "80a78582d1559a8941e136a38f432acba16ea1ee"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/80a78582d1559a8941e136a38f432acba16ea1ee/sif/tests/run-uc053-versioned-evidence-pure.php",
+      "composition_status": "REUSE_CATALOG_ONLY_NOT_PROMOTED_BY_THIS_AGENT"
+    },
+    {
+      "path": "sif/tests/acceptance/uc053-inventory-coverage.php",
+      "source_pr": 997,
+      "source_head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+      "source_blob": "1cd17445e5a2794fbfeb3cbe47a98d7366113585",
+      "main_blob": null,
+      "candidate_current_blob": null,
+      "classification": "eligible_exact_test_if_inspector_selected",
+      "reason": "Despite acceptance directory, this is synthetic and no DB; no autoload/config/network; not environment acceptance",
+      "owners": [
+        {
+          "pr": 997,
+          "head": "49e38d1521d84c2ed9323e99760f66605958e68d"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/49e38d1521d84c2ed9323e99760f66605958e68d/sif/tests/acceptance/uc053-inventory-coverage.php",
+      "composition_status": "REUSE_CATALOG_ONLY_NOT_PROMOTED_BY_THIS_AGENT"
+    },
+    {
+      "path": "sif/tests/Contract/uc053_detail_summary_contract.php",
+      "source_pr": 1021,
+      "source_head": "2ac73d2d1e746b3e709d29421cb5d82206a090ff",
+      "source_blob": "3569614210973b5b749cf1eac768af35fa05f4c8",
+      "main_blob": null,
+      "candidate_current_blob": null,
+      "classification": "eligible_exact_test_if_inspector_selected",
+      "reason": "Single inspector dependency; summary counts, input immutability and diagnostic-only flag",
+      "owners": [
+        {
+          "pr": 1021,
+          "head": "2ac73d2d1e746b3e709d29421cb5d82206a090ff"
+        }
+      ],
+      "candidate_path_conflict": false,
+      "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/2ac73d2d1e746b3e709d29421cb5d82206a090ff/sif/tests/Contract/uc053_detail_summary_contract.php",
+      "composition_status": "REUSE_CATALOG_ONLY_NOT_PROMOTED_BY_THIS_AGENT"
+    }
+  ],
+  "actual_promotion_evidence": "evidence/uc053-completion-owner-promotions.json",
+  "actual_promotions_summary": {
+    "paths": 4,
+    "exact_published_owner_blobs": true,
+    "candidate_conflicts": 0,
+    "additional_owners": 0,
+    "python_cases": "6 PASS / 0 FAIL",
+    "worker_loop_cases": "9 PASS / 0 FAIL",
+    "limits": "Synthetic Python and real PHP reporting loop with doubles only; no bootstrap/DB/network/environment. Runtime production branches remain untouched."
+  },
+  "independent_optional_reader_catalog": [
+    {
+      "path": "sif/src/Service/LegacyDivergenceContract.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "blob": "891bd4b330bf9160367253c9297ed79c70eb28d1",
+      "main_blob": null,
+      "classification": "independent reader/interface/contract; not selected for current canonical integration",
+      "depends_on_old_ledger_or_producer": false
+    },
+    {
+      "path": "sif/src/Service/LegacyDivergenceSource.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "blob": "59888ae06f4d66714fbde280123de47ec9b87915",
+      "main_blob": null,
+      "classification": "independent reader/interface/contract; not selected for current canonical integration",
+      "depends_on_old_ledger_or_producer": false
+    },
+    {
+      "path": "sif/src/Service/PdoLegacyDivergenceSource.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "blob": "a395aa640cc2ec74c8bd60177ed46fb7e2b54e3a",
+      "main_blob": null,
+      "classification": "independent reader/interface/contract; not selected for current canonical integration",
+      "depends_on_old_ledger_or_producer": false
+    },
+    {
+      "path": "sif/src/Service/LegacySharedEnrollmentEconomicVerifier.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "blob": "b41029c92b9806b8e57e12a77fd2bd6124e4e99c",
+      "main_blob": null,
+      "classification": "pure reusable, optional",
+      "depends_on_old_ledger_or_producer": false
+    },
+    {
+      "path": "sif/src/Service/PdoLegacySharedEnrollmentEconomicSource.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "blob": "f39b3c5aa608b54544cfd9df325d57e50e36de97",
+      "main_blob": null,
+      "classification": "independent reader/interface/contract; not selected for current canonical integration",
+      "depends_on_old_ledger_or_producer": false
+    }
+  ],
+  "existing_main_dependencies": [
+    {
+      "path": "sif/src/autoload.php",
+      "main_blob": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/src/Exception/SifException.php",
+      "main_blob": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "path": "sif/src/Domain/DecimalAmount.php",
+      "main_blob": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9"
+    },
+    {
+      "path": "sif/src/Service/ConfirmedInvoicePaymentBalanceReader.php",
+      "main_blob": "38a7ece70b50caf514ad508cef122f5808651f3c"
+    },
+    {
+      "path": "sif/src/Service/GroupPaymentAllocationPlanner.php",
+      "main_blob": "f68b507afe64b0cf991944999ed808514d5600b1"
+    },
+    {
+      "path": "sif/src/Service/SharedReceiptLegacyLedgerPolicy.php",
+      "main_blob": "b35818c2047d26192b94dc2561cd806deaa5dab9"
+    },
+    {
+      "path": "sif/src/Repository/IncidentRepository.php",
+      "main_blob": "d4512ce408262165a10d3013bb528f992d983bbd"
+    }
+  ],
+  "excluded_historical_operational_files": [
+    {
+      "path": "sif/scripts/reconcile-legacy-divergences.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "blob": "73d36c18187a2fa8c32bdc1a21cecbd13a3c30da",
+      "reason": "Do not compose into the canonical route. Operational consumer belongs to the historical LEGACY_IDENTITY / SIF_LEGACY_IDENTITY / SIF_WEB contract; root explicitly excludes the old ledger/CLI."
+    },
+    {
+      "path": "sif/src/Repository/LegacyDivergenceStore.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "blob": "49da9dfafb9df21f69dda52c411ed8913b847fe2",
+      "reason": "Do not compose into the canonical route. Operational consumer belongs to the historical LEGACY_IDENTITY / SIF_LEGACY_IDENTITY / SIF_WEB contract; root explicitly excludes the old ledger/CLI."
+    },
+    {
+      "path": "sif/src/Repository/PdoLegacyDivergenceStore.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "blob": "0ea05b8de8b87949a3aa168d2b9307f8cb2e1d67",
+      "reason": "Do not compose into the canonical route. Operational consumer belongs to the historical LEGACY_IDENTITY / SIF_LEGACY_IDENTITY / SIF_WEB contract; root explicitly excludes the old ledger/CLI."
+    },
+    {
+      "path": "sif/src/Service/SifLegacyReconciliationService.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "blob": "399b74bfe35fcd1be18b055e193f4e21d00b706d",
+      "reason": "Do not compose into the canonical route. Operational consumer belongs to the historical LEGACY_IDENTITY / SIF_LEGACY_IDENTITY / SIF_WEB contract; root explicitly excludes the old ledger/CLI."
+    },
+    {
+      "path": "sif/src/Service/LegacyDivergenceSummaryRecovery.php",
+      "source_pr": 918,
+      "source_head": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "blob": "95ee0728ece56697463d278aa47d50d6084acd6d",
+      "reason": "Do not compose into the canonical route. Operational consumer belongs to the historical LEGACY_IDENTITY / SIF_LEGACY_IDENTITY / SIF_WEB contract; root explicitly excludes the old ledger/CLI."
+    }
+  ],
+  "old_producer_closure": {
+    "source_pr": 992,
+    "source_head": "9d9d57158a987315f205c2c7c480add019081c8c",
+    "required_paths": [
+      "sif/src/Service/LegacyReconciliationBatchPlan.php",
+      "sif/src/Service/LegacyReconciliationBatchService.php",
+      "sif/src/Service/LegacyReconciliationSnapshotCapture.php",
+      "sif/src/Contract/LegacyReconciliationStore.php",
+      "sif/src/Repository/LegacyReconciliationRunRepository.php",
+      "sif/src/Repository/LegacyReconciliationEconomicEvidenceRepository.php",
+      "sif/src/Service/LegacyReconciliationQueryService.php"
+    ],
+    "additional_source_dependencies": [
+      {
+        "pr": 926,
+        "path": "sif/tools/uc082/RunIdentity.php",
+        "absent_main": true
+      },
+      {
+        "pr": 918,
+        "path": "sif/src/Service/LegacyDivergenceSnapshotInspector.php",
+        "absent_main": true
+      }
+    ],
+    "audit_path": "No PaymentActionGateway/Attempt/TransactionRunner. Repository owns its PDO transactions, inserts UC082_BATCH events directly, and calls IncidentRepository::openDetailedWithJournal in OPEN.",
+    "reason_not_selected": "This is a second historical producer/ledger contract, explicitly not a runtime dependency of the canonical UC082 integration. Its CLI adds further #1027 economic gate dependencies. Do not compose it to solve the current route."
+  },
+  "test_dependency_traps": [
+    {
+      "path": "sif/tests/run-uc053-versioned-source-no-db.php",
+      "dependency": "sif/tests/run-uc053-pdo-boundaries-no-db.php",
+      "effect": "The required file executes old PdoLegacyDivergenceStore cases as well as reader cases; this is not an isolated reader test and cannot be copied without its historical ledger dependencies."
+    },
+    {
+      "path": ".github/workflows/uc053-focused-offline.yml",
+      "source_pr": 1021,
+      "effect": "Do not import a historical full-branch workflow just to obtain the standalone detail-summary test. CI is outside this completion assignment."
+    },
+    {
+      "path": "sif/tests/acceptance/uc053-inventory-coverage.php",
+      "effect": "Pure synthetic acceptance despite directory name, but root explicitly excludes promotion until a matching inspector consumer is selected."
+    }
+  ],
+  "real_file_conflicts": [
+    {
+      "path": "sif/public/sif/reconciliacio/index.php",
+      "main_blob": "87d392b4dff5e4523c5b5cb45c4cf53a0fbc5052",
+      "source_pr": 992,
+      "source_blob": "5dc2f0599ca556df17268684c08ad3886d3c6e60",
+      "kind": "same path, incompatible implementation and consumer contract",
+      "action": "Preserve the main UC082 panel. Do not import the #992 UI."
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/actions.php",
+      "main_blob": "9de090f5c73fb90d7707bce1062a59e0a0c8f7bf",
+      "source_pr": 992,
+      "source_blob": "b26fd9f0fad629b05de369e7ecbe0cfc9866c732",
+      "kind": "same path, incompatible implementation and consumer contract",
+      "action": "Preserve the main UC082 panel. Do not import the #992 UI."
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/app.js",
+      "main_blob": "c8bacd320b5f66858fed3d052e58329c54948174",
+      "source_pr": 992,
+      "source_blob": "713f3ff2acb2dfc0feed6723b7199fcfa1f2696e",
+      "kind": "same path, incompatible implementation and consumer contract",
+      "action": "Preserve the main UC082 panel. Do not import the #992 UI."
+    },
+    {
+      "path": "sif/public/sif/reconciliacio/style.css",
+      "main_blob": null,
+      "source_pr": 992,
+      "source_blob": "eff921af4f3709bc1e1b3a807f675fb570b109cf",
+      "kind": "old unused asset; absent main; no existing-file collision",
+      "action": "Preserve the main UC082 panel. Do not import the #992 UI."
+    }
+  ],
+  "shared_manifest": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "main_blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+    "owner_count": 30,
+    "worker_path": "scripts/sync-web-invoice-relations.php",
+    "main_declares_worker": false,
+    "owner_sources_declaring_worker": 0,
+    "owner_scan": [
+      {
+        "n": 945,
+        "head": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 964,
+        "sifFiles_has_worker": false,
+        "blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/28d16608e508342d23bc4d0dc3f2c8a7923bc52f/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1006,
+        "head": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 964,
+        "sifFiles_has_worker": false,
+        "blob": "1e72fcc2c21d536ae8fa005475ba7a052b8f7fbe",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/3c1ccfc1314af6c4c61829f38129271864e92ede/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1370,
+        "head": "0ee99d0ffc890e85330954f2578209e527166249",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1242,
+        "sifFiles_has_worker": false,
+        "blob": "5d999798443f994f247da30991e22090eaa386cc",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/0ee99d0ffc890e85330954f2578209e527166249/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1372,
+        "head": "f08e1d72ec649066f18cc37935db5a17fc0d6e27",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1243,
+        "sifFiles_has_worker": false,
+        "blob": "f647cf6e6348aa88afe7ee4f6786df45bca15c4e",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/f08e1d72ec649066f18cc37935db5a17fc0d6e27/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1366,
+        "head": "bfa26d7efe508689b3e0608a5228b6093386423a",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1048,
+        "sifFiles_has_worker": false,
+        "blob": "e48bc98059ac75d147f2cb052f934e037e6c4b34",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/bfa26d7efe508689b3e0608a5228b6093386423a/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1379,
+        "head": "8ad37e6e294126876b9a737428d325653d5b95b7",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1042,
+        "sifFiles_has_worker": false,
+        "blob": "6cc4fc12a6c274536b1578f8f03b226fbb9d42c1",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/8ad37e6e294126876b9a737428d325653d5b95b7/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1099,
+        "head": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1053,
+        "sifFiles_has_worker": false,
+        "blob": "9bf5e22de62d203a7221dd94f8a26eaa7171d78f",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/701d17a22eb9cf5f3315e412dcbe052151b95132/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1328,
+        "head": "8ad37e6e294126876b9a737428d325653d5b95b7",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1042,
+        "sifFiles_has_worker": false,
+        "blob": "6cc4fc12a6c274536b1578f8f03b226fbb9d42c1",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/8ad37e6e294126876b9a737428d325653d5b95b7/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1350,
+        "head": "18d05ffa5ebae907ec9f20b8a41731750b0f3457",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1236,
+        "sifFiles_has_worker": false,
+        "blob": "cb42b66bd71c19bfb310e159ff9e53fe4c166519",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/18d05ffa5ebae907ec9f20b8a41731750b0f3457/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1334,
+        "head": "67e54f9ab7a23ea007887d7dd35f87b84ec939b0",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1076,
+        "sifFiles_has_worker": false,
+        "blob": "be27092c1b21f814cbf1f8be94696b2e3a835d0a",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/67e54f9ab7a23ea007887d7dd35f87b84ec939b0/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1316,
+        "head": "8e888c791caeab0a881b5202a217b3f07411905b",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1091,
+        "sifFiles_has_worker": false,
+        "blob": "87f5232ea9bae9d77b80af81f7eed5283ae720d4",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/8e888c791caeab0a881b5202a217b3f07411905b/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1339,
+        "head": "592e5dee6f3f5457bdf834d46670112eae9a34a6",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1082,
+        "sifFiles_has_worker": false,
+        "blob": "7e3c1019c7d56f4627f74b5e0907491f0bd6d162",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/592e5dee6f3f5457bdf834d46670112eae9a34a6/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1330,
+        "head": "617dd70a1223bc86c736e18e5d3c7090c1c68399",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1076,
+        "sifFiles_has_worker": false,
+        "blob": "a17418156dd86d0d943ef933c9f4f993ac4fd53e",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/617dd70a1223bc86c736e18e5d3c7090c1c68399/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 976,
+        "head": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 973,
+        "sifFiles_has_worker": false,
+        "blob": "f7f67912220288f99adb3f79c7625156c2d8d073",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/cc78ab8038091a57aabd55bfd0ee62a2570aa3f6/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1298,
+        "head": "6075d2e4e5e9cd04a02f7d79fefb25cc39ed3dd7",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1042,
+        "sifFiles_has_worker": false,
+        "blob": "8b4150809147803ada8cc82b0b58e4815f77f34f",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/6075d2e4e5e9cd04a02f7d79fefb25cc39ed3dd7/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1235,
+        "head": "0b60b2ef3b64e927890658fa147fa441fcefb653",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 985,
+        "sifFiles_has_worker": false,
+        "blob": "7b230952c59656dfa3af061bd11fd881f4c29a81",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/0b60b2ef3b64e927890658fa147fa441fcefb653/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1261,
+        "head": "4a73bfa03544fcb9190c0d59d61a9a0eefb0f5f6",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 1033,
+        "sifFiles_has_worker": false,
+        "blob": "5aa18afcba859c8493a591cd57249545c7292fa9",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/4a73bfa03544fcb9190c0d59d61a9a0eefb0f5f6/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1227,
+        "head": "a3dca241a7d201d94b7295e83d8b71e40ca0bce7",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 973,
+        "sifFiles_has_worker": false,
+        "blob": "f7f67912220288f99adb3f79c7625156c2d8d073",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/a3dca241a7d201d94b7295e83d8b71e40ca0bce7/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1020,
+        "head": "dc16d5ead813c8b548d273bdd910b38a5a4e5d8d",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 967,
+        "sifFiles_has_worker": false,
+        "blob": "b4e86dd775ce5dc54ef1a28db87711ef7f25f5ec",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/dc16d5ead813c8b548d273bdd910b38a5a4e5d8d/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1052,
+        "head": "b51375a7dee77edff0757233b4bdc56238abca36",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 915,
+        "sifFiles_has_worker": false,
+        "blob": "195eae8423634eb8d65a77985d5671781625fd90",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/b51375a7dee77edff0757233b4bdc56238abca36/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1060,
+        "head": "f379225153f9910ee9ce2072eb60619ed57b07e5",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 950,
+        "sifFiles_has_worker": false,
+        "blob": "a3a19906b3d28e75d798d1a0ce4b1db2e509c69d",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/f379225153f9910ee9ce2072eb60619ed57b07e5/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1098,
+        "head": "e8bec1c9b6cfe0c4e2aadc19bac99bd47ae42c75",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 949,
+        "sifFiles_has_worker": false,
+        "blob": "8346141e639bc1c96ea116c1f76b263d5ce32f75",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/e8bec1c9b6cfe0c4e2aadc19bac99bd47ae42c75/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1128,
+        "head": "90d217d17dde2024235a2dac250bf6e352331735",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 960,
+        "sifFiles_has_worker": false,
+        "blob": "c011dcabdc46bc7aac22fdb9b78289853c071a8e",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/90d217d17dde2024235a2dac250bf6e352331735/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1115,
+        "head": "99fd421497e7cc4df8a7257bd411153dd63b3c71",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 919,
+        "sifFiles_has_worker": false,
+        "blob": "c345e8931ea1b43183665b4a938f6ff4e5ed340b",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/99fd421497e7cc4df8a7257bd411153dd63b3c71/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1113,
+        "head": "994d37be3e651a6b43b63577878f6a241875cfcc",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 960,
+        "sifFiles_has_worker": false,
+        "blob": "c011dcabdc46bc7aac22fdb9b78289853c071a8e",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/994d37be3e651a6b43b63577878f6a241875cfcc/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 978,
+        "head": "b9d1e849106d4858122869627a2dabd5a03b8b6f",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 911,
+        "sifFiles_has_worker": false,
+        "blob": "a1787db94345639c40c70659c030873291483c04",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/b9d1e849106d4858122869627a2dabd5a03b8b6f/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1092,
+        "head": "16bf31e96df7a24b9257b1f0948898784f842b73",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 912,
+        "sifFiles_has_worker": false,
+        "blob": "dae95f7f7a07a86dfb3a9b90f31db20abd2d81bb",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/16bf31e96df7a24b9257b1f0948898784f842b73/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 967,
+        "head": "383ef92a52bc51736a30b34d1553966e1461134a",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 856,
+        "sifFiles_has_worker": false,
+        "blob": "cd658498236ed33fcc86aa3a545c1b289d084822",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/383ef92a52bc51736a30b34d1553966e1461134a/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 1017,
+        "head": "3ae9ff4e3689fe8f97bdbf068f701740d552077b",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 891,
+        "sifFiles_has_worker": false,
+        "blob": "653a27df0fbd288f1c12b27bfcdd058890ea3c53",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/3ae9ff4e3689fe8f97bdbf068f701740d552077b/sif/config/pay-domain-deployment.json"
+      },
+      {
+        "n": 899,
+        "head": "389b28aabfac7bf73a3e223b7c324ab48db8a330",
+        "has_worker_anywhere": false,
+        "sifFiles_count": 857,
+        "sifFiles_has_worker": false,
+        "blob": "f54473aa4de9326afed6dabbcc8f88fa897e654c",
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/389b28aabfac7bf73a3e223b7c324ab48db8a330/sif/config/pay-domain-deployment.json"
+      }
+    ],
+    "action": "No already-published correction for this omission exists in the 30 relevant owner manifests; do not replace the shared manifest with any old branch."
+  },
+  "packaging": {
+    "main_builder": {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "blob": "f1603445b49787f5be82f67df4aae391c242ce06"
+    },
+    "existing_additive_module": {
+      "path": "sif/config/uc091-runtime-manifest.cjs",
+      "blob": "08480beef08b7c39fa33a7ae0d9111fc0c2a59a3",
+      "owner_prs": [
+        1372
+      ],
+      "semantics": "extend(base) returns base fields unchanged and adds only an explicit deduplicated sifFiles list"
+    },
+    "actual_builder_interface": "One output-directory positional argument plus --require-complete. Hard-coded UC091 module extends the shared PAY manifest. No alternative manifest, --extra-files or exported builder API.",
+    "owner_builder_scan": [
+      {
+        "pr": 945,
+        "head": "28d16608e508342d23bc4d0dc3f2c8a7923bc52f",
+        "blob": "9bc90248eafdaf322ee1266475c02448dead046c",
+        "generic_manifest_or_extra_file_argument": false,
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/28d16608e508342d23bc4d0dc3f2c8a7923bc52f/sif/scripts/build-pay-dev-overlay.cjs"
+      },
+      {
+        "pr": 1006,
+        "head": "3c1ccfc1314af6c4c61829f38129271864e92ede",
+        "blob": "3a1e3600a1255e8c15e098b45fd418e90372f3d2",
+        "generic_manifest_or_extra_file_argument": false,
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/3c1ccfc1314af6c4c61829f38129271864e92ede/sif/scripts/build-pay-dev-overlay.cjs"
+      },
+      {
+        "pr": 1370,
+        "head": "0ee99d0ffc890e85330954f2578209e527166249",
+        "blob": "1d1f13f44911d980a8878b1353bc3e8d034db4be",
+        "generic_manifest_or_extra_file_argument": false,
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/0ee99d0ffc890e85330954f2578209e527166249/sif/scripts/build-pay-dev-overlay.cjs"
+      },
+      {
+        "pr": 1099,
+        "head": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+        "blob": "3a1e3600a1255e8c15e098b45fd418e90372f3d2",
+        "generic_manifest_or_extra_file_argument": false,
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/701d17a22eb9cf5f3315e412dcbe052151b95132/sif/scripts/build-pay-dev-overlay.cjs"
+      },
+      {
+        "pr": 1350,
+        "head": "18d05ffa5ebae907ec9f20b8a41731750b0f3457",
+        "blob": "1d1f13f44911d980a8878b1353bc3e8d034db4be",
+        "generic_manifest_or_extra_file_argument": false,
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/18d05ffa5ebae907ec9f20b8a41731750b0f3457/sif/scripts/build-pay-dev-overlay.cjs"
+      },
+      {
+        "pr": 1334,
+        "head": "67e54f9ab7a23ea007887d7dd35f87b84ec939b0",
+        "blob": "9551ab2cc46385187a23d47cbd8d04af6bc20ca2",
+        "generic_manifest_or_extra_file_argument": false,
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/67e54f9ab7a23ea007887d7dd35f87b84ec939b0/sif/scripts/build-pay-dev-overlay.cjs"
+      },
+      {
+        "pr": 976,
+        "head": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+        "blob": "9bc90248eafdaf322ee1266475c02448dead046c",
+        "generic_manifest_or_extra_file_argument": false,
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/cc78ab8038091a57aabd55bfd0ee62a2570aa3f6/sif/scripts/build-pay-dev-overlay.cjs"
+      },
+      {
+        "pr": 885,
+        "head": "a86de5f8436742b72bc2bca6dce276a74a80317f",
+        "blob": "fbfd397803501acb3982136f81e038da160ca3cf",
+        "generic_manifest_or_extra_file_argument": false,
+        "source_url": "https://github.com/orgmeriemprismacat-del/verifactu/blob/a86de5f8436742b72bc2bca6dce276a74a80317f/sif/scripts/build-pay-dev-overlay.cjs"
+      }
+    ],
+    "published_generic_extension_available": false,
+    "executed_build": false,
+    "initial_noncompeting_proposal": "Define one reviewed UC053 additive list covering its new classes/route/private CLI and the already-canonical worker. Ask the existing builder owner front to publish the minimal extra composition call while preserving the canonical UC091 call and all existing builder guards; select that published hunk into the candidate. Do not copy an old owner builder wholesale, alter UC091's list, duplicate the packager, or claim a standalone unconsumed module packages the route.",
+    "current_resolution": {
+      "status": "IMPLEMENTED LOCALLY IN CANDIDATE",
+      "authorization": "Explicit root continuation: same existing builder plus one composition call; no owner branch/manifest replacement or second packager",
+      "evidence": "evidence/uc053-completion-packaging.json",
+      "diff": "evidence/uc053-builder-composition.diff",
+      "files": [
+        {
+          "path": "sif/config/uc053-runtime-manifest.cjs",
+          "git_blob": "d078271b9970ae456f02dd0cd4d90537d23ce154",
+          "sha256": "915e4a2bcaa62ae440d57757df3979b1cde959eb70e04b5b298dd56ad7c7a493"
+        },
+        {
+          "path": "sif/scripts/build-pay-dev-overlay.cjs",
+          "git_blob": "6bcd8dac5fbc1cdf0ab3325962c5b39698c8f7bc",
+          "sha256": "9cd9ac2a4b79f8c0919f5fe45d7fab68c57ce51aea28a9f6f65ffc4dd09b3455"
+        },
+        {
+          "path": "sif/tests/run-uc053-canonical-runtime-manifest-no-db.cjs",
+          "git_blob": "67a53bcba642422ebb35a090601459aa6c08da08",
+          "sha256": "20ff371ad1f62797c4504aeed2a980512bec1903421266bf61b85af2b4373a54"
+        }
+      ],
+      "preserved": [
+        {
+          "path": "sif/config/pay-domain-deployment.json",
+          "main_blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+          "candidate_blob": "191a72fcebd2cc1257ab5bd2c2bc9bf11fd00738",
+          "unchanged": true
+        },
+        {
+          "path": "sif/config/uc091-runtime-manifest.cjs",
+          "main_blob": "08480beef08b7c39fa33a7ae0d9111fc0c2a59a3",
+          "candidate_blob": "08480beef08b7c39fa33a7ae0d9111fc0c2a59a3",
+          "unchanged": true
+        }
+      ],
+      "focused_tests": "25 PASS / 0 FAIL; three Node syntax checks PASS",
+      "global_build": "NO EXECUTAT"
+    }
+  },
+  "decisions": [
+    {
+      "id": "DEC-UC082-INTEGRACIO-MAIN-2026-10-27-02",
+      "source": "00-control/01-governanca/registre-decisions.md",
+      "effect": "#918/#992 historical contracts are not runtime dependencies of canonical UC082; preserve the existing panel and distinct comparator class. No mass branch import or inference of equivalence."
+    },
+    {
+      "id": "DEC-UC047-STATE-2026-10-16-01",
+      "source": "00-control/01-governanca/registre-decisions.md",
+      "effect": "Use latest confirmed SIF state, preserve history and prevent rollback. #946 is now merged at bf529eff422da73372b4441a9e2944f9456cd4b8; old branch-only statements are superseded for the integrated code."
+    },
+    {
+      "id": "DEC-GOV-UC-DEV-2026-10-16-01",
+      "source": "00-control/01-governanca/DEC-GOV-UC-DEV-2026-10-16-01.md",
+      "blob": "19f5d06c68f4a5d40f055a6a1767f2c16023f4bc",
+      "effect": "Development and testing/environment are independent. Canonical development certification requires main at a fixed SHA and integrated dependencies; a completed candidate is still pending authorized integration."
+    }
+  ],
+  "historical_claims_revalidated": [
+    {
+      "claim": "#946 code is only in a pending branch",
+      "current": "Superseded by merged #946; use current main dependencies and keep environmental limits."
+    },
+    {
+      "claim": "Canonical UC082 comparator/panel/resolution are absent because #992 is open",
+      "current": "Superseded by #1356, merge 9dd5685d087ed291cb89e4e31411038548523208; historical #992 stays a different contract."
+    },
+    {
+      "claim": "#1021 note: #918 still compares current summary only through OBSERVACIONS",
+      "current": "Superseded for #918@80a78582: its source and pure classifier read versioned state/history/projection evidence. This does not mean canonical main already consumes that classifier."
+    },
+    {
+      "claim": "#997 initial coverage: inspector FULL cannot expose unlinked records",
+      "current": "Historical; the current #918 inspector explicitly emits unlinked invoice/enrollment/requested-scope diagnostics. Prior bounded tests are tied to exact source hashes; no new acceptance test run here."
+    },
+    {
+      "claim": "#918 early report: #992 replay rejects MySQL JSON key ordering",
+      "current": "Current #992 RunRepository uses canonicalJson normalization for stored evidence. Do not retain the old failure as a current reproduced defect without rerunning its exact current path."
+    }
+  ],
+  "remaining_work": [
+    "Complete new canonical investigation/detail/versioned-summary wiring and its error/recovery path in #1393, without importing the old operational ledger/CLI.",
+    "Revalidate affected documentation in the same completion change; preserve historical statements with scoped SUPERADA PER references.",
+    "Verify the completed runtime files are all present in the composed inventory after all agents finish; global package/build and environment remain NO EXECUTAT.",
+    "Perform final independent candidate composition review after new paths are ready; this report does not certify unreviewed new implementation."
+  ],
+  "not_performed": [
+    "GitHub writes, comments, refs, PR edits or owner branch changes",
+    "Merge, deployment, FTP, migrations, flags",
+    "CI inspection/rerun/dispatch in this task",
+    "Database, HTTP, browser, hosting or other environment tests"
+  ],
+  "updated_at_utc": "2026-10-28T00:52:32.842Z"
+}

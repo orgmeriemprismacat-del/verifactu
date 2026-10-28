@@ -1,0 +1,15 @@
+PASS frozen command reservation is durable before UC047 delegation
+PASS UC047 receives its independent WEB writer
+PASS recovery delegates only the selected enrollment and missing invoice
+PASS new summary is re-read through V3 and closes after one delegated recovery
+PASS completed SYNC_SUMMARY replay cannot repeat UC047
+PASS lost WEB acknowledgement surfaces
+PASS uncertain remote result preserves the same durable command and pending item
+PASS retry observes committed structured proof and does not project twice
+PASS WEB reader cannot be promoted into a writer
+PASS invalid writer boundary invokes no recovery
+PASS reservation failure surfaces
+PASS failed reservation prevents opening writer or mutating WEB
+PASS unobserved projection cannot resolve
+PASS VERIFIED response alone never replaces structured postconditions
+{"pass":14,"fail":0,"php":"8.3.6","scope":"real canonical V3 workflow\/readers\/audit; PDO and UC047 mutation doubles; no MySQL, WEB writes or environment"}

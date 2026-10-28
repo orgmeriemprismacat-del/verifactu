@@ -1,0 +1,274 @@
+{
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "snapshot_date": "2026-10-28",
+  "pr_count": 192,
+  "path_count": 8936,
+  "incomplete_results": [],
+  "source": "GitHub REST open pulls pages 1-3, all changed filenames via connector",
+  "inventory_sha256": "1acd68106f48abb5c055310c52993bb52eb33869d6aa252b64b432e418b49228",
+  "paths": {
+    "sif/src/Service/LegacyReconciliationComparisonService.php": [],
+    "sif/src/Service/LegacyReconciliationWorkflow.php": [],
+    "sif/scripts/reconcile-sif-legacy.php": [],
+    "sif/scripts/review-sif-legacy.php": [],
+    "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php": [],
+    "sif/public/sif/reconciliacio/actions.php": [
+      {
+        "pr": 992,
+        "head": "9d9d57158a987315f205c2c7c480add019081c8c",
+        "base": "main",
+        "branch": "audit/uc082-cli-contract-reaudit-20261016"
+      }
+    ],
+    "sif/public/sif/reconciliacio/index.php": [
+      {
+        "pr": 992,
+        "head": "9d9d57158a987315f205c2c7c480add019081c8c",
+        "base": "main",
+        "branch": "audit/uc082-cli-contract-reaudit-20261016"
+      }
+    ],
+    "sif/public/sif/reconciliacio/app.js": [
+      {
+        "pr": 992,
+        "head": "9d9d57158a987315f205c2c7c480add019081c8c",
+        "base": "main",
+        "branch": "audit/uc082-cli-contract-reaudit-20261016"
+      }
+    ],
+    "sif/config/pay-domain-deployment.json": [
+      {
+        "pr": 1379,
+        "head": "8ad37e6e294126876b9a737428d325653d5b95b7",
+        "base": "integration/uc016-uc091-locked-reconcile-20261027",
+        "branch": "integration/uc118-uc091-web-handoff-20261026"
+      },
+      {
+        "pr": 1372,
+        "head": "f08e1d72ec649066f18cc37935db5a17fc0d6e27",
+        "base": "fix/uc016-legacy-source-type-before-uc130-20261027",
+        "branch": "integration/uc016-uc091-locked-reconcile-20261027"
+      },
+      {
+        "pr": 1370,
+        "head": "99f5d0fbd5ccedc6a0a23b599f5eaea64c1a0528",
+        "base": "main",
+        "branch": "integration/uc118-uc091-uc016-current-owner-20261027"
+      },
+      {
+        "pr": 1366,
+        "head": "bfa26d7efe508689b3e0608a5228b6093386423a",
+        "base": "fix/uc118-academic-get-post-freeze-20261027",
+        "branch": "integration/uc118-uc091-consolidated-academic-sif-20261027"
+      },
+      {
+        "pr": 1350,
+        "head": "18d05ffa5ebae907ec9f20b8a41731750b0f3457",
+        "base": "main",
+        "branch": "integration/uc016-main-safe-merge-20261027"
+      },
+      {
+        "pr": 1339,
+        "head": "592e5dee6f3f5457bdf834d46670112eae9a34a6",
+        "base": "main",
+        "branch": "integration/uc016-main-safe-reconciliation-20261026"
+      },
+      {
+        "pr": 1334,
+        "head": "67e54f9ab7a23ea007887d7dd35f87b84ec939b0",
+        "base": "integration/uc016-consolidacio-selectiva-20261017",
+        "branch": "integration/uc016-guards-release-combined-20261026"
+      },
+      {
+        "pr": 1330,
+        "head": "617dd70a1223bc86c736e18e5d3c7090c1c68399",
+        "base": "integration/uc016-consolidacio-selectiva-20261017",
+        "branch": "integration/uc016-release-main-parity-20261026"
+      },
+      {
+        "pr": 1328,
+        "head": "8ad37e6e294126876b9a737428d325653d5b95b7",
+        "base": "audit/uc091-trams-20261024",
+        "branch": "integration/uc118-uc091-web-handoff-20261026"
+      },
+      {
+        "pr": 1316,
+        "head": "8e888c791caeab0a881b5202a217b3f07411905b",
+        "base": "main",
+        "branch": "feat/uc074-fiscal-record-approval-boundary-20261024"
+      },
+      {
+        "pr": 1298,
+        "head": "6075d2e4e5e9cd04a02f7d79fefb25cc39ed3dd7",
+        "base": "main",
+        "branch": "integration/uc015-pack-full-single-recipient-20261024"
+      },
+      {
+        "pr": 1261,
+        "head": "4a73bfa03544fcb9190c0d59d61a9a0eefb0f5f6",
+        "base": "main",
+        "branch": "integration/uc002-uc058-manual-confirmed-receipt-main-20261024"
+      },
+      {
+        "pr": 1235,
+        "head": "0b60b2ef3b64e927890658fa147fa441fcefb653",
+        "base": "main",
+        "branch": "integration/uc023-929-1228-20261023"
+      },
+      {
+        "pr": 1227,
+        "head": "a3dca241a7d201d94b7295e83d8b71e40ca0bce7",
+        "base": "main",
+        "branch": "integration/uc047-946-976-owned-release-20261023"
+      },
+      {
+        "pr": 1128,
+        "head": "90d217d17dde2024235a2dac250bf6e352331735",
+        "base": "main",
+        "branch": "integration/uc117-main-clean-20261017"
+      },
+      {
+        "pr": 1115,
+        "head": "99fd421497e7cc4df8a7257bd411153dd63b3c71",
+        "base": "main",
+        "branch": "integration/uc117-uc020cd-main-combined-20261017"
+      },
+      {
+        "pr": 1113,
+        "head": "994d37be3e651a6b43b63577878f6a241875cfcc",
+        "base": "main",
+        "branch": "integration/uc117-uc020cd-main-74d5-20261017"
+      },
+      {
+        "pr": 1099,
+        "head": "701d17a22eb9cf5f3315e412dcbe052151b95132",
+        "base": "main",
+        "branch": "integration/uc016-consolidacio-selectiva-20261017"
+      },
+      {
+        "pr": 1098,
+        "head": "e8bec1c9b6cfe0c4e2aadc19bac99bd47ae42c75",
+        "base": "main",
+        "branch": "integration/uc116-canonical-selective-20261017"
+      },
+      {
+        "pr": 1092,
+        "head": "16bf31e96df7a24b9257b1f0948898784f842b73",
+        "base": "main",
+        "branch": "integration/uc117-selective-main-20261017"
+      },
+      {
+        "pr": 1060,
+        "head": "f379225153f9910ee9ce2072eb60619ed57b07e5",
+        "base": "main",
+        "branch": "audit/uc019-denied-offer-proof-20261017"
+      },
+      {
+        "pr": 1052,
+        "head": "b51375a7dee77edff0757233b4bdc56238abca36",
+        "base": "main",
+        "branch": "integration/uc020d-main-forwardport-20261017"
+      },
+      {
+        "pr": 1020,
+        "head": "dc16d5ead813c8b548d273bdd910b38a5a4e5d8d",
+        "base": "main",
+        "branch": "audit/uc058-outbox-inspection-20261016"
+      },
+      {
+        "pr": 1017,
+        "head": "3ae9ff4e3689fe8f97bdbf068f701740d552077b",
+        "base": "main",
+        "branch": "feat/uc016-group-mail-on-uc019-20261016"
+      },
+      {
+        "pr": 1006,
+        "head": "216f17599a2671ea12de5660270723475bafe95d",
+        "base": "main",
+        "branch": "feat/uc015-pack-verified-return-status-20261016"
+      },
+      {
+        "pr": 978,
+        "head": "b9d1e849106d4858122869627a2dabd5a03b8b6f",
+        "base": "main",
+        "branch": "audit/uc-020c-temporal-proof-2026-10-16"
+      },
+      {
+        "pr": 976,
+        "head": "cc78ab8038091a57aabd55bfd0ee62a2570aa3f6",
+        "base": "main",
+        "branch": "integration/uc016-grup-unificat-20261016"
+      },
+      {
+        "pr": 967,
+        "head": "383ef92a52bc51736a30b34d1553966e1461134a",
+        "base": "main",
+        "branch": "fix/uc020d-atomic-claim-row-lock-20261016"
+      },
+      {
+        "pr": 945,
+        "head": "ce882f3f826b84686841c83fdaaac63c1d7ad331",
+        "base": "main",
+        "branch": "audit/uc-128-postal-boundary-20261016"
+      },
+      {
+        "pr": 899,
+        "head": "389b28aabfac7bf73a3e223b7c324ab48db8a330",
+        "base": "main",
+        "branch": "fix/p1-payer-precharge-current-main-20261015"
+      }
+    ],
+    "sif/scripts/sync-web-invoice-relations.php": [
+      {
+        "pr": 997,
+        "head": "49e38d1521d84c2ed9323e99760f66605958e68d",
+        "base": "main",
+        "branch": "audit/uc053-main-lease-reporting-20261016"
+      }
+    ],
+    "documentacio/04-casos-us/UC-053/06-auditoria-consolidacio-main-2026-10-28.md": [],
+    "documentacio/04-casos-us/UC-053/07-matriu-consolidacio-2026-10-28.json": []
+  },
+  "integrated": [
+    {
+      "number": 1356,
+      "merged": true,
+      "head_sha": "68a93862e4c7471f5afe667fe170a1814cfc3720",
+      "merge_commit_sha": "9dd5685d087ed291cb89e4e31411038548523208",
+      "head": "feat/uc082-main-integration-20261027",
+      "title": "feat(UC082): integrar conciliació SIF/llegat amb resolució verificada"
+    },
+    {
+      "number": 1348,
+      "merged": true,
+      "head_sha": "c4916933db5149b9be7cfe6e2c9cd6ec6f395052",
+      "merge_commit_sha": "4bf225b1eb70abbe2de52aef6d44050dcdab1028",
+      "head": "fix/uc081-opening-replay-audit-20261027",
+      "title": "feat(UC081): lifecycle amb versió consultada i replay OPEN verificat"
+    },
+    {
+      "number": 1329,
+      "merged": true,
+      "head_sha": "af10140d8e1b0305061078eee050b911f281ba8c",
+      "merge_commit_sha": "76261957de7c39f780273b360e017fcf69965779",
+      "head": "feat/uc044-complete-20261026",
+      "title": "feat(UC-044): integra manteniment auditat i recuperació idempotent"
+    },
+    {
+      "number": 946,
+      "merged": true,
+      "head_sha": "1c4d21e0abf21f41a203aafb3a83a827a739b1e7",
+      "merge_commit_sha": "bf529eff422da73372b4441a9e2944f9456cd4b8",
+      "head": "audit/uc-047-postcommit-legacy-20261016",
+      "title": "feat/test/docs(UC-047): estat SIF versionat, historial WEB i recuperació durable"
+    },
+    {
+      "number": 838,
+      "merged": true,
+      "head_sha": "2294b6a53b8c63a63d15b04d63a4830c9ca9afa6",
+      "merge_commit_sha": "9539fa74eddb3e400434df3e6d68ed56f3698fe5",
+      "head": "fix/web-sif-fact-rels-durable-writer-20261014",
+      "title": "WEB↔SIF: writer durable de fact_rels per a factures noves i rectificatives"
+    }
+  ]
+}

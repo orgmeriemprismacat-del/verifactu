@@ -17,6 +17,9 @@ use Prisma\Sif\Repository\FiscalQueueRepository;
  * worker advisory lock. Inspect before selection and again in the claim
  * transaction. This class neither changes queue/record state nor sends to AEAT.
  * A receipt binds immutable evidence, not the successor's delivery lifecycle.
+ * Initial review keeps the existing explicit locks. Receipt revalidation can
+ * request a non-locking read for scheduling/metrics; transactional queue claim
+ * already owns the queue lock and must not invert the fiscal writer lock order.
  */
 final class AeatRejectedHeadProof
 {
@@ -26,7 +29,8 @@ final class AeatRejectedHeadProof
         int $successorQueueId,
         string $attemptUuid,
         array $context,
-        bool $initialReview = false
+        bool $initialReview = false,
+        bool $forUpdate = true
     ): array {
         $context = $this->context($context);
         $headId = $this->integer($head['ID'] ?? null, 'head queue ID');
@@ -36,8 +40,8 @@ final class AeatRejectedHeadProof
         }
 
         // Never trust a stale caller copy for the terminal-state precondition.
-        $head = $this->one($db, 'SELECT * FROM fiscal_queue WHERE ID = ? LIMIT 1 FOR UPDATE',
-            [$headId], 'Rejected queue head is unavailable');
+        $head = $this->one($db, 'SELECT * FROM fiscal_queue WHERE ID = ? LIMIT 1',
+            [$headId], 'Rejected queue head is unavailable', $forUpdate);
         if (($head['STATUS'] ?? null) !== 'DEAD_LETTER' || !$this->unlocked($head)) {
             throw SifException::conflict('UC030 continuation requires an unlocked DEAD_LETTER head');
         }
@@ -45,9 +49,9 @@ final class AeatRejectedHeadProof
         $uuid = $this->uuid($head['UUID_FACTURA'] ?? null, 'head invoice UUID');
         $headPayload = $this->object($head['PAYLOAD_JSON'] ?? null, 'head queue payload');
         $attempt = $this->one($db,
-            'SELECT * FROM aeat_submission_attempt WHERE UUID_ATTEMPT = ? AND FISCAL_QUEUE_ID = ? LIMIT 1 FOR UPDATE',
-            [$attemptUuid, $headId], 'Rejected submission attempt is unavailable');
-        AeatLatestSubmissionAttemptGuard::assertLatest($db, $headId, $attempt);
+            'SELECT * FROM aeat_submission_attempt WHERE UUID_ATTEMPT = ? AND FISCAL_QUEUE_ID = ? LIMIT 1',
+            [$attemptUuid, $headId], 'Rejected submission attempt is unavailable', $forUpdate);
+        $this->assertLatest($db, $headId, $attempt, $forUpdate);
         if (($attempt['STATUS'] ?? null) !== 'REJECTED'
             || $this->integer($attempt['ATTEMPT_NO'] ?? null, 'submission attempt number') !== $attemptCount
             || !is_string($attempt['FINISHED_AT'] ?? null) || trim($attempt['FINISHED_AT']) === ''
@@ -61,22 +65,26 @@ final class AeatRejectedHeadProof
         AeatTerminalResponseConsistency::assertConsistent($attempt, $response);
         $evidence = $this->anchoredEvidence($attempt, $response);
 
-        $headRecord = $this->one($db, 'SELECT * FROM factura_registres WHERE ID = ? LIMIT 1 FOR UPDATE',
+        $headRecord = $this->one($db, 'SELECT * FROM factura_registres WHERE ID = ? LIMIT 1',
             [$this->integer($attempt['FACTURA_REGISTRE_ID'] ?? null, 'attempt record ID')],
-            'Rejected fiscal registration is unavailable');
-        if (!in_array($headRecord['TIPUS_REGISTRE'] ?? null, ['ALTA', 'ANULACIO'], true)
+            'Rejected fiscal registration is unavailable', $forUpdate);
+        if (!in_array($headRecord['TIPUS_REGISTRE'] ?? null, ['ALTA', 'SUBSANACIO', 'ANULACIO'], true)
             || ($headRecord['ESTAT_AEAT'] ?? null) !== 'REJECTED') {
-            throw SifException::conflict('UC030 continuation supports only a rejected ALTA or ANULACIO');
+            throw SifException::conflict('UC030 continuation requires a rejected ALTA, SUBSANACIO or ANULACIO');
         }
         $this->assertRecord($headRecord, $headPayload, $uuid);
         $queue = new FiscalQueueRepository();
-        AeatReconciliationRecordGuard::assertBound($db, $queue, $head, $attempt, $headPayload);
+        // Reuse the canonical tuple and immutable-payload guards against the
+        // exact attempt-linked row already read above. No second locking read
+        // is needed by the read-only scheduling path.
+        AeatReconciliationRecordGuard::assertTuple($head, $attempt, $headPayload, $headRecord);
+        $queue->assertImmutablePayload($db, $head, new PayloadIdempotencyValidator());
 
         // Construct outside the content-validation catch: missing/tampered
         // bundled schemas are an infrastructure fault, not a fiscal conflict.
         $codec = new XmlCodec();
         $headXml = $this->xml($codec, $headPayload['aeat'] ?? null,
-            $headRecord['TIPUS_REGISTRE'] === 'ALTA' ? 'RegistroAlta' : 'RegistroAnulacion');
+            $headRecord['TIPUS_REGISTRE'] === 'ANULACIO' ? 'RegistroAnulacion' : 'RegistroAlta');
         $requestHash = hash('sha256', $headXml);
         if (!hash_equals($this->sha($attempt['REQUEST_HASH'] ?? null, 'attempt request hash'), $requestHash)
             || !is_string($headRecord['XML_PAYLOAD'] ?? null)
@@ -86,8 +94,8 @@ final class AeatRejectedHeadProof
             throw SifException::conflict('Rejected record XML or response differs from its anchored attempt');
         }
 
-        $successor = $this->one($db, 'SELECT * FROM fiscal_queue WHERE ID = ? LIMIT 1 FOR UPDATE',
-            [$successorQueueId], 'UC030 successor queue entry is unavailable');
+        $successor = $this->one($db, 'SELECT * FROM fiscal_queue WHERE ID = ? LIMIT 1',
+            [$successorQueueId], 'UC030 successor queue entry is unavailable', $forUpdate);
         if (($successor['UUID_FACTURA'] ?? null) !== $uuid) {
             throw SifException::conflict('UC030 successor belongs to another invoice');
         }
@@ -114,8 +122,8 @@ final class AeatRejectedHeadProof
             throw SifException::conflict('UC030 successor does not reference this rejected fiscal record');
         }
         $successorRecord = $this->one($db,
-            'SELECT * FROM factura_registres WHERE UUID_FACTURA = ? AND FISCAL_ORDER = ? LIMIT 1 FOR UPDATE',
-            [$uuid, $successorOrder], 'UC030 successor fiscal registration is unavailable');
+            'SELECT * FROM factura_registres WHERE UUID_FACTURA = ? AND FISCAL_ORDER = ? LIMIT 1',
+            [$uuid, $successorOrder], 'UC030 successor fiscal registration is unavailable', $forUpdate);
         if (($successorRecord['TIPUS_REGISTRE'] ?? null) !== 'ANULACIO'
             || (int) $successorRecord['ID'] === (int) $headRecord['ID']) {
             throw SifException::conflict('UC030 successor registration is not a distinct cancellation');
@@ -126,7 +134,8 @@ final class AeatRejectedHeadProof
             if (($successorRecord['ESTAT_AEAT'] ?? null) !== 'PENDING') {
                 throw SifException::conflict('New UC030 review requires a pending successor fiscal result');
             }
-            $statement = $db->prepare('SELECT ID FROM aeat_submission_attempt WHERE FISCAL_QUEUE_ID = ? LIMIT 1 FOR UPDATE');
+            $statement = $db->prepare('SELECT ID FROM aeat_submission_attempt WHERE FISCAL_QUEUE_ID = ? LIMIT 1'
+                . ($forUpdate ? ' FOR UPDATE' : ''));
             if ($statement === false || $statement->execute([$successorQueueId]) !== true) {
                 throw new \RuntimeException('UC030 successor attempt query failed');
             }
@@ -140,11 +149,11 @@ final class AeatRejectedHeadProof
             throw SifException::conflict('UC030 cancellation XML disagrees with its approved rejection mode');
         }
 
-        $origin = $this->origin($db, $codec, $headRecord, $headPayload, $successorPayload, $uuid);
+        $origin = $this->origin($db, $codec, $headRecord, $headPayload, $successorPayload, $uuid, $forUpdate);
         $approvalUuid = $this->uuid($successorPayload['uc074_classification_event_uuid'] ?? null,
             'successor UC074 approval UUID');
         $approval = $this->approval($db, $approvalUuid, $uuid, $headRecord, $attemptCount,
-            $successor, $successorPayload, $context['source_environment']);
+            $successor, $successorPayload, $context['source_environment'], $forUpdate);
         $execution = (new FiscalCancellationExecutionEvidence())->resolve($db, $approvalUuid, [
             'uuid_factura' => $uuid,
             'fiscal_order' => $successorOrder,
@@ -263,7 +272,7 @@ final class AeatRejectedHeadProof
     }
 
     private function origin(PDO $db, XmlCodec $codec, array $head, array $headPayload,
-        array $successorPayload, string $uuid): array
+        array $successorPayload, string $uuid, bool $forUpdate): array
     {
         $source = $head;
         $sourcePayload = $headPayload;
@@ -271,8 +280,8 @@ final class AeatRejectedHeadProof
             $source = $this->one($db,
                 "SELECT * FROM factura_registres WHERE UUID_FACTURA = ?
                    AND TIPUS_REGISTRE IN ('ALTA', 'SUBSANACIO') AND FISCAL_ORDER < ?
-                 ORDER BY FISCAL_ORDER DESC LIMIT 1 FOR UPDATE",
-                [$uuid, (int) $head['FISCAL_ORDER']], 'Rejected cancellation has no frozen ALTA origin');
+                 ORDER BY FISCAL_ORDER DESC LIMIT 1",
+                [$uuid, (int) $head['FISCAL_ORDER']], 'Rejected cancellation has no frozen ALTA origin', $forUpdate);
             $sourcePayload = $this->object($source['PAYLOAD_JSON'] ?? null, 'ALTA origin payload');
             $this->assertRecord($source, $sourcePayload, $uuid);
             if (!in_array($source['TIPUS_REGISTRE'] ?? null, ['ALTA', 'SUBSANACIO'], true)
@@ -305,10 +314,10 @@ final class AeatRejectedHeadProof
     }
 
     private function approval(PDO $db, string $approvalUuid, string $uuid, array $head, int $attemptCount,
-        array $successor, array $payload, string $environment): array
+        array $successor, array $payload, string $environment, bool $forUpdate): array
     {
-        $event = $this->one($db, 'SELECT * FROM sif_audit_event WHERE UUID_EVENT = ? LIMIT 1 FOR UPDATE',
-            [$approvalUuid], 'UC030 successor approval is unavailable');
+        $event = $this->one($db, 'SELECT * FROM sif_audit_event WHERE UUID_EVENT = ? LIMIT 1',
+            [$approvalUuid], 'UC030 successor approval is unavailable', $forUpdate);
         if (($event['UUID_EVENT'] ?? null) !== $approvalUuid
             || ($event['ACTION'] ?? null) !== 'FISCAL_CORRECTION_CLASSIFIED'
             || ($event['RESULT'] ?? null) !== 'SUCCEEDED' || ($event['RESOURCE_TYPE'] ?? null) !== 'FACTURA'
@@ -395,15 +404,31 @@ final class AeatRejectedHeadProof
             'previous_hash' => $record['HASH_FACT_ANT'] ?? null, 'payload_sha256' => $this->digest($payload)];
     }
 
-    private function one(PDO $db, string $sql, array $parameters, string $missing): array
+    private function one(PDO $db, string $sql, array $parameters, string $missing, bool $forUpdate): array
     {
-        $statement = $db->prepare($sql);
+        $statement = $db->prepare($sql . ($forUpdate ? ' FOR UPDATE' : ''));
         if ($statement === false || $statement->execute($parameters) !== true) {
             throw new \RuntimeException('UC030 proof evidence query failed');
         }
         $row = $statement->fetch(PDO::FETCH_ASSOC);
         if (!is_array($row)) throw SifException::conflict($missing);
         return $row;
+    }
+
+    /** Same canonical attempt guards with an explicit read/lock choice. */
+    private function assertLatest(PDO $db, int $queueId, array $selected, bool $forUpdate): void
+    {
+        $statement = $db->prepare('SELECT ID, UUID_ATTEMPT, ATTEMPT_NO FROM aeat_submission_attempt
+            WHERE FISCAL_QUEUE_ID = ? ORDER BY ATTEMPT_NO DESC, ID DESC LIMIT 2'
+            . ($forUpdate ? ' FOR UPDATE' : ''));
+        if ($statement === false || $statement->execute([$queueId]) !== true) {
+            throw new \RuntimeException('UC030 latest attempt evidence query failed');
+        }
+        $latest = $statement->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($latest)) throw SifException::conflict('UC030 rejected head has no latest submission attempt');
+        $runnerUp = $statement->fetch(PDO::FETCH_ASSOC);
+        AeatLatestSubmissionAttemptGuard::assertUnambiguousMaximum($latest, is_array($runnerUp) ? $runnerUp : null);
+        AeatLatestSubmissionAttemptGuard::assertIdentity($selected, $latest);
     }
 
     private function object(mixed $json, string $label): array

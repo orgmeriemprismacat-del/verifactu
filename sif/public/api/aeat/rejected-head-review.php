@@ -17,6 +17,9 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 try {
+    // Use the same private configuration source as the worker/preflight before
+    // evaluating the feature gate. Loading values opens no DB or transport.
+    require_once dirname(__DIR__, 3) . '/config/load-runtime-secrets.php';
     $policy = AeatRejectedHeadPolicy::fromEnvironment();
     // No connection, nonce, fiscal read or write while this proposal is inactive.
     if (!$policy->enabled()) throw SifException::forbidden('Rejected-head review is disabled');

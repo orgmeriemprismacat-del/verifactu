@@ -27,17 +27,21 @@ require __DIR__ . '/bootstrap.php';
 use Prisma\Sif\Aeat\SerialWorker;
 use Prisma\Sif\Contract\AeatTransport;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\AeatRejectedHeadPolicy;
 use Prisma\Sif\Service\FiscalRecordPayloadBuilder;
 use Prisma\Sif\Service\FiscalRecordTransitionValidator;
 
 final class Uc030BoundaryStatement extends PDOStatement
 {
-    public function __construct(private mixed $value)
+    public function __construct(private mixed $value, private ?array $expectedParams = null)
     {
     }
 
     public function execute(?array $params = null): bool
     {
+        if ($this->expectedParams !== null && $params !== $this->expectedParams) {
+            throw new RuntimeException('Unexpected queue-boundary query parameters');
+        }
         return true;
     }
 
@@ -53,14 +57,22 @@ final class Uc030BoundaryStatement extends PDOStatement
     ): mixed {
         return $this->value;
     }
+
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        if (!is_array($this->value) || !array_is_list($this->value)) {
+            throw new RuntimeException('Unexpected queue-boundary row-set fetch');
+        }
+        return $this->value;
+    }
 }
 
 /** A strict query model. Unknown SQL fails instead of silently passing. */
 final class Uc030BoundaryPdo extends PDO
 {
     public array $queue = [
-        ['ID' => 1, 'STATUS' => 'DEAD_LETTER', 'ATTEMPTS' => 1, 'DUE' => 1],
-        ['ID' => 2, 'STATUS' => 'PENDING', 'ATTEMPTS' => 0, 'DUE' => 1],
+        ['ID' => 1, 'STATUS' => 'DEAD_LETTER', 'ATTEMPTS' => 1, 'IS_DUE' => 1],
+        ['ID' => 2, 'STATUS' => 'PENDING', 'ATTEMPTS' => 0, 'IS_DUE' => 1],
     ];
     public array $calls = [];
     public int $releases = 0;
@@ -81,26 +93,30 @@ final class Uc030BoundaryPdo extends PDO
         if ($normalized === 'SELECT DATABASE()') {
             return new Uc030BoundaryStatement('uc030_synthetic_no_connection');
         }
-        if ($normalized === "SELECT *, (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW()) AS DUE FROM fiscal_queue WHERE STATUS <> 'SENT' ORDER BY ID LIMIT 1") {
-            foreach ($this->queue as $item) {
-                if ($item['STATUS'] !== 'SENT') {
-                    return new Uc030BoundaryStatement($item);
-                }
-            }
-            return new Uc030BoundaryStatement(false);
-        }
         throw new RuntimeException('Unexpected queue-boundary query: ' . $query);
     }
 
     public function prepare(string $query, array $options = []): PDOStatement|false
     {
         $this->calls[] = $query;
+        $normalized = preg_replace('/\s+/', ' ', trim($query));
         if ($query === 'SELECT GET_LOCK(?, 0)') {
             return new Uc030BoundaryStatement(1);
         }
         if ($query === 'SELECT RELEASE_LOCK(?)') {
             ++$this->releases;
             return new Uc030BoundaryStatement(1);
+        }
+        if ($normalized === "SELECT *, (NEXT_RETRY_AT IS NULL OR NEXT_RETRY_AT <= NOW()) AS IS_DUE FROM fiscal_queue WHERE STATUS <> 'SENT' ORDER BY ID LIMIT 1") {
+            foreach ($this->queue as $item) {
+                if ($item['STATUS'] !== 'SENT') return new Uc030BoundaryStatement($item, []);
+            }
+            return new Uc030BoundaryStatement(false, []);
+        }
+        if ($normalized === "SELECT DISTINCT ACTION FROM sif_audit_event WHERE RESOURCE_TYPE = 'FISCAL_QUEUE' AND RESOURCE_ID = ? AND ACTION IN (?)") {
+            // OFF still inspects the integrated UC031 certificate family, but
+            // this boundary fixture deliberately contains no resolution proof.
+            return new Uc030BoundaryStatement([], ['1', 'FISCAL_QUEUE_TERMINAL_RESOLVED']);
         }
         throw new RuntimeException('Unexpected queue-boundary statement: ' . $query);
     }
@@ -190,7 +206,8 @@ try {
     $db = new Uc030BoundaryPdo();
     $transport = new Uc030BoundaryTransport();
     $before = $db->queue;
-    $result = (new SerialWorker($db, $transport))->runOnce();
+    $result = (new SerialWorker($db, $transport, 3, 60, 3600, 'preproduction', null,
+        new AeatRejectedHeadPolicy(['enabled' => false])))->runOnce();
     $check(($result['ok'] ?? null) === false && ($result['processed'] ?? null) === false,
         'worker refuses to process behind a rejected DEAD_LETTER head');
     $check(($result['reason'] ?? null) === 'HEAD_REQUIRES_REVIEW' && ($result['queue_id'] ?? null) === 1,
@@ -201,8 +218,8 @@ try {
         'neither rejected predecessor nor corrected successor reaches transport');
     $check($db->releases === 1,
         'worker releases its advisory lock after refusing the blocked head');
-    $check($db->initializations === 1 && count($db->calls) === 5,
-        'strict PDO model permits only identity, lock, worker initialization, head read and release');
+    $check($db->initializations === 1 && count($db->calls) === 6,
+        'strict PDO model permits only identity, lock, worker initialization, head/evidence reads and release');
 
     $recoveryBlocked = ($result['reason'] ?? null) === 'HEAD_REQUIRES_REVIEW'
         && $db->queue[1]['STATUS'] === 'PENDING' && $transport->calls === 0;

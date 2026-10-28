@@ -205,7 +205,7 @@ foreach (['malformed_payload', 'changed_record_hash', 'missing_approval'] as $ki
 $tests['missing or unresolved latest attempt cannot fall back to an older rejection'] = static function (): void {
     foreach (['missing', 'newer_unresolved'] as $kind) {
         $f = uc030RejectedHeadFixture();
-        if ($kind === 'missing') $f->db->exec('DELETE FROM aeat_submission_attempt');
+        if ($kind === 'missing') $f->db->exec('DELETE FROM aeat_submission_attempt WHERE FISCAL_QUEUE_ID = ' . $f->headQueueId);
         else {
             $head = $f->db->query('SELECT * FROM fiscal_queue WHERE ID = ' . $f->headQueueId)->fetch(PDO::FETCH_ASSOC);
             $head['ATTEMPTS'] = 2;
@@ -218,17 +218,19 @@ $tests['missing or unresolved latest attempt cannot fall back to an older reject
 };
 $tests['tied latest attempt numbers cannot choose an arbitrary attempt UUID'] = static function (): void {
     $f = uc030RejectedHeadFixture();
-    $row = $f->db->query('SELECT * FROM aeat_submission_attempt ORDER BY ID LIMIT 1')->fetch(PDO::FETCH_ASSOC);
+    $row = $f->db->query('SELECT * FROM aeat_submission_attempt WHERE FISCAL_QUEUE_ID = '
+        . $f->headQueueId . ' ORDER BY ID LIMIT 1')->fetch(PDO::FETCH_ASSOC);
     unset($row['ID']);
     $row['UUID_ATTEMPT'] = '40000000-0000-4000-8000-000000000030';
-    $row['FACTURA_REGISTRE_ID'] = 1; // Physical uniqueness is per fiscal record, not per queue.
+    $row['FACTURA_REGISTRE_ID'] = (int) $f->db->query('SELECT ID FROM factura_registres WHERE FISCAL_ORDER = '
+        . $f->successorFiscalOrder)->fetchColumn(); // Per-record uniqueness must not mask the queue-level tie.
     $f->db->prepare('INSERT INTO aeat_submission_attempt (' . implode(',', array_keys($row))
         . ') VALUES (' . implode(',', array_fill(0, count($row), '?')) . ')')->execute(array_values($row));
     uc030DiscoveryReject(static fn () => uc030Discover($f));
 };
 
 $queryFailures = [
-    'effective head' => "FROM fiscal_queue WHERE STATUS <> 'SENT' AND ID > ?",
+    'effective head' => "FROM fiscal_queue WHERE STATUS <> 'SENT'",
     'latest attempt' => 'ORDER BY ATTEMPT_NO DESC, ID DESC',
     'candidate queues' => 'WHERE UUID_FACTURA = ? AND ID > ?',
 ];

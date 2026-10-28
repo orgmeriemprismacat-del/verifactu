@@ -61,23 +61,9 @@ final class Uc030RejectedHeadDatabase extends PDO
             }
         }
         parent::exec('PRAGMA foreign_keys = ON');
-        foreach (['XML_PAYLOAD TEXT', 'AEAT_RESPONSE_JSON TEXT'] as $column) {
-            parent::exec('ALTER TABLE factura_registres ADD COLUMN ' . $column);
-        }
-        foreach (['LOCKED_AT TEXT', 'CLAIM_TOKEN TEXT', 'NEXT_RETRY_AT TEXT', 'LAST_ERROR TEXT',
-            'AEAT_CSV TEXT', 'AEAT_ERROR_CODE TEXT', 'AEAT_ERROR_MESSAGE TEXT', 'FLOW_WAIT_SECONDS INTEGER',
-            'SENT_AT TEXT'] as $column) {
-            parent::exec('ALTER TABLE fiscal_queue ADD COLUMN ' . $column);
-        }
-        parent::exec('CREATE TABLE aeat_worker_state (ID INTEGER PRIMARY KEY, NEXT_SEND_AT TEXT)');
-        parent::exec('INSERT INTO aeat_worker_state (ID) VALUES (1)');
-        parent::exec('CREATE TABLE aeat_submission_attempt (ID INTEGER PRIMARY KEY AUTOINCREMENT,
-            UUID_ATTEMPT TEXT UNIQUE, FACTURA_REGISTRE_ID INTEGER REFERENCES factura_registres(ID),
-            FISCAL_QUEUE_ID INTEGER REFERENCES fiscal_queue(ID), ATTEMPT_NO INTEGER,
-            ENVIRONMENT TEXT, ENDPOINT_CODE TEXT, RELEASE_ID TEXT, REQUEST_HASH TEXT, EVIDENCE_ID TEXT,
-            STATUS TEXT, STARTED_AT TEXT, FINISHED_AT TEXT, RESPONSE_CODE TEXT, RESPONSE_CSV TEXT,
-            RESPONSE_JSON TEXT, ERROR_CODE TEXT, ERROR_DETAIL TEXT, EVIDENCE_RESPONSE_SHA256 TEXT,
-            EVIDENCE_HTTP_STATUS INTEGER, UNIQUE(FACTURA_REGISTRE_ID, ATTEMPT_NO))');
+        // The canonical UC031 fixture now owns the queue, terminal projections,
+        // attempt ledger and worker state. Preserve that schema and its initial
+        // accepted/rejected evidence instead of recreating or erasing it here.
         parent::exec('CREATE TABLE factura_rectificacio (UUID_FACTURA_RECTIFICATIVA TEXT, UUID_FACTURA_RECTIFICADA TEXT)');
         $this->setAttribute(PDO::ATTR_STATEMENT_CLASS, [Uc030RejectedHeadStatement::class, [$this]]);
     }
@@ -135,10 +121,10 @@ final class Uc030RejectedHeadDatabase extends PDO
     }
 }
 
-function uc030RejectedHeadFixture(string $headType = 'ANULACIO'): object
+function uc030RejectedHeadFixture(string $headType = 'ANULACIO', ?callable $beforeSuccessor = null): object
 {
     if (!in_array($headType, ['ALTA', 'ANULACIO'], true)) throw new InvalidArgumentException('Unsupported synthetic head');
-    $f = commonRecordFixture('ACCEPTED');
+    $f = commonRecordFixture($headType === 'ALTA' ? 'PENDING' : 'ACCEPTED');
     $f->db = new Uc030RejectedHeadDatabase($f->db);
     $f->core = FiscalCorrectionCaseRuntime::make($f->db, $f->config);
     if ($headType === 'ANULACIO') {
@@ -170,6 +156,9 @@ function uc030RejectedHeadFixture(string $headType = 'ANULACIO'): object
         ->execute([(new XmlCodec())->request($payload['aeat']),
             json_encode($response, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), $f->headFiscalOrder]);
     $f->db->exec("UPDATE factura SET ESTAT_AEAT = 'REJECTED'");
+    // Composition tests may seed an unrelated FIFO obligation before the real
+    // writer appends the approved cancellation; default fixtures remain unchanged.
+    if ($beforeSuccessor !== null) $beforeSuccessor($f);
     $request = commonRecordRequest($f);
     $request['operation_request_id'] = '20000000-0000-4000-8000-000000000002';
     $f->actor['request_id'] = '10000000-0000-4000-8000-000000000002';

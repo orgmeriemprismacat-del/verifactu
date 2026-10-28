@@ -5,6 +5,7 @@ namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Repository\FiscalQueueSchedulingHead;
 use Prisma\Sif\Repository\SifAuditEventRepository;
 
 /** Explicit human review, independent of cancellation creation and of AEAT retries. */
@@ -77,7 +78,7 @@ final class AeatRejectedHeadReviewService
                     return $this->response($db, $receipt, true);
                 }
 
-                $effective = (new AeatEffectiveQueueHead())->select($db, $this->context, true);
+                $effective = (new AeatEffectiveQueueHead($this->policy))->select($db, $this->context, true);
                 if (!is_array($effective) || (int) $effective['ID'] !== $request['head_queue_id']) {
                     throw SifException::conflict('Only the first unresolved queue head can be reviewed');
                 }
@@ -140,7 +141,7 @@ final class AeatRejectedHeadReviewService
     /** Derive the review references from canonical state; never require manual SQL. */
     private function discover(\PDO $db): array
     {
-        $head = (new AeatEffectiveQueueHead())->select($db, $this->context, true);
+        $head = (new AeatEffectiveQueueHead($this->policy))->select($db, $this->context, true);
         if ($head === null) return $this->noDiscovery($db, null, 'EMPTY');
         if (($head['STATUS'] ?? null) !== 'DEAD_LETTER') {
             return $this->noDiscovery($db, $head, 'HEAD_NOT_TERMINAL');
@@ -262,13 +263,15 @@ final class AeatRejectedHeadReviewService
     {
         $physical = $db->query("SELECT ID, STATUS FROM fiscal_queue WHERE STATUS <> 'SENT' ORDER BY ID LIMIT 1")
             ->fetch(\PDO::FETCH_ASSOC);
-        $effective = (new AeatEffectiveQueueHead())->select($db, $this->context, true);
+        $effective = (new AeatEffectiveQueueHead($this->policy))->select($db, $this->context, true);
         $flow = $db->query('SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID = 1')->fetch(\PDO::FETCH_ASSOC);
         return ['physical_head_id' => is_array($physical) ? (int) $physical['ID'] : null,
             'effective_head_id' => is_array($effective) ? (int) $effective['ID'] : null,
             'effective_head_status' => is_array($effective) ? (string) $effective['STATUS'] : null,
             'flow_control_hold' => !is_array($flow) || ($flow['NEXT_SEND_AT'] ?? null) === '9999-12-31 23:59:59',
-            'observation_only' => true, 'legacy_preflight_uses_physical_head' => true];
+            'observation_only' => true, 'legacy_preflight_uses_physical_head' => false,
+            'preflight_uses_effective_head' => true,
+            'scheduling_contract' => FiscalQueueSchedulingHead::CONTRACT];
     }
 
     public static function normalize(array $request): array

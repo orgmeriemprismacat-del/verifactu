@@ -97,7 +97,7 @@ final class SerialWorker
                 return ['ok' => false, 'processed' => false,
                     'reason' => 'FLOW_CONTROL_HOLD_REQUIRES_REVIEW'];
             }
-            if (!(bool) $flow['READY'] || !(bool) $head['DUE']) {
+            if (!(bool) $flow['READY'] || !(bool) $head['IS_DUE']) {
                 return ['ok' => true, 'processed' => false, 'reason' => 'WAIT'];
             }
             $result = $processor->processNext();

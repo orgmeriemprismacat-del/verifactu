@@ -2,6 +2,11 @@
 
 # UC-030 — Dependències reproduïdes i propietat, 28/10/2026
 
+> **Estat posterior vigent:** [dossier07](07-composicio-canonica-2026-10-28.md).
+> SUPERADES PARCIALMENT les mancances de codi DEP01/03/04 i del manifest:
+> resoltes i provades a la composició #1391. DEP02 ja és integrada a main.
+> Continua pendent la integració autoritzada d'UC030; el text següent és històric.
+
 > **Reconsulta posterior a 9159449:** [estat vigent i DEP-UC030-04](06-descoberta-i-revalidacio-fronts-2026-10-28.md).
 > La descoberta d'IDs ja està implementada al recorregut propi. DEP-UC030-02
 > té correcció en branca #1316, encara no a main. Les noves branques #922/#924

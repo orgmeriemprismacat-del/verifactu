@@ -1,0 +1,12 @@
+[PASS] UC077 runtime uses database clock and one cutoff for SELECT and UPDATE
+[PASS] UC077 default runtime ignores PHP timezone
+[PASS] UC077 injected instant converted by MySQL, independent of representation
+[PASS] UC077 minimum threshold rejected before transaction
+[PASS] UC077 clock SQL failure rolls back before queue access
+[PASS] UC077 PDO fractional zeros preserve one exact second-resolution cutoff
+[PASS] UC077 non-zero unsupported clock precision is never silently truncated
+[PASS] UC077 invalid clock value 0 fails closed before queue access
+[PASS] UC077 invalid clock value 1 fails closed before queue access
+[PASS] UC077 invalid clock value 2 fails closed before queue access
+[PASS] UC077 invalid clock value 3 fails closed before queue access
+[PASS] UC077 invalid clock value 4 fails closed before queue access

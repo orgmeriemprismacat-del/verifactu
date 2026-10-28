@@ -57,13 +57,14 @@
         return ['predecessor', 'successor'].every(key => {
             const record = review[key];
             return object(record) && positiveId(record.record_id) && positiveId(record.fiscal_order)
-                && (key === 'successor' ? record.record_type === 'ANULACIO' : ['ALTA', 'ANULACIO'].includes(record.record_type))
+                && (key === 'successor' ? record.record_type === 'ANULACIO' : ['ALTA', 'SUBSANACIO', 'ANULACIO'].includes(record.record_type))
                 && isSha(record.record_hash);
         }) && review.successor.record_id !== review.predecessor.record_id
             && review.successor.fiscal_order > review.predecessor.fiscal_order;
     }
     function validObservation(value) {
-        return object(value) && value.observation_only === true && value.legacy_preflight_uses_physical_head === true
+        return object(value) && value.observation_only === true && value.legacy_preflight_uses_physical_head === false
+            && value.preflight_uses_effective_head === true && value.scheduling_contract === 'UC030_UC031_TERMINAL_V1'
             && typeof value.flow_control_hold === 'boolean'
             && (value.physical_head_id === null || positiveId(value.physical_head_id))
             && (value.effective_head_id === null || positiveId(value.effective_head_id))
