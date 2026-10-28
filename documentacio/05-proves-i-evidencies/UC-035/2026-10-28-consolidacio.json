@@ -1203,9 +1203,9 @@
       "classification": "adaptat",
       "baseline_blob_sha": null,
       "candidate": {
-        "git_blob_sha1": "7b1b1f04436308e0a9ade467b61aa52de1f36b28",
-        "sha256": "b94555031b2d2cdd2810249fa2be5d1084f6fbc5feeab8c83cf30c4e258b8193",
-        "bytes": 14158
+        "git_blob_sha1": "6d4cfde278bc79d8835ef8d7e868923ec76a3131",
+        "sha256": "f92d9315c9c92fab0679789d5c03d488bb1a9f825a0988ac41bda98e9d71d946",
+        "bytes": 14245
       },
       "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
       "priority": "documentation/configuration template"
@@ -1227,9 +1227,21 @@
       "classification": "adaptat",
       "baseline_blob_sha": null,
       "candidate": {
-        "git_blob_sha1": "df2645f58e9d608d2b8941ff74468aeb0d3949f0",
-        "sha256": "12a0cc907595a227c28e6c42d94d35f5de46e2a781337cc1e08590f5f2a23634",
-        "bytes": 9698
+        "git_blob_sha1": "5245f916573525054ad9aebba88b48cd59568f7a",
+        "sha256": "52be27fb377e6f495f19b8af7735531a1daec5ed91e3dbd491aa5b6dfe84b3b1",
+        "bytes": 9804
+      },
+      "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
+      "priority": "documentation/configuration template"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-035/03-publicacio-i-ci-2026-10-28.md",
+      "classification": "adaptat",
+      "baseline_blob_sha": null,
+      "candidate": {
+        "git_blob_sha1": "15b588ee055756cdea56bed0b7ae5980f4b1d0da",
+        "sha256": "993f51ed95ea2db8eda57d18d1a601dce74968e52feadb49939ae78075c96ae6",
+        "bytes": 2666
       },
       "action": "revalidated current dossier/contract or additive historical notice; no bulk promotion",
       "priority": "documentation/configuration template"

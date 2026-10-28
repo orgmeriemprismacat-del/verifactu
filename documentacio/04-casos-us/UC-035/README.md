@@ -6,6 +6,7 @@
 
 - [Auditoria, procedència i dependències de PR](01-auditoria-consolidacio-2026-10-28.md).
 - [Proves, configuració i verificacions ajornades](02-proves-configuracio-2026-10-28.md).
+- [PR #1394, commit publicat i estat separat de CI](03-publicacio-i-ci-2026-10-28.md).
 - [Encàrrec i traçabilitat de les decisions](../../../00-control/01-governanca/EXEC-UC035-AUDITORIA-2026-10-28-01.md).
 - [Manifest de fitxers i estats de consolidació](../../05-proves-i-evidencies/UC-035/2026-10-28-consolidacio.json).
 - [Resultats i hashes de les proves](../../05-proves-i-evidencies/UC-035/2026-10-28-resultats.json).

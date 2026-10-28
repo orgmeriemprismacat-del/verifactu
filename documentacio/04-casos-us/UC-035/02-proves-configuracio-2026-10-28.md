@@ -64,7 +64,7 @@ La UI prova peticions simultànies resoltes fora d'ordre, tancament, errors, tim
 | Recórrer HTTP → client HMAC real → PAY → MySQL en un únic E2E | **NO EXECUTAT** |
 | Sessió corporativa, menú/apartats i rols efectius | **NO EXECUTAT** |
 | Suite global UC009 amb reinicialització de taules | **NO EXECUTAT en aquest lot**, no modificar el runner de #979 |
-| CI funcional del commit publicat | **NO ACREDITADA**; un check buit/fallit no es tradueix en PASS local o en fallada funcional demostrada |
+| CI del commit de codi publicat `33586683f87909274945c70abdd9b36b75d4806b` | **26 checks FAIL reportats**; mostra de 3 jobs sense passos i log SIF 404. Execució funcional no acreditada; [detall de publicació](03-publicacio-i-ci-2026-10-28.md) |
 | Hosting, FTP, AEAT, certificats, SMTP, migracions reals i flags | **NO EXECUTAT / NO AUTORITZAT** |
 
 No s'extrapolen proves MySQL històriques de #1340 al nou lector.
