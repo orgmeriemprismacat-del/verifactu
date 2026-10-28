@@ -44,3 +44,7 @@ Abans d'una activació posterior: inspeccionar via panell i phpMyAdmin amb SELEC
 Fer còpia i hashes de l'estat previ, inclosos .htaccess i configuració efectiva, abans de la transferència. En fallada, mantenir Redsys/AEAT/workers inactius, comparar fitxers transferits amb bundle-integrity.json i restaurar tot el conjunt coherent de codi per FTPS, sense tocar els documents, secrets ni bases de dades. DDL MySQL no és generalment reversible per rollback: la recuperació de dades/esquema necessita pla i backup independents.
 
 DOCUMENTAT/IMPLEMENTAT en branca no significa PROVAT a repositori complet, GENERAT, TRANSFERIT, ACTIVAT, MIGRAT ni ACCEPTAT.
+
+## Excepció WEB antiga de GRUP (guard preservat)
+
+La revisió 29/10 observa que `web/pagina_descompte_grup.php` ja existeix i és al manifest després d'UC118/UC091, mentre que el control de 12/10 encara exigia falsament que no existís. L'accés HTTP **directe** a aquesta pàgina continua protegit per `THE_REQUEST` i 404; la ruta amigable `/descompte-curs-grup` fa una reescriptura interna independent. Les cinc destinacions de la llista històrica segueixen **PENDING** quant al circuit transaccional. Aquest ajust de control no habilita ni valida descomptes/inscripcions GRUP: l'antic JS fa crides AJAX a mòduls no inclosos al manifest i requereix revisió abans d'activació. Revalidar amb proves Apache i navegador, sense habilitar flags ni pagaments.

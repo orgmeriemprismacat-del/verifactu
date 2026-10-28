@@ -20,7 +20,12 @@ for (const route of config.routes) {
     assert.ok(!currentMissing.has(route.file), 'staged route PHP exists');
     assert.ok(deployment.webFiles.includes(route.file), 'staged PHP must be packaged');
   } else {
-    assert.ok(currentMissing.has(route.file), 'no untracked code promotion');
+    if (route.file === 'pagina_descompte_grup.php') {
+      assert.ok(!currentMissing.has(route.file), 'existing GRUP legacy presentation source');
+      assert.ok(deployment.webFiles.includes(route.file), 'existing GRUP legacy source inventoried');
+    } else {
+      assert.ok(currentMissing.has(route.file), 'no untracked code promotion');
+    }
   }
 }
 assert.deepEqual(config.routes.filter(r => r.status === 'CODE_STAGED_DISABLED_PENDING_DB_AND_BROWSER_E2E').map(r=>r.file).sort(),
@@ -234,7 +239,9 @@ for (const file of ["database/migrations/2026_10_12_000006_create_enrollment_pay
  assert.ok(deployment.sifFiles.includes(file), 'new SIF concurrency guard dependency in release: ' + file);
 }
 assert.equal(config.deploymentAuthorized, false);
-assert.ok(rules.includes("RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\\.php(?:/|$) - [R=404,END,NC]"),'Legacy transaction guard must be installed');
+assert.ok(rules.includes(String.raw`RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic)\.php(?:/|$) - [R=404,END,NC]`),'Four legacy transaction handler guards required');
+assert.ok(rules.includes(String.raw`RewriteCond %{THE_REQUEST} "\s/+pagina_descompte_grup\.php(?:[?\s]|$)" [NC]`),'GRUP THE_REQUEST guard required');
+assert.ok(rules.includes(String.raw`RewriteRule ^pagina_descompte_grup\.php$ - [R=404,END,NC]`),'GRUP direct PHP rewrite denial required');
 assert.ok(rules.includes("RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]"), 'legacy URL source guard required');
 assert.ok(rules.indexOf("RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]") < rules.indexOf('# BEGIN PAY migration'), 'do not redirect old untrusted tokens');
 assert.equal(config.paymentActivationAuthorized, false);
