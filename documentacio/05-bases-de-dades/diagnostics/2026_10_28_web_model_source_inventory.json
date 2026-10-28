@@ -2,7 +2,7 @@
   "kind": "WEB_CODE_FIELD_MODEL_INVENTORY",
   "baseline_main_sha": "ab65afea8a6fbf55f2415f5cb43deccd30980f7a",
   "source_files": 27,
-  "cursor": 12,
+  "cursor": 24,
   "ordered_files": [
     "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
     "web/database/migrations/2026_10_14_course_enrollment_pricing_snapshot.sql",
@@ -2432,6 +2432,81 @@
               "first_ddl": "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
               "latest_ddl": "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql"
             }
+          ],
+          [
+            "USOC_PAYMENT_MODEL",
+            {
+              "column": "USOC_PAYMENT_MODEL",
+              "sql_type": "VARCHAR(32)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql"
+            }
+          ],
+          [
+            "USOC_COURSE_YEAR",
+            {
+              "column": "USOC_COURSE_YEAR",
+              "sql_type": "SMALLINT UNSIGNED",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql"
+            }
+          ],
+          [
+            "USOC_CONTRACT_REF",
+            {
+              "column": "USOC_CONTRACT_REF",
+              "sql_type": "VARCHAR(180)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql"
+            }
+          ],
+          [
+            "USOC_APPROVAL_REF",
+            {
+              "column": "USOC_APPROVAL_REF",
+              "sql_type": "VARCHAR(180)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql"
+            }
+          ],
+          [
+            "USOC_APPROVED_BY",
+            {
+              "column": "USOC_APPROVED_BY",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql"
+            }
           ]
         ],
         "unique": [
@@ -4843,15 +4918,15 @@
             "DNI",
             {
               "column": "DNI",
-              "sql_type": "varchar(10)",
+              "sql_type": "VARCHAR(', GREATEST(30, @uc087_dni_length)",
               "nullable": "NO",
-              "default": "NOT_DECLARED",
+              "default": "', QUOTE(@uc087_dni_default))),\n        '",
               "charset": "",
-              "collation": "utf8mb4_unicode_ci",
+              "collation": "",
               "primary_or_unique": "UNKNOWN",
               "foreign_key": "UNKNOWN",
               "first_ddl": "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
-              "latest_ddl": "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql"
+              "latest_ddl": "web/database/migrations/2026_10_24_uc087_student_document_type.sql"
             }
           ],
           [
@@ -5422,6 +5497,36 @@
               "foreign_key": "UNKNOWN",
               "first_ddl": "web/database/migrations/2026_10_15_usoc_payment_model.sql",
               "latest_ddl": "web/database/migrations/2026_10_15_usoc_payment_model.sql"
+            }
+          ],
+          [
+            "TIPUS_DOCUMENT",
+            {
+              "column": "TIPUS_DOCUMENT",
+              "sql_type": "VARCHAR(24)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NULL",
+              "charset": "utf8mb4",
+              "collation": "utf8mb4_unicode_ci",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_24_uc087_student_document_type.sql",
+              "latest_ddl": "web/database/migrations/2026_10_24_uc087_student_document_type.sql"
+            }
+          ],
+          [
+            "PAIS_EMISSOR_DOCUMENT",
+            {
+              "column": "PAIS_EMISSOR_DOCUMENT",
+              "sql_type": "CHAR(2)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NULL",
+              "charset": "utf8mb4",
+              "collation": "utf8mb4_unicode_ci",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_24_uc087_student_document_type.sql",
+              "latest_ddl": "web/database/migrations/2026_10_24_uc087_student_document_type.sql"
             }
           ]
         ],
@@ -12907,9 +13012,1814 @@
         "fk": [],
         "duplicate_creates": []
       }
+    ],
+    [
+      "usoc_enrollment_contract_quote",
+      {
+        "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+        "fields": [
+          [
+            "ID",
+            {
+              "column": "ID",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "IDPAG",
+            {
+              "column": "IDPAG",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "ID_PREU",
+            {
+              "column": "ID_PREU",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "COURSE_YEAR",
+            {
+              "column": "COURSE_YEAR",
+              "sql_type": "SMALLINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "COURSE_MONTH",
+            {
+              "column": "COURSE_MONTH",
+              "sql_type": "VARCHAR(20)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "COURSE_CODE",
+            {
+              "column": "COURSE_CODE",
+              "sql_type": "VARCHAR(80)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "CONTRACT_REF",
+            {
+              "column": "CONTRACT_REF",
+              "sql_type": "VARCHAR(180)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "APPROVAL_REF",
+            {
+              "column": "APPROVAL_REF",
+              "sql_type": "VARCHAR(180)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "APPROVED_BY",
+            {
+              "column": "APPROVED_BY",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "APPROVED_AT",
+            {
+              "column": "APPROVED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "VALID_UNTIL",
+            {
+              "column": "VALID_UNTIL",
+              "sql_type": "DATETIME(6)",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "BASE_AMOUNT",
+            {
+              "column": "BASE_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "DISCOUNT_AMOUNT",
+            {
+              "column": "DISCOUNT_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "CONTRACT_AMOUNT",
+            {
+              "column": "CONTRACT_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "STUDENT_AMOUNT",
+            {
+              "column": "STUDENT_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "ENTITY_AMOUNT",
+            {
+              "column": "ENTITY_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "ID",
+          "ID_INSC"
+        ],
+        "fk": [],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "usoc_enrollment_quote_revocation",
+      {
+        "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+        "fields": [
+          [
+            "QUOTE_ID",
+            {
+              "column": "QUOTE_ID",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "REVOCATION_REF",
+            {
+              "column": "REVOCATION_REF",
+              "sql_type": "VARCHAR(180)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "REVOKED_BY",
+            {
+              "column": "REVOKED_BY",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ],
+          [
+            "REVOKED_AT",
+            {
+              "column": "REVOKED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_enrollment_contract_quote.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "QUOTE_ID"
+        ],
+        "fk": [
+          "QUOTE_ID"
+        ],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "usoc_secretary_denial_offer",
+      {
+        "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+        "fields": [
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "IDPAG",
+            {
+              "column": "IDPAG",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "REQUEST_ID",
+            {
+              "column": "REQUEST_ID",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "ORIGINAL_MODEL",
+            {
+              "column": "ORIGINAL_MODEL",
+              "sql_type": "VARCHAR(32)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "ORIGINAL_AMOUNT",
+            {
+              "column": "ORIGINAL_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "COURSE_YEAR",
+            {
+              "column": "COURSE_YEAR",
+              "sql_type": "INT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "COURSE_MONTH",
+            {
+              "column": "COURSE_MONTH",
+              "sql_type": "VARCHAR(32)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "COURSE_CODE",
+            {
+              "column": "COURSE_CODE",
+              "sql_type": "VARCHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "ID_PREU",
+            {
+              "column": "ID_PREU",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "TARGET_TYPE",
+            {
+              "column": "TARGET_TYPE",
+              "sql_type": "TINYINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "BASE_AMOUNT",
+            {
+              "column": "BASE_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "DISCOUNT_AMOUNT",
+            {
+              "column": "DISCOUNT_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "NET_AMOUNT",
+            {
+              "column": "NET_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "TIMESTAMP(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql",
+              "latest_ddl": "web/database/migrations/2026_10_16_usoc_secretary_denial_offer.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "REQUEST_ID"
+        ],
+        "fk": [],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "discount_documentary_projection",
+      {
+        "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+        "fields": [
+          [
+            "REQUEST_ID",
+            {
+              "column": "REQUEST_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "UUID_VALIDATION",
+            {
+              "column": "UUID_VALIDATION",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "IDPAG",
+            {
+              "column": "IDPAG",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "ORIGINAL_TYPE",
+            {
+              "column": "ORIGINAL_TYPE",
+              "sql_type": "SMALLINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "ORIGINAL_AMOUNT",
+            {
+              "column": "ORIGINAL_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "DECISION",
+            {
+              "column": "DECISION",
+              "sql_type": "VARCHAR(20)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "TARGET_TYPE",
+            {
+              "column": "TARGET_TYPE",
+              "sql_type": "SMALLINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "BASE_AMOUNT",
+            {
+              "column": "BASE_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "TARGET_AMOUNT",
+            {
+              "column": "TARGET_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "STATE",
+            {
+              "column": "STATE",
+              "sql_type": "VARCHAR(40)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "DATETIME",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000116_discount_documentary_projection.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "ID_INSC"
+        ],
+        "fk": [],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "discount_documentary_acceptance",
+      {
+        "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+        "fields": [
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "IDPAG",
+            {
+              "column": "IDPAG",
+              "sql_type": "BIGINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "REQUEST_ID",
+            {
+              "column": "REQUEST_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "REVIEW_REQUEST_ID",
+            {
+              "column": "REVIEW_REQUEST_ID",
+              "sql_type": "VARCHAR(120)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "UUID_VALIDATION",
+            {
+              "column": "UUID_VALIDATION",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "RECEIPT_REQUEST_HASH",
+            {
+              "column": "RECEIPT_REQUEST_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "CAPABILITY_KIND",
+            {
+              "column": "CAPABILITY_KIND",
+              "sql_type": "VARCHAR(24)",
+              "nullable": "NO",
+              "default": "'UC107_REQUEST'",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "ORIGINAL_TYPE",
+            {
+              "column": "ORIGINAL_TYPE",
+              "sql_type": "SMALLINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "TARGET_TYPE",
+            {
+              "column": "TARGET_TYPE",
+              "sql_type": "SMALLINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "ORIGINAL_AMOUNT",
+            {
+              "column": "ORIGINAL_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "TARGET_AMOUNT",
+            {
+              "column": "TARGET_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ],
+          [
+            "ACCEPTED_AT",
+            {
+              "column": "ACCEPTED_AT",
+              "sql_type": "DATETIME",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_000117_uc116_documentary_acceptance.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "REQUEST_ID"
+        ],
+        "fk": [],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "course_enrollment_stacked_coupon_snapshot",
+      {
+        "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+        "fields": [
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "INT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "IDPAG",
+            {
+              "column": "IDPAG",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "TEMPORAL_RULE_FINGERPRINT",
+            {
+              "column": "TEMPORAL_RULE_FINGERPRINT",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "COUPON_ROW_FINGERPRINT",
+            {
+              "column": "COUPON_ROW_FINGERPRINT",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "QUOTE_FINGERPRINT",
+            {
+              "column": "QUOTE_FINGERPRINT",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "COUPON_ID",
+            {
+              "column": "COUPON_ID",
+              "sql_type": "INT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "COUPON_CODE",
+            {
+              "column": "COUPON_CODE",
+              "sql_type": "VARCHAR(25)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "COUPON_ACUM",
+            {
+              "column": "COUPON_ACUM",
+              "sql_type": "TINYINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "COUPON_MODE",
+            {
+              "column": "COUPON_MODE",
+              "sql_type": "TINYINT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "COUPON_PERCENT",
+            {
+              "column": "COUPON_PERCENT",
+              "sql_type": "INT",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NULL",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "BASE_AMOUNT",
+            {
+              "column": "BASE_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "TEMPORAL_NET_AMOUNT",
+            {
+              "column": "TEMPORAL_NET_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "TEMPORAL_DISCOUNT_AMOUNT",
+            {
+              "column": "TEMPORAL_DISCOUNT_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "COUPON_BASIS_AMOUNT",
+            {
+              "column": "COUPON_BASIS_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "COUPON_DISCOUNT_AMOUNT",
+            {
+              "column": "COUPON_DISCOUNT_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "TOTAL_DISCOUNT_AMOUNT",
+            {
+              "column": "TOTAL_DISCOUNT_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "FINAL_NET_AMOUNT",
+            {
+              "column": "FINAL_NET_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "COMPOSITE_FINGERPRINT",
+            {
+              "column": "COMPOSITE_FINGERPRINT",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "TIMESTAMP",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_course_enrollment_stacked_coupon_snapshot.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "ID_INSC"
+        ],
+        "fk": [],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "usoc_affiliate_enrollment_price_snapshot",
+      {
+        "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+        "fields": [
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "IDPAG",
+            {
+              "column": "IDPAG",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "ID_PREU",
+            {
+              "column": "ID_PREU",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "COURSE_YEAR",
+            {
+              "column": "COURSE_YEAR",
+              "sql_type": "INT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "COURSE_MONTH",
+            {
+              "column": "COURSE_MONTH",
+              "sql_type": "VARCHAR(20)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "COURSE_CODE",
+            {
+              "column": "COURSE_CODE",
+              "sql_type": "VARCHAR(80)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "COURSE_HOURS",
+            {
+              "column": "COURSE_HOURS",
+              "sql_type": "INT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "DISCOUNT_REF_ID",
+            {
+              "column": "DISCOUNT_REF_ID",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "BASE_AMOUNT",
+            {
+              "column": "BASE_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "DISCOUNT_AMOUNT",
+            {
+              "column": "DISCOUNT_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "NET_AMOUNT",
+            {
+              "column": "NET_AMOUNT",
+              "sql_type": "DECIMAL(12,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "TIMESTAMP(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "ID_INSC",
+          "IDPAG"
+        ],
+        "fk": [],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "uc020b_pending_enrollment_request",
+      {
+        "first_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+        "fields": [
+          [
+            "REQUEST_HASH",
+            {
+              "column": "REQUEST_HASH",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql"
+            }
+          ],
+          [
+            "ACADEMIC_KEY",
+            {
+              "column": "ACADEMIC_KEY",
+              "sql_type": "VARCHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql"
+            }
+          ],
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "INT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql"
+            }
+          ],
+          [
+            "QUOTE_FINGERPRINT",
+            {
+              "column": "QUOTE_FINGERPRINT",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql"
+            }
+          ],
+          [
+            "DISCOUNT_TYPE",
+            {
+              "column": "DISCOUNT_TYPE",
+              "sql_type": "TINYINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql"
+            }
+          ],
+          [
+            "GROSS_AMOUNT",
+            {
+              "column": "GROSS_AMOUNT",
+              "sql_type": "DECIMAL(10,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql"
+            }
+          ],
+          [
+            "NET_AMOUNT",
+            {
+              "column": "NET_AMOUNT",
+              "sql_type": "DECIMAL(10,2)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "DATETIME",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql",
+              "latest_ddl": "web/database/migrations/2026_10_17_uc020b_pending_documentary_enrollment.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "REQUEST_HASH",
+          "ACADEMIC_KEY",
+          "ID_INSC"
+        ],
+        "fk": [],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "uc002_payment_note_command",
+      {
+        "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+        "fields": [
+          [
+            "COMMAND_UUID",
+            {
+              "column": "COMMAND_UUID",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "INT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "ACTOR_SHA256",
+            {
+              "column": "ACTOR_SHA256",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "ACTION",
+            {
+              "column": "ACTION",
+              "sql_type": "VARCHAR(10)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "INTENT_SHA256",
+            {
+              "column": "INTENT_SHA256",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "BEFORE_SHA256",
+            {
+              "column": "BEFORE_SHA256",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "AFTER_SHA256",
+            {
+              "column": "AFTER_SHA256",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "COMMAND_UUID"
+        ],
+        "fk": [],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "uc002_payment_note_outbox",
+      {
+        "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+        "fields": [
+          [
+            "COMMAND_UUID",
+            {
+              "column": "COMMAND_UUID",
+              "sql_type": "CHAR(36)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "ID_INSC",
+            {
+              "column": "ID_INSC",
+              "sql_type": "INT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "NOTES_SHA256",
+            {
+              "column": "NOTES_SHA256",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "STATUS",
+            {
+              "column": "STATUS",
+              "sql_type": "VARCHAR(16)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql",
+              "latest_ddl": "web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "COMMAND_UUID"
+        ],
+        "fk": [
+          "COMMAND_UUID"
+        ],
+        "duplicate_creates": []
+      }
     ]
   ],
-  "warnings": [],
+  "warnings": [
+    "DYNAMIC_SQL_MANUAL_REVIEW:web/database/migrations/2026_10_24_uc087_student_document_type.sql"
+  ],
   "physical_verified": false,
   "sql_executed": false,
   "warning": "66-table candidate plus 26 WEB additive scripts; this model is not a physical web_dev inspection."
