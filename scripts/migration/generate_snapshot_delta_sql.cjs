@@ -63,6 +63,11 @@ function optionsFromArgs(args){
  return opts;
 }
 function compilePackage(opts, data, manifest){
+ const webDest=opts['web-dest']||'web_dev';
+ const gestioDest=opts['gestio-dest']||'gestio_dev';
+ if(!/^(?:web_dev|web_test_rebuild_[a-z0-9_]{1,32})$/.test(webDest)
+   ||!/^(?:gestio_dev|gestio_test_rebuild_[a-z0-9_]{1,32})$/.test(gestioDest))
+   throw Error('TARGET_SCHEMA_MUST_BE_DEV_OR_ISOLATED_TEST');
  const {target_schemas,staging}=manifest;
  if(manifest.source_tables_expected!==81
    ||target_schemas.web_dev.length!==65
