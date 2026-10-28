@@ -74,5 +74,11 @@ header('Content-Type: text/html; charset=utf-8');
 <button name="action" value="capture">Capturar la font contractual immutable</button>
 <?php endif; ?></form><?php endif; ?>
 <p>El preu final, l’elegibilitat i els justificants continuen sotmesos als permisos comercials; cada correcció fiscal exigeix una classificació humana UC074. Una part no facturada o un deute pendent no són diners a retornar.</p>
+<?php if (getenv('SIF_UC090_FAMILY_FISCAL_DEV_ENABLED') === '1'): ?>
+<p><a href="uc090-repartiment-fiscal.php">Aprovar el repartiment fiscal per línia i part no facturada</a> (permís propi, no emet factures).</p>
+<?php endif; ?>
+<?php if (getenv('SIF_UC090_FAMILY_FISCAL_EXECUTE_DEV_ENABLED') === '1'): ?>
+<p><a href="uc090-rectificatives-familia.php">Executar i recuperar rectificatives de tota la família via UC-074/UC-005</a> (permís fiscal independent, no mou diners).</p>
+<?php endif; ?>
 <p><a href="uc090-aprovar-descompte.php">Tornar a la concessió comercial</a></p>
 </main></body></html>
