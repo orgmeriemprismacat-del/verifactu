@@ -2,7 +2,7 @@
   "kind": "WEB_CODE_FIELD_MODEL_INVENTORY",
   "baseline_main_sha": "ab65afea8a6fbf55f2415f5cb43deccd30980f7a",
   "source_files": 27,
-  "cursor": 24,
+  "cursor": 27,
   "ordered_files": [
     "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
     "web/database/migrations/2026_10_14_course_enrollment_pricing_snapshot.sql",
@@ -10931,6 +10931,21 @@
               "first_ddl": "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql",
               "latest_ddl": "web/database/schema-candidates/web_dev_separated_candidate_2026-10-11.sql"
             }
+          ],
+          [
+            "SOURCE_SNAPSHOT_JSON",
+            {
+              "column": "SOURCE_SNAPSHOT_JSON",
+              "sql_type": "LONGTEXT",
+              "nullable": "INFERRED_NULLABLE_RECHECK",
+              "default": "NOT_DECLARED",
+              "charset": "utf8mb4",
+              "collation": "utf8mb4_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql"
+            }
           ]
         ],
         "unique": [
@@ -14813,6 +14828,141 @@
         "fk": [
           "COMMAND_UUID"
         ],
+        "duplicate_creates": []
+      }
+    ],
+    [
+      "uc091_group_quote_snapshot",
+      {
+        "first_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+        "fields": [
+          [
+            "IDPAG",
+            {
+              "column": "IDPAG",
+              "sql_type": "BIGINT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql"
+            }
+          ],
+          [
+            "REVISION",
+            {
+              "column": "REVISION",
+              "sql_type": "INT UNSIGNED",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql"
+            }
+          ],
+          [
+            "REQUEST_KEY",
+            {
+              "column": "REQUEST_KEY",
+              "sql_type": "CHAR(32)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql"
+            }
+          ],
+          [
+            "SNAPSHOT_SHA256",
+            {
+              "column": "SNAPSHOT_SHA256",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql"
+            }
+          ],
+          [
+            "SNAPSHOT_JSON",
+            {
+              "column": "SNAPSHOT_JSON",
+              "sql_type": "LONGTEXT",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "utf8mb4",
+              "collation": "utf8mb4_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql"
+            }
+          ],
+          [
+            "ACCEPTANCE_TOKEN_SHA256",
+            {
+              "column": "ACCEPTANCE_TOKEN_SHA256",
+              "sql_type": "CHAR(64)",
+              "nullable": "NO",
+              "default": "NOT_DECLARED",
+              "charset": "ascii",
+              "collation": "ascii_bin",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql"
+            }
+          ],
+          [
+            "ACCEPTANCE_VERIFIED_AT",
+            {
+              "column": "ACCEPTANCE_VERIFIED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql"
+            }
+          ],
+          [
+            "CREATED_AT",
+            {
+              "column": "CREATED_AT",
+              "sql_type": "DATETIME(6)",
+              "nullable": "NO",
+              "default": "CURRENT_TIMESTAMP(6)",
+              "charset": "",
+              "collation": "",
+              "primary_or_unique": "UNKNOWN",
+              "foreign_key": "UNKNOWN",
+              "first_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql",
+              "latest_ddl": "web/database/migrations/2026_10_24_uc091_group_quote_snapshot.sql"
+            }
+          ]
+        ],
+        "unique": [
+          "IDPAG",
+          "REVISION",
+          "REQUEST_KEY"
+        ],
+        "fk": [],
         "duplicate_creates": []
       }
     ]
