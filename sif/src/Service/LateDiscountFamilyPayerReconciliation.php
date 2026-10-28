@@ -19,6 +19,12 @@ final class LateDiscountFamilyPayerReconciliation
             || ($plan['id_insc']??null)!==($intake['id_insc']??null)) {
             throw new \DomainException('UC090 family cash review has no approved fiscal allocation.');
         }
+        $unbilledBefore=LateDiscountFamilyData::integer($plan['unbilled_before_cents']??null);
+        $unbilledReduction=LateDiscountFamilyData::integer($plan['unbilled_reduction_cents']??null);
+        if ($unbilledReduction>$unbilledBefore) {
+            throw new \DomainException('UC090 unbilled debt cannot become fictitious cash.');
+        }
+        $unbilledDebt=$unbilledBefore-$unbilledReduction;
         $ack=new LateDiscountFamilyFiscalAckReader();
         $fiscalProofs=[];
         foreach($plan['invoices'] as $uuid=>$invoice){
@@ -127,6 +133,8 @@ final class LateDiscountFamilyPayerReconciliation
                 'unbilled_reduction_cents'=>$plan['unbilled_reduction_cents'],
                 'candidate_surplus_cents'=>0,
                 'remaining_debt_cents'=>null,
+                'unbilled_remaining_debt_cents'=>$unbilledDebt,
+                'total_contract_remaining_debt_cents'=>null,
                 'family_fiscal_complete'=>true,'bank_owner_verified'=>false,
                 'customer_consent_verified'=>false,
                 'financial_effect_authorized'=>false,
@@ -148,6 +156,10 @@ final class LateDiscountFamilyPayerReconciliation
             'fiscal_reduction_cents'=>$plan['fiscal_reduction_cents'],
             'unbilled_reduction_cents'=>$plan['unbilled_reduction_cents'],
             'remaining_debt_cents'=>$candidate['remaining_debt_cents'],
+            // An unbilled installment is still a contractual obligation,
+            // not a bank refund; NEVER silently net it against other payers.
+            'unbilled_remaining_debt_cents'=>$unbilledDebt,
+            'total_contract_remaining_debt_cents'=>$unbilledDebt+$candidate['remaining_debt_cents'],
             'candidate_surplus_cents'=>$candidate['candidate_surplus_cents'],
             'unallocated_shared_surplus_cents'=>$candidate['unallocated_shared_surplus_cents'],
             'line_results'=>$candidate['line_results'],
@@ -167,7 +179,7 @@ final class LateDiscountFamilyPayerReconciliation
                 'plan'=>$sealed['plan_hash'],'fiscal'=>$fiscalProofs,
                 'owners'=>$payerProofs,'lots'=>$lots,
             ]),
-            'family_fiscal_complete'=>true,'bank_owner_verified'=>true,
+            'family_fiscal_complete'=>true,'bank_owner_verified'=>$lots!==[],
             'customer_consent_verified'=>false,'payer_allocation_verified'=>false,
             'financial_effect_authorized'=>false,
         ];
