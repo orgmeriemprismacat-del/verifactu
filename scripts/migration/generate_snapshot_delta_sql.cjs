@@ -1,0 +1,145 @@
+'use strict';
+
+// Produce an exact, deterministic per-table INSERT-only SQL package from
+// metadata exports of a separately restored 13/10 source snapshot.
+//
+// Local usage (outside webroot and Git):
+// node scripts/migration/generate_snapshot_delta_sql.cjs \
+// --stage-db=web_snapshot_20261013_reviewed \
+// --source-sha256=<verified-64hex> \
+// --baseline-sha=<pinned-40hex> \
+// --stage-columns=/private/stage_columns.csv \
+// --stage-indexes=/private/stage_primary_indexes.csv \
+// --web-columns=/private/web_columns.csv \
+// --web-indexes=/private/web_primary_indexes.csv \
+// --gestio-columns=/private/gestio_columns.csv \
+// --gestio-indexes=/private/gestio_primary_indexes.csv \
+// --output-dir=/private/delta_20261028
+//
+// No DB connections, no personal row data, no SQL execution. The generated
+// scripts require separate operator approval and must run only after verifying
+// same-server access, InnoDB, privileges, charset and stopped writers.
+const fs=require('node:fs');
+const path=require('node:path');
+const crypto=require('node:crypto');
+const {parseCSVWithHeader}=require('./compare_model_to_physical.cjs');
+const planner=require('./snapshot_delta_planner.cjs');
+const ROOT=path.resolve(__dirname,'../..');
+const legacyManifestPath=path.join(__dirname,'web_prod_to_dev_tables_2026-10-11.json');
+const FIELDS=['TABLE_NAME','COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE',
+ 'COLUMN_DEFAULT','EXTRA','CHARACTER_SET_NAME','COLLATION_NAME','DATA_TYPE'];
+const INDEXES=['TABLE_NAME','INDEX_NAME','NON_UNIQUE','SEQ_IN_INDEX','COLUMN_NAME','SUB_PART'];
+function readExport(file,header){
+ const raw=fs.readFileSync(file,'utf8');
+ const csv=parseCSVWithHeader(raw);
+ for(const col of header)if(!csv.header.includes(col))
+   throw Error('EXPORT_HEADER_MISSING:'+col);
+ if(!csv.rows.length)throw Error('EMPTY_EXPORT_NOT_PROOF_OF_A_READY_SCHEMA');
+ return csv.rows;
+}
+function optionsFromArgs(args){
+ const opts={};
+ for(const arg of args) {
+  const m=/^--([a-z0-9-]+)=(.+)$/.exec(arg);
+  if(!m||!(new Set(['stage-db','source-sha256','baseline-sha','stage-columns',
+    'stage-indexes','web-columns','web-indexes','gestio-columns','gestio-indexes',
+    'output-dir','mode','encoding-reviewed'])).has(m[1])||m[1] in opts)
+    throw Error('UNSUPPORTED_ARGUMENT');
+  opts[m[1]]=m[2];
+ }
+ const must=['stage-db','source-sha256','baseline-sha','stage-columns',
+  'stage-indexes','web-columns','web-indexes','gestio-columns','gestio-indexes'];
+ for(const name of must)if(!opts[name])throw Error('MISSING_ARGUMENT:'+name);
+ if(opts.mode&& !['plan','build'].includes(opts.mode))throw Error('INVALID_MODE');
+ if((opts.mode||'plan')==='build'&&!opts['output-dir'])
+  throw Error('OUTPUT_DIR_REQUIRED_FOR_BUILD');
+ if(opts['encoding-reviewed']&&!['YES','NO'].includes(opts['encoding-reviewed']))
+  throw Error('INVALID_ENCODING_REVIEW_FLAG');
+ return opts;
+}
+function compilePackage(opts, data, manifest){
+ const {target_schemas,staging}=manifest;
+ if(manifest.source_tables_expected!==81
+   ||target_schemas.web_dev.length!==65
+   ||target_schemas.gestio_dev.length!==14
+   ||staging.source_table!=='facts_rels'
+   ||staging.target_table!=='legacy_facts_rels_snapshot'
+   ||staging.target_schema!=='gestio_dev')throw Error('LEGACY_TABLE_MANIFEST_CHANGED');
+ // No web.fact_rels: it is a SIF projection, not a legacy source table.
+ if(target_schemas.web_dev.includes('fact_rels')
+   ||target_schemas.gestio_dev.includes('factures')===false)
+   throw Error('UNSAFE_SOURCE_TARGET_MANIFEST');
+ const entries=[];
+ for(const table of target_schemas.web_dev)entries.push({
+  from:table,to:table,targetDb:'web_dev'});
+ for(const table of target_schemas.gestio_dev)entries.push({
+  from:table,to:table,targetDb:'gestio_dev'});
+ entries.push({from:'facts_rels',to:'legacy_facts_rels_snapshot',targetDb:'gestio_dev'});
+ if(entries.length!==80)throw Error('SOURCE_TABLE_COUNT_UNEXPECTED');
+ const compiled=[];
+ const failed=[];
+ for(const e of entries) {
+   try {
+    compiled.push(planner.compile({
+     stageDb:opts['stage-db'],from:e.from,to:e.to,targetDb:e.targetDb,
+     sourceDumpSha:opts['source-sha256'],baselineSha:opts['baseline-sha'],
+     sourceColumns:data.stageColumns,sourceIndexes:data.stageIndexes,
+     targetColumns:e.targetDb==='web_dev'?data.webColumns:data.gestioColumns,
+     targetIndexes:e.targetDb==='web_dev'?data.webIndexes:data.gestioIndexes,
+     allowEncodingChange:opts['encoding-reviewed']==='YES'
+    }));
+   } catch(error) {
+     failed.push({source:e.from,target:e.targetDb+'.'+e.to,
+      code:String(error.message||error)});
+   }
+ }
+ return {baseline_main_sha:opts['baseline-sha'],
+  source_dump_sha256:opts['source-sha256'],stage_schema:opts['stage-db'],
+  dry_run_only:true,database_queried:false,source_rows_read:false,
+  script_execution_authorized:false,category:'WEB_GESTIO_LEGACY_DATA_DELTA',
+  table_sources:entries.length,compiled_tables:compiled.length,
+  table_blockers:failed.length,
+  approved_encoding_conversion:opts['encoding-reviewed']==='YES',
+  scripts:compiled,blockers:failed};
+}
+function run(opts) {
+ const data={
+  stageColumns:readExport(opts['stage-columns'],FIELDS),
+  stageIndexes:readExport(opts['stage-indexes'],INDEXES),
+  webColumns:readExport(opts['web-columns'],FIELDS),
+  webIndexes:readExport(opts['web-indexes'],INDEXES),
+  gestioColumns:readExport(opts['gestio-columns'],FIELDS),
+  gestioIndexes:readExport(opts['gestio-indexes'],INDEXES)
+ };
+ const manifest=JSON.parse(fs.readFileSync(legacyManifestPath,'utf8'));
+ const result=compilePackage(opts,data,manifest);
+ const {scripts,...report}=result;
+ report.scripts=scripts.map(({sql,...meta})=>meta);
+ report.status=result.table_blockers===0?'ALL_TABLES_COMPILED_NOT_EXECUTED':
+  'BLOCKED_SCHEMA_REVIEW_REQUIRED';
+ if((opts.mode||'plan')==='build'){
+  if(result.blockers.length)throw Error('REFUSE_PARTIAL_BUILD_WITH_BLOCKERS:'+JSON.stringify(result.blockers));
+  const output=path.resolve(opts['output-dir']);
+  if(output===ROOT||output.startsWith(ROOT+path.sep))
+    throw Error('NO_OUTPUT_INSIDE_REPOSITORY');
+  if(fs.existsSync(output))throw Error('OUTPUT_DIR_MUST_BE_NEW_AND_EMPTY');
+  fs.mkdirSync(output,{recursive:false});
+  for(const item of scripts){
+    fs.writeFileSync(path.join(output,item.filename),item.sql,{flag:'wx',mode:0o600});
+  }
+  fs.writeFileSync(path.join(output,'delta_manifest.json'),
+    JSON.stringify(report,null,2)+'\n',{flag:'wx',mode:0o600});
+ }
+ return report;
+}
+if(require.main===module){
+ try{
+  const result=run(optionsFromArgs(process.argv.slice(2)));
+  console.log(JSON.stringify(result,null,2));
+  if(result.table_blockers)process.exitCode=2;
+ }catch(e){
+  console.error(JSON.stringify({ok:false,error:String(e.message||e)}));
+  process.exitCode=2;
+ }
+}
+module.exports={optionsFromArgs,readExport,compilePackage,run};
