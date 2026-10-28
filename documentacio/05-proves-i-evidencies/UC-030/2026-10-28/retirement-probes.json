@@ -1,0 +1,41 @@
+{
+  "main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "php": "8.3.6",
+  "scope": "Real PHP invocations of retired legacy endpoint/method; no database/network",
+  "source_blobs": {
+    "intranet/Intranet.php": "0d6b91ef0951d6eb0a6877965343b5a526ac960f",
+    "intranet/IntranetProva.php": "b4ef5815568c754365ebe2ce5692c61686e15dad",
+    "intranet/LegacyConnexioWeb.php": "d5a49a608c97309aa89b36c9129a0d2355f90b25",
+    "intranet/ajax/alumnes/anularFactura_Factures.php": "291830a5443da1c4bafbd10c6ff6bd4a5e0b79e6"
+  },
+  "results": [
+    {
+      "exit_code": 0,
+      "stdout": "PASS direct Intranet::anularFactura throws 410 before construction of a DB connector\n",
+      "stderr": "",
+      "probe": "direct_method"
+    },
+    {
+      "exit_code": 0,
+      "stdout": "PASS retired endpoint GET returns 410 with mutation_performed=false\n",
+      "stderr": "",
+      "probe": "endpoint_GET"
+    },
+    {
+      "exit_code": 0,
+      "stdout": "PASS retired endpoint POST returns 410 with mutation_performed=false\n",
+      "stderr": "",
+      "probe": "endpoint_POST"
+    },
+    {
+      "exit_code": 0,
+      "stdout": "PASS retired endpoint DELETE returns 410 with mutation_performed=false\n",
+      "stderr": "",
+      "probe": "endpoint_DELETE"
+    }
+  ],
+  "pass": 4,
+  "fail": 0,
+  "environment_tests": "NO EXECUTAT",
+  "reproduction": "README.md, secció Retirada legacy; scripts temporals executats sobre els blobs indicats."
+}

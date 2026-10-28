@@ -1,0 +1,28 @@
+[PASS] ALTA: explicit RECHAZO_PREVIO passes the local transition boundary
+[PASS] ALTA: omitted mode denied after rejection
+[PASS] ALTA: explicit NORMAL denied after rejection
+[PASS] ALTA: REVIEW denies NORMAL
+[PASS] ALTA: REVIEW denies RECHAZO_PREVIO
+[PASS] ALTA: REVIEW denies SIN_REGISTRO_PREVIO
+[PASS] ALTA: PROCESSING denies NORMAL
+[PASS] ALTA: PROCESSING denies RECHAZO_PREVIO
+[PASS] ALTA: PROCESSING denies SIN_REGISTRO_PREVIO
+[PASS] ANULACIO: explicit RECHAZO_PREVIO passes the local transition boundary
+[PASS] ANULACIO: omitted mode denied after rejection
+[PASS] ANULACIO: explicit NORMAL denied after rejection
+[PASS] ANULACIO: REVIEW denies NORMAL
+[PASS] ANULACIO: REVIEW denies RECHAZO_PREVIO
+[PASS] ANULACIO: REVIEW denies SIN_REGISTRO_PREVIO
+[PASS] ANULACIO: PROCESSING denies NORMAL
+[PASS] ANULACIO: PROCESSING denies RECHAZO_PREVIO
+[PASS] ANULACIO: PROCESSING denies SIN_REGISTRO_PREVIO
+[PASS] worker refuses to process behind a rejected DEAD_LETTER head
+[PASS] worker reports the rejected predecessor requiring review
+[PASS] head and pending successor remain unchanged; no synthetic unlock or claim
+[PASS] neither rejected predecessor nor corrected successor reaches transport
+[PASS] worker releases its advisory lock after refusing the blocked head
+[PASS] strict PDO model permits only identity, lock, worker initialization, head read and release
+[PASS] functional recovery limitation is reproduced by the real worker
+[BLOCKED] UC-030 end-to-end recovery: RECHAZO_PREVIO can pass local validation, but the corrected successor remains behind the rejected DEAD_LETTER head. Owner UC-077/UC-054 must define and implement any authorized release; this runner never unlocks or resends.
+{"use_case":"UC-030","scope":"real transition/serial-worker boundary with strict PDO model","safety_passed":25,"safety_failed":0,"functional_recovery":"BLOCKED","require_recovery":true,"database_connections":0,"transport_calls":0,"environment_acceptance":"NOT_EXECUTED"}
+[FAIL] Required functional recovery is still blocked by the UC-077/UC-054 head dependency.
