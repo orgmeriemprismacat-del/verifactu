@@ -1,0 +1,82 @@
+{
+  "observed_at": "2026-10-28T01:22:00.651418+00:00",
+  "baseline_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "exit_code": 0,
+  "php": "8.3.6",
+  "node": "v24.22.1",
+  "chromium": "156.0.8078.73",
+  "php_boundary": {
+    "pass": 59,
+    "fail": 0
+  },
+  "http_browser": {
+    "pass": 13,
+    "fail": 0
+  },
+  "manifest_overlay": {
+    "new_pay_files": 20,
+    "pay_replacements": 2,
+    "intranet_dependencies_with_main_blob": 19,
+    "new_pay_classes": 15,
+    "missing_local_required": [],
+    "existing_pay_dependencies": 37
+  },
+  "scope": "Real PHP intranet proxy, HMAC transport, JS/Chromium; synthetic SIF and session/ACL seams. Loopback only. No DB or hosting.",
+  "not_executed": [
+    "corporate session/ACL database",
+    "MySQL concurrency",
+    "real independent bank evidence",
+    "real SMTP",
+    "hosting",
+    "deployment"
+  ],
+  "files": {
+    "intranet/RefundRegistrationAccess.php": {
+      "sha256": "f622ef1c3de42af3e66ca5ce970583c38624a0fc271235be310f6ec30da9dac4",
+      "git_blob": "a59fac24fb1e4f62404fed3195ed6aa7ff8921c9"
+    },
+    "intranet/RefundRegistrationClient.php": {
+      "sha256": "fb1929f1adaa97e4b9735539d4b18923abeb363c0e91e12405249b22374a0a8b",
+      "git_blob": "5bb611dce2eb5dfac46a3b7ae543028f66812762"
+    },
+    "intranet/alumnes-devolucio-sif.php": {
+      "sha256": "dbd474a66caf970a5b190b49d8df73cd1d562dcb85bfd69726ef64fcc19ed7a0",
+      "git_blob": "21866584b2103239235fadd91586811f66ec1d11"
+    },
+    "intranet/ajax/alumnes/sifRefundRegistration.php": {
+      "sha256": "7667ea43075bbb2666aa3c375d6c19c1eae3bd804607fd0a9fb37891295adae1",
+      "git_blob": "2925e7244db22779db85b297e460f600f257a8f6"
+    },
+    "intranet/js/refund-registration.js": {
+      "sha256": "b9a0847f31220605f92687cc15c5c57ab886377dc682037d051845b556e32b17",
+      "git_blob": "b7bd0d6d7cd89d1aa801e5058abbbe7adfba4049"
+    },
+    "intranet/css/refund-registration.css": {
+      "sha256": "6f2f3f873954d8c7d50da99269f9ae467b0feec8380e2c2efa38bba80ca049ab",
+      "git_blob": "59c7ab83cce9463f4097eadeadcbf035de8fb358"
+    },
+    "intranet/config/refund-registration.runtime.example.ini": {
+      "sha256": "941ce40759224ffb40f05cc27d9f8781f27e3dd2de65295fced6087c753673a3",
+      "git_blob": "58bca9a3ac8dfd137a96df5ffdb4b143379a9620"
+    },
+    "intranet/config/refund-registration-deployment.json": {
+      "sha256": "c12ac470397485bdae38e9777039da9b964feeb8a37e18f2a64d5edd56801e86",
+      "git_blob": "7d992e7881620abc7c98671dfdeea87853d33b73"
+    },
+    "intranet/tests/test-refund-registration-boundary.php": {
+      "sha256": "ab2563a75166d5395c042c290b4ec7c33cc38c22dc559f304144ae886e179495",
+      "git_blob": "3d81960e421d379af5efee26f76752f29087811b"
+    },
+    "intranet/tests/refund-registration.browser.cjs": {
+      "sha256": "6a82b765016f7cf1eb401d35112180693b7ac3f1ac0fc0de74bc7dfb8800de80",
+      "git_blob": "c603aa86807daef3272a688098fd10093fc9c834"
+    },
+    "intranet/tests/run-refund-registration.sh": {
+      "sha256": "9a35248dc6276ef19d0e2319fa61d3dd1307ade5848a59a2b231cbe69df3a703",
+      "git_blob": "b25c1d40f54ced03be22af04fe85f27586a2b2e3"
+    }
+  },
+  "manifest_metadata_refreshed_at": "2026-10-28T01:11:10.345842+00:00",
+  "manifest_metadata_note": "Overlay provenance baseline remains ebc252; the main branch subsequently advanced to e81663f6bbb10e00414387eda3bda74c0c562bf8 with no overlap in these UI/runtime dependencies, as reviewed by root. The final UI runner was executed again for the concrete credit-review composition correction.",
+  "composition_correction": "Optional credit_review_required and credit_states are type-checked and rendered as safe text; unknown current credit state preserves the completed payment UUID. Browser case also checks malformed types and HTML-like state strings."
+}

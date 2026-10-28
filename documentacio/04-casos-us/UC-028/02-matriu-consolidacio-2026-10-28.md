@@ -1,5 +1,11 @@
 # UC-028 — Matriu de consolidació i procedència
 
+**Tall històric inicial, preservat.** La classificació del canal general com
+a pendent queda **SUPERADA PARCIALMENT PER
+`EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02`** i pel manifest individual de fitxers
+de la continuació. La dependència compartida de sortides indirectes no queda
+resolta per la promoció del lot propi; vegeu dossier 03 i dossier 06.
+
 Tall canònic: `ebc252d5fbe687741405b14262c1feddb821b272`, 28/10/2026. Abast: registre de devolució i dependències directes identificades al [recorregut](01-auditoria-recorregut-2026-10-28.md). No és un inventari de tota la Intranet o de tots els fitxers de les PR dependents.
 
 ## 1. Criteri de classificació

@@ -1,0 +1,693 @@
+{
+  "schema_version": 1,
+  "uc": "UC-028",
+  "baseline_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "last_main_reviewed": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "previous_pr_head": "bcdc79863596a875c174b8b6693b80ff78656a78",
+  "branch": "audit/uc028-consolidacio-20261028",
+  "overall_development_complete": false,
+  "code_dependencies": [
+    "#903/#739 shared consumer interoperability",
+    "#927 ordinary course-change authoritative scope/holder binding"
+  ],
+  "environment_validation_issue": 1396,
+  "runtime_dependency_manifest": "intranet/config/refund-registration-deployment.json",
+  "note": "Hashes describe reviewed local candidates. Publication is verified separately; owner handoff patch is a document, not an applied runtime change. This manifest excludes its own hash.",
+  "files": [
+    {
+      "path": "00-control/01-governanca/EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02.md",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "0dbb8087c4cf11d38dcd81bbff1654770b9e05b1",
+      "sha256": "e1b8ab5749563318f1654188b5d7d986fb3075aaddd4f1c0cd306f2cba366bce",
+      "bytes": 5940
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "classification": "Adaptat",
+      "source": "Main final 673c94ab332e6495ce823fa0c101b76b0896b46b, blob f87494b52768ef306c43a3897c78a025502de312, més entrada UC028; història íntegra preservada",
+      "baseline_blob": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+      "candidate_blob": "37a328e41fa8c43900e86f2ea7272d51a3ac081c",
+      "sha256": "2b314dc233ab8306e7f2fc77f511a37798bace610ae31544b1ab986427405714",
+      "bytes": 393616
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/01-auditoria-recorregut-2026-10-28.md",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "8dafb9f4df8dd2688a0e7f15b38bd433908cdff7",
+      "sha256": "0e1205e17d3daddf2ee5a14a3321421fd6837a423a36955983f7e9c2e94d2e12",
+      "bytes": 20563
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/02-matriu-consolidacio-2026-10-28.md",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "0780271131589fdb0ee2017d0db475110867f532",
+      "sha256": "140c92d1331500eebfd23194f7dc8a3dcbf7ac509d67c24fba400449af4f4dad",
+      "bytes": 18546
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/03-desenvolupament-recorregut-complet-2026-10-28.md",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "8a41e7c1b16c8efe0d3984b3c3eb020546e1a0b9",
+      "sha256": "b4341451e498328fad185ecbfeb4e47e95f19fc051944551813c765b3d3e5e30",
+      "bytes": 15061
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/04-comunicacio-recuperable-2026-10-28.md",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "b34cf47d50ef7ace8039f77313770737403ef19d",
+      "sha256": "77feacbde6459e4514ae4fca7f61a5750ee8473522c74a814d07fc77b18b2e7e",
+      "bytes": 12330
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/05-font-acreditada-i-operacio-2026-10-28.md",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "5ee72b33274d4bab0cb53064d08e2b4c4d3fe8cd",
+      "sha256": "49791cf9239d2054e558a09388317a0bd3055dd757e5616d3cd43445f5ef4436",
+      "bytes": 12268
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/06-procedencia-monetaria-2026-10-28.md",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "ea25216606255e18c5cf7ce2f2ed3708a3e69b74",
+      "sha256": "191a50451bac65782a659166418bc7227cacd50d11b5b0212992559b8cdc0081",
+      "bytes": 14632
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-028/README.md",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "9df0395d649b2c8e6c7c472a8dc4fa2899518dfe",
+      "sha256": "37020f2df947140fa872edb39ec6dc66c64e6e0d84967681a1bd1393e70401cf",
+      "bytes": 9072
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/README.md",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "9fedbf1528b00484bfde5d50074ec54852ea06eb",
+      "sha256": "5541c537ddc0163bfeccf1ab64675d1cc2e8ffb62d8af09e876981570da0fdc2",
+      "bytes": 6709
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/global-php-lint.txt",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "7874700c1944ce03e104820ebde66c6558d0acbf",
+      "sha256": "2d8e2262b3dbf76d9d9d0ee5224b32fcebecc5148aa20450b97ffcd82b637283",
+      "bytes": 8208
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/independent-attestor-validation.json",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "df79c72b6b18eb3afef8558a39e5dfffcfac9c49",
+      "sha256": "3feee3e0bb83a231615d8399db9873b2a2ed5457f8520367439f0258062da536",
+      "bytes": 2272
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/independent-attestor-validation.log",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "dda4b15acbddd5787f03175f5b45bff7296fa495",
+      "sha256": "c02066572a7d021e3cd17c42a33a08265790921592943261794979000dbe2573",
+      "bytes": 490
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/intranet-validation.json",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "1b598deb946730698dc92d6efe3a60127276804d",
+      "sha256": "79c56837b5c3833a7743f16b73d4a0bd1fd5397212c8674df971e95a58e310a6",
+      "bytes": 3782
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/intranet-validation.log",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "14a95f618adde37e5690f7418d6b5ce6eea1e3e6",
+      "sha256": "e78c4e1e190e74a96c6545e4ad4b402596849070c14ffdf8b61222f7b47f78bf",
+      "bytes": 1829
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/main-refresh.json",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "df55007390c8dfbf79381b36fa9ee6241480001b",
+      "sha256": "b2a1f1a49abda05a530640d2fd130b7c58240e217b5dcb20d7e07e56f8553c6d",
+      "bytes": 8539
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/owner-handoff-903-manifest.json",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "1a50fa8534145d07e47c90b6762859c7a738c406",
+      "sha256": "de66bd06529960e9fa51f2645dbc831b2973720cb4904eb59b9c81ce2f42742d",
+      "bytes": 8947
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/owner-handoff-903-no-db.txt",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "1a72efddde30c20c64727601cdf12e348eaf62bb",
+      "sha256": "0fb68dd57a668c534c10a3d5c323c72321f31c82e34377e2ca8c7c0665fcbe9c",
+      "bytes": 5318
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/owner-refresh.json",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "76bffe57ac67515f3c8d35d7cb2ae82e9a35bd3c",
+      "sha256": "50322f8751db0a8a7a6ad72ad5a1856c4dab3fb9c0665265a933d84c69e8260d",
+      "bytes": 4048
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-evidence-no-db.txt",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "082291068b727e67ece4ac672e8461468895d9a0",
+      "sha256": "18ba85b99cebb5c9e669094d8052eec742e72e7eca16ec3cb8a65c3821eaabdc",
+      "bytes": 1700
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-notification-manifest.json",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "e4e0e237b7e4edb1e35faa24fd7a18ed8b9c70f1",
+      "sha256": "77d609c7a45bd0356ff7839b243d69a5c7a08b8e76ca2382ca6451b40231b2f7",
+      "bytes": 2045
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-notification-no-db.txt",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "4d55f68c2d3a7e4b7f691fcbb458cf376e6e99a6",
+      "sha256": "56c34f18bfdc83b0fa86d60a93b0e769b060ad1a042d0b5a05f5ff7d20c4b413",
+      "bytes": 2180
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-transaction-no-db.txt",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "37a518a60993cc7e344000b866f008384baf7a69",
+      "sha256": "260bfc5d99b8e093fa5b19646d362b51c01450d1668622199f498ed1a41762a9",
+      "bytes": 4886
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-manifest.json",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "6d984443007137c29a1b4e4a0628a551faad1b67",
+      "sha256": "48ebe3070f3b344fa27c8c17da68a0ba563bfca4079c9fba5c3c0facd1d0bcde",
+      "bytes": 2337
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/refund-workflow-no-db.txt",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "a77eb220731c9728006b57ec3b6da82b8a0999e1",
+      "sha256": "d1bb22b3af29fb0d35cd3409c26360aecb94b929bbfa10653b93c4ad10fc362d",
+      "bytes": 4676
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/runtime-overlay-review.json",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "d30f28d99b7fc9c80e39483186efb3462324fef0",
+      "sha256": "811fb7523bb0b1e7481dc1e2892c01ceefed1ab5befdee0f7d1b96db15a1dc3d",
+      "bytes": 9288
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-028/2026-10-28-development/shared-consumer-dependency.json",
+      "classification": "Adaptat",
+      "source": "Evidència executada o metadades de la revisió; límits explícits per suite i SHA",
+      "baseline_blob": null,
+      "candidate_blob": "9196bafad8c1e223c797462ba8fd67709d76d870",
+      "sha256": "7284c6fc1f6d2bbd5c56edd0813cf664d8ffd568f335be194a8c74ab32651975",
+      "bytes": 4390
+    },
+    {
+      "path": "intranet/RefundRegistrationAccess.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "a59fac24fb1e4f62404fed3195ed6aa7ff8921c9",
+      "sha256": "f622ef1c3de42af3e66ca5ce970583c38624a0fc271235be310f6ec30da9dac4",
+      "bytes": 2800
+    },
+    {
+      "path": "intranet/RefundRegistrationClient.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "5bb611dce2eb5dfac46a3b7ae543028f66812762",
+      "sha256": "fb1929f1adaa97e4b9735539d4b18923abeb363c0e91e12405249b22374a0a8b",
+      "bytes": 10356
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifRefundRegistration.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "2925e7244db22779db85b297e460f600f257a8f6",
+      "sha256": "7667ea43075bbb2666aa3c375d6c19c1eae3bd804607fd0a9fb37891295adae1",
+      "bytes": 2049
+    },
+    {
+      "path": "intranet/alumnes-devolucio-sif.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "21866584b2103239235fadd91586811f66ec1d11",
+      "sha256": "dbd474a66caf970a5b190b49d8df73cd1d562dcb85bfd69726ef64fcc19ed7a0",
+      "bytes": 6039
+    },
+    {
+      "path": "intranet/config/refund-registration-deployment.json",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "7d992e7881620abc7c98671dfdeea87853d33b73",
+      "sha256": "c12ac470397485bdae38e9777039da9b964feeb8a37e18f2a64d5edd56801e86",
+      "bytes": 13597
+    },
+    {
+      "path": "intranet/config/refund-registration.runtime.example.ini",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "58bca9a3ac8dfd137a96df5ffdb4b143379a9620",
+      "sha256": "941ce40759224ffb40f05cc27d9f8781f27e3dd2de65295fced6087c753673a3",
+      "bytes": 839
+    },
+    {
+      "path": "intranet/css/refund-registration.css",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "59c7ab83cce9463f4097eadeadcbf035de8fb358",
+      "sha256": "6f2f3f873954d8c7d50da99269f9ae467b0feec8380e2c2efa38bba80ca049ab",
+      "bytes": 2707
+    },
+    {
+      "path": "intranet/js/refund-registration.js",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "b7bd0d6d7cd89d1aa801e5058abbbe7adfba4049",
+      "sha256": "b9a0847f31220605f92687cc15c5c57ab886377dc682037d051845b556e32b17",
+      "bytes": 14694
+    },
+    {
+      "path": "intranet/tests/refund-registration.browser.cjs",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "c603aa86807daef3272a688098fd10093fc9c834",
+      "sha256": "6a82b765016f7cf1eb401d35112180693b7ac3f1ac0fc0de74bc7dfb8800de80",
+      "bytes": 21056
+    },
+    {
+      "path": "intranet/tests/run-refund-registration.sh",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "b25c1d40f54ced03be22af04fe85f27586a2b2e3",
+      "sha256": "9a35248dc6276ef19d0e2319fa61d3dd1307ade5848a59a2b231cbe69df3a703",
+      "bytes": 691
+    },
+    {
+      "path": "intranet/tests/test-refund-registration-boundary.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "3d81960e421d379af5efee26f76752f29087811b",
+      "sha256": "ab2563a75166d5395c042c290b4ec7c33cc38c22dc559f304144ae886e179495",
+      "bytes": 11113
+    },
+    {
+      "path": "sif/config/refund-notification-contacts.example.json",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "5a557b7a20a92c3f3222862e4003499958b17ceb",
+      "sha256": "a29ec68e34d45ecc5757b3820c157b9fd93f2229ff0ab8f041143053bcf207de",
+      "bytes": 63
+    },
+    {
+      "path": "sif/config/refund-registration.runtime.example.ini",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "bacf741630cbb3835b60a047b5c09a02cc32386e",
+      "sha256": "313f44e9d2b36bd65b977d956eae133b77faf64f36cc3e56b27a0a507a7d24e2",
+      "bytes": 1082
+    },
+    {
+      "path": "sif/public/api/payments/refund-registration.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "e8531ba2e8b179cd9bdbaf4e93f8fe43dda7d483",
+      "sha256": "f563631201229ca604fd22a6ae47654ec9daa9926067f2771061a4ac1543c643",
+      "bytes": 2784
+    },
+    {
+      "path": "sif/scripts/import-refund-evidence.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "52c5c303997df5617877fb4618c70543f4cb4932",
+      "sha256": "fe30630ae5ef5e9d747a8b26bcb1933dbad901727988e0c019448716208f780b",
+      "bytes": 4076
+    },
+    {
+      "path": "sif/scripts/run-refund-notifications.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "b09b5fae4ddc40af95e9850a514993daa601ff65",
+      "sha256": "ba3e376bc8b5269ed855098b688281ea0c9d52d51f8bfcb76416df3ece2555a0",
+      "bytes": 6238
+    },
+    {
+      "path": "sif/src/Service/ManualRefundActionService.php",
+      "classification": "Adaptat",
+      "source": "Canònic main baseline ebc252d5fbe687741405b14262c1feddb821b272; correcció pròpia o anotació històrica revalidada",
+      "baseline_blob": "554fd8a526fbcafc64283c7962b6219802fbed24",
+      "candidate_blob": "90b4cd79fb8e2b4627092fc58bc92f19b9be72fe",
+      "sha256": "c92aff8b5d6a05e8f59e8aaa1ae9d4a36facfec4873bae8e17c805a83fbc102a",
+      "bytes": 3627
+    },
+    {
+      "path": "sif/src/Service/ManualRefundService.php",
+      "classification": "Adaptat",
+      "source": "Canònic main baseline ebc252d5fbe687741405b14262c1feddb821b272; correcció pròpia o anotació històrica revalidada",
+      "baseline_blob": "cf41203e3c743cd48adc18751a881773d35ed986",
+      "candidate_blob": "dcae195e5ee42f01514d2d99303d7a83a6b2972e",
+      "sha256": "6241122d7324a373646a0fbb0901f11333a76d5930da65ab4a21b439a29f904a",
+      "bytes": 4625
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationConfiguration.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "bbedb63f8767bd197ce59fc07854ab6326d2d6ed",
+      "sha256": "1c75a26df33ab300465a88e8fc04c194329e90a87c3540b19eac6e42c7bbbb21",
+      "bytes": 2037
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationCreditConsumer.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "a987cd40f0b9901f4a97c3264ca9873a93bb64be",
+      "sha256": "cd647c57ee88aa78da5deba32adfcc86367735f788fe3a89d258705cca256387",
+      "bytes": 8074
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationEvidenceSource.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "fb20eb0d8e1d31777a986b568561c5db0f0a8a29",
+      "sha256": "338c1d914e074e3d6cde589b179d684652f4175851ec611294ff898d30d14a70",
+      "bytes": 7278
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationEvidenceVerifier.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "7b4857578fe20ac6f9a4597b77ebeb3c18743af8",
+      "sha256": "d926039959925513944a3d245318b041712a632ab129d36d7e38d87c4d8a5c5b",
+      "bytes": 11458
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationFundWriter.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "5710a4107857e8bb7d4b86f48d6ef86632803942",
+      "sha256": "384a7dfb6905844a3e5229ea945ad25ebb9bce345115c63cc563e8e827ee369b",
+      "bytes": 6895
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationJournal.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "49b3873a38e967eef8ebb1f27f246bab9cca2a53",
+      "sha256": "76feef06f7d9a07b83e95605f03fb208f8354de06ab8cd99bd6f9e045359c3ec",
+      "bytes": 2313
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationMonetaryLineage.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "26fff96c2d5a23ed47ab3d95fb55f517daee0dd7",
+      "sha256": "a0b5b72ac15c7b214abc2862766960af60aebeb9b34fe10405d3aaf8dbfb274e",
+      "bytes": 27876
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationComposer.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "1ce48c23da457d669b0d43a95e9ca1b070ca6eb0",
+      "sha256": "f37c53108bd17896983287f01c4691bc6b72b013f3c62ad524ca5528a052f966",
+      "bytes": 4183
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationContactSource.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "e887442c8dbf8629b4b7a6d090e0a75715806f80",
+      "sha256": "e2dae058008a6464530b7cca0652c6ce97c826b906354a3e61e8766fddbeb4b2",
+      "bytes": 5156
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationService.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "63d2ce81484d1bfed50c6ebd5ab8ba3d37514ac2",
+      "sha256": "eb4dd2934da1c562fb3661d1f85f26ef82f5a126f34c5b25e6fcb99d0d10119e",
+      "bytes": 6195
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationWorker.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "b0f484d85e2db79a2c1c2648212a66a238ae34fb",
+      "sha256": "cdf6e47cda72f02e9558a0558bafee75b9bc504eababbeb07283df16311b6d35",
+      "bytes": 7601
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationRequest.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "836892580c02a45f69a058ed79ed0cb3cd4350ac",
+      "sha256": "9a97115890d1732852edcf42a6e26a066880f8c9d2a61efc4f27b5e6e654507f",
+      "bytes": 2381
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationSourceResolver.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "7539ac60666a7ff0ca4f0a3213f297b6b9472f9a",
+      "sha256": "8c47a6ab4e4bc51a819e005c7adaf997bccfc9715347592b82af22bfd6dba73e",
+      "bytes": 13100
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationSql.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "61dd47c330530ce2804b7e2ad189fb2af3891605",
+      "sha256": "8a81f1a7fdc09262d1c261e838aca24f43650c49cf71b62a23dc105e4e3bc5e4",
+      "bytes": 2328
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationWorkflow.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "a8b18ebad0029b3b3fe5bb6f56eb467b9e7cb738",
+      "sha256": "ff37c4d1e15e2624ce624cb6c2e8c82a605afe3a445f150a25cd5f3921c18399",
+      "bytes": 24585
+    },
+    {
+      "path": "sif/tests/Support/RefundWorkflowPdo.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "c77f43865757f554b36f2dce73d15a5023ffd4aa",
+      "sha256": "ac2fbf4a59ddc1c466cc181ee19ab5040656c5f78b3f70130a89a69608636ef0",
+      "bytes": 28612
+    },
+    {
+      "path": "sif/tests/Unit/ManualRefundTransactionBoundaryTest.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "050fd3d9eb702630cfd93a52b9a77ac04edd4cb0",
+      "sha256": "c5ed1f00e1c58865c3d57522b447ae6eae08b4c2b8618e8570af01273236a0f1",
+      "bytes": 39592
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationEvidenceTest.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "9b9e69898c4bb05a6187367fcc1ca8b72c964d6c",
+      "sha256": "0894b0f8751c732d8f01506266ac296b1de45460d46c40e24819046f32c55022",
+      "bytes": 17031
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationNotificationTest.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "646a10b6fc59a069cd052d7b540aaba183b4ca65",
+      "sha256": "e13f1622665f67865bafa45b0646459f212257cabf0945a8760672ee4a4a38ae",
+      "bytes": 31897
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationWorkflowTest.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "b8ed93c422086322774588009188a00b06589d54",
+      "sha256": "ccda8ee4d11da4bd4648d9bacc22f75c151b7edc9157d28b5c9080a7de78c080",
+      "bytes": 48402
+    },
+    {
+      "path": "sif/tests/run-uc028-evidence-no-db.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "49773350c1671dbf8d5500b123fb204b2714b581",
+      "sha256": "2c14ce3227ee50d235b261d434f9b4a4d2c45bb49ad0879e29ff89e567714a94",
+      "bytes": 710
+    },
+    {
+      "path": "sif/tests/run-uc028-refund-notification-no-db.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "1dfd4aa36fae9c2b4195f42dd861c0e123c00387",
+      "sha256": "e473a1680f273ac28b998eb44f9d8ffc817da7f06ed9796d125aac264a46cb9b",
+      "bytes": 819
+    },
+    {
+      "path": "sif/tests/run-uc028-refund-transaction-no-db.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "5a897ce17c6f20cdcea3cffc3afe7e8b9347e9e4",
+      "sha256": "57828e151d0ffa45efa8f9b3cd72a032cb2403e2bd0d7d1060e8327268547029",
+      "bytes": 1470
+    },
+    {
+      "path": "sif/tests/run-uc028-workflow-no-db.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "97f41065a2e0b5ece0300063cdca5cb01eceb2d1",
+      "sha256": "2ce8447fc0d6fc79e96c38459e29109c477c8af5c07e2764fd7b27a0209f79ea",
+      "bytes": 1108
+    },
+    {
+      "path": "tools/uc028/README.md",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "16123da8cf7dfbd60eae2642dc7d0d50232b88a6",
+      "sha256": "aeede5b8142087e4b0c5308b38a39421d043ddf160918f3f847b4ef641097cee",
+      "bytes": 13127
+    },
+    {
+      "path": "tools/uc028/attest-refund-evidence.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "19ae9420f7053ae2bef082e54997450b19099825",
+      "sha256": "ce95704ea3b714e43a55f8b189dda5527ab0881ed1161794cd51d6997aab2ebd",
+      "bytes": 15866
+    },
+    {
+      "path": "tools/uc028/owner-handoff-903.patch",
+      "classification": "Pendent de promoció al front propietari",
+      "source": "Proposta no aplicada, exactament contra #903@34b1f6907ce37698620e2a2b7a8b9590fe3537fe; assaig temporal separat",
+      "baseline_blob": null,
+      "candidate_blob": "fc6b06a0591e02ca44ce7fa61f86d776c7710d73",
+      "sha256": "9438f5a6af6242c9323c0ee0b9b8835113281f3215bb14edff63a6a7dde31e54",
+      "bytes": 1204
+    },
+    {
+      "path": "tools/uc028/tests/reproduce-shared-consumer-dependency.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "73c35d3a6c60054441ef34b4025ffb7ca5ed4748",
+      "sha256": "b40f58377e4cd5f0b6cc64a8590b7a2b6155d2c76765ab4dadfbceb4e789767a",
+      "bytes": 10695
+    },
+    {
+      "path": "tools/uc028/tests/test-independent-attestor.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "4d81b79a55043f8f7072196a17efc53bfe1499bb",
+      "sha256": "c2656d18acaf6448be2dabdbc37ab8c38b08b558708612fa74da0aa048277611",
+      "bytes": 12368
+    },
+    {
+      "path": "tools/uc028/tests/test-owner-handoff-903.php",
+      "classification": "Adaptat",
+      "source": "Contracte UC028 revalidat; implementació canònica nova, no còpia de codi-drive/original",
+      "baseline_blob": null,
+      "candidate_blob": "9484f4710c816ec5e1e682616ac700287366c288",
+      "sha256": "2b806106cc7e451b0ee6b67dfa5056b0fa33308f9189eed6d01af407a9265ddb",
+      "bytes": 9959
+    }
+  ]
+}

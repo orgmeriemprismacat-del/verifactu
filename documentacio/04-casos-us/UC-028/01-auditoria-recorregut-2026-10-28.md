@@ -1,5 +1,11 @@
 # UC-028 — Auditoria i consolidació del recorregut, 28/10/2026
 
+**Fotografia històrica de l'auditoria inicial. SUPERADA PARCIALMENT PER
+`EXEC-UC028-DESENVOLUPAMENT-2026-10-28-02`**, exclusivament en les absències de
+codi que resol la continuació. El [dossier 03](03-desenvolupament-recorregut-complet-2026-10-28.md)
+identifica les peces noves i el bloqueig compartit que continua; no s'alteren
+els SHA, observacions o resultats d'aquest tall inicial.
+
 **Execució:** `EXEC-UC028-AUDITORIA-CONSOLIDACIO-2026-10-28-01`.
 Encàrrec exprés: auditoria nova de UC-028, consolidació del codi/documentació possible, sense duplicar fronts i sense merge, desplegament, FTP, migracions o activació de flags. Aquest registre aplica contractes existents; no aprova cap nova regla fiscal o prova de titularitat.
 
