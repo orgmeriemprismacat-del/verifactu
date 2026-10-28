@@ -17,6 +17,9 @@ final class LateDiscountFamilyFiscalAckReader
     {
         LateDiscountFamilyData::transaction($db);
         $uuid=LateDiscountFamilyData::uuid($invoice);
+        $planHash=LateDiscountFamilyData::hash($plan['plan_hash']??null);
+        $plan=$plan['plan']??null;
+        if(!is_array($plan))throw new \DomainException('UC090 immutable fiscal plan unavailable.');
         $row=$plan['invoices'][$uuid]??null;
         if(!is_array($row)||!is_int($row['fiscal_reduction_cents']??null)
             || $row['fiscal_reduction_cents']<1) {
@@ -91,7 +94,7 @@ final class LateDiscountFamilyFiscalAckReader
         $correctionFingerprint=LateDiscountFamilyData::hash($class['correction_fingerprint']??null);
         $source=[
             'case_id'=>$case,'invoice_uuid'=>$uuid,
-            'grant_fingerprint'=>hash('sha256',$plan['plan_hash'].'|'.$plan['grant_fingerprint']),
+            'grant_fingerprint'=>hash('sha256',$planHash.'|'.$plan['grant_fingerprint']),
             'fiscal_approval_fingerprint'=>hash('sha256',
                 $decision.'|'.$sourceFingerprint.'|'.$correctionFingerprint),
             'approved_reduction_cents'=>$row['fiscal_reduction_cents'],
