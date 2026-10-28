@@ -63,6 +63,24 @@ try {
     $noIo = new Uc087CheckoutNoIoPdo();
     uc087Reject(static fn() => $intent->createForPayCheckout($noIo, $noIo,
         ['idpag' => 777, 'billing_confirmation' => $signed($missing)]), 422);
+    // UC-087: AEAT NombreRazon is 120 Unicode characters. The recipient
+    // limit applies before signing an intent, not to the declared payer.
+    foreach (['ASCII' => 'A', 'Unicode' => 'É'] as $label => $letter) {
+        $validName = $base;
+        $validName['name'] = str_repeat($letter, 120);
+        $validWebName = CourseBillingConfirmation::normalize($validName);
+        uc087Check($validWebName['name'] === $validName['name'], $label . ' fiscal name 120 accepted by WEB');
+        $validSifName = SifPolicy::normalize($signed($validWebName));
+        uc087Check($validSifName['billing']['name'] === $validName['name']
+            && $validSifName['payer'] === $payer, $label . ' fiscal name 120 accepted by SIF with payer unchanged');
+        $invalidName = $validName;
+        $invalidName['name'] = str_repeat($letter, 121);
+        uc087Reject(static fn() => CourseBillingConfirmation::normalize($invalidName), 0);
+        uc087Reject(static fn() => SifPolicy::normalize($signed($invalidName)), 422);
+        uc087Reject(static fn() => $intent->createForPayCheckout($noIo, $noIo,
+            ['idpag' => 777, 'billing_confirmation' => $signed($invalidName)]), 422);
+    }
+
     $invalidCountry = $abroad; $invalidCountry['country'] = 'ZZ';
     uc087Reject(static fn() => CourseBillingConfirmation::normalize($invalidCountry), 422);
     uc087Reject(static fn() => SifPolicy::normalize($signed($invalidCountry)), 422);

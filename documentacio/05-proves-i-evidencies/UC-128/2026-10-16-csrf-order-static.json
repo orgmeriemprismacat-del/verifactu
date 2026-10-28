@@ -1,0 +1,107 @@
+{
+  "case": "UC-128",
+  "date": "2026-10-16",
+  "scope": "PAY fiscal confirmation: CSRF vs correctable fiscal validation; no E2E",
+  "main_sha": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "candidate_pr": 945,
+  "pr_parent_sha": "4f2512374f008fbd06466ba1a71f10f270618cc2",
+  "commit_chain": [
+    {
+      "sha": "7d570c21d1d6722fb47565286572804268c0fec7",
+      "path": "web/inc/CourseBillingConfirmation.php",
+      "blob_sha": "2e40ab5b0caef30b17648c5437d66d9f1f7ed2e4"
+    },
+    {
+      "sha": "d7312f524493035dda836da4fb95b786c2aafa79",
+      "path": "web/inc/GroupBillingConfirmation.php",
+      "blob_sha": "9fbad0a481bed193d11c9f823470556e54b636c0"
+    },
+    {
+      "sha": "ece9a6091ea252227be5113ffb8051a8fbab2e5d",
+      "path": "web/inc/GiftBillingConfirmation.php",
+      "blob_sha": "4123e8f071550f7f30bfa595164aa8a60c295a53"
+    },
+    {
+      "sha": "34931534ed3a28de4fd024e3b45379322052d2d7",
+      "path": "web/tests/uc128_form_recovery_test.py",
+      "blob_sha": "faf47360fde8d4f68efa15c3bbef5785c6010205"
+    },
+    {
+      "sha": "129fce28d457ed7952a9fc995495b025cdb12a5b",
+      "path": "documentacio/04-casos-us/UC-128/08-ordre-autenticacio-abans-recuperacio-2026-10-16.md",
+      "blob_sha": "5d01e80f058d30b127e9e2e5f93760430488d01a"
+    }
+  ],
+  "static_review": {
+    "execution": "GitHub fetch_file exact bytes at new commit; verify confirm() authorization ordering",
+    "results": [
+      {
+        "case": "CURS",
+        "status": "PASS",
+        "assertions": [
+          "CSRF verified before fiscal normalize",
+          "session_write_close on exception",
+          "nonce after successful normalization"
+        ]
+      },
+      {
+        "case": "GRUP",
+        "status": "PASS",
+        "assertions": [
+          "CSRF verified before fiscal and declared payer normalize",
+          "session_write_close on exception",
+          "nonce after successful normalization"
+        ]
+      },
+      {
+        "case": "REGAL",
+        "status": "PASS",
+        "assertions": [
+          "CSRF verified before fiscal normalize",
+          "session_write_close on exception",
+          "nonce after successful normalization"
+        ]
+      }
+    ]
+  },
+  "modified_runtime_tests": {
+    "test_path": "web/tests/uc128_form_recovery_test.py",
+    "new_negative_assertions": 6,
+    "expected_total_assertions": 110,
+    "execution_status": "NO EXECUTAT",
+    "reason": "private repository GitHub connector source inspected, no physical checkout for PHP-render harness"
+  },
+  "prior_evidence": {
+    "status": "HISTORICAL_ONLY",
+    "php_pure_pass": 180,
+    "php_render_pass": 104,
+    "reason": "prior #945 SHA 4f2512374f008fbd06466ba1a71f10f270618cc2; not the new HEAD"
+  },
+  "partner_dependency": {
+    "pr": 1003,
+    "head": "7f8c2a4cbcb5acabc2bc6d6dfc4582258fcc615c",
+    "path": "web/inc/PackBillingConfirmation.php",
+    "blob": "7f79058c7e54f57be73d541fd76dacb661fffc04",
+    "status": "PENDENT FRONT PROPIETARI",
+    "issue_comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1003#issuecomment-6217380635"
+  },
+  "other_checks": {
+    "php_runtime": "NO EXECUTAT",
+    "node_runtime": "NO EXECUTAT",
+    "lint_php": "NO EXECUTAT",
+    "mysql_real": "NO EXECUTAT",
+    "http_browser_csrf_csp": "NO EXECUTAT",
+    "redsys_worker": "NO EXECUTAT",
+    "invoice_pdf_aeat_smtp": "NO EXECUTAT",
+    "hosting": "NO EXECUTAT",
+    "ci_new_head": "NOT CONFIRMED",
+    "deployment": "NO"
+  },
+  "restrictions": [
+    "no merge/rebase",
+    "no deployment/FTP",
+    "no DB migrations",
+    "no real secrets/data/flags",
+    "postal geo validator deferred"
+  ]
+}

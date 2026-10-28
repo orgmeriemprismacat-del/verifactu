@@ -1,0 +1,384 @@
+{
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "candidate_before": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+  "php": "8.3.6",
+  "checkout": "selective exact connector files, not complete clone",
+  "sources": [
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "web/inc/CourseBillingConfirmation.php",
+      "sha": "9aad13114002016b15997158dc6b364d6ebe6171"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "web/CourseCheckoutToken.php",
+      "sha": "29e6da71b943837fe7c6d281931829a1bdcde12b"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "sha": "eff0e093df63762a90e42ad6429a456083c7d3ba"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "sif/src/Exception/SifException.php",
+      "sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "web/tests/uc014_billing_confirmation_test.php",
+      "sha": "a45503b746170f29cf2026635219e39d3056eef9"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "sif/tests/run-course-billing-confirmation-pure.php",
+      "sha": "0691d2741c042de028c7efffeca704095a8f92b5"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "sif/tests/run-uc128-fiscal-address-pure.php",
+      "sha": "ab501ff393c24cde9409b6df39a918332c82b7b1"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "web/tests/uc128_billing_minimum_test.php",
+      "sha": "6f26710465d700070e97ff5e878d51c38b5f3e89"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "web/tests/uc128_billing_forms_csp_test.cjs",
+      "sha": "9b5ec46158f83d9a656f59949e4b8e467e7d10d4"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "web/pagina_confirmar_facturacio_automatic.php",
+      "sha": "e25b8e73a0c3b84d583e7f86e6d964db0acf27a5"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "web/pagina_confirmar_facturacio_grup.php",
+      "sha": "0f28ae3293e96ed156a77c9d0afd29220891b825"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "web/pagina_confirmar_facturacio_pack.php",
+      "sha": "e11f00a46677bb3033b79267a0cc91575a0ac8b4"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "web/pagina_confirmar_facturacio_regal.php",
+      "sha": "274a4bc32edbbd557f2c7300f5b32e94c4e014d3"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "documentacio/04-casos-us/UC-128/03-consolidacio-head-i-proves-2026-10-16.md",
+      "sha": "8bf1283a0a2b6fdeb0e1173aa327084947043221"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "documentacio/04-casos-us/UC-128/01-auditoria-limit-postal-2026-10-16.md",
+      "sha": "f5a5f2b34a0b884c0b6af929833ec5c748b3e333"
+    },
+    {
+      "ref": "a972af8c962757cefe7fb9c64ea16b4cda598467",
+      "path": "00-control/01-governanca/DEC-UC128-MINIM-2026-10-16-01.md",
+      "sha": "24e868ffc5fd98053bc38291204c3aa6400bdbd5"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "web/inc/GroupBillingConfirmation.php",
+      "sha": "81d17db2e4d627000ce5bb4f3bce73993359ce23"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "web/inc/PackBillingConfirmation.php",
+      "sha": "ef5c78eff7da1be465b5b87719a96388425f905a"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "web/inc/GiftBillingConfirmation.php",
+      "sha": "f9c0475a29dfd203602d1716ab735dd03f259436"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/src/Service/GroupBillingConfirmationPolicy.php",
+      "sha": "4f72bc340213c59d8e30752d934011b76a203d53"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/src/Service/PackBillingConfirmationPolicy.php",
+      "sha": "6dafe6755e24ff038c8bc0b8918f0033c7c91978"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/src/Service/GiftBillingConfirmationPolicy.php",
+      "sha": "2aa8ed63877c8d355dd9ed0537ac7289833ef8ba"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "sha": "feb885e16323a0910437b066a2b7553d997af254"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "sha": "30e1145dc096758e534c42cfd90e0501403f7e94"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "sha": "fd3acea2b09ab81a5836b5e419685b688381cb32"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/src/Service/RedsysGiftPaymentIntentService.php",
+      "sha": "92e5db79379bc1079f06e434621b00c24b7ae73e"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/src/Service/LegacyCourseInvoicePayloadBuilder.php",
+      "sha": "84e74296781706bf9a029667448b5d601957c046"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/src/Repository/InvoiceRepository.php",
+      "sha": "5b988e6b8e0ff79b30ffc26389d732c21689f100"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/src/Service/InvoicePayloadValidator.php",
+      "sha": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-128.md",
+      "sha": "93d5643e5e8030d6c6abab528ebd4f15f4899d7b"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-128-normalitzar-adreca-cp-poblacio-abans-factura.md",
+      "sha": "0b1cee3e6e819ad75140d33f7d49aacce8cef02a"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "sif/config/ENVIRONMENTS.md",
+      "sha": "25876fadf65abbf6c51e9a73ec25cca7d26e7def"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "web/ajax/enviarInscripcio.php",
+      "sha": "bdf5e99a683c0d89a1effe1ff4e4435807e0b052"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "codi-drive/web-actual/ajax/enviarInscripcio.php",
+      "sha": "8bbb14c764ca4e576ef5da61812e7a3775a5c970"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "original/web/ajax/enviarInscripcio.php",
+      "sha": "2c730d9193ff36b698d341e329a8f77273e3f089"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "sha": "20548601e3e226e056567daea0d6f6125ac2d7e2"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "codi-drive/intranet-actual/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "sha": "9c460c5f50cc575f85dbb93b0a492a7ce01bf812"
+    },
+    {
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "path": "original/intranet/ajax/alumnes/guardarDadesFactura_Factures.php",
+      "sha": "bf502220098c3f5151bc28c80b36c27ec0dc77b2"
+    }
+  ],
+  "pull_requests": [
+    {
+      "number": 942,
+      "head": "93b0c7a362c98765cf94039ba7b025e217933d10",
+      "state": "open",
+      "merged": false
+    },
+    {
+      "number": 944,
+      "head": "a428a0ba8a3e5f80c48869791b2dfed68bb4225b",
+      "state": "open",
+      "merged": false
+    },
+    {
+      "number": 852,
+      "head": "0ea489d3a2e9fb3e01a5a84c448eacc77bfa6506",
+      "state": "open",
+      "merged": false
+    },
+    {
+      "number": 935,
+      "head": "82036a6b8b5e28739183ebf06cc21945c2462d30",
+      "state": "closed",
+      "merged": false
+    },
+    {
+      "number": 856,
+      "head": "87fd02d5ba85e4db67459a2e6a4fd2c4fe4347a8",
+      "state": "open",
+      "merged": false
+    },
+    {
+      "number": 874,
+      "head": "574c6c11839bfd9e91da0140596a3ab7dbf7833e",
+      "state": "open",
+      "merged": false
+    }
+  ],
+  "executed": [
+    {
+      "command": "php web/tests/uc128_billing_minimum_test.php",
+      "exit_code": 0,
+      "stdout": "UC128 PAY minimum fiscal address: 9/9 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc128-fiscal-address-pure.php",
+      "exit_code": 0,
+      "stdout": "UC128 SIF signed billing minimum: 11/11 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": "php web/tests/uc014_billing_confirmation_test.php",
+      "exit_code": 0,
+      "stdout": "UC014 billing confirmation: 9/9 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-course-billing-confirmation-pure.php",
+      "exit_code": 0,
+      "stdout": "UC014 SIF billing policy: 9/9 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "exit_code": 0,
+      "stdout": "UC128 delegated SIF policies: 24/24 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": "node web/tests/uc128_billing_forms_csp_test.cjs",
+      "exit_code": 0,
+      "stdout": "UC128 PAY confirmation pages (CSP/fields/POST): 4/4 PASS\n",
+      "stderr": ""
+    },
+    {
+      "command": "php -l sif/src/Exception/SifException.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/sif/src/Exception/SifException.php\n"
+    },
+    {
+      "command": "php -l sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/sif/src/Service/CourseBillingConfirmationPolicy.php\n"
+    },
+    {
+      "command": "php -l sif/src/Service/GiftBillingConfirmationPolicy.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/sif/src/Service/GiftBillingConfirmationPolicy.php\n"
+    },
+    {
+      "command": "php -l sif/src/Service/GroupBillingConfirmationPolicy.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/sif/src/Service/GroupBillingConfirmationPolicy.php\n"
+    },
+    {
+      "command": "php -l sif/src/Service/PackBillingConfirmationPolicy.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/sif/src/Service/PackBillingConfirmationPolicy.php\n"
+    },
+    {
+      "command": "php -l sif/src/autoload.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/sif/src/autoload.php\n"
+    },
+    {
+      "command": "php -l sif/tests/run-course-billing-confirmation-pure.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/sif/tests/run-course-billing-confirmation-pure.php\n"
+    },
+    {
+      "command": "php -l sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/sif/tests/run-uc128-delegated-fiscal-address-pure.php\n"
+    },
+    {
+      "command": "php -l sif/tests/run-uc128-fiscal-address-pure.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/sif/tests/run-uc128-fiscal-address-pure.php\n"
+    },
+    {
+      "command": "php -l web/CourseCheckoutToken.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/web/CourseCheckoutToken.php\n"
+    },
+    {
+      "command": "php -l web/inc/CourseBillingConfirmation.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/web/inc/CourseBillingConfirmation.php\n"
+    },
+    {
+      "command": "php -l web/pagina_confirmar_facturacio_automatic.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/web/pagina_confirmar_facturacio_automatic.php\n"
+    },
+    {
+      "command": "php -l web/pagina_confirmar_facturacio_grup.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/web/pagina_confirmar_facturacio_grup.php\n"
+    },
+    {
+      "command": "php -l web/pagina_confirmar_facturacio_pack.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/web/pagina_confirmar_facturacio_pack.php\n"
+    },
+    {
+      "command": "php -l web/pagina_confirmar_facturacio_regal.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/web/pagina_confirmar_facturacio_regal.php\n"
+    },
+    {
+      "command": "php -l web/tests/uc014_billing_confirmation_test.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/web/tests/uc014_billing_confirmation_test.php\n"
+    },
+    {
+      "command": "php -l web/tests/uc128_billing_minimum_test.php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in candidate/web/tests/uc128_billing_minimum_test.php\n"
+    }
+  ],
+  "negative_control": {
+    "policy": "main CourseBillingConfirmationPolicy",
+    "exit_code": 255,
+    "error": "GRUP rejects missing ES province: accepted",
+    "expected": true
+  },
+  "not_executed": [
+    "PHP8.2/8.4 in this lot",
+    "remote CI new commit",
+    "MySQL",
+    "HTTP HMAC browser CSP",
+    "Redsys callback worker",
+    "AEAT PDF QR XML SMTP",
+    "concurrency and E2E deferred"
+  ],
+  "merge": false,
+  "deploy": false,
+  "migrations": false,
+  "flags": false
+}

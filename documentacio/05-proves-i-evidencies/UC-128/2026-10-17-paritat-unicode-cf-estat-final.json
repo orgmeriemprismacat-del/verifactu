@@ -1,0 +1,152 @@
+{
+  "uc": "UC-128",
+  "date": "2026-10-17",
+  "main": "e61fb18b00840cf59219fb6d20077e73304e186c",
+  "candidate_PRs": {
+    "uc128": {
+      "pr": 945,
+      "head_at_evidence": "10022160e8ca47c076b248e470a33402af5e31ec",
+      "integrated_in_main": false
+    },
+    "pack_owner": {
+      "pr": 1006,
+      "head_at_evidence": "523ea4245feb4853a4aeed23e9c4581f998a1b0a",
+      "integrated_in_main": false
+    }
+  },
+  "production_code": {
+    "web/inc/CourseBillingConfirmation.php": "4330b159b797d5292bc13639ae246141f173ee4d",
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": "e648ec6c54c94e5810fbf4bb643f94fb985dd0b9",
+    "web/inc/GroupBillingConfirmation.php": "a8ef424a38312ad9b48ac748877d7d8146bfc898",
+    "web/inc/GiftBillingConfirmation.php": "ad8ad82f03660a01cf124851e2009d7688defe6d",
+    "web/inc/PackBillingConfirmation.php (#1006)": "8ca6cceadc070dc4cc89c7279384dc7f156769e1"
+  },
+  "current_test_blobs": {
+    "web/tests/uc128_billing_minimum_test.php": "3f57a0f8b6a0119dc3ef0b6eba00f305c714f96a",
+    "sif/tests/run-uc128-fiscal-address-pure.php": "9940ec1785f9e8c58e6182a11005c18dc3affa52",
+    "sif/tests/run-uc128-delegated-fiscal-address-pure.php": "7363e23a1cb3b6b1ef4f5de82b1b50269800b6e1",
+    "web/tests/uc128_pay_session_smoke_no_db.php": "79f236b4b0c06b98eaf60947121bc7ac61fc1415",
+    "web/tests/uc128_form_recovery_test.py": "6095c6f2efa1a8fa336f39a4fefa4f6dfa6454df",
+    "web/tests/uc014_group_billing_confirmation_test.php": "bb061c02e482f388d43fd3d2d04f499adc6770f1",
+    "web/tests/uc017_gift_billing_confirmation_test.php": "01148900c9e45ffa2588fdecb5849307f8fe5099",
+    "web/tests/uc015_pack_parallel_checkouts_test.php (#1006)": "6b0cdfdbd6ecc890e6c96c7e998c13bd9d6cdc7b"
+  },
+  "defects_reproduced": [
+    "strlen() counted two UTF-8 bytes as two person-name characters, admitting one codepoint below min2",
+    "strlen() rejected 100/150 accented codepoints exceeding byte limits despite matching HTML/XML codepoint lengths",
+    "Mixed visible + Cf bidirectional/zero-width text passed the former 'at least one visible character' guard",
+    "Mixed XML-invalid Unicode could pass the payer visible-content guard"
+  ],
+  "implementation": [
+    "Use preg_match_all('/./us') strict integer codepoint length in PAY/SIF fiscal fields and PAY payer names",
+    "Same fix to PACK owner PR #1006, no duplicate PACK implementation on #945",
+    "For PAY and SIF fiscal recipients reject embedded Unicode \\p{Cf}; maintain XML 1.0 representability and Spanish province requirement",
+    "For PAY and SIF payer names reject embedded Cf and XML-invalid codepoints, matching #1006",
+    "Preserve UC019 offer binding, token/CSRF/session expiry and immutable pending bank intent; no country/postal inference"
+  ],
+  "executed": [
+    {
+      "category": "isolated PHP PCRE contract",
+      "runtime": "PHP 8.4.24",
+      "commands": [
+        "php -l /tmp/uc128_char_length_isolated.php",
+        "php /tmp/uc128_char_length_isolated.php",
+        "php -n /tmp/uc128_char_length_isolated.php"
+      ],
+      "result": "PASS 20/20 in each runtime; source syntax PASS",
+      "limitations": "Temporary independent contract; not the exact repository PAY/SIF runner"
+    },
+    {
+      "category": "isolated PHP payer contract",
+      "runtime": "PHP 8.4.24",
+      "commands": [
+        "php -l /tmp/uc128_payer_unicode_contract.php",
+        "php /tmp/uc128_payer_unicode_contract.php",
+        "php -n /tmp/uc128_payer_unicode_contract.php"
+      ],
+      "result": "PASS 10/10 in each runtime, old strlen bypass reproduced",
+      "limitations": "Temporary independent contract; not the exact repository PAY/SIF runner"
+    },
+    {
+      "category": "GitHub source static validation",
+      "result": "PASS",
+      "details": "Five owner PHP class blobs and eight related regression blobs rel read: 2 codepoint-length + 2 Cf guards each for PAY and SIF; GROUP/GIFT/PACK include payer min/max/Cf/XML checks"
+    },
+    {
+      "category": "GitHub static indentation inspection",
+      "result": "PASS_STATIC",
+      "details": "Detected and repaired an extra-indented 24-case Unicode block in the Python renderer: moved to per-variant loop before standalone UC019 section, maintaining 275 expected checks; source reread at blob 6095c6f2efa1a8fa336f39a4fefa4f6dfa6454df",
+      "limitations": "Not a Python AST compile or execution of exact source"
+    }
+  ],
+  "prepared_not_executed": [
+    {
+      "PR": 945,
+      "command": "php web/tests/uc128_billing_minimum_test.php",
+      "expected": 53
+    },
+    {
+      "PR": 945,
+      "command": "php sif/tests/run-uc128-fiscal-address-pure.php",
+      "expected": 62
+    },
+    {
+      "PR": 945,
+      "command": "php sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "expected": 177
+    },
+    {
+      "PR": 945,
+      "command": "php web/tests/uc128_pay_session_smoke_no_db.php",
+      "expected": 36
+    },
+    {
+      "PR": 945,
+      "command": "python3 web/tests/uc128_form_recovery_test.py",
+      "expected": 275
+    },
+    {
+      "PR": 945,
+      "command": "php web/tests/uc014_group_billing_confirmation_test.php",
+      "expected": 18
+    },
+    {
+      "PR": 945,
+      "command": "php web/tests/uc017_gift_billing_confirmation_test.php",
+      "expected": "historic suite + 7 new cases"
+    },
+    {
+      "PR": 1006,
+      "command": "php web/tests/uc015_pack_parallel_checkouts_test.php",
+      "expected": 47
+    }
+  ],
+  "historical_not_current": "239/239 PAY/SIF source runner PASS from earlier #945 HEAD cannot be counted as PASS on these new source blobs",
+  "external_not_executed": [
+    "full exact class PHP lint/runner",
+    "form render Python on 275 expected cases",
+    "workflow CI (GitHub Actions may show failure with zero job steps)",
+    "real browser/session/HMAC/TLS",
+    "MySQL locks/concurrency",
+    "Redsys callback and bank reconciliation",
+    "PDF/QR/XML/AEAT",
+    "SMTP",
+    "DEV/PRE/PROD"
+  ],
+  "pending_decisions": [
+    "IDOtro country/type classification still OFF",
+    "CP not-ES and international tax required fields",
+    "#856 frozen per-inscription fiscal recipient producer and atomic N F1 / 1 CHARGE executor absent",
+    "advanced CP-city geo normalization explicitly postponed"
+  ],
+  "forbidden_changes_not_made": [
+    "merge",
+    "rebase",
+    "deploy",
+    "FTP",
+    "DDL",
+    "flag activation",
+    "editing original/ or codi-drive/"
+  ],
+  "global_status": "IMPLEMENTED_IN_OWNER_PR_ONLY__UC128_NOT_VERIFIED_OR_COMPLETE"
+}

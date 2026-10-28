@@ -1,0 +1,142 @@
+{
+  "date": "2026-10-18",
+  "uc": "UC-128",
+  "related_uc": [
+    "UC-014",
+    "UC-015",
+    "UC-017"
+  ],
+  "main_at_start": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "objective": "After valid session/scope/CSRF, an attempted correction replaces prior fiscal consent; failure 422 must revoke the old checkout nonce",
+  "owner_branches": [
+    {
+      "pr": 945,
+      "components": [
+        {
+          "file": "web/inc/CourseBillingConfirmation.php",
+          "blob": "536cd1d63a32a5682fde8887bd900735866190a7",
+          "commit": "4159a7c9056b9d2cb10265580201a816572ca4d6"
+        },
+        {
+          "file": "web/inc/GroupBillingConfirmation.php",
+          "blob": "d03b3a8dfaad2642d06e6a77abd151a819c6714f",
+          "commit": "3205d13b32f506d9287e77dee1c4ee0464b5b7e6"
+        },
+        {
+          "file": "web/tests/uc128_pay_session_smoke_no_db.php",
+          "blob": "c4503f78b440ebe227e84e071a49831f29c91c30",
+          "commit": "701b8bcf9ccdd0f24e159f647b260366bcb7fdbf",
+          "checks_prepared": 42
+        },
+        {
+          "file": "web/tests/uc014_group_billing_confirmation_test.php",
+          "blob": "ca0bad98c04bd30e2be53b5916b1df6049c7270b",
+          "commit": "31ae350f1e32f00316b1ea547b071649e297f501",
+          "checks_prepared": 24
+        }
+      ]
+    },
+    {
+      "pr": 1006,
+      "components": [
+        {
+          "file": "web/inc/PackBillingConfirmation.php",
+          "blob": "ec9f0bc423625f903ef0a4f710206cf521b47183",
+          "commit": "29304c50724c9e4f4f047480ec13c6994a41ed12"
+        },
+        {
+          "file": "web/tests/uc015_pack_parallel_checkouts_test.php",
+          "blob": "d333ab9dde9b584a1cbde88ac129bfed3ea54ee9",
+          "commits": [
+            "a6509f01c5cc649ae2bd905ea1d3e3f223f260d7",
+            "5a4cc3b47ae45ff6ea578eedc6995fb7fbebac15"
+          ],
+          "checks_prepared": 57
+        }
+      ]
+    }
+  ],
+  "actual_checks": [
+    {
+      "name": "GitHub source ordering and owner-branch blob reload",
+      "result": "PASS_STATIC",
+      "details": "All three revocation statements occur after the existing session/scope/CSRF guard and before fiscal normalize; group/course single-session, PACK only matching IDPAG"
+    },
+    {
+      "name": "Regressions present in three exact GitHub test blobs",
+      "result": "PASS_STATIC",
+      "details": "Course 42 cases, GRUP 24, PACK 57 prepared; original tests kept"
+    }
+  ],
+  "no_actual_php_suite_result": "All three current native PHP runners are NO EXECUTAT on changed HEAD; counts above are expectations only",
+  "remote_actions": {
+    "pr": 1006,
+    "run_id": 39083189503,
+    "workflow": "UC-015 PACK verified return (read only)",
+    "result": "failure",
+    "steps_executed": 0,
+    "interpretation": "No functional PHP FAIL/PASS determined"
+  },
+  "gift_scope": "Gift consumes CSRF after successful confirmation and begin creates fresh scope; no second authorized confirmation can use the same challenge, so there is no equivalent existing nonce-on-authorized-422 path",
+  "failure_semantics": {
+    "forged_csrf": "reject without deleting last valid consent (prevents unauthorized revocation)",
+    "valid_csrf_and_bad_new_fiscal": "422, delete previous nonce, no new nonce",
+    "valid_csrf_and_good_new_fiscal": "replace previous nonce with fresh SHA256-only stored nonce",
+    "pack_other_idpag": "unrelated valid scope and nonce stay intact",
+    "historic_legacy_pack": "legacy single-slot format revokes correctly after authenticated correction"
+  },
+  "not_executed": [
+    "Actual PHP suite under current SHA",
+    "Complete browser/HTTP/cookies",
+    "MySQL8/Redsys bank callback",
+    "Invoice records/PDF/XML/AEAT",
+    "SMTP/DEV/PRE/PROD"
+  ],
+  "deferred": "Advanced postal normalization and international/multirecipient decisions remain deferred/pending approval",
+  "unauthorized_actions": [
+    "no merge",
+    "no rebase",
+    "no FTP",
+    "no DDL",
+    "no deploy",
+    "no flag activation"
+  ],
+  "state": "Coded/published in owner candidates, not main; UC128 overall NO-GO",
+  "addenda": {
+    "date": "2026-10-18",
+    "sha_revalidation": {
+      "main_head": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+      "registry_main_blob": "d410ade945ff17e9104e49f3a726efee37c55298",
+      "pr945_registry_blob": "5ccd8a906c28769e3af0e0d2fb26368cda1be564",
+      "reconciliation_commit": "2a100dcd04eee0023853ad1ad1011d0ba4555e21",
+      "canonical_substantive_lines_preserved_in_order": 1347,
+      "uc128_decision_entries": 1,
+      "uc069_and_uc087_core_in_main": [
+        "#1125 merged",
+        "#1146 merged"
+      ],
+      "international_issuance_flag": "OFF"
+    },
+    "isolated_runtime": {
+      "tool": "local PHP CLI 8.4.24, temporary synthetic session",
+      "syntax": "PASS",
+      "executed_assertions": 7,
+      "result": "7/7 PASS",
+      "scope": "PHP $_SESSION nested unset + session_write_close persistence, forged CSRF preservation, A/B slot isolation, fresh nonce and legacy slot. Not a run of exact GitHub application classes."
+    },
+    "ci_rerun": {
+      "workflow_run_id": 39083189503,
+      "job_id": 117545324471,
+      "result": "failure",
+      "steps_executed": 0,
+      "status": "NO EXECUTAT PHP",
+      "note": "Rerun accepted by GitHub, infrastructure executed zero job steps"
+    },
+    "repo_regressions": {
+      "course": 42,
+      "group": 24,
+      "pack": 57,
+      "status": "NO EXECUTAT on new branch SHA"
+    }
+  }
+}

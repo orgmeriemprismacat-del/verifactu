@@ -1,0 +1,87 @@
+{
+  "uc": "UC-128",
+  "event_date": "2026-10-17",
+  "scope": "PAY fiscal confirmation input typing and Unicode visibility, not advanced postal service",
+  "main_observed": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "owner_pr": 945,
+  "owner_pr_head_before_docs": "f7a18f7fbb3b389f2ba42748d8de700f56986214",
+  "verified_source_blobs": {
+    "web/pagina_confirmar_facturacio_automatic.php": "d66bce31ffb94a5c61ebc5db0b432042ffd9466f",
+    "web/pagina_confirmar_facturacio_grup.php": "a63c4d047a856c371361296aaa54b3ef48bfb932",
+    "web/pagina_confirmar_facturacio_pack.php": "69362d46de9d14461e8945f8796f471625722b94",
+    "web/pagina_confirmar_facturacio_regal.php": "0b9fa81bb4d0fdffd0900c366824b797b3b4461b",
+    "web/tests/uc128_form_recovery_test.py": "41236d7e84db65674fe8d176c5011a5abd66ecf1"
+  },
+  "actual_executions": [
+    {
+      "category": "isolated PHP contract, not repository runner",
+      "command": "php -l /mnt/data/uc128_local_test/visible_contract.php && php /mnt/data/uc128_local_test/visible_contract.php",
+      "php_version": "8.4.24",
+      "status": "PASS",
+      "assertions": 13,
+      "description": "Unicode  , U+2003, U+202F, U+200B, U+202E, U+FEFF; old-pattern controls and visible accents; invalid UTF-8"
+    },
+    {
+      "category": "isolated PHP contract, not repository runner",
+      "command": "php -l /mnt/data/uc128_local_test/identity_post_shape.php && php /mnt/data/uc128_local_test/identity_post_shape.php",
+      "php_version": "8.4.24",
+      "status": "PASS",
+      "assertions": 12,
+      "description": "Two array-valued fiscal ID fields rejected and valid strings preserved, repeated for four channels"
+    },
+    {
+      "category": "GitHub source inspection",
+      "status": "PASS_STATIC",
+      "files_checked": 5,
+      "description": "Four PAY templates require string-typed optional ID values; Python runner includes 8 typed-POST negatives and 28 format-only Unicode UI cases, retaining previous cases and nonce assertions"
+    }
+  ],
+  "prepared_but_not_executed": [
+    {
+      "command": "python3 web/tests/uc128_form_recovery_test.py",
+      "expected_assertions": 146,
+      "category": "real PHP templates and confirmators, only readers/DB doubled",
+      "status": "NO_EXECUTAT"
+    },
+    {
+      "command": "php web/tests/uc128_billing_minimum_test.php",
+      "expected_assertions": 33,
+      "status": "NO_EXECUTAT_IN_THIS_TURN"
+    },
+    {
+      "command": "php sif/tests/run-uc128-fiscal-address-pure.php",
+      "expected_assertions": 35,
+      "status": "NO_EXECUTAT_IN_THIS_TURN"
+    },
+    {
+      "command": "php sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "expected_assertions": 93,
+      "status": "NO_EXECUTAT_IN_THIS_TURN"
+    }
+  ],
+  "external_no_exec": [
+    "real PHP template with full checkout",
+    "GitHub Actions on new HEAD not accredited",
+    "MySQL/locks",
+    "HTTP/CSRF/CSP/TLS/HMAC real",
+    "Redsys callback and worker",
+    "PDF/QR/XML/AEAT",
+    "SMTP",
+    "DEV/PRE/PROD"
+  ],
+  "retained_owner_dependency": {
+    "pr": 1003,
+    "state": "closed",
+    "merged": false,
+    "path": "web/inc/PackBillingConfirmation.php",
+    "issue": "normalize fiscal input before session CSRF; expected 409 for forged CSRF, actual risk 422",
+    "fix_in_945": false
+  },
+  "deferred_by_decision": "country-CP-city geocatalog/normalization, proposal and discrepancy propagation",
+  "forbidden_actions_completed": [],
+  "merge": false,
+  "deploy": false,
+  "migrations": false,
+  "flags": false,
+  "conclusion": "Coded and published on owner PR, static checks and isolated PHP guards pass; exact new HEAD suites and integration tests not executed; UC-128 NOT COMPLETED"
+}

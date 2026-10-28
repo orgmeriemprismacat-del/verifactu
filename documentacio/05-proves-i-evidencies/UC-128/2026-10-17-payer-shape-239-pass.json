@@ -1,0 +1,94 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-128",
+  "pr": 945,
+  "scope": "Typed declared payer and fiscal recipient minimal guards; PAY sessions synthetic",
+  "main_sha": "e3d5c96187f775ad2e154fab5a8975ff9ccbfcda",
+  "local_runtime": "PHP CLI 8.4.24",
+  "exact_php_sources": {
+    "web/inc/CourseBillingConfirmation.php": "204a6f874f1d2d946dd2b4a9b698784d1f688fb3",
+    "web/tests/uc128_billing_minimum_test.php": "0a8144f7fb5aaafcd78e9fba3636f614d9683deb",
+    "web/tests/uc128_pay_session_smoke_no_db.php": "3cd52179458f93b5ebb33b320fabed5452850ef4",
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": "27795cd91ae785bb4b99997005a4603337db45bb",
+    "sif/tests/run-uc128-fiscal-address-pure.php": "996be42d87c3efd15b57a209286279f8266d0fbb",
+    "sif/tests/run-uc128-delegated-fiscal-address-pure.php": "024ddf949ddb21496bd5b37f8a9fd397b7b3d460",
+    "sif/src/Service/GroupBillingConfirmationPolicy.php": "4f72bc340213c59d8e30752d934011b76a203d53",
+    "sif/src/Service/PackBillingConfirmationPolicy.php": "6dafe6755e24ff038c8bc0b8918f0033c7c91978",
+    "sif/src/Service/GiftBillingConfirmationPolicy.php": "2aa8ed63877c8d355dd9ed0537ac7289833ef8ba"
+  },
+  "results": [
+    {
+      "command": "php web/tests/uc128_billing_minimum_test.php",
+      "result": "PASS",
+      "assertions": 43
+    },
+    {
+      "command": "php web/tests/uc128_pay_session_smoke_no_db.php",
+      "result": "PASS",
+      "assertions": 12,
+      "notes": "Token/session/CSRF synthetics; tests payer name/document arrays; no HTTP"
+    },
+    {
+      "command": "php sif/tests/run-uc128-fiscal-address-pure.php",
+      "result": "PASS",
+      "assertions": 49
+    },
+    {
+      "command": "php sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+      "result": "PASS",
+      "assertions": 135
+    }
+  ],
+  "total_assertions_pass": 239,
+  "fail": 0,
+  "file_provenance": "Relevant actual class/runner files are byte-identical to GitHub blobs using local git hash-object. PHP -l PASS on updated CourseBillingConfirmation and smoke runner.",
+  "limited_test_dependency": "UC087 country catalog ES/FR is synthetic in local checkout, blob 2d092b909bb9d85193236cf83b7b2b09a2915093, not the actual #942 catalog. UC087 identification boundary is exact, but complete global UC087/multicountry remains unverified.",
+  "updated_payer_code": {
+    "web/inc/GroupBillingConfirmation.php": "0114fda6f0bbf15e1d90446ac514d676db345b59",
+    "web/inc/GiftBillingConfirmation.php": "deffc8744b53d8caf079d03185d030a1257b882b",
+    "web/pagina_confirmar_facturacio_automatic.php": "4d402db07b81343ec789b86e12b8e3fdee4a7e6e",
+    "web/pagina_confirmar_facturacio_grup.php": "3131c77a0e00532590d1a598c5afb12a0c1c4c9c",
+    "web/pagina_confirmar_facturacio_pack.php": "b15e8b36197227de031bbf83c31e19dfe0e503ed",
+    "web/pagina_confirmar_facturacio_regal.php": "e18958d1745e2a6f353d48e041e378b54c0e0169",
+    "web/tests/uc128_form_recovery_test.py": "6f0dbef01cb70cecefa6da87e6f00a6ad50b7bc5"
+  },
+  "static_checks": "PASS on source blobs for rejection of array-valued payer fields at all 4 PAY pages and 3 PAY confirmators, explicit receiver POST types and Unicode visible guards.",
+  "prepared_not_executed": [
+    {
+      "runner": "python3 web/tests/uc128_form_recovery_test.py",
+      "expected": 218
+    },
+    {
+      "runner": "web/tests/uc128_billing_forms_csp_test.cjs",
+      "expected": 4
+    }
+  ],
+  "owner_dependency": {
+    "pr": 1006,
+    "merged": false,
+    "code": "web/inc/PackBillingConfirmation.php",
+    "latest_confirmator_blob": "4d84ef4b86e7ea867845dcd77595d8462cee0aa7",
+    "new_suite": "web/tests/uc015_pack_parallel_checkouts_test.php",
+    "new_suite_expected": 33,
+    "new_suite_result": "NO EXECUTAT",
+    "note": "CSRF-before-fiscal and payer typed/visible fixed on owner PR, not main"
+  },
+  "no_environment_executions": [
+    "MySQL",
+    "HTTP/TLS/HMAC/real cookies",
+    "Redsys",
+    "Callback",
+    "Invoice/PDF/QR/XML/AEAT",
+    "SMTP",
+    "PRE/PROD"
+  ],
+  "no_unauthorized_actions": [
+    "merge",
+    "deploy",
+    "FTP",
+    "DDL",
+    "flags",
+    "production data",
+    "secrets"
+  ]
+}

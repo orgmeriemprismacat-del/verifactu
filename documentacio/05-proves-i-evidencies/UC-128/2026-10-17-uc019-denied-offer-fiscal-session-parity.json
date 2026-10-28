@@ -1,0 +1,69 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-128",
+  "related_uc": "UC-019",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_verified": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "owner_pr": 945,
+  "goal": "Never lose canonical already-integrated main UC019 denied-offer commercial acceptance when UC128 fiscal confirmation changes are promoted",
+  "source_main_blobs": {
+    "web/inc/Uc019DeniedOfferConsentPolicy.php": "856359889f077a8bffb3c0b58ccf3fb97801b25f",
+    "web/tests/uc019_denied_offer_consent_pure.php": "2d402e9f00acac08fb01f282824737865cd7582d",
+    "web/inc/CourseBillingConfirmation.php": "23de856af9a864c81f2579adbbb9ba74b78330b5",
+    "web/pagina_confirmar_facturacio_automatic.php": "49c6a0af7a3216c52a5d85c2fabbd20e885a4c9e",
+    "sif/src/Service/RedsysCoursePaymentIntentService.php": "debecacd26c09614a96fe161a466c3406722da5b"
+  },
+  "candidate_blobs": {
+    "web/inc/Uc019DeniedOfferConsentPolicy.php": "856359889f077a8bffb3c0b58ccf3fb97801b25f",
+    "web/tests/uc019_denied_offer_consent_pure.php": "2d402e9f00acac08fb01f282824737865cd7582d",
+    "web/inc/CourseBillingConfirmation.php": "2ff40c8d4a6a53f6bdf665c6a8a0a29c0d6e9069",
+    "web/pagina_confirmar_facturacio_automatic.php": "79712789ef3007d31dc7a03f41e154ce09e1f599",
+    "web/tests/uc128_pay_session_smoke_no_db.php": "92054047822841ed77614cc0d13698cfd02fd49e",
+    "web/tests/uc128_form_recovery_test.py": "483b9541f81e961db051320f30e01349b1b59ab5",
+    ".github/workflows/uc128-minimum-fiscal-address.yml": "a24bfbcdceff11dad2bc6fc7c0c7999499d74f51"
+  },
+  "implemented": [
+    "Copied canonical main UC019 policy and pure tests byte-identically as necessary dependency into old-base #945 branch",
+    "Preserved main CourseBillingConfirmation::key() hash of token/IDPAG/enrolment/current amount plus immutable denied WEB offer REQUEST_ID/target/full NET",
+    "Compute commercial key before PHP session_start in begin, confirm and requireConfirmed to avoid leaving an active PHP session on invalid offer evidence",
+    "Restored explicit checkbox and server-side assertConfirmed in COURSE PAY page while retaining UC128 fiscal field editing/Unicode, CSRF ordering, and correctable 422",
+    "Extended no-db session smoke from 12 to 29 expected assertions and real PHP template regression from 218 to 226 expected",
+    "Staged canonical UC019 helper into the exact-PHP-template fixture and workflow"
+  ],
+  "executed": [
+    {
+      "type": "native PHP 8.4? local runtime (version not asserted)",
+      "commands": [
+        "php -l /mnt/data/uc128_local/inc/Uc019DeniedOfferConsentPolicy.php",
+        "php -l /mnt/data/uc128_local/tests/uc019_denied_offer_consent_pure.php",
+        "php /mnt/data/uc128_local/tests/uc019_denied_offer_consent_pure.php"
+      ],
+      "result": "PASS",
+      "checks": 19,
+      "output": "UC019 denied offer consent: 19 PASS / 0 FAIL (pure, no WEB or SIF)",
+      "exact_blobs_proof": "git hash-object equals both source/test GitHub blobs"
+    },
+    {
+      "type": "GitHub exact source static parity",
+      "result": "PASS",
+      "checks": 12,
+      "notes": "Canonical main key() and checkbox block identical on PR; valid offer requires explicit assent; CSRF before fiscal normalization; XML/UC087 guards unchanged; new tests/workflow present"
+    }
+  ],
+  "prepared_not_executed": [
+    {
+      "command": "php web/tests/uc128_pay_session_smoke_no_db.php",
+      "expected_assertions": 29
+    },
+    {
+      "command": "python3 web/tests/uc128_form_recovery_test.py",
+      "expected_assertions": 226
+    },
+    {
+      "command": "full combined cross-PR UC128 UC019 CURS Redsys intent/callback and SIF",
+      "expected_assertions": null
+    }
+  ],
+  "safety_state": "No main merge/rebase, no FTP, no SQL, no flags, no bank charge; international IDOtro OFF and multi-recipient remains fail-closed",
+  "conclusion": "Already approved UC019 protection reconciled in UC128 owner code; complete checkout/render smoke and hosting remain NOT EXECUTED on the new SHA"
+}
