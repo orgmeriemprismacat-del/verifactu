@@ -8,7 +8,7 @@ const crypto = require('node:crypto');
 const root = path.resolve(__dirname, '..');
 const manifest = require('../sif/config/uc053-runtime-manifest.cjs')
   .extend(require('../sif/config/uc091-runtime-manifest.cjs')
-    .extend(require('../sif/config/pay-domain-deployment.json'));
+    .extend(require('../sif/config/pay-domain-deployment.json')));
 const sifDeclared = new Set(manifest.sifFiles);
 const scopes = [
   {name: 'SIF', directory: 'sif/database/migrations', delivery: 'MigrationRunner and PAY manifest'},
