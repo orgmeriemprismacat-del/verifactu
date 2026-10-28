@@ -58,7 +58,16 @@ try {
     // gate. Bind its immutable REQUEST_ID, target and full NET amount to the
     // same billing session; never derive assent from the payment amount.
     $uc019AcceptanceRequired = Uc019DeniedOfferConsentPolicy::identity($approved) !== null;
-    $confirmed = isset($posted['confirmar_facturacio']) && $posted['confirmar_facturacio'] === '1';
+    // An existing billing challenge always denotes a correction attempt,
+    // including a missing/malformed action marker. It must not fall back to
+    // begin(), where the old nonce could survive a rejected initial payload.
+    $confirmed = array_key_exists('billing_csrf', $posted)
+        || array_key_exists('confirmar_facturacio', $posted);
+    // Missing assent to the same UC019 offer is an invalid correction too.
+    // Authenticate and revoke its old fiscal nonce at confirm() before denying
+    // the replacement; a rejected checkbox must not preserve stale consent.
+    $confirmationActionValid = ($posted['confirmar_facturacio'] ?? null) === '1'
+        && (!$uc019AcceptanceRequired || ($posted['uc019_accept_offer'] ?? null) === '1');
 
     if ($confirmed) {
         // Typed opaque challenge: arrays never become "Array" on recovery.
@@ -67,26 +76,24 @@ try {
             || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
             throw new RuntimeException('BILLING_CONFIRMATION_STALE');
         }
-        Uc019DeniedOfferConsentPolicy::assertConfirmed($approved, $posted);
         $input = [];
+        $billingInputRecoverable = true;
         foreach (['name','nif','address','cp','city','province','country','email'] as $key) {
-            if (!is_string($posted['billing_' . $key] ?? null)) {
-                throw new RuntimeException('BILLING_FIELD_MISSING');
-            }
-            $input[$key] = $posted['billing_' . $key];
+            $input[$key] = $posted['billing_' . $key] ?? null;
+            $billingInputRecoverable = $billingInputRecoverable && is_string($input[$key]);
         }
         foreach (['id_type', 'id_country'] as $identityField) {
             if (array_key_exists('billing_' . $identityField, $posted)) {
-                // Malformed POST arrays are not recoverable fiscal text. Never
-                // reflect them into the editable 422 confirmation form.
-                if (!is_string($posted['billing_' . $identityField])) {
-                    throw new RuntimeException('BILLING_IDENTIFICATION_POST_MALFORMED');
-                }
                 $input[$identityField] = $posted['billing_' . $identityField];
+                $billingInputRecoverable = $billingInputRecoverable
+                    && is_string($input[$identityField]);
             }
         }
+        // Authenticate the existing CSRF/scope/expiry before fiscal validation.
+        // Even a malformed authenticated correction must revoke the old nonce;
+        // only all-string inputs may be reflected in the editable 422 form.
         $result = CourseBillingConfirmation::confirm(
-            $approved, $checkoutToken, $billingCsrf, $input
+            $approved, $checkoutToken, $billingCsrf, $input, $confirmationActionValid
         );
         $billing = $result['billing'];
         $nonce = $result['nonce'];
@@ -132,7 +139,8 @@ try {
         try { $db->desconectarBD(); } catch (Throwable $ignored) {}
     }
     $billingError = CourseBillingConfirmation::validationMessage($error);
-    if (($confirmed ?? false) && $billingError !== null && isset($input)) {
+    if (($confirmed ?? false) && $billingError !== null
+        && ($billingInputRecoverable ?? false) && isset($input)) {
         // Validation did not create a nonce; retain edits and the submitted
         // challenge. A subsequent POST still passes normal CSRF/scope checks.
         $billing = $input;

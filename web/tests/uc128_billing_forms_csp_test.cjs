@@ -1,6 +1,6 @@
 'use strict';
 
-// UC-128: executable static contract for the four PAY fiscal-confirmation
+// UC-128: executable static contract for the PAY fiscal-confirmation
 // templates. No database, browser, payment, or protected credentials required.
 // The ES province guard is owned by UC-128 PR #945 (shared PAY/SIF validators).
 const assert = require('node:assert/strict');
@@ -61,22 +61,57 @@ for (const file of pages) {
   passed++;
 }
 
-// UC-015 PACK: form PHP array shapes must be denied before token parsing,
-// MySQL or a fresh billing session. This test reads the actual guarded page.
+// Opaque token/ID shapes remain denied before HMAC and DB. A malformed
+// confirmation ACTION, however, must reach the authenticated revocation
+// boundary instead of returning early and preserving the old payment nonce.
 const packSource = fs.readFileSync(path.join(root, 'pagina_confirmar_facturacio_pack.php'), 'utf8');
 const tokenTypeCheck = packSource.indexOf('!is_string($token) || !is_string($idpag)');
 const tokenVerify = packSource.indexOf('PackCheckoutToken::verify($token)');
 const firstDb = packSource.indexOf('new ConnexioBBDDSTMT()');
 assert.ok(tokenTypeCheck > 0 && tokenVerify > tokenTypeCheck && firstDb > tokenVerify,
   'PACK array-valued token/idPag rejected before HMAC and database');
-assert.ok(packSource.includes("($phase !== null && $phase !== '1')") &&
-  packSource.includes("$confirmed = $phase === '1';"),
-  'PACK confirmation selector accepts only missing or exact scalar 1');
+assert.ok(packSource.includes("array_key_exists('billing_csrf', $_POST)") &&
+  packSource.includes("array_key_exists('confirmar_facturacio_pack', $_POST)") &&
+  packSource.includes("$confirmationActionValid = $phase === '1';"),
+  'PACK challenge or action identifies correction; only exact scalar 1 authorizes consent');
+assert.doesNotMatch(packSource, /\(\$phase !== null && \$phase !== '1'\)/,
+  'PACK malformed action must not bypass the authenticated revocation');
 const recovery = packSource.indexOf('CourseBillingConfirmation::validationMessage($error)');
-const payerTypedRecovery = packSource.indexOf("is_string($_POST['payer_name'] ?? null)", recovery);
-assert.ok(recovery > 0 && payerTypedRecovery > recovery &&
-  packSource.includes("is_string($_POST['payer_document'] ?? null)"),
+const typedRecovery = packSource.indexOf('$billingInputRecoverable', recovery);
+assert.ok(recovery > 0 && typedRecovery > recovery &&
+  packSource.indexOf('$confirmationActionValid', recovery) > recovery,
   'PACK correctable 422 cannot reflect an array as visible payer text');
 
-assert.equal(passed, 4);
-console.log(`UC128 PAY confirmation pages (CSP/fields/POST): ${passed}/4 PASS`);
+const groupSource = fs.readFileSync(path.join(root, 'pagina_confirmar_facturacio_grup.php'), 'utf8');
+assert.ok(groupSource.includes("array_key_exists('billing_csrf', $_POST)") &&
+  groupSource.includes("array_key_exists('confirmar_facturacio_grup', $_POST)") &&
+  groupSource.includes("$confirmationAttempt ? '1' : null"),
+  'GRUP challenge or malformed action retains the strict PAY correction-origin policy');
+assert.ok(groupSource.indexOf('$billingInputRecoverable',
+  groupSource.indexOf('CourseBillingConfirmation::validationMessage($error)')) > 0,
+  'GRUP editable recovery requires all submitted fiscal/payer fields to be strings');
+
+// UC088's shared page reuses both product entry points but has its own
+// confirmed request and replay contract. This is source evidence, not a
+// rendered page, CSP browser result or executed PHP session regression.
+const recipientSource = fs.readFileSync(path.join(root, 'pagina_confirmar_facturacio_receptor.php'), 'utf8');
+assert.ok(recipientSource.includes("Content-Security-Policy: default-src 'none'"));
+assert.doesNotMatch(recipientSource, /<script\b|\bon(?:input|change|load|submit)\s*=/i);
+assert.ok(recipientSource.includes('Província (obligatòria si el país és ES)') &&
+  recipientSource.includes('name="billing_<?=') &&
+  recipientSource.includes('name="recipient_billing_nonce"'));
+assert.ok(recipientSource.includes('method="post"') &&
+  recipientSource.includes("PrismaPayUrls::url('/pagamentReceptor/')"));
+assert.ok(recipientSource.includes("array_key_exists('billing_csrf', $_POST)") &&
+  recipientSource.includes("array_key_exists('recipient_confirm', $_POST)") &&
+  recipientSource.includes('RecipientScopedBillingConfirmation::resumeForConfirmation('),
+  'shared correction authenticates the challenge before resuming frozen consent');
+const recipientConfirmed = recipientSource.indexOf('<?php if ($confirmed): ?>');
+const recipientPayment = recipientSource.indexOf('<form', recipientConfirmed);
+assert.ok(recipientConfirmed >= 0 && recipientPayment > recipientConfirmed &&
+  recipientSource.slice(recipientConfirmed, recipientPayment).includes("billing['province']"),
+  'shared fiscal province is visible before the payment form');
+passed++;
+
+assert.equal(passed, 5);
+console.log(`UC128 PAY confirmation pages (static CSP/fields/POST): ${passed}/5 PASS`);

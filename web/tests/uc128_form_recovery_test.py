@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 """Render exact PAY PHP templates with real tokens/sessions/confirmation code.
 
-Only DB adapters and authoritative readers are doubles. No network, HTTP server,
-Redsys, business DB or deployment configuration is used. A temporary session store
-and synthetic process-only flags/secrets are removed after the test.
+DB adapters, authoritative readers, the course authorization wrapper and the URL
+resolver are doubles. Templates, tokens, sessions and confirmators use real code.
+No network, HTTP server, Redsys, business DB or deployment configuration is used.
+A temporary session store and synthetic process-only flags/secrets are removed
+after the test. This fixture does not prove real DB authorization or host routing.
 """
 from html.parser import HTMLParser
 from pathlib import Path
@@ -56,6 +58,11 @@ def run():
         shutil.copyfile(ROOT / 'inc/PackBillingScope.php', fixture / 'inc/PackBillingScope.php')
         shutil.copyfile(ROOT / 'inc/FiscalRecipientIdentification.php', fixture / 'inc/FiscalRecipientIdentification.php')
         shutil.copyfile(ROOT / 'inc/Uc019DeniedOfferConsentPolicy.php', fixture / 'inc/Uc019DeniedOfferConsentPolicy.php')
+        # Use the actual current-main entry guards even when the recipient
+        # checkout is explicitly OFF for these traditional-page fixtures.
+        for name in ['RecipientScopedCheckout', 'RedsysExactMoney',
+                     'GroupBillingHandoffPolicy', 'Uc087StudentDocument']:
+            shutil.copyfile(ROOT / f'inc/{name}.php', fixture / f'inc/{name}.php')
         shutil.copytree(ROOT / 'inc/uc087', fixture / 'inc/uc087')
         variants = {'automatic': ('Course', 'billing_confirmation_nonce'),
                     'grup': ('Group', 'group_billing_nonce'),
@@ -85,7 +92,7 @@ class FixtureStatement {
  function bind_result(&...$args){$this->outputs=&$args;}
  function fetch(){
   $b=$GLOBALS['billing'];
-  $v=['Persona','Acadèmica','12345678Z',$b['address'],$b['cp'],$b['city'],$b['email']];
+  $v=['Persona','Acadèmica','12345678Z',$b['address'],$b['cp'],$b['city'],$b['email'],null,null];
   foreach($v as $i=>$value){$this->outputs[$i]=$value;}
   return true;
  }
@@ -128,29 +135,58 @@ $pack=['idpag'=>41,'pack_id'=>7,'payment_amount'=>'90.00','snapshot'=>['pack'=>[
 $gift=['amount'=>'90.00','title'=>'Regal sintètic','billing'=>$billing,'gift_scope'=>['gift_id'=>9,'amount'=>'90.00','code_sha256'=>hash('sha256','SYNTHETIC')]];
 foreach(['UC014_COURSE_CHECKOUT_HMAC_SECRET','SIF_UC014_GROUP_CHECKOUT_HMAC_SECRET','UC014_GROUP_CHECKOUT_HMAC_SECRET','SIF_UC015_PACK_CHECKOUT_HMAC_SECRET','SIF_UC017_GIFT_CHECKOUT_HMAC_SECRET'] as $key){putenv($key.'=synthetic-test-key-local-only-32-characters-plus');}
 foreach(['SIF_REDSYS_COURSE_CUTOVER_ENABLED','SIF_REDSYS_COURSE_LEGACY_DRAIN_CONFIRMED','SIF_REDSYS_GROUP_CUTOVER_ENABLED','SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED','SIF_REDSYS_GIFT_CUTOVER_ENABLED','SIF_REDSYS_GIFT_LEGACY_DRAIN_CONFIRMED'] as $key){putenv($key.'=1');}
+// Never inherit this separate flow from the machine running the fixture.
+putenv('SIF_UC088_RECIPIENT_PAYMENTS_ENABLED=0');
+putenv('SIF_UC087_IDOTRO_ISSUANCE_ENABLED=0');
+putenv('SIF_ENV=development');
 $_SERVER=['REQUEST_METHOD'=>'POST','HTTP_HOST'=>'pay.example.invalid','HTTP_ORIGIN'=>'https://pay.example.invalid','HTTP_SEC_FETCH_SITE'=>'same-origin'];
 if(($request['session'] ?? '')!==''){session_id($request['session']);}
 foreach(['Course','Group','Pack','Gift'] as $name){require_once __DIR__.'/'.$name.'CheckoutToken.php';}
 if(isset($request['post'])){$_POST=$request['post'];}
 else {
- $_POST=['idPag'=>'41','dni'=>'12345678Z','nom-titular'=>'Persona pagadora','importPagare'=>'90.00'];
+ $_POST=['idPag'=>'41','dni'=>'12345678Z','nif'=>'12345678Z','nom-titular'=>'Persona pagadora','importPagare'=>'90.00'];
  if($variant==='automatic'){$_POST['checkout_token']=CourseCheckoutToken::issue(41,11);}
  elseif($variant==='grup'){$_POST['group_checkout_token']=GroupCheckoutToken::issue(41);}
  elseif($variant==='pack'){$_POST['pack_checkout_token']=PackCheckoutToken::issue(41);}
  else {$_POST['giftToken']=GiftCheckoutToken::issue(9);}
+}
+if (($request['operation'] ?? '') === 'probe_nonce') {
+ require_once __DIR__.'/inc/CourseBillingConfirmation.php';
+ require_once __DIR__.'/inc/PackBillingScope.php';
+ foreach(['Group','Pack'] as $name){require_once __DIR__.'/inc/'.$name.'BillingConfirmation.php';}
+ try {
+  $nonce = $request['nonce'];
+  if ($variant === 'automatic') {
+   $confirmed = CourseBillingConfirmation::requireConfirmed($course, $_POST['checkout_token'], $nonce);
+  } elseif ($variant === 'grup') {
+   $confirmed = GroupBillingConfirmation::requireConfirmed($group, $_POST['group_checkout_token'], $nonce);
+  } elseif ($variant === 'pack') {
+   $confirmed = PackBillingConfirmation::requireConfirmed(PackBillingScope::fromApproved($pack), $_POST['pack_checkout_token'], $nonce);
+  } else {
+   throw new RuntimeException('FIXTURE_UNSUPPORTED_VARIANT');
+  }
+  echo json_encode(['accepted'=>true, 'billing'=>$confirmed['billing']], JSON_THROW_ON_ERROR);
+ } catch (Throwable $error) {
+  echo json_encode(['accepted'=>false, 'error'=>$error->getMessage()], JSON_THROW_ON_ERROR);
+ }
+ return;
 }
 require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
 '''
         (fixture / 'driver.php').write_text(driver)
 
         def render(variant, post=None, session='', denied=False,
-                   offer_request_id=None, denied_no_evidence=False):
+                   offer_request_id=None, denied_no_evidence=False,
+                   operation=None, nonce=None):
             request = dict(variant=variant, session=session, denied=denied,
                            denied_no_evidence=denied_no_evidence)
             if offer_request_id is not None:
                 request['offer_request_id'] = offer_request_id
             if post is not None:
                 request['post'] = post
+            if operation is not None:
+                request['operation'] = operation
+                request['nonce'] = nonce
             result = subprocess.run(['php', str(fixture / 'driver.php')],
                                     input=json.dumps(request), text=True, capture_output=True)
             if result.returncode != 0:
@@ -160,41 +196,67 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                 raise AssertionError(result.stderr)
             return data, Inputs(data['html']).values
 
+        def probe_nonce(variant, post, session, nonce, denied=False):
+            data, _ = render(variant, post, session, denied=denied,
+                             operation='probe_nonce', nonce=nonce)
+            result = json.loads(data['html'])
+            if result['accepted'] is False:
+                expected = {
+                    'automatic': 'BILLING_CONFIRMATION_REQUIRED',
+                    'grup': 'GROUP_BILLING_CONFIRMATION_REQUIRED',
+                    'pack': 'PACK_BILLING_CONFIRMATION_REQUIRED',
+                }[variant]
+                if result.get('error') != expected:
+                    raise AssertionError(f'{variant}: unexpected nonce-probe error {result}')
+            return result
+
+        def fiscal_post(fields):
+            return dict(fields, billing_name='Empresa fiscal A',
+                        billing_nif='B12345678', billing_address="Carrer d'Exemple 10",
+                        billing_cp='08001', billing_city='Barcelona',
+                        billing_province='Barcelona', billing_country='ES',
+                        billing_email='fiscal@example.invalid')
+
         for variant, (_, nonce_field) in variants.items():
             initial, post = render(variant)
             check(initial['status'] == 200 and bool(post.get('billing_csrf')), f'{variant}: initial form')
             check(not post.get(nonce_field), f'{variant}: initial form cannot pay')
-            # The initial fiscal editor must not start with an invisible-only
-            # declared payer; PACK is checked at its page boundary, not in #1003.
+            # Initial handoff is distinct from a correction: omit BOTH action
+            # and challenge so the current controllers actually call begin().
             flag = 'confirmar_facturacio' if variant == 'automatic' else (
                 'confirmar_facturacio_' + variant)
+            payer_document_key = 'nif' if variant == 'grup' else 'dni'
             for non_visible in ['\u00a0\u00a0', '\u200b\u200b',
                                 '\ue000\ue000', '\u0378\u0378']:
-                begin_post = dict(post, **{'nom-titular': non_visible, 'dni': '12345678Z'})
+                begin_post = dict(post, **{'nom-titular': non_visible,
+                                          payer_document_key: '12345678Z'})
                 begin_post.pop(flag, None)
+                begin_post.pop('billing_csrf', None)
                 denied_payer, denied_form = render(variant, begin_post, initial['session'])
                 check(denied_payer['status'] == 409 and not denied_form.get(nonce_field),
                       f'{variant}: invisible-only declared payer cannot begin consent')
 
-            if variant != 'pack':
-                # PACK's equivalent checks belong to its active owner #1006,
-                # not the old main confirmator copied into this candidate.
-                for spoofed in ['Persona\u200bPagadora', 'Persona\u202ePagadora',
-                                'Persona\ufffePagadora']:
-                    forged_visible = dict(
-                        post, **{'nom-titular': spoofed, 'dni': '12345678Z'})
-                    forged_visible.pop(flag, None)
-                    denied_visible, no_payment = render(
-                        variant, forged_visible, initial['session'])
-                    check(denied_visible['status'] == 409
-                          and not no_payment.get(nonce_field),
-                          f'{variant}: embedded invisible/XML-invalid payer denied')
+            # The PACK validator was integrated by #1194. Exercise the real
+            # same-owner implementation instead of retaining the stale skip.
+            for spoofed in ['Persona\u200bPagadora', 'Persona\u202ePagadora',
+                            'Persona\ufffePagadora']:
+                forged_visible = dict(
+                    post, **{'nom-titular': spoofed, payer_document_key: '12345678Z'})
+                forged_visible.pop(flag, None)
+                forged_visible.pop('billing_csrf', None)
+                denied_visible, no_payment = render(
+                    variant, forged_visible, initial['session'])
+                check(denied_visible['status'] == 409
+                      and not no_payment.get(nonce_field),
+                      f'{variant}: embedded invisible/XML-invalid payer denied')
             # Never cast an array-valued declared payer into the word "Array".
             # Opening POST uses nom-titular/dni; consent is not created here.
-            for payer_field in ('nom-titular', 'dni'):
-                forged_begin = dict(post, **{'nom-titular': 'Persona pagadora', 'dni': '12345678Z'})
+            for payer_field in ('nom-titular', payer_document_key):
+                forged_begin = dict(post, **{'nom-titular': 'Persona pagadora',
+                                            payer_document_key: '12345678Z'})
                 forged_begin[payer_field] = ['spoofed']
                 forged_begin.pop(flag, None)
+                forged_begin.pop('billing_csrf', None)
                 denied_begin, denied_values = render(variant, forged_begin, initial['session'])
                 check(denied_begin['status'] == 409
                       and not denied_values.get(nonce_field),
@@ -224,8 +286,8 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                       and 'role="alert"' not in malformed['html'],
                       f'{variant}: array-valued {identity_key} is rejected, no editable consent')
             if variant == 'pack':
-                # PACK's closed/unmerged confirmator is deliberately not edited.
-                # Its owner template now denies invisible payer POST before nonce.
+                # The current PACK confirmation validates the declared payer
+                # after authenticating and revoking prior fiscal consent.
                 for invalid_name in ['\u00a0\u00a0', '\u200b\u200b',
                                      '\ue000\ue000', '\u0378\u0378']:
                     malformed_payer = dict(post, billing_province='Barcelona',
@@ -318,20 +380,16 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             check(unsafe['status'] == 422 and '<script>' not in unsafe['html']
                   and safe_form.get('billing_province') == injected['billing_province'],
                   f'{variant}: retained invalid input is escaped')
-            # UC-128: malformed data must not reach the editable 422 branch
-            # until CSRF has been authorized. PACK's confirmator is owned by
-            # PR #1003 was closed without merge; its PACK code is not in main.
-            # Keep the owner dependency explicit; never count PACK CSRF as PASS.
-            if variant != 'pack':
-                forged_invalid = dict(recovered, billing_province='', billing_csrf='forged')
-                denied_bad, denied_bad_fields = render(variant, forged_invalid, initial['session'])
-                check(denied_bad['status'] == 409 and not denied_bad_fields.get(nonce_field),
-                      f'{variant}: malformed province cannot bypass session CSRF')
-                forged_country = dict(recovered, billing_province='Barcelona',
-                                      billing_country='ZZ', billing_csrf='forged')
-                denied_country, denied_country_fields = render(variant, forged_country, initial['session'])
-                check(denied_country['status'] == 409 and not denied_country_fields.get(nonce_field),
-                      f'{variant}: invalid fiscal country cannot bypass session CSRF')
+            # All four current confirmators authenticate before editable 422.
+            forged_invalid = dict(recovered, billing_province='', billing_csrf='forged')
+            denied_bad, denied_bad_fields = render(variant, forged_invalid, initial['session'])
+            check(denied_bad['status'] == 409 and not denied_bad_fields.get(nonce_field),
+                  f'{variant}: malformed province cannot bypass session CSRF')
+            forged_country = dict(recovered, billing_province='Barcelona',
+                                  billing_country='ZZ', billing_csrf='forged')
+            denied_country, denied_country_fields = render(variant, forged_country, initial['session'])
+            check(denied_country['status'] == 409 and not denied_country_fields.get(nonce_field),
+                  f'{variant}: invalid fiscal country cannot bypass session CSRF')
             # Malformed POST CSRF arrays must not be coerced to "Array" nor
             # reflected as a challenge inside an editable 422.
             for malformed_csrf in (['forged'], {'spoofed': 'csrf'}, 1, ''):
@@ -361,8 +419,8 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             for field, text, valid_size in [
                 ('province', 'À' * 100, True),
                 ('province', 'À' * 101, False),
-                ('name', 'À' * 150, True),
-                ('name', 'À' * 151, False),
+                ('name', 'À' * 120, True),
+                ('name', 'À' * 121, False),
                 ('name', 'À', False),
                 ('name', 'Àè', True),
             ]:
@@ -388,6 +446,61 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
                           and not checked_fields.get(nonce_field)
                           and checked_fields.get('billing_' + field) == text,
                           f'{variant}: invalid Unicode {field} length is editable, no nonce')
+        # Reproduce the controller boundary from #1386 with REAL saved consent.
+        # A 409 and no nonce in HTML alone cannot prove the previous nonce died;
+        # probe it through the actual payment-side requireConfirmed() method.
+        for variant in ('automatic', 'grup', 'pack'):
+            nonce_field = variants[variant][1]
+            flag = 'confirmar_facturacio' if variant == 'automatic' else (
+                'confirmar_facturacio_' + variant)
+            malformed_cases = [
+                ('fiscal array', {'billing_name': ['spoofed']}, None),
+                ('fiscal object', {'billing_province': {'spoofed': 'value'}}, None),
+                ('identity array', {'billing_id_type': ['NIF']}, None),
+                ('missing fiscal field', {}, 'billing_email'),
+                ('missing action', {}, flag),
+                ('array action', {flag: ['1']}, None),
+                ('empty action', {flag: ''}, None),
+                ('numeric action', {flag: 1}, None),
+            ]
+            if variant in ('grup', 'pack'):
+                malformed_cases.extend([
+                    ('payer name array', {'payer_name': ['spoofed']}, None),
+                    ('payer document array', {'payer_document': ['spoofed']}, None),
+                ])
+            for label, replacements, missing_key in malformed_cases:
+                start, fields = render(variant)
+                confirmed_post = fiscal_post(fields)
+                confirmed, payment = render(variant, confirmed_post, start['session'])
+                nonce = payment.get(nonce_field, '')
+                check(confirmed['status'] == 200 and len(nonce) == 64
+                      and probe_nonce(variant, confirmed_post, start['session'], nonce)['accepted'],
+                      f'{variant}/{label}: fixture first proves nonce A is usable')
+                correction = dict(confirmed_post, **replacements)
+                if missing_key is not None:
+                    correction.pop(missing_key, None)
+                denied, denied_fields = render(variant, correction, start['session'])
+                check(denied['status'] == 409 and not denied_fields.get(nonce_field)
+                      and 'role="alert"' not in denied['html'],
+                      f'{variant}/{label}: malformed correction has no editable or payable response')
+                check(not probe_nonce(variant, confirmed_post, start['session'], nonce)['accepted'],
+                      f'{variant}/{label}: authenticated correction revokes previous payment nonce')
+
+            start, fields = render(variant)
+            confirmed_post = fiscal_post(fields)
+            confirmed, payment = render(variant, confirmed_post, start['session'])
+            nonce = payment.get(nonce_field, '')
+            check(confirmed['status'] == 200 and len(nonce) == 64,
+                  f'{variant}: forged-CSRF fixture has consent A')
+            forged = dict(confirmed_post, billing_csrf='0' * 64,
+                          billing_name=['spoofed'])
+            denied, denied_fields = render(variant, forged, start['session'])
+            preserved = probe_nonce(variant, confirmed_post, start['session'], nonce)
+            check(denied['status'] == 409 and not denied_fields.get(nonce_field)
+                  and preserved['accepted']
+                  and preserved['billing']['name'] == 'Empresa fiscal A',
+                  f'{variant}: forged CSRF cannot revoke or replace legitimate consent A')
+
         # UC-019 already exists on main: retain its frozen denied-offer price
         # consent while adding the UC-128 fiscal editor and 422 recovery.
         denied_initial, denied_fields = render('automatic', denied=True)
@@ -439,14 +552,74 @@ require __DIR__.'/pagina_confirmar_facturacio_'.$variant.'.php';
             'automatic', denied_post, denied_initial['session'], denied=True)
         check(accepted['status'] == 200
               and len(accepted_form.get('billing_confirmation_nonce', '')) == 64
-              and '120.00' in accepted['html'],
+              and '90.00' in accepted['html']
+              and probe_nonce('automatic', denied_post, denied_initial['session'],
+                              accepted_form['billing_confirmation_nonce'], denied=True)['accepted'],
               'course: stable explicitly accepted offer and fiscal recipient confirm')
         absent, absent_form = render('automatic', denied_no_evidence=True)
         check(absent['status'] == 409
               and not absent_form.get('billing_confirmation_nonce'),
               'course: denied status without approved WEB offer fails closed')
 
-    print(f'UC128 PHP template recovery: {assertions}/291 PASS (DB/readers doubled; no HTTP)')
+        # Rejection of changed commercial consent must run inside the same
+        # authenticated revocation boundary as the fiscal correction.
+        for label, value, action in [
+            ('missing', None, '1'), ('array', ['1'], '1'), ('zero', '0', '1'),
+            ('missing offer and action', None, None),
+            ('array offer and action', ['1'], ['1']),
+        ]:
+            start, fields = render('automatic', denied=True)
+            confirmed_post = fiscal_post(fields)
+            confirmed_post['uc019_accept_offer'] = '1'
+            accepted, payment = render('automatic', confirmed_post, start['session'], denied=True)
+            nonce = payment.get('billing_confirmation_nonce', '')
+            check(accepted['status'] == 200 and len(nonce) == 64
+                  and probe_nonce('automatic', confirmed_post, start['session'], nonce,
+                                  denied=True)['accepted'],
+                  f'course/UC019/{label}: legitimate consent A is usable first')
+            changed_offer = dict(confirmed_post, billing_name='Empresa fiscal B')
+            if value is None:
+                changed_offer.pop('uc019_accept_offer', None)
+            else:
+                changed_offer['uc019_accept_offer'] = value
+            if action is None:
+                changed_offer.pop('confirmar_facturacio', None)
+            else:
+                changed_offer['confirmar_facturacio'] = action
+            denied, denied_fields = render('automatic', changed_offer, start['session'], denied=True)
+            check(denied['status'] == 409 and not denied_fields.get('billing_confirmation_nonce')
+                  and not probe_nonce('automatic', confirmed_post, start['session'], nonce,
+                                      denied=True)['accepted'],
+                  f'course/UC019/{label}: rejected authenticated offer correction revokes nonce A')
+
+        start, fields = render('automatic', denied=True)
+        confirmed_post = fiscal_post(fields)
+        confirmed_post['uc019_accept_offer'] = '1'
+        accepted, payment = render('automatic', confirmed_post, start['session'], denied=True)
+        nonce_a = payment.get('billing_confirmation_nonce', '')
+        check(accepted['status'] == 200 and len(nonce_a) == 64,
+              'course/UC019: forged-offer test starts from real consent A')
+        forged_offer = dict(confirmed_post, billing_csrf='0' * 64,
+                            billing_name='Empresa fiscal B')
+        forged_offer.pop('uc019_accept_offer', None)
+        forged_offer.pop('confirmar_facturacio', None)
+        denied, denied_fields = render('automatic', forged_offer, start['session'], denied=True)
+        preserved = probe_nonce('automatic', confirmed_post, start['session'], nonce_a, denied=True)
+        check(denied['status'] == 409 and not denied_fields.get('billing_confirmation_nonce')
+              and preserved['accepted'] and preserved['billing']['name'] == 'Empresa fiscal A',
+              'course/UC019: forged CSRF plus missing checkbox preserves legitimate consent A')
+        replacement = dict(confirmed_post, billing_name='Empresa fiscal B', uc019_accept_offer='1')
+        accepted_b, payment_b = render('automatic', replacement, start['session'], denied=True)
+        nonce_b = payment_b.get('billing_confirmation_nonce', '')
+        current = probe_nonce('automatic', replacement, start['session'], nonce_b, denied=True)
+        check(accepted_b['status'] == 200 and len(nonce_b) == 64 and nonce_b != nonce_a
+              and current['accepted'] and current['billing']['name'] == 'Empresa fiscal B'
+              and not probe_nonce('automatic', confirmed_post, start['session'], nonce_a,
+                                  denied=True)['accepted'],
+              'course/UC019: explicit valid replacement accepts B and permanently revokes A')
+
+    print(f'UC128 PHP template recovery: {assertions} assertions PASS '
+          '(DB/readers, course authorization and URLs doubled; no HTTP)')
 
 
 if __name__ == '__main__':
