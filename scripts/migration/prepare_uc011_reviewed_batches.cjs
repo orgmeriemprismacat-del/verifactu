@@ -37,8 +37,9 @@ function validate(data,sourceSha) {
      throw Error('MISSING_REVIEWED_FISCAL_EVIDENCE');
    if(!['0','1',0,1].includes(e.emesa_abans_cobrament))
      throw Error('BEFORE_PAYMENT_MUST_BE_EVIDENCED_SEPARATELY_FROM_E_FACT');
-   if(!['issuer','billing','totals','lines'].every(k=>e[k]&&typeof e[k]==='object'
-      &&!Array.isArray(e[k])&&Object.keys(e[k]).length>0 || k==='lines' && Array.isArray(e.lines)&&e.lines.length>0))
+   if(!['issuer','billing','totals'].every(k=>e[k]&&typeof e[k]==='object'
+      &&!Array.isArray(e[k])&&Object.keys(e[k]).length>0)
+      || !Array.isArray(e.lines)||e.lines.length===0)
      throw Error('MISSING_REVIEWED_INVOICE_FIELDS');
    for(const field of ['reviewer_id','review_reference','issuer_legacy_entity']){
      if(typeof e[field]!=='string'||!e[field].trim())
