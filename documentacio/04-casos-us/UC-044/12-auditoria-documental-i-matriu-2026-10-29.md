@@ -135,3 +135,20 @@ Les evidències de 26/10/2026 inclouen **138 PASS focals + 12 del carregador**, 
 - [17 — guia d'operador, recuperació i incidències](17-guia-operador-i-incidencies-2026-10-29.md): ús per rol, decisió entre MARK_REVIEW/VERIFY_LINK/REPAIR_GROUP, resultat històric i escalat segur. **No es considera manual de funció desplegada.**
 
 La creació d'aquests annexos prepara la **completitud descriptiva**, no modifica el còmput històric d'evidències preexistent, no acredita verificació de hosting, i no classifica la UC com a DOCUMENTACIÓ COMPLETA A MAIN fins al merge de #1412 i la comprovació posterior dels enllaços.
+
+## 10. Control de qualitat documental addicional (29/10/2026)
+
+**Univers comprovat:** README UC044 i annexos 12–17 a la branca documental, fixats contra el codi de `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. Les notes additades als dossiers 00/01 preserven l'històric, però el recompte següent **no** és un lint exhaustiu de tots els enllaços antics de 00–11 ni de tot el repositori.
+
+| Control | Mètode i resultat | Límit |
+|---|---|---|
+| Enllaços Markdown interns | **49 rutes de fitxer úniques comprovades; 49/49 existents** a la branca, seguint els enllaços relatius de README i annexos 12–17 | No comprova anchors Markdown, contingut semàntic de cada destí, URLs externes ni permisos d'operadors |
+| UML Mermaid | **7 blocs font** identificats: 3 al dossier 01 i 4 a l'annex 13; fences Markdown equilibrades en aquests fitxers | **No s'ha executat un renderer Mermaid** ni certificació visual de GitHub, només inspecció del codi dels blocs i les seves referències |
+| Contracte de resposta i errors | Inspecció de l'endpoint `manage.php` i el proxy; corregit l'apartat 14 perquè `RuntimeException` (405/415) retorna motiu públic genèric `UC044_UNAVAILABLE`, encara que conservi HTTP; el proxy pot anonimitzar-lo més | Contract test específic **T22 PENDENT**; no atribuir-li PASS |
+| Link incomplet | Inspecció de `FactRelationMaintenancePolicy::link()`: exigeix grup positiu; `MARK_REVIEW` també rebutja un link amb grup NULL | Regressió negativa explícita **T21 PENDENT**; no presentar quarantena com a universal |
+| Diferència legal i interna | BOE RD 1007/2023 arts. 8/13 i Orden HAC/1177/2024 art. 15; FAQ AEAT de registre d'esdeveniments segons modalitat | Cap prova de versió productiva/signatura global o canvi de modalitat |
+| Perímetre de PR | Només Markdown sota `documentacio/04-casos-us/UC-044/`; no tocar `php/js/sql` ni `main` | Revalidar el diff si avança la branca abans de fusionar |
+
+**Resultat:** el contracte funcional i els annexos preparats no mostren contradiccions materials sense registrar **dins el perímetre estàtic revisat**, però les dues regressions T21/T22, el render UML, la signatura/versió SIF i totes les comprovacions d'entorn encara necessiten evidència independent. **No promocionar a «documentació completa a main» abans de fusionar i verificar la PR.**
+
+**Precisions d'origen normatiu:** [RD 1007/2023, art. 13](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [Orden HAC/1177/2024, art. 15.1–4](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138) i [FAQ AEAT — registre d'esdeveniments](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html), consultats el 29/10/2026. La declaració és per versió del SIF, i l'Orden 15.4 conté una regla específica de components de productors diferents; això no equival a crear-ne una per cada UC interna.
