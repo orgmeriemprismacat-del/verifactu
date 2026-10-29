@@ -442,6 +442,40 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
     }
 
+    public function testHistoricalLineSourceCannotPointAtDifferentLegacyInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        foreach ([9124, '9124', 9123.5, null, 'INVALID'] as $otherSource) {
+            $input = $this->input();
+            $input['lines'][0]['source_type'] = 'HISTORIC_WEB_FACTURES';
+            $input['lines'][0]['source_id'] = $otherSource;
+            Assert::throws(SifException::class, function () use ($service, $input): void {
+                $service->importHistoricalInvoice($input);
+            }, 422);
+        }
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fact_rels')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM historical_invoice_legacy_coverage')->fetchColumn());
+    }
+
+    public function testHistoricalLineAllowsSameZeroPaddedLegacyOriginWithoutCreatingPayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['payment_status'] = 'UNKNOWN';
+        $input['lines'][0]['source_type'] = 'HISTORIC_WEB_FACTURES';
+        $input['lines'][0]['source_id'] = '0009123';
+        $result = $this->service($db)->importHistoricalInvoice($input);
+
+        Assert::same(true, $result['ok']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM historical_invoice_legacy_coverage')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
