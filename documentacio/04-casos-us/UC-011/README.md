@@ -1,3 +1,5 @@
+> **UC-011 · 29/10/2026 — error SQL silenciós i integritat de claims:** [Dossier 11: fail-closed de PDO, 17 proves locals reals i matriu de bloquejos](11-errors-silenciosos-pdo-i-proves-2026-10-29.md). Una consulta `COUNT(*)` fallida no pot validar una migració; un `INSERT` que retorni fals no és una factura ni un claim emès.
+
 > **UC-011 · 29/10/2026 — controls d'importació i claims:** [Dossier 10: servei canònic, preflight ledger/backfill, CLI DEV i 77 proves locals verificades](10-preflight-claims-entrades-cli-2026-10-29.md). Les proves MySQL d'integració i el material fiscal individual continuen pendents. `main` no ha absorbit aquest lot i cap importació real està autoritzada.
 
 > **UC-011 · 29/10/2026 — precisió decimal i idempotència:** [auditoria, 43 proves locals, matriu de resolt/pendent i coordinació #1410](09-auditoria-precisio-decimal-handoff-2026-10-29.md). `10.001` i `10.004` es rebutgen a escala 2, també per reintents; cap canvi estructural o fiscal. Proves MySQL i importació real pendents.
