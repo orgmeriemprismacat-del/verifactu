@@ -234,6 +234,33 @@ Ni aquestes fixtures ni els verificadors de ZIP signifiquen que es pugui
 desplegar, migrar o activar una operació. El DocumentRoot de WEB-DEV encara
 s'ha de contrastar físicament abans de qualsevol còpia FTPS.
 
+## Reconciliació final del gate local sobre Windows (29/10/2026)
+
+La suite `web/tests/pay_domain_release_safety_test.cjs` original construïa
+fonts sintètiques **sense repositori Git**, però el builder ara comprova
+correctament cada blob contra `HEAD`. Sense adaptar aquesta suite, les
+regressions positives fallaven abans de provar la seguretat de la release.
+S'ha corregit la fixture per versionar i commitar explícitament les fonts
+sintètiques i incloure `pinned-git-sources.cjs`, sense cap excepció al
+control del runtime real. Els casos de symlinks de fixture que necessiten
+privilegis de Windows queden etiquetats `skipped` en aquest sistema, mai
+falsament reportats com executats; als sistemes POSIX continuen actius.
+La suite **encara ha de passar sobre el checkout complet** abans de certificar
+el paquet real.
+
+El kit extern de construcció fixa el SHA de la PR i força una clonació
+`core.autocrlf=false`, `core.eol=lf` i `core.longpaths=true`: els
+bytes de la còpia de treball han de coincidir amb els blobs de Git també
+a Windows. No relaxar l'auditoria de procedència per compensar CRLF.
+Aquesta configuració de clonació s'inclou en el kit autònom de generació,
+no s'ha executat sobre el hosting.
+
+**Evidència aïllada:** s'ha executat satisfactòriament un bootstrap complet
+sobre un repositori Git local sintètic (clonació sparse, SHA exacte,
+execució d'un builder de fixture, comprovació de ZIP i guardes de
+no-sobreescriptura) amb cinc controls; **no és una construcció del codi
+canònic**, no és ni serà el paquet de desplegament WEB/PAY.
+
 ## Mapa Comvive/FTPS
 
 | Origen del paquet | Destí físic | Política |
