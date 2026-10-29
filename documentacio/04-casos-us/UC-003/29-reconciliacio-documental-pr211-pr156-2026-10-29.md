@@ -52,6 +52,8 @@ S'han obtingut els **fitxers modificats** de cada PR i s'han comparat amb l'arbr
 
 ## 5. Contrast nominal dels oracles de test històrics (sense executar)
 
+Per al detall de cada prova, veure [30 — H01–H32 amb mètode exacte, relleu i límit d'acceptació](30-matriu-32-oracles-historics-vs-main-2026-10-29.md). La matriu 30 no presumeix equivalències no provades.
+
 A la PR #211 hi ha **7 fitxers de tests d'integració absents per ruta a main**, amb **32 mètodes `test*`** inspeccionats en els fitxers del HEAD històric. El vuitè path absent de la categoria tests és el runner agregador `run-uc003-tests.php`. Aquests 32 mètodes **no** es poden sumar al recompte de tests actuals, ni considerar PASS. Les referències actuals de la taula s'han extret del codi de test de `main@6a92f061...`.
 
 | Test a #211 | Mètodes antics | Relleus o oracles semblants identificats a main | Grau de cobertura acreditable |
