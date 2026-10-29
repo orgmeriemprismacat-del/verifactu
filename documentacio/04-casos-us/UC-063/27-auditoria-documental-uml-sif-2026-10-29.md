@@ -235,7 +235,7 @@ classDiagram
   RedsysCoursePaymentStatusService --> RedsysCallbackQueueRepository : cues
 ~~~
 
-El model omet dependències comercials auxiliars per llegibilitat; són al [catàleg tècnic de constructors i fronteres](28-contractes-tecnics-estats-i-dades-2026-10-29.md#1-fronteres-responsabilitats-i-components-reals). El \`classDiagram\` és codi versionable i **no prova** l'execució o cobertura de les classes.
+El model omet dependències comercials auxiliars per llegibilitat; són al [catàleg tècnic de constructors i fronteres](28-contractes-tecnics-estats-i-dades-2026-10-29.md#1-fronteres-responsabilitats-i-components-reals). El `classDiagram` és codi versionable i **no prova** l'execució o cobertura de les classes.
 
 ## 5. Fiscalitat SIF / requisits externs
 
