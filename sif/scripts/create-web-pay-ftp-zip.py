@@ -73,6 +73,16 @@ def main() -> int:
         partial.replace(output)
         archive_sha256 = digest(output.read_bytes())
         checksum_path.write_text(archive_sha256 + "  " + output.name + "\n", encoding="ascii")
+        # Re-open the finalized archive through the independent strict ZIP gate.
+        # Do not leave a transfer-ready looking ZIP if its verification fails.
+        try:
+            independent = Path(__file__).with_name("verify-web-pay-ftp-zip.py")
+            subprocess.run([sys.executable, str(independent), str(output)],
+                           check=True, stdout=subprocess.DEVNULL)
+        except BaseException:
+            checksum_path.unlink(missing_ok=True)
+            output.unlink(missing_ok=True)
+            raise
     finally:
         if partial.exists():
             partial.unlink()
