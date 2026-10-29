@@ -48,6 +48,7 @@
 | UC55-R13 Separació AEAT/registre fiscal de document | 17 §1, §5; documentació SIF compartida | 17 §4.3, §4.5 | `InvoiceService` i `FiscalDocumentJobProcessor` | inspecció de codi; no AEAT E2E | SEPARACIÓ IMPLEMENTADA; QA pendent |
 | UC55-R14 Entorns i secrets independents | 17 §3; ENVIRONMENTS | despl. compartit | `config/sif.php`, worker, manifest | #1087, sense lectura del servidor real | DOCUMENTAT; NO VERIFICAT |
 | UC55-R15 Separar backfill de PDF SIF i custòdia històrica UC-011 | 19 §6.1; UC-011 històric com a dependència | Diagrama UC-055/17, frontera de productor i job | `InvoicePdfJobRecoveryService`; `HistoricalInvoiceDocumentCustodyService` | Inspecció de guards; TEST/MIGRACIÓ no executat | IMPLEMENTAT EN CODI, VALIDACIÓ PENDENT |
+| UC55-R16 Esquema evolutiu de metadades necessari per a la lectura | 19 §5; 21 §4 | ER UC-055/17 §4.6 | Migració `2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`; `DocumentAccessRepository::findById` consulta `STORAGE_REF` | SQL read-only proposat a 21; **no executat** contra BD física | DEPENDÈNCIA DE MIGRACIÓ IDENTIFICADA; ENTORNS NO VERIFICATS |
 
 ## 3. Proves funcionals/criteris d'acceptació (falta execució d'entorn)
 
@@ -72,6 +73,7 @@
 | AC-55-17 | Worker A perd lease davant B abans de `complete/fail` | Comparació `UUID_JOB` i `ATTEMPTS` impedeix completar; possible resultat `STALE` amb `DOCUMENT_JOB_LEASE_LOST`, **no estat SQL** | Codi inspeccionat; dues sessions MySQL pendents |
 | AC-55-18 | Error en commit `READY/COMPLETED` després de publicar bytes | Rollback documental SQL, bytes immutables originals preservats i recuperables; cap nova ALTA ni cobrament | Codi inspeccionat; interrupció real no executada |
 | AC-55-19 | Una factura `HISTORICAL/NO_VERIFACTU` o procedent de `MIGRACIO` apareix al preflight de backfill | El servei ordinari no encola un PDF fiscal nou; custòdia de l'original sota UC-011 amb `ARCHIVED/STORAGE_REF`, sense fals `READY` | Guards de codi inspeccionats; TEST real no executat |
+| AC-55-20 | La BD del canal té la taula base `factura_documents`, però encara no ha rebut la migració evolutiva | Preflight detecta falta de `STORAGE_REF` i marca NO-GO de descàrrega; **no** atribueix l'error a un hash del PDF ni aplica DDL implícit | Consulta `information_schema` preparada a UC-055/21; host **no verificat** |
 
 **No executar** scripts d'emissió, SQL destructiu, `--apply` ni proves crash en BD compartida. Per evidències reals: registrar commit, MySQL schema, PHP/CLI, env, dades sintètiques, ordre d'execució, fitxers/bytes SHA-256, QR òptic, transicions de job, permisos/ACL, sortida i retorn, amb dades personals anonimitzades.
 
@@ -130,6 +132,24 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 6. **Estructura de repo:** no copiar `original/` ni `codi-drive/`, no restaurar renders legacy, ni fusionar #1084. El model canònic d'entorns és `sif/config/ENVIRONMENTS.md`.
 
 > Annexos operatius que despleguen aquesta matriu sense duplicar-la: [UC-055/19 — contractes API/CLI i dades](19-contractes-api-cli-persistencia-2026-10-29.md) i [UC-055/20 — protocol de QA, evidències i recuperació](20-pla-proves-i-operacio-2026-10-29.md). Els resultats d'execució continuen sota `documentacio/05-proves-i-evidencies/` i a la issue #1087.
+
+## 5.1. Qualitat formal de la documentació preparada (estàtica, 29/10/2026)
+
+**Objecte:** sis fitxers documentals de la PR #1413 (README i dossiers 17–21), sobre `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. Relectura via GitHub en la branca documental; **cap test PHP, SQL o HTTP executat** en aquesta fase.
+
+| Control documental | Resultat estàtic | Límit |
+| --- | --- | --- |
+| Rutes relatives de Markdown | **65 referències** detectades; 23 destins diferents, incloent 17 documents externs a la carpeta UC-055. Els 17 compartits es van obrir al repositori i existeixen; els destins de la UC també són coneguts | No certifica que el contingut de cada document compartit sigui complet o vigent |
+| Fragments d'ancoratge cap a documents d'aquesta UC | 3 enllaços amb fragments cap a dossiers de la mateixa UC; coincidència amb encapçalaments documentats | Validació estàtica aproximada de les regles d'ancoratges GitHub; no prova de navegació UI |
+| Blocs Markdown | Tots els `fences` estan aparellats en els sis fitxers | No renderitza l'UML ni el PDF |
+| Taules Markdown | Comprovació de separadors en totes les files; una cel·la `PENDING|RETRY` que partia una taula del dossier 19 s'ha reescrit com a `PENDING` o `RETRY` | Valida estructura textual, no renderització HTML |
+| UML | Sis blocs `mermaid`, casos, activitat, seqüència, estats, components i ER; separats `PrivateDocumentWriter` (worker) i `PrivateDocumentStore` (lectura HTTP), i documentats preclaim i pèrdua de lease | **No s'ha executat un compilador/renderitzador Mermaid** |
+| Matriu | **16 requisits `UC55-R01…R16` i 20 escenaris `AC-55-01…20`** amb evidències i límits identificats | Les proves marcades pendents continuen sense PASS |
+| Procedència | PR #1170/#1177/#1289/#1305 integrades a `main` al tall; PR #1413 encara **DRAFT** | No implica desplegament, signatura, aprovació ni fusió documental |
+
+**Correcció semàntica verificada:** el diagrama de seqüència ja no representa `PrivateDocumentWriter` com a lector del document descarregat per HTTP. La lectura la fa `PrivateDocumentStore`, controlada per `InvoiceDocumentAccessService`, que n'audita l'accés. El pseudodiagrama d'activitat diferencia els estats SQL dels resultats `STALE`/errors del worker.
+
+**Avaluació:** no s'ha trobat un bloqueig estructural pendent en els sis fitxers, però **qualitat formal estàtica ≠ validació d'execució, normativa final ni revisió humana**. Els requisits de QA del document 20 i la issue #1087 segueixen oberts.
 
 ## 6. Veredicte i criteri de tancament
 
