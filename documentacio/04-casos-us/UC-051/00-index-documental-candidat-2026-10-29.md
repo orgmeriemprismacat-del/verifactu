@@ -47,3 +47,7 @@ La PR #1158 modifica `documentacio/04-casos-us/UC-051/README.md`, a més del seu
 | Obligacions fiscals | Responsabilitat del SIF global i de la versió/modalitat efectiva; no declaració responsable per UC |
 
 **Regla de tancament:** DOCUMENTACIÓ PREPARADA no és DOCUMENTACIÓ COMPLETA A MAIN; cap prova nova s'infereix dels diagrames o de la presència d'un runner. Cap merge, migració, flag, FTP o canvi funcional es produeix per aquest índex.
+
+## 4. Evidència tècnica de l'auditoria documental
+
+- [JSON de comprovacions estàtiques i SHA dels documents](evidencia-auditoria-documental-estatica-2026-10-29.json): enllaços locals, destinacions del repositori, blocs Mermaid i límits explícits. **No s'ha executat un renderer Mermaid, PHPUnit/MySQL ni Redsys en aquesta comprovació.**
