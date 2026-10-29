@@ -171,6 +171,12 @@ final class SifVersionService
                         'status' => $version['STATUS'],
                     ]
                 );
+                // A release change during the INSERT/audit must roll back both.
+                // A committed idempotent replay does not pass through this path.
+                $snapshotGuard->assertRuntimeUnchanged(
+                    $runtime,
+                    $this->runtimeInspector->inspect($db, $this->config)
+                );
             }
 
             return [
@@ -402,6 +408,14 @@ final class SifVersionService
 
             $declaration = (array) ($preflight['declaration'] ?? []);
             $runtime = (array) ($preflight['runtime'] ?? []);
+            // The SQL state lock does not lock the deployed release or private PDF.
+            // Capture the approved declaration's physical bytes before the writer.
+            $snapshotGuard = new Uc010EvidenceSnapshotGuard();
+            $activationDocument = $this->inspectDeclarationFile((string) ($declaration['STORAGE_KEY'] ?? ''));
+            $snapshotGuard->assertApprovedDeclarationHash(
+                (string) ($declaration['DOCUMENT_HASH'] ?? ''),
+                $activationDocument
+            );
 
             $this->versions->activate($db, $uuidVersion);
             $activation = $this->activations->append($db, [
@@ -455,6 +469,17 @@ final class SifVersionService
                     'runtime_config_hash' => $runtime['config_hash'],
                     'runtime_database_version' => $runtime['database_version'],
                 ]
+            );
+
+            // Re-read after all version/journal/audit writes. A drift here
+            // must roll back the ACTIVE pointer, activation and both journals.
+            $snapshotGuard->assertRuntimeUnchanged(
+                $runtime,
+                $this->runtimeInspector->inspect($db, $this->config)
+            );
+            $snapshotGuard->assertDeclarationUnchanged(
+                $activationDocument,
+                $this->inspectDeclarationFile((string) ($declaration['STORAGE_KEY'] ?? ''))
             );
 
             return [

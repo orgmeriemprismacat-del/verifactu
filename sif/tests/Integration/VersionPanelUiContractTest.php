@@ -252,6 +252,41 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString('$this->inspectDeclarationFile($storageKey)', $declaration);
     }
 
+
+    public function testRegistrationAndActivationRecheckPhysicalEvidenceAfterAudit(): void
+    {
+        $service = $this->read('src/Service/SifVersionService.php');
+        $register = substr(
+            $service,
+            strpos($service, 'public function registerCurrentRuntime('),
+            strpos($service, 'public function attachDeclaration(') - strpos($service, 'public function registerCurrentRuntime(')
+        );
+        $activation = substr(
+            $service,
+            strpos($service, 'public function activate('),
+            strpos($service, 'private function buildPreflight(') - strpos($service, 'public function activate(')
+        );
+
+        $registerInsert = strpos($register, '$this->versions->registerCandidate($db, [');
+        $registerFirstGuard = strpos($register, '$snapshotGuard->assertRuntimeUnchanged(');
+        $registerFinalGuard = strrpos($register, '$snapshotGuard->assertRuntimeUnchanged(');
+        Assert::same(true, is_int($registerInsert) && is_int($registerFirstGuard)
+            && is_int($registerFinalGuard) && $registerFirstGuard < $registerInsert
+            && $registerInsert < $registerFinalGuard);
+
+        $activationWrite = strpos($activation, '$this->versions->activate($db, $uuidVersion)');
+        $approvalHashGuard = strpos($activation, '$snapshotGuard->assertApprovedDeclarationHash(');
+        $audit = strpos($activation, "'VERSION_ACTIVATED'");
+        $finalRuntime = strrpos($activation, '$snapshotGuard->assertRuntimeUnchanged(');
+        $finalDocument = strrpos($activation, '$snapshotGuard->assertDeclarationUnchanged(');
+        Assert::same(true, is_int($activationWrite) && is_int($approvalHashGuard)
+            && is_int($audit) && is_int($finalRuntime) && is_int($finalDocument)
+            && $approvalHashGuard < $activationWrite && $activationWrite < $audit
+            && $audit < $finalRuntime && $audit < $finalDocument);
+        Assert::stringContainsString('$this->runtimeInspector->inspect($db, $this->config)', $activation);
+        Assert::stringContainsString('$this->inspectDeclarationFile(', $activation);
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;

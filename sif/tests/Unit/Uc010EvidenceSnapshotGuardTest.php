@@ -138,4 +138,36 @@ final class Uc010EvidenceSnapshotGuardTest
             unlink($file);
         }
     }
+
+    public function testApprovedDocumentHashAgreesWithCurrentPrivateBytes(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'uc010-approved-');
+        try {
+            file_put_contents($file, 'APPROVED-DOCUMENT');
+            $snapshot = $this->snapshot($file);
+            (new Uc010EvidenceSnapshotGuard())->assertApprovedDeclarationHash($snapshot['hash'], $snapshot);
+            (new Uc010EvidenceSnapshotGuard())->assertApprovedDeclarationHash(strtoupper($snapshot['hash']), $snapshot);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testActivationBlocksChangedOrMissingApprovedDocumentHash(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'uc010-approved-');
+        try {
+            file_put_contents($file, 'ORIGINAL');
+            $approved = $this->snapshot($file)['hash'];
+            file_put_contents($file, 'MODIFIED');
+            $current = $this->snapshot($file);
+            foreach ([$approved, '', 'not-a-hash', str_repeat('0', 64)] as $invalidHash) {
+                Assert::throws(SifException::class, static fn () =>
+                    (new Uc010EvidenceSnapshotGuard())->assertApprovedDeclarationHash($invalidHash, $current), 409);
+            }
+            Assert::throws(SifException::class, static fn () =>
+                (new Uc010EvidenceSnapshotGuard())->assertApprovedDeclarationHash($approved, ['hash' => false]), 409);
+        } finally {
+            unlink($file);
+        }
+    }
 }

@@ -52,4 +52,21 @@ final class Uc010EvidenceSnapshotGuard
             throw SifException::conflict('SIF declaration document changed during approval');
         }
     }
+
+    /**
+     * The selected approved declaration must still be represented by the
+     * physical bytes being activated, before taking their second snapshot.
+     */
+    public function assertApprovedDeclarationHash(string $approvedHash, array $snapshot): void
+    {
+        $expected = strtolower(trim($approvedHash));
+        $actual = $snapshot['hash'] ?? null;
+        if (preg_match('/^[0-9a-f]{64}$/D', $expected) !== 1
+            || !is_string($actual)
+            || preg_match('/^[0-9a-f]{64}$/D', $actual) !== 1
+            || !hash_equals($expected, $actual)
+        ) {
+            throw SifException::conflict('SIF approved declaration document changed before activation');
+        }
+    }
 }
