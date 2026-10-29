@@ -1,3 +1,5 @@
+> **UC-011 · 29/10/2026 — R amb 2–20 originals revisades:** [Dossier 16, codi canònic, 44 proves locals i prova de rollback](16-rectificatives-multi-original-i-rollback-2026-10-29.md). 145 relacions ja importades (143 R, dues amb dues originals); les 293 R pendents continuen sense acreditació fiscal individual. MySQL8/ledger/deploy pendents.
+
 > **UC-011 · 29/10/2026 — cobraments històrics sense inferir:** [Dossier 15 i conciliació real de 12.056 cobraments SIF](15-no-inferir-cobraments-i-conflictes-aeat-2026-10-29.md). Nous imports amb `UNKNOWN` i comprovació d'estats fiscals a tots els punts d'entrada. 12.056 `PAID` ja importats no es reescriuen. Proves noves del codi pendents d'execució integral MySQL8.
 
 > **UC-011 · 29/10/2026 — custòdia documental verificada:** [Dossier 14 i decisió tècnica](14-custodia-originals-no-falsos-pdf-2026-10-29.md). L'importador no pot marcar un PDF com a `ARCHIVED` només amb ruta i hash; l'adaptador conserva `document_custody_pending=true`, i només el servei de custòdia existent pot verificar bytes. Tests unitaris, FakePDO i MySQL versionats; validació integrada pendent.
