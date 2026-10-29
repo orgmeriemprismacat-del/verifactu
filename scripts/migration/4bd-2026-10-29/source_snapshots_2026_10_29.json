@@ -1,0 +1,32 @@
+{
+  "schema_version": 1,
+  "as_of": "2026-10-29",
+  "sources": {
+    "legacy_gestio": {
+      "filename": "gestio (2).sql",
+      "sha256": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f"
+    },
+    "web_dev": {
+      "filename": "web_dev (5).sql",
+      "sha256": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3"
+    },
+    "gestio_dev": {
+      "filename": "gestio_dev (5).sql",
+      "sha256": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7"
+    },
+    "intra_dev": {
+      "filename": "intra_dev (2).sql",
+      "sha256": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1"
+    },
+    "intranet_original": {
+      "filename": "intranet_prisma (3).sql",
+      "sha256": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d"
+    },
+    "sif_dev": {
+      "filename": "sif_dev (5).zip",
+      "sha256": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9"
+    }
+  },
+  "policy": "Fingerprint only; no source SQL/credentials/persons. Changing any input requires new reviewed manifest; no silent override.",
+  "commitment": "Checksums pinned from files supplied in the October 28-29 migration review."
+}
