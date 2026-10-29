@@ -1,39 +1,62 @@
 @startuml
-title UC-023 - Pantalla Passar pagaments (fail-closed)
+title UC-023 - Passar pagaments (activitat preparada, 503 real)
 start
-:Obrir Intranet Passar pagaments;
-if (503 predispatch o flag OFF?) then (si)
- :Retornar 503 sense efectes;
+:Obrir pagina Intranet Passar pagaments;
+if (HTTP 503 predispatch actual?) then (si)
+ :No carregar sessio, SIF o banc;
  stop
-else (fase futura autoritzada)
- :Validar sessio, permisos i CSRF;
+else (futur cutover aprovat)
+ :Validar rol, sessio, CSRF i entorn;
 endif
-:Seleccionar TPV, BBVA o Caixa;
+:Triar TPV, BBVA o Caixa;
 if (TPV?) then (si)
- :Conciliar DS_ORDER via UC-025;
- :Sense segon CHARGE;
+ :Derivar a reconciliacio UC-025;
+ :Mai interpretar checkbox bancari com signatura PSP;
  stop
-else (transferencia)
- :Referencia bancaria, data, import exacte;
- :Comprovar ingrés real;
+else (BBVA/Caixa)
+ :Introduir referència, import i data;
 endif
-if (Evidencia humana suficient?) then (no)
- :REVIEW sense alta monetaria;
+:Inspeccio read-only de matricula/IDPAG i operacio SIF;
+if (Lectura amb fonts univoces?) then (no)
+ :REVIEW / no moviments;
  stop
-else (si)
- :Guardar revisio auditada;
 endif
-:Revalidar receptor fiscal i operacio;
-if (Factura preexistent valida?) then (si)
- :Assignar CHARGE a F1 existent;
-else (no)
- :Emetre F1 i CHARGE atomics si aprovat;
+:Registrar revisio humana auditada;
+if (Revisio registrada i validable?) then (no)
+ :REVIEW sense CHARGE;
+ stop
 endif
-:Confirmar COMMIT SIF;
-:Projeccio WEB UC-047 (recuperable);
-if (PROJECTED i outbox habilitat?) then (si)
- :Encolar rebut UC-058;
+:Revalidar cobertura fiscal bloquejada al SIF;
+if (Factura anterior valida i univoca?) then (si)
+ :CHARGE i imputacio a F1 existent;
+elseif (Primera F1 sense cobertura demostrada?) then (si)
+ :PREVIEW i aprovacio fiscal persistent;
+ if (Snapshot complet, receptor confirmat i locks OK?) then (no)
+  :REVIEW; no F1 ni CHARGE;
+  stop
+ endif
+ :F1 + CHARGE atomics amb CanonicalIssuer;
+else (historica/mixte/ambigua)
+ :REVIEW; no seleccionar una F1 arbitraria;
+ stop
 endif
-:ACK tipat o conciliacio si ambigu;
+:COMMIT monetari i fiscal SIF;
+if (ACK perdut o contradictori?) then (si)
+ :COMMIT_OUTCOME_UNCERTAIN;
+ :Conciliar original, mai CHARGE nou;
+ stop
+endif
+:Projeccio WEB postcommit opcional;
+if (Flux primera F1?) then (si)
+ :Validar resum original UC-047;
+ if (WEB PROJECTED i UC-047 VERIFIED?) then (si)
+  :Encolar UC-058 si flags i receptor permeten;
+ else (no)
+  :PENDING_OR_REVIEW; sense reemissio;
+ endif
+else (F1 existent)
+ :No atribuir enqueue UC-058 directe a installment.php;
+endif
+:ACK amb estats monetari, WEB i notificacio separats;
 stop
 @enduml
