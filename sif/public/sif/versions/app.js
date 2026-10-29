@@ -18,6 +18,7 @@
     const confirmedWithoutRefresh = new WeakSet();
     let runtimeRequest = 0;
     let listRequest = 0;
+    let refreshRequest = 0;
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
@@ -178,8 +179,11 @@
     async function loadRuntime() {
         const request = ++runtimeRequest;
         const response = await call({action: 'runtime'});
-        if (request !== runtimeRequest) return;
-        const r = response.runtime || {};
+        if (request !== runtimeRequest) return false;
+        const r = response.runtime;
+        if (!r || typeof r !== 'object' || Array.isArray(r)) {
+            throw new Error('La consulta del runtime no ha retornat un objecte vàlid.');
+        }
         const manifest = r.manifest || {};
         // Expose the read-only NO-GO details already reported by the SIF,
         // without guessing that a missing ledger entry can safely be applied.
@@ -210,13 +214,17 @@
         document.getElementById('runtime').innerHTML = fields.map(([label, value]) =>
             '<div><span class="label">' + esc(label) + '</span><div><code>' + esc(value) + '</code></div></div>'
         ).join('');
+        return true;
     }
 
     async function loadList() {
         const request = ++listRequest;
         const response = await call({action: 'list', limit: 100});
-        if (request !== listRequest) return;
-        const versions = Array.isArray(response.versions) ? response.versions : [];
+        if (request !== listRequest) return false;
+        if (!Array.isArray(response.versions)) {
+            throw new Error('La llista de versions no ha retornat un array vàlid.');
+        }
+        const versions = response.versions;
         rows.innerHTML = versions.length ? versions.map(v =>
             '<tr>' +
             '<td><strong>' + esc(v.VERSION_CODE) + '</strong><br><code>' + esc(v.UUID_VERSION) + '</code></td>' +
@@ -227,6 +235,7 @@
             '<td><button class="button small view" data-uuid="' + esc(v.UUID_VERSION) + '">Veure</button></td>' +
             '</tr>'
         ).join('') : '<tr><td colspan="6" class="empty-cell">No hi ha versions registrades.</td></tr>';
+        return true;
     }
 
     function invalidatePreflight() {
@@ -241,15 +250,24 @@
         invalidatePreflight();
         currentVersion = null;
         detail.classList.add('hidden');
+        document.getElementById('detail-uuid').textContent = '';
+        document.getElementById('detail-code').textContent = '';
         const response = await call({action: 'view', uuid_version: uuid});
-        if (request !== detailRequest) return;
+        if (request !== detailRequest) return false;
         const v = response.version;
         if (!v || typeof v !== 'object' || Array.isArray(v)
             || String(v.UUID_VERSION || '').toLowerCase() !== String(uuid).toLowerCase()) {
             throw new Error('La resposta no identifica la versió sol·licitada.');
         }
+        if (response.declaration !== null && response.declaration !== undefined
+            && (typeof response.declaration !== 'object' || Array.isArray(response.declaration))) {
+            throw new Error('La declaració retornada no és vàlida.');
+        }
+        if (!Array.isArray(response.activations)) {
+            throw new Error('L’historial d’activacions retornat no és vàlid.');
+        }
         const d = response.declaration || null;
-        const activations = Array.isArray(response.activations) ? response.activations : [];
+        const activations = response.activations;
         currentVersion = String(v.UUID_VERSION || uuid);
 
         document.getElementById('detail-code').textContent = v.VERSION_CODE || '';
@@ -292,21 +310,33 @@
         detail.classList.remove('hidden');
         if (canManage) confirmedWithoutRefresh.delete(document.getElementById('declaration-form'));
         detail.scrollIntoView({behavior: 'smooth', block: 'start'});
+        return true;
     }
 
     async function refreshAll() {
+        const generation = ++refreshRequest;
         invalidatePreflight();
         hideAlert();
         try {
-            await Promise.all([loadRuntime(), loadList()]);
-            if (currentVersion) await loadDetail(currentVersion);
+            const [freshRuntime, freshList] = await Promise.all([loadRuntime(), loadList()]);
+            if (generation !== refreshRequest || freshRuntime !== true || freshList !== true) {
+                return false;
+            }
+            if (currentVersion) {
+                const freshDetail = await loadDetail(currentVersion);
+                if (generation !== refreshRequest || freshDetail !== true) {
+                    return false;
+                }
+            }
+            // An old refresh cannot certify the screen after a later request failed.
+            if (generation !== refreshRequest) return false;
             if (canManage) {
                 confirmedWithoutRefresh.delete(document.getElementById('register-form'));
                 confirmedWithoutRefresh.delete(document.getElementById('activate-form'));
             }
             return true;
         } catch (error) {
-            showAlert(error.message);
+            if (generation === refreshRequest) showAlert(error.message);
             return false;
         }
     }
@@ -361,7 +391,8 @@
                 return payload;
             }, response => response.reused ? 'Declaració ja vinculada.' :
                 'Declaració verificada i vinculada.', async () => {
-                if (currentVersion === version) await loadDetail(version);
+                if (currentVersion !== version) return false;
+                return loadDetail(version);
             });
         });
 

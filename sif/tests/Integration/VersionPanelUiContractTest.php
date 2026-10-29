@@ -202,6 +202,17 @@ final class VersionPanelUiContractTest
         }
     }
 
+    public function testReadResponsesMustBeFreshBeforeUnlockingConfirmedMutation(): void
+    {
+        $app = $this->read('public/sif/versions/app.js');
+        Assert::stringContainsString('let refreshRequest = 0', $app);
+        Assert::stringContainsString('freshRuntime !== true || freshList !== true', $app);
+        Assert::stringContainsString('generation !== refreshRequest', $app);
+        Assert::stringContainsString('return loadDetail(version)', $app);
+        Assert::stringContainsString("!Array.isArray(response.versions)", $app);
+        Assert::stringContainsString("!Array.isArray(response.activations)", $app);
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;

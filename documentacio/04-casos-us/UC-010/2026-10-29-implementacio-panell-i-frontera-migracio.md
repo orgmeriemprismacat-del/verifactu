@@ -47,3 +47,11 @@ Les dades procedeixen exclusivament de `RuntimeVersionInspector::inspect()` i `M
 ## Evidència del tancament d'aquest increment
 
 Regressions del panell: **50/50** en simulació DOM/fetch V8 sobre els blobs PHP/JS referenciats. Evidència a [`2026-10-29-panel-v8-50-casos.json`](../../05-proves-i-evidencies/UC-010/2026-10-29-panel-v8-50-casos.json). El runner Node nadiu, el runner PHP nadiu (ara amb contractes de retorn, idempotència/ACK i diagnòstic runtime), MySQL8, HTTP i hosting **continuen sense execució acreditada en aquest increment**. La PR resta DRAFT, sense fusió ni aplicació fiscal.
+
+## Continuació 29/10 — cap refresh antic pot desbloquejar una mutació
+
+S'ha reproduït una carrera amb dos refrescos simultanis: el més recent falla, però la resposta antiga és descartada sense error i el primer `refreshAll()` retorna `true`, aixecant el bloqueig de la mutació confirmada sense cap consulta actualitzada. També es reproduïa aquest fals èxit amb `{ok:true}` sense `runtime` o sense l'array `versions`.
+
+La correcció vincula cada refresc a una generació; només `loadRuntime`, `loadList` i `loadDetail` que hagin consumit una resposta de l'última generació poden completar-lo. Respostes incompletes de lectura o amb activacions/declaració malformades es rebutgen, no es converteixen en llistes buides. El formulari de declaració també exigeix que la consulta posterior s'hagi aplicat a la mateixa versió abans d'aixecar-ne el bloqueig.
+
+Sis noves regressions de DOM/fetch sintètics documenten la carrera, la pèrdua de dades de lectura i la preservació de l'ACK davant actualitzacions obsoletes. Sense DDL, canvis a cap repositori fiscal, `MigrationRunner`, `#1410`, flags ni producció.

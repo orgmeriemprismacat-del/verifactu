@@ -522,3 +522,74 @@ test('migration keys are HTML-escaped even when an inspector returns unexpected 
     assert.doesNotMatch(h.node('runtime').innerHTML, /<img src=x>/);
     assert.match(h.node('runtime').innerHTML, /&lt;img src=x&gt;/);
 });
+
+
+test('stale earlier refresh cannot unlock an ACK when a later refresh failed', async () => {
+    const h = await harness();
+    const slowRuntime = deferred();
+    const slowList = deferred();
+    h.handlers.set('runtime', () => slowRuntime.promise);
+    h.handlers.set('list', () => slowList.promise);
+    const submit = h.dispatch('register-form', 'submit');
+    await tick();
+    h.handlers.set('runtime', () => response({ok:false,error:'Latest fetch failed'},503));
+    h.handlers.set('list', () => response({ok:true,versions:[]}));
+    await h.dispatch('refresh','click');
+    slowRuntime.resolve(response({ok:true,runtime:{manifest:{}}}));
+    slowList.resolve(response({ok:true,versions:[]}));
+    await submit;
+    const before = h.requests.filter(x=>x.payload.action==='register_current').length;
+    await h.dispatch('register-form', 'submit');
+    assert.equal(h.requests.filter(x=>x.payload.action==='register_current').length, before);
+    assert.match(h.node('alert').textContent,/confirmada/);
+});
+
+test('malformed version list cannot clear a confirmed operation lock',async()=>{
+    const h=await harness();
+    h.handlers.set('list',()=>response({ok:true}));
+    await h.dispatch('register-form','submit');
+    assert.match(h.node('alert').textContent,/consulta posterior/);
+    await h.dispatch('register-form','submit');
+    assert.equal(h.requests.filter(r=>r.payload.action==='register_current').length,1);
+});
+
+test('missing runtime cannot clear a confirmed operation lock',async()=>{
+    const h=await harness();
+    h.handlers.set('runtime',()=>response({ok:true}));
+    await h.dispatch('register-form','submit');
+    assert.match(h.node('alert').textContent,/consulta posterior/);
+    await h.dispatch('register-form','submit');
+    assert.equal(h.requests.filter(r=>r.payload.action==='register_current').length,1);
+});
+
+test('malformed activation history cannot be accepted as a successful view',async()=>{
+    const h=await harness();
+    h.handlers.set('view',p=>response({ok:true,version:{UUID_VERSION:p.uuid_version},activations:'malformed'}));
+    await h.select('version-A');
+    assert.equal(h.node('alert').className,'alert error');
+    assert.equal(h.node('detail-uuid').textContent,'');
+});
+
+test('malformed declaration cannot be accepted as a successful view',async()=>{
+    const h=await harness();
+    h.handlers.set('view',p=>response({ok:true,version:{UUID_VERSION:p.uuid_version},declaration:['bad'],activations:[]}));
+    await h.select('version-A');
+    assert.equal(h.node('alert').className,'alert error');
+    assert.equal(h.node('detail-uuid').textContent,'');
+});
+
+test('a superseded declaration refresh cannot unlock an ACK',async()=>{
+    const h=await harness();
+    await h.select('version-A');
+    const stale=deferred();
+    h.handlers.set('view',p=>p.uuid_version==='version-A'?stale.promise
+        :response({ok:true,version:{UUID_VERSION:p.uuid_version},activations:[]}));
+    const submit=h.dispatch('declaration-form','submit');
+    await tick();
+    await h.select('version-B');
+    stale.resolve(response({ok:true,version:{UUID_VERSION:'version-A'},activations:[]}));
+    await submit;
+    const before=h.requests.filter(r=>r.payload.action==='attach_declaration').length;
+    await h.dispatch('declaration-form','submit');
+    assert.equal(h.requests.filter(r=>r.payload.action==='attach_declaration').length,before);
+});
