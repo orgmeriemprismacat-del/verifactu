@@ -26,6 +26,7 @@ SNAPSHOTS=HERE/'source_snapshots_2026_10_29.json'
 OWNER_ADAPTER=REPO/'sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php'
 OWNER_ADAPTER_PATH='sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php'
 REVIEWED_OWNER_REF='335c85c77541dc80586561a6a064de3296dec27f'
+REVIEWED_CLAIMS_OWNER_REF='90b2a1e20dba4ef2d6188da97973ea9b986df0ce'
 # Provenance for a source/decision/test review, not an import approval or a claim
 # that the owner's tests were executed here. No owner PHP is loaded or run.
 REVIEWED_OWNER_FILES={
@@ -44,6 +45,30 @@ REVIEWED_OWNER_FILES={
 }
 REVIEWED_OWNER_PROFILES={
     REVIEWED_OWNER_REF:REVIEWED_OWNER_FILES,
+    # Claims/ledger readiness and direct CLI hardening reviewed at this ref.
+    # This is source provenance only: material/readiness/import gates stay false.
+    REVIEWED_CLAIMS_OWNER_REF:{
+        'sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php':'5e0a3230529f17177470ed8e5d349ef722e7076c066c71e502f6617a8fba4fa3',
+        'sif/src/Service/HistoricalInvoicePayloadBuilder.php':'2bcfeff90900cec2cc636607cba200d6be59daecc996ecc866058ea7b91263fa',
+        'sif/src/Service/HistoricalInvoiceDecimal.php':'1482e0362487d234c2293bc0225480eae17ac3a2ad4811be17e4d0f8a888445d',
+        'sif/src/Service/HistoricalRectificationEvidence.php':'46094ccc2f5f1009a36a6c50b349cec289ebebbdbf46e966197f46a4d1f70fea',
+        'sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php':'385b24fc504c57b2a1f600de581078aeebeaea61385d2dc3b17dd9264d58e852',
+        'sif/src/Service/HistoricalInvoiceMigrationService.php':'ff94feb01e132783546cdf37984237356423d766b34d06e09c8c778efff250a3',
+        'sif/src/Repository/HistoricalInvoiceMigrationRepository.php':'2a3c62cd911e83567e3ada40093cd651e739b452a5095e6de315d4560abb10ea',
+        'sif/src/Service/HistoricalInvoiceTargetReconciliationIndex.php':'a0e157bff61d3c7452798abd306696ee02bd51d5a4199e5fa9479ae6d6fe026e',
+        'sif/tests/run-uc011-rectification-evidence-no-db.php':'cef0cb9ecc298132beeefeff9a9033bec74545299e9b910e3924f33ac189c7be',
+        'sif/tests/run-uc011-identity-first-aliases-no-db.php':'124a3235f083b799cd563ae2113cc4829b4b7de988bc71d7359b280fe8443082',
+        'sif/tests/run-uc011-decimal-idempotency-no-db.php':'0b17107160a35e00156a3b3f42557c82a2b7067cfd8003bfadf7b501e915230c',
+        '00-control/01-governanca/EXEC-UC011-RECTIFICATIVES-2026-10-29-02.md':'8fe93f4fcdfa8f916eebc6ab552d58a070936bd0fdc9366947b951559dc5e1da',
+        'sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php':'9d1219ec2188511def6d38c472ac36c4a639d3e06f825439c461126cc6ef189b',
+        'sif/scripts/process-historical-invoice-migration.php':'48337cda227b6b35a538ec804c1c36ea7952da2e63eb884b767e20059d5ec54c',
+        'sif/scripts/uc011-historical-dev-trial.php':'5f8d012938d04ce77c4333ab1b109a920013171aa3583ae21233b26cc441cfa4',
+        'sif/tests/run-uc011-coverage-readiness-no-db.php':'ba886a569d5d4bc3b038e9944bab11b9c544ce4e1ec8df536b814d2e76b043f4',
+        'sif/tests/run-uc011-coverage-inspect-fake-pdo.php':'18615440df8c5d110ebb92dd198827a7051f1434f4f7fa269b4c918ded8b73ed',
+        'scripts/migration/tests/test_uc011_direct_cli_negative.py':'f40553ff021d15a6b8f239533e1590e80bd696d34923319983ebf90d340c61f0',
+        'documentacio/04-casos-us/UC-011/10-preflight-claims-entrades-cli-2026-10-29.md':'8987e252d4a9a5c11e292521705bc20cda0fda8958de7e522f7b3197c8d35123',
+        'sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql':'04459db5d2da8145ea59eb5419155c7c0f81c57db7eb682314188580f93233b7',
+    },
     # Earlier reviewed owner snapshot: these three capabilities already existed,
     # before the later exact-decimal hardening. No decimal/runtime readiness claim.
     '3cd6e2c6a6872690b854cee0f30de59d1784895e':{

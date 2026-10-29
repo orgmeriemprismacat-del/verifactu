@@ -29,6 +29,8 @@ import prepare_commercial_history_review as commercial_history
 import prepare_uc011_material_handoff as invoice_material
 import export_intra_rbac_snapshot as current_rbac
 import prepare_idpag_sequence_schema as idpag_schema
+import prepare_private_divergence_dossier as divergence_dossier
+import reconcile_current_references as reference_diagnostics
 
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
@@ -115,6 +117,42 @@ def schema_summary(path):
     if len(tables)!=len(set(tables)):raise commercial.Stop('DUPLICATED_SOURCE_TABLE_DDL')
     return {'table_count':len(tables),'tables':sorted(tables),'ddl_statement_count':len(sql)}
 
+
+def prepare_reference_reports(inputs, hashes, output):
+    """Compose existing readers once; preserve their previous aggregate artifacts."""
+    originals={name:inputs[name] for name in reference_diagnostics.ORIGINALS}
+    targets={name:inputs[name] for name in ('web_dev','intra_dev','sif_dev')}
+    report=reference_diagnostics.reconcile(originals,targets,
+        {name:hashes[name] for name in targets},output/'reference_diagnostics.json')
+    reused=report['reused_aggregate_reports']
+    source=reused['original_lineage']
+    target=dict(reused['current_lineage'])
+    target['status']='TARGET_TECHNICAL_LINEAGE_NOT_FISCAL_ACCEPTANCE'
+    target['dump_sha256']={name:hashes[name] for name in ('web_dev','intra_dev')}
+    bridge=reused['web_sif_bridges']
+    if bridge is None:raise commercial.Stop('SIF_REFERENCE_AGGREGATE_REQUIRED_IN_FULL_PREPARATION')
+    for name,value in (('source_lineage.json',source),('target_lineage.json',target),
+                       ('existing_web_sif_bridges.json',bridge)):
+        private_io.write(output/name,json.dumps(value,indent=2)+'\n')
+    return report,source,bridge
+
+
+def prepare_divergence_review(inputs, output):
+    """Provide actionable private differences, never a resolution or writer."""
+    bundle=output/'batches'
+    index=json.loads((bundle/'manifest.json').read_text())['unresolved_source_vs_dest_conflicts']
+    scope=sorted(name for name,count in index.items() if count and
+        name.rsplit('.',1)[1].lower()!='params' and
+        name not in divergence_dossier.conflicts.NOT_COPY_AUTHORITY)
+    if not scope:
+        return {'status':'NOT_GENERATED_NO_COPY_CONFLICTS',
+                'global_initial_conflict_rows':sum(index.values()),
+                'configuration_and_outside_copy_domains_still_require_review':True,
+                'full_package_certified_complete':False,'application_allowed':False}
+    sources={name:inputs[name] for name in divergence_dossier.conflicts.INPUT_KEYS}
+    report=divergence_dossier.build(bundle,sources,scope,output/'initial_divergence_review')
+    return {'status':'GENERATED_PRIVATE_OWNER_REVIEW_NOT_RESOLUTION',**report}
+
 def export_uc011(source,sif_zip,output):
     """Technical CSV inputs for the existing owner adapter, not a second comparator."""
     output=private_io.directory(output)
@@ -161,11 +199,13 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'export_intra_rbac_snapshot.py','../prepare_intra_rbac_backfill.py',
         'prepare_idpag_sequence_schema.py','reconcile_idpag_highwater.py',
         'idpag_allocator_contract.py','finalize_web_data_migration.py',
-        'snapshot_conflict_resolution.py')
+        'snapshot_conflict_resolution.py','prepare_private_divergence_dossier.py',
+        'reconcile_current_references.py')
     tracked=[HERE/name for name in implementation_names]
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',
                     'source_snapshots_2026_10_29.json','verified_pk_map.json','uc011_handoff_nonfiscal_contract.json',
+                    'reference_relationship_evidence.json','02_declared_fk_orphan_queries_readonly.sql',
                     *(str(path.relative_to(HERE)) for path in sorted((HERE/'audit_components').glob('*.json'))))
     contracts={name:commercial.sha256(HERE/name) for name in contract_names}
     hashes=validate_inputs(inputs,scope)
@@ -204,14 +244,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     if scope=='all':
         reports['commercial']=commercial.build(inputs['legacy_gestio'],inputs['web_dev'],inputs['gestio_dev'],
                                               deltas/'commercial',HERE/'verified_pk_map.json',allow_zero_dates=zero_date_policy=='preserve-legacy')
-        reports['lineage']=lineage.build(inputs['legacy_gestio'],inputs['intranet_original'])
-        private_io.write(output/'source_lineage.json',json.dumps(reports['lineage'],indent=2)+'\n')
-        target_lineage=lineage.build(inputs['web_dev'],inputs['intra_dev'])
-        target_lineage['status']='TARGET_TECHNICAL_LINEAGE_NOT_FISCAL_ACCEPTANCE'
-        target_lineage['dump_sha256']={'web_dev':hashes['web_dev'],'intra_dev':hashes['intra_dev']}
-        private_io.write(output/'target_lineage.json',json.dumps(target_lineage,indent=2)+'\n')
-        reports['bridges']=audit_existing_bridges.audit(inputs['web_dev'],inputs['sif_dev'])
-        private_io.write(output/'existing_web_sif_bridges.json',json.dumps(reports['bridges'],indent=2)+'\n')
+        reports['references'],reports['lineage'],reports['bridges']=prepare_reference_reports(inputs,hashes,output)
         reports['uc011']=export_uc011(inputs['legacy_gestio'],inputs['sif_dev'],output/'uc011_review_csv')
         reports['invoice_material']=invoice_material.prepare(inputs['legacy_gestio'],output/'uc011_material_handoff',batch_size,
             owner_checkout=uc011_owner_checkout,owner_ref=uc011_owner_ref)
@@ -224,6 +257,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     reports['rbac_target']=current_rbac.export_snapshot(inputs['intra_dev'],output/'current_target_rbac_snapshot.json',
         hashes['intra_dev'],report_path=output/'current_target_rbac_provenance.json')
     reports['batches']=batches.prepare(deltas,output/'batches',HERE,batch_size)
+    if scope=='all':
+        reports['divergence_dossier']=prepare_divergence_review(inputs,output)
     if any(commercial.sha256(HERE/name)!=digest for name,digest in {**implementation,**contracts}.items()):
         raise commercial.Stop('PREPARATION_IMPLEMENTATION_CHANGED_DURING_RUN')
     summary={'format':'PRISMA_FOUR_DB_PREPARATION_V1','scope':scope,
@@ -255,6 +290,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
                           'UC011_owner_material_reconciliation']}
     if scope=='all':
         summary['web_data_execution_sequence']=reports['web_execution_sequence']
+        summary['initial_divergence_dossier']=reports['divergence_dossier']
+        summary['reference_diagnostics']=reports['references']
+        summary['reference_input_phase']='PINNED_INITIAL_SNAPSHOT_BASELINE_NOT_POST_COPY_LIVE_ACCEPTANCE'
         summary['commercial_source_rows']=reports['commercial']['source_rows_by_table']
         summary['commercial_destination_rows']=reports['commercial']['destination_rows_by_table']
         summary['commercial_counts']=reports['commercial']['by_table']

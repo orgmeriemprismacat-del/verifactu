@@ -3,10 +3,57 @@ from pathlib import Path
 import tempfile
 import unittest
 import zipfile
+from decimal import Decimal
 import audit_existing_bridges as bridges
 from test_private_delta_generators import dump
 
 class Bridges(unittest.TestCase):
+    def test_enrollment_identity_is_only_canonical_positive_integer(self):
+        for value in (123, Decimal('123'), Decimal('123.0'), '123'):
+            self.assertEqual(bridges.canonical_enrollment_id(value),123)
+        for value in ('00123', '0', 0, -1, '-1', '1.5', Decimal('1.5'),
+                      None, True, False, 'uuid-123', ' 123', '123 ',
+                      Decimal('NaN'), Decimal('Infinity'), Decimal('1e100000'),
+                      str(2**63), 2**63):
+            with self.subTest(value=str(value)):
+                self.assertIsNone(bridges.canonical_enrollment_id(value))
+
+    def test_numeric_text_source_id_matches_but_leading_zero_is_review_not_orphan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);web=root/'web.sql';sif=root/'sif.sql'
+            dump(web,[('inscripcions',['ID'],[['123']])])
+            dump(sif,[('factura',['UUID_FACTURA'],[["'uuid-existing'"]]),
+                      ('fact_rels',['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID'],
+                       [["'uuid-existing'","'INSCRIPCIO'","'123'"],
+                        ["'uuid-existing'","' inscripcio '","'124'"],
+                        ["'uuid-existing'","'INSCRIPCIO'","'00123'"]])])
+            result=bridges.audit(web,sif);counts=result['counts']
+            self.assertEqual(counts['fact_rels_explicit_inscription_refs'],3)
+            self.assertEqual(counts['fact_rels_valid_explicit_inscription_refs'],2)
+            self.assertEqual(counts['fact_rels_explicit_inscription_orphans'],1)
+            self.assertEqual(counts['fact_rels_invalid_inscription_source_id_review'],1)
+            self.assertEqual(result['comparison_policy_version'],2)
+
+    def test_uuid_values_remain_exact_and_are_never_integer_normalized(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);web=root/'web.sql';sif=root/'sif.sql'
+            dump(web,[('inscripcions',['ID'],[['123']])])
+            dump(sif,[('factura',['UUID_FACTURA'],[["'uuid-existing'"]]),
+                      ('fact_rels',['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID'],
+                       [["'UUID-EXISTING'","'INSCRIPCIO'","'123'"]])])
+            result=bridges.audit(web,sif)
+            self.assertEqual(result['counts']['fact_rels_invoice_orphans'],1)
+            self.assertEqual(result['counts']['fact_rels_explicit_inscription_orphans'],0)
+            self.assertTrue(result['uuid_group_and_payment_ids_are_not_normalized'])
+
+    def test_equivalent_duplicate_integer_enrollment_ids_are_rejected(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);web=root/'web.sql';sif=root/'sif.sql'
+            dump(web,[('inscripcions',['ID'],[['123'],["'123'"]])])
+            dump(sif,[('factura',['UUID_FACTURA'],[["'uuid-existing'"]])])
+            with self.assertRaisesRegex(bridges.source.Stop,'DUPLICATED_TARGET_ENROLLMENT_ID'):
+                bridges.audit(web,sif)
+
     def test_exact_existing_links_and_explicit_orphans_without_new_links(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);web=root/'web.sql';sif=root/'sif.sql'

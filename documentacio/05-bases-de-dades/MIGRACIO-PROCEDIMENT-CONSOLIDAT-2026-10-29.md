@@ -16,7 +16,8 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Fase | Eina / propietari | Entrada → resultat | Escriptures i límit |
 | --- | --- | --- | --- |
 | Classificació | `build_table_migration_plan.py`, decisions i components #1410 | Fonts pinades + DDL/codi → propietat de taules/camps | Offline; cobertura de classificació, no conciliació material. |
-| Preparació | `prepare_four_db_migration.py` | Sis dumps pinats + ref propietària → deltes, lots, proves de procedència i plans privats | Offline, cap connexió; `application_allowed=false`. |
+| Preparació | `prepare_four_db_migration.py` | Sis dumps pinats + ref propietària → deltes, lots, dossier de divergències, diagnòstics i plans privats | Offline, cap connexió; `application_allowed=false`. |
+| Revisió material privada | `prepare_private_divergence_dossier.py` reutilitza captures i comparadors | PK conflictives i camps diferents d'origen/destí inicial → JSONL privat amb credencials redactades | No resol conflictes ni genera SQL corrector; configuració exclosa i manifest intacte. |
 | Estructura WEB/INTRA | `additive_schema_runner.py` i SQL canònics | Metadades actuals → pla físic revisable → aplicació/postflight | DDL explícit, fora de transaccions de lots; objectes divergents en revisió. |
 | Estructura GESTIO | `prepare_gestio_estat_engine.py` | Pla actual d'`estat` → conversió InnoDB amb preservació | Només motor, dades/metadades preservades; dates zero revisades. |
 | Prerequisit IDPAG | `prepare_idpag_sequence_schema.py` | Estat actual → CREATE_TABLE / ADD_SINGLETON_CHECK / NONE / REVIEW | Crea estructura buida si falta; cap inicialització/reserva. |
@@ -24,6 +25,7 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Prova de conflictes inicials | `snapshot_conflict_resolution.py` + comparadors existents | Cinc dumps pinats + manifest immutable → revisió privada SHA → comprovació actual de totes les PK conflictives | SELECT a la mateixa connexió/lock/transacció; cap acceptació de divergències o modificació d'índex. |
 | Còpia incremental | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py` → `nonfiscal_batch_runner.py` | Deltes privats → dry-run/apply/verify amb represa | Només WEB/GESTIO/INTRA autoritzats. No sobreescriu mateixa PK divergent; SIF/factures/RBAC exclosos. |
 | Postflight de totes les projeccions copiables | `reconcile_current_copy_targets.py` reutilitza els dos generadors | Originals pinats + exports actuals amb SHA explícits → comparació de totes les files d'origen | Offline; inclou ALREADY_PRESENT fora dels lots. No prova frescor/servidor dels exports ni orfes/esquema/fiscalitat. |
+| Referències i FK | `reconcile_current_references.py`, builders de lineage/ponts i SELECT-only de FK | Originals + exports actuals amb SHA → candidats/PHP/ponts; metadades FK → consultes COUNT no executades | Cobertura CREATE/INSERT i proves de codi; FK físiques desconegudes fins executar diagnòstics. Cap acceptació global. |
 | Finalització tècnica WEB | `finalize_web_data_migration.py` → verify existent + highwater existent | Paquet i procedència + verify fresc + pla revisat → mínim monòton IDPAG | Només INSERT monòton existent; no DDL, IDs nous o activació. Abast WEB_PACKAGE_ROWS_ONLY o paquet + conflictes WEB pinats revalidats; revisió global separada. |
 | Permisos INTRA | `export_intra_rbac_snapshot.py` → `scripts/migration/prepare_intra_rbac_backfill.py` | Export fresc del destí postcòpia → candidats revisats | Única generació RBAC; significat dels permisos i grants existents revisats; SQL candidat conserva ROLLBACK. |
 | Històric UC011 | CSV/material #1410 → eines propietàries #870 | Fonts i proves → conciliació per SOURCE_ID/UUID, originals i contractes propietaris | #1410 no importa ni duplica el writer; ready/eligible continuen false sense gates materials. |
@@ -48,15 +50,17 @@ sortides privades i SHA dels scripts, contractes i manifest de lots. El resum
 ara inclou `batch_manifest_sha256`, que el finalitzador exigeix.
 
 `--uc011-owner-checkout` i `--uc011-owner-ref` s'apliquen també al material UC011.
-Els perfils revisats són `3cd6e2c6...` i `335c85c7...`: aquest darrer verifica 12
-fitxers de font/decisió/proves. R, data de pagament i conciliació identity-first
-tenen implementació en aquelles refs; això no prova integració a main, proves
+Els perfils revisats són `3cd6e2c6...`, `335c85c7...` i `90b2a1e2...`: aquest
+darrer vincula20 fitxers de font/decisió/proves, inclòs el nou gate propietari
+de claims i les entrades CLI. R, data de pagament i conciliació identity-first
+tenen implementació en aquestes refs; això no prova integració a main, proves
 materials, correcció funcional completa o desplegament. Una ref desconeguda
 declara capacitats UNKNOWN; una ref coneguda amb bytes diferents es rebutja.
 No s'executa ni copia la implementació propietària a #1410.
-La consulta posterior de #870 ha observat `6c8d2082...`, amb cinc commits nous
-de documentació/proves respecte de335c85c7. La preparació publicada continua
-vinculada a335c85c7: no es presenta com a revisió automàtica de qualsevol HEAD futur.
+La continuació10 prepara amb checkout/ref90b2 explícits; els perfils i paquets
+anteriors335 es conserven sense reetiquetar-los. El nou servei propietari exigeix
+claims nets/aplicats canònicament abans d'importar. [Contracte i límits](MIGRACIO-UC011-CONTRACTE-CLAIMS-2026-10-29.md).
+No es presenta cap perfil com a revisió automàtica de qualsevol HEAD futur.
 
 Els paquets materials mantenen `evidence={}`, revisió obligatòria i importació
 desautoritzada. No s'infereixen CHARGE, devolucions, saldos o elegibilitat del
@@ -72,8 +76,8 @@ python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
   --mode preflight --source-dir /privat/fonts --out-private /privat/paquet-nou
 python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
   --mode prepare --source-dir /privat/fonts --out-private /privat/paquet-nou \
-  --uc011-owner-checkout /privat/uc011-revisat \
-  --uc011-owner-ref 335c85c77541dc80586561a6a064de3296dec27f
+  --uc011-owner-checkout /privat/uc011-90b2-revisat \
+  --uc011-owner-ref 90b2a1e20dba4ef2d6188da97973ea9b986df0ce
 ```
 
 ## Ordre de dades WEB i IDPAG
@@ -87,6 +91,14 @@ El contracte privat `web_data_execution_sequence.json` descriu:
 4. Verify de tots els lots WEB del paquet, sense límits o seleccions parcials.
 5. Postflight dels originals amb exports nous, incloses files que ja existien.
 6. Pla nou de finalització tècnica i highwater, sense habilitar assignadors.
+
+La revisió del punt3 parteix ara d'`initial_divergence_review/divergences.jsonl`
+privat: PK i camps divergents, no una aprovació. El preparador també produeix
+`reference_diagnostics.json` i conserva les tres sortides antigues de lineage/ponts
+reutilitzant els mateixos builders una sola vegada. En aquest preparador els
+destins són els snapshots inicials pinats, no un postflight live. Per al punt5,
+repetir els comparadors amb exports nous consistents i seguir els
+[diagnòstics SELECT-only de FK físiques](MIGRACIO-POSTFLIGHT-REFERENCIES-2026-10-29.md).
 
 El manifest no executa aquests passos ni certifica haver-los completat. El
 finalitzador sí reutilitza mecànicament el verify fresc en cada `plan` i `apply`,
@@ -215,6 +227,15 @@ les decisions materials de conflictes que encara difereixen, la coordinació
 executiva SIF, les proves materials i els consumidors WEB que
 encara accedeixen a factures amb connexió WEB o no tenen contracte DDL acreditat.
 No es creen WEB.factures o subscriptors per amagar aquests problemes.
+
+La continuació10 corregeix un consumidor concret segons la propietat ja aprovada:
+`SifLegacyInvoiceMutationGuard` llegeix factures històriques a GESTIO i matrícules
+a WEB, mantenint primera consulta SIF i bloqueig sense fallback. Els lectors UC001
+que ja estaven ben separats es conserven. Els callbacks legacy escriptors són
+dependències de cutover UC014/UC017 i `subscriptors` de UC125; no es traslladen
+escriptors a GESTIO ni s'inventen taules. [Evidència de consumidors](MIGRACIO-CONSUMIDORS-GESTIO-WEB-2026-10-29.md).
+
+[Continuació10: diagnòstics, dossier privat, consumidors i perfil UC011](../05-proves-i-evidencies/migracions-4bd-2026-10-29/diagnostics-consumidors.json).
 
 [Continuació09:248 proves, reconstrucció de conflictes i preparació final](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-conflictes-sif.json).
 [Tall anterior de consolidació i límits](../05-proves-i-evidencies/migracions-4bd-2026-10-29/consolidacio-postauditoria.json).

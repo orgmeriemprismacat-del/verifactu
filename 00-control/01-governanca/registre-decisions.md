@@ -3767,3 +3767,13 @@ L'índex immutable es conserva; només coincidències exactes amb la projecció
 pinada, revalidades al destí efectiu, poden acreditar conflictes ja inexistents.
 No acceptació manual de divergències, sobreescriptures, ledger alternatiu,
 SQL a BD reals, DROP/TRUNCATE, activació, desplegament o merge. SIF manté el NO-GO.
+
+## 2026-10-29 · EXEC-MIGRACIO-DIAGNOSTICS-I-CONSUMIDORS-2026-10-29-10
+
+«Continua», després de `2db11b818`: preparar el dossier privat de divergències,
+els postflights de referències i la correcció de lectura del guard INTRA segons
+la propietat ja aprovada (factures GESTIO, matrícules WEB).
+[Abast, reutilització i límits](EXEC-MIGRACIO-DIAGNOSTICS-I-CONSUMIDORS-2026-10-29-10.md).
+UC011 es contrasta amb la ref propietària90b2a1e2; perfil revisat no és importació
+aprovada. Cap canvi de regles funcionals/fiscals, acceptació de divergències,
+SQL real, secrets/dades personals a Git, ledger manual, activació o merge.

@@ -1,0 +1,449 @@
+{
+  "format": "PRISMA_MIGRATION_DIAGNOSTICS_CONSUMERS_EVIDENCE_V1",
+  "as_of": "2026-10-29",
+  "pr": 1410,
+  "parent_reviewed_commit": "2db11b81894962296133344161753720915a45ed",
+  "decision": "EXEC-MIGRACIO-DIAGNOSTICS-I-CONSUMIDORS-2026-10-29-10",
+  "implementation_state": "CANDIDATE_BRANCH_NOT_MERGED",
+  "full_package_certified_complete": false,
+  "production_or_dev_migration_executed": false,
+  "deployed": false,
+  "merged": false,
+  "fiscal_circuit_activated": false,
+  "historical_import_executed": false,
+  "new_fiscal_hashes_or_payments_created": false,
+  "manual_migration_ledger_writes": false,
+  "privacy": {
+    "published_content": "Code and contract SHA, technical table names, aggregate counts and test results only.",
+    "dumps_deltas_personal_rows_credentials_private_paths_or_private_archive_published": false,
+    "raw_dossier_rows_read_for_this_evidence": false
+  },
+  "source_sha256_used": {
+    "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
+    "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
+    "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d",
+    "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+    "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3"
+  },
+  "source_pin_contract_sha256": "6655e08e9cb666ef85a0d0a05cc23c364cda84be6e8b1add39f94a98c971f750",
+  "implementation_and_component_sha256": {
+    "documentacio/05-bases-de-dades/MIGRACIO-CONSUMIDORS-GESTIO-WEB-2026-10-29.md": "6c08f713dfcd5e43e417f98724b715621f91661afe4448790719e8a72784abaa",
+    "documentacio/05-bases-de-dades/MIGRACIO-POSTFLIGHT-REFERENCIES-2026-10-29.md": "ebc3db1de9abcd5842cf0d144a7e05d788532dc1fe97290a87a09093c3184920",
+    "documentacio/05-bases-de-dades/MIGRACIO-UC011-CONTRACTE-CLAIMS-2026-10-29.md": "f15670501c5595090d564a540b2cec0e52c51497e54d9a898bdfe109164187ef",
+    "intranet/SifLegacyInvoiceMutationGuard.php": "af4375560936c95abdf7f87efe4b82ed6172acc2d02e8f1346f9dbfcad6c9635",
+    "intranet/tests/run-uc007-legacy-relation-mysqli.sh": "dbfd01008d77d57a1e70be391f93c9cdb1c2a33240f34134b4d8eddaf7cbb0d6",
+    "intranet/tests/test-uc007-history-reader-loading-no-db.php": "ccbfcb17e4cd4a8aa9fc75a257877115559d3785f92a5d017a2d4bbf2e55183a",
+    "intranet/tests/test-uc007-legacy-relation-mysqli.php": "4948cf61d86496f0fa45f86cd0ed4820d58299d498bd3e64a86c17b57fe2cabe",
+    "scripts/migration/4bd-2026-10-29/02_declared_fk_orphan_queries_readonly.sql": "c23dcc20b9a3d1f8b328eafe098c04883e8dcb51bbea2b916c41badb0deb6c88",
+    "scripts/migration/4bd-2026-10-29/additive_schema_runner.py": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
+    "scripts/migration/4bd-2026-10-29/audit_existing_bridges.py": "56c4b8b067257e188c9b013e54991bf60e3215d8ed9c041239f0aad3e4e83314",
+    "scripts/migration/4bd-2026-10-29/build_table_migration_plan.py": "cd9274e6035fc268604e4ced450a30b2c6658a417bc76e3373a22269e049ea03",
+    "scripts/migration/4bd-2026-10-29/dump_schema.py": "87a425f4c92c699673e93cdcb5e3f75e107565ed1edbb3405ce0a9a2fb7a4663",
+    "scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py": "ebbfbb5a6ea3fc271879ebaa89107398e82f870df0bc82c68e09b31d7d3a382f",
+    "scripts/migration/4bd-2026-10-29/finalize_web_data_migration.py": "d86514731d1d2a6099abc0a850d8ae611af6fa926719f1dcd2830b342e103af6",
+    "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py": "78b0ac8941835e63d5ddd84e9bec8f808b128ac52384063f5251fff288fe16d4",
+    "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py": "8f3f4420966eaec55488bbb0aafbf03e41e8673d76f5f0513f6f7a5ea1a73795",
+    "scripts/migration/4bd-2026-10-29/idpag_allocator_contract.py": "7a94e2c09026ab85ef86a2dd7a2636619b4d55f06d1370fe96709890460e0cd7",
+    "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py": "1f392d6f562942be58c4e6c6ea6c802bbfb48584512c035b168c562c8bb31790",
+    "scripts/migration/4bd-2026-10-29/prepare_commercial_history_review.py": "ccb32cde1ee828e0fe3b012e262147c36e53d0cb6b4d86315d77d40968425313",
+    "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": "be66a4052261a0791f0823f16a41e518d6508e56cbd27faa46ebded4ea059949",
+    "scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py": "1dad20b37d5554e0f94664652181528122e70449384c604fe18cc3072c1f9340",
+    "scripts/migration/4bd-2026-10-29/prepare_private_divergence_dossier.py": "cd695a6a036326573ba13fc4c585bc6fd80e3beadb56fb710fbc2f50a4eb8527",
+    "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": "0037bdf09cc94e8d7c246db6542c4b21b752edfd7fd70f59d2ba361c3926e95d",
+    "scripts/migration/4bd-2026-10-29/private_io.py": "b76b3cb1c267e7c753568685df2090a3ccccd04f418d3dd81fc916d8e53c3295",
+    "scripts/migration/4bd-2026-10-29/reconcile_current_references.py": "36dc5f33af73199e84eea8f224f92cf2b1ef2edb61399b83e3116dfd4ce754c5",
+    "scripts/migration/4bd-2026-10-29/reconcile_idpag_highwater.py": "8f7f1981586cdf272ff9701de1842309a1d2df872fa4029673bc753660f2e70c",
+    "scripts/migration/4bd-2026-10-29/reconcile_nonfiscal_source_lineage.py": "dcd8f8bc57cd7dea41a601b5b4246b1fc52868b77bb8b3f642ea97642b57c6cf",
+    "scripts/migration/4bd-2026-10-29/reference_relationship_evidence.json": "aee48241c01defa904ff0dc99bbd1a2e6c4608696b8a242280ebaf51d61586a6",
+    "scripts/migration/4bd-2026-10-29/sif_dev/audit_dump_ledger.py": "57363059d62446c2404c08d0652ba63406b4a6dedd7f5721ecd95d532cc3a244",
+    "scripts/migration/4bd-2026-10-29/sif_dev/prepare_pending_migrations.py": "57b664226d2fbd572af91c8c3fecd3b3a524bdb44f8d049b18ec46d680ad9eab",
+    "scripts/migration/4bd-2026-10-29/sif_snapshot.py": "87a5831ae33b993612529bfbce7856b71560dea9fde6d790d2ac002530416e3e",
+    "scripts/migration/4bd-2026-10-29/snapshot_conflict_resolution.py": "5e845224298ae9d7fea6d5e517f3b373355aecf1044313814e9bd88167fe1aaf",
+    "scripts/migration/4bd-2026-10-29/test_current_reference_postflight.py": "386427ec846b04c277fa93b7970cdd2aad34bff3b5ad0bcb8a4681ff716628ca",
+    "scripts/migration/4bd-2026-10-29/test_existing_bridges.py": "1d76b4d3259a35692e74eb33b57edec352d3308b1548f57ae2aabee1b744bd55",
+    "scripts/migration/4bd-2026-10-29/test_preparation_pipeline.py": "8f299f79ff2de970ff7b2f40b6136f97b4370b53b91d305a3c0c33002a53025b",
+    "scripts/migration/4bd-2026-10-29/test_private_divergence_dossier.py": "d08d62fe967de205b9cbd396d4423b8d687f6ff4f0b8685666e20e5914f14783",
+    "scripts/migration/4bd-2026-10-29/test_uc011_material_handoff.py": "679a879e247e41483195b967801b1fa4d4e6f949159f7928913915cc4706298a",
+    "scripts/migration/4bd-2026-10-29/verify_uc011_handoff_schema.py": "b91329ca54a04ee1e702ae9b9cc7bcdcb63830b95dd76dc821d25378c2812133",
+    "scripts/migration/prepare_intra_rbac_backfill.py": "50e1d82acf92e25aefe515a70dbb4473a0c01c99fa2d9c6a6af0a3feaeabe50c"
+  },
+  "runtime_sha_mismatches": 0,
+  "python_tests": {
+    "command": "python3 -m unittest discover -s scripts/migration/4bd-2026-10-29 -p 'test_*.py' -v",
+    "cases_run": 295,
+    "skipped": 0,
+    "failures": 0,
+    "result": "OK",
+    "elapsed_seconds": 77.671,
+    "counting_policy": "The 295 cases already include dossier, reference, bridge, handoff and preparation-composition tests. Do not add their focal runs. Owner direct-CLI negative cases below are separate source-owned tests.",
+    "environment": "Owned isolated MySQL 8.0.40 labs, network=none, Unix sockets and newly named migration_lab_* schemas; synthetic and pinned-private-source fixtures.",
+    "final_log_sha256": "6e0eea3a501be4d0a839009d022092c2a927d40f8a55827e4ae20ead9b1f3dc2",
+    "private_log_not_published": true,
+    "limits": [
+      "Four-DB incremental rehearsal preserved 81 preexisting sample rows, exercised 23 safe tables and verified 2831 rows; this is not a full existing-target restoration.",
+      "INTRA exercised 1893 default-policy rows and 1896 rows with explicit preserve-legacy policy. Nine ACL anomalies remain review work and permission candidates are previews.",
+      "No SQL was executed against protected DEV or production schemas."
+    ]
+  },
+  "consumer_history_read_routing": {
+    "invoice_history_reader": "ConnexioGestio",
+    "enrollment_reader": "ConnexioWeb",
+    "mandatory_first_sif_coverage_lookup_preserved": true,
+    "failure_falls_back_to_web": false,
+    "checks": {
+      "legacy_relation_fake_connectors": 122,
+      "real_adapter_lazy_loading_no_database": 13,
+      "legacy_id_range": 60,
+      "legacy_profile": 29,
+      "total_assertions": 224,
+      "php_lints": 8
+    },
+    "result": "PASS",
+    "environment": "PHP8.4 Docker verifactu-php:8.4 network=none read-only checkout",
+    "database_connections_made": false,
+    "sql_executed": false,
+    "real_hosting_verified": false,
+    "private_log_sha256": "7098bca810d043c7fdde2df4fc3cafe8db904314f194ca25f5fc5ab3a9cee5ec"
+  },
+  "reference_diagnostics": {
+    "input_phase": "PROVIDED_INITIAL_SNAPSHOT_BASELINE_NOT_LIVE",
+    "status": "PREPARED_REVIEW_REQUIRED_NOT_TARGET_ACCEPTANCE",
+    "academic_context": {
+      "enrollments": {
+        "original": 118703,
+        "current": 118621,
+        "delta": -82,
+        "classification": "CONTEXT_METRIC"
+      },
+      "group_contact_rows": {
+        "original": 151,
+        "current": 150,
+        "delta": -1,
+        "classification": "CONTEXT_METRIC"
+      },
+      "pack_membership_rows": {
+        "original": 394,
+        "current": 364,
+        "delta": -30,
+        "classification": "CONTEXT_METRIC"
+      }
+    },
+    "relationship_metrics": {
+      "canonical_curs_edition_ambiguous_enrollments": {
+        "original": 4,
+        "current": 4,
+        "delta": 0,
+        "classification": "PHP_REFERENCE_DIAGNOSTIC",
+        "reference_evidence_id": "enrollment_canonical_course"
+      },
+      "canonical_curs_edition_candidate_not_found": {
+        "original": 1822,
+        "current": 1822,
+        "delta": 0,
+        "classification": "PHP_REFERENCE_DIAGNOSTIC",
+        "reference_evidence_id": "enrollment_canonical_course"
+      },
+      "canonical_curs_edition_duplicate_values": {
+        "original": 1,
+        "current": 1,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "course_change_source_enrollment_absent": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "curs_price_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "cursos_price_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "descomptes_grup_price_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "descomptes_price_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "edition_candidate_not_found": {
+        "original": 360,
+        "current": 360,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "group_contact_duplicate_idpag_values": {
+        "original": 6,
+        "current": 6,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "group_idpag_enrollment_candidate_not_found": {
+        "original": 9,
+        "current": 9,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "historical_group_enrollment_contact_absent_rows": {
+        "original": 613,
+        "current": 613,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "historical_group_enrollment_contact_ambiguous_rows": {
+        "original": 1,
+        "current": 1,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "info_pack_price_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "legacy_cursos_edition_duplicate_values": {
+        "original": 754,
+        "current": 754,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "pack_component_repeated_pair_extra_rows": {
+        "original": 64,
+        "current": 54,
+        "delta": -10,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "pack_course_catalog_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "pack_header_candidate_not_found": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "pack_header_duplicate_business_id_values": {
+        "original": 0,
+        "current": 0,
+        "delta": 0,
+        "classification": "CANDIDATE_RELATION_DIAGNOSTIC"
+      },
+      "recent_titulat_enrollment_candidate_not_found": {
+        "original": 1,
+        "current": 1,
+        "delta": 0,
+        "classification": "PHP_REFERENCE_DIAGNOSTIC",
+        "reference_evidence_id": "recent_graduate_enrollment"
+      }
+    },
+    "explicit_web_sif_reference_counts": {
+      "fact_rels_explicit_inscription_orphans": 0,
+      "fact_rels_explicit_inscription_refs": 13267,
+      "fact_rels_invalid_inscription_source_id_review": 0,
+      "fact_rels_invoice_orphans": 0,
+      "fact_rels_valid_explicit_inscription_refs": 13267,
+      "factura_linia_explicit_inscription_orphans": 0,
+      "factura_linia_invalid_inscription_source_id_review": 0,
+      "factura_linia_invoice_orphans": 0,
+      "matched_group_uuid_pairs": 63977,
+      "sif_duplicate_invoice_uuid_rows": 0,
+      "sif_group_uuid_pairs": 63977,
+      "sif_group_uuid_pairs_absent_in_web": 0,
+      "sif_relation_rows": 77390,
+      "web_bridge_incomplete_rows": 0,
+      "web_bridge_rows": 63977,
+      "web_bridge_uuid_absent_in_sif_invoice": 0,
+      "web_duplicate_group_uuid_pairs": 0,
+      "web_group_uuid_pairs": 63977,
+      "web_group_uuid_pairs_absent_in_sif_relations": 0,
+      "web_target_enrollments": 118621
+    },
+    "explicit_reference_classification": "EXPLICIT_REFERENCE_NOT_PHYSICAL_FK_INVENTORY",
+    "comparison_policy_version": 2,
+    "enrollment_id_normalization": "CANONICAL_POSITIVE_PHP_SIGNED_64BIT_INTEGER_ONLY; UUID/group/course/IDPAG values are not normalized.",
+    "invalid_source_ids_are_review_not_missing_enrollments": true,
+    "source_type_scope": [
+      "INSCRIPCIO"
+    ],
+    "source_type_ENROLLMENT_not_assessed": true,
+    "physical_fk_orphan_counts": null,
+    "physical_fk_coverage": "PREPARED_SELECT_DIAGNOSTIC_NOT_EXECUTED_ON_ACTUAL_TARGETS",
+    "candidate_relations_are_not_physical_foreign_keys": true,
+    "fewer_current_anomalies_does_not_prove_preserved_source_rows": true,
+    "current_export_freshness_or_server_identity_verified": false,
+    "complete_relationship_inventory_certified": false,
+    "full_reference_orphan_postflight_complete": false,
+    "review_required": true,
+    "application_allowed": false,
+    "report_sha256": "017243cc0b88d86622537be7e4277b10926825ac0432c4963bcf7dbea27e9cdc",
+    "local_reference_cases": 21,
+    "local_existing_bridge_cases": 5,
+    "local_isolated_mysql_cases": 1,
+    "mysql_diagnostic_properties": [
+      "Composite MATCH SIMPLE skips a row with any NULL child component.",
+      "Synthetic valid missing-parent reference is counted separately.",
+      "GROUP_CONCAT truncation returns review/NULL instead of executable partial SQL.",
+      "Outside-schema FK remains review/NULL.",
+      "Zero declared-FK inventory does not establish zero orphans or full relationship coverage."
+    ],
+    "private_test_log_sha256": {
+      "current-reference-postflight-tests-final.log": "e02d2520e3e1454e38c3fa46a92e8d4b07fc1b4ecedeb2b57bae462279dc028d",
+      "existing-bridges-numeric-id-tests.log": "9a31c99c04283ce056ae8e69ffd6cc00d99842359c8b9c2800c78c4ebd8f820d"
+    }
+  },
+  "initial_private_divergence_dossier": {
+    "scope": "INITIAL_PINNED_COPY_CONFLICTS_ONLY_NOT_CURRENT_TARGET",
+    "scope_table_count": 18,
+    "global_initial_conflict_rows": 979,
+    "scoped_initial_conflict_rows": 976,
+    "dossier_rows": 976,
+    "outside_scope_initial_conflict_rows": 3,
+    "conflicts_by_table": {
+      "gestio_dev.cobraments": 5,
+      "gestio_dev.informe_tutor": 2,
+      "gestio_dev.mailing_centres": 6,
+      "web_dev.aula": 68,
+      "web_dev.curs": 71,
+      "web_dev.cursos": 306,
+      "web_dev.honoraris": 16,
+      "web_dev.info_pack": 4,
+      "web_dev.informacio": 2,
+      "web_dev.inscripcions": 409,
+      "web_dev.inscripcions_reptes": 7,
+      "web_dev.mailing": 36,
+      "web_dev.packs": 30,
+      "web_dev.pagina": 3,
+      "web_dev.perfils": 5,
+      "web_dev.personal": 1,
+      "web_dev.recent_titulat": 1,
+      "web_dev.rel_cuho": 4
+    },
+    "field_counts": {
+      "changed_fields": 2790,
+      "approved_projection_fields": 411,
+      "redacted_changed_fields": 0,
+      "missing_target_columns": 0,
+      "target_only_column_occurrences": 0
+    },
+    "configuration_tables_excluded": true,
+    "credential_cells_redacted_without_value_or_hash": true,
+    "private_artifact_modes": {
+      "directory": "0o700",
+      "jsonl": "0o600",
+      "summary": "0o600"
+    },
+    "summary_sha256": "a0583de7de93afc2d3f3b597d8581405e66bdcda3bc72638f794a10dc70591fd",
+    "data_file_sha256_as_reported_by_generator": "2b329f7946f686e6c5a42037476638954149b4e9fd5cc54206807d90015d2e24",
+    "actual_target_conflicts_resolved": false,
+    "live_verification_performed": false,
+    "manual_acceptance_of_divergent_values_allowed": false,
+    "application_allowed": false,
+    "historical_reconciliation_complete": false
+  },
+  "uc011_owner_contract": {
+    "owner_pr": 870,
+    "owner_ref": "90b2a1e20dba4ef2d6188da97973ea9b986df0ce",
+    "reviewed_profile_file_count": 20,
+    "old_default_ref_preserved": "335c85c77541dc80586561a6a064de3296dec27f",
+    "owner_contract_status": "REVIEWED_SOURCE_PROFILE_MATCH",
+    "new_profile_match_verified_with_exact_git_source": true,
+    "capability_names_unchanged": [
+      "historical_r_series_rectification_linkage",
+      "legacy_data_pagament_forwarding",
+      "source_id_uuid_first_reconciliation"
+    ],
+    "capabilities_describe_source_not_material_readiness": true,
+    "actual_target_claims_or_ledger_state": "NOT_INSPECTED",
+    "ready_for_import": false,
+    "eligible_for_import": false,
+    "material_conciliation_complete": false,
+    "historical_import_executed": false,
+    "owner_main_or_hosting_integration_verified": false,
+    "owner_pure_readiness_tests": {
+      "cases": 17,
+      "result": "PASS"
+    },
+    "owner_inspection_fake_pdo_tests": {
+      "cases": 8,
+      "result": "PASS",
+      "actual_canonical_sql_read_for_sha_only": true,
+      "real_pdo_connection": false
+    },
+    "owner_direct_cli_negative_tests": {
+      "cases": 9,
+      "result": "OK",
+      "fake_config_and_autoload": true,
+      "network": "none",
+      "new_container_per_case_first_attempt": {
+        "cases": 9,
+        "passed": 8,
+        "errors": 1,
+        "reason": "subprocess timeout while starting per-case Docker; final invocation reused a network-none container",
+        "is_pass": false,
+        "log_sha256": "ac62b1012d1fea4403d23660fdbb81357afc484263342969041e3ec3f7c2a3e3"
+      },
+      "final_log_sha256": "c6eb33613bdef7bcc8488173f47f9c4f578f0a774e6cca5ca15ad11d9022f7d1",
+      "limitations": "Negative CLI scenarios use unavailable services and shared sanitized errors; they do not prove a real importer transaction or MySQL state."
+    },
+    "owner_php_log_sha256": "9d7cf23a4f523789eb66c11ad55c086cf2002bdfdd08e6b22f39378338be74b7",
+    "limitations": "The owner negative CLI tests use fake configuration/autoload and shared sanitized errors; no real importer transaction, actual PDO state or service MySQL integration was exercised."
+  },
+  "offline_preparation": {
+    "status": "PREPARED_NOT_APPLIED",
+    "completed_run": "continuation10-r1",
+    "zero_date_policy": "preserve-legacy",
+    "candidates": 3075,
+    "batches": 60,
+    "target_tables": 37,
+    "classification": {
+      "source_tables_expected": 95,
+      "source_tables_classified": 95,
+      "source_columns_expected": 903,
+      "source_columns_classified": 903,
+      "by_classification": {
+        "COPY": 82,
+        "COPY_AND_DERIVE": 3,
+        "EXCLUDE": 7,
+        "OWNER_HANDOFF": 1,
+        "REVIEW": 2
+      }
+    },
+    "implementation_and_contract_sha_checked": true,
+    "runtime_sha_mismatches": 0,
+    "preparation_report_sha256": "1092824f7072acfb6422448afe355818c8d48523b86b1c92fc76cf8e54dc30de",
+    "batch_manifest_sha256": "b94c2af44c38ed1e0e0a0ec9781ad5390144f7c51f903a901b3508df36b120ac",
+    "dossier_manifest_binding_matches": true,
+    "reference_input_phase": "PINNED_INITIAL_SNAPSHOT_BASELINE_NOT_POST_COPY_LIVE_ACCEPTANCE",
+    "application_allowed": false,
+    "no_connections_made": true,
+    "full_package_certified_complete": false,
+    "preparation_log_sha256": "5acd1bc9879c4c00290064e679aa10b07b31d70e0559d8f1adbccb22158a9c6d"
+  },
+  "remaining_work": [
+    "Material owner decisions for rows that remain divergent; the private dossier is evidence to inspect, not a correction instruction or approval.",
+    "Fresh consistent actual-target exports and complete copied-row, schema, physical-FK/orphan, cross-service reference and consumer acceptance postflights.",
+    "Authorized complete SIF canonical effects, dependencies and partial-failure recovery with owners; first pending DROP CHECK remains prohibited and no fragment may be adopted into the ledger.",
+    "Actual claims/ledger readiness and material/documentary evidence with UC011 owner; no historical reissue, payment, AEAT record or new fiscal hash.",
+    "INTRA permission owner semantic review of the nine ACL anomalies, existing grants and runtime authorizers on a post-copy snapshot.",
+    "UC014/UC017 legacy callback cutover dependencies remain operational-owner work; no flags or writers changed.",
+    "UC125 subscriptors model and UC108 identity/consent contracts remain unresolved; no table is invented to satisfy a caller."
+  ]
+}

@@ -1,0 +1,92 @@
+{
+  "format": "PRISMA_REFERENCE_DIAGNOSTIC_EVIDENCE_V1",
+  "references": {
+    "enrollment_canonical_course": {
+      "classification": "PHP_REFERENCE",
+      "physical_fk_inferred": false,
+      "evidence": [
+        {
+          "path": "web/inc/JasomNovicePaymentGate.php",
+          "lines": [
+            26,
+            30
+          ],
+          "anchor": "c.ANY = i.ANY",
+          "sha256": "0a8b877fbf94e88260dc9632b51610f63bbf91f324d17914549017ce7031c877"
+        },
+        {
+          "path": "web/inc/PackPaymentGate.php",
+          "lines": [
+            51,
+            58
+          ],
+          "anchor": "c.ANY=i.ANY",
+          "sha256": "ee16399bd86d5f50bed0d36ec209693e2d332e41dc17906da4d212d6a2c699c4"
+        }
+      ]
+    },
+    "recent_graduate_enrollment": {
+      "classification": "PHP_REFERENCE",
+      "physical_fk_inferred": false,
+      "evidence": [
+        {
+          "path": "web/inc/JasomNovicePaymentGate.php",
+          "lines": [
+            26,
+            29
+          ],
+          "anchor": "r.ID_INSC = i.ID",
+          "sha256": "0a8b877fbf94e88260dc9632b51610f63bbf91f324d17914549017ce7031c877"
+        }
+      ]
+    },
+    "invoice_relation_uuid": {
+      "classification": "EXPLICIT_REFERENCE",
+      "physical_fk_inferred": false,
+      "evidence": [
+        {
+          "path": "sif/src/Service/WebSifInvoiceBridgeReadService.php",
+          "lines": [
+            37,
+            61
+          ],
+          "anchor": "WHERE UUID_FACTURA",
+          "sha256": "c368d1529a281a7cae4881d19011c736e87a3fa7be990f1873c8fff262e8eacb"
+        },
+        {
+          "path": "sif/src/Repository/ClaimPaymentInvoiceLinkRepository.php",
+          "lines": [
+            67,
+            75
+          ],
+          "anchor": "r.UUID_FACTURA = f.UUID_FACTURA",
+          "sha256": "12da31e3dd1f22d1bc782cb29db4859bcf6b0b3ba181d510369526971756add5"
+        }
+      ]
+    },
+    "explicit_enrollment_sources": {
+      "classification": "EXPLICIT_REFERENCE",
+      "physical_fk_inferred": false,
+      "evidence": [
+        {
+          "path": "sif/src/Service/WebSifInvoiceBridgeReadService.php",
+          "lines": [
+            59,
+            97
+          ],
+          "anchor": "'INSCRIPCIO'",
+          "sha256": "c368d1529a281a7cae4881d19011c736e87a3fa7be990f1873c8fff262e8eacb"
+        },
+        {
+          "path": "sif/src/Repository/StudentEconomicReadRepository.php",
+          "lines": [
+            107,
+            129
+          ],
+          "anchor": "SOURCE_ID",
+          "sha256": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba"
+        }
+      ]
+    }
+  }
+}

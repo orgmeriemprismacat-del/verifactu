@@ -17,6 +17,41 @@ import private_io
 from test_private_delta_generators import dump
 
 class PreparationTests(unittest.TestCase):
+    def test_private_conflict_dossier_is_composed_without_configuration_or_authority(self):
+        from test_snapshot_conflict_integration import fixture
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            inputs,bundle=fixture(root)
+            original=(bundle/'manifest.json').read_bytes()
+            with patch.object(pipeline.divergence_dossier.conflicts,'PINS',
+                              root/'source_snapshots_2026_10_29.json'):
+                report=pipeline.prepare_divergence_review(inputs,root)
+            self.assertEqual(report['status'],'GENERATED_PRIVATE_OWNER_REVIEW_NOT_RESOLUTION')
+            self.assertEqual((report['dossier_rows'],report['global_initial_conflict_rows'],
+                              report['outside_scope_initial_conflict_rows']),(4,5,1))
+            private=(root/'initial_divergence_review/divergences.jsonl').read_text()
+            self.assertNotIn('withheld-production-config',private)
+            self.assertNotIn('withheld-password',private)
+            self.assertNotIn('web_dev.params',report['scope_tables'])
+            self.assertFalse(report['application_allowed'])
+            self.assertFalse(report['manual_acceptance_of_divergent_values_allowed'])
+            self.assertEqual((bundle/'manifest.json').read_bytes(),original)
+
+    def test_no_copy_conflicts_is_explicit_and_does_not_approve_remaining_configuration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);(root/'batches').mkdir()
+            path=root/'batches/manifest.json'
+            path.write_text(json.dumps({'unresolved_source_vs_dest_conflicts':{'web_dev.params':3}}))
+            original=path.read_bytes()
+            with patch.object(pipeline.divergence_dossier,'build') as builder:
+                report=pipeline.prepare_divergence_review({},root)
+            builder.assert_not_called()
+            self.assertEqual(report['status'],'NOT_GENERATED_NO_COPY_CONFLICTS')
+            self.assertEqual(report['global_initial_conflict_rows'],3)
+            self.assertFalse(report['full_package_certified_complete'])
+            self.assertFalse(report['application_allowed'])
+            self.assertEqual(path.read_bytes(),original)
+
     def test_unclassified_field_blocks_before_delta_or_output_creation(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);output=root/'private-package'

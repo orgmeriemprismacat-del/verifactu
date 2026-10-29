@@ -5,15 +5,39 @@ infer fiscal identity from an invoice number, IDPAG or group membership.
 """
 from sif_snapshot import open_sql
 from collections import Counter
+from decimal import Decimal
+import re
 import generate_private_commercial_delta as source
 from nonfiscal_batch_runner import decode_sql
+
+
+def canonical_enrollment_id(value):
+    """Only enrollment integer identity, matching the canonical PHP reader.
+
+    UUID, group, course and payment identities must not use this conversion.
+    Text with leading zeroes is review data, not an alias accepted implicitly.
+    """
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, Decimal):
+        if not value.is_finite() or value < 1 or value > 2**63 - 1 or value != value.to_integral_value():
+            return None
+        result = int(value)
+    elif isinstance(value, int):
+        result = value
+    elif isinstance(value, str) and len(value) <= 19 and re.fullmatch(r'[1-9][0-9]*', value):
+        result = int(value)
+    else:
+        return None
+    return result if 0 < result <= 2**63 - 1 else None
 
 
 def audit(web_dump,sif_zip):
     enrollment_ids=set();web_pairs=set();sif_pairs=set();sif_invoices=set();references=[];stats=Counter({key:0 for key in ('web_bridge_incomplete_rows','web_duplicate_group_uuid_pairs','sif_duplicate_invoice_uuid_rows','fact_rels_invoice_orphans','factura_linia_invoice_orphans','fact_rels_explicit_inscription_orphans','factura_linia_explicit_inscription_orphans')})
     for table,row in source.dump_rows(web_dump,{'inscripcions','fact_rels'}):
         if table=='inscripcions':
-            ident=decode_sql(row['ID'])
+            ident=canonical_enrollment_id(decode_sql(row['ID']))
+            if ident is None:raise source.Stop('INVALID_TARGET_ENROLLMENT_ID')
             if ident in enrollment_ids:raise source.Stop('DUPLICATED_TARGET_ENROLLMENT_ID')
             enrollment_ids.add(ident);continue
         stats['web_bridge_rows']+=1
@@ -35,6 +59,7 @@ def audit(web_dump,sif_zip):
                 group=decode_sql(row.get('FACTURA_RELACIONADA','NULL'))
                 if group is not None and uuid is not None:sif_pairs.add((group,uuid))
             source_type=decode_sql(row.get('SOURCE_TYPE','NULL'))
+            if isinstance(source_type,str):source_type=source_type.strip().upper()
             sid=decode_sql(row.get('SOURCE_ID','NULL'))
             references.append((table,uuid,source_type,sid))
     stats['web_target_enrollments']=len(enrollment_ids)
@@ -48,9 +73,22 @@ def audit(web_dump,sif_zip):
         if uuid not in sif_invoices:stats[table+'_invoice_orphans']+=1
         if kind=='INSCRIPCIO':
             stats[table+'_explicit_inscription_refs']+=1
-            if sid not in enrollment_ids:stats[table+'_explicit_inscription_orphans']+=1
+            canonical=canonical_enrollment_id(sid)
+            if canonical is None:
+                stats[table+'_invalid_inscription_source_id_review']+=1
+                continue
+            stats[table+'_valid_explicit_inscription_refs']+=1
+            if canonical not in enrollment_ids:stats[table+'_explicit_inscription_orphans']+=1
+    for table in ('fact_rels','factura_linia'):
+        stats.setdefault(table+'_invalid_inscription_source_id_review',0)
     return {'format':'PRISMA_EXISTING_WEB_SIF_BRIDGES_V1','mode':'OFFLINE_SELECT_EQUIVALENT_AGGREGATES',
             'counts':dict(sorted(stats.items())),
             'source_sha256':{'web_dev':source.sha256(web_dump),'sif_dev':source.sha256(sif_zip)},
+            'comparison_policy_version':2,
+            'enrollment_id_policy':'CANONICAL_POSITIVE_PHP_SIGNED_64BIT_INTEGER',
+            'invalid_source_id_review_reason':'INVALID_SOURCE_ID_REVIEW',
+            'invalid_source_ids_are_review_not_absent_enrollments':True,
+            'uuid_group_and_payment_ids_are_not_normalized':True,
+            'source_type_aliases_not_assessed':['ENROLLMENT'],
             'no_projection_rows_written':True,'not_an_invoice_material_reconciliation':True,
             'group_membership_does_not_prove_inscription_entitlement':True}

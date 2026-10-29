@@ -60,6 +60,19 @@ def reviewed_owner_fixture(root):
         yield checkout
 
 
+@contextmanager
+def reviewed_claims_owner_fixture(root):
+    """Separate synthetic profile for the explicitly selected claims owner ref."""
+    checkout=root/'claims-owner';hashes={}
+    profile=material.REVIEWED_OWNER_PROFILES[material.REVIEWED_CLAIMS_OWNER_REF]
+    for index,relative in enumerate(profile):
+        path=checkout/relative;path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text('<?php /* synthetic claims-source '+str(index)+' */\n')
+        hashes[relative]=material.source.sha256(path)
+    with patch.dict(profile,hashes,clear=True):
+        yield checkout
+
+
 class MaterialHandoffTests(unittest.TestCase):
     def test_all_source_columns_are_exact_adapter_arguments_without_fiscal_inference(self):
         with fixture(links=[link()]) as (_,src,out):
@@ -216,6 +229,49 @@ class MaterialHandoffTests(unittest.TestCase):
                 with self.assertRaisesRegex(material.Stop,'REVIEWED_OWNER_SOURCE_SHA_MISMATCH:'):
                     material.prepare(src,out,owner_checkout=checkout,
                                      owner_ref=material.REVIEWED_OWNER_REF)
+                self.assertFalse(out.exists())
+
+    def test_claims_owner_profile_is_explicit_and_keeps_every_import_gate_closed(self):
+        with fixture() as (root,src,out):
+            with reviewed_claims_owner_fixture(root) as checkout:
+                report=material.prepare(src,out,owner_checkout=checkout,
+                    owner_ref=material.REVIEWED_CLAIMS_OWNER_REF)
+                contract=json.loads((out/'evidence-required.json').read_text())
+                self.assertEqual(report['owner_contract_status'],'REVIEWED_SOURCE_PROFILE_MATCH')
+                self.assertEqual(report['owner_adapter']['owner_ref'],material.REVIEWED_CLAIMS_OWNER_REF)
+                self.assertEqual(len(contract['reviewed_owner_files']),20)
+                self.assertEqual(set(report['owner_capabilities']),set(material.CAPABILITY_NAMES))
+                self.assertIn('sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
+                              contract['reviewed_owner_files'])
+                self.assertIn('sif/scripts/process-historical-invoice-migration.php',
+                              contract['reviewed_owner_files'])
+                self.assertFalse(contract['owner_tests_executed_by_exporter'])
+                self.assertFalse(contract['main_or_hosting_integration_verified'])
+                self.assertFalse(report['ready_for_import'])
+                self.assertFalse(items(out)[0]['eligible_for_import'])
+                self.assertEqual(items(out)[0]['evidence'],{})
+                self.assertEqual(report['invoice_payment_aeat_fiscal_hash_writes'],0)
+
+    def test_changed_claims_inspector_cli_or_migration_bytes_cannot_reuse_known_profile(self):
+        paths=('sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
+               'sif/scripts/process-historical-invoice-migration.php',
+               'sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql')
+        for relative in paths:
+            with self.subTest(relative=relative), fixture() as (root,src,out):
+                with reviewed_claims_owner_fixture(root) as checkout:
+                    path=checkout/relative;path.write_text(path.read_text()+'/* changed */\n')
+                    with self.assertRaisesRegex(material.Stop,'REVIEWED_OWNER_SOURCE_SHA_MISMATCH:'):
+                        material.prepare(src,out,owner_checkout=checkout,
+                            owner_ref=material.REVIEWED_CLAIMS_OWNER_REF)
+                    self.assertFalse(out.exists())
+
+    def test_claims_profile_missing_trial_entrypoint_blocks_before_private_output(self):
+        with fixture() as (root,src,out):
+            with reviewed_claims_owner_fixture(root) as checkout:
+                (checkout/'sif/scripts/uc011-historical-dev-trial.php').unlink()
+                with self.assertRaisesRegex(material.Stop,'OWNER_REFERENCE_FILE_MISSING_OR_UNSAFE:'):
+                    material.prepare(src,out,owner_checkout=checkout,
+                        owner_ref=material.REVIEWED_CLAIMS_OWNER_REF)
                 self.assertFalse(out.exists())
 
     def test_unknown_ref_with_matching_class_names_stays_unknown(self):
