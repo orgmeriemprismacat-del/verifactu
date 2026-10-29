@@ -133,7 +133,7 @@ Els contractes detallats, la preparació de migracions/recuperació i la matriu 
 
 ### Precisió sobre garanties del consumidor WEB
 
-El lector `web/inc/SifLegacySummaryReader.php` **no** valida la presència de l'historial predecesssor ni el cursor/journal SIF quan existeix una fila estructurada actual vàlida. El control fail-closed de l'historial orfe s'activa quan la fila `state` **no existeix**. La validació per comparar `state`, `history`, cursor i checkpoint de petició pertany a `VersionedLegacySummaryRepository` en escriptura i al lector de conciliació `LegacyReconciliationSummaryReader` (UC-053/082). No presentar el resultat del lector de WEB com una prova completa de conciliació econòmica SIF. Contracte i prova diferenciada a [30](30-contractes-interns-cli-i-errors-2026-10-29.md) i [32](32-matriu-proves-i-evidencies-2026-10-29.md).
+El lector `web/inc/SifLegacySummaryReader.php` **no** valida la presència de l'historial predecessor ni el cursor/journal SIF quan existeix una fila estructurada actual vàlida. El control fail-closed de l'historial orfe s'activa quan la fila `state` **no existeix**. La validació per comparar `state`, `history`, cursor i checkpoint de petició pertany a `VersionedLegacySummaryRepository` en escriptura i al lector de conciliació `LegacyReconciliationSummaryReader` (UC-053/082). No presentar el resultat del lector de WEB com una prova completa de conciliació econòmica SIF. Contracte i prova diferenciada a [30](30-contractes-interns-cli-i-errors-2026-10-29.md) i [32](32-matriu-proves-i-evidencies-2026-10-29.md).
 
 ## Control de qualitat documental addicional — 29/10/2026
 
