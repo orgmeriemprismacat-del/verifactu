@@ -287,7 +287,111 @@
       ],
       "alter": [],
       "nontrivial": false
+    },
+    {
+      "name": "2026_10_12_000008_manual_shared_receipt_payer_source.sql",
+      "git_blob_sha": "64756b53ae10437667ab2d4e66cbd5d5cc58d7c9",
+      "create": [
+        "manual_shared_receipt_payer_source"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_12_000010_add_redsys_intent_revocation.sql",
+      "git_blob_sha": "7a09cee2682168ac0827255f9e7a3def236a990e",
+      "create": [
+        "redsys_payment_intent_revocation"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_12_000011_add_payment_link_source_block.sql",
+      "git_blob_sha": "260f0c908fedfa191b60d69818f7960905e5fd78",
+      "create": [
+        "payment_link_source_block"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_12_000012_add_withdrawn_course_debt_authorization.sql",
+      "git_blob_sha": "195cbdb08268a0d0866cdb614c46443d69384535",
+      "create": [
+        "withdrawn_course_debt_authorization"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql",
+      "git_blob_sha": "f1f6006fbb6981c31771148f18ba64ee870383a3",
+      "create": [],
+      "alter": [
+        "withdrawn_course_debt_authorization",
+        "withdrawn_course_debt_authorization",
+        "withdrawn_course_debt_authorization",
+        "withdrawn_course_debt_authorization"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql",
+      "git_blob_sha": "66438b19382b4fee44f1aedfecb7396dd05a8342",
+      "create": [
+        "withdrawn_course_debt_link_cancellation"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_12_000015_group_school_payer_assumption.sql",
+      "git_blob_sha": "81395225526156d3b0bcdd651c356ae76f7e23e1",
+      "create": [
+        "group_school_payer_assumption"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_12_000016_group_school_administrative_evidence.sql",
+      "git_blob_sha": "d6f678a831f9c47ee8540ffcba53a08f4fc37b54",
+      "create": [],
+      "alter": [
+        "group_school_payer_assumption"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql",
+      "git_blob_sha": "1942d483082d6a6670b60619b36895b6eb284dae",
+      "create": [
+        "web_invoice_relation_outbox",
+        "web_invoice_relation_projection_event"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+      "git_blob_sha": "27b6d659da4ffdfa100603f678e84d847da9d134",
+      "create": [
+        "web_invoice_relation_outbox",
+        "web_invoice_relation_projection_event"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_14_000001_add_redsys_signed_callback_evidence.sql",
+      "git_blob_sha": "b59279a6fcbd1b6864ec89a0ba721a6e0b3ba3cd",
+      "create": [
+        "redsys_signed_callback_evidence"
+      ],
+      "alter": [],
+      "nontrivial": false
     }
   ],
-  "remaining": 54
+  "remaining": 43
 }
