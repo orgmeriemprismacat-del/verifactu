@@ -40,6 +40,20 @@ Registrar cobraments reals fraccionats d'una matrícula, traçar l'origen i l'as
 
 No considerar noms de fitxers aïllats un contracte complet: comprovar `HMAC`, `ACL/CSRF`, flags, els errors 409/422/503, idempotència i POST confirmats als consumidors. Els endpoints darrere 503 no han passat acceptació HTTP de negoci.
 
+## Consolidació documental 29/10 (PR #1417, no integrada)
+
+| Document nou | Abast | Límit |
+| --- | --- | --- |
+| [Contractes API, errors i estats](2026-10-29-contractes-api-errors-i-estats.md) | Rutes HTTP reals, HMAC, entrada estricta, ACK i absència de reintents | Els endpoints de primera F1 romanen 503 |
+| [Criteris d'acceptació i 26 escenaris](2026-10-29-matriu-acceptacio-i-casos-limit.md) | 12 criteris AC, casos funcionals/negatius i evidència requerida | Matriu escrita, no executada |
+| [Matriu fiscal SIF/VERI*FACTU](2026-10-29-matriu-fiscal-verifactu-sif.md) | Impacte directe/indirecte, normes, codi, proves i declaració global | Validació fiscal/AEAT pendent |
+| [Runbook i gates](2026-10-29-runbook-recuperacio-i-gates.md) | Incidències, ACK incert, CLI selectiva, flags, control de recuperació | No executar ni activar en PROD |
+| [ER lògic de dades](2026-10-29-model-relacions-dades.md) | Relacions amb ledger, revisió bancària, aprovació fiscal | No acredita FK/grants físics |
+| [Auditoria UML de #1285](2026-10-29-revisio-uml-candidat-pr1285.md) | Fonts PlantUML candidates i contradiccions concretes amb el codi | No substitueix ni modifica #1285 |
+| [Auditoria documental i traçabilitat](2026-10-29-auditoria-documental-tracabilitat.md) | Inventari, PR, matriu, estat i punts oberts | Veredicte a main: PARCIAL |
+
+La documentació anteriors és històric o especificació per etapes; la matriu i els contractes anteriors defineixen l'estat **observat** al SHA auditat, sense substituir decisions canòniques. PlantUML i l'evidència E2E encara no estan complets.
+
 ## Dossiers vigents a main i històric
 
 - [Emissor F1+CHARGE i frontera atòmica](2026-10-24-dispatch-primer-f1-manual-atomic.md); [aprovació fiscal persistent](2026-10-24-barrera-aprovacio-fiscal-persistida.md); [productor de preview fiscal](2026-10-24-productor-aprovacio-fiscal-sif.md); [preflight fiscal i comercial](2026-10-24-preflight-aprovacio-comercial-issuable.md).
