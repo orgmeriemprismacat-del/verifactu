@@ -98,6 +98,12 @@ final class MigrationRunner
                     );
                 }
             }
+            // The DEV snapshot already contains five SIF panel tables created
+            // outside the migration ledger. CREATE IF NOT EXISTS must not hide
+            // a divergent schema and then falsely mark the file as applied.
+            if ($name === SifUnregisteredDashboardSchemaGuard::MIGRATION) {
+                (new SifUnregisteredDashboardSchemaGuard())->assertBefore($db);
+            }
             // MySQL DDL commits implicitly: never mark a partially failed file as applied.
             if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
                 (new WebInvoiceRelationOutboxMigrationGuard())->assertBefore($db);
