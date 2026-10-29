@@ -161,6 +161,12 @@ Les dades entre `<...>` **són marcadors descriptius**, no resultats retornats p
 
 **Distinció d'estat crucial:** després d'un `503` de commit ambigu NO es pot afirmar ni èxit ni rollback; cal consultar estat per `idempotency_key`/UUID persistent, referències i registre fiscal abans de qualsevol reintent. Una pèrdua de resposta després de `200` té la mateixa obligació de recuperació idempotent.
 
+### Identitat de replay contrastada amb el validador real
+
+[PayloadIdempotencyValidator](../../../sif/src/Service/PayloadIdempotencyValidator.php) calcula SHA-256 d'un JSON canònic (claus d'objecte ordenades; l'ordre de llistes es conserva), després d'excloure **exactament** `request_id`, `correlation_id`, `actor_role` i `actor_type` del payload. **No exclou `created_by`**, el pagament, el destinatari, els totals ni la resta de camps comercials. Per tant, reintentar amb una nova signatura/nonce, però el mateix actor i el mateix negoci, no invalida el hash fiscal. Canviar l'actor autenticat, el destinatari o el cobrament podria donar **409** encara que el client cregui que és «la mateixa factura». Això és un comportament **implementat**, no una recomanació de canviar arbitràriament el payload. La reclamació de nonce HMAC continua separada a [InternalApiRequestRepository](../../../sif/src/Repository/InternalApiRequestRepository.php).
+
+Quan el JSON conté `payment`, [PaymentActionAttempt::begin](../../../sif/src/Service/PaymentActionAttempt.php) escriu un esdeveniment **REQUESTED** autocommit, i [PaymentActionGateway::runStartedWithCommitHook](../../../sif/src/Service/PaymentActionGateway.php) col·loca l'esdeveniment terminal dins la transacció d'emissió. Una denegació primerenca pot conservar una traça de petició i eventual rebuig sense factura; davant commit ambigu no s'ha d'inventar un terminal `FAILED` segur. La conciliació d'aquesta traça és responsabilitat de la composició UC-086.
+
 ## 6. Transaccions, persistència i dependències
 
 - **Abans de transacció fiscal:** autenticador registra `internal_api_request`; `PaymentActionGateway::begin` s'invoca en payload amb payment, abans de les comprovacions finals d'àmbit/policy. Una denegació pot deixar rastre de seguretat/auditoria sense haver creat factura.
