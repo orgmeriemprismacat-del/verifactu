@@ -1,0 +1,49 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "source": "sif_dev (5).zip",
+  "source_sha256": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9f",
+  "source_export_date": "2026-10-28",
+  "mode": "OFFLINE_SNAPSHOT_ONLY",
+  "invoices": {
+    "total": 63977,
+    "status_paid": 12056,
+    "status_unknown": 51921,
+    "unknown_with_payment_date": 51880,
+    "unknown_without_payment_date": 41
+  },
+  "payments": {
+    "transactions": 12056,
+    "allocations": 12056,
+    "confirmed_charges": 12056,
+    "method_redsys": 12056,
+    "source_channel_migracio": 12056,
+    "ds_order_present": 12056,
+    "idpag_present": 12056,
+    "provider_ref_present": 0,
+    "bank_reference_present": 0,
+    "bank_name_present": 0
+  },
+  "reconciliation": {
+    "paid_invoices_with_one_confirmed_charge": 12056,
+    "unknown_invoices_with_allocation": 0,
+    "paid_missing_allocation": 0,
+    "allocation_invoice_or_payment_orphans": 0,
+    "allocation_invoice_amount_mismatches": 0,
+    "allocation_transaction_amount_mismatches": 0,
+    "invoice_payment_date_mismatches_when_set": 0
+  },
+  "code": {
+    "builder_enforces_unknown": true,
+    "repository_enforces_unknown": true,
+    "direct_repository_requires_historical_nonverifactu_migracio": true,
+    "canonical_legacy_adapter_already_sets_unknown": true,
+    "preflight_checks_sif_target_aeat_status": true
+  },
+  "tests_new_executed": false,
+  "mysql8_executed": false,
+  "bank_evidence_independent": false,
+  "production_authorized": false,
+  "writes_to_real_databases": 0,
+  "merge": false
+}
