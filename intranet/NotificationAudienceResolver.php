@@ -52,7 +52,8 @@ final class NotificationAudienceResolver
             'SELECT DISTINCT CAST(UPPER(r.ROL) AS BINARY)
              FROM intra_user_role ur
              JOIN rols r ON r.ID = ur.ROL_ID
-             WHERE ur.USUARI_ID = ?'
+             WHERE ur.USUARI_ID = ?
+               AND OCTET_LENGTH(r.ROL) = CHAR_LENGTH(r.ROL)'
         );
         $stmt->bind_param('i', $userId);
         $stmt->execute();
@@ -110,6 +111,7 @@ final class NotificationAudienceResolver
              JOIN intra_user_role ur ON ur.USUARI_ID = u.ID
              JOIN rols r ON r.ID = ur.ROL_ID
              WHERE CAST(UPPER(r.ROL) AS BINARY) IN (' . $marks . ')
+               AND OCTET_LENGTH(r.ROL) = CHAR_LENGTH(r.ROL)
              ORDER BY u.ID ASC LIMIT 101'
         );
         $params = array_values($roles);
