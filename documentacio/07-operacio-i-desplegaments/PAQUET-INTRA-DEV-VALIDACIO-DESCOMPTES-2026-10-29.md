@@ -52,3 +52,14 @@ python intranet/tests/verify-discount-validation-zip-no-db.py
 ### Ajust visual de Secretaria a la regla vigent
 
 Es corregeix únicament el text informatiu de `intranet/uc116-justificants.php` que encara exigia acceptació de nova oferta després de denegar un descompte. **SUPERAT PER** `DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03` integrat a main: es recalcula i aplica la tarifa autoritativa, es manté la matrícula i no es genera cobrament automàtic. Prova estàtica `node intranet/tests/uc116-secretaria-denied-copy-no-db.cjs` preparada. No es canvien endpoints, autorització, import, flags o regles de negoci.
+
+### Ordre real de prova amb desplegament controlat a DEV
+
+**No és necessari acabar E2E abans de pujar el codi**, perquè les proves d'HTTP/SIF requereixen codi al hosting. L'ordre correcte és:
+1. Compilar i verificar els tres paquets d'una versió compatible; revisar el DocumentRoot Intranet, login existent, còpia de seguretat i esquema de DEV; mantenir secrets fora del ZIP.
+2. **Transferir només els 35 fitxers del mòdul al host Intranet DEV** per FTPS, amb flags operatius inicialment OFF. Fer la comparació posttransferència d'inventari/SHA i verificar que no s'ha alterat el login.
+3. Comprovar rutes i controls d'accés (401/403/503 esperats abans de configurar gates) i connexió a PAY-DEV, sense modificar dades reals.
+4. Preparar permisos, claus HMAC i grants per expedient a DEV i, amb autorització d'activació de proves i dades sintètiques, activar selectivament UC019/UC116/UC020b; executar consulta, aprovació/denegació i projecció de preu. Redsys i generació de factures continuen protegits pel seu gate independent.
+5. Quan el circuit funcioni, enregistrar HTTP, idempotència, canvis d'estat i evidència, i deixar registrada la decisió de continuació. No extrapolar cap permís a PRE/PROD.
+
+Així es distingeix **codi apte per transferència controlada a DEV** d'**activació funcional** i de **verificació E2E**. En aquesta PR no s'ha fet cap transferència.

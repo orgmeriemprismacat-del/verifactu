@@ -170,7 +170,10 @@ def main():
    "Overlay UC019/UC116/UC020b, no una Intranet completa.\n"
    "Requereix login i sessio existents, bases intra_dev/web_dev/sif_dev,\n"
    "permisos i configuracio HMAC privats, mateixa versio compatible WEB/SIF.\n"
-   "No pujar ni activar fins validar DocumentRoot/host, grants, DDL i E2E.\n"
+   "Per PUJAR a DEV: confirmar host/DocumentRoot, login, backups i esquema.\n"
+   "Desplegar amb els flags OFF; comprovar GET/POST i seguretat en DEV.\n"
+   "Despres configurar permisos/HMAC i activar gates DEV de manera controlada\n"
+   "per fer proves E2E sintetiques. No activar Redsys real ni entorn PROD.\n"
    "Només els fitxers intra-dev/htdocs/ son candidats a transferencia;\n"
    "no copiar els manifests de suport al DocumentRoot ni fer FTP destructiu.\n")
   # Each entry is directly transferable relative to the VERIFIED existing
