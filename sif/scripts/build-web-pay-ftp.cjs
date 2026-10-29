@@ -163,6 +163,12 @@ fs.copyFileSync(
     path.join(root,'documentacio/07-operacio-i-desplegaments/WEB-FTP-DB-BROWSER-ACCEPTANCE-2026-10-12.md'),
     path.join(output,'WEB-FULL-NO-GO-CHECKLIST.md'));
 
+// Emit the per-host FTPS file ledger from the actual staged bytes. Neither
+// this step nor the bundle builder performs a transfer or authorizes activation.
+execFileSync(process.execPath,
+    [path.join(__dirname,'prepare-web-pay-ftp-transfer-plan.cjs'),output],
+    {stdio:'inherit',windowsHide:true});
+
 // Include generated support files and deny rules in a separate whole-bundle hash list.
 const all=[];
 function walk(directory) {
