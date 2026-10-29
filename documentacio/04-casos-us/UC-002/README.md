@@ -1,4 +1,9 @@
-# UC-002 — Estat canònic de consolidació de codi
+# UC-002 — Estat de consolidació i auditoria documental
+
+> **ESTAT DOCUMENTAL VERIFICAT — 29/10/2026 · [main@6a92f061](https://github.com/orgmeriemprismacat-del/verifactu/commit/6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7):** [Auditoria completa, matriu de requisits i riscos](2026-10-29-auditoria-documental-main.md) · [UML operativa del codi real i de les barreres](2026-10-29-uml-operativa-main.md). **DOCUMENTACIÓ PARCIAL**, i no hi ha acceptació funcional ni desplegament acreditats. **PR #1331 fusionada a main el 27/10/2026**, amb el postcommit ordinari i la recuperació UC-002; en conseqüència, les descripcions antigues «candidata #1331», «EN BRANCA» i «fora de main» de les addendes 26/10 **són històriques i han quedat superades per aquesta nota**. La PR **#1218 continua OPEN/DRAFT**: no confondre la seva recuperació de família UC-023 amb el recuperador ordinari UC-002 ja a main. **#1243 segueix OPEN/DRAFT; #1261 OPEN.** El pilot i la projecció són opt-in OFF; els controladors Intranet continuen HTTP 503, els GET econòmics antics HTTP 410 i SAVE_SEND 403/HOLD. Els tests conjunts PHP/Node/MySQL/HTTP segueixen pendents a [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
+
+> **Nota cronològica:** els apartats següents documenten principalment el tall 23-26/10/2026 i es conserven per traçabilitat. Per decidir què és a `main` al SHA 29/10, prioritzeu els dos documents anteriors i el codi verificat; les dates i estat de PR estan fixats a l'auditoria.
+
 
 
 > **Recuperació ordinària i avís (candidata #1331):** el CLI privat existent `recover-uc002-web-payment.php` no s'atura ara en la projecció de WEB: quan el COMMIT WEB està confirmat, reprèn de manera acotada UC-047/058 dels cobraments SIF originals amb idempotència, `retry_payment=false` i sense SMTP. Respecta `--list` inspect-only, `--apply` autoritzat i flags OFF. No és un segon executor ni implica 100% implementat/validat de la UC global. [Traça](../UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md).
