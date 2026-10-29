@@ -27,7 +27,7 @@ final class HistoricalInvoiceRectificationLinkRepository
         if ($uuidRectification === $uuidOriginal) {
             throw SifException::conflict('Historical R cannot rectify itself');
         }
-        $parent = $db->prepare('SELECT UUID_FACTURA, NUM_VISIBLE, TIPUS_SERIE, EMISSOR_NIF, ESTAT_FACTURA, SOURCE_CHANNEL
+        $parent = $db->prepare('SELECT UUID_FACTURA, NUM_VISIBLE, TIPUS_SERIE, EMISSOR_NIF, ESTAT_FACTURA, ESTAT_AEAT, SOURCE_CHANNEL
             FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
         if (!$parent instanceof \PDOStatement || $parent->execute([$uuidOriginal]) !== true) {
             throw SifException::unavailable('Historical R original lookup failed');
@@ -38,6 +38,7 @@ final class HistoricalInvoiceRectificationLinkRepository
             || $original['NUM_VISIBLE'] !== $link['original_num_visible']
             || !in_array($original['TIPUS_SERIE'], ['A', 'D'], true)
             || $original['ESTAT_FACTURA'] !== 'HISTORICAL'
+            || ($original['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
             || $original['SOURCE_CHANNEL'] !== 'MIGRACIO'
             || $issuer === '' || $issuer !== strtoupper(trim((string) $original['EMISSOR_NIF']))
         ) {
