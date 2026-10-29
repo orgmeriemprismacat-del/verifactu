@@ -101,7 +101,90 @@
         "sif_version_activation"
       ],
       "nontrivial": false
+    },
+    {
+      "name": "2026_10_08_000003_normalize_uc010_declaration_status.sql",
+      "git_blob_sha": "f19dfe1beca597062f284f5354e3dca72bc2df3b",
+      "create": [],
+      "alter": [
+        "sif_declaration"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000004_harden_uc010_state_pointer.sql",
+      "git_blob_sha": "533afb64f4fb4ab0801d2f891e9704583935e167",
+      "create": [],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000005_harden_uc010_version_state_machine.sql",
+      "git_blob_sha": "3146905369f378ffcd49a56db64d8bd37bd31f75",
+      "create": [],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000006_harden_uc010_authoritative_inserts.sql",
+      "git_blob_sha": "f68b01f5b056d801217f4c419c9d165cb5963714",
+      "create": [],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000007_harden_uc010_authoritative_clock.sql",
+      "git_blob_sha": "ab717ec52e4a786d97022a0801a9e1c19f07d357",
+      "create": [],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000008_add_seed_migration_ledger.sql",
+      "git_blob_sha": "a9f1c40f64fd1cfc9caa6b55583e268fcb4558fe",
+      "create": [
+        "sif_seed_migration"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_08_000009_harden_uc010_state_lock_version.sql",
+      "git_blob_sha": "62a9f521185a47c13b200fda08de07f1e3dd45d8",
+      "create": [],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000010_harden_uc010_activation_chain.sql",
+      "git_blob_sha": "6d22415f4b46f93292c7b1bf1ef23c7e57884a65",
+      "create": [],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000011_normalize_uc010_legacy_active_lock.sql",
+      "git_blob_sha": "47e6b127121494df3956ccd99434f79c3360c4b7",
+      "create": [],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000012_harden_uc010_activation_trace_immutability.sql",
+      "git_blob_sha": "2dbd879f71877ecbbaf0f3c9618b5aa97cbcda38",
+      "create": [],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_09_000038_add_novice_secretary_decision_journal.sql",
+      "git_blob_sha": "10b5186f42efa0a64cbf42926c06d454a6842ccf",
+      "create": [
+        "novice_secretary_decision_journal"
+      ],
+      "alter": [],
+      "nontrivial": false
     }
   ],
-  "remaining": 76
+  "remaining": 65
 }
