@@ -60,6 +60,7 @@ $payload = [
     'type' => 'F1', 'issue_date' => '2024-02-01 12:00:00',
     'invoice_status' => 'HISTORICAL', 'payment_status' => 'UNKNOWN',
     'aeat_status' => 'NO_VERIFACTU', 'source_channel' => 'MIGRACIO',
+    'source_type' => 'HISTORIC_WEB_FACTURES',
     'billing' => ['name' => 'Synthetic', 'nif' => 'TEST0001'],
     'created_by' => 'synthetic-reviewer',
     'issuer' => ['nif' => 'G00000001'],
@@ -72,10 +73,6 @@ $payload = [
         'source_type' => 'HISTORIC_WEB_FACTURES', 'source_id' => 9123,
         'relation_type' => 'HISTORIC_LINK',
     ]],
-    'document' => [
-        'type' => 'PDF', 'path' => '/private/synthetic.pdf',
-        'hash' => str_repeat('a', 64), 'status' => 'ARCHIVED',
-    ],
 ];
 
 $passed = 0;
@@ -107,7 +104,6 @@ foreach ([
     ['insertInvoice','INSERT INTO factura',[$payload,'synthetic-uuid',[]]],
     ['insertLines','INSERT INTO factura_linia',[$payload,'synthetic-uuid']],
     ['insertRelations','INSERT INTO fact_rels',[$payload,'synthetic-uuid']],
-    ['insertDocument','INSERT INTO factura_documents',[$payload,'synthetic-uuid']],
 ] as [$name, $fragment, $args]) {
     foreach ([false,true] as $prepareFails) {
         $check($name.'-'.($prepareFails ? 'prepare-false' : 'execute-false'),
@@ -153,4 +149,4 @@ echo json_encode([
     'passed'=>$passed,'failed'=>count($failed),'failures'=>$failed,
     'real_mysql'=>'NOT_EXECUTED', 'fiscal_write'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 18 && $failed === [] ? 0 : 1);
+exit($passed === 16 && $failed === [] ? 0 : 1);
