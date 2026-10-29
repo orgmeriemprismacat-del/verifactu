@@ -42,6 +42,12 @@ Aquestes claus són de **migracions inspeccionades**, no fotografia de l'esquema
 
 **Cardinalitats de control comprovades al SQL:** `factura_registre_control.FACTURA_REGISTRE_ID` és FK **i UNIQUE** en [2026_09_15_000003](../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql). Per això el diagrama 56 es corregeix a **un registre fiscal → zero o un control associat** en aquesta relació. `web_invoice_relation_outbox.UUID_FACTURA` és PK i FK, és a dir, zero o una fila per factura; `fact_rels.ID_FACTURA_LINIA` és nullable i no imposa una línia per relació. Són propietats del DDL inspeccionat, **no** un certificat de la BD instal·lada.
 
+### Dependència d'ordre de les tres migracions de projecció WEB
+
+La primera fotografia d'aquest inventari mostrava únicament el SQL `2026_10_14_000000_prepare_web_invoice_relation_outbox.sql`. **La família completa té tres fitxers**: aquest preludi, `2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql` i `2026_10_14_000001_add_web_invoice_relation_outbox.sql`. El [MigrationRunner](../../../sif/src/Database/MigrationRunner.php) els ordena lexicogràficament per nom de fitxer i el [WebInvoiceRelationOutboxMigrationGuard](../../../sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php) comprova estructura i col·lació del segon preludi, no repara silenciosament una taula incompatible. La descripció contrastada i el possible risc condicional de col·lació estan a [61 — Ordre migratori i gates outbox](61-ordre-migracions-i-gates-outbox-2026-10-29.md). **No s'ha executat el runner ni s'ha llegit el ledger de cap BD real**.
+
+El fraccionament no ha de quedar representat com una factura necessàriament única per `INSCRIPCIO`. [`commercial_course_invoice_coverage`](../../../sif/database/migrations/2026_10_11_000002_add_commercial_course_invoice_coverage.sql) té `SOURCE_TYPE,SOURCE_ID` no-únics, de manera que admet factures successives per un mateix origen. La taula [`course_payment_fiscal_allocation`](../../../sif/database/migrations/2026_10_11_000003_course_receipt_invoice_allocations.sql) té PK composta `(DS_ORDER,UUID_FACTURA)` i permet vincular un cobrament a diferents factures. **Són estructures de suport al canal especialitzat**, no autorització perquè qualsevol client de `issue.php` emeti múltiples factures indiscriminadament.
+
 ## 3. Requisits de backfill i procedència
 
 | Font/relació | Regla de reconciliació | No fer |
