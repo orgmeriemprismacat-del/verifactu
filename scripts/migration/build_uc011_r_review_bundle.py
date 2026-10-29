@@ -28,6 +28,10 @@ SIF_FIELDS = (
     "NUM_VISIBLE", "TIPUS_SERIE", "ESTAT_FACTURA", "ESTAT_AEAT",
     "SOURCE_CHANNEL",
 )
+SIF_RECTIFICATION_FIELDS = (
+    "UUID_FACTURA_RECTIFICATIVA", "UUID_FACTURA_RECTIFICADA",
+    "MODE_RECTIFICACIO", "MOTIU",
+)
 
 
 def _private_path(value: Path) -> Path:
@@ -38,13 +42,16 @@ def _private_path(value: Path) -> Path:
 
 
 def build(legacy_csv: Path, sif_csv: Path, output: Path,
-          delimiter: str = ",", allow_empty_sif: bool = False) -> dict[str, object]:
+          delimiter: str = ",", allow_empty_sif: bool = False,
+          rectification_csv: Path | None = None) -> dict[str, object]:
     if delimiter not in (",", ";"):
         raise ValueError("INVALID_CSV_DELIMITER")
     source_paths = {
         "invoices": _private_path(legacy_csv),
         "sif_origins": _private_path(sif_csv),
     }
+    if rectification_csv is not None:
+        source_paths["sif_rectifications"] = _private_path(rectification_csv)
     target = output.resolve()
     if not target.parent.is_dir() or target == REPO_ROOT or REPO_ROOT in target.parents or target.exists():
         raise ValueError("PRIVATE_OUTPUT_NOT_ALLOWED")
@@ -54,6 +61,10 @@ def build(legacy_csv: Path, sif_csv: Path, output: Path,
         "invoices": read_csv(source_paths["invoices"], LEGACY_FIELDS, delimiter),
         "sif_origins": read_csv(source_paths["sif_origins"], SIF_FIELDS, delimiter),
     }
+    if "sif_rectifications" in source_paths:
+        data["sif_rectifications"] = read_csv(
+            source_paths["sif_rectifications"], SIF_RECTIFICATION_FIELDS, delimiter
+        )
     if not data["invoices"]:
         raise ValueError("EMPTY_LEGACY_INVOICE_EXPORT")
     if not data["sif_origins"] and not allow_empty_sif:
@@ -86,6 +97,8 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--legacy-csv", required=True, type=Path)
     parser.add_argument("--sif-origins-csv", required=True, type=Path)
+    parser.add_argument("--sif-rectifications-csv", type=Path,
+                        help="Optional full factura_rectificacio linkage snapshot")
     parser.add_argument("--out-private", required=True, type=Path)
     parser.add_argument("--delimiter", choices=[",", ";"], default=",")
     parser.add_argument("--allow-empty-sif-for-review", action="store_true")
@@ -97,6 +110,7 @@ def main(argv: list[str] | None = None) -> int:
         result = build(
             args.legacy_csv, args.sif_origins_csv, args.out_private,
             args.delimiter, args.allow_empty_sif_for_review,
+            args.sif_rectifications_csv,
         )
         print(json.dumps(result, sort_keys=True))
         return 0
