@@ -1,0 +1,141 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Prisma\Sif\Tests\Unit;
+
+use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\Uc010EvidenceSnapshotGuard;
+use Prisma\Sif\Tests\Support\Assert;
+
+final class Uc010EvidenceSnapshotGuardTest
+{
+    private function runtime(): array
+    {
+        return [
+            'complete' => true,
+            'schema_verified' => true,
+            'git_revision' => str_repeat('a', 40),
+            'artifact_hash' => str_repeat('b', 64),
+            'config_hash' => str_repeat('c', 64),
+            'database_version' => '2026_10_08_000012_harden_uc010.sql',
+            'environment' => 'test',
+        ];
+    }
+
+    public function testUnchangedRuntimeIsAccepted(): void
+    {
+        $before = $this->runtime();
+        (new Uc010EvidenceSnapshotGuard())->assertRuntimeUnchanged($before, $before);
+    }
+
+    public function testChangedMaterialRuntimeEvidenceIsRejected(): void
+    {
+        foreach ([
+            'git_revision', 'artifact_hash', 'config_hash', 'database_version', 'environment',
+        ] as $field) {
+            $before = $this->runtime();
+            $now = $before;
+            $now[$field] = $now[$field] . '-changed';
+            Assert::throws(SifException::class, static function () use ($before, $now): void {
+                (new Uc010EvidenceSnapshotGuard())->assertRuntimeUnchanged($before, $now);
+            }, 409);
+        }
+    }
+
+    public function testIncompleteOrUnverifiedRuntimeIsRejected(): void
+    {
+        foreach (['complete', 'schema_verified'] as $field) {
+            foreach ([false, null] as $value) {
+                $before = $this->runtime();
+                $now = $before;
+                $now[$field] = $value;
+                Assert::throws(SifException::class, static fn () =>
+                    (new Uc010EvidenceSnapshotGuard())->assertRuntimeUnchanged($before, $now), 409);
+                $before[$field] = $value;
+                Assert::throws(SifException::class, fn () =>
+                    (new Uc010EvidenceSnapshotGuard())->assertRuntimeUnchanged($before, $this->runtime()), 409);
+            }
+        }
+    }
+
+    public function testMissingOrInvalidRuntimeFieldsAreRejected(): void
+    {
+        foreach (['git_revision', 'artifact_hash', 'config_hash', 'database_version', 'environment'] as $field) {
+            foreach ([null, '', []] as $value) {
+                $before = $this->runtime();
+                $now = $before;
+                $now[$field] = $value;
+                Assert::throws(SifException::class, static fn () =>
+                    (new Uc010EvidenceSnapshotGuard())->assertRuntimeUnchanged($before, $now), 409);
+            }
+        }
+    }
+
+    private function snapshot(string $path): array
+    {
+        clearstatcache(true, $path);
+        return ['path' => realpath($path), 'hash' => hash_file('sha256', $path), 'bytes' => filesize($path)];
+    }
+
+    public function testUnchangedDocumentSnapshotIsAccepted(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'uc010-doc-');
+        try {
+            file_put_contents($file, 'ORIGINAL');
+            $before = $this->snapshot($file);
+            (new Uc010EvidenceSnapshotGuard())->assertDeclarationUnchanged($before, $this->snapshot($file));
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testSameLengthDocumentMutationFailsByHash(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'uc010-doc-');
+        try {
+            file_put_contents($file, 'ORIGINAL');
+            $before = $this->snapshot($file);
+            file_put_contents($file, 'REPLACED');
+            $after = $this->snapshot($file);
+            Assert::same($before['bytes'], $after['bytes']);
+            Assert::throws(SifException::class, static fn () =>
+                (new Uc010EvidenceSnapshotGuard())->assertDeclarationUnchanged($before, $after), 409);
+        } finally {
+            unlink($file);
+        }
+    }
+
+    public function testDifferentPathWithIdenticalContentIsRejected(): void
+    {
+        $a = tempnam(sys_get_temp_dir(), 'uc010-doc-a');
+        $b = tempnam(sys_get_temp_dir(), 'uc010-doc-b');
+        try {
+            file_put_contents($a, 'SAME');
+            file_put_contents($b, 'SAME');
+            Assert::throws(SifException::class, fn () =>
+                (new Uc010EvidenceSnapshotGuard())->assertDeclarationUnchanged($this->snapshot($a), $this->snapshot($b)), 409);
+        } finally {
+            unlink($a);
+            unlink($b);
+        }
+    }
+
+    public function testMissingOrCorruptDocumentSnapshotIsRejected(): void
+    {
+        $file = tempnam(sys_get_temp_dir(), 'uc010-doc-');
+        try {
+            file_put_contents($file, 'DOC');
+            $snapshot = $this->snapshot($file);
+            foreach ([
+                ['hash' => false], ['hash' => ''], ['bytes' => false], ['bytes' => -1],
+                ['path' => null], ['path' => ''],
+            ] as $mutation) {
+                Assert::throws(SifException::class, static fn () =>
+                    (new Uc010EvidenceSnapshotGuard())->assertDeclarationUnchanged($snapshot, array_replace($snapshot, $mutation)), 409);
+            }
+        } finally {
+            unlink($file);
+        }
+    }
+}
