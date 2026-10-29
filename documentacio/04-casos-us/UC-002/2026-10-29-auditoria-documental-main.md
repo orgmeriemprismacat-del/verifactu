@@ -64,7 +64,7 @@ Aquesta és una **matriu de requisits**, no una certificació E2E. Les etiquetes
 
 ### Cobertura documental (criteri estricte, snapshot de main abans d'aquesta PR)
 
-Es compten **9 paquets documentals requerits** i es considera complet només si contingut, vigència, codi i navegació són coherents, no pel nombre de fitxers. Resultat: **1/9 = 11,1% complet sense reserves** (governança); 8/9 parcials o desactualitzats (fitxa funcional, contracte API, arquitectura/transacció, dades/migració, fiscal SIF, UML operatiu vigent, matriu de proves executades, traça actualitzada). **No és 11,1% de codi implementat**, ni significa absència de la resta: hi ha cobertura documental històrica/preparatòria considerable. Amb aquesta PR s'han preparat **fitxa funcional, contractes API i d'arquitectura, persistència/migracions, matriu de proves, traçabilitat fiscal, auditoria i UML**, tots enllaçats al README UC-002. **No estan integrats a main** fins a una fusió posterior; això no converteix els resultats de proves pendents en PASS.
+Es compten **9 paquets documentals requerits** i es considera complet només si contingut, vigència, codi i navegació són coherents, no pel nombre de fitxers. Resultat: **1/9 = 11,1% complet sense reserves** (governança); 8/9 parcials o desactualitzats (fitxa funcional, contracte API, arquitectura/transacció, dades/migració, fiscal SIF, UML operatiu vigent, matriu de proves executades, traça actualitzada). **No és 11,1% de codi implementat**, ni significa absència de la resta: hi ha cobertura documental històrica/preparatòria considerable. Amb aquesta PR s'han preparat **fitxa funcional, contractes API i d'arquitectura, persistència/migracions, matriu de proves, traçabilitat fiscal, contracte del modal i notes, auditoria i UML**, tots enllaçats al README UC-002. **No estan integrats a main** fins a una fusió posterior; això no converteix els resultats de proves pendents en PASS.
 
 ## 5. Abast VeriFactu i font normativa
 
@@ -85,7 +85,7 @@ El BOE consolidat de RD 1007/2023 mostra darrera actualització publicada **03/1
 
 ## 6. Cobertura UML
 
-Vegeu [diagrames operatius del SHA auditat](2026-10-29-uml-operativa-main.md): **5 diagrames específics** (activitat, seqüència, estats, components, ER lògic) nous, conscients de les barreres 503/410, la primera F1 UC-023 i el postcommit de #1331. El diagrama de casos d'ús/actors del 09/10 continua com a **històric**; es defineix explícitament el límit i els actors en el nou dossier. Un desplegament específic UC-002 **NO APLICABLE**: reutilitza la topologia comuna WEB/INTRANET/PAY documentada a `sif/config/ENVIRONMENTS.md`. Les 5 peces noves són **NOMÉS EN PR** fins a integrar aquesta PR; no comptar-les com a cobertura de `main`.
+Vegeu [diagrames operatius del SHA auditat](2026-10-29-uml-operativa-main.md): **6 diagrames específics** (casos d'ús i límits, activitat, seqüència, estats, components, ER lògic) nous, conscients de les barreres 503/410, la primera F1 UC-023 i el postcommit de #1331. El diagrama de casos d'ús/actors del 09/10 continua com a **històric**; el nou diagrama explicita el límit i els actors sense atribuir disponibilitat als endpoints. Un desplegament específic UC-002 **NO APLICABLE**: reutilitza la topologia comuna WEB/INTRANET/PAY documentada a `sif/config/ENVIRONMENTS.md`. Les 6 peces noves són **NOMÉS EN PR** fins a integrar aquesta PR; no comptar-les com a cobertura de `main`.
 
 ## 7. Contradiccions i deutes concrets
 
@@ -100,7 +100,7 @@ Vegeu [diagrames operatius del SHA auditat](2026-10-29-uml-operativa-main.md): *
 
 ## 8. Pla de tancament documental (no funcional)
 
-1. **P0 documental — PREPARAT EN AQUESTA PR:** auditoria + fitxa funcional + API + persistència + matriu proves + matriu fiscal + UML; README amb navegació i aclariment #1331, **sense alterar el relat històric** del 23/10.
+1. **P0 documental — PREPARAT EN AQUESTA PR:** auditoria + fitxa funcional + API + persistència + matriu proves + matriu fiscal + contracte del modal/notes + UML; README amb navegació i aclariment #1331, **sense alterar el relat històric** del 23/10.
 2. **P1 — CONTRACTE PREPARAT, VALIDACIÓ PENDENT:** [contracte HTTP/ACK](2026-10-29-contractes-api-i-arquitectura.md) del controlador inaccessible, amb casos 503/403/410; quan s'autoritzi el cutover, cal provar realment permisos, HMAC i codis de resposta.
 3. **P1:** adjuntar resultats reals de 24 suites, prova MySQL8/dues sessions i HTTP/CSRF/HMAC/ACK/recuperació a #1239, **només** en fase d'acceptació autoritzada.
 4. **P1 — PENDENT:** tancar la funcionalitat de notes/SMTP i els detalls encara no resolts de #1237 amb la pantalla propietària; mantenir distinció respecte a rebut UC-058.
