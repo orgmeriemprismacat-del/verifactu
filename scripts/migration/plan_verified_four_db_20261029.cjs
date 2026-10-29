@@ -29,7 +29,9 @@ function validateScope(scope,kind,source){
  if(source){
   const physical=new Set(scope.tables.map(row=>row.TABLE_NAME));
   for(const table of physical){
-   const n=scope.rowCounts[table]??0;
+   if(!Object.hasOwn(scope.rowCounts,table))
+    throw Error('SOURCE_CENSUS_TABLE_MISSING:'+kind+'.'+table);
+   const n=scope.rowCounts[table];
    if(!Number.isSafeInteger(n)||n<0)throw Error('INVALID_ROW_CENSUS:'+kind+'.'+table);
   }
   for(const table of Object.keys(scope.rowCounts)){
@@ -126,7 +128,7 @@ function plan(data,opt={}){
     sourceShaVariable:shaVars[scope],sourceColumns:source.columns,
     sourceIndexes:source.indexes,targetColumns:target.columns,
     targetIndexes:target.indexes,allowEncodingChange:opt.encodingReviewed,
-    expectedSourceRows:source.rowCounts[name]??0
+    expectedSourceRows:source.rowCounts[name]
    });
    scripts.push(sql);
    coverage.push({target:targetId,action:'GUARDED_DATA_INSERT_NOT_EXECUTED',
