@@ -90,6 +90,6 @@
 
 ## 5. Criteri de sortida
 
-El dossier només pot canviar a **validació funcional completa** quan les 24 suites s'hagin executat i vinculat a l'HEAD correcte, els casos MySQL/concurrència/HTTP/CSRF/HMAC/ACK/recuperació que pertoquen hagin passat, els errors es trobin corregits i la responsable hagi autoritzat els gates corresponents. Les proves d'AEAT i de declaració responsable són **globais del SIF** o del subflux fiscal emissor, no una nova sèrie d'altes per cada CHARGE UC-002.
+El dossier només pot canviar a **validació funcional completa** quan les 24 suites s'hagin executat i vinculat a l'HEAD correcte, els casos MySQL/concurrència/HTTP/CSRF/HMAC/ACK/recuperació que pertoquen hagin passat, els errors es trobin corregits i la responsable hagi autoritzat els gates corresponents. Les proves d'AEAT i de declaració responsable són **globals del SIF** o del subflux fiscal emissor, no una nova sèrie d'altes per cada CHARGE UC-002.
 
 **Estat actual de les 24 suites:** 24 scripts declarats i versionats; execució conjunta **NO ACREDITADA**. **Proves funcionals de l'HEAD:** PENDENTS, no falsejar PASS.
