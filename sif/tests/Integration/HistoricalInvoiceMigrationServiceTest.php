@@ -493,6 +493,38 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM operational_event')->fetchColumn());
     }
 
+    public function testUnreviewedHistoricalRectificationCannotReachSifWrites(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['num_visible'] = 'R2024/000124';
+        $input['type'] = 'R4';
+        $input['legacy_id'] = 9124;
+        $input['payment_status'] = 'UNKNOWN';
+        $input['lines'][0]['source_id'] = 9124;
+        $input['rectification'] = [
+            'original_legacy_id' => 9123,
+            'original_uuid_factura' => '11111111-2222-3333-4444-555555555555',
+            'original_num_visible' => 'A2024/000123',
+            'mode' => 'DIFERENCIES', 'reason' => 'RETORN_PARCIAL',
+            // Missing independent review reference and prepared schema.
+        ];
+
+        Assert::throws(SifException::class, function () use ($db, $input): void {
+            $this->service($db)->importHistoricalInvoice($input);
+        }, 422);
+        Assert::throws(SifException::class, function () use ($db, $input): void {
+            (new HistoricalInvoiceMigrationRepository(new UuidGenerator()))
+                ->importHistoricalInvoice($db, ['series'=>'R','legacy_id'=>9124,
+                    'rectification'=>$input['rectification']]);
+        }, 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM historical_invoice_legacy_coverage')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM sif_audit_event')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
