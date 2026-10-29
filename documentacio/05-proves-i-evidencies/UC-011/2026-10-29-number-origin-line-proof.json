@@ -1,0 +1,79 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "baseline_sha": {
+    "main": "bb95be488c51ab96be01252af434f083fad696b6",
+    "owner_pr870_before": "dd905b3f04d3baa5ed69561690adacf43d93ff2b",
+    "four_db_pr1410": "094f9d46593eb5948c7602bb9ee0de1aad48ecae"
+  },
+  "code_changes": [
+    {
+      "commit": "0cfd1624b348c0752461c94436b798b4654aeb6b",
+      "file": "sif/src/Service/HistoricalInvoiceMigrationPreflight.php",
+      "blob_sha": "6dc04a9e589334e25a1d957dc067a09eba811ccc",
+      "cause": "LIMIT 1 allowed hidden number collision; LAST_NUM cast tolerated invalid formats"
+    },
+    {
+      "commit": "a24e0906fd14621ebca899df5a3d135a1bf94b2c",
+      "file": "sif/tests/run-uc011-number-preflight-collision-no-db.php",
+      "blob_sha": "c9676c86388e302e6bf49499195cd4f9e4ef5531",
+      "purpose": "19 actual fake-PDO cases"
+    },
+    {
+      "commit": "f3ae383c36a62ec27be5d57fc12469f9905f913d",
+      "file": "sif/src/Service/HistoricalInvoiceMigrationService.php",
+      "blob_sha": "221f0110fc01f5a62847d4e82eb85289b9237cdb",
+      "purpose": "historical line source must equal invoice legacy SOURCE_ID"
+    },
+    {
+      "commit": "d237326058971fe7c32ccba8a7a263fc89a5cf09",
+      "file": "sif/tests/Integration/HistoricalInvoiceMigrationServiceTest.php",
+      "blob_sha": "80dfe07e4a1bcb302be9871a3427842363a5f997",
+      "purpose": "2 MySQL suite regressions added, not executed"
+    },
+    {
+      "commit": "a27a262dd17fc24a03ef58e7d0b57d9ac4689777",
+      "file": "sif/database/diagnostics/2026_10_29_uc011_historical_line_source_consistency_readonly.sql",
+      "purpose": "aggregate read-only provenance quality check"
+    },
+    {
+      "commit": "67db66a0a56dad3b7616c7a6c22024b960611417",
+      "file": "sif/tests/run-uc011-line-source-provenance-no-db.php",
+      "blob_sha": "5c6cdd78163e50e01dcf6916c06d9071f2af0463",
+      "purpose": "17 source line tests committed, not run"
+    }
+  ],
+  "tested_local": [
+    {
+      "suite": "UC011 number collision and fiscal sequence guard",
+      "passed": 19,
+      "failed": 0,
+      "php": "8.4.24",
+      "source_blob_sha": "6dc04a9e589334e25a1d957dc067a09eba811ccc",
+      "runner_blob_sha": "c9676c86388e302e6bf49499195cd4f9e4ef5531",
+      "exact_github_source_file": true,
+      "exact_github_runner": true,
+      "mysql_real": false,
+      "pdo_fake": true,
+      "no_database_writes": true
+    },
+    {
+      "suite": "subset duplicate number checks",
+      "passed": 16,
+      "failed": 0,
+      "note": "overlapping 16 tests, not additional unique 16"
+    }
+  ],
+  "not_executed": [
+    "line source reflection runner in full checkout",
+    "MySQL8 integrated suite",
+    "live source dump diagnosis",
+    "CONCURRENT historical imports",
+    "fiscal/aeat/qr/pdf",
+    "production deployment"
+  ],
+  "schema_owner_pr1410": true,
+  "new_schema_in_pr870": false,
+  "ready_for_real_fiscal_import": false,
+  "real_mutation": false
+}
