@@ -10,6 +10,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Service\HistoricalStudentEconomicReconstructor;
+use Prisma\Sif\Service\HistoricalStudentPrivateAtomicPublisher;
 
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(2); }
 
@@ -271,23 +272,11 @@ final class Uc011HistoricalStudentEconomyBatchRunner
             }
             $counts['batches_reused']++;return;
         }
-        $this->atomicPrivate($file,$json);
-        try{$this->atomicPrivate($meta,$manifestJson);}
+        HistoricalStudentPrivateAtomicPublisher::publish($file,$json);
+        try{HistoricalStudentPrivateAtomicPublisher::publish($meta,$manifestJson);}
         catch(\Throwable $e){unlink($file);throw $e;}
         $counts['batches_written']++;
     }
-    private function atomicPrivate(string $path,string $body):void
-    {
-        $tmp=$path.'.tmp.'.bin2hex(random_bytes(8));
-        $fp=@fopen($tmp,'x');if(!is_resource($fp))throw new RuntimeException('PRIVATE_OUTPUT_FAILED');
-        chmod($tmp,0600);
-        try {
-            if(fwrite($fp,$body)!==strlen($body))throw new RuntimeException('PRIVATE_WRITE_INCOMPLETE');
-            fflush($fp);fclose($fp);
-            if(file_exists($path)||!rename($tmp,$path))throw new RuntimeException('PRIVATE_ATOMIC_RENAME_FAILED');
-        } catch(\Throwable $e){if(is_resource($fp))fclose($fp);@unlink($tmp);throw $e;}
-    }
-
     private function arguments(array $args):array
     {
         $allowed=array_merge(array_keys(self::SOURCES),['manifest','lifecycle',

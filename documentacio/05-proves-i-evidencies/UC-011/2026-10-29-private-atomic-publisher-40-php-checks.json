@@ -1,0 +1,33 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "scope": "isolated production class and versioned runner, no database",
+  "php_version": "8.4.24",
+  "method": "php -l on two exact sources; php sif/tests/run-uc011-private-atomic-publisher-no-db.php five complete times",
+  "production_git_blob_sha": "e54f0f20f60943f54a7be8461fae0f904aefffa3",
+  "runner_git_blob_sha": "76f00149815015acd2d3dce0798acd41c277870e",
+  "runs": 5,
+  "cases_per_run": 8,
+  "passed": 40,
+  "failed": 0,
+  "scenarios": [
+    "new 0600 private file",
+    "existing output cannot be overwritten",
+    "symlink target preserved",
+    "zero-byte immutable",
+    "large bytes exact SHA-256",
+    "existing directory rejected",
+    "missing parent fails closed",
+    "8 concurrent writers: one success, seven conflicts"
+  ],
+  "php_lint": "PASS production and runner",
+  "git_blob_matches_local_git_hash_object": true,
+  "mysql8": "NOT_EXECUTED",
+  "full_uc011_batch_cli": "NOT_EXECUTED",
+  "private_customer_exports": "NOT_USED",
+  "filesystem": "local temp directory, independent processes",
+  "ddl": "NONE",
+  "sif_payments": "NONE",
+  "aeat": "NONE",
+  "deployed": false
+}
