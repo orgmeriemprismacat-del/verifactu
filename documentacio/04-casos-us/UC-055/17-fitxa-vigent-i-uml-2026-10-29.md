@@ -256,6 +256,8 @@ erDiagram
   }
 ```
 
+> **Contractes tècnics detallats:** [API, CLI, cues i persistència](19-contractes-api-cli-persistencia-2026-10-29.md). **Procediment de QA i operació:** [pla de proves, QR i recuperació](20-pla-proves-i-operacio-2026-10-29.md). Aquests documents són annexos tècnics d'aquesta fitxa, no implementacions noves.
+
 ## 5. Dependències i estat de validació
 
 - **UC-001/004/005/014/023 i fluxos equivalents** produeixen factures per `InvoiceService`; **UC-036/078** defineixen representació i PDF/QR; **UC-007/080** consulta/accedeix; **UC-049/058** notificacions; **UC-008/060** incidències/operació. El vincle no implica que tots aquests circuits E2E hagin estat verificats.
