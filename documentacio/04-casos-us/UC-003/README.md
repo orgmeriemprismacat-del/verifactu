@@ -1,5 +1,7 @@
 # UC-003 — Processar cobrament Redsys asíncron
 
+> **VISTA DOCUMENTAL ACTUAL · 29/10/2026 (branca documental pendent d'integració).** Baseline `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. Per a la descripció del codi actual, llegir [24 — auditoria funcional, tècnica, inventari, PR i traçabilitat](24-auditoria-documental-i-tracabilitat-2026-10-29.md), [25 — UML Mermaid actual](25-uml-vigent-2026-10-29.md) i [26 — normativa SIF, contractes, proves i evidències](26-fiscal-proves-i-evidencies-2026-10-29.md). Els documents 00–03 reflecteixen main del 09/10 i **no s'han de citar com a estat executable vigent**. El [23 — postmerge 18/10](23-consolidacio-postmerge-2026-10-18.md) continua essent un tall històric útil, no una recertificació del SHA 29/10. **La documentació revisada no acredita E2E, BD/host, declaració global SIF ni desplegament; #1135 continua QA pendent.**
+
 ## Estat canònic posterior a les correccions — 18/10/2026
 
 **SHA de contrast de codi:** `main@2d96380637cbbe4161d45033ea33ce8bbbc0ec27`, després de les fusions [#1112](https://github.com/orgmeriemprismacat-del/verifactu/pull/1112) i [#1043](https://github.com/orgmeriemprismacat-del/verifactu/pull/1043). **Nucli asíncron compartit UC-003: desenvolupament integrat** per al recorregut revisat, sense mancances **pròpies** de codi conegudes en aquest tall. **UC-003: NO-GO d'entorn / E2E, no es declara tot el circuit comercial validat o desplegat.**
