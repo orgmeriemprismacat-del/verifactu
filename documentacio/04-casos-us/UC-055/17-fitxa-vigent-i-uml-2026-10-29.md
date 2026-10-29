@@ -103,41 +103,59 @@
 
 ```mermaid
 flowchart LR
-  Emissor["Servei emissor SIF"] --> Q["UC-055: Encolar PDF immutable"]
-  Operador["Responsable operativa"] --> R["UC-055: Recover/backfill governat"]
-  Worker["Worker documental CLI"] --> G["UC-055: Generar i custodiar PDF/QR"]
-  Q --> G
-  G --> R
-  G --> A["UC-080: Autoritzar lectura i auditar accés"]
-  Consultor["Consulta UC-007 / UC-004"] --> A
-  U36["UC-036 / UC-078: Representació PDF/QR"] -.-> G
-  U49["UC-049/058: Notificació"] -.->|"depèn de READY i ACL"| A
+  Emissor["Servei emissor SIF"] --> Encola["UC-055: Encolar PDF idempotent"]
+  Operador["Responsable d'operacions"] --> Backfill["UC-055: Backfill governat si no hi ha job ni PDF READY"]
+  Backfill --> Encola
+  Worker["Worker documental CLI"] --> Processa["UC-055: Processar, recuperar i custodiar"]
+  Encola --> Processa
+  U36["UC-036 / UC-078: Producció del PDF/QR"] -.-> Processa
+  Consultor["UC-007 / UC-004: Consulta"] --> Access["UC-080: Autoritzar i auditar descàrrega"]
+  Processa -.->|"Documento READY / ARCHIVED; no concedeix permís"| Access
+  Avis["UC-049 / UC-058: Comunicacions"] -.->|"Només després de disponibilitat i permisos verificats"| Access
 ```
 
-### 4.2. Activitat: generació i errors
+**Frontera:** `Backfill` és el CLI independent `recover-missing-pdf-jobs.php`; la reconciliació de bytes ja publicats és una branca **interna** de `FiscalDocumentJobProcessor::processNext()`, no un nou cas d'ús que reemeti factura.
+
+### 4.2. Activitat: generació i errors (ordre real de `processNext()`)
 
 ```mermaid
 flowchart TD
-  A["Factura emesa + job PDF idempotent"] --> B["Worker CLI valida arrel privada"]
-  B --> C{"Root i configuració vàlids?"}
-  C -- No --> X["Fallar sense reclamar job"]
-  C -- Sí --> D["Claim job PENDING / RETRY amb lock"]
-  D --> E{"Hi ha job?"}
-  E -- No --> Z["IDLE"]
-  E -- Sí --> F["Validar snapshot fiscal immutable"]
-  F --> H{"Bytes originals custodiats?"}
-  H -- Sí --> I["Revalidar hash i reutilitzar bytes"]
-  H -- No --> J["Renderitzar PDF amb QR"]
-  I --> K["Publicació immutable / verificació"]
-  J --> K
-  K --> L{"Guards i hash correctes?"}
-  L -- Sí --> M["Transacció SQL: metadata READY + job COMPLETED"]
-  L -- No --> N["Fail job: RETRY o ERROR"]
-  M --> O["Document disponible només amb ACL/hash"]
-  N --> P{"Intents esgotats?"}
-  P -- No --> D
-  P -- Sí --> Q["Incidència terminal, sense reemetre factura"]
+  Start["Job PDF existent o worker en polling"] --> Root{"Arrel privada vàlida fora de public?"}
+  Root -- "No" --> FailRoot["Fallar abans d'obrir SQL o reclamar job"]
+  Root -- "Sí" --> Last["Examinar PROCESSING stale amb últim intent esgotat"]
+  Last --> LastOk{"Bytes originals verificats i mateixa lease?"}
+  LastOk -- "Sí" --> LastDone["Transacció: registrar READY i completar job existent"]
+  LastDone --> Done["COMPLETED; sense nou render ni factura"]
+  LastOk -- "No" --> Sweep["Recuperar PROCESSING stale: RETRY o ERROR"]
+  Sweep --> Inc["Registrar incidències terminals mancants"]
+  Inc --> Claim["claimNext PENDING / RETRY amb lock"]
+  Claim --> Found{"Job disponible?"}
+  Found -- "No" --> Idle["IDLE"]
+  Found -- "Sí" --> Snap["Carregar ALTA i validar snapshot/hash fiscal immutable"]
+  Snap --> Bytes{"Bytes originals del storage key?"}
+  Bytes -- "Sí" --> Reuse["Revalidar hash i signatura PDF; reutilitzar"]
+  Bytes -- "No" --> Render["Renderitzar PDF i QR amb versió del job"]
+  Reuse --> Publish["writeVerified: custòdia immutable"]
+  Render --> Publish
+  Publish --> Race{"Conflicte de publicació concurrent 409?"}
+  Race -- "Sí" --> ReadRace["Recuperar bytes guanyadors i verificar"]
+  ReadRace --> Publish2["Verificar publicació sense sobreescriure"]
+  Race -- "No" --> Commit["Transacció: verificar UUID_JOB i ATTEMPTS, registrar READY, completar"]
+  Publish2 --> Commit
+  Commit --> Done
+  Snap -. "Error" .-> Failure["Registrar fallada a la lease actual"]
+  Reuse -. "Error" .-> Failure
+  Render -. "Error" .-> Failure
+  Publish -. "Error" .-> Failure
+  Commit -. "Error" .-> Failure
+  Failure --> Loss{"Lease perduda: conflicte 409?"}
+  Loss -- "Sí" --> Stale["Resultat STALE; no és estat persistent del job"]
+  Loss -- "No" --> Term{"S'han esgotat intents?"}
+  Term -- "No" --> Retry["RETRY amb backoff; nou poll posterior"]
+  Term -- "Sí" --> Err["ERROR terminal + incidència idempotent"]
 ```
+
+**Precisió:** la branca `recoverPublishedExhaustedJob()` és anterior a `recoverStaleProcessing()`; un job d'últim intent amb bytes íntegres pot arribar a `COMPLETED` sense tornar a renderitzar ni augmentar `ATTEMPTS`. Si no és recuperable, el sweeper el pot marcar `ERROR`. Les fletxes puntejades «Error» mostren excepcions, no transicions directes de base de dades. El worker CLI real filtra a **PDF**.
 
 ### 4.3. Seqüència d'emissió, worker i descàrrega
 
@@ -146,53 +164,72 @@ sequenceDiagram
   autonumber
   participant Em as InvoiceService
   participant DB as SIF SQL
-  participant W as Worker CLI
-  participant FS as Storage privat
+  participant W as FiscalDocumentJobProcessor
+  participant FS as PrivateDocumentWriter
   participant R as Renderer PDF/QR
   participant API as API UC-080
-  participant U as INTRANET/client autoritzat
-  Em->>DB: Transacció factura + ensurePending(PDF,versió)
-  DB-->>Em: Commit fiscal + document_job
-  W->>W: Validar SIF_DOCUMENT_ROOT fora de public
-  W->>DB: claimNext(PENDING/RETRY) amb lock
-  DB-->>W: Job + ATTEMPTS
-  W->>DB: loadFrozen(UUID_FACTURA) i hash
-  W->>FS: readVerifiedIfExists(storageKey)
-  alt Bytes prèviament publicats
-    FS-->>W: Bytes i SHA-256 verificats
-  else Sense bytes
-    W->>R: render(snapshot,job)
-    R-->>W: PDF amb QR
+  participant U as Client intern autoritzat
+  Em->>DB: BEGIN, factura + ensurePending(PDF, versio)
+  DB-->>Em: COMMIT fiscal i document_job
+  W->>W: Worker CLI comprova SIF_DOCUMENT_ROOT abans de SQL
+  W->>DB: findStaleExhaustedForDocumentRecovery(PDF)
+  alt Últim intent caducat i bytes originals íntegres
+    W->>DB: FOR UPDATE, revalidar ALTA immutable
+    W->>FS: readVerifiedIfExists i writeVerified sense sobreescriptura
+    W->>DB: registerDocument READY + complete mateix ATTEMPTS, COMMIT
+    DB-->>W: COMPLETED sense nou render
+  else Sense recuperació de darrer intent
+    W->>DB: recoverStaleProcessing + claimNext amb lock
+    DB-->>W: Job PENDING/RETRY reclamat, ATTEMPTS incrementat o IDLE
+    opt Hi ha job reclamat
+      W->>DB: loadFrozen + comprovar hash ALTA
+      W->>FS: readVerifiedIfExists(storageKey)
+      alt Bytes anteriors vàlids
+        FS-->>W: Bytes SHA-256 originals
+      else Sense bytes
+        W->>R: render(snapshot fiscal, job)
+        R-->>W: PDF amb QR
+      end
+      W->>FS: writeVerified(storageKey, bytes)
+      FS-->>W: storage key + hash
+      alt Lease encara pròpia
+        W->>DB: BEGIN, comparar UUID_JOB + ATTEMPTS
+        W->>DB: registerDocument READY + complete COMPLETED
+        DB-->>W: COMMIT metadata+job
+      else Lease perduda o error
+        W->>DB: fail(jobId, ATTEMPTS)
+        DB-->>W: STALE (conflicte) o RETRY/ERROR
+      end
+    end
   end
-  W->>FS: writeVerified(storageKey,bytes)
-  FS-->>W: storageKey + hash
-  W->>DB: Transacció registerDocument(READY) + complete(COMPLETED)
-  DB-->>W: ID de document + commit
-  U->>API: POST signat (document_id)
-  API->>DB: HMAC/replay, scope, ACL + document READY/ARCHIVED
-  API->>FS: Lectura bytes + integritat
-  FS-->>API: PDF verificat
-  API->>DB: auditoria d'accés
-  API-->>U: PDF o denegació
+  opt Descàrrega posterior independent i autoritzada
+    U->>API: POST /api/documents/download.php signat
+    API->>DB: Autenticar HMAC/replay i verificar scope, ACL, READY/ARCHIVED
+    API->>FS: Llegir i validar path, mida, hash i signatura PDF
+    FS-->>API: Bytes verificats
+    API->>DB: Persistir auditoria durable
+    API-->>U: PDF o denegació
+  end
 ```
 
-### 4.4. Estats del document_job
+**Abast del diagrama:** representa els camins principals. La cursa de publicació amb conflicte 409 torna a llegir els bytes guanyadors abans de finalitzar; la recuperació de fallades terminals obre incidència idempotent. La ruta específica de factura prèvia `before-payment-document.php` continua bloquejada pel `503` inicial i **no** és el client actiu representat.
+
+### 4.4. Estats del `document_job` (estats SQL, no respostes HTTP)
 
 ```mermaid
 stateDiagram-v2
-  [*] --> PENDING: enqueue
-  PENDING --> PROCESSING: claim
-  RETRY --> PROCESSING: claim
-  PROCESSING --> COMPLETED: custòdia i metadata READY
-  PROCESSING --> RETRY: error recuperable
-  PROCESSING --> ERROR: màxim intents
-  PROCESSING --> RETRY: lease stale recuperada
-  PROCESSING --> ERROR: lease stale esgotada
+  [*] --> PENDING: ensurePending
+  PENDING --> PROCESSING: claimNext
+  RETRY --> PROCESSING: claimNext
+  PROCESSING --> COMPLETED: metadata READY i complete
+  PROCESSING --> COMPLETED: bytes finals verificats recuperats del darrer intent
+  PROCESSING --> RETRY: fail recuperable / lease stale amb intents disponibles
+  PROCESSING --> ERROR: fail esgota MAX_ATTEMPTS / stale terminal
   COMPLETED --> [*]
   ERROR --> [*]
 ```
 
-**Estat separat de `factura_documents`:** `CREATED` no autoritza descàrrega; `READY` i `ARCHIVED` sí passen el guard d'estat, però encara exigeixen ACL i validació dels bytes. `ERROR` és estat del **job**, no de `factura_documents` dins el contracte de `DocumentRepository`.
+**Dues precisions:** `STALE` és un **resultat retornat** pel processador quan perd la lease (`DOCUMENT_JOB_LEASE_LOST`), **no** un valor persistent de `document_job.STATUS`. `READY`, `CREATED` i `ARCHIVED` corresponen a `factura_documents.ESTAT`, no a `document_job.STATUS`; `CREATED` no autoritza descàrrega i `READY/ARCHIVED` exigeixen igualment ACL i lectura íntegra.
 
 ### 4.5. Components i relacions
 
