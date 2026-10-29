@@ -100,6 +100,7 @@ Vegeu [diagrames operatius del SHA auditat](2026-10-29-uml-operativa-main.md): *
 
 9. **Índex UC-047:** el seu `README.md` afirma que #946 no s'ha integrat, però GitHub confirma la PR **MERGED** i `Uc047PostcommitInvoiceSummaryRuntime.php` és present a main; **correspon al front UC-047** actualitzar el seu índex, no a aquest front UC-002.
 10. **Revisió dels diagrames de responsabilitat:** a `register.php`, el gateway invoca `PaymentService` i el controlador invoca separadament l'assignació de fons dins la mateixa transacció; el diagrama ara reflecteix aquesta crida real, sense atribuir-la directament a `PaymentService`.
+11. **No equivalència entre pilot OFF i API SIF tancada:** `Uc002OrdinaryPilotPolicy::enabled=false` desactiva la derivació específica i el postcommit pilot, però l'endpoint HMAC `register.php` és compartit i manté la seva via genèrica de registre per altres casos autoritzats. **Risc de perímetre a provar, no defecte explotable demostrat**: [contracte tècnic](2026-10-29-contractes-api-i-arquitectura.md) i [F-15b](2026-10-29-matriu-proves-i-evidencies.md), amb prova futura controlada a #1239. Mantenir el 503 d'Intranet i no assumir una denegació universal per flag.
 
 ## 7 bis. Evidència estàtica de navegació i proves a GitHub (29/10)
 
