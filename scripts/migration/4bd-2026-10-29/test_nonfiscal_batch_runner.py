@@ -104,6 +104,12 @@ class FakeCursor:
         self.rowcount=0
         if sql.startswith('SELECT DATABASE()'):
             self.results=[{'name':self.db.schema,'server_uuid':self.db.server_uuid,'mode':'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO','fk':1,'uq':1,'tz':'+00:00'}]
+        elif sql.startswith('SELECT CURRENT_USER()'):
+            self.results=[{'account':'synthetic@localhost','partial_revokes':0,'schema_name':self.db.schema}]
+        elif 'information_schema.USER_PRIVILEGES' in sql:
+            self.results=[{'GRANT_SCOPE':'SCHEMA','TABLE_NAME':None}]
+        elif 'information_schema.TRIGGERS' in sql:self.results=[]
+        elif sql.endswith(' LIMIT 0'):self.results=[]
         elif 'GET_LOCK(' in sql:self.results=[{'locked':1}]
         elif 'RELEASE_LOCK' in sql:self.results=[{'released':1}]
         elif sql.startswith('SELECT ENGINE'):self.results=[{'ENGINE':'InnoDB'}]

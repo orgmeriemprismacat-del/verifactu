@@ -77,14 +77,23 @@ class SourceComposition(unittest.TestCase):
         self.assertIn('UC011_PR870', [x.get('route') for x in row['review_owner_routing']])
         self.assertIn('one complete file', ' '.join(row['file_specific_review']))
 
-    def test_dynamic_outbox_guard_does_not_hide_earlier_static_hazard(self):
+    def test_both_outbox_preludes_reuse_guard_and_origin_is_accredited(self):
         rows = self.report['files']
         static = next(x for x in rows if x['migration_file'].endswith('000000_prepare_web_invoice_relation_outbox.sql'))
         dynamic = next(x for x in rows if x['migration_file'].endswith('000000_prepare_web_invoice_relation_uuid_compat.sql'))
+        historical = next(x for x in rows if x['migration_file'].endswith('000001_add_web_invoice_relation_outbox.sql'))
         self.assertLess(static['step'], dynamic['step'])
         self.assertIn('FK3780', ' '.join(static['file_specific_review']))
         self.assertTrue(dynamic['effects_from_existing_inventory']['dynamic_ddl'])
         self.assertIn('not an observed hosting error', ' '.join(static['file_specific_review']))
+        self.assertIn('before/after BOTH preludes', ' '.join(static['file_specific_review']))
+        self.assertIn('complete schema equivalence', ' '.join(static['file_specific_review']))
+        self.assertEqual(static['review_owner_routing'][0]['route'], 'UC013_STATIC_OUTBOX_PRELUDE_ORIGIN')
+        self.assertFalse(static['review_owner_routing'][0]['execution_authority_granted'])
+        self.assertEqual(self.report['summary']['files_without_accredited_review_routing'], 65)
+        self.assertIn('ascii/ascii_bin', ' '.join(historical['file_specific_review']))
+        self.assertIn('same existing guard', ' '.join(historical['file_specific_review']))
+        self.assertEqual(historical['review_owner_routing'][0]['status'], 'UNKNOWN')
 
     def test_reviewed_plan_requires_explicit_exact_sha_and_baseline(self):
         baseline = matrix.REPO / matrix.STRUCTURE_REL / 'pending_baseline.json'

@@ -74,6 +74,9 @@ final class Uc010MigrationReadinessInspector
                 // Inspect ONLY the next pending file. Guards of later files
                 // require schema objects that earlier migrations may create.
                 $this->guard->assertBefore($db, $next);
+                if (WebInvoiceRelationOutboxMigrationGuard::handles($next)) {
+                    (new WebInvoiceRelationOutboxMigrationGuard())->assertBefore($db, $next);
+                }
             } catch (\Throwable $exception) {
                 $errors[] = $exception->getMessage();
             }

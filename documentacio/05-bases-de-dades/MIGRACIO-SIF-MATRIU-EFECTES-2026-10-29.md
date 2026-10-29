@@ -17,6 +17,13 @@ el preflight nou no acredita routing propietari, recuperació o autorització.
 Els66 fitxers sense propietat acreditada i el prefix executable zero es
 conserven. [Controls del primer bloc](MIGRACIO-SIF-PREFLIGHT-PRIMER-BLOC-2026-10-29.md).
 
+**Actualització14:** supera les xifres de routing i el buit d'outbox d'aquell
+tall12, sense reetiquetar-ne les proves. La procedència documental UC013 del
+prelude estàtic està acreditada:23 fitxers amb routing i65 UNKNOWN. El guard
+existent es crida ara per als dos preludes i el fitxer històric posterior,
+també als inspectors quan un d'ells és el primer pendent. El prefix autoritzat
+continua zero. [Assaig i límits dels controls seleccionats](../05-proves-i-evidencies/MIGRACIO-SIF-OUTBOX-PREFLIGHT-PRELUDE-2026-10-29.md).
+
 ## Què reutilitza i què afegeix
 
 L'eina compon `pending_baseline.json`, `snapshot_structure.json` i
@@ -46,7 +53,10 @@ Les dependències de taules/FK són **declaracions parcials, no un graf complet
 d'execució**. El snapshot no demostra equivalència de l'estat actual. El routing
 UC010 es basa en el guard, UC011 en el dispatch/encàrrec #870 i els nou SQL
 UC090 106–114 en els dossiers 41/42 i #1403. Aquests vincles no autoritzen DDL.
-Els 66 fitxers sense routing acreditat en aquest catàleg continuen `UNKNOWN`.
+La procedència del prelude estàtic UC013 es basa en el dossier canònic del
+26/10, no en el nom de fitxer. Els65 fitxers sense routing acreditat en aquest
+catàleg continuen `UNKNOWN`. El fitxer històric no hereta automàticament aquell
+routing d'origen.
 
 ## Resultat observat i bloquejos concrets
 
@@ -63,9 +73,13 @@ no desactiva seeds i no registra DDL parcial com a migració completa.
 S'ha identificat un risc addicional d'ordre i col·lació: el pas 42 crea l'outbox
 amb UUID `utf8mb4_unicode_ci`, abans del pas 43 que hereta la col·lació del pare.
 Si falten les taules i `factura.UUID_FACTURA` usa 0900, el 42 pot fallar amb FK3780
-abans d'arribar al guard del 43. **És una condició detectada al codi, no un error
-acreditat al hosting.** La matriu conserva les fonts i el seu ordre; no els
-reordena o reescriu per ocultar-ho.
+abans d'arribar al guard del43 en el codi anterior. **Era una condició detectada
+al codi, no un error acreditat al hosting.** La continuació14 el bloqueja abans
+del DDL al mateix guard, sense canviar aquells bytes o l'ordre. També protegeix
+el pas històric posterior quan és el primer pendent després de preludes
+registrats pel runner. Els controls són seleccionats, sense provar equivalència
+completa de CHECK/defaults/prefixos d'índex/triggers/índex del pare o concurrència
+DDL. No se'n deriva una ruta general de recuperació.
 
 La recuperació de tots 88 fitxers segueix pendent de revisió i assaig. El guard
 fund-scope només contempla el seu ALTER complet exacte; això no és un mecanisme

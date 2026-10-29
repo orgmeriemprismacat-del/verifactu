@@ -151,6 +151,17 @@ class FakeCursor(proof_fixtures.Cursor):
             self.result = [{'name': self.db.schema, 'schema_name': self.db.schema,
                 'server_uuid': self.db.uuid, 'mode': 'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO',
                 'fk': 1, 'uq': 1, 'tz': '+00:00', 'time_zone': '+00:00'}]
+        elif sql.startswith('SELECT CURRENT_USER()'):
+            self.result = [{'account': 'synthetic@localhost', 'partial_revokes': 0,
+                            'schema_name': self.db.schema}]
+        elif 'information_schema.USER_PRIVILEGES' in sql:
+            self.result = [{'GRANT_SCOPE': 'SCHEMA', 'TABLE_NAME': None}]
+        elif 'information_schema.TRIGGERS' in sql:
+            self.result = []
+        elif sql.endswith(' LIMIT 0'):
+            if not self.db.transaction or not self.db.locked:
+                raise AssertionError('Metadata lock read must share the batch transaction and lock')
+            self.result = []
         elif 'GET_LOCK(' in sql:
             self.db.locked = True
             self.result = [{'locked': 1}]

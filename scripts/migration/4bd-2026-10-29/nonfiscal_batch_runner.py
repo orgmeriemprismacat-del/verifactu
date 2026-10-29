@@ -80,6 +80,73 @@ def safe_identifier(s: str) -> str:
         raise Stop('INVALID_IDENTIFIER')
     return chr(96) + s + chr(96)
 
+TRIGGER_GUARD_POLICY = 'PRISMA_NONFISCAL_TRIGGER_ABSENCE_V1'
+
+def runtime_trigger_absence(cur, schema, table, *, administrative=False):
+    """Qualify direct metadata visibility before treating no triggers as absent.
+
+    Caller must already hold the target table's metadata lock in its batch
+    transaction. This is the same conservative direct-grant contract used by
+    SIF's DirectTriggerMetadataVisibility, adapted to this existing cursor.
+    Roles, wildcard schema grants and unknown grant metadata are not proof.
+    No grants or trigger definitions are returned in public batch receipts.
+    """
+    safe_identifier(schema);safe_identifier(table)
+    cur.execute('SELECT CURRENT_USER() AS account, @@partial_revokes AS partial_revokes, '
+                'DATABASE() AS schema_name')
+    account=cur.fetchone()
+    if not isinstance(account,dict) or set(account)!={'account','partial_revokes','schema_name'} or \
+       account['schema_name']!=schema or not isinstance(account['account'],str):
+        raise Stop('RUNTIME_TRIGGER_VISIBILITY_IDENTITY_UNKNOWN')
+    username,separator,host=account['account'].rpartition('@')
+    if not separator or not re.fullmatch(r'[A-Za-z0-9_.-]+',username) or \
+       not re.fullmatch(r'[A-Za-z0-9_.:%-]+',host) or \
+       type(account['partial_revokes']) not in (int,str) or \
+       account['partial_revokes'] not in (0,1,'0','1'):
+        raise Stop('RUNTIME_TRIGGER_VISIBILITY_IDENTITY_UNKNOWN')
+    grantee="'"+username+"'@'"+host+"'"
+    cur.execute("SELECT 'GLOBAL' AS GRANT_SCOPE,NULL AS TABLE_NAME "
+        "FROM information_schema.USER_PRIVILEGES "
+        "WHERE BINARY GRANTEE=BINARY %s AND PRIVILEGE_TYPE='TRIGGER' "
+        "UNION ALL SELECT 'SCHEMA' AS GRANT_SCOPE,NULL AS TABLE_NAME "
+        "FROM information_schema.SCHEMA_PRIVILEGES "
+        "WHERE BINARY GRANTEE=BINARY %s AND BINARY TABLE_SCHEMA=BINARY DATABASE() "
+        "AND PRIVILEGE_TYPE='TRIGGER' "
+        "UNION ALL SELECT 'TABLE' AS GRANT_SCOPE,TABLE_NAME "
+        "FROM information_schema.TABLE_PRIVILEGES "
+        "WHERE BINARY GRANTEE=BINARY %s AND BINARY TABLE_SCHEMA=BINARY DATABASE() "
+        "AND BINARY TABLE_NAME=BINARY %s AND PRIVILEGE_TYPE='TRIGGER'",
+        (grantee,grantee,grantee,table))
+    grants=cur.fetchall()
+    if not isinstance(grants,(list,tuple)):raise Stop('RUNTIME_TRIGGER_VISIBILITY_GRANTS_UNKNOWN')
+    covered=False
+    normalized=[]
+    for grant in grants:
+        if not isinstance(grant,dict) or set(grant)!={'GRANT_SCOPE','TABLE_NAME'}:
+            raise Stop('RUNTIME_TRIGGER_VISIBILITY_GRANTS_UNKNOWN')
+        scope,name=grant['GRANT_SCOPE'],grant['TABLE_NAME']
+        if scope in ('GLOBAL','SCHEMA') and name is None:
+            if scope=='SCHEMA' or int(account['partial_revokes'])==0:covered=True
+        elif scope=='TABLE' and name==table:covered=True
+        else:raise Stop('RUNTIME_TRIGGER_VISIBILITY_GRANTS_UNKNOWN')
+        if (scope,name) in normalized:raise Stop('RUNTIME_TRIGGER_VISIBILITY_GRANTS_UNKNOWN')
+        normalized.append((scope,name))
+    if not covered:raise Stop('RUNTIME_TRIGGER_METADATA_VISIBILITY_NOT_QUALIFIED')
+    cur.execute('SELECT TRIGGER_NAME,EVENT_MANIPULATION,ACTION_TIMING '
+                'FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=%s '
+                'AND EVENT_OBJECT_TABLE=%s ORDER BY TRIGGER_NAME',(schema,table))
+    triggers=cur.fetchall()
+    if not isinstance(triggers,(list,tuple)):raise Stop('RUNTIME_TRIGGER_CATALOG_UNKNOWN')
+    if triggers:
+        raise Stop('ADMINISTRATIVE_TABLE_RUNTIME_TRIGGERS_REQUIRE_REVIEW' if administrative else
+                   'TARGET_TABLE_RUNTIME_TRIGGERS_REQUIRE_REVIEW')
+    # Kept only in memory for the before/after equality check. Account/grants
+    # and their fingerprint are not added to a batch result or journal.
+    return {'policy':TRIGGER_GUARD_POLICY,'schema':schema,'table':table,
+            'proof_sha256':sha(json.dumps({'account':account,'grants':sorted(normalized)},
+                                         sort_keys=True,separators=(',',':')).encode()),
+            'visible_trigger_count':0}
+
 def outside_repo(path: Path, must_exist: bool = False) -> Path:
     p = path.resolve()
     if p == ROOT or ROOT in p.parents:
@@ -554,6 +621,13 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 target_identity[schema]=identity
                 cur.execute('SELECT GET_LOCK(%s,0) AS locked',(lock_name,))
                 if cur.fetchone()['locked']!=1:raise Stop('CONCURRENT_MIGRATION_LOCKED')
+                # Open the approved target in an explicit transaction before
+                # trusting metadata. Its MDL blocks concurrent ALTER/trigger DDL
+                # until COMMIT/ROLLBACK, including on an empty target table.
+                db.begin()
+                cur.execute('SELECT '+','.join(safe_identifier(c) for c in approved_targets[schema][table])+
+                            ' FROM '+safe_identifier(table)+' LIMIT 0')
+                if cur.fetchall():raise Stop('TARGET_METADATA_LOCK_READ_RETURNED_ROWS')
                 cur.execute('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=%s '
                             'AND TABLE_NAME=%s',(target_schema,table))
                 row=cur.fetchone()
@@ -565,9 +639,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 column_types={x['COLUMN_NAME']:x for x in schema_columns}
                 if schema=='gestio_dev' and table in ADMINISTRATIVE_LEGACY_COLUMNS:
                     administrative_shape(schema,table,list(physical))
-                    cur.execute('SELECT TRIGGER_NAME FROM information_schema.TRIGGERS '
-                                'WHERE TRIGGER_SCHEMA=%s AND EVENT_OBJECT_TABLE=%s',(target_schema,table))
-                    if cur.fetchall():raise Stop('ADMINISTRATIVE_TABLE_RUNTIME_TRIGGERS_REQUIRE_REVIEW')
+                trigger_proof=runtime_trigger_absence(cur,target_schema,table,
+                    administrative=schema=='gestio_dev' and table in ADMINISTRATIVE_LEGACY_COLUMNS)
                 cur.execute("SELECT COLUMN_NAME FROM information_schema.STATISTICS "
                   "WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND INDEX_NAME='PRIMARY' "
                   "ORDER BY SEQ_IN_INDEX",(target_schema,table))
@@ -589,7 +662,6 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     if not isinstance(cols,list) or not isinstance(pk,list) or \
                         not set(cols).issubset(physical) or not set(pk).issubset(cols):
                         raise Stop('TARGET_COLUMN_OR_PK_DRIFT')
-                if effective=='apply':db.begin()
                 if resolution is not None and schema+'.'+table in resolution.tables:
                     proof=resolution.verify_table(cur,schema,table,identity,lock_rows=effective=='apply')
                     if proof.get('initial_conflict_rows')!=count or proof.get('matching_conflict_rows')!=count or \
@@ -628,6 +700,9 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                         if saved is None or not verify_row_match(saved,cols,values,column_types):
                             raise Stop('INSERT_READBACK_DIFFERENT')
                         current_inserted+=1
+                if runtime_trigger_absence(cur,target_schema,table,
+                    administrative=schema=='gestio_dev' and table in ADMINISTRATIVE_LEGACY_COLUMNS)!=trigger_proof:
+                    raise Stop('RUNTIME_TRIGGER_VISIBILITY_CHANGED_DURING_BATCH')
                 if effective=='apply':db.commit()
                 else:db.rollback()
                 if prior:resumed+=1
@@ -637,6 +712,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     'sha256':item['sha256'],'status':'DRY_RUN' if mode=='dry-run' else ('RESUME_VERIFIED' if prior else ('VERIFIED' if mode=='verify' else 'COMMITTED')),
                     'inserted':current_inserted,'already_present':current_skipped,
                     'missing':current_missing,'divergent':current_divergent,
+                    'runtime_trigger_guard':TRIGGER_GUARD_POLICY,
+                    'runtime_trigger_visibility_qualified':True,'runtime_triggers_observed':0,
                     'conflict_review_sha256':None if resolution is None else resolution.binding['review_sha256'],
                     'verified_matching_snapshot_conflicts':verified_conflicts.get(schema+'.'+table,0),
                     'at':dt.datetime.now(dt.timezone.utc).isoformat()})

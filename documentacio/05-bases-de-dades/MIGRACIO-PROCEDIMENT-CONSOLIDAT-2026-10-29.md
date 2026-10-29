@@ -26,6 +26,8 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Predecessors del primer bloc SIF | `Uc010MigrationSafetyGuard`, ja invocat per runner i inspector | Metadades/dades actuals → qualificació o bloqueig dels tres primers noms pendents | Només SELECT; no adopció de pointer, reparació, execució o cobertura de tots els pendents. |
 | Prova de conflictes inicials | `snapshot_conflict_resolution.py` + comparadors existents | Cinc dumps pinats + manifest immutable → revisió privada SHA → comprovació actual de totes les PK conflictives | SELECT a la mateixa connexió/lock/transacció; cap acceptació de divergències o modificació d'índex. |
 | Còpia incremental | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py` → `nonfiscal_batch_runner.py` | Deltes privats → dry-run/apply/verify amb represa | Només WEB/GESTIO/INTRA autoritzats. No sobreescriu mateixa PK divergent; SIF/factures/RBAC exclosos. |
+| Efectes laterals de la còpia | Gate del mateix `nonfiscal_batch_runner.py` | Grants directes i catàleg actual, sota bloqueig de metadades → absència acreditada de triggers | En tots els modes MySQL i represa, abans d'INSERT i abans de finalitzar; desconegut o trigger present queda en revisió. Cap GRANT o canvi de triggers. |
+| Preflight de la família outbox SIF | `WebInvoiceRelationOutboxMigrationGuard` reutilitzat per runner i inspectors | Primer fitxer pendent de la família i estat físic → controls seleccionats abans del DDL/no-op/registre | Cobreix els dos preludes i el fitxer històric; no acredita equivalència completa ni recuperació global. |
 | Postflight de totes les projeccions copiables | `reconcile_current_copy_targets.py` reutilitza els dos generadors | Originals pinats + exports actuals amb SHA explícits → comparació de totes les files d'origen | Offline; inclou ALREADY_PRESENT fora dels lots. No prova frescor/servidor dels exports ni orfes/esquema/fiscalitat. |
 | Referències i FK | `reconcile_current_references.py`, builders de lineage/ponts, SQL de FK i `collect_declared_fk_orphans.py` | Originals + exports actuals amb SHA → candidats/PHP/ponts; connexió dedicada SELECT-only → recompte de FK visibles vinculat a esquema/UUID/SHA | Preparador offline només emet requisits; recollida posterior separada. Quiescència declarada, visibilitat global no certificada. Cap acceptació global. |
 | Finalització tècnica WEB | `finalize_web_data_migration.py` → verify existent + highwater existent | Paquet i procedència + verify fresc + pla revisat → mínim monòton IDPAG | Només INSERT monòton existent; no DDL, IDs nous o activació. Abast WEB_PACKAGE_ROWS_ONLY o paquet + conflictes WEB pinats revalidats; revisió global separada. |
@@ -178,6 +180,20 @@ no crida l'allocator operatiu. Manté sempre
 Les files ALREADY_PRESENT fora dels lots, la frescor d'un export i els gates
 operatius/fiscals requereixen la conciliació separada; no hi ha GO automàtic.
 
+**Continuació14: protecció d'efectes laterals al runner existent.** El readback
+de la fila no detectaria un trigger que escriu una altra taula, inclosa MyISAM.
+Ara tots els modes MySQL i la represa exigeixen visibilitat de triggers amb
+grants directes i absència de qualsevol trigger de la taula legacy copiable.
+S'adquireix un bloqueig de metadades dins la transacció abans de comprovar
+motor/columnes/PK/triggers; es manté fins al COMMIT/ROLLBACK i es revalida el
+gate abans de finalitzar. Sense visibilitat acreditada, el lot queda en revisió
+abans d'inserir. El control s'estén des del que ja hi havia a tres taules
+GESTIO, amb el mateix contracte conservador del servei SIF de grants directes.
+No s'afegeixen comptes/grants o fingerprints al journal, ni es concedeixen
+permisos, es canvien triggers o s'amplien allowlists. La preparació offline no
+certifica l'estat futur del servidor.
+[Ordre, proves MyISAM/concurrència i límits](MIGRACIO-LOTS-GUARD-TRIGGERS-2026-10-29.md).
+
 **Continuació09: contracte tècnic de coincidència actual implementat.**
 El verifier conserva l'índex immutable dels979 conflictes de tota la preparació.
 El nou [reconstructor de conflictes](MIGRACIO-REVISIO-CONFLICTES-SNAPSHOT-2026-10-29.md)
@@ -242,7 +258,8 @@ autoritzadors runtime legacy/normalitzats ni prova revocacions o cutover.
 La [matriu executiva dels88 fitxers](MIGRACIO-SIF-MATRIU-EFECTES-2026-10-29.md)
 compon els inventaris existents:21 amb DROP,4 amb DML persistent,12 amb triggers
 i3 amb DDL dinàmic; precondicions,121 prerequisits declarats i recuperació
-pendent. Routing acreditat per22 fitxers i66 UNKNOWN; no és un graf semàntic
+pendent. Routing acreditat per23 fitxers i65 UNKNOWN; la continuació14 afegeix
+la procedència documental UC013 del prelude estàtic. No és un graf semàntic
 complet ni un executor. També explicita el risc condicional d'ordre dels passos42/43.
 
 El pla Python existent continua descrivint els 88 pendents del snapshot.
@@ -279,6 +296,22 @@ UC010 els efectes de governança i amb UC011 el seu backfill d'identitat; si es
 volen permetre efectes avui prohibits, cal una decisió expressa que els autoritzi.
 La preparació pot continuar completant la matriu d'efectes, precondicions i
 recuperació per fitxer, sense executar-los ni registrar fragments com a aplicats.
+
+La continuació14 corregeix un buit concret posterior: el guard d'outbox només
+es cridava al prelude dinàmic, però el prelude estàtic anterior podia fallar
+abans amb FK3780 o registrar un no-op sobre filles divergents. La mateixa
+classe protegeix ara els dos preludes i el fitxer històric posterior, abans
+i després de cadascun al runner. Amb alguna filla absent, el pare ha de ser
+compatible amb els bytes del fitxer estàtic corresponent (unicode_ci al
+prelude, ascii_bin a l'històric); no s'adapta SQL. Si les dues filles existeixen,
+s'apliquen els controls seleccionats abans del no-op. Els inspectors existents
+consulten el mateix guard quan un d'aquests tres noms és el primer pendent;
+`StructureMigrationPlan` n'hereta el bloqueig. No qualifiquen CHECK, defaults,
+prefixos d'índex, índex del pare o triggers d'aquestes taules com a equivalència
+completa, ni la concurrència DDL al SIF.
+SQL/hashes, seeds, ordre i registre canònic es conserven. Aquesta correcció no
+desbloqueja els tres primers pendents SIF ni crea un executor estructural.
+[Controls i assaig dels tres fitxers](../05-proves-i-evidencies/MIGRACIO-SIF-OUTBOX-PREFLIGHT-PRELUDE-2026-10-29.md).
 
 La continuació11 reforça el guard existent
 `SifUnregisteredDashboardSchemaGuard`:52 columnes físiques, índexs, totes les
@@ -350,6 +383,17 @@ La preparació final revalida també aquests dos reports de lectura i els
 mateixos sis pins de fonts. Les sortides privades amb PK/valors no es publiquen
 a Git. El primer intent parcial aturat per precisar el text de política es
 conserva sense report final; no es reetiqueta com a paquet complet.
+
+[Continuació14: guards d'efectes laterals i preparació actual](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-guards-efectes-laterals.json).
+426 proves Python correctes, zero omissions, amb tots els opt-in de dades i
+MySQL; 15 casos natius PHP d'outbox amb 243 comprovacions, més 98 i 13 regressions
+pures. S'han repetit la preservació de 301.797 files existents i l'assaig DDL
+després de carregar 119.200 files. El paquet offline conserva les 3.075 candidates,
+60 lots i 37 taules; manifests/payloads idèntics als assajats, amb els pins de codi
+actuals. La classificació només refresca el SHA del registre de governança,
+sense canviar propietat, 95 taules, 903 camps o polítiques d'escriptura.
+La matriu executiva es regenera amb les notes actuals; l'inventari estàtic
+anterior d'efectes es conserva íntegre. Cap resultat és un GO global.
 
 [Continuació12: preflight canònic SIF, candidats del lector i destí complet dins l'abast](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-preflight-enrollment-desti-complet.json).
 L'assaig final qualifica també els bytes actuals dels tests després del petit

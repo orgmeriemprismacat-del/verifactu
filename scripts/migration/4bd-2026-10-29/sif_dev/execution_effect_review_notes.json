@@ -65,9 +65,20 @@
         18
       ],
       "anchor": "writers externs"
+    },
+    "uc013_static_outbox_origin": {
+      "path": "documentacio/04-casos-us/UC-013/2026-10-26-desbloqueig-execucio.md",
+      "lines": [7, 24],
+      "anchor": "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql"
     }
   },
   "owner_routing": [
+    {
+      "route": "UC013_STATIC_OUTBOX_PRELUDE_ORIGIN",
+      "status": "CANONICAL_SOURCE_ORIGIN_ACCREDITED_NOT_EXECUTION_APPROVAL",
+      "evidence": ["uc013_static_outbox_origin"],
+      "migration_files": ["2026_10_14_000000_prepare_web_invoice_relation_outbox.sql"]
+    },
     {
       "route": "UC010_GUARD_DOMAIN",
       "status": "TECHNICAL_REVIEW_ROUTING_ACCREDITED_NOT_FUNCTIONAL_APPROVAL",
@@ -275,8 +286,9 @@
     },
     "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql": {
       "review": [
-        "ORDER/METADATA HAZARD: this static prelude sorts before uuid_compat but hardcodes child invoice UUID utf8mb4_unicode_ci. If tables are absent and the parent factura UUID uses0900, FK3780 may occur before the dynamic guard is reached.",
-        "This is a conditional code hazard, not an observed hosting error. Do not reorder immutable files or assume the later guard protects this earlier CREATE; coordinate the canonical recovery/owner path."
+        "Static prelude sorts before uuid_compat and hardcodes child invoice UUID utf8mb4_unicode_ci. This produced a conditional FK3780 code hazard before continuation14, not an observed hosting error.",
+        "Continuation14 reuses the existing guard before/after BOTH preludes and the historical000001 file. If any child is absent, this static prelude now requires a compatible unicode_ci parent before DDL; pre-existing children undergo the selected compatibility checks before the no-op/ledger entry.",
+        "Readiness and runtime inspectors reuse this guard only when a handled family file is the first pending file. Selected checks do not prove complete schema equivalence (CHECK/default/index prefix/trigger metadata are outside that guard); no automatic recovery, reordering, SQL rewrite or global execution approval."
       ],
       "evidence": [
         {
@@ -300,7 +312,7 @@
     "2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql": {
       "review": [
         "Dynamic CREATE inherits the actual factura UUID charset/collation. The canonical guard checks parent and existing children before and after this file.",
-        "It sorts after the earlier static outbox prelude; its guard cannot retroactively prevent a failure in that preceding file."
+        "It still sorts after the immutable static prelude. Continuation14 dispatches that earlier file to the same guard too; this does not authorize skipping it or changing the order, SQL bytes or canonical ledger."
       ],
       "evidence": [
         {
@@ -317,7 +329,25 @@
             105,
             109
           ],
-          "anchor": "WebInvoiceRelationOutboxMigrationGuard::MIGRATION"
+          "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
+        }
+      ]
+    },
+    "2026_10_14_000001_add_web_invoice_relation_outbox.sql": {
+      "review": [
+        "Historical static CREATE uses ascii/ascii_bin UUID. Continuation14 also dispatches this family file to the same existing guard; a compatible ascii parent is required if any child is absent, while both-existing children undergo the selected compatibility checks before no-op/ledger entry.",
+        "This covers the file when it is first pending after recorded preludes; it does not assume earlier ledger entries prove current physical equivalence. No SQL bytes or hashes are changed, and complete schema equivalence or recovery remains unproven."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+          "lines": [1, 10],
+          "anchor": "UUID_FACTURA CHAR(36) CHARACTER SET ascii COLLATE ascii_bin"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "lines": [105, 109],
+          "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
         }
       ]
     },

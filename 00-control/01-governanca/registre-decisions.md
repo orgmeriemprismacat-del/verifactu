@@ -3804,3 +3804,13 @@ administrativa `factures` i projecció privada del lineage SIF existent.
 [Abast, reutilització i límits](EXEC-MIGRACIO-DDL-POBLAT-I-HISTORIC-ADMIN-2026-10-29-13.md).
 Sense nou writer/importador fiscal, ampliació d'allowlists, adopció de perfil
 UC011 posterior, SQL a BD reals, DROP/TRUNCATE, ledger manual, activació o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-GUARDS-EFECTES-LATERALS-2026-10-29-14
+
+«Continua», després de `ea80a55`: corregir dos buits de preflight amb les
+eines existents: triggers d'INSERT en tots els destins del runner no fiscal
+i guard del prelude estàtic d'outbox anterior al prelude dinàmic.
+[Abast, grants directes, lock de metadades i límits](EXEC-MIGRACIO-GUARDS-EFECTES-LATERALS-2026-10-29-14.md).
+Cap executor alternatiu, modificació dels SQL històrics, concessió de permisos,
+SQL real, DROP/TRUNCATE, ledger manual, efecte fiscal, activació o merge.
+La recuperació global SIF continua pendent; el prefix autoritzat es manté zero.

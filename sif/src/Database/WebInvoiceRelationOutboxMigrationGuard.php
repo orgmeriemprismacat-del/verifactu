@@ -9,11 +9,39 @@ namespace Prisma\Sif\Database;
 final class WebInvoiceRelationOutboxMigrationGuard
 {
     public const MIGRATION = '2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql';
+    public const STATIC_PRELUDE = '2026_10_14_000000_prepare_web_invoice_relation_outbox.sql';
+    public const HISTORICAL = '2026_10_14_000001_add_web_invoice_relation_outbox.sql';
 
-    public function assertBefore(\PDO $db): void { $this->inspect($db, false); }
+    public static function handles(string $migrationFile): bool
+    {
+        return in_array($migrationFile, [self::STATIC_PRELUDE, self::MIGRATION, self::HISTORICAL], true);
+    }
+
+    public function assertBefore(\PDO $db, string $migrationFile = self::MIGRATION): void
+    {
+        if (!self::handles($migrationFile)) {
+            throw new \InvalidArgumentException('Unknown WEB outbox bootstrap migration');
+        }
+        $state = $this->inspect($db, false);
+        // The earlier immutable prelude hardcodes this UUID definition. The
+        // later dynamic prelude cannot prevent an FK failure in this file.
+        // If both children already exist, their CREATEs are no-ops and the
+        // existing compatibility checks above qualify the known shape instead.
+        $fixedDefinition = match ($migrationFile) {
+            self::STATIC_PRELUDE => ['utf8mb4', 'utf8mb4_unicode_ci', 'Static WEB outbox prelude'],
+            self::HISTORICAL => ['ascii', 'ascii_bin', 'Historical WEB outbox migration'],
+            default => null,
+        };
+        if ($fixedDefinition !== null && $state['missing_tables'] !== []
+            && ($state['parent']['CHARACTER_SET_NAME'] !== $fixedDefinition[0]
+                || $state['parent']['COLLATION_NAME'] !== $fixedDefinition[1])) {
+            throw new \RuntimeException($fixedDefinition[2].' requires '.$fixedDefinition[0].'/'.$fixedDefinition[1].' parent UUID when a child table is absent; no automatic rewrite is permitted');
+        }
+    }
     public function assertAfter(\PDO $db): void { $this->inspect($db, true); }
 
-    private function inspect(\PDO $db, bool $required): void
+    /** Selected compatibility checks, not complete schema equivalence. */
+    private function inspect(\PDO $db, bool $required): array
     {
         $parent = $this->columns($db, 'factura')['UUID_FACTURA'] ?? null;
         if ($this->engine($db, 'factura') !== 'InnoDB' || !is_array($parent)
@@ -37,9 +65,13 @@ final class WebInvoiceRelationOutboxMigrationGuard
                 'CREATED_AT'=>['datetime(6)','NO'],
             ],
         ];
+        $missing = [];
         foreach ($tables as $table => $expected) {
             $engine = $this->engine($db, $table);
-            if ($engine === false && !$required) continue;
+            if ($engine === false && !$required) {
+                $missing[] = $table;
+                continue;
+            }
             if ($engine !== 'InnoDB') $this->reject($table);
             $columns = $this->columns($db, $table);
             foreach ($expected as $column => [$type, $nullable]) {
@@ -56,6 +88,7 @@ final class WebInvoiceRelationOutboxMigrationGuard
                 && !str_contains($columns['ID']['EXTRA'], 'auto_increment')) $this->reject($table);
             $this->assertKeys($db, $table);
         }
+        return ['parent' => $parent, 'missing_tables' => $missing];
     }
 
     private function assertKeys(\PDO $db, string $table): void

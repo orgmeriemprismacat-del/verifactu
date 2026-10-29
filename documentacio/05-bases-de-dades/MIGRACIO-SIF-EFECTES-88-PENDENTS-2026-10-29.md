@@ -2,7 +2,7 @@
 
 Inventari offline de 88 fitxers, sense connexió, execució, seeds o ledger. Reutilitza el manifest estructural existent; no és un executor ni una nova anàlisi SQL.
 
-Snapshot inicial: 95 taules i 58 migracions al ledger. Fitxers amb DROP: 21; DML persistent: 4; triggers: 12; DDL dinàmic: 3. Routing de revisió encara no acreditat per a 66 fitxers.
+Snapshot inicial: 95 taules i 58 migracions al ledger. Fitxers amb DROP: 21; DML persistent: 4; triggers: 12; DDL dinàmic: 3. Routing de revisió encara no acreditat per a 65 fitxers.
 
 **Prefix canònic autoritzat: 0.** El primer pendent conté DROP CHECK. No es pot saltar ni registrar-ne només fragments. Tots els fitxers continuen bloquejats.
 
@@ -51,7 +51,7 @@ Presència inicial no acredita equivalència física, dependències completes o 
 | 39 | [2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql](../../sif/database/migrations/2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql) | withdrawn_course_debt_link_cancellation | UNKNOWN | withdrawn_course_debt_authorization: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
 | 40 | [2026_10_12_000015_group_school_payer_assumption.sql](../../sif/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql) | group_school_payer_assumption | UNKNOWN | commercial_operation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
 | 41 | [2026_10_12_000016_group_school_administrative_evidence.sql](../../sif/database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql) | group_school_payer_assumption | UNKNOWN | group_school_payer_assumption: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
-| 42 | [2026_10_14_000000_prepare_web_invoice_relation_outbox.sql](../../sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql) | web_invoice_relation_outbox, web_invoice_relation_projection_event | UNKNOWN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 42 | [2026_10_14_000000_prepare_web_invoice_relation_outbox.sql](../../sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql) | web_invoice_relation_outbox, web_invoice_relation_projection_event | UC013_STATIC_OUTBOX_PRELUDE_ORIGIN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
 | 43 | [2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql](../../sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql) | DDL dinàmic | UNKNOWN | Revisar font completa |
 | 44 | [2026_10_14_000001_add_redsys_signed_callback_evidence.sql](../../sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql) | redsys_signed_callback_evidence | UNKNOWN | Revisar font completa |
 | 45 | [2026_10_14_000001_add_web_invoice_relation_outbox.sql](../../sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql) | web_invoice_relation_outbox, web_invoice_relation_projection_event | UNKNOWN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
@@ -151,13 +151,19 @@ Després d’un error: conservar el diagnòstic privat; aturar el procés; captu
 
 **`2026_10_14_000000_prepare_web_invoice_relation_outbox.sql`**
 
-- ORDER/METADATA HAZARD: this static prelude sorts before uuid_compat but hardcodes child invoice UUID utf8mb4_unicode_ci. If tables are absent and the parent factura UUID uses0900, FK3780 may occur before the dynamic guard is reached.
-- This is a conditional code hazard, not an observed hosting error. Do not reorder immutable files or assume the later guard protects this earlier CREATE; coordinate the canonical recovery/owner path.
+- Static prelude sorts before uuid_compat and hardcodes child invoice UUID utf8mb4_unicode_ci. This produced a conditional FK3780 code hazard before continuation14, not an observed hosting error.
+- Continuation14 reuses the existing guard before/after BOTH preludes and the historical000001 file. If any child is absent, this static prelude now requires a compatible unicode_ci parent before DDL; pre-existing children undergo the selected compatibility checks before the no-op/ledger entry.
+- Readiness and runtime inspectors reuse this guard only when a handled family file is the first pending file. Selected checks do not prove complete schema equivalence (CHECK/default/index prefix/trigger metadata are outside that guard); no automatic recovery, reordering, SQL rewrite or global execution approval.
 
 **`2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql`**
 
 - Dynamic CREATE inherits the actual factura UUID charset/collation. The canonical guard checks parent and existing children before and after this file.
-- It sorts after the earlier static outbox prelude; its guard cannot retroactively prevent a failure in that preceding file.
+- It still sorts after the immutable static prelude. Continuation14 dispatches that earlier file to the same guard too; this does not authorize skipping it or changing the order, SQL bytes or canonical ledger.
+
+**`2026_10_14_000001_add_web_invoice_relation_outbox.sql`**
+
+- Historical static CREATE uses ascii/ascii_bin UUID. Continuation14 also dispatches this family file to the same existing guard; a compatible ascii parent is required if any child is absent, while both-existing children undergo the selected compatibility checks before no-op/ledger entry.
+- This covers the file when it is first pending after recorded preludes; it does not assume earlier ledger entries prove current physical equivalence. No SQL bytes or hashes are changed, and complete schema equivalence or recovery remains unproven.
 
 **`2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql`**
 

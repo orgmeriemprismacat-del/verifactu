@@ -105,8 +105,8 @@ final class MigrationRunner
                 (new SifUnregisteredDashboardSchemaGuard())->assertBefore($db);
             }
             // MySQL DDL commits implicitly: never mark a partially failed file as applied.
-            if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
-                (new WebInvoiceRelationOutboxMigrationGuard())->assertBefore($db);
+            if (WebInvoiceRelationOutboxMigrationGuard::handles($name)) {
+                (new WebInvoiceRelationOutboxMigrationGuard())->assertBefore($db, $name);
             }
             // The immutable fund-scope ALTER must inherit the parent invoice
             // UUID collation, rather than a divergent legacy table default.
@@ -118,7 +118,7 @@ final class MigrationRunner
             } else {
                 $db->exec((string) file_get_contents($file));
             }
-            if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
+            if (WebInvoiceRelationOutboxMigrationGuard::handles($name)) {
                 (new WebInvoiceRelationOutboxMigrationGuard())->assertAfter($db);
             }
             $record->execute([$name, hash_file('sha256', $file)]);
@@ -226,6 +226,15 @@ final class MigrationRunner
             $checks['migration:' . $name] = isset($ledger[$name]) && hash_equals(hash_file('sha256', $file), $ledger[$name]);
         }
         $checks['migration_ledger_no_unknown_files'] = array_diff(array_keys($ledger), $expectedFiles) === [];
+        $pendingFiles = array_values(array_diff($expectedFiles, array_keys($ledger)));
+        if (isset($pendingFiles[0]) && WebInvoiceRelationOutboxMigrationGuard::handles($pendingFiles[0])) {
+            try {
+                (new WebInvoiceRelationOutboxMigrationGuard())->assertBefore($db, $pendingFiles[0]);
+                $checks['next_web_outbox_bootstrap_preflight'] = true;
+            } catch (\Throwable) {
+                $checks['next_web_outbox_bootstrap_preflight'] = false;
+            }
+        }
 
         $checks['sif_seed_migration_table'] = in_array('sif_seed_migration', $tables, true);
         $seedLedger = $checks['sif_seed_migration_table']
