@@ -73,3 +73,20 @@ El servidor **continua fent el preflight autoritatiu sota bloqueig en activar**;
 - **CI:** workflow `UC-010 SIF version governance checks` run `40965457389` conclou `failure`; el connector no ha retornat passos o logs suficients per atribuir-lo a un error funcional del PHP/JS. No hi ha cap PASS natiu acreditat sobre aquest HEAD.
 - **Pendents:** execució real `node --test`/PHP, MySQL 8/concurrència, HTTP/autenticació del panell, reconciliació i activació sobre entorns autoritzats. PR DRAFT, sense merge.
 - **Migració:** #1410, cap nou `MigrationRunner` a #873; prefix1–20 qualificat només en laboratori al HEAD `b78161b0fd892e07249b3b76040f0b782a1c1678`, resta21–88 (68 passos). La substitució de triggers no habilita el hosting.
+
+
+## Continuació backend UC-010 — integritat del release i la declaració (29/10/2026)
+
+**Defecte contrastat en el codi de main i de #873:** SifVersionService::registerCurrentRuntime() llegia l'evidència del runtime abans de començar la transacció, i attachDeclaration() calculava el SHA-256 del document privat abans d'adquirir el bloqueig de la versió. Com que SELECT FOR UPDATE no bloqueja fitxers ni configuració, una alteració intermèdia podia registrar una evidència obsoleta. Aquesta correcció desenvolupa el contracte d'integritat UC-010 vigent, no una nova decisió fiscal.
+
+**Canvis executables:**
+- Uc010EvidenceSnapshotGuard compara Git revision, artifact hash, config hash, database version, environment, complete i schema_verified amb una segona inspecció dins la transacció; divergència = conflicte 409 abans d'inserir candidata.
+- Per al document responsable, compara el path canònic, SHA-256 i bytes del PDF sota el lock de la versió i novament després de l'append del journal però abans del COMMIT. Divergència = rollback.
+- El registre preserva un replay idempotent ja compromès encara que el runtime hagi canviat després: relectura per clau idempotent dins la transacció i abans de la segona comprovació dels bytes.
+- La classe de proves Uc010EvidenceSnapshotGuardTest queda incorporada a run-uc010-tests.php i hi ha un runner CLI autònom sense MySQL. VersionPanelUiContractTest comprova estàticament els punts d'invocació del backend i l'ordre de les comprovacions.
+
+**Evidència nativa:** [PHP 8.4.24: 8/8 PASS, 3 lints PASS i sis blobs Git idèntics](../../05-proves-i-evidencies/UC-010/2026-10-29-evidence-snapshot-php84-native.json). Les proves natives s'han executat en un muntatge local reduït amb dependencies exactes de Git i documents temporals sintètics (inclosa mutació amb la mateixa longitud); no en un checkout complet ni contra MySQL. El servei SifVersionService complet i el nou contracte d'orquestració continuen pendents d'execució nativa/E2E.
+
+**Límits:** els hashes sota lock redueixen el risc TOCTOU però no fan atòmics els bytes del filesystem amb MySQL. Cal mantenir custòdia immutable i preflight final en activar. L'actualització del workflow dedicada al runner nou ha estat bloquejada pels controls de publicació; el test s'incorpora al runner selectiu ja existent i es pot executar independentment per CLI. Sense SQL en hosting, DROP, flags, merge o desplegament.
+
+**Dependència #1410:** prefix 1–20 qualificat únicament en laboratori; els passos 21–88 continuen pendents.
