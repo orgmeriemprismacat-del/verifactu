@@ -1,0 +1,136 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "scope": "decimal/idempotency/historical reconciliation",
+  "audited": {
+    "main": "bb95be488c51ab96be01252af434f083fad696b6",
+    "pr870_before": "a633bfda3a4a72c07ca5fdc5903e44e5cda3e738",
+    "pr1410": "a32f4ade879ef3a9771562ad622ed47cc426117f",
+    "pr870_before_blob": {
+      "HistoricalInvoicePayloadBuilder": "5c86872754bacf136906f47ee55b2888fd84ddc2",
+      "HistoricalInvoiceMigrationRepository": "068edd8f17551d943f07dae64832eb5230022c10"
+    }
+  },
+  "baseline_reproduction": {
+    "status": "REPRODUCED_ALGORITHMIC_METHODS",
+    "php": "8.4.24",
+    "cases": [
+      {
+        "header": "10.00",
+        "line": "10.001",
+        "accepted": true,
+        "header_cents": 1000,
+        "line_cents": 1000,
+        "idempotency_decimal": "10.00"
+      },
+      {
+        "header": "10.00",
+        "line": "10.004",
+        "accepted": true,
+        "header_cents": 1000,
+        "line_cents": 1000,
+        "idempotency_decimal": "10.00"
+      }
+    ],
+    "note": "isolated exact pre-fix methods, not a MySQL importer execution"
+  },
+  "physical_contract": {
+    "source_sif_dump": "sif_dev (5).zip / 2026-10-28",
+    "money_and_quantity": "DECIMAL(12,2)",
+    "percentages": "DECIMAL(5,2)",
+    "hash_for_valid_inputs_preserved": true,
+    "before_first_sql_decimal_validation": true,
+    "float_round_in_canonical_material": false
+  },
+  "applied_changes": [
+    {
+      "commit": "a2db3a2c97436509d355581b0013dc9fb076c89d",
+      "subject": "HistoricalInvoiceDecimal helper"
+    },
+    {
+      "commit": "5bd67c8d4b697e9c415c589ead918c2fea963159",
+      "subject": "builder strict numeric and exact cents"
+    },
+    {
+      "commit": "13b53dd95313b4831e6b8cecf692fa178a13fb00",
+      "subject": "repository material strict before DB"
+    },
+    {
+      "commit": "c1a00e2e96cf5d63d7cd6fc1e7c7986a42637ea0",
+      "subject": "real-repository no-DB runner"
+    },
+    {
+      "commit": "9572dfe7cf7647a480e1cf0e0e406852844c84e1",
+      "subject": "MySQL service integration regression"
+    },
+    {
+      "commit": "afa64b11e235ae920c4625a42bf876ab8248ccd3",
+      "subject": "raw base validation in repository"
+    },
+    {
+      "commit": "6b2c5c4a2b289fe2842150895d8d16d30f6b766e",
+      "subject": "SIF only count by SOURCE_ID/UUID"
+    },
+    {
+      "commit": "67f3937a943e800f42a549399e3f478ebd0d9616",
+      "subject": "source-only count regression"
+    },
+    {
+      "commit": "335c85c77541dc80586561a6a064de3296dec27f",
+      "subject": "unit builder regression"
+    }
+  ],
+  "blob_evidence": {
+    "exact_helper": "b01628d86046d2e336be64bc8958e0aabe202486",
+    "builder": "1eaf2f20a0db0c505f577257d313ef28bcac854d",
+    "importer_repository": "dc28ab413a154cca60692ca8a271ffa4306ecc21",
+    "no_db_runner": "860e1b807459eacffa0b7e3d737cb05cfb78391c",
+    "integration_regression": "b11c3cb4355205940ff88b42fcf77e4bb85f675b",
+    "canonical_sif_match": "82f6deecc5dc16f6c85af2eb92430033e3d2ad28"
+  },
+  "execution": {
+    "same_github_blob_helper_php84": {
+      "passed": 43,
+      "failed": 0,
+      "lint": "PASS"
+    },
+    "baseline_method_reproduction": {
+      "passed": 2,
+      "failed": 0
+    },
+    "mysql_importer_tests": {
+      "executed": false,
+      "reason": "pdo_mysql, mbstring, and isolated MySQL8 not available in local container"
+    },
+    "no_db_repository_runner": {
+      "executed": false,
+      "reason": "full source tree not mountable; runner committed for checkout execution"
+    },
+    "original_dumps_mutated": false,
+    "mysql_real_mutated": false,
+    "main_merged": false,
+    "aeat_sent": false,
+    "fiscal_record_generated": false,
+    "payment_created": false
+  },
+  "handoff_1410": {
+    "head": "a32f4ade879ef3a9771562ad622ed47cc426117f",
+    "schema_file": "scripts/migration/structure-2026-10-29/sql-only/sif_dev_estructura.sql",
+    "historical_claim_create_step": "3/95",
+    "canonical_backfill": "sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+    "risk": "Standalone CREATE without canonical backfill/ledger leaves PARTIAL_TABLE_WITHOUT_LEDGER",
+    "coordination_comment_id": 6493228955,
+    "db_schema_changed_in_pr870": false
+  },
+  "fiscal_data_gate": {
+    "snapshot_only": true,
+    "aliases_D_linked": 17,
+    "missing_legacy_origin_in_sif": 495,
+    "R_unlinked": 293,
+    "existing_payment_date_conflicts": 5,
+    "allocation_enrollment_ambiguity": 49,
+    "original_factures_pdf_archived_in_sif_dump": 0,
+    "full_document_material_approved": false,
+    "historical_reconciliation_ready": false
+  }
+}
