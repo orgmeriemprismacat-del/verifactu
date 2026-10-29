@@ -1,5 +1,8 @@
 # UC-010 — governança de configuració i versió del SIF
 
+
+> **Backend UC-010 (29/10/2026):** el servei torna a validar el runtime dins la transacció abans de registrar una candidata i el PDF responsable (ruta, hash i mida) abans i després de la persistència de la declaració. La clau idempotent d'una versió ja registrada manté el replay. [Evidència PHP nativa: 8/8 amb blobs exactes](../../05-proves-i-evidencies/UC-010/2026-10-29-evidence-snapshot-php84-native.json). El servei complet i la transacció MySQL no s'han executat en aquest muntatge; PR #873 encara DRAFT i sense desplegament.
+
 > **Actualització de desenvolupament 29/10/2026:** [implementació i regressions del canal](2026-10-29-implementacio-panell-i-frontera-migracio.md). La PR #873 reutilitza el gestor de #814 i inclou 62 regressions DOM/fetch V8 [evidenciades sobre els blobs exactes](../../05-proves-i-evidencies/UC-010/2026-10-29-panel-v8-62-casos.json); no equivalen a `node --test` o PHP natius. **Dependència actualitzada:** la PR #1410 ha qualificat en laboratori el prefix SIF 1–20, inclòs el pas15, sota [l'aprovació estricta EXEC17](../../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md). Resten68 passos; el límit és ara21, no15. Sense autorització per executar SQL a DEV/PROD ni activació, deploy o merge. Aquesta nota **SUPERA PARCIALMENT** només el bloqueig del pas15 expressat al tall anterior.
 
 **Tall revalidat: 14/10/2026. UC PARCIAL; NO-GO operatiu.**
