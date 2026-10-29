@@ -20,13 +20,13 @@ STRING = re.compile(r"'(?:\\.|[^'\\])*'\Z", re.S)
 NUMBER = re.compile(r"-?(?:\d+)(?:\.\d+)?\Z")
 ZERO_DATE = re.compile(r"^'0000-00-00(?: 00:00:00(?:\.000000)?)?'$")
 MAX_FIELD = 16 * 1024 * 1024
-ALLOWED = re.compile(r"[a-zA-Z_][a-zA-Z_0-9]*\Z")
+ALLOWED = re.compile(r"[A-Za-z0-9_ ]{1,64}\Z")
 
 class Stop(RuntimeError):
     pass
 
 def ident(s):
-    if not ALLOWED.fullmatch(s):
+    if not ALLOWED.fullmatch(s) or s.strip() != s:
         raise Stop("Unsupported identifier")
     return "`" + s + "`"
 
@@ -115,7 +115,7 @@ def key_of(record, cols):
 
 def sql_insert(table, record, key):
     cols = list(record)
-    if not all(ALLOWED.fullmatch(x) for x in cols):
+    if not all(ALLOWED.fullmatch(x) and x.strip() == x for x in cols):
         raise Stop("Unsafe target column")
     values = ", ".join(record[col] for col in cols)
     columns = ", ".join(ident(col) for col in cols)
