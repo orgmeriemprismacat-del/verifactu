@@ -153,6 +153,18 @@ class RealMySQL8RollbackLab(unittest.TestCase):
             legacy_match, strict_match = cur.fetchone()
         self.assertEqual((int(legacy_match), int(strict_match)), (1, 0))
 
+    def test_ascii_only_catalog_guard_rejects_multibyte_names(self):
+        # MySQL8 real SQL (opt-in lab only): UTF-8 bytes differ from codepoints
+        # for any non-ASCII catalog role; ordinary ASCII remains authorized.
+        with self.db.cursor() as cur:
+            cur.execute(
+                "SELECT "
+                "(OCTET_LENGTH(_utf8mb4'SECRETARIA') = CHAR_LENGTH(_utf8mb4'SECRETARIA')) AS ascii_name, "
+                "(OCTET_LENGTH(_utf8mb4'SECRETARÍA') = CHAR_LENGTH(_utf8mb4'SECRETARÍA')) AS accented_name"
+            )
+            plain, accented = cur.fetchone()
+        self.assertEqual((int(plain), int(accented)), (1, 0))
+
     def test_concurrent_grant_drift_fails_and_rolls_back(self):
         with self.db.cursor() as cur:
             cur.execute("INSERT INTO intra_user_role(USUARI_ID,ROL_ID) VALUES (7,1)")
