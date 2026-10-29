@@ -21,6 +21,9 @@ final class HistoricalRectificationEvidence
         if (!is_array($link) || array_is_list($link)) {
             throw SifException::validation('Historical R requires prepared evidence');
         }
+        if ($legacyRectificationId <= 0 || $legacyRectificationId > 2147483647) {
+            throw SifException::validation('Historical R source identity is invalid');
+        }
         $allowed = [
             'original_archive_decision', 'original_legacy_id',
             'original_uuid_factura', 'original_num_visible',
@@ -45,6 +48,7 @@ final class HistoricalRectificationEvidence
         $number = $link['original_num_visible'];
         if (!is_string($number)
             || preg_match('/^([AD])[0-9]{4}\\/[0-9]{1,10}$/D', $number, $matches) !== 1
+            || (int) substr($number, 1, 4) <= 0
             || (int) substr($number, 6) <= 0
             || (int) substr($number, 6) > 2147483647) {
             throw SifException::validation('Historical R original visible number is invalid');
