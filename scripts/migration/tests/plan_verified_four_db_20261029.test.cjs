@@ -103,6 +103,9 @@ test('source row census must be present and internally coherent',()=>{
  const unknown=fixture();
  unknown.sources.gestio.rowCounts.unexpected_table=4;
  assert.throws(()=>plan(unknown,options),/CENSUS_UNRECOGNIZED_TABLE/);
+ const absentOne=fixture();
+ delete absentOne.sources.gestio.rowCounts.web_00;
+ assert.throws(()=>plan(absentOne,options),/SOURCE_CENSUS_TABLE_MISSING/);
  const invalid=fixture();
  invalid.sources.intranet.rowCounts.intra_00=-1;
  assert.throws(()=>plan(invalid,options),/INVALID_ROW_CENSUS/);
