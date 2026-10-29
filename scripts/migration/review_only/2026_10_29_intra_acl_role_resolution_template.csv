@@ -1,0 +1,8 @@
+source,role_id,known_in_rols,occurrences,review_required,approved_action,approved_equivalent_role_id,approval_reference
+usuaris,12,NO,1,YES,,,
+usuaris,72,NO,1,YES,,,
+funcionalitats,10,NO,1,YES,,,
+funcionalitats,11,NO,1,YES,,,
+usuaris,0,YES,1,SEMANTICS_AMBIGUOUS,,,
+apartats.ROLS_VISUALITZAR,MALFORMED,YES,3,YES,,,
+apartats.ROLS_EDITAR,MALFORMED,YES,2,YES,,,
