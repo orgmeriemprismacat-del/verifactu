@@ -77,6 +77,6 @@ Separar: **(a)** defecte de link documental WEB, **(b)** error d'origen fiscal S
 
 ## 7. Acceptació operativa i limitacions
 
-La pantalla no té ruta de menú integrada demostrada i la seva disponibilitat efectiva al hosting no està acreditada. Tampoc s'han verificat aplicació DDL, `SHOW GRANTS`, triggers de WEB, sessió real, HMAC sobre la xarxa d'entorn, evidència de recuperació entre hosts ni una versió release validada. Vegeu [matriu T01–T20](15-matriu-proves-release-i-recovery-2026-10-29.md) i [vinculació al SIF global](16-vinculacio-sif-legal-versio-2026-10-29.md).
+La pantalla no té ruta de menú integrada demostrada i la seva disponibilitat efectiva al hosting no està acreditada. Tampoc s'han verificat aplicació DDL, `SHOW GRANTS`, triggers de WEB, sessió real, HMAC sobre la xarxa d'entorn, evidència de recuperació entre hosts ni una versió release validada. Vegeu [matriu T01–T22](15-matriu-proves-release-i-recovery-2026-10-29.md) i [vinculació al SIF global](16-vinculacio-sif-legal-versio-2026-10-29.md).
 
 **Estat actual:** guia interna preparada. Ús real, desplegament i permisos encara requereixen verificació i aprovació separades.
