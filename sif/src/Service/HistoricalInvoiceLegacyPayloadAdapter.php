@@ -223,8 +223,12 @@ final class HistoricalInvoiceLegacyPayloadAdapter
         // An archived historical original is a separate byte-verification
         // workflow. Keep the review indicator without passing unverified
         // path/hash into the canonical fiscal invoice INSERT.
-        $documentCustodyPending = isset($evidence['document']);
-        if ($documentCustodyPending && !is_array($evidence['document'])) {
+        $documentEvidenceSupplied = isset($evidence['document']);
+        // No document bytes are verified in this offline adapter: every new
+        // invoice still needs a separate custody check, even when no original
+        // file metadata is available at all.
+        $documentCustodyPending = true;
+        if ($documentEvidenceSupplied && !is_array($evidence['document'])) {
             throw SifException::validation('Invalid historical document custody evidence');
         }
         if ($rectification !== null) {
@@ -243,6 +247,7 @@ final class HistoricalInvoiceLegacyPayloadAdapter
                 'explicit_inscription_count' => count($enrollments),
                 'payment_status_not_inferred' => true,
                 'document_custody_pending' => $documentCustodyPending,
+                'document_evidence_supplied' => $documentEvidenceSupplied,
                 'legacy_e_fact_is_electronic' => true,
                 'review_reference_sha256' => hash('sha256', $reviewReference),
             ],
