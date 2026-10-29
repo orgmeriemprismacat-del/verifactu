@@ -135,6 +135,8 @@
 
 ## 10. Continuació de consolidació — contractes, fiscalitat, proves i operació (29/10)
 
+[L'evidència estructural amb blobs exactes](../../05-proves-i-evidencies/UC-023/2026-10-29-contrast-estatic-fonts-main.md) registra 16/16 assercions de lectura de codi i barreres, **no** execució PHP/Node/HTTP/MySQL ni prova fiscal.
+
 S'han creat **sense modificar codi funcional** els documents:
 
 1. [Contractes HTTP/API, errors i ACK](2026-10-29-contractes-api-errors-i-estats.md): routes i `array_keys` estrictes, `installment.php` contra factura existent i hard-503 de les APIs de primera F1; `COMMIT_OUTCOME_UNCERTAIN` diferenciat d'un error predispatch.
