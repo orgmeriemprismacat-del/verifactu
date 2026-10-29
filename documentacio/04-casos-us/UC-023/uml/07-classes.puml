@@ -31,7 +31,7 @@ InstallmentEndpoint ..> Uc023WebPaymentProjectionRuntime : postcommit despres re
 Uc023FirstManualSettlementDispatcher ..> Uc047PostcommitInvoiceSummaryRuntime : resum de factura original
 Uc023FirstManualSettlementDispatcher ..> Uc023PostcommitManualNoticeRuntime : nomes despres del resum
 Uc023PostcommitManualNoticeRuntime --> NotificationOutboxRepository : enqueue idempotent
-note bottom
+note bottom of Uc023PostcommitManualNoticeRuntime
 UC-058 necessita WEB PROJECTED i UC-047 VERIFIED en primera F1.
 Cap projector ni outbox torna a crear factura o cobrament.
 end note
