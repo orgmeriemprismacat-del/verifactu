@@ -101,14 +101,22 @@ final class SifVersionService
             throw SifException::unavailable('Current SIF runtime cannot be registered because its evidence is incomplete');
         }
 
+        $snapshotGuard = new Uc010EvidenceSnapshotGuard();
         return $this->transactions->run(function (\PDO $db) use (
             $actor,
             $role,
             $actorId,
             $operation,
             $versionCode,
-            $runtime
+            $runtime,
+            $snapshotGuard
         ): array {
+            // The DB lock does not lock deployed files or runtime configuration.
+            // Re-read the authoritative runtime before writing the candidate.
+            $snapshotGuard->assertRuntimeUnchanged(
+                $runtime,
+                $this->runtimeInspector->inspect($db, $this->config)
+            );
             $result = $this->versions->registerCandidate($db, [
                 'version_code' => $versionCode,
                 'git_revision' => $runtime['git_revision'],
@@ -182,6 +190,7 @@ final class SifVersionService
         }
 
         $document = $this->inspectDeclarationFile($storageKey);
+        $snapshotGuard = new Uc010EvidenceSnapshotGuard();
         $approvedAt = $this->databaseNow($this->db);
 
         return $this->transactions->run(function (\PDO $db) use (
@@ -193,7 +202,8 @@ final class SifVersionService
             $declarationVersion,
             $storageKey,
             $document,
-            $approvedAt
+            $approvedAt,
+            $snapshotGuard
         ): array {
             $lockedVersion = $this->versions->findByUuid($db, $uuidVersion, true);
             if ($lockedVersion === null) {
@@ -220,6 +230,12 @@ final class SifVersionService
                 throw SifException::conflict('Declarations can only be attached to a DRAFT SIF version');
             }
 
+            // Verify again under the version row lock. The PDF could have
+            // changed after the first hash but before transaction entry.
+            $snapshotGuard->assertDeclarationUnchanged(
+                $document,
+                $this->inspectDeclarationFile($storageKey)
+            );
             $result = $this->declarations->appendApproved($db, [
                 'uuid_version' => $uuidVersion,
                 'declaration_version' => $declarationVersion,
@@ -252,6 +268,12 @@ final class SifVersionService
                 );
             }
 
+            // Changes while appending the audit must roll back the entire
+            // transaction instead of committing a now-obsolete document hash.
+            $snapshotGuard->assertDeclarationUnchanged(
+                $document,
+                $this->inspectDeclarationFile($storageKey)
+            );
             return [
                 'ok' => true,
                 'reused' => (bool) ($result['reused'] ?? false),
