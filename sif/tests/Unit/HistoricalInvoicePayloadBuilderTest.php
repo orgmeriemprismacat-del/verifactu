@@ -398,6 +398,63 @@ final class HistoricalInvoicePayloadBuilderTest
         }
     }
 
+    public function testRejectsThirdDecimalHistoricalLineAmountsBeforeSilentRounding(): void
+    {
+        foreach (['10.001', '10.004'] as $overprecise) {
+            foreach (['base', 'import_base', 'taxable_base', 'total', 'unit_price', 'quantity'] as $field) {
+                $input = $this->input();
+                $input['totals']['import_base'] = '10.00';
+                $input['totals']['taxable_base'] = '10.00';
+                $input['totals']['total'] = '10.00';
+                foreach (['base', 'import_base', 'taxable_base', 'total', 'unit_price'] as $moneyField) {
+                    $input['lines'][0][$moneyField] = '10.00';
+                }
+                $input['lines'][0]['quantity'] = '1.00';
+                $input['lines'][0][$field] = $overprecise;
+                Assert::throws(SifException::class, function () use ($input): void {
+                    (new HistoricalInvoicePayloadBuilder())->build($input);
+                }, 422);
+            }
+        }
+    }
+
+    public function testRejectsFractionalOverflowAndNonDecimalNotationAtFiscalBoundary(): void
+    {
+        foreach (['0.001', '10.000', '1e1', '10000000000.00'] as $invalid) {
+            $input = $this->input();
+            $input['totals']['total'] = $invalid;
+            Assert::throws(SifException::class, function () use ($input): void {
+                (new HistoricalInvoicePayloadBuilder())->build($input);
+            }, 422);
+        }
+        foreach (['iva_pct', 'rec_equivalence_pct'] as $field) {
+            foreach (['1.001', '1000.00'] as $invalid) {
+                $input = $this->input();
+                $input['totals'][$field] = $invalid;
+                Assert::throws(SifException::class, function () use ($input): void {
+                    (new HistoricalInvoicePayloadBuilder())->build($input);
+                }, 422);
+            }
+        }
+        $input = $this->input();
+        $input['lines'][0]['discount_pct'] = '10.001';
+        Assert::throws(SifException::class, function () use ($input): void {
+            (new HistoricalInvoicePayloadBuilder())->build($input);
+        }, 422);
+    }
+
+    public function testValidHistoricalDecimalAliasesPreserveMaterialAmounts(): void
+    {
+        $input = $this->input();
+        $input['totals']['total'] = '100.0';
+        $input['lines'][0]['total'] = '100';
+        $input['lines'][0]['quantity'] = '1';
+        $input['totals']['iva_pct'] = '0';
+        $result = (new HistoricalInvoicePayloadBuilder())->build($input);
+        Assert::same('100.0', $result['totals']['total']);
+        Assert::same('100', $result['lines'][0]['total']);
+    }
+
     private function input(array $overrides = []): array
     {
         return array_replace_recursive([
