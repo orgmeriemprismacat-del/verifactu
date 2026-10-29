@@ -2,6 +2,7 @@
 """Synthetic tests: no credentials, production records, or DB connectivity."""
 import importlib.util
 import contextlib
+import copy
 import io
 import json
 import tempfile
@@ -62,12 +63,12 @@ class BackfillTests(unittest.TestCase):
             "intra_apartat_permission": 3,
             "intra_role_permission": 1,
         })
-        sql = module.generate_sql(missing, sources, summary["snapshot_sha256"])
-        self.assertEqual(sql.count("INSERT INTO "), 5)
+        sql = module.generate_sql(missing, sources, summary["snapshot_sha256"], fixture())
+        self.assertEqual(sql.count("INSERT INTO "), 4)
         self.assertIn("START TRANSACTION;", sql)
         self.assertIn("ROLLBACK;", sql)
         self.assertNotIn("COMMIT;", sql)
-        self.assertIn("SHA2(COALESCE(src.`ROLS`,''),256)", sql)
+        self.assertIn("SHA2(src.`ROLS`,256)", sql)
         self.assertIn("AND NOT EXISTS", sql)
         self.assertNotIn("`PASSWORD`", sql)
         self.assertNotIn("DELETE FROM", sql)
@@ -117,11 +118,14 @@ class BackfillTests(unittest.TestCase):
             self.assertFalse(sql.exists())
             report, _, _ = module.analyze(module.load_snapshot(source))
             sha = report["snapshot_sha256"]
-            self.assertEqual(module.main(["--input", str(source), "--emit-sql", str(sql), "--approve-sha256", sha]), 2)
-            self.assertFalse(sql.exists())
-            self.assertEqual(module.main(["--input", str(source), "--emit-sql", str(sql), "--approve-sha256", sha, "--approve-function-read"]), 0)
+            # Approval of a preview SHA produces only a ROLLBACK simulation.
+            self.assertEqual(module.main(["--input", str(source), "--emit-sql", str(sql), "--approve-sha256", sha]), 0)
             self.assertTrue(sql.exists())
-            self.assertIn("-- MANUAL REVIEW", sql.read_text())
+            payload = sql.read_text()
+            self.assertNotIn("INSERT INTO " + chr(96) + "intra_dev" + chr(96) + "." + chr(96) + "intra_role_permission", payload)
+            self.assertIn("ROLLBACK;", payload)
+            self.assertNotIn("COMMIT;", payload)
+            self.assertIn("REVIEW_UNAPPROVED_FUNCTION_READ", payload)
 
     def test_rejects_wrong_schema_and_empty_table_seed(self):
         with tempfile.TemporaryDirectory() as d:
