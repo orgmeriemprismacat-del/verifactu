@@ -181,15 +181,30 @@
         if (request !== runtimeRequest) return;
         const r = response.runtime || {};
         const manifest = r.manifest || {};
+        // Expose the read-only NO-GO details already reported by the SIF,
+        // without guessing that a missing ledger entry can safely be applied.
+        const schema = r.schema_checks && typeof r.schema_checks === 'object'
+            && !Array.isArray(r.schema_checks) ? r.schema_checks : null;
+        const failedSchema = schema ? Object.keys(schema).filter(key => schema[key] !== true) : null;
+        const migrationIssues = failedSchema === null ? null
+            : failedSchema.filter(key => key.startsWith('migration:'));
+        const governanceIssues = failedSchema === null ? null
+            : failedSchema.filter(key => key.startsWith('uc010_'));
+        const firstMigration = migrationIssues && migrationIssues.length
+            ? migrationIssues[0].slice('migration:'.length) : '—';
         const fields = [
             ['Entorn', r.environment || '—'],
-            ['Evidència completa', r.complete ? 'SÍ' : 'NO'],
+            ['Evidència completa', r.complete === true ? 'SÍ' : 'NO'],
             ['Git revision', r.git_revision || '—'],
             ['Git manifest', manifest.git_revision || '—'],
             ['Artifact hash', r.artifact_hash || '—'],
             ['Config hash', r.config_hash || '—'],
-            ['Versió BD', r.database_version || '—'],
-            ['Schema verificat', r.schema_verified ? 'SÍ' : 'NO'],
+            ['Versió BD requerida pel codi', r.database_version || '—'],
+            ['Esquema físic verificat', r.schema_verified === true ? 'SÍ' : 'NO'],
+            ['Controls d’esquema fallits', failedSchema === null ? 'No disponible' : failedSchema.length],
+            ['Migracions no verificades (pendents o divergents)', migrationIssues === null ? 'No disponible' : migrationIssues.length],
+            ['Primera migració no verificada', firstMigration],
+            ['Controls UC-010 no verificats', governanceIssues === null ? 'No disponible' : governanceIssues.length],
             ['Fitxers manifest', (manifest.verified_count || 0) + '/' + (manifest.file_count || 0)]
         ];
         document.getElementById('runtime').innerHTML = fields.map(([label, value]) =>

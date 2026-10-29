@@ -482,3 +482,43 @@ test('a confirmed registration without refreshed evidence blocks a second mutati
     await h.dispatch('register-form', 'submit');
     assert.equal(h.requests.filter(r => r.payload.action === 'register_current').length, count + 1);
 });
+
+test('runtime panel identifies failed migration checks without claiming migration authorization', async () => {
+    const h = await harness();
+    h.handlers.set('runtime', () => response({ok: true, runtime: {
+        environment: 'development', complete: false, schema_verified: false,
+        database_version: 'expected-final.sql',
+        schema_checks: {
+            'migration:2026_10_08_000006_harden_uc010_authoritative_inserts.sql': false,
+            'uc010_trigger_version_validate_insert': false,
+            'migration:already-applied.sql': true
+        }, manifest: {}
+    }}));
+    await h.dispatch('refresh', 'click');
+    const text = h.node('runtime').innerHTML;
+    assert.match(text, /Migracions no verificades/);
+    assert.match(text, /2026_10_08_000006_harden_uc010_authoritative_inserts\.sql/);
+    assert.match(text, /Versió BD requerida pel codi/);
+    assert.match(text, /Controls UC-010 no verificats/);
+    assert.doesNotMatch(text, /GO tècnic/);
+});
+
+test('schema inspection error shows unavailable details instead of zero blockers', async () => {
+    const h = await harness();
+    h.handlers.set('runtime', () => response({ok: true, runtime: {
+        complete: false, schema_verified: false, schema_checks: [], manifest: {}
+    }}));
+    await h.dispatch('refresh', 'click');
+    assert.match(h.node('runtime').innerHTML, /No disponible/);
+});
+
+test('migration keys are HTML-escaped even when an inspector returns unexpected text', async () => {
+    const h = await harness();
+    h.handlers.set('runtime', () => response({ok: true, runtime: {
+        complete: false, schema_verified: false,
+        schema_checks: {'migration:<img src=x>': false}, manifest: {}
+    }}));
+    await h.dispatch('refresh', 'click');
+    assert.doesNotMatch(h.node('runtime').innerHTML, /<img src=x>/);
+    assert.match(h.node('runtime').innerHTML, /&lt;img src=x&gt;/);
+});

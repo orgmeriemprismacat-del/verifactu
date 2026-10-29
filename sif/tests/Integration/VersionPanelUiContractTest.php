@@ -189,6 +189,19 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString('confirmedWithoutRefresh.add(form)', $app);
     }
 
+    public function testRuntimeInspectorFailuresAreShownReadOnlyWithoutAuthorizingDDL(): void
+    {
+        $app = $this->read('public/sif/versions/app.js');
+        Assert::stringContainsString('migrationIssues', $app);
+        Assert::stringContainsString("key.startsWith('uc010_')", $app);
+        Assert::stringContainsString('Versió BD requerida pel codi', $app);
+        Assert::stringContainsString('Esquema físic verificat', $app);
+        Assert::stringContainsString('No disponible', $app);
+        if (str_contains($app, 'DROP TRIGGER') || str_contains($app, 'MigrationRunner::migrate')) {
+            Assert::fail('UC-010 panel is read-only regarding schema migration');
+        }
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;

@@ -37,6 +37,9 @@ $cases = [
     'mutation_replay_ack_ui_contract' => static function (): void {
         (new VersionPanelUiContractTest())->testMutationRetriesRequireAnUnchangedPayloadAndOneActiveRequest();
     },
+    'read_only_runtime_blockers_contract' => static function (): void {
+        (new VersionPanelUiContractTest())->testRuntimeInspectorFailuresAreShownReadOnlyWithoutAuthorizingDDL();
+    },
     'disabled_launcher_returns_503_before_session_bootstrap' => static function (): void {
         ob_start();
         try {

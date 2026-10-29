@@ -37,3 +37,9 @@ La implementació conserva el payload complet de la petició fins a ACK explíci
 Nova regressió reproduïda: `{ok:true}` sense identificador de factura administrativa de versió/declaració/activació es tractava com un ACK vàlid i es perdia la clau idempotent. La UI ara exigeix un identificador `UUID_VERSION`, `UUID_DECLARATION` o `UUID_ACTIVATION`, segons el cas, i vincula `VERSION_CODE` o `UUID_VERSION` (i la versió de declaració) amb el payload enviat. Un 200 sense aquests camps continua sent ambigu: es preserven ID i dades i només s'admet un replay exactament idèntic.
 
 Una mutació amb ACK complet però amb error posterior de refresc no es pot tornar a enviar com una nova acció fins que una consulta manual correcte confirmi la vista, sense bloquejar altres formularis o alterar el servidor. Proves addicionals cobreixen les tres classes de resposta incompleta, mismatch de receptor i el gate de verificació posterior. Cap migració DDL o canvi a #1410.
+
+## Vista de bloquejos read-only de la UC-010
+
+El panell mostrava `database_version` (últim fitxer SQL conegut pel codi) sota l'etiqueta «Versió BD», tot i que el ledger no n'acredités l'aplicació. La vista ara indica «Versió BD requerida pel codi» i mostra comptadors de comprovacions físiques fallides, migracions no verificades (pendents **o** divergents), primera migració no verificada i guards UC-010 no superats. Si el catàleg de comprovacions no està disponible, mostra explícitament «No disponible», no un 0 enganyós.
+
+Les dades procedeixen exclusivament de `RuntimeVersionInspector::inspect()` i `MigrationRunner::inspect()`; es presenten escapades i **no autoritzen cap DDL**. Els noms de migracions no es tradueixen automàticament als «passos» del pla de #1410 perquè poden respondre a altres prefixos o estats. El pas15 continua governat per #1410 i el veto de DROP.
