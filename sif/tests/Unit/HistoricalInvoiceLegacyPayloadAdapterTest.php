@@ -28,6 +28,8 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
         Assert::same(9123, $payload['relations'][0]['source_id']);
         Assert::same(0, $payload['relations'][0]['visible_alumne']);
         Assert::same(0, $proposal['source']['explicit_inscription_count']);
+        Assert::same(true, $proposal['source']['document_custody_pending']);
+        Assert::same(false, $proposal['source']['document_evidence_supplied']);
         Assert::same([54], $proposal['source']['legacy_relation_ids']);
     }
 
@@ -309,6 +311,7 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
         ];
         $proposal = $this->adapter()->prepare($this->invoice(), $this->links(), $evidence);
         Assert::same(true, $proposal['source']['document_custody_pending']);
+        Assert::same(true, $proposal['source']['document_evidence_supplied']);
         Assert::same(false, array_key_exists('document', $proposal['payload']));
         Assert::same('HISTORICAL', $proposal['payload']['invoice_status']);
         Assert::same('UNKNOWN', $proposal['payload']['payment_status']);
