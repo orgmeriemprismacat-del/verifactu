@@ -22,9 +22,9 @@ Registrar cobraments reals fraccionats d'una matrícula, traçar l'origen i l'as
 
 ## Regles de negoci i fiscals aprovades
 
-- [DEC-FRAC-2026-10-11](../../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md): una factura per import **encara no cobert fiscalment** quan s'ha d'emetre, no per cada pulsació de pagament; la factura prèvia s'utilitza abans de qualsevol nova emissió; data acadèmica no inventa diners; descompte comercial i fracció són imports diferents; devolució i rectificativa fiscal són operacions diferents; USOC finançament i descompte afiliat no són equivalents.
-- [Decisió d'integració conjunta](../../../../00-control/01-governanca/DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01.md): UC-002/023/047/058 s'han de comprovar com un circuit coherent; codi integrat no equival a GO, ni a desplegament.
-- [Registre canònic de decisions](../../../../00-control/01-governanca/registre-decisions.md), [protocol](../../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md). Abans d'activar, validar individualment l'exigibilitat de factura, classificació E1, exempció 20.Uno.9 LIVA i els casos especials. La declaració responsable pertany al **SIF/versionat global**, no a cada UC.
+- [DEC-FRAC-2026-10-11](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md): una factura per import **encara no cobert fiscalment** quan s'ha d'emetre, no per cada pulsació de pagament; la factura prèvia s'utilitza abans de qualsevol nova emissió; data acadèmica no inventa diners; descompte comercial i fracció són imports diferents; devolució i rectificativa fiscal són operacions diferents; USOC finançament i descompte afiliat no són equivalents.
+- [Decisió d'integració conjunta](../../../00-control/01-governanca/DEC-UC002-023-047-058-INTEGRACIO-CONJUNTA-2026-10-24-01.md): UC-002/023/047/058 s'han de comprovar com un circuit coherent; codi integrat no equival a GO, ni a desplegament.
+- [Registre canònic de decisions](../../../00-control/01-governanca/registre-decisions.md), [protocol](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md). Abans d'activar, validar individualment l'exigibilitat de factura, classificació E1, exempció 20.Uno.9 LIVA i els casos especials. La declaració responsable pertany al **SIF/versionat global**, no a cada UC.
 
 ## Mapes de codi i contractes
 
@@ -45,7 +45,7 @@ No considerar noms de fitxers aïllats un contracte complet: comprovar `HMAC`, `
 - [Emissor F1+CHARGE i frontera atòmica](2026-10-24-dispatch-primer-f1-manual-atomic.md); [aprovació fiscal persistent](2026-10-24-barrera-aprovacio-fiscal-persistida.md); [productor de preview fiscal](2026-10-24-productor-aprovacio-fiscal-sif.md); [preflight fiscal i comercial](2026-10-24-preflight-aprovacio-comercial-issuable.md).
 - [Lectura SIF de cobertura](2026-10-24-lector-sif-operacio-fraccio-readonly.md); [pont matrícula WEB/SIF](2026-10-24-pont-matricula-web-sif-observacio.md); [revisió bancària](2026-10-24-handoff-revisio-bancaria-intranet.md); [terminal Intranet](2026-10-24-handoff-terminal-intranet-f1.md).
 - [Fracció sobre F1 existent i postcommit](2026-10-24-shared-installment-postcommit-integrated.md); [UC-047/058 després de COMMIT](2026-10-24-pipeline-postcommit-uc047-058.md); [guard UC-002](2026-10-24-guard-issue-and-pay-uc002-selectiu.md).
-- [Fitxa funcional històrica](../../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-023.md) i [UML ACTUAL/FINAL del 03/10](../../../../documentacio-pendent-validacio/07-uml-integrat/uc-023-sequencies-actual-final.md): **antecedents, no representació exacta d'aquest HEAD**.
+- [Fitxa funcional històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-023.md) i [UML ACTUAL/FINAL del 03/10](../../../documentacio-pendent-validacio/07-uml-integrat/uc-023-sequencies-actual-final.md): **antecedents, no representació exacta d'aquest HEAD**.
 - **UML actual candidat però NO integrat:** [PR #1285](https://github.com/orgmeriemprismacat-del/verifactu/pull/1285) — set fonts PlantUML, sense SVG renderitzat confirmat. No duplicar-los a main des d'aquesta auditoria.
 
 ## Desenvolupament, proves i documentació (separats)
