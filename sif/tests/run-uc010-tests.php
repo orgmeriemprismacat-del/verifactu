@@ -34,6 +34,7 @@ $relativeFiles = [
     'Unit/Uc010MigrationReadinessInspectorTest.php',
     'Unit/VersionPanelSessionTest.php',
     'Unit/Uc010EvidenceSnapshotGuardTest.php',
+    'Unit/Uc010PersistenceAckTest.php',
     'Database/MigrationInfrastructureTest.php',
     'Integration/SifVersionServiceTest.php',
     'Integration/PanelLaunchSecurityTest.php',
