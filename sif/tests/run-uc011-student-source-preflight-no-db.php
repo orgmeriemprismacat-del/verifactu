@@ -83,6 +83,33 @@ $test('twenty-thousand-and-one-inscriptions-rejected-before-batch', static funct
     }
     throw new RuntimeException('EXPECTED_GROUP_BOUND');
 });
+$test('canonical-id-removes-leading-zero-alias', static function () use ($assert): void {
+    $assert(Preflight::canonicalId('00011') === 11);
+    $assert(Preflight::canonicalId('11') === 11);
+    $assert(Preflight::canonicalId(11) === 11);
+});
+$test('canonical-origin-index-matches-zero-prefixed-enrollment', static function () use ($assert): void {
+    $originIndex=[11=>['invoice-1'=>true]];
+    $assert(!isset($originIndex['00011'])); // Existing bug in unnormalized batch lookup.
+    $assert(isset($originIndex[Preflight::canonicalId('00011')]['invoice-1']));
+});
+$test('canonical-id-never-truncates-18-digit-source-ids', static function () use ($assert): void {
+    $assert(Preflight::canonicalId('999999999999999999') === 999999999999999999);
+    $assert(Preflight::canonicalId('000999999999999999999') === 999999999999999999);
+});
+$test('known-sif-origin-zero-alias-resolves-source-enrollment', static function () use ($assert): void {
+    $known = [11 => true, 12 => true];
+    $assert(Preflight::requireKnownId('00011', $known) === 11);
+    $assert(Preflight::requireKnownId('12', $known) === 12);
+});
+$test('orphan-sif-origin-rejected-before-any-projection', static function () use ($assert): void {
+    try { Preflight::requireKnownId('999', [11 => true]); }
+    catch (InvalidArgumentException $error) {
+        $assert($error->getMessage() === 'ORPHAN_SOURCE_ENROLLMENT_LINK');
+        return;
+    }
+    throw new RuntimeException('EXPECTED_ORPHAN_SOURCE_ENROLLMENT_LINK');
+});
 echo json_encode(['suite'=>'UC011_STUDENT_SOURCE_PREFLIGHT','passed'=>$passed,'failed'=>$failed,
     'mysql'=>'NOT_EXECUTED','source'=>'SYNTHETIC'],JSON_THROW_ON_ERROR),"\n";
-exit($failed===0 && $passed===17?0:1);
+exit($failed===0 && $passed===22?0:1);

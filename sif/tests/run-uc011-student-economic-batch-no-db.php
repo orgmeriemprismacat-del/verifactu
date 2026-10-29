@@ -272,6 +272,89 @@ try{
                 return implode("\n",$lines)."\n";
             },'UNBOUNDED_STUDENT_INSCRIPTIONS');
         });
+    $runAliasFixture=static function(string $label,string $type,callable $transform,callable $check)
+        use($src,$root,$invoke,$assert):void {
+        $csv=$src.'/'.$type.'.csv';
+        $mf=$src.'/manifest.json';
+        $original=file_get_contents($csv);
+        $manifestOriginal=file_get_contents($mf);
+        $out=$root.'/normalized-'.$label;
+        try {
+            $modified=$transform($original);
+            $assert(is_string($modified)&&$modified!==$original);
+            file_put_contents($csv,$modified);
+            $manifest=json_decode($manifestOriginal,true,512,JSON_THROW_ON_ERROR);
+            $manifest['sha256'][$type]=hash_file('sha256',$csv);
+            file_put_contents($mf,json_encode($manifest,JSON_THROW_ON_ERROR));
+            [$code,$response]=$invoke(['--write-private='.$out]);
+            $check($code,$response,$out);
+        }finally{
+            file_put_contents($csv,$original);
+            file_put_contents($mf,$manifestOriginal);
+        }
+    };
+    $checkLinkedInvoice=static function(int $code,array $response,string $out)
+        use($assert):void {
+        $assert($code===0&&($response['counts']['exact_sif_allocations']??0)===1);
+        $path=$out.'/batch-000001.jsonl';
+        $assert(is_file($path));
+        $student=json_decode(file_get_contents($path),true,512,JSON_THROW_ON_ERROR);
+        $assert($student['enrollments'][0]['sif_charge_cents']===8000);
+        $assert(in_array('invoice-1',$student['enrollments'][0]['sif_invoice_uuids'],true));
+    };
+    $test('zero-prefix-source-id-does-not-lose-confirmed-sif-allocation',
+        static function()use($runAliasFixture,$checkLinkedInvoice,$assert):void {
+            $runAliasFixture('legacy-id-alias','inscriptions',
+                static function(string $csv)use($assert):string{
+                    $updated=str_replace('11,00000000X,','00011,00000000X,',$csv,$count);
+                    $assert($count===1);return $updated;
+                },$checkLinkedInvoice);
+        });
+    $test('zero-prefix-sif-origin-does-not-lose-confirmed-allocation',
+        static function()use($runAliasFixture,$checkLinkedInvoice,$assert):void {
+            $runAliasFixture('sif-origin-alias','relations',
+                static function(string $csv)use($assert):string{
+                    $updated=str_replace('invoice-1,INSCRIPCIO,11,ORIGIN,',
+                        'invoice-1,INSCRIPCIO,00011,ORIGIN,',$csv,$count);
+                    $assert($count===1);return $updated;
+                },$checkLinkedInvoice);
+        });
+    $test('orphan-sif-origin-aborts-before-any-output-directory',
+        static function()use($runAliasFixture,$assert):void {
+            $runAliasFixture('orphan-sif-origin','relations',
+                static function(string $csv)use($assert):string{
+                    $updated=str_replace('invoice-1,INSCRIPCIO,11,ORIGIN,',
+                        'invoice-1,INSCRIPCIO,999,ORIGIN,',$csv,$count);
+                    $assert($count===1);return $updated;
+                },static function(int $code,array $res,string $out)use($assert):void{
+                    $assert($code===2&&($res['error_code']??null)==='ORPHAN_SOURCE_ENROLLMENT_LINK');
+                    $assert(!file_exists($out));
+                });
+        });
+    $test('orphan-lifecycle-source-aborts-before-output-directory',
+        static function()use($src,$root,$invoke,$assert):void {
+            $life=$src.'/lifecycle.csv';$mf=$src.'/manifest.json';
+            $original=file_get_contents($mf);
+            $fp=fopen($life,'x');$assert(is_resource($fp));
+            try{
+                fputcsv($fp,['kind','source_enrollment_id','target_enrollment_id',
+                    'amount','date','evidence_sha256','evidence_ref'],',','"','');
+                fputcsv($fp,['COURSE_CHANGE','999','','','2024-01-05',
+                    str_repeat('a',64),'synthetic-evidence'],',','"','');
+                fclose($fp);chmod($life,0600);
+                $manifest=json_decode($original,true,512,JSON_THROW_ON_ERROR);
+                $manifest['sha256']['lifecycle']=hash_file('sha256',$life);
+                file_put_contents($mf,json_encode($manifest,JSON_THROW_ON_ERROR));
+                $out=$root.'/orphan-lifecycle';
+                [$code,$res]=$invoke(['--lifecycle='.$life,'--write-private='.$out]);
+                $assert($code===2&&($res['error_code']??null)==='ORPHAN_SOURCE_ENROLLMENT_LINK');
+                $assert(!file_exists($out));
+            }finally{
+                if(is_resource($fp))fclose($fp);
+                file_put_contents($mf,$original);
+                @unlink($life);
+            }
+        });
     $test('crash-between-jsonl-and-manifest-resumes-same-snapshot',
         static function()use($invoke,$root,$assert):void{
             $out=$root.'/recovery-intent';

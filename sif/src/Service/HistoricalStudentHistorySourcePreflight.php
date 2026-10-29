@@ -30,7 +30,7 @@ final class HistoricalStudentHistorySourcePreflight
             if (!is_array($row) || array_is_list($row)) {
                 throw new \InvalidArgumentException('INVALID_SOURCE_ENROLLMENT_ROW');
             }
-            $id = self::sourceId($row['ID'] ?? null);
+            $id = self::canonicalId($row['ID'] ?? null);
             if (isset($seenEnrollmentIds[$id])) {
                 throw new \InvalidArgumentException('DUPLICATE_SOURCE_ENROLLMENT_ID');
             }
@@ -75,7 +75,18 @@ final class HistoricalStudentHistorySourcePreflight
         ];
     }
 
-    private static function sourceId(mixed $raw): int
+    /** Fail closed instead of silently losing a SIF/lifecycle origin. */
+    public static function requireKnownId(mixed $raw, array $sourceIds): int
+    {
+        $id = self::canonicalId($raw);
+        if (!isset($sourceIds[$id])) {
+            throw new \InvalidArgumentException('ORPHAN_SOURCE_ENROLLMENT_LINK');
+        }
+        return $id;
+    }
+
+    /** Canonical decimal ID used consistently for both GESTIO and SIF links. */
+    public static function canonicalId(mixed $raw): int
     {
         if (!is_int($raw) && !(is_string($raw) && ctype_digit($raw))) {
             throw new \InvalidArgumentException('INVALID_SOURCE_ENROLLMENT_ID');

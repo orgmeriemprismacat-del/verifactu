@@ -81,8 +81,7 @@ final class Uc011HistoricalStudentEconomyBatchRunner
         // with different DNI can attribute the same SIF allocation to two
         // distinct student projections; a later duplicate could appear after
         // earlier batches had already been published.
-        $this->preflightInscriptionSource($paths['inscriptions'],$sourceHashes['inscriptions']);
-        $out = isset($opts['write-private']) ? $this->privateDirectory($opts['write-private']) : null;
+        $sourceIds=$this->preflightInscriptionSource($paths['inscriptions'],$sourceHashes['inscriptions']);
         $rows = [];
         foreach (['invoices','relations','payments','allocations'] as $type) {
             $rows[$type] = $this->csv($paths[$type],self::SOURCES[$type],150000);
@@ -98,7 +97,15 @@ final class Uc011HistoricalStudentEconomyBatchRunner
         foreach ($rows['relations'] as $r) {
             if (!isset($invoiceByUuid[$r['UUID_FACTURA']])) throw new RuntimeException('ORPHAN_SIF_INVOICE_RELATION');
             if ($r['SOURCE_TYPE']==='INSCRIPCIO' && $r['RELATION_TYPE']==='ORIGIN') {
-                $relationsByEnrollment[$r['SOURCE_ID']][$r['UUID_FACTURA']] = true;
+                // Both SQL and CSV may present the same numeric ID as 11 or
+                // 00011. Never index an SIF origin with a noncanonical key.
+                // An unknown ID in a supposedly complete source snapshot must
+                // fail before publishing any economic projection.
+                $sourceId=HistoricalStudentHistorySourcePreflight::requireKnownId(
+                    $r['SOURCE_ID']??null,$sourceIds
+                );
+                $r['SOURCE_ID']=(string)$sourceId;
+                $relationsByEnrollment[$sourceId][$r['UUID_FACTURA']] = true;
                 $relationsByInvoice[$r['UUID_FACTURA']][] = $r;
             }
             if ($r['SOURCE_TYPE']==='HISTORIC_WEB_FACTURES' && $r['RELATION_TYPE']==='HISTORIC_LINK'
@@ -130,9 +137,15 @@ final class Uc011HistoricalStudentEconomyBatchRunner
         }
         $lifecycleByEnrollment = [];
         foreach ($lifecycle as $r) {
-            $id = $r['source_enrollment_id'];
+            $id=HistoricalStudentHistorySourcePreflight::requireKnownId(
+                $r['source_enrollment_id']??null,$sourceIds
+            );
+            $r['source_enrollment_id']=(string)$id;
             $lifecycleByEnrollment[$id][] = $r;
         }
+        // No directory should be created until SIF invoice/origin/payment
+        // integrity and lifecycle references have passed global preflight.
+        $out = isset($opts['write-private']) ? $this->privateDirectory($opts['write-private']) : null;
         $counts = ['students'=>0,'enrollments'=>0,'student_reconstruction_errors'=>0,
             'issues'=>0,'exact_sif_allocations'=>0,'group_only_invoice_candidates'=>0,
             'invalid_identity_enrollments'=>0,'unallocated_sif_payments'=>$unallocatedPayments,
@@ -143,7 +156,10 @@ final class Uc011HistoricalStudentEconomyBatchRunner
         $handle = $this->csvStream($paths['inscriptions'],self::SOURCES['inscriptions']);
         try {
             while (($r=$this->nextCsv($handle))!==null) {
-                $id = $r['ID'];
+                $id=HistoricalStudentHistorySourcePreflight::requireKnownId(
+                    $r['ID']??null,$sourceIds
+                );
+                $r['ID']=(string)$id;
                 $dni = strtoupper(trim($r['DNI']));
                 $validDni = preg_match('/^[A-Z0-9]{5,15}$/D',$dni)===1;
                 $token = $validDni ? 'DNI|'.$dni : 'INVALID_ID|'.$id;
@@ -184,12 +200,21 @@ final class Uc011HistoricalStudentEconomyBatchRunner
         ];
     }
 
-    private function preflightInscriptionSource(string $path,string $expectedSha256):void
+    private function preflightInscriptionSource(string $path,string $expectedSha256):array
     {
+        $sourceIds=[];
         $handle=$this->csvStream($path,self::SOURCES['inscriptions']);
         try {
-            $rows=(function () use ($handle):\Generator {
-                while(($row=$this->nextCsv($handle))!==null) yield $row;
+            $rows=(function () use ($handle,&$sourceIds):\Generator {
+                while(($row=$this->nextCsv($handle))!==null){
+                    // Retain only technical IDs: never a DNI, payment or
+                    // amount, and use the same canonicalization as every
+                    // SIF/lifecycle lookup in this run.
+                    $sourceIds[HistoricalStudentHistorySourcePreflight::canonicalId(
+                        $row['ID']??null
+                    )]=true;
+                    yield $row;
+                }
             })();
             HistoricalStudentHistorySourcePreflight::inspect($rows);
         } finally {
@@ -201,6 +226,7 @@ final class Uc011HistoricalStudentEconomyBatchRunner
         if(!is_string($actual)||!hash_equals($expectedSha256,$actual)){
             throw new RuntimeException('SOURCE_SHA256_MISMATCH');
         }
+        return $sourceIds;
     }
 
     private function handleStudent(array $enrollments,string $identity,string $secret,array &$seen,
@@ -431,7 +457,8 @@ try {
         'INVALID_PRIVATE_BATCH_MANIFEST','UNSAFE_PRIVATE_BATCH_DIRECTORY','PRIVATE_BATCH_LOCK_FAILED',
         'INVALID_SOURCE_ENROLLMENT_ROW','INVALID_SOURCE_ENROLLMENT_ID',
         'DUPLICATE_SOURCE_ENROLLMENT_ID','SOURCE_ENROLLMENT_IDS_NOT_ORDERED',
-        'EMPTY_SOURCE_ENROLLMENT_EXPORT','UNBOUNDED_STUDENT_INSCRIPTIONS'];
+        'EMPTY_SOURCE_ENROLLMENT_EXPORT','UNBOUNDED_STUDENT_INSCRIPTIONS',
+        'ORPHAN_SOURCE_ENROLLMENT_LINK'];
     $code=in_array($e->getMessage(),$safe,true)?$e->getMessage():'UC011_HISTORY_BATCH_FAILED';
     echo json_encode(['ok'=>false,'dry_run_only'=>true,'no_db_write'=>true,'error_code'=>$code],JSON_THROW_ON_ERROR),"\n";
     exit(2);
