@@ -1,0 +1,35 @@
+name: 4BD migrations static and offline
+
+on:
+  pull_request:
+    paths:
+      - 'scripts/migration/4bd-2026-10-29/**'
+      - 'scripts/migration/prepare_intra_rbac_backfill.py'
+      - 'scripts/migration/tests/test_prepare_intra_rbac_backfill.py'
+      - 'intranet/database/migrations/**'
+      - 'sif/database/migrations/**'
+      - '.github/workflows/4bd-migration-static.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  offline-source-no-mysql:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Static schema and secret-data gate
+        run: python3 scripts/migration/4bd-2026-10-29/validate_static.py
+      - name: Synthetic delta generation tests
+        run: python3 scripts/migration/4bd-2026-10-29/test_private_delta_generators.py -v
+      - name: Synthetic SIF ledger test
+        run: python3 scripts/migration/4bd-2026-10-29/sif_dev/test_audit_dump_ledger.py -v
+      - name: Synthetic INTRA RBAC test
+        run: python3 scripts/migration/tests/test_prepare_intra_rbac_backfill.py -v
+      - name: Explicit no-execution boundary
+        run: echo 'OFFLINE ONLY - no DEV credentials, MySQL, fiscal import or deployment.'
