@@ -19,7 +19,7 @@ Dump `intranet_prisma (3).sql` SHA-256 `9bfb0551673f81351d24d172195c7590da2cc906
 
 ## Validacions i proves pendents
 
-El desenvolupament local previ d'aquest enduriment s'ha contrastat amb **23 tests sintètics Python PASS**, i un check offline de la font privada que verifica recomptes i que cap READ de funcionalitats apareix per defecte als candidats. **Aquesta evidència local no és una prova executada sobre els blobs remots d'aquesta branca.** La suite versionada aquí també requereix execució al mateix SHA, més assaig de la sintaxi SQL en **MySQL8 local descartable**. No hi ha proves de BD real, hosting, login, navegació, revocació ni cutover.
+El desenvolupament local previ d'aquest enduriment s'ha contrastat amb **23 tests sintètics Python PASS**, i un check offline de la font privada que verifica recomptes i que cap READ de funcionalitats apareix per defecte als candidats. **Aquesta evidència local no és una prova executada sobre els blobs remots d'aquesta branca.** La suite versionada aquí també requereix execució al mateix SHA, més assaig de la sintaxi SQL en **MySQL8 local descartable**. No hi ha proves de BD real, hosting, login HTTP, navegació ni revocació amb MySQL real/cutover. La revocació de sessió i notificacions sí té proves PHP sintètiques.
 
 ## Decisió i ordre pendent
 
@@ -55,7 +55,7 @@ Les marques `funcionalitats.APARTAT`, `ID_APARTAT_FUNCIO` i `ID_FUNCIO` tenen si
 
 ## Prova del consumidor PHP exacte i paritat sobre dump original
 
-Aquesta continuació afegeix una prova sintètica pura al front de regressions: `scripts/migration/tests/test_intra_rbac_legacy_php_semantics.php`, que carrega **la classe existent** `intranet/Usuari.php` i caracteritza `replaceRols` / `tePermisVisualitzacio`. Cinc comprovacions de rol més una d'absència de rols: **6/6 assercions PHP PASS** localment. Els dos blobs de font són `1b24e7839b3950be3ec9449f7a32bfa79a143e91` (classe) i `5a63861c5085c477a1200cb35bf31585a4dcc255` (test), verificats byte a byte contra GitHub. No existeix ni s'emet cap dret nou.
+Aquesta continuació afegeix una prova sintètica pura al front de regressions: `scripts/migration/tests/test_intra_rbac_legacy_php_semantics.php`, que carrega **la classe existent** `intranet/Usuari.php` i caracteritza `replaceRols` / `tePermisVisualitzacio`. Nou comprovacions PHP PASS: cinc caracteritzacions inicials, tres proves de revocació de rols de sessió i una denegació per sessió buida. Els dos blobs de font són `1b24e7839b3950be3ec9449f7a32bfa79a143e91` (classe) i `b743c40e49ca443dbb2642b244e36ee2406ca6fe` (test), verificats byte a byte contra GitHub. No existeix ni s'emet cap dret nou.
 
 Prova addicional **offline i privada**, amb font històrica `intranet_prisma (3).sql` SHA-256 `9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d`:
 
@@ -86,51 +86,51 @@ Aquest desglossament és una proposta de resolució **per camp i font**, no una 
 
 ## Prova funcional de revocació de notificacions — consumidor existent, sense BD
 
-S'ha executat \`scripts/migration/tests/test_intra_rbac_notification_revocation_fake_mysqli.php\` (nou) contra \`intranet/NotificationAudienceResolver.php\` **sense modificar aquesta classe**. La prova carrega el PHP original, git blob \`31a87d629cdbe6a371f851c68a0c74d282e46886\`, amb una implementació sintètica de \`mysqli\` accessible únicament amb \`php -n\`; mai fa connexions ni escriu.
+S'ha executat `scripts/migration/tests/test_intra_rbac_notification_revocation_fake_mysqli.php` (nou) contra `intranet/NotificationAudienceResolver.php` **sense modificar aquesta classe**. La prova carrega el PHP original, git blob `31a87d629cdbe6a371f851c68a0c74d282e46886`, amb una implementació sintètica de `mysqli` accessible únicament amb `php -n`; mai fa connexions ni escriu.
 
-**15 assercions executades correctament** amb els blobs exactes de GitHub \`9cc679aea5b5d08628ab4257c5cb10baa368a7d1\` (test) i \`31a87d629cdbe6a371f851c68a0c74d282e46886\` (lector):
-- Sense \`intra_user_role\` no hi ha dret a consultar avisos, encara que la notificació històrica existeixi.
+**15 assercions executades correctament** amb els blobs exactes de GitHub `9cc679aea5b5d08628ab4257c5cb10baa368a7d1` (test) i `31a87d629cdbe6a371f851c68a0c74d282e46886` (lector):
+- Sense `intra_user_role` no hi ha dret a consultar avisos, encara que la notificació històrica existeixi.
 - Assignar el rol normalitzat configurat autoritza només els orígens expressament previstos.
 - Revocar el rol normalitzat impedeix **a la consulta següent** tant veure l'origen com seleccionar el destinatari.
 - Una llista de política buida o un origen desconegut no concedeixen drets.
 - Rol de configuració no canònic, rol injectat, ID d'usuari invàlid i fallada de charset no autoritzen.
 - Més de 100 destinataris es rebutgen, no es trunquen silenciosament.
 
-**Conseqüència de migració:** \`intra_user_role\` no és una dada d'arxiu inert: quan s'insereixen files normalitzades, el lector de notificacions *ja pot fer-les servir*. Per tant, el backfill de la taula s'ha de tractar com un **canvi d'accés**; s'ha de mantenir totalment separat de la còpia de dades no fiscals de la PR #1410. Ni un rol existent ni un subconjunt de rol conegut aproven per si sols l'activació. Cap prova PHP sintètica no substitueix l'assaig MySQL8 ni la revisió dels principals autoritzadors.
+**Conseqüència de migració:** `intra_user_role` no és una dada d'arxiu inert: quan s'insereixen files normalitzades, el lector de notificacions *ja pot fer-les servir*. Per tant, el backfill de la taula s'ha de tractar com un **canvi d'accés**; s'ha de mantenir totalment separat de la còpia de dades no fiscals de la PR #1410. Ni un rol existent ni un subconjunt de rol conegut aproven per si sols l'activació. Cap prova PHP sintètica no substitueix l'assaig MySQL8 ni la revisió dels principals autoritzadors.
 
-**Requisit de tancament:** registrar la semàntica dels rols, completar la reconciliació de les nou ACL, reexportar el destí després de la còpia i fer un assaig de revocació amb BD de laboratori; exigir una autorització explícita posterior abans d'aplicar grants o activar consumidors. Les 32 contrasenyes i 39 valors \`params\` copiats en buit **inhabiliten el login DEV preexistent** fins que es configuren credencials pròpies, diferents de producció; no es restauren xifrats antics per superar el gate.
+**Requisit de tancament:** registrar la semàntica dels rols, completar la reconciliació de les nou ACL, reexportar el destí després de la còpia i fer un assaig de revocació amb BD de laboratori; exigir una autorització explícita posterior abans d'aplicar grants o activar consumidors. Les 32 contrasenyes i 39 valors `params` copiats en buit **inhabiliten el login DEV preexistent** fins que es configuren credencials pròpies, diferents de producció; no es restauren xifrats antics per superar el gate.
 
 **Codi:** IMPLEMENTAT a #1427. **Proves:** 15/15 PASS amb simulació de BD, PHP 8.4, sense extensió mysqli real, 2 fonts exactes Git blob verificades. **MySQL8/HTTP/host/revocació end-to-end:** PENDENT. **Cap escriptura real, credencial, activació, merge o desplegament.**
 
 ## Frontera operativa per fases: dades base ≠ permisos ≠ login
 
 No es crea un nou aplicador: continuen essent propietaris els instruments de #1410
-(\`prepare_four_db_migration.py\`, \`nonfiscal_batch_runner.py\`,
-\`reconcile_current_copy_targets.py\`, \`export_intra_rbac_snapshot.py\`)
-i l'únic generador ACL \`prepare_intra_rbac_backfill.py\`.
+(`prepare_four_db_migration.py`, `nonfiscal_batch_runner.py`,
+`reconcile_current_copy_targets.py`, `export_intra_rbac_snapshot.py`)
+i l'únic generador ACL `prepare_intra_rbac_backfill.py`.
 
 | Fase | Condició mínima verificable | Estat d'avui |
 | --- | --- | --- |
-| 1. Estructura | Comparació de les 17 taules de \`intra_dev\` i els índexs/FK reals, DDL additiu guardat; sense segona intranet | Candidat i assajat en laboratori #1410, **no aplicat** al hosting |
-| 2. Còpia dades base, **sense RBAC** | Preflight fonts + export actual; IDs i PK sense conflicte; 32 \`PASSWORD\` i 39 \`params.VALOR\` inerts; lot verificat i export posterior sense absències/divergències; resoldre les tres dates zero amb política documentada | Laboratori #1410 informa **1.893** en política review o **1.896** en preserve-legacy; hosting no verificat |
-| 3. Revisió de permisos | Export de les set taules des de destí postcòpia; absència de grants extra, 9 ACL revisades i significat \`funcionalitats.ROLS → READ\` aprovat amb registre de decisió; cap \`COMMIT\` del SQL de simulació | **NO-GO per aplicar** |
-| 4. Accés DEV i revocació | Credencials exclusivament DEV, configuració WEB/INTRA separada, login HTTP; paritat i revocació en \`NotificationAudienceResolver\` amb MySQL8 real, a més dels lectors legacy | **NO-GO per activar** |
+| 1. Estructura | Comparació de les 17 taules de `intra_dev` i els índexs/FK reals, DDL additiu guardat; sense segona intranet | Candidat i assajat en laboratori #1410, **no aplicat** al hosting |
+| 2. Còpia dades base, **sense RBAC** | Preflight fonts + export actual; IDs i PK sense conflicte; 32 `PASSWORD` i 39 `params.VALOR` inerts; lot verificat i export posterior sense absències/divergències; resoldre les tres dates zero amb política documentada | Laboratori #1410 informa **1.893** en política review o **1.896** en preserve-legacy; hosting no verificat |
+| 3. Revisió de permisos | Export de les set taules des de destí postcòpia; absència de grants extra, 9 ACL revisades i significat `funcionalitats.ROLS → READ` aprovat amb registre de decisió; cap `COMMIT` del SQL de simulació | **NO-GO per aplicar** |
+| 4. Accés DEV i revocació | Credencials exclusivament DEV, configuració WEB/INTRA separada, login HTTP; paritat i revocació en `NotificationAudienceResolver` amb MySQL8 real, a més dels lectors legacy | **NO-GO per activar** |
 | 5. Cutover | Acceptació explícita dels propietaris, postflight complet i evidència E2E; cap deducció de permisos des de proves de dades | **NO-GO** |
 
 **No bloquejar per error la preparació de dades amb la semàntica READ de funcionalitats:**
-el generador de dades base de #1410 ja deixa \`intra_user_role\`,
-\`intra_apartat_permission\` i \`intra_role_permission\` **fora** dels seus lots.
+el generador de dades base de #1410 ja deixa `intra_user_role`,
+`intra_apartat_permission` i `intra_role_permission` **fora** dels seus lots.
 Això permet un **assaig de còpia sense permisos** en laboratori, però no dóna
 autorització per aplicar-lo al destí real ni per anunciar login operatiu.
 Després de copiar, cal una reexportació real i una acceptació independent.
 
-El consumidor \`NotificationAudienceResolver.php\` fa consultes sobre
-\`intra_user_role\` quan està en ús; omplir-la és un **canvi potencial de drets**,
+El consumidor `NotificationAudienceResolver.php` fa consultes sobre
+`intra_user_role` quan està en ús; omplir-la és un **canvi potencial de drets**,
 no un simple backfill administratiu.
 
 Prova offline reproduïble sobre el codi propietari, sense MySQL:
-\`bash scripts/migration/tests/run-intra-rbac-consumers-offline.sh\`.
-En la versió exacta verificada: **8 proves Python**, **6 assercions PHP legacy**,
+`bash scripts/migration/tests/run-intra-rbac-consumers-offline.sh`.
+En la versió exacta verificada: **8 proves Python**, **9 assercions PHP legacy**,
 **15 assercions PHP del consumidor de notificacions**, **4 lints PHP**:
 totes PASS. El runner i els set fitxers que utilitza són byte-idèntics als
 blobs de GitHub comprovats. Aquesta prova és **sintètica**; no verifica cap
@@ -139,4 +139,4 @@ grup d'usuaris del servidor ni credencial, MySQL real, HTTP o permís concedit.
 **Decisions encara necessàries:** resolució de les nou anomalies ACL per camp,
 aprovació o descart de la semàntica READ de funcionalitats, política de les tres
 dates zero, política de comptes DEV específics i tractament de la referència
-\`entitats.ID_RESP\` sense històric corresponent. No hi ha decisions implícites.
+`entitats.ID_RESP` sense històric corresponent. No hi ha decisions implícites.
