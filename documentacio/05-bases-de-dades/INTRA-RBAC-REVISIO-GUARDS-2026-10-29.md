@@ -347,3 +347,36 @@ exactes del nou SHA/CI i d'export postcòpia.
 
 Cap canvi a `NotificationAudienceResolver`, usuaris, contrasenyes,
 taules de grants, `intra_dev` real o `main`. **NO-GO** de permisos i login.
+
+## Enduriment de contracte i export privat previ a l'escriptura (29/10, continuació)
+
+**Implementat en #1427, sense cap nou executor ni política de permisos.**
+
+- `prepare_intra_rbac_backfill._approved_sql_schema()` rebutja
+  `migration_lab_intra_rbac_*` que superi **64 caràcters**, límit físic
+  d'identificadors MySQL. La regex antiga sola permetia sufixos fins a
+  48 caràcters i, amb el prefix de 25, noms de 65 a 73 caràcters.
+  La regressió `test_lab_schema_mysql_identifier_limit_is_fail_closed`
+  exigeix el límit 64/65 i continua rebutjant `intra_dev` en mode lab.
+- `validate_snapshot_contract(data)` exposa **exactament** el mateix
+  validador de forma que `load_snapshot()` ja utilitzava. L'exportador
+  `export_intra_rbac_snapshot.py` el crida **abans** de crear el JSON
+  privat o el report de procedència. S'elimina la validació de forma
+  posterior a `private_io.write(output, ...)`: una excepció de contracte
+  ja no deixa un JSON publicat a mitges. Les ACL desconegudes continuen
+  exportables per revisió; **no s'executa `analyze()` per aprovar-les**.
+- Regressions: `test_canonical_contract_accepts_in_memory_projection_before_writing`
+  (V1, camps inesperats i obligacions de forma) i
+  `test_invalid_snapshot_contract_leaves_no_private_files` (rebuig
+  induït que verifica absència de tots dos fitxers de sortida).
+  Continua vigent el no-overwrite del helper privat; una fallada física
+  durant el WRITE requereix revisió de l'artefacte afectat i no es
+  presenta com una operació atòmica de parella de fitxers.
+
+**Execució local acotada:** 4/4 comprovacions del validador SQL aïllat
+i 7/7 del validador RBAC de forma, reconstruïts byte a byte a partir
+de les funcions del HEAD GitHub, amb huella FNV32 de cada fragment
+contrastada. No s'ha executat aquí la suite completa de 32+ casos de
+GitHub, les 12 proves de l'exportador ni el MySQL8 real.
+Totes les proves i els registres reals de migració continuen
+sota els límits separats: **PROVAT ACOTADAMENT, NO-GO D'ACTIVACIÓ**.
