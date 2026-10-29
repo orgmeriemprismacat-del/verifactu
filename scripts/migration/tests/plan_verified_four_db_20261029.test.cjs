@@ -37,6 +37,22 @@ test('frozen MyISAM source is allowed; 63 WEB + 14 GESTIO + 11 INTRA',()=>{
  assert.ok(result.coverage.some(x=>x.target==='web_dev.web_sif_integration_outbox'
   &&x.action==='NATIVE_OR_NEW_TABLE_NOT_LEGACY_DATA_REPLAY'));
 });
+test('target DDL may add WEB/INTRA tables without treating them as historic rows',()=>{
+ const data=fixture();
+ for(let i=0;i<21;i++){
+  const name='new_web_'+i;
+  data.targets.web.tables.push({TABLE_SCHEMA:'web_dev',TABLE_NAME:name,ENGINE:'InnoDB'});
+  data.targets.web.columns.push({TABLE_SCHEMA:'web_dev',TABLE_NAME:name,COLUMN_NAME:'ID',
+   COLUMN_TYPE:'int',DATA_TYPE:'int',IS_NULLABLE:'NO',COLUMN_DEFAULT:null,
+   EXTRA:'',CHARACTER_SET_NAME:null,COLLATION_NAME:null});
+  data.targets.web.indexes.push({TABLE_SCHEMA:'web_dev',TABLE_NAME:name,
+   INDEX_NAME:'PRIMARY',NON_UNIQUE:'0',SEQ_IN_INDEX:'1',COLUMN_NAME:'ID',SUB_PART:null});
+ }
+ const result=plan(data,options);
+ assert.equal(result.compiled,88);
+ assert.ok(result.coverage.some(x=>x.target==='web_dev.new_web_0'
+  &&x.action==='NATIVE_OR_NEW_TABLE_NOT_LEGACY_DATA_REPLAY'));
+});
 test('destination MyISAM is blocked; never treat existing table as safe transaction',()=>{
  const data=fixture();
  data.targets.gestio.tables.find(x=>x.TABLE_NAME==='estat').ENGINE='MyISAM';
