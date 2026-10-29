@@ -270,3 +270,30 @@ PR, **no s'atribueix cap PASS de suite completa**.
 proves reals de simulació/rollback, la verificació de les dades postcòpia i
 les decisions per ACL/READ continuen bloquejades. No autoritza SQL real,
 grants, login, flags, desplegament ni merge.
+
+## Execució completa de les regressions DDL — evidència exacta posterior
+
+**Nou resultat verificat (29/10/2026): 7/7 PASS, zero errors.**
+S'han recuperat els dos tests amb **els blobs exactes** de la PR #1427,
+`test_intra_rbac_physical_ddl.py@7d252c69c4efecfde8a8542d7f40a8a2953a93df` i
+`test_intra_rbac_mysql8_lab.py@ef62ae67e5544630a713e9589b3fcd95c337bdd2`.
+Les biblioteques de DDL reprodueixen el blob
+`dump_schema.py@edb942afcb3bf2663966dacf4de839fc7ce3f7e1`.
+Cada byte s'ha contrastat amb el SHA de blob GitHub, no només amb el nom del fitxer.
+
+Entrada privada: `intra_dev (2).sql` SHA-256
+`e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1`.
+Execució (sense MySQL):
+`PRISMA_RBAC_LAB_DDL_DUMP=/privat/intra_dev.sql python3 -m unittest -v scripts.migration.tests.test_intra_rbac_physical_ddl`.
+Resultat real: 7 casos `ok`, `Ran 7 tests`, `OK`. L'evidència local
+d'execució és `ddl_7_exact_executed_2026-10-29.txt`, amb SHA de cada entrada.
+
+**SUPERADA PARCIALMENT** la nota anterior que només acreditava 5 proves; no
+s'ha alterat ni eliminat la seva traça històrica. La prova setena
+de verificació SHA posterior i la sisena de referències al test MySQL8
+ja s'han executat i passat sobre els blobs exactes.
+
+**Límit mantingut:** això valida contractes de DDL i presència de guards,
+**no** executa les tres proves MySQL8 de simulació RBAC, no prova drets
+de l'usuari ni l'estat físic actual de `intra_dev`. Sense aprovació
+d'ACL, grants, canvi de login, migració real, desplegament o merge.
