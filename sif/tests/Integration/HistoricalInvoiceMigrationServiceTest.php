@@ -360,6 +360,7 @@ final class HistoricalInvoiceMigrationServiceTest
         $next = $this->input();
         $next['num_visible'] = 'A2024/000124';
         $next['legacy_id'] = 9124;
+        $next['lines'][0]['source_id'] = 9124;
         Assert::throws(SifException::class, function () use ($service, $next): void {
             $service->importHistoricalInvoice($next);
         }, 503);
@@ -385,6 +386,7 @@ final class HistoricalInvoiceMigrationServiceTest
         $r['issuer'] = $original['issuer'];
         $r['num_visible'] = 'R2024/000124';
         $r['legacy_id'] = 9124;
+        $r['lines'][0]['source_id'] = 9124;
         $r['type'] = 'R4';
         $r['payment_status'] = 'UNKNOWN';
         unset($r['document']); // A regenerated PDF is not a stored historical original.
