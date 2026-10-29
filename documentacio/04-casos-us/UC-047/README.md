@@ -5,7 +5,7 @@
 ## Documentació viva i consolidada (branca de la PR #1419)
 
 - [**Fitxa funcional i tècnica viva, amb estat main del 29/10, errors, criteris d'acceptació, proves i impacte fiscal**](27-fitxa-funcional-tecnica-vigent-2026-10-29.md).
-- [**UML actual (6 diagrames Mermaid): casos, activitat, seqüència, estats, components i ER**](28-uml-operatiu-vigent-2026-10-29.md).
+- [**UML actual (6 diagrames Mermaid): casos, activitat, seqüència, estats, components i ER**](28-uml-operatiu-vigent-2026-10-29.md) · [evidència parser Mermaid 6/6](../../05-proves-i-evidencies/UC-047/2026-10-29-mermaid-syntax-parser.json) (6/6 sintaxi, render visual pendent).
 - [**Auditoria documental: SHA, PR, inventari, cobertura, traçabilitat i pendents**](29-matriu-auditoria-2026-10-29.md).
 - [**Contractes PHP/CLI, lectura WEB, resultats i errors exactes (30)**](30-contractes-interns-cli-i-errors-2026-10-29.md).
 - [**Runbook segur de migracions, gates i recuperació, sense desplegament (31)**](31-runbook-migracions-i-recuperacio-2026-10-29.md).
