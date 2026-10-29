@@ -51,8 +51,8 @@
     },
     {
       "path": "documentacio/04-casos-us/UC-051/2026-10-29-uml-contrastat-post-uc086.md",
-      "blob_sha": "88e4984a3ee00de19f1e522a24227d459150caa9",
-      "markdown_line_count": 263,
+      "blob_sha": "8868ab7e18b568834e1dbaf96f5f99940058f2b6",
+      "markdown_line_count": 272,
       "local_link_occurrences": 6,
       "mermaid_diagrams": 5
     }
@@ -73,5 +73,43 @@
     "Corrected payment_action_event RESULT/IS_TERMINAL in ER per migration (not STATUS).",
     "Made optional identity links and independent failure exits explicit in diagrams.",
     "README remains owned by concurrent draft PR #1158."
-  ]
+  ],
+  "uml_sql_source_crosschecks": {
+    "status": "PASS_STATIC_ONLY",
+    "checked": 12,
+    "passed": 12,
+    "failed": 0,
+    "scope": "source-text and schema assertions, NOT a Mermaid parser/render nor MySQL execution",
+    "git_blobs": {
+      "documentacio/04-casos-us/UC-051/2026-10-29-uml-contrastat-post-uc086.md": "8868ab7e18b568834e1dbaf96f5f99940058f2b6",
+      "sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql": "3f8dafc33169ead2bc64bb09292e93f2f4465f60",
+      "sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql": "b59279a6fcbd1b6864ec89a0ba721a6e0b3ba3cd",
+      "sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql": "354a08d9fba851483d2ec576871b4a2492514b4f",
+      "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "sif/src/Service/RedsysCallbackService.php": "49fa0c87b45ec30e387896a8bd90d35fc7fe364b",
+      "sif/src/Repository/RedsysCallbackQueueRepository.php": "2d46056012135c5a491ce6d4b0ce82dbe69f9042"
+    },
+    "assertions": [
+      "five_mermaid_blocks",
+      "balanced_mermaid_fences",
+      "receipt_status_validated",
+      "queue_initial_status_queued",
+      "queue_unique_notification",
+      "journal_unique_order_hash",
+      "intent_unique_order",
+      "audit_result_field",
+      "audit_is_terminal_field",
+      "event_diagram_no_status_column",
+      "explicit_no_go_notice",
+      "shared_uml_links"
+    ],
+    "not_executed": [
+      "Mermaid rendering/parser",
+      "MySQL DDL/migrations on live DB",
+      "PHP tests",
+      "HTTP Redsys sandbox",
+      "worker/fiscal E2E",
+      "deployment"
+    ]
+  }
 }
