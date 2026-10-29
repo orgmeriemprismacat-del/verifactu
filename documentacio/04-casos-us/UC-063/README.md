@@ -1,5 +1,7 @@
 # UC-063 — Crear intenció Redsys des de l'ecommerce
 
+> **REVISIÓ DOCUMENTAL 29/10/2026 — SHA fixat `6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`.** [Auditoria documental, matriu de traçabilitat, sis diagrames UML/Mermaid i classificació SIF/AEAT](27-auditoria-documental-uml-sif-2026-10-29.md). Aquesta addenda actualitza el mapa executable WEB→PAY/SIF, el tractament de col·lisions DS_ORDER, la variant de deute de curs retirat i el SHA del lector d'estat, sense esborrar els antecedents de 09–18/10. **Documentació PARCIAL; no és prova d'entorn, de compliment global, de desplegament ni autorització de GO.**
+
 ## Estat canònic postmerge · 18/10/2026
 
 **CODI INTEGRAT A `main`; VERIFICACIÓ FINAL D'ENTORN PENDENT; NO DESPLEGAT ACREDITAT.** La [PR #1151](https://github.com/orgmeriemprismacat-del/verifactu/pull/1151) s'ha fusionat expressament autoritzada mitjançant squash al commit [`69f3696fcd0de263e0c15e0880e0a80e51eb2ca5`](https://github.com/orgmeriemprismacat-del/verifactu/commit/69f3696fcd0de263e0c15e0880e0a80e51eb2ca5). Arbre Git final `6a345c22d9ba8ac7419bc8ad3e4d9618403afe35` **idèntic** a l'arbre de la candidatura `7786c7155cefc250c3f8da209e78a45e16e80b28`: 68 blobs dels fronts #852 (41), #996 (10), #1093 (16), #955 (1) i 1 dossier de composició. Les PR d'origen no s'han fusionat individualment, encara que el seu codi està incorporat via #1151.
