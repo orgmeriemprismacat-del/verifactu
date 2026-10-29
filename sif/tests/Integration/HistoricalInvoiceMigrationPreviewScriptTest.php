@@ -23,6 +23,17 @@ final class HistoricalInvoiceMigrationPreviewScriptTest
         Assert::stringContainsString('--payload-file=', $source);
         Assert::stringContainsString('dry_run', $source);
         Assert::stringContainsString('JSON_PRETTY_PRINT', $source);
+        Assert::stringContainsString('HistoricalInvoicePreviewSummary::fromPayload', $source);
+        Assert::stringContainsString("'ready_for_import' => false", $source);
+        Assert::stringContainsString('realpath($payloadFile)', $source);
+        Assert::stringContainsString('is_link($payloadFile)', $source);
+        Assert::stringContainsString('PRIVATE', strtoupper($source));
+
+        if (str_contains($source, "'payload_file' => \$payloadFile")
+            || str_contains($source, "'payload' => \$payload")
+            || str_contains($source, "'error' => \$exception->getMessage()")) {
+            Assert::fail('Historical preview must not echo raw billing payload, private path or exceptions.');
+        }
 
         if (str_contains($source, 'new InvoiceService(') || str_contains($source, 'issueInvoice(')) {
             Assert::fail('Historical invoice migration preview must not issue invoices.');
