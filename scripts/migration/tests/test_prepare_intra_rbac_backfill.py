@@ -265,6 +265,16 @@ class BackfillTests(unittest.TestCase):
                                           "--approve-sha256",digest,"--emit-sql",str(sql)]),2)
             self.assertFalse(sql.exists())
 
+    def test_already_present_function_read_stays_semantically_pending(self):
+        data=fixture()
+        data["intra_role_permission"]=[{"ROL_ID":2,"FUNCIONALITAT_ID":9,"PERMISSION":"READ"}]
+        info,missing,sources=module.analyze(data)
+        self.assertEqual(info["missing_rows"]["intra_role_permission"],0)
+        self.assertTrue(info["preview_has_open_reviews"])
+        sql=module.generate_sql(missing,sources,info["snapshot_sha256"],data)
+        self.assertIn("REVIEW_UNAPPROVED_FUNCTION_READ",sql)
+        self.assertIn("ROLLBACK;",sql)
+
     def test_direct_owner_analyze_rejects_secret_columns(self):
         data=fixture()
         data["usuaris"][0]["PASSWORD"]="NEVER_COPY"
