@@ -808,10 +808,23 @@
         "uc090_postpayment_reviewer_grant"
       ],
       "nontrivial": true
+    },
+    {
+      "name": "2026_10_29_000001_reconcile_existing_dashboard_checks.sql",
+      "git_blob_sha": "cf77f56d1a02ebee438637189f39354e4c3777a8",
+      "create": [],
+      "alter": [
+        "sif_panel_notification",
+        "sif_panel_notification_target",
+        "sif_panel_notification_user_state",
+        "sif_dashboard_alert_rule"
+      ],
+      "nontrivial": false,
+      "description": "Idempotent dynamic ADD CHECK of eight canonical dashboard CHECKs when absent; no fiscal writes"
     }
   ],
   "remaining": 0,
-  "source_effects_revision": "2026-10-29-commented-pseudo-ddl-eliminated",
+  "source_effects_revision": "2026-10-29-branch-additive-dashboard-check",
   "schema_comparison": {
     "physical_tables": 95,
     "unique_create_tables": 79,
@@ -901,5 +914,6 @@
       "sif_dashboard_alert_rule"
     ],
     "non_exhaustive": "DDL statement regex is advisory; verify columns/indexes/constraints and runtime contracts with canonical MigrationRunner"
-  }
+  },
+  "total_pending_in_branch": 88
 }
