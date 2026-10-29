@@ -1,0 +1,59 @@
+# UC-052 — control de qualitat documental, verificació de referències i tancament preparatori
+
+**Data:** 29/10/2026. **Base de codi auditada:** `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. **Branca documental:** `docs/auditoria-uc052-documentacio-uml-20261029`; [PR #1418](https://github.com/orgmeriemprismacat-del/verifactu/pull/1418), **DRAFT / NO FUSIONADA** quan es redacta aquesta acta.
+
+**Advertiment metodològic:** aquesta acta acredita revisió de **fonts documentals** i lectura de GitHub, no execució de PHP, SQL, proves MySQL/HTTP/Redsys ni compilació/renderització efectiva dels diagrames. Els tests i l'entorn mantenen la seva pròpia evidència i estats.
+
+## 1. Control verificat en aquesta continuació
+
+| Control | Mètode / punt comprovat | Resultat | Limitació |
+| --- | --- | --- | --- |
+| SHA i branca | GitHub API, `branches/main`, metadades PR #1418 | `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`; PR oberta/draft | Pot canviar després d'aquesta acta; tornar a fixar abans de merge |
+| Navegabilitat de documents nous | Resolució de rutes Markdown relatives dels dossiers 24–29 + consulta dels paths mitjançant `fetch_file(ref=branca)` | **47/47 destins interns únics accessibles**, cap `404` retornat | No inclou comprovació de cada àncora `#heading`, permisos d'usuaris externs ni navegació visual |
+| Codi real del worker | Lectura de `RedsysCallbackWorker.php`, `RedsysCallbackQueueRepository.php`, `RedsysSignedCallbackEvidenceRepository.php` | Contrastos de claim/lock/fencing, retry, terminal, journal, guard pre-effect | No prova de concurrència executada |
+| Contracts HTTP/CLI | Lectura de callback + quatre CLI + `PaymentCliReportAudit.php` | Semàntica `ok`, diagnòstics, errors sanitzats, límits i traça d'auditoria especificats al [27](27-contractes-api-cli-i-fronteres-2026-10-29.md) | No execució PHP ni proves de versions/roles reals |
+| UML d'estats i dades | Inspecció de tres blocs `mermaid` al [25](25-uml-actual-main-2026-10-29.md) i contrast de la sintaxi `PK, FK` amb [manual oficial Mermaid](https://mermaid.js.org/syntax/entityRelationshipDiagram) | Blocs versionables; notació de clau múltiple admesa | **No** s'ha executat compilador/renderizador Mermaid; aparença final no verificada |
+| Propietat de casos d'ús | Dossiers [UC-003](../UC-003/README.md) i [UC-051](../UC-051/README.md), i codi receptor | Correcció del diagrama: UC-003 és el nucli d'ingrés asíncron; UC-051 gestiona anomalies/REVIEW | No acredita cobertura comercial de totes les variants |
+| Estat normatiu | [RD 1007/2023 consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [AEAT terminis aprovats](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/nota-informativa-ampliacion-plazo-adaptacion-facturacion.html), [AEAT avís 05/10/2026](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu.html), [Ordre B2B HAC/1028/2026](https://www.boe.es/buscar/act.php?id=BOE-A-2026-20587) | Dates aprovades SIF 2027 al RD actual consultat; ajornament SIF a 2028 anunciat com a **previsió**; data B2B 2028 diferent i aprovada | Abast tributari de l'entitat i norma SIF futura pendents de verificació quan correspongui |
+| Declaració responsable | [esborrany SIF global](../../../documentacio-pendent-validacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md) i [índex de compliment](../../00-governanca-documental/02-compliment-fiscal.md) | Identificat com a **BORRADOR 1.0.0 — NO SIGNABLE**; UC-052 només l'enllaça | No prova versió instal·lada ni declaració signada |
+
+## 2. Rutes documentals revisades
+
+L'inventari de **47 destins** és el conjunt de rutes relatives, deduplicades, presents a les sis peces [24](24-auditoria-documental-main-2026-10-29.md), [25](25-uml-actual-main-2026-10-29.md), [26](26-matriu-acceptacio-proves-2026-10-29.md), [27](27-contractes-api-cli-i-fronteres-2026-10-29.md), [28](28-operacio-diagnostics-i-recuperacio-segura-2026-10-29.md) i [29](29-frontera-verifactu-i-matriu-compliment-2026-10-29.md). S'han resolt les rutes amb `..` contra el directori font i consultat cada fitxer sobre el mateix `ref` de branca. Les destinacions inclouen:
+- governança `AGENTS.md`, registre de decisions i protocol;
+- dossier principal UC-052, UC-003, UC-008, UC-047, UC-051, UC-053, UC-054 i UC-055;
+- artefactes històrics explícitament etiquetats `documentacio-pendent-validacio/`, **mai** assumits vigents sense contrast;
+- endpoints, classes, quatre CLI, migracions, manifest i workflow del SIF;
+- les sis peces noves referenciades entre si i la declaració responsable de caràcter general.
+
+No s'han detectat destins inexistents. **No** s'ha comprovat la vigència de tots els enllaços externs ni el resultat del render dels tres diagrames; aquests controls segueixen diferenciats.
+
+## 3. Rectificacions documentals respecte del dossier anterior
+
+1. **Propietat del callback:** el primer diagrama etiquetava ingressar i validar un callback normal com `UC-051`; és massa ampli. Es corregeix a `UC-003` per al flux nominal, i es bifurca explícitament cap a `UC-051` per les anomalies.
+2. **Auditoria de la CLI inspect:** `read_only=true` significa no mutar cua/cobrament, **no** que sigui zero escriptures en la BD. L'exportació passa per `PaymentCliReportAudit::start`, que crea una traça `payment_action_event` i pot impedir lliurar el resultat si falla.
+3. **Terminologia `health ok`:** un resultat saludable no implica absència de backlog o d'incidències, ni cobrament/factura/AEAT confirmats; la semàntica exacta és al [27](27-contractes-api-cli-i-fronteres-2026-10-29.md).
+4. **Terminis fiscals:** distingir clarament l'Ordre HAC/1028/2026 de factura electrònica B2B (terminis efectius des d'octubre de 2026) de la **previsió** d'ajornament del reglament SIF/VERI*FACTU fins a octubre de 2028; no declarar aquest ajornament formalitzat sense norma del BOE.
+5. **Històric preservat:** no editar `documentacio-pendent-validacio/07-uml-integrat/uc-052-operar-cua-redsys.md`, els JSON de proves passades ni els paràgrafs datats d'auditories antigues. Els documents nous inclouen `main` SHA i separen les evidències.
+
+## 4. Matriu final d'estats independents
+
+| Dimensió | Acreditació d'aquesta continuació | Veredicte |
+| --- | --- | --- |
+| Inventari funcional i tècnic | Dossier 24, contracte 27, runbook 28, més README | **PREPARAT EN BRANCA** |
+| UML de manteniment | README compartit + casos d'ús/estats/ER al 25 | **PREPARAT EN BRANCA**, render no provat |
+| Matriu de proves | 22 casos CQ-01..CQ-22 al 26; components i proves candidates | **PREPARADA**, resultats físics no executats |
+| Matriu de compliment indirecte | Document 29 i declaració global enllaçada | **PREPARADA**, versió SIF no certificada |
+| Coherència dels links interns | 47/47 destins recuperables des de GitHub | **VERIFICACIÓ ESTÀTICA FAVORABLE** |
+| Implementació dels serveis | Codi llegit a main; no s'ha editat | **INDEPENDENT** del tancament documental |
+| Validació real TEST/PRE | [#1135](https://github.com/orgmeriemprismacat-del/verifactu/issues/1135) i [#1085](https://github.com/orgmeriemprismacat-del/verifactu/issues/1085) | **NO EXECUTADA AQUÍ** |
+| Replay manual incident | [#1139](https://github.com/orgmeriemprismacat-del/verifactu/issues/1139) | **PENDENT DE DECISIÓ** |
+| Dependència de GRUP | [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976) | **NO INTEGRADA AL TALL** |
+| PR documental | [#1418](https://github.com/orgmeriemprismacat-del/verifactu/pull/1418) | **DRAFT — NO MERGE** |
+| Desplegament/configuració física | Cap migració, flag, cron, bundle o FTP executat | **NO VERIFICAT / NO DESPLEGAT PER AQUESTA AUDITORIA** |
+
+## 5. Tancament segur
+
+**Tancament documental proposat:** el paquet de documents versionables cobreix identitat, actors, fluxos, errors, regles, estats, pre/postcondicions, API/CLI, dades, concurrència, arquitectura, dependències, traçabilitat, matriu de proves, UML i impacte fiscal indirecte, amb límits explícits per a allò no provat. La documentació és **PREPARADA**; només es considerarà **COMPLETA INTEGRADA** després de la revisió i fusió de la PR, de la comprovació del nou SHA de `main` i de les contradiccions que puguin haver aparegut.
+
+**Tancament de la UC com a producte/operació:** independent; no declarar `VERIFICAT`, `GO`, compliment fiscal global o `DESPLEGAT` per haver redactat aquest dossier. No es fa merge automàtic.
