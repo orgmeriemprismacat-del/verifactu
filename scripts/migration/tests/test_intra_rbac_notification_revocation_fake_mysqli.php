@@ -36,7 +36,8 @@ class mysqli
         if (!str_contains($query, 'intra_user_role ur')
             || !str_contains($query, 'JOIN rols r ON r.ID = ur.ROL_ID')
             || preg_match('/\b(INSERT|UPDATE|DELETE|GRANT|REVOKE)\b/i', $query)
-            || !str_contains($query, 'CAST(UPPER(r.ROL) AS BINARY)')) {
+            || !str_contains($query, 'CAST(UPPER(r.ROL) AS BINARY)')
+            || !str_contains($query, 'OCTET_LENGTH(r.ROL) = CHAR_LENGTH(r.ROL)')) {
             // A query under the default accent-insensitive role collation
             // would be insufficient to enforce the PHP policy's exact names.
             throw new RuntimeException('Unexpected SQL in synthetic notification reader');
