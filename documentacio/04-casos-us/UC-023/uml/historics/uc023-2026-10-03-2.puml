@@ -1,0 +1,16 @@
+@startuml
+left to right direction
+actor "Operador de cobraments" as Op
+actor "Origen bancari verificat" as Bank
+rectangle "SIF PrisMa" {
+ usecase "UC-23\nRegistrar fracció real" as Fr
+ usecase "UC-56\nConciliar ingrés i factura" as Match
+ usecase "UC-02\nRegistrar moviment idempotent" as Pay
+ usecase "UC-86\nAuditar intent/decisió/resultat" as Audit
+}
+Op --> Fr
+Bank --> Match
+Fr ..> Match : <<include>> [OBJECTIU]
+Fr ..> Pay : <<include>>
+Fr ..> Audit : <<include>> [OBJECTIU]
+@enduml

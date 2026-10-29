@@ -1,0 +1,28 @@
+@startuml
+title UC-023/047/058 - Estats conceptuals independents
+hide empty description
+' No es un ENUM unic de base de dades; cada front custodia el seu estat.
+[*] --> TANCAT : HTTP 503 i flags OFF
+TANCAT --> REVISIO : nomes amb cutover autoritzat
+REVISIO --> BLOQUEJAT : manca font/aprovacio/cobertura
+REVISIO --> COMANDA : precondicions contrastades
+COMANDA --> COMMIT_CONFIRMAT : F1 i CHARGE, COMMIT verificat
+COMANDA --> INCERT : timeout o ACK perdut
+INCERT --> COMMIT_CONFIRMAT : conciliacio immutable positiva
+INCERT --> BLOQUEJAT : dades contradictories
+COMMIT_CONFIRMAT --> WEB_PENDENT : projeccio pendent o OFF
+COMMIT_CONFIRMAT --> WEB_OK : PROJECTED
+WEB_PENDENT --> WEB_OK : recuperar nomes projeccio
+WEB_PENDENT --> BLOQUEJAT : conflicte de versio
+WEB_OK --> RESUM_PENDENT : UC-047 encara no VERIFIED
+WEB_OK --> RESUM_VERIFICAT : UC-047 VERIFIED
+RESUM_PENDENT --> RESUM_VERIFICAT : recuperacio UC-047, mateix UUID_PAYMENT
+RESUM_PENDENT --> BLOQUEJAT : resum contradictori
+RESUM_VERIFICAT --> OUTBOX_PENDENT : UC-058 flag OFF/error
+RESUM_VERIFICAT --> OUTBOX_CUSTODIAT : QUEUED_OR_REUSED
+OUTBOX_PENDENT --> OUTBOX_CUSTODIAT : enqueue idempotent amb UUID original
+OUTBOX_CUSTODIAT --> [*] : SMTP en worker separat, fora UC-023
+BLOQUEJAT --> [*] : revisio supervisada
+note right of INCERT : Mai implica fracàs fiscal ni permet repetir CHARGE.
+note right of OUTBOX_CUSTODIAT : QUEUED_OR_REUSED no es lliurament SMTP.
+@enduml
