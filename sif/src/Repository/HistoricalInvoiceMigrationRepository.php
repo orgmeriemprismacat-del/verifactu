@@ -21,6 +21,14 @@ final class HistoricalInvoiceMigrationRepository
 
     public function importHistoricalInvoice(\PDO $db, array $payload): array
     {
+        // A path and 64-hex digest are NOT proof that immutable PDF/XML bytes
+        // exist. Archive only through HistoricalInvoiceDocumentCustodyService
+        // after it verifies source bytes, private storage and SHA-256.
+        if (isset($payload['document'])) {
+            throw SifException::validation(
+                'Historical document metadata cannot be archived by invoice import; use verified custody service'
+            );
+        }
         // Validate exact material decimals *before* the first SQL operation.
         // Invalid source digits must not reach a reused key or INSERT.
         $material = $this->idempotencyPayload($payload);
@@ -38,10 +46,6 @@ final class HistoricalInvoiceMigrationRepository
         $this->insertInvoice($db, $payload, $uuid, $material);
         $this->insertLines($db, $payload, $uuid);
         $this->insertRelations($db, $payload, $uuid);
-
-        if (isset($payload['document']) && is_array($payload['document'])) {
-            $this->insertDocument($db, $payload, $uuid);
-        }
 
         return [
             'ok' => true,
@@ -230,27 +234,6 @@ final class HistoricalInvoiceMigrationRepository
             ]) !== true) {
                 throw SifException::unavailable('Historical origin relation INSERT failed');
             }
-        }
-    }
-
-    private function insertDocument(\PDO $db, array $payload, string $uuid): void
-    {
-        $document = $payload['document'];
-        $stmt = $db->prepare(
-            'INSERT INTO factura_documents (UUID_FACTURA, TIPUS, PATH_FITXER, HASH_FITXER, ESTAT)
-             VALUES (?, ?, ?, ?, ?)'
-        );
-        if (!$stmt instanceof \PDOStatement) {
-            throw SifException::unavailable('Historical document preparation failed');
-        }
-        if ($stmt->execute([
-            $uuid,
-            $document['type'],
-            $document['path'],
-            $document['hash'],
-            $document['status'],
-        ]) !== true) {
-            throw SifException::unavailable('Historical document metadata INSERT failed');
         }
     }
 
