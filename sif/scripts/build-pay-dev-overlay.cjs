@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
+const pinnedSources = require('./lib/pinned-git-sources.cjs').open(root);
 
 // The operator guide is part of the deliverable, not an unchecked late copy.
 // Validate before creating output, and copy the SAME bytes that were checked.
@@ -17,6 +18,7 @@ if (!releaseGuideStat.isFile() || releaseGuideStat.isSymbolicLink()
     throw new Error('Release guide must be a regular file inside the repository');
 }
 const releaseGuideBytes = fs.readFileSync(releaseGuidePath);
+pinnedSources.assertCommittedFile(releaseGuideSource,releaseGuideBytes);
 const releaseGuideText = new TextDecoder('utf-8', {fatal:true}).decode(releaseGuideBytes);
 if (!releaseGuideText.trim()) throw new Error('Release guide is empty');
 const conflictMarker = /^(?:\uFEFF)?[ \t]*(?:<{7,}(?:[ \t].*)?|\|{7,}(?:[ \t].*)?|={7,}[ \t]*|>{7,}(?:[ \t].*)?)\r?$/m;
@@ -54,18 +56,18 @@ function listRuntimeFiles(relativeRoot, extensions) {
     walk(rootPath);
     return found;
 }
+const uc090Isolation = require('./lib/uc090-release-isolation.cjs').validate(root, manifest.sifFiles);
 const undeclaredRuntime = [
     ...listRuntimeFiles('src', ['.php']),
     ...listRuntimeFiles('public/api', ['.php']),
     ...listRuntimeFiles('database/migrations', ['.sql']),
-].filter(file => !declaredSifFiles.has(file)).sort();
+].filter(file => !declaredSifFiles.has(file) && !uc090Isolation.excluded.has(file)).sort();
 if (undeclaredRuntime.length) {
     throw new Error('FTP manifest missing SIF runtime: ' + undeclaredRuntime.join(', '));
 }
 
 const output = path.resolve(process.argv[2] || path.join(root,'.codex-temp/pay-dev-overlay'));
-const revision = spawnSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8',windowsHide:true});
-const sourceCommit = revision.status === 0 ? revision.stdout.trim() : null;
+const sourceCommit = pinnedSources.head;
 const status = spawnSync('git',['status','--porcelain'],{cwd:root,encoding:'utf8',windowsHide:true});
 const sourceWorkingTreeModified = status.status !== 0 || status.stdout.trim() !== '';
 if (fs.existsSync(output)) throw new Error('Output already exists; use a fresh directory.');
@@ -87,6 +89,7 @@ function copy(source, destination) {
     if (destinations.has(destination)) throw new Error('Duplicate release destination: ' + destination);
     destinations.add(destination);
     const bytes = fs.readFileSync(sourcePath);
+    pinnedSources.assertCommittedFile(source,bytes);
     const target = path.join(output,destination);
     fs.mkdirSync(path.dirname(target),{recursive:true});
     fs.writeFileSync(target,bytes);
@@ -222,10 +225,17 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
     codeDependenciesComplete:missingRuntimeDependencies.length === 0
         && dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,
-    missingRuntimeDependencies,files,releaseGuide
+    missingRuntimeDependencies,files,releaseGuide,
+    excludedUc090: {
+        policy:uc090Isolation.policy,
+        baseMainSha:uc090Isolation.baseMainSha,
+        counts:uc090Isolation.counts,
+        total:uc090Isolation.excluded.size,
+        shipped:false, authorized:false
+    }
 },null,2)+'\n');
 fs.writeFileSync(path.join(output,releaseGuide.destination),releaseGuideBytes);
 console.log(JSON.stringify({output,files:files.length,readyToActivate:false,containsSecrets:false,
-    missingRuntimeDependencies}));
+    missingRuntimeDependencies,excludedUc090:uc090Isolation.excluded.size}));
 if (process.argv.includes('--require-complete') && (missingRuntimeDependencies.length !== 0
     || dependencyReport?.code_dependencies_complete !== true || coreReport?.code_dependencies_complete !== true)) process.exitCode = 1;

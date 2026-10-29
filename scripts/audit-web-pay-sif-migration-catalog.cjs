@@ -10,6 +10,15 @@ const manifest = require('../sif/config/uc053-runtime-manifest.cjs')
   .extend(require('../sif/config/uc091-runtime-manifest.cjs')
     .extend(require('../sif/config/pay-domain-deployment.json')));
 const sifDeclared = new Set(manifest.sifFiles);
+const isolatedUc090 = require('../sif/scripts/lib/uc090-release-isolation.cjs')
+  .validate(root,manifest.sifFiles);
+const selected = process.argv.slice(2);
+if (selected.some(flag => !['--summary','--full','--web-pay-only'].includes(flag))
+    || selected.includes('--summary') && selected.includes('--full')
+    || new Set(selected).size !== selected.length) {
+  process.stderr.write('Usage: node scripts/audit-web-pay-sif-migration-catalog.cjs [--summary|--full] [--web-pay-only]\n');
+  process.exit(2);
+}
 const scopes = [
   {name: 'SIF', directory: 'sif/database/migrations', delivery: 'MigrationRunner and PAY manifest'},
   {name: 'WEB', directory: 'web/database/migrations', delivery: 'WEB DBA-reviewed migration plan'},
@@ -45,7 +54,10 @@ function inventory(scope) {
     if (relative === obsolete && active !== '') {
       throw new Error('OBSOLETE_UC106_SQL_BECAME_EXECUTABLE: ' + relative);
     }
-    if (scope.name === 'SIF' && !sifDeclared.has('database/migrations/' + name)) {
+    const isIsolatedUc090 = scope.name === 'SIF' &&
+      isolatedUc090.excluded.has('database/migrations/' + name);
+    if (scope.name === 'SIF' && !sifDeclared.has('database/migrations/' + name)
+        && !isIsolatedUc090) {
       throw new Error('SIF_MIGRATION_UNDECLARED_IN_PAY_RELEASE: ' + name);
     }
     // Duplicated timestamp prefixes are intentional and NOT deduplicated:
@@ -54,31 +66,33 @@ function inventory(scope) {
       path: relative,
       sha256: crypto.createHash('sha256').update(bytes).digest('hex'),
       executable: active !== '',
-      classification: relative === obsolete ? 'SUPERSEDED_HISTORICAL_COMMENT_ONLY'
+      classification: isIsolatedUc090 ? 'UC090_ISOLATED_NOT_PART_OF_PAY_RELEASE'
+        : relative === obsolete ? 'SUPERSEDED_HISTORICAL_COMMENT_ONLY'
         : notificationAlternatives.includes(relative) ? 'INTRANET_ALTERNATIVE'
         : 'REVIEW_REQUIRED_BEFORE_APPLY',
     });
   }
   return {name: scope.name, delivery: scope.delivery, count: files.length, source};
 }
-const reports = scopes.map(inventory);
+const reports = scopes.filter(scope => !selected.includes('--web-pay-only')
+  || scope.name !== 'INTRANET').map(inventory);
 const counts = Object.fromEntries(reports.map(x => [x.name, x.count]));
-const selected = process.argv.slice(2);
-if (selected.length > 1 || selected.some(x => !['--summary', '--full'].includes(x))) {
-  process.stderr.write('Usage: node scripts/audit-web-pay-sif-migration-catalog.cjs [--summary|--full]\n');
-  process.exit(2);
-}
-const output = {
+ const output = {
   ok: true,
   counts,
   readOnly: true,
   migrationExecutionAuthorized: false,
   appliedSchemaVerified: false,
   releaseSifManifestCoverage: true,
+  isolatedUc090Sql: isolatedUc090.counts.migrationSql,
+  shippedSifSql: reports.find(scope=>scope.name==='SIF').source.filter(entry=>
+    entry.classification !== 'UC090_ISOLATED_NOT_PART_OF_PAY_RELEASE').length,
+  uc090Policy: isolatedUc090.policy,
   obsoleteHistoricalSql: obsolete,
   mutuallyExclusiveIntranetNotifications: notificationAlternatives,
   notes: [
     'SIF SQL files are ordered by full filename; timestamp prefixes may repeat.',
+    'UC090 has 26 SHA-pinned SQL migrations in main that are excluded from the WEB/PAY release and cannot be applied by its package.',
     'WEB/INTRANET SQL does not use the SIF MigrationRunner or its ledger.',
     'Intranet notifications incremental DEV and greenfield DDL are alternatives, never one combined batch.',
     'Review physical schemas, hashes and prerequisites before any real database migration.',
