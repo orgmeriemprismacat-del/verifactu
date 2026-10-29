@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from pathlib import Path
 import stat
 import subprocess
@@ -228,6 +229,76 @@ def verify(archive: Path, extract: Path | None = None) -> dict[str, object]:
                 reject("release mapping or SHA not backed by ZIP inventory: " + str(name))
         if not web_count or not pay_count:
             reject("missing WEB or PAY payload")
+        # No recomputed SHA can authorize arbitrary files below inventory/,
+        # configuration/, WEB's offline SQL catalog, or a PHP DocumentRoot.
+        generated_private = {
+            *[f"pay-dev/htdocs/private/{name}/.htaccess"
+              for name in ("config", "certificates", "documents", "logs", "aeat-evidence")],
+            "pay-dev/htdocs/private/checkout-release/release-manifest.json",
+        }
+        generated_support = {
+            "configuration/servidors-dev/pay-dev/htdocs/private/config/runtime-secrets.example.ini",
+            "configuration/servidors-dev/web-dev/php-process.environment.example.txt",
+            "configuration/servidors-dev/pay-dev/php-process.environment.example.txt",
+            "configuration/servidors-dev/LLEGIU.txt",
+            "configuration/web-process.environment.example.txt",
+            "inventory/routes.json", "inventory/runtime-variable-consumers.json",
+            "inventory/private-scripts.json", "inventory/migrations.json",
+            "inventory/web-migrations.json", "inventory/migration-catalog.json",
+            "inventory/connections.json", "inventory/dependencies.json",
+            "inventory/physical-validation.json", "inventory/full-web-staging.json",
+            "inventory/transfer-plan.json",
+        }
+        root_support = {
+            "manifest.json", "bundle-integrity.json", "dependency-report.json",
+            "sif-code-report.json", "LLEGIU-ABANS-DE-PUJAR.md",
+            "INSTAL-LACIO-FTP.md", "WEB-FULL-NO-GO-CHECKLIST.md",
+        }
+        offline_web = set()
+        for name in names:
+            lowered = name.lower()
+            parts = lowered.split("/")
+            if (any(part in {"original", "codi-drive", ".git", "tests"} for part in parts)
+                    or any(part == ".htpasswd" or part.startswith(".env")
+                           or part == "runtime-secrets.ini" for part in parts)
+                    or re.search(r"\.(?:pem|p12|pfx|key|bak|backup|sql\.gz)$", lowered)
+                    or (lowered.startswith("pay-dev/htdocs/public/")
+                        and re.search(r"\.(?:sql|ini|json|pem|p12|pfx|key)$", lowered))):
+                reject("sensitive ZIP member: " + name)
+            if (name in release_destinations or name in generated_private
+                    or name in generated_support or name in root_support):
+                continue
+            if re.fullmatch(r"offline-migrations/web/\d{4}_\d{2}_\d{2}_[A-Za-z0-9_]+\.sql", name):
+                offline_web.add(name)
+                continue
+            reject("unexpected member outside release inventory: " + name)
+        if offline_web or "inventory/web-migrations.json" in names:
+            catalog = require_json(zf, "inventory/web-migrations.json")
+            if (not isinstance(catalog, dict)
+                    or catalog.get("scope") != "WEB_SQL_OFFLINE_REVIEW_ONLY"
+                    or catalog.get("executionAuthorized") is not False
+                    or catalog.get("appliedSchemaVerified") is not False
+                    or not isinstance(catalog.get("files"), list)
+                    or catalog.get("count") != len(catalog["files"])
+                    or catalog["count"] != len(offline_web)):
+                reject("WEB offline SQL catalog inconsistent")
+            seen_sql = set()
+            for sql in catalog["files"]:
+                if not isinstance(sql, dict):
+                    reject("invalid WEB offline SQL entry")
+                source = sql.get("source")
+                dest = sql.get("destination")
+                if (not isinstance(source, str)
+                        or not re.fullmatch(
+                            r"web/database/migrations/\d{4}_\d{2}_\d{2}_[A-Za-z0-9_]+\.sql",
+                            source)
+                        or dest != "offline-migrations/web/" + source.rsplit("/", 1)[-1]
+                        or dest not in offline_web or dest in seen_sql
+                        or sql.get("appliedOnHosting", "not-null") is not None
+                        or sql.get("sha256") != entry_hashes.get(dest)):
+                    reject("invalid WEB offline SQL SHA/source mapping")
+                seen_sql.add(dest)
+
         for info in infos:
             if info.filename == "bundle-integrity.json":
                 continue
