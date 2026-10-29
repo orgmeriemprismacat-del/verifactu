@@ -76,12 +76,12 @@ sequenceDiagram
   alt Gate OFF
     P->>LEGACY: Resum legacy compatible (sense journal nou)
   else Gate ON i escriptor WEB separat validat
-    P->>R: project / refresh (SIF i WEB independents)
+    P->>R: project / refresh (sessions SIF i WEB independents)
     R->>S: GET_LOCK, llegir factura i assignacions CONFIRMED
     S-->>R: Estat vigent i fonts
-    R->>J: capture revisió; beginAttempt durable
+    R->>J: capture revisió i beginAttempt durable
     R->>V: sync(..., version)
-    V->>W: BEGIN, SELECT FOR UPDATE; notes i state/history
+    V->>W: BEGIN, SELECT FOR UPDATE, notes i state/history
     W-->>V: COMMIT WEB i outcomes
     V-->>R: UPDATED / ALREADY_SYNCED
     R->>S: Revalidar fonts/estat després del COMMIT WEB
