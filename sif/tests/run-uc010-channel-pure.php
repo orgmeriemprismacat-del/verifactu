@@ -43,6 +43,9 @@ $cases = [
     'preflight_candidate_and_backup_binding' => static function (): void {
         (new VersionPanelUiContractTest())->testPreflightGoIsBoundToSelectedVersionAndBackupEvidence();
     },
+    'backend_mutable_evidence_recheck' => static function (): void {
+        (new VersionPanelUiContractTest())->testBackendRechecksMutableEvidenceWithinVersionTransactions();
+    },
     'disabled_launcher_returns_503_before_session_bootstrap' => static function (): void {
         ob_start();
         try {
