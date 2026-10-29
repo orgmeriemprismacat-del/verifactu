@@ -5,7 +5,10 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 cd "$ROOT"
 
 # No DSNs, no writes to DB, no credentials or MySQL server required.
-python3 -m unittest -v scripts.migration.tests.test_intra_rbac_parity_readonly
+python3 -m unittest -v \
+  scripts.migration.tests.test_prepare_intra_rbac_backfill \
+  scripts.migration.tests.test_intra_rbac_parity_readonly \
+  scripts.migration.tests.test_intra_rbac_lab_schema
 php -l intranet/Usuari.php
 php -l intranet/NotificationAudienceResolver.php
 php -l scripts/migration/tests/test_intra_rbac_legacy_php_semantics.php
