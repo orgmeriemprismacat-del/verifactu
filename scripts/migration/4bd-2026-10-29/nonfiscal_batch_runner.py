@@ -283,6 +283,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
                 if key in committed and committed[key]!=status.get('sha256'):
                     raise Stop('CONFLICTING_PRIVATE_JOURNAL_HASH')
                 committed[key]=status.get('sha256')
+    approved_targets=key_map(Path(__file__).resolve().parent)
     visited=set()
     for item in batches:
         if item.get('id') in visited or not isinstance(item.get('id'),int):
@@ -296,7 +297,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
         if effective=='apply' and item.get('kind')=='REVIEW' and \
             os.getenv('PRISMA_MIGRATION_REVIEWED_DATA_APPROVED')!='YES':
             raise Stop('SENSITIVE_NONFISCAL_REVIEW_APPROVAL_REQUIRED')
-        if schema not in ALLOWED_SCHEMAS or (schema,table) in EXCLUDED:
+        if schema not in ALLOWED_SCHEMAS or (schema,table) in EXCLUDED or \
+           table not in approved_targets.get(schema,{}):
             raise Stop('BATCH_TARGET_OUT_OF_SCOPE')
         relative=Path(item['file'])
         source=(bundle/relative).resolve()
@@ -335,7 +337,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
                 primary=[r['COLUMN_NAME'] for r in cur.fetchall()]
                 for record in records:
                     cols=record['columns'];pk=record['pk']
-                    if primary!=pk:raise Stop('PHYSICAL_PRIMARY_KEY_DIFFERENT')
+                    if primary!=pk or pk!=approved_targets[schema][table]:
+                        raise Stop('PHYSICAL_PRIMARY_KEY_DIFFERENT')
                     if not isinstance(cols,list) or not isinstance(pk,list) or \
                         not set(cols).issubset(physical) or not set(pk).issubset(cols):
                         raise Stop('TARGET_COLUMN_OR_PK_DRIFT')
