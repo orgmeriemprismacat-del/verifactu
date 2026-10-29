@@ -21,10 +21,11 @@
 | 15 comprovacions de la classe `HistoricalInvoicePreviewSummary` real, amb hash de blob exacte de GitHub `156c58cd68fc8712849a741cf2d5e4f50fb2cd51` | **15/15 PASS** | PHP 8.4.24; cap MySQL |
 | 11 comprovacions del script `preview-historical-invoice-migration.php` exacte, Git blob `db580628abcaf264329a9867490c5798dfbf9525` | **11/11 PASS** | PHP 8.4.24, builder **sintètic** només per provar privadesa i CLI; cap MySQL |
 | `php -l` de classe i script exactes | **PASS** | No valida l'importador complet |
-| `sif/tests/run-uc011-preview-summary-no-db.php` i unit de CI | **VERSIONATS, NO EXECUTATS COM A FITXERS COMPLETS** | El resum real sí que s'ha executat en la bateria local |
+| `sif/tests/run-uc011-preview-summary-no-db.php` | **14/14 PASS** en execució exacta del runner Git blob `9a56e43a90a6dc856af0a19e314ab8ad74db667c` | Checkout PHP mínim amb classes originals verificades, sense MySQL; els 14 casos se solapen amb els 15 controls independents del resum |
+| `HistoricalInvoicePreviewSummaryTest` (CI) | **VERSIONAT, NO EXECUTAT AMB LA SUITE INTEGRAL** | Requereix el checkout complet i el runner de proves habitual |
 | `scripts/migration/tests/test_uc011_trial_manifest_guard.py` | **VERSIONAT, NO EXECUTAT COM A FITXER COMPLET** | No s'ha portat el script PHP sencer de trial al checkout local |
 
-**No s'han pujat manifests reals ni dades personals a GitHub.** Les proves empren exclusivament dades fictícies i directori temporal. Les fonts SIF/WEB del servidor no s'han modificat.
+**Les 14 proves del runner oficial i les 15 comprovacions independents del resum se solapen:** no sumar-les com a 29 comprovacions distintes. Les 11 proves negatives del CLI són un exercici separat.\n\n**No s'han pujat manifests reals ni dades personals a GitHub.** Les proves empren exclusivament dades fictícies i directori temporal. Les fonts SIF/WEB del servidor no s'han modificat.
 
 ## Dependències i NO-GO
 
