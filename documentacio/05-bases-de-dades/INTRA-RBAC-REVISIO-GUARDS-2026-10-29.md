@@ -225,9 +225,20 @@ la invoca si s'ha indicat el dump privat.
 **Evidència real d'aquesta sessió:** una comprovació offline independent
 sobre el dump de SHA anterior ha passat **8/8** assercions tècniques de
 DDL, després de corregir un regex local que inicialment no comptava les
-taules que no declaren `ENGINE` en la seva sentència CREATE. No s'ha
-executat MySQL8 i les 6 proves oficials noves del mateix SHA de GitHub
-continuen pendents d'execució en un checkout complet.
+taules que no declaren `ENGINE` en la seva sentència CREATE. S'han
+executat també **5/5 tests físics** del fitxer exactament coincident amb
+el blob GitHub `d6fa1b7653b8331b6ab091c1f201ad0ba682bea8`,
+amb l'extractor exacte blob `edb942afcb3bf2663966dacf4de839fc7ce3f7e1`
+i el tokenizer restringit canònic; tots PASS. El **sisè test**, que
+requereix la còpia local del script MySQL de laboratori per comprovar
+referències textuals, s'ha verificat com a comprovació estàtica separada
+sobre el blob remot. No s'ha executat MySQL8.
+
+El laboratori MySQL8 optatiu es nega a crear cap esquema si el digest
+de DDL no és **exactament el SHA revisat anterior** o si el parser no
+retorna **17 CREATE + 35 ALTER = 52 sentències**. Continua exigint socket,
+UUID del servidor i confirmació explícita. Les tres proves MySQL8
+d'aplicació provisional/ROLLBACK continuen pendents.
 
 Aquest ajust tanca **un defecte del test de laboratori**, no la
 migració real ni les decisions d'ACL o l'activació del login.
