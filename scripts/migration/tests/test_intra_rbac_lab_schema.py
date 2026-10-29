@@ -23,7 +23,7 @@ def name(schema, table):
 def snapshot():
     return {
         "schema": "intra_dev",
-        "rols": [{"ID": 0}, {"ID": 1}],
+        "rols": [{"ID": 0, "ROL": "ROL_ZERO"}, {"ID": 1, "ROL": "ROL_ONE"}],
         "usuaris": [{"ID": 7, "ROLS": "0|1"}],
         "apartats": [{"ID": 2, "ROLS_VISUALITZAR": "1",
                       "ROLS_EDITAR": "0", "ROLS_ENVIAR_MSG": ""}],
