@@ -1,0 +1,99 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "version_scope": "custody verification, exact legacy amounts, reviewed R across all entrypoints",
+  "audited": {
+    "main": "bb95be488c51ab96be01252af434f083fad696b6",
+    "pr870_before": "5c500b5f8d571907f734ffd38356d216b92410065",
+    "pr1410_last_checked": "2fa46e9020d95809ba02998eda68617820f59061"
+  },
+  "data": {
+    "sif_dump_document_count": 0,
+    "dump_source": "sif_dev (5).zip, 2026-10-28",
+    "source_sha256": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9",
+    "r_unreviewed": 293,
+    "r_linked": 143,
+    "r_lineage_links": 145,
+    "evidence_type": "frozen export only, not current hosting"
+  },
+  "implemented": {
+    "no_fake_archived_metadata": true,
+    "invoice_can_import_without_stored_original": true,
+    "verified_original_custody_existing_service_reused": true,
+    "no_duplicate_document_writer": true,
+    "no_new_document_table": true,
+    "exact_legacy_decimal_sql_12_2": true,
+    "r_prepared_shape_verified_before_tx": true,
+    "r_prepared_shape_verified_before_repo_sql": true,
+    "r_original_aeat_no_verifactu": true,
+    "no_payment_or_aeat_writes": true
+  },
+  "source_blob_sha": {
+    "historical_invoice_repository": "b503192ca8d32e1979c6363056b3c8a1dedaf6c1",
+    "legacy_adapter": "03806a9fbbbe39d4e3322fe298183fba2abcc185",
+    "canonical_service": "735e318361567900ad8dde0843377a92fa7450cd",
+    "rectification_evidence": "cc31d0aa66795b327eabddaf5a7e2a40ff01cb2b",
+    "rectification_link_repository": "7191eb3d49b0435574a266361f420c6147ed5134",
+    "custody_service": "b905ee09f0a48980ee25999a7cda70626f00f616",
+    "test_metadata_rejection": "35ad79767d81e7dd96421cf6490dd2d5c35c1a61",
+    "test_custody_silent_sql": "00be0244a1220b20ae4935ad74ffe63baaf922cb",
+    "test_legacy_amount": "264a5d414a9032f41ad8a387057bfd35fccecb62",
+    "test_rectification_evidence": "de92140dd3156097e7ef6fa7346458b1cfedc804"
+  },
+  "tests_committed": [
+    {
+      "name": "run-uc011-document-custody-boundary-no-db.php",
+      "cases": 6,
+      "executed": false
+    },
+    {
+      "name": "run-uc011-custody-silent-sql-no-db.php",
+      "cases": 8,
+      "executed": false
+    },
+    {
+      "name": "run-uc011-legacy-original-decimal-no-db.php",
+      "cases": 19,
+      "executed": false
+    },
+    {
+      "name": "run-uc011-rectification-evidence-no-db.php",
+      "type": "expanded",
+      "executed_on_final_head": false
+    },
+    {
+      "name": "HistoricalInvoiceMigrationServiceTest.php",
+      "type": "MySQL8 integration adjusted",
+      "executed": false
+    },
+    {
+      "name": "HistoricalInvoiceDocumentCustodyServiceTest.php",
+      "type": "MySQL8 custody recovery",
+      "executed": false
+    },
+    {
+      "name": "HistoricalInvoiceLegacyPayloadAdapterTest.php",
+      "type": "unit builder with mbstring",
+      "executed": false
+    }
+  ],
+  "tests_executed_on_current_change_set": 0,
+  "prior_tests_in_conversation_cannot_be_reused_as_fresh_certification": true,
+  "blocking": [
+    "MySQL8 integration with canonical schema/ledger, test rollback and concurrency",
+    "review invoice originals and custody bytes (or classify separately reconstructed copies)",
+    "material independent proof for 293 R rectifications",
+    "completion of canonical claim backfill via MigrationRunner with PR1410",
+    "economic payment allocations with bank evidence and fiscal balance review",
+    "branch PR870 rebase/merge conflicts not resolved"
+  ],
+  "actions": {
+    "sql_applied_on_real_db": false,
+    "AEAT_sent": false,
+    "invoices_created": false,
+    "payments_created": false,
+    "GitHub_main_merge": false,
+    "live_deploy": false
+  },
+  "production_authorized": false
+}
