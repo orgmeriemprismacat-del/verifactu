@@ -65,7 +65,19 @@
     "trial_script_whole_negative_runner_executed": false,
     "mysql8_executed": false,
     "real_fiscal_data_processed": false,
-    "data_mutation": false
+    "data_mutation": false,
+    "exact_committed_runner": {
+      "file": "sif/tests/run-uc011-preview-summary-no-db.php",
+      "source_blob_sha": "9a56e43a90a6dc856af0a19e314ab8ad74db667c",
+      "production_class_blob_sha": "156c58cd68fc8712849a741cf2d5e4f50fb2cd51",
+      "passed": 14,
+      "failed": 0,
+      "php_lint": "PASS",
+      "checkout": "minimal PHP checkout, autoload and exact production classes",
+      "overlaps_with_15_independent_summary_assertions": true,
+      "mysql8": false
+    },
+    "unique_count_note": "14 official summary runner cases overlap with the 15 prior independent summary checks; do not add both totals. 11 CLI subprocess cases are separate."
   },
   "hardening": {
     "trial_manifest_private_outside_checkout": true,
