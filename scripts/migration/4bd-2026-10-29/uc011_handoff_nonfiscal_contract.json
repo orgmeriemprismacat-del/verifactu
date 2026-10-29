@@ -228,9 +228,18 @@
       "source": "gestio.bestretes",
       "destination": "UC011_REVIEW_ONLY",
       "fields": [
-        "SOURCE_TABLE_ONLY"
+        "ID",
+        "CURS",
+        "AUTOR",
+        "DESCRIPCIO",
+        "QUANTITAT",
+        "DATA_PAG",
+        "PAGAT"
       ],
-      "semantics": "Separate economic provenance; no direct money movement"
+      "semantics": "UC011 review-only economic provenance; no direct CHARGE, salary payment, invoice, refund or balance.",
+      "source_pk": [
+        "ID"
+      ]
     },
     {
       "kind": "LEGACY_INVOICE_RELATION",
