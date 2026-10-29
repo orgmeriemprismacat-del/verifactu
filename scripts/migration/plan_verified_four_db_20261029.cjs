@@ -47,10 +47,12 @@ function plan(data,opt={}){
  const sourceG=names(srcG),sourceI=names(srcI);
  const destinations={web:names(web),gestio:names(gestio),intra:names(intra)};
  if(sourceG.size!==EXPECTED.gestio||sourceI.size!==EXPECTED.intranet
-  ||destinations.web.size!==EXPECTED.web
-  ||destinations.gestio.size!==EXPECTED.gestioTarget
-  ||destinations.intra.size!==EXPECTED.intra)
+  ||destinations.web.size<EXPECTED.web||destinations.web.size>140
+  ||destinations.gestio.size<EXPECTED.gestioTarget||destinations.gestio.size>40
+  ||destinations.intra.size<EXPECTED.intra||destinations.intra.size>60)
   throw Error('PHYSICAL_SNAPSHOT_TABLE_INVENTORY_CHANGED');
+ // Destination counts grow after the 21 WEB DDLs and optional staging.
+ // New operational tables are inventoried as native, NEVER historical source.
  const scopes={web,gestio,intra};
  const jobs=[],exclusions=[],errors=[],sourceCount={web:0,gestio:0,intra:0};
  for(const [name,meta] of sourceG){
