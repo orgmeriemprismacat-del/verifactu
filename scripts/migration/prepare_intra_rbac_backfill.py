@@ -138,25 +138,9 @@ def validate_snapshot_contract(data):
 
 
 def analyze(data, allow_partial=False):
-    # Direct module users must not bypass the shape/secret allowlist.
-    allowed = {
-        "rols": {"ID"}, "usuaris": {"ID", "ROLS"},
-        "apartats": {"ID", "ROLS_VISUALITZAR", "ROLS_EDITAR", "ROLS_ENVIAR_MSG"},
-        "funcionalitats": {"ID", "ROLS"},
-        "intra_user_role": {"USUARI_ID", "ROL_ID"},
-        "intra_apartat_permission": {"ROL_ID", "APARTAT_ID", "PERMISSION"},
-        "intra_role_permission": {"ROL_ID", "FUNCIONALITAT_ID", "PERMISSION"},
-    }
-    if not isinstance(data, dict) or data.get("schema") != "intra_dev" or set(data) != {"schema", *allowed}:
-        raise ReviewRequired("INVALID_RBAC_SNAPSHOT_CONTRACT")
-    for name, columns in allowed.items():
-        if not isinstance(data[name], list) or any(
-            not isinstance(row, dict) or (
-                set(row) not in ({"ID"}, {"ID", "ROL"}) if name == "rols"
-                else set(row) != columns
-            ) for row in data[name]
-        ):
-            raise ReviewRequired("INVALID_RBAC_SNAPSHOT_ROWS")
+    # All callers, including direct module use, must share the exact
+    # canonical V1/V2 role-snapshot shape and credential allowlist.
+    validate_snapshot_contract(data)
     review = []
     roles = set()
     # Reject mixed V1/V2 catalogs. Never accept a partial name digest as proof
