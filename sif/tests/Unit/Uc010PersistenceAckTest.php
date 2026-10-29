@@ -18,6 +18,7 @@ final class Uc010AckPdo extends PDO
     public array $executed = [];
     public array $options = [];
     public ?array $persisted = null;
+    public ?array $versionPersisted = null;
     public bool $transactionOpen = false;
     public int $commits = 0;
     public int $rollbacks = 0;
@@ -56,6 +57,8 @@ final class Uc010AckPdo extends PDO
     {
         $type = match (true) {
             str_contains($query, 'FROM sif_version_activation WHERE IDEMPOTENCY_KEY') => 'lookup_activation',
+            str_contains($query, 'FROM sif_version WHERE IDEMPOTENCY_KEY') => 'lookup_version',
+            str_contains($query, 'INSERT INTO sif_version (') => 'insert_version',
             str_contains($query, 'INSERT INTO sif_version_activation') => 'insert_activation',
             str_contains($query, 'FROM sif_version WHERE UUID_VERSION =') => 'find_version',
             str_contains($query, "SET STATUS = 'SUPERSEDED'") => 'supersede',
@@ -84,16 +87,42 @@ final class Uc010AckStatement extends PDOStatement
         }
         $this->affected = match ($this->kind) {
             'supersede' => 0,
-            'activate_version', 'update_state', 'insert_activation' =>
+            'activate_version', 'update_state', 'insert_activation', 'insert_version' =>
                 (int) ($this->db->options['affected_' . $this->kind] ?? 1),
             default => 0,
         };
+        if ($this->kind === 'insert_version') {
+            $this->db->versionPersisted = [
+                'UUID_VERSION' => $params[0],
+                'VERSION_CODE' => $params[1],
+                'GIT_REVISION' => $params[2],
+                'ARTIFACT_HASH' => $params[3],
+                'CONFIG_HASH' => $params[4],
+                'DATABASE_VERSION' => $params[5],
+                'STATUS' => 'DRAFT',
+                'CREATED_BY' => $params[6],
+                'IDEMPOTENCY_KEY' => $params[7],
+                'IDEMPOTENCY_PAYLOAD_HASH' => $params[8],
+            ];
+        }
         if ($this->kind === 'insert_activation') {
             $this->db->persisted = [
                 'UUID_ACTIVATION' => (string) ($params[0] ?? ''),
                 'IDEMPOTENCY_KEY' => (string) ($params[1] ?? ''),
                 'IDEMPOTENCY_PAYLOAD_HASH' => (string) ($params[2] ?? ''),
                 'UUID_VERSION' => (string) ($params[3] ?? ''),
+                'PREVIOUS_UUID_VERSION' => $params[4] ?? null,
+                'UUID_DECLARATION' => $params[5] ?? null,
+                'UUID_BACKUP_EVIDENCE' => $params[6] ?? null,
+                'ACTOR_ID' => $params[7] ?? null,
+                'ACTOR_ROLE' => $params[8] ?? null,
+                'REASON_CODE' => $params[9] ?? null,
+                'CORRELATION_ID' => $params[10] ?? null,
+                'ENVIRONMENT' => $params[11] ?? null,
+                'RUNTIME_GIT_REVISION' => $params[12] ?? null,
+                'RUNTIME_ARTIFACT_HASH' => $params[13] ?? null,
+                'RUNTIME_CONFIG_HASH' => $params[14] ?? null,
+                'RUNTIME_DATABASE_VERSION' => $params[15] ?? null,
                 'STATUS' => 'ACTIVATED',
             ];
         }
@@ -105,15 +134,31 @@ final class Uc010AckStatement extends PDOStatement
         return $this->affected;
     }
 
+    public function errorCode(): ?string
+    {
+        return (($this->db->options['fetch_error_kind'] ?? null) === $this->kind)
+            ? (string) ($this->db->options['fetch_error_code'] ?? 'HY000') : '00000';
+    }
+
     public function fetch(
         int $mode = PDO::FETCH_DEFAULT,
         int $cursorOrientation = PDO::FETCH_ORI_NEXT,
         int $cursorOffset = 0
     ): mixed {
         if ($this->kind === 'find_version') {
+            if (($this->db->options['fetch_error_kind'] ?? null) === 'find_version') return false;
+            if (($this->db->options['version_readback_missing'] ?? false) === true) return false;
+            if ($this->db->versionPersisted !== null) {
+                return array_replace($this->db->versionPersisted, $this->db->options['version_readback_change'] ?? []);
+            }
             return ['UUID_VERSION' => '11111111-1111-4111-8111-111111111111', 'STATUS' => 'DRAFT'];
         }
+        if ($this->kind === 'lookup_version') {
+            if (($this->db->options['fetch_error_kind'] ?? null) === 'lookup_version') return false;
+            return $this->db->versionPersisted ?? false;
+        }
         if ($this->kind === 'lookup_activation') {
+            if (($this->db->options['fetch_error_kind'] ?? null) === 'lookup_activation') return false;
             if (($this->db->options['readback_missing'] ?? false) === true) {
                 return false;
             }
@@ -132,6 +177,20 @@ final class Uc010AckStatement extends PDOStatement
 
 final class Uc010PersistenceAckTest
 {
+    private function versionInput(): array
+    {
+        return [
+            'version_code' => 'test-2026-11',
+            'git_revision' => str_repeat('a', 40),
+            'artifact_hash' => str_repeat('b', 64),
+            'config_hash' => str_repeat('c', 64),
+            'database_version' => '2026_10_08_000012_harden_uc010.sql',
+            'created_by' => 'synthetic-actor',
+            'reason_code' => 'RELEASE_CANDIDATE',
+            'idempotency_key' => 'UC010|REGISTER|PERSISTENCE-ACK',
+        ];
+    }
+
     private function activationInput(): array
     {
         return [
@@ -151,6 +210,63 @@ final class Uc010PersistenceAckTest
             'runtime_database_version' => '2026_10_08_000012_harden_uc010.sql',
             'runtime_evidence' => ['synthetic' => true],
         ];
+    }
+
+    public function testCandidateInsertReadbackMatchesEntireVersionIdentity(): void
+    {
+        $db = new Uc010AckPdo();
+        $out = (new SifVersionRepository())->registerCandidate($db, $this->versionInput());
+        Assert::same(false, $out['reused']);
+        Assert::same($this->versionInput()['version_code'], $out['version']['VERSION_CODE']);
+        Assert::same(['lookup_version', 'insert_version', 'find_version'], $db->executed);
+    }
+
+    public function testCandidateSilentInsertIsNeverAccepted(): void
+    {
+        $db = new Uc010AckPdo(['execute_false' => 'insert_version']);
+        Assert::throws(SifException::class, fn () =>
+            (new SifVersionRepository())->registerCandidate($db, $this->versionInput()), 503);
+    }
+
+    public function testCandidateZeroAffectedRowsAreRejected(): void
+    {
+        $db = new Uc010AckPdo(['affected_insert_version' => 0]);
+        Assert::throws(SifException::class, fn () =>
+            (new SifVersionRepository())->registerCandidate($db, $this->versionInput()), 503);
+    }
+
+    public function testCandidateMissingReadbackIsRejected(): void
+    {
+        $db = new Uc010AckPdo(['version_readback_missing' => true]);
+        Assert::throws(SifException::class, fn () =>
+            (new SifVersionRepository())->registerCandidate($db, $this->versionInput()), 503);
+    }
+
+    public function testCandidateReadbackCannotChangeAuthoritativeFields(): void
+    {
+        foreach ([
+            'VERSION_CODE' => 'other-version',
+            'GIT_REVISION' => str_repeat('d', 40),
+            'ARTIFACT_HASH' => str_repeat('d', 64),
+            'CONFIG_HASH' => str_repeat('d', 64),
+            'DATABASE_VERSION' => 'another-migration.sql',
+            'CREATED_BY' => 'other-actor',
+            'IDEMPOTENCY_KEY' => 'another-key',
+            'IDEMPOTENCY_PAYLOAD_HASH' => str_repeat('0', 64),
+            'STATUS' => 'ACTIVE',
+        ] as $field => $value) {
+            $db = new Uc010AckPdo(['version_readback_change' => [$field => $value]]);
+            Assert::throws(SifException::class, fn () =>
+                (new SifVersionRepository())->registerCandidate($db, $this->versionInput()), 503);
+        }
+    }
+
+    public function testCandidateLookupSilentFetchErrorIsRejected(): void
+    {
+        $db = new Uc010AckPdo(['fetch_error_kind' => 'lookup_version']);
+        Assert::throws(SifException::class, fn () =>
+            (new SifVersionRepository())->registerCandidate($db, $this->versionInput()), 503);
+        Assert::same(['lookup_version'], $db->executed);
     }
 
     public function testVersionActivationAcknowledgesAllThreeWrites(): void
@@ -287,6 +403,58 @@ final class Uc010PersistenceAckTest
         Assert::same(['lookup_activation'], $db->executed);
     }
 
+    public function testReadbackMustMatchAllAuthoritativeColumns(): void
+    {
+        foreach ([
+            'IDEMPOTENCY_KEY' => 'another-idempotency-key',
+            'PREVIOUS_UUID_VERSION' => '33333333-3333-4333-8333-333333333333',
+            'UUID_DECLARATION' => '33333333-3333-4333-8333-333333333333',
+            'UUID_BACKUP_EVIDENCE' => '33333333-3333-4333-8333-333333333333',
+            'ACTOR_ID' => 'different-actor',
+            'ACTOR_ROLE' => 'SIF_AUDITOR',
+            'REASON_CODE' => 'OTHER_REASON',
+            'CORRELATION_ID' => 'different-correlation',
+            'ENVIRONMENT' => 'production',
+            'RUNTIME_GIT_REVISION' => str_repeat('d', 40),
+            'RUNTIME_ARTIFACT_HASH' => str_repeat('d', 64),
+            'RUNTIME_CONFIG_HASH' => str_repeat('d', 64),
+            'RUNTIME_DATABASE_VERSION' => 'different-schema.sql',
+        ] as $column => $changed) {
+            $db = new Uc010AckPdo(['readback_change' => [$column => $changed]]);
+            Assert::throws(SifException::class, fn () =>
+                (new SifVersionActivationRepository())->append($db, $this->activationInput()), 503);
+        }
+    }
+
+    public function testReadbackCannotOmitAuthoritativeFields(): void
+    {
+        foreach (['UUID_DECLARATION', 'ACTOR_ID', 'REASON_CODE', 'RUNTIME_CONFIG_HASH'] as $column) {
+            $db = new Uc010AckPdo(['readback_change' => [$column => null]]);
+            Assert::throws(SifException::class, fn () =>
+                (new SifVersionActivationRepository())->append($db, $this->activationInput()), 503);
+        }
+    }
+
+    public function testSuccessfulJournalPersistsAllSourceFields(): void
+    {
+        $db = new Uc010AckPdo();
+        $payload = $this->activationInput();
+        $output = (new SifVersionActivationRepository())->append($db, $payload);
+        Assert::same(false, $output['reused']);
+        foreach ([
+            'UUID_DECLARATION' => 'uuid_declaration',
+            'ACTOR_ID' => 'actor_id', 'ACTOR_ROLE' => 'actor_role',
+            'REASON_CODE' => 'reason_code', 'CORRELATION_ID' => 'correlation_id',
+            'ENVIRONMENT' => 'environment',
+            'RUNTIME_GIT_REVISION' => 'runtime_git_revision',
+            'RUNTIME_ARTIFACT_HASH' => 'runtime_artifact_hash',
+            'RUNTIME_CONFIG_HASH' => 'runtime_config_hash',
+            'RUNTIME_DATABASE_VERSION' => 'runtime_database_version',
+        ] as $column => $input) {
+            Assert::same($payload[$input], $output['activation'][$column]);
+        }
+    }
+
     public function testActivationJournalInsertPrepareFailureCannotSucceed(): void
     {
         $db = new Uc010AckPdo(['prepare_false' => 'insert_activation']);
@@ -317,6 +485,22 @@ final class Uc010PersistenceAckTest
         ), 503);
         Assert::same(0, $db->commits);
         Assert::same(1, $db->rollbacks);
+    }
+
+    public function testActivationLookupFetchErrorIsNotTreatedAsNoRows(): void
+    {
+        $db = new Uc010AckPdo(['fetch_error_kind' => 'lookup_activation']);
+        Assert::throws(SifException::class, fn () =>
+            (new SifVersionActivationRepository())->append($db, $this->activationInput()), 503);
+        Assert::same(['lookup_activation'], $db->executed);
+    }
+
+    public function testVersionLookupFetchErrorIsNotTreatedAsNoRows(): void
+    {
+        $db = new Uc010AckPdo(['fetch_error_kind' => 'find_version']);
+        Assert::throws(SifException::class, fn () =>
+            (new SifVersionRepository())->activate($db, '11111111-1111-4111-8111-111111111111'), 503);
+        Assert::same(['find_version'], $db->executed);
     }
 
     public function testConfirmedJournalCommitsSyntheticTransactionOnce(): void
