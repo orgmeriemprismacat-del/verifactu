@@ -1,5 +1,7 @@
 # UC-010 — governança de configuració i versió del SIF
 
+> **Actualització del 30/10/2026 — integritat final UC-010:** la candidata #873 torna a inspeccionar el release després de registrar candidata i auditoria, i en activar comprova la concordança del document aprovat amb els bytes físics abans de canviar l'estat. Després d'escriure la cadena d'activació/auditoria, revalida tant release com document abans del COMMIT. [10/10 proves pures PHP natives amb blobs Git verificats](../../05-proves-i-evidencies/UC-010/2026-10-30-evidence-snapshot-final-php84-native.json); la transacció completa/rollback MySQL **encara no s'ha provat**. [Dossier detallat](2026-10-29-implementacio-panell-i-frontera-migracio.md). Cap SQL, flags, merge o desplegament.
+
 
 > **Backend UC-010 (29/10/2026):** el servei torna a validar el runtime dins la transacció abans de registrar una candidata i el PDF responsable (ruta, hash i mida) abans i després de la persistència de la declaració. La clau idempotent d'una versió ja registrada manté el replay. [Evidència PHP nativa: 8/8 amb blobs exactes](../../05-proves-i-evidencies/UC-010/2026-10-29-evidence-snapshot-php84-native.json). El servei complet i la transacció MySQL no s'han executat en aquest muntatge; PR #873 encara DRAFT i sense desplegament.
 

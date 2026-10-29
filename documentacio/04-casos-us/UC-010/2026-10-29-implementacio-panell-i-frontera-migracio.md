@@ -90,3 +90,28 @@ El servidor **continua fent el preflight autoritatiu sota bloqueig en activar**;
 **Límits:** els hashes sota lock redueixen el risc TOCTOU però no fan atòmics els bytes del filesystem amb MySQL. Cal mantenir custòdia immutable i preflight final en activar. L'actualització del workflow dedicada al runner nou ha estat bloquejada pels controls de publicació; el test s'incorpora al runner selectiu ja existent i es pot executar independentment per CLI. Sense SQL en hosting, DROP, flags, merge o desplegament.
 
 **Dependència #1410:** prefix 1–20 qualificat únicament en laboratori; els passos 21–88 continuen pendents.
+
+
+## 30/10/2026 — Finestra final de l'evidència en registrar i activar
+
+### Defectes detectats a la candidata anterior
+
+- El registre de candidata comprovava el runtime abans de l'INSERT, però no repetia la comprovació després de persistir la versió i els esdeveniments d'auditoria.
+- L'activació repetia el preflight sota el lock de sif_version_state abans de modificar el pointer i el journal, però els locks de MySQL no immobilitzen el release físic ni els documents privats.
+
+### Codi executable a la PR #873
+
+- SifVersionService::registerCurrentRuntime() incorpora una segona inspecció de runtime després d'appendMutationEvents() i abans del COMMIT, només quan es crea una nova versió. Un replay idempotent ja confirmat manté el resultat.
+- SifVersionService::activate() captura la ruta, el hash SHA-256 i els bytes de la declaració després del preflight transaccional; assertApprovedDeclarationHash() compara el document físic amb l'evidència aprovada abans d'actualitzar versió, pointer o journal.
+- Després de VERSION_ACTIVATED i els esdeveniments de traçabilitat, el servei torna a inspeccionar runtime i document abans de finalitzar la transacció. Una divergència detectada genera excepció 409 i TransactionRunner intenta revertir tota l'operació. Sense MySQL real, no es certifica el rollback.
+- VersionPanelUiContractTest incorpora un contracte de l'ordre de crides, inclòs al runner pur del canal.
+
+### Evidència reproduïble i límits
+
+[PHP 8.4.24 natiu, 10/10 PASS i SHA exactes](../../05-proves-i-evidencies/UC-010/2026-10-30-evidence-snapshot-final-php84-native.json): autoload, SifException, Assert, guard, test i runner contrastats per git hash-object. Proves amb documents sintètics temporals i sis lints PHP correctes. Els dos casos nous validen la correspondència del SHA-256 aprovat i el rebuig de documents modificats o metadades invàlides.
+
+**No executat ni acreditat:** servei complet sobre MySQL8, concurrència amb dues connexions, fallades forçades després d'escriure esdeveniments, rollback real del pointer i dels journals, HTTP/browser, hosting o CI funcional verda. Les 62 regressions V8 del panell pertanyen al tall anterior.
+
+**Limitació física:** la darrera lectura redueix però no elimina la finestra entre el filesystem i el COMMIT SQL. Es mantenen custòdia privada immutable, manifest, evidència de backup, permisos i preflight d'activació.
+
+**Frontera #1410:** aquesta continuació no modifica cap SQL, MigrationRunner, trigger ni ledger. El prefix SIF 1–20 es va qualificar únicament en laboratori; els passos posteriors continuen pendents de qualificació i no s'autoritza execució a DEV/PROD.
