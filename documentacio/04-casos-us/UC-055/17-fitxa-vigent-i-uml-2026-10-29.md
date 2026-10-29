@@ -305,7 +305,7 @@ erDiagram
 
 ## 5. Dependències i estat de validació
 
-- **UC-001/004/005/014/023 i fluxos equivalents** produeixen factures per `InvoiceService`; **UC-036/078** defineixen representació i PDF/QR; **UC-007/080** consulta/accedeix; **UC-049/058** notificacions; **UC-008/060** incidències/operació. El vincle no implica que tots aquests circuits E2E hagin estat verificats.
+- **UC-001/004/005/014/023 i fluxos equivalents** produeixen factures per `InvoiceService`; **UC-036/078** defineixen representació i PDF/QR; **UC-007/080** consulta/accedeix; **UC-049/058** notificacions; **UC-008/060** incidències/operació. **UC-011** té una via separada de custòdia d'originals històrics (`HISTORICAL/NO_VERIFACTU`, document `ARCHIVED`), expressament exclosa del backfill PDF ordinari; [vegeu contracte UC-055/19 §6.1](19-contractes-api-cli-persistencia-2026-10-29.md). Cap d'aquests vincles acredita E2E de l'altra UC.
 - **Proves existents:** cinc runners `sif/tests/run-uc055-*-no-db.php` i workflow `.github/workflows/uc055-document-boundaries.yml`. Evidència local històrica 78/78 PHP en subconjunt de fonts i 19/19 comprovacions estàtiques; **NO** checkout complet, ni MySQL8/locks, HMAC HTTP, QR òptic final o hosting. GitHub Actions amb `steps=[]` no és execució PHP acreditada.
 - **Pendents operatius:** issue [#1087](https://github.com/orgmeriemprismacat-del/verifactu/issues/1087); crash físic [#696](https://github.com/orgmeriemprismacat-del/verifactu/issues/696) ajornat. Gates i desplegaments no activats.
 - **Traçabilitat requisit → document → UML → codi → prova → estat:** [18-matriu-tracabilitat-i-compliment-2026-10-29.md](18-matriu-tracabilitat-i-compliment-2026-10-29.md).
