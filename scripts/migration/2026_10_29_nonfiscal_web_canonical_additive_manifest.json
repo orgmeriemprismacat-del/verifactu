@@ -1,0 +1,205 @@
+{
+  "format": "PRISMA_WEB_SCHEMA_PINNED_20261029",
+  "source_main_sha": "6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
+  "migration_directory": "web/database/migrations",
+  "sql_count": 26,
+  "semantics": "CANONICAL_SQL_ONLY_NEVER_AUTOMATIC_APPLY",
+  "entries": [
+    {
+      "order": 1,
+      "filename": "2026_10_14_course_enrollment_pricing_snapshot.sql",
+      "git_blob_sha": "5e3abb9f9aefbbeea66d60768e1b7ab80ce0d9e5",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 2,
+      "filename": "2026_10_14_group_enrollment_idempotency.sql",
+      "git_blob_sha": "66b43d2aafdd457adf0dbaa334b6e468105b9033",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 3,
+      "filename": "2026_10_14_idpag_sequence.sql",
+      "git_blob_sha": "988f348481f52336f5ec244dcf76a7b034bc8328",
+      "review_class": "EXISTING_SINGLETON_WITH_DML_REVIEW_NOT_REAPPLY"
+    },
+    {
+      "order": 4,
+      "filename": "2026_10_15_usoc_payment_model.sql",
+      "git_blob_sha": "b54afee22cefdf0c847f0412a09927c2f333229c",
+      "review_class": "ADD_MISSING_WEB_COLUMN"
+    },
+    {
+      "order": 5,
+      "filename": "2026_10_16_000044_add_fact_relation_maintenance_history.sql",
+      "git_blob_sha": "84a29c2bff71de96c26fb13acc94fa1fdbfaeb8f",
+      "review_class": "CREATE_PLUS_IMMUTABLE_TRIGGERS_REVIEW"
+    },
+    {
+      "order": 6,
+      "filename": "2026_10_16_000047_add_sif_summary_state.sql",
+      "git_blob_sha": "d6829e0d40061e2099f32c4a3916f30fa8f7fbea",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 7,
+      "filename": "2026_10_16_course_enrollment_attempt_journal.sql",
+      "git_blob_sha": "a53bf150e8b919aa6ee4aea34304a9aa721260cb",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 8,
+      "filename": "2026_10_16_course_enrollment_temporal_snapshot.sql",
+      "git_blob_sha": "1e0ce92989ea027ea77a4f159c50121164cd029e",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 9,
+      "filename": "2026_10_16_uc020b_projection_receipt.sql",
+      "git_blob_sha": "20867aec4881d96092ff562e5a9655aaafd260f5",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 10,
+      "filename": "2026_10_16_uc107_confirmation_reissue_audit.sql",
+      "git_blob_sha": "aa02b5dbd1119a710c31ac20ffc48252ff005b49",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 11,
+      "filename": "2026_10_16_uc107_enrollment_receipt.sql",
+      "git_blob_sha": "052a52b0941534f9213c54b493cd7329a8e99c9f",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 12,
+      "filename": "2026_10_16_usoc_enrollment_contract_quote.sql",
+      "git_blob_sha": "43cc98aa52767084b95011184ea48efc03052cbf",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 13,
+      "filename": "2026_10_16_usoc_financing_discount_tariff.sql",
+      "git_blob_sha": "ac03b06a0431844158ab7732131fad404e159cd2",
+      "review_class": "ADD_FIVE_WEB_COLUMNS_AND_INDEX"
+    },
+    {
+      "order": 14,
+      "filename": "2026_10_16_usoc_secretary_denial_offer.sql",
+      "git_blob_sha": "98b6f04243be6bf5614c17e34ccf166f4bd1ebb0",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 15,
+      "filename": "2026_10_17_000116_discount_documentary_projection.sql",
+      "git_blob_sha": "26e405fb2c2d8208da40e3146acbaefdf5a231bb",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 16,
+      "filename": "2026_10_17_000117_uc116_documentary_acceptance.sql",
+      "git_blob_sha": "2dd9a8834a640a78a7d6a001f53a0b76b783a558",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 17,
+      "filename": "2026_10_17_course_enrollment_stacked_coupon_snapshot.sql",
+      "git_blob_sha": "72212cbd86505220dc601f417a4c897b59927be9",
+      "review_class": "CREATE_PLUS_IMMUTABLE_TRIGGERS_REVIEW"
+    },
+    {
+      "order": 18,
+      "filename": "2026_10_17_course_enrollment_temporal_immutability.sql",
+      "git_blob_sha": "22d9b90a2153ff644705e50464af8844689b319c",
+      "review_class": "CREATE_TRIGGERS_ONLY_REVIEW"
+    },
+    {
+      "order": 19,
+      "filename": "2026_10_17_uc019_affiliate_enrollment_price_snapshot.sql",
+      "git_blob_sha": "c07ea5ce5ff24031daef4313b7baded45fc6502a",
+      "review_class": "CREATE_PLUS_IMMUTABLE_TRIGGERS_REVIEW"
+    },
+    {
+      "order": 20,
+      "filename": "2026_10_17_uc020b_pending_documentary_enrollment.sql",
+      "git_blob_sha": "d749b0e6d0031f772ff0455694e853f7fca4da2d",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 21,
+      "filename": "2026_10_17_uc106_verified_campus_binding.sql",
+      "git_blob_sha": "5757aad358cf296faca28c7176291040fbab2ca5",
+      "review_class": "OBSOLETE_COMMENT_ONLY_DO_NOT_ACTIVATE"
+    },
+    {
+      "order": 22,
+      "filename": "2026_10_18_uc002_payment_note_command_outbox.sql",
+      "git_blob_sha": "d42fd0ab4ad177f47c4afb4883976c47c8c12b20",
+      "review_class": "CREATE_COMMAND_TABLES_NO_HISTORICAL_PAYMENT_BACKFILL"
+    },
+    {
+      "order": 23,
+      "filename": "2026_10_24_uc087_student_document_type.sql",
+      "git_blob_sha": "ba49f24452098a1c84eec68e25a97ede239e2b57",
+      "review_class": "CANONICAL_GUARDED_DDL_PRESERVE_DNI_WIDTH"
+    },
+    {
+      "order": 24,
+      "filename": "2026_10_24_uc091_group_quote_snapshot.sql",
+      "git_blob_sha": "58bdda577adcd15eb0e14dda42580e772a510743",
+      "review_class": "CANONICAL_ADDITIVE_DDL_CHECK_PHYSICAL_BEFORE_APPLY"
+    },
+    {
+      "order": 25,
+      "filename": "2026_10_24_uc091_group_tier_lookup_index.sql",
+      "git_blob_sha": "5c374f17ae68dc37f850e5ac72ede901d8cada77",
+      "review_class": "ADD_INDEX_ALREADY_APPLIED_REVIEW"
+    },
+    {
+      "order": 26,
+      "filename": "2026_10_26_uc111_outbox_commercial_snapshot.sql",
+      "git_blob_sha": "f1ec28174fba62967ce955b3c5fa198200c69aa3",
+      "review_class": "ADD_ONE_WEB_COLUMN_AND_CHECK"
+    }
+  ],
+  "missing_web_tables_at_dump": [
+    "course_enrollment_attempt_journal",
+    "course_enrollment_pricing_snapshot",
+    "course_enrollment_stacked_coupon_snapshot",
+    "course_enrollment_temporal_snapshot",
+    "discount_documentary_acceptance",
+    "discount_documentary_projection",
+    "fact_relation_maintenance_event",
+    "group_enrollment_attempts",
+    "sif_legacy_summary_history",
+    "sif_legacy_summary_state",
+    "uc002_payment_note_command",
+    "uc002_payment_note_outbox",
+    "uc020b_pending_enrollment_request",
+    "uc020b_web_projection_receipt",
+    "uc091_group_quote_snapshot",
+    "uc107_confirmation_reissue_audit",
+    "uc107_enrollment_receipt",
+    "usoc_affiliate_enrollment_price_snapshot",
+    "usoc_enrollment_contract_quote",
+    "usoc_enrollment_quote_revocation",
+    "usoc_secretary_denial_offer"
+  ],
+  "missing_web_fields_at_dump": {
+    "descomptes": [
+      "USOC_APPROVAL_REF",
+      "USOC_APPROVED_BY",
+      "USOC_CONTRACT_REF",
+      "USOC_COURSE_YEAR",
+      "USOC_PAYMENT_MODEL"
+    ],
+    "inscripcions": [
+      "PAIS_EMISSOR_DOCUMENT",
+      "TIPUS_DOCUMENT",
+      "USOC_PAYMENT_MODEL"
+    ],
+    "web_sif_integration_outbox": [
+      "SOURCE_SNAPSHOT_JSON"
+    ]
+  }
+}
