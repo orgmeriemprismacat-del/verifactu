@@ -600,7 +600,114 @@
       ],
       "alter": [],
       "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000095_uc090_commercial_authorities.sql",
+      "git_blob_sha": "8fad8f663046225b024b9d01c4b681a68b507885",
+      "create": [
+        "uc090_postpayment_reviewer_grant",
+        "uc090_postpayment_rule_registry"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000096_uc090_approved_price.sql",
+      "git_blob_sha": "117eae85cec3869b2c27ffef11a47864e27a8c1c",
+      "create": [
+        "uc090_postpayment_approved_price"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000097_uc090_private_review.sql",
+      "git_blob_sha": "762b264871783b593723d3d3522cbe8c1665be34",
+      "create": [
+        "uc090_postpayment_reviewed_proof"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000098_uc090_price_authority.sql",
+      "git_blob_sha": "c0bf88008f58f14f00f3b5bcf20c8118a831642d",
+      "create": [
+        "uc090_postpayment_price_authority"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000099_uc090_postpayment_private_proof.sql",
+      "git_blob_sha": "7f96b0ed52c3209ea06faf842cc3722396a8ea19",
+      "create": [
+        "uc090_postpayment_proof_upload",
+        "uc090_postpayment_proof_attachment",
+        "uc090_postpayment_proof_decision"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000100_uc090_notification_outbox.sql",
+      "git_blob_sha": "4675f3eaa452cdfd37939dcdafba14aed9015085",
+      "create": [
+        "uc090_notification_outbox"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_27_000101_uc090_delivery_ack.sql",
+      "git_blob_sha": "1c3b89bfe9108eab5d2f56b2c8da9856f19dad8a",
+      "create": [],
+      "alter": [
+        "uc090_notification_outbox"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000102_uc090_payer_consent.sql",
+      "git_blob_sha": "0ed64b7e75e2102a08154bdcc7e2036c667e4280",
+      "create": [
+        "uc090_payer_context",
+        "uc090_payer_mandate",
+        "uc090_payer_consent"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000103_uc090_independent_refund.sql",
+      "git_blob_sha": "45046d2e673478c6f02dd3bfb80a4a06cb8ad356",
+      "create": [
+        "uc090_refund_attested_confirmation"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_27_000104_uc090_refund_review_grant.sql",
+      "git_blob_sha": "e605ae2efa4a2153fc32694c0121f8e83d7db8db",
+      "create": [
+        "cannot"
+      ],
+      "alter": [
+        "uc090_postpayment_reviewer_grant"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_28_000035_add_fiscal_audit_grants.sql",
+      "git_blob_sha": "1db0bfb51b07ed4016cc59dfe33f2c078af3bda6",
+      "create": [
+        "fiscal_audit_grant",
+        "fiscal_audit_grant_invoice"
+      ],
+      "alter": [],
+      "nontrivial": false
     }
   ],
-  "remaining": 21
+  "remaining": 10
 }
