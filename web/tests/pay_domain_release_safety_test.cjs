@@ -14,6 +14,10 @@ const guideRelative = 'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-
 const inspectedRoot = path.resolve(path.dirname(builder), '../..');
 const builderBytes = fs.readFileSync(builder);
 const guideBytes = fs.readFileSync(path.join(inspectedRoot, guideRelative));
+// The builder now verifies Git blob identity. Each synthetic fixture must be
+// a real, isolated Git commit; never weaken the production provenance gate.
+const pinnedGitHelper = fs.readFileSync(path.join(inspectedRoot,
+    'sif/scripts/lib/pinned-git-sources.cjs'));
 const results = [];
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 function check(name, test) {
@@ -46,6 +50,7 @@ function fixture(options, test) {
             'module.exports = {validate:()=>({excluded:new Set(), counts:{servicePhp:0,publicApiPhp:0,migrationSql:0}, policy:"SYNTHETIC_EMPTY_UC090", baseMainSha:"synthetic"})};\n');
         put('sif/scripts/build-pay-dev-overlay.cjs', options.builderTransform
             ? options.builderTransform(builderBytes.toString('utf8')) : builderBytes);
+        put('sif/scripts/lib/pinned-git-sources.cjs', pinnedGitHelper);
         put('sif/src/Fixture.php', '<?php // synthetic, never executed\n');
         put('web/index.php', '<?php // synthetic, never executed\n');
         // Synthetic PAY-private CURS, GRUP and PACK returns: no PHP/JS is executed.
@@ -105,6 +110,20 @@ function fixture(options, test) {
             fs.mkdirSync(output);
             fs.writeFileSync(path.join(output, 'sentinel'), 'preserve me');
         }
+        // Commit the COMPLETE synthetic fixture, including negative-case source
+        // variants, so Git HEAD is authoritative inside the isolated test.
+        // The production builder still rejects untracked/altered runtime files.
+        const git = args => {
+            const run = spawnSync('git', args, {cwd:source,encoding:'utf8',windowsHide:true,
+                timeout:10000,env:{...process.env,GIT_CONFIG_NOSYSTEM:'1',
+                    GIT_CONFIG_GLOBAL:process.platform === 'win32' ? 'NUL' : '/dev/null'}});
+            assert.equal(run.status,0,'synthetic Git '+args.join(' ')+': '+(run.stderr||''));
+        };
+        git(['init','-q']);
+        git(['add','-A']);
+        git(['-c','user.name=PrisMa Release Fixture',
+            '-c','user.email=fixture@example.invalid',
+            'commit','-q','-m','Isolated FTPS source fixture']);
         const args = [path.join(source, 'sif/scripts/build-pay-dev-overlay.cjs'), output];
         if (options.complete) args.push('--require-complete');
         const result = spawnSync(process.execPath, args, {encoding:'utf8', windowsHide:true,
