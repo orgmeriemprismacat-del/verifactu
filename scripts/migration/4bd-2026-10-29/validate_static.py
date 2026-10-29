@@ -70,10 +70,10 @@ readonly=(
 for file in readonly:
     need(file.exists(),"missing_readonly:"+file.name)
     if file.exists():
-        active="\\n".join(x for x in file.read_text(encoding="utf8").splitlines()
+        active="\n".join(x for x in file.read_text(encoding="utf8").splitlines()
                          if not x.lstrip().startswith("--"))
-        need(bool(re.search(r"\\bSELECT\\b",active,re.I)),"missing_SELECT:"+file.name)
-        need(not bool(re.search(r"(?m)^\\s*(?:INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|REPLACE|GRANT|CREATE|SET)\\b",active,re.I)),
+        need(bool(re.search(r"\bSELECT\b",active,re.I)),"missing_SELECT:"+file.name)
+        need(not bool(re.search(r"(?m)^\s*(?:INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|REPLACE|GRANT|CREATE|SET)\b",active,re.I)),
              "unexpected_write:"+file.name)
 
 sif=REPO/"sif/database/migrations"
