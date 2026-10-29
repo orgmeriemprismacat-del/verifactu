@@ -107,6 +107,27 @@ $payload = [
     'rectification' => HistoricalRectificationEvidence::prepare($evidence, 9124),
 ];
 $result = ['uuid_factura' => 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'idempotency_reused' => false];
+$case('prepared-R-evidence-valid', static function () use ($payload): void {
+    HistoricalRectificationEvidence::assertPrepared($payload['rectification'], 9124);
+});
+foreach ([
+    'review-reference-hash' => ['review_reference_sha256' => 'unverified'],
+    'original-uuid' => ['original_uuid_factura' => 'INVALID'],
+    'original-number' => ['original_num_visible' => 'A2024/0'],
+    'original-id-same-as-child' => ['original_legacy_id' => 9124],
+    'original-id-wrong-type' => ['original_legacy_id' => '9123'],
+    'mode-unreviewed' => ['mode' => 'UNKNOWN'],
+    'reason-unreviewed' => ['reason' => ''],
+    'archive-decision-for-A' => ['original_archive_decision' => 'APPROVED'],
+    'extra-unexpected-field' => ['unverified_extra' => true],
+] as $label => $changes) {
+    $case('reject-tampered-prepared-R-'.$label, static function () use (
+        $payload, $changes, $reject
+    ): void {
+        $damaged = array_replace($payload['rectification'], $changes);
+        $reject(static fn () => HistoricalRectificationEvidence::assertPrepared($damaged, 9124));
+    });
+}
 $case('explicit-R-review', static function () use ($payload): void {
     if ($payload['rectification']['mode'] !== 'DIFERENCIES') throw new \RuntimeException('Mode not retained');
 });
