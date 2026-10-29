@@ -1,0 +1,71 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {plan}=require('../plan_verified_four_db_20261029.cjs');
+function makeScope(schema,names,engine,sha){
+ const columns=names.map(TABLE_NAME=>({TABLE_SCHEMA:schema,TABLE_NAME,
+ COLUMN_NAME:'ID',COLUMN_TYPE:'int',DATA_TYPE:'int',IS_NULLABLE:'NO',
+ COLUMN_DEFAULT:null,EXTRA:'',CHARACTER_SET_NAME:null,COLLATION_NAME:null}));
+ const indexes=names.map(TABLE_NAME=>({TABLE_SCHEMA:schema,TABLE_NAME,
+  INDEX_NAME:'PRIMARY',NON_UNIQUE:'0',SEQ_IN_INDEX:'1',COLUMN_NAME:'ID',SUB_PART:null}));
+ return {schema,sha256:sha,
+  tables:names.map(TABLE_NAME=>({TABLE_SCHEMA:schema,TABLE_NAME,ENGINE:engine})),
+  columns,indexes,triggers:[],fks:[]};
+}
+const arr=(prefix,count)=>Array.from({length:count},(_,i)=>prefix+String(i).padStart(2,'0'));
+function fixture(){
+ const web=arr('web_',63),gestio=arr('gestio_',13).concat(['estat']);
+ const intra=arr('intra_',11),obsolete=['calendari_moduls','model_calendaris','xerrades'];
+ const sg=makeScope('gestio_snapshot_20261028',[...web,...gestio,...obsolete,'facts_rels'],
+  'MyISAM','a'.repeat(64));
+ const si=makeScope('intranet_snapshot_20261028',[...intra,'apartats_',...obsolete.slice(0,2)],
+  'MyISAM','b'.repeat(64));
+ const tw=makeScope('web_dev',[...web,'estat','fact_rels','idpag_sequence',
+  'web_sif_integration_outbox','web_sif_resource_link'],'InnoDB');
+ const tg=makeScope('gestio_dev',gestio,'InnoDB');
+ const ti=makeScope('intra_dev',[...intra,...arr('native_',6)],'InnoDB');
+ return {sources:{gestio:sg,intranet:si},targets:{web:tw,gestio:tg,intra:ti}};
+}
+const options={baselineSha:'a'.repeat(40),encodingReviewed:false};
+test('frozen MyISAM source is allowed; 63 WEB + 14 GESTIO + 11 INTRA',()=>{
+ const result=plan(fixture(),options);
+ assert.equal(result.mapped_historical_sources,88);
+ assert.deepEqual(result.source_mapping,{web:63,gestio:14,intra:11});
+ assert.equal(result.physical_errors.length,0);
+ assert.equal(result.compiled,88);
+ assert.equal(result.status,'READY_FOR_MYSQL_TEST_NOT_APPLIED');
+ assert.ok(!result.scripts.some(x=>x.source.endsWith('.facts_rels')));
+ assert.ok(result.coverage.some(x=>x.target==='web_dev.web_sif_integration_outbox'
+  &&x.action==='NATIVE_OR_NEW_TABLE_NOT_LEGACY_DATA_REPLAY'));
+});
+test('destination MyISAM is blocked; never treat existing table as safe transaction',()=>{
+ const data=fixture();
+ data.targets.gestio.tables.find(x=>x.TABLE_NAME==='estat').ENGINE='MyISAM';
+ const result=plan(data,options);
+ assert.equal(result.compiled,87);
+ assert.match(result.status,/BLOCKED/);
+ assert.ok(result.physical_errors.some(x=>x.target==='gestio_dev.estat'
+  &&x.codes.includes('TARGET_NEEDS_INNODB')));
+});
+test('wrong physical metadata database is refused',()=>{
+ const data=fixture();
+ data.targets.web.columns[0].TABLE_SCHEMA='gestio';
+ assert.throws(()=>plan(data,options),/METADATA_SCHEMA_MISMATCH/);
+});
+test('production cannot masquerade as a frozen source',()=>{
+ const data=fixture();data.sources.gestio.schema='gestio';
+ assert.throws(()=>plan(data,options),/INVALID_SCHEMA_SCOPE/);
+});
+test('user exclusions and shadow table preserve original data, never copied',()=>{
+ const out=plan(fixture(),options);
+ for(const table of ['calendari_moduls','model_calendaris','xerrades']){
+  assert.ok(out.exclusions.some(x=>x.source.endsWith('.'+table)
+    &&x.policy==='USER_EXCLUDED_KEEP_SOURCE'));
+ }
+ assert.ok(out.exclusions.some(x=>x.source.endsWith('.apartats_')
+  &&x.policy.includes('SHADOW_ARCHIVE')));
+ assert.ok(!out.scripts.some(x=>x.target.endsWith('.apartats_')));
+});
+test('missing source table cannot silently shrink mapping',()=>{
+ const data=fixture();data.sources.gestio.tables.pop();
+ assert.throws(()=>plan(data,options),/PHYSICAL_SNAPSHOT_TABLE_INVENTORY_CHANGED/);
+});
