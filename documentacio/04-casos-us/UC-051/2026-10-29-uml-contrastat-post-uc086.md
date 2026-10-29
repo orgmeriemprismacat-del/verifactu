@@ -5,6 +5,8 @@
 **Fitxa de traçabilitat:** [Auditoria documental i matriu de cobertura](2026-10-29-auditoria-documental-traçabilitat-post-uc086.md).
 **Regla:** s'utilitzen els noms de classes i taules existents, separant el receptor UC-051, el worker UC-003/052, el ledger d'auditoria UC-086 i el guard de revocació UC-013.
 
+**Annexos de suport a aquesta UML:** [contracte HTTP i flux](2026-10-29-especificacio-funcional-i-contracte-http.md), [criteris de prova](2026-10-29-criteris-acceptacio-matriu-proves.md), [runbook de recuperació](2026-10-29-runbook-observabilitat-i-recuperacio.md), [encaix fiscal indirecte](2026-10-29-encaix-verifactu-sif-i-control-documental.md). Tots aquests fitxers són documents de la candidata, no de main, fins a fusió autoritzada.
+
 ## 1. Abast i justificació
 
 La UC-051 és una frontera de seguretat i traçabilitat distribuïda en **dues fases de custòdia/operació i processos de cua**, de manera que són necessaris cinc diagrames específics: activitat, seqüència, estats, components i dades. El diagrama d'actors i límits de casos d'ús es comparteix amb UC-003/052/063 i no cal duplicar-lo; el desplegament segueix l'arquitectura PAY/SIF transversal. Les relacions a la figura ER són **lògiques, no afirmacions de claus foranes físicament instal·lades**.
