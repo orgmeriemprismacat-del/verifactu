@@ -50,6 +50,12 @@ La reclamació anti-replay HMAC ocorre **abans** del begin fiscal. Quan es prese
 
 La cua AEAT i el PDF job poden estar creats encara que el transport/render es mantingui pendent. `COMMIT` confirmat no assegura `PDF READY`, enviament/acceptació AEAT ni notificacions. Si el commit no està confirmat, resposta `503` i conciliació abans de reintentar la comanda.
 
+### Aclariment d'atomicitat del registre de pagament UC-086
+
+[PaymentActionAttempt](../../../sif/src/Service/PaymentActionAttempt.php) diferencia dues fases: `REQUESTED` **durable abans** de la transacció, i resultat terminal `SUCCEEDED`/`REUSED` (o rebuig/fallada segons l'escenari) amb les proteccions d'atomicitat pròpies. [PaymentActionGateway](../../../sif/src/Service/PaymentActionGateway.php) utilitza el callback `beforeCommit` de l'emissor per gravar el terminal dins la mateixa transacció que la factura/assignació quan aquest camí és aplicable. Si el commit queda incert, la petició pot romandre `REQUESTED` per conciliació; no s'ha de representar tot el journal com una única inserció al final del flux. El diagrama 52 és una vista reduïda; la semàntica autoritativa d'UC-086 preval.
+
+L'idempotency fingerprint fiscal exclou quatre camps de traça (`request_id`, `correlation_id`, `actor_role`, `actor_type`) però **manté actor creador i dades econòmiques**. Un reintent HTTP exigeix nonce HMAC nou i payload materialment equivalent, no un `ID_PAG` nou ni un actor diferent per forçar emissió.
+
 ## 3. Seguretat, dades personals i controls fail-closed
 
 | Risc | Control al codi / documentació | Validació pendent |
