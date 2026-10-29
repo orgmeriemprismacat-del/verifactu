@@ -1,0 +1,86 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "branch": "fix/uc011-audit-payload-boundaries-20261014",
+  "inspected_heads": {
+    "owner_pr870": "94b489bb0a272681d71d427aae2f320aa1f33f59",
+    "structural_pr1410": "14e3ec528dd3d6a4debad86b6c6141d655b5508a",
+    "main": "bb95be488c51ab96be01252af434f083fad696b6"
+  },
+  "important_correction": {
+    "path": "sif/src/Database/TransactionRunner.php",
+    "old_owner_blob": "a4d951e371e6f64d8301f13baa9a0d26233f93c8",
+    "copied_from_main_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+    "owner_new_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+    "commit": "44df12053b1531bf0f66bb63bb64cf089fdf7665",
+    "semantics": "Reject BEGIN=false before invoking writer; COMMIT=false is unconfirmed (503), no automatic callback replay; preserve original exception when ROLLBACK fails"
+  },
+  "regressions_fixed": [
+    {
+      "path": "sif/tests/run-uc011-pdo-false-returns-no-db.php",
+      "commit": "d7ccf1fd333a3c7f97f6893c2fdf09673c2fa460",
+      "change": "Removed obsolete insertDocument() reflection; now 16 extant paths, canonical source metadata only",
+      "executed": false
+    },
+    {
+      "path": "sif/tests/run-uc011-pdo-false-returns-no-db.php",
+      "commit": "98f74b9a12739859684133b934e0457662cf41ce",
+      "change": "R failure fixture has valid reviewed parent proof, so expected 503 is not accidentally replaced by 422",
+      "executed": false
+    },
+    {
+      "path": "sif/tests/run-uc011-decimal-idempotency-no-db.php",
+      "commit": "4318fd2718117a05e37611d3fd1fe9f583e97f20",
+      "change": "Fixture has canonical source_type; invalid decimal assertion requires decimal-specific error",
+      "executed": false
+    }
+  ],
+  "actual_execution": {
+    "php_version": "8.4.24",
+    "suites": [
+      {
+        "file": "sif/tests/run-uc011-exact-decimal-pure.php",
+        "blob": "e1fe4be57bfc65b745d8d33a2be4e120a28ccbb2",
+        "production_blob": "b01628d86046d2e336be64bc8958e0aabe202486",
+        "passed": 43,
+        "failed": 0
+      },
+      {
+        "file": "sif/tests/run-uc011-rectification-evidence-pure.php",
+        "blob": "ab2e4e9fd7284c52e563f0045c21a22f1aebd0b5",
+        "production_blob": "8fb1f021e3195576bd5f3db4ac61cbbab1dd8b9a",
+        "passed": 24,
+        "failed": 0
+      },
+      {
+        "file": "sif/tests/run-uc011-transaction-runner-no-db.php",
+        "blob": "92bed85bfb330cbbb9ac5126aadc3e3df842c56b",
+        "production_blob": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9",
+        "passed": 6,
+        "failed": 0
+      }
+    ],
+    "totals": {
+      "passed": 73,
+      "failed": 0
+    },
+    "exact_github_blob_verified": true,
+    "mysql_driver_available": false,
+    "mbstring_available": false,
+    "mysql8_integration_executed": false,
+    "source_dumps_mutated": false,
+    "real_database_writes": 0,
+    "financial_movements_created": 0,
+    "fiscal_invoices_created": 0
+  },
+  "still_pending": [
+    "Reexecute the previously stale PDO and repository tests in a full checkout",
+    "Run full integration and rollback tests in isolated MySQL8 sif_test*",
+    "Schema+backfill+ledger handoff PR #1410",
+    "Fiscal evidence for 293 unlinked legacy R invoices",
+    "Source/bank and document custody checks",
+    "Reconcile diverged Git history before merge"
+  ],
+  "merge_performed": false,
+  "production_go": false
+}
