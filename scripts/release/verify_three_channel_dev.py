@@ -123,7 +123,7 @@ def verify_slice(archive: Path, expected_commit: str, original_sha: str) -> tupl
                 or not safe(name) or name in rows or not isinstance(sha, str)
                 or not SHA64.fullmatch(sha) or type(size) is not int or size < 0
                 or row.get("sourceInOriginalBundle") != name
-                or row.get("relativePathUnderVerifiedHostRoot") != name[len(prefix):]
+                or row.get("relativePathUnderPlannedHostStagingRoot") != name[len(prefix):]
                 or row.get("backupExistingFirst") is not True
                 or row.get("verifyRemoteBytesAfterCopy") is not True
                 or row.get("uploadAuthorized") is not False):
