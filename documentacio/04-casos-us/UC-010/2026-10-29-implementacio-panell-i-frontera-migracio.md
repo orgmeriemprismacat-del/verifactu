@@ -1,0 +1,25 @@
+# UC-010 — implementació del panell i frontera del pas 15 (29/10/2026)
+
+**Main auditat:** `bb95be488c51ab96be01252af434f083fad696b6`. **Branca propietària reutilitzada:** PR #873, head precedent `0e16c152273f6c2983a4542e23b32a5cd6351ef0`. **Migració 4BD:** PR #1410, head `c6bb602010df7fcd1dce0c80f47384bff5a61489` (no modificada).
+
+## Decisions, procedència i abast
+Revisats `AGENTS.md`, registre i protocol de decisions, fitxa UC-010, PR #814 (nucli de governança fusionat), #873 (panell pendent) i #1410 (prefix SIF). S'apliquen `DEC-GOV-2026-10-11-01` i `DEC-GOV-UC-DEV-2026-10-16-01`; no s'introdueix una nova política fiscal o d'activació ni una excepció a DROP.
+
+## Implementat en aquesta candidata
+1. Recuperació de la #873: resposta SIF estricta `ok === true`, clau idempotent preservada davant resultat ambigu de mutacions, preflight invalidat davant canvi d'evidència/versió, 4xx explícit reparable i logout només confirmat.
+2. Tornada al canal canònic per entorn: `sif/public/sif/versions/index.php` reutilitza `IncidentIntranetUrl::forEnvironment` de la UC-008, amb URL escapada a `data-intranet-base`. Ni l'HTML ni `app.js` redirigeixen fixament a producció des de DEV/PRE.
+3. UUID de mutació únicament per `crypto.randomUUID` o `crypto.getRandomValues`. Sense CSPRNG, l'acció falla tancada abans de trametre's, inclosos els formularis de registre, declaració i activació.
+4. Versions carregades fora d'ordre: el número de sol·licitud invalida respostes antigues; tancar el detall impedeix que una resposta pendent el torni a obrir; el canvi de selecció bloqueja accions sobre la versió anterior.
+5. S'afegeixen regressions Node i PHP i s'enganxen al workflow UC-010, amb `intranet/` en els paths vigilats. Sense crear una segona implementació, cap nou ledger, ni alterar `MigrationRunner`.
+
+## El pas 15 correspon a l'estructura, no al panell
+`#1410` ha qualificat en laboratori el prefix 1–14. El pas 15 del pla original és `2026_10_08_000006_harden_uc010_authoritative_inserts.sql`, que substitueix el cos de `trg_sif_version_validate_insert` creat al pas 14. MySQL requereix `DROP TRIGGER`/`CREATE TRIGGER` per fer-ho; la prohibició explícita de DROP continua vigent. No s'infereix autorització d'aquesta petició per fer DROP, saltar aquest pas, modificar SHA o registrar manualment el ledger. El propietari de les 74 migracions posteriors continua sent la #1410; un procediment de transició controlada requeriria aprovació expressa, preflight, quiescència, backup/restore, recuperació d'interrupció i postflight.
+
+## Estat de verificació
+- **DOCUMENTAT:** fitxa, README i dossier.
+- **IMPLEMENTAT:** codi, regressions i workflow en la candidata #873, no a `main` per aquest commit.
+- **PROVAT:** la #873 precedent documentava 25 proves Node i 12 PHP pures sobre el seu head original; no s'atribueixen al nou codi. Proves noves i CI del nou head per executar, així com MySQL 8, concurrència, HTTP i E2E.
+- **VERIFICAT:** contractes i procedència estàtica sobre els SHA citats; no és certificació de resultats natius.
+- **DESPLEGAT:** no. No s'ha aplicat cap SQL, activat cap flag, fet FTP, emès cap factura, enviat res a AEAT o fusionat la PR.
+
+**Dictamen:** canal UC-010 desenvolupat en la candidata, integració i qualificació operativa pendents. **NO-GO** per a la migració SIF integral i producció.

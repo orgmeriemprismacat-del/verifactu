@@ -5,11 +5,13 @@
     if (!root) return;
 
     const csrf = root.dataset.csrf || '';
+    const intranetBaseUrl = String(root.dataset.intranetBase || '').replace(/\/+$/, '');
     const canManage = root.dataset.canManage === '1';
     const alertBox = document.getElementById('alert');
     const rows = document.getElementById('version-rows');
     const detail = document.getElementById('detail');
     let currentVersion = null;
+    let detailRequest = 0;
     let preflightRequest = 0;
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
@@ -17,14 +19,19 @@
     }[ch]));
 
     function uid() {
-        if (window.crypto && typeof window.crypto.randomUUID === 'function') {
-            return window.crypto.randomUUID();
+        const provider = window.crypto;
+        if (provider && typeof provider.randomUUID === 'function') {
+            return provider.randomUUID();
         }
-        return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, ch => {
-            const r = Math.random() * 16 | 0;
-            const v = ch === 'x' ? r : (r & 0x3 | 0x8);
-            return v.toString(16);
-        });
+        if (!provider || typeof provider.getRandomValues !== 'function') {
+            throw new Error('Aquest navegador no ofereix identificadors criptogràficament segurs.');
+        }
+        const bytes = new Uint8Array(16);
+        provider.getRandomValues(bytes);
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+        const hex = Array.from(bytes, byte => byte.toString(16).padStart(2, '0')).join('');
+        return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
     }
 
     async function call(payload) {
@@ -137,8 +144,12 @@
     }
 
     async function loadDetail(uuid) {
+        const request = ++detailRequest;
         invalidatePreflight();
+        currentVersion = null;
+        detail.classList.add('hidden');
         const response = await call({action: 'view', uuid_version: uuid});
+        if (request !== detailRequest) return;
         const v = response.version || {};
         const d = response.declaration || null;
         const activations = Array.isArray(response.activations) ? response.activations : [];
@@ -203,6 +214,7 @@
 
     document.getElementById('refresh').addEventListener('click', refreshAll);
     document.getElementById('close-detail').addEventListener('click', () => {
+        ++detailRequest;
         detail.classList.add('hidden');
         currentVersion = null;
         invalidatePreflight();
@@ -213,8 +225,8 @@
             event.preventDefault();
             const form = event.currentTarget;
             const data = new FormData(form);
-            const id = operationId(form);
             try {
+                const id = operationId(form);
                 const response = await call({
                     action: 'register_current',
                     version_code: String(data.get('version_code') || '').trim(),
@@ -236,10 +248,10 @@
             if (!currentVersion) return;
             const form = event.currentTarget;
             const data = new FormData(form);
-            const payload = operationBase('attach_declaration', String(data.get('reason_code') || 'DECLARATION_APPROVAL'), form);
-            payload.declaration_version = String(data.get('declaration_version') || '').trim();
-            payload.storage_key = String(data.get('storage_key') || '').trim();
             try {
+                const payload = operationBase('attach_declaration', String(data.get('reason_code') || 'DECLARATION_APPROVAL'), form);
+                payload.declaration_version = String(data.get('declaration_version') || '').trim();
+                payload.storage_key = String(data.get('storage_key') || '').trim();
                 const response = await call(payload);
                 clearOperationId(form);
                 await loadDetail(currentVersion);
@@ -293,9 +305,9 @@
             if (!window.confirm('Confirmes que vols registrar com a activa aquesta versió ja desplegada i verificada?')) return;
             const form = event.currentTarget;
             const data = new FormData(form);
-            const payload = operationBase('activate', String(data.get('reason_code') || 'APPROVED_RELEASE'), form);
-            payload.backup_evidence_uuid = String(data.get('backup_evidence_uuid') || '').trim();
             try {
+                const payload = operationBase('activate', String(data.get('reason_code') || 'APPROVED_RELEASE'), form);
+                payload.backup_evidence_uuid = String(data.get('backup_evidence_uuid') || '').trim();
                 const response = await call(payload);
                 clearOperationId(form);
                 showAlert(response.already_active ? 'La versió ja era activa.' :
@@ -310,7 +322,11 @@
     document.getElementById('logout').addEventListener('click', async () => {
         try {
             await call({action: 'logout'});
-            window.location.href = 'https://intranet.prisma.cat/sif-verifactu.php';
+            if (!intranetBaseUrl) {
+                showAlert('Sessió tancada. No hi ha adreça de retorn per a aquest entorn.');
+                return;
+            }
+            window.location.href = intranetBaseUrl + '/sif-verifactu.php';
         } catch (error) {
             showAlert('No s’ha confirmat el tancament de sessió. Torna-ho a provar.');
         }

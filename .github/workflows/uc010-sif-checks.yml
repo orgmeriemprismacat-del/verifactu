@@ -49,6 +49,14 @@ on:
       - "sif/tests/Unit/Uc010MigrationReadinessInspectorTest.php"
       - "sif/tests/run-uc010-guard-unit.php"
       - "sif/tests/run-uc010-tests.php"
+      - "sif/tests/run-uc010-channel-pure.php"
+      - "sif/tests/uc010-version-panel-recovery.test.cjs"
+      - "sif/src/Http/IncidentIntranetUrl.php"
+      - "intranet/sif-verifactu.php"
+      - "intranet/js/sif-verifactu.js"
+      - "intranet/ajax/sif/sifPanelLaunch.php"
+      - "intranet/SifPanelLaunchToken.php"
+      - "intranet/SifIncidentPanelRuntimeGate.php"
       - "codi-drive/intranet-actual/SifPanelLaunchToken.php"
       - "codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php"
       - "codi-drive/intranet-actual/js/sif-verifactu.js"
@@ -103,6 +111,14 @@ on:
       - "sif/tests/Unit/Uc010MigrationReadinessInspectorTest.php"
       - "sif/tests/run-uc010-guard-unit.php"
       - "sif/tests/run-uc010-tests.php"
+      - "sif/tests/run-uc010-channel-pure.php"
+      - "sif/tests/uc010-version-panel-recovery.test.cjs"
+      - "sif/src/Http/IncidentIntranetUrl.php"
+      - "intranet/sif-verifactu.php"
+      - "intranet/js/sif-verifactu.js"
+      - "intranet/ajax/sif/sifPanelLaunch.php"
+      - "intranet/SifPanelLaunchToken.php"
+      - "intranet/SifIncidentPanelRuntimeGate.php"
       - "codi-drive/intranet-actual/SifPanelLaunchToken.php"
       - "codi-drive/intranet-actual/ajax/sif/sifPanelLaunch.php"
       - "codi-drive/intranet-actual/js/sif-verifactu.js"
@@ -174,6 +190,12 @@ jobs:
         run: |
           node --check sif/public/sif/versions/app.js
           node --check codi-drive/intranet-actual/js/sif-verifactu.js
+
+      - name: Recuperació del panell UC-010 (Node, sense BD)
+        run: node --test sif/tests/uc010-version-panel-recovery.test.cjs
+
+      - name: Canal canònic UC-010 (PHP, sense BD)
+        run: php sif/tests/run-uc010-channel-pure.php
 
       - name: Executar proves aïllades del guard UC-010 (sense MySQL)
         run: php sif/tests/run-uc010-guard-unit.php

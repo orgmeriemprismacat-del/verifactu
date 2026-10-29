@@ -157,6 +157,24 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString("pay(?:-(?:dev|test|pre))?", $this->read('../intranet/SifPanelLaunchToken.php'));
     }
 
+    public function testPanelReturnUsesExistingEnvironmentBoundIntranetOrigin(): void
+    {
+        $index = $this->read('public/sif/versions/index.php');
+        $app = $this->read('public/sif/versions/app.js');
+
+        Assert::stringContainsString('IncidentIntranetUrl::forEnvironment(', $index);
+        Assert::stringContainsString('data-intranet-base=', $index);
+        Assert::stringContainsString('$returnToIntranetUrl', $index);
+        Assert::stringContainsString("intranetBaseUrl + '/sif-verifactu.php'", $app);
+        Assert::stringContainsString('getRandomValues', $app);
+        if (str_contains($app, 'Math.random')
+            || str_contains($app, 'https://intranet.prisma.cat/sif-verifactu.php')
+            || str_contains($index, 'href="https://intranet.prisma.cat/sif-verifactu.php"')
+        ) {
+            Assert::fail('Unsafe fallback or hardcoded production intranet return');
+        }
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;

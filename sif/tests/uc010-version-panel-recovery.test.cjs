@@ -34,12 +34,13 @@ async function harness(options = {}) {
         });
         return nodes.get(id);
     }
-    node('version-app').dataset = {csrf: 'synthetic-csrf', canManage: options.readOnly ? '0' : '1'};
+    node('version-app').dataset = {csrf: 'synthetic-csrf', canManage: options.readOnly ? '0' : '1',
+        intranetBase: options.intranetBase === undefined ? 'https://intranet-dev.prisma.cat' : options.intranetBase};
     node('register-form').fields = {version_code: 'synthetic-version', reason_code: 'TEST'};
     node('declaration-form').fields = {declaration_version: 'synthetic-v1', storage_key: 'test.pdf', reason_code: 'TEST'};
     node('preflight-form').fields = {backup_evidence_uuid: ''};
     node('activate-form').fields = {backup_evidence_uuid: '', reason_code: 'TEST'};
-    const window = {crypto: {randomUUID: () => `synthetic-operation-${++sequence}`},
+    const window = {crypto: options.crypto === undefined ? {randomUUID: () => `synthetic-operation-${++sequence}`} : options.crypto,
         confirm: () => true, location: {href: 'unchanged'}};
     const context = {
         document: {getElementById: node}, window,
@@ -227,7 +228,7 @@ test('failed logout keeps the page and reports an unconfirmed session revocation
 test('confirmed logout still returns to the configured existing intranet destination', async () => {
     const h = await harness();
     await h.dispatch('logout', 'click');
-    assert.equal(h.window.location.href, 'https://intranet.prisma.cat/sif-verifactu.php');
+    assert.equal(h.window.location.href, 'https://intranet-dev.prisma.cat/sif-verifactu.php');
 });
 
 test('confirmed declaration keeps its success message after detail refresh', async () => {
@@ -236,4 +237,48 @@ test('confirmed declaration keeps its success message after detail refresh', asy
     await h.dispatch('declaration-form', 'submit');
     assert.equal(h.node('alert').className, 'alert success');
     assert.match(h.node('alert').textContent, /Declaració verificada i vinculada/);
+});
+
+test('insecure ID fallback cannot submit a mutation', async () => {
+    const h = await harness({crypto: null});
+    await h.dispatch('register-form', 'submit');
+    assert.equal(h.requests.filter(r => r.payload.action === 'register_current').length, 0);
+    assert.equal(h.node('alert').className, 'alert error');
+    assert.doesNotMatch(source, /Math\.random/);
+});
+
+test('secure getRandomValues fallback creates UUID v4', async () => {
+    const h = await harness({crypto: {getRandomValues(bytes) { bytes.fill(0xab); }}});
+    await h.dispatch('register-form', 'submit');
+    const id = h.requests.find(r => r.payload.action === 'register_current').payload.request_id;
+    assert.match(id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+});
+
+test('late version A response cannot overwrite selected version B', async () => {
+    const h = await harness();
+    const first = deferred();
+    h.handlers.set('view', p => p.uuid_version === 'A' ? first.promise
+        : response({ok: true, version: {UUID_VERSION: p.uuid_version}, activations: []}));
+    await h.select('A');
+    await h.select('B');
+    first.resolve(response({ok: true, version: {UUID_VERSION: 'A'}, activations: []}));
+    await tick();
+    assert.equal(h.node('detail-uuid').textContent, 'B');
+});
+
+test('closed version details stay closed after delayed view response', async () => {
+    const h = await harness();
+    const pending = deferred();
+    h.handlers.set('view', () => pending.promise);
+    await h.select('A');
+    await h.dispatch('close-detail', 'click');
+    pending.resolve(response({ok: true, version: {UUID_VERSION: 'A'}, activations: []}));
+    await tick();
+    assert.equal(h.node('detail-uuid').textContent, '');
+});
+
+test('logout returns to configured preproduction intranet', async () => {
+    const h = await harness({intranetBase: 'https://intranet-pre.prisma.cat'});
+    await h.dispatch('logout', 'click');
+    assert.equal(h.window.location.href, 'https://intranet-pre.prisma.cat/sif-verifactu.php');
 });

@@ -1,5 +1,7 @@
 # UC-010 — governança de configuració i versió del SIF
 
+> **Actualització de desenvolupament 29/10/2026:** [implementació del canal i frontera de migració](2026-10-29-implementacio-panell-i-frontera-migracio.md). La candidata #873 reutilitza el gestor ja integrat per #814. El pas 15 de #1410 és una transició de trigger pendent de decisió, no un motiu per duplicar el panell. Sense SQL al hosting, flags, activació o desplegament.
+
 **Tall revalidat: 14/10/2026. UC PARCIAL; NO-GO operatiu.**
 
 El [dossier d'auditoria i consolidació del canal](2026-10-14-auditoria-canal-recuperacio.md) fixa l'abast, els SHA, el recorregut real, el contrast de procedència, les correccions i les proves d'aquest lot. No acredita la UC completa ni producció.
