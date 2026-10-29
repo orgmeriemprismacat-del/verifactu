@@ -110,6 +110,15 @@ Persistència verificada **al codi i SQL**, no aplicada en BD: `sif/database/mig
 
 **Declaració responsable:** existeix en `documentacio-pendent-validacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md`, marcada **BORRADOR 1.0.0 / NO SUSCRIBIR**. No hi ha acreditació en aquesta auditoria d'una declaració signada i visible a la versió desplegada. No cal fer-ne una per UC005; cal vincular la UC a la documentació i als components de **SIF PrisMa** quan es tanqui la versió.
 
+### 5.1. Contrast amb fonts oficials consultades el 29/10/2026
+
+- [BOE — RD 1007/2023, text consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840): el text consultat indica com a darrera actualització publicada **03/12/2025**. Els articles 9–12 regulen els registres d'alta/anul·lació, empremta/encadenament i altres requisits segons el tipus de sistema; l'article **13** exigeix la declaració responsable del **sistema en cada versió**, visible i conservada, **no** una declaració individual de UC005.
+- [BOE — Ordre HAC/1177/2024, especificacions tècniques](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138): desenvolupament del SIF i codis de factura R1–R5. La identificació del tipus fiscal és una obligació dels registres aplicables; els supòsits concrets s'han de justificar.
+- [AEAT — FAQ VERI*FACTU, procediments de facturació](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/procedimientos-facturacion.html): diferencia I (diferències, sense emplenar els camps addicionals de base/quota rectificada) i S (substitució, amb imports rectificats quan correspon); explicita l'**opcionalitat d'identificar les factures rectificades al registre** en els exemples tractats i la data d'operació original. Això és diferent de l'exigència **interna** de la taula `factura_rectificacio` a PrisMa, que serveix d'integritat i traçabilitat.
+- La FAQ AEAT inclou també **exemples de rectificació d'una rectificativa prèvia**; si PrisMa bloqueja un determinat perfil R→R és una **restricció funcional o de validació fiscal pròpia**, no una prohibició general deduïble d'aquestes FAQ. No s'habilita cap perfil amb aquesta anotació.
+
+**Abast del contrast:** lectura de fonts oficials i comparació documental, sense dictamen fiscal individual ni prova del desplegament. No es dedueix cap data nova d'obligatorietat de les hipòtesis de calendari que no estiguin formalment reflectides als textos oficials verificats. La declaració global de PrisMa continua en **BORRADOR / NO SUSCRIBIR** i requereix revisió separada.
+
 ## 6. UML existent, vigència i paquet proposat
 
 `02-uml-actual-final.md` **existeix a main** i inclou diagrames Mermaid de casos d'ús, classes, seqüència, activitat, estats i components, però fixa `main@21aca531...` de 09/10. La representació del camí `AeatRectificationMapper` i diversos avisos de PR «no integrada» són **històrics** després de #677 i #1358. No s'elimina ni es presenta com a vista real del SHA 29/10.
@@ -120,7 +129,7 @@ Persistència verificada **al codi i SQL**, no aplicada en BD: `sif/database/mig
 
 ## 7. Incoherències materials i pendents
 
-1. El `README.md` manté la frase «font canònica actual 10/10», amb SHA antic, i els estats històrics de #366/#381/#500/#502; després de #1358 no pot ocupar la primera prioritat sense un avís de superació.
+1. El `README.md` **de main auditat** manté la frase «font canònica actual 10/10» i estats històrics de #366/#381/#500/#502; a **aquesta PR #1416** s'ha afegit un únic avís inicial de 29/10 que fixa el SHA, l'enllaç a l'auditoria/UML i el tractament històric d'aquests rètols. La resta de les 92 línies originals romanen intactes.
 2. `02-uml-actual-final.md` barreja MAIN de 09/10 i FINAL #218 no fusionada; la ruta de mapper antiga no ha de passar per executable principal actual.
 3. `2026-10-26-*.md` i `2026-10-27-reconciliacio-main159.md` afirmaven legítimament «només candidata» en el seu tall; ara s'han de marcar com a fotos històriques, sense reescriure l'evidència.
 4. PR #880/#1296/#1322/#1333 continuen DRAFT encara que deltes concrets s'han integrat per #1358. Ni «tot pendent» ni «tot fusionat» és correcte.
@@ -128,14 +137,14 @@ Persistència verificada **al codi i SQL**, no aplicada en BD: `sif/database/mig
 6. Manca el postflight de schema/migracions executades i custòdia PDF/QR en hosting; documentar-ho com a **no verificable**, no afirmar absència de codi.
 7. **PENDENT VALIDACIÓ FISCAL** dels casos reals (R1/R3/R4, I/S, originals múltiples, descomptes, USOC); les polítiques del projecte no substitueixen assessorament ni prova normativa.
 8. Els documents compartits poden cobrir l'obligació SIF; no cal duplicar declaració responsable ni polítiques de hash/QR a la carpeta UC005.
-9. `README.md` té edicions als fronts encara oberts #880 i #1322; **no s'edita en aquest lot** per evitar solapar altres fronts. Cal fer després una inserció mínima a l'índex amb conciliació tres vies.
+9. `README.md` té edicions alternatives a les PR DRAFT #880 i #1322; s'han inspeccionat ambdós HEAD abans d'afegir **només una capçalera** al README base de main, preservant-ne la resta exactament. Les PR propietàries **no han estat modificades ni integrades**; en una fusió posterior cal conservar aquest avís i fer una conciliació tres vies dels seus continguts sense pèrdua documental.
 
 ### Matriu d'inventari documental (fitxer / acció)
 
 | Àrea | Element | Estat al main auditat | Evidència | Acció |
 |---|---|---|---|---|
 | Governança | AGENTS/protocol/decisió UC005 | COMPLET I ACTUALITZAT | `AGENTS.md` i `00-control/01-governanca/` | cap duplicació |
-| Dossier | README actual com a índex d'estats | DESACTUALITZAT | `UC-005/README.md` | avís additiu post-PR; revisar conflictes |
+| Dossier | README d'estats al main auditat | DESACTUALITZAT a main; avís **NOMÉS EN PR** | `UC-005/README.md` de main i capçalera de #1416 | conservar avís durant la conciliació amb #880/#1322 i integrar després de revisió |
 | Dossier | fitxa funcional | PARCIAL | `01-fitxa-auditoria-tracabilitat.md` | vincular inventari actual |
 | Dossier | revisió implementació #1358 | PARCIAL | `2026-10-27-integracio-main.md` | integrar postmerge SHA i proves |
 | Codi/API | contractes PHP i API | PARCIAL | `rectify.php`, `classify-correction.php`, proxy | completar taula formal per acció/error |
@@ -234,11 +243,11 @@ Els noms de fitxer són els de les proves, **no pas certificats d'execució nova
 | 502 | Fallada de pont o resposta SIF no fiable | No interpretar com a rollback cert; revisar estat |
 | 503 | Servei SIF indisponible quan es retorna aquesta excepció | Separar indisponibilitat de validació fiscal |
 
-**Navegabilitat pendent:** `UC-005/README.md` de main continua contenint referències datades del 10/10 i és modificat tant a #880 com a #1322. No se n'ha modificat el contingut en aquesta PR per evitar conflictes. Cal incorporar després un avís **additiu** que enllaci aquesta auditoria i l'UML vigent i marqui com a històrics els rètols «font canònica actual 10/10», sense esborrar documents antics.
+**Navegabilitat actualitzada a la PR (no a main):** `UC-005/README.md` de main continua contenint referències datades del 10/10, però en aquesta PR s'hi ha incorporat un avís **additiu i reversible** amb enllaços a l'auditoria i a l'UML del SHA 29/10. No s'han eliminat ni reescrit documents històrics. Les versions alternatives #880/#1322 continuen obertes; cal mantenir l'avís nou quan es conciliïn i **no fusionar-les en bloc**.
 
 ### 8.6. Reavaluació prudent de cobertura
 
-La base auditada de **8/15 (53,3%)** mesurava els documents integrats a main **abans de #1416** i es manté per comparabilitat. Aquest annex aporta la descripció actual de pre/postcondicions, alternatives, estats, criteris i matriu de proves **a la PR**, però no prova que els 7 elements parcials siguin materialment complets i integrats: la coherència editorial i la navegació de l'índex, la prova amb MySQL, la fiscalitat real i les evidències d'entorn continuen pendents.
+La base auditada de **8/15 (53,3%)** mesurava els documents integrats a main **abans de #1416** i es manté per comparabilitat. Aquest annex aporta la descripció actual de pre/postcondicions, alternatives, estats, criteris i matriu de proves **a la PR**, però no prova que els 7 elements parcials siguin materialment complets i integrats: la coherència global amb els fronts #880/#1322, la integració del nou índex a main, la prova amb MySQL, la fiscalitat real i les evidències d'entorn continuen pendents.
 
 **Classificació:** `DOCUMENTACIÓ PARCIAL` al main auditat; documents revisats `PREPARATS EN PR #1416`; no `DOCUMENTACIÓ COMPLETA` ni `DESENVOLUPAMENT/VALIDACIÓ COMPLETS` per aquest canvi.
 
@@ -250,6 +259,6 @@ La base auditada de **8/15 (53,3%)** mesurava els documents integrats a main **a
 - **DOCUMENTACIÓ PARCIAL:** qualificació global actual de la UC: hi ha documents desactualitzats, matriu de proves de món real no completada i índex pendent de reconciliació.
 - **DESENVOLUPAMENT:** codi del circuit selectiu a main per #1358; no confondre amb completitud de tots els supòsits o validació d'entorn.
 - **DESPLEGAMENT:** no verificat.
-- **Acció documental següent:** conciliació del README amb #880/#1322 i revisió de PR documental; després, validació per evidències reals sense modificar el codi funcional.
+- **Acció documental següent:** revisar el README amb avís additiu de #1416, conciliar els futurs canvis de #880/#1322, verificar enllaços i integració documental amb autorització separada; després, validació per evidències reals sense modificar el codi funcional.
 
 **Veredicte d'aquest tall:** **PARCIAL**. Aquesta PR aporta una nova auditoria i models versionables, **no** autoritza un canvi d'estat funcional ni el tancament legal del SIF.
