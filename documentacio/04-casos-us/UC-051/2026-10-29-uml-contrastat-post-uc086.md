@@ -13,6 +13,15 @@ La UC-051 és una frontera de seguretat i traçabilitat distribuïda en **dues f
 
 El [UML antic pendent de validació](../../../documentacio-pendent-validacio/07-uml-integrat/uc-051-callback-redsys-anomal.md) està obsolet respecte de la caducitat comprovada, la quarantena de journal i la instrumentació UC-086 del 26/10. No es modifica, destrueix ni promociona mecànicament.
 
+**Diagrames transversals reutilitzats amb control de vigència:**
+
+- [UC-003 — UML de receptor, worker, classes i estats de cua](../UC-003/02-uml-contrastats.md): document històric referit a `main@eda2f15f`; és útil com a **mapa de responsabilitats**, però les signatures/mètodes i etiquetes `ACTUAL` corresponen al seu tall, **no** certifiquen `main@6a92f061`. Contrast recent al [dossier UC-003 postmerge](../UC-003/23-consolidacio-postmerge-2026-10-18.md).
+- [UC-052 — UML integrat al seu README de cua i incidents](../UC-052/README.md): responsabilitat de claim, retry, reaper i operació; els diagrames es llegeixen amb les notes postmerge del mateix fitxer, no com a autorització d'un replay manual d'INCIDENT.
+- [UC-063 — UML de creació d'intents i retorn TPV](../UC-063/02-uml-actual-final.md): distingeix explícitament `ACTUAL_DESENVOLUPAT` i `FINAL`; cap estat FINAL no és prova de codi fusionat o validació.
+
+Els cinc diagrames d'aquest document modelen **només** les transicions i dependències comprovades d'UC-051 al SHA de 29/10. No s'han duplicat els processos generals del checkout, els estats complets del worker ni el desplegament PAY. La representació `erDiagram` és lògica, no una migració SQL.
+
+
 ## 2. Diagrama d'activitat: notificació, alternatives i errors
 
 ~~~mermaid
