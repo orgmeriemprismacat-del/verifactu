@@ -111,14 +111,15 @@ final class SifVersionService
             $runtime,
             $snapshotGuard
         ): array {
+            // Read an already-committed replay without locking an absent key's
+            // index gap (which could deadlock concurrent registrations).
             // Preserve the exact idempotent replay if another request finished
             // between the initial lookup and acquiring this transaction.
             // An already committed registration must not be rejected just
             // because the release was subsequently replaced.
             $committedReplay = $this->versions->findByIdempotencyKey(
                 $db,
-                $operation['idempotency_key'],
-                true
+                $operation['idempotency_key']
             );
             if ($committedReplay !== null) {
                 $this->versions->assertReplay($committedReplay, [
