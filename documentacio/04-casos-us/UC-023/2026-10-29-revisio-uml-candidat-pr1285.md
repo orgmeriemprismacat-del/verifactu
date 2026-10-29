@@ -36,3 +36,9 @@ Hi ha 7 fitxers PlantUML per **6 perspectives** (la seqüència és doble). El [
 5. Actualitzar la matriu `requisit → diagrama → codi → prova` amb l'SHA de cada font PlantUML final i estat de render.
 
 **Veredicte:** COBERTURA UML PREPARADA en #1285, **pendent de correccions materials i validació**, encara no integrada a `main`. Aquest informe identifica què s'ha d'ajustar i evita considerar 7 fitxers per se com 7 diagrames correctes.
+
+## Actualització de les correccions (29/10, PR #1285)
+
+Els desajustos enumerats s'han **corregit directament en els set fitxers de la branca propietària `docs/uc023-plantuml-evidencia-20261024`**: el dispatcher és el cridador del projector després de la primera F1; `installment.php` ho és després de la fracció sobre factura existent; el resum UC-047 precedeix l'outbox UC-058; els fluxos amb cobertura històrica ambigua queden en REVIEW. [Evidència de 36/36 controls estructurals i blobs](https://github.com/orgmeriemprismacat-del/verifactu/blob/docs/uc023-plantuml-evidencia-20261024/documentacio/05-proves-i-evidencies/UC-023/2026-10-29-revalidacio-diagrames-plantuml.md).
+
+**L'estat UML global continua NOMÉS EN PR** fins a fusió: aquests controls no són `plantuml -checkonly`, render SVG, inspecció visual ni prova E2E. Les observacions anteriors resten com a traça dels defectes identificats abans de la correcció.
