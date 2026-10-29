@@ -145,6 +145,7 @@ def analyze(data, allow_partial=False):
         raise ReviewRequired("ROLE_CATALOG_NAME_COVERAGE_PARTIAL")
     names_pinned = role_name_coverage == {True}
     canonical_role_names = set()
+    nonconfigurable_role_name_count = 0
     for row in data["rols"]:
         if names_pinned and (not isinstance(row["ROL"], str) or not row["ROL"]
                              or len(row["ROL"]) > 20):
@@ -156,6 +157,8 @@ def analyze(data, allow_partial=False):
             if normalized in canonical_role_names:
                 raise ReviewRequired("ROLE_CATALOG_UPPER_NAME_COLLISION")
             canonical_role_names.add(normalized)
+            if not re.fullmatch(r"[A-Z0-9_:-]{1,20}", normalized, re.ASCII):
+                nonconfigurable_role_name_count += 1
         role_id = row_id(row.get("ID"), "rols.ID")
         if role_id in roles:
             raise ReviewRequired("Duplicate rols.ID")
@@ -220,9 +223,12 @@ def analyze(data, allow_partial=False):
         "permission_grants_applied": False,
         "application_authorized": False,
         "preview_has_open_reviews": bool(review) or bool(expected["intra_role_permission"])
-            or not names_pinned,
+            or not names_pinned or nonconfigurable_role_name_count > 0,
         "role_catalog_names_pinned": names_pinned,
-        "role_catalog_name_policy_review_required": True,
+        "role_catalog_name_policy_review_required": not names_pinned
+            or nonconfigurable_role_name_count > 0,
+        "role_catalog_names_not_configurable_count": nonconfigurable_role_name_count
+            if names_pinned else None,
     }
     # Digest of *all* inspected input, including empty grants, detects changed preview.
     # JSON_ARRAYAGG can reorder rows, but the logical snapshot must not drift.
@@ -393,9 +399,17 @@ def generate_sql(missing, source_rows, digest, snapshot, *, include_function_rea
         "=1 THEN 'REVIEW_UNKNOWN_LEGACY_ACL' "
         "WHEN " + str(int(bool(summary["expected_rows"]["intra_role_permission"]))) +
         "=1 THEN 'REVIEW_UNAPPROVED_FUNCTION_READ' "
+        "WHEN " + str(int(not summary["role_catalog_names_pinned"])) +
+        "=1 THEN 'REVIEW_ROLE_CATALOG_NAMES_UNPINNED' "
+        "WHEN " + str(int(bool(summary["role_catalog_names_not_configurable_count"]))) +
+        "=1 THEN 'REVIEW_NOTIFICATION_ROLE_NAMES' "
         "ELSE 'SIMULATED_ONLY_ROLLBACK_NOT_APPLIED' END AS simulation_status, "
         "@rbac_inserted AS inserted_for_simulation, " + str(expected_count) +
-        " AS expected_insertions, @rbac_unexpected_zero AS zero_insertions_require_review, "
+        " AS expected_insertions, " + str(int(summary["role_catalog_names_pinned"])) +
+        " AS role_catalog_names_pinned, " +
+        str(summary["role_catalog_names_not_configurable_count"] or 0) +
+        " AS role_catalog_names_not_configurable, " +
+        "@rbac_unexpected_zero AS zero_insertions_require_review, "
         "@rbac_unexpected_multiple AS invalid_insertions_require_review;",
         "ROLLBACK;",
         "-- Do not manually replace ROLLBACK with COMMIT.",
