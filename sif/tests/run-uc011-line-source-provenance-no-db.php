@@ -57,6 +57,10 @@ foreach ([null, false, 9123.0, '9.123', '9123e0', ' 9123', [], 0, '0000'] as $i=
         $p=$base; $p['lines'][0]['source_id']=$value; $reject($p);
     });
 }
+$run('line-without-claimed-historical-source-allowed', static function () use ($base,$accept): void {
+    $p=$base; unset($p['lines'][0]['source_type'],$p['lines'][0]['source_id']);
+    $accept($p);
+});
 $run('other-line-type-preserved', static function () use ($base,$accept): void {
     $p=$base; $p['lines'][0]['source_type']='INSCRIPCIO';
     $p['lines'][0]['source_id']=811; $accept($p);
