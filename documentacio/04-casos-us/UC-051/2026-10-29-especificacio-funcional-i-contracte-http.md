@@ -97,9 +97,9 @@
 
 **Resposta normal que construeix el servei (exemple esquemàtic, NO resposta capturada a Redsys):**
 ~~~json
-{"ok":true,"duplicate":false,"ds_order":"0000ABCD","status":"VALIDATED","queue_status":"PENDING","uuid_job":"<uuid del job si existeix>"}
+{"ok":true,"duplicate":false,"ds_order":"0000ABCD","status":"VALIDATED","queue_status":"QUEUED","uuid_job":"<uuid del job si existeix>"}
 ~~~
-L'exemple és **il·lustratiu**: la presència i el valor exacte de `queue_status` venen del job real i no es garanteix literal `PENDING` sense dades. El servei exposa les claus `ok`, `duplicate`, `ds_order`, `status`, `queue_status` i `uuid_job` (aquestes últimes poden ser `null`).
+L'exemple és **il·lustratiu**: la presència i el valor exacte de `queue_status` venen del job real i no es garanteix literal `QUEUED` sense consultar el job de la BD. El servei exposa les claus `ok`, `duplicate`, `ds_order`, `status`, `queue_status` i `uuid_job` (aquestes últimes poden ser `null`).
 
 **Quarantena construïda per l'adaptador:**
 ~~~json
