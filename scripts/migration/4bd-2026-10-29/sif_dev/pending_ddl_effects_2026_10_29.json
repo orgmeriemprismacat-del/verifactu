@@ -391,7 +391,113 @@
       ],
       "alter": [],
       "nontrivial": false
+    },
+    {
+      "name": "2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+      "git_blob_sha": "fe9ec542e9e3151a0d9a6b2a3fc86de6923be092",
+      "create": [
+        "web_invoice_relation_outbox",
+        "web_invoice_relation_projection_event"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_16_000001_add_verified_course_intent_retirement.sql",
+      "git_blob_sha": "27ad8e1933a08df99e26fd48013061e629dc9437",
+      "create": [
+        "redsys_verified_intent_retirement"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_16_000044_add_fact_relation_maintenance_commands.sql",
+      "git_blob_sha": "ae77ba8453faba5ae76089ae0974c6dfd521d254",
+      "create": [
+        "fact_relation_maintenance_command"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+      "git_blob_sha": "d4b64210f99b39e90242aab32f4c0bc7113d8aca",
+      "create": [
+        "sif_legacy_summary_projection",
+        "sif_legacy_summary_projection_item",
+        "sif_legacy_summary_projection_event"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_16_000048_add_legacy_summary_revisions.sql",
+      "git_blob_sha": "3446ebbc0d70f0b3597abccd8e584cf00926c02f",
+      "create": [
+        "sif_legacy_summary_revision"
+      ],
+      "alter": [
+        "sif_legacy_summary_projection"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_16_000116_add_discount_evidence_review_work.sql",
+      "git_blob_sha": "dc8f6dbd9bb817ffba3444c1a6934fea43a020a8",
+      "create": [
+        "discount_evidence_access_grant",
+        "discount_evidence_work",
+        "discount_evidence_hold"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_17_000020_uc020b_operation_request_grant.sql",
+      "git_blob_sha": "16cd88a27475021b0cba800c5d05f19591d728b2",
+      "create": [
+        "uc020b_operation_request_grant"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_23_000001_uc023_independent_attested_receipt.sql",
+      "git_blob_sha": "b765bd14fd1e8bc6a02a17878a3a63388903a2db",
+      "create": [
+        "manual_first_fraction_attested_receipt"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_23_000002_uc023_human_bank_review.sql",
+      "git_blob_sha": "42cb8062933d0123ed6c46520993b53290179164",
+      "create": [
+        "manual_bank_human_review"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_24_000001_uc023_fiscal_approval.sql",
+      "git_blob_sha": "3c0811bef0718b4427653ecd538648cc0032a5fd",
+      "create": [
+        "uc023_fiscal_approval"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_24_000090_uc090_late_discount_customer_choice.sql",
+      "git_blob_sha": "e0bab1a886ab64d5c855a20fdb9d39a924081ef2",
+      "create": [
+        "uc090_late_discount_choice"
+      ],
+      "alter": [],
+      "nontrivial": false
     }
   ],
-  "remaining": 43
+  "remaining": 32
 }
