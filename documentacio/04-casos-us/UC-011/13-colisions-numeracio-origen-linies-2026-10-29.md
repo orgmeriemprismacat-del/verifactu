@@ -38,3 +38,24 @@ Prova local complementària de 16 escenaris sobre la mateixa classe de preflight
 5. **Proves pendents:** MySQL 8 en `sif_test*`, esquema/guards, dues escriptures concurrents i reintents d'ACK incert, validació completa de la suite sobre HEAD, reconciliació física d'imports/relacions/documentació.
 
 **Estat:** codi IMPLEMENTAT en PR #870, preflight de numeració PROVAT localment 19/19, integració de línies PENDENT D'EXECUCIÓ en checkout/MySQL. Cap SQL real, factura, pagament, hash fiscal, AEAT, canvi de permisos, merge o deploy. **NO-GO d'importació fiscal global**.
+
+## Verificació offline de les línies ja importades (28/10)
+
+S'ha contrastat físicament el dump comprimit `sif_dev (5).zip`, SHA-256 `09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9`. L'exploració streaming ha verificat el nombre de tuples `factura_linia` i `fact_rels`, amb correspondència exacta `UUID_FACTURA + SOURCE_ID`; els resultats són:
+
+| Comprovació | Comptatge |
+|---|---:|
+| Files totals `factura_linia` | 63.977 |
+| Línies `HISTORIC_WEB_FACTURES` | 63.977 |
+| Files totals `fact_rels` | 77.390 |
+| Relacions `HISTORIC_WEB_FACTURES/HISTORIC_LINK` | 63.977 |
+| Línies amb UUID + ID d'origen coincident i únic | **63.977** |
+| Línies sense relació, amb ID NULL, diferent o origen ambigu | **0** |
+
+L'escàner offline utilitzat és només un instrument auxiliar per al **format concret del dump pinat**, no un executor SQL, ni migrador nou ni certificació de dades LIVE. No es publiquen tuples, UUID, clients ni NIF. [Resultat agregat i SHA de les fonts](../../05-proves-i-evidencies/UC-011/2026-10-29-sif-line-source-snapshot-proof.json).
+
+Amb aquest resultat, `HistoricalInvoiceLegacyCoveragePreflight::inspect` incorpora el **nou bloqueig fail-closed** `historical_line_source_mismatch_present`, mitjançant `SELECT EXISTS` sobre les línies SIF. Si una línia declara origen històric aliè o no verificable, el preflight no dona un GO a futures importacions. No substitueix la validació material del PDF ni els controls de l'importador individual. La query full `2026_10_29_uc011_historical_line_source_consistency_readonly.sql` continua essent el diagnòstic amb comptadors.
+
+**Pendent:** executar la consulta agregada real en una BD MySQL8 descartable i mesurar-ne el cost amb 63.977 línies; el mètode de preflight s'executa en cada lot i no s'ha de suposar un rendiment acceptat només perquè el snapshot offline és coherent. La regressió FakePDO de `run-uc011-coverage-inspect-fake-pdo.php` s'ha estès a 15 casos i està **versionada, no reexecutada sobre el checkout complet**.
+
+**Control de canvi:** PR #870 propietària del servei/consultes; #1410 segueix propietària dels DDL/backfill/ledger. No s'han executat migracions ni s'ha escrit a `factura`, `factura_linia`, `fact_rels`, `historical_invoice_legacy_coverage`, `payment_transaction` o cua AEAT.
