@@ -33,7 +33,7 @@ erDiagram
     }
     factura_registre_control {
         bigint ID PK
-        bigint FACTURA_REGISTRE_ID FK
+        bigint FACTURA_REGISTRE_ID FK, UK
         bigint PREVIOUS_REGISTRE_ID FK
         string RECORD_ACTION
     }
@@ -82,13 +82,13 @@ erDiagram
         string STATUS
     }
     web_invoice_relation_outbox {
-        string UUID_FACTURA PK,FK
+        string UUID_FACTURA PK, FK
         string STATUS
     }
 
     factura ||--o{ factura_linia : "UUID_FACTURA"
     factura ||--o{ factura_registres : "UUID_FACTURA"
-    factura_registres ||--o{ factura_registre_control : "FACTURA_REGISTRE_ID"
+    factura_registres ||--o| factura_registre_control : "FACTURA_REGISTRE_ID"
     factura_registres |o--o{ factura_registre_control : "PREVIOUS_REGISTRE_ID"
     factura ||--o{ fiscal_queue : "UUID_FACTURA"
     factura ||--o{ fact_rels : "UUID_FACTURA"
@@ -103,7 +103,7 @@ erDiagram
     factura ||--o| web_invoice_relation_outbox : "UUID_FACTURA"
 ~~~
 
-**Criteri de lectures de cardinalitat:** les línies són el model físic de FK i unicitat consultada, no garanteixen que cada fila de factura tingui *sempre* N relacions/assignacions/documents. Una fila `factura_registre_control` té FK de registre actual i una referència opcional a registre anterior; les relacions conceptuals i cardinalitats finals s'han de revalidar contra esquemes alterats i dades.
+**Criteri de lectures de cardinalitat:** les línies són el model físic de FK i unicitat consultada, no garanteixen que cada fila de factura tingui *sempre* N relacions/assignacions/documents. La columna `FACTURA_REGISTRE_ID` de `factura_registre_control` és **UNIQUE i FK**, de manera que cada registre fiscal té com a màxim un control; també hi ha una referència opcional a un registre anterior; les relacions conceptuals i cardinalitats finals s'han de revalidar contra esquemes alterats i dades.
 
 **No inventar FK de origen WEB:** `fact_rels.SOURCE_TYPE/SOURCE_ID` són una referència polimòrfica; NO són una FK física obligatòria a `WEB.inscripcions`. `web_invoice_relation_outbox` està dins la BD SIF i el worker fa després la projecció a WEB, sense transacció distribuïda. `commercial_operation` i document_job poden incorporar altres camps/migracions posteriors no mostrats.
 
