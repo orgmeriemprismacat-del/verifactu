@@ -1,0 +1,233 @@
+#!/usr/bin/env python3
+"""Preview and emit reviewed *missing-only* INTRA-DEV RBAC rows; never connect to MySQL.
+
+Input comes from the read-only, PRIVATE SQL snapshot query shipped with this tool.
+No source data is versioned. By default outputs an aggregate report only.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+SOURCE_NAMES = ("rols", "usuaris", "apartats", "funcionalitats")
+TARGET_NAMES = ("intra_user_role", "intra_apartat_permission", "intra_role_permission")
+APARTAT_FIELDS = {
+    "ROLS_VISUALITZAR": "READ",
+    "ROLS_EDITAR": "WRITE",
+    "ROLS_ENVIAR_MSG": "SEND_MESSAGE",
+}
+VALID_PERMISSIONS = {"READ", "WRITE", "SEND_MESSAGE", "APPROVE", "ADMIN"}
+MAX_ID = 2147483647
+
+
+class ReviewRequired(Exception):
+    """Fail closed rather than silently granting/rewriting privileges."""
+
+
+def row_id(value, where):
+    if isinstance(value, bool) or not isinstance(value, int) or value < 0 or value > MAX_ID:
+        raise ReviewRequired(f"{where}: invalid signed INT identity")
+    return value
+
+
+def role_tokens(raw, where, known):
+    if raw is None or raw == "":
+        return []
+    if not isinstance(raw, str):
+        raise ReviewRequired(f"{where}: role list is not text")
+    found = set()
+    for token in raw.split("|"):
+        # Do not normalize silently: legacy consumers differ in whitespace handling.
+        if not re.fullmatch(r"0|[1-9][0-9]{0,9}", token, re.ASCII):
+            raise ReviewRequired(f"{where}: noncanonical/empty role token")
+        role_id = int(token)
+        if role_id > MAX_ID or role_id not in known:
+            raise ReviewRequired(f"{where}: role token without matching rols.ID")
+        if role_id in found:
+            raise ReviewRequired(f"{where}: repeated role token")
+        found.add(role_id)
+    return sorted(found)
+
+
+def load_snapshot(filename):
+    data = json.loads(Path(filename).read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ReviewRequired("Snapshot must be a JSON object")
+    if data.get("schema") != "intra_dev":
+        raise ReviewRequired("Source must explicitly declare schema=intra_dev")
+    required = SOURCE_NAMES + TARGET_NAMES
+    if set(data) != {"schema", *required}:
+        raise ReviewRequired("Snapshot must contain exactly the approved source and target relations")
+    allowed_columns = {
+        "rols": {"ID"}, "usuaris": {"ID", "ROLS"},
+        "apartats": {"ID", "ROLS_VISUALITZAR", "ROLS_EDITAR", "ROLS_ENVIAR_MSG"},
+        "funcionalitats": {"ID", "ROLS"},
+        "intra_user_role": {"USUARI_ID", "ROL_ID"},
+        "intra_apartat_permission": {"ROL_ID", "APARTAT_ID", "PERMISSION"},
+        "intra_role_permission": {"ROL_ID", "FUNCIONALITAT_ID", "PERMISSION"},
+    }
+    for name in required:
+        if not isinstance(data[name], list):
+            raise ReviewRequired(f"{name} must be an array")
+        for record in data[name]:
+            if not isinstance(record, dict):
+                raise ReviewRequired(f"{name} contains a non-object")
+            if set(record) != allowed_columns[name]:
+                raise ReviewRequired(f"{name} must contain only approved identity/role fields")
+    return data
+
+
+def analyze(data):
+    roles = set()
+    for row in data["rols"]:
+        role_id = row_id(row.get("ID"), "rols.ID")
+        if role_id in roles:
+            raise ReviewRequired("Duplicate rols.ID")
+        roles.add(role_id)
+
+    source_rows = {name: {} for name in SOURCE_NAMES[1:]}
+    for name in SOURCE_NAMES[1:]:
+        for record in data[name]:
+            ident = row_id(record.get("ID"), f"{name}.ID")
+            if ident in source_rows[name]:
+                raise ReviewRequired(f"Duplicate {name}.ID")
+            source_rows[name][ident] = record
+
+    expected = {name: set() for name in TARGET_NAMES}
+    for ident, record in source_rows["usuaris"].items():
+        for role in role_tokens(record.get("ROLS"), f"usuaris.{ident}.ROLS", roles):
+            expected["intra_user_role"].add((ident, role))
+    for ident, record in source_rows["apartats"].items():
+        for field, perm in APARTAT_FIELDS.items():
+            for role in role_tokens(record.get(field), f"apartats.{ident}.{field}", roles):
+                expected["intra_apartat_permission"].add((role, ident, perm))
+    for ident, record in source_rows["funcionalitats"].items():
+        for role in role_tokens(record.get("ROLS"), f"funcionalitats.{ident}.ROLS", roles):
+            # The old ROLS grants access; READ is only a candidate until reviewed.
+            expected["intra_role_permission"].add((role, ident, "READ"))
+
+    existing = {name: set() for name in TARGET_NAMES}
+    for row in data["intra_user_role"]:
+        key = (row_id(row.get("USUARI_ID"), "intra_user_role.USUARI_ID"),
+               row_id(row.get("ROL_ID"), "intra_user_role.ROL_ID"))
+        if key in existing["intra_user_role"]:
+            raise ReviewRequired("Duplicate intra_user_role key")
+        existing["intra_user_role"].add(key)
+    for name, owner_col in (("intra_apartat_permission", "APARTAT_ID"),
+                            ("intra_role_permission", "FUNCIONALITAT_ID")):
+        for row in data[name]:
+            perm = row.get("PERMISSION")
+            if perm not in VALID_PERMISSIONS:
+                raise ReviewRequired(f"{name} unexpected permission")
+            key = (row_id(row.get("ROL_ID"), f"{name}.ROL_ID"),
+                   row_id(row.get(owner_col), f"{name}.{owner_col}"), perm)
+            if key in existing[name]:
+                raise ReviewRequired(f"Duplicate {name} key")
+            existing[name].add(key)
+
+    for name in TARGET_NAMES:
+        if existing[name] - expected[name]:
+            # ADDITIVE only: never mask previously granted/revoked privileges.
+            raise ReviewRequired(f"{name}: existing grants not justified by legacy source")
+
+    missing = {name: sorted(expected[name] - existing[name]) for name in TARGET_NAMES}
+    summary = {
+        "mode": "PREVIEW_ONLY", "source_schema": data["schema"],
+        "source_rows": {name: len(data[name]) for name in SOURCE_NAMES},
+        "existing_rows": {name: len(existing[name]) for name in TARGET_NAMES},
+        "expected_rows": {name: len(expected[name]) for name in TARGET_NAMES},
+        "missing_rows": {name: len(missing[name]) for name in TARGET_NAMES},
+        "pending_meaning_review": {"intra_role_permission": "READ candidate, no WRITE/APPROVE/ADMIN inferred"},
+    }
+    # Digest of *all* inspected input, including empty grants, detects changed preview.
+    canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    summary["snapshot_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    return summary, missing, source_rows
+
+
+def sql_statement(name, record, source_rows):
+    # Recheck each source field *by exact SHA2* at execution; no values/PII in SQL.
+    if name == "intra_user_role":
+        user_id, role_id = record
+        source = source_rows["usuaris"][user_id]
+        table, key, column, data = "usuaris", user_id, "ROLS", source.get("ROLS")
+        columns = ("USUARI_ID", "ROL_ID")
+        values = (user_id, role_id)
+    elif name == "intra_role_permission":
+        role_id, function_id, permission = record
+        source = source_rows["funcionalitats"][function_id]
+        table, key, column, data = "funcionalitats", function_id, "ROLS", source.get("ROLS")
+        columns = ("ROL_ID", "FUNCIONALITAT_ID", "PERMISSION")
+        values = (role_id, function_id, permission)
+    else:
+        role_id, apartat_id, permission = record
+        source = source_rows["apartats"][apartat_id]
+        field = {v: k for k, v in APARTAT_FIELDS.items()}[permission]
+        table, key, column, data = "apartats", apartat_id, field, source.get(field)
+        columns = ("ROL_ID", "APARTAT_ID", "PERMISSION")
+        values = (role_id, apartat_id, permission)
+    digest = hashlib.sha256((data or "").encode("utf-8")).hexdigest()
+    col_sql = ", ".join(f"`{c}`" for c in columns)
+    val_sql = ", ".join("'" + v + "'" if isinstance(v, str) else str(v) for v in values)
+    cond = " AND ".join(f"`{c}`=" + ("'" + v + "'" if isinstance(v, str) else str(v)) for c, v in zip(columns, values))
+    return (f"INSERT INTO `intra_dev`.`{name}` ({col_sql})\n"
+            f"SELECT {val_sql} FROM DUAL\n"
+            f"WHERE EXISTS (SELECT 1 FROM `intra_dev`.`{table}` src\n"
+            f"              JOIN `intra_dev`.`rols` r ON r.`ID`={record[1] if name=='intra_user_role' else record[0]}\n"
+            f"              WHERE src.`ID`={key} AND SHA2(COALESCE(src.`{column}`,''),256)='{digest}')\n"
+            f"  AND NOT EXISTS (SELECT 1 FROM `intra_dev`.`{name}` WHERE {cond});")
+
+
+def generate_sql(missing, source_rows, digest):
+    lines = ["-- PRIVATE DATA MIGRATION: verified snapshot SHA256: " + digest,
+             "-- Review/backup first. Only missing role links; never modifies legacy ACLs.",
+             "-- STOP if any row was not inserted as expected; rerun preview on fresh source.",
+             "USE `intra_dev`;", "START TRANSACTION;"]
+    for name in TARGET_NAMES:
+        for record in missing[name]:
+            lines.append(sql_statement(name, record, source_rows))
+    # Safe by default: phpMyAdmin import of the generated file cannot commit grants.
+    lines.extend(["ROLLBACK;", "-- MANUAL REVIEW: replace ROLLBACK with COMMIT only after live gates pass.",
+                  "-- Re-extract snapshot and rerun preview: expected missing_rows all ZERO."])
+    return "\n\n".join(lines) + "\n"
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--input", required=True, help="PRIVATE JSON snapshot from readonly SQL")
+    p.add_argument("--report", help="Private aggregate report path (default: stdout)")
+    p.add_argument("--emit-sql", help="Emit missing-only reviewed INSERT file (never execute)")
+    p.add_argument("--approve-sha256", default="", help="Exact SHA256 printed in preview")
+    p.add_argument("--approve-function-read", action="store_true",
+                   help="Acknowledge READ semantics of funcionalitats.ROLS")
+    a = p.parse_args(argv)
+    try:
+        data = load_snapshot(a.input)
+        summary, missing, rows = analyze(data)
+        if a.emit_sql:
+            if not all(data[name] for name in ("rols", "usuaris", "apartats", "funcionalitats")):
+                raise ReviewRequired("Cannot emit SQL before legacy roles/users/menus/functions are populated")
+            if a.approve_sha256 != summary["snapshot_sha256"] or not a.approve_function_read:
+                raise ReviewRequired("SQL emission requires matching digest AND explicit function permission review")
+            target = Path(a.emit_sql)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(generate_sql(missing, rows, summary["snapshot_sha256"]), encoding="utf-8")
+            summary["mode"] = "REVIEWED_SQL_GENERATED_NOT_EXECUTED"
+        report = json.dumps(summary, ensure_ascii=False, indent=2) + "\n"
+        if a.report:
+            Path(a.report).write_text(report, encoding="utf-8")
+        else:
+            print(report, end="")
+        return 0
+    except (ReviewRequired, ValueError, OSError, json.JSONDecodeError) as exc:
+        # Never print record contents, passwords or complete input paths.
+        print(f"NO-GO: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
