@@ -158,6 +158,8 @@ expectDomain(fn () => NotificationAudienceResolver::allowedOriginsForUser($db, 7
     ['SIF' => ['facturacio']]), 'NONCANONICAL_CONFIG_DENIED');
 expectDomain(fn () => NotificationAudienceResolver::parseRoleNames('ROL?INJECT'),
     'ROLE_NAME_INJECTION_DENIED');
+expectDomain(fn () => NotificationAudienceResolver::parseRoleNames('ROL_É'),
+    'NON_ASCII_ROLE_NAME_NOT_CONFIGURABLE');
 
 // A permission-select does not silently work when the connection cannot set utf8mb4.
 $state->charsetOk = false;
@@ -169,7 +171,7 @@ $state->charsetOk = true;
 for ($i = 1; $i <= 101; ++$i) $state->roleNamesByUser[$i] = ['FACTURACIO'];
 expectDomain(fn () => NotificationAudienceResolver::usersWithRoles($db, ['FACTURACIO']),
     'RECIPIENT_OVERFLOW_DENIED');
-check($assertions === 14, 'EXACT_ASSERTION_COUNT');
+check($assertions === 15, 'EXACT_ASSERTION_COUNT');
 
 echo json_encode(['synthetic_assertions_passed' => $assertions,
                   'normalized_revocation_enforced' => true,
