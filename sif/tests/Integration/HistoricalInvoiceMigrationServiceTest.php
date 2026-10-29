@@ -557,6 +557,88 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
     }
 
+    public function testHistoricalRWithTwoReviewedOriginalsAndExactReplay(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $first = $this->input();
+        $first['issuer'] = ['nif' => 'G12345678', 'name' => 'Synthetic fiscal entity'];
+        $first['payment_status'] = 'UNKNOWN';
+        $firstResult = $service->importHistoricalInvoice($first);
+
+        $second = $first;
+        $second['num_visible'] = 'A2024/000125';
+        $second['legacy_id'] = 9125;
+        $second['lines'][0]['source_id'] = 9125;
+        $secondResult = $service->importHistoricalInvoice($second);
+
+        $rectifying = $first;
+        $rectifying['num_visible'] = 'R2024/000126';
+        $rectifying['legacy_id'] = 9126;
+        $rectifying['lines'][0]['source_id'] = 9126;
+        $rectifying['type'] = 'R4';
+        // Supply the originals in reverse order. The evidence builder sorts
+        // by UUID so the idempotency hash does not depend on list order.
+        $parents = [
+            [
+                'original_link_verified' => true,
+                'original_legacy_id' => 9123,
+                'original_uuid_factura' => $firstResult['uuid_factura'],
+                'original_num_visible' => 'A2024/000123',
+                'review_reference' => 'UC011-REVIEW-ORIGINAL-9123',
+            ],
+            [
+                'original_link_verified' => true,
+                'original_legacy_id' => 9125,
+                'original_uuid_factura' => $secondResult['uuid_factura'],
+                'original_num_visible' => 'A2024/000125',
+                'review_reference' => 'UC011-REVIEW-ORIGINAL-9125',
+            ],
+        ];
+        $rectifying['rectification'] = \Prisma\Sif\Service\HistoricalRectificationEvidence::prepare([
+            'rectification' => [
+                'original_link_verified' => true,
+                'mode_verified' => true,
+                'reason_verified' => true,
+                'mode' => 'DIFERENCIES',
+                'reason' => 'RETORN_PARCIAL',
+                'originals' => array_reverse($parents),
+            ],
+        ], 9126);
+        $created = $service->importHistoricalInvoice($rectifying);
+        $replayed = $service->importHistoricalInvoice($rectifying);
+
+        Assert::same(false, $created['idempotency_reused']);
+        Assert::same(true, $replayed['idempotency_reused']);
+        Assert::same($created['uuid_factura'], $replayed['uuid_factura']);
+        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+        Assert::same(3, (int) $db->query('SELECT COUNT(*) FROM historical_invoice_legacy_coverage')->fetchColumn());
+        $actual = $db->query('SELECT UUID_FACTURA_RECTIFICADA FROM factura_rectificacio
+            ORDER BY UUID_FACTURA_RECTIFICADA')->fetchAll(\PDO::FETCH_COLUMN);
+        $expected = [$firstResult['uuid_factura'], $secondResult['uuid_factura']];
+        sort($expected);
+        Assert::same($expected, $actual);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+
+        $modified = $rectifying;
+        $modified['rectification'] = \Prisma\Sif\Service\HistoricalRectificationEvidence::prepare([
+            'rectification' => [
+                'original_link_verified' => true,
+                'mode_verified' => true,
+                'reason_verified' => true,
+                'mode' => 'SUBSTITUCIO',
+                'reason' => 'RETORN_PARCIAL',
+                'originals' => $parents,
+            ],
+        ], 9126);
+        Assert::throws(SifException::class, function () use ($service, $modified): void {
+            $service->importHistoricalInvoice($modified);
+        }, 409);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
