@@ -86,6 +86,8 @@ PR **fusionades** (estat comprovat a GitHub): [#919](https://github.com/orgmerie
 | No duplicar fiscalitat | UC-003/008/054 + norma | Seqüència README | handlers → Invoice/Payment SIF | Tests de variants, no acreditats aquí | Risc transversal / no GO |
 | Històric, QR, AEAT, PDF | Docs transversals | Fora del perímetre específic | Cues de serveis propis | Validació global pendent | No atribuir cobertura a UC-052 |
 
+**Matriu detallada d'acceptació:** [26-matriu-acceptacio-proves-2026-10-29.md](26-matriu-acceptacio-proves-2026-10-29.md) defineix 22 escenaris amb precondició, efecte esperat, component, prova candidata i estat de verificació; cap PASS nou inferit.
+
 **Proves inventariades, NO executades ara:** `sif/tests/run-uc052-health-cli-no-db.php`, `run-uc052-inspect-cli-no-db.php`, `run-uc052-health-config-error-no-db.php`, `run-uc052-worker-cli-errors-no-db.php`, `run-uc052-preflight-exact-tables-no-db.php`, `run-uc052-release-manifest-contract.php`, `run-uc052-release-manifest-no-db.php` i [workflow UC-052](../../../.github/workflows/uc052-queue-diagnostics-no-db.yml). Històric de [15/15 checks estàtics](evidencia-indexos-identitat-2026-10-18.json); el runner PHP preflight de **38 casos preparats** no acreditava execució nativa al blob nou. CI amb `steps=[]` **no** és prova de fallada funcional. [#1135](https://github.com/orgmeriemprismacat-del/verifactu/issues/1135) conserva l'E2E TEST/PRE pendent.
 
 ## 6. Incoherències trobades i resolució documental
