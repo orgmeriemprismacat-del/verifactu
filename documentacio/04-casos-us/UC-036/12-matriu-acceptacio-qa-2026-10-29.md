@@ -99,3 +99,9 @@ En una sessió amb entorn controlat i autoritzat, registrar:
 **Estat actual:** AC-01..05, 07..08 tenen evidències locals/aïllades, AC-06 només prova local amb vuit PDFs, AC-09/10 **sense acta d'entorn**; **F36** requereix prova de modalitat/gating del productor. Per tant no afirmar acceptació operativa.
 
 **Documents relacionats:** [11 — API](11-contracte-api-hmac-i-errors-2026-10-29.md) · [13 — runbook](13-runbook-operatiu-i-recuperacio-2026-10-29.md) · [14 — matriu fiscal](14-tracabilitat-fiscal-sif-2026-10-29.md).
+
+## 6. Correcció de qualificació: F06/F07 no acrediten ubicació normativa del QR
+
+**29/10/2026:** els resultats locals de `F06` i `F07` continuen sent PASS de **generació i lectura òptica**, però **no són PASS de conformitat global de posició del QR**. `optical.json` conté `tfpdf-F1-MULTI.pdf: qr_page=6/6` i `dompdf-F1-MULTI.pdf: qr_page=5/5`; la [FAQ AEAT de 21/10/2026](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/posibilidad-remision-informacion-factura-parte-receptor.html) indica el QR al començament de la primera pàgina.
+
+**Criteri de prova nou separat, pendent de la UC-078:** un PDF multipàgina sintètic ha de contenir **un sol QR a la pàgina 1** i a la posició visible aplicable; fallar si `qr_page > 1`, duplicat o absent, mantenint les comprovacions de hash, URL exacta, 30–40 mm i nivell M. Vegeu els requisits `QR-POS-01..07` a [18 — incidència QR](18-incidencia-qr-primera-pagina-2026-10-29.md), en seguiment a la [issue #1423](https://github.com/orgmeriemprismacat-del/verifactu/issues/1423). Les files F01–F36 no es renumeren ni s'atribueix cap test nou executat.
