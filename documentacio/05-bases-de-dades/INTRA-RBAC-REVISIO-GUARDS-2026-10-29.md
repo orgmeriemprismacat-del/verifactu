@@ -242,3 +242,31 @@ d'aplicació provisional/ROLLBACK continuen pendents.
 
 Aquest ajust tanca **un defecte del test de laboratori**, no la
 migració real ni les decisions d'ACL o l'activació del login.
+
+## Revalidació DDL i control de deriva de font — 29/10/2026
+
+**Defecte de preparació corregit:** el test optatiu
+`scripts/migration/tests/test_intra_rbac_mysql8_lab.py` fixava el SHA-256
+del dump abans d'extreure els `CREATE/ALTER`, però no el tornava a llegir
+després de l'extracció. Ara rebutja
+`PINNED_LAB_DDL_CHANGED_DURING_EXTRACTION` si el fitxer ha canviat en
+aquest interval, sempre **abans** de crear qualsevol esquema MySQL.
+`test_intra_rbac_physical_ddl.py` incorpora un setè control que comprova
+la presència d'aquest guard. No s'ha creat un altre extractor o runner.
+
+**Evidència local executada en aquesta continuació:** sobre
+`intra_dev (2).sql` SHA-256
+`e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1`
+s'han executat **5/5 tests físics PASS**, reutilitzant
+`test_intra_rbac_physical_ddl.py` del blob anterior
+`d6fa1b7653b8331b6ab091c1f201ad0ba682bea8` i l'extractor canònic
+`dump_schema.py` blob `edb942afcb3bf2663966dacf4de839fc7ce3f7e1`.
+El parser identifica 17 CREATE i 35 ALTER sense carregar INSERT. La sisena
+prova d'aquell blob requereix el test MySQL complet muntat al checkout:
+**no s'ha executat aquí**. El nou setè control està publicat al commit de la
+PR, **no s'atribueix cap PASS de suite completa**.
+
+**Encara no hi ha MySQL8 local ni accés a `intra_dev` al hosting.** Les tres
+proves reals de simulació/rollback, la verificació de les dades postcòpia i
+les decisions per ACL/READ continuen bloquejades. No autoritza SQL real,
+grants, login, flags, desplegament ni merge.
