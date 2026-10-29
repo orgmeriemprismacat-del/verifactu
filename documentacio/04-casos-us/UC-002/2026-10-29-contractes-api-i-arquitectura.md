@@ -95,8 +95,30 @@ El CLI privat `sif/scripts/recover-uc002-web-payment.php` és executable **nomé
 - `SIF_UC002_WEB_WRITER_DSN/USER/PASSWORD`: configuració de writer WEB separada del legacy; per test, fixture aïllat. L'efectiva a DEV/PRE/PROD **no s'ha comprovat**.
 - Contractes de PAY i desplegament general: [ENVIRONMENTS](../../../sif/config/ENVIRONMENTS.md), [separació WWW/PAY](../../01-arquitectura-i-context/SEPARACIO-WWW-PAY-2026-10-11.md). No dupliquem diagrama de desplegament.
 
-## 8. Punts de verificació pendents
+## 8. Matriu de codis, ACK i decisió de reintent
 
-**P0:** casos HTTP reals, actor/autenticació, CSRF/HMAC, diferents entorns; **P1:** MySQL8, locks, idempotència de rebut i dues sessions; **P1:** transport de l'ACK, postcommit WEB/UC-047/058, CLI amb credencials dedicades; **P1:** notes `SAVE_SEND` amb destinatari i outbox propi; **P2:** correspondència de tots els codis d'error d'Intranet i SIF en matriu d'acceptació. No considerar-ho complet fins a resultats de [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
+**Font de codi:** `sif/src/Exception/SifException.php` (constructors `validation/conflict/unauthorized/forbidden/unavailable`), `sif/src/Service/PaymentOutcomeMapper.php`, `intranet/SifPaymentCommandResult.php`, `intranet/Uc002PaymentFailureOutcome.php`, `intranet/ajax/alumnes/efectuarPagament.php`. Aquesta matriu separa el **codi d'error nominal** del **coneixement de si s'ha arribat a despachar el cobrament**.
+
+| Situació | Resultat HTTP preparat o efectiu | `outcome` SIF | Es pot donar el CHARGE per no executat? | Actuació segura |
+| --- | --- | --- | --- | --- |
+| Frontera d'Intranet actual | **503** predispatch, `boundary=UC002_PRE_DISPATCH_503`, `mutation_performed=false` | No hi ha dispatch SIF | **Sí**, per aquesta petició d'Intranet | No forçar el cutover |
+| GET mutador legacy | **410** tombstone | Cap | **Sí**, per aquella ruta | Mantenir retirada la ruta |
+| Mètode SIF diferent de POST | **405** abans de l'escriptor | No negoci | **Sí**, per aquesta petició | Corregir caller; no usar GET |
+| JSON d'entrada invàlid, validació de camps | **400/415/422** segons frontera | Normalment `ERROR` | **Només si** és prova del límit predispatch; un HTTP 422 genèric per si sol no prova rollback remot | Revalidar payload i identitat al SIF |
+| Actor/HMAC no vàlid, rol no autoritzat | **401/403** segons capa | `ERROR` si arriba a mapper | Sense prova d'escriptura, però no extrapolar a altres intents | Revisar autorització, auditar |
+| Rebut extern aliè, factura no F1/A, saldo / atribució en conflicte | **409** | `CONFLICT` | Per aquell intent SIF rebutjat; verificar si hi havia rebuts previs | Conciliar i no crear identitats alternatives |
+| Deadlock/lock timeout/desconnexió PDO | **503** (tipificació `PENDING_RETRY`) | `PENDING_RETRY` | **No inferir-ho d'un timeout** | Reconsulta original `IDEMPOTENCY_KEY` / rebut |
+| Qualsevol error 5xx després d'haver fet dispatch des d'Intranet | **502** amb `PAYMENT_RESULT_UNCONFIRMED`, `mutation_performed=null`, `recovery_required=true` | Pot ser desconegut | **No** | Conservar `command_id`/referència, consultar SIF |
+| Resposta 202/204, ACK sense UUID o contradicció entre `mutation_performed` i `idempotency_reused` | Tractada per `SifPaymentCommandResult` com a **no confirmada** | No donar `CREATED` per confirmat | **No** | Relectura i recuperació original |
+| SIF `CREATED` / `REUSED` vàlid, refresc de vista fallit | **200** tipificat; `workspace_refresh_required=true` | `CREATED/REUSED` | **No**: l'ACK de CHARGE continua vigent | Reconsultar vista sense nou pagament |
+| COMMIT SIF, projecte WEB/UC-047/UC-058 pendent | ACK monetari preservat, detall `PENDING/REVIEW` i `retry_payment=false` | `CREATED/REUSED` si vàlid | **No** | Recuperar exclusivament el postcommit |
+
+**Nota decisiva:** `PaymentOutcomeMapper` classifica `PDOException` SQLSTATE `40001` i codis de controlador `1205/1213/2006/2013` com a 503; aquesta **classificació no és una prova de rollback**, sobretot si el caller ha perdut l'ACK del commit. Els errors previs al dispatch amb prova explícita `UC002_PRE_DISPATCH_NO_MUTATION` són diferents de l'absència d'una resposta o d'un 5xx sense context.
+
+**Prova pendent:** amb dos processos i fallada de transport injectada, verificar que un reintent usa la mateixa identitat original i que la conciliació no fa segon `CHARGE`, no sobreassigna ni fa nova F1. Validació conjunta [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
+
+## 9. Punts de verificació pendents
+
+**P0:** casos HTTP reals, actor/autenticació, CSRF/HMAC, diferents entorns; **P1:** MySQL8, locks, idempotència de rebut i dues sessions; **P1:** transport de l'ACK, postcommit WEB/UC-047/058, CLI amb credencials dedicades; **P1:** notes `SAVE_SEND` amb destinatari i outbox propi; **P2:** executar i verificar la matriu de codis d'error d'Intranet i SIF documentada a l'apartat 8. No considerar-ho complet fins a resultats de [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
 
 **Estat d'aquest document:** contractes del codi descrits i **PREPARATS EN PR**, no API activada ni validació funcional.
