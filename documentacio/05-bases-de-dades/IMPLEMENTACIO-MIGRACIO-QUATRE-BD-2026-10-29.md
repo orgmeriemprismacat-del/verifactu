@@ -122,3 +122,53 @@ implícita.
 
 Estat: **IMPLEMENTAT EN BRANCA + PROVAT EN UNITATS PURS**;
 encara **NO VERIFICAT SOBRE MySQL8 / NO DESPLEGAT**.
+
+## 6. Continuació del 29/10: dades reals, permisos i cens d'origen
+
+**Contrast de les 88 taules històriques contra els dumps congelats
+aportats, sense cap MySQL connectat:**
+
+- **3.140 claus primàries absents al destí:** 294 WEB / 950 GESTIO /
+  1.896 INTRA. Afecten 38 taules, sense PK identificades només al destí
+  entre aquests 88 mapatges. Això prova absències del dump, no dóna
+  permís de traspassar sense preflight físic.
+- **1.010 discrepàncies de text preliminars en 20 taules** amb la
+  mateixa PK. Provenen d'un parser local de dumps (valors de columnes
+  comunes), **NO** d'una comparació de col·lació, FLOAT/DECIMAL i
+  semàntica SQL de MySQL 8. Revalidar-les amb SELECT NULL-safe al
+  servidor abans d'atribuir conflictes.
+- CSV agregat (només recomptes):
+  [diferències detectades](diagnostics/2026_10_29_reconciliacio_pk_i_valors_dumps_4bd.csv).
+  La resta de taules, sense diferència textual preliminar ni PK absent,
+  no són per això una prova de certificació fiscal.
+- Dump original gestio: **81 taules i 570.194 tuples** comptades,
+  incloent taules excloses.
+  Dump intranet_prisma: **14 taules i 4.240 tuples**,
+  incloent taules excloses i l'arxiu apartats_.
+
+**Correcció d'un error de codi:** la candidata anterior
+review_only/2026_10_29_intra_user_role_guarded.sql contenia
+fragments duplicats i un JSON_TABLE incomplet. Substituïda
+per SQL coherent amb **4 proves estàtiques PASS** en harness JS.
+Bloqueja expressions malformades, IDs inexistents 10/11/12/72,
+duplicats i el rol 0 de semàntica ambigua. No autoritza cap dret,
+ni altera intra_role_permission ni intra_apartat_permission.
+[Matriu de resolucions pendent d'aprovació](../../scripts/migration/review_only/2026_10_29_intra_acl_role_resolution_template.csv).
+
+**Enduriment del generador JS versionat:**
+count_phpmyadmin_rows_20261029.cjs compta també taules sense INSERT
+i rebutja formats d'origen incompatibles.
+build_verified_four_db_package_20261029.cjs verifica el SHA
+abans/després del cens. plan_verified_four_db_20261029.cjs
+exigeix recompte per taula i snapshot_delta_planner.cjs
+incorpora COUNT(*)=recompte_revisat com a guard als INSERT.
+El cens dels dos dumps reals s'ha executat localment en Node 22;
+les noves proves estan versionades, però no s'ha executat MySQL 8.
+
+**SIF és independent:** 58 entrades registrades al ledger i
+145 fitxers SQL canònics, amb 87 candidats pendents de confrontar
+amb l'esquema físic. No crear factures, càrrecs, hashes, registres
+AEAT ni cues per omplir artificialment el SIF.
+
+**Estat:** IMPLEMENTAT a la candidata i controlat amb proves
+d'unitat/estàtiques, **NO PROVAT EN MYSQL 8 / NO DESPLEGAT**.
