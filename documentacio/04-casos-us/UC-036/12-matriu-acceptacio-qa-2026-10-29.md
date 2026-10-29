@@ -97,4 +97,4 @@ En una sessió amb entorn controlat i autoritzat, registrar:
 
 **Estat actual:** AC-01..05, 07..08 tenen evidències locals/aïllades, AC-06 només prova local amb vuit PDFs, AC-09/10 **sense acta d'entorn**. Per tant no afirmar acceptació operativa.
 
-**Documents relacionats:** [11 — API](11-contracte-api-hmac-i-errors-2026-10-29.md) · [13 — runbook](13-runbook-operatiu-i-recuperacio-2026-10-29.md) · [14 — matriu fiscal](14-traçabilitat-fiscal-sif-2026-10-29.md).
+**Documents relacionats:** [11 — API](11-contracte-api-hmac-i-errors-2026-10-29.md) · [13 — runbook](13-runbook-operatiu-i-recuperacio-2026-10-29.md) · [14 — matriu fiscal](14-tracabilitat-fiscal-sif-2026-10-29.md).
