@@ -707,7 +707,110 @@
       ],
       "alter": [],
       "nontrivial": false
+    },
+    {
+      "name": "2026_10_28_000105_uc090_notification_recovery_grant.sql",
+      "git_blob_sha": "5189be9a353129e7ad13938b6612f70425af3300",
+      "create": [],
+      "alter": [
+        "uc090_postpayment_reviewer_grant"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_28_000106_uc090_family_contract_scope.sql",
+      "git_blob_sha": "e2bddc6e0ce07aa61402addc78eb73596497ca9e",
+      "create": [
+        "uc090_family_contract_scope"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_28_000107_uc090_family_fiscal_allocation.sql",
+      "git_blob_sha": "1c45be5fb4cf64574abb80e289a378851e90d0a0",
+      "create": [
+        "uc090_family_fiscal_allocation"
+      ],
+      "alter": [
+        "uc090_postpayment_reviewer_grant"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_28_000108_uc090_family_payer_allocation.sql",
+      "git_blob_sha": "0fb75699d67cdebef60458bb9fc0b2ec5e9fae6e",
+      "create": [
+        "uc090_family_payer_allocation"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_28_000109_uc090_family_payer_lot_reservation.sql",
+      "git_blob_sha": "f4036f2baff45ea6fa75c4b53099ca9f9c5316d5",
+      "create": [
+        "uc090_family_payer_lot_reservation"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_28_000110_uc090_family_payer_consent.sql",
+      "git_blob_sha": "9ae4b69cb999e332edbba4b840e162b2b7158e4e",
+      "create": [
+        "uc090_family_payer_case",
+        "uc090_family_payer_consent"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_28_000111_uc090_family_credit_settlement.sql",
+      "git_blob_sha": "5990f78a1e1fdd98ccf6a244dc2b2ef648002bdc",
+      "create": [
+        "uc090_family_settlement_outcome",
+        "uc090_family_notification_outbox"
+      ],
+      "alter": [
+        "uc090_postpayment_reviewer_grant"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_28_000112_uc090_family_refund_attestation.sql",
+      "git_blob_sha": "8957f1f0228574cf073ce545cb189b8607a5b180",
+      "create": [
+        "uc090_family_refund_attestation"
+      ],
+      "alter": [
+        "uc090_postpayment_reviewer_grant"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_28_000113_uc090_family_notification_contact.sql",
+      "git_blob_sha": "41c9bafef557a9ccfe92de3c0c1e201c9f2f129d",
+      "create": [
+        "uc090_family_notification_contact"
+      ],
+      "alter": [
+        "uc090_postpayment_reviewer_grant",
+        "uc090_family_notification_outbox"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_28_000114_uc090_family_notification_reconciliation.sql",
+      "git_blob_sha": "edfca64c7434929d20a6ab71e1942c388bdbc895",
+      "create": [
+        "uc090_family_notification_reconciliation"
+      ],
+      "alter": [
+        "uc090_postpayment_reviewer_grant"
+      ],
+      "nontrivial": true
     }
   ],
-  "remaining": 10
+  "remaining": 0
 }
