@@ -55,8 +55,8 @@ const blockedPhpRule = 'RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pag
 const groupDirectCond = String.raw`RewriteCond %{THE_REQUEST} "\\s/+pagina_descompte_grup\\.php(?:[?\\s]|$)" [NC]`;
 const groupDirectRule = String.raw`RewriteRule ^pagina_descompte_grup\\.php$ - [R=404,END,NC]`;
 const blockedLegacyRule = 'RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]';
-const devLegacyCallbackCond = String.raw`RewriteCond %{HTTP_HOST} ^web-dev\\.prisma\\.cat$ [NC]`;
-const devLegacyCallbackRule = String.raw`RewriteRule ^(?:realitzaPagamentAutomatic|realitzaPagamentRegalAutomatic)\\.php$ - [R=503,END,NC]`;
+const devLegacyCallbackCond = String.raw`RewriteCond %{HTTP_HOST} ^web-dev\.prisma\.cat$ [NC]`;
+const devLegacyCallbackRule = String.raw`RewriteRule ^(?:realitzaPagamentAutomatic|realitzaPagamentRegalAutomatic)\.php$ - [R=503,END,NC]`;
 const redirectPosition = rewrite.indexOf('# BEGIN PAY migration');
 fail(redirectPosition > 0 && rewrite.indexOf(blockedPhpRule) >= 0 &&
   rewrite.indexOf(blockedPhpRule) < redirectPosition,
