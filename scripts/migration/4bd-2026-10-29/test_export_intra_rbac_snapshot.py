@@ -123,6 +123,19 @@ class CurrentIntraRbacExport(unittest.TestCase):
                 with self.assertRaisesRegex(exporter.Stop,'CHANGED_DURING_EXPORT'):self.run_export(root,source)
             self.assertFalse((root/'snapshot.json').exists())
 
+    def test_invalid_snapshot_contract_leaves_no_private_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'current.sql'
+            make_dump(source)
+            with patch.object(exporter.rbac, 'validate_snapshot_contract',
+                              side_effect=exporter.rbac.ReviewRequired(
+                                  'INVALID_RBAC_SNAPSHOT_CONTRACT')):
+                with self.assertRaises(exporter.rbac.ReviewRequired):
+                    self.run_export(root, source)
+            self.assertFalse((root / 'snapshot.json').exists())
+            self.assertFalse((root / 'snapshot.provenance.json').exists())
+
     def test_no_overwrite_and_no_repository_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);source=root/'current.sql';make_dump(source)
