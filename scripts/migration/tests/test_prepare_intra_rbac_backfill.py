@@ -188,6 +188,90 @@ class BackfillTests(unittest.TestCase):
             self.assertNotIn("SELECT 7, 72", sql)
             self.assertIn("ROLLBACK;", sql)
 
+    def test_order_independent_digest_of_same_snapshot(self):
+        original = fixture()
+        reordered = copy.deepcopy(original)
+        reordered["rols"].reverse()
+        self.assertEqual(module.analyze(original)[0]["snapshot_sha256"],
+                         module.analyze(reordered)[0]["snapshot_sha256"])
+        module.require_fresh_snapshot(original, reordered)
+
+    def test_reexport_detects_acl_and_target_grant_drift(self):
+        source = fixture()
+        changed = copy.deepcopy(source)
+        changed["apartats"][0]["ROLS_EDITAR"] = "1"
+        with self.assertRaises(module.ReviewRequired):
+            module.require_fresh_snapshot(source, changed)
+        changed = copy.deepcopy(source)
+        changed["intra_user_role"].append({"USUARI_ID": 7, "ROL_ID": 2})
+        with self.assertRaises(module.ReviewRequired):
+            module.require_fresh_snapshot(source, changed)
+
+    def test_acl_null_and_empty_are_distinct_in_sql(self):
+        data = fixture()
+        data["funcionalitats"][0]["ROLS"] = None
+        report, missing, sources = module.analyze(data)
+        sql_null = module.generate_sql(missing, sources, report["snapshot_sha256"], data)
+        self.assertIn(chr(96) + "ROLS" + chr(96) + " IS NULL", sql_null)
+        data["funcionalitats"][0]["ROLS"] = ""
+        report, missing, sources = module.analyze(data)
+        sql_empty = module.generate_sql(missing, sources, report["snapshot_sha256"], data)
+        self.assertIn("SHA2(" + chr(96) + "ROLS" + chr(96) + ",256)", sql_empty)
+        self.assertNotEqual(sql_null, sql_empty)
+
+    def test_covers_all_source_and_existing_target_rows(self):
+        data = fixture()
+        report, missing, sources = module.analyze(data)
+        sql = module.generate_sql(missing, sources, report["snapshot_sha256"], data)
+        for table, count in (("rols", 2), ("usuaris", 1), ("apartats", 1),
+                             ("funcionalitats", 1), ("intra_user_role", 1),
+                             ("intra_apartat_permission", 1), ("intra_role_permission", 0)):
+            expected = "(SELECT COUNT(*) FROM " + chr(96) + "intra_dev" + chr(96) + "." + chr(96) + table + chr(96) + ")=" + str(count)
+            self.assertIn(expected, sql)
+        self.assertIn("SET @rbac_snapshot_ok := (", sql)
+        self.assertIn("SET @rbac_post_snapshot_ok := (", sql)
+        self.assertIn("WHERE @rbac_snapshot_ok = 1", sql)
+
+    def test_zero_row_insert_cannot_be_silent_success(self):
+        data = fixture()
+        report, missing, sources = module.analyze(data)
+        sql = module.generate_sql(missing, sources, report["snapshot_sha256"], data)
+        self.assertIn("ROW_COUNT();", sql)
+        self.assertIn("@rbac_unexpected_zero", sql)
+        self.assertIn("REVIEW_INSERT_COUNT", sql)
+        self.assertIn("REVIEW_SNAPSHOT_DRIFT", sql)
+        self.assertIn("ROLLBACK;", sql)
+        self.assertNotIn("COMMIT;", sql)
+
+    def test_unapproved_function_read_review_only(self):
+        data=fixture()
+        report, missing, sources=module.analyze(data)
+        default=module.generate_sql(missing, sources, report["snapshot_sha256"], data)
+        optional=module.generate_sql(missing, sources, report["snapshot_sha256"], data,
+                                     include_function_read_candidate=True)
+        name="INSERT INTO " + chr(96) + "intra_dev" + chr(96) + "." + chr(96) + "intra_role_permission"
+        self.assertNotIn(name, default)
+        self.assertIn(name, optional)
+        self.assertIn("ROLLBACK;", optional)
+        self.assertNotIn("COMMIT;", optional)
+
+    def test_cli_detects_stale_target_before_emitting(self):
+        with tempfile.TemporaryDirectory() as d:
+            old=Path(d)/"old.json";new=Path(d)/"current.json";sql=Path(d)/"candidate.sql"
+            a=fixture();b=copy.deepcopy(a);b["usuaris"][0]["ROLS"]="2"
+            old.write_text(json.dumps(a));new.write_text(json.dumps(b))
+            digest=module.analyze(a)[0]["snapshot_sha256"]
+            self.assertEqual(module.main(["--input",str(old),"--compare-current",str(new),
+                                          "--approve-sha256",digest,"--emit-sql",str(sql)]),2)
+            self.assertFalse(sql.exists())
+
+    def test_direct_owner_analyze_rejects_secret_columns(self):
+        data=fixture()
+        data["usuaris"][0]["PASSWORD"]="NEVER_COPY"
+        with self.assertRaises(module.ReviewRequired):
+            module.analyze(data)
+
+
 
 if __name__ == "__main__":
     unittest.main()
