@@ -9,7 +9,7 @@
 | Control | Mètode / punt comprovat | Resultat | Limitació |
 | --- | --- | --- | --- |
 | SHA i branca | GitHub API, `branches/main`, metadades PR #1418 | `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`; PR oberta/draft | Pot canviar després d'aquesta acta; tornar a fixar abans de merge |
-| Navegabilitat de documents nous | Resolució de rutes Markdown relatives dels dossiers 24–29 + consulta dels paths mitjançant `fetch_file(ref=branca)` | **67/67 destins interns únics resolts i comprovats a GitHub**, cap `404` retornat | No inclou comprovació de cada àncora `#heading`, permisos d'usuaris externs ni navegació visual |
+| Navegabilitat de documents nous | Resolució de rutes Markdown relatives dels dossiers 24–29 + consulta dels paths mitjançant `fetch_file(ref=branca)` | **68/68 destins interns únics resolts i comprovats a GitHub**, cap `404` retornat | No inclou comprovació de cada àncora `#heading`, permisos d'usuaris externs ni navegació visual |
 | Codi real del worker | Lectura de `RedsysCallbackWorker.php`, `RedsysCallbackQueueRepository.php`, `RedsysSignedCallbackEvidenceRepository.php` | Contrastos de claim/lock/fencing, retry, terminal, journal, guard pre-effect | No prova de concurrència executada |
 | Contracts HTTP/CLI | Lectura de callback + quatre CLI + `PaymentCliReportAudit.php` | Semàntica `ok`, diagnòstics, errors sanitzats, límits i traça d'auditoria especificats al [27](27-contractes-api-cli-i-fronteres-2026-10-29.md) | No execució PHP ni proves de versions/roles reals |
 | UML d'estats i dades | Inspecció de tres blocs `mermaid` al [25](25-uml-actual-main-2026-10-29.md) i contrast de la sintaxi `PK, FK` amb [manual oficial Mermaid](https://mermaid.js.org/syntax/entityRelationshipDiagram) | Blocs versionables; notació de clau múltiple admesa | **No** s'ha executat compilador/renderizador Mermaid; aparença final no verificada |
@@ -19,14 +19,14 @@
 
 ## 2. Rutes documentals revisades
 
-L'inventari actualitzat de **67 destins** és el conjunt de rutes relatives, deduplicades, presents a les sis peces [24](24-auditoria-documental-main-2026-10-29.md), [25](25-uml-actual-main-2026-10-29.md), [26](26-matriu-acceptacio-proves-2026-10-29.md), [27](27-contractes-api-cli-i-fronteres-2026-10-29.md), [28](28-operacio-diagnostics-i-recuperacio-segura-2026-10-29.md) i [29](29-frontera-verifactu-i-matriu-compliment-2026-10-29.md). S'han resolt les rutes amb `..` contra el directori font i consultat cada fitxer sobre el mateix `ref` de branca. Les destinacions inclouen:
+L'inventari actualitzat de **68 destins** és el conjunt de rutes relatives, deduplicades, presents a les sis peces [24](24-auditoria-documental-main-2026-10-29.md), [25](25-uml-actual-main-2026-10-29.md), [26](26-matriu-acceptacio-proves-2026-10-29.md), [27](27-contractes-api-cli-i-fronteres-2026-10-29.md), [28](28-operacio-diagnostics-i-recuperacio-segura-2026-10-29.md) i [29](29-frontera-verifactu-i-matriu-compliment-2026-10-29.md). S'han resolt les rutes amb `..` contra el directori font i consultat cada fitxer sobre el mateix `ref` de branca. Les destinacions inclouen:
 - governança `AGENTS.md`, registre de decisions i protocol;
 - dossier principal UC-052, UC-003, UC-008, UC-047, UC-051, UC-053, UC-054 i UC-055;
 - artefactes històrics explícitament etiquetats `documentacio-pendent-validacio/`, **mai** assumits vigents sense contrast;
 - endpoints, classes, quatre CLI, migracions, manifest i workflow del SIF;
 - les sis peces noves referenciades entre si i la declaració responsable de caràcter general.
 
-No s'han detectat destins inexistents. **Recompte reconciliat:** la revisió inicial tenia 47 destinacions. S'hi va enllaçar aquesta acta (1), s'hi van afegir 18 rutes de tests i posteriorment la del runner opt-in UC-047 (1), fins a **67 destinacions úniques** a les peces 24–29. Les 19 noves rutes de tests s'han comprovat per inventari i blob SHA real als directoris de GitHub; les anteriors es van recuperar com a fitxers. **No** s'ha comprovat la vigència de tots els enllaços externs ni el resultat del render dels tres diagrames; aquests controls segueixen diferenciats.
+No s'han detectat destins inexistents. **Recompte reconciliat:** la revisió inicial tenia 47 destinacions. S'hi va enllaçar aquesta acta (1), s'hi van afegir 18 rutes de tests i posteriorment la del runner opt-in UC-047 (1) i la de la classe escriptora UC-047 (1), fins a **68 destinacions úniques** a les peces 24–29. Les 19 noves rutes de tests s'han comprovat per inventari i blob SHA real als directoris de GitHub; les anteriors es van recuperar com a fitxers. **No** s'ha comprovat la vigència de tots els enllaços externs ni el resultat del render dels tres diagrames; aquests controls segueixen diferenciats.
 
 ## 3. Rectificacions documentals respecte del dossier anterior
 
@@ -38,7 +38,7 @@ No s'han detectat destins inexistents. **Recompte reconciliat:** la revisió ini
 
 ### 3.1. Contraprova de la matriu de tests i cobertura de CI (continuació 29/10/2026)
 
-S'ha comprovat directament a GitHub la presència dels **19 fitxers diferents** citats en [26 — matriu CQ-01..CQ-24](26-matriu-acceptacio-proves-2026-10-29.md): **18 existents, 0 absents** al `main` fixat. Les signatures de mètodes de `RedsysCallbackWorkerTest` (20), `RedsysIngressRecoveryTest` (4), `RedsysAsyncFlowTest` (2), `RedsysCourseSettlementHandlerTest` (6), `ReviewedCourseReceiptSettlementTest` (16) i `IncidentOpenJournalAtomicTest` (5) s'han llegit per distingir noms de proves i escenaris concrets. A **CQ-13** s'ha substituït la referència inespecífica per `ReviewedCourseReceiptSettlementTest::testFailureAfterCommitRecoversWithPersistedReceipt`. No s'ha executat cap prova, ni s'ha inspeccionat aquí la BD de test real.
+S'ha comprovat directament a GitHub la presència dels **19 fitxers diferents** citats en [26 — matriu CQ-01..CQ-24](26-matriu-acceptacio-proves-2026-10-29.md): **19 existents, 0 absents** al `main` fixat. Les signatures de mètodes de `RedsysCallbackWorkerTest` (20), `RedsysIngressRecoveryTest` (4), `RedsysAsyncFlowTest` (2), `RedsysCourseSettlementHandlerTest` (6), `ReviewedCourseReceiptSettlementTest` (16) i `IncidentOpenJournalAtomicTest` (5) s'han llegit per distingir noms de proves i escenaris concrets. A **CQ-13** s'ha substituït la referència inespecífica per `ReviewedCourseReceiptSettlementTest::testFailureAfterCommitRecoversWithPersistedReceipt`. No s'ha executat cap prova, ni s'ha inspeccionat aquí la BD de test real.
 
 **Buit real delimitat:** [`.github/workflows/uc052-queue-diagnostics-no-db.yml`](../../../.github/workflows/uc052-queue-diagnostics-no-db.yml) només invoca sis runners, i **no** `run-uc052-worker-cli-errors-no-db.php`, existent en main. Aquest fet indica un forat de cablejat **en aquest workflow**, no permet afirmar que no hi hagi altres executors o que el runtime falli. S'ha documentat a la matriu 26 i s'ha de revisar al front de tests/CI corresponent abans de donar per automatitzada aquesta prova. No es modifica el workflow ni el codi de la UC en aquesta PR documental.
 
@@ -56,7 +56,7 @@ La lectura de `sif/scripts/process-redsys-callback-queue.php`, `RedsysLegacySync
 | UML de manteniment | README compartit + casos d'ús/estats/ER al 25 | **PREPARAT EN BRANCA**, render no provat |
 | Matriu de proves | 24 casos CQ-01..CQ-24 al 26; components i proves candidates | **PREPARADA**, resultats físics no executats |
 | Matriu de compliment indirecte | Document 29 i declaració global enllaçada | **PREPARADA**, versió SIF no certificada |
-| Coherència dels links interns | 67/67 destins recuperables des de GitHub | **VERIFICACIÓ ESTÀTICA FAVORABLE** |
+| Coherència dels links interns | 68/68 destins recuperables des de GitHub | **VERIFICACIÓ ESTÀTICA FAVORABLE** |
 | Implementació dels serveis | Codi llegit a main; no s'ha editat | **INDEPENDENT** del tancament documental |
 | Validació real TEST/PRE | [#1135](https://github.com/orgmeriemprismacat-del/verifactu/issues/1135) i [#1085](https://github.com/orgmeriemprismacat-del/verifactu/issues/1085) | **NO EXECUTADA AQUÍ** |
 | Replay manual incident | [#1139](https://github.com/orgmeriemprismacat-del/verifactu/issues/1139) | **PENDENT DE DECISIÓ** |
