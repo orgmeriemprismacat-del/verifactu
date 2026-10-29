@@ -107,6 +107,10 @@ erDiagram
 
 **No inventar FK de origen WEB:** `fact_rels.SOURCE_TYPE/SOURCE_ID` són una referència polimòrfica; NO són una FK física obligatòria a `WEB.inscripcions`. `web_invoice_relation_outbox` està dins la BD SIF i el worker fa després la projecció a WEB, sense transacció distribuïda. `commercial_operation` i document_job poden incorporar altres camps/migracions posteriors no mostrats.
 
+### Ampliació semàntica del model fiscal: fraccionaments
+
+L'ER anterior és **focal** i no representa totes les taules econòmiques de les variants especialitzades. A [`2026_10_11_000002_add_commercial_course_invoice_coverage.sql`](../../../sif/database/migrations/2026_10_11_000002_add_commercial_course_invoice_coverage.sql), `commercial_course_invoice_coverage.UUID_FACTURA` és PK i FK a factura, però `SOURCE_TYPE,SOURCE_ID` és índex **no únic**. Això permet N factures parcials per una mateixa inscripció; `commercial_operation.UUID_FACTURA` pot continuar representant la primera factura per compatibilitat. A [`2026_10_11_000003_course_receipt_invoice_allocations.sql`](../../../sif/database/migrations/2026_10_11_000003_course_receipt_invoice_allocations.sql), la PK `(DS_ORDER,UUID_FACTURA)` d'`course_payment_fiscal_allocation` permet diverses factures per rebut validat. La cardinalitat de l'origen comercial no es pot inferir de `fact_rels` ni d'`IDPAG`. Vegeu [61 — ordre i gates d'outbox / fraccionament](61-ordre-migracions-i-gates-outbox-2026-10-29.md). No es crea un segon ER complet de la UC-023/088, que tenen l'autoritat sobre aquests subfluxos.
+
 ## 2. Locks i no-duplicació d'emissió
 
 ~~~mermaid
