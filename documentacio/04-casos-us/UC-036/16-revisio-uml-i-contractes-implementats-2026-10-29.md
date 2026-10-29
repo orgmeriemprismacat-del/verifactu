@@ -1,5 +1,7 @@
 # UC-036 — Revisió complementària d'UML, dades i fonts de codi (29/10/2026)
 
+> **RESOLUCIÓ DOCUMENTAL EN PR #1415 (29/10/2026):** els punts UML-36-01..05 s'han corregit al [dossier UML 10](10-uml-operatiu-2026-10-29.md) contra el SHA de main auditat. Els dos processos ara tenen disparadors independents; INTRANET consulta via API UC-007; `PROCESSING → RETRY|ERROR` inclou leases caducats; `ARCHIVED` no es presenta com una transició del worker; el diagrama ER incorpora `STORAGE_REF` i la migració additiva del 16/09. **Això tanca les discrepàncies del model documental, no prova els renderitzats a GitHub ni la funcionalitat del hosting.** D36-01 sobre modalitat QR continua pendent de verificació dels productors upstream.
+
 **Àmbit:** auditoria documental sobre `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. **Estat:** annex de revisió en PR #1415, no prova funcional ni conformitat de hosting. Manté la propietat de la documentació existent sense reescriure els fitxers que altres fronts poden estar editant.
 
 ## 1. Defectes de representació UML a revisar abans de merge
