@@ -11,6 +11,7 @@ use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
 use Prisma\Sif\Repository\HistoricalInvoiceLegacyCoverageRepository;
 use Prisma\Sif\Repository\HistoricalInvoiceRectificationLinkRepository;
 use Prisma\Sif\Service\HistoricalInvoiceMigrationPreflight;
+use Prisma\Sif\Service\HistoricalRectificationEvidence;
 
 final class Uc011SilentStatement extends PDOStatement
 {
@@ -132,8 +133,21 @@ foreach ([false,true] as $prepareFails) {
         static function () use ($rectifications,$prepareFails,$mustReject):void {
             $db = new Uc011SilentPdo('FROM factura WHERE UUID_FACTURA', $prepareFails);
             $r = [
-                'series' => 'R','type'=>'R4','issuer'=>['nif'=>'G00000001'],
-                'rectification'=>['original_uuid_factura'=>'11111111-2222-3333-4444-555555555555'],
+                'series' => 'R', 'type' => 'R4', 'legacy_id' => 9124,
+                'issuer' => ['nif' => 'G00000001'],
+                'rectification' => HistoricalRectificationEvidence::prepare([
+                    'rectification' => [
+                        'original_link_verified' => true,
+                        'mode_verified' => true,
+                        'reason_verified' => true,
+                        'original_legacy_id' => 9123,
+                        'original_uuid_factura' => '11111111-2222-3333-4444-555555555555',
+                        'original_num_visible' => 'A2024/101',
+                        'mode' => 'DIFERENCIES',
+                        'reason' => 'RETORN_PARCIAL',
+                        'review_reference' => 'UC011-SYNTHETIC-REVIEW-9123',
+                    ],
+                ], 9124),
             ];
             $mustReject(static fn () => $rectifications->reconcile($db,$r,
                 ['uuid_factura'=>'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee']));
