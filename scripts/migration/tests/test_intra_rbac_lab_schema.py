@@ -89,6 +89,21 @@ class LabTargetContract(unittest.TestCase):
                 with self.assertRaises(owner.ReviewRequired):
                     self.generated(target)
 
+    def test_role_rename_invalidates_lab_digest_and_sql_gate(self):
+        import copy
+        original=snapshot()
+        info,missing,source=owner.analyze(original)
+        self.assertTrue(info["role_catalog_names_pinned"])
+        sql=owner.generate_sql(missing,source,info["snapshot_sha256"],original,
+                               lab_schema=LAB)
+        self.assertIn("SHA2("+BT+"ROL"+BT+",256)",sql)
+        self.assertNotIn("ROL_ZERO",sql)
+        renamed=copy.deepcopy(original)
+        renamed["rols"][0]["ROL"]="RENAMED"
+        with self.assertRaises(owner.ReviewRequired):
+            owner.generate_sql(missing,source,info["snapshot_sha256"],renamed,
+                               lab_schema=LAB)
+
     def test_lab_still_requires_matching_reviewed_digest(self):
         data = snapshot()
         report, missing, rows = owner.analyze(data)
