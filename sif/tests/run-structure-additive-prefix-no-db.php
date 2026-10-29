@@ -18,13 +18,25 @@ const ADDITIVE_FILES = [
     '2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql',
     '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql',
     '2026_10_11_000001_index_uc074_approval_lookup.sql',
+    '2026_10_11_000002_add_commercial_course_invoice_coverage.sql',
+    '2026_10_11_000002_add_redsys_course_balance_lock.sql',
+    '2026_10_11_000002_course_redsys_fiscal_links.sql',
+    '2026_10_11_000003_course_receipt_invoice_allocations.sql',
+    '2026_10_12_000005_shared_receipt_fund_ownership.sql',
+    '2026_10_12_000006_create_enrollment_payment_flow_lock.sql',
+    '2026_10_12_000007_shared_verified_receipt_owner.sql',
+    '2026_10_12_000008_manual_shared_receipt_payer_source.sql',
+    '2026_10_12_000010_add_redsys_intent_revocation.sql',
+    '2026_10_12_000011_add_payment_link_source_block.sql',
+    '2026_10_12_000012_add_withdrawn_course_debt_authorization.sql',
 ];
 
 function additivePureSelected(string $name): array
 {
     if (!in_array($name,array_slice(ADDITIVE_FILES,6),true)) return [];
     $plan=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
-    return array_slice(array_column($plan['files'],'migration_file'),0,26);
+    $limit=in_array($name,array_slice(ADDITIVE_FILES,10),true)?37:26;
+    return array_slice(array_column($plan['files'],'migration_file'),0,$limit);
 }
 
 final class AdditiveNoConnectionPdo extends PDO

@@ -31,6 +31,17 @@ final class MigrationRunner
         '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql',
         '2026_10_11_000001_add_sif_panel_dashboard.sql',
         '2026_10_11_000001_index_uc074_approval_lookup.sql',
+        '2026_10_11_000002_add_commercial_course_invoice_coverage.sql',
+        '2026_10_11_000002_add_redsys_course_balance_lock.sql',
+        '2026_10_11_000002_course_redsys_fiscal_links.sql',
+        '2026_10_11_000003_course_receipt_invoice_allocations.sql',
+        '2026_10_12_000005_shared_receipt_fund_ownership.sql',
+        '2026_10_12_000006_create_enrollment_payment_flow_lock.sql',
+        '2026_10_12_000007_shared_verified_receipt_owner.sql',
+        '2026_10_12_000008_manual_shared_receipt_payer_source.sql',
+        '2026_10_12_000010_add_redsys_intent_revocation.sql',
+        '2026_10_12_000011_add_payment_link_source_block.sql',
+        '2026_10_12_000012_add_withdrawn_course_debt_authorization.sql',
     ];
 
     public function __construct(private string $databaseDir) {}
@@ -252,10 +263,21 @@ final class MigrationRunner
             $binding = $fresh['review_binding'];
             $this->assertReviewedStructurePrefixBinding($reviewedPrefix, $fresh);
             $selected = array_keys($binding['selected_files']);
-            $record = $db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
-            if (!$record instanceof \PDOStatement) throw new \RuntimeException('CANONICAL_MIGRATION_RECORD_UNAVAILABLE');
+            // Only this locked, internally generated review can identify
+            // already registered entries. They perform no irreversible work:
+            // recheck each physical postcondition and the whole binding at the
+            // end, instead of repeating all selected scans for every skip.
+            $initiallyRegistered = array_column($fresh['files'], 'already_registered', 'migration_file');
+            $maximumRemaining = $fresh['remaining_selected_count'];
+            $record = null;
             $messages = [];
             foreach ($binding['selected_files'] as $name => $expectedHash) {
+                $file = $this->databaseDir.'/migrations/'.$name;
+                if (($initiallyRegistered[$name] ?? false) === true) {
+                    $this->assertStructurePrefixAfter($db, $file, $selected);
+                    $messages[] = "Skipped {$name} (already applied and physical contract rechecked)";
+                    continue;
+                }
                 // The plan, all source files, implementation, identity and full
                 // ledger are checked again before each irreversible file.
                 $current = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
@@ -263,12 +285,18 @@ final class MigrationRunner
                 if ($current['review_binding'] !== $binding) {
                     throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_BEFORE_FILE');
                 }
-                $file = $this->databaseDir.'/migrations/'.$name;
+                $this->assertStructurePrefixProgress($current['remaining_selected_count'], $maximumRemaining);
                 $applied = $this->structureLedger($db, $binding['canonical_files_sha256']);
+                $this->assertStructureLedgerPosition($applied, $binding['baseline_applied_sha256'], $selected);
+                $this->assertStructurePrefixProgress(count(array_diff($selected, array_keys($applied))), $maximumRemaining);
                 if (isset($applied[$name])) {
                     $this->assertStructurePrefixAfter($db, $file, $selected);
                     $messages[] = "Skipped {$name} (already applied and physical contract rechecked)";
                     continue;
+                }
+                if ($record === null) {
+                    $record = $db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
+                    if (!$record instanceof \PDOStatement) throw new \RuntimeException('CANONICAL_MIGRATION_RECORD_UNAVAILABLE');
                 }
                 $sql = $this->structurePrefixSql($db, $file, $selected);
                 if ($limit > 14 && (Uc010GovernancePrefixRecoveryGuard::supports($name)
@@ -285,6 +313,7 @@ final class MigrationRunner
                         if ($beforeChunk['review_binding'] !== $binding) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_BEFORE_FRAGMENT');
                         }
+                        $this->assertStructurePrefixProgress($beforeChunk['remaining_selected_count'], $maximumRemaining);
                         $remaining = $fragmentGuard->executionStatements($db, $file, $selected);
                         if (($remaining[0] ?? null) !== $statement) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_FRAGMENT_STATE_CHANGED');
@@ -295,6 +324,7 @@ final class MigrationRunner
                         if ($afterChunk['review_binding'] !== $binding) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_FRAGMENT');
                         }
+                        $this->assertStructurePrefixProgress($afterChunk['remaining_selected_count'], $maximumRemaining);
                     }
                 } elseif ($db->exec($sql) === false) {
                     throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
@@ -307,7 +337,9 @@ final class MigrationRunner
                 if ($after['review_binding'] !== $binding) {
                     throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_DDL');
                 }
+                $this->assertStructurePrefixProgress($after['remaining_selected_count'], $maximumRemaining);
                 $this->recordCanonicalMigration($record, $name, $file, $expectedHash);
+                --$maximumRemaining;
                 $kind = HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
                     ? 'qualified technical identity backfill'
                     : (SifUnregisteredDashboardSchemaGuard::supports($name)
@@ -318,6 +350,12 @@ final class MigrationRunner
             }
             $postflight = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
                 $expectedSchema, $expectedServerUuid, $limit);
+            if ($postflight['review_binding'] !== $binding) {
+                throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_POSTFLIGHT');
+            }
+            if ($postflight['remaining_selected_count'] !== 0) {
+                throw new \RuntimeException('STRUCTURE_PREFIX_POSTFLIGHT_INCOMPLETE');
+            }
             return ['format' => 'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_RESULT_V1',
                 'messages' => $messages, 'review_binding_sha256' => $fresh['review_binding_sha256'],
                 'selected_count' => count($messages),
@@ -344,11 +382,21 @@ final class MigrationRunner
         }
     }
 
+    /** A contiguous, SHA-qualified selected ledger may advance, never regress. */
+    private function assertStructurePrefixProgress(int $remaining, int &$maximumRemaining): void
+    {
+        if ($remaining < 0 || $remaining > $maximumRemaining) {
+            throw new \RuntimeException('STRUCTURE_PREFIX_LEDGER_PROGRESS_REGRESSED');
+        }
+        $maximumRemaining = $remaining;
+    }
+
     private function structurePrefixScope(int $limit): string
     {
-        return $limit > 20 ? 'FIRST_TWENTY_SIX_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
+        return $limit > 26 ? 'FIRST_THIRTY_SEVEN_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
+            : ($limit > 20 ? 'FIRST_TWENTY_SIX_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
             : ($limit > 14 ? 'FIRST_TWENTY_LAB_ONLY_EMPTY_GOVERNANCE_TRANSITIONS'
-                : 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE');
+                : 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE'));
     }
 
     private function structureTransitionAuthorization(int $limit): ?array

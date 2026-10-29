@@ -70,6 +70,19 @@ $tests['unselected dashboard profile is not queried or added to old bindings'] =
     Assert::same([], $profile->invoke($runner, $db, []));
     Assert::same(0, $db->queries);
 };
+$tests['all original request limits1 through37 retain their historical scope and lab gate'] = static function () use ($runner,$db,$uuid): void {
+    $request=new ReflectionMethod(MigrationRunner::class,'assertStructurePrefixRequest');
+    $scope=new ReflectionMethod(MigrationRunner::class,'structurePrefixScope');
+    for($limit=1;$limit<=37;$limit++){
+        $request->invoke($runner,'migration_lab_prefix',$uuid,$limit);
+        $expected=$limit>26?'FIRST_THIRTY_SEVEN_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
+            :($limit>20?'FIRST_TWENTY_SIX_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
+            :($limit>14?'FIRST_TWENTY_LAB_ONLY_EMPTY_GOVERNANCE_TRANSITIONS'
+                :'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE'));
+        Assert::same($expected,$scope->invoke($runner,$limit));
+    }
+    Assert::same(0,$db->queries);
+};
 $tests['limit zero is rejected before SQL'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
     $e = Assert::throws(InvalidArgumentException::class,
         fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 0));
@@ -77,7 +90,7 @@ $tests['limit zero is rejected before SQL'] = static function () use ($runner, $
 };
 $tests['unsupported twenty-seventh step cannot enter through a larger limit'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
     $e = Assert::throws(InvalidArgumentException::class,
-        fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 27));
+        fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 38));
     Assert::same('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED', $e->getMessage());
 };
 $tests['changed reviewed plan is rejected before SQL'] = static function () use ($runner, $db, $plan, $uuid): void {
@@ -98,7 +111,7 @@ $tests['bad target UUID is rejected before SQL'] = static function () use ($runn
     Assert::throws(InvalidArgumentException::class,
         fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', 'unknown', 3));
 };
-foreach ([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26] as $labOnlyLimit) {
+foreach ([15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37] as $labOnlyLimit) {
     foreach (['plan','execute'] as $mode) {
         $tests['transition '.$mode.' limit '.$labOnlyLimit.' rejects DEV before PDO inspection'] = static function () use ($runner,$db,$plan,$planSha,$uuid,$labOnlyLimit,$mode): void {
             $operation = $mode === 'plan'
@@ -122,7 +135,7 @@ foreach (['web_dev','gestio_dev','intra_dev','factures'] as $protectedSchema) {
 }
 $tests['unsupported execute limit rejected before lock or PDO inspection'] = static function () use ($runner,$db,$plan,$planSha,$uuid): void {
     $e=Assert::throws(InvalidArgumentException::class,fn () => $runner->migrateStructurePrefix(
-        $db,$plan,$planSha,'migration_lab_prefix',$uuid,27,[],
+        $db,$plan,$planSha,'migration_lab_prefix',$uuid,38,[],
         'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',true));
     Assert::same('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED',$e->getMessage());
     Assert::same(0,$db->queries);
@@ -153,7 +166,7 @@ foreach ([[], ['baseline.sql' => 'changed'], ['baseline.sql' => 'base', 'second.
         Assert::throws(RuntimeException::class, fn () => $position->invoke($runner, $ledger, $baseline, $selected));
     };
 }
-foreach ([4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26] as $acceptedLimit) {
+foreach ([4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37] as $acceptedLimit) {
     $tests['reviewed qualified prefix '.$acceptedLimit.' accepted without narrowing inventory'] = static function () use ($runner, $plan, $planSha, $acceptedLimit): void {
         $inputs = new ReflectionMethod(MigrationRunner::class, 'structurePrefixInputs');
         [$reviewed, $canonical] = $inputs->invoke($runner, $plan, $planSha, $acceptedLimit);
@@ -173,6 +186,7 @@ $originalNames = array_column(json_decode(file_get_contents($plan), true, 512, J
 $selection14 = array_slice($originalNames, 0, 14);
 $selection20 = array_slice($originalNames, 0, 20);
 $selection26 = array_slice($originalNames, 0, 26);
+$selection37 = array_slice($originalNames, 0, 37);
 foreach ([
     'empty selection' => [$originalNames[0], []],
     'gapped original selection' => [$originalNames[0], [$originalNames[0],$originalNames[2]]],
@@ -181,6 +195,7 @@ foreach ([
     'fifteenth source outside selected fourteen' => [$originalNames[14],$selection14],
     'twenty-first source outside selected twenty' => [$originalNames[20],$selection20],
     'twenty-seventh source outside selected twenty-six' => [$originalNames[26],$selection26],
+    'thirty-eighth source outside selected thirty-seven' => [$originalNames[37],$selection37],
     'later source substituted into the selected context' => [$originalNames[12],array_merge(array_slice($originalNames,0,13),[$originalNames[14]])],
     'non-list selection' => [$originalNames[0],['external_context'=>$originalNames[0]]],
 ] as $reason => [$sourceName,$selection]) {
@@ -224,6 +239,17 @@ $tests['reviewed twenty-step selection cannot expand to twenty-six after approva
             'review_binding'=>$binding,'review_binding_sha256'=>$digest->invoke($runner,$binding)];
     };
     $e=Assert::throws(RuntimeException::class,fn ()=>$compare->invoke($runner,$make($selection20),$make($selection26)));
+    Assert::same('REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED',$e->getMessage());
+};
+$tests['reviewed twenty-six cannot expand to thirty-seven after approval'] = static function () use ($runner,$selection26,$selection37): void {
+    $digest=new ReflectionMethod(MigrationRunner::class,'structureDigest');
+    $compare=new ReflectionMethod(MigrationRunner::class,'assertReviewedStructurePrefixBinding');
+    $make=static function(array $names)use($runner,$digest):array {
+        $binding=['selected_files'=>array_fill_keys($names,'fixed-source-hash')];
+        return ['format'=>'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1',
+            'review_binding'=>$binding,'review_binding_sha256'=>$digest->invoke($runner,$binding)];
+    };
+    $e=Assert::throws(RuntimeException::class,fn ()=>$compare->invoke($runner,$make($selection26),$make($selection37)));
     Assert::same('REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED',$e->getMessage());
 };
 $tests['all provenance rejection cases issued no SQL'] = static fn () => Assert::same(0, $db->queries);
@@ -291,11 +317,16 @@ $baseArgs = ['--reviewed-plan='.$plan, '--expected-plan-sha256='.$planSha,
 foreach ([
     'no implicit execution mode' => [[], 'EXACTLY_ONE_PREFIX_MODE_REQUIRED'],
     'conflicting CLI modes' => [['--plan', '--execute'], 'EXACTLY_ONE_PREFIX_MODE_REQUIRED'],
-    'CLI does not allow limit twenty-seven' => [['--plan', '--limit=27'], 'STRUCTURE_PREFIX_LIMIT_UNSUPPORTED'],
+    'CLI does not allow limit thirty-eight' => [['--plan', '--limit=38'], 'STRUCTURE_PREFIX_LIMIT_UNSUPPORTED'],
     'CLI plan refuses execution-only confirmation' => [['--plan', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
     'CLI accepts ten at the explicit planning option boundary' => [['--plan', '--limit=10', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
     'CLI accepts fourteen at the explicit planning option boundary' => [['--plan', '--limit=14', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
     'CLI accepts twenty at the explicit planning option boundary' => [['--plan', '--limit=20', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
+    'CLI accepts thirty-seven at the explicit planning option boundary' => [['--plan', '--limit=37', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
+    'CLI thirty-seven planning rejects DEV before connecting' => [['--plan','--limit=37','--expected-schema=sif_dev'], 'STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB'],
+    'CLI thirty-seven execution rejects DEV before connecting' => [['--execute','--limit=37','--expected-schema=sif_dev',
+        '--reviewed-prefix='.$plan,'--expected-prefix-sha256='.$planSha,
+        '--confirm=APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX','--writers-quiesced'], 'STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB'],
     'CLI accepts twenty-six at the explicit planning option boundary' => [['--plan', '--limit=26', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
     'CLI twenty-six planning rejects DEV before connecting' => [['--plan','--limit=26','--expected-schema=sif_dev'], 'STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB'],
     'CLI transition planning rejects DEV before connecting' => [['--plan','--limit=15','--expected-schema=sif_dev'], 'STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB'],

@@ -3853,3 +3853,10 @@ de DROP continua en revisió, sense represa automàtica o intent nou aprovats.
 Cap ampliació de l’excepció DROP:21CREATE només absent/exacte;22–24/26additius;
 25reutilitza el guard dashboard i preserva el contracte del88 posterior.
 Lab-only per sobre14, sense SQL real/seeds/ledger manual/efectes fiscals/merge.
+
+
+## EXEC-MIGRACIO-CREACIONS-COMERCIALS-LAB-2026-10-29-19
+
+Continuació tècnica de l’encàrrec vigent: onze CREATE27–37, mateix runner i
+ledger, només laboratori. No amplia les excepcions de DROP;38 resta barrera.
+[Abast, contractes i límits](EXEC-MIGRACIO-CREACIONS-COMERCIALS-LAB-2026-10-29-19.md).

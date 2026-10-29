@@ -155,14 +155,14 @@ if($mode==='premature_future16') {
   $final=$review(20);
   prove($final['remaining_selected_count']===0,'SELECTED20_REMAIN_PENDING');
   prove($final['files'][19]['prepared_sql_sha256']===hash('sha256','DO 0'),'STEP20_NOT_NOOP');
-  $reads=$db->readCalls;$blocked(fn()=>$review(27));
+  $reads=$db->readCalls;$blocked(fn()=>$review(38));
   prove($db->readCalls===$reads,'UNSUPPORTED21_READ_METADATA');
   $reads=$db->readCalls;
   $blocked(fn()=>$runner->planStructurePrefix($db,$input['plan'],hash_file('sha256',$input['plan']),'sif_dev',$input['uuid'],20));
   prove($db->readCalls===$reads,'LAB_ONLY20_READ_PROTECTED_TARGET');
   $result+=['interruption_after_first_create15_verified'=>true,'interruption_after_first_create16_verified'=>true,
    'partial15_and16_same_original_binding_preserved'=>true,'canonical_new_records'=>20,'ledger_rows'=>78,
-   'replay_new_records'=>0,'replay_ddl_calls'=>0,'unsupported_limit27_blocked_before_metadata'=>true,
+   'replay_new_records'=>0,'replay_ddl_calls'=>0,'unsupported_limit38_blocked_before_metadata'=>true,
    'protected_target20_rejected_before_metadata'=>true,'seed_rows'=>0,'step20_no_dml_or_drop'=>true,
    'final_result_private'=>$completed,'replay_private'=>$replay];
  }
@@ -300,7 +300,7 @@ class SifGovernanceTransitionsSnapshotMySQL(unittest.TestCase):
                 self.assertEqual(cli_review.stat().st_mode & 0o777, 0o600)
                 self.assertEqual(cli_result.stat().st_mode & 0o777, 0o600)
                 unsupported = cli_run(['--plan', *[arg for arg in common if not arg.startswith('--limit=')],
-                                       '--limit=27'], 'cli-unsupported21')
+                                       '--limit=38'], 'cli-unsupported21')
                 self.assertEqual(unsupported.returncode, 2)
                 self.assertEqual(json.loads(unsupported.stderr)['error_code'], 'STRUCTURE_PREFIX_LIMIT_UNSUPPORTED')
                 safe_settings = settings[:]
@@ -345,7 +345,7 @@ class SifGovernanceTransitionsSnapshotMySQL(unittest.TestCase):
             'faithful_original_ledger_rows_per_lab': 58, 'healthy_final_ledger_rows': 78,
             'canonical_new_records_healthy': 20, 'replay_new_records_healthy': 0,
             'partial_create15_and16_same_binding_resumed': True,
-            'native_cli20_plan_replay_and_limit27_rejection_passed': True,
+            'native_cli20_plan_replay_and_limit38_rejection_passed': True,
             'missing_registered_predecessor_preserved_and_reviewed': True,
             'future_unregistered_body_preserved_and_reviewed': True,
             'all_original_ledger_and_singleton_cells_preserved': True,
@@ -354,7 +354,7 @@ class SifGovernanceTransitionsSnapshotMySQL(unittest.TestCase):
             'drop_gap_fault_authorized_drop_executions': 1,
             'seed_payloads_executed': False, 'state_or_invoice_data_updated': False,
             'manual_ledger_repair_or_fabricated_entries': False,
-            'unsupported_limit27_and_protected_target20_blocked_before_metadata': True,
+            'unsupported_limit38_and_protected_target20_blocked_before_metadata': True,
             'source_runtime_test_pins_revalidated': True, 'private_pins_sha256': pins,
             'private_native_results': results, 'network': 'none',
             'only_new_migration_lab_schemas': True, 'full_sif_data_restore': False,

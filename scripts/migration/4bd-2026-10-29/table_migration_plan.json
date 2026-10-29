@@ -1,12 +1,12 @@
 {
   "format": "PRISMA_TABLE_MIGRATION_PLAN_V1",
   "sources_sha256": {
-    "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
     "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
-    "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
-    "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
     "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
-    "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d"
+    "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+    "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d",
+    "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
+    "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1"
   },
   "component_sha256": {
     "academic.json": "79db1216d413325f117bf6efad91694497c556049ed196325cea015c72afd7c1",
@@ -33,7 +33,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "00-control/01-governanca/registre-decisions.md": {
-      "sha256": "b201a496b21d541fd175be621e72fb5656efe9a9b5215dd7c11fd4c729154680",
+      "sha256": "32bd4e994724308c89f41bdf7ba9b813763cd1aaad91124d8a3f26b07dc922c4",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "codi-drive/intranet-collaboradors/tutors/calendari/calendari.php": {
@@ -157,7 +157,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": {
-      "sha256": "36837deb7f05fbd5c0faf996cc8e547c10fad2dd29b6d3e704a3bd3406b22f8b",
+      "sha256": "4020454da77235ce35c5d44cea7c9a157cc6aa1e6970b84f1932e87ccd6b705a",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": {
@@ -53692,35 +53692,35 @@
   "scope": "all",
   "all_95_source_tables_in_scope": true,
   "physical_schema_counts": {
-    "sif_dev": {
-      "tables": 95,
-      "columns": 1391,
-      "ddl_statements": 307
-    },
     "gestio": {
       "tables": 81,
       "columns": 794,
       "ddl_statements": 240
-    },
-    "intra_dev": {
-      "tables": 17,
-      "columns": 141,
-      "ddl_statements": 52
-    },
-    "gestio_dev": {
-      "tables": 14,
-      "columns": 119,
-      "ddl_statements": 42
     },
     "web_dev": {
       "tables": 68,
       "columns": 686,
       "ddl_statements": 202
     },
+    "sif_dev": {
+      "tables": 95,
+      "columns": 1391,
+      "ddl_statements": 307
+    },
     "intranet_prisma": {
       "tables": 14,
       "columns": 109,
       "ddl_statements": 42
+    },
+    "gestio_dev": {
+      "tables": 14,
+      "columns": 119,
+      "ddl_statements": 42
+    },
+    "intra_dev": {
+      "tables": 17,
+      "columns": 141,
+      "ddl_statements": 52
     }
   }
 }

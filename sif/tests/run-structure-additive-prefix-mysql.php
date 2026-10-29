@@ -21,11 +21,25 @@ const ADD_JOURNAL_INDEX='2026_10_10_000040_add_uc111_journal_recipient_lookup_in
 const ADDITIVE_FILES=[ADD_VALIDATION,ADD_RELEASE,ADD_DEBT,ADD_COURSE,ADD_NOTIFICATION,ADD_SEED_LEDGER,
     ADD_JOURNAL,ADD_JOURNAL_HASH,ADD_JOURNAL_INDEX];
 
+const COMMERCIAL_FILES=[
+    '2026_10_11_000002_add_commercial_course_invoice_coverage.sql'=>'commercial_course_invoice_coverage',
+    '2026_10_11_000002_add_redsys_course_balance_lock.sql'=>'redsys_course_balance_lock',
+    '2026_10_11_000002_course_redsys_fiscal_links.sql'=>'course_payment_fiscal_link',
+    '2026_10_11_000003_course_receipt_invoice_allocations.sql'=>'course_payment_fiscal_allocation',
+    '2026_10_12_000005_shared_receipt_fund_ownership.sql'=>'shared_receipt_fund_ownership',
+    '2026_10_12_000006_create_enrollment_payment_flow_lock.sql'=>'enrollment_payment_flow_lock',
+    '2026_10_12_000007_shared_verified_receipt_owner.sql'=>'shared_receipt_verified_owner',
+    '2026_10_12_000008_manual_shared_receipt_payer_source.sql'=>'manual_shared_receipt_payer_source',
+    '2026_10_12_000010_add_redsys_intent_revocation.sql'=>'redsys_payment_intent_revocation',
+    '2026_10_12_000011_add_payment_link_source_block.sql'=>'payment_link_source_block',
+    '2026_10_12_000012_add_withdrawn_course_debt_authorization.sql'=>'withdrawn_course_debt_authorization',
+];
+
 function additiveSelected(string $name): array
 {
-    if (!in_array($name,[ADD_JOURNAL,ADD_JOURNAL_HASH,ADD_JOURNAL_INDEX],true)) return [];
+    if (!in_array($name,[ADD_JOURNAL,ADD_JOURNAL_HASH,ADD_JOURNAL_INDEX],true) && !isset(COMMERCIAL_FILES[$name])) return [];
     $plan=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
-    return array_slice(array_column($plan['files'],'migration_file'),0,26);
+    return array_slice(array_column($plan['files'],'migration_file'),0,isset(COMMERCIAL_FILES[$name])?37:26);
 }
 
 $socket=getenv('PRISMA_ADDITIVE_PREFIX_MYSQL_SOCKET');
@@ -74,7 +88,7 @@ function additiveExec(PDO $db,string $sql): void
     $db->exec($sql);
 }
 
-function additiveBase(): array
+function additiveBase(?string $redsysParentCreate=null): array
 {
     global $admin,$prefix,$dsn,$options,$results;
     $schema=$prefix.'_'.str_pad((string)count($results),2,'0',STR_PAD_LEFT);
@@ -106,6 +120,18 @@ function additiveBase(): array
             JSON_OBJECT('synthetic','pending'),NULL),
         ('22222222-3333-4444-8555-666666666666','SENT',NULL,
             JSON_OBJECT('synthetic','sent'),'2020-01-02 03:04:05.654321')");
+    // Inert parent identities, never real receipts/funds or fiscal writers.
+    additiveExec($db,'CREATE TABLE payment_transaction (UUID_PAYMENT CHAR(36) NOT NULL PRIMARY KEY)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    additiveExec($db,'CREATE TABLE enrollment_fund_movement (UUID_MOVEMENT CHAR(36) NOT NULL PRIMARY KEY)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    $redsysParentCreate??='CREATE TABLE redsys_payment_intent (UUID_INTENT CHAR(36) NOT NULL PRIMARY KEY,
+        DS_ORDER VARCHAR(40) NOT NULL UNIQUE)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci';
+    if ($redsysParentCreate!=='') additiveExec($db,$redsysParentCreate);
+    additiveExec($db,"INSERT INTO payment_transaction VALUES('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')");
+    additiveExec($db,"INSERT INTO enrollment_fund_movement VALUES('cccccccc-cccc-4ccc-8ccc-cccccccccccc')");
+    if ($redsysParentCreate!=='') additiveExec($db,"INSERT INTO redsys_payment_intent VALUES('dddddddd-dddd-4ddd-8ddd-dddddddddddd','synthetic-order')");
     return [$db,new AdditiveReadOnlyNativePdo($dsn.';dbname='.$schema,'root','',$options)];
 }
 
@@ -118,7 +144,9 @@ function additiveOriginalRows(PDO $db): array
         $out[$table]=$db->query('SELECT '.$fields.' FROM '.$table.' ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
     }
     $out['notification_outbox']=$db->query('SELECT * FROM notification_outbox ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
-    foreach (['debt_claim_case','debt_claim_event','sif_seed_migration','commercial_operation','novice_secretary_decision_journal'] as $table) {
+    foreach ([...['debt_claim_case','debt_claim_event','sif_seed_migration','commercial_operation',
+        'novice_secretary_decision_journal','payment_transaction','enrollment_fund_movement','redsys_payment_intent'],
+        ...array_values(COMMERCIAL_FILES)] as $table) {
         $exists=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$table."'")->fetchColumn();
         if ((int)$exists===1) $out[$table]=$db->query('SELECT * FROM '.$table.' ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -141,14 +169,15 @@ function additivePhysicalState(PDO $db): array
     return $state;
 }
 
-function additiveCase(string $label,string $file,?callable $fixture=null,bool $review=false,?array $selectedOverride=null): void
+function additiveCase(string $label,string $file,?callable $fixture=null,bool $review=false,?array $selectedOverride=null,?string $redsysParentCreate=null): void
 {
     global $guard,$database,$results;
-    [$db,$readonly]=additiveBase();
+    [$db,$readonly]=additiveBase($redsysParentCreate);
     if ($fixture!==null) $fixture($db);
     $before=additiveOriginalRows($db);
     $physical=additivePhysicalState($db);
     $notificationCounter=$db->query("SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='notification_outbox'")->fetchColumn();
+    $counters=$db->query("SELECT TABLE_NAME,AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND AUTO_INCREMENT IS NOT NULL ORDER BY TABLE_NAME")->fetchAll(PDO::FETCH_KEY_PAIR);
     $caught=null;
     $sql=null;
     $selected=$selectedOverride??additiveSelected($file);
@@ -196,6 +225,7 @@ function additiveCase(string $label,string $file,?callable $fixture=null,bool $r
     foreach (array_diff(array_keys($after),array_keys($before)) as $table) additiveCheck($after[$table]===[],'new tables contain no synthesized history');
     additiveCheck($db->query("SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='notification_outbox'")->fetchColumn()===$notificationCounter,
         'notification auto-increment counter preserved');
+    foreach ($counters as $table=>$counter) additiveCheck($db->query("SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$table."'")->fetchColumn()===$counter,'existing counter preserved: '.$table);
     additiveCheck($readonly->writes===0 && $readonly->reads>0,'planning and postflight SELECT-only');
     additiveCheck((int)$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
         AND TABLE_NAME='sif_schema_migration'")->fetchColumn()===0,'no canonical migration ledger created');
@@ -232,6 +262,81 @@ function additiveJournalForecastCase(string $file): void
     additiveCheck((int)$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
         AND TABLE_NAME IN ('sif_schema_migration','sif_seed_migration')")->fetchColumn()===0,'forecast created no ledger or seed row');
     $label='qualified absent-journal forecast then predecessor '.$file;
+    $results[]=['label'=>$label,'passed'=>true,'review_expected'=>false,'rows_preserved'=>true,'planner_write_attempts'=>0];
+    echo 'PASS '.$label."\n";
+}
+
+
+function commercialFixture(PDO $db,string $file,bool $withRow=false,?callable $alterSource=null): void
+{
+    global $database;
+    $header='2026_10_11_000002_course_redsys_fiscal_links.sql';
+    if (COMMERCIAL_FILES[$file]==='course_payment_fiscal_allocation') {
+        additiveExec($db,file_get_contents($database.$header));
+        if ($withRow) commercialRow($db,'course_payment_fiscal_link');
+    }
+    $raw=file_get_contents($database.$file);
+    additiveExec($db,$alterSource===null?$raw:$alterSource($raw));
+    // No fabricated provider/accounting verification, even in a fixture.
+    if ($withRow && COMMERCIAL_FILES[$file]!=='shared_receipt_verified_owner') commercialRow($db,COMMERCIAL_FILES[$file]);
+}
+
+function commercialRow(PDO $db,string $table): void
+{
+    // Synthetic structure-preservation cells only: no service, callback,
+    // fiscal numbering, payment, bank evidence, hash chain or backfill runs.
+    $invoice="'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee'";
+    $operation=$invoice;$payment="'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'";
+    $intent="'dddddddd-dddd-4ddd-8ddd-dddddddddddd'";
+    $statements=[
+        'commercial_course_invoice_coverage'=>"INSERT INTO commercial_course_invoice_coverage
+            (UUID_FACTURA,UUID_OPERATION,SOURCE_TYPE,SOURCE_ID,COVERED_AMOUNT,ISSUANCE_KEY,BILLING_NIF_CIF)
+            VALUES($invoice,$operation,'CURS','101',1.00,'synthetic-issue','SYNTHETIC')",
+        'redsys_course_balance_lock'=>"INSERT INTO redsys_course_balance_lock(ID_INSC,IDPAG,CONTRACT_TOTAL) VALUES(101,9001,1.00)",
+        'course_payment_fiscal_link'=>"INSERT INTO course_payment_fiscal_link
+            (DS_ORDER,ID_INSC,IDPAG,UUID_FACTURA,UUID_PAYMENT,IMPORT,TOTAL_CONTRACTE,FISCAL_TYPE)
+            VALUES('synthetic-order',101,9001,$invoice,$payment,1.00,1.00,'INVOICE_COLLECTION')",
+        'course_payment_fiscal_allocation'=>"INSERT INTO course_payment_fiscal_allocation
+            VALUES('synthetic-order',$invoice,1.00,'INVOICE_COLLECTION')",
+        'shared_receipt_fund_ownership'=>"INSERT INTO shared_receipt_fund_ownership
+            (UUID_MOVEMENT,UUID_PAYMENT,SOURCE_TYPE,PAYER_TYPE,PAYER_REF,FUND_OWNER_TYPE,FUND_OWNER_REF,OWNERSHIP_BASIS)
+            VALUES('cccccccc-cccc-4ccc-8ccc-cccccccccccc',$payment,'PACK','PERSON','synthetic','PERSON','synthetic','DIRECT')",
+        'enrollment_payment_flow_lock'=>"INSERT INTO enrollment_payment_flow_lock(SOURCE_TYPE,SOURCE_ID) VALUES('INSCRIPCIO',101)",
+        'manual_shared_receipt_payer_source'=>"INSERT INTO manual_shared_receipt_payer_source
+            (RECEIPT_TYPE,RECEIPT_ID,SOURCE_TYPE,UUID_OPERATION,IDPAG,PAYER_TYPE,PAYER_REF,RECORDED_BY)
+            VALUES('BANK_REFERENCE','synthetic-order','PACK',$operation,9001,'PERSON','synthetic','synthetic-actor')",
+        'redsys_payment_intent_revocation'=>"INSERT INTO redsys_payment_intent_revocation
+            (UUID_INTENT,DS_ORDER,IDPAG,SOURCE_TYPE,SOURCE_ID,REASON_CODE,ACTOR_ID)
+            VALUES($intent,'synthetic-order',9001,'CURS','101','ADMIN_INVALIDATION','synthetic-actor')",
+        'payment_link_source_block'=>"INSERT INTO payment_link_source_block
+            (SOURCE_TYPE,SOURCE_ID,IDPAG,REASON_CODE,ACTOR_ID)
+            VALUES('CURS','101',9001,'ADMIN_INVALIDATION','synthetic-actor')",
+        'withdrawn_course_debt_authorization'=>"INSERT INTO withdrawn_course_debt_authorization
+            (UUID_AUTH,ID_INSC,IDPAG,UUID_FACTURA,AMOUNT,SNAPSHOT_SHA256,ACTOR_ID)
+            VALUES('eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',101,9001,$invoice,1.00,REPEAT('a',64),'synthetic-actor')",
+    ];
+    additiveExec($db,$statements[$table]);
+}
+
+function commercialHeaderForecast(): void
+{
+    global $guard,$database,$results;
+    $file='2026_10_11_000003_course_receipt_invoice_allocations.sql';
+    $header='2026_10_11_000002_course_redsys_fiscal_links.sql';
+    [$db,$readonly]=additiveBase();$before=additiveOriginalRows($db);$physical=additivePhysicalState($db);
+    $selected=additiveSelected($file);
+    $sql=$guard->executionSql($readonly,$database.$file,$selected);
+    additiveCheck(str_contains($sql,'CREATE TABLE IF NOT EXISTS course_payment_fiscal_allocation'),'closed allocation forecast');
+    $caught=null;try{$guard->assertAfter($readonly,$database.$file,$selected);}catch(RuntimeException $error){$caught=$error->getMessage();}
+    additiveCheck(is_string($caught)&&str_starts_with($caught,'SIF additive prefix REVIEW:'),'forecast cannot certify missing parent/postflight');
+    additiveCheck(additiveOriginalRows($db)===$before && additivePhysicalState($db)===$physical,'header forecast SELECT-only no changes');
+    additiveExec($db,$guard->executionSql($readonly,$database.$header,$selected));
+    $guard->assertAfter($readonly,$database.$header,$selected);
+    additiveExec($db,$guard->executionSql($readonly,$database.$file,$selected));
+    $guard->assertAfter($readonly,$database.$file,$selected);
+    additiveCheck($guard->executionSql($readonly,$database.$file,$selected)==='DO 0','header/detail exact replay');
+    additiveCheck($readonly->writes===0,'header/detail qualification SELECT-only');
+    $label='source30 forecasts only earlier selected exact source29 header';
     $results[]=['label'=>$label,'passed'=>true,'review_expected'=>false,'rows_preserved'=>true,'planner_write_attempts'=>0];
     echo 'PASS '.$label."\n";
 }
@@ -617,11 +722,143 @@ try {
         },true);
     additiveJournalForecastCase(ADD_JOURNAL_HASH);
     additiveJournalForecastCase(ADD_JOURNAL_INDEX);
+
+    foreach (COMMERCIAL_FILES as $file=>$table) {
+        $parent=$table==='course_payment_fiscal_allocation'
+            ?static function(PDO $db):void{global $database;additiveExec($db,file_get_contents($database.'2026_10_11_000002_course_redsys_fiscal_links.sql'));}
+            :null;
+        additiveCase('commercial absent '.$table,$file,$parent);
+        additiveCase(($table==='shared_receipt_verified_owner'?'commercial exact empty verified-owner schema ':'commercial exact existing cells ').$table,$file,
+            static function(PDO $db)use($file):void{commercialFixture($db,$file,true);});
+        additiveCase('commercial extra column REVIEW '.$table,$file,
+            static function(PDO $db)use($file,$table):void{commercialFixture($db,$file);additiveExec($db,'ALTER TABLE '.$table.' ADD COLUMN LAB_EXTRA VARCHAR(1) NULL');},true);
+        additiveCase('commercial extra index REVIEW '.$table,$file,
+            static function(PDO $db)use($file,$table):void{
+                commercialFixture($db,$file);
+                $column=$db->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$table."' ORDER BY ORDINAL_POSITION LIMIT 1")->fetchColumn();
+                additiveExec($db,'ALTER TABLE '.$table.' ADD INDEX idx_synthetic_extra(`'.$column.'`)');
+            },true);
+    }
+    commercialHeaderForecast();
+    foreach ([
+        ['2026_10_11_000002_course_redsys_fiscal_links.sql','chk_course_payment_fiscal_positive'],
+        ['2026_10_11_000002_course_redsys_fiscal_links.sql','chk_course_payment_fiscal_type'],
+        ['2026_10_11_000003_course_receipt_invoice_allocations.sql','chk_course_receipt_allocation_positive'],
+        ['2026_10_11_000003_course_receipt_invoice_allocations.sql','chk_course_receipt_allocation_type'],
+        ['2026_10_12_000005_shared_receipt_fund_ownership.sql','chk_shared_receipt_owner_evidence'],
+        ['2026_10_12_000005_shared_receipt_fund_ownership.sql','chk_shared_receipt_owner_parties'],
+        ['2026_10_12_000005_shared_receipt_fund_ownership.sql','chk_shared_receipt_owner_source'],
+        ['2026_10_12_000007_shared_verified_receipt_owner.sql','chk_verified_owner_basis'],
+        ['2026_10_12_000007_shared_verified_receipt_owner.sql','chk_verified_owner_identity'],
+        ['2026_10_12_000007_shared_verified_receipt_owner.sql','chk_verified_owner_origin'],
+        ['2026_10_12_000008_manual_shared_receipt_payer_source.sql','chk_manual_shared_payer_identity'],
+        ['2026_10_12_000008_manual_shared_receipt_payer_source.sql','chk_manual_shared_payer_receipt'],
+        ['2026_10_12_000010_add_redsys_intent_revocation.sql','chk_redsys_intent_revocation_reason'],
+        ['2026_10_12_000011_add_payment_link_source_block.sql','chk_link_block_reason'],
+        ['2026_10_12_000011_add_payment_link_source_block.sql','chk_link_block_source'],
+        ['2026_10_12_000012_add_withdrawn_course_debt_authorization.sql','chk_withdrawn_auth_amount'],
+        ['2026_10_12_000012_add_withdrawn_course_debt_authorization.sql','chk_withdrawn_auth_state'],
+    ] as [$file,$check]) {
+        additiveCase('commercial unenforced CHECK REVIEW '.$check,$file,
+            static function(PDO $db)use($file,$check):void{
+                commercialFixture($db,$file);additiveExec($db,'ALTER TABLE '.COMMERCIAL_FILES[$file].' ALTER CHECK '.$check.' NOT ENFORCED');
+            },true);
+    }
+    $withdrawn='2026_10_12_000012_add_withdrawn_course_debt_authorization.sql';
+    additiveCase('withdrawn exact ASCII hash cannot be UTF8', $withdrawn,
+        static function(PDO $db)use($withdrawn):void{
+            commercialFixture($db,$withdrawn,false,static fn(string $raw):string=>str_replace('CHARACTER SET ascii COLLATE ascii_bin','CHARACTER SET utf8mb4 COLLATE utf8mb4_bin',$raw));
+        },true);
+    additiveCase('withdrawn predecessor generated expression cannot be widened early', $withdrawn,
+        static function(PDO $db)use($withdrawn):void{
+            commercialFixture($db,$withdrawn,false,static fn(string $raw):string=>str_replace("STATE = 'PREPARED_NOT_PAYABLE'","STATE IN ('PREPARED_NOT_PAYABLE','REVIEW_REQUIRED')",$raw));
+        },true);
+    additiveCase('withdrawn source38 state CHECK cannot be adopted as37',$withdrawn,
+        static function(PDO $db)use($withdrawn):void{
+            commercialFixture($db,$withdrawn,false,static fn(string $raw):string=>str_replace("'CANCELLED', 'REVIEW_REQUIRED'","'CANCELLED', 'REVIEW_REQUIRED', 'LINK_ISSUED'",$raw));
+        },true);
+    additiveCase('commercial unknown target trigger REVIEW','2026_10_12_000006_create_enrollment_payment_flow_lock.sql',
+        static function(PDO $db):void{
+            $file='2026_10_12_000006_create_enrollment_payment_flow_lock.sql';commercialFixture($db,$file);
+            additiveExec($db,"CREATE TRIGGER synthetic_flow_guard BEFORE INSERT ON enrollment_payment_flow_lock
+                FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic guard'");
+        },true);
+    additiveCase('commercial schema-wide CHECK collision before CREATE',$withdrawn,
+        static function(PDO $db):void{additiveExec($db,'CREATE TABLE synthetic_collision(ID INT NOT NULL,CONSTRAINT chk_withdrawn_auth_state CHECK(ID>0))');},true);
+    additiveCase('commercial parent unicode collation divergence before CREATE','2026_10_12_000010_add_redsys_intent_revocation.sql',
+        static function(PDO $db):void{additiveExec($db,'ALTER TABLE redsys_payment_intent MODIFY UUID_INTENT CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL');},true);
+
+
+    $flow='2026_10_12_000006_create_enrollment_payment_flow_lock.sql';
+    foreach ([
+        'nullable timestamp'=>static fn(string $raw):string=>str_replace('CREATED_AT DATETIME NOT NULL','CREATED_AT DATETIME NULL',$raw),
+        'new default'=>static fn(string $raw):string=>str_replace('SOURCE_TYPE VARCHAR(30) NOT NULL',"SOURCE_TYPE VARCHAR(30) NOT NULL DEFAULT 'INSCRIPCIO'",$raw),
+        'column order'=>static fn(string $raw):string=>str_replace(
+            "    CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,\n    UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,",
+            "    UPDATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,\n    CREATED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,",$raw),
+        'varchar width'=>static fn(string $raw):string=>str_replace('SOURCE_TYPE VARCHAR(30)','SOURCE_TYPE VARCHAR(29)',$raw),
+    ] as $label=>$mutate) {
+        additiveCase('commercial '.$label.' REVIEW',$flow,
+            static function(PDO $db)use($flow,$mutate):void{commercialFixture($db,$flow,false,$mutate);},true);
+    }
+    $coverage='2026_10_11_000002_add_commercial_course_invoice_coverage.sql';
+    additiveCase('commercial FK action differs REVIEW',$coverage,
+        static function(PDO $db)use($coverage):void{commercialFixture($db,$coverage,false,
+            static fn(string $raw):string=>str_replace('REFERENCES factura(UUID_FACTURA)','REFERENCES factura(UUID_FACTURA) ON DELETE CASCADE',$raw));},true);
+    additiveCase('commercial full key cannot be prefix index REVIEW',$coverage,
+        static function(PDO $db)use($coverage):void{commercialFixture($db,$coverage,false,
+            static fn(string $raw):string=>str_replace('(SOURCE_TYPE, SOURCE_ID)','(SOURCE_TYPE(8), SOURCE_ID)',$raw));},true);
+    additiveCase('commercial existing orphan REVIEW without overwrite',$coverage,
+        static function(PDO $db)use($coverage):void{
+            commercialFixture($db,$coverage);$db->exec('SET FOREIGN_KEY_CHECKS=0');
+            try{additiveExec($db,"INSERT INTO commercial_course_invoice_coverage
+                (UUID_FACTURA,UUID_OPERATION,SOURCE_TYPE,SOURCE_ID,COVERED_AMOUNT,ISSUANCE_KEY,BILLING_NIF_CIF)
+                VALUES('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee','ffffffff-ffff-4fff-8fff-ffffffffffff','CURS','101',1.00,'synthetic-orphan','SYNTHETIC')");}
+            finally{$db->exec('SET FOREIGN_KEY_CHECKS=1');}
+        },true);
+    additiveCase('commercial schema-wide FK collision before CREATE',$coverage,
+        static function(PDO $db):void{additiveExec($db,'CREATE TABLE synthetic_fk_collision(UUID_FACTURA CHAR(36),
+            CONSTRAINT fk_course_invoice_coverage_invoice FOREIGN KEY(UUID_FACTURA) REFERENCES factura(UUID_FACTURA))
+            ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');},true);
+    $balance='2026_10_11_000002_add_redsys_course_balance_lock.sql';
+    additiveCase('commercial invisible index REVIEW',$balance,
+        static function(PDO $db)use($balance):void{commercialFixture($db,$balance);additiveExec($db,
+            'ALTER TABLE redsys_course_balance_lock ALTER INDEX idx_redsys_course_balance_idpag INVISIBLE');},true);
+    $revocation='2026_10_12_000010_add_redsys_intent_revocation.sql';
+    additiveCase('commercial required parent absent REVIEW',$revocation,null,true,null,'');
+    additiveCase('commercial required parent full unique absent REVIEW',$revocation,null,true,null,
+        'CREATE TABLE redsys_payment_intent(UUID_INTENT CHAR(36) NOT NULL,DS_ORDER VARCHAR(40) NOT NULL UNIQUE)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    additiveCase('commercial required parent type differs REVIEW',$revocation,null,true,null,
+        'CREATE TABLE redsys_payment_intent(UUID_INTENT VARCHAR(36) NOT NULL PRIMARY KEY,DS_ORDER VARCHAR(40) NOT NULL UNIQUE)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    additiveCase('commercial unknown parent trigger REVIEW',$revocation,
+        static function(PDO $db):void{additiveExec($db,"CREATE TRIGGER synthetic_intent_guard BEFORE INSERT ON redsys_payment_intent
+            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic guard'");},true);
+
+
+    $ownership='2026_10_12_000005_shared_receipt_fund_ownership.sql';
+    additiveCase('observed fund parent0900default with explicit Unicode UUID creates child and preserves parent',$ownership,
+        static function(PDO $db):void{
+            additiveExec($db,'ALTER TABLE enrollment_fund_movement DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+        });
+    additiveCase('observed fund parent0900default preserves existing exact ownership and parent cells',$ownership,
+        static function(PDO $db)use($ownership):void{
+            additiveExec($db,'ALTER TABLE enrollment_fund_movement DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+            commercialFixture($db,$ownership,true);
+        });
+    additiveCase('observed fund parent0900default cannot relax referenced UUID collation',$ownership,
+        static function(PDO $db):void{
+            additiveExec($db,'ALTER TABLE enrollment_fund_movement DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+            additiveExec($db,'ALTER TABLE enrollment_fund_movement MODIFY UUID_MOVEMENT CHAR(36)
+                CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL');
+        },true);
+
     $report=['format'=>'PRISMA_STRUCTURE_ADDITIVE_PREFIX_NATIVE_V1','mysql'=>'8.0.40','cases'=>$results,
         'passed'=>count($results),'failed'=>0,'assertions'=>$assertions,
         'runtime_source_sha256'=>hash_file('sha256',dirname(__DIR__).'/src/Database/StructureAdditivePrefixGuard.php'),
         'test_source_sha256'=>hash_file('sha256',__FILE__),
-        'canonical_sources_sha256'=>array_combine(ADDITIVE_FILES,array_map(static fn(string $file):string=>hash_file('sha256',$database.$file),ADDITIVE_FILES)),
+        'canonical_sources_sha256'=>array_combine([...ADDITIVE_FILES,...array_keys(COMMERCIAL_FILES)],array_map(static fn(string $file):string=>hash_file('sha256',$database.$file),[...ADDITIVE_FILES,...array_keys(COMMERCIAL_FILES)])),
         'only_new_lab_schemas'=>true,'manual_ledger_changes'=>false,'seed_payloads_executed'=>0,
         'drop_truncate_executed'=>false,'fiscal_services_called'=>false,'application_allowed'=>false];
     $output=getenv('PRISMA_ADDITIVE_PREFIX_EVIDENCE');

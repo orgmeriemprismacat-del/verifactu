@@ -176,7 +176,7 @@ final class SifUnregisteredDashboardSchemaGuard
                 throw new \RuntimeException('Dashboard25 original plan changed');
             }
             $plan = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
-            if (!array_is_list($selected) || count($selected)<25 || count($selected)>26
+            if (!array_is_list($selected) || count($selected)<25 || count($selected)>37
                 || $selected !== array_slice(array_column($plan['files'],'migration_file'),0,count($selected))) {
                 throw new \RuntimeException('Dashboard25 context is not the qualified original prefix');
             }

@@ -138,8 +138,8 @@ final class StructureMigrationPlan
             'canonical_seed_files_excluded' => $this->inventory($this->runner->seedFiles()),
             'bounded_structure_recovery' => [
                 'runner_method' => 'MigrationRunner::migrateStructurePrefix',
-                'maximum_supported_initial_prefix' => 26,
-                'scope' => 'FIRST_TWENTY_SIX_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
+                'maximum_supported_initial_prefix' => 37,
+                'scope' => 'FIRST_THIRTY_SEVEN_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
                 'maximum_prefix_with_only_exec17_transitions' => 20,
                 'maximum_prefix_without_trigger_replacement' => 14,
                 'transition_prefix_requires_isolated_lab' => true,

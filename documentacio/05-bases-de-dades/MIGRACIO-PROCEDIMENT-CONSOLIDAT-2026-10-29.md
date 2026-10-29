@@ -5,7 +5,18 @@
 Reutilitza els instruments existents i en delimita la composició. No implica
 migració real, activació, desplegament, merge ni certificació del paquet global.
 
-**Actualització vigent17:** el mateix MigrationRunner prepara el prefix original
+**Actualització vigent19:** el mateix MigrationRunner prepara el prefix original
+**1–37**; per sobre de14 només laboratoris aïllats. Els onze CREATE27–37
+incorporen estructura sense backfill comercial o financer. El mateix ledger,
+ordre i fonts immutables es conserven. Replay sense feina: dos plans globals
+amb postflight de cada fitxer; controls complets abans dels canvis pendents.
+El límit38 es rebutja abans de connectar. Resten51 fitxers per qualificar i
+les substitucions de CHECK proposades encara no estan autoritzades.
+[Contractes, consumidors, ERD i proves](MIGRACIO-SIF-CREACIONS-COMERCIALS-LAB-2026-10-29.md) ·
+[Proposta limitada de CHECK](MIGRACIO-SIF-PROPOSTA-TRANSICIONS-CHECK-2026-10-29.md).
+Aquest estat no acredita aplicació a DEV, importació UC011 o activació.
+
+**Antecedent17, amb abast històric:** el mateix MigrationRunner prepara el prefix original
 **1–20**, amb governança/declaracions/USOC buits i singleton inicial.
 Per sobre de14 el destí és **exclusivament laboratori aïllat**, rebutjat abans
 de connectar si és DEV. [Contracte del prefix](MIGRACIO-SIF-PREFIX-CANONIC-RECUPERACIO-2026-10-29.md)
@@ -39,7 +50,7 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Prerequisit IDPAG | `prepare_idpag_sequence_schema.py` | Estat actual → CREATE_TABLE / ADD_SINGLETON_CHECK / NONE / REVIEW | Crea estructura buida si falta; cap inicialització/reserva. |
 | Pla SIF | `sif_dev/prepare_pending_migrations.py` → `sif/scripts/plan-structure-migrations.php` | Pla offline existent + inspectors canònics → bloquejos coherents amb ledger/context | Planner de lectura; la modalitat executable següent és separada. No certifica tota la ruta. |
 | Preflight ordinari del primer bloc SIF | `Uc010MigrationSafetyGuard`, invocat per runner i inspectors | Metadades/dades actuals → qualificació o bloqueig dels tres primers noms pendents | Conserva el contracte ordinari. No adopta pointer ni qualifica tots els pendents. |
-| Prefix canònic SIF i identitat tècnica | `MigrationRunner::planStructurePrefix/migrateStructurePrefix` → `sif/scripts/apply-structure-migration-prefix.php` | Pla original + revisió privada de fonts/context/ledger → primers1–26 | Mateix lock/ledger; governança/declaracions buides i singleton inicial. El8 només claims tècnics;15/16/18 transicions exactes dels cinc noms aprovats, només laboratori. El17 no aplica seeds;20 sense UPDATE. Límit27 rebutjat i absència després de DROP en revisió. |
+| Prefix canònic SIF i identitat tècnica | `MigrationRunner::planStructurePrefix/migrateStructurePrefix` → `sif/scripts/apply-structure-migration-prefix.php` | Pla original + revisió privada de fonts/context/ledger → primers1–37 | Mateix lock/ledger; governança/declaracions buides i singleton inicial. El8 només claims tècnics;15/16/18 transicions exactes dels cinc noms aprovats, només laboratori. El17 no aplica seeds;20 sense UPDATE. Límit38 rebutjat i absència després de DROP en revisió. |
 | Prova de conflictes inicials | `snapshot_conflict_resolution.py` + comparadors existents | Cinc dumps pinats + manifest immutable → revisió privada SHA → comprovació actual de totes les PK conflictives | SELECT a la mateixa connexió/lock/transacció; cap acceptació de divergències o modificació d'índex. |
 | Còpia incremental | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py` → `nonfiscal_batch_runner.py` | Deltes privats → dry-run/apply/verify amb represa | Només WEB/GESTIO/INTRA autoritzats. No sobreescriu mateixa PK divergent; SIF/factures/RBAC exclosos. |
 | Efectes laterals de la còpia | Gate del mateix `nonfiscal_batch_runner.py` | Grants directes i catàleg actual, sota bloqueig de metadades → absència acreditada de triggers | En tots els modes MySQL i represa, abans d'INSERT i abans de finalitzar; desconegut o trigger present queda en revisió. Cap GRANT o canvi de triggers. |
@@ -628,3 +639,26 @@ privats de publicació CSV/manifest i preflight d’inscripcions, sense adopció
 automàtica de perfil o execució del writer. El defecte CandidateIndex conserva
 els mateixos bytes. El tram27–37 continua dins #1410;38 necessita tractament
 del CHECK, fora de l’excepció de cinc triggers. Globalment encara NO-GO.
+
+
+## Continuació19: creacions comercials i contractes pendents
+
+Els onze CREATE27–37 són recuperables amb qualificació completa, mantenint
+ASCII de hashes, generated, claus i CHECKs. El snapshot real té un default0900
+en un pare amb UUID explícitament Unicode; el guard admet aquell perfil
+acreditat i conserva estrictes les claus. No es converteix cap columna del pare.
+L’assaig conjunt detectà aquesta diferència respecte l’oracle sintètic inicial;
+el fracàs i els bytes antics es conserven, i les proves actuals tenen SHA propi.
+
+Els dos pins d’evidència de classes R propietàries UC011 es comproven al
+checkout126b seleccionat, mentre els77 de repositori es comproven al candidat
+actual. No igualar fitxers perquè tinguin el mateix nom o copiar-los per fer
+passar els hashes. El preparador conserva40scripts/13contractes, tots els
+mapeigs95taules/903camps i els mateixos lots no fiscals, sense connexió.
+
+La proposta següent identifica set substitucions sobre dos CHECKs exactes,
+sense ampliar la regla de cinc triggers d’EXEC17. UC090 presenta dos defectes
+concrets de codi/DDL: quatre accions no admeses pel constructor i ACTION_CODE30
+insuficient per a l’acció de35caràcters. Cinc proves PHP reprodueixen el primer;
+no s’ha ampliat l’allowlist ni afegit una migració fora del ledger per amagar
+el segon. No són simples pendents de hosting. L’aplicació integral continua NO-GO.

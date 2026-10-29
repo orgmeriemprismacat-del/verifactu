@@ -46,6 +46,17 @@ final class Uc010GovernancePrefixRecoveryGuard
         '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql',
         '2026_10_11_000001_add_sif_panel_dashboard.sql',
         '2026_10_11_000001_index_uc074_approval_lookup.sql',
+        '2026_10_11_000002_add_commercial_course_invoice_coverage.sql',
+        '2026_10_11_000002_add_redsys_course_balance_lock.sql',
+        '2026_10_11_000002_course_redsys_fiscal_links.sql',
+        '2026_10_11_000003_course_receipt_invoice_allocations.sql',
+        '2026_10_12_000005_shared_receipt_fund_ownership.sql',
+        '2026_10_12_000006_create_enrollment_payment_flow_lock.sql',
+        '2026_10_12_000007_shared_verified_receipt_owner.sql',
+        '2026_10_12_000008_manual_shared_receipt_payer_source.sql',
+        '2026_10_12_000010_add_redsys_intent_revocation.sql',
+        '2026_10_12_000011_add_payment_link_source_block.sql',
+        '2026_10_12_000012_add_withdrawn_course_debt_authorization.sql',
     ];
     private const BASE_SOURCES = [
         '2026_10_04_000001_harden_uc010_version_governance.sql'=>'600454d266ef322ee8b8f36e71a800c45d519e3d6e4ac39ca48d1859ad8c8b92',
@@ -188,7 +199,7 @@ final class Uc010GovernancePrefixRecoveryGuard
 
     private function selected(array $names): void
     {
-        $this->need(array_is_list($names)&&count($names)>=1&&count($names)<=26
+        $this->need(array_is_list($names)&&count($names)>=1&&count($names)<=37
             &&$names===array_slice(self::ORIGINAL_PREFIX,0,count($names)),
             'selected names are not an original bounded prefix');
     }

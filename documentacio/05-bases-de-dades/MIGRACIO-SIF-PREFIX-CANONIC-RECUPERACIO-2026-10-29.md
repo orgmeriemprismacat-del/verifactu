@@ -9,7 +9,9 @@ La [continuació17](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRI
 autoritza només els cinc noms i transicions15/16/18 en laboratoris aïllats.
 La [continuació18](../../00-control/01-governanca/EXEC-MIGRACIO-ADDITIUS-I-DASHBOARD-LAB-2026-10-29-18.md)
 prepara el tram21–26, sense ampliar els noms/transicions de DROP.
-L’ampliació implementada fins al26 s’ha de qualificar amb els assajos actuals;
+La [continuació19](../../00-control/01-governanca/EXEC-MIGRACIO-CREACIONS-COMERCIALS-LAB-2026-10-29-19.md)
+prepara els onze CREATE27–37, sense nous efectes de DROP.
+L’ampliació implementada fins al37 s’ha de qualificar amb els assajos actuals;
 no converteix aquella excepció en permís d’aplicació a DEV o producció.
 La modalitat delimitada forma part de
 [`MigrationRunner`](../../sif/src/Database/MigrationRunner.php), amb el mateix
@@ -56,12 +58,24 @@ exactes, sense DROP, UPDATE de dades o transició de versió.
 | 25 | `2026_10_11_000001_add_sif_panel_dashboard.sql` | Guard existent del dashboard: CREATEs canònics o no-op del snapshot qualificat; els CHECKs inicials absents es difereixen al88 |
 | 26 | `2026_10_11_000001_index_uc074_approval_lookup.sql` | Índex no únic d’auditoria, preservant els dos triggers exactes audit del21 |
 
+| 27 | `2026_10_11_000002_add_commercial_course_invoice_coverage.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+| 28 | `2026_10_11_000002_add_redsys_course_balance_lock.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+| 29 | `2026_10_11_000002_course_redsys_fiscal_links.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+| 30 | `2026_10_11_000003_course_receipt_invoice_allocations.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+| 31 | `2026_10_12_000005_shared_receipt_fund_ownership.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+| 32 | `2026_10_12_000006_create_enrollment_payment_flow_lock.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+| 33 | `2026_10_12_000007_shared_verified_receipt_owner.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+| 34 | `2026_10_12_000008_manual_shared_receipt_payer_source.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+| 35 | `2026_10_12_000010_add_redsys_intent_revocation.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+| 36 | `2026_10_12_000011_add_payment_link_source_block.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+| 37 | `2026_10_12_000012_add_withdrawn_course_debt_authorization.sql` | CREATE original absent o contracte complet exacte; sense backfill comercial, dades divergents en revisió |
+
 El guard existent conserva la qualificació de governança buida i les
 postcondicions de cada fitxer. La font i el SHA originals es mantenen. Una
 recuperació que ja tingui tots els efectes exactes pot retornar DO 0; el runner
 continua sent l'únic que registra el fitxer complet després del postflight.
 
-El límit27 es rebutja abans de qualsevol operació PDO; els15–26 es rebutgen
+El límit38 es rebutja abans de qualsevol operació PDO; els15–37 es rebutgen
 també per a `sif_dev` abans de connectar o consultar metadades. No hi ha fallback que executi
 SQL original d'un fitxer no qualificat, ni filtratge de l'inventari per amagar
 predecessors o errors. La modalitat ordinària `migrate()` manté el seu
@@ -366,3 +380,20 @@ CANONICAL_CREATION_OR_COMPLETE durant tota la represa. Canviar de perfil
 exigeix nova revisió: una creació canònica que perdi CHECKs no es reclassifica
 com a legacy abans de registrar-la. Fins al24 no s’afegeix aquest camp ni
 s’inspecciona el dashboard. [Continuació18 i evidència](MIGRACIO-SIF-ADDITIUS-I-DASHBOARD-LAB-2026-10-29.md).
+
+
+### Creacions27–37 i represa sense feina
+
+[Matriu de consumidors, contractes i ERD físic](MIGRACIO-SIF-CREACIONS-COMERCIALS-LAB-2026-10-29.md).
+Els onze CREATE utilitzen el guard additiu existent; es preserven camps,
+índexs, FK, CHECKs i dades preexistents. No fabriquen titularitats o proves
+bancàries. El37 deixa l’autorització en els tres estats originals, sense
+actualitzar-los. El38 queda fora de la selecció i de l’autorització de DROP.
+
+Els registres ja presents s’acrediten amb el pla fresc intern sota lock i
+conserven postflight per fitxer. El final revalida tots els inputs i exigeix
+zero pendents; la retenció monòtona del ledger es comprova abans de cada
+canvi pendent. Un replay complet no prepara INSERT ni executa DDL, amb dos
+plans globals. La via pendent manté les revisions abans/després de cada
+fragment i el registre només després del postflight. No canvia migrate()
+ordinari. Les fonts SQL originals i els seus SHA romanen intactes.

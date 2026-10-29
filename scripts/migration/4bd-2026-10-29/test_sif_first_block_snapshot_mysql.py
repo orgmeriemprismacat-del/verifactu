@@ -64,7 +64,7 @@ if((int)$db->query("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WH
 $first=$runner->migrateStructurePrefix(...array_merge($arguments,[$reviewed,'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',true]));
 $replay=$runner->migrateStructurePrefix(...array_merge($arguments,[$reviewed,'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',true]));
 $unsupported=false;
-try{$runner->planStructurePrefix($db,$input['plan'],hash_file('sha256',$input['plan']),$input['schema'],$input['uuid'],27);}
+try{$runner->planStructurePrefix($db,$input['plan'],hash_file('sha256',$input['plan']),$input['schema'],$input['uuid'],38);}
 catch(Throwable $error){$unsupported=true;}
 if(!$unsupported)throw new RuntimeException('Unsupported prefix was not blocked');
 echo json_encode(['first'=>$first,'replay'=>$replay,'unsupported_prefix_blocked'=>$unsupported,
@@ -253,7 +253,7 @@ class SifFirstBlockSnapshotMySQL(unittest.TestCase):
             'initial_singleton_all_fields_preserved': True, 'governance_versions_and_activation_rows': 0,
             'ddl_survived_interruption_without_ledger_record_and_resume_completed': True,
             'native_canonical_cli_plan_and_replay_passed': True, 'cli_replay_new_records': 0,
-            'selected_limit': 14, 'unsupported_limit_27_blocked': True,
+            'selected_limit': 14, 'unsupported_limit_38_blocked': True,
             'private_prefix_result': receipt, 'input_and_runtime_pins_revalidated': True,
             'network': 'none', 'only_new_lab_schema': True, 'full_sif_data_restore': False,
             'historical_factura_fact_rels_rows_restored': False,

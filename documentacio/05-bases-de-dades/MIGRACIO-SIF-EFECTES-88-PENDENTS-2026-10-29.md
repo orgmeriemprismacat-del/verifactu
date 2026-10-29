@@ -4,7 +4,7 @@ Inventari offline de 88 fitxers, sense connexió, execució, seeds o ledger. Reu
 
 Snapshot inicial: 95 taules i 58 migracions al ledger. Fitxers amb DROP: 21; DML persistent: 4; triggers: 12; DDL dinàmic: 3. Routing de revisió encara no acreditat per a 65 fitxers.
 
-**Prefix canònic original autoritzat: 0.** El primer pendent conté DROP CHECK. No es pot saltar ni registrar-ne només fragments. La modalitat acotada del mateix runner suporta els primers26 en laboratori: governança buida, additius i backfill tècnic d’identitats; 15/16/18 només substitucions dels cinc triggers autoritzats per EXEC17, sense DROP CHECK/TABLE o UPDATE de declaracions. 21 crea traces immutables sense DROP;22–24/26 són additius,25 pot ser no-op amb vuit CHECKs encara diferits al88. Per sobre de14 el destí és exclusivament un laboratori aïllat. No acredita el destí actual ni els62 restants. El conjunt continua sense autorització d’aplicació real.
+**Prefix canònic original autoritzat: 0.** El primer pendent conté DROP CHECK. No es pot saltar ni registrar-ne només fragments. La modalitat acotada del mateix runner suporta els primers37 en laboratori: governança buida, additius i backfill tècnic d’identitats; 15/16/18 només substitucions dels cinc triggers autoritzats per EXEC17, sense DROP CHECK/TABLE o UPDATE de declaracions. 21 crea traces immutables sense DROP;22–24/26 són additius,25 pot ser no-op amb vuit CHECKs encara diferits al88;27–37 són onze CREATE comercials sense backfill. Per sobre de14 el destí és exclusivament un laboratori aïllat. No acredita el destí actual ni els51 restants. El conjunt continua sense autorització d’aplicació real.
 
 Presència inicial no acredita equivalència física, dependències completes o represa. El propietari funcional UNKNOWN requereix acreditació; el routing documentat tampoc autoritza aplicar.
 
@@ -151,6 +151,72 @@ Després d’un error: conservar el diagnòstic privat; aturar el procés; captu
 
 - Persistent UPDATE sets LOCK_VERSION=1 only for ID=1, zero lock, non-null pointer and empty activation journal, after DROP of pointer validation trigger.
 - Then CREATE restores stricter pointer semantics. Existing guard establishes the narrow legacy case; migration lock does not protect external writers and replay is not presumed safe.
+
+**`2026_10_11_000002_add_commercial_course_invoice_coverage.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
+
+**`2026_10_11_000002_add_redsys_course_balance_lock.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
+
+**`2026_10_11_000002_course_redsys_fiscal_links.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
+
+**`2026_10_11_000003_course_receipt_invoice_allocations.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
+
+**`2026_10_12_000005_shared_receipt_fund_ownership.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
+
+**`2026_10_12_000006_create_enrollment_payment_flow_lock.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
+
+**`2026_10_12_000007_shared_verified_receipt_owner.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
+
+**`2026_10_12_000008_manual_shared_receipt_payer_source.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
+
+**`2026_10_12_000010_add_redsys_intent_revocation.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
+
+**`2026_10_12_000011_add_payment_link_source_block.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
+
+**`2026_10_12_000012_add_withdrawn_course_debt_authorization.sql`**
+
+- Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.
+- Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.
+- Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE.
 
 **`2026_10_14_000000_prepare_web_invoice_relation_outbox.sql`**
 

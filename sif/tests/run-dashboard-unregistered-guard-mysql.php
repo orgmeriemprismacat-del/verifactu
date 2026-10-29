@@ -170,7 +170,7 @@ function recoveryNativeCase(string $label,?string $fixtureSql,?string $expectedE
 }
 
 /** Exercise the real binding comparator using native metadata; no ledger rows. */
-function recoveryProfileBindingCase(bool $legacyDrift):void
+function recoveryProfileBindingCase(bool $legacyDrift,int $selectedLimit=26):void
 {
     global $admin,$dsn,$user,$password,$options,$runPrefix,$cases,$canonicalPath,$initial,$canonical;
     $schema=$runPrefix.'_'.str_pad((string)count($cases),2,'0',STR_PAD_LEFT);
@@ -181,7 +181,7 @@ function recoveryProfileBindingCase(bool $legacyDrift):void
     $readonly=new ReadOnlyDashboardGuardPdo($dsn.';dbname='.$schema,$user,$password,$options);
     $runner=new MigrationRunner(dirname(__DIR__).'/database');
     $plan=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
-    $selected=array_slice(array_column($plan['files'],'migration_file'),0,26);
+    $selected=array_slice(array_column($plan['files'],'migration_file'),0,$selectedLimit);
     $profile=new ReflectionMethod(MigrationRunner::class,'structureDashboardProfileBinding');
     $digest=new ReflectionMethod(MigrationRunner::class,'structureDigest');
     $compare=new ReflectionMethod(MigrationRunner::class,'assertReviewedStructurePrefixBinding');
@@ -220,6 +220,7 @@ function recoveryProfileBindingCase(bool $legacyDrift):void
     if($checks!==8)throw new LogicException('Profile fixture should finish with eight canonical CHECKs');
     $label=$legacyDrift?'review binding rejects native legacy-to-canonical CHECK drift without DROP'
         :'review binding remains stable through all native fresh CREATE chunks';
+    $label.=' with selected'.$selectedLimit;
     $cases[]=['label'=>$label,'schema'=>$schema,'passed'=>true,'canonical_check_count'=>$checks,
         'fixture_ddl_statements'=>$ddl,'profile_drift_error'=>$caught,'all_original_cells_and_counters_preserved'=>$preserved,
         'attempted_writes'=>$readonly->attemptedWrites,'ledger_tables'=>0,'drop_check_executed'=>false];
@@ -307,6 +308,7 @@ try {
     recoveryNativeCase('recovery incompatible preexisting row blocked',$initial,'invalid rows',0,false,false,"INSERT INTO sif_panel_notification (UUID_NOTIFICATION,EVENT_KEY,SOURCE_COMPONENT,CATEGORY,TITLE,SUMMARY,STATUS) VALUES ('00000000-0000-0000-0000-000000000003','LAB-INVALID','LAB','LAB','fixture','fixture','UNKNOWN')");
     recoveryProfileBindingCase(false);
     recoveryProfileBindingCase(true);
+    recoveryProfileBindingCase(false,37);
 
     $failed = false;
 } catch (Throwable $error) {

@@ -426,6 +426,22 @@ checkDashboard('recovery valid original selected26 context',static function()use
     $db=new DashboardGuardPdo($fixture);$selected=array_slice(array_column($plan['files'],'migration_file'),0,26);
     if((new SifUnregisteredDashboardSchemaGuard())->executionSql($db,$source,$selected)!=='DO 0')throw new LogicException('Selected context differs');
 });
+checkDashboard('recovery valid original selected37 context retains legacy no-op',static function()use($fixture,$source):void{
+    $plan=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
+    $db=new DashboardGuardPdo($fixture);$selected=array_slice(array_column($plan['files'],'migration_file'),0,37);
+    $guard=new SifUnregisteredDashboardSchemaGuard();
+    if($guard->executionSql($db,$source,$selected)!=='DO 0'
+        ||$guard->inspectRecovery($db,$source,$selected)['review_binding_profile']!=='LEGACY_ZERO_CHECKS')throw new LogicException('Selected37 legacy context differs');
+    if($db->writes!==0)throw new LogicException('Selected37 context wrote SQL');
+});
+foreach(['source38','gapped37']as$kind)checkDashboard('recovery '.$kind.' context rejected before metadata',static function()use($fixture,$source,$kind):void{
+    $plan=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
+    $selected=array_slice(array_column($plan['files'],'migration_file'),0,$kind==='source38'?38:37);
+    if($kind==='gapped37')$selected[36]=$plan['files'][37]['migration_file'];
+    $db=new DashboardGuardPdo($fixture);$caught=null;
+    try{(new SifUnregisteredDashboardSchemaGuard())->executionSql($db,$source,$selected);}catch(RuntimeException$error){$caught=$error->getMessage();}
+    if($caught!=='Dashboard25 context is not the qualified original prefix'||$db->queries!==[]||$db->writes!==0)throw new LogicException('Unqualified context reached metadata');
+});
 checkDashboard('recovery arbitrary selected context blocked before SQL',static function()use($fixture,$source):void{
     $db=new DashboardGuardPdo($fixture);try{(new SifUnregisteredDashboardSchemaGuard())->executionSql($db,$source,[$source]);throw new LogicException('Arbitrary context accepted');}catch(RuntimeException){}
     if($db->queries!==[])throw new LogicException('Invalid context queried DB');

@@ -380,7 +380,7 @@ class SifPopulatedIdentityPreflightMySQL(unittest.TestCase):
 
         # Reuse the already reviewed canonical runner exercise, not a second
         # executor: original full146 inventory, first DDL interruption, resume,
-        # prefix14 replay and rejection of limit27, no seeds or original DROP.
+        # prefix14 replay and rejection of limit38, no seeds or original DROP.
         plan = private / 'reviewed-plan.json'
         private_io.write(plan, (REPO / 'scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json').read_text())
         canonical_script = private / 'canonical-prefix-exercise.php'
@@ -446,7 +446,7 @@ class SifPopulatedIdentityPreflightMySQL(unittest.TestCase):
             'restored_schema_tables': 95, 'restored_create_alter_statements': 307,
             'restored_source_rows': loaded, 'restored_source_rows_total': sum(loaded.values()),
             'original_ledger_rows_restored_faithfully': 58, 'canonical_new_ledger_rows': 14,
-            'final_ledger_rows': 72, 'selected_prefix_limit': 14, 'unsupported_limit27_blocked': True,
+            'final_ledger_rows': 72, 'selected_prefix_limit': 14, 'unsupported_limit38_blocked': True,
             'technical_identity_claim_rows_created': 63977,
             'offline_fixed_snapshot_oracle': oracle,
             'existing_preflight_groups_before': preflight['blocking_group_counts'],

@@ -5,8 +5,8 @@
     "runner_full_file": {
       "path": "sif/src/Database/MigrationRunner.php",
       "lines": [
-        104,
-        156
+        1,
+        923
       ],
       "anchor": "$this->recordCanonicalMigration($record, $name, $file);"
     },
@@ -29,8 +29,8 @@
     "uc011_dispatch": {
       "path": "sif/src/Database/MigrationRunner.php",
       "lines": [
-        115,
-        128
+        1,
+        923
       ],
       "anchor": "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql"
     },
@@ -77,8 +77,8 @@
     "bounded_prefix_executor": {
       "path": "sif/src/Database/MigrationRunner.php",
       "lines": [
-        165,
-        370
+        1,
+        923
       ],
       "anchor": "public function migrateStructurePrefix"
     },
@@ -94,7 +94,7 @@
       "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
       "lines": [
         1,
-        599
+        947
       ],
       "anchor": "public function executionSql"
     },
@@ -110,7 +110,7 @@
       "path": "sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php",
       "lines": [
         1,
-        625
+        636
       ],
       "anchor": "public function assertSelectedExtraTrigger"
     },
@@ -125,8 +125,8 @@
     "dashboard_reviewed_profile_binding": {
       "path": "sif/src/Database/MigrationRunner.php",
       "lines": [
-        471,
-        479
+        1,
+        923
       ],
       "anchor": "private function structureDashboardProfileBinding"
     }
@@ -207,7 +207,9 @@
     "Capture SELECT-only state of all affected objects, row effects and migration/seed ledgers; MySQL DDL may already have committed.",
     "Do not assume rollback, replay, IF NOT EXISTS adoption or successful earlier DDL implies file completion.",
     "Have the accredited owner and canonical guard determine an additive recovery plan; do not silently repeat DROP/UPDATE/CREATE or repair the ledger.",
-    "Register only a complete canonical file through the canonical runner after its full effects and postconditions have been proven; no automatic action is supplied here."
+    "Register only a complete canonical file through the canonical runner after its full effects and postconditions have been proven; no automatic action is supplied here.",
+    "Continuation19: CREATE-only27–37 is a technical recovery qualification, not functional approval or bank evidence; the ordinary source effect inventory/prohibitions and UNKNOWN functional-owner routing are not rewritten. Step38 DROP CHECK is outside EXEC17 and remains blocked.",
+    "The accredited existing enrollment_fund_movement parent may have Unicode or0900 table default, while its referenced UUID_MOVEMENT must remain explicitly utf8mb4_unicode_ci with the exact complete unique key. No parent conversion or relaxation for other parents/new child tables. Synthetic-only oracle initially missed this profile; full37 failure retained and corrected component tests rerun."
   ],
   "files": {
     "2026_10_02_000033_allow_usoc_course_change_execution.sql": {
@@ -237,8 +239,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            165,
-            370
+            1,
+            923
           ],
           "anchor": "public function migrateStructurePrefix"
         },
@@ -270,8 +272,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            165,
-            370
+            1,
+            923
           ],
           "anchor": "public function migrateStructurePrefix"
         },
@@ -312,8 +314,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            165,
-            370
+            1,
+            923
           ],
           "anchor": "public function migrateStructurePrefix"
         },
@@ -449,8 +451,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            134,
-            138
+            1,
+            923
           ],
           "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
         }
@@ -473,8 +475,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            134,
-            138
+            1,
+            923
           ],
           "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
         }
@@ -525,6 +527,281 @@
             22
           ],
           "anchor": "CONSTRAINT_TYPE='CHECK'"
+        }
+      ]
+    },
+    "2026_10_11_000002_add_commercial_course_invoice_coverage.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_11_000002_add_commercial_course_invoice_coverage.sql",
+          "lines": [
+            1,
+            29
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS commercial_course_invoice_coverage ("
+        }
+      ]
+    },
+    "2026_10_11_000002_add_redsys_course_balance_lock.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_11_000002_add_redsys_course_balance_lock.sql",
+          "lines": [
+            1,
+            10
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS redsys_course_balance_lock ("
+        }
+      ]
+    },
+    "2026_10_11_000002_course_redsys_fiscal_links.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_11_000002_course_redsys_fiscal_links.sql",
+          "lines": [
+            1,
+            29
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS course_payment_fiscal_link ("
+        }
+      ]
+    },
+    "2026_10_11_000003_course_receipt_invoice_allocations.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_11_000003_course_receipt_invoice_allocations.sql",
+          "lines": [
+            1,
+            17
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS course_payment_fiscal_allocation ("
+        }
+      ]
+    },
+    "2026_10_12_000005_shared_receipt_fund_ownership.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000005_shared_receipt_fund_ownership.sql",
+          "lines": [
+            1,
+            43
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS shared_receipt_fund_ownership ("
+        }
+      ]
+    },
+    "2026_10_12_000006_create_enrollment_payment_flow_lock.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql",
+          "lines": [
+            1,
+            8
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS enrollment_payment_flow_lock ("
+        }
+      ]
+    },
+    "2026_10_12_000007_shared_verified_receipt_owner.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000007_shared_verified_receipt_owner.sql",
+          "lines": [
+            1,
+            37
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS shared_receipt_verified_owner ("
+        }
+      ]
+    },
+    "2026_10_12_000008_manual_shared_receipt_payer_source.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000008_manual_shared_receipt_payer_source.sql",
+          "lines": [
+            1,
+            27
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS manual_shared_receipt_payer_source ("
+        }
+      ]
+    },
+    "2026_10_12_000010_add_redsys_intent_revocation.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql",
+          "lines": [
+            1,
+            19
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS redsys_payment_intent_revocation ("
+        }
+      ]
+    },
+    "2026_10_12_000011_add_payment_link_source_block.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000011_add_payment_link_source_block.sql",
+          "lines": [
+            1,
+            19
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS payment_link_source_block ("
+        }
+      ]
+    },
+    "2026_10_12_000012_add_withdrawn_course_debt_authorization.sql": {
+      "review": [
+        "Continuation19 qualifies this exact CREATE-only source through the same StructureAdditivePrefixGuard and canonical runner, not a separate executor. Absent=>original full CREATE; exact=>DO0; divergent=>REVIEW with no overwrite or business backfill.",
+        "Full columns/order/types/charset/defaults/generated, indexes, FK parents/rules, enforced CHECKs, constraint collisions and trigger visibility are qualified. Creating structure proves no historical coverage, verified ownership, charge, debt, revocation or grant.",
+        "Original selected prefix and source SHA remain bound; forecast of a missing earlier selected prerequisite is not execution authority. Canonical order/postflight/ledger must establish it before actual dependent CREATE."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
+          "lines": [
+            1,
+            947
+          ],
+          "anchor": "private function commercialCreate"
+        },
+        {
+          "path": "sif/database/migrations/2026_10_12_000012_add_withdrawn_course_debt_authorization.sql",
+          "lines": [
+            1,
+            28
+          ],
+          "anchor": "CREATE TABLE IF NOT EXISTS withdrawn_course_debt_authorization ("
         }
       ]
     }

@@ -416,9 +416,9 @@ foreach(['future-absent','first21partial','registered21','unknown','missing','no
         ++$passed;echo'PASS audit qualifier '.$kind."\n";
     }catch(Throwable$error){$failed[]='audit qualifier '.$kind.': '.$error->getMessage();}
 }
-foreach(['exact26','exact21','gap','empty','too-long']as$kind){
-    try{$names=array_column(array_slice($baseline['files'],0,$kind==='exact21'?21:26),'migration_file');
-        if($kind==='gap')array_shift($names);if($kind==='empty')$names=[];if($kind==='too-long')$names[]=$baseline['files'][26]['migration_file'];
+foreach(['exact37','exact26','exact21','gap','empty','too-long']as$kind){
+    try{$names=array_column(array_slice($baseline['files'],0,$kind==='exact21'?21:(in_array($kind,['too-long','exact37'],true)?37:26)),'migration_file');
+        if($kind==='gap')array_shift($names);if($kind==='empty')$names=[];if($kind==='too-long')$names[]=$baseline['files'][37]['migration_file'];
         $caught=null;try{Guard::assertOriginalSelectedPrefix($names);}catch(RuntimeException$error){$caught=$error->getMessage();}
         if(in_array($kind,['gap','empty','too-long'],true)!==($caught!==null))throw new LogicException('Wrong pure original-prefix validation outcome');
         ++$passed;echo'PASS canonical original-prefix validator '.$kind."\n";

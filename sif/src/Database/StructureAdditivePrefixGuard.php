@@ -17,7 +17,251 @@ final class StructureAdditivePrefixGuard
         '2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql' => '80fca2a81f50fa8b1c51eac856a00da324509046201e13396f45d565efcda648',
         '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql' => '8a67c5d96128caeeb064ae46ccc9d4dfac3bcf32b947246ac75422f6d55bb601',
         '2026_10_11_000001_index_uc074_approval_lookup.sql' => '0b113aa68d5f83bc794ee74c37d13220f296072fc966fb4ebd0404aa1e344512',
+        '2026_10_11_000002_add_commercial_course_invoice_coverage.sql' => '1a5428a82b20478d2c0199f0e1e23e632bc38974a76aa34a787cf7f78907cc53',
+        '2026_10_11_000002_add_redsys_course_balance_lock.sql' => '355674897ce1da4b90b3db66e349e9ee5f460d8e1684dbc82495b8e74de369f4',
+        '2026_10_11_000002_course_redsys_fiscal_links.sql' => '4f05770fabc0ccefec39976fdcc334a473628e6ff665f5f87b00758986930972',
+        '2026_10_11_000003_course_receipt_invoice_allocations.sql' => 'b025fa97f2df2774470995eea29ad1e336cb1e8cf830dee0d72455252d3f4707',
+        '2026_10_12_000005_shared_receipt_fund_ownership.sql' => 'cad8d21f97592c5e80516f9b8665bd5236ae2775014167ec38f304275976bf6f',
+        '2026_10_12_000006_create_enrollment_payment_flow_lock.sql' => '14985006264c49ad15de9271d01d0a3a7c89b7e090c56d36e9fac6c0cab1fb4c',
+        '2026_10_12_000007_shared_verified_receipt_owner.sql' => 'ec8c0d48cefddadb2d3d3764a24fe275209ad507fcb056de294c43fec7e365f2',
+        '2026_10_12_000008_manual_shared_receipt_payer_source.sql' => '9f671ff6cffe9373bcba0569c79615bddd01dcce0d13fb29de53a43756d8ac0f',
+        '2026_10_12_000010_add_redsys_intent_revocation.sql' => '01a623ac5c61f583c1ef7518708401124d876edfabd30a4155a56a795bfef24e',
+        '2026_10_12_000011_add_payment_link_source_block.sql' => 'e148d0d34f34d30009730541b64c0864c72e730f58406e3569fbf0ccdae6689e',
+        '2026_10_12_000012_add_withdrawn_course_debt_authorization.sql' => '1074b0d1384f557ac36f01fc990f3026c82bcb4c2fc707370ebfc56e186ae3b2',
     ];
+    /** Eleven audited CREATE-only sources27–37; native MySQL8.0.40 contract.
+     * No historical invoice, bank receipt, ownership or authorization backfill.
+     * The literals deliberately retain INT/BIGINT and ASCII/ascii_bin differences.
+     */
+    private const COMMERCIAL_CREATES = [
+        '2026_10_11_000002_add_commercial_course_invoice_coverage.sql' => [
+            'table'=>'commercial_course_invoice_coverage',
+            'columns'=>[
+                'UUID_FACTURA'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'UUID_OPERATION'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'SOURCE_TYPE'=>['varchar(40)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'SOURCE_ID'=>['varchar(80)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'COVERED_AMOUNT'=>['decimal(12,2)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'ISSUANCE_KEY'=>['varchar(100)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'BILLING_NIF_CIF'=>['varchar(20)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'CREATED_AT'=>['datetime','NO','CURRENT_TIMESTAMP','DEFAULT_GENERATED','','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['idx_course_invoice_coverage_operation'=>[false,['UUID_OPERATION']],'idx_course_invoice_coverage_source'=>[false,['SOURCE_TYPE','SOURCE_ID']],'PRIMARY'=>[true,['UUID_FACTURA']],'uq_course_invoice_coverage_issue'=>[true,['ISSUANCE_KEY']]],
+            'foreign'=>[
+                ['CONSTRAINT_NAME'=>'fk_course_invoice_coverage_invoice','COLUMN_NAME'=>'UUID_FACTURA','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'factura','REFERENCED_COLUMN_NAME'=>'UUID_FACTURA','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+                ['CONSTRAINT_NAME'=>'fk_course_invoice_coverage_operation','COLUMN_NAME'=>'UUID_OPERATION','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'commercial_operation','REFERENCED_COLUMN_NAME'=>'UUID_OPERATION','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+            ],
+            'checks'=>[
+            ],
+        ],
+        '2026_10_11_000002_add_redsys_course_balance_lock.sql' => [
+            'table'=>'redsys_course_balance_lock',
+            'columns'=>[
+                'ID_INSC'=>['bigint','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'IDPAG'=>['int','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'CONTRACT_TOTAL'=>['decimal(12,2)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'CREATED_AT'=>['datetime','NO','CURRENT_TIMESTAMP','DEFAULT_GENERATED','','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['idx_redsys_course_balance_idpag'=>[false,['IDPAG']],'PRIMARY'=>[true,['ID_INSC']]],
+            'foreign'=>[
+            ],
+            'checks'=>[
+            ],
+        ],
+        '2026_10_11_000002_course_redsys_fiscal_links.sql' => [
+            'table'=>'course_payment_fiscal_link',
+            'columns'=>[
+                'DS_ORDER'=>['varchar(40)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'ID_INSC'=>['bigint','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'IDPAG'=>['bigint','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'UUID_FACTURA'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'UUID_PAYMENT'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'IMPORT'=>['decimal(12,2)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'TOTAL_CONTRACTE'=>['decimal(12,2)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'FISCAL_TYPE'=>['varchar(32)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'CREATED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED','','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['idx_course_payment_fiscal_enrolment'=>[false,['ID_INSC','CREATED_AT']],'idx_course_payment_fiscal_idpag'=>[false,['IDPAG','CREATED_AT']],'idx_course_payment_fiscal_invoice'=>[false,['UUID_FACTURA']],'PRIMARY'=>[true,['DS_ORDER']],'uq_course_payment_fiscal_payment'=>[true,['UUID_PAYMENT']]],
+            'foreign'=>[
+                ['CONSTRAINT_NAME'=>'fk_course_payment_fiscal_invoice','COLUMN_NAME'=>'UUID_FACTURA','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'factura','REFERENCED_COLUMN_NAME'=>'UUID_FACTURA','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+                ['CONSTRAINT_NAME'=>'fk_course_payment_fiscal_payment','COLUMN_NAME'=>'UUID_PAYMENT','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'payment_transaction','REFERENCED_COLUMN_NAME'=>'UUID_PAYMENT','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+            ],
+            'checks'=>[
+                'chk_course_payment_fiscal_positive'=>'((`IMPORT` > 0) and (`TOTAL_CONTRACTE` >= `IMPORT`))',
+                'chk_course_payment_fiscal_type'=>'(`FISCAL_TYPE` in (_utf8mb4\'ADVANCE\',_utf8mb4\'INSTALLMENT_INVOICE\',_utf8mb4\'FULL_PAYMENT_INVOICE\',_utf8mb4\'INVOICE_COLLECTION\'))',
+            ],
+        ],
+        '2026_10_11_000003_course_receipt_invoice_allocations.sql' => [
+            'table'=>'course_payment_fiscal_allocation',
+            'columns'=>[
+                'DS_ORDER'=>['varchar(40)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'UUID_FACTURA'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'IMPORT_ASSIGNAT'=>['decimal(12,2)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'FISCAL_TYPE'=>['varchar(32)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['fk_course_receipt_allocation_invoice'=>[false,['UUID_FACTURA']],'PRIMARY'=>[true,['DS_ORDER','UUID_FACTURA']]],
+            'foreign'=>[
+                ['CONSTRAINT_NAME'=>'fk_course_receipt_allocation_header','COLUMN_NAME'=>'DS_ORDER','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'course_payment_fiscal_link','REFERENCED_COLUMN_NAME'=>'DS_ORDER','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+                ['CONSTRAINT_NAME'=>'fk_course_receipt_allocation_invoice','COLUMN_NAME'=>'UUID_FACTURA','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'factura','REFERENCED_COLUMN_NAME'=>'UUID_FACTURA','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+            ],
+            'checks'=>[
+                'chk_course_receipt_allocation_positive'=>'(`IMPORT_ASSIGNAT` > 0)',
+                'chk_course_receipt_allocation_type'=>'(`FISCAL_TYPE` in (_utf8mb4\'ADVANCE\',_utf8mb4\'INSTALLMENT_INVOICE\',_utf8mb4\'FULL_PAYMENT_INVOICE\',_utf8mb4\'INVOICE_COLLECTION\'))',
+            ],
+        ],
+        '2026_10_12_000005_shared_receipt_fund_ownership.sql' => [
+            'table'=>'shared_receipt_fund_ownership',
+            'columns'=>[
+                'UUID_MOVEMENT'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'UUID_PAYMENT'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'SOURCE_TYPE'=>['varchar(8)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'PAYER_TYPE'=>['varchar(10)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'PAYER_REF'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'FUND_OWNER_TYPE'=>['varchar(10)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'FUND_OWNER_REF'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'OWNERSHIP_BASIS'=>['varchar(20)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'EVIDENCE_REF'=>['varchar(120)','YES',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'CREATED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED','','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['idx_shared_receipt_owner_payment'=>[false,['UUID_PAYMENT','CREATED_AT']],'PRIMARY'=>[true,['UUID_MOVEMENT']]],
+            'foreign'=>[
+                ['CONSTRAINT_NAME'=>'fk_shared_receipt_owner_movement','COLUMN_NAME'=>'UUID_MOVEMENT','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'enrollment_fund_movement','REFERENCED_COLUMN_NAME'=>'UUID_MOVEMENT','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+                ['CONSTRAINT_NAME'=>'fk_shared_receipt_owner_payment','COLUMN_NAME'=>'UUID_PAYMENT','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'payment_transaction','REFERENCED_COLUMN_NAME'=>'UUID_PAYMENT','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+            ],
+            'checks'=>[
+                'chk_shared_receipt_owner_evidence'=>'(((`OWNERSHIP_BASIS` = _utf8mb4\'DIRECT\') and (`PAYER_TYPE` = `FUND_OWNER_TYPE`) and (`PAYER_REF` = `FUND_OWNER_REF`)) or ((`OWNERSHIP_BASIS` in (_utf8mb4\'THIRD_PARTY\',_utf8mb4\'ASSIGNMENT\')) and (`EVIDENCE_REF` is not null) and (char_length(`EVIDENCE_REF`) > 0)))',
+                'chk_shared_receipt_owner_parties'=>'((`PAYER_TYPE` in (_utf8mb4\'PERSON\',_utf8mb4\'ENTITY\')) and (`FUND_OWNER_TYPE` in (_utf8mb4\'PERSON\',_utf8mb4\'ENTITY\')) and (char_length(`PAYER_REF`) > 0) and (char_length(`FUND_OWNER_REF`) > 0))',
+                'chk_shared_receipt_owner_source'=>'(`SOURCE_TYPE` in (_utf8mb4\'PACK\',_utf8mb4\'GRUP\'))',
+            ],
+        ],
+        '2026_10_12_000006_create_enrollment_payment_flow_lock.sql' => [
+            'table'=>'enrollment_payment_flow_lock',
+            'columns'=>[
+                'SOURCE_TYPE'=>['varchar(30)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'SOURCE_ID'=>['bigint','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'CREATED_AT'=>['datetime','NO','CURRENT_TIMESTAMP','DEFAULT_GENERATED','','utf8mb4_unicode_ci','utf8mb4'],
+                'UPDATED_AT'=>['datetime','NO','CURRENT_TIMESTAMP','DEFAULT_GENERATED on update CURRENT_TIMESTAMP','','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['PRIMARY'=>[true,['SOURCE_TYPE','SOURCE_ID']]],
+            'foreign'=>[
+            ],
+            'checks'=>[
+            ],
+        ],
+        '2026_10_12_000007_shared_verified_receipt_owner.sql' => [
+            'table'=>'shared_receipt_verified_owner',
+            'columns'=>[
+                'DS_ORDER'=>['varchar(40)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'UUID_OPERATION'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'IDPAG'=>['int','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'ID_INSC'=>['int','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'PAYER_TYPE'=>['varchar(10)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'PAYER_REF'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'OWNER_TYPE'=>['varchar(10)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'OWNER_REF'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'OWNERSHIP_BASIS'=>['varchar(20)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'EVIDENCE_SOURCE'=>['varchar(30)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'EVIDENCE_REF'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'VERIFIED_BY'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'VERIFIED_AT'=>['datetime(6)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['idx_verified_shared_owner_operation'=>[false,['UUID_OPERATION','IDPAG']],'PRIMARY'=>[true,['DS_ORDER','ID_INSC']]],
+            'foreign'=>[
+                ['CONSTRAINT_NAME'=>'fk_verified_shared_owner_intent','COLUMN_NAME'=>'DS_ORDER','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'redsys_payment_intent','REFERENCED_COLUMN_NAME'=>'DS_ORDER','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+                ['CONSTRAINT_NAME'=>'fk_verified_shared_owner_operation','COLUMN_NAME'=>'UUID_OPERATION','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'commercial_operation','REFERENCED_COLUMN_NAME'=>'UUID_OPERATION','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+            ],
+            'checks'=>[
+                'chk_verified_owner_basis'=>'(((`OWNERSHIP_BASIS` = _utf8mb4\'DIRECT\') and (`PAYER_TYPE` = `OWNER_TYPE`) and (`PAYER_REF` = `OWNER_REF`)) or ((`OWNERSHIP_BASIS` in (_utf8mb4\'THIRD_PARTY\',_utf8mb4\'ASSIGNMENT\')) and (char_length(`EVIDENCE_REF`) > 0)))',
+                'chk_verified_owner_identity'=>'((`IDPAG` > 0) and (`ID_INSC` > 0) and (`PAYER_TYPE` in (_utf8mb4\'PERSON\',_utf8mb4\'ENTITY\')) and (`OWNER_TYPE` in (_utf8mb4\'PERSON\',_utf8mb4\'ENTITY\')) and (char_length(`PAYER_REF`) > 0) and (char_length(`OWNER_REF`) > 0))',
+                'chk_verified_owner_origin'=>'((`EVIDENCE_SOURCE` in (_utf8mb4\'PROVIDER_VERIFIED\',_utf8mb4\'ACCOUNTING_APPROVED\')) and (char_length(`EVIDENCE_REF`) > 0) and (char_length(`VERIFIED_BY`) > 0))',
+            ],
+        ],
+        '2026_10_12_000008_manual_shared_receipt_payer_source.sql' => [
+            'table'=>'manual_shared_receipt_payer_source',
+            'columns'=>[
+                'RECEIPT_TYPE'=>['varchar(16)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'RECEIPT_ID'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'SOURCE_TYPE'=>['varchar(8)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'UUID_OPERATION'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'IDPAG'=>['int','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'PAYER_TYPE'=>['varchar(10)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'PAYER_REF'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'RECORDED_BY'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'RECORDED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED','','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['idx_manual_shared_payer_operation'=>[false,['UUID_OPERATION','IDPAG']],'PRIMARY'=>[true,['RECEIPT_TYPE','RECEIPT_ID']]],
+            'foreign'=>[
+            ],
+            'checks'=>[
+                'chk_manual_shared_payer_identity'=>'((`PAYER_TYPE` in (_utf8mb4\'PERSON\',_utf8mb4\'ENTITY\')) and (char_length(trim(`PAYER_REF`)) > 0) and (char_length(trim(`RECORDED_BY`)) > 0))',
+                'chk_manual_shared_payer_receipt'=>'((`RECEIPT_TYPE` in (_utf8mb4\'BANK_REFERENCE\',_utf8mb4\'PROVIDER_REF\')) and (char_length(`RECEIPT_ID`) > 0) and (`SOURCE_TYPE` in (_utf8mb4\'PACK\',_utf8mb4\'GRUP\')) and (`IDPAG` > 0))',
+            ],
+        ],
+        '2026_10_12_000010_add_redsys_intent_revocation.sql' => [
+            'table'=>'redsys_payment_intent_revocation',
+            'columns'=>[
+                'UUID_INTENT'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'DS_ORDER'=>['varchar(40)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'IDPAG'=>['int','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'SOURCE_TYPE'=>['varchar(30)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'SOURCE_ID'=>['varchar(64)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'REASON_CODE'=>['varchar(40)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'ACTOR_ID'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'REVOKED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED','','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['idx_redsys_intent_revocation_source'=>[false,['SOURCE_TYPE','SOURCE_ID','REVOKED_AT']],'PRIMARY'=>[true,['UUID_INTENT']],'uq_redsys_intent_revocation_order'=>[true,['DS_ORDER']]],
+            'foreign'=>[
+                ['CONSTRAINT_NAME'=>'fk_redsys_intent_revocation','COLUMN_NAME'=>'UUID_INTENT','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'redsys_payment_intent','REFERENCED_COLUMN_NAME'=>'UUID_INTENT','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+            ],
+            'checks'=>[
+                'chk_redsys_intent_revocation_reason'=>'(`REASON_CODE` in (_utf8mb4\'WITHDRAWAL\',_utf8mb4\'COURSE_CHANGE\',_utf8mb4\'PAYER_TRANSFER\',_utf8mb4\'ADMIN_INVALIDATION\'))',
+            ],
+        ],
+        '2026_10_12_000011_add_payment_link_source_block.sql' => [
+            'table'=>'payment_link_source_block',
+            'columns'=>[
+                'ID'=>['bigint unsigned','NO',null,'auto_increment','','utf8mb4_unicode_ci','utf8mb4'],
+                'SOURCE_TYPE'=>['varchar(30)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'SOURCE_ID'=>['varchar(64)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'IDPAG'=>['int','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'REASON_CODE'=>['varchar(40)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'ACTOR_ID'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'BLOCKED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED','','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['idx_link_block_payment_group'=>[false,['IDPAG','BLOCKED_AT']],'PRIMARY'=>[true,['ID']],'uq_link_block_scope'=>[true,['SOURCE_TYPE','SOURCE_ID','IDPAG']]],
+            'foreign'=>[
+            ],
+            'checks'=>[
+                'chk_link_block_reason'=>'(`REASON_CODE` in (_utf8mb4\'WITHDRAWAL\',_utf8mb4\'COURSE_CHANGE\',_utf8mb4\'PAYER_TRANSFER\',_utf8mb4\'ADMIN_INVALIDATION\'))',
+                'chk_link_block_source'=>'(`SOURCE_TYPE` in (_utf8mb4\'CURS\',_utf8mb4\'USOC_ALUMNE\'))',
+            ],
+        ],
+        '2026_10_12_000012_add_withdrawn_course_debt_authorization.sql' => [
+            'table'=>'withdrawn_course_debt_authorization',
+            'columns'=>[
+                'UUID_AUTH'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'ID_INSC'=>['bigint','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'IDPAG'=>['int','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'UUID_FACTURA'=>['char(36)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'AMOUNT'=>['decimal(12,2)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'SNAPSHOT_SHA256'=>['char(64)','NO',null,'','','ascii_bin','ascii'],
+                'STATE'=>['varchar(40)','NO','PREPARED_NOT_PAYABLE','','','utf8mb4_unicode_ci','utf8mb4'],
+                'ACTOR_ID'=>['varchar(120)','NO',null,'','','utf8mb4_unicode_ci','utf8mb4'],
+                'CREATED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED','','utf8mb4_unicode_ci','utf8mb4'],
+                'UPDATED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED on update CURRENT_TIMESTAMP(6)','','utf8mb4_unicode_ci','utf8mb4'],
+                'ACTIVE_ID_INSC'=>['bigint','YES',null,'STORED GENERATED','(case when (`STATE` = _utf8mb4\'PREPARED_NOT_PAYABLE\') then `ID_INSC` else NULL end)','utf8mb4_unicode_ci','utf8mb4'],
+            ],
+            'indexes'=>['idx_withdrawn_auth_invoice'=>[false,['UUID_FACTURA','STATE']],'idx_withdrawn_auth_legacy'=>[false,['ID_INSC','IDPAG']],'PRIMARY'=>[true,['UUID_AUTH']],'uq_withdrawn_active_origin'=>[true,['ACTIVE_ID_INSC']]],
+            'foreign'=>[
+                ['CONSTRAINT_NAME'=>'fk_withdrawn_auth_invoice','COLUMN_NAME'=>'UUID_FACTURA','ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'factura','REFERENCED_COLUMN_NAME'=>'UUID_FACTURA','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION','DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE'],
+            ],
+            'checks'=>[
+                'chk_withdrawn_auth_amount'=>'(`AMOUNT` > 0)',
+                'chk_withdrawn_auth_state'=>'(`STATE` in (_utf8mb4\'PREPARED_NOT_PAYABLE\',_utf8mb4\'CANCELLED\',_utf8mb4\'REVIEW_REQUIRED\'))',
+            ],
+        ],
+    ];
+
     private const JOURNAL_CREATE = '2026_10_09_000038_add_novice_secretary_decision_journal.sql';
     private const JOURNAL_HASH = '2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql';
     private const JOURNAL_INDEX = '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql';
@@ -51,6 +295,7 @@ final class StructureAdditivePrefixGuard
             Uc010GovernancePrefixRecoveryGuard::assertOriginalSelectedPrefix($selected);
             $this->need(in_array($name,$selected,true), 'source is outside selected original prefix');
         }
+        if (isset(self::COMMERCIAL_CREATES[$name])) return $this->commercialCreate($db,$name,$source,$selected);
         if ($name === '2026_10_08_000001_add_debt_claim_case.sql') return $this->debt($db, $fragment);
         if ($name === '2026_10_08_000002_add_notification_cancellation.sql') return $this->notificationCancellation($db, $fragment);
         if ($name === '2026_10_08_000008_add_seed_migration_ledger.sql') return $this->seedLedgerStructure($db, $fragment);
@@ -116,6 +361,109 @@ final class StructureAdditivePrefixGuard
         }
         if (!$indexed) $clauses[] = rtrim($fragment($validation ? 6 : ($aeat ? 3 : 11), $validation ? 6 : ($aeat ? 3 : 11)), ';');
         return $clauses === [] ? [] : ["ALTER TABLE $table\n    ".implode(",\n    ", $clauses).';'];
+    }
+
+
+    /** Qualify each closed CREATE atomically; no adoption by table name. */
+    private function commercialCreate(\PDO $db, string $name, string $source, array $selected): array
+    {
+        $this->need($selected!==[] && in_array($name,$selected,true),
+            'commercial CREATE requires selected original prefix');
+        $spec=self::COMMERCIAL_CREATES[$name];$table=$spec['table'];
+        $present=$this->table($db,$table,true);
+        $this->noTriggers($db,[$table]);
+        foreach ($spec['foreign'] as $foreign) {
+            $parent=$foreign['REFERENCED_TABLE_NAME'];
+            // The original enrollment_fund_movement DDL omits a table
+            // collation but explicitly keeps UUID_MOVEMENT unicode_ci.
+            // Permit only these two observed defaults for this named parent;
+            // the referenced column/complete unique key stay exact below.
+            $parentCollations=$parent==='enrollment_fund_movement'
+                ?['utf8mb4_unicode_ci','utf8mb4_0900_ai_ci']:['utf8mb4_unicode_ci'];
+            if ($parent==='course_payment_fiscal_link') {
+                $predecessor='2026_10_11_000002_course_redsys_fiscal_links.sql';
+                $this->closedSource($predecessor);
+                $actions=$this->commercialCreate($db,$predecessor,
+                    file_get_contents(dirname(__DIR__,2).'/database/migrations/'.$predecessor),$selected);
+                $this->need(!$present || $actions===[],
+                    'existing commercial allocation has no qualified physical header');
+            }
+            if (!$this->table($db,$parent,true,$parentCollations)) {
+                // Source30 depends on source29. Forecast only the exact earlier
+                // selected CREATE; execution/postflight require the real parent.
+                $predecessor='2026_10_11_000002_course_redsys_fiscal_links.sql';
+                $this->need(!$present && $table==='course_payment_fiscal_allocation'
+                    && $parent==='course_payment_fiscal_link' && in_array($predecessor,$selected,true),
+                    'commercial FK predecessor absent: '.$parent);
+                $this->closedSource($predecessor);
+                $this->commercialCreate($db,$predecessor,
+                    file_get_contents(dirname(__DIR__,2).'/database/migrations/'.$predecessor),$selected);
+                continue;
+            }
+            $this->noTriggers($db,[$parent]);
+            $columns=$this->columns($db,$parent);$field=$foreign['REFERENCED_COLUMN_NAME'];
+            $this->need(isset($columns[$field]),'commercial FK parent column absent: '.$parent.'.'.$field);
+            $type=$field==='DS_ORDER'?'varchar(40)':'char(36)';
+            $this->column($columns[$field],$field,$type,'NO');
+            $unique=false;
+            foreach ($this->indexes($db,$parent) as $key=>$parts) {
+                if (count($parts)===1 && $parts[0]['COLUMN_NAME']===$field && $parts[0]['NON_UNIQUE']===0) {
+                    $this->index($parts,$key,[$field],true);$unique=true;
+                }
+            }
+            $this->need($unique,'commercial FK parent full unique key differs: '.$parent.'.'.$field);
+        }
+        if (!$present) {
+            $names=[...array_column($spec['foreign'],'CONSTRAINT_NAME'),...array_keys($spec['checks'])];
+            if ($names!==[]) {
+                $in=implode(',',array_fill(0,count($names),'?'));
+                $this->need($this->rows($db,"SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS
+                    WHERE CONSTRAINT_SCHEMA=DATABASE() AND CONSTRAINT_NAME IN ($in)",$names)===[],
+                    'commercial schema-wide constraint name collision');
+            }
+            return [trim($source)];
+        }
+        $columns=$this->columns($db,$table);
+        $this->need(array_keys($columns)===array_keys($spec['columns']),
+            'commercial column set/order differs: '.$table);
+        $ordinal=0;
+        foreach ($spec['columns'] as $field=>$definition) {
+            $this->column($columns[$field],$field,...$definition);
+            $this->need($columns[$field]['ORDINAL_POSITION']===++$ordinal,
+                'commercial column ordinal differs: '.$table.'.'.$field);
+        }
+        $indexes=$this->indexes($db,$table);
+        $keys=array_keys($indexes);$wanted=array_keys($spec['indexes']);sort($keys);sort($wanted);
+        $this->need($keys===$wanted,'commercial index set differs: '.$table);
+        foreach ($spec['indexes'] as $key=>[$unique,$parts]) $this->index($indexes[$key],$key,$parts,$unique);
+        $foreign=$this->rows($db,"SELECT k.CONSTRAINT_NAME,k.COLUMN_NAME,k.ORDINAL_POSITION,
+            k.POSITION_IN_UNIQUE_CONSTRAINT,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,
+            (k.REFERENCED_TABLE_SCHEMA=DATABASE()) AS SAME_SCHEMA,r.UPDATE_RULE,r.DELETE_RULE,r.MATCH_OPTION
+            FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r
+              ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME
+            WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME=? AND k.REFERENCED_TABLE_NAME IS NOT NULL
+            ORDER BY k.CONSTRAINT_NAME,k.ORDINAL_POSITION",[$table]);
+        $this->need($foreign===$spec['foreign'],'commercial FK set/target/actions differ: '.$table);
+        foreach ($spec['foreign'] as $fk) {
+            $child=$fk['COLUMN_NAME'];$parent=$fk['REFERENCED_TABLE_NAME'];$key=$fk['REFERENCED_COLUMN_NAME'];
+            $this->zero($db,"SELECT COUNT(*) FROM `$table` c LEFT JOIN `$parent` p ON c.`$child`=p.`$key`
+                WHERE c.`$child` IS NOT NULL AND p.`$key` IS NULL",'commercial pre-existing FK orphan: '.$table);
+        }
+        $checks=$this->rows($db,"SELECT t.CONSTRAINT_NAME,t.ENFORCED,c.CHECK_CLAUSE
+            FROM information_schema.TABLE_CONSTRAINTS t JOIN information_schema.CHECK_CONSTRAINTS c
+              ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME
+            WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_NAME=? AND t.CONSTRAINT_TYPE='CHECK'",[$table]);
+        $this->need(count($checks)===count($spec['checks']),'commercial CHECK set differs: '.$table);
+        foreach ($checks as $check) {
+            $key=$check['CONSTRAINT_NAME'];
+            $this->need(isset($spec['checks'][$key]) && $check['ENFORCED']==='YES'
+                && $this->expression($check['CHECK_CLAUSE'],$spec['checks'][$key]),
+                'commercial CHECK definition/enforcement differs: '.$table.'.'.$key);
+            $predicate=$spec['checks'][$key];
+            $this->zero($db,"SELECT COUNT(*) FROM `$table` WHERE NOT ($predicate)",
+                'commercial pre-existing CHECK violation: '.$table.'.'.$key);
+        }
+        return [];
     }
 
     /** Exact predecessor CREATE and the two selected additive extensions only. */
@@ -535,7 +883,7 @@ final class StructureAdditivePrefixGuard
 
     private function column(array $row, string $name, string $type, string $nullable,
         ?string $default = null, string $extra = '', string $expression = '',
-        string $textCollation = 'utf8mb4_unicode_ci'): void
+        string $textCollation = 'utf8mb4_unicode_ci', string $textCharset = 'utf8mb4'): void
     {
         $text = str_starts_with($type, 'varchar(') || str_starts_with($type, 'char(');
         $actualDefault = $row['COLUMN_DEFAULT'] ?? null;
@@ -545,7 +893,7 @@ final class StructureAdditivePrefixGuard
             && $row['COLUMN_NAME'] === $name && $row['COLUMN_TYPE'] === $type && $row['IS_NULLABLE'] === $nullable
             && in_array($actualDefault, $defaults, true) && strtolower($row['EXTRA']) === strtolower($extra)
             && $this->expression($row['GENERATION_EXPRESSION'], $expression)
-            && $row['CHARACTER_SET_NAME'] === ($text ? 'utf8mb4' : null)
+            && $row['CHARACTER_SET_NAME'] === ($text ? $textCharset : null)
             && $row['COLLATION_NAME'] === ($text ? $textCollation : null) && $row['COLUMN_COMMENT'] === ''
             && is_int($row['ORDINAL_POSITION']) && $row['ORDINAL_POSITION'] >= 1,
             'column definition differs: '.$name);

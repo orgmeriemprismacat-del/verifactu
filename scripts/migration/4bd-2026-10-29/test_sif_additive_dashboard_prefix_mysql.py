@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Opt-in canonical1–26 recovery on existing and fresh dashboard profiles.
+"""Opt-in canonical1–37 recovery on existing and fresh dashboard profiles.
 
 Faithfully restore original DDL/58 ledger rows/initial governance. Additional
 rows are explicitly synthetic, inert preservation fixtures. Stage one original
 hash column/index without ledger records to model pre-existing partial DDL.
 The canonical runner completes them, owns every new record, and resumes after
-committed DDL/CREATE interruptions. No historical rows or fiscal services run.
+committed DDL/CREATE interruptions. Add a committed source27 CREATE interruption and verify all eleven new
+commercial tables stay empty. No historical business rows or fiscal services run.
 """
 import json
 import os
@@ -40,23 +41,26 @@ require $input['repo'].'/sif/src/autoload.php';
 if(preg_match('/^migration_lab_[a-zA-Z0-9_]+$/D',$input['schema'])!==1)
  throw new RuntimeException('NEW_ISOLATED_LAB_REQUIRED');
 $assertions=0;
-function prove26(bool $value,string $message): void {
+function prove37(bool $value,string $message): void {
  global $assertions;$assertions++;if(!$value)throw new RuntimeException($message);
 }
-function part26(string $repo,int $step,int $start,int $end):string {
+function part37(string $repo,int $step,int $start,int $end):string {
  $files=[
+ 27=>['2026_10_11_000002_add_commercial_course_invoice_coverage.sql','1a5428a82b20478d2c0199f0e1e23e632bc38974a76aa34a787cf7f78907cc53'],
  23=>['2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql','80fca2a81f50fa8b1c51eac856a00da324509046201e13396f45d565efcda648'],
  24=>['2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql','8a67c5d96128caeeb064ae46ccc9d4dfac3bcf32b947246ac75422f6d55bb601'],
  25=>['2026_10_11_000001_add_sif_panel_dashboard.sql','fce9f310d1233f3931589b50bb0addf7fc6456bcc71b619d9c7786c20569c33a']];
  [$file,$sha]=$files[$step];$path=$repo.'/sif/database/migrations/'.$file;
- prove26(hash_file('sha256',$path)===$sha,'CLOSED_FIXTURE_SOURCE_CHANGED');
+ prove37(hash_file('sha256',$path)===$sha,'CLOSED_FIXTURE_SOURCE_CHANGED');
  return trim(implode("\n",array_slice(explode("\n",file_get_contents($path)),$start-1,$end-$start+1)));
 }
 final class AdditivePanelFaultPdo extends PDO {
  public string $fault='';
  public string $firstPanelCreate='';
+ public string $firstCommercialCreate='';
  public array $dropNames=[];
  public int $ddlCalls=0;
+ public int $execCalls=0;
  public int $readCalls=0;
  public int $forbiddenDml=0;
  public function query(string $query,?int $fetchMode=null,mixed ...$args):PDOStatement|false {
@@ -66,6 +70,7 @@ final class AdditivePanelFaultPdo extends PDO {
   $this->readCalls++;return parent::prepare($query,$options);
  }
  public function exec(string $sql):int|false {
+  $this->execCalls++;
   if(preg_match('/\b(?:TRUNCATE|GRANT|REVOKE)\b/i',$sql)===1
     ||preg_match('/\bDROP\s+(?!TRIGGER\b)/i',$sql)===1)
    throw new RuntimeException('FORBIDDEN_SCHEMA_EFFECT');
@@ -86,7 +91,8 @@ final class AdditivePanelFaultPdo extends PDO {
       'ALTER TABLE novice_secretary_decision_journal ADD COLUMN SECRETARY_RECIPIENT_HASH CHAR(64) NULL'))
     ||($fault==='completed24'&&str_starts_with($normalized,
       'ALTER TABLE novice_secretary_decision_journal ADD INDEX idx_uc111_journal_secretary_notice'))
-    ||($fault==='first_panel25'&&str_starts_with($sql,$this->firstPanelCreate));
+    ||($fault==='first_panel25'&&str_starts_with($sql,$this->firstPanelCreate))
+    ||($fault==='first_commercial27'&&$sql===$this->firstCommercialCreate);
   if($trip) {
    $this->fault='';$result=parent::exec($fault==='first_panel25'?$this->firstPanelCreate:$sql);
    throw new RuntimeException('SIMULATED_'.$fault);
@@ -97,9 +103,9 @@ final class AdditivePanelFaultPdo extends PDO {
 $db=new AdditivePanelFaultPdo('mysql:unix_socket='.$input['socket'].';dbname='.$input['schema'].';charset=utf8mb4',
  'root','',[PDO::ATTR_ERRMODE=>PDO::ERRMODE_EXCEPTION,PDO::ATTR_EMULATE_PREPARES=>false]);
 $db->exec('SET NAMES utf8mb4');$db->exec("SET SESSION time_zone='+00:00'");
-prove26($db->query('SELECT @@server_uuid')->fetchColumn()===$input['uuid'],'WRONG_ISOLATED_SERVER');
+prove37($db->query('SELECT @@server_uuid')->fetchColumn()===$input['uuid'],'WRONG_ISOLATED_SERVER');
 $runner=new \Prisma\Sif\Database\MigrationRunner($input['repo'].'/sif/database');
-prove26(count($runner->files())===146,'COMPLETE_SOURCE_INVENTORY_REQUIRED');
+prove37(count($runner->files())===146,'COMPLETE_SOURCE_INVENTORY_REQUIRED');
 $args=[$db,$input['plan'],hash_file('sha256',$input['plan']),$input['schema'],$input['uuid']];
 $review=fn(int $limit):array=>$runner->planStructurePrefix(...[...$args,$limit]);
 $apply=fn(int $limit,array $r):array=>$runner->migrateStructurePrefix(...[...$args,$limit,$r,'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',true]);
@@ -123,12 +129,12 @@ $checks=function()use($db,$family):int{
   WHERE TABLE_SCHEMA=DATABASE() AND CONSTRAINT_TYPE='CHECK' AND TABLE_NAME IN (?,?,?,?,?)");
  $s->execute($family);return(int)$s->fetchColumn();
 };
-prove26($count('sif_schema_migration')===58,'ORIGINAL58_REQUIRED');
+prove37($count('sif_schema_migration')===58,'ORIGINAL58_REQUIRED');
 $initialChecks=$checks();$fresh=$input['profile']==='fresh_canonical_checks';
-prove26($initialChecks===0,'INITIAL_DASHBOARD_PROFILE_NOT_ZERO_CHECKS');
+prove37($initialChecks===0,'INITIAL_DASHBOARD_PROFILE_NOT_ZERO_CHECKS');
 $base=$apply(20,$review(20));
-prove26($base['newly_registered']===20&&$count('sif_schema_migration')===78,'CANONICAL20_BASE_FAILED');
-prove26(count($db->dropNames)===6&&count(array_unique($db->dropNames))===5,'BASE20_DROP_SCOPE_DIFFERS');
+prove37($base['newly_registered']===20&&$count('sif_schema_migration')===78,'CANONICAL20_BASE_FAILED');
+prove37(count($db->dropNames)===6&&count(array_unique($db->dropNames))===5,'BASE20_DROP_SCOPE_DIFFERS');
 
 // Explicit inert synthetic fixtures, with no invoice/payment reference or writer.
 for($i=1;$i<=3;$i++) {
@@ -167,9 +173,9 @@ $panelFixture=function()use($db):void{
 };
 if(!$fresh){$panelFixture();foreach($family as$table)$preserved[$table]=$digest($table);}
 $next=$apply(22,$review(22));
-prove26($next['newly_registered']===2&&$count('sif_schema_migration')===80,'CANONICAL21_22_FAILED');
+prove37($next['newly_registered']===2&&$count('sif_schema_migration')===80,'CANONICAL21_22_FAILED');
 foreach(['sif_audit_event','operational_event','commercial_operation']as$table)
- prove26($digest($table)===$preserved[$table],'TRACE_CHANGED_DURING_CREATE21');
+ prove37($digest($table)===$preserved[$table],'TRACE_CHANGED_DURING_CREATE21');
 for($i=1;$i<=2;$i++) {
  $s=$db->prepare('INSERT INTO novice_secretary_decision_journal(UUID_JOURNAL,REQUEST_ID,UUID_OPERATION,
   ID_INSC,DESIRED_VALIDAT,ACTOR_ID,REQUEST_FINGERPRINT,STUDENT_UUID_NOTIFICATION,SECRETARY_UUID_NOTIFICATION)
@@ -180,68 +186,81 @@ for($i=1;$i<=2;$i++) {
 }
 $journalColumns=$db->query("SELECT COLUMN_NAME FROM information_schema.COLUMNS
  WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='novice_secretary_decision_journal' ORDER BY ORDINAL_POSITION")->fetchAll(PDO::FETCH_COLUMN);
-prove26(count($journalColumns)===18,'BASE_JOURNAL_NOT18_COLUMNS');
+prove37(count($journalColumns)===18,'BASE_JOURNAL_NOT18_COLUMNS');
 $journalBefore=$digest('novice_secretary_decision_journal',$journalColumns);
 // Model known partial additive DDL from an earlier structural attempt. No ledger edit.
-$partial23=rtrim(part26($input['repo'],23,4,5),',').';';
-$partial24=rtrim(part26($input['repo'],24,4,5),',').';';
+$partial23=rtrim(part37($input['repo'],23,4,5),',').';';
+$partial24=rtrim(part37($input['repo'],24,4,5),',').';';
 $db->exec($partial23);$db->exec($partial24);
-prove26($count('sif_schema_migration')===80,'STAGED_PARTIAL_WROTE_LEDGER');
-prove26($digest('novice_secretary_decision_journal',$journalColumns)===$journalBefore,'STAGED_PARTIAL_CHANGED_ROWS');
-$r=$review(26);$db->fault='completed23';
-prove26($blocked(fn()=>$apply(26,$r))==='SIMULATED_completed23','EXPECTED23_COMMITTED_DDL_INTERRUPTION_MISSING');
-prove26($count('sif_schema_migration')===80,'INTERRUPTED23_RECORDED');
-prove26($review(26)['review_binding']===$r['review_binding'],'PARTIAL23_CHANGED_BINDING');
+prove37($count('sif_schema_migration')===80,'STAGED_PARTIAL_WROTE_LEDGER');
+prove37($digest('novice_secretary_decision_journal',$journalColumns)===$journalBefore,'STAGED_PARTIAL_CHANGED_ROWS');
+$r=$review(37);$db->fault='completed23';
+prove37($blocked(fn()=>$apply(37,$r))==='SIMULATED_completed23','EXPECTED23_COMMITTED_DDL_INTERRUPTION_MISSING');
+prove37($count('sif_schema_migration')===80,'INTERRUPTED23_RECORDED');
+prove37($review(37)['review_binding']===$r['review_binding'],'PARTIAL23_CHANGED_BINDING');
 $db->fault='completed24';
-prove26($blocked(fn()=>$apply(26,$r))==='SIMULATED_completed24','EXPECTED24_COMMITTED_DDL_INTERRUPTION_MISSING');
-prove26($count('sif_schema_migration')===81,'INTERRUPTED24_LEDGER_DIFFERS');
-prove26($review(26)['review_binding']===$r['review_binding'],'PARTIAL24_CHANGED_BINDING');
+prove37($blocked(fn()=>$apply(37,$r))==='SIMULATED_completed24','EXPECTED24_COMMITTED_DDL_INTERRUPTION_MISSING');
+prove37($count('sif_schema_migration')===81,'INTERRUPTED24_LEDGER_DIFFERS');
+prove37($review(37)['review_binding']===$r['review_binding'],'PARTIAL24_CHANGED_BINDING');
 $panelPrefix=null;
 if($fresh) {
- $db->firstPanelCreate=part26($input['repo'],25,7,32);$db->fault='first_panel25';
- prove26($blocked(fn()=>$apply(26,$r))==='SIMULATED_first_panel25','EXPECTED25_FIRST_CREATE_INTERRUPTION_MISSING');
- prove26($count('sif_schema_migration')===82,'INTERRUPTED25_RECORDED');
- prove26($checks()===2,'FIRST_CREATE25_NOT_CANONICAL2_CHECKS');
+ $db->firstPanelCreate=part37($input['repo'],25,7,32);$db->fault='first_panel25';
+ prove37($blocked(fn()=>$apply(37,$r))==='SIMULATED_first_panel25','EXPECTED25_FIRST_CREATE_INTERRUPTION_MISSING');
+ prove37($count('sif_schema_migration')===82,'INTERRUPTED25_RECORDED');
+ prove37($checks()===2,'FIRST_CREATE25_NOT_CANONICAL2_CHECKS');
  $db->exec("INSERT INTO sif_panel_notification(UUID_NOTIFICATION,EVENT_KEY,SOURCE_COMPONENT,CATEGORY,TITLE,SUMMARY)
   VALUES('dddddddd-dddd-4ddd-8ddd-000000000001','synthetic-partial-panel','LAB','SYSTEM','Synthetic partial fixture','Preserve after CREATE')");
  $panelPrefix=$digest('sif_panel_notification');
- prove26($review(26)['review_binding']===$r['review_binding'],'PARTIAL25_CHANGED_BINDING');
+ prove37($review(37)['review_binding']===$r['review_binding'],'PARTIAL25_CHANGED_BINDING');
 }
-$completed=$apply(26,$r);
-prove26($completed['newly_registered']===($fresh?2:3)&&$count('sif_schema_migration')===84,'CANONICAL26_NOT_COMPLETE');
-prove26($checks()===($fresh?8:0),'DASHBOARD_CHECK_PROFILE_WAS_MISREPRESENTED');
-if($fresh)prove26($digest('sif_panel_notification')===$panelPrefix,'PARTIAL25_ROWS_CHANGED');
-foreach($preserved as$table=>$before)prove26($digest($table)===$before,'SYNTHETIC_PREEXISTING_ROWS_CHANGED_'.$table);
-prove26($digest('novice_secretary_decision_journal',$journalColumns)===$journalBefore,'JOURNAL_ORIGINAL_CELLS_CHANGED');
-prove26((int)$db->query('SELECT COUNT(*) FROM novice_secretary_decision_journal
+// Source27 is a closed CREATE-only file. Interrupt after its committed CREATE,
+// before its canonical ledger record; keep the exact binding for recovery.
+$db->firstCommercialCreate=part37($input['repo'],27,1,1000);$db->fault='first_commercial27';
+prove37($blocked(fn()=>$apply(37,$r))==='SIMULATED_first_commercial27','EXPECTED27_COMMITTED_CREATE_INTERRUPTION_MISSING');
+prove37($count('sif_schema_migration')===84,'INTERRUPTED27_WROTE_LEDGER_OR_PREFIX26_INCOMPLETE');
+prove37($count('commercial_course_invoice_coverage')===0,'INTERRUPTED27_SYNTHESIZED_BUSINESS_ROWS');
+prove37($review(37)['review_binding']===$r['review_binding'],'PARTIAL27_CHANGED_BINDING');
+$completed=$apply(37,$r);
+prove37($completed['newly_registered']===11&&$count('sif_schema_migration')===95,'CANONICAL37_NOT_COMPLETE');
+$newCommercialTables=['commercial_course_invoice_coverage','redsys_course_balance_lock',
+ 'course_payment_fiscal_link','course_payment_fiscal_allocation','shared_receipt_fund_ownership',
+ 'enrollment_payment_flow_lock','shared_receipt_verified_owner','manual_shared_receipt_payer_source',
+ 'redsys_payment_intent_revocation','payment_link_source_block','withdrawn_course_debt_authorization'];
+foreach($newCommercialTables as$table)prove37($count($table)===0,'HISTORICAL_BUSINESS_BACKFILL_INFERRED_'.$table);
+prove37($checks()===($fresh?8:0),'DASHBOARD_CHECK_PROFILE_WAS_MISREPRESENTED');
+if($fresh)prove37($digest('sif_panel_notification')===$panelPrefix,'PARTIAL25_ROWS_CHANGED');
+foreach($preserved as$table=>$before)prove37($digest($table)===$before,'SYNTHETIC_PREEXISTING_ROWS_CHANGED_'.$table);
+prove37($digest('novice_secretary_decision_journal',$journalColumns)===$journalBefore,'JOURNAL_ORIGINAL_CELLS_CHANGED');
+prove37((int)$db->query('SELECT COUNT(*) FROM novice_secretary_decision_journal
  WHERE STUDENT_RECIPIENT_HASH IS NOT NULL OR SECRETARY_RECIPIENT_HASH IS NOT NULL')->fetchColumn()===0,'HASH_BACKFILL_WAS_INFERRED');
 $idx=$db->query("SELECT INDEX_NAME,NON_UNIQUE,GROUP_CONCAT(COLUMN_NAME ORDER BY SEQ_IN_INDEX) AS COLS
  FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE()
  AND INDEX_NAME IN ('idx_uc111_journal_student_notice','idx_uc111_journal_secretary_notice','idx_sif_audit_uc074_lookup')
  GROUP BY INDEX_NAME,NON_UNIQUE ORDER BY INDEX_NAME")->fetchAll(PDO::FETCH_ASSOC);
-prove26($idx===[
+prove37($idx===[
  ['INDEX_NAME'=>'idx_sif_audit_uc074_lookup','NON_UNIQUE'=>1,'COLS'=>'ACTION,REQUEST_ID,ID'],
  ['INDEX_NAME'=>'idx_uc111_journal_secretary_notice','NON_UNIQUE'=>1,'COLS'=>'SECRETARY_UUID_NOTIFICATION'],
  ['INDEX_NAME'=>'idx_uc111_journal_student_notice','NON_UNIQUE'=>1,'COLS'=>'STUDENT_UUID_NOTIFICATION']],
  'LOOKUP_INDEX_DEFINITION_DIFFERS');
-$ddl=$db->ddlCalls;$replay=$apply(26,$r);
-prove26($replay['newly_registered']===0&&$ddl===$db->ddlCalls,'REPLAY26_EXECUTED_DDL');
-prove26(count($db->dropNames)===6&&count(array_unique($db->dropNames))===5,'NEW21_26_DROP_OCCURRED');
-prove26($count('sif_seed_migration')===0,'SEED_PAYLOAD_EXECUTED');
-$reads=$db->readCalls;$blocked(fn()=>$review(27));prove26($reads===$db->readCalls,'LIMIT27_READ_METADATA');
+$ddl=$db->ddlCalls;$exec=$db->execCalls;$replay=$apply(37,$r);
+prove37($replay['newly_registered']===0&&$ddl===$db->ddlCalls&&$exec===$db->execCalls,'REPLAY37_EXECUTED_SQL');
+prove37(count($db->dropNames)===6&&count(array_unique($db->dropNames))===5,'NEW21_37_DROP_OCCURRED');
+prove37($count('sif_seed_migration')===0,'SEED_PAYLOAD_EXECUTED');
+$reads=$db->readCalls;$blocked(fn()=>$review(38));prove37($reads===$db->readCalls,'LIMIT38_READ_METADATA');
 $reads=$db->readCalls;
-$blocked(fn()=>$runner->planStructurePrefix($db,$input['plan'],hash_file('sha256',$input['plan']),'sif_dev',$input['uuid'],26));
-prove26($reads===$db->readCalls,'PREFIX26_READ_PROTECTED_TARGET');
-echo json_encode(['profile'=>$input['profile'],'assertions'=>$assertions,'new_records_only_canonical_runner'=>26,
- 'ledger_rows'=>84,'replay_new_records'=>0,'replay_ddl_calls'=>0,'canonical_check_count'=>$checks(),
+$blocked(fn()=>$runner->planStructurePrefix($db,$input['plan'],hash_file('sha256',$input['plan']),'sif_dev',$input['uuid'],37));
+prove37($reads===$db->readCalls,'PREFIX37_READ_PROTECTED_TARGET');
+echo json_encode(['profile'=>$input['profile'],'assertions'=>$assertions,'new_records_only_canonical_runner'=>37,
+ 'ledger_rows'=>95,'replay_new_records'=>0,'replay_ddl_calls'=>0,'replay_exec_calls'=>0,'canonical_check_count'=>$checks(),
  'source25_check_count_claim'=>$fresh?'CREATED_CANONICAL8':'PRESERVED_SNAPSHOT0_DEFERRED8',
  'preexisting_partial23_column_and24_index_without_ledger'=>true,
  'completion23_and24_committed_ddl_interruption_resumed'=>true,
  'first_create25_interruption_resumed'=>$fresh,'partial25_rows_preserved'=>$fresh,
+ 'first_create27_interruption_resumed'=>true,'new_commercial_tables_empty'=>11,
  'all_synthetic_preexisting_cells_preserved'=>true,'journal_recipient_hashes_remain_null'=>true,
- 'authorized_drop_names'=>$db->dropNames,'additional_drop_names21_26'=>[],
+ 'authorized_drop_names'=>$db->dropNames,'additional_drop_names21_37'=>[],
  'forbidden_preserved_data_dml'=>$db->forbiddenDml,'seed_payloads_executed'=>false,
- 'limit27_and_protected26_rejected_before_metadata'=>true,'index_metadata_verified'=>$idx,
+ 'limit38_and_protected37_rejected_before_metadata'=>true,'index_metadata_verified'=>$idx,
  'private_preservation_fingerprints'=>$preserved,'private_journal_original_columns'=>$journalColumns,
  'private_journal_before'=>$journalBefore,'private_completed_result'=>$completed],JSON_THROW_ON_ERROR),PHP_EOL;
 '''
@@ -269,16 +288,16 @@ def restore_definitions(path, fresh_dashboard):
 
 @unittest.skipUnless(all(os.getenv(name) for name in REQUIRED) and
                      os.getenv('PRISMA_TEST_SIF_ADDITIVE_DASHBOARD_PREFIX') == 'YES',
-                     'explicit isolated SIF prefix26 opt-in required')
+                     'explicit isolated SIF prefix37 opt-in required')
 class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
     def test_snapshot_and_fresh_dashboard_partial_journal_preservation_and_replay(self):
-        private = Path(tempfile.mkdtemp(prefix='sif-prefix26-', dir=PRIVATE_ROOT))
+        private = Path(tempfile.mkdtemp(prefix='sif-prefix37-', dir=PRIVATE_ROOT))
         private.chmod(0o700)
         try:
             self._exercise(private)
         except Exception:
             private_io.write(private / 'failure-private.log', traceback.format_exc())
-            raise AssertionError('Canonical prefix26 proof failed; inspect retained private lab log') from None
+            raise AssertionError('Canonical prefix37 proof failed; inspect retained private lab log') from None
 
     def _exercise(self, private):
         import pymysql
@@ -313,7 +332,7 @@ class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
         results = {}
         for profile in PROFILES:
             fresh = profile == 'fresh_canonical_checks'
-            schema = 'migration_lab_p26_' + uuid.uuid4().hex
+            schema = 'migration_lab_p37_' + uuid.uuid4().hex
             with admin.cursor() as cur:
                 cur.execute('CREATE DATABASE ' + ddl.ident(schema) +
                             ' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci')
@@ -356,26 +375,29 @@ class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
                         'verifactu-php:8.4', 'php', str(script), str(params)]
             native = subprocess.run(command, env=env, capture_output=True, text=True)
             private_io.write(folder / 'native-result.log', native.stdout + native.stderr)
-            self.assertEqual(native.returncode, 0, 'Native prefix26 profile failed; inspect private log')
+            self.assertEqual(native.returncode, 0, 'Native prefix37 profile failed; inspect private log')
             result = json.loads(native.stdout)
-            self.assertEqual(result['ledger_rows'], 84)
+            self.assertEqual(result['ledger_rows'], 95)
             self.assertEqual(result['replay_new_records'], 0)
             self.assertEqual(result['replay_ddl_calls'], 0)
+            self.assertEqual(result['replay_exec_calls'], 0)
             self.assertEqual(result['canonical_check_count'], 8 if fresh else 0)
-            self.assertEqual(result['additional_drop_names21_26'], [])
+            self.assertEqual(result['additional_drop_names21_37'], [])
             self.assertEqual(result['forbidden_preserved_data_dml'], 0)
             self.assertFalse(result['seed_payloads_executed'])
+            self.assertTrue(result['first_create27_interruption_resumed'])
+            self.assertEqual(result['new_commercial_tables_empty'], 11)
             self.assertTrue(result['all_synthetic_preexisting_cells_preserved'])
             self.assertTrue(result['journal_recipient_hashes_remain_null'])
             if not fresh:
                 cli = REPO / 'sif/scripts/apply-structure-migration-prefix.php'
-                cli_review = folder / 'cli-review26.json'
-                cli_result = folder / 'cli-result26.json'
+                cli_review = folder / 'cli-review37.json'
+                cli_result = folder / 'cli-result37.json'
                 settings = ['SIF_ENV=test', 'SIF_DB_DSN=mysql:unix_socket=' + socket +
                             ';dbname=' + schema + ';charset=utf8mb4',
                             'SIF_DB_USER=root', 'SIF_DB_PASSWORD=']
                 common = ['--reviewed-plan=' + str(plan), '--expected-plan-sha256=' + source.sha256(plan),
-                          '--expected-schema=' + schema, '--expected-server-uuid=' + expected_uuid, '--limit=26']
+                          '--expected-schema=' + schema, '--expected-server-uuid=' + expected_uuid, '--limit=37']
 
                 def cli_run(arguments, label):
                     flags = [word for setting in settings for word in ('-e', setting)]
@@ -385,34 +407,34 @@ class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
                     private_io.write(folder / (label + '.log'), process.stdout + process.stderr)
                     return process
 
-                planned = cli_run(['--plan', *common, '--out-private=' + str(cli_review)], 'cli-plan26')
-                self.assertEqual(planned.returncode, 1, 'Native CLI26 plan failed; inspect private log')
+                planned = cli_run(['--plan', *common, '--out-private=' + str(cli_review)], 'cli-plan37')
+                self.assertEqual(planned.returncode, 1, 'Native CLI37 plan failed; inspect private log')
                 replayed = cli_run(['--execute', *common, '--reviewed-prefix=' + str(cli_review),
                                     '--expected-prefix-sha256=' + source.sha256(cli_review),
                                     '--confirm=APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',
-                                    '--writers-quiesced', '--out-private=' + str(cli_result)], 'cli-replay26')
-                self.assertEqual(replayed.returncode, 0, 'Native CLI26 replay failed; inspect private log')
+                                    '--writers-quiesced', '--out-private=' + str(cli_result)], 'cli-replay37')
+                self.assertEqual(replayed.returncode, 0, 'Native CLI37 replay failed; inspect private log')
                 self.assertEqual(json.loads(cli_result.read_text())['newly_registered'], 0)
                 self.assertEqual(cli_review.stat().st_mode & 0o777, 0o600)
                 self.assertEqual(cli_result.stat().st_mode & 0o777, 0o600)
                 unsupported = cli_run(['--plan', *[arg for arg in common if not arg.startswith('--limit=')],
-                                       '--limit=27'], 'cli-unsupported27')
+                                       '--limit=38'], 'cli-unsupported38')
                 self.assertEqual(unsupported.returncode, 2)
                 self.assertEqual(json.loads(unsupported.stderr)['error_code'], 'STRUCTURE_PREFIX_LIMIT_UNSUPPORTED')
                 settings[1] = 'SIF_DB_DSN=mysql:unix_socket=' + str(folder / 'must-not-connect.sock') + ';dbname=sif_dev'
                 protected = cli_run(['--plan', *[arg for arg in common if not arg.startswith('--expected-schema=')],
-                                     '--expected-schema=sif_dev'], 'cli-protected26-before-connect')
+                                     '--expected-schema=sif_dev'], 'cli-protected37-before-connect')
                 self.assertEqual(protected.returncode, 2)
                 self.assertEqual(json.loads(protected.stderr)['error_code'],
                                  'STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB')
-                result['native_cli26_plan_and_replay_passed'] = True
-                result['native_cli27_and_protected26_before_connection_passed'] = True
+                result['native_cli37_plan_and_replay_passed'] = True
+                result['native_cli38_and_protected37_before_connection_passed'] = True
             with db.cursor() as cur:
                 cur.execute('SELECT * FROM sif_schema_migration ORDER BY MIGRATION_FILE')
                 ledger = cur.fetchall()
                 names = {row['MIGRATION_FILE'] for row in original_ledger}
                 self.assertEqual([row for row in ledger if row['MIGRATION_FILE'] in names], original_ledger)
-                self.assertEqual(len(ledger), 84)
+                self.assertEqual(len(ledger), 95)
                 for table in fixture.GOVERNANCE:
                     cur.execute('SELECT COUNT(*) AS n FROM ' + ddl.ident(table))
                     self.assertEqual(cur.fetchone()['n'], 1 if table == 'sif_version_state' else 0)
@@ -425,14 +447,14 @@ class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
             result['original_ddl_statements_restored'] = len(definitions)
             result['dashboard_ddl_statements_omitted_without_drop'] = len(omitted)
             results[profile] = result
-            print(json.dumps({'prefix26_profile': profile, 'ledger_rows': 84,
+            print(json.dumps({'prefix37_profile': profile, 'ledger_rows': 95,
                               'canonical_dashboard_checks': result['canonical_check_count']}), flush=True)
         self.assertTrue(all(source.sha256(Path(name)) == digest for name, digest in pins.items()))
         evidence = {
-            'format': 'PRISMA_SIF_ADDITIVE_DASHBOARD_PREFIX_LAB_V1', 'status': 'PASS',
+            'format': 'PRISMA_SIF_COMMERCIAL_CREATES_PREFIX37_LAB_V1', 'status': 'PASS',
             'source_sha256': source.sha256(path), 'isolated_labs': len(PROFILES),
-            'faithful_original_ledger_rows_per_lab': 58, 'canonical_new_records_per_lab': 26,
-            'final_ledger_rows_per_lab': 84, 'replay_new_records': 0,
+            'faithful_original_ledger_rows_per_lab': 58, 'canonical_new_records_per_lab': 37,
+            'final_ledger_rows_per_lab': 95, 'replay_new_records': 0, 'replay_exec_calls': 0,
             'original_ledger_and_singleton_all_cells_preserved': True,
             'synthetic_trace_operation_journal_preservation_verified': True,
             'historical_audit_or_operational_rows_restored': False,
@@ -441,9 +463,11 @@ class SifAdditiveDashboardPrefixMySQL(unittest.TestCase):
             'source88_dashboard_check_reconciliation_executed': False,
             'staged_partial23_column_and24_index_then_real_committed_ddl_resume_verified': True,
             'fresh_source25_first_create_interruption_resume_verified': True,
-            'protected26_and_limit27_rejected_before_metadata': True,
-            'native_cli26_plan_replay_and27_protected26_before_connection_passed': True,
-            'additional_drop_statements21_26': 0, 'seed_payloads_executed': False,
+            'source27_committed_create_before_ledger_interruption_resume_verified': True,
+            'new_commercial_tables27_37_empty_without_historical_backfill': 11,
+            'protected37_and_limit38_rejected_before_metadata': True,
+            'native_cli37_plan_replay_and38_protected37_before_connection_passed': True,
+            'additional_drop_statements21_37': 0, 'seed_payloads_executed': False,
             'invoice_payment_rows_created': 0, 'fiscal_services_invoked': False,
             'source_runtime_and_test_pins_revalidated': True, 'private_pins_sha256': pins,
             'private_profile_results': results, 'network': 'none',
