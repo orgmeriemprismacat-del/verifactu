@@ -81,6 +81,12 @@ Els criteris **AC-55-15 a AC-55-18** de [UC-055/18](18-matriu-tracabilitat-i-com
 
 Aquests escenaris **no estan executats aquí**. Exigeixen MySQL8, dos workers controlats o una prova de crash específica, **TEST exclusiva** i autorització operativa separada. Cap línia Mermaid implica que s'hagin superat.
 
+### P5 — Modalitat del SIF i llegenda fiscal al PDF
+
+Abans d'acceptar `AC-55-10`, verificar la **modalitat real d'emissió** de la factura sintètica i la URL fiscal configurada al host: `AeatInvoiceQrUrlBuilder::build()` retorna sempre `verifactu_legend = VERI*FACTU`; `VerifactuFiscalPdfRenderer::html()` imprimeix sempre aquesta llegenda en el camí d'aquest renderer. L'art. 20.1.b de l'Ordre HAC/1177/2024 estableix que la menció correspon a factures de **sistemes VERI*FACTU**. L'elegibilitat dels productors per usar aquest renderer, inclosos eventuals modes NO VERI*FACTU, **no s'ha comprovat funcionalment** en aquesta auditoria documental. En cas de factura fora de la modalitat que correspongui, marcar **NO-GO** fins a validar la política del productor; no modificar ni amagar la llegenda des d'una PR de documentació.
+
+La prova òptica continua essent independent de la inspecció del codi HTML i de la descodificació del PNG previ: llegir el PDF final i comparar la URL descodificada exactament amb el snapshot SIF.
+
 ## 4. Evidència QR del PDF final: contracte reproduïble
 
 Després de P3/P6, amb bytes sintètics descarregats legítimament i metadades consultades de manera autenticada al SIF, crear **localment** un manifest conforme a `sif/scripts/verify-custodied-pdf-qr.php`. **Exemple de forma, no resultat ni URL real:**
