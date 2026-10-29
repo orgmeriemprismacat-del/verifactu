@@ -204,6 +204,16 @@ def analyze(data, allow_partial=False):
     return summary, missing, source_rows
 
 
+def _approved_sql_schema(schema):
+    """Only a known review schema or an explicitly named isolated lab."""
+    if schema == "intra_dev":
+        return
+    if not isinstance(schema, str) or not re.fullmatch(
+        r"migration_lab_intra_rbac_[a-z0-9_]{8,48}", schema, re.ASCII
+    ):
+        raise ReviewRequired("RBAC_SQL_SCHEMA_NOT_APPROVED")
+
+
 def _sql_id(column):
     return chr(96) + column + chr(96)
 
@@ -227,8 +237,9 @@ def _sql_equal(column, value, qualifier=""):
     return field + "=" + _sql_scalar(value)
 
 
-def _source_and_grants_gate(data):
+def _source_and_grants_gate(data, schema="intra_dev"):
     """Compare the whole source/target snapshot; counts alone do not suffice."""
+    _approved_sql_schema(schema)
     columns = {
         "rols": ("ID",),
         "usuaris": ("ID", "ROLS"),
@@ -240,7 +251,7 @@ def _source_and_grants_gate(data):
     }
     checks = []
     for table in SOURCE_NAMES + TARGET_NAMES:
-        qualified = _sql_id("intra_dev") + "." + _sql_id(table)
+        qualified = _sql_id(schema) + "." + _sql_id(table)
         checks.append("(SELECT COUNT(*) FROM " + qualified + ")=" + str(len(data[table])))
         for row in data[table]:
             where = " AND ".join(_sql_equal(col, row[col]) for col in columns[table])
@@ -269,7 +280,8 @@ def require_fresh_snapshot(reviewed, fresh, *, allow_partial=False):
     return old
 
 
-def sql_statement(name, record, source_rows):
+def sql_statement(name, record, source_rows, schema="intra_dev"):
+    _approved_sql_schema(schema)
     if name == "intra_user_role":
         user_id, role_id = record
         source_table, source_id, field = "usuaris", user_id, "ROLS"
@@ -288,9 +300,9 @@ def sql_statement(name, record, source_rows):
     equals = " AND ".join(_sql_id(x) + "=" + _sql_scalar(v)
                           for x, v in zip(column_names, record))
     role_id = record[1] if name == "intra_user_role" else record[0]
-    src = _sql_id("intra_dev") + "." + _sql_id(source_table)
-    dst = _sql_id("intra_dev") + "." + _sql_id(name)
-    role_catalog = _sql_id("intra_dev") + "." + _sql_id("rols")
+    src = _sql_id(schema) + "." + _sql_id(source_table)
+    dst = _sql_id(schema) + "." + _sql_id(name)
+    role_catalog = _sql_id(schema) + "." + _sql_id("rols")
     source_acl = _sql_equal(field, source_rows[source_table][source_id][field], "src.")
     return ("INSERT INTO " + dst + " (" + cols + ")\n"
             "SELECT " + values + " FROM DUAL\n"
