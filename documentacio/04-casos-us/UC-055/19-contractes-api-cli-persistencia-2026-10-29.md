@@ -100,6 +100,20 @@ La presència de DDL a Git no acredita que s'hagi aplicat a `sif_dev`, `sif_test
 
 Seguir [UC-055/20 runbook i evidències](20-pla-proves-i-operacio-2026-10-29.md) i [UC-055/21 — vinculació al SIF global i schema real](21-vinculacio-sif-declaracio-i-preflight-schema-2026-10-29.md) i [issue #1087](https://github.com/orgmeriemprismacat-del/verifactu/issues/1087). No assumir accés SSH al hosting: el pla de desplegament real és FTP i autorització separada.
 
+## 6.1. Frontera amb UC-011: documents originals de factures històriques
+
+**Dos circuits diferents, tots dos amb emmagatzematge privat, que no s'han de confondre:**
+
+| Cas | Servei i elegibilitat | Metadata creada / reutilitzada | Efecte fiscal |
+| --- | --- | --- | --- |
+| PDF ordinari nou després d'ALTA SIF | `InvoiceService` → `document_job` → `FiscalDocumentJobProcessor` (PDF) | `factura_documents.ESTAT=READY`; el job conserva `GENERATOR_VERSION`, `STORAGE_KEY` i `OUTPUT_HASH` | Emissió fiscal ja feta pel productor; retry PDF **no** genera nou RF |
+| Recuperació d'outbox PDF absent | `InvoicePdfJobRecoveryService`; exclou `ESTAT_FACTURA=HISTORICAL`, `ESTAT_AEAT=NO_VERIFACTU` i `SOURCE_CHANNEL=MIGRACIO/MIGRATION`; exigeix ALTA i absència de job/PDF READY | `ensurePending` només en apply governat; no substitueix un PDF ja READY | No reemet, no crea ALTA nova |
+| Custòdia d'un document històric original | `HistoricalInvoiceDocumentCustodyService` via `sif/scripts/custody-historical-invoice-document.php`; exigeix `HISTORICAL + NO_VERIFACTU` i valida bytes de l'original d'origen | `factura_documents.ESTAT=ARCHIVED` amb `STORAGE_REF`; suporta PDF o XML històric, detecta hash contradit i evita duplicació | **No** crea factura fiscal actual, ni PDF sintètic nou, ni registre VeriFactu |
+
+El **service històric sí escriu `STORAGE_REF`** en el seu camí, mentre `DocumentRepository::registerDocument` ordinari no emplena els cinc camps evolucionats. Això **no** prova que qualsevol consumidor pugui descarregar l'XML històric: `InvoiceDocumentAccessService` aplica la política PDF-only i ACL pròpies de la consulta actual. No confondre el fet de **custodiar** un XML anterior amb haver-lo aprovat com a **format de lliurament** general.
+
+**Evidència de codi (SHA auditat):** `sif/src/Service/InvoicePdfJobRecoveryService.php` (predicats del SELECT), `sif/src/Service/HistoricalInvoiceDocumentCustodyService.php` (guard de factura, INSERT/UPDATE `ARCHIVED/STORAGE_REF`) i `sif/scripts/custody-historical-invoice-document.php` (CLI de custòdia, bloqueja producció). **No s'ha executat cap migració ni custòdia històrica real.** La definició exacta i les proves de la importació històrica corresponen a **UC-011**, fora d'aquesta PR.
+
 ## 7. Propietat i dependències
 
 - UC-055: job, productor/worker, retries, custòdia i relació de metadata; no regula el pagament ni emet ALTA nou.
