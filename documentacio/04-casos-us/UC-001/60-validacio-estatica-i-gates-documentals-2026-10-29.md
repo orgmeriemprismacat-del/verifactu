@@ -22,6 +22,13 @@ La comprovació s'ha fet sobre els documents **51–59**, respectant els README,
 
 **No dir «Mermaid VALIDAT»**: s'han comprovat les directives i el tancament dels blocs, però falta un parser/render efectiu. En particular l'ER de 56 fa ús de la marca composta `PK,FK`, que cal sotmetre al renderer de la versió de Mermaid emprada a GitHub, i revisar la coherència de les cardinalitats amb SQL. El `STALE` del processador de documents no s'ha dibuixat com si fos un estat SQL persistent confirmat.
 
+### Revalidació focal SQL/API i sintaxi documentada de Mermaid (29/10)
+
+- **Correcció demostrable de dades:** el DDL `2026_09_15_000003_add_functional_audit_control.sql` declara `FACTURA_REGISTRE_ID BIGINT NOT NULL UNIQUE` a `factura_registre_control`. La cardinalitat anterior de [56](56-uml-estats-i-dades-2026-10-29.md) (`||--o{`) permetia molts controls per un mateix registre i era incorrecta: s'ha corregit a **`||--o|`** i s'ha marcat el camp com a FK i UK. La mateixa revisió ha ajustat [52](52-uml-delta-main-2026-10-29.md) perquè la projecció WEB sigui 0..1 per factura i perquè `ID_FACTURA_LINIA` sigui opcional.
+- **Comprovació de sintaxi per documentació del llenguatge, no render:** l'especificació oficial [Mermaid ER](https://mermaid.js.org/syntax/entityRelationshipDiagram) defineix `||--o|` com 1 a zero/un, `||--o{` com 1 a zero/molts, i permet claus compostes escrites com `PK, FK`; la [documentació de stateDiagram](https://mermaid.js.org/syntax/stateDiagram) permet notes `note right of ... end note`. S'han comparat els patrons utilitzats amb aquesta gramàtica publicada, però **no** s'ha executat el parser/render de Mermaid ni inspeccionat la vista efectiva a GitHub. Per tant el gate de render continua pendent.
+- **Contracte API completat:** [PayloadIdempotencyValidator](../../../sif/src/Service/PayloadIdempotencyValidator.php) exclou del hash només `request_id`, `correlation_id`, `actor_role` i `actor_type`. L'actor creador i el negoci queden dins del fingerprint. [PaymentActionAttempt](../../../sif/src/Service/PaymentActionAttempt.php) manté `REQUESTED` durable separat del terminal del commit. Contracte ampliat a [54](54-contracte-api-issue-2026-10-29.md) i [58](58-arquitectura-tecnica-i-operacio-2026-10-29.md).
+- **Límit de la prova:** tots aquests resultats són **lectura de codi/DDL i documentació Mermaid**, sense MySQL ni HTTP. Les versions reals desplegades i totes les migracions finals no s'han comprovat.
+
 ## 2. Fonts i propietaris documentals: no duplicar
 
 | Àrea | Document UC-001 a revisar | Font comuna o propietari funcional que preval |
