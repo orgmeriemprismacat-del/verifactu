@@ -153,3 +153,51 @@ són compatibles amb phpMyAdmin, amb control d'esquema i permisos.
 
 Runbook complet, matrius, divergències i recuperació de DDL parcial:
 documentacio/05-bases-de-dades/AUDITORIA-CONSOLIDACIO-MIGRACIONS-WEB-SIF-2026-10-28.md.
+
+## Actualització 29/10/2026 — migració de les 4 BDs
+
+**Les 78 taules del manifest del 13/10 NO cobreixen l'origen actual.**
+No utilitzar el generador antic de 78 SQL per intentar completar
+gestio (2).sql o INTRA. Les fonts actuals són gestio (2).sql i
+intranet_prisma (3).sql, separades; els destins són WEB_DEV,
+GESTIO_DEV i INTRA_DEV, i el SIF es tracta només via el seu
+MigrationRunner i evidència fiscal. Les tres exclusions expressament
+aprovades: calendari_moduls, model_calendaris i xerrades.
+
+**Generador vigent basat en metadades físiques:**
+
+- build_verified_four_db_package_20261029.cjs llegeix 25 CSV privats
+  information_schema dels dos snapshots i dels tres destins.
+- count_phpmyadmin_rows_20261029.cjs compta els 81 CREATE de GESTIO
+  i els 14 CREATE d'INTRANET, inclosos els sense INSERT, sense llegir
+  dades personals en memòria. Aborta davant formats no reconeguts.
+- El generador compara SHA256 del dump abans/després del cens;
+  plan_verified_four_db_20261029.cjs exigeix tots els comptatges.
+  snapshot_delta_planner.cjs genera 88 scripts amb un guard
+  COUNT(*)=recompte de la font, PK, control de conflictes, sessió
+  estricta i aprovació explícita. La font ha de ser congelada i
+  restaurada al mateix servidor SQL: una variable amb SHA no prova
+  automàticament el contingut físic de la BD restaurada.
+- Reconciliació preliminar dels dumps actuals:
+  3.140 PK absents en 38 taules (294 WEB, 950 GESTIO, 1.896 INTRA);
+  1.010 possibles divergències textuals entre files amb la mateixa
+  PK en 20 taules. Cal comprovar-les a MySQL 8 (tipus, NULL i collation)
+  abans de considerar-les conflictes reals.
+- Diagnòstic d'INTRA en 2026_10_29_intra_role_sources_readonly.sql.
+  El backfill de membres corregit és REVIEW ONLY i amb les dades
+  actuals no autoritza cap permís. Els identificadors 10/11/12/72
+  no consten al catàleg; el rol 0 té significat ambigu.
+- Les 87 migracions SIF sense entrada al ledger del dump són
+  candidats a conciliació física, NO 87 ALTER executables sense
+  revisió. Vegeu el SQL read-only SIF de 29/10.
+
+**Proves del codi nou:** 9 tests purs del planificador i 4 del
+guard de rols PASS en un harness V8 amb mòduls simulats; cens real
+dels dos dumps executat localment amb Node 22. Els 88 SQL del ZIP
+conserven hashes verificats i 8 casos Python de referència;
+dins el ZIP sense dumps privats: 7 PASS i 1 SKIP.
+Cap prova de MySQL 8 ni cap escriptura a les BDs reals executada.
+
+[Resultat detallat](../../documentacio/05-bases-de-dades/IMPLEMENTACIO-MIGRACIO-QUATRE-BD-2026-10-29.md) ·
+[CSV agregat de divergències](../../documentacio/05-bases-de-dades/diagnostics/2026_10_29_reconciliacio_pk_i_valors_dumps_4bd.csv).
+
