@@ -1,0 +1,145 @@
+{
+  "format": "PRISMA_UC010_SIMULATED_BROWSER_REGRESSION_V1",
+  "date": "2026-10-29",
+  "source_commit": "4a26a0cd10ed88884f1d37e5494188942eca125e",
+  "source_files": {
+    "sif/public/sif/versions/app.js": "c38d3fd7d6dbc1fd2563c23e4f67d962a08c4d80",
+    "sif/tests/uc010-version-panel-recovery.test.cjs": "b0bc1fb70d92f2e626dc28d442faa5962f83f743"
+  },
+  "method": "Exact source of app.js and version-panel-recovery.test.cjs executed through V8 Function with adapted Node test/strict assert/VM doubles; asynchronous DOM and fetch mock. It is NOT native node --test and NOT a browser.",
+  "runtime": "functions Code Mode V8 isolated simulation",
+  "status": "PASS",
+  "passed": 30,
+  "failed": 0,
+  "results": [
+    {
+      "name": "initial requests keep POST, same-origin and CSRF",
+      "status": "PASS"
+    },
+    {
+      "name": "read-only actor has no mutation listeners",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous missing ok response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous array response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous string response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous boolean response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous numeric ok response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous string ok response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "ambiguous null response retains operation id and permits exact retry",
+      "status": "PASS"
+    },
+    {
+      "name": "network mutation outcome retains the same id",
+      "status": "PASS"
+    },
+    {
+      "name": "invalid JSON mutation outcome retains the same id",
+      "status": "PASS"
+    },
+    {
+      "name": "503 mutation outcome retains the same id",
+      "status": "PASS"
+    },
+    {
+      "name": "unconfirmed 422 mutation outcome retains the same id",
+      "status": "PASS"
+    },
+    {
+      "name": "explicit 422 rejection permits corrected input with a new id",
+      "status": "PASS"
+    },
+    {
+      "name": "attach_declaration does not discard its id on unconfirmed success",
+      "status": "PASS"
+    },
+    {
+      "name": "activate does not discard its id on unconfirmed success",
+      "status": "PASS"
+    },
+    {
+      "name": "failed preflight clears previous GO and reports the failure without rejecting the handler",
+      "status": "PASS"
+    },
+    {
+      "name": "string false is not a successful preflight",
+      "status": "PASS"
+    },
+    {
+      "name": "contradictory successful preflight with failures is not GO",
+      "status": "PASS"
+    },
+    {
+      "name": "preflight returned for a previous version cannot certify the newly selected version",
+      "status": "PASS"
+    },
+    {
+      "name": "newest preflight wins when replies arrive out of order",
+      "status": "PASS"
+    },
+    {
+      "name": "editing backup evidence invalidates a successful preflight",
+      "status": "PASS"
+    },
+    {
+      "name": "failed logout keeps the page and reports an unconfirmed session revocation",
+      "status": "PASS"
+    },
+    {
+      "name": "confirmed logout still returns to the configured existing intranet destination",
+      "status": "PASS"
+    },
+    {
+      "name": "confirmed declaration keeps its success message after detail refresh",
+      "status": "PASS"
+    },
+    {
+      "name": "insecure ID fallback cannot submit a mutation",
+      "status": "PASS"
+    },
+    {
+      "name": "secure getRandomValues fallback creates UUID v4",
+      "status": "PASS"
+    },
+    {
+      "name": "late version A response cannot overwrite selected version B",
+      "status": "PASS"
+    },
+    {
+      "name": "closed version details stay closed after delayed view response",
+      "status": "PASS"
+    },
+    {
+      "name": "logout returns to configured preproduction intranet",
+      "status": "PASS"
+    }
+  ],
+  "not_executed": [
+    "native Node.js CLI test runner",
+    "PHP unit runner",
+    "MySQL 8 migrations and concurrency",
+    "HTTP/E2E browser",
+    "DEV/PRE/PROD hosting and deployment"
+  ],
+  "side_effects": "none; no SQL, emails, fiscal writes, flags or deployment",
+  "production_authorized": false
+}
