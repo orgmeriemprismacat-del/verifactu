@@ -24,6 +24,48 @@ final class HistoricalRectificationEvidence
         if ($legacyRectificationId <= 0 || $legacyRectificationId > 2147483647) {
             throw SifException::validation('Historical R source identity is invalid');
         }
+        if (array_key_exists('originals', $link)) {
+            // One R can correct multiple ORIGINAL invoices. This list is
+            // allowed only with independent, reviewed evidence per original.
+            if (array_keys($link) !== ['originals']
+                || !is_array($link['originals'])
+                || !array_is_list($link['originals'])
+                || count($link['originals']) < 2
+                || count($link['originals']) > 20) {
+                throw SifException::validation('Historical R multi-original evidence list is invalid');
+            }
+            $uuids = [];
+            $sourceIds = [];
+            $reviewHashes = [];
+            $firstMode = null;
+            $firstReason = null;
+            $previousUuid = null;
+            foreach ($link['originals'] as $entry) {
+                if (!is_array($entry) || array_is_list($entry)) {
+                    throw SifException::validation('Historical R parent evidence is invalid');
+                }
+                self::assertPrepared($entry, $legacyRectificationId);
+                $uuid = $entry['original_uuid_factura'];
+                if ($previousUuid !== null && strcmp($previousUuid, $uuid) >= 0) {
+                    throw SifException::validation('Historical R original UUIDs must be sorted and unique');
+                }
+                $previousUuid = $uuid;
+                $uuids[$uuid] = true;
+                $sourceIds[(string) $entry['original_legacy_id']] = true;
+                $reviewHashes[$entry['review_reference_sha256']] = true;
+                $firstMode ??= $entry['mode'];
+                $firstReason ??= $entry['reason'];
+                if ($entry['mode'] !== $firstMode || $entry['reason'] !== $firstReason) {
+                    throw SifException::validation('Historical R multi-original mode/reason conflict');
+                }
+            }
+            $n = count($link['originals']);
+            if (count($uuids) !== $n || count($sourceIds) !== $n
+                || count($reviewHashes) !== $n) {
+                throw SifException::validation('Historical R parents require distinct origins and review references');
+            }
+            return;
+        }
         $allowed = [
             'original_archive_decision', 'original_legacy_id',
             'original_uuid_factura', 'original_num_visible',
@@ -80,6 +122,34 @@ final class HistoricalRectificationEvidence
             if (($review[$flag] ?? null) !== true) {
                 throw SifException::validation('Historical R evidence is not independently verified');
             }
+        }
+        if (array_key_exists('originals', $review)) {
+            $parents = $review['originals'];
+            if (!is_array($parents) || !array_is_list($parents)
+                || count($parents) < 2 || count($parents) > 20) {
+                throw SifException::validation('Historical R reviewed parent list must contain 2-20 originals');
+            }
+            $canonical = [];
+            foreach ($parents as $parent) {
+                if (!is_array($parent) || array_is_list($parent)
+                    || ($parent['original_link_verified'] ?? null) !== true
+                    || !isset($parent['review_reference'])) {
+                    throw SifException::validation('Every R original requires independent review evidence');
+                }
+                $individual = array_merge($parent, [
+                    'original_link_verified' => true,
+                    'mode_verified' => true,
+                    'reason_verified' => true,
+                    'mode' => $review['mode'] ?? null,
+                    'reason' => $review['reason'] ?? null,
+                ]);
+                $canonical[] = self::prepare(['rectification' => $individual], $legacyRectificationId);
+            }
+            usort($canonical, static fn (array $left, array $right): int =>
+                strcmp($left['original_uuid_factura'], $right['original_uuid_factura']));
+            $multi = ['originals' => $canonical];
+            self::assertPrepared($multi, $legacyRectificationId);
+            return $multi;
         }
         $originalId = filter_var($review['original_legacy_id'] ?? null, FILTER_VALIDATE_INT,
             ['options' => ['min_range' => 1, 'max_range' => 2147483647]]);
