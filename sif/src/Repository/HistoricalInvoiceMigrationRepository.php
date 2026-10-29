@@ -236,6 +236,15 @@ final class HistoricalInvoiceMigrationRepository
         $billing = $payload['billing'];
         $totals = $payload['totals'];
 
+        // Validate every submitted legacy base even if explicit import_base
+        // overrides it. No unrepresentable raw values can be silently ignored.
+        foreach ($payload['lines'] as $line) {
+            if (array_key_exists('base', $line)
+                && $line['base'] !== null && $line['base'] !== '') {
+                HistoricalInvoiceDecimal::canonical($line['base']);
+            }
+        }
+
         $relations = array_map(
             static fn (array $rel): array => [
                 'factura_relacionada' => $rel['factura_relacionada'] ?? null,
