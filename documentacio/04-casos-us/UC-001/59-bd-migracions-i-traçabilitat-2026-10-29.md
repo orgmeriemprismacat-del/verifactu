@@ -40,6 +40,8 @@ Aquestes claus són de **migracions inspeccionades**, no fotografia de l'esquema
 
 **Important:** la carpeta `sif/database/migrations/` conté nombroses migracions i fitxers amb identificadors numèrics repetits però noms diferents. No ordenar-les per la part `00000N` com si fos un ID global únic ni aplicar-les cegament: s'ha de consultar el [runner/README de migracions](../../../sif/database/README.md) i l'inventari de migracions utilitzat per la infraestructura. Aquest catàleg **no prova** que tot el delta WEB/INTRA/SIF hi sigui ni que els backfills històrics s'hagin aplicat.
 
+**Cardinalitats de control comprovades al SQL:** `factura_registre_control.FACTURA_REGISTRE_ID` és FK **i UNIQUE** en [2026_09_15_000003](../../../sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql). Per això el diagrama 56 es corregeix a **un registre fiscal → zero o un control associat** en aquesta relació. `web_invoice_relation_outbox.UUID_FACTURA` és PK i FK, és a dir, zero o una fila per factura; `fact_rels.ID_FACTURA_LINIA` és nullable i no imposa una línia per relació. Són propietats del DDL inspeccionat, **no** un certificat de la BD instal·lada.
+
 ## 3. Requisits de backfill i procedència
 
 | Font/relació | Regla de reconciliació | No fer |
