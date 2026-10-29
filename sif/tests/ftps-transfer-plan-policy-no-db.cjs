@@ -56,5 +56,8 @@ try {
   rejected('silently claim WEB root confirmed',p=>{p.web.documentRootPhysicallyConfirmed=true;});
   rejected('claim wrong PAY root',p=>{p.pay.documentRoot='/furanet/sites/pay.prisma.cat/web/htdocs/public';});
   rejected('weaken do-not-transfer',p=>{p.neverTransfer.pop();});
+  rejected('replace Apache deny with allow',(_,__,root)=>{
+    fs.writeFileSync(path.join(root,'pay-dev/htdocs/private/config/.htaccess'),'Require all granted\n');
+  });
   console.log(JSON.stringify({ok:true,cases,scope:'OFFLINE_SYNTHETIC_NO_FTPS'}));
 } finally {fs.rmSync(work,{recursive:true,force:true});}
