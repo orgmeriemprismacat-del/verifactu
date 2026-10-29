@@ -73,7 +73,7 @@ class Uc011PrivateRReviewTest(unittest.TestCase):
             mod.build(self.legacy, self.sif, self.out)
 
     def test_empty_sif_requires_explicit_override(self):
-        self.sif.write_text(SIF.split("\n")[0] + SIF.split("\n")[1] + "\n", encoding="utf-8")
+        self.sif.write_text(SIF.split("\n")[0] + "\n", encoding="utf-8")
         with self.assertRaisesRegex(ValueError, "EMPTY_SIF_ORIGIN_EXPORT_REQUIRES_REVIEW"):
             mod.build(self.legacy, self.sif, self.out)
         summary = mod.build(self.legacy, self.sif, self.out, allow_empty_sif=True)
