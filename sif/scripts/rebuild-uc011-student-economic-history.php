@@ -458,7 +458,7 @@ try {
         'INVALID_SOURCE_ENROLLMENT_ROW','INVALID_SOURCE_ENROLLMENT_ID',
         'DUPLICATE_SOURCE_ENROLLMENT_ID','SOURCE_ENROLLMENT_IDS_NOT_ORDERED',
         'EMPTY_SOURCE_ENROLLMENT_EXPORT','UNBOUNDED_STUDENT_INSCRIPTIONS',
-        'ORPHAN_SOURCE_ENROLLMENT_LINK'];
+        'ORPHAN_SOURCE_ENROLLMENT_LINK','INVALID_PRIVATE_BATCH_RECORD'];
     $code=in_array($e->getMessage(),$safe,true)?$e->getMessage():'UC011_HISTORY_BATCH_FAILED';
     echo json_encode(['ok'=>false,'dry_run_only'=>true,'no_db_write'=>true,'error_code'=>$code],JSON_THROW_ON_ERROR),"\n";
     exit(2);

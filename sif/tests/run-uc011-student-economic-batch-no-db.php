@@ -400,6 +400,35 @@ try{
                 file_put_contents($manifestPath,$original);
             }
         });
+    $test('student-reconstruction-review-marker-has-valid-jsonl-schema',
+        static function()use($invoke,$root,$src,$assert):void{
+            $csv=$src.'/inscriptions.csv';
+            $manifestPath=$src.'/manifest.json';
+            $original=file_get_contents($csv);
+            $originalManifest=file_get_contents($manifestPath);
+            try {
+                $modified=str_replace(',EDU01,',',EDU/01,',$original,$changed);
+                $assert($changed===1);
+                file_put_contents($csv,$modified);
+                $manifest=json_decode($originalManifest,true,512,JSON_THROW_ON_ERROR);
+                $manifest['sha256']['inscriptions']=hash_file('sha256',$csv);
+                file_put_contents($manifestPath,json_encode($manifest,JSON_THROW_ON_ERROR));
+                $out=$root.'/review-marker';
+                [$code,$result]=$invoke(['--write-private='.$out]);
+                $assert($code===0&&($result['counts']['student_reconstruction_errors']??0)===1);
+                $path=$out.'/batch-000001.jsonl';
+                $assert(is_file($path)&&is_file($out.'/batch-000001.manifest.json'));
+                $marker=json_decode(file_get_contents($path),true,512,JSON_THROW_ON_ERROR);
+                $assert(($marker['error_code']??null)==='STUDENT_RECONSTRUCTION_REVIEW_REQUIRED');
+                $assert(($marker['ready_for_import']??null)===false);
+                $assert(($marker['record_count']??0)===1);
+                $assert(!str_contains(file_get_contents($path),'00000000X'));
+                $assert(($result['counts']['batches_written']??0)===2);
+            }finally{
+                file_put_contents($csv,$original);
+                file_put_contents($manifestPath,$originalManifest);
+            }
+        });
 }finally{
     $clear=static function(string $p)use(&$clear):void{
         if(is_dir($p)){

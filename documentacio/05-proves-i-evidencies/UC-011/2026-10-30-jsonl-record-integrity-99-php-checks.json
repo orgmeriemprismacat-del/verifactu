@@ -1,0 +1,64 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-30",
+  "source_repo": "orgmeriemprismacat-del/verifactu",
+  "source_pr": 870,
+  "previous_head": "8c76c8944053d26e6d914c91a436bfdbccaef0f3",
+  "test_runner": "sif/tests/run-uc011-private-batch-pair-no-db.php",
+  "production_source": "sif/src/Service/HistoricalStudentPrivateBatchPairPublisher.php",
+  "php_version": "8.4.24",
+  "source_type": "exact GitHub blobs, synthetic-only",
+  "production_git_blob_sha": "c5ad1168b513a511932c1fcee9dc973b2646c214",
+  "test_git_blob_sha": "e74b0ad695565a3e7eee28bee2909c9f7e5e0d66",
+  "autoload_git_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+  "blobs_match_local_git_hash_object": true,
+  "executions": 3,
+  "distinct_tests_per_execution": 33,
+  "total_passed": 99,
+  "total_failed": 0,
+  "php_lint": {
+    "production": "PASS",
+    "runner": "PASS"
+  },
+  "log_sha256_each_run": "b0b27dfecd87d2923eaea39a2b9faca09f43b70c54782005cc04d02a6e944d73",
+  "previous_bug": {
+    "input": "NOT_JSON\\n",
+    "correct_manifest_checksum": true,
+    "previous_result": "WRITTEN",
+    "corrected_result": "INVALID_PRIVATE_BATCH_RECORD"
+  },
+  "cases_added": [
+    "non-json row with correct hash rejected",
+    "array row rejected",
+    "unknown record contract rejected",
+    "unexpected top-level DNI rejected",
+    "duplicate student_key within batch rejected",
+    "student review cannot claim ready_for_import",
+    "invented success error code rejected",
+    "valid normal student projection accepted",
+    "forged projection SHA-256 rejected",
+    "authoritative balance claim rejected"
+  ],
+  "previous_suites_reexecuted": {
+    "atomic_publisher": {
+      "passed": 8,
+      "failed": 0
+    },
+    "student_source_preflight": {
+      "passed": 22,
+      "failed": 0
+    },
+    "csv_preflight": {
+      "passed": 5,
+      "failed": 0
+    }
+  },
+  "integral_batch_runner_versioned_cases": 29,
+  "integral_batch_runner_executed": false,
+  "mysql8": "NOT_EXECUTED",
+  "real_customer_data": "NOT_USED",
+  "aeat": "NOT_EXECUTED",
+  "db_writes": false,
+  "deployed": false,
+  "merged": false
+}

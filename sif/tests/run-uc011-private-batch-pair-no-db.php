@@ -8,7 +8,13 @@ use Prisma\Sif\Service\HistoricalStudentPrivateAtomicPublisher as FilePublisher;
 use Prisma\Sif\Service\HistoricalStudentPrivateBatchPairPublisher as Pair;
 
 if (PHP_SAPI !== 'cli') exit(2);
-$body = static fn (string $tag): string => str_repeat($tag, 40000) . "\n";
+$body = static fn (string $tag): string => json_encode([
+    'contract' => 'UC011-STUDENT-HISTORY-V1',
+    'student_key' => hash('sha256', 'UC011-SYNTHETIC|' . $tag),
+    'read_only' => true, 'ready_for_import' => false,
+    'error_code' => 'STUDENT_RECONSTRUCTION_REVIEW_REQUIRED',
+    'record_count' => 1, 'issues' => ['INVALID_STUDENT_HISTORY'],
+], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
 $meta = static fn (string $payload, string $name): string => json_encode([
     'contract' => 'UC011-STUDENT-BATCH-V1',
     'source_fingerprint_sha256' => hash('sha256', 'synthetic-frozen-sources'),
@@ -240,18 +246,13 @@ try {
         $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000026', $jsonl,
             $meta($jsonl, 'batch-000026')), 'INVALID_PRIVATE_BATCH_MANIFEST');
     });
-    $check('exact-live-finishBatch-shape-accepted-with-two-jsonl-records', static function () use ($directory, $assert): void {
+    $check('exact-live-finishBatch-shape-accepted-with-two-jsonl-records', static function () use ($directory, $body, $assert): void {
         $dir = $directory('live-shape');
-        $items = [['student_key' => str_repeat('a',64), 'read_only' => true],
-                  ['student_key' => str_repeat('b',64), 'read_only' => true]];
-        $jsonl = '';
-        foreach ($items as $row) {
-            $jsonl .= json_encode($row, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
-        }
+        $jsonl = $body('a') . $body('b');
         $meta = json_encode([
             'contract' => 'UC011-STUDENT-BATCH-V1',
             'source_fingerprint_sha256' => str_repeat('c', 64),
-            'batch' => 27, 'count' => count($items), 'jsonl_sha256' => hash('sha256', $jsonl),
+            'batch' => 27, 'count' => 2, 'jsonl_sha256' => hash('sha256', $jsonl),
             'read_only' => true, 'ledger_written' => false, 'fully_reconciled' => false,
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR) . "\n";
         $assert(Pair::publishOrReuse($dir, 'batch-000027', $jsonl, $meta) === Pair::WRITTEN);
@@ -264,7 +265,89 @@ try {
             $meta($jsonl, 'batch-000000')), 'INVALID_PRIVATE_BATCH_MANIFEST');
         $assert(!file_exists($dir . '/.batch-000000.lock'));
     });
+    $check('non-json-row-rejected-even-with-correct-manifest-hash', static function () use ($directory, $meta, $expect, $assert): void {
+        $dir = $directory('invalid-jsonl'); $jsonl = "NOT_JSON\n";
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000028', $jsonl,
+            $meta($jsonl, 'batch-000028')), 'INVALID_PRIVATE_BATCH_RECORD');
+        $assert(!file_exists($dir . '/.batch-000028.lock'));
+    });
+    $check('non-object-row-rejected', static function () use ($directory, $meta, $expect): void {
+        $dir = $directory('non-object'); $jsonl = "[]\n";
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000029', $jsonl,
+            $meta($jsonl, 'batch-000029')), 'INVALID_PRIVATE_BATCH_RECORD');
+    });
+    $check('unrecognized-contract-row-rejected', static function () use ($directory, $body, $meta, $expect): void {
+        $dir = $directory('wrong-contract'); $jsonl = str_replace('UC011-STUDENT-HISTORY-V1', 'WRONG', $body('C'));
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000030', $jsonl,
+            $meta($jsonl, 'batch-000030')), 'INVALID_PRIVATE_BATCH_RECORD');
+    });
+    $check('personally-identifying-top-level-field-rejected', static function () use ($directory, $body, $meta, $expect): void {
+        $dir = $directory('person-data'); $r = json_decode($body('D'),true,32,JSON_THROW_ON_ERROR);
+        $r['DNI'] = 'TEST-NIF'; $jsonl = json_encode($r,JSON_THROW_ON_ERROR)."\n";
+        $expect(static fn () => Pair::publishOrReuse($dir, 'batch-000031', $jsonl,
+            $meta($jsonl, 'batch-000031')), 'INVALID_PRIVATE_BATCH_RECORD');
+    });
+    $check('duplicate-student-key-rejected-within-batch', static function () use ($directory, $body, $meta, $expect): void {
+        $dir = $directory('same-subject'); $jsonl = $body('D') . $body('D');
+        $m = json_decode($meta($jsonl,'batch-000032'),true,32,JSON_THROW_ON_ERROR);
+        $m['count']=2;
+        $expect(static fn () => Pair::publishOrReuse($dir,'batch-000032',$jsonl,
+            json_encode($m,JSON_THROW_ON_ERROR)."\n"), 'INVALID_PRIVATE_BATCH_RECORD');
+    });
+    $check('per-student-error-cannot-claim-ready-for-import', static function () use ($directory, $body, $meta, $expect): void {
+        $dir = $directory('fake-ready'); $r = json_decode($body('E'),true,32,JSON_THROW_ON_ERROR);
+        $r['ready_for_import']=true; $jsonl=json_encode($r,JSON_THROW_ON_ERROR)."\n";
+        $expect(static fn () => Pair::publishOrReuse($dir,'batch-000033',$jsonl,
+            $meta($jsonl,'batch-000033')), 'INVALID_PRIVATE_BATCH_RECORD');
+    });
+    $check('invalid-error-code-rejected', static function () use ($directory, $body, $meta, $expect): void {
+        $dir = $directory('fake-error'); $r = json_decode($body('F'),true,32,JSON_THROW_ON_ERROR);
+        $r['error_code']='SUCCESS';$jsonl=json_encode($r,JSON_THROW_ON_ERROR)."\n";
+        $expect(static fn () => Pair::publishOrReuse($dir,'batch-000034',$jsonl,
+            $meta($jsonl,'batch-000034')), 'INVALID_PRIVATE_BATCH_RECORD');
+    });
+    $check('valid-readonly-student-projection-is-accepted', static function () use ($directory, $meta, $assert): void {
+        $dir = $directory('real-projection');$r=[
+            'contract'=>'UC011-STUDENT-HISTORY-V1',
+            'student_key'=>str_repeat('a',64),'read_only'=>true,
+            'economic_ledger_mutations'=>false,'fiscal_ledger_mutations'=>false,
+            'fully_reconciled'=>false,'authoritative_pending_balance_cents'=>null,
+            'enrollment_count'=>1,'enrollments'=>[['enrollment_id'=>123]],
+            'totals'=>[],'events'=>[],'issues'=>[],'requires_review'=>true,
+        ];
+        $r['projection_sha256']=hash('sha256',json_encode($r,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+        $jsonl=json_encode($r,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
+        $assert(Pair::publishOrReuse($dir,'batch-000035',$jsonl,$meta($jsonl,'batch-000035'))===Pair::WRITTEN);
+    });
+    $check('forged-student-projection-hash-rejected', static function () use ($directory, $meta, $expect): void {
+        $dir = $directory('wrong-projection-hash');$r=[
+            'contract'=>'UC011-STUDENT-HISTORY-V1',
+            'student_key'=>str_repeat('b',64),'read_only'=>true,
+            'economic_ledger_mutations'=>false,'fiscal_ledger_mutations'=>false,
+            'fully_reconciled'=>false,'authoritative_pending_balance_cents'=>null,
+            'enrollment_count'=>1,'enrollments'=>[['enrollment_id'=>123]],
+            'totals'=>[],'events'=>[],'issues'=>[],'requires_review'=>true,
+            'projection_sha256'=>str_repeat('0',64),
+        ];
+        $jsonl=json_encode($r,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
+        $expect(static fn () => Pair::publishOrReuse($dir,'batch-000036',$jsonl,$meta($jsonl,'batch-000036')),
+            'INVALID_PRIVATE_BATCH_RECORD');
+    });
+    $check('non-authoritative-balance-cannot-be-claimed', static function () use ($directory, $meta, $expect): void {
+        $dir = $directory('fake-authority');$r=[
+            'contract'=>'UC011-STUDENT-HISTORY-V1',
+            'student_key'=>str_repeat('c',64),'read_only'=>true,
+            'economic_ledger_mutations'=>false,'fiscal_ledger_mutations'=>false,
+            'fully_reconciled'=>false,'authoritative_pending_balance_cents'=>100,
+            'enrollment_count'=>1,'enrollments'=>[['enrollment_id'=>123]],
+            'totals'=>[],'events'=>[],'issues'=>[],'requires_review'=>true,
+        ];
+        $r['projection_sha256']=hash('sha256',json_encode($r,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR));
+        $jsonl=json_encode($r,JSON_UNESCAPED_UNICODE|JSON_UNESCAPED_SLASHES|JSON_THROW_ON_ERROR)."\n";
+        $expect(static fn () => Pair::publishOrReuse($dir,'batch-000037',$jsonl,$meta($jsonl,'batch-000037')),
+            'INVALID_PRIVATE_BATCH_RECORD');
+    });
 } finally { $cleanup($root); }
 echo json_encode(['suite' => 'UC011_PRIVATE_BATCH_PAIR', 'passed' => $passed,
     'failed' => $failed, 'mysql' => 'NOT_EXECUTED'], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 23 && $failed === 0 ? 0 : 1);
+exit($passed === 33 && $failed === 0 ? 0 : 1);

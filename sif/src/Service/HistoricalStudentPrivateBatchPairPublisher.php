@@ -131,6 +131,83 @@ final class HistoricalStudentPrivateBatchPairPublisher
             || substr_count($jsonl, "\n") !== $data['count']) {
             throw new \RuntimeException('INVALID_PRIVATE_BATCH_MANIFEST');
         }
+        self::assertRecords($jsonl, $data['count']);
+    }
+
+    /**
+     * The digest and line count authenticate bytes, but not the schema.
+     * Every line must be a read-only UC-011 result or an explicitly rejected
+     * per-student reconstruction. No arbitrary JSON/PII can be certified.
+     */
+    private static function assertRecords(string $jsonl, int $expectedCount): void
+    {
+        $seen = [];
+        $rows = explode("\n", substr($jsonl, 0, -1));
+        if (count($rows) !== $expectedCount) {
+            throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+        }
+        foreach ($rows as $line) {
+            try {
+                $row = json_decode($line, true, 48, JSON_THROW_ON_ERROR);
+            } catch (\JsonException $error) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+            if (!is_array($row) || array_is_list($row)
+                || ($row['contract'] ?? null) !== 'UC011-STUDENT-HISTORY-V1'
+                || !is_string($row['student_key'] ?? null)
+                || preg_match('/^[0-9a-f]{64}$/D', $row['student_key']) !== 1
+                || isset($seen[$row['student_key']])
+                || ($row['read_only'] ?? null) !== true
+                || array_key_exists('ready_for_import', $row) && $row['ready_for_import'] !== false) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+            $seen[$row['student_key']] = true;
+
+            if (array_key_exists('error_code', $row)) {
+                $allowed = ['contract','student_key','read_only','ready_for_import',
+                    'error_code','record_count','issues'];
+                if (array_diff(array_keys($row), $allowed) !== []
+                    || ($row['error_code'] ?? null) !== 'STUDENT_RECONSTRUCTION_REVIEW_REQUIRED'
+                    || ($row['ready_for_import'] ?? null) !== false
+                    || !is_int($row['record_count'] ?? null)
+                    || $row['record_count'] < 1 || $row['record_count'] > 20000
+                    || ($row['issues'] ?? null) !== ['INVALID_STUDENT_HISTORY']) {
+                    throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+                }
+                continue;
+            }
+
+            $allowed = ['contract','student_key','read_only','economic_ledger_mutations',
+                'fiscal_ledger_mutations','fully_reconciled','authoritative_pending_balance_cents',
+                'enrollment_count','enrollments','totals','events','issues','requires_review',
+                'projection_sha256'];
+            if (array_diff(array_keys($row), $allowed) !== []
+                || ($row['economic_ledger_mutations'] ?? null) !== false
+                || ($row['fiscal_ledger_mutations'] ?? null) !== false
+                || ($row['fully_reconciled'] ?? null) !== false
+                || !array_key_exists('authoritative_pending_balance_cents', $row)
+                || $row['authoritative_pending_balance_cents'] !== null
+                || ($row['requires_review'] ?? null) !== true
+                || !is_int($row['enrollment_count'] ?? null)
+                || $row['enrollment_count'] < 1 || $row['enrollment_count'] > 20000
+                || !is_array($row['enrollments'] ?? null)
+                || !array_is_list($row['enrollments'])
+                || count($row['enrollments']) !== $row['enrollment_count']
+                || !is_array($row['totals'] ?? null) || !is_array($row['events'] ?? null)
+                || !array_is_list($row['events']) || !is_array($row['issues'] ?? null)
+                || !array_is_list($row['issues'])
+                || !is_string($row['projection_sha256'] ?? null)
+                || preg_match('/^[0-9a-f]{64}$/D', $row['projection_sha256']) !== 1) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+            $hash = $row['projection_sha256'];
+            unset($row['projection_sha256']);
+            $calculated = hash('sha256', json_encode($row,
+                JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+            if (!hash_equals($hash, $calculated)) {
+                throw new \RuntimeException('INVALID_PRIVATE_BATCH_RECORD');
+            }
+        }
     }
 
     private static function matches(string $path, string $expectedHash): bool
