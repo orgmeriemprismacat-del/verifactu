@@ -126,7 +126,9 @@ def verify_transfer_plan(zf: zipfile.ZipFile, manifest: dict, hashes: dict[str, 
     rows = plan.get("files")
     if (not isinstance(rows, list) or len(rows) != len(expected)
             or plan.get("fileCount") != len(expected)
-            or rows != [expected[name] for name in sorted(expected)]
+            or any(not isinstance(row, dict)
+                   or expected.get(row.get("sourceInBundle")) != row for row in rows)
+            or len({row["sourceInBundle"] for row in rows if isinstance(row, dict)}) != len(expected)
             or plan.get("bytes") != sum(item["bytes"] for item in expected.values())
             or plan["web"].get("files") != sum(row["host"] == "web-dev.prisma.cat" for row in rows)
             or plan["pay"].get("files") != sum(row["host"] == "pay-dev.prisma.cat" for row in rows)):
