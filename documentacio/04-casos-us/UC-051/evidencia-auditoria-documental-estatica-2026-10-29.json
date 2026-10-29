@@ -9,9 +9,9 @@
   "files": [
     {
       "path": "documentacio/04-casos-us/UC-051/00-index-documental-candidat-2026-10-29.md",
-      "blob_sha": "d2c30d3223fd1a9abf8d9ad2f3a12e74bff66282",
-      "markdown_line_count": 50,
-      "local_link_occurrences": 13,
+      "blob_sha": "ab9250400550c964caf23790b7b21e4c3237c5ff",
+      "markdown_line_count": 54,
+      "local_link_occurrences": 14,
       "mermaid_diagrams": 0
     },
     {
@@ -57,9 +57,9 @@
       "mermaid_diagrams": 5
     }
   ],
-  "local_link_occurrences_total": 79,
-  "unique_local_destinations": 35,
-  "link_target_existence_check": "35/35 paths confirmed by GitHub fetch_file in same conversation; new index targets subset of previously checked paths",
+  "local_link_occurrences_total": 80,
+  "unique_local_destinations": 36,
+  "link_target_existence_check": "35 prior destinations confirmed via GitHub fetch_file; new evidence JSON target exists in this branch (separately fetched); total 36 distinct local destinations",
   "mermaid_blocks": 5,
   "mermaid_code_fences_balanced": true,
   "mermaid_declarations_checked": true,
