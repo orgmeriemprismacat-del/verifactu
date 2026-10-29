@@ -5,6 +5,7 @@ Only uses a fresh migration_lab_intra_rbac_* database on a local Unix socket.
 Requires PRISMA_RBAC_MYSQL_LAB_SOCKET + PRISMA_RBAC_LAB_CONFIRMED=YES,
 plus the exact PRISMA_RBAC_LAB_SERVER_UUID. UUID checked before CREATE.
 No production users, credentials, grants, deployments or runtime activation.
+Creates uniquely named lab schemas; intentionally never DROP/TRUNCATEs.
 """
 from __future__ import annotations
 import importlib.util
@@ -69,12 +70,10 @@ class RealMySQL8RollbackLab(unittest.TestCase):
         self.db.commit()
 
     def tearDown(self):
-        if hasattr(self,"db"):self.db.close()
-        if hasattr(self,"admin"):
-            if hasattr(self,"dbname") and re.fullmatch(r"migration_lab_intra_rbac_[a-f0-9]{12}",self.dbname):
-                with self.admin.cursor() as cur:
-                    cur.execute("DROP DATABASE "+self.dbname)
-            self.admin.close()
+        # No DROP/TRUNCATE in this suite. A disposable lab is cleaned up
+        # externally by its owner after retaining/verifying the test evidence.
+        if hasattr(self,"db"): self.db.close()
+        if hasattr(self,"admin"): self.admin.close()
 
     def candidate(self, include_functions=False):
         data=snapshot()
