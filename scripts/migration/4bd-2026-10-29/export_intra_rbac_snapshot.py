@@ -121,6 +121,9 @@ def export_snapshot(source_path: Path, output: Path, expected_sha256: str,
         # Never export usuaris identity names/passwords, secrets or configuration;
         # the SQL tuple scanner still walks their delimiters.
         projected = {field: project_value(field, row[field]) for field in required}
+        if table == 'rols' and (not isinstance(projected['ROL'], str)
+                                or not projected['ROL'] or len(projected['ROL']) > 20):
+            raise Stop('ROLE_CATALOG_NAME_NOT_VALID_FOR_PIN')
         key = tuple(projected[field] for field in PRIMARY[table])
         if key in seen[table]:
             raise Stop('DUPLICATED_TECHNICAL_PRIMARY_KEY:' + table)
