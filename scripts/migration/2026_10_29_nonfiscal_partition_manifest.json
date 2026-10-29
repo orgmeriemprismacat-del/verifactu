@@ -1,0 +1,63 @@
+{
+  "format": "PRISMA_NONFISCAL_PARTITION_20261029_V4",
+  "source_bundle_v3_sha256": "c55f31db7e967fc53a13af9bed0522739a5a952af50f5bd0992af1186c872a47",
+  "result_bundle_v4_sha256": "aff5f291b566ba718fdf1c4b3f5445290a4d510ff283c1eba2ffbb2f657a59a8",
+  "source_main_sha": "6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
+  "state": "PREPARED_OFFLINE_NOT_EXECUTED",
+  "excluded_uc011": [
+    "gestio_dev.bestretes",
+    "gestio_dev.cobraments",
+    "gestio_dev.dates_cobraments",
+    "gestio_dev.factures"
+  ],
+  "access_review": [
+    "gestio_dev.intranet",
+    "intra_dev.apartats",
+    "intra_dev.funcionalitats",
+    "intra_dev.rols",
+    "intra_dev.usuaris"
+  ],
+  "business_review": [
+    "web_dev.descomptes",
+    "web_dev.descomptes_grup",
+    "web_dev.honoraris",
+    "web_dev.inscripcions",
+    "web_dev.packs",
+    "web_dev.preu",
+    "web_dev.promocions",
+    "web_dev.regal",
+    "web_dev.respGrups",
+    "web_dev.vals"
+  ],
+  "engine_review": [
+    "gestio_dev.estat"
+  ],
+  "allowed_categories": {
+    "nonfiscal_core": 68,
+    "access_review": 5,
+    "business_review": 10,
+    "engine_review": 1,
+    "excluded_uc011": 4
+  },
+  "minimum_guards": [
+    "@PRISMA_MIGRATION_APPROVED='APPROVE_HISTORICAL_COPY_IN_DEV_ONLY'",
+    "@PRISMA_NONFISCAL_SCOPE_APPROVED='APPROVE_REVIEWED_NONFISCAL_DEV_ONLY'",
+    "@@SESSION.foreign_key_checks=1",
+    "@@SESSION.unique_checks=1",
+    "NO_AUTO_VALUE_ON_ZERO",
+    "STRICT_ALL_TABLES",
+    "@PRISMA_GESTIO_DUMP_SHA256 or @PRISMA_INTRANET_DUMP_SHA256",
+    "SOURCE_COUNT_AND_PK_MATCH",
+    "NO_EXISTING_ROW_CONFLICTS"
+  ],
+  "nonfiscal_initially_missing_source_primary_keys": 3067,
+  "nonfiscal_preliminary_existing_row_text_differences": 974,
+  "web_additive_reference": "scripts/migration/2026_10_29_nonfiscal_web_canonical_additive_manifest.json",
+  "nonfiscal_sql_generated_in_private_zip_not_committed": true,
+  "three_excluded_origins_keep_source": [
+    "calendari_moduls",
+    "model_calendaris",
+    "xerrades"
+  ],
+  "constraints": "NO_SIF_DML_NO_FISCAL_BACKFILL_NO_CREDENTIAL_AUTOGRANTS_NO_HOSTING_EXECUTION"
+}
