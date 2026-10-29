@@ -8,6 +8,8 @@ import unittest
 import os
 import sys
 import types
+import contextlib
+import io
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).parent))
 import nonfiscal_batch_runner as m
@@ -135,12 +137,18 @@ class TestLiveResume(unittest.TestCase):
                  'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
             with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
                 patch.object(m,'key_map',return_value={'web_dev':{'inscripcions':['ID']}}):
+                preview=m.process(package,'dry-run',None,0)
+                self.assertEqual((preview['missing'],preview['divergent'],len(storage)),(5,0,0))
                 a=m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',2)
                 self.assertEqual((a['new_batches'],len(storage)),(2,4))
                 b=m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',2)
                 self.assertEqual((b['new_batches'],b['resumed_verified_batches'],len(storage)),(1,2,5))
                 self.assertTrue(m.process(package,'verify',None,0)['all_batches_visited'])
                 storage[1]['NOM']='a different value'
+                preview=m.process(package,'dry-run',None,0)
+                self.assertEqual((preview['missing'],preview['divergent'],preview['already_present']),(0,1,4))
+                self.assertTrue(preview['review_required'])
+                self.assertEqual(storage[1]['NOM'],'a different value')
                 with self.assertRaisesRegex(m.Stop,'BATCH_FAILED_REVIEW_PRIVATE_LOG'):
                     m.process(package,'verify',None,0)
 
@@ -187,5 +195,42 @@ class TestRollbackAndTamper(unittest.TestCase):
             self.assertEqual(storage,{2:{'ID':2,'NOM':'divergent'}})
             self.assertIn('REVIEW_REQUIRED',
                 (package/'batch_execution_log.jsonl').read_text())
+
+class TestDryRunExit(unittest.TestCase):
+    def test_divergent_preview_is_no_go_with_counts(self):
+        result={'review_required':True,'missing':2,'divergent':1,'inserted':0}
+        with patch.object(m,'process',return_value=result),contextlib.redirect_stdout(io.StringIO()) as out:
+            code=m.main(['--mode','dry-run','--bundle','/private/synthetic'])
+        self.assertEqual(code,2)
+        response=json.loads(out.getvalue())
+        self.assertFalse(response['ok'])
+        self.assertEqual((response['missing'],response['divergent']),(2,1))
+
+class TestExecutionInertValues(unittest.TestCase):
+    def test_tampered_credentials_blocked_even_with_rehashed_package(self):
+        for table,column,error in (('usuaris','PASSWORD','CREDENTIAL_VALUE_NOT_INERT'),
+                                   ('params','VALOR','CONFIG_VALUE_NOT_INERT')):
+            with self.subTest(table=table), tempfile.TemporaryDirectory() as tmp:
+                package=Path(tmp)
+                payload=json.dumps({'columns':['ID',column],'pk':['ID'],
+                                    'values':['1',"'must-not-be-written'"]})+'\n'
+                (package/'rows.jsonl').write_text(payload)
+                (package/'manifest.json').write_text(json.dumps({
+                    'format':'PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1',
+                    'batches':[{'id':1,'schema':'intra_dev','table':table,'kind':'REVIEW',
+                                'file':'rows.jsonl','sha256':m.sha(payload.encode()),'rows':1}]}))
+                storage={}
+                fake=types.SimpleNamespace(connect=lambda **kw:FakeDB(storage,kw['database']),
+                        cursors=types.SimpleNamespace(DictCursor=object))
+                env={'PRISMA_MIGRATION_DB_HOST':'fake','PRISMA_MIGRATION_DB_USER':'test',
+                     'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+                with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
+                     patch.object(m,'key_map',return_value={'intra_dev':{table:['ID']}}):
+                    with self.assertRaisesRegex(m.Stop,'BATCH_FAILED_REVIEW_PRIVATE_LOG'):
+                        m.process(package,'dry-run',None,0)
+                self.assertEqual(storage,{})
+                log=(package/'batch_execution_log.jsonl').read_text()
+                self.assertIn(error,log)
+                self.assertNotIn('must-not-be-written',log)
 
 if __name__=='__main__':unittest.main()

@@ -279,7 +279,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
         raise Stop('INVALID_BATCH_INDEX')
     if mode=='apply' and confirmation!='APPLY_REVIEWED_NONFISCAL_DEV_BATCHES':
         raise Stop('EXPLICIT_APPLY_CONFIRMATION_REQUIRED')
-    if mode not in ('verify','apply'):raise Stop('MODE_NOT_SUPPORTED')
+    if mode not in ('verify','apply','dry-run'):raise Stop('MODE_NOT_SUPPORTED')
     if mode=='apply' and os.getenv('PRISMA_MIGRATION_DEV_APPROVED')!='YES':
         raise Stop('DEV_MIGRATION_APPROVAL_ENV_REQUIRED')
     if max_batches < 0:raise Stop('INVALID_BATCH_LIMIT')
@@ -291,7 +291,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
     if not host or not user or not password:
         raise Stop('MISSING_PRIVATE_DB_CREDENTIALS')
     journal_path=bundle/'batch_execution_log.jsonl'
-    done=0; inserted=0; skipped=0; new_batches=0; resumed=0
+    done=0; inserted=0; skipped=0; new_batches=0; resumed=0; missing=0; divergent=0
     committed={}
     if journal_path.is_file():
         for line in journal_path.read_text(encoding='utf8').splitlines():
@@ -313,7 +313,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
         if item.get('kind')!=classification:raise Stop('BATCH_CLASSIFICATION_TAMPERED')
         prior=committed.get(item['id'])
         if prior and prior!=item['sha256']:raise Stop('JOURNAL_PACKAGE_SHA_MISMATCH')
-        effective='verify' if prior else mode
+        effective='verify' if prior and mode!='dry-run' else mode
         if effective=='apply' and item.get('kind')=='REVIEW' and \
             os.getenv('PRISMA_MIGRATION_REVIEWED_DATA_APPROVED')!='YES':
             raise Stop('SENSITIVE_NONFISCAL_REVIEW_APPROVAL_REQUIRED')
@@ -357,13 +357,22 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
                 primary=[r['COLUMN_NAME'] for r in cur.fetchall()]
                 for record in records:
                     cols=record['columns'];pk=record['pk']
+                    if len(cols)!=len(set(cols)) or len(record['values'])!=len(cols):
+                        raise Stop('INVALID_RECORD_LAYOUT')
+                    fields=dict(zip(cols,record['values']))
+                    if schema=='intra_dev' and table=='usuaris' and fields.get('PASSWORD')!="''":
+                        raise Stop('CREDENTIAL_VALUE_NOT_INERT')
+                    if schema=='intra_dev' and table=='params' and fields.get('VALOR')!="''":
+                        raise Stop('CONFIG_VALUE_NOT_INERT')
+                    if any(fields.get(k)=='NULL' for k in pk):
+                        raise Stop('NULL_SOURCE_PK')
                     if primary!=pk or pk!=approved_targets[schema][table]:
                         raise Stop('PHYSICAL_PRIMARY_KEY_DIFFERENT')
                     if not isinstance(cols,list) or not isinstance(pk,list) or \
                         not set(cols).issubset(physical) or not set(pk).issubset(cols):
                         raise Stop('TARGET_COLUMN_OR_PK_DRIFT')
                 if effective=='apply':db.begin()
-                current_inserted=0;current_skipped=0
+                current_inserted=0;current_skipped=0;current_missing=0;current_divergent=0
                 for record in records:
                     cols=record['columns'];pk=record['pk']
                     values=[decode_sql(x) for x in record['values']]
@@ -374,8 +383,13 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
                     cur.execute(select,tuple(lookup.values()))
                     found=cur.fetchone()
                     if found is not None:
-                        if not verify_row_match(found,cols,values):raise Stop('EXISTING_ROW_DIVERGENT')
+                        if not verify_row_match(found,cols,values):
+                            if effective=='dry-run':
+                                divergent+=1;current_divergent+=1
+                                continue
+                            raise Stop('EXISTING_ROW_DIVERGENT')
                         current_skipped+=1
+                    elif effective=='dry-run':missing+=1;current_missing+=1
                     elif effective=='verify':raise Stop('BATCH_ROW_NOT_YET_APPLIED')
                     else:
                         ins='INSERT INTO '+safe_identifier(table)+' ('+','.join(safe_identifier(k) for k in cols)+\
@@ -389,12 +403,14 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
                             raise Stop('INSERT_READBACK_DIFFERENT')
                         current_inserted+=1
                 if effective=='apply':db.commit()
+                else:db.rollback()
                 if prior:resumed+=1
                 elif effective=='apply':new_batches+=1
                 inserted+=current_inserted;skipped+=current_skipped;done+=1
                 journal(journal_path,{'batch_id':item['id'],'schema':schema,'table':table,
-                    'sha256':item['sha256'],'status':'RESUME_VERIFIED' if prior else ('VERIFIED' if mode=='verify' else 'COMMITTED'),
+                    'sha256':item['sha256'],'status':'DRY_RUN' if mode=='dry-run' else ('RESUME_VERIFIED' if prior else ('VERIFIED' if mode=='verify' else 'COMMITTED')),
                     'inserted':current_inserted,'already_present':current_skipped,
+                    'missing':current_missing,'divergent':current_divergent,
                     'at':dt.datetime.now(dt.timezone.utc).isoformat()})
         except Exception as exc:
             if db is not None:db.rollback()
@@ -411,11 +427,12 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
                 finally:db.close()
     return {'mode':mode,'batches_verified':done,'new_batches':new_batches,
             'resumed_verified_batches':resumed,'inserted':inserted,
-            'already_present':skipped,'all_batches_visited':done==len(batches)}
+            'already_present':skipped,'missing':missing,'divergent':divergent,
+            'review_required':divergent>0,'all_batches_visited':done==len(batches)}
 
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('--mode',choices=('prepare','apply','verify'),required=True)
+    p.add_argument('--mode',choices=('prepare','apply','verify','dry-run'),required=True)
     p.add_argument('--private-sql-dir',type=Path)
     p.add_argument('--bundle',type=Path)
     p.add_argument('--out-private',type=Path)
@@ -432,7 +449,8 @@ def main(argv=None):
             if not a.bundle:raise Stop('PRIVATE_BATCH_PACKAGE_REQUIRED')
             if a.mode=='apply' and not a.execute:raise Stop('APPLY_REQUIRES_EXECUTE_FLAG')
             result=process(a.bundle,a.mode,a.confirm,a.max_batches)
-        print(json.dumps({'ok':True,**result},sort_keys=True));return 0
+        ok=not result.get('review_required',False)
+        print(json.dumps({'ok':ok,**result},sort_keys=True));return 0 if ok else 2
     except (Stop,OSError,ValueError,KeyError,json.JSONDecodeError):
         print(json.dumps({'ok':False,'code':'MIGRATION_BLOCKED_REVIEW_PRIVATE_LOG'}),file=sys.stderr)
         return 2

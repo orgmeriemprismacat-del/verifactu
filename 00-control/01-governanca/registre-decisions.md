@@ -3621,3 +3621,25 @@ GitHub confirma PR #1390 **MERGED** a `main@fdd153e718d26932e68f174e4d3a111dc6ae
 **ACORDADA expressament per la responsable el 24/10/2026.** En la compra ordinària, quan s'ha sol·licitat un descompte, es resol i s'aplica abans de facilitar l'enllaç de pagament. Si excepcionalment es reconeix un descompte després de pagar, es concilien factura, import ja pagat, deute pendent i pagador; només si existeix un import real a favor del pagador se li demana escollir entre **devolució** o **saldo a favor**. Sense resposta confirmada no s'executa cap dels dos. En PACK/GRUP, el pagador pot no ser l'alumne, i s'ha de respectar la identitat i titularitat de l'operació; sense fragmentar CHARGE, reescriure factura ni crear REFUND sense sortida real. No canvia la política d'elegibilitat ni resol la classificació fiscal.
 
 **Document complet:** [DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01](DEC-UC090-POSTPAY-CUSTOMER-CHOICE-2026-10-24-01.md). **PR #1295 DRAFT / EN BRANCA**, no integrat per aquest registre fins a fusió. S'hi afegeix política pura de confirmació del pagador sense efectes econòmics; integració Intranet/SIF, persistència de la tria, classificació UC-074, devolució/saldo i proves E2E PENDENTS. **PENDENT VALIDACIÓ FISCAL** quan pertoqui. Sense autorització de merge, DDL, flags, SMTP, FTP ni producció.
+
+## 2026-10-29 · EXEC-MIGRACIONS-WEB-SIF-2026-10-29-01 — consolidació de #1410
+
+**ACORDADA per encàrrec exprés de la responsable:** consolidar el treball aprofitable
+existent de #1410, completar migracions/backfills i garanties de preflight, dry-run,
+idempotència i postflight, executar proves locals reals i actualitzar la PR sense
+merge. Font: encàrrec «CODEX — CONSOLIDACIÓ I IMPLEMENTACIÓ DE MIGRACIONS WEB / SIF»
+del 29/10/2026. No s'autoritza SQL a web_dev/gestio_dev/intra_dev/sif_dev o producció,
+DROP/TRUNCATE, modificació de factures històriques, cobraments/AEAT/hashes nous,
+ledger manual ni publicació de dumps/deltes personals.
+
+**Abast i alternativa:** continuar #1410; es descarta reconstruir de zero i duplicar
+UC011/#870. Cap política fiscal o funcional nova. SQL additius i generadors previs
+preservats; nou dry-run amb recompte i NO-GO per divergències, revalidació de valors
+inerts al consumir lots, catàleg SELECT-only i proves MySQL8 amb noms de laboratori.
+
+**Estats:** DOCUMENTAT i IMPLEMENTAT en candidata; PROVAT localment el perímetre
+sintètic detallat al [dossier de consolidació](../../scripts/migration/4bd-2026-10-29/CONSOLIDACIO-LOCAL-2026-10-29.md).
+No és certificació de desenvolupament global complet, integració a main, migració
+real ni desplegament. Dumps privats absents, recompte nou d'orfes, replay integral
+SIF i reprès idempotent del DDL WEB continuen pendents. DEC-GOV-2026-10-11-01 i
+DEC-GOV-UC-DEV-2026-10-16-01 preservades. Traça: #1410, #870, UC090 a main/#1407.

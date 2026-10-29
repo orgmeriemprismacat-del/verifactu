@@ -24,6 +24,7 @@ python_files=[
  ROOT/"test_private_delta_generators.py",
  ROOT/"nonfiscal_batch_runner.py",
  ROOT/"test_nonfiscal_batch_runner.py",
+ ROOT/"test_mysql_lab.py",
  ROOT/"sif_dev/audit_dump_ledger.py",
  ROOT/"sif_dev/prepare_pending_migrations.py",
  ROOT/"sif_dev/generate_private_uc011_review.py",
@@ -61,6 +62,7 @@ if handoff.exists():
     need(terms.get("readiness")=="SOURCES_MAPPED_NOT_FISCALLY_RECONCILED","accidental_uc011_ready_flag")
     need(not any("SIF_WRITE" in str(x) for x in terms.get("source_to_target",[])),"fiscal_writer_mixed_in")
 readonly=(
+ ROOT/"01_schema_catalog_readonly.sql",
  ROOT/"web_dev/07_nonfiscal_integrity_prepostflight_readonly.sql",
  ROOT/"gestio_dev/02_nonfiscal_integrity_prepostflight_readonly.sql",
  ROOT/"intra_dev/10_nonfiscal_integrity_prepostflight_readonly.sql",

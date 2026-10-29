@@ -35,3 +35,34 @@ jobs:
         run: python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_batch_runner.py -v
       - name: Explicit no-execution boundary
         run: echo 'OFFLINE ONLY - no DEV credentials, MySQL, fiscal import or deployment.'
+
+  mysql-isolated-synthetic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Start disposable MySQL without network or DEV credentials
+        run: docker run -d --name migration-lab-1410 --network none -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4
+      - name: Wait for local MySQL
+        run: |
+          python3 - <<'PY'
+          import subprocess, time
+          for attempt in range(60):
+              if subprocess.run(['docker','exec','migration-lab-1410','mysqladmin','ping'],
+                                stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode == 0:
+                  break
+              time.sleep(1)
+          else:
+              raise SystemExit('MySQL lab did not become ready')
+          PY
+      - name: Rebuild, incremental DDL, replay, CHECK rejection and metadata queries
+        env:
+          PRISMA_MYSQL_LAB_CONTAINER: migration-lab-1410
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 scripts/migration/4bd-2026-10-29/test_mysql_lab.py -v
+      - name: Remove only this disposable container
+        if: always()
+        run: docker rm -f migration-lab-1410

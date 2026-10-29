@@ -2,6 +2,13 @@
 
 **Estat real:** IMPLEMENTAT EN PR #1410; no integrat a main, sense importació en cap MySQL real, sense QA E2E. La migració **no** és una reinstal·lació greenfield. Codi i SQL al repo; fitxers generats amb dades privades **fora** de GitHub.
 
+## Continuació local del 29/10
+
+[Resultats locals, matriu UC011/UC090, recomptes atribuïts i límits de completitud](CONSOLIDACIO-LOCAL-2026-10-29.md).
+Mode nou `nonfiscal_batch_runner.py --mode dry-run`: consulta i compta sense INSERT;
+divergències impliquen exit 2. [Catàleg complet SELECT-only](01_schema_catalog_readonly.sql).
+Cinc proves MySQL8 sintètiques executades; no equivalen a replay integral ni migració real.
+
 ## Fonts originals i fronteres
 
 Orígens: `gestio (2).sql`, `web_dev (5).sql`, `gestio_dev (5).sql`, `intra_dev (2).sql`, `intranet_prisma (3).sql`, `sif_dev (5).zip`. Només els SHA-256 d'aquests sis dumps s'han versionat a [source_snapshots_2026_10_29.json](source_snapshots_2026_10_29.json); els registres reals no són al repo.
