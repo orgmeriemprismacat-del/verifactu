@@ -21,11 +21,25 @@
 | `run-uc055-invoice-queue-no-db.php` | Handoff productor→cua | **5/5 PASS** locals, 24/10 | No prova emissió fiscal real ni HTTP |
 | `run-uc055-private-read-no-db.php` | Path traversal, symlink, SHA, mida | **10/10 PASS** locals, 24/10 | No valida permisos/fitxer real al hosting |
 | `run-uc055-document-availability-no-db.php` | `CREATED` no `READY`, document actual | **19/19 PASS** locals, 24/10 | No activa l'endpoint UC-004 amb 503 |
-| `.github/workflows/uc055-document-boundaries.yml` | Lint i cinc runners | Workflow versionat amb passos | Runs històrics `failure` amb `steps=[]`: cap prova PHP de CI acreditada |
-| `run-pdf-worker-e2e.php` i tests d'integració | PDF i worker SQL | Existència de codi, resultats històrics d'altres SHA | No reexecutats en el SHA auditat |
+| `.github/workflows/uc055-document-boundaries.yml` | Lint i cinc runners | Workflow versionat amb passos i `workflow_dispatch`; el filtre `pull_request.paths` **no inclou `documentacio/**`** | **La PR #1413 només canvia documentació, per tant no dispara aquest workflow per `pull_request`**. Runs històrics `failure` amb `steps=[]` tampoc acrediten PHP |
+| `run-pdf-worker-e2e.php` i tests d'integració | Emissió+PDF/worker MySQL sintètics i tFPDF/dompdf | Script a main, **no executat** en aquest tall | **Restableix fixtures**; només BD local descartable `sif_test_pdf_qr_<digits>`, directori de sortida nou fora de `public/`; prepara manifest però no llegeix òpticament el QR per si mateix |
 | `verify-custodied-pdf-qr.php` | Bytes finals i QR llegible | Script disponible | **Cap lectura òptica final del hosting acreditada** |
 
 Font exacta dels recomptes i límits: [evidència local postmerge](../../05-proves-i-evidencies/UC-055/2026-10-24-main-postmerge-static.json), [postmerge implementat](../../05-proves-i-evidencies/UC-055/2026-10-24-implemented-main-postmerge.json). Els **78/78** casos són reals del subconjunt documentat, **no** d'un checkout de producció complet.
+
+### Què executa realment la CI i què no (comprovat al SHA 29/10)
+
+El workflow `.github/workflows/uc055-document-boundaries.yml` conté lint PHP i els cinc runners no-DB. El trigger `pull_request` està restringit a una llista de fitxers del **runtime/tests/workflow**; **no inclou** `documentacio/04-casos-us/UC-055/**`. Per tant, aquesta PR purament documental **no provoca** l'execució automàtica de la suite UC-055. També hi ha `workflow_dispatch`, però l'existència del trigger manual no n'acredita cap execució. No editar la CI o provocar una execució per aquesta tasca documental sense autorització; `NO EXECUTAT` és l'estat correcte.
+
+L'script d'integració `sif/tests/run-pdf-worker-e2e.php` és un circuit **diferent dels cinc no-DB**:
+
+- exigeix `PHP_SAPI=cli` i **un argument**: ruta d'un **directori privat de sortida nou**, amb pare existent, fora de `sif/public`;
+- `TestDatabase::connect()` ha de resoldre exactament una BD `sif_test_pdf_qr_<digits>`. Si no coincideix, falla; `TestDatabase::fresh()` **reinicialitza fixtures** dins el bucle;
+- prova els motors `tfpdf` i `dompdf` amb quatre variants (`F1`, `R1-I`, `R1-S`, `F1-MULTI`), la creació del job en emetre, `READY/COMPLETED`, hash dels bytes reoberts i absència de factura/job nous en replay;
+- desa `e2e-results.json` i `manifest.json` juntament amb PDFs sintètics. **No descodifica òpticament el QR del PDF final**: aquest gate posterior requereix `verify-custodied-pdf-qr.php` i eines independents. Els PDFs d'aquesta E2E local tampoc són, per definició, els bytes descarregats del hosting;
+- **no executar** l'E2E sobre `sif_dev`, `sif_test` compartit, PRE ni PROD; el guard de nom no substitueix l'acreditació de BD descartable, permisos i aïllament.
+
+**Estat:** existència i guards del script **comprovats estàticament**; **cap execució E2E atribuïble a aquesta PR**.
 
 ## 3. Seqüència de verificació proposada (no executada)
 
