@@ -175,6 +175,18 @@ final class VersionPanelUiContractTest
         }
     }
 
+    public function testMutationRetriesRequireAnUnchangedPayloadAndOneActiveRequest(): void
+    {
+        $app = $this->read('public/sif/versions/app.js');
+        Assert::stringContainsString('pendingPayloads.get(form)', $app);
+        Assert::stringContainsString('pendingPayloads.set(form, encoded)', $app);
+        Assert::stringContainsString('activeMutations.has(form)', $app);
+        Assert::stringContainsString('clearOperationId(form)', $app);
+        Assert::stringContainsString('const result = await call(assertSamePayload(form, buildPayload()))', $app);
+        Assert::stringContainsString('if (request !== detailRequest) return', $app);
+        Assert::stringContainsString('Object.values(p.checks).every(value => value === true)', $app);
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;

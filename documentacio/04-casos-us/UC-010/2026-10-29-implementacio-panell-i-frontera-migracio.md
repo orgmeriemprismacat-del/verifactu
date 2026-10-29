@@ -23,3 +23,11 @@ Revisats `AGENTS.md`, registre i protocol de decisions, fitxa UC-010, PR #814 (n
 - **DESPLEGAT:** no. No s'ha aplicat cap SQL, activat cap flag, fet FTP, emès cap factura, enviat res a AEAT o fusionat la PR.
 
 **Dictamen:** canal UC-010 desenvolupat en la candidata, integració i qualificació operativa pendents. **NO-GO** per a la migració SIF integral i producció.
+
+## Continuació: coherència de reintents i ACK (29/10/2026)
+
+S'han reproduït quatre defectes sobre el codi del panell abans de la correcció: canvi de payload sota la mateixa clau després d'una resposta 503; doble submit mentre el primer estava pendent; declaració confirmada presentada com error per fallada de `view`; i registre confirmat presentat com error per fallada de `runtime`. S'han afegit proves negatives de reproducció i regressions.
+
+La implementació conserva el payload complet de la petició fins a ACK explícit o rebuig explícit 4xx; un canvi de versió, document, motiu o backup bloqueja un replay ambigu abans d'arribar a `actions.php`. Un únic formulari només pot tenir una mutació activa. Després d'ACK `{ok:true}` la clau s'allibera; un error de refresc només genera l'avís «consulta posterior no actualitzada», mai transforma el resultat fiscal en fallada. Les consultes tardanes de versions i els preflights contradictoris també són descartats.
+
+**Abast:** `sif/public/sif/versions/app.js`, proves Node i contracte PHP. No canvia `SifVersionService`, el ledger, migracions ni permisos. Els nous casos són proves de DOM/fetch sintètics, no MySQL, HTTP o fluxos productius. El pas15 continua en #1410, bloquejat sense aprovació de DROP.

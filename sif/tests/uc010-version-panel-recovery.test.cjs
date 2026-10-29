@@ -282,3 +282,134 @@ test('logout returns to configured preproduction intranet', async () => {
     await h.dispatch('logout', 'click');
     assert.equal(h.window.location.href, 'https://intranet-pre.prisma.cat/sif-verifactu.php');
 });
+
+test('ambiguous register cannot replay different values with the same id', async () => {
+    const h = await harness();
+    h.handlers.set('register_current', () => response({ok: false, error: 'Unavailable'}, 503));
+    await h.dispatch('register-form', 'submit');
+    const original = h.requests.find(r => r.payload.action === 'register_current').payload;
+    h.node('register-form').fields.version_code = 'other-release';
+    await h.dispatch('register-form', 'submit');
+    assert.equal(h.requests.filter(r => r.payload.action === 'register_current').length, 1);
+    assert.equal(h.node('register-form').dataset.operationId, original.request_id);
+    assert.match(h.node('alert').textContent, /restaura/);
+    h.node('register-form').fields.version_code = original.version_code;
+    h.handlers.set('register_current', () => response({ok: true, reused: true}));
+    await h.dispatch('register-form', 'submit');
+    const attempts = h.requests.filter(r => r.payload.action === 'register_current');
+    assert.deepEqual(attempts[1].payload, original);
+    assert.equal(h.node('register-form').dataset.operationId, undefined);
+});
+
+test('ambiguous declaration cannot reuse an id after changing the document key', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.handlers.set('attach_declaration', () => response({ok: false, error: 'Unavailable'}, 503));
+    await h.dispatch('declaration-form', 'submit');
+    const first = h.requests.find(r => r.payload.action === 'attach_declaration').payload;
+    h.node('declaration-form').fields.storage_key = 'another.pdf';
+    await h.dispatch('declaration-form', 'submit');
+    assert.equal(h.requests.filter(r => r.payload.action === 'attach_declaration').length, 1);
+    assert.equal(h.node('declaration-form').dataset.operationId, first.request_id);
+});
+
+test('ambiguous activation cannot reuse id with a changed backup', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.handlers.set('activate', () => response({ok: false, error: 'Unavailable'}, 503));
+    await h.dispatch('activate-form', 'submit');
+    const first = h.requests.find(r => r.payload.action === 'activate').payload;
+    h.node('activate-form').fields.backup_evidence_uuid = 'other-evidence';
+    await h.dispatch('activate-form', 'submit');
+    assert.equal(h.requests.filter(r => r.payload.action === 'activate').length, 1);
+    assert.equal(h.node('activate-form').dataset.operationId, first.request_id);
+});
+
+test('a double submit cannot send two concurrent registration mutations', async () => {
+    const h = await harness();
+    const pending = deferred();
+    h.handlers.set('register_current', () => pending.promise);
+    const one = h.dispatch('register-form', 'submit');
+    const two = h.dispatch('register-form', 'submit');
+    const count = h.requests.filter(r => r.payload.action === 'register_current').length;
+    pending.resolve(response({ok: true, reused: false}));
+    await Promise.all([one, two]);
+    assert.equal(count, 1);
+});
+
+test('a double submit cannot send two concurrent activations', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    const pending = deferred();
+    h.handlers.set('activate', () => pending.promise);
+    const one = h.dispatch('activate-form', 'submit');
+    const two = h.dispatch('activate-form', 'submit');
+    const count = h.requests.filter(r => r.payload.action === 'activate').length;
+    pending.resolve(response({ok: true, reused: false}));
+    await Promise.all([one, two]);
+    assert.equal(count, 1);
+});
+
+test('confirmed registration is not reclassified as failure if runtime refresh fails', async () => {
+    const h = await harness();
+    h.handlers.set('runtime', () => response({ok: false, error: 'Read unavailable'}, 503));
+    await h.dispatch('register-form', 'submit');
+    assert.equal(h.node('register-form').dataset.operationId, undefined);
+    assert.equal(h.node('alert').className, 'alert success');
+    assert.match(h.node('alert').textContent, /registrada/);
+    assert.match(h.node('alert').textContent, /consulta posterior/);
+});
+
+test('confirmed declaration is not reclassified as failure if detail refresh fails', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.handlers.set('view', () => response({ok: false, error: 'Read unavailable'}, 503));
+    await h.dispatch('declaration-form', 'submit');
+    assert.equal(h.node('declaration-form').dataset.operationId, undefined);
+    assert.equal(h.node('alert').className, 'alert success');
+    assert.match(h.node('alert').textContent, /Declaració verificada/);
+    assert.match(h.node('alert').textContent, /consulta posterior/);
+});
+
+test('confirmed activation is not reclassified as failure if list refresh fails', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.handlers.set('list', () => response({ok: false, error: 'Read unavailable'}, 503));
+    await h.dispatch('activate-form', 'submit');
+    assert.equal(h.node('activate-form').dataset.operationId, undefined);
+    assert.equal(h.node('alert').className, 'alert success');
+    assert.match(h.node('alert').textContent, /Activació registrada/);
+    assert.match(h.node('alert').textContent, /consulta posterior/);
+});
+
+test('preflight fails closed when checks contradict a claimed GO', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.handlers.set('preflight', () => response({
+        ok: true, preflight: {ok: true, failed: [], checks: {runtime_complete: true, schema_verified: false}}
+    }));
+    await h.dispatch('preflight-form', 'submit');
+    assert.match(h.node('preflight-result').textContent, /^NO-GO/);
+});
+
+test('view rejects a response for a different version', async () => {
+    const h = await harness();
+    h.handlers.set('view', () => response({ok: true, version: {UUID_VERSION: 'other-version'}, activations: []}));
+    await h.select('version-A');
+    assert.equal(h.node('detail-uuid').textContent, '');
+    assert.equal(h.node('alert').className, 'alert error');
+});
+
+test('a late failed view cannot overwrite the newer version alert', async () => {
+    const h = await harness();
+    const old = deferred();
+    h.handlers.set('view', payload => payload.uuid_version === 'version-A' ? old.promise
+        : response({ok: true, version: {UUID_VERSION: payload.uuid_version}, activations: []}));
+    await h.select('version-A');
+    await h.select('version-B');
+    const alertBefore = h.node('alert').className;
+    old.resolve(response({ok: false, error: 'Obsolete view failed'}, 503));
+    await tick();
+    assert.equal(h.node('detail-uuid').textContent, 'version-B');
+    assert.equal(h.node('alert').className, alertBefore);
+});

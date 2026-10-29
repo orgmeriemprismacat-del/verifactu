@@ -13,6 +13,10 @@
     let currentVersion = null;
     let detailRequest = 0;
     let preflightRequest = 0;
+    const activeMutations = new WeakSet();
+    const pendingPayloads = new WeakMap();
+    let runtimeRequest = 0;
+    let listRequest = 0;
 
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
@@ -77,6 +81,43 @@
 
     function clearOperationId(form) {
         delete form.dataset.operationId;
+        pendingPayloads.delete(form);
+    }
+
+    // An uncertain response may have committed on the server. A replay must
+    // have exactly the original payload, including the selected UUID and
+    // backup evidence. Never silently reuse an id for a changed operation.
+    function assertSamePayload(form, payload) {
+        const encoded = JSON.stringify(payload);
+        const recorded = pendingPayloads.get(form);
+        if (recorded !== undefined && recorded !== encoded) {
+            throw new Error('Operació anterior no confirmada: restaura exactament les dades originals abans de reintentar. Consulta el SIF abans de crear una altra operació.');
+        }
+        if (recorded === undefined) pendingPayloads.set(form, encoded);
+        return payload;
+    }
+
+    async function submitMutation(form, buildPayload, confirmedMessage, refreshView) {
+        if (activeMutations.has(form)) return;
+        activeMutations.add(form);
+        try {
+            const result = await call(assertSamePayload(form, buildPayload()));
+            // At this point the SIF has explicitly confirmed the mutation.
+            // No subsequent read failure can turn it into an unknown outcome.
+            clearOperationId(form);
+            const message = confirmedMessage(result);
+            try {
+                const refreshed = await refreshView();
+                if (refreshed === false) throw new Error('Refresh incomplete');
+                showAlert(message, 'success');
+            } catch (_) {
+                showAlert(message + ' La consulta posterior no s’ha pogut actualitzar; revisa l’estat abans de continuar.', 'success');
+            }
+        } catch (error) {
+            handleMutationError(form, error);
+        } finally {
+            activeMutations.delete(form);
+        }
     }
 
     function operationBase(action, reasonCode, form) {
@@ -102,7 +143,9 @@
     }
 
     async function loadRuntime() {
+        const request = ++runtimeRequest;
         const response = await call({action: 'runtime'});
+        if (request !== runtimeRequest) return;
         const r = response.runtime || {};
         const manifest = r.manifest || {};
         const fields = [
@@ -122,7 +165,9 @@
     }
 
     async function loadList() {
+        const request = ++listRequest;
         const response = await call({action: 'list', limit: 100});
+        if (request !== listRequest) return;
         const versions = Array.isArray(response.versions) ? response.versions : [];
         rows.innerHTML = versions.length ? versions.map(v =>
             '<tr>' +
@@ -150,7 +195,11 @@
         detail.classList.add('hidden');
         const response = await call({action: 'view', uuid_version: uuid});
         if (request !== detailRequest) return;
-        const v = response.version || {};
+        const v = response.version;
+        if (!v || typeof v !== 'object' || Array.isArray(v)
+            || String(v.UUID_VERSION || '').toLowerCase() !== String(uuid).toLowerCase()) {
+            throw new Error('La resposta no identifica la versió sol·licitada.');
+        }
         const d = response.declaration || null;
         const activations = Array.isArray(response.activations) ? response.activations : [];
         currentVersion = String(v.UUID_VERSION || uuid);
@@ -202,14 +251,21 @@
         try {
             await Promise.all([loadRuntime(), loadList()]);
             if (currentVersion) await loadDetail(currentVersion);
+            return true;
         } catch (error) {
             showAlert(error.message);
+            return false;
         }
     }
 
     rows.addEventListener('click', event => {
         const button = event.target.closest('.view');
-        if (button) loadDetail(button.dataset.uuid).catch(error => showAlert(error.message));
+        if (button) {
+            const request = detailRequest + 1;
+            loadDetail(button.dataset.uuid).catch(error => {
+                if (request === detailRequest) showAlert(error.message);
+            });
+        }
     });
 
     document.getElementById('refresh').addEventListener('click', refreshAll);
@@ -225,22 +281,18 @@
             event.preventDefault();
             const form = event.currentTarget;
             const data = new FormData(form);
-            try {
+            await submitMutation(form, () => {
                 const id = operationId(form);
-                const response = await call({
+                return {
                     action: 'register_current',
                     version_code: String(data.get('version_code') || '').trim(),
                     reason_code: String(data.get('reason_code') || '').trim(),
                     request_id: id,
                     correlation_id: id,
                     idempotency_key: 'UC010|REGISTER|' + id
-                });
-                clearOperationId(form);
-                showAlert(response.reused ? 'Candidata reutilitzada.' : 'Candidata registrada des del runtime verificat.', 'success');
-                await refreshAll();
-            } catch (error) {
-                handleMutationError(form, error);
-            }
+                };
+            }, response => response.reused ? 'Candidata reutilitzada.' :
+                'Candidata registrada des del runtime verificat.', refreshAll);
         });
 
         document.getElementById('declaration-form').addEventListener('submit', async event => {
@@ -248,17 +300,16 @@
             if (!currentVersion) return;
             const form = event.currentTarget;
             const data = new FormData(form);
-            try {
+            const version = currentVersion;
+            await submitMutation(form, () => {
                 const payload = operationBase('attach_declaration', String(data.get('reason_code') || 'DECLARATION_APPROVAL'), form);
                 payload.declaration_version = String(data.get('declaration_version') || '').trim();
                 payload.storage_key = String(data.get('storage_key') || '').trim();
-                const response = await call(payload);
-                clearOperationId(form);
-                await loadDetail(currentVersion);
-                showAlert(response.reused ? 'Declaració ja vinculada.' : 'Declaració verificada i vinculada.', 'success');
-            } catch (error) {
-                handleMutationError(form, error);
-            }
+                return payload;
+            }, response => response.reused ? 'Declaració ja vinculada.' :
+                'Declaració verificada i vinculada.', async () => {
+                if (currentVersion === version) await loadDetail(version);
+            });
         });
 
         document.getElementById('preflight-form').addEventListener('input', () => {
@@ -285,7 +336,10 @@
                 const p = response.preflight;
                 if (!p || typeof p !== 'object' || Array.isArray(p)
                     || typeof p.ok !== 'boolean' || !Array.isArray(p.failed)
-                    || (p.ok === true && p.failed.length !== 0)) {
+                    || (p.ok === true && (p.failed.length !== 0
+                        || !p.checks || typeof p.checks !== 'object' || Array.isArray(p.checks)
+                        || Object.keys(p.checks).length === 0
+                        || !Object.values(p.checks).every(value => value === true)))) {
                     throw new Error('Resposta de preflight incompleta o inconsistent');
                 }
                 output.textContent = p.ok === true ? 'GO tècnic: totes les comprovacions són correctes.' :
@@ -302,20 +356,16 @@
         document.getElementById('activate-form').addEventListener('submit', async event => {
             event.preventDefault();
             if (!currentVersion) return;
-            if (!window.confirm('Confirmes que vols registrar com a activa aquesta versió ja desplegada i verificada?')) return;
             const form = event.currentTarget;
+            if (activeMutations.has(form)) return;
+            if (!window.confirm('Confirmes que vols registrar com a activa aquesta versió ja desplegada i verificada?')) return;
             const data = new FormData(form);
-            try {
+            await submitMutation(form, () => {
                 const payload = operationBase('activate', String(data.get('reason_code') || 'APPROVED_RELEASE'), form);
                 payload.backup_evidence_uuid = String(data.get('backup_evidence_uuid') || '').trim();
-                const response = await call(payload);
-                clearOperationId(form);
-                showAlert(response.already_active ? 'La versió ja era activa.' :
-                    (response.reused ? 'Activació reutilitzada idempotentment.' : 'Activació registrada.'), 'success');
-                await refreshAll();
-            } catch (error) {
-                handleMutationError(form, error);
-            }
+                return payload;
+            }, response => response.already_active ? 'La versió ja era activa.' :
+                (response.reused ? 'Activació reutilitzada idempotentment.' : 'Activació registrada.'), refreshAll);
         });
     }
 
