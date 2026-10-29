@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Export a current private INTRA SQL dump to the canonical RBAC review input.
 
-Read-only, offline and credential-free. This adapter projects only technical IDs,
-legacy role fields and existing normalized grants. It never generates grant SQL,
+Read-only, offline and credential-free. This adapter projects technical IDs,
+the exact role catalog names needed by NotificationAudienceResolver, legacy role
+fields and existing normalized grants. It never generates grant SQL,
 infers a permission meaning, or replaces the canonical RBAC authorizer.
 """
 from __future__ import annotations
@@ -25,7 +26,7 @@ sys.path.insert(0, str(HERE.parent))
 import prepare_intra_rbac_backfill as rbac
 
 TABLES = {
-    'rols': ('ID',),
+    'rols': ('ID', 'ROL'),
     'usuaris': ('ID', 'ROLS'),
     'apartats': ('ID', 'ROLS_VISUALITZAR', 'ROLS_EDITAR', 'ROLS_ENVIAR_MSG'),
     'funcionalitats': ('ID', 'ROLS'),
@@ -37,7 +38,7 @@ PRIMARY = {
     name: ('ID',) if name in rbac.SOURCE_NAMES else columns
     for name, columns in TABLES.items()
 }
-TEXT_FIELDS = frozenset({'ROLS', 'ROLS_VISUALITZAR', 'ROLS_EDITAR',
+TEXT_FIELDS = frozenset({'ROL', 'ROLS', 'ROLS_VISUALITZAR', 'ROLS_EDITAR',
                          'ROLS_ENVIAR_MSG', 'PERMISSION'})
 HEADER = re.compile(
     r'^\s*--\s*(?:Database|Base de datos|Base de dades|Base de donn[ée]es):\s*`([^`]+)`\s*$',
@@ -116,8 +117,9 @@ def export_snapshot(source_path: Path, output: Path, expected_sha256: str,
         required = TABLES[table]
         if not set(required).issubset(row):
             raise Stop('SOURCE_INSERT_REQUIRED_COLUMN_MISSING:' + table)
-        # Do not decode, retain or export names/password/config fields. The SQL
-        # tuple scanner must still walk their delimiters to find selected fields.
+        # Only rols.ROL is exported for role-catalog authorization integrity.
+        # Never export usuaris identity names/passwords, secrets or configuration;
+        # the SQL tuple scanner still walks their delimiters.
         projected = {field: project_value(field, row[field]) for field in required}
         key = tuple(projected[field] for field in PRIMARY[table])
         if key in seen[table]:
@@ -143,6 +145,8 @@ def export_snapshot(source_path: Path, output: Path, expected_sha256: str,
         'columns_exported': {table: list(columns) for table, columns in TABLES.items()},
         'rows_exported': {table: len(snapshot[table]) for table in TABLES},
         'base_tables_populated': all(snapshot[name] for name in rbac.SOURCE_NAMES),
+        'role_catalog_names_pinned': True,
+        'role_catalog_name_semantics_approved': False,
         'technical_authorization_ids_are_private': True,
         'direct_identity_and_secret_fields_exported': False,
         'rbac_analyzer': 'scripts/migration/prepare_intra_rbac_backfill.py',
