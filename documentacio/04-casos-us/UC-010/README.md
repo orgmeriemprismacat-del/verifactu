@@ -1,6 +1,6 @@
 # UC-010 — governança de configuració i versió del SIF
 
-> **Actualització de desenvolupament 29/10/2026:** [implementació del canal i frontera de migració](2026-10-29-implementacio-panell-i-frontera-migracio.md). La candidata #873 reutilitza el gestor ja integrat per #814. El pas 15 de #1410 és una transició de trigger pendent de decisió, no un motiu per duplicar el panell. Sense SQL al hosting, flags, activació o desplegament.
+> **Actualització de desenvolupament 29/10/2026:** [implementació i regressions del canal](2026-10-29-implementacio-panell-i-frontera-migracio.md). La PR #873 reutilitza el gestor de #814 i inclou 62 regressions DOM/fetch V8 [evidenciades sobre els blobs exactes](../../05-proves-i-evidencies/UC-010/2026-10-29-panel-v8-62-casos.json); no equivalen a `node --test` o PHP natius. **Dependència actualitzada:** la PR #1410 ha qualificat en laboratori el prefix SIF 1–20, inclòs el pas15, sota [l'aprovació estricta EXEC17](../../../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md). Resten68 passos; el límit és ara21, no15. Sense autorització per executar SQL a DEV/PROD ni activació, deploy o merge. Aquesta nota **SUPERA PARCIALMENT** només el bloqueig del pas15 expressat al tall anterior.
 
 **Tall revalidat: 14/10/2026. UC PARCIAL; NO-GO operatiu.**
 

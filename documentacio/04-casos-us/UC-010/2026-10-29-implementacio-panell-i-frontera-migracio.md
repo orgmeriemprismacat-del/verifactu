@@ -1,5 +1,7 @@
 # UC-010 — implementació del panell i frontera del pas 15 (29/10/2026)
 
+> **ACTUALITZACIÓ DE DEPENDÈNCIA (29/10/2026):** aquesta fitxa conserva el tall històric de #1410@`c6bb6020`. **SUPERADA PARCIALMENT PER** l'autorització [EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17](../../../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md) i l'assaig a [#1410@`b78161b0`](https://github.com/orgmeriemprismacat-del/verifactu/pull/1410): el pas15 i el prefix15–20 ja han estat qualificats **exclusivament en laboratoris aïllats** amb els cinc noms de triggers autoritzats. El límit següent és21 i resten68 fitxers. Els apartats històrics següents que diuen «pas15 bloquejat per prohibició total de DROP» descriuen el tall anterior, **no l'estat actual**. No s'infereix cap permís per a DEV/PROD, migracions globals, activació, desplegament ni fusió. La PR #873 no modifica #1410.
+
 **Main auditat:** `bb95be488c51ab96be01252af434f083fad696b6`. **Branca propietària reutilitzada:** PR #873, head precedent `0e16c152273f6c2983a4542e23b32a5cd6351ef0`. **Migració 4BD:** PR #1410, head `c6bb602010df7fcd1dce0c80f47384bff5a61489` (no modificada).
 
 ## Decisions, procedència i abast
@@ -63,3 +65,11 @@ Dues regressions negatives demostraven que `preflight.ok=true` amb un altre `UUI
 Ara, només per mostrar un GO tècnic, el consumidor exigeix que la versió i la declaració aprovada coincideixin amb l'UUID seleccionat, que el candidat sigui DRAFT, que el runtime i esquema siguin verificats i que el backup retornat coincideixi amb la referència consultada quan se n'ha proporcionat una. Si no es requereix backup, una petició sense referència pot rebre `backup:null`; no s'infereix que un backup sigui acceptable per absència de dades. La comprovació d'errors `checks` i `failed` es conserva.
 
 El servidor **continua fent el preflight autoritatiu sota bloqueig en activar**; aquest guard de client és defensa addicional contra respostes malformades o creuades, no un mecanisme que autoritzi activacions. Proves de DOM/fetch sintètics i contracte PHP ampliades sense canviar cap servei ni taula.
+
+## Evidència i estats independents — tall actual del canal
+
+- **Codi:** PR #873, base `main@bb95be488c51ab96be01252af434f083fad696b6`, sense alteració de les fonts SIF de migració.
+- **Proves verificades en aquest torn:** [62 casos V8 de DOM/fetch sintètic](../../05-proves-i-evidencies/UC-010/2026-10-29-panel-v8-62-casos.json), sense errors ni omissions. Pin de codi `ca20e7b7548b4a3acf2940d6dd442702842ba818`; els canvis posteriors són només d'evidència/documentació.
+- **CI:** workflow `UC-010 SIF version governance checks` run `40965457389` conclou `failure`; el connector no ha retornat passos o logs suficients per atribuir-lo a un error funcional del PHP/JS. No hi ha cap PASS natiu acreditat sobre aquest HEAD.
+- **Pendents:** execució real `node --test`/PHP, MySQL 8/concurrència, HTTP/autenticació del panell, reconciliació i activació sobre entorns autoritzats. PR DRAFT, sense merge.
+- **Migració:** #1410, cap nou `MigrationRunner` a #873; prefix1–20 qualificat només en laboratori al HEAD `b78161b0fd892e07249b3b76040f0b782a1c1678`, resta21–88 (68 passos). La substitució de triggers no habilita el hosting.
