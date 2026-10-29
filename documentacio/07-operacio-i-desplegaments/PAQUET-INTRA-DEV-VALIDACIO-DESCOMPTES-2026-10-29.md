@@ -40,3 +40,11 @@ El generador invoca automàticament el verificador independent, de manera que un
 Les proves al servidor han de contemplar l'estat preactivació (503 esperat), autorització de Secretaria, consulta històrica 5–8, aprovació/denegació documental, USOC i actualització del preu abans de poder pagar. L'estat 'readyToActivate=false' es manté a tota la distribució; construir ZIP no autoritza canviar flags.
 
 **Punt encara bloquejant:** no hi ha DocumentRoot físic confirmat de l'host Intranet DEV, ni ZIP real construït de la PR. L'entorn `intranet-pre.prisma.cat` conegut és una altra configuració i no es pot tractar automàticament com a host `intra_dev`.
+
+### Proves de regressió de l'arxiu
+
+`sif` i `web` tenen proves pròpies; per al ZIP d'Intranet s'afegeix `intranet/tests/verify-discount-validation-zip-no-db.py`: 8 escenaris sintètics sense connexions (ZIP vàlid, canvi de destí FTPS, flags activats, font modificada, `.env` injectat, PHP extra, informe PHP fals i checksum manipulat). Aquestes proves **s'han de executar** sobre un checkout complet; no substitueixen la comprovació real del hosting.
+
+```bash
+python intranet/tests/verify-discount-validation-zip-no-db.py
+```
