@@ -1,0 +1,94 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "topic": "private review manifest and redacted non-authorizing preview",
+  "reviewed_source_refs": {
+    "main": "bb95be488c51ab96be01252af434f083fad696b6",
+    "pr870_before": "2562697e2990cceebb0dbe9c0cbd37a452e3bcc4",
+    "pr1410_before": "14e3ec528dd3d6a4debad86b6c6141d655b5508a"
+  },
+  "files": {
+    "trial_script": {
+      "path": "sif/scripts/uc011-historical-dev-trial.php",
+      "blob_sha": "488243314731d121b174392ec588f2f1923d5352"
+    },
+    "preview_script": {
+      "path": "sif/scripts/preview-historical-invoice-migration.php",
+      "blob_sha": "db580628abcaf264329a9867490c5798dfbf9525"
+    },
+    "summary_class": {
+      "path": "sif/src/Service/HistoricalInvoicePreviewSummary.php",
+      "blob_sha": "156c58cd68fc8712849a741cf2d5e4f50fb2cd51"
+    },
+    "exception_class": {
+      "path": "sif/src/Exception/SifException.php",
+      "blob_sha": "666b776e462322f5112b52908a178e9a026cc979"
+    },
+    "no_db_runner": {
+      "path": "sif/tests/run-uc011-preview-summary-no-db.php",
+      "blob_sha": "9a56e43a90a6dc856af0a19e314ab8ad74db667c"
+    },
+    "unit_ci": {
+      "path": "sif/tests/Unit/HistoricalInvoicePreviewSummaryTest.php",
+      "blob_sha": "7ac80b4766176815fe437270f9e9555e09536639"
+    },
+    "trial_safety_python": {
+      "path": "scripts/migration/tests/test_uc011_trial_manifest_guard.py",
+      "blob_sha": "3e4090c5c4bec3fcbf346a906afee083bad52df7"
+    }
+  },
+  "local_execution": {
+    "php_version": "8.4.24",
+    "checks": [
+      {
+        "name": "allowlisted preview summary class",
+        "passed": 15,
+        "failed": 0,
+        "actual_code_matches_blob": true,
+        "used_synthetic_input": true,
+        "tests_run": "local independent PHP harness"
+      },
+      {
+        "name": "preview CLI input safety and redacted output",
+        "passed": 11,
+        "failed": 0,
+        "actual_cli_matches_blob": true,
+        "actual_summary_matches_blob": true,
+        "used_synthetic_builder": true,
+        "tests_run": "local independent Python subprocess harness"
+      }
+    ],
+    "total_passed": 26,
+    "total_failed": 0,
+    "php_lint_summary_and_script": "PASS",
+    "full_repo_php_runner_executed": false,
+    "trial_script_whole_negative_runner_executed": false,
+    "mysql8_executed": false,
+    "real_fiscal_data_processed": false,
+    "data_mutation": false
+  },
+  "hardening": {
+    "trial_manifest_private_outside_checkout": true,
+    "trial_manifest_max_bytes": 8388608,
+    "trial_duplicate_flags_rejected": true,
+    "preview_private_input_required": true,
+    "preview_rejects_symlinks": true,
+    "preview_raw_payload_printed": false,
+    "preview_user_billing_personal_data_printed": false,
+    "preview_private_filename_printed": false,
+    "preview_error_details_printed": false,
+    "preview_ready_for_import": false,
+    "bank_payment_proof_inferred": false,
+    "separate_fiscal_importer_created": false
+  },
+  "still_pending": [
+    "run all versioned tests in a complete checkout",
+    "isolated MySQL8 end-to-end and source/claim/ledger verification",
+    "individual fiscal approval for 293 R",
+    "real document custody and 49 enrollment allocations",
+    "reconcile PR870 with main before any authorized merge"
+  ],
+  "production_go": false,
+  "merge_performed": false,
+  "real_mysql_writes": 0
+}
