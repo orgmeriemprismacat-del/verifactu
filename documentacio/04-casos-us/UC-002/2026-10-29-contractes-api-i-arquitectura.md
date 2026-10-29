@@ -66,7 +66,12 @@ movement_type = CHARGE
 idempotency_key ~ ^INTRANET\|PAGAMENT\|COMMAND:<UUIDv4>$
 ```
 
-Això governa només l'**opt-in d'escriptura ordinària** dins SIF; no habilita un endpoint d'Intranet ni una ruta PROD. `Uc002ManualInvoiceScopeGuard::assertOrdinary` treballa amb transacció oberta: bloqueig `factura` + lectura amb `FOR UPDATE` de `fact_rels` i `factura_linia`. Exigeix F1/A/ISSUED, família CURS ordinària i una assignació fiscal exacta. `OrderedEnrollmentPaymentPlan` llegeix saldo i origens sota locks; `PaymentEnrollmentFundAllocationService` exigeix contracte de procedència i manté compatibilitat amb callers que tenen pilot OFF.
+Això governa només l'**opt-in d'escriptura ordinària** dins SIF; no habilita un endpoint d'Intranet ni una ruta PROD.
+
+**Precisió important del perímetre OFF:** `register.php` és un endpoint HMAC **compartit**. Després de calcular `$uc002Pilot=false`, el codi rebutja `derive_enrollment_order` si el camp és present, però continua el camí genèric `PaymentService::registerPaymentInTransaction` per a altres peticions vàlides. Per tant, «pilot UC-002 OFF» **no equival** a «totes les peticions INTRANET/MANUAL/TRANSFERENCIA a `register.php` són rebutjades». L'HTTP `503` del controlador d'Intranet és una barrera diferenciada. Un altre caller intern amb credencial HMAC i rol autoritzat no queda automàticament tallat pel `503` del controlador web.
+
+**Punt de revisió de seguretat, no vulnerabilitat demostrada:** verificar amb fixtures i autorització que un payload que pretengui explotar el camí genèric sense `derive_enrollment_order` no introdueixi un cobrament ordinari fora de la política UC-002 ni ometi `Uc002ManualInvoiceScopeGuard`/regles de procedència. `PaymentEnrollmentFundAllocationService::assertAttributionContract` comprova la cobertura d'inscripció i exigeix pla/fons en diversos casos, però no substitueix automàticament tots els criteris del guard UC-002. Aquesta possibilitat es dedueix de la lectura estàtica i **no s'ha provat**; coordinar-la amb la fase conjunta #1239 i el propietari de l'endpoint abans de qualsevol activació, sense obrir un segon writer ni canviar el codi en aquesta PR.
+ `Uc002ManualInvoiceScopeGuard::assertOrdinary` treballa amb transacció oberta: bloqueig `factura` + lectura amb `FOR UPDATE` de `fact_rels` i `factura_linia`. Exigeix F1/A/ISSUED, família CURS ordinària i una assignació fiscal exacta. `OrderedEnrollmentPaymentPlan` llegeix saldo i origens sota locks; `PaymentEnrollmentFundAllocationService` exigeix contracte de procedència i manté compatibilitat amb callers que tenen pilot OFF.
 
 **Cicle transaccional real de `register.php`:**
 
