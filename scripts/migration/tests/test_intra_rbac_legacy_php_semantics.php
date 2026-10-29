@@ -27,7 +27,6 @@ check($actor->tePermisVisualitzacio('999') === 0, 'LEGACY_DENY_UNRELATED');
 check($actor->tePermisVisualitzacio('01') === 1, 'LEGACY_LOOSE_ALIAS_01');
 check($actor->tePermisVisualitzacio('00') === 1, 'LEGACY_LOOSE_ALIAS_00');
 
-
 // Session refresh must drop old roles instead of accumulating grants.
 $actor->replaceRols('2');
 check($actor->tePermisVisualitzacio('1') === 0, 'REFRESH_REVOKES_ROLE_1');
