@@ -168,15 +168,17 @@ class ParserTests(unittest.TestCase):
             summary=intra.build(src,target,root/"PRIVATE")
             self.assertEqual(summary["counts"]["usuaris:inert"],1)
             self.assertEqual(summary["counts"]["params:disabled"],1)
-            self.assertEqual(summary["counts"]["intra_user_role:candidate"],1)
-            self.assertEqual(summary["counts"]["intra_apartat_permission:candidate"],2)
-            self.assertEqual(summary["counts"]["intra_role_permission:candidate"],1)
+            self.assertFalse(any(key.endswith(':candidate') for key in summary['counts']))
+            self.assertEqual(summary['rbac_handoff']['status'],
+                             'DELEGATED_TO_CURRENT_TARGET_REVIEW')
+            self.assertFalse(summary['rbac_handoff']['grant_sql_emitted'])
             generated = "\n".join(p.read_text() for p in (root/"PRIVATE").glob("*.sql"))
             self.assertNotIn("secret-encrypted",generated)
             self.assertNotIn("dev-secret",generated)
             self.assertNotIn("`72`",generated)
             self.assertIn("ROLLBACK;",generated)
-            self.assertEqual(len(summary["review_anomalous_role_fields"]),2)
+            self.assertIsNone(summary["review_anomalous_role_fields"])
+            self.assertFalse(list((root/'PRIVATE').glob('04_*.sql')))
 
 if __name__=="__main__":
     unittest.main()

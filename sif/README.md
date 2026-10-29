@@ -1,5 +1,7 @@
 # SIF PrisMa · Nucli executable
 
+> **Migracions #1410 (29/10):** [procediment consolidat](../documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). `scripts/plan-structure-migrations.php` compon el pla existent amb inspectors canònics, només lectura. L'execució estructural sense seeds continua pendent; no aplicar SQL SIF autònom ni modificar el ledger.
+
 > **UC-088 · circuit local complet (27/10/2026):** [checkout per receptor, intent independent, callback i liquidació atòmica](../documentacio/04-casos-us/UC-088/21-completitud-implementacio-2026-10-27.md). Migració additiva i acceptació local amb dades sintètiques; flag DEV/TEST OFF a les plantilles. Sense activació o desplegament.
 
 > **UC130 · checkout selectiu sobre main (26/10/2026):** [consumidor CURS, consentiment, fraccions/replay i launch PAY dins el mateix arbre de fonts](../documentacio/04-casos-us/UC-130/25-checkout-selectiu-main-2026-10-26.md). Preparat/provat localment, desactivat i pendent de validació DEV; no requereix importar tot #1099/#1319.

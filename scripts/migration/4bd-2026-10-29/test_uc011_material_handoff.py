@@ -48,6 +48,18 @@ def items(output):
             for line in path.read_text().splitlines()]
 
 
+@contextmanager
+def reviewed_owner_fixture(root):
+    """Mock an explicitly reviewed source set, never execute its fake PHP bytes."""
+    checkout=root/'owner';hashes={}
+    for index,relative in enumerate(material.REVIEWED_OWNER_FILES):
+        path=checkout/relative;path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text('<?php /* synthetic reviewed source '+str(index)+' */\n')
+        hashes[relative]=material.source.sha256(path)
+    with patch.dict(material.REVIEWED_OWNER_FILES,hashes,clear=True):
+        yield checkout
+
+
 class MaterialHandoffTests(unittest.TestCase):
     def test_all_source_columns_are_exact_adapter_arguments_without_fiscal_inference(self):
         with fixture(links=[link()]) as (_,src,out):
@@ -163,6 +175,74 @@ class MaterialHandoffTests(unittest.TestCase):
             with self.assertRaisesRegex(material.Stop,'EXISTING_MATERIAL_BUNDLE_INCOMPLETE'):
                 material.prepare(src,out)
             self.assertEqual((out/'keep.txt').read_text(),'synthetic existing artifact')
+
+    def test_local_unpinned_adapter_does_not_claim_projectwide_missing_features(self):
+        with fixture() as (_,src,out):
+            report=material.prepare(src,out)
+            contract=json.loads((out/'evidence-required.json').read_text())
+            self.assertEqual(report['owner_contract_status'],'UNKNOWN_OWNER_CONTRACT')
+            self.assertTrue(all(v=='UNKNOWN_REQUIRES_OWNER_CONTRACT_REVIEW'
+                                for v in report['owner_capabilities'].values()))
+            self.assertNotIn('remains blocked',contract['requirements']['fiscal_type'])
+            self.assertNotIn('currently omits',contract['source_field_semantics']['data_pagament'])
+            self.assertFalse(contract['owner_tests_executed_by_exporter'])
+            self.assertFalse(report['ready_for_import'])
+
+    def test_reviewed_owner_sources_bind_conditional_r_and_payment_contract_without_import(self):
+        with fixture(invoices=[invoice(tipus="'R'",num="'R2026/7'")]) as (root,src,out):
+            with reviewed_owner_fixture(root) as checkout:
+                report=material.prepare(src,out,owner_checkout=checkout,
+                                        owner_ref=material.REVIEWED_OWNER_REF)
+                contract=json.loads((out/'evidence-required.json').read_text())
+                self.assertEqual(report['owner_adapter']['owner_ref'],material.REVIEWED_OWNER_REF)
+                self.assertEqual(report['owner_contract_status'],'REVIEWED_SOURCE_PROFILE_MATCH')
+                self.assertEqual(set(contract['reviewed_owner_files']),set(material.REVIEWED_OWNER_FILES))
+                rectification=contract['optional_conditional_evidence']['rectification']
+                self.assertIn('original_legacy_id',rectification['required_fields'])
+                self.assertIn('original_uuid_factura',rectification['required_fields'])
+                self.assertEqual(rectification['allowed_modes'],['DIFERENCIES','SUBSTITUCIO'])
+                self.assertTrue(rectification['archive_d_parent']['immutable_sif_audit_verification_required'])
+                self.assertIn('IMPLEMENTED',report['owner_capabilities']['legacy_data_pagament_forwarding'])
+                self.assertEqual(items(out)[0]['evidence'],{})
+                self.assertFalse(items(out)[0]['eligible_for_import'])
+                self.assertFalse(contract['main_or_hosting_integration_verified'])
+                self.assertEqual(report['invoice_payment_aeat_fiscal_hash_writes'],0)
+
+    def test_known_owner_ref_with_changed_dependency_blocks_before_private_output(self):
+        with fixture() as (root,src,out):
+            with reviewed_owner_fixture(root) as checkout:
+                path=checkout/'sif/src/Service/HistoricalInvoiceMigrationService.php'
+                path.write_text(path.read_text()+'/* unreviewed change */\n')
+                with self.assertRaisesRegex(material.Stop,'REVIEWED_OWNER_SOURCE_SHA_MISMATCH:'):
+                    material.prepare(src,out,owner_checkout=checkout,
+                                     owner_ref=material.REVIEWED_OWNER_REF)
+                self.assertFalse(out.exists())
+
+    def test_unknown_ref_with_matching_class_names_stays_unknown(self):
+        with fixture() as (root,src,out):
+            checkout=root/'unknown-owner';adapter=checkout/material.OWNER_ADAPTER_PATH
+            adapter.parent.mkdir(parents=True)
+            adapter.write_text('<?php /* HistoricalRectificationEvidence payment_date SOURCE_ID UUID */\n')
+            report=material.prepare(src,out,owner_checkout=checkout,owner_ref='f'*40)
+            self.assertEqual(report['owner_contract_status'],'UNKNOWN_OWNER_CONTRACT')
+            self.assertTrue(all('UNKNOWN' in value for value in report['owner_capabilities'].values()))
+            self.assertFalse(report['ready_for_import'])
+
+    def test_ref_without_explicit_checkout_is_not_attributed_to_local_code(self):
+        with fixture() as (_,src,out):
+            with self.assertRaisesRegex(material.Stop,'OWNER_REFERENCE_REQUIRES_EXPLICIT_CHECKOUT'):
+                material.prepare(src,out,owner_ref=material.REVIEWED_OWNER_REF)
+            self.assertFalse(out.exists())
+
+    def test_owner_ref_change_never_relabels_existing_private_bundle(self):
+        with fixture() as (root,src,out):
+            material.prepare(src,out)
+            old_manifest=(out/'manifest.json').read_bytes()
+            with reviewed_owner_fixture(root) as checkout:
+                with self.assertRaisesRegex(material.Stop,'EXISTING_MATERIAL_ARTIFACT_DIFFERS'):
+                    material.prepare(src,out,owner_checkout=checkout,
+                                     owner_ref=material.REVIEWED_OWNER_REF)
+            self.assertEqual((out/'manifest.json').read_bytes(),old_manifest)
 
 
 if __name__=='__main__':unittest.main()

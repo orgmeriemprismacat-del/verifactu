@@ -3738,3 +3738,22 @@ camps, índexs i restriccions, sense migració de dades. [Regla i límits](EXEC-
 SUPERADA PARCIALMENT la presentació de l'acord05 amb ZIP/executors externs com
 a lliurament principal. Sense opcionals UC130/staging UC011, DML, ledger manual,
 DROP/TRUNCATE, efectes fiscals, SQL a DEV/producció o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07
+
+Instrucció expressa «deixa-ho, resol-ho a la migració de dades» després de
+metadades IDPAG buides a WEB/MySQL8.0.40. [Regla i ordre](EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07.md).
+Aturar correccions de SQL manuals; bootstrap estructural buit abans de dades,
+IDPAG originals preservats i highwater només després del backfill/verificació.
+Preparació offline i fase estructural revisable separades dels lots. Sense
+SQL a DEV/producció, activació, ledger manual o escriptures SIF no fiscals.
+
+## 2026-10-29 · EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08
+
+«Comença doncs»: reprendre el pla corregit després de l'auditoria.
+[Regla, composició d'eines i límits](EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08.md).
+Via única de permisos sobre destí actual, contracte UC011 vinculat al propietari,
+IDPAG ordenat al flux de dades i planificació SIF de lectura amb inspectors
+canònics. SQL autònoms SIF fora del camí d'aplicació, sense ledger alternatiu,
+seeds, SQL real, activació, desplegament o merge. Verify de lots no certifica
+tota la font històrica ni autoritza cutover.

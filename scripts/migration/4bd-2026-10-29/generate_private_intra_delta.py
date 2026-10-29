@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Build private INTRA_DEV INSERT-only deltas and conservative RBAC candidates.
+"""Build private INTRA_DEV base-data deltas and delegate the RBAC review.
 
-No SQL is sent to any server. Generated data/ACL files MUST stay outside Git.
+No SQL is sent to any server. Generated data files MUST stay outside Git.
 Input: intranet_prisma export with rows + intra_dev existing export.
+Permission candidates are produced only by prepare_intra_rbac_backfill.py from
+a fresh export of the actual target after the base data is applied and verified.
 """
 from __future__ import annotations
 import argparse
-import hashlib
 import json
 import re
 import sys
@@ -25,12 +26,14 @@ RBAC = {
     "intra_apartat_permission": ("ROL_ID", "APARTAT_ID", "PERMISSION"),
     "intra_role_permission": ("ROL_ID", "FUNCIONALITAT_ID", "PERMISSION"),
 }
+RBAC_REVIEW_GENERATOR = "scripts/migration/prepare_intra_rbac_backfill.py"
+RBAC_TARGET_EXPORTER = "scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py"
 
 def sql_value(raw):
     if raw == "NULL":
         return None
     if raw.startswith("'") and raw.endswith("'"):
-        # Exact phpMyAdmin quoted text: role values consist only of digits and |.
+        # Preserve the SQL text; only scalar_id validates identities here.
         return raw[1:-1]
     return raw
 
@@ -39,9 +42,6 @@ def scalar_id(raw):
     if not isinstance(value, str) or not re.fullmatch(r"0|[1-9][0-9]*", value):
         raise Stop("Expected nonnegative integer source ID")
     return int(value)
-
-def quoted(text):
-    return "'" + text.replace("'", "''") + "'"
 
 def prepare_sources(src, target):
     rows = {table: {} for table in ALL}
@@ -119,51 +119,32 @@ def build(src_path, dest_path, output, allow_zero_dates=False):
     emitted_sql_files.append(emit(output, "01_legacy_business_missing.sql", core, commit=False))
     emitted_sql_files.append(emit(output, "02_users_inert.sql", users, commit=False))
     emitted_sql_files.append(emit(output, "03_params_disabled.sql", params, commit=False))
-    known = set(rows["rols"])
-    candidates = {name: {} for name in RBAC}
-    issues = []
-    specs = [("usuaris", "ROLS", "intra_user_role", None),
-             ("apartats", "ROLS_VISUALITZAR", "intra_apartat_permission", "READ"),
-             ("apartats", "ROLS_EDITAR", "intra_apartat_permission", "WRITE"),
-             ("apartats", "ROLS_ENVIAR_MSG", "intra_apartat_permission", "SEND_MESSAGE"),
-             ("funcionalitats", "ROLS", "intra_role_permission", "READ")]
-    for table, field, dest, permission in specs:
-        for key, record in rows[table].items():
-            raw = sql_value(record.get(field, "NULL")) or ""
-            valid = set()
-            invalid = 0
-            for token in raw.split("|"):
-                if re.fullmatch(r"0|[1-9][0-9]{0,9}", token) and int(token) in known:
-                    valid.add(int(token))
-                else:
-                    invalid += 1
-            if invalid:
-                issues.append({"table": table, "id": key, "field": field,
-                               "unknown_or_empty_token_count": invalid, "valid_kept": len(valid)})
-            for role in valid:
-                relkey = (key, role) if dest == "intra_user_role" else (role, key, permission)
-                candidates[dest][relkey] = (table, key, field, hashlib.sha256(raw.encode()).hexdigest())
-
-    for dest in RBAC:
-        lines = []
-        for relkey, (table, key, field, digest) in sorted(candidates[dest].items()):
-            cols = RBAC[dest]
-            values = [quoted(x) if isinstance(x, str) else str(x) for x in relkey]
-            source_role = relkey[1] if dest == "intra_user_role" else relkey[0]
-            expr = " AND ".join("p.`" + col + "` = " + value for col, value in zip(cols, values))
-            lines.append("INSERT INTO `" + dest + "` (" + ",".join("`"+x+"`" for x in cols)
-                         + ") SELECT " + ", ".join(values) + " FROM DUAL WHERE"
-                         + " EXISTS (SELECT 1 FROM `" + table + "` AS s WHERE s.`ID`="
-                         + str(key) + " AND SHA2(COALESCE(s.`" + field + "`,''),256)=" + quoted(digest) + ")"
-                         + " AND EXISTS (SELECT 1 FROM `rols` r WHERE r.`ID`=" + str(source_role) + ")"
-                         + " AND NOT EXISTS (SELECT 1 FROM `" + dest + "` p WHERE " + expr + ");")
-        emitted_sql_files.append(emit(output, "04_" + dest + "_CANDIDATE.sql", lines, commit=False))
-        stats[dest + ":candidate"] = len(lines)
-
     summary = {
         "mode": "OFFLINE_GENERATED_NOT_EXECUTED",
         "source_sha256": sha256(src_path), "target_sha256": sha256(dest_path),
-        "review_anomalous_role_fields": issues,
+        # None means "not inspected", never "no anomalies". The old source-side
+        # parser and 04_* candidate SQL were superseded by the target-side owner
+        # tool, which also checks already-existing grants and permission meaning.
+        "review_anomalous_role_fields": None,
+        "rbac_handoff": {
+            "status": "DELEGATED_TO_CURRENT_TARGET_REVIEW",
+            "review_generator": RBAC_REVIEW_GENERATOR,
+            "current_target_exporter": RBAC_TARGET_EXPORTER,
+            "target_tables": sorted(RBAC),
+            "acl_analysis_performed": False,
+            "grant_sql_emitted": False,
+            "source_original_is_not_grant_authority": True,
+            "requires": [
+                "base_data_applied_and_verified",
+                "fresh_actual_target_snapshot",
+                "known_roles_and_existing_grants_review",
+                "permission_meaning_review",
+                "exact_snapshot_digest_approval",
+            ],
+            "legacy_candidate_files_policy": "OLD_04_CANDIDATE_SQL_NOT_IN_CURRENT_PACKAGE",
+            "authorization_applied": False,
+            "ready_for_cutover": False,
+        },
         "zero_date_and_other_review": review,
         "counts": dict(stats),
         "source_rows_by_table": {k:len(v) for k,v in sorted(rows.items())},

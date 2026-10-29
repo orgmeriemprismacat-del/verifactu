@@ -106,6 +106,10 @@
       "sha256": "bd0c798d3238740006c238a4a8a333fb837bd0a4d1d2e619e0954e4cfa6c2f6a"
     },
     {
+      "path": "web/database/migrations/2026_10_29_idpag_sequence_missing_table.sql",
+      "sha256": "64c49742cda3ebf14f0efa8a4967c26d220e91e7659f832dc61e67f0ea4625da"
+    },
+    {
       "path": "web/database/migrations/2026_10_29_idpag_sequence_singleton_guard.sql",
       "sha256": "1700401972377855c1614862c92d3e16f67be947c95ec9a063eaf25a75a6b1e9"
     }
@@ -158,7 +162,7 @@
     "additive_runner_sha256": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
     "raw_sql_policy": "SOURCE_ONLY; apply pinned canonical sources through reviewed guarded runners.",
     "singleton_runner": "scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py",
-    "singleton_runner_sha256": "bab477f819cf8f90d4ed66e5c7a2643434dc82ce67c097ab1822e4c724c156b8"
+    "singleton_runner_sha256": "1dad20b37d5554e0f94664652181528122e70449384c604fe18cc3072c1f9340"
   },
   "export_sha256": {
     "00_prepostflight_readonly.sql": "72d7732ae9e8f99fb83c250175ccdf8dc6120ba16d287dc6c66a5ecf343196fd",
@@ -4430,6 +4434,10 @@
     "changes_counter": false,
     "check": "ID = 1",
     "creates_counter_row": false,
+    "data_migration_prerequisite": true,
+    "missing_table_action": "CREATE_CANONICAL_EMPTY_TABLE",
+    "missing_table_source": "web/database/migrations/2026_10_29_idpag_sequence_missing_table.sql",
+    "missing_table_source_sha256": "64c49742cda3ebf14f0efa8a4967c26d220e91e7659f832dc61e67f0ea4625da",
     "name": "chk_idpag_sequence_singleton",
     "source": "web/database/migrations/2026_10_29_idpag_sequence_singleton_guard.sql",
     "source_sha256": "1700401972377855c1614862c92d3e16f67be947c95ec9a063eaf25a75a6b1e9",

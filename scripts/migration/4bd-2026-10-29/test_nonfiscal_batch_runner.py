@@ -89,7 +89,8 @@ class TestBatches(unittest.TestCase):
             list(m.source_records(path,mapping))
 
 class FakeDB:
-    def __init__(self,store,schema):self.store=store;self.schema=schema;self.pending={}
+    def __init__(self,store,schema,server_uuid='00000000-0000-4000-8000-000000000001'):
+        self.store=store;self.schema=schema;self.server_uuid=server_uuid;self.pending={}
     def cursor(self):return FakeCursor(self)
     def begin(self):self.pending={}
     def commit(self):self.store.update(self.pending);self.pending={}
@@ -102,7 +103,7 @@ class FakeCursor:
     def execute(self,sql,params=()):
         self.rowcount=0
         if sql.startswith('SELECT DATABASE()'):
-            self.results=[{'name':self.db.schema,'mode':'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO','fk':1,'uq':1,'tz':'+00:00'}]
+            self.results=[{'name':self.db.schema,'server_uuid':self.db.server_uuid,'mode':'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO','fk':1,'uq':1,'tz':'+00:00'}]
         elif 'GET_LOCK(' in sql:self.results=[{'locked':1}]
         elif 'RELEASE_LOCK' in sql:self.results=[{'released':1}]
         elif sql.startswith('SELECT ENGINE'):self.results=[{'ENGINE':'InnoDB'}]
@@ -207,6 +208,52 @@ class TestRollbackAndTamper(unittest.TestCase):
             self.assertEqual(storage,{2:{'ID':2,'NOM':'divergent'}})
             self.assertIn('REVIEW_REQUIRED',
                 (package/'batch_execution_log.jsonl').read_text())
+
+    def test_server_uuid_drift_blocks_second_batch_and_stable_resume_preserves_first(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            source,_sql=self.source(root,row('inscripcions',1,'original-first')+
+                                         row('inscripcions',2,'original-second'))
+            package=root/'out';m.prepare(source,package,root,1)
+            manifest_path=package/'manifest.json'
+            manifest_bytes=manifest_path.read_bytes()
+            uuid_a='00000000-0000-4000-8000-000000000001'
+            uuid_b='00000000-0000-4000-8000-000000000002'
+            storage={99:{'ID':99,'NOM':'preexisting-unrelated'}}
+            connection_uuids=iter([uuid_a,uuid_b])
+            def connect(**kwargs):
+                return FakeDB(storage,kwargs['database'],next(connection_uuids))
+            fake=types.SimpleNamespace(connect=connect,
+                                      cursors=types.SimpleNamespace(DictCursor=object))
+            env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DEV_APPROVED':'YES',
+                 'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
+                 'PRISMA_MIGRATION_DB_HOST':'fake','PRISMA_MIGRATION_DB_USER':'test',
+                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+            with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
+                 patch.object(m,'key_map',return_value={'web_dev':{'inscripcions':['ID']}}):
+                with self.assertRaisesRegex(m.Stop,'BATCH_FAILED_REVIEW_PRIVATE_LOG'):
+                    m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0)
+                # First commit survives, but no write is made through the
+                # second connection after it reports another server identity.
+                self.assertEqual(storage,{99:{'ID':99,'NOM':'preexisting-unrelated'},
+                                          1:{'ID':1,'NOM':'original-first'}})
+                log=package/'batch_execution_log.jsonl'
+                events=[json.loads(line) for line in log.read_text().splitlines()]
+                self.assertEqual([(event['batch_id'],event['status']) for event in events],
+                                 [(1,'COMMITTED'),(2,'REVIEW_REQUIRED')])
+                self.assertEqual(events[-1]['error_code'],'TARGET_SERVER_IDENTITY_CHANGED')
+                # A deliberate stable-target retry verifies the already
+                # committed first batch, then inserts only the missing second.
+                connection_uuids=iter([uuid_a,uuid_a])
+                resumed=m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0)
+            self.assertEqual((resumed['inserted'],resumed['already_present'],
+                              resumed['resumed_verified_batches']),(1,1,1))
+            self.assertEqual(resumed['target_identity'],
+                             {'web_dev':{'schema':'web_dev','server_uuid':uuid_a}})
+            self.assertEqual(storage,{99:{'ID':99,'NOM':'preexisting-unrelated'},
+                                      1:{'ID':1,'NOM':'original-first'},
+                                      2:{'ID':2,'NOM':'original-second'}})
+            self.assertEqual(manifest_path.read_bytes(),manifest_bytes)
 
     def test_selection_preserves_global_review_and_resumes_only_selected_batches(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -24,6 +24,42 @@ HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
 SNAPSHOTS=HERE/'source_snapshots_2026_10_29.json'
 OWNER_ADAPTER=REPO/'sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php'
+OWNER_ADAPTER_PATH='sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php'
+REVIEWED_OWNER_REF='335c85c77541dc80586561a6a064de3296dec27f'
+# Provenance for a source/decision/test review, not an import approval or a claim
+# that the owner's tests were executed here. No owner PHP is loaded or run.
+REVIEWED_OWNER_FILES={
+    OWNER_ADAPTER_PATH:'5e0a3230529f17177470ed8e5d349ef722e7076c066c71e502f6617a8fba4fa3',
+    'sif/src/Service/HistoricalInvoicePayloadBuilder.php':'2bcfeff90900cec2cc636607cba200d6be59daecc996ecc866058ea7b91263fa',
+    'sif/src/Service/HistoricalInvoiceDecimal.php':'1482e0362487d234c2293bc0225480eae17ac3a2ad4811be17e4d0f8a888445d',
+    'sif/src/Service/HistoricalRectificationEvidence.php':'46094ccc2f5f1009a36a6c50b349cec289ebebbdbf46e966197f46a4d1f70fea',
+    'sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php':'385b24fc504c57b2a1f600de581078aeebeaea61385d2dc3b17dd9264d58e852',
+    'sif/src/Service/HistoricalInvoiceMigrationService.php':'3dc6a08329eff15b3a20d4f5a4a1ebe671980d796c2edc4dc3813fc880c4ec74',
+    'sif/src/Repository/HistoricalInvoiceMigrationRepository.php':'2a3c62cd911e83567e3ada40093cd651e739b452a5095e6de315d4560abb10ea',
+    'sif/src/Service/HistoricalInvoiceTargetReconciliationIndex.php':'a0e157bff61d3c7452798abd306696ee02bd51d5a4199e5fa9479ae6d6fe026e',
+    'sif/tests/run-uc011-rectification-evidence-no-db.php':'cef0cb9ecc298132beeefeff9a9033bec74545299e9b910e3924f33ac189c7be',
+    'sif/tests/run-uc011-identity-first-aliases-no-db.php':'124a3235f083b799cd563ae2113cc4829b4b7de988bc71d7359b280fe8443082',
+    'sif/tests/run-uc011-decimal-idempotency-no-db.php':'0b17107160a35e00156a3b3f42557c82a2b7067cfd8003bfadf7b501e915230c',
+    '00-control/01-governanca/EXEC-UC011-RECTIFICATIVES-2026-10-29-02.md':'8fe93f4fcdfa8f916eebc6ab552d58a070936bd0fdc9366947b951559dc5e1da',
+}
+REVIEWED_OWNER_PROFILES={
+    REVIEWED_OWNER_REF:REVIEWED_OWNER_FILES,
+    # Earlier reviewed owner snapshot: these three capabilities already existed,
+    # before the later exact-decimal hardening. No decimal/runtime readiness claim.
+    '3cd6e2c6a6872690b854cee0f30de59d1784895e':{
+        OWNER_ADAPTER_PATH:'5e0a3230529f17177470ed8e5d349ef722e7076c066c71e502f6617a8fba4fa3',
+        'sif/src/Service/HistoricalInvoicePayloadBuilder.php':'0e5aea5c9def40f9b8bea3030b09a775c66bb55bd81de54be90a62087fcf3250',
+        'sif/src/Service/HistoricalRectificationEvidence.php':'46094ccc2f5f1009a36a6c50b349cec289ebebbdbf46e966197f46a4d1f70fea',
+        'sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php':'385b24fc504c57b2a1f600de581078aeebeaea61385d2dc3b17dd9264d58e852',
+        'sif/src/Service/HistoricalInvoiceMigrationService.php':'3dc6a08329eff15b3a20d4f5a4a1ebe671980d796c2edc4dc3813fc880c4ec74',
+        'sif/src/Repository/HistoricalInvoiceMigrationRepository.php':'c8b1ca2edeed430719c240542c490d8bd65b02124520c634fe7d8e288f2a8297',
+        'sif/src/Service/HistoricalInvoiceTargetReconciliationIndex.php':'e0e6ce0faae0432edfc907203f6371cef2c96364b833674f451913cb5a46b096',
+        'sif/tests/run-uc011-rectification-evidence-no-db.php':'cef0cb9ecc298132beeefeff9a9033bec74545299e9b910e3924f33ac189c7be',
+        'sif/tests/run-uc011-identity-first-aliases-no-db.php':'124a3235f083b799cd563ae2113cc4829b4b7de988bc71d7359b280fe8443082',
+    },
+}
+CAPABILITY_NAMES=('historical_r_series_rectification_linkage',
+                  'legacy_data_pagament_forwarding','source_id_uuid_first_reconciliation')
 FORMAT='PRISMA_UC011_MATERIAL_HANDOFF_V1'
 INVOICE_COLUMNS=('id','factura_relacionada','tipus','any','ordre','num','data','data_pagament',
     'num_comanda','generada','rao','cif','adreca','cp','poblacio','concepte1','concepte2',
@@ -77,12 +113,53 @@ def join_key(row,*,link=False):
             year,order,str(entity).strip().upper() if entity is not None else None)
 
 
-def evidence_contract():
-    return {'format':'PRISMA_UC011_REQUIRED_ORIGINAL_EVIDENCE_V1',
-      'adapter':{'class':'Prisma\\Sif\\Service\\HistoricalInvoiceLegacyPayloadAdapter',
+def _owner_path(checkout, relative):
+    root=Path(checkout).resolve();path=root/relative
+    if path.is_symlink() or root not in path.resolve().parents or not path.is_file():
+        raise Stop('OWNER_REFERENCE_FILE_MISSING_OR_UNSAFE:'+relative)
+    return path
+
+
+def owner_contract(owner_checkout=None, owner_ref=None):
+    """Bind claims to a reviewed set of exact source bytes, never a class name."""
+    if owner_ref is not None and not re.fullmatch(r'[a-f0-9]{40}',owner_ref):
+        raise Stop('OWNER_REFERENCE_REQUIRES_FULL_COMMIT_SHA')
+    if owner_ref is not None and owner_checkout is None:
+        raise Stop('OWNER_REFERENCE_REQUIRES_EXPLICIT_CHECKOUT')
+    checkout=Path(owner_checkout).resolve() if owner_checkout is not None else REPO
+    adapter=_owner_path(checkout,OWNER_ADAPTER_PATH)
+    files={OWNER_ADAPTER_PATH:source.sha256(adapter)}
+    profile=REVIEWED_OWNER_PROFILES.get(owner_ref) if owner_checkout is not None else None
+    known=profile is not None
+    if known:
+        files={relative:source.sha256(_owner_path(checkout,relative))
+               for relative in profile}
+        for relative,expected in profile.items():
+            if files[relative]!=expected:
+                raise Stop('REVIEWED_OWNER_SOURCE_SHA_MISMATCH:'+relative)
+        capabilities={
+            'historical_r_series_rectification_linkage':'IMPLEMENTED_REQUIRES_INDEPENDENT_RECTIFICATION_EVIDENCE',
+            'legacy_data_pagament_forwarding':'IMPLEMENTED_STRICT_DATE_VALIDATION_NO_PAYMENT_INFERENCE',
+            'source_id_uuid_first_reconciliation':'IMPLEMENTED_TECHNICAL_REVIEW_ONLY'}
+    else:
+        capabilities={name:'UNKNOWN_REQUIRES_OWNER_CONTRACT_REVIEW' for name in CAPABILITY_NAMES}
+    return {'adapter':{'class':'Prisma\\Sif\\Service\\HistoricalInvoiceLegacyPayloadAdapter',
         'method':'prepare','arguments':['invoice','links','evidence'],
-        'source_path':'sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php',
-        'source_sha256':source.sha256(OWNER_ADAPTER),'owner_pr':870},
+        'source_path':OWNER_ADAPTER_PATH,'source_sha256':files[OWNER_ADAPTER_PATH],
+        'owner_pr':870,'owner_ref':owner_ref,
+        'owner_contract_status':'REVIEWED_SOURCE_PROFILE_MATCH' if known else 'UNKNOWN_OWNER_CONTRACT',
+        'checkout_selection':'EXPLICIT_OWNER_CHECKOUT' if owner_checkout is not None else 'LOCAL_CHECKOUT'},
+        'reviewed_owner_files':files,'capabilities':capabilities,
+        'owner_tests_executed_by_exporter':False,
+        'main_or_hosting_integration_verified':False,
+        'ready_for_import':False}
+
+
+def evidence_contract(owner=None):
+    owner=owner_contract() if owner is None else owner
+    reviewed=owner['adapter']['owner_contract_status']=='REVIEWED_SOURCE_PROFILE_MATCH'
+    return {'format':'PRISMA_UC011_REQUIRED_ORIGINAL_EVIDENCE_V2',
+      **owner,
       'required_evidence_groups':list(EVIDENCE_GROUPS),
       'requirements':{
         'original_invoice_verified':'Explicit independently reviewed original document proof; no generated flag.',
@@ -93,7 +170,7 @@ def evidence_contract():
         'emesa_abans_cobrament':'Explicit binary evidence independent of E_FACT.',
         'issuer_mapping_verified':'Explicit reviewed mapping from legacy entity code to original issuer.',
         'issuer_legacy_entity':'Must agree with source invoice.entitat.',
-        'fiscal_type':'Explicit reviewed fiscal type; R-series remains blocked by current adapter.',
+        'fiscal_type':'Explicit independently reviewed fiscal type; an R needs its original link, mode and reason. Export does not classify it.',
         'issuer':'Original reviewed issuer object, including nif/name.',
         'billing':'Original reviewed billing object, including name/nif; original nonblank cif must agree.',
         'totals':'Original reviewed fiscal totals; source import alone does not establish tax/base/discount.',
@@ -101,10 +178,26 @@ def evidence_contract():
       'optional_conditional_evidence':{
         'verified_inscription_ids':'Explicit per-document enrollment proof; empty source group does not supply it.',
         'per_document_inscriptions_verified':'Required true if verified inscription IDs are supplied.',
-        'document':'Verified original document metadata/bytes only; no PDF rendering or guessed path/hash.'},
+        'document':'Verified original document metadata/bytes only; no PDF rendering or guessed path/hash.',
+        'rectification':{
+            'contract_status':'REVIEWED_OWNER_REQUIREMENTS' if reviewed else 'UNKNOWN_REQUIRES_OWNER_CONTRACT_REVIEW',
+            'applies_to':'Historical R only; never infer an original or mode from group/amount.',
+            'required_fields':['original_link_verified','mode_verified','reason_verified',
+                'original_legacy_id','original_uuid_factura','original_num_visible',
+                'mode','reason','review_reference'] if reviewed else [],
+            'allowed_modes':['DIFERENCIES','SUBSTITUCIO'] if reviewed else [],
+            'archive_d_parent':{
+                'required_fields':['archive_alias_audit_verified','archive_alias_decision'],
+                'decision':'DEC-DATA-HISTORICAL-D-ARCHIVE-2026-10-14-01',
+                'immutable_sif_audit_verification_required':True} if reviewed else None},
+        'missing_original_links':{
+            'contract_status':'REVIEWED_OWNER_REQUIREMENTS' if reviewed else 'UNKNOWN_REQUIRES_OWNER_CONTRACT_REVIEW',
+            'required_fields':['legacy_relation_absence_verified','independent_document_source_reviewed',
+                               'source_dump_sha256'] if reviewed else [],
+            'source_dump_sha256':'Must match the reviewed source snapshot in manifest; exporter never supplies review flags.'}},
       'source_field_semantics':{
         'E_FACT':'Electronic-document flag, never invoice-before-payment evidence.',
-        'data_pagament':'Preserved original metadata. Owner adapter currently omits payment_date forwarding; no CHARGE inferred.',
+        'data_pagament':'Preserved original metadata; forwarding depends on the selected reviewed owner contract. Never CHARGE or PAID evidence.',
         'num_comanda':'Original legacy order integer, not a signed Redsys intent/notification.',
         'concepte1/concepte2':'Unmodified original text, not automatically parsed into fiscal lines.',
         'import':'Original exported decimal literal retained as text; never binary floating-point conversion.'},
@@ -128,7 +221,7 @@ def _emit(output,name,text,files,*,existing,records,kind):
     files.append({'file':name,'sha256':sha_bytes(data),'bytes':len(data),'records':records,'kind':kind})
 
 
-def prepare(source_dump, out_private, batch_size=100):
+def prepare(source_dump, out_private, batch_size=100, *, owner_checkout=None, owner_ref=None):
     source_dump=private_io.outside(Path(source_dump))
     output=private_io.outside(Path(out_private))
     if not source_dump.is_file():raise Stop('PRIVATE_SOURCE_FILE_REQUIRED')
@@ -137,7 +230,8 @@ def prepare(source_dump, out_private, batch_size=100):
     input_hash=source.sha256(source_dump)
     if input_hash!=pin['sha256']:raise Stop('SOURCE_SNAPSHOT_SHA_MISMATCH')
     code_hashes=implementation_hashes()
-    contract=evidence_contract();contract_text=json_text(contract)
+    owner=owner_contract(owner_checkout,owner_ref)
+    contract=evidence_contract(owner);contract_text=json_text(contract)
     existing=output.exists()
     if existing:
         if not output.is_dir() or not (output/'manifest.json').is_file():
@@ -191,12 +285,13 @@ def prepare(source_dump, out_private, batch_size=100):
           existing=existing,records=len(unmatched),kind='ORIGINAL_UNMATCHED_RELATIONS')
     if emitted!=count_invoices:raise Stop('SOURCE_INVOICE_COUNT_CHANGED')
     if source.sha256(source_dump)!=input_hash:raise Stop('SOURCE_CHANGED_DURING_MATERIAL_PREPARATION')
-    if code_hashes!=implementation_hashes() or source.sha256(OWNER_ADAPTER)!=contract['adapter']['source_sha256']:
+    if code_hashes!=implementation_hashes() or owner_contract(owner_checkout,owner_ref)!=owner:
         raise Stop('IMPLEMENTATION_CHANGED_DURING_MATERIAL_PREPARATION')
     manifest={'format':FORMAT,'status':'REVIEW_REQUIRED_NOT_IMPORTABLE','owner_pr':870,
       'source_sha256':input_hash,'source_tables':['gestio.factures','gestio.facts_rels'],
       'source_column_contract':{'factures':list(INVOICE_COLUMNS),'facts_rels':list(LINK_COLUMNS)},
       'implementation_sha256':code_hashes,'owner_adapter':contract['adapter'],
+      'owner_capabilities':owner['capabilities'],'reviewed_owner_files':owner['reviewed_owner_files'],
       'evidence_contract_sha256':sha_bytes(contract_text.encode()),'batch_size':batch_size,
       'source_invoice_rows':count_invoices,'source_relation_rows':len(all_relations),
       'unmatched_original_relation_rows':len(unmatched),'material_items':emitted,'item_batches':batch_no,
@@ -217,6 +312,8 @@ def prepare(source_dump, out_private, batch_size=100):
       'status_counts':manifest['status_counts'],'review_code_counts':manifest['review_code_counts'],
       'manifest_sha256':sha_bytes(manifest_text.encode()),'evidence_contract_sha256':manifest['evidence_contract_sha256'],
       'owner_adapter':contract['adapter'],'ready_for_import':False,'fiscal_payload_generated':False,
+      'owner_capabilities':owner['capabilities'],
+      'owner_contract_status':owner['adapter']['owner_contract_status'],
       'database_connections_made':False,'invoice_payment_aeat_fiscal_hash_writes':0}
 
 
@@ -225,9 +322,13 @@ def main():
     parser.add_argument('--source-dump',type=Path,required=True)
     parser.add_argument('--out-private',type=Path,required=True)
     parser.add_argument('--batch-size',type=int,default=100)
+    parser.add_argument('--uc011-owner-checkout',type=Path,
+                        help='Read-only owner checkout; no PHP is imported or executed')
+    parser.add_argument('--uc011-owner-ref',help='Full reviewed owner commit SHA; unknown refs retain UNKNOWN capabilities')
     args=parser.parse_args()
     try:
-        print(json.dumps({'ok':True,**prepare(args.source_dump,args.out_private,args.batch_size)},sort_keys=True))
+        print(json.dumps({'ok':True,**prepare(args.source_dump,args.out_private,args.batch_size,
+            owner_checkout=args.uc011_owner_checkout,owner_ref=args.uc011_owner_ref)},sort_keys=True))
         return 0
     except Exception as exc:
         code=str(exc) if isinstance(exc,Stop) else 'MATERIAL_HANDOFF_BLOCKED_REVIEW_PRIVATE_INPUTS'

@@ -1,5 +1,7 @@
 # Quatre SQL d'estructura, sense migració de dades
 
+**ANTECEDENT — SUPERAT com a via d'aplicació per l'acord08 i el [procediment consolidat](MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).** Els fitxers no s'han eliminat ni modificat per ocultar l'error d'enfocament. El DDL SIF autònom deixa guards/ledger descoordinats; no aplicar-lo. L'error IDPAG amb metadades no visibles es resol com a prerequisit guardat del flux de dades, no repetint aquest SQL. Si hi hagué aplicació parcial, cal inventari actual de lectura abans de qualsevol altra acció. La descripció següent conserva l'abast i les proves del lliurament06.
+
 Lliurament demanat expressament per la responsable:
 [EXEC-MIGRACIO-NOMES-SQL-2026-10-29-06](../../00-control/01-governanca/EXEC-MIGRACIO-NOMES-SQL-2026-10-29-06.md).
 Substitueix la presentació dels ZIP com a lliurament principal. Reutilitza els

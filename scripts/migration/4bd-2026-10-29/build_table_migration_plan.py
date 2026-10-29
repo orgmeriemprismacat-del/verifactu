@@ -279,7 +279,10 @@ def resolve_evidence(path,repo,owner_checkout=None):
     local=repo/clean
     if local.is_file():return clean,sha(local),'CANDIDATE_REPOSITORY'
     if owner_checkout is not None and (owner_checkout/clean).is_file():
-        return clean,sha(owner_checkout/clean),'UC011_OWNER_E5DE27F514A45D9EA771D06554E1175B7010234C'
+        # Record the bytes actually read. A supplied checkout is not necessarily
+        # the old e5de snapshot; reviewed commit provenance belongs to the owner
+        # contract, not a hardcoded label on every fallback source file.
+        return clean,sha(owner_checkout/clean),'UC011_OWNER_CHECKOUT_CONTENT_HASHED'
     raise Stop('EVIDENCE_FILE_NOT_FOUND:'+clean)
 
 

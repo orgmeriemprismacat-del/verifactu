@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Add only the missing canonical IDPAG singleton CHECK after explicit preflight.
+"""Prepare the IDPAG structure prerequisite before historical WEB data batches.
 
-Existing counters and enrollment/group IDs are never changed. This separate
-schema phase precedes reconcile_idpag_highwater.py; it does not reserve an ID.
+Create a missing canonical table empty, or add its missing singleton CHECK.
+Existing counters and enrollment/group IDs are never changed. Highwater
+reconciliation remains a separate phase after data import and verification.
 All WEB/INTRANET/import writers must be quiesced before applying DDL.
 """
 from __future__ import annotations
@@ -19,8 +20,21 @@ from idpag_allocator_contract import ALLOCATOR_LOCK
 
 SOURCE=ddl.REPO/'web/database/migrations/2026_10_29_idpag_sequence_singleton_guard.sql'
 SOURCE_SHA256='1700401972377855c1614862c92d3e16f67be947c95ec9a063eaf25a75a6b1e9'
+CREATE_SOURCE=ddl.REPO/'web/database/migrations/2026_10_29_idpag_sequence_missing_table.sql'
+CREATE_SOURCE_SHA256='64c49742cda3ebf14f0efa8a4967c26d220e91e7659f832dc61e67f0ea4625da'
 CHECK_NAME='chk_idpag_sequence_singleton'
 class Stop(RuntimeError):pass
+
+
+def canonical_create():
+    raw=CREATE_SOURCE.read_bytes()
+    if hashlib.sha256(raw).hexdigest()!=CREATE_SOURCE_SHA256:
+        raise Stop('CANONICAL_IDPAG_CREATE_SOURCE_CHANGED')
+    sql=ddl.statements(raw.decode('utf8'))
+    expected='CREATE TABLE IF NOT EXISTS idpag_sequence ( ID TINYINT UNSIGNED NOT NULL PRIMARY KEY, LAST_IDPAG BIGINT UNSIGNED NOT NULL, CONSTRAINT chk_idpag_sequence_singleton CHECK (ID = 1) ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'
+    if len(sql)!=1 or re.sub(r'\s+',' ',sql[0]).strip()!=expected:
+        raise Stop('CANONICAL_IDPAG_CREATE_OPERATION_UNVERIFIED')
+    return sql[0]
 
 
 def canonical_alter():
@@ -62,26 +76,33 @@ def schema_issues(physical,triggers):
 
 
 def plan(db):
-    canonical_alter()
+    canonical_alter();canonical_create()
     schema=ddl.rows(db,'SELECT DATABASE() AS name',())[0]['name']
     if schema!='web_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema or ''):
         raise Stop('IDPAG_TARGET_SCHEMA_NOT_APPROVED')
     physical=ddl.catalog(db,'idpag_sequence')
     triggers=ddl.rows(db,'SELECT TRIGGER_NAME FROM information_schema.TRIGGERS '
         "WHERE TRIGGER_SCHEMA=DATABASE() AND EVENT_OBJECT_TABLE='idpag_sequence'",())
-    issues=schema_issues(physical,triggers)
+    # Absence is a bootstrap action, never a reason to query a missing table.
+    # A VIEW or an existing incompatible table still has a physical catalog and
+    # goes through the strict validation below; CREATE IF NOT EXISTS cannot hide it.
+    issues=schema_issues(physical,triggers) if physical is not None else []
     owners=ddl.constraint_owners(db)
     if ('CHECK',CHECK_NAME.casefold()) in owners and owners[('CHECK',CHECK_NAME.casefold())]!='idpag_sequence':
         issues.append('IDPAG_SEQUENCE_CHECK_NAME_COLLISION')
     data=[]
-    if not issues:
+    if not issues and physical is not None:
         data=ddl.rows(db,'SELECT ID,LAST_IDPAG FROM idpag_sequence ORDER BY ID LIMIT 2',())
         if len(data)>1 or any(row['ID']!=1 for row in data):issues.append('IDPAG_SEQUENCE_NOT_SINGLETON')
-    state='REVIEW' if issues else ('ALREADY_PRESENT' if physical['checks'] else 'PENDING')
-    body={'format':'PRISMA_IDPAG_SINGLETON_SCHEMA_PLAN_V1','schema':schema,
+    action=('CREATE_TABLE' if physical is None else
+            ('NONE' if physical['checks'] else 'ADD_SINGLETON_CHECK'))
+    state='REVIEW' if issues else ('ALREADY_PRESENT' if action=='NONE' else 'PENDING')
+    body={'format':'PRISMA_IDPAG_SINGLETON_SCHEMA_PLAN_V2','schema':schema,
         'source_sha256':SOURCE_SHA256,'physical_sha256':ddl.digest(physical),
+        'create_source_sha256':CREATE_SOURCE_SHA256,'action':action,
         'row_count':len(data),'counter_rows_sha256':ddl.digest(data),'state':state,
-        'review_codes':sorted(set(issues)),'no_id_reserved':True}
+        'review_codes':sorted(set(issues)),'no_id_reserved':True,
+        'counter_initialized_by_this_phase':False,'required_phase':'BEFORE_WEB_DATA_BATCHES'}
     return {**body,'plan_sha256':ddl.digest(body)}
 
 
@@ -97,13 +118,16 @@ def apply(db,reviewed,*,writers_quiesced=False):
         if current!=reviewed:raise Stop('IDPAG_SCHEMA_REVIEWED_PLAN_CHANGED')
         if current['state']=='REVIEW':raise Stop('IDPAG_SCHEMA_REVIEW_REQUIRED')
         if current['state']=='ALREADY_PRESENT':
-            return {'applied':False,'no_id_reserved':True,'postflight':current}
-        with db.cursor() as cur:cur.execute(canonical_alter())
+            return {'applied':False,'action':'NONE','no_id_reserved':True,
+                    'counter_initialized_by_this_phase':False,'postflight':current}
+        statement=canonical_create() if current['action']=='CREATE_TABLE' else canonical_alter()
+        with db.cursor() as cur:cur.execute(statement)
         after=plan(db)
         if after['state']!='ALREADY_PRESENT' or after['counter_rows_sha256']!=current['counter_rows_sha256'] or \
            after['row_count']!=current['row_count']:
             raise Stop('IDPAG_SCHEMA_POSTFLIGHT_REVIEW_REQUIRED')
-        return {'applied':True,'no_id_reserved':True,'postflight':after}
+        return {'applied':True,'action':current['action'],'no_id_reserved':True,
+                'counter_initialized_by_this_phase':False,'postflight':after}
     finally:ddl.rows(db,'SELECT RELEASE_LOCK(%s) AS released',(ALLOCATOR_LOCK,))
 
 
@@ -116,7 +140,8 @@ def main():
     args=parser.parse_args();db=None
     try:
         path=ddl.private_path(args.private_plan)
-        if args.mode=='apply' and (args.confirm!='APPLY_REVIEWED_IDPAG_SINGLETON_CHECK' or
+        if args.mode=='apply' and (args.confirm not in (
+            'APPLY_REVIEWED_IDPAG_SCHEMA','APPLY_REVIEWED_IDPAG_SINGLETON_CHECK') or
             os.getenv('PRISMA_MIGRATION_IDPAG_WRITERS_QUIESCED')!='YES'):
             raise Stop('IDPAG_SCHEMA_REVIEW_AND_QUIESCENCE_REQUIRED')
         db=ddl.connection(args.schema)
@@ -124,9 +149,13 @@ def main():
             result=plan(db)
             with os.fdopen(os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600),'w',encoding='utf8') as out:
                 json.dump(result,out,indent=2);out.write('\n')
-            print(json.dumps({'ok':result['state']!='REVIEW','state':result['state'],'no_id_reserved':True}))
+            print(json.dumps({'ok':result['state']!='REVIEW','state':result['state'],
+                              'action':result['action'],'no_id_reserved':True}))
             return 2 if result['state']=='REVIEW' else 0
-        result=apply(db,json.loads(path.read_text()),writers_quiesced=True)
+        reviewed=json.loads(path.read_text())
+        if reviewed.get('action')=='CREATE_TABLE' and args.confirm!='APPLY_REVIEWED_IDPAG_SCHEMA':
+            raise Stop('IDPAG_CREATE_REQUIRES_REVIEWED_SCHEMA_CONFIRMATION')
+        result=apply(db,reviewed,writers_quiesced=True)
         print(json.dumps({'ok':True,'applied':result['applied'],'state':result['postflight']['state'],'no_id_reserved':True}))
         return 0
     except Exception:

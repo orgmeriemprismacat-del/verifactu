@@ -1,14 +1,15 @@
-> **Correcció vigent:** gestio.intranet és d'una intranet antiga fora del circuit.
-> [Estat real i límits](../../../documentacio/05-bases-de-dades/MIGRACIO-ESTAT-I-LIMITS-2026-10-29.md).
-> La preparació no certifica paquet complet/sense errors; UC011 encara bloqueja R i no propaga data_pagament.
+> **Via vigent després de l'auditoria:** [procediment consolidat08](../../../documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).
+> Una sola via RBAC, prerequisit IDPAG buit i finalització guardada, postflight de totes les projeccions copiables i contracte UC011 vinculat a ref/SHA.
+> La ref propietària revisada335c85c7 implementa R/payment_date i conciliació per identitat; no està integrada aquí ni autoritza importació. Les afirmacions contràries dels talls antics queden superades per a aquesta ref.
+> gestio.intranet continua fora del circuit. SIF només té composició canònica de lectura; l'execució estructural i la certificació global continuen pendents.
 
-> **Referència actual:** [matriu de 95 taules / 903 camps](../../../documentacio/05-bases-de-dades/MIGRACIO-MATRIU-TAULES-CAMPS-2026-10-29.md)
+> **Referència de classificació:** [matriu de 95 taules / 903 camps](../../../documentacio/05-bases-de-dades/MIGRACIO-MATRIU-TAULES-CAMPS-2026-10-29.md)
 > i [procediment segons decisions/codi](../../../documentacio/05-bases-de-dades/MIGRACIO-CLASSIFICACIO-I-PROCEDIMENT-2026-10-29.md).
 > El pipeline classifica abans de generar dades. Inclou còpia administrativa guardada,
 > export actual de RBAC, cohorts comercials i paquet material per al builder UC011 existent.
 > Els talls anteriors següents conserven la seva evidència històrica.
 
-> **Tall actual — sis dumps recuperats i provats localment.** Vegeu
+> **Tall anterior — sis dumps recuperats i provats localment.** Vegeu
 > [auditoria i recomptes](../../../documentacio/05-bases-de-dades/MIGRACIO-AUDITORIA-SIS-DUMPS-2026-10-29.md)
 > i [procediment executable](../../../documentacio/05-bases-de-dades/MIGRACIO-PREPARACIO-EXECUTABLE-2026-10-29.md).
 > Supera els bloquejos de transferència, l'afirmació antiga «sense MySQL» i les
@@ -16,7 +17,7 @@
 
 # Migracions incrementals reproduïbles — quatre BDs (2026-10-29)
 
-**Estat real:** IMPLEMENTAT EN PR #1410; no integrat a main, sense importació al hosting ni QA E2E de serveis; proves locals noves descrites a continuació. La migració **no** és una reinstal·lació greenfield. Codi i SQL al repo; fitxers generats amb dades privades **fora** de GitHub.
+**Estat real:** components implementats/provats EN PR #1410; no tot el paquet de migració. No integrat a main, sense importació al hosting ni QA E2E de serveis. La migració **no** és una reinstal·lació greenfield. Codi i SQL al repo; fitxers generats amb dades privades **fora** de GitHub. Les seccions següents conserven fotografies anteriors; per a l'ordre actual, seguir el procediment08.
 
 ## Preparació de models i dades — continuació executable
 

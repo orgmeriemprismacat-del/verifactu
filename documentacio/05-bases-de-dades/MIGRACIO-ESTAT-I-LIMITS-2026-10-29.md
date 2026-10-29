@@ -1,5 +1,7 @@
 # Estat real del paquet i correcció d'abast — 29/10/2026
 
+**Actualització posterior a l'auditoria:** [procediment consolidat08 i evidències](MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Es manté la manca de certificació global. Les limitacions R/payment_date atribuïdes a e5de27f5 més avall queden **SUPERADES per a la ref propietària revisada335c85c7**, que ja les implementa; no equival a integració a main, importació autoritzada o prova material. Les xifres de còpia següents són del tall anterior i la seva política de dates; no substituir-les per recomptes d'una altra política sense indicar-ho.
+
 **No està certificat com a paquet global complet ni lliure d'errors.** Les proves
 acrediten els casos executats; la classificació de totes les columnes no acredita
 conciliació material ni absència d'errors. Aquest estat preval sobre una lectura

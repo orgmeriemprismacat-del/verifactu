@@ -1,0 +1,1325 @@
+{
+  "format": "PRISMA_MIGRATION_POST_AUDIT_LOCAL_EVIDENCE_V1",
+  "as_of": "2026-10-29",
+  "pr": 1410,
+  "implementation_state": "CANDIDATE_BRANCH_NOT_MERGED",
+  "decisions": [
+    "EXEC-MIGRACIO-IDPAG-PREREQUISIT-DADES-2026-10-29-07",
+    "EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08"
+  ],
+  "full_package_certified_complete": false,
+  "production_or_dev_migration_executed": false,
+  "deployed": false,
+  "merged": false,
+  "fiscal_circuit_activated": false,
+  "historical_import_executed": false,
+  "new_fiscal_hashes_or_payments_created": false,
+  "manual_migration_ledger_writes": false,
+  "privacy": {
+    "published_content": "Code/contract hashes, table names, aggregate counts and test outcomes only.",
+    "dumps_deltas_rows_credentials_and_private_paths_published": false
+  },
+  "source_sha256_used": {
+    "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
+    "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
+    "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d",
+    "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+    "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3"
+  },
+  "source_pin_contract_sha256": "6655e08e9cb666ef85a0d0a05cc23c364cda84be6e8b1add39f94a98c971f750",
+  "implementation_sha256": {
+    "scripts/migration/4bd-2026-10-29/../prepare_intra_rbac_backfill.py": "50e1d82acf92e25aefe515a70dbb4473a0c01c99fa2d9c6a6af0a3feaeabe50c",
+    "scripts/migration/4bd-2026-10-29/additive_schema_runner.py": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
+    "scripts/migration/4bd-2026-10-29/audit_existing_bridges.py": "4fb6aac97e2ede4c47f49a81b1c6c42188d1dca13c87eb2c76d2014cc8c672e1",
+    "scripts/migration/4bd-2026-10-29/build_table_migration_plan.py": "cd9274e6035fc268604e4ced450a30b2c6658a417bc76e3373a22269e049ea03",
+    "scripts/migration/4bd-2026-10-29/dump_schema.py": "87a425f4c92c699673e93cdcb5e3f75e107565ed1edbb3405ce0a9a2fb7a4663",
+    "scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py": "ebbfbb5a6ea3fc271879ebaa89107398e82f870df0bc82c68e09b31d7d3a382f",
+    "scripts/migration/4bd-2026-10-29/finalize_web_data_migration.py": "a9785ca0cd1457fc6e8460e13fa4597cd7b0de9b0dbb8acaff333467e3a48764",
+    "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py": "943d58e9b56c25fb06de9941eed7ea51d440708ea0ef0ada5b9846cdfe2b69fd",
+    "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py": "4178488f627d053f524970be6650a3bac66865f7c3c0ef1e6ff9a4a42e93d076",
+    "scripts/migration/4bd-2026-10-29/idpag_allocator_contract.py": "7a94e2c09026ab85ef86a2dd7a2636619b4d55f06d1370fe96709890460e0cd7",
+    "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py": "60cbffc8ac42deaa8df761c8fda705a41c8469f851830f1af5b51b7093ef40de",
+    "scripts/migration/4bd-2026-10-29/prepare_commercial_history_review.py": "ccb32cde1ee828e0fe3b012e262147c36e53d0cb6b4d86315d77d40968425313",
+    "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": "7f81743d8b6bcfda1b74469bdc8f82741325b62bc45df37d2fbe90222bf4864c",
+    "scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py": "1dad20b37d5554e0f94664652181528122e70449384c604fe18cc3072c1f9340",
+    "scripts/migration/4bd-2026-10-29/prepare_uc011_material_handoff.py": "fd30cfd7b04faafa7dffeb3c1044fb4d36c386b733f9a4cae7a068ec0ba120e6",
+    "scripts/migration/4bd-2026-10-29/private_io.py": "b76b3cb1c267e7c753568685df2090a3ccccd04f418d3dd81fc916d8e53c3295",
+    "scripts/migration/4bd-2026-10-29/reconcile_current_copy_targets.py": "166f2b78d26f73238c2c9fc088a3359c4e0ba672098cbce9b3a181703bcfb15f",
+    "scripts/migration/4bd-2026-10-29/reconcile_idpag_highwater.py": "8f7f1981586cdf272ff9701de1842309a1d2df872fa4029673bc753660f2e70c",
+    "scripts/migration/4bd-2026-10-29/reconcile_nonfiscal_source_lineage.py": "dcd8f8bc57cd7dea41a601b5b4246b1fc52868b77bb8b3f642ea97642b57c6cf",
+    "scripts/migration/4bd-2026-10-29/sif_dev/audit_dump_ledger.py": "57363059d62446c2404c08d0652ba63406b4a6dedd7f5721ecd95d532cc3a244",
+    "scripts/migration/4bd-2026-10-29/sif_dev/generate_private_uc011_review.py": "038fddf499cd076221796c6ff357e491c6ecfe4723f870262be2b96106881950",
+    "scripts/migration/4bd-2026-10-29/sif_dev/prepare_pending_migrations.py": "57b664226d2fbd572af91c8c3fecd3b3a524bdb44f8d049b18ec46d680ad9eab",
+    "scripts/migration/4bd-2026-10-29/sif_snapshot.py": "87a5831ae33b993612529bfbce7856b71560dea9fde6d790d2ac002530416e3e",
+    "scripts/migration/4bd-2026-10-29/test_current_copy_postflight.py": "199c725ea180c97bfb66a99cd241872c5c04faa049775d211dc5023f4e2e80eb",
+    "scripts/migration/4bd-2026-10-29/test_legacy_uc011_diagnostic_boundary.py": "7c287aa439c423e01660d787f6b66069a8771704823107672fecfebd6fc8210e",
+    "scripts/migration/4bd-2026-10-29/test_nonfiscal_batch_runner.py": "642b5688ec83952ef6f7b27427d161077489c9808e881ca0bd53dfd12f1e935b",
+    "scripts/migration/4bd-2026-10-29/test_private_delta_generators.py": "9f3dbe05d259fa260c2b9eb4aca4b31bdb4e8a6bb32a07e4a537a6a1a9d63ba6",
+    "scripts/migration/4bd-2026-10-29/test_rbac_single_path.py": "378538ad386781f9da21d12c4eb357d8c0a37f1468c85ec2bf13afee7f1bd6fb",
+    "scripts/migration/4bd-2026-10-29/test_table_migration_plan.py": "30414af9ad93bcd0eda64c85684c18a441d278c874df863b8fc3cc863c895a8f",
+    "scripts/migration/4bd-2026-10-29/test_uc011_material_handoff.py": "f40afc7bfe8c02a1e8167e2d2f427b501ec72dafe4e3de12076bc829b13d2ead",
+    "scripts/migration/4bd-2026-10-29/test_web_data_finalization.py": "30abe91478aedd3e8fceef9d73fbf677f75ffc004f45642e1a5dcb3edaa24ec5",
+    "scripts/migration/4bd-2026-10-29/test_web_idpag_data_prerequisite.py": "d577c97fac9461da736157e6a7dd66030e3d16e9fa553e7c69c6e51ebeb13e7c",
+    "scripts/migration/4bd-2026-10-29/verify_uc011_handoff_schema.py": "b91329ca54a04ee1e702ae9b9cc7bcdcb63830b95dd76dc821d25378c2812133",
+    "scripts/migration/structure-2026-10-29/build_archives.py": "5e48bb487dbcdd071fe7446d3035a96a12a0e3485e5412f8f3c7cb30531bd7b9",
+    "scripts/migration/structure-2026-10-29/web_dev/build_package.py": "cb10707a0a8d458109dd570f054097d72058c494cf40fc3ff71202e8705f18d2",
+    "sif/scripts/plan-structure-migrations.php": "cab894dc19307794b28ed9780f34dfcd114e93dc65df7b9573064bf8b5a090fa",
+    "sif/src/Database/StructureMigrationPlan.php": "dff1162f08576c40982e8bbdeb19d3ac0b1fd91f4d64afd1bc5afcd2b15beceb",
+    "sif/tests/run-structure-migration-plan-no-db.php": "7c52dc74be73c54153582690cf822c8020c9893fb0fc31c22cc0d14a6f2d0cab",
+    "web/database/migrations/2026_10_29_idpag_sequence_missing_table.sql": "64c49742cda3ebf14f0efa8a4967c26d220e91e7659f832dc61e67f0ea4625da"
+  },
+  "contract_sha256": {
+    "web_schema_contract.json": "9495f639c00bbf95959c7289e0757a6642b01d8d48dde2b2109bcc8b2d54ba0b",
+    "intra_schema_contract.json": "225944df80e183d0c582af72392b905aa992f133a4081d2552a2b60c4bdc500f",
+    "data_transformations.json": "510f4411bef1c81f1a83d4107233ec1fdf5fa83decf499711dc4bdfe5f7ab6a0",
+    "source_snapshots_2026_10_29.json": "6655e08e9cb666ef85a0d0a05cc23c364cda84be6e8b1add39f94a98c971f750",
+    "verified_pk_map.json": "8132e0eced7c80cfadd1b0ba22744627b984c84a5f31cd6152bf786056885c72",
+    "uc011_handoff_nonfiscal_contract.json": "4ac0993f3daae62cd7e0e048ba11b47be4e2f4871bf83739d583f91895224517",
+    "audit_components/academic.json": "79db1216d413325f117bf6efad91694497c556049ed196325cea015c72afd7c1",
+    "audit_components/economic.json": "6abde1c045a43fad7a566cab9625a425157b245c8963342b74a42e52bb1de993",
+    "audit_components/gestio_admin.json": "8e9e5b27c752eedfa8f9a5bc366cb20629c4fbce7a25b0197a1ad3a19c8729b6",
+    "audit_components/intra.json": "44406f5799273068a3f4bea3e8d98cedbbe42a6886c645b1dc4b9ae5d9b63348",
+    "audit_components/web_content.json": "93ce8e85d208514689612c00739159dc70ac65f0012e17a6badd385f079ae7d6"
+  },
+  "python_tests": {
+    "discovery_command": "python -m unittest discover -s scripts/migration/4bd-2026-10-29 -p 'test_*.py' -v",
+    "discovery_cases": 208,
+    "discovery_passed": 199,
+    "discovery_skipped_opt_in": 9,
+    "skipped_cases_executed_in_separate_invocations": 9,
+    "unique_cases_exercised_across_invocations": 208,
+    "unique_case_failures_in_final_invocations": 0,
+    "counting_policy": "Do not add repeat runs or the four repeated pure temporal cases to the 208 unique discovery cases.",
+    "opt_in_modules": [
+      "test_mysql_lab (5)",
+      "test_private_intra_mysql (2)",
+      "test_private_four_db_mysql (1)",
+      "test_temporal_migration.NonUtcMySQL (1)"
+    ],
+    "logs": {
+      "post-audit-final-python-tests.log": {
+        "sha256": "7453599ac763ae94d31b6729224d437b63de0c987a9ad776a8eb05df1db3745f",
+        "tests_run": 208,
+        "skipped": 9,
+        "result": "OK",
+        "private_log_not_published": true
+      },
+      "post-audit-mysql-ddl-tests.log": {
+        "sha256": "5b2a803212fbc1d61f4dea56de2929251d0051bf5fa1d66f5723108f3a440270",
+        "tests_run": 5,
+        "skipped": 0,
+        "result": "OK",
+        "private_log_not_published": true
+      },
+      "post-audit-private-intra-tests.log": {
+        "sha256": "9b7c209e0fc4960751eecfbd15b13a0af1da70655321a8ce7bf6e5102c802157",
+        "tests_run": 2,
+        "skipped": 0,
+        "result": "OK",
+        "private_log_not_published": true
+      },
+      "post-audit-temporal-tests.log": {
+        "sha256": "5e7b7d7aef86b1c7cb6b9413bc519b4159ed90d77ecfe936e77da2f8638b7d5f",
+        "tests_run": 5,
+        "skipped": 0,
+        "result": "OK",
+        "private_log_not_published": true
+      },
+      "post-audit-private-four-db-tests.log": {
+        "sha256": "878fc1c3d56349db5ce25f1ad662beee370982331e8bb6cff2804b979ea17037",
+        "tests_run": 1,
+        "skipped": 0,
+        "result": "OK",
+        "private_log_not_published": true
+      },
+      "post-audit-idpag-schema-tests.log": {
+        "sha256": "64523d6832bd3cb80fa0eaac1fbc8ab4d8486d9bed4cbf8ac6815c17683c0dea",
+        "tests_run": 9,
+        "skipped": 0,
+        "result": "OK",
+        "private_log_not_published": true
+      },
+      "post-audit-idpag-prerequisite-tests.log": {
+        "sha256": "c10c91540ca71e6a7f66b2d135a21fa77829abf2ee3086e42d3e26c730cf5b4a",
+        "tests_run": 8,
+        "skipped": 0,
+        "result": "OK",
+        "private_log_not_published": true
+      },
+      "post-audit-idpag-highwater-tests.log": {
+        "sha256": "3dafb022d83da32d2966f9430d6ebb5ea9b9f61a88917f847910c83ea76a2056",
+        "tests_run": 8,
+        "skipped": 0,
+        "result": "OK",
+        "private_log_not_published": true
+      },
+      "web-data-finalization-tests-8040.log": {
+        "sha256": "d611ce39ed44d00f6dfa7d09758935062d1e19633a9fd5db5e6c3b3f5d206c68",
+        "tests_run": 10,
+        "skipped": 0,
+        "result": "OK",
+        "private_log_not_published": true
+      }
+    },
+    "lab_mysql_version": "8.0.40",
+    "lab_only": true,
+    "physical_schema_names_prefix": "migration_lab_",
+    "network_mode": "none",
+    "limits": [
+      "The existing-target four-database test preserves 81 sampled pre-existing rows in 23 selected safe tables and verifies 2831 candidate rows; this is not a full restore/reconciliation of all destination data.",
+      "Private INTRA tests exercise 1893 rows under default zero-date review and 1896 under the explicit preserve-legacy policy, with replay and verify; permission SQL remains a preview.",
+      "IDPAG schema/highwater/finalizer tests are repeated serially to avoid sharing the named allocator lock between unrelated test cases.",
+      "A successful migration-lab test is not a hosting/DEV acceptance or fiscal activation."
+    ]
+  },
+  "sif_canonical_readonly_live": {
+    "ok": true,
+    "mysql_version": "8.0.40",
+    "tables_before": 169,
+    "tables_after": 169,
+    "ledger_rows_before": 0,
+    "ledger_rows_after": 0,
+    "read_only": true,
+    "application_allowed": false,
+    "blockers": [
+      "STRUCTURE_ONLY_EXECUTION_NOT_IMPLEMENTED",
+      "LIVE_LEDGER_DIFFERS_FROM_REVIEWED_SOURCE_PLAN"
+    ],
+    "private_evidence_sha256": "8175146e4b43a519aa08c9421b0a3602ff0777f14968fe5fe86091a53a616ea4",
+    "physical_schema_names_prefix": "migration_lab_",
+    "canonical_structure_execution_implemented": false,
+    "note": "Read-only composition rejects ledger drift; no canonical migration, seed or ledger adoption was executed."
+  },
+  "offline_preparation": {
+    "private_report_sha256": "60c9ccf999ccd62d578f64eaf825c2bf53fddc70203ea3775b4a9fb74122ac49",
+    "scope": "all",
+    "status": "PREPARED_NOT_APPLIED",
+    "zero_date_policy": "preserve-legacy",
+    "zero_date_policy_is_explicit_lab_choice_not_global_data_authority": true,
+    "nonfiscal_batches": {
+      "batches": 60,
+      "rows": 3075,
+      "targets": 37
+    },
+    "batch_manifest_sha256": "b94c2af44c38ed1e0e0a0ec9781ad5390144f7c51f903a901b3508df36b120ac",
+    "classification": {
+      "source_tables_expected": 95,
+      "source_tables_classified": 95,
+      "source_columns_expected": 903,
+      "source_columns_classified": 903,
+      "by_classification": {
+        "COPY": 82,
+        "COPY_AND_DERIVE": 3,
+        "EXCLUDE": 7,
+        "OWNER_HANDOFF": 1,
+        "REVIEW": 2
+      }
+    },
+    "classification_is_not_data_reconciliation": true,
+    "no_connections_made": true,
+    "application_allowed": false,
+    "full_package_certified_complete": false,
+    "rbac_export_phase": "PINNED_PRE_APPLICATION_SNAPSHOT_NOT_POST_COPY_GRANT_AUTHORITY",
+    "rbac_handoff": {
+      "status": "DELEGATED_TO_CURRENT_TARGET_REVIEW",
+      "review_generator": "scripts/migration/prepare_intra_rbac_backfill.py",
+      "current_target_exporter": "scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py",
+      "target_tables": [
+        "intra_apartat_permission",
+        "intra_role_permission",
+        "intra_user_role"
+      ],
+      "acl_analysis_performed": false,
+      "grant_sql_emitted": false,
+      "source_original_is_not_grant_authority": true,
+      "requires": [
+        "base_data_applied_and_verified",
+        "fresh_actual_target_snapshot",
+        "known_roles_and_existing_grants_review",
+        "permission_meaning_review",
+        "exact_snapshot_digest_approval"
+      ],
+      "legacy_candidate_files_policy": "OLD_04_CANDIDATE_SQL_NOT_IN_CURRENT_PACKAGE",
+      "authorization_applied": false,
+      "ready_for_cutover": false
+    },
+    "sif_pending_migration_files": 88,
+    "failed_first_attempt": "A run with changing implementation bytes was rejected. The successful second run is the only preparation summarized here."
+  },
+  "provided_snapshot_copy_baseline": {
+    "operation": "PROVIDED_SNAPSHOT_BASELINE_NOT_LIVE_POSTFLIGHT",
+    "private_report_sha256": "0015025922f72bbc1679bde9b4e1ecea39e6c9b75c974d910a06413cdcf23c2b",
+    "scope": "COPY_PROJECTIONS_ONLY",
+    "totals": {
+      "source_rows": 497727,
+      "destination_rows": 494652,
+      "matching_rows": 493676,
+      "missing_rows": 3075,
+      "divergent_rows": 976,
+      "source_column_review_rows": 0,
+      "policy_review_rows": 0,
+      "unclassified_review_rows": 0,
+      "target_only_rows": 0
+    },
+    "by_table": {
+      "web_dev.acredit_cdd": {
+        "source_rows": 5,
+        "destination_rows": 5,
+        "matching_rows": 5,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.amigable": {
+        "source_rows": 649,
+        "destination_rows": 649,
+        "matching_rows": 649,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.articles": {
+        "source_rows": 21,
+        "destination_rows": 21,
+        "matching_rows": 21,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.aula": {
+        "source_rows": 6485,
+        "destination_rows": 6482,
+        "matching_rows": 6414,
+        "missing_rows": 3,
+        "divergent_rows": 68,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.canonica": {
+        "source_rows": 562,
+        "destination_rows": 562,
+        "matching_rows": 562,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.codis_errors_web": {
+        "source_rows": 433,
+        "destination_rows": 433,
+        "matching_rows": 433,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.collaboradors": {
+        "source_rows": 0,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.contacte": {
+        "source_rows": 9,
+        "destination_rows": 9,
+        "matching_rows": 9,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.contingut": {
+        "source_rows": 42,
+        "destination_rows": 40,
+        "matching_rows": 40,
+        "missing_rows": 2,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.curs": {
+        "source_rows": 4679,
+        "destination_rows": 4675,
+        "matching_rows": 4604,
+        "missing_rows": 4,
+        "divergent_rows": 71,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.cursives": {
+        "source_rows": 6,
+        "destination_rows": 6,
+        "matching_rows": 6,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.cursos": {
+        "source_rows": 5959,
+        "destination_rows": 5955,
+        "matching_rows": 5649,
+        "missing_rows": 4,
+        "divergent_rows": 306,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.descomptes": {
+        "source_rows": 175,
+        "destination_rows": 175,
+        "matching_rows": 175,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.descomptes_grup": {
+        "source_rows": 32,
+        "destination_rows": 32,
+        "matching_rows": 32,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.events": {
+        "source_rows": 80,
+        "destination_rows": 75,
+        "matching_rows": 75,
+        "missing_rows": 5,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.faq": {
+        "source_rows": 71,
+        "destination_rows": 71,
+        "matching_rows": 71,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.festius_dates": {
+        "source_rows": 263,
+        "destination_rows": 249,
+        "matching_rows": 249,
+        "missing_rows": 14,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.festius_text": {
+        "source_rows": 22,
+        "destination_rows": 21,
+        "matching_rows": 21,
+        "missing_rows": 1,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.filtres": {
+        "source_rows": 247,
+        "destination_rows": 247,
+        "matching_rows": 247,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.gtafs_subv": {
+        "source_rows": 20,
+        "destination_rows": 20,
+        "matching_rows": 20,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.head": {
+        "source_rows": 574,
+        "destination_rows": 574,
+        "matching_rows": 574,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.honoraris": {
+        "source_rows": 318,
+        "destination_rows": 313,
+        "matching_rows": 297,
+        "missing_rows": 5,
+        "divergent_rows": 16,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.imatges": {
+        "source_rows": 1001,
+        "destination_rows": 1001,
+        "matching_rows": 1001,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.info_pack": {
+        "source_rows": 41,
+        "destination_rows": 41,
+        "matching_rows": 37,
+        "missing_rows": 0,
+        "divergent_rows": 4,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.info_taller": {
+        "source_rows": 1,
+        "destination_rows": 1,
+        "matching_rows": 1,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.informacio": {
+        "source_rows": 97,
+        "destination_rows": 96,
+        "matching_rows": 94,
+        "missing_rows": 1,
+        "divergent_rows": 2,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.inscripcions": {
+        "source_rows": 118703,
+        "destination_rows": 118621,
+        "matching_rows": 118212,
+        "missing_rows": 82,
+        "divergent_rows": 409,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.inscripcions_reptes": {
+        "source_rows": 1779,
+        "destination_rows": 1757,
+        "matching_rows": 1750,
+        "missing_rows": 22,
+        "divergent_rows": 7,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.jornades": {
+        "source_rows": 3,
+        "destination_rows": 3,
+        "matching_rows": 3,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.keywords": {
+        "source_rows": 0,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.mailing": {
+        "source_rows": 16058,
+        "destination_rows": 16038,
+        "matching_rows": 16002,
+        "missing_rows": 20,
+        "divergent_rows": 36,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.meta": {
+        "source_rows": 612,
+        "destination_rows": 612,
+        "matching_rows": 612,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.nivells": {
+        "source_rows": 12,
+        "destination_rows": 12,
+        "matching_rows": 12,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.og": {
+        "source_rows": 432,
+        "destination_rows": 432,
+        "matching_rows": 432,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.packs": {
+        "source_rows": 394,
+        "destination_rows": 364,
+        "matching_rows": 334,
+        "missing_rows": 30,
+        "divergent_rows": 30,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.pagina": {
+        "source_rows": 42,
+        "destination_rows": 40,
+        "matching_rows": 37,
+        "missing_rows": 2,
+        "divergent_rows": 3,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.perfils": {
+        "source_rows": 2868,
+        "destination_rows": 2810,
+        "matching_rows": 2805,
+        "missing_rows": 58,
+        "divergent_rows": 5,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.perfils_list": {
+        "source_rows": 8,
+        "destination_rows": 8,
+        "matching_rows": 8,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.personal": {
+        "source_rows": 119,
+        "destination_rows": 119,
+        "matching_rows": 118,
+        "missing_rows": 0,
+        "divergent_rows": 1,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.poblacions": {
+        "source_rows": 1676,
+        "destination_rows": 1676,
+        "matching_rows": 1676,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.poblacions_antic": {
+        "source_rows": 8087,
+        "destination_rows": 8087,
+        "matching_rows": 8087,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.poblacions_validar": {
+        "source_rows": 5696,
+        "destination_rows": 5673,
+        "matching_rows": 5673,
+        "missing_rows": 23,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.preu": {
+        "source_rows": 32,
+        "destination_rows": 32,
+        "matching_rows": 32,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.promocions": {
+        "source_rows": 146988,
+        "destination_rows": 146985,
+        "matching_rows": 146985,
+        "missing_rows": 3,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.provincies": {
+        "source_rows": 52,
+        "destination_rows": 52,
+        "matching_rows": 52,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.recent_titulat": {
+        "source_rows": 14,
+        "destination_rows": 14,
+        "matching_rows": 13,
+        "missing_rows": 0,
+        "divergent_rows": 1,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.regal": {
+        "source_rows": 610,
+        "destination_rows": 609,
+        "matching_rows": 609,
+        "missing_rows": 1,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.rel_cuho": {
+        "source_rows": 450,
+        "destination_rows": 445,
+        "matching_rows": 441,
+        "missing_rows": 5,
+        "divergent_rows": 4,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.reptes": {
+        "source_rows": 17,
+        "destination_rows": 17,
+        "matching_rows": 17,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.reptes_enquestes": {
+        "source_rows": 337,
+        "destination_rows": 330,
+        "matching_rows": 330,
+        "missing_rows": 7,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.respGrups": {
+        "source_rows": 151,
+        "destination_rows": 150,
+        "matching_rows": 150,
+        "missing_rows": 1,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.sessions_sincrones": {
+        "source_rows": 178,
+        "destination_rows": 178,
+        "matching_rows": 178,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.sinonims": {
+        "source_rows": 0,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.slider": {
+        "source_rows": 397,
+        "destination_rows": 397,
+        "matching_rows": 397,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.sortejos": {
+        "source_rows": 681,
+        "destination_rows": 681,
+        "matching_rows": 681,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.temes": {
+        "source_rows": 15,
+        "destination_rows": 15,
+        "matching_rows": 15,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.textos": {
+        "source_rows": 84,
+        "destination_rows": 84,
+        "matching_rows": 84,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.tramitsDep": {
+        "source_rows": 65,
+        "destination_rows": 64,
+        "matching_rows": 64,
+        "missing_rows": 1,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.trobades": {
+        "source_rows": 15,
+        "destination_rows": 15,
+        "matching_rows": 15,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.twitter": {
+        "source_rows": 432,
+        "destination_rows": 432,
+        "matching_rows": 432,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.vals": {
+        "source_rows": 210,
+        "destination_rows": 210,
+        "matching_rows": 210,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "web_dev.videos": {
+        "source_rows": 67,
+        "destination_rows": 67,
+        "matching_rows": 67,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.aobservacions": {
+        "source_rows": 40,
+        "destination_rows": 40,
+        "matching_rows": 40,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.bestretes": {
+        "source_rows": 30,
+        "destination_rows": 30,
+        "matching_rows": 30,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.calendaris": {
+        "source_rows": 146394,
+        "destination_rows": 145523,
+        "matching_rows": 145523,
+        "missing_rows": 871,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.cobraments": {
+        "source_rows": 3170,
+        "destination_rows": 3167,
+        "matching_rows": 3162,
+        "missing_rows": 3,
+        "divergent_rows": 5,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.dates_cobraments": {
+        "source_rows": 52,
+        "destination_rows": 47,
+        "matching_rows": 47,
+        "missing_rows": 5,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.estat": {
+        "source_rows": 371,
+        "destination_rows": 371,
+        "matching_rows": 371,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.informe_tutor": {
+        "source_rows": 3245,
+        "destination_rows": 3240,
+        "matching_rows": 3238,
+        "missing_rows": 5,
+        "divergent_rows": 2,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.mailing_centres": {
+        "source_rows": 5567,
+        "destination_rows": 5567,
+        "matching_rows": 5561,
+        "missing_rows": 0,
+        "divergent_rows": 6,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.mailing_trobades": {
+        "source_rows": 1616,
+        "destination_rows": 1616,
+        "matching_rows": 1616,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.mesos": {
+        "source_rows": 12,
+        "destination_rows": 12,
+        "matching_rows": 12,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.revisio_tutor": {
+        "source_rows": 2032,
+        "destination_rows": 2031,
+        "matching_rows": 2031,
+        "missing_rows": 1,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "gestio_dev.suspesos": {
+        "source_rows": 4226,
+        "destination_rows": 4226,
+        "matching_rows": 4226,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.apartats": {
+        "source_rows": 109,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 109,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.codis_errors_intranet": {
+        "source_rows": 655,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 655,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.entitats": {
+        "source_rows": 91,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 91,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.entitats_resp": {
+        "source_rows": 167,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 167,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.funcionalitats": {
+        "source_rows": 44,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 44,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.motiu_canvi": {
+        "source_rows": 0,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 0,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.params": {
+        "source_rows": 39,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 39,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.pendents": {
+        "source_rows": 509,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 509,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.rols": {
+        "source_rows": 13,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 13,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.usuaris": {
+        "source_rows": 32,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 32,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      },
+      "intra_dev.xarxes_dates": {
+        "source_rows": 237,
+        "destination_rows": 0,
+        "matching_rows": 0,
+        "missing_rows": 237,
+        "divergent_rows": 0,
+        "source_column_review_rows": 0,
+        "policy_review_rows": 0,
+        "unclassified_review_rows": 0,
+        "target_only_rows": 0
+      }
+    },
+    "all_copied_rows_reconciled": false,
+    "review_required": true,
+    "blocker_codes": [],
+    "includes_rows_outside_prepared_batches": true,
+    "zero_date_policy": "preserve-legacy",
+    "fresh_live_postflight": false,
+    "orphans_checked": false,
+    "orphans_count": null,
+    "orphans_count_reason": "This comparison covers COPY projections, not referential reconciliation; no zero-orphan claim is made.",
+    "fresh_consistent_export_required": true,
+    "files_alone_do_not_prove_export_freshness": true,
+    "schema_readiness_certified": false,
+    "historical_reconciliation_complete": false,
+    "fiscal_import_authorized": false,
+    "ready_for_cutover": false,
+    "application_allowed": false,
+    "no_connections_made": true,
+    "divergent_rows_policy": "Review; never overwrite existing rows with the same key.",
+    "exclusions": {
+      "copy_domains": [
+        "gestio_dev.facts_rels",
+        "gestio_dev.factures",
+        "web_dev.params"
+      ],
+      "legacy_gestio_tables": [
+        "intranet"
+      ],
+      "intra_projection": "Original PASSWORD/VALOR replaced by approved inert values; other source fields compared."
+    }
+  },
+  "uc011_owner_contract": {
+    "owner_pr": 870,
+    "selected_reviewed_ref": "335c85c77541dc80586561a6a064de3296dec27f",
+    "selected_ref_verified_files": 12,
+    "known_profiles": [
+      {
+        "owner_ref": "335c85c77541dc80586561a6a064de3296dec27f",
+        "source_files_verified": 12,
+        "capabilities": {
+          "historical_r_series_rectification_linkage": "IMPLEMENTED_REQUIRES_INDEPENDENT_RECTIFICATION_EVIDENCE",
+          "legacy_data_pagament_forwarding": "IMPLEMENTED_STRICT_DATE_VALIDATION_NO_PAYMENT_INFERENCE",
+          "source_id_uuid_first_reconciliation": "IMPLEMENTED_TECHNICAL_REVIEW_ONLY"
+        },
+        "synthetic_bundle_prepared": true,
+        "database_connections_made": false,
+        "owner_php_executed": false,
+        "owner_tests_executed": false,
+        "ready_for_import": false
+      },
+      {
+        "owner_ref": "3cd6e2c6a6872690b854cee0f30de59d1784895e",
+        "source_files_verified": 9,
+        "capabilities": {
+          "historical_r_series_rectification_linkage": "IMPLEMENTED_REQUIRES_INDEPENDENT_RECTIFICATION_EVIDENCE",
+          "legacy_data_pagament_forwarding": "IMPLEMENTED_STRICT_DATE_VALIDATION_NO_PAYMENT_INFERENCE",
+          "source_id_uuid_first_reconciliation": "IMPLEMENTED_TECHNICAL_REVIEW_ONLY"
+        },
+        "synthetic_bundle_prepared": true,
+        "database_connections_made": false,
+        "owner_php_executed": false,
+        "owner_tests_executed": false,
+        "ready_for_import": false
+      }
+    ],
+    "contract_status": "REVIEWED_SOURCE_PROFILE_MATCH",
+    "capabilities": {
+      "historical_r_series_rectification_linkage": "IMPLEMENTED_REQUIRES_INDEPENDENT_RECTIFICATION_EVIDENCE",
+      "legacy_data_pagament_forwarding": "IMPLEMENTED_STRICT_DATE_VALIDATION_NO_PAYMENT_INFERENCE",
+      "source_id_uuid_first_reconciliation": "IMPLEMENTED_TECHNICAL_REVIEW_ONLY"
+    },
+    "latest_owner_head_seen": "6c8d2082bcd5353ad54894ac6204de08b53bfd44",
+    "latest_owner_head_is_selected_reviewed_profile": false,
+    "latest_head_observed_difference": "Five later commits add documentation/evidence and a pure decimal test; no new owner profile or runtime integration approval is inferred.",
+    "owner_php_or_owner_tests_executed_by_this_contract_check": false,
+    "ready_for_import": false,
+    "material_conciliation_complete": false,
+    "source_review_is_not_runtime_integration_proof": true,
+    "private_contract_evidence_sha256": "ce5c4fad6525136898604b1c9385a7ff8ea2502c37013f46a09c8afd5a4355a7"
+  },
+  "remaining_work": [
+    "Coordinate SIF execution per canonical migration file with mixed effects, seeds, guards and ledger; the read-only planner is not an executor.",
+    "Implement an explicit owner/evidence/SHA authority-resolution contract for immutable snapshot conflicts; the real prepared package cannot currently pass the new WEB finalizer, even if its WEB batch rows verify. Do not edit conflicts out of manifests.",
+    "Review authority for 976 divergent COPY-projection rows and obtain fresh consistent exports of actual targets after controlled application.",
+    "Run referential/orphan reconciliation, full schema/data postflight and consumer acceptance; the supplied-snapshot baseline does not establish current hosting state.",
+    "Use the INTRA permission owner generator on a fresh post-copy target snapshot, review semantics/existing grants/digest and retain runtime authorizer contracts.",
+    "Use UC011 owner tools and material evidence for historical imports/rectification linkage; never infer a payment, new invoice, AEAT record or fiscal hash from a historical migration.",
+    "Resolve outstanding WEB invoice-consumer and unaccredited subscriptors DDL/cutover contracts without inventing tables."
+  ],
+  "sif_canonical_synthetic_tests": {
+    "command": "php sif/tests/run-structure-migration-plan-no-db.php",
+    "php_version": "8.4",
+    "test_cases": 13,
+    "passed": 13,
+    "failed": 0,
+    "network_mode": "none",
+    "mysql_connection_made": false,
+    "private_log_sha256": "d6345429a0a4ab738b1f72390fa994c5508f79e8b4fa8ca82afa2b29bf961fc5",
+    "scope": "Synthetic canonical files and read-only PDO doubles; no migration, seed or ledger writes."
+  },
+  "web_finalization_current_package_limit": {
+    "real_prepared_package_can_finalize": false,
+    "reason": "Verifier retains all immutable preparation authority conflicts, including non-selected GESTIO rows and excluded web_dev.params; finalizer requires zero conflicts.",
+    "examples_of_conflicts_outside_web_copy_selection": {
+      "gestio_dev_total": 13,
+      "web_dev.params": 3
+    },
+    "positive_finalizer_tests_scope": "Synthetic packages without unresolved snapshot authority index.",
+    "automatic_resolution_contract_implemented": false,
+    "manual_manifest_conflict_removal_allowed": false,
+    "fresh_copy_postflight_is_not_authority_resolution": true
+  },
+  "sif_first_pending_execution_blocker": {
+    "canonical_file": "sif/database/migrations/2026_10_02_000033_allow_usoc_course_change_execution.sql",
+    "effect": "ALTER TABLE ... DROP CHECK",
+    "permitted_canonical_prefix_under_current_no_drop_instruction": 0,
+    "skip_or_partial_ledger_registration_allowed": false,
+    "later_effects_also_require_review": [
+      "DROP/CREATE governance triggers",
+      "UPDATE sif_version_state",
+      "UC011 identity backfill"
+    ],
+    "new_owner_decision_required_to_permit_currently_prohibited_effects": true
+  }
+}

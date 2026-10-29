@@ -83,7 +83,9 @@ class PlanCompiler(unittest.TestCase):
         component['source_rules'][0]['consumer_evidence']=[{'path':'owned.php:1'}]
         result=plan.compile_plan(source,target,[('test.json',component)],repo=self.root,owner_checkout=owner)
         self.assertEqual(result['blocker_codes'],[]);encoded=json.dumps(result)
-        self.assertNotIn(str(owner),encoded);self.assertIn('UC011_OWNER_E5DE27',encoded)
+        self.assertNotIn(str(owner),encoded)
+        self.assertIn('UC011_OWNER_CHECKOUT_CONTENT_HASHED',encoded)
+        self.assertNotIn('UC011_OWNER_E5DE27',encoded)
         component['source_rules'][0]['consumer_evidence']=[{'path':'missing.php'}]
         self.assertIn('EVIDENCE_FILE_NOT_FOUND:missing.php',self.compile(source,target,component)['blocker_codes'])
 

@@ -223,6 +223,7 @@ def files():
     snapshots = json.loads((RUNTIME / 'source_snapshots_2026_10_29.json').read_text())
     sources = {op['source']: op['source_sha256'] for op in ops}
     sources[str(singleton.SOURCE.relative_to(REPO))] = singleton.SOURCE_SHA256
+    sources[str(singleton.CREATE_SOURCE.relative_to(REPO))] = singleton.CREATE_SOURCE_SHA256
     manifest = {
         'format': 'PRISMA_WEB_STRUCTURE_PACKAGE_V1', 'as_of': '2026-10-29', 'domain': 'web',
         'scope': 'STRUCTURE_ONLY_NO_DATA_NO_LEDGER_NO_FISCAL_ACTIVATION',
@@ -249,7 +250,11 @@ def files():
         'operations': ops,
         'separate_singleton_check': {'table': 'idpag_sequence', 'name': singleton.CHECK_NAME,
             'source': str(singleton.SOURCE.relative_to(REPO)), 'source_sha256': singleton.SOURCE_SHA256,
-            'check': 'ID = 1', 'changes_counter': False, 'creates_counter_row': False},
+            'check': 'ID = 1', 'changes_counter': False, 'creates_counter_row': False,
+            'data_migration_prerequisite':True,
+            'missing_table_source':str(singleton.CREATE_SOURCE.relative_to(REPO)),
+            'missing_table_source_sha256':singleton.CREATE_SOURCE_SHA256,
+            'missing_table_action':'CREATE_CANONICAL_EMPTY_TABLE'},
         'structural_dependencies': [
             {'object': 'subscriptors', 'status': 'REVIEW_MODEL_UNDEFINED',
              'consumer': 'web/ajax/mailingNou.php',

@@ -1,8 +1,8 @@
 # Documentació vigent del projecte VERI*FACTU / SIF
 
-**Lliurament principal de migracions (29/10):** [només quatre SQL d'estructura, sense dades](05-bases-de-dades/MIGRACIO-NOMES-ESTRUCTURA-SQL-2026-10-29.md). CREATE/ALTER, índexs i restriccions amb comprovacions SQL integrades; sense execució DEV/producció.
+**Migracions: via consolidada després de l'auditoria (29/10):** [matriu operativa, ordre, propietaris i límits](05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Estructura revisada, lots no fiscals, postflight de totes les projeccions copiables, finalització IDPAG, permisos INTRA i handoff UC011. Preparat/provat en branca; execució estructural SIF pendent, sense migració real o certificació global.
 
-**Migracions: estructura primer (29/10):** [lliurament per BD, SQL, camps, ordre i proves locals](05-bases-de-dades/MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29.md). Reutilitza #1410; WEB/GESTIO/INTRA tenen execució guardada assajada, SIF conserva29 revisions i aplicació bloquejada. Sense migració de dades o execució al hosting.
+**Antecedents, fora de la via d'aplicació actual:** [quatre SQL autònoms](05-bases-de-dades/MIGRACIO-NOMES-ESTRUCTURA-SQL-2026-10-29.md) i [paquets d'estructura per BD](05-bases-de-dades/MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29.md). Es conserva l'històric; no aplicar el DDL SIF autònom ni reparar-lo modificant el ledger.
 
 **UC-007 · DESENVOLUPAMENT COMPLET A MAIN (28/10/2026):** [certificació del recorregut intern F01–F07/AL16–AL18 DEV/TEST, SHA i límits](04-casos-us/UC-007/2026-10-28-integracio-main.md). #1395 fusionada a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`; 19/119/8 comprovacions de blobs/dependències i 69 paths d'integració verificats estàticament. **SUPERADES PARCIALMENT PER aquest tancament** les notes UC007 de candidata/main pendent següents, conservades com a antecedent. Proves prèvies vinculades als seus blobs, sense nova execució; entorn i #444/#1376/#696 ajornats, sense desplegament ni activació.
 

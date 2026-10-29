@@ -1,14 +1,16 @@
 # Migració guiada per decisions, taules i camps — 29/10/2026
 
-**Tall actual de #1410:** primer s'ha fixat la classificació d'origen/destí amb les
+**Tall de classificació; procediment operatiu SUPERAT PARCIALMENT pel [consolidat08](MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).** Les xifres i refs següents són d'aquest tall anterior. La ref propietària revisada335c85c7 ja implementa R/payment_date/identity-first; no implica integració a main ni gates materials resolts. La via actual no genera ACL duplicades ni aplica SQL SIF autònom.
+
+**Tall de #1410:** primer s'ha fixat la classificació d'origen/destí amb les
 decisions i el codi; després s'han ajustat còpia, estructura i scripts complexos.
 [Matriu de les 95 taules](MIGRACIO-MATRIU-TAULES-CAMPS-2026-10-29.md) ·
 [JSON amb els 903 camps](../../scripts/migration/4bd-2026-10-29/table_migration_plan.json).
-Aquesta és la referència actual; els dossiers de 65/83/146 proves són fotografies
+Aquesta és la referència de classificació; els dossiers de65/83/146 proves són fotografies
 anteriors, sense qualificació retroactiva dels nous scripts.
 
 > **Estat i límits actuals:** [no hi ha certificació global de completitud ni d'absència d'errors](MIGRACIO-ESTAT-I-LIMITS-2026-10-29.md).
-> gestio.intranet queda fora; factures té pendents funcionals R/payment_date i conciliació material.
+> gestio.intranet queda fora; factures conserva pendents de conciliació material i integració del propietari.
 
 ## Què s'ha de copiar i què s'ha de transformar
 
@@ -60,7 +62,7 @@ relacions**, incloent `data_pagament` i `E_FACT`, i referencia els arguments exa
 No s'ha creat un segon builder. `evidence` queda buit i els requisits d'emissor,
 receptor, imports, línies, document i verificació original queden explícits per fila.
 E_FACT no es converteix en «emesa abans de cobrament»; data_pagament no crea CHARGE.
-La propagació de payment_date exigeix revisió al propietari; el camp original no es perd.
+La propagació de payment_date està implementada en la ref propietària335c85c7 revisada després; el camp original no es perd i la importació material continua bloquejada.
 
 ## Preparadors executables i sortides
 
@@ -69,10 +71,10 @@ La propagació de payment_date exigeix revisió al propietari; el camp original 
 | `build_table_migration_plan.py` | DDL efectiu + decisions/codi → pla de taules/camps; cap lectura de valors de files |
 | `additive_schema_runner.py` | Pla/revisió/replay de DDL WEB/INTRA a partir de SQL canònic; cap ledger alternatiu |
 | `prepare_gestio_estat_engine.py` | MyISAM→InnoDB només d'estat, preservant files, metadades i comptador |
-| `prepare_idpag_sequence_schema.py` i `reconcile_idpag_highwater.py` | CHECK singleton i fase monòtona posterior, separades; cap ID reservat |
+| `prepare_idpag_sequence_schema.py` i `reconcile_idpag_highwater.py` | Prerequisit CREATE buit/CHECK/NONE/REVIEW i fase monòtona posterior, separades; cap ID reservat |
 | Generadors directes + `nonfiscal_batch_runner.py` | Deltes privats, dry-run, bloqueig de divergències, transaccions, represa i readback |
 | `export_intra_rbac_snapshot.py` | Dump del destí actual → 17 columnes tècniques de 7 relacions, SHA/prova de schema/PK, cap nom/password/configuració |
-| `prepare_intra_rbac_backfill.py` | Autoritzador existent: camps ROLS → relacions usuari/rol/permís, només candidats revisats; SQL final manté ROLLBACK |
+| `prepare_intra_rbac_backfill.py` | Generador existent de candidats RBAC: camps ROLS → relacions usuari/rol/permís; no és autoritzador runtime; SQL final manté ROLLBACK |
 | `prepare_commercial_history_review.py` | Cohorts privats per IDs/IDPAG i requisits acreditats de PAY; sense preus, notes, marcadors o snapshots inventats |
 | `prepare_uc011_material_handoff.py` | Lots privats amb arrays originals/evidència pendent per a l'adaptador UC011; repetir verifica exactament els mateixos bytes |
 

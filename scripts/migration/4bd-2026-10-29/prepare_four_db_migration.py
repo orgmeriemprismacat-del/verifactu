@@ -28,6 +28,7 @@ import build_table_migration_plan as table_plan
 import prepare_commercial_history_review as commercial_history
 import prepare_uc011_material_handoff as invoice_material
 import export_intra_rbac_snapshot as current_rbac
+import prepare_idpag_sequence_schema as idpag_schema
 
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
@@ -38,6 +39,54 @@ UC011_COLUMNS={
  'claims':('SOURCE_TYPE','SOURCE_ID','UUID_FACTURA','IDEMPOTENCY_KEY'),
  'relations':('SOURCE_TYPE','SOURCE_ID','RELATION_TYPE','UUID_FACTURA')}
 UC011_TABLES={'factura':'sif','historical_invoice_legacy_coverage':'claims','fact_rels':'relations'}
+
+
+def web_data_execution_sequence():
+    """Describe separate reviewed phases; never execute DDL or connect offline."""
+    idpag_schema.canonical_create();idpag_schema.canonical_alter()
+    return {
+        'format':'PRISMA_WEB_DATA_EXECUTION_SEQUENCE_V1',
+        'application_allowed':False,'no_connections_made':True,
+        'live_target_schema_not_assumed_from_dump':True,
+        'idpag_structure':{
+            'runner':'prepare_idpag_sequence_schema.py',
+            'reviewed_actions':['CREATE_TABLE','ADD_SINGLETON_CHECK','NONE'],
+            'missing_table_policy':'CREATE_CANONICAL_EMPTY_TABLE_BEFORE_DATA',
+            'divergent_table_policy':'REVIEW_WITHOUT_OVERWRITE',
+            'counter_initialization_in_this_phase':False,
+            'create_source':str(idpag_schema.CREATE_SOURCE.relative_to(REPO)),
+            'create_source_sha256':idpag_schema.CREATE_SOURCE_SHA256,
+            'check_source':str(idpag_schema.SOURCE.relative_to(REPO)),
+            'check_source_sha256':idpag_schema.SOURCE_SHA256},
+        'phases':[
+            {'id':'live_schema_preflight','mode':'SELECT_ONLY',
+             'requires':['current_target_metadata','review_existing_partial_changes']},
+            {'id':'idpag_structure','runner':'prepare_idpag_sequence_schema.py',
+             'after':['live_schema_preflight'],'requires':['fresh_reviewed_private_schema_plan',
+                 'all_idpag_writers_quiesced'],'no_rows_written':True},
+            {'id':'other_web_structure','runner':'additive_schema_runner.py --domain web',
+             'after':['live_schema_preflight'],'requires':['fresh_reviewed_private_schema_plan']},
+            {'id':'web_data_dry_run','runner':'nonfiscal_batch_runner.py --mode dry-run',
+             'after':['idpag_structure','other_web_structure']},
+            {'id':'web_data_apply','runner':'nonfiscal_batch_runner.py --mode apply',
+             'after':['web_data_dry_run'],'requires':['reviewed_complete_web_batch_selection',
+                 'no_unresolved_web_conflicts'],'preserve_original_idpag':True},
+            {'id':'web_data_verify','runner':'nonfiscal_batch_runner.py --mode verify',
+             'after':['web_data_apply'],'requires':['all_web_batches_verified',
+                 'no_max_batches_limit','no_partial_web_table_selection',
+                 'zero_missing_or_divergent_rows','fresh_target_reconciliation']},
+            {'id':'fresh_idpag_highwater','runner':'finalize_web_data_migration.py',
+             'reuses':'reconcile_idpag_highwater.py',
+             'after':['web_data_verify'],'requires':['new_post_import_private_plan',
+                 'all_idpag_writers_quiesced'],'monotonic_only':True,
+             'verification_scope':'WEB_PACKAGE_ROWS_ONLY',
+             'full_history_reconciliation_complete':False,
+             'reserves_new_id':False,'enables_allocator':False}],
+        'sif_boundary':{'included_in_nonfiscal_execution':False,
+            'requires_canonical_schema_ledger_review':True,'manual_ledger_writes':False,
+            'standalone_sql_errors_do_not_authorize_bypass':True},
+        'dry_run_is_not_import_verification':True,
+        'execution_is_not_performed_by_this_manifest':True}
 
 def validate_inputs(inputs,scope):
     pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
@@ -93,7 +142,8 @@ def export_uc011(source,sif_zip,output):
     private_io.write(output/'handoff.json',json.dumps(report,indent=2)+'\n')
     return report
 
-def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*,uc011_owner_checkout=None):
+def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*,
+            uc011_owner_checkout=None,uc011_owner_ref=None):
     if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
     # Pin the code actually consumed by this run. Documentation, tests and
     # independent schema executors are not inputs to the offline data package.
@@ -104,7 +154,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'sif_dev/prepare_pending_migrations.py','sif_dev/audit_dump_ledger.py',
         'build_table_migration_plan.py','additive_schema_runner.py',
         'prepare_commercial_history_review.py','prepare_uc011_material_handoff.py',
-        'export_intra_rbac_snapshot.py','../prepare_intra_rbac_backfill.py')
+        'export_intra_rbac_snapshot.py','../prepare_intra_rbac_backfill.py',
+        'prepare_idpag_sequence_schema.py','reconcile_idpag_highwater.py',
+        'idpag_allocator_contract.py','finalize_web_data_migration.py')
     tracked=[HERE/name for name in implementation_names]
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',
@@ -129,6 +181,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     private_io.write(output/'table_migration_plan.json',json.dumps(classification,indent=2,ensure_ascii=False)+'\n')
     reports={}
     if scope=='all':
+        reports['web_execution_sequence']=web_data_execution_sequence()
+        private_io.write(output/'web_data_execution_sequence.json',
+            json.dumps(reports['web_execution_sequence'],indent=2)+'\n')
         proof=handoff_schema.verify({'gestio':inputs['legacy_gestio'],'intranet_prisma':inputs['intranet_original'],
                                     'web_dev':inputs['web_dev'],'intra_dev':inputs['intra_dev']})
     else:
@@ -153,7 +208,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         reports['bridges']=audit_existing_bridges.audit(inputs['web_dev'],inputs['sif_dev'])
         private_io.write(output/'existing_web_sif_bridges.json',json.dumps(reports['bridges'],indent=2)+'\n')
         reports['uc011']=export_uc011(inputs['legacy_gestio'],inputs['sif_dev'],output/'uc011_review_csv')
-        reports['invoice_material']=invoice_material.prepare(inputs['legacy_gestio'],output/'uc011_material_handoff',batch_size)
+        reports['invoice_material']=invoice_material.prepare(inputs['legacy_gestio'],output/'uc011_material_handoff',batch_size,
+            owner_checkout=uc011_owner_checkout,owner_ref=uc011_owner_ref)
         reports['commercial_history_source']=commercial_history.prepare(inputs['legacy_gestio'],output/'commercial_history_source')
         reports['commercial_history_target']=commercial_history.prepare(inputs['web_dev'],output/'commercial_history_target',snapshot_key='web_dev')
         sys.path.insert(0,str(HERE/'sif_dev'))
@@ -170,12 +226,15 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'implementation_sha256':implementation,
         'contract_sha256':contracts,
         'nonfiscal_batches':reports['batches'],
+        'batch_manifest_sha256':commercial.sha256(output/'batches/manifest.json'),
         'table_classification_counts':classification['counts'],
         'classification_before_row_preparation':True,
         'full_package_certified_complete':False,
         'scope_exclusions':['gestio.intranet'],
         'classification_and_tests_are_not_zero_error_certification':True,
         'current_target_rbac_export':reports['rbac_target'],
+        'rbac_target_export_phase':'PINNED_PRE_APPLICATION_SNAPSHOT_NOT_POST_COPY_GRANT_AUTHORITY',
+        'rbac_handoff':reports['intra']['rbac_handoff'],
         'intra_counts':reports['intra']['counts'],
         'intra_source_rows':reports['intra']['source_rows_by_table'],
         'intra_destination_rows':reports['intra']['destination_rows_by_table'],
@@ -184,11 +243,13 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'administrative_remuneration_copies_may_be_present':scope=='all',
         'application_allowed':False,'no_connections_made':True,
         'pending_phases':['review_source_and_target_divergences','schema_plan_and_owner_review',
+                          'prepare_missing_idpag_structure_before_web_batches',
                           'dry_run_batches','apply_nonfiscal_batches_after_authorization',
                           'verify_and_reexport_target','check_idpag_highwater_before_allocator_cutover',
                           'review_rbac_split_from_actual_target',
                           'UC011_owner_material_reconciliation']}
     if scope=='all':
+        summary['web_data_execution_sequence']=reports['web_execution_sequence']
         summary['commercial_source_rows']=reports['commercial']['source_rows_by_table']
         summary['commercial_destination_rows']=reports['commercial']['destination_rows_by_table']
         summary['commercial_counts']=reports['commercial']['by_table']
@@ -201,8 +262,10 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         summary['uc011_implementation_limits']={
             'owner_pr':870,
             'adapter_source_sha256':reports['invoice_material']['owner_adapter']['source_sha256'],
-            'historical_r_series_rectification_linkage':'BLOCKED_BY_CURRENT_OWNER_ADAPTER_NOT_IMPLEMENTED',
-            'legacy_data_pagament_forwarding':'SOURCE_PRESERVED_BUT_NOT_FORWARDED_BY_CURRENT_OWNER_ADAPTER',
+            'owner_ref':reports['invoice_material']['owner_adapter'].get('owner_ref'),
+            'owner_contract_status':reports['invoice_material']['owner_contract_status'],
+            'owner_capabilities':reports['invoice_material']['owner_capabilities'],
+            'reviewed_source_is_not_runtime_integration_proof':True,
             'material_conciliation_complete':False,
             'historical_import_executed':False}
     private_io.write(output/'preparation_report.json',json.dumps(summary,indent=2,ensure_ascii=False)+'\n')
@@ -218,6 +281,7 @@ def main():
     p.add_argument('--zero-date-policy',choices=('review','preserve-legacy'),default='review')
     p.add_argument('--uc011-owner-checkout',type=Path,
                    help='Reviewed PR #870 checkout for evidence files not yet in main; never executes owner code')
+    p.add_argument('--uc011-owner-ref',help='Full reviewed owner commit SHA; unreviewed refs retain UNKNOWN capabilities')
     a=p.parse_args()
     try:
         pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
@@ -232,7 +296,8 @@ def main():
             status={name:('MISSING' if not path.is_file() else ('SHA_MATCH' if commercial.sha256(path) in {record['sha256'] for record in [pinned[name],*pinned[name].get('accepted_alternatives',[])]} else 'SHA_MISMATCH')) for name,path in sorted(inputs.items())}
             ok=all(v=='SHA_MATCH' for v in status.values())
             print(json.dumps({'ok':ok,'sources':status,'no_sql_executed':True}));return 0 if ok else 2
-        report=prepare(inputs,a.out_private,a.scope,a.batch_size,a.zero_date_policy,uc011_owner_checkout=a.uc011_owner_checkout)
+        report=prepare(inputs,a.out_private,a.scope,a.batch_size,a.zero_date_policy,
+            uc011_owner_checkout=a.uc011_owner_checkout,uc011_owner_ref=a.uc011_owner_ref)
         print(json.dumps({'ok':True,'status':'PREPARED_NOT_APPLIED','scope':report['scope'],
                           **report['nonfiscal_batches'],'full_package_certified_complete':False,
                           'ready_for_deployment':False}));return 0

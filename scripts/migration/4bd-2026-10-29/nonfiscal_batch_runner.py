@@ -429,6 +429,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 'inserted':0,'already_present':0,'missing':0,'divergent':0,
                 'review_required':any(authority_index.values()),'all_batches_visited':True,
                 'all_selected_batches_visited':True,'no_rows_in_package':True,
+                'target_identity':{},
                 'unresolved_snapshot_conflict_rows':sum(authority_index.values()),**selection}
     try:import pymysql
     except ImportError:raise Stop('PYMYSQL_REQUIRED_ONLY_FOR_MYSQL_MODE')
@@ -456,7 +457,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     raise Stop('CONFLICTING_PRIVATE_JOURNAL_HASH')
                 committed[key]=status.get('sha256')
     approved_targets=key_map(Path(__file__).resolve().parent)
-    visited=set()
+    visited=set();target_identity={}
     for item in selected:
         if item.get('id') in visited or not isinstance(item.get('id'),int):
             raise Stop('DUPLICATED_BATCH_ID')
@@ -506,13 +507,21 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 charset='utf8mb4',cursorclass=pymysql.cursors.DictCursor,
                 connect_timeout=8,read_timeout=30,write_timeout=30,**connection_options)
             with db.cursor() as cur:
-                cur.execute('SELECT DATABASE() AS name, @@SESSION.sql_mode AS mode, '
+                cur.execute('SELECT DATABASE() AS name, @@server_uuid AS server_uuid, @@SESSION.sql_mode AS mode, '
                             '@@SESSION.foreign_key_checks AS fk, @@SESSION.unique_checks AS uq, '
                             '@@SESSION.time_zone AS tz')
                 session=cur.fetchone()
                 if session['name']!=target_schema or session['fk']!=1 or session['uq']!=1 or session['tz']!='+00:00' or \
                     not {'STRICT_ALL_TABLES','NO_AUTO_VALUE_ON_ZERO'}.issubset(set(session['mode'].split(','))):
                     raise Stop('DATABASE_SESSION_GUARDS_MISSING')
+                server_uuid=session.get('server_uuid')
+                if not isinstance(server_uuid,str) or not re.fullmatch(
+                    r'[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}',server_uuid):
+                    raise Stop('TARGET_SERVER_IDENTITY_UNAVAILABLE')
+                identity={'schema':target_schema,'server_uuid':server_uuid.lower()}
+                if schema in target_identity and target_identity[schema]!=identity:
+                    raise Stop('TARGET_SERVER_IDENTITY_CHANGED')
+                target_identity[schema]=identity
                 cur.execute('SELECT GET_LOCK(%s,0) AS locked',(lock_name,))
                 if cur.fetchone()['locked']!=1:raise Stop('CONCURRENT_MIGRATION_LOCKED')
                 cur.execute('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=%s '
@@ -610,6 +619,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
             'review_required':divergent>0 or any(authority_index.values()),
             'unresolved_snapshot_conflict_rows':sum(authority_index.values()),
             'all_batches_visited':done==len(batches),
+            'target_identity':target_identity,
             'all_selected_batches_visited':done==len(selected),**selection}
 
 def main(argv=None):

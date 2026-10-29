@@ -53,6 +53,7 @@ def selected(domain):
             paths.add(source)
     if domain == 'web_dev':
         paths |= {OLD + 'prepare_idpag_sequence_schema.py', OLD + 'idpag_allocator_contract.py',
+                  'web/database/migrations/2026_10_29_idpag_sequence_missing_table.sql',
                   'web/database/migrations/2026_10_29_idpag_sequence_singleton_guard.sql'}
     if domain == 'gestio_dev':
         paths |= {OLD + x for x in ('prepare_gestio_estat_engine.py', 'private_io.py',
