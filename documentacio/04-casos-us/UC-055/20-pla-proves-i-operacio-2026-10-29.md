@@ -56,6 +56,17 @@ php sif/tests/run-uc055-document-availability-no-db.php
 
 **No** són comandes que s'hagin executat en aquesta auditoria documental. Registrar sempre PHP, `SIF_ENV` sense secrets, SHA real, codi de sortida i si cada runner usa classes íntegres o dobles/fixtures.
 
+### P4/P7 — Escenaris de concurrència i recuperació de l'últim intent
+
+Els criteris **AC-55-15 a AC-55-18** de [UC-055/18](18-matriu-tracabilitat-i-compliment-2026-10-29.md) amplien el pla de proves:
+
+- **PRECLAIM:** job `PROCESSING` amb `ATTEMPTS >= MAX_ATTEMPTS`, lease expirada i bytes publicats íntegres. Cal observar `COMPLETED` amb el mateix `UUID_JOB` i `ATTEMPTS`, sense renderer nou, ni nova factura/ALTA.
+- **SENSE BYTES:** mateix cas sense bytes verificables. El recuperador d'últim intent **no** pot fer un render substitutiu; el sweeper pot terminalitzar a `ERROR` i registrar incidència.
+- **STALE:** dues sessions competeixen per una lease; el worker perdedor no pot completar-la o registrar la fallada de la lease nova. `status=STALE`/`DOCUMENT_JOB_LEASE_LOST` són resultat del processador, no estat SQL.
+- **COMMIT FALLIT:** s'han publicat bytes immutables però ha fallat el commit SQL `READY/COMPLETED`. El nou poll ha de reutilitzar els mateixos bytes i no duplicar la factura ni reemplaçar la custòdia. Registrar `UUID_JOB`, `ATTEMPTS`, hash i transicions.
+
+Aquests escenaris **no estan executats aquí**. Exigeixen MySQL8, dos workers controlats o una prova de crash específica, **TEST exclusiva** i autorització operativa separada. Cap línia Mermaid implica que s'hagin superat.
+
 ## 4. Evidència QR del PDF final: contracte reproduïble
 
 Després de P3/P6, amb bytes sintètics descarregats legítimament i metadades consultades de manera autenticada al SIF, crear **localment** un manifest conforme a `sif/scripts/verify-custodied-pdf-qr.php`. **Exemple de forma, no resultat ni URL real:**
