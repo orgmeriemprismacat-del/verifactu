@@ -19,6 +19,7 @@ final class HistoricalInvoiceMigrationService
     private OperationalEventRepository $operationalEvents;
     private SifAuditEventRepository $auditEvents;
     private HistoricalInvoiceRectificationLinkRepository $rectificationLinks;
+    private HistoricalInvoiceLegacyCoveragePreflight $coverageReadiness;
 
     public function __construct(
         private TransactionRunner $transactions,
@@ -29,11 +30,13 @@ final class HistoricalInvoiceMigrationService
         ?OperationalEventRepository $operationalEvents = null,
         ?SifAuditEventRepository $auditEvents = null,
         ?HistoricalInvoiceLegacyCoverageRepository $legacyCoverage = null,
-        ?HistoricalInvoiceRectificationLinkRepository $rectificationLinks = null
+        ?HistoricalInvoiceRectificationLinkRepository $rectificationLinks = null,
+        ?HistoricalInvoiceLegacyCoveragePreflight $coverageReadiness = null
     ) {
         $this->preflight = $preflight ?? new HistoricalInvoiceMigrationPreflight();
         $this->legacyCoverage = $legacyCoverage ?? new HistoricalInvoiceLegacyCoverageRepository();
         $this->rectificationLinks = $rectificationLinks ?? new HistoricalInvoiceRectificationLinkRepository();
+        $this->coverageReadiness = $coverageReadiness ?? new HistoricalInvoiceLegacyCoveragePreflight();
         $this->beforePaymentCoverage = $beforePaymentCoverage
             ?? new InvoiceBeforePaymentCoverageRepository();
         $this->operationalEvents = $operationalEvents ?? new OperationalEventRepository(new UuidGenerator());
@@ -46,6 +49,15 @@ final class HistoricalInvoiceMigrationService
         $payload['legacy_id'] = $this->assertLegacySourceBinding($payload);
 
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
+            // Enforce schema+canonical ledger/backfill for all entrypoints,
+            // including process-historical-invoice-migration.php. The offline
+            // preview may run without this gate, but a write must never do so.
+            $coverage = $this->coverageReadiness->inspect($db);
+            if (!HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($coverage)) {
+                throw \Prisma\Sif\Exception\SifException::unavailable(
+                    'Historical legacy coverage schema, ledger or backfill is not reconciled'
+                );
+            }
             $this->preflight->assertSafe($db, $payload);
             $result = $this->historicalInvoices->importHistoricalInvoice($db, $payload);
             $this->reconcileLegacyIdentity($db, $payload, $result);
