@@ -34,7 +34,7 @@
 | Fallada temporal renderer/storage | Retry limitat, backoff i incidència en esgotament; factura prèvia intacta |
 | Document `CREATED` o job encara pendent | Mostrar no disponible; no retornar bytes |
 | Document `ARCHIVED` validat | Descàrrega interna possible amb autorització equivalent a READY |
-| ID `01`, `1abc`, zero, decimal o >2147483647 | Rebuig; cap conversió permissiva amb `parseInt` |
+| ID `01`, `1abc`, zero, decimal o `>2147483647` | Rebuig; cap conversió permissiva amb `parseInt` |
 | HMAC/replay/JSON/mètode/body invàlid | Resposta denegada/invalidada, política no-store; els intents sense document resolt es registren al journal transversal quan existeix PDO |
 | Scope `MINIMAL`, factura aliena, XML/QR separat | 403 sense bytes; només PDF destinatari autoritzat |
 | Absència de fitxer, symlink, ruta externa, hash desigual, PDF invàlid | Fallada fail-closed; auditoria d'intent resolt abans de no servir bytes |
@@ -57,11 +57,13 @@
 | Worker | `sif/scripts/run-document-worker.php` (CLI només, un job PDF per execució) |
 | Retirada legacy | `intranet/ajax/alumnes/descarregaFactura.php` |
 
-**Persistència:** `factura_documents` via `sif/database/migrations/2026_06_02_000001_create_sif_core.sql`; `document_job` i `fiscal_document_access` via `sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql`; `factura` i snapshot fiscal són referències upstream. **L'aplicació física d'aquestes migracions als quatre entorns no està acreditada per aquesta auditoria.** No cal DDL nou per elaborar la documentació.
+**Persistència:** `factura_documents` via `sif/database/migrations/2026_06_02_000001_create_sif_core.sql`; `document_job` i `fiscal_document_access` via `sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql`; extensió documental `STORAGE_REF`, `DOCUMENT_VERSION`, `QR_URL`, `QR_DATA_HASH` i `VERIFACTU_TEXT` via `sif/database/migrations/2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`; `factura` i snapshot fiscal són referències upstream. **L'aplicació física d'aquestes migracions als quatre entorns no està acreditada per aquesta auditoria.** No cal DDL nou per elaborar la documentació.
 
 **Contracte de descàrrega:** `POST /api/documents/download.php` amb JSON `{"document_id":123}`, límit 131072 bytes. HMAC de la petició i replay protector precedeixen el parsing d'ID; només `FULL` i PDF READY/ARCHIVED; 200 `application/pdf`, `X-SIF-Document-Id`, `X-SIF-Invoice-UUID` i `Content-Disposition: attachment`. Errors típics 400/401/403/404/405/409/413/422/503 i 500 segons fase; cap client pot interpretar qualsevol error com a PDF. La semàntica i el nom de les capçaleres HMAC es reutilitzen del contracte intern SIF, no es redefinen aquí.
 
 ## 5. Reglament SIF, compliment i abast de la declaració
+
+**Punt de contrast obert sobre la modalitat:** `AeatInvoiceQrUrlBuilder::build()` retorna actualment la llegenda literal `VERI*FACTU` i `VerifactuFiscalPdfRenderer` la imprimeix sense rebre una modalitat explícita en aquestes funcions. La normativa restringeix aquesta llegenda a la modalitat VERI*FACTU. **No queda provat que existeixi una factura fora d'aquesta modalitat que travessi aquesta ruta**, però tampoc que el productor bloquegi tots aquests casos. Cal evidència de gating abans de declarar conformitat transversal; vegeu la [matriu de riscos i tancament](15-riscos-gates-i-tancament-2026-10-29.md). No es modifica el comportament funcional en la PR documental.
 
 **Normativa aplicable al sistema global:** RD 1007/2023 (text consolidat), Ordre HAC/1177/2024, especialment arts. 20 i 21 per a la imatge PDF de factura i QR. QR 30–40 mm i nivell M; URL amb NIF emissor, sèrie/número, data i import. Llegenda «VERI*FACTU» només quan correspon a la modalitat. La facturació electrònica estructurada té la URL de QR com a camp propi, supòsit diferent del PDF del destinatari.
 
