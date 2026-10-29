@@ -51,6 +51,9 @@ class RealMySQL8RollbackLab(unittest.TestCase):
             raise RuntimeError("PINNED_LAB_DDL_SHA_MISMATCH")
         # Preserves indexes, foreign keys and field defaults, without rows.
         ddl_statements=dump_schema.extract(source)
+        # A reviewed input must not change during DDL extraction.
+        if hashlib.sha256(source.read_bytes()).hexdigest()!=REVIEWED_DDL_PIN:
+            raise RuntimeError("PINNED_LAB_DDL_CHANGED_DURING_EXTRACTION")
         if len(ddl_statements)!=52 or len([x for x in ddl_statements if x.lstrip().upper().startswith("CREATE TABLE")])!=17:
             raise RuntimeError("PINNED_INTRA_DDL_TABLE_COUNT_DIFF")
         self.dbname="migration_lab_intra_rbac_"+uuid.uuid4().hex[:12]
