@@ -67,16 +67,20 @@ stateDiagram-v2
 
 ```mermaid
 stateDiagram-v2
-    [*] --> PENDING: projecció inicial del writer / llegat
-    PENDING --> VERIFIED: VERIFY_LINK o REPAIR_GROUP validats
-    PENDING --> REVIEW_REQUIRED: MARK_REVIEW
-    VERIFIED --> REVIEW_REQUIRED: MARK_REVIEW
-    REVIEW_REQUIRED --> VERIFIED: VERIFY_LINK o REPAIR_GROUP validats
-    REVIEW_REQUIRED --> REVIEW_REQUIRED: MARK_REVIEW sense canvi
-    VERIFIED --> VERIFIED: VERIFY_LINK sense canvi
+    [*] --> VERIFIED: alta nova acreditada pel writer #838
+    [*] --> PENDING: vincle preexistent/importat no certificat
+    [*] --> REVIEW_REQUIRED: vincle preexistent que exigeix revisio
+    PENDING --> VERIFIED: writer #838 o UC044 VERIFY_LINK / REPAIR_GROUP
+    PENDING --> REVIEW_REQUIRED: UC044 MARK_REVIEW
+    VERIFIED --> REVIEW_REQUIRED: UC044 MARK_REVIEW
+    REVIEW_REQUIRED --> VERIFIED: nomes UC044 VERIFY_LINK / REPAIR_GROUP
+    REVIEW_REQUIRED --> REVIEW_REQUIRED: UC044 MARK_REVIEW sense canvi
+    VERIFIED --> VERIFIED: UC044 VERIFY_LINK sense canvi
 ```
 
 **Precondició de les transicions:** el diagrama només representa links WEB estructuralment vàlids (inclòs `FACTURA_RELACIONADA` positiu). `FactRelationMaintenancePolicy::link()` rebutja links amb grup NULL/incomplet fins i tot per a `MARK_REVIEW`; no existeix una transició implícita de «quarantena universal». Vegeu [guia d'operador 17](17-guia-operador-i-incidencies-2026-10-29.md).
+
+**Validació contra el writer de main:** `sif/src/Service/WebInvoiceRelationWriter.php` fa `INSERT INTO fact_rels ... SYNC_STATE='VERIFIED'` quan l'evidència SIF i el scope WEB han estat revalidats sota locks; també passa un vincle `PENDING` a `VERIFIED`. **No** revalida automàticament un vincle `REVIEW_REQUIRED`: l'escriptor el rebutja amb `EXISTING_LINK_REQUIRES_REVIEW`. Les transicions que parteixen de `REVIEW_REQUIRED` cap a `VERIFIED` del diagrama són, per tant, exclusivament de manteniment manual UC044 amb política i confirmació, no del writer. El diagrama previ, que dibuixava `PENDING` com a estat inicial universal, era inexacte i queda **SUPERAT PER** aquest contrast.
 
 **Limitació de propietat:** UC044 només escriu `SYNC_STATE` i, quan és justificat, `FACTURA_RELACIONADA`; alta inicial de vincle és funció del writer/outbox de #838, no d'UC044. Estat `VERIFIED` no concedeix accés a PDF ni propietat fiscal individual.
 
