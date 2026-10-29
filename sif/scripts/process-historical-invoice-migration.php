@@ -18,16 +18,30 @@ if (PHP_SAPI !== 'cli') {
 $config = require dirname(__DIR__) . '/config/sif.php';
 
 $environment = strtolower(trim((string) ($config['env'] ?? 'local')));
-if (in_array($environment, ['prod', 'production'], true)) {
-    fwrite(STDERR, "Refusing to process historical invoice migrations with SIF_ENV=production.\n");
+$targetDsn = (string) ($config['db']['dsn'] ?? '');
+if (!in_array($environment, ['dev', 'development'], true)
+    || preg_match('/(?:^|;)dbname=sif_dev(?:;|$)/i', $targetDsn) !== 1) {
+    fwrite(STDERR, "UC011_WRITE_REQUIRES_EXPLICIT_SIF_DEV\n");
     exit(1);
 }
 
-$payloadFile = payloadFile(array_slice($argv, 1), 'process');
+$args = array_slice($argv, 1);
+$confirmation = array_values(array_filter(
+    $args, static fn (string $arg): bool => str_starts_with($arg, '--confirm=')
+));
+if (count($confirmation) !== 1
+    || $confirmation[0] !== '--confirm=IMPORT_HISTORICAL_ONLY_TO_SIF_DEV') {
+    fwrite(STDERR, "UC011_EXPLICIT_DEV_CONFIRMATION_REQUIRED\n");
+    exit(1);
+}
+$payloadFile = payloadFile($args, 'process');
 
 try {
     $payload = readPayloadFile($payloadFile);
     $sifDb = ConnectionFactory::make($config);
+    if ((string) $sifDb->query('SELECT DATABASE()')->fetchColumn() !== 'sif_dev') {
+        throw SifException::unavailable('UC011_DESTINATION_MUST_BE_SIF_DEV');
+    }
     $service = new HistoricalInvoiceMigrationService(
         new TransactionRunner($sifDb),
         new HistoricalInvoicePayloadBuilder(),
@@ -69,7 +83,17 @@ function payloadFile(array $args, string $script): string
 
 function readPayloadFile(string $payloadFile): array
 {
-    $json = file_get_contents($payloadFile);
+    $resolved = realpath($payloadFile);
+    $checkoutRoot = realpath(dirname(__DIR__, 2));
+    $publicRoot = realpath(dirname(__DIR__) . '/public');
+    if ($resolved === false || !is_file($resolved) || !is_readable($resolved)
+        || is_link($payloadFile) || filesize($resolved) === false
+        || filesize($resolved) > 8 * 1024 * 1024
+        || ($checkoutRoot !== false && str_starts_with($resolved, $checkoutRoot . DIRECTORY_SEPARATOR))
+        || ($publicRoot !== false && str_starts_with($resolved, $publicRoot . DIRECTORY_SEPARATOR))) {
+        throw SifException::validation('UC011_PRIVATE_PAYLOAD_REQUIRED');
+    }
+    $json = file_get_contents($resolved);
     if ($json === false) {
         throw SifException::validation('Could not read historical invoice migration payload file');
     }
