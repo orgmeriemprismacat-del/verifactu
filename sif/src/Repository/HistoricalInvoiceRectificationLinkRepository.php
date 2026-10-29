@@ -29,7 +29,9 @@ final class HistoricalInvoiceRectificationLinkRepository
         }
         $parent = $db->prepare('SELECT UUID_FACTURA, NUM_VISIBLE, TIPUS_SERIE, EMISSOR_NIF, ESTAT_FACTURA, SOURCE_CHANNEL
             FROM factura WHERE UUID_FACTURA = ? FOR UPDATE');
-        $parent->execute([$uuidOriginal]);
+        if (!$parent instanceof \PDOStatement || $parent->execute([$uuidOriginal]) !== true) {
+            throw SifException::unavailable('Historical R original lookup failed');
+        }
         $original = $parent->fetch(\PDO::FETCH_ASSOC);
         $issuer = strtoupper(trim((string) ($payload['issuer']['nif'] ?? '')));
         if (!is_array($original)
@@ -55,7 +57,10 @@ final class HistoricalInvoiceRectificationLinkRepository
                   AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.decision')) = ?
                   AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.uuid_factura')) = ?
                   AND JSON_UNQUOTE(JSON_EXTRACT(CHANGESET_JSON, '$.num_visible')) = ?");
-            $audit->execute([$uuidOriginal, $decision, $uuidOriginal, $link['original_num_visible']]);
+            if (!$audit instanceof \PDOStatement
+                || $audit->execute([$uuidOriginal, $decision, $uuidOriginal, $link['original_num_visible']]) !== true) {
+                throw SifException::unavailable('Historical D archive audit lookup failed');
+            }
             if ((int) $audit->fetchColumn() !== 1) {
                 throw SifException::conflict('Historical D parent has no unique immutable approval event');
             }
@@ -63,14 +68,18 @@ final class HistoricalInvoiceRectificationLinkRepository
         $source = $db->prepare("SELECT SOURCE_ID FROM fact_rels
             WHERE UUID_FACTURA = ? AND SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'
               AND RELATION_TYPE = 'HISTORIC_LINK' FOR UPDATE");
-        $source->execute([$uuidOriginal]);
+        if (!$source instanceof \PDOStatement || $source->execute([$uuidOriginal]) !== true) {
+            throw SifException::unavailable('Historical R origin lookup failed');
+        }
         $origins = $source->fetchAll(\PDO::FETCH_COLUMN);
         if (count($origins) !== 1 || (string) $origins[0] !== (string) $link['original_legacy_id']) {
             throw SifException::conflict('Historical R original SOURCE_ID/UUID provenance is inconsistent');
         }
         $existing = $db->prepare('SELECT UUID_FACTURA_RECTIFICADA, MODE_RECTIFICACIO, MOTIU, DETAILS
             FROM factura_rectificacio WHERE UUID_FACTURA_RECTIFICATIVA = ? FOR UPDATE');
-        $existing->execute([$uuidRectification]);
+        if (!$existing instanceof \PDOStatement || $existing->execute([$uuidRectification]) !== true) {
+            throw SifException::unavailable('Historical R prior lineage lookup failed');
+        }
         $rows = $existing->fetchAll(\PDO::FETCH_ASSOC);
         $details = json_encode([
             'historical_only' => true,
@@ -95,7 +104,8 @@ final class HistoricalInvoiceRectificationLinkRepository
             $statement = $db->prepare('INSERT INTO factura_rectificacio
                 (UUID_FACTURA_RECTIFICATIVA, UUID_FACTURA_RECTIFICADA, MOTIU, MODE_RECTIFICACIO, DETAILS)
                 VALUES (?, ?, ?, ?, ?)');
-            if (!$statement->execute([$uuidRectification, $uuidOriginal, $link['reason'], $link['mode'], $details])) {
+            if (!$statement instanceof \PDOStatement
+                || $statement->execute([$uuidRectification, $uuidOriginal, $link['reason'], $link['mode'], $details]) !== true) {
                 throw SifException::unavailable('Historical R lineage insert failed');
             }
         } catch (\PDOException $exception) {
