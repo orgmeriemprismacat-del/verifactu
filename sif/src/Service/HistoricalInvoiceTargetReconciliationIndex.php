@@ -114,7 +114,9 @@ final class HistoricalInvoiceTargetReconciliationIndex
             'fully_reconciled' => false,
             'legacy_rows' => count($legacyRows),
             'sif_rows' => count($sifRows),
-            'sif_only_rows' => $sifOnly,
+            // Source-ID identity, not number-only matching. A reviewed D alias
+            // must not be counted as a missing GESTIO invoice.
+            'sif_only_rows' => $unmatchedOrigins,
             'invalid_sif_numbers' => $invalidSifNumbers,
             'status_counts' => $counts,
             'items' => $items,
