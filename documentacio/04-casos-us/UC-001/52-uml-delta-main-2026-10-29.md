@@ -48,6 +48,7 @@ sequenceDiagram
     else actor identificat
         opt payload conté payment
             API->>GW: begin audit context UC-086
+            GW->>SQL: REQUESTED durable abans del BEGIN fiscal
         end
         API->>P: validar rol, prohibir Redsys/UC004/rectificativa genèrica
         alt payload no autoritzat
@@ -64,20 +65,26 @@ sequenceDiagram
                 R->>SQL: factura, línies, registre fiscal, control, cua, relacions
                 opt payment inicial
                     S->>SQL: payment_transaction + payment_allocation
-                    GW->>SQL: rastre d'acció en el commit coordinat
                 end
                 S->>SQL: auditories i document_job/outbox segons configuració
+            end
+            opt payload conté payment, tant emissió com replay
+                GW->>SQL: event terminal UC-086 pel beforeCommit, mateix BEGIN
             end
             S->>SQL: COMMIT o ROLLBACK
             S-->>API: UUID / estat o excepció
             API-->>C: resposta JSON
         end
     end
-    Note over D,W: Workers postcommit independents, no reutilitzar el POST per tornar a facturar
-    D->>SQL: consumir treball documental pendent
-    A->>SQL: reclamar fiscal_queue i registrar resultats
-    W->>SQL: consumir outbox de projecció WEB
+    Note over D,W: Workers independents del POST i activats nomes quan hi ha feines confirmades
+    opt existeixen jobs pendents i els workers estan habilitats
+        D->>SQL: consumir treball documental pendent
+        A->>SQL: reclamar fiscal_queue i registrar resultats
+        W->>SQL: consumir outbox de projecció WEB
+    end
 ~~~
+
+**Distinció temporal:** en una petició que conté `payment`, el gateway UC-086 escriu el seu `REQUESTED` abans de la política i de la transacció fiscal, mentre que el terminal d'èxit o reutilització es completa pel callback `beforeCommit` tant en emissió nova com en replay coherent. Si hi ha rebuig o COMMIT incert, la persistència de l'estat terminal depèn de les regles del gateway; no assumir que tot s'ha desfet ni que tot s'ha confirmat. La documentació de la UC-086 és la font autoritativa del journal.
 
 **Correspondència inspeccionada:** [issue.php](../../../sif/public/api/factures/issue.php), [InternalInvoiceIssuePayloadPolicy](../../../sif/src/Service/InternalInvoiceIssuePayloadPolicy.php), [InvoiceService](../../../sif/src/Service/InvoiceService.php), [InvoiceRepository](../../../sif/src/Repository/InvoiceRepository.php). L'activació i seqüència exacta dels workers dependents són propietat documental de les UC corresponents. El diagrama no afirma que les tres cues s'hagin executat ni que hagin tingut èxit en cap entorn. El nonce HMAC pot generar una escriptura de seguretat encara que la política fiscal rebutgi la petició.
 
