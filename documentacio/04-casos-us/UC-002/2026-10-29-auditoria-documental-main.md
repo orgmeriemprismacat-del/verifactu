@@ -64,7 +64,7 @@ Aquesta és una **matriu de requisits**, no una certificació E2E. Les etiquetes
 
 ### Cobertura documental (criteri estricte, snapshot de main abans d'aquesta PR)
 
-Es compten **9 paquets documentals requerits** i es considera complet només si contingut, vigència, codi i navegació són coherents, no pel nombre de fitxers. Resultat: **1/9 = 11,1% complet sense reserves** (governança); 8/9 parcials o desactualitzats (fitxa funcional, contracte API, arquitectura/transacció, dades/migració, fiscal SIF, UML operatiu vigent, matriu de proves executades, traça actualitzada). **No és 11,1% de codi implementat**, ni significa absència de la resta: hi ha cobertura documental històrica/preparatòria considerable. Amb aquesta PR s'han preparat **fitxa funcional, contractes API i d'arquitectura, persistència/migracions, matriu de proves, traçabilitat fiscal, contracte del modal i notes, auditoria i UML**, tots enllaçats al README UC-002. **No estan integrats a main** fins a una fusió posterior; això no converteix els resultats de proves pendents en PASS.
+Es compten **9 paquets documentals requerits** i es considera complet només si contingut, vigència, codi i navegació són coherents, no pel nombre de fitxers. Resultat: **1/9 = 11,1% complet sense reserves** (governança); 8/9 parcials o desactualitzats (fitxa funcional, contracte API, arquitectura/transacció, dades/migració, fiscal SIF, UML operatiu vigent, matriu de proves executades, traça actualitzada). **No és 11,1% de codi implementat**, ni significa absència de la resta: hi ha cobertura documental històrica/preparatòria considerable. Amb aquesta PR s'han preparat **fitxa funcional, contractes API i d'arquitectura, persistència/migracions, matriu de proves, traçabilitat fiscal, contracte del modal i notes, matriu transversal de PR/blobs, auditoria i UML**, tots enllaçats al README UC-002. **No estan integrats a main** fins a una fusió posterior; això no converteix els resultats de proves pendents en PASS.
 
 ## 5. Abast VeriFactu i font normativa
 
@@ -90,7 +90,7 @@ Vegeu [diagrames operatius del SHA auditat](2026-10-29-uml-operativa-main.md): *
 ## 7. Contradiccions i deutes concrets
 
 1. **README #1331 desfasat:** ara fusionada; revisar les tres frases «candidata/en branca» i el tall canònic 23/10. Els fitxers `register.php`, `recover-uc002-web-payment.php` i `Uc002OrdinaryManualReceiptPostcommitRuntime.php` existeixen al SHA auditat.
-2. **Dossier `2026-10-26-recuperacio-postcommit-uc023-047-058.md`:** manté la cronologia #1218/#1331 «candidata»; preservar-la com a històric i distingir el component UC-002 ordinari que ja és a `main` del **recuperador UC-023** que segueix en #1218.
+2. **Dossier `2026-10-26-recuperacio-postcommit-uc023-047-058.md`:** manté la cronologia #1218/#1331 «candidata» i diu que el helper/CLI de recuperació UC-023 només són a #1218. Al SHA auditat, **els dos blobs són ja a main**; preservar l'històric i reclassificar-los amb la [matriu de PR/blobs actuals](2026-10-29-contrastos-transversals-i-procedencia.md). #1218 continua OPEN/DRAFT, sense merge global.
 3. **UML 09/10:** «ACTUAL» llavors incloïa GET monetaris legacy; al SHA actual els GET canònics són 410 i els POST preparats són 503, no un canal econòmic navegable. Marcar la temporalitat, no esborrar.
 4. **Evidències:** la porta 24 suites existeix; els 17/17 tests pures de política i inspeccions estructurals pertanyen a un tall i a un subconjunt concret, no proven l'HEAD complet ni validen el hosting.
 5. **Migració notes:** DDL WEB versionada, resultat d'aplicació no acreditat; no confondre taula prevista amb taula física disponible.
@@ -98,9 +98,12 @@ Vegeu [diagrames operatius del SHA auditat](2026-10-29-uml-operativa-main.md): *
 7. **Riscos de credencials i dades:** revisar segregació SIF/WEB, `getauthSecretaria()`, correu de matrícula, retorns HTTP i privadesa abans d'activar notes/SMTP. Sense assumir font de dades a partir de DOM.
 8. **PR no fusionades:** no convertir el contingut de #1218/#1243/#1261 en codi de main per l'existència del mateix nom funcional en una altra PR.
 
+9. **Índex UC-047:** el seu `README.md` afirma que #946 no s'ha integrat, però GitHub confirma la PR **MERGED** i `Uc047PostcommitInvoiceSummaryRuntime.php` és present a main; **correspon al front UC-047** actualitzar el seu índex, no a aquest front UC-002.
+10. **Revisió dels diagrames de responsabilitat:** a `register.php`, el gateway invoca `PaymentService` i el controlador invoca separadament l'assignació de fons dins la mateixa transacció; el diagrama ara reflecteix aquesta crida real, sense atribuir-la directament a `PaymentService`.
+
 ## 8. Pla de tancament documental (no funcional)
 
-1. **P0 documental — PREPARAT EN AQUESTA PR:** auditoria + fitxa funcional + API + persistència + matriu proves + matriu fiscal + contracte del modal/notes + UML; README amb navegació i aclariment #1331, **sense alterar el relat històric** del 23/10.
+1. **P0 documental — PREPARAT EN AQUESTA PR:** auditoria + fitxa funcional + API + persistència + matriu proves + matriu fiscal + contracte modal/notes + estat transversal PR/blobs + UML; README amb navegació i aclariment #1331, **sense alterar el relat històric** del 23/10.
 2. **P1 — CONTRACTE PREPARAT, VALIDACIÓ PENDENT:** [contracte HTTP/ACK](2026-10-29-contractes-api-i-arquitectura.md) del controlador inaccessible, amb casos 503/403/410; quan s'autoritzi el cutover, cal provar realment permisos, HMAC i codis de resposta.
 3. **P1:** adjuntar resultats reals de 24 suites, prova MySQL8/dues sessions i HTTP/CSRF/HMAC/ACK/recuperació a #1239, **només** en fase d'acceptació autoritzada.
 4. **P1 — PENDENT:** tancar la funcionalitat de notes/SMTP i els detalls encara no resolts de #1237 amb la pantalla propietària; mantenir distinció respecte a rebut UC-058.
