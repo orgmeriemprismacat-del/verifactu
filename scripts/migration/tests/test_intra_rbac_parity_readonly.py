@@ -51,6 +51,12 @@ class IntraRbacParityContract(unittest.TestCase):
         self.assertIn("WHERE c.role_id IS NULL", self.sql)
         self.assertIn("WHERE a.role_id IS NULL", self.sql)
 
+    def test_empty_base_catalogs_are_explicit_review_blockers(self):
+        # An empty target has zero missing grants, but is NOT a successful migration.
+        for table in ("ROLS", "USUARIS", "APARTATS", "FUNCIONALITATS"):
+            self.assertIn("BASE_" + table + "_EMPTY_BLOCKER", self.sql)
+        self.assertIn("IF(COUNT(*)=0, 1, 0)", self.sql)
+
     def test_secrets_never_projected_as_result_values(self):
         self.assertIn("PASSWORD IS NOT NULL", self.sql)
         self.assertIn("VALOR IS NOT NULL", self.sql)
