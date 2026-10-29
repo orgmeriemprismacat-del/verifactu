@@ -1,0 +1,86 @@
+# UC-044 — Matriu de proves, criteris d'acceptació i comprovacions de release (29/10/2026)
+
+> Documentació de control, **no una execució de proves**. Tall `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`; PR documental #1412. Reutilitza [proves versionades](../../05-proves-i-evidencies/UC-044/), [contracte API](14-contracte-api-seguretat-2026-10-29.md), [dossier 11](11-autoritzacio-fusio-main-2026-10-26.md). **Prohibit executar SQL/DDL i activar flags amb aquesta checklist sense autorització de desplegament.**
+
+## 1. Què és una evidència i què no ho és
+
+La [PR #1329](https://github.com/orgmeriemprismacat-del/verifactu/pull/1329) registra **108 PASS PHP focal, 10 PASS UI amb dobles i 20 PASS MySQL/HTTP local** (138), més **12 PASS del carregador**. Compara `main@cf062bcf0` amb una candidata UC044 instrumentada i deixa **383 FAIL en ambdós arbres**, sense nous FAIL en la candidata. La comparació és **d'aquell tall**, no reexecució de `main@6a92f061ab17`, ni pass complet de GitHub Actions. [Manifest de comparació](../../05-proves-i-evidencies/UC-044/2026-10-26-merge-main/comparison.json), [reconciliació final](../../05-proves-i-evidencies/UC-044/2026-10-26-merge-main/latest-main-reconciliation.json).
+
+La prova MySQL de `sif/tests/run-uc044-mysql.php` **només admet contenidor efímer amb esquemes nous** (`--disposable-container`) i rebutja un esquema existent. No és un script contra el hosting.
+
+## 2. Matriu d'acceptació funcional i tècnica
+
+| ID | Escenari / oracle d'acceptació | Escriptura admissible | Test existent | Estat i evidència |
+|---|---|---|---|---|
+| T01 | Consulta de factura, relacions directes/resoltes, línies, matrícules i links; NULL visible | Cap | `run-uc044-fact-rels-no-db.php`, `run-uc044-maintenance-no-db.php` | PASS locals segons #1329; hosting pendent |
+| T02 | Operador només lector: consulta/historial sí, confirmació no | Cap | `intranet/tests/uc044-access.php`, `run-uc044-entry-gates-no-db.php` | PASS locals; ACL real pendent |
+| T03 | CSRF absent/caducat, Same Origin i HMAC incorrecte: denegació | Cap | `uc044-access.php`, `run-uc044-mysql.php` | PASS locals; hosts reals pendents |
+| T04 | `MARK_REVIEW` sobre vincle existent; preserva grup i document | Només `SYNC_STATE` i rebut/audit | `run-uc044-maintenance-no-db.php`, `run-uc044-mysql.php` | PASS locals; hosting pendent |
+| T05 | `VERIFY_LINK` amb tipus, fonts, línia si n'hi ha i scope congruents | Només estat, rebut i auditories | `run-uc044-policy-smoke-no-db.php`, `run-uc044-mysql.php` | PASS locals; hosting pendent |
+| T06 | `REPAIR_GROUP` justificat per SIF/WEB; no duplica parell document-grup | Només grup/estat, rebut/audit | `run-uc044-maintenance-no-db.php`, `run-uc044-mysql.php` | PASS locals; hosting pendent |
+| T07 | Grup SIF NULL+conegut mateix SOURCE_ID en ambdós ordres | Cap; `REVIEW_REQUIRED` | `WebSifInvoiceBridgePlannerTest.php`, `WebInvoiceRelationWriterNoDbTest.php`, `run-uc044-mysql.php` | Correcció #1293 a main; PASS locals |
+| T08 | Rectificativa: origen resolt no equival a relació pròpia R; sense prova, denegació | Cap | `run-uc044-maintenance-no-db.php`, `run-uc044-fact-rels-no-db.php` | Codi/test versionats, execució local acreditada a #1329 |
+| T09 | Històric `MIGRACIO`/`NO_VERIFACTU` no es fa `VERIFIED` artificialment | Com a molt `MARK_REVIEW` | `run-uc044-maintenance-no-db.php` | PASS local; compatibilitat migració real pendent |
+| T10 | Reintent idèntic: mateix UUID_ITEM/UUID_RUN i un sol rebut | Cap segona mutació | `run-uc044-maintenance-no-db.php`, `run-uc044-mysql.php` | PASS locals; HTTP real hosting pendent |
+| T11 | Mateixa clau, payload distint: conflicte sense modificació | Cap | `run-uc044-maintenance-no-db.php`, `run-uc044-mysql.php` | PASS locals |
+| T12 | Preview obsolet per canvi a origen, grup o link | Cap; resultat conflicte/revisió | `run-uc044-mysql.php` | PASS locals |
+| T13 | WEB fa commit, es perd ACK o falla auditoria final SIF: recuperar rebut WEB | No repetir UPDATE WEB | `run-uc044-mysql.php` | Fallades induïdes localment; partició real entre hosts no provada |
+| T14 | Dos processos amb mateixa comanda; row lock i únic rebut | Màxim un canvi | `run-uc044-mysql.php` | PASS en MySQL descartable; entorn pendent |
+| T15 | Grants restringits, triggers WEB impedeixen UPDATE/DELETE a historial | Només privilegis mínims | `run-uc044-mysql.php` | PASS locals; grants/triggers físics pendents |
+| T16 | Cap UPDATE a SIF factura, línia, hash, AEAT, pagaments ni matrícula | Cap mutació fiscal/monetària | `run-uc044-mysql.php` + auditoria de codi | PASS locals; control de dades abans/després pendent |
+| T17 | UI recupera clau d'intent de sessionStorage i falla tancat si és inaccessible | No envia nova confirmació si no pot persistir-la | `intranet/tests/uc044-ui-state.test.cjs` | PASS V8/dobles; navegador real pendent |
+| T18 | Paginació `history`, cursor vàlid només de la mateixa factura | Cap | `run-uc044-maintenance-no-db.php`, `run-uc044-mysql.php` | PASS locals; entorn pendent |
+| T19 | BD correcta per entorn i parella TEST no configurada | Cap | `PdoFactRelationMaintenanceStore::assertPair`, `run-uc044-mysql.php` | Restricció en codi; configuració host pendent |
+| T20 | E2E Intranet→PAY→WEB i reconsulta final per actor real | Dades de prova autoritzades segons protocol | Encara no hi ha acta d'entorn | **NO VERIFICABLE / PENDENT** |
+
+**Atenció:** «PASS locals segons #1329» és una afirmació sobre **l'evidència versionada**, no una nova execució d'aquesta auditoria. L'acta d'acceptació futura ha d'atribuir cada test al SHA exacte, runner, versió de PHP/MySQL i entorn, amb log i resultat.
+
+## 3. Checklist de preparació abans de qualsevol validació d'entorn
+
+- [ ] Autorització expressa de desplegament/DDL i entorn/abast acordats, sense dades personals reals en fixtures.
+- [ ] Manifest de codi i SHA de la release; comparar els blobs de servei, política, store, API, proxy, JS, migracions i tests amb GitHub.
+- [ ] Inventari de WEB/SIF i esquema físic: verificar que no s'han executat prèviament els SQL UC044; **no executar-los per aquesta checklist**.
+- [ ] Comprovar que `fact_relation_maintenance_command` (SIF) i `fact_relation_maintenance_event` (WEB) existeixen només quan s'hagi aprovat i aplicat el DDL.
+- [ ] Comprovar per compte DBA (només lectura d'informació del diccionari) que triggers `uc044_history_no_update` / `uc044_history_no_delete` són presents al destí i que el compte UC044 no els pot modificar.
+- [ ] Verificar `SHOW GRANTS` del compte UC044 amb accés mínim: SIF consulta de factura/relacions i INSERT/SELECT de comandament+audit, UPDATE només `STATUS, RESULT_JSON, FINISHED_AT` al comandament; WEB SELECT a matrícula/link, UPDATE només `FACTURA_RELACIONADA, SYNC_STATE` al link, INSERT/SELECT historial.
+- [ ] Comprovar `SIF_ENV` i parella de BDs: DEV `sif_dev/web_dev`, PRE `sif_pre/web_pre`; **TEST WEB no definit**, PROD actual `factures/gestio`, sense salt d'entorn.
+- [ ] Confirmar HTTPS/HMAC, certificat i host PAY permès, URL del path exacte, anti-replay, ACL servidor, CSRF, rols només de prova i secrets privats.
+- [ ] Confirmar que `SIF_UC044_ENABLED` i `SIF_UC044_UI_ENABLED` continuen OFF fins al GO específic.
+- [ ] Preparar pla de restauració **sense eliminar historials ni alterar factures**. Si un intent queda `PREPARED`, procedir segons recuperació idempotent, no esborrar-lo ni reenviar nova clau.
+
+## 4. Preflight de només lectura (disseny, sense execució)
+
+Una revisió autoritzada del DBA o responsable de hosting haurà de documentar: versió MySQL, nom de BD actual, engine de cada taula del [store](../../../sif/src/Repository/PdoFactRelationMaintenanceStore.php), existència de claus/índexs, triggers, GRANT per columna, recompte d'intents `PREPARED`, `REVIEW_REQUIRED`, `APPLIED`, `NO_CHANGE`, i recompte de rebuts WEB orfes/múltiples. **No s'ha verificat aquí cap resultat real.**
+
+La consulta de dades de SIF/WEB separades no s'ha de presentar com un snapshot atòmic entre hosts. Qualsevol comparació posterior ha de fixar finestres temporals, evitar secrets i reduir identificadors personals als necessaris. No emetre comandes fictícies contra producció.
+
+## 5. Protocol de proves futures i incidències
+
+1. Fixar **SHA de codi + migracions i ID de release**, entorn, hora, executor i permisos; registrar manifest de fitxers.
+2. Executar proves de components sense dades reals i conservar stdout/stderr, hash de logs i resultats **només de l'execució real**.
+3. Quan el destí estigui autoritzat, provar les variants T01–T20 amb fixtures/control d'incidències, capturar request/correlation/UUID_ITEM sense secrets i reconsultar històrics.
+4. Comprovar abans/després que les dades fiscals SIF, hash chain, cua AEAT, pagaments i accés individual continuen intactes. Separar les escriptures UC044 de les que puguin efectuar processos concurrents legítims.
+5. Qualsevol `REVIEW_REQUIRED` o `PREPARED` no resolt és incidència operativa: preservar el motiu, no corregir manualment amb UPDATE SQL directe. Les reparacions d'origen real o de facturació pertanyen als UC propietaris.
+6. Registrar resultat final **PASS / FAIL / BLOQUEJAT / NO EXECUTAT** per cas, amb enllaç a log i aprovació; no canviar a PASS perquè existeixi el fitxer de test.
+
+## 6. Criteri de GO/NO-GO
+
+**GO documental:** especificació, fluxos, arquitectura, UML, API i matriu preparats en PR, coherents amb el SHA inspeccionat; integració documental subjecta a revisió i merge.
+
+**GO operatiu:** només després de DDL autoritzat i verificat, credencials/grants/triggers reals, configuració, proves de sessió/HMAC/CSRF/HTTP, concurrència i recuperació, control de no mutació fiscal i aprovació expressa amb acta. Fins llavors **NO-GO** a l'activació; el merge del codi #1329 no n'és una autorització.
+
+## 7. Plantilla d'acta d'execució (emplenar després; no és evidència)
+
+| Camp | Valor |
+|---|---|
+| ID d'acta i data | PENDENT |
+| Versió, commit i checksum | PENDENT |
+| Entorn real / host / BDs | PENDENT |
+| Executor i autorització | PENDENT |
+| Migracions aplicades i verificades | PENDENT |
+| GRANT i triggers comprovats | PENDENT |
+| Tests T01–T20 amb log i estat | NO EXECUTATS EN AQUESTA PR |
+| Incidències, recuperació i desviacions | PENDENT |
+| Aprovació de posada en marxa | NO ATORGADA |
+
+La plantilla en blanc no és una prova de compliment ni un permís de desplegament.
