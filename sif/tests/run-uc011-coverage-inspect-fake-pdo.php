@@ -60,7 +60,7 @@ final class Uc011CoveragePreflightFakePdo extends PDO
     {
         $this->reads++;
         $statement = new Uc011CoveragePreflightFakeStatement(
-            function () use ($query): int {
+            function () use ($query): mixed {
                 foreach ($this->counts as $needle => $count) {
                     if (str_contains($query, $needle)) {
                         return $count;
@@ -108,6 +108,9 @@ $case = static function (
 
 $case('applied-clean', new Uc011CoveragePreflightFakePdo(true,true,$expectedHash),
     'APPLIED', true);
+$case('valid-string-zero-count', new Uc011CoveragePreflightFakePdo(
+        true,true,$expectedHash,['HAVING COUNT(*) > 1'=>'0000']
+    ), 'APPLIED', true);
 $case('create-only-no-ledger', new Uc011CoveragePreflightFakePdo(true,true,null),
     'PARTIAL_TABLE_WITHOUT_LEDGER', false);
 $case('wrong-ledger-hash', new Uc011CoveragePreflightFakePdo(true,true,str_repeat('f',64)),
@@ -125,9 +128,30 @@ $case('duplicate-origin-relations', new Uc011CoveragePreflightFakePdo(
         true,true,$expectedHash,['HAVING COUNT(*) > 1' => 1]
     ), 'APPLIED', false);
 
+$mustReject = static function (string $label, mixed $invalid) use (
+    $expectedHash, &$passed, &$failures
+): void {
+    $db = new Uc011CoveragePreflightFakePdo(
+        true, true, $expectedHash, ['HAVING COUNT(*) > 1'=>$invalid]
+    );
+    try {
+        (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($db);
+        $failures[] = $label . ':ACCEPTED_UNTRUSTED_COUNT';
+        echo "[FAIL] {$label}\n";
+    } catch (RuntimeException $error) {
+        $passed++;
+        echo "[PASS] {$label}\n";
+    } catch (Throwable $error) {
+        $failures[] = $label . ':' . get_class($error);
+        echo "[FAIL] {$label}\n";
+    }
+};
+foreach ([false,'0.5','1e0','99999999999999999999999999999',-1] as $i=>$invalid) {
+    $mustReject('reject-untrusted-count-'.$i, $invalid);
+}
 echo json_encode([
     'suite'=>'uc011-coverage-inspect-fake-pdo',
     'passed'=>$passed, 'failed'=>count($failures), 'failures'=>$failures,
     'real_mysql'=>'NOT_EXECUTED', 'schema_writes'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 8 && $failures === [] ? 0 : 1);
+exit($passed === 14 && $failures === [] ? 0 : 1);
