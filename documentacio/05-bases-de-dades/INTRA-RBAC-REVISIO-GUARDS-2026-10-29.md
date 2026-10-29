@@ -52,3 +52,18 @@ Les marques `funcionalitats.APARTAT`, `ID_APARTAT_FUNCIO` i `ID_FUNCIO` tenen si
 **Estat de la continuació:** DOCUMENTAT / IMPLEMENTAT en candidata / PROVAT estàticament (set proves exactes) / MySQL8 i consumidor pendents / DESPLEGAT: NO. Les decisions ACL i READ continuen **PENDENT DE DECISIÓ**, sense aplicació de permisos, canvi de credencials o merge.
 
 **Control de destí encara buit (addenda):** s'han afegit quatre indicadors `BASE_*_EMPTY_BLOCKER` per impedir que unes taules `rols/usuaris/apartats/funcionalitats` buides es confonguin amb «cap permís pendent». Un zero en aquests comptadors només acredita que hi ha alguna fila, **no** la completitud de la còpia: cal confrontar IDs i valors amb el snapshot original i el postflight tipat. Les consultes són SELECT-only i no contenen aplicació ni COMMIT. El test estàtic nou cobreix aquest cas, amb SHA del SQL/test exactament verificats.
+
+## Prova del consumidor PHP exacte i paritat sobre dump original
+
+Aquesta continuació afegeix una prova sintètica pura al front de regressions: `scripts/migration/tests/test_intra_rbac_legacy_php_semantics.php`, que carrega **la classe existent** `intranet/Usuari.php` i caracteritza `replaceRols` / `tePermisVisualitzacio`. Cinc comprovacions de rol més una d'absència de rols: **6/6 assercions PHP PASS** localment. Els dos blobs de font són `1b24e7839b3950be3ec9449f7a32bfa79a143e91` (classe) i `5a63861c5085c477a1200cb35bf31585a4dcc255` (test), verificats byte a byte contra GitHub. No existeix ni s'emet cap dret nou.
+
+Prova addicional **offline i privada**, amb font històrica `intranet_prisma (3).sql` SHA-256 `9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d`:
+
+- 32 usuaris × 109 apartats × 3 camps ACL (`ROLS_VISUALITZAR`, `ROLS_EDITAR`, `ROLS_ENVIAR_MSG`) = **10.464 comparacions**.
+- Resultat del consumidor PHP real `Usuari::replaceRols` + `Usuari::tePermisVisualitzacio`: **4.254 coincidències d'accés**; les parelles de rol canòniques conegudes donen igualment **4.254**.
+- Divergències `legacy_only=0`, `normalized_only=0` **per a aquest dump i intersecció de rols**.
+- Sentinella sintètic amb usuari `1` i ACL `01`: el PHP legacy autoritza amb `==`, el rol canònic rebutja `01`. Confirma que la prova és capaç de detectar almenys aquesta classe de discrepància quan apareix.
+
+**Limitacions explícites:** no és una prova de `intra_dev` poblada, ni d'assignació/consumidor `funcionalitats.ROLS`, ni de tots els endpoints d'escriptura, revocació en sessió o configuració DEV. La comparació dels camps `ROLS_EDITAR` i `ROLS_ENVIAR_MSG` comprova només la intersecció d'IDs, **no el comportament dels autoritzadors d'edició o enviament**. Els nou ACL anòmals, els rols inexistents 10/11/12/72 i el significat de `funcionalitats.ROLS → READ` continuen en REVIEW; aquest resultat no aprova cap dret.
+
+L'objectiu és conservar evidència positiva sense confondre-la amb un cutover autoritzat: **el consumidor legacy no s'ha modificat, no hi ha aplicació de permisos ni secrets copiats**.
