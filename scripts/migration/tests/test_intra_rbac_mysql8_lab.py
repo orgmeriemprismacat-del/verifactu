@@ -137,6 +137,22 @@ class RealMySQL8RollbackLab(unittest.TestCase):
         self.assertEqual(int(status["inserted_for_simulation"]),4)
         for table in owner.TARGET_NAMES:self.assertEqual(self.table_count(table),0)
 
+    def test_mysql8_accent_insensitive_role_name_never_matches_binary_alias(self):
+        # Synthetic demonstration of the original recipient-selection risk:
+        # utf8mb4_unicode_ci equates accented and unaccented names, whereas
+        # the approved exact role-label policy compares bytewise uppercase.
+        with self.db.cursor() as cur:
+            cur.execute(
+                "SELECT "
+                "(_utf8mb4'SECRETARÍA' COLLATE utf8mb4_unicode_ci = "
+                " _utf8mb4'SECRETARIA' COLLATE utf8mb4_unicode_ci) AS legacy_match, "
+                "(CAST(UPPER(_utf8mb4'SECRETARÍA' COLLATE utf8mb4_unicode_ci) AS BINARY) = "
+                " CAST(UPPER(_utf8mb4'SECRETARIA' COLLATE utf8mb4_unicode_ci) AS BINARY)) "
+                "AS strict_match"
+            )
+            legacy_match, strict_match = cur.fetchone()
+        self.assertEqual((int(legacy_match), int(strict_match)), (1, 0))
+
     def test_concurrent_grant_drift_fails_and_rolls_back(self):
         with self.db.cursor() as cur:
             cur.execute("INSERT INTO intra_user_role(USUARI_ID,ROL_ID) VALUES (7,1)")
