@@ -18,7 +18,7 @@ const pay = 'pay-dev/htdocs/public/index.php';
 const support = [
   'INSTAL-LACIO-FTP.md','inventory/routes.json','inventory/connections.json',
   'inventory/migrations.json','inventory/physical-validation.json',
-  'dependency-report.json','sif-code-report.json'
+  'dependency-report.json','sif-code-report.json','php-syntax-report.json'
 ];
 function fixture() {
   fs.rmSync(tmp, {recursive:true,force:true});fs.mkdirSync(tmp,{recursive:true});
@@ -29,6 +29,11 @@ function fixture() {
     sourceCommit,sourceWorkingTreeModified:false,codeDependenciesComplete:true,
     missingRuntimeDependencies:[],readyToActivate:false,files});
   for(const p of support) put(p,p.endsWith('.json')?'{"code_dependencies_complete":true}\n':'safe\n');
+  json('php-syntax-report.json',{ok:true,php_syntax_complete:true,
+    checked_php:2,counts_by_host:{'web-dev':1,'pay-dev':1},
+    syntax_errors:[],unsafe_files:[],
+    scope:'ALL_STAGED_PHP_PARSE_ONLY_NOT_APPLICATION_EXECUTION',
+    readyToActivate:false});
   for (const d of ['config','certificates','documents','logs','aeat-evidence']) {
     put('pay-dev/htdocs/private/'+d+'/.htaccess','Require all denied\n');
   }
@@ -109,6 +114,12 @@ try {
     files:[{source:'web/database/migrations/2026_10_29_000001_review.sql',
       destination:malformed,sha256:'0'.repeat(64),appliedOnHosting:null}]});
   refresh();run('WEB catalog inconsistent SHA',false);
+  fixture();const failedPhp=JSON.parse(read('php-syntax-report.json'));
+  failedPhp.php_syntax_complete=false;json('php-syntax-report.json',failedPhp);
+  refresh();run('staged PHP lint report fails even with resealed SHA',false);
+  fixture();const fakePhp=JSON.parse(read('php-syntax-report.json'));
+  fakePhp.counts_by_host['pay-dev']=0;json('php-syntax-report.json',fakePhp);
+  refresh();run('staged PAY PHP syntax not checked',false);
   fixture(); const i=JSON.parse(read('bundle-integrity.json'));i.files.push(i.files[0]);json('bundle-integrity.json',i);run('duplicate SHA entry',false);
   if (process.platform !== 'win32') {
     fixture(); const d=path.join(tmp,'web-dev/htdocs/extra-link');fs.symlinkSync(path.join(tmp,web),d);run('unexpected symlink',false);
