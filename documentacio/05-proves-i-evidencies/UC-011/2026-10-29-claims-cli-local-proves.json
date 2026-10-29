@@ -1,0 +1,62 @@
+{
+  "timestamp": "2026-10-29",
+  "source": "UC-011 repository GitHub exact blob copy (where stated)",
+  "main_sha": "bb95be488c51ab96be01252af434f083fad696b6",
+  "owner_pr": 870,
+  "owner_pre_doc_sha": "53930fc9cc8be3d91618990d1a135f2449fbc65e",
+  "dependency_pr1410_sha": "5c825384824a3de37816dfe52697b1067e5ad8fa",
+  "php_version": "8.4.24",
+  "cases": [
+    {
+      "suite": "run-uc011-exact-decimal-pure.php",
+      "passed": 43,
+      "failed": 0,
+      "source_git_blob": "b01628d86046d2e336be64bc8958e0aabe202486",
+      "runner_git_blob": "e1fe4be57bfc65b745d8d33a2be4e120a28ccbb2",
+      "real_mysql": false
+    },
+    {
+      "suite": "run-uc011-coverage-readiness-no-db.php",
+      "passed": 17,
+      "failed": 0,
+      "source_git_blob": "d10c35f99c65b4b6f2202a929bd7377e6e99fa76",
+      "runner_git_blob": "7f24aa83840c407ca127e986892b950f5a06c964",
+      "real_mysql": false
+    },
+    {
+      "suite": "run-uc011-coverage-inspect-fake-pdo.php",
+      "passed": 8,
+      "failed": 0,
+      "source_git_blob": "d10c35f99c65b4b6f2202a929bd7377e6e99fa76",
+      "runner_git_blob": "8b279c175ef591684d789c52b54ef2be7df2b95a",
+      "fake_pdo": true,
+      "note": "canonical migration file simulated in isolated test tree; hash consistency tested, not canonical SQL DDL",
+      "real_mysql": false
+    },
+    {
+      "suite": "test_uc011_direct_cli_negative.py",
+      "passed": 9,
+      "failed": 0,
+      "source_git_blob": "bef8f906aa5c99eb5a16604764d2cbb4a7931567",
+      "runner_git_blob": "fa224774fe86813035558792df3b68e647e498ec",
+      "fake_config": true,
+      "no_network": true,
+      "db_connection_attempted": false
+    }
+  ],
+  "total_passed": 77,
+  "total_failed": 0,
+  "service_head_git_blob": "e172b4e8449912b2f5aa2832aa25c79083ce136e",
+  "imported_invoice_count": 0,
+  "mysql_data_write": false,
+  "fiscal_queue_write": false,
+  "github_merge": false,
+  "integration_suite_executed": false,
+  "pending": [
+    "real MySQL8 in sif_test*",
+    "integrated full checkout PHP mbstring/pdo_mysql",
+    "claim backfill/ledger proof",
+    "fiscal material approval per R",
+    "proven economic movements"
+  ]
+}
