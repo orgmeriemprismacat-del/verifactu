@@ -14,11 +14,12 @@ Aquests fitxers **complementen** les decisions i l'històric, però **no substit
 | Persistència i migracions | [SIF/WEB, fons, claims, DDL notes i preflight](2026-10-29-persistencia-migracions-preflight.md) | **PREPARAT EN PR**, esquemes reals no validats |
 | Proves | [24 suites versionades, 24 escenaris, registres i evidència pendent](2026-10-29-matriu-proves-i-evidencies.md) | **PREPARAT EN PR**, 24 suites no executades conjuntament |
 | Compliment fiscal | [Matriu obligació normativa vs. decisió tècnica, SIF/AEAT, declaració global](2026-10-29-traçabilitat-fiscal-sif-verifactu.md) | **PREPARAT EN PR**, conformitat global no acreditada |
-| UML operativa | [5 diagrames Mermaid del codi a main i barreres actives](2026-10-29-uml-operativa-main.md) | **PREPARAT EN PR**, no verificada en entorn |
+| Modal i notes | [Consulta SIF read-only, controls de notes i frontera SAVE_SEND](2026-10-29-consulta-modal-notes-save-send.md) | **PREPARAT EN PR**, HTTP 503 / SAVE_SEND 403 |
+| UML operativa | [6 diagrames Mermaid, inclòs el de casos d'ús, i barreres actives](2026-10-29-uml-operativa-main.md) | **PREPARAT EN PR**, no verificada en entorn |
 
 **Punts de tancament encara oberts:** [#1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237) per notes/SAVE_SEND i [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239) per acceptació d'entorn, a més dels fronts UC-023/047/058. La PR #1331 es va fusionar; #1218 segueix OPEN/DRAFT. No retirar `503/410/403` ni activar flags/DDL/SMTP amb aquesta consolidació documental.
 
-> **Nota cronològica:** els apartats següents documenten principalment el tall 23-26/10/2026 i es conserven per traçabilitat. Per decidir què és a `main` al SHA 29/10, prioritzeu els dos documents anteriors i el codi verificat; les dates i estat de PR estan fixats a l'auditoria.
+> **Nota cronològica:** els apartats següents documenten principalment el tall 23-26/10/2026 i es conserven per traçabilitat. Per decidir què és a `main` al SHA 29/10, prioritzeu els documents vigents de la taula anterior i el codi verificat; les dates i estat de PR estan fixats a l'auditoria.
 
 
 
