@@ -153,7 +153,8 @@
     "2026_10_28_000111_uc090_family_credit_settlement.sql",
     "2026_10_28_000112_uc090_family_refund_attestation.sql",
     "2026_10_28_000113_uc090_family_notification_contact.sql",
-    "2026_10_28_000114_uc090_family_notification_reconciliation.sql"
+    "2026_10_28_000114_uc090_family_notification_reconciliation.sql",
+    "2026_10_29_000001_reconcile_existing_dashboard_checks.sql"
   ],
   "critical_drift": {
     "table": "course_change_event",
@@ -161,5 +162,9 @@
     "physical_alternate_model": true,
     "do_not_auto_alter_or_recreate": true
   },
-  "no_data_copy_to_sif": true
+  "no_data_copy_to_sif": true,
+  "canonical_main_files_at_baseline": 145,
+  "canonical_branch_files_including_new_fix": 146,
+  "pending_branch_files_including_fix": 88,
+  "note_baseline_counts": "The original 58/145/87 counts were for main SHA 6a92. This branch adds one NEW additive dashboard CHECK migration: SIF snapshot still has 58 applied, branch has 146 canonical, and 88 candidates."
 }
