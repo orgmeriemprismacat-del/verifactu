@@ -51,3 +51,17 @@ php sif/tests/run-uc011-rectification-candidates-no-db.php
 Això permet passar les **293 R pendents** per lots, prioritzant les 275 amb una sola A candidata (segons el dump del 28/10) per fer-ne la verificació documental, sense autoritzar en bloc cap R. Les altres 17 amb múltiples candidates i la que no té A requereixen més recerca d'origen. Les 145 R ja migrades no es tornen a processar.
 
 **Proves del classificador:** 7/7 casos sintètics PASS al tall local i runner expandit de 8 casos versionat; **reexecució exacta del runner publicat, executant amb l'autoload de la branca completa, encara pendent**. Aquest inventari no genera `evidence.rectification` automàticament ni pressuposa el motiu o mode fiscal.
+
+## Revisió contrastada: 293 R, cinc dates i àlies d'arxiu
+
+**Fonts reprocessades en lectura:** `gestio (2).sql` SHA-256 `291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f` i `sif_dev (5).zip` SHA-256 `09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9`. Recompte de 64.472 factures GESTIO i 63.977 factures SIF, 63.977 orígens únics.
+
+L'inventari per **ID origen** identifica **293 rectificatives R sense UUID d'origen al SIF**: 275 amb una única A candidata pel grup i emissor, 17 amb diverses A candidates i **una** (`R2023/8`, ID `52431`) amb **emissor buit**, encara que té candidata de grup. El recompte anterior «una sense candidata» queda **superat per aquesta verificació**: cal corregir el buit d'emissor abans de tractar-la com a associació; no és una imputació fiscal autoritzada.
+
+S'han localitzat **cinc dates divergents en documents ja importats**: ID `58989` (`A2025/271`) conté la data invàlida `0000-00-00` a GESTIO i NULL al SIF; IDs `62348`, `64919`, `64943`, `64944` tenen `2026-10-25 00:00:00` a GESTIO i NULL al SIF. **No executar UPDATE sobre aquests documents sense comprovació d'origen i normativa d'immutabilitat**. El codi de propagació només afecta les noves migracions revisades.
+
+La relació D aprovada ha estat contrastada **físicament** als dos registres `operational_event` (`HISTORICAL_ALIAS_IMPORT`) i `sif_audit_event` (`IMPORT_HISTORICAL_ALIAS`), amb `APPROVED_LEGACY_ALIAS` i JSON `decision`, `num_visible`, `uuid_factura`. El gate implementat comprova precisament la segona prova per UUID i número, amb comptatge únic.
+
+**Paquet de revisió privat** generat localment, **no pujat a GitHub**: CSV de 293 candidates tècniques, CSV de cinc discrepàncies temporals, SHA de fonts i resum no executable. Les sortides mantenen `mode` i `reason` buits i `import_authorized=FALSE`. Dues bateries de codi local sense MySQL: **20/20** política i enllaç R/FakePDO, **9/9** índex R candidates, lint dels tres components; reexecució de la branca GitHub íntegra i MySQL real pendents.
+
+Les 275 candidates poden **prioritzar** la revisió; no és permís per inferir automàticament `DIFERENCIES` o `SUBSTITUCIO`, la causa exacta ni el fet de cobrament. No es modifica `sif_dev`, `factura_registres`, `fiscal_queue`, `fiscal_sequence` ni la cadena fiscal.
