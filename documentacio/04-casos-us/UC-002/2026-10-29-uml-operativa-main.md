@@ -2,13 +2,13 @@
 
 > **Baseline de codi:** [main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7](https://github.com/orgmeriemprismacat-del/verifactu/commit/6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7). Diagrames **derivats d'inspecció estàtica**, no d'execució de la UC, ni d'un entorn desplegat. Consulteu [auditoria i matriu](2026-10-29-auditoria-documental-main.md) i [UML històric de 09/10](02-contraste-semantic-modal-i-uml-2026-10-09.md).
 
-**Abast real:** UC-002 és l'assignació d'un CHARGE manual/transferència a una F1/sèrie A **ja emesa**. UC-023 té l'emissió de primera factura; UC-047 gestiona resum/projecció; UC-058 gestiona avís/rebut. Els casos especials, devolucions, reclamacions, compensacions i \`SAVE_SEND\` no passen com si fossin un CHARGE ordinari.
+**Abast real:** UC-002 és l'assignació d'un CHARGE manual/transferència a una F1/sèrie A **ja emesa**. UC-023 té l'emissió de primera factura; UC-047 gestiona resum/projecció; UC-058 gestiona avís/rebut. Els casos especials, devolucions, reclamacions, compensacions i `SAVE_SEND` no passen com si fossin un CHARGE ordinari.
 
 **Criteri UML:** l'activitat, la seqüència, els estats, els components i l'ER lògic són necessaris per la concurrència SIF, l'ACK/recuperació, l'aïllament monetari, els bloquejos de publicació i l'enllaç de dades. Els actors i les relacions de casos d'ús queden descrits en el dossier i a la fitxa/UML històric, però el seu «ACTUAL» és del 09/10. **No es necessita diagrama de desplegament específic**, perquè s'aplica [la topologia comuna](../../../sif/config/ENVIRONMENTS.md). Els noms de classe i fitxer citats són els del codi auditat. L'estat representat com «futur cutover» és **condicional, NO ACTIVAT**.
 
 ## 1. Activitat — barrera actual i flux preparatori
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
   A["Operador obre Passar pagaments / Consulta alumne"] --> G{"És la ruta canònica d'Intranet actual?"}
   G -->|"Sí, ara a main"| X["HTTP 503 predispatch: cap cobrament"]
@@ -32,13 +32,13 @@ flowchart TD
   N -->|"No"| Q
   N -->|"Sí"| O["Outbox de rebut UC-058: QUEUED_OR_REUSED"]
   O --> T["Worker de notificació independent; cap SMTP inline al CHARGE"]
-\`\`\`
+```
 
-**Lectura:** el camí que avui és accessible per aquests endpoints d'Intranet acaba a **503**. La resta descriu el codi preparat i l'objectiu de cutover, no una capacitat de producció. Un \`REUSED\` exigeix l'assignació original coherent abans de cap projecció.
+**Lectura:** el camí que avui és accessible per aquests endpoints d'Intranet acaba a **503**. La resta descriu el codi preparat i l'objectiu de cutover, no una capacitat de producció. Un `REUSED` exigeix l'assignació original coherent abans de cap projecció.
 
 ## 2. Seqüència — transacció SIF, postcommit i recuperació
 
-\`\`\`mermaid
+```mermaid
 sequenceDiagram
   autonumber
   actor Operador
@@ -78,13 +78,13 @@ sequenceDiagram
   end
   Note over SIF,OUT: Un error WEB / UC-047 / UC-058 després del COMMIT no esdevé pagament fallit
   Note over UI,SIF: ACK perdut: consultar/recuperar UUID original; no repetir un CHARGE
-\`\`\`
+```
 
-**Fonts:** \`intranet/ajax/alumnes/efectuarPagament.php\` (503); \`sif/public/api/payments/register.php\`; \`sif/src/Service/{PaymentActionGateway,PaymentService,Uc002ManualInvoiceScopeGuard,OrderedEnrollmentPaymentPlan,Uc002WebPaymentProjectionRuntime,Uc002OrdinaryManualReceiptPostcommitRuntime}.php\`; \`sif/scripts/recover-uc002-web-payment.php\`.
+**Fonts:** `intranet/ajax/alumnes/efectuarPagament.php` (503); `sif/public/api/payments/register.php`; `sif/src/Service/{PaymentActionGateway,PaymentService,Uc002ManualInvoiceScopeGuard,OrderedEnrollmentPaymentPlan,Uc002WebPaymentProjectionRuntime,Uc002OrdinaryManualReceiptPostcommitRuntime}.php`; `sif/scripts/recover-uc002-web-payment.php`.
 
 ## 3. Estats — conceptuals i separats per responsabilitat
 
-\`\`\`mermaid
+```mermaid
 stateDiagram-v2
   direction LR
   state "Frontera Intranet" as UI {
@@ -108,13 +108,13 @@ stateDiagram-v2
     SUMMARY_VERIFIED --> QUEUED_OR_REUSED : UC-058 activa
     SUMMARY_VERIFIED --> PENDING_NOTICE : UC-058 OFF/error
   }
-\`\`\`
+```
 
-**Advertiment:** el gràfic és un mapa **conceptual de resultats i guardes**, no declara que existeixi una columna SQL comuna amb tots aquests valors ni que \`FUTURE_OPEN\` s'hagi produït. \`PENDING_NOTICE\`, \`REVIEW_POST\` i \`FUTURE_OPEN\` són etiquetes documentals. La persistència real és separada en pagaments, assignacions, incidències, projecció i outbox. \`QUEUED_OR_REUSED\` **no** significa correu enviat.
+**Advertiment:** el gràfic és un mapa **conceptual de resultats i guardes**, no declara que existeixi una columna SQL comuna amb tots aquests valors ni que `FUTURE_OPEN` s'hagi produït. `PENDING_NOTICE`, `REVIEW_POST` i `FUTURE_OPEN` són etiquetes documentals. La persistència real és separada en pagaments, assignacions, incidències, projecció i outbox. `QUEUED_OR_REUSED` **no** significa correu enviat.
 
 ## 4. Components — propietaris i fronteres de responsabilitat
 
-\`\`\`mermaid
+```mermaid
 flowchart LR
   subgraph I["INTRANET: UI actualment 503"]
     PAGE["alumnes-pagaments.php"]
@@ -157,13 +157,13 @@ flowchart LR
   POST --> U58
   NOTES -. "notes WEB HOLD; sense diners" .-> WDB
   U23 -. "no usar registre UC-002 per primera F1" .-> DB
-\`\`\`
+```
 
 **Propietat:** un sol escriptor monetari SIF, no un writer nou per cada pantalla. Els marcadors discontinus poden representar dependència preparada però **inaccessible o opt-in OFF**; no un camí operatiu validat. Les comunicacions AEAT/QR/PDF són propietat del **servei global d'emissió fiscal**, no del CHARGE ordinari d'UC-002.
 
 ## 5. Dades — ER lògic de traçabilitat (no DDL certificada)
 
-\`\`\`mermaid
+```mermaid
 erDiagram
     FACTURA ||--o{ FACTURA_LINIA : contingut
     FACTURA ||--o{ FACT_RELS : procedencia_comercial
@@ -209,20 +209,20 @@ erDiagram
       string COMMAND_UUID
       string STATUS
     }
-\`\`\`
+```
 
-**Important:** és un mapa conceptual de dependències i camps referencials, **NO** una afirmació que cada FK representada existeixi físicament ni que cada taula sigui a l'entorn. Els noms de taula de cobrament són al codi SIF; les notes són DDL versionada a \`web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql\` **sense aplicació comprovada**. Contrastar columnes, motors, índexs, uniques, FKs i escales DECIMAL reals amb els diagnòstics \`UC002_*_PREFLIGHT_READ_ONLY.sql\` i dumps de l'entorn abans de donar l'ER físic per validat. \`factura\` i \`payment_transaction\` viuen a SIF; les taules \`uc002_payment_note_*\` són de WEB, per tant **no existeixen FKs directes entre dos servidors**.
+**Important:** és un mapa conceptual de dependències i camps referencials, **NO** una afirmació que cada FK representada existeixi físicament ni que cada taula sigui a l'entorn. Els noms de taula de cobrament són al codi SIF; les notes són DDL versionada a `web/database/migrations/2026_10_18_uc002_payment_note_command_outbox.sql` **sense aplicació comprovada**. Contrastar columnes, motors, índexs, uniques, FKs i escales DECIMAL reals amb els diagnòstics `UC002_*_PREFLIGHT_READ_ONLY.sql` i dumps de l'entorn abans de donar l'ER físic per validat. `factura` i `payment_transaction` viuen a SIF; les taules `uc002_payment_note_*` són de WEB, per tant **no existeixen FKs directes entre dos servidors**.
 
 ## 6. Casos d'ús i desplegament compartit (sense duplicar UML)
 
 - **Actors:** operador autoritzat (Intranet); supervisor/Secretaria per incidències (segons el seu propietari); PAY/SIF; WEB; UC-047 i UC-058; **AEAT només quan UC-023/altres serveis emeten o registren factura**.
-- **Inclou/reutilitza:** llegir factura i saldo SIF, validar identitat, \`registerPayment()\`, atribució de fons, auditoria, postcommit/recuperació.
-- **Límits i extensions:** UC-023 (primera factura), UC-006 (devolució), UC-024 (reclamació), UC-105 (repartiments ambigus), UC-047 (resum WEB), UC-058 (rebut) i \`SAVE_SEND\` (#1237). No representar tots els seus fluxos com a funcions internes UC-002.
-- **Desplegament:** reutilitzar \`sif/config/ENVIRONMENTS.md\`; les barreres HTTP actuals i els flags pilot OFF impedeixen inferir una activació a DEV/TEST/PRE/PROD.
+- **Inclou/reutilitza:** llegir factura i saldo SIF, validar identitat, `registerPayment()`, atribució de fons, auditoria, postcommit/recuperació.
+- **Límits i extensions:** UC-023 (primera factura), UC-006 (devolució), UC-024 (reclamació), UC-105 (repartiments ambigus), UC-047 (resum WEB), UC-058 (rebut) i `SAVE_SEND` (#1237). No representar tots els seus fluxos com a funcions internes UC-002.
+- **Desplegament:** reutilitzar `sif/config/ENVIRONMENTS.md`; les barreres HTTP actuals i els flags pilot OFF impedeixen inferir una activació a DEV/TEST/PRE/PROD.
 
 ## 7. Criteri d'acceptació documental dels diagrames
 
 1. Revisar aquests diagrames contra el **SHA auditat** i actualitzar-los quan es modifiquin controladors, contractes, cues o esquema; no reaprofitar «ACTUAL 09/10» com si fos 29/10.
-2. Mantenir els **503/410**, els flags OFF i el \`SAVE_SEND\` separat fins a decisions d'activació i validacions.
+2. Mantenir els **503/410**, els flags OFF i el `SAVE_SEND` separat fins a decisions d'activació i validacions.
 3. No passar d'ER lògic a ER físic verificat sense executar els SELECT-only i contrastar dumps.
 4. No interpretar el diagramat com a execució de suites, validació AEAT, SMTP, SQL aplicat o autorització de release.
