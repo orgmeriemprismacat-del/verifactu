@@ -1,3 +1,5 @@
+> **UC-011 · 29/10/2026 — col·lisions de número i identitat de línies:** [Dossier 13 i preflight 19/19](13-colisions-numeracio-origen-linies-2026-10-29.md). Bloquejar dos números coincidents encara que una clau idempotent concordi; cap línia `HISTORIC_WEB_FACTURES` d'un ID d'origen diferent no es pot importar. Proves MySQL reals pendents.
+
 > **UC-011 · 29/10/2026 — originals múltiples R i lots CSV:** [dossier 12, 145 relacions/143 R, fonts privades, paginació i proves reals](12-r-lineage-multiples-originals-2026-10-29.md). Diferenciar 143 rectificatives ja vinculades de 145 relacions; cap R amb origen només candidat queda aprovada automàticament.
 
 > **UC-011 · 29/10/2026 — error SQL silenciós i integritat de claims:** [Dossier 11: fail-closed de PDO, 17 proves locals reals i matriu de bloquejos](11-errors-silenciosos-pdo-i-proves-2026-10-29.md). Una consulta `COUNT(*)` fallida no pot validar una migració; un `INSERT` que retorni fals no és una factura ni un claim emès.
