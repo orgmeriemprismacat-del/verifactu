@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Prisma\Sif\Repository;
 
 use Prisma\Sif\Exception\SifException;
+use Prisma\Sif\Service\HistoricalRectificationEvidence;
 
 /** UC-011 historical linkage only. Never creates AEAT records or modifies original invoices. */
 final class HistoricalInvoiceRectificationLinkRepository
@@ -22,6 +23,9 @@ final class HistoricalInvoiceRectificationLinkRepository
         if (!is_array($link) || !in_array($payload['type'] ?? null, ['R1','R2','R3','R4','R5'], true)) {
             throw SifException::validation('Historical R requires a verified original and subtype');
         }
+        HistoricalRectificationEvidence::assertPrepared(
+            $link, (int) ($payload['legacy_id'] ?? 0)
+        );
         $uuidRectification = (string) ($result['uuid_factura'] ?? '');
         $uuidOriginal = (string) $link['original_uuid_factura'];
         if ($uuidRectification === $uuidOriginal) {
