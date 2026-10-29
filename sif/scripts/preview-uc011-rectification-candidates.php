@@ -44,11 +44,14 @@ try {
     if ($raw === false) throw new RuntimeException('INVALID_PRIVATE_INPUT');
     $bundle = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
     if (!is_array($bundle) || !array_is_list($bundle['invoices'] ?? null)
-        || !array_is_list($bundle['sif_origins'] ?? null)) {
+        || !array_is_list($bundle['sif_origins'] ?? null)
+        || (array_key_exists('sif_rectifications', $bundle)
+            && !array_is_list($bundle['sif_rectifications']))) {
         throw new RuntimeException('INVALID_SOURCE_BUNDLE');
     }
     $result = (new HistoricalRectificationCandidateIndex())->inspect(
-        $bundle['invoices'], $bundle['sif_origins'], $opts['after-id'], $opts['limit']
+        $bundle['invoices'], $bundle['sif_origins'], $opts['after-id'], $opts['limit'],
+        $bundle['sif_rectifications'] ?? null
     );
     echo json_encode($result, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), "\n";
     exit(0);
