@@ -1337,7 +1337,14 @@
     "src/Service/RefundRegistrationRequest.php",
     "src/Service/RefundRegistrationSourceResolver.php",
     "src/Service/RefundRegistrationSql.php",
-    "src/Service/RefundRegistrationWorkflow.php"
+    "src/Service/RefundRegistrationWorkflow.php",
+    "src/Http/LegacyDivergencePanel.php",
+    "src/Repository/LegacyReconciliationCaseRepository.php",
+    "src/Service/LegacyReconciliationDetailReader.php",
+    "src/Service/LegacyReconciliationEvidence.php",
+    "src/Service/LegacyReconciliationInvestigationService.php",
+    "src/Service/LegacyReconciliationSummaryReader.php",
+    "src/Service/LegacyVersionedSummaryEvidence.php"
   ],
   "webFiles": [
     ".htaccess",
@@ -2232,7 +2239,13 @@
     "inc/GroupBillingHandoffPolicy.php",
     "inc/GroupedPaymentAccessToken.php",
     "inc/GroupedPaymentLegacyCompatibility.php",
-    "inc/GroupedPaymentTokenPolicy.php"
+    "inc/GroupedPaymentTokenPolicy.php",
+    "ajax/mostrar_pagina_descompte_grup.php",
+    "ajax/mosrar_cursos_descompte_grup.php",
+    "ajax/mostrar_formulari_dades_contacte.php",
+    "ajax/mostrar_formulari_inscripcions_grup.php",
+    "css1619773569/descompte-grup.min.css",
+    "regal/dompdf/vendor/dompdf/php-font-lib/src/FontLib/Table/Type/prep.php"
   ],
   "kind": "complete_dev_code_release_requires_server_configuration",
   "webScope": "course_catalog_enrollment_and_existing_pay_routes"
