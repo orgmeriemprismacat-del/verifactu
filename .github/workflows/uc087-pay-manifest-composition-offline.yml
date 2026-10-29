@@ -1,0 +1,56 @@
+name: UC087 WEB PAY manifest composition offline
+
+on:
+  pull_request:
+    paths:
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/config/pay-web-dependencies.json'
+      - 'sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs'
+      - 'sif/tests/run-pay-main-manifest-parity-no-db.cjs'
+      - 'web/inc/Uc087*.php'
+      - 'web/inc/uc087/*.php'
+      - '.github/workflows/uc087-pay-manifest-composition-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  manifest-no-db:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Checkout release source tree without deployment
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Node 22 for offline manifest inspection
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check syntax of exact promotion tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --check sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs
+          node --check sif/tests/run-pay-main-manifest-parity-no-db.cjs
+      - name: Run synthetic negative and positive contracts without DB
+        shell: bash
+        run: |
+          set -euo pipefail
+          node sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs --self-test
+          node sif/tests/run-pay-main-manifest-parity-no-db.cjs --self-test
+      - name: Verify WEB/PAY source closure on the exact checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          node sif/tests/run-uc087-webpay-manifest-contract-no-db.cjs --require-sources
+      - name: Verify no main SIF runtime source or manifest entry is lost
+        shell: bash
+        run: |
+          set -euo pipefail
+          git fetch --no-tags origin main:refs/remotes/origin/main
+          node sif/tests/run-pay-main-manifest-parity-no-db.cjs
+
+# Strict code-only checks. Never creates a release or contacts MySQL/Redsys/AEAT.
+# No FTP, flags, deployment, secrets, or approval of international IDOtro.

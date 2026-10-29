@@ -1,0 +1,92 @@
+{
+  "uc": "UC-112",
+  "recorded_at_utc": "2026-10-18T17:38:30Z",
+  "baseline_main": "ad46034fa540eb50013149d2db46b833623e7eac",
+  "owner_pr": 1096,
+  "owner_branch": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "verified_owner_head_before_evidence": "a147e401448a9d7d4de469976505ad03d9cd33fc",
+  "code_sha": {
+    "main_validator": "da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1",
+    "owner_validator": "b4a64958d7106a5db00baf982f6c37377f9eb90f",
+    "main_stager": "a0ab69ce8be17fd3a87f80b97d6f305ed43366c8",
+    "owner_stager": "38222f95354951cc766f6aae8e7e0d6de003ab4a",
+    "gate_48": "36749f5852c226b21bf1fc033219f0e5fc8bdbd1",
+    "gate_11": "1ade6738cfde3dc6ae5d5fdc9e17011c358d0818",
+    "manifest_main_and_owner": "cb9ebd762c54d9fe8ab5ed67f104870d9acdeff7"
+  },
+  "execution_method": "Ran the exact JavaScript body of the two source-gate files in an isolated V8 runtime, removing only the Node shebang and shimming node:fs, node:path, node:assert/strict, console and process. Sources were read anew via the authenticated GitHub connector at each pinned Git SHA, not from a physical checkout. All predicates and fixtures execute as authored; this is NOT a Node CLI or PHP execution.",
+  "executed": {
+    "acceptance_11": {
+      "baseline_main": {
+        "pass": 7,
+        "gap": 4,
+        "not_executed": 0,
+        "exit_code": 1,
+        "expected_gap_ids": [
+          "UC112-COURSE-BALANCE-VALIDATOR",
+          "UC112-STAGER-BALANCE",
+          "UC112-STAGER-TRANSACTION",
+          "UC112-FISCAL-REPLAY"
+        ]
+      },
+      "owner_candidate": {
+        "pass": 11,
+        "gap": 0,
+        "not_executed": 0,
+        "exit_code": 0
+      }
+    },
+    "source_contract_48": {
+      "baseline_main": {
+        "pass": 22,
+        "gap": 26,
+        "exit_code": 1,
+        "gaps_are_structural_not_php_failures": true
+      },
+      "owner_candidate": {
+        "pass": 48,
+        "gap": 0,
+        "exit_code": 0,
+        "files_read": 18
+      },
+      "fixture_self_test": {
+        "pass": 6,
+        "fail": 0,
+        "exit_code": 0
+      }
+    }
+  },
+  "additional_static_findings": {
+    "current_main_and_owner_manifest_counts": {
+      "sifFiles": 963,
+      "webFiles": 124,
+      "webRuntimeFiles": 676
+    },
+    "production_paths_changed_in_owner": [
+      "sif/src/Service/CourseIntentSnapshotValidator.php",
+      "sif/src/Service/CoursePaymentCommercialStager.php"
+    ],
+    "six_of_six_commercial_stagers_contain_null_capacity_snapshot": true,
+    "uc_115_status": "PAUSED_BY_EXPLICIT_DECISION; NO RESERVATION VERIFIED",
+    "bank_renewal_rule": "DEC-UC112-RENEWAL-2026-10-16-01: definitive bank verification of closed unpaid order required, not callback silence or expiry",
+    "head_comparison_at_review": "Owner branch one commit ahead, zero behind main; only UC-014 documentation was added to main since prior owner baseline."
+  },
+  "no_new_run_for": [
+    "php_native_full_checkout",
+    "mysql8_two_session",
+    "redsys_real_bank",
+    "http_hmac",
+    "worker_charge",
+    "invoice_aeat",
+    "pdf_qr",
+    "smtp_outbox",
+    "dev_pre_prod",
+    "physical_release_build",
+    "db_migrations",
+    "flags",
+    "deployment"
+  ],
+  "release_readiness": "PARCIAL / NO-GO E2E; #1096 remains DRAFT and NOT MERGED",
+  "safety": "Read-only code evaluation and evidence publication. No merge, bank operation, fiscal write, production data, migration, flag, FTP or deployment.",
+  "status_distinction": "PASS in this JSON means source-gate predicate execution, not successful business workflow or runtime PHP."
+}

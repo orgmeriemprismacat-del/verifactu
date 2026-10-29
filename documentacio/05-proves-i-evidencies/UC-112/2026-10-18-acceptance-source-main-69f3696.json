@@ -1,0 +1,73 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-18",
+  "type": "source_static_audit_not_runtime",
+  "baselines": {
+    "initial_main": "f6bb6fc926494f4ce4bb77bff9c37a749f186116",
+    "reaudited_main": "69f3696fcd0de263e0c15e0880e0a80e51eb2ca5",
+    "owner_pr_1096_head": "f387f6e6c762837f5e7128b6513e3ca8e9b333d4",
+    "main_delta": "six commits; latest selectively integrates UC063"
+  },
+  "source_blobs": {
+    "CourseIntentSnapshotValidator.php": "da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1",
+    "CoursePaymentCommercialStager.php": "a0ab69ce8be17fd3a87f80b97d6f305ed43366c8",
+    "RedsysCoursePaymentIntentService.php": "f648618e9255a8a7a27aba44d4fe32b8328ff205",
+    "RedsysPaymentIntentService.php": "516fd963e7b4d9b43b50977a4219a53ed23cd01c",
+    "RedsysCoursePaymentStatusService.php": "9382c59182d32a516ba325e37f96e893ac961d36",
+    "VerifiedIntentRetirementService.php": "698585c38ab158ac98e9f1f7cb609c59b2ae238a"
+  },
+  "source_static_probe": {
+    "procedure": "Connected GitHub fetch_file of complete current blobs; predicate checks applied in functions.exec; not PHP execution",
+    "counts": {
+      "PASS": 7,
+      "GAP": 4,
+      "NOT_EXECUTED": 0
+    },
+    "PASS": [
+      "UC112-BANK-BEFORE-REUSE",
+      "UC112-STRICT-EXPIRY",
+      "UC112-LOCKED-RETIREMENT",
+      "UC112-SIGNED-STATUS",
+      "UC112-LATE-AUTH-REVIEW",
+      "UC112-LINK-CAS",
+      "UC116-DUAL-PROVENANCE"
+    ],
+    "GAP": [
+      "UC112-COURSE-BALANCE-VALIDATOR",
+      "UC112-STAGER-BALANCE",
+      "UC112-STAGER-TRANSACTION",
+      "UC112-FISCAL-REPLAY"
+    ],
+    "owner_head_1096": "All four GAP predicates PASS structurally in PR branch; no runtime execution of full current checkout",
+    "interpretation": "GAP denotes missing structural guard in main, not a runtime FAIL. A PASS is not proof of behavior."
+  },
+  "new_source_runner": {
+    "path": "sif/tests/run-uc112-pre-tpv-acceptance-source.cjs",
+    "mode": "pure read only; intentionally not wired into CI",
+    "local_node_version": "v22.16.0",
+    "local_node_syntax_check": "PASS on byte-identical published Git blob (Node 22.16.0)",
+    "missing_checkout_self_test": "exit 2; 11 NOT_EXECUTED (no actual checkout)",
+    "complete_github_checkout_run": "NOT_EXECUTED",
+    "blob_sha": "1ade6738cfde3dc6ae5d5fdc9e17011c358d0818",
+    "local_git_hash_object": "1ade6738cfde3dc6ae5d5fdc9e17011c358d0818",
+    "mock_mainlike": "exit 1; 7 PASS, 4 GAP, 0 NOT_EXECUTED (synthetic source fixtures)",
+    "mock_candidate": "exit 0; 11 PASS, 0 GAP, 0 NOT_EXECUTED (synthetic source fixtures)",
+    "tests_are_synthetic": true
+  },
+  "tests_not_executed": [
+    "PHP full classes",
+    "MySQL 8 two sessions",
+    "Redsys/bank/HMAC HTTP",
+    "Worker CHARGE, invoice, AEAT, PDF, SMTP",
+    "WEB/PAY DEV/PRE/PROD",
+    "UC-115 capacity PAUSED",
+    "DDL, migration, flags, FTP, deployment"
+  ],
+  "owner_pr_dependencies": [
+    "#1096",
+    "#976",
+    "#856",
+    "#852"
+  ],
+  "external_effects": "None. No merge, migration, bank call, FTP, flags or deployment."
+}

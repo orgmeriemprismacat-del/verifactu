@@ -1,0 +1,114 @@
+{
+  "schema": "prisma.uc069.fiscal-owner-selective-merge/1",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_source_pr": 944,
+  "integration_pr": 1067,
+  "main_snapshot": "eedccad53b4b5a67bbdd7dc786590c71ec746fcd",
+  "integration_branch": "integration/uc069-v2-atomic-sif-20261017",
+  "integration_delta": {
+    "path": "sif/src/Service/InvoiceBeforePaymentRecipientInput.php",
+    "old_blob": "2bed651071642983cbf3b33d5d26fd29eb814a6e",
+    "new_blob": "e0b099062de927610ecf9712731f6d4d2661aa0c",
+    "source_owner_blob": "e0b099062de927610ecf9712731f6d4d2661aa0c",
+    "byte_equal_to_owner": true,
+    "description": "Recover owner UC069 fallback validation of historical ES NIF nine ASCII alphanumerics when optional UC087 classifier is unavailable; fail 422 on malformed legacy document; previously only new declared override needed classifier."
+  },
+  "locally_verified_exact_php": [
+    {
+      "test": "sif/tests/run-uc087-owner-fallback-no-db.php",
+      "blob": "0ec09a4f1b759ceafd7c8e1273558f91a41db713",
+      "mode": "PHP8.4.24 CLI -n with real SifException and recipient class, optional classifier intentionally absent",
+      "passed": 28,
+      "failed": 0,
+      "exit_code": 0
+    },
+    {
+      "test": "sif/tests/run-uc087-missing-legacy-cif-no-db.php",
+      "blob": "bafc09e6bcdb976615ce1ca6b4e2f2ef00f1644c",
+      "mode": "PHP8.4.24 CLI with PDO installed; actual billing-entity repository and fake PDO statements, no MySQL connection",
+      "passed": 8,
+      "failed": 0,
+      "exit_code": 0
+    }
+  ],
+  "exact_runtime_blobs": {
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Service/InvoiceBeforePaymentRecipientInput.php": "e0b099062de927610ecf9712731f6d4d2661aa0c",
+    "sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php": "7e04c44781b915cee32fb33edf99d5e2dba02ce7"
+  },
+  "negative_control": {
+    "previous_source_blob": "2bed651071642983cbf3b33d5d26fd29eb814a6e",
+    "observed_expected_failure": true,
+    "exit_code": 255,
+    "at": "legacy ES NIF invalid shape: too short",
+    "notes": "Original candidate admitted invalid historical NIF; suite intentionally aborts in first negative case. This is an expected red control, not a failed new candidate."
+  },
+  "lint": {
+    "runtime_and_tests": 6,
+    "result": "PASS",
+    "notes": "php -l on byte-identical local copies of two runners, their exact classes, SifException, and autoload."
+  },
+  "structural": {
+    "entity_selector_from_pr1067_sha": "1d84ea01d017b5a8e6dad45bf8e2bb67b3349f56",
+    "checks": 6,
+    "passed": 6,
+    "failed": 0,
+    "notes": "Static V8 assertions on actual remote route: 503 gate, ACL, required name/ID, missing CIF placeholder, read only entity table and NIF selection."
+  },
+  "workflow": {
+    "path": ".github/workflows/uc069-v2-atomic-integrated.yml",
+    "candidate_blob_after_adding_runners": "b02eacd702f0dd29ff9e9c6a2290dec9587e695b",
+    "runner_28": "php -n sif/tests/run-uc087-owner-fallback-no-db.php",
+    "runner_8": "php sif/tests/run-uc087-missing-legacy-cif-no-db.php",
+    "static_selector": "php -n intranet/tests/test-uc087-entity-cif-selector-static.php",
+    "note": "PDO-derived class is not available under local PHP -n; the workflow correctly enables PDO for eight-case suite."
+  },
+  "decision_registry": {
+    "main_sha": "3bec19bac4effc3b2b12569475ad79b7a05c624a",
+    "owner_944_sha": "3bec19bac4effc3b2b12569475ad79b7a05c624a",
+    "owner_reconciled_to_latest_main": true,
+    "main_unique_line": "Implementation state note on UC112 after merged #1077",
+    "integration_pr_edits_registry": false,
+    "new_fiscal_decision": false
+  },
+  "dependency_state": {
+    "main": [
+      "UC087 pure identification guard and catalog #1063",
+      "UC069/087/088 decisions #1065",
+      "UC004 exact money #871",
+      "UC112 coding #1077"
+    ],
+    "branch_1067": [
+      "V2 HMAC signer, recipient and evidence/issuer guard, UI protected by literal 503, E1 checks, this repaired historical NIF fallback"
+    ],
+    "other_candidates": [
+      "#942 AEAT mapper+classification pending",
+      "#945 WEB/PAY confirmation and minimum fiscal data",
+      "#856 immutable PACK guards without multi-invoice executor",
+      "#944 owner originals"
+    ],
+    "fiscal_gates": [
+      "IDOtro OFF",
+      "Type 07 and fiscal/census classification pending",
+      "Non-ES postal parity unresolved",
+      "Multiple recipients: consent per recipient and atomic N-F1/one-charge executor absent"
+    ]
+  },
+  "not_executed": [
+    "Native #1067 full suite and GitHub Actions with steps",
+    "HTTP/HMAC/CSRF/TLS",
+    "MySQL8 2 sessions and transactional replay",
+    "actual Redsys sandbox and bank",
+    "multi-F1 and allocations",
+    "XML/XSD/AEAT, PDF/SMTP",
+    "DEV/PRE/PROD deployment"
+  ],
+  "no_merge": true,
+  "no_deploy": true,
+  "no_real_data": true,
+  "no_flag_changes": true,
+  "no_migrations": true,
+  "conclusion": "One proven regressively red owner-code gap in composed #1067 repaired byte-for-byte; two exact real PHP no-DB suites 36/36 PASS. Global UC069/087/128 still NO-GO; shared fiscal policy and #856 executor unresolved."
+}

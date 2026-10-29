@@ -36,6 +36,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST'
     exit('Confirmació fiscal de regal no disponible.');
 }
 
+$billingError = null;
 try {
     $token = (string) ($_POST['giftToken'] ?? '');
     $giftId = GiftCheckoutToken::verify($token);
@@ -48,6 +49,12 @@ try {
     }
     $confirmed = ($_POST['confirmar_facturacio_regal'] ?? '') === '1';
     if ($confirmed) {
+        // Typed opaque challenge: arrays never become "Array" on recovery.
+        $billingCsrf = $_POST['billing_csrf'] ?? null;
+        if (!is_string($billingCsrf)
+            || preg_match('/^[a-f0-9]{64}$/D', $billingCsrf) !== 1) {
+            throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        }
         $fields = [];
         foreach (['name','nif','address','cp','city','province','country','email'] as $key) {
             if (!is_string($_POST['billing_' . $key] ?? null)) {
@@ -55,22 +62,47 @@ try {
             }
             $fields[$key] = $_POST['billing_' . $key];
         }
+        foreach (['id_type', 'id_country'] as $identityField) {
+            if (array_key_exists('billing_' . $identityField, $_POST)) {
+                // Malformed POST arrays are not recoverable fiscal text. Never
+                // reflect them into the editable 422 confirmation form.
+                if (!is_string($_POST['billing_' . $identityField])) {
+                    throw new RuntimeException('BILLING_IDENTIFICATION_POST_MALFORMED');
+                }
+                $fields[$identityField] = $_POST['billing_' . $identityField];
+            }
+        }
         $result = GiftBillingConfirmation::confirm(
-            $trusted, $token, (string) ($_POST['billing_csrf'] ?? ''), $fields
+            $trusted, $token, $billingCsrf, $fields
         );
         $billing = $result['billing'];
         $nonce = $result['nonce'];
     } else {
+        $payerName = $_POST['nom-titular'] ?? null;
+        $payerDocument = $_POST['dni'] ?? $_POST['nif'] ?? null;
+        if (!is_string($payerName) || !is_string($payerDocument)) {
+            throw new RuntimeException('GIFT_DECLARED_PAYER_POST_MALFORMED');
+        }
         $csrf = GiftBillingConfirmation::begin($trusted, $token, [
-            'name' => (string) ($_POST['nom-titular'] ?? ''),
-            'document' => (string) ($_POST['dni'] ?? $_POST['nif'] ?? ''),
+            'name' => $payerName,
+            'document' => $payerDocument,
         ]);
         $billing = $trusted['billing'];
     }
 } catch (Throwable $error) {
-    error_log('UC017 gift billing confirmation denied: ' . get_class($error));
-    http_response_code(409);
-    exit('No hem pogut confirmar la facturació del regal. Torna a la pàgina de pagament.');
+    $billingError = CourseBillingConfirmation::validationMessage($error);
+    if (($confirmed ?? false) && $billingError !== null && isset($fields)) {
+        // Validation did not create a nonce; retain edits and the submitted
+        // challenge. A subsequent POST still passes normal CSRF/scope checks.
+        $billing = $fields;
+        $csrf = $billingCsrf;
+        $confirmed = false;
+        http_response_code(422);
+    } else {
+        error_log('UC017 gift billing confirmation denied: ' . get_class($error));
+        http_response_code(409);
+        exit('No hem pogut confirmar la facturació del regal. Torna a la pàgina de pagament.');
+    }
 }
 ?>
 <!doctype html>
@@ -88,10 +120,17 @@ p.info{padding:14px;background:#f2f4f7}
 <h1>Confirma les dades de facturació del regal</h1>
 <p class="info"><?= giftBillingEscape($trusted['title']) ?> · Import: <strong><?= giftBillingEscape($trusted['amount']) ?> €</strong></p>
 <p>Pots corregir les dades del destinatari fiscal. La persona que paga i el destinatari de la factura poden ser diferents. Aquest pas no efectua cap cobrament.</p>
+<?php if ($billingError !== null): ?>
+<p role="alert"><?= giftBillingEscape($billingError) ?></p>
+<?php endif; ?>
 <?php if ($confirmed): ?>
 <h2>Dades confirmades</h2>
 <p><strong><?= giftBillingEscape($billing['name']) ?></strong> · <?= giftBillingEscape($billing['nif']) ?></p>
+<?= FiscalRecipientIdentification::summaryHtml($billing) ?>
 <p><?= giftBillingEscape($billing['address']) ?>, <?= giftBillingEscape($billing['cp']) ?> <?= giftBillingEscape($billing['city']) ?> (<?= giftBillingEscape($billing['country']) ?>)</p>
+<?php if (trim((string) ($billing['province'] ?? '')) !== ''): ?>
+  <p>Província / regió: <?= giftBillingEscape($billing['province']) ?></p>
+<?php endif; ?>
 <p><?= giftBillingEscape($billing['email']) ?></p>
 <form method="post" action="<?= giftBillingEscape(PrismaPayUrls::url('/regal/efectuarPagamentSif/')) ?>">
 <input type="hidden" name="giftToken" value="<?= giftBillingEscape($token) ?>">
@@ -106,15 +145,17 @@ p.info{padding:14px;background:#f2f4f7}
 <?php foreach ([
     'name' => 'Nom i cognoms o raó social', 'nif' => 'NIF/CIF fiscal',
     'address' => 'Adreça fiscal', 'cp' => 'Codi postal',
-    'city' => 'Població', 'province' => 'Província (opcional)',
+    'city' => 'Població', 'province' => 'Província (obligatòria si país ES)',
     'country' => 'País (ISO, dues lletres)', 'email' => 'Correu de facturació',
 ] as $field => $label): ?>
 <label for="bill-<?= giftBillingEscape($field) ?>"><?= giftBillingEscape($label) ?></label>
 <input id="bill-<?= giftBillingEscape($field) ?>" name="billing_<?= giftBillingEscape($field) ?>"
 <?= $field !== 'province' ? 'required' : '' ?> <?= $field === 'email' ? 'type="email"' : 'type="text"' ?>
-maxlength="<?= $field === 'country' ? '2' : '190' ?>" value="<?= giftBillingEscape($billing[$field] ?? '') ?>">
+maxlength="<?= $field === 'country' ? '2' : ($field === 'name' ? '120' : '190') ?>" value="<?= giftBillingEscape($billing[$field] ?? '') ?>">
 <?php endforeach; ?>
+<?= FiscalRecipientIdentification::fieldsHtml($billing) ?>
 <p><button type="submit">Confirmar dades fiscals</button></p>
 </form>
 <?php endif; ?>
-</main></body></html>
+</main>
+</body></html>

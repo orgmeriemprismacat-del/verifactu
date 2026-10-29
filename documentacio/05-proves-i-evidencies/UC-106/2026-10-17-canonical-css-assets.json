@@ -1,0 +1,142 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 1054,
+  "candidate_asset_head": "b35294df044f25b6e6d87757fc4d35f0503bfa33",
+  "reviewed_main": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "release_status": "CANONICAL_ASSET_CODE_ONLY_IN_OPEN_DRAFT_NOT_DEPLOYED",
+  "assets": [
+    {
+      "source_path": "original/intranet-alumne/css/variables.css",
+      "source_blob_sha": "a72d81c0176c962611eece0029aedc89cc8a8362",
+      "canonical_path": "intranet-alumne/css/variables.css",
+      "canonical_blob_sha": "a72d81c0176c962611eece0029aedc89cc8a8362",
+      "delta": "ORIGINAL_UNCHANGED"
+    },
+    {
+      "source_path": "original/intranet-alumne/css/general.css",
+      "source_blob_sha": "114bd5ac4a8cf97e75037f90691a70ac96626a4b",
+      "canonical_path": "intranet-alumne/css/general.css",
+      "canonical_blob_sha": "e66868424c06f208567c12bb63a4cd66e8ef0653",
+      "delta": "ONE_PROD_URL_TO_SAME_ORIGIN"
+    },
+    {
+      "source_path": "original/intranet-alumne/css/forms.css",
+      "source_blob_sha": "f29713d368daf8aec84d2c683d9aec14818784af",
+      "canonical_path": "intranet-alumne/css/forms.css",
+      "canonical_blob_sha": "f29713d368daf8aec84d2c683d9aec14818784af",
+      "delta": "ORIGINAL_UNCHANGED"
+    },
+    {
+      "source_path": "original/intranet-alumne/css/table.css",
+      "source_blob_sha": "66c7851513c20285fe261ae87eca5e468eab259f",
+      "canonical_path": "intranet-alumne/css/table.css",
+      "canonical_blob_sha": "66c7851513c20285fe261ae87eca5e468eab259f",
+      "delta": "ORIGINAL_UNCHANGED"
+    },
+    {
+      "source_path": "original/intranet-alumne/css/table-responsive.css",
+      "source_blob_sha": "b872fdecafa69916c889538b01a6572dbcb6cb99",
+      "canonical_path": "intranet-alumne/css/table-responsive.css",
+      "canonical_blob_sha": "b872fdecafa69916c889538b01a6572dbcb6cb99",
+      "delta": "ORIGINAL_UNCHANGED"
+    },
+    {
+      "source_path": "original/intranet-alumne/css/alerts.css",
+      "source_blob_sha": "ade18863fc69fbf1eca2945fee64e657316b7afc",
+      "canonical_path": "intranet-alumne/css/alerts.css",
+      "canonical_blob_sha": "ade18863fc69fbf1eca2945fee64e657316b7afc",
+      "delta": "ORIGINAL_UNCHANGED"
+    },
+    {
+      "source_path": "original/intranet-alumne/css/modals.css",
+      "source_blob_sha": "df189f84a9d7955f89e3d660fb46fdab9569dbfd",
+      "canonical_path": "intranet-alumne/css/modals.css",
+      "canonical_blob_sha": "df189f84a9d7955f89e3d660fb46fdab9569dbfd",
+      "delta": "ORIGINAL_UNCHANGED"
+    },
+    {
+      "source_path": "original/intranet-alumne/css/meus-cursos.css",
+      "source_blob_sha": "8c1020713ae656b55b9f762d5fecbe2ee586b5ce",
+      "canonical_path": "intranet-alumne/css/meus-cursos.css",
+      "canonical_blob_sha": "8c1020713ae656b55b9f762d5fecbe2ee586b5ce",
+      "delta": "ORIGINAL_UNCHANGED"
+    },
+    {
+      "source_path": "original/intranet-alumne/img/sidebar.jpg",
+      "source_blob_sha": "6c8e6aebbe89a85bbbf701085e70d1267c19d733",
+      "canonical_path": "intranet-alumne/img/sidebar.jpg",
+      "canonical_blob_sha": "6c8e6aebbe89a85bbbf701085e70d1267c19d733",
+      "delta": "ORIGINAL_UNCHANGED"
+    }
+  ],
+  "source_verification": {
+    "result": "PASS",
+    "method": "GitHub fetch_file SHA of all nine canonical files matched expected original/adapted blobs; original JPG SHA unchanged",
+    "count": 9,
+    "adapted_css_one_diff": "url(https://campus.prisma.cat/intranet/img/sidebar.jpg) → url('/intranet-alumnes/img/sidebar.jpg')",
+    "import": "general.css imports variables.css"
+  },
+  "executed": [
+    {
+      "name": "Native PHP configuration preflight with synthetic fixture",
+      "status": "PASS",
+      "assertions": 62,
+      "code_blob_sha": "a1ef5db6c34ce67b6c54c24fe4377c253a83145f",
+      "test_blob_sha": "ebe644e4998381fa7638736e88cb94bd99a1c954"
+    },
+    {
+      "name": "Native PHP inspectHost with synthetic filesystem",
+      "status": "PASS",
+      "assertions": 24,
+      "test_blob_sha": "588015cb8324477bb971ae9e22cd67b8210f04b2"
+    },
+    {
+      "name": "Native PHP campus session PROD/non-PROD boundary",
+      "status": "PASS",
+      "assertions": 65,
+      "test_blob_sha": "67457fd845eed6d0ebdc28cda17f8be58f90d3ee"
+    },
+    {
+      "name": "Native PHP conditional UC107 script render",
+      "status": "PASS",
+      "assertions": 22,
+      "test_blob_sha": "c6ca164078e39d151db472cdd4cc9c683b8509bf"
+    },
+    {
+      "name": "PHP syntax check updated 2 tests and preflight",
+      "status": "PASS",
+      "files": 3
+    },
+    {
+      "name": "Node --check on exact UC106 CSS test file",
+      "status": "PASS",
+      "test_blob_sha": "d6e81bc343c4ae42db56d23a35fd154d9b079c5c"
+    },
+    {
+      "name": "UC106 CJS contract V8 with synthetic filesystem shim on real GitHub texts",
+      "status": "PASS",
+      "checks": 91,
+      "is_native_node": false,
+      "test_blob_sha": "3c78997b99fd6c2cc35f05035980a0876a053e78"
+    }
+  ],
+  "prepared_not_executed": [
+    "Native Node/crypto CSS/image digest and byte-equivalence test on complete repository",
+    "Real browser fetch of imported CSS, picture and fonts",
+    "Apache and host DocumentRoot verification",
+    "Live Moodle authentication and links, MySQL mappings and grants, WEB PAY Redsys SMTP or AEAT",
+    "GitHub Actions jobs (historical failure before steps)"
+  ],
+  "no_mutation": [
+    "main",
+    "original",
+    "codi-drive",
+    "database records/DDL",
+    "hosting/FTP",
+    "flags",
+    "secrets"
+  ],
+  "operational_go": false
+}

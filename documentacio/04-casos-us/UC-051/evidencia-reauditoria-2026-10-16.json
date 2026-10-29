@@ -1,0 +1,68 @@
+{
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "pr968_reviewed_head": "7deb46b6aa2fad0207d41b60f05c914b98fa2f86",
+  "php": "8.3.6",
+  "main_blobs": {
+    "sif/public/api/redsys/callback.php": "15bf0259ffab16f13c4c5ee31626a3db17a25e14",
+    "sif/src/Service/RedsysCallbackService.php": "fbbbe4430615c08f9d7e659bae877c82e54a1221",
+    "sif/src/Repository/RedsysNotificationRepository.php": "e71ab197f16c14bdda6c663bb3e36b1b052cab64",
+    "sif/src/Repository/RedsysCallbackQueueRepository.php": "c5fcbe6c8b15fb655657b7e10940fb39a41be920",
+    "sif/src/Repository/RedsysPaymentIntentRepository.php": "a22cc9073b0cd692fb3f7f0d72454c9a697bfd80",
+    "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php": "b96637a22f49f4252aff313ed9676ae888a46671",
+    "sif/src/Service/RedsysSignatureValidator.php": "9bdcb779cfc40b205ee7330674596a3560605bb8",
+    "sif/src/Service/RedsysCallbackWorker.php": "3758593ff86ec2f136b22ac6612fe9a832befc94",
+    "sif/scripts/process-redsys-callback-queue.php": "a0f2101ac95b373853a44537ad1767923b3b91b1",
+    "sif/src/Service/RedsysCoursePaymentIntentService.php": "feb885e16323a0910437b066a2b7553d997af254",
+    "sif/src/Service/RedsysCourseSettlementHandler.php": "4e017c7c3ad8da5db3d1f7f2ae28358310894e74"
+  },
+  "tests": [
+    {
+      "command": "php sif/tests/run-uc063-offline.php",
+      "exit": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc051-signature-offline.php",
+      "exit": 0,
+      "stdout": "[PASS] testValidNotificationDecodesAndNormalizesSignedPayload\n[PASS] testValidSha512V2NotificationIsVerifiedAndNormalized\n[PASS] testSignedV1Base64AndBase64UrlFormsRepresentSameMac\n[PASS] testInvalidSha512V2SignatureIsRejected\n[PASS] testExpectedMerchantCodeAcceptsMatchingSignedPayload\n[PASS] testExpectedMerchantCodeRejectsDifferentSignedMerchant\n[PASS] testUnexpectedTransactionTypeIsRejected\n[PASS] testMissingMerchantKeyRejectsNotificationBeforeTrustingPayload\n[PASS] testAmountNormalizationUsesIntegerCents\n[PASS] testSourceDoesNotHardcodeRedsysSecret\nUC-051 signatures: 10 passed, 0 failed\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc051-generic-intent-source-no-db.php",
+      "exit": 0,
+      "stdout": "[PASS] PACK preserved with specialised staging\n[PASS] withdrawn debt retains separate flags\n[PASS] CURS cannot skip balance gate\n[PASS] USOC cannot skip payer gate\n[PASS] GRUP cannot skip shared coverage\n[PASS] REGAL cannot skip gift state\n[PASS] unknown source rejected\n[PASS] blank source rejected\n[PASS] un-normalised source rejected by policy\n[PASS] generic HTTP entrypoint wiring (static)\nUC-051 generic Redsys source gate: 10/10 PASS (no BD, no HTTP)\n",
+      "stderr": ""
+    },
+    {
+      "command": "php sif/tests/run-uc051-generic-endpoint-no-db.php",
+      "exit": 0,
+      "stdout": "Endpoint blob: 6509dc1ab6992e3318d3a03dfc6dd5106f45c9b7\nPASS CURS\nPASS USOC_ALUMNE\nPASS GRUP\nPASS REGAL\nPASS UNKNOWN\nPASS \nPASS  curs \nPASS  usoc_alumne \nPASS grup\nPASS regal\nPASS PACK dispatch\nPASS PACK normalized\nPASS debt dispatch only (flags not exercised)\nPASS auth before dispatch\nPASS role before dispatch\nPASS invalid JSON\nPASS GET rejected\nUC-051 endpoint fixture: 17 passed, 0 failed (fake auth/storage, no HTTP)\n",
+      "stderr": ""
+    }
+  ],
+  "negative_control": {
+    "endpoint_blob": "5cb65378b29414193b3838c38bc632db09faf798",
+    "passed": 7,
+    "failed": 10,
+    "exit": 1,
+    "expected_failure": true
+  },
+  "not_executed": [
+    "HTTP/HMAC real",
+    "MySQL/InnoDB",
+    "Redsys sandbox",
+    "two DS_ORDER/two workers",
+    "AEAT",
+    "SMTP",
+    "PDF",
+    "hosting",
+    "migrations",
+    "flags",
+    "deploy"
+  ],
+  "lint": {
+    "php_files": 32,
+    "failed": 0
+  }
+}

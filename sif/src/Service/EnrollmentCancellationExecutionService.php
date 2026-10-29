@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\CreditBalanceRepository;
 use Prisma\Sif\Repository\EnrollmentCancellationCaseRepository;
@@ -35,7 +36,38 @@ final class EnrollmentCancellationExecutionService
         array $roles,
         array $input
     ): array {
-        $case = $this->cases->findByRequestId($this->db, $requestId);
+        if ($this->db->inTransaction()) {
+            throw new \LogicException('Use executeInTransaction when the caller owns the transaction');
+        }
+
+        // The case lock, live snapshot, fallback reconciliation and all effects
+        // must share one transaction, including standalone callers.
+        return (new TransactionRunner($this->db))->run(
+            fn (): array => $this->executeInTransaction($requestId, $actorId, $roles, $input)
+        );
+    }
+
+    /** The caller owns BEGIN/COMMIT/ROLLBACK, including any audit terminal. */
+    public function executeInTransaction(
+        string $requestId,
+        string $actorId,
+        array $roles,
+        array $input
+    ): array {
+        if (!$this->db->inTransaction()) {
+            throw new \LogicException('Economic command requires an active transaction');
+        }
+        return $this->executeCommand($requestId, $actorId, $roles, $input, true);
+    }
+
+    private function executeCommand(
+        string $requestId,
+        string $actorId,
+        array $roles,
+        array $input,
+        bool $sharedTransaction
+    ): array {
+        $case = $this->cases->findByRequestId($this->db, $requestId, $sharedTransaction);
         if ($case === null) {
             throw SifException::conflict('Cancellation case not found');
         }
@@ -45,15 +77,35 @@ final class EnrollmentCancellationExecutionService
 
         if (in_array((string) $case['STATE'], [
             'ECONOMIC_FISCAL_APPLIED',
+            'ACADEMIC_REVIEW_REQUIRED',
             'ACADEMIC_APPLIED',
             'COMMUNICATION_QUEUED',
             'COMPLETED',
         ], true)) {
+            $snapshot = $this->decode((string) ($case['SNAPSHOT_JSON'] ?? ''));
+            $storedDecision = $this->decode((string) ($case['DECISION_JSON'] ?? ''));
+            $decisionHash = (string) ($case['DECISION_HASH'] ?? '');
+            if ($snapshot === [] || $storedDecision === []
+                || preg_match('/^[a-f0-9]{64}$/D', $decisionHash) !== 1
+            ) {
+                throw SifException::conflict('Cancellation replay evidence is missing or inconsistent');
+            }
+            // Use the original snapshot: the first execution consumed its funds.
+            // MySQL JSON reorders object keys; normalize stored decisions through
+            // the validator before comparing their original persisted hash.
+            $normalizedStoredDecision = $this->validator->validate($snapshot, $storedDecision);
+            $decision = $this->validator->validate($snapshot, $input);
+            if (!hash_equals($decisionHash, $this->hash($normalizedStoredDecision))
+                || !hash_equals($decisionHash, $this->hash($decision))
+            ) {
+                throw SifException::conflict('Cancellation request already has a different final decision');
+            }
+
             return [
                 'ok' => true,
                 'request_id' => $requestId,
                 'state' => (string) $case['STATE'],
-                'decision' => $this->decode((string) ($case['DECISION_JSON'] ?? '{}')),
+                'decision' => $normalizedStoredDecision,
                 'result' => $this->decode((string) ($case['RESULT_JSON'] ?? '{}')),
                 'can_apply_academic' => true,
                 'idempotency_reused' => true,
@@ -85,7 +137,7 @@ final class EnrollmentCancellationExecutionService
                 ],
                 'can_apply_academic' => false,
             ];
-            $this->db->beginTransaction();
+            if (!$sharedTransaction) { $this->db->beginTransaction(); }
             try {
                 $case = $this->cases->recordDecision(
                     $this->db,
@@ -97,9 +149,9 @@ final class EnrollmentCancellationExecutionService
                         ?? $decision['economic_reason']
                         ?? 'Cancellation review required'
                 );
-                $this->db->commit();
+                if (!$sharedTransaction) { $this->db->commit(); }
             } catch (\Throwable $exception) {
-                if ($this->db->inTransaction()) {
+                if (!$sharedTransaction && $this->db->inTransaction()) {
                     $this->db->rollBack();
                 }
                 throw $exception;
@@ -163,7 +215,7 @@ final class EnrollmentCancellationExecutionService
         $refundPaymentUuid = null;
         $creditUuid = null;
 
-        $this->db->beginTransaction();
+        if (!$sharedTransaction) { $this->db->beginTransaction(); }
         try {
             if ((float) $decision['return_amount'] > 0) {
                 if ($uuidFactura === '') {
@@ -385,9 +437,9 @@ final class EnrollmentCancellationExecutionService
                 false
             );
 
-            $this->db->commit();
+            if (!$sharedTransaction) { $this->db->commit(); }
         } catch (\Throwable $exception) {
-            if ($this->db->inTransaction()) {
+            if (!$sharedTransaction && $this->db->inTransaction()) {
                 $this->db->rollBack();
             }
             throw $exception;

@@ -22,9 +22,15 @@ final class GroupV1SifReadOnlyPreviewService
         if ($sif->inTransaction()) {
             throw new \RuntimeException('GROUP_V1_PREVIEW_REQUIRES_OWN_TRANSACTION');
         }
-        $sif->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
-        $sif->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY');
+        self::assertDevelopmentDatabase($sif);
         try {
+            if ($sif->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ') === false) {
+                throw new \RuntimeException('GROUP_V1_PREVIEW_ISOLATION_FAILED');
+            }
+            if ($sif->exec('START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY') === false
+                || !$sif->inTransaction()) {
+                throw new \RuntimeException('GROUP_V1_PREVIEW_TRANSACTION_FAILED');
+            }
             $intentRows = $this->rows($sif,
                 'SELECT UUID_INTENT, IDPAG, SOURCE_TYPE, STATUS, EXPECTED_AMOUNT, CURRENCY, TERMINAL
                    FROM redsys_payment_intent WHERE DS_ORDER = ? LIMIT 3', $order);
@@ -41,14 +47,18 @@ final class GroupV1SifReadOnlyPreviewService
                 $allocations[$uuid] = $this->rows($sif,
                     'SELECT pa.IMPORT_ASSIGNAT, pa.UUID_FACTURA, f.ESTAT_FACTURA
                        FROM payment_allocation pa
-                       JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
+                       LEFT JOIN factura f ON f.UUID_FACTURA = pa.UUID_FACTURA
                       WHERE pa.UUID_PAYMENT = ? LIMIT 1001', $uuid);
             }
             $result = self::classify($signed, $intentRows, $notifications, $payments, $allocations);
-            $sif->commit();
+            if (!$sif->commit()) {
+                throw new \RuntimeException('GROUP_V1_PREVIEW_COMMIT_FAILED');
+            }
             return $result;
         } catch (\Throwable $e) {
-            if ($sif->inTransaction()) $sif->rollBack();
+            if ($sif->inTransaction() && !$sif->rollBack()) {
+                throw new \RuntimeException('GROUP_V1_PREVIEW_ROLLBACK_FAILED', 0, $e);
+            }
             throw $e;
         }
     }
@@ -63,8 +73,7 @@ final class GroupV1SifReadOnlyPreviewService
     ): array {
         $cents = $signed['amount_cents'] ?? null;
         $code = (string) ($signed['response_code'] ?? '');
-        if (!is_int($cents) || $cents <= 0 || !preg_match('/^[0-9]{4}$/D', $code)
-            || count($intents) > 2 || count($notifications) > 2 || count($payments) > 2) {
+        if (!is_int($cents) || $cents <= 0 || !preg_match('/^[0-9]{4}$/D', $code)) {
             throw new \RuntimeException('GROUP_V1_PREVIEW_EVIDENCE_INVALID');
         }
         $reasons = [
@@ -72,7 +81,32 @@ final class GroupV1SifReadOnlyPreviewService
             'EXTERNAL_BANK_SETTLEMENT_PROOF_REQUIRED',
             'LEGACY_WEB_INVOICE_AND_RELATIONS_NOT_VERIFIED',
         ];
-        $conflict = false;
+        // LIMIT 3 / LIMIT 1001 are sentinels, not complete record counts.
+        $complete = count($intents) < 3 && count($notifications) < 3 && count($payments) < 3;
+        foreach ($allocations as $rows) {
+            if (count($rows) >= 1001) $complete = false;
+        }
+        $conflict = !$complete;
+        if (!$complete) $reasons[] = 'SIF_EVIDENCE_LIMIT_REACHED';
+
+        // Compare only database values; never use the unsigned GET IDPAG.
+        // A matching IDPAG is consistency evidence, NOT fiscal ownership.
+        $bindings = [];
+        $missingBinding = false;
+        foreach (array_merge($intents, $notifications, $payments) as $row) {
+            $id = $row['IDPAG'] ?? null;
+            if ((!is_string($id) && !is_int($id))
+                || preg_match('/^[1-9][0-9]*$/D', (string) $id) !== 1) {
+                $missingBinding = true;
+                continue;
+            }
+            $bindings['id:' . (string) $id] = true;
+        }
+        if ($missingBinding) $reasons[] = 'SIF_ORDER_BINDING_INCOMPLETE';
+        if (count($bindings) > 1) {
+            $reasons[] = 'SIF_ORDER_BINDING_CONFLICT';
+            $conflict = true;
+        }
         if ((int) $code > 99) {
             $reasons[] = 'SIGNED_BANK_RESPONSE_DENIED';
             if ($payments) {
@@ -94,7 +128,7 @@ final class GroupV1SifReadOnlyPreviewService
                 $reasons[] = 'SIF_INTENT_SCOPE_OR_AMOUNT_CONFLICT';
                 $conflict = true;
             }
-            if (in_array((string) ($row['STATUS'] ?? ''), ['REVIEW', 'EXPIRED', 'CANCELLED'], true)) {
+            if (in_array((string) ($row['STATUS'] ?? ''), ['REVIEW', 'EXPIRED', 'CANCELLED', 'REVOKED'], true)) {
                 $reasons[] = 'SIF_INTENT_REQUIRES_REVIEW';
             }
         }
@@ -155,6 +189,8 @@ final class GroupV1SifReadOnlyPreviewService
             'status' => 'REVIEW_REQUIRED',
             'result' => $conflict ? 'CONFLICT' : 'PENDING_RECONCILIATION',
             'reason_codes' => array_values(array_unique($reasons)),
+            'sif_query_results_truncated' => !$complete,
+            'evidence_counts_are_lower_bounds' => !$complete,
             'evidence_counts' => [
                 'sif_intents' => count($intents),
                 'sif_notifications' => count($notifications),
@@ -170,10 +206,39 @@ final class GroupV1SifReadOnlyPreviewService
         ];
     }
 
+    /** Check the configured database BEFORE connecting or recording an API nonce. */
+    public static function assertDevelopmentConfiguration(array $config): void
+    {
+        $dsn = $config['db']['dsn'] ?? null;
+        if (($config['env'] ?? null) !== 'development' || !is_string($dsn)
+            || !str_starts_with($dsn, 'mysql:')) {
+            throw new \RuntimeException('GROUP_V1_PREVIEW_DATABASE_CONFIGURATION_FORBIDDEN');
+        }
+        $names = [];
+        foreach (explode(';', substr($dsn, 6)) as $part) {
+            $pair = explode('=', $part, 2);
+            if (strtolower(trim($pair[0])) === 'dbname') $names[] = trim($pair[1] ?? '');
+        }
+        if ($names !== ['sif_dev']) {
+            throw new \RuntimeException('GROUP_V1_PREVIEW_DATABASE_CONFIGURATION_FORBIDDEN');
+        }
+    }
+
+    /** Verify the physical connection BEFORE authentication writes its replay nonce. */
+    public static function assertDevelopmentDatabase(\PDO $db): void
+    {
+        $stmt = $db->query('SELECT DATABASE()');
+        if ($stmt === false || $stmt->fetchColumn() !== 'sif_dev') {
+            throw new \RuntimeException('GROUP_V1_PREVIEW_DATABASE_FORBIDDEN');
+        }
+    }
+
     private function rows(\PDO $db, string $sql, string $value): array
     {
         $stmt = $db->prepare($sql);
-        $stmt->execute([$value]);
+        if ($stmt === false || !$stmt->execute([$value])) {
+            throw new \RuntimeException('GROUP_V1_PREVIEW_QUERY_FAILED');
+        }
         $rows = $stmt->fetchAll(\PDO::FETCH_ASSOC);
         if (!is_array($rows)) throw new \RuntimeException('GROUP_V1_PREVIEW_QUERY_FAILED');
         return $rows;

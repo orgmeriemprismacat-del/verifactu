@@ -27,6 +27,27 @@ final class NovicePromotionRedemptionService
     {
     }
 
+    public function reserveForHolder(
+        \PDO $db,
+        string $authenticatedPartyKey,
+        string $destinationOperationUuid,
+        string $idempotencyKey,
+        \DateTimeImmutable $reservationExpiresAt,
+        ?string $requestedAmount = null,
+        ?\DateTimeImmutable $now = null
+    ): array {
+        return $this->reserve(
+            $db,
+            '',
+            $authenticatedPartyKey,
+            $destinationOperationUuid,
+            $idempotencyKey,
+            $reservationExpiresAt,
+            $requestedAmount,
+            $now
+        );
+    }
+
     public function reserve(
         \PDO $db,
         string $code,
@@ -42,7 +63,8 @@ final class NovicePromotionRedemptionService
         $partyKey = trim($authenticatedPartyKey);
         $destinationOperationUuid = trim($destinationOperationUuid);
         $idempotencyKey = trim($idempotencyKey);
-        if (!preg_match('/^NOV-[A-F0-9]{40}$/D', $code)
+        $usesCode = $code !== '';
+        if (($usesCode && !preg_match('/^NOV-[A-F0-9]{40}$/D', $code))
             || $partyKey === '' || $destinationOperationUuid === ''
             || $idempotencyKey === '' || strlen($idempotencyKey) > 140
         ) {
@@ -53,10 +75,13 @@ final class NovicePromotionRedemptionService
         if ($desired !== null && $desired <= 0) {
             throw SifException::validation('Requested promotional value must be positive.');
         }
-        $codeHash = hash('sha256', $code);
+        $selectorFingerprint = $usesCode
+            ? 'CODE|' . hash('sha256', $code)
+            : 'HOLDER|' . hash('sha256', $partyKey);
+        $codeHash = $usesCode ? hash('sha256', $code) : null;
         unset($code);
         $fingerprint = hash('sha256', json_encode([
-            $codeHash, $partyKey, $destinationOperationUuid,
+            $selectorFingerprint, $partyKey, $destinationOperationUuid,
             $desired === null ? 'AUTO' : $this->money($desired),
         ], JSON_THROW_ON_ERROR));
 
@@ -71,21 +96,48 @@ final class NovicePromotionRedemptionService
 
         $db->beginTransaction();
         try {
-            $right = $this->one(
-                $db,
-                "SELECT e.UUID_ENTITLEMENT, e.STATUS AS ENTITLEMENT_STATUS, e.EXPIRES_AT,
-                        e.HOLDER_PARTY_KEY, e.ISSUED_AT, e.ORIGIN_UUID_OPERATION,
-                        e.ENTITLEMENT_TYPE, e.CURRENCY,
-                        g.AVAILABLE_AMOUNT, g.ORIGINAL_CASH_AMOUNT,
-                        v.STATUS AS VALIDATION_STATUS,
-                        o.STATUS AS DELIVERY_STATUS
-                 FROM commercial_entitlement e
-                 JOIN novice_promotion_grant g ON g.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
-                 JOIN discount_validation v ON v.UUID_VALIDATION = g.UUID_VALIDATION
-                 JOIN novice_promotion_code_outbox o ON o.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
-                 WHERE e.CODE_HASH = ? FOR UPDATE",
-                [$codeHash]
-            );
+            if ($usesCode) {
+                $right = $this->one(
+                    $db,
+                    "SELECT e.UUID_ENTITLEMENT, e.STATUS AS ENTITLEMENT_STATUS, e.EXPIRES_AT,
+                            e.HOLDER_PARTY_KEY, e.ISSUED_AT, e.ORIGIN_UUID_OPERATION,
+                            e.ENTITLEMENT_TYPE, e.CURRENCY,
+                            g.AVAILABLE_AMOUNT, g.ORIGINAL_CASH_AMOUNT,
+                            v.STATUS AS VALIDATION_STATUS,
+                            o.STATUS AS DELIVERY_STATUS
+                     FROM commercial_entitlement e
+                     JOIN novice_promotion_grant g ON g.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                     JOIN discount_validation v ON v.UUID_VALIDATION = g.UUID_VALIDATION
+                     JOIN novice_promotion_code_outbox o ON o.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                     WHERE e.CODE_HASH = ? FOR UPDATE",
+                    [$codeHash]
+                );
+            } else {
+                $rights = $this->many(
+                    $db,
+                    "SELECT e.UUID_ENTITLEMENT, e.STATUS AS ENTITLEMENT_STATUS, e.EXPIRES_AT,
+                            e.HOLDER_PARTY_KEY, e.ISSUED_AT, e.ORIGIN_UUID_OPERATION,
+                            e.ENTITLEMENT_TYPE, e.CURRENCY,
+                            g.AVAILABLE_AMOUNT, g.ORIGINAL_CASH_AMOUNT,
+                            v.STATUS AS VALIDATION_STATUS,
+                            o.STATUS AS DELIVERY_STATUS
+                     FROM commercial_entitlement e
+                     JOIN novice_promotion_grant g ON g.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                     JOIN discount_validation v ON v.UUID_VALIDATION = g.UUID_VALIDATION
+                     LEFT JOIN novice_promotion_code_outbox o ON o.UUID_ENTITLEMENT = e.UUID_ENTITLEMENT
+                     WHERE e.HOLDER_PARTY_KEY = ?
+                       AND e.ENTITLEMENT_TYPE = 'FUTURE_DISCOUNT'
+                     ORDER BY e.ISSUED_AT DESC, e.UUID_ENTITLEMENT
+                     FOR UPDATE",
+                    [$partyKey]
+                );
+                if (count($rights) !== 1) {
+                    throw SifException::conflict(
+                        'A single promotional balance is required for this authenticated person.'
+                    );
+                }
+                $right = $rights[0];
+            }
 
             if ($right === null || (string) $right['HOLDER_PARTY_KEY'] !== $partyKey) {
                 throw SifException::conflict('Promotion is not available to this authenticated person.');
@@ -113,13 +165,17 @@ final class NovicePromotionRedemptionService
             if ($right['ENTITLEMENT_STATUS'] !== 'ACTIVE'
                 || $right['ENTITLEMENT_TYPE'] !== 'FUTURE_DISCOUNT'
                 || $right['CURRENCY'] !== 'EUR'
-                || $right['DELIVERY_STATUS'] !== 'SENT'
+                || ($usesCode && $right['DELIVERY_STATUS'] !== 'SENT')
                 || $right['VALIDATION_STATUS'] !== 'VALIDATED'
                 || $right['EXPIRES_AT'] === null
                 || (string) $right['EXPIRES_AT'] <= $issuedAt
                 || $reservedUntil > (string) $right['EXPIRES_AT']
             ) {
-                throw SifException::conflict('Promotion is not active, delivered, or valid until reservation expiry.');
+                throw SifException::conflict(
+                    $usesCode
+                        ? 'Promotion is not active, delivered, or valid until reservation expiry.'
+                        : 'Promotional balance is not active or valid until reservation expiry.'
+                );
             }
 
             $destination = $this->one(

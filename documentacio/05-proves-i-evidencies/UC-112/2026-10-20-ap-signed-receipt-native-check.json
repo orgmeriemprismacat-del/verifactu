@@ -1,0 +1,204 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-20",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_before": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "main_revalidated": "d195e5a2b8d5057ab6bccd0eb3c6e5841db9341a",
+  "main_changes": "6 commits, 5 documentation files UC-116 only, no overlap with the three changed test/runtime paths",
+  "integration_pr": 1181,
+  "owner_branch": "integration/uc112-course-bank-owners-20261019",
+  "changes": {
+    "runtime": {
+      "path": "sif/src/Service/PrismaStudentCourseCheckoutService.php",
+      "original_blob": "6fada70db5d7c6c3f7c30ce7ea90b51a81547b76",
+      "after_status_fix": "852fbe3047c4c7845677ae4cba38ae9b88b34b39",
+      "after_signed_fix": "7e077fd139c2ba7e28eb51c907b7107105a71223",
+      "commits": [
+        "d3538bb9cbfbe6b6d28a3dbfdb7c3e83b1644bb5",
+        "ddab85a8297772d1f1b5edfa0b5a51a642df81b0"
+      ],
+      "changes": [
+        "After valid verified-retired cancellation allowance, explicitly fail closed if INTENT_STATUS is anything other than PENDING: REVIEW/unverified CANCELLED no longer allow retries or next installments",
+        "Older confirmed CURS installment accepted only with recorded bank notification VALIDATED, exact SIGNATURE_VALID [1,'1',true], canonical matching IDPAG (nullable for legacy signed receipt), and exactly one confirmed SIF CHARGE",
+        "Join to notification and payment transaction requires BINARY exact DS_ORDER in addition to indexed equality; prevents collated case folding of bank order identity"
+      ],
+      "policy_preserved": "Clean first AP checkout, same PENDING order, older validated signed settled installment, and verified-retired unpaid CURS/USOC are unchanged"
+    },
+    "regression": {
+      "path": "sif/tests/run-uc112-specialized-bank-reuse-no-db.php",
+      "original_blob": "9d7bfe1445b91d013e45fae1513f5de4c68e853e",
+      "after_status_fix": "d9b2ae85f5282a3bac7661062b7a07a87392b6b2",
+      "after_signed_fix": "9214ee8f99a804353992af349bd6700f038e8496",
+      "commits": [
+        "45fe55e7c906357b36ab4a25531c5ede8afea677",
+        "cfcf7fe4a98522abfcfcf24dadcbd7b67f3ae81b"
+      ],
+      "added_cases": "Four terminal/review reject cases and five signed/canonical IDPAG cases; source assertion covers BINARY notification/payment correlation, SIGNATURE_VALID and IDPAG projection",
+      "full_runner": "NOT_EXECUTED_ON_CURRENT_BLOBS"
+    },
+    "source_gate": {
+      "path": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "blob": "ed65f8abe78a1d90e22b912064d0b6ab73cdd660",
+      "commit": "4fc57993a2767a21b59d8a6186fc952af58101ab",
+      "added": "Three new checks for AP denied terminal/review states, literal signed bank identity and negative regressions"
+    }
+  },
+  "native_local": {
+    "method_source": "PrismaStudentCourseCheckoutService::assertNoUnsettledIntent exact source extracted from authenticated GitHub original full class; method text in local isolated class + PDO/PDOStatement synthetic stub",
+    "php_version": "PHP 8.4.24",
+    "original_before_fixes": {
+      "source_chars": 3164,
+      "fnv1a32": "74b3df01",
+      "passed": 14,
+      "failed": 4,
+      "failed_cases": [
+        "same DS_ORDER CANCELLED without proof",
+        "same DS_ORDER REVIEW",
+        "prior REVIEW with a confirmed charge",
+        "prior CANCELLED unverified with confirmed charge"
+      ]
+    },
+    "first_fix_only": {
+      "method_chars": 3861,
+      "fnv1a32": "d593c10c",
+      "after_extra_signed_tests": {
+        "pass": 18,
+        "fail": 4
+      }
+    },
+    "fully_patched": {
+      "method_chars": 4935,
+      "fnv1a32": "709d461c",
+      "matched_remote_blob": true,
+      "php_lint": "PASS",
+      "php_cases_pass": 24,
+      "sql_source_predicates_pass": 4,
+      "total_pass": 28,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "7dd4558741852f79e79ff65e4f888ba16b2c68cb86463ca00fb393671eb45acd"
+    },
+    "mutations": [
+      {
+        "mutation": "remove strict SIGNATURE_VALID condition",
+        "pass": 26,
+        "fail": 2,
+        "exit_code": 1
+      },
+      {
+        "mutation": "remove canonical notification IDPAG condition",
+        "pass": 26,
+        "fail": 2,
+        "exit_code": 1
+      },
+      {
+        "mutation": "remove terminal/REVIEW state guard",
+        "pass": 24,
+        "fail": 4,
+        "exit_code": 1
+      },
+      {
+        "mutation": "remove BINARY bank payment DS_ORDER condition",
+        "pass": 27,
+        "fail": 1,
+        "exit_code": 1
+      }
+    ],
+    "restore": {
+      "method_chars": 4935,
+      "fnv1a32": "709d461c",
+      "pass": 28,
+      "fail": 0,
+      "exit_code": 0
+    },
+    "runtime_limits": "Method body executed in isolated local class, not entire real PrismaStudentCourseCheckoutService class; SQL predicates examined as string, not run against real MySQL collation."
+  },
+  "source_checks": {
+    "gate_blob": "ed65f8abe78a1d90e22b912064d0b6ab73cdd660",
+    "original_javascript_run_in": "V8 using fs/path/assert shims reading twenty exact GitHub blobs, not Node CLI",
+    "pass": 55,
+    "fail": 0,
+    "exit": 0,
+    "fixtures": {
+      "pass": 6,
+      "fail": 0,
+      "exit": 0
+    }
+  },
+  "related_owner_work": "RedsysPaymentIntentRepository::findUnnotified still uses a potentially case-insensitive LEFT JOIN on DS_ORDER; owner PR #976 notified (comment #6282800215). Do not compete on that file, and do not call MySQL behavior proven until MySQL test.",
+  "not_executed": [
+    "Updated complete native PHP specialized bank runner and 37-process parent suite on full checkout",
+    "MySQL 8 two-session concurrency and exact DS_ORDER collation joins",
+    "Real signed Redsys callbacks, bank reconciliation, worker CHARGE, invoice/PDF/AEAT, SMTP",
+    "DEV/PRE/PROD, physical package parity and deployment"
+  ],
+  "uc_115": "PAUSED, no seat hold inferred",
+  "status": "Implemented only in PR #1181, DRAFT/NOT MERGED, UC-112 still NO-GO E2E",
+  "operations_not_performed": [
+    "merge",
+    "migration",
+    "flag activation",
+    "FTP",
+    "deployment",
+    "real payment",
+    "real emails"
+  ],
+  "related_shared_course_bank_validation": {
+    "component": "RedsysPaymentIntentService::assertNoCompetingUnnotifiedCourseIntent",
+    "source_blob": "0ebf89678cdcd29866acf2025b1debfc327a13c3",
+    "method_chars": 1763,
+    "method_fnv1a32": "07ff4108",
+    "byte_exact_source_verified_against_github": true,
+    "native_php": "PHP 8.4.24, entire method body executed in isolated local class using fake intent repository and PDO subclass, not full original class/runtime/MySQL",
+    "fixture_count": 17,
+    "passed": 17,
+    "failed": 0,
+    "exit_code": 0,
+    "stdout_sha256": "7859c284b18016a74ded771775e37494c1520641c0fc3dd538931bbfe6f0f686",
+    "mutants": [
+      {
+        "kind": "ignore existing UUID",
+        "exit_code": 1,
+        "fail": 1
+      },
+      {
+        "kind": "ignore PENDING status",
+        "exit_code": 1,
+        "fail": 2
+      },
+      {
+        "kind": "ignore transaction",
+        "exit_code": 1,
+        "fail": 1
+      }
+    ],
+    "restoration": {
+      "passed": 17,
+      "failed": 0,
+      "exit_code": 0
+    },
+    "scope": "No real bank/DB; does not replace the 37-process original full runner"
+  },
+  "latest_manifest_source_tree": {
+    "checked_head": "c77539ec42a6ba0c3eeaaf9f2c3da663396dcaa1",
+    "git_tree_entries": 21066,
+    "git_tree_truncated": false,
+    "manifest_blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+    "sif_files": {
+      "declared": 964,
+      "unique": 964,
+      "missing": 0
+    },
+    "web_files": {
+      "declared": 124,
+      "unique": 124,
+      "missing": 0
+    },
+    "web_runtime_files": {
+      "declared": 676,
+      "unique": 676,
+      "missing": 0
+    },
+    "result": "PASS for exact Git path existence only; NOT a built deployment archive or PHP lint/permissions test"
+  }
+}

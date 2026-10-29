@@ -1,0 +1,45 @@
+{
+  "uc": "UC-001",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 939,
+  "authorization": "explicit in user chat: integrala amb el main",
+  "main_sha": "1c505ade36545099fe0d16251016ed2ef7b9fa7f",
+  "previous_pr_head": "24affd4c4e5099ea0406f7dae8d007e0f3317f18",
+  "previous_main_sha": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "source_manifest": "documentacio/04-casos-us/UC-001/48-manifest-reconciliacio-main-2026-10-18.json",
+  "source_paths": 117,
+  "source_pr_delta_paths": 119,
+  "main_changes_since_old_main": {
+    "commits": 36,
+    "files": 36,
+    "overlap": [
+      "00-control/01-governanca/registre-decisions.md"
+    ]
+  },
+  "registry": {
+    "main_blob": "0364b25699a652ebf61184d6744c7d315ca28049",
+    "source_blob": "8be166e3f61476e89c79768b26d9f9291ed0ed18",
+    "method": "prepend only two approved UC001 decisions; preserve all main bytes"
+  },
+  "methods": [
+    "keep 116 source blobs and modes",
+    "reuse 47/48 original blobs",
+    "update UC001 README; add 49/50",
+    "do not overwrite any other changed main file"
+  ],
+  "tests": {
+    "git_static": "PASS preliminary; verify after branch push",
+    "php_full": "NO EXECUTAT",
+    "mysql_http_browser": "NO EXECUTAT",
+    "environment": "NO EXECUTAT"
+  },
+  "restrictions": [
+    "no deployments",
+    "no FTP",
+    "no DDL",
+    "no flag changes",
+    "no AEAT/real invoices"
+  ],
+  "status": "PREMERGE CANDIDATE; check PR for effective merge"
+}

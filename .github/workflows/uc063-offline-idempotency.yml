@@ -5,17 +5,45 @@ on:
     paths:
       - ".github/workflows/uc063-offline-idempotency.yml"
       - "sif/src/Service/RedsysPaymentIntentService.php"
+      - "sif/src/Service/RedsysCallbackService.php"
+      - "sif/src/Service/RedsysCoursePaymentStatusService.php"
+      - "sif/public/api/redsys/course-status.php"
+      - "sif/public/api/redsys/course-intent.php"
+      - "sif/scripts/preflight-redsys-course.php"
+      - "sif/tests/run-uc063-course-intent-boundary-no-db.php"
+      - "sif/tests/run-uc063-real-hmac-no-db.php"
+      - "sif/tests/run-uc063-course-intent-idpag-no-db.php"
+      - "sif/tests/run-uc063-preflight-exact-tables-no-db.php"
+      - "sif/tests/uc063-preflight-schema-no-db.test.cjs"
       - "sif/src/Service/RedsysPackPaymentIntentService.php"
       - "sif/src/Service/CourseIntentSnapshotValidator.php"
       - "sif/src/Repository/RedsysPaymentIntentRepository.php"
+      - "sif/src/Repository/RedsysNotificationRepository.php"
+      - "sif/src/Repository/RedsysCallbackQueueRepository.php"
       - "sif/src/Domain/UuidGenerator.php"
       - "sif/src/Exception/SifException.php"
+      - "sif/src/Service/InternalApiAuthenticator.php"
       - "sif/src/autoload.php"
       - "sif/tests/Support/Assert.php"
       - "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php"
+      - "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php"
+      - "sif/tests/Integration/RedsysAsyncFlowTest.php"
+      - "sif/tests/Integration/RedsysCallbackTest.php"
+      - "sif/tests/Integration/RedsysCallbackWorkerTest.php"
+      - "sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php"
+      - "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php"
+      - "sif/tests/Integration/RedsysGiftPaymentStatusServiceTest.php"
       - "sif/tests/Integration/RedsysPaymentIntentTest.php"
       - "sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php"
       - "sif/tests/run-uc063-offline.php"
+      - "sif/tests/run-uc063-expiry-probe.php"
+      - "sif/tests/run-uc063-signed-status-probe.php"
+      - "sif/tests/run-uc063-course-status-offline.php"
+      - "sif/tests/run-uc063-course-status-request-no-db.php"
+      - "sif/tests/run-uc063-course-status-boundary-no-db.php"
+      - "sif/tests/run-uc112-course-status-offline.php"
+      - "sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php"
+      - "sif/tests/run-uc106-course-status-no-db.php"
       - "sif/tests/run-uc063-mysql-races.php"
   workflow_dispatch:
 
@@ -49,24 +77,67 @@ jobs:
             sif/src/Repository/RedsysPaymentIntentRepository.php \
             sif/src/Service/CourseIntentSnapshotValidator.php \
             sif/src/Service/RedsysPaymentIntentService.php \
+            sif/src/Service/RedsysCallbackService.php \
+            sif/src/Service/RedsysCoursePaymentStatusService.php \
+            sif/src/Service/InternalApiAuthenticator.php \
+            sif/public/api/redsys/course-status.php \
+            sif/public/api/redsys/course-intent.php \
+            sif/scripts/preflight-redsys-course.php \
+            sif/tests/run-uc063-course-intent-boundary-no-db.php \
+            sif/tests/run-uc063-real-hmac-no-db.php \
+            sif/tests/run-uc063-course-intent-idpag-no-db.php \
+            sif/tests/run-uc063-preflight-exact-tables-no-db.php \
+            sif/src/Repository/RedsysNotificationRepository.php \
+            sif/src/Repository/RedsysCallbackQueueRepository.php \
             sif/src/Service/RedsysPackPaymentIntentService.php \
             sif/src/autoload.php \
             sif/tests/Support/Assert.php \
             sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php \
+            sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php \
+            sif/tests/Integration/RedsysAsyncFlowTest.php \
+            sif/tests/Integration/RedsysCallbackTest.php \
+            sif/tests/Integration/RedsysCallbackWorkerTest.php \
+            sif/tests/Integration/RedsysCourseEndToEndSimulatedTest.php \
+            sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php \
+            sif/tests/Integration/RedsysGiftPaymentStatusServiceTest.php \
             sif/tests/Integration/RedsysPaymentIntentTest.php \
+            sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php \
+            sif/tests/run-uc106-course-status-no-db.php \
             sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php \
             sif/tests/run-uc063-offline.php \
+            sif/tests/run-uc063-expiry-probe.php \
+            sif/tests/run-uc063-signed-status-probe.php \
+            sif/tests/run-uc063-course-status-offline.php \
+            sif/tests/run-uc063-course-status-request-no-db.php \
+            sif/tests/run-uc063-course-status-boundary-no-db.php \
+            sif/tests/run-uc112-course-status-offline.php \
             sif/tests/run-uc063-mysql-races.php; do
             php -l "$file"
           done
-      - name: Execute 11 driver-free UC-063 tests
+      - name: Execute UC-063 driver-free intent, callback identity and status tests in three timezones
         shell: bash
         run: |
           set -euo pipefail
-          php sif/tests/run-uc063-offline.php
+          for timezone in UTC Europe/Madrid Asia/Tokyo; do
+            php -d date.timezone="$timezone" sif/tests/run-uc063-offline.php
+            php -d date.timezone="$timezone" sif/tests/run-uc063-expiry-probe.php
+            php -d date.timezone="$timezone" sif/tests/run-uc063-course-status-offline.php
+            php -d date.timezone="$timezone" sif/tests/run-uc063-signed-status-probe.php
+            php -d date.timezone="$timezone" sif/tests/run-uc063-course-status-request-no-db.php
+            php -d date.timezone="$timezone" sif/tests/run-uc063-real-hmac-no-db.php
+            php -d date.timezone="$timezone" sif/tests/run-uc063-course-intent-idpag-no-db.php
+          done
+          php sif/tests/run-uc063-course-status-boundary-no-db.php
+          php sif/tests/run-uc063-course-intent-boundary-no-db.php
+          php sif/tests/run-uc063-preflight-exact-tables-no-db.php
+          php sif/tests/run-uc112-course-status-offline.php
+          php sif/tests/run-uc106-course-status-no-db.php
+      - name: Check UC-063 SIF schema preflight contract without MySQL
+        shell: bash
+        run: node sif/tests/uc063-preflight-schema-no-db.test.cjs
 
   uc063-mysql:
-    name: UC-063 MySQL 8.4 races and PACK replay (seven isolated tests)
+    name: UC-063 MySQL 8.4 races, status integrity and PACK replay (fifteen isolated tests)
     runs-on: ubuntu-latest
     timeout-minutes: 20
     services:
@@ -103,6 +174,7 @@ jobs:
           php -l sif/tests/run-uc063-mysql-races.php
           php -l sif/src/Service/RedsysPackPaymentIntentService.php
           php -l sif/tests/Integration/RedsysPaymentIntentTest.php
+          php -l sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php
           php -l sif/tests/Integration/RedsysPackPaymentIntentServiceTest.php
       - name: Run UC-063 MySQL isolated races and collation checks
         run: php sif/tests/run-uc063-mysql-races.php

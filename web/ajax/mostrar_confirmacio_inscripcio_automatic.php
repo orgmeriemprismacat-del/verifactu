@@ -1,10 +1,12 @@
 <?php
+header('Cache-Control: private, no-store');
+header('X-Robots-Tag: noindex, nofollow, noarchive');
 require_once __DIR__ . '/../inc/PayBrowserAccess.php';
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
 include("../inc/missatgesError.php");
-include("../inc/LegacyPaymentToken.php");
+require_once __DIR__ . '/../inc/Uc107ConfirmationTokenV2.php';
 include("../Text.php");
 include("../Numero.php");
 include("../PagamentCursAutomatic.php");
@@ -24,28 +26,40 @@ try {
 	$connexio->closeStmt();
 
 	$mostrar = '';
-	$originalId = LegacyPaymentToken::decode(PayBrowserAccess::token('mostrar_confirmacio_inscripcio_automatic.php'), (string) $keyEncr);
+	$originalId = Uc107ConfirmationTokenV2::decode(PayBrowserAccess::token('mostrar_confirmacio_inscripcio_automatic.php'), (string) $keyEncr, 'COURSE');
 
-	$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=?";
+	$cnsInsc = "SELECT IDPAG FROM inscripcions WHERE ID=? LIMIT 2";
 	$stmt=$connexio->prepare($cnsInsc);
-	$stmt->bind_param("d", $originalId);
-	$stmt->execute();
-	$stmt->store_result();
-	if ( $stmt->num_rows() > 0 ) {
-		$stmt->bind_result($idPag);
-		$stmt->fetch();
-		$pagamentInscripcio= new PagamentCursAutomatic($idPag);
-		$mostrar = $pagamentInscripcio->mostrarPaginaConfirmacio();
-	}
+	if ($stmt === false || !$stmt->bind_param('i', $originalId)
+        || !$stmt->execute() || !$stmt->store_result()
+        || $stmt->num_rows !== 1 || !$stmt->bind_result($idPag)
+        || $stmt->fetch() !== true) {
+        throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
+    }
 	$connexio->closeStmt();
+    $pagamentInscripcio= new PagamentCursAutomatic($idPag, $originalId);
+    $mostrar = $pagamentInscripcio->mostrarPaginaConfirmacio();
 
 	$connexio->desconectarBD();
 	echo $mostrar;
 }
 catch(Throwable $e) {
+    // V1 CBC tokens cannot authenticate their IV: deny rather than reveal a
+    // different enrollment selected by a modified IV. No token or ID is logged.
+    $status = (int) $e->getCode();
+    http_response_code($status === 404 ? 404 : ($status === 400 ? 400 : 503));
 	if (isset($connexio) && is_object($connexio)) {
 		try { $connexio->desconectarBD(); } catch (Throwable $ignored) {}
 	}
+    if ($e instanceof RuntimeException && in_array($e->getMessage(), [
+        'UC107_COURSE_CONFIRMATION_UNAVAILABLE',
+        'UC107_COURSE_CONFIRMATION_ENROLLMENT_INVALID',
+    ], true)) {
+        // Academic read denial must not invoke the legacy SMTP/log renderer.
+        http_response_code(503);
+        echo "<p>No s'ha pogut recuperar la confirmació. Conserva aquesta pestanya i contacta amb Secretaria.</p>";
+        return;
+    }
 
 	if ($e->getCode()==404)
 		echo mostrarPagina404();

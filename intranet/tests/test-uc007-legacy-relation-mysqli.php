@@ -9,31 +9,40 @@ final class Uc007LegacyStatement
     public int $num_rows = 0;
     private int $id = 0;
     private mixed $value = null;
+    private bool $hasRow = false;
     private mixed $binding = null;
 
     public function __construct(private string $table) {}
 
-    public function bind_param(string $type, int &$id): void
+    public function bind_param(string $type, int &$id): bool
     {
         if ($type !== 'i') throw new RuntimeException('Expected bound integer', 500);
+        if (ConnexioWeb::$failBindParam) return false;
         $this->id = $id;
+        return true;
     }
 
-    public function execute(): void
+    public function execute(): bool
     {
         ConnexioWeb::$lastId = $this->id;
-        $this->value = ConnexioWeb::$data[$this->table][$this->id] ?? null;
+        $this->hasRow = array_key_exists($this->id, ConnexioWeb::$data[$this->table]);
+        $this->value = $this->hasRow ? ConnexioWeb::$data[$this->table][$this->id] : null;
         if (ConnexioWeb::$failExecute) throw new RuntimeException('Simulated database error', 503);
+        return !ConnexioWeb::$failExecuteFalse;
     }
 
-    public function store_result(): void
+    public function store_result(): bool
     {
-        $this->num_rows = $this->value === null ? 0 : 1;
+        if (ConnexioWeb::$failStoreResult) return false;
+        $this->num_rows = ConnexioWeb::$forcedRows ?? ($this->hasRow ? 1 : 0);
+        return true;
     }
 
-    public function bind_result(mixed &$relation): void
+    public function bind_result(mixed &$relation): bool
     {
+        if (ConnexioWeb::$failBindResult) return false;
         $this->binding =& $relation;
+        return true;
     }
 
     public function fetch(): bool
@@ -48,6 +57,11 @@ final class ConnexioWeb
 {
     public static array $data = ['factures' => [], 'inscripcions' => []];
     public static bool $failExecute = false;
+    public static bool $failExecuteFalse = false;
+    public static bool $failBindParam = false;
+    public static bool $failStoreResult = false;
+    public static bool $failBindResult = false;
+    public static ?int $forcedRows = null;
     public static bool $failFetch = false;
     public static string $lastTable = '';
     public static int $lastId = 0;
@@ -111,18 +125,97 @@ uc007LegacyCheck('numeric enrollment relation', static fn () => $enrollment->inv
 uc007LegacyCheck('enrollment bound id and correct table', static fn () =>
     [ConnexioWeb::$lastTable, ConnexioWeb::$lastId], ['inscripcions', 19]);
 
-ConnexioWeb::$data['factures'][13] = 'abc';
-uc007LegacyCheck('malformed historical relation retains existing null contract',
-    static fn () => $invoice->invoke($guard, 13), null);
 
-ConnexioWeb::$data['factures'][14] = '-7';
-uc007LegacyCheck('negative relation retains existing null contract',
-    static fn () => $invoice->invoke($guard, 14), null);
+/**
+ * DEC-UC001-INSC-FACTREL-2026-10-18-01: the enrollment row exists, but
+ * these markers mean NO RELATED INVOICE and UNPAID in the legacy record.
+ * Do not confuse present NULL with an absent MySQL row; never return 503.
+ */
+foreach ([31 => null, 32 => '', 33 => '0', 34 => 0] as $enrollmentId => $marker) {
+    ConnexioWeb::$data['inscripcions'][$enrollmentId] = $marker;
+    uc007LegacyCheck('valid unpaid enrollment marker ' . $enrollmentId,
+        static fn () => $enrollment->invoke($guard, $enrollmentId), null);
+}
+
+// Both legacy relation columns have the SAME approved NULL/zero/empty contract.
+// Fake mysqli preserves the difference between a present NULL and no row.
+foreach (['factures' => $invoice, 'inscripcions' => $enrollment] as $table => $method) {
+    foreach ([41 => null, 42 => '', 43 => '0', 44 => 0, 45 => '000'] as $id => $marker) {
+        ConnexioWeb::$data[$table][$id] = $marker;
+        uc007LegacyCheck("$table legitimate empty relation ($id)",
+            static fn () => $method->invoke($guard, $id), null);
+    }
+    foreach ([
+        50 => 'abc',
+        51 => '-7',
+        52 => -7,
+        53 => '1.5',
+        54 => ' 0 ',
+        55 => str_repeat('9', 30),
+        56 => (string) PHP_INT_MAX . '0',
+        57 => true,
+        58 => 1.5,
+        59 => '12xyz',
+    ] as $id => $bad) {
+        ConnexioWeb::$data[$table][$id] = $bad;
+        uc007LegacyCheck("$table rejects corrupt relation ($id)",
+            static fn () => $method->invoke($guard, $id), null, 503);
+    }
+    ConnexioWeb::$data[$table][60] = (string) PHP_INT_MAX;
+    uc007LegacyCheck("$table accepts largest supported relation",
+        static fn () => $method->invoke($guard, 60), PHP_INT_MAX);
+    ConnexioWeb::$data[$table][61] = '00012';
+    uc007LegacyCheck("$table accepts positive ID with leading zeros",
+        static fn () => $method->invoke($guard, 61), 12);
+}
+
 
 ConnexioWeb::$failExecute = true;
 uc007LegacyCheck('database failure never allows by default',
     static fn () => $invoice->invoke($guard, 12), null, 503);
 ConnexioWeb::$failExecute = false;
+
+// MySQLi may return false without an exception. Neither invoice nor enrollment
+// may interpret such failures as absence of a legacy relation.
+$closedBeforeFailures = ConnexioWeb::$closed;
+ConnexioWeb::$failBindParam = true;
+uc007LegacyCheck('invoice bind_param false fails closed',
+    static fn () => $invoice->invoke($guard, 12), null, 503);
+uc007LegacyCheck('enrollment bind_param false fails closed',
+    static fn () => $enrollment->invoke($guard, 19), null, 503);
+ConnexioWeb::$failBindParam = false;
+
+ConnexioWeb::$failExecuteFalse = true;
+uc007LegacyCheck('invoice execute false fails closed',
+    static fn () => $invoice->invoke($guard, 12), null, 503);
+uc007LegacyCheck('enrollment execute false fails closed',
+    static fn () => $enrollment->invoke($guard, 19), null, 503);
+ConnexioWeb::$failExecuteFalse = false;
+
+ConnexioWeb::$failStoreResult = true;
+uc007LegacyCheck('invoice store_result false fails closed',
+    static fn () => $invoice->invoke($guard, 12), null, 503);
+uc007LegacyCheck('enrollment store_result false fails closed',
+    static fn () => $enrollment->invoke($guard, 19), null, 503);
+ConnexioWeb::$failStoreResult = false;
+
+ConnexioWeb::$failBindResult = true;
+uc007LegacyCheck('invoice bind_result false fails closed',
+    static fn () => $invoice->invoke($guard, 12), null, 503);
+uc007LegacyCheck('enrollment bind_result false fails closed',
+    static fn () => $enrollment->invoke($guard, 19), null, 503);
+ConnexioWeb::$failBindResult = false;
+
+uc007LegacyCheck('all false-return statements closed on failure',
+    static fn () => ConnexioWeb::$closed - $closedBeforeFailures, 8);
+
+ConnexioWeb::$forcedRows = -1;
+uc007LegacyCheck('negative row count is an error',
+    static fn () => $invoice->invoke($guard, 12), null, 503);
+ConnexioWeb::$forcedRows = 2;
+uc007LegacyCheck('more than LIMIT 1 row is an error',
+    static fn () => $enrollment->invoke($guard, 19), null, 503);
+ConnexioWeb::$forcedRows = null;
 
 // Regression #443: a reported row with a failed fetch is NOT an absent relation.
 ConnexioWeb::$failFetch = true;
@@ -190,6 +283,31 @@ try {
             ['factura_relacionada' => 244],
         ]);
 
+
+    // The valid legacy absence markers skip only the SECOND (relation) SIF
+    // lookup. The first SIF query by INSCRIPCIO still protects paid/covered
+    // records independently of this old column.
+    foreach ([31 => null, 32 => '', 33 => '0', 34 => 0] as $enrollmentId => $marker) {
+        $client = new SifInternalApiClient([uc007Reply()]);
+        uc007LegacyCheck('no 503/409 for valid legacy unpaid marker ' . $enrollmentId,
+            static function () use ($client, $enrollmentId): bool {
+                (new SifLegacyInvoiceMutationGuard($client))->assertLegacyEnrollmentAllowed(
+                    new Uc007LegacyActor(), $enrollmentId
+                );
+                return true;
+            }, true);
+        uc007LegacyCheck('first SIF origin query retained for marker ' . $enrollmentId,
+            static fn () => array_column($client->calls, 'criteria'),
+            [['source_type' => 'INSCRIPCIO', 'source_ids' => [$enrollmentId]]]);
+    }
+
+    $client = new SifInternalApiClient([uc007Reply(true)]);
+    uc007LegacyCheck('SIF coverage still blocks with legacy NULL relation',
+        static fn () => (new SifLegacyInvoiceMutationGuard($client))
+            ->assertLegacyEnrollmentAllowed(new Uc007LegacyActor(), 31), null, 409);
+    uc007LegacyCheck('covered origin does not need legacy second query',
+        static fn () => count($client->calls), 1);
+
     $client = new SifInternalApiClient([uc007Reply(true)]);
     uc007LegacyCheck('direct coverage blocks before legacy lookup', static fn () =>
         (new SifLegacyInvoiceMutationGuard($client))->assertLegacyMutationAllowed(new Uc007LegacyActor(), 12), null, 409);
@@ -198,6 +316,66 @@ try {
     $client = new SifInternalApiClient([uc007Reply(false, 503)]);
     uc007LegacyCheck('internal API failure fails closed', static fn () =>
         (new SifLegacyInvoiceMutationGuard($client))->assertLegacyMutationAllowed(new Uc007LegacyActor(), 12), null, 503);
+
+    // Corrupt stored relations are errors, not absence of an invoice. The
+    // first SIF coverage lookup still happens, but no second lookup or
+    // legacy write is allowed after the failed MySQL read.
+    foreach ([
+        'factures' => ['method' => 'assertLegacyMutationAllowed',
+                       'criteria' => ['source_type' => 'HISTORIC_WEB_FACTURES', 'source_ids' => [50]]],
+        'inscripcions' => ['method' => 'assertLegacyEnrollmentAllowed',
+                          'criteria' => ['source_type' => 'INSCRIPCIO', 'source_ids' => [50]]],
+    ] as $table => $case) {
+        foreach ([50, 51, 55, 56] as $badId) {
+            $client = new SifInternalApiClient([uc007Reply()]);
+            $instance = new SifLegacyInvoiceMutationGuard($client);
+            $method = $case['method'];
+            uc007LegacyCheck("$table bad stored relation blocks publicly ($badId)",
+                static fn () => $instance->$method(new Uc007LegacyActor(), $badId), null, 503);
+            uc007LegacyCheck("$table corrupt relation queries SIF origin once ($badId)",
+                static fn () => array_column($client->calls, 'criteria'),
+                [[
+                    'source_type' => $table === 'factures'
+                        ? 'HISTORIC_WEB_FACTURES' : 'INSCRIPCIO',
+                    'source_ids' => [$badId],
+                ]]);
+        }
+    }
+
+    // The two legitimate markers at invoice-level also preserve the
+    // mandatory SIF origin lookup and allow proceeding only if uncovered.
+    foreach ([41, 42, 43, 44, 45] as $invoiceId) {
+        $client = new SifInternalApiClient([uc007Reply()]);
+        uc007LegacyCheck("invoice legitimate missing relation passes ($invoiceId)",
+            static function () use ($client, $invoiceId): bool {
+                (new SifLegacyInvoiceMutationGuard($client))
+                    ->assertLegacyMutationAllowed(new Uc007LegacyActor(), $invoiceId);
+                return true;
+            }, true);
+        uc007LegacyCheck("invoice legitimate marker checks SIF once ($invoiceId)",
+            static fn () => count($client->calls), 1);
+    }
+    $client = new SifInternalApiClient([uc007Reply(true)]);
+    uc007LegacyCheck('SIF invoice coverage still blocks with NULL relation',
+        static fn () => (new SifLegacyInvoiceMutationGuard($client))
+            ->assertLegacyMutationAllowed(new Uc007LegacyActor(), 41), null, 409);
+
+    // A false MySQLi result must stop the public flow after origin search.
+    ConnexioWeb::$failExecuteFalse = true;
+    $client = new SifInternalApiClient([uc007Reply()]);
+    uc007LegacyCheck('invoice public guard rejects execute false', static fn () =>
+        (new SifLegacyInvoiceMutationGuard($client))->assertLegacyMutationAllowed(new Uc007LegacyActor(), 12), null, 503);
+    uc007LegacyCheck('execute false never queries SIF relation', static fn () =>
+        count($client->calls), 1);
+    ConnexioWeb::$failExecuteFalse = false;
+
+    ConnexioWeb::$failStoreResult = true;
+    $client = new SifInternalApiClient([uc007Reply()]);
+    uc007LegacyCheck('enrollment public guard rejects store_result false', static fn () =>
+        (new SifLegacyInvoiceMutationGuard($client))->assertLegacyEnrollmentAllowed(new Uc007LegacyActor(), 19), null, 503);
+    uc007LegacyCheck('store_result false never queries SIF relation', static fn () =>
+        count($client->calls), 1);
+    ConnexioWeb::$failStoreResult = false;
 
     // With the origin absent in SIF, a failed MySQL fetch MUST fail closed
     // before a second SIF query and before any writer can proceed.

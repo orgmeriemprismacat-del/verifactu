@@ -1,0 +1,117 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-20",
+  "main_sha": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "method": "Programmatic static checks over exact GitHub blob contents through connected GitHub API; not PHP/Node execution, not a complete checkout, not E2E",
+  "results": {
+    "static_checks_total": 17,
+    "static_checks_pass": 17,
+    "static_checks_fail": 0,
+    "invariants_preserved": 13,
+    "pack_gap_reproductions_pass": 4,
+    "pack_functional_criteria": "FAIL / NOT IN MAIN (owned by draft #1006)",
+    "native_php": "NO EXECUTAT / AJORNAT",
+    "native_node": "NO EXECUTAT / AJORNAT",
+    "http_mysql_redsys_pdf_aeat_smtp": "NO EXECUTAT / AJORNAT"
+  },
+  "checks": [
+    {
+      "id": "IN-1",
+      "result": "PASS",
+      "detail": "validator canonical before classified readiness"
+    },
+    {
+      "id": "IN-2",
+      "result": "PASS",
+      "detail": "freeze complete recipient before frozen result"
+    },
+    {
+      "id": "IN-3",
+      "result": "PASS",
+      "detail": "registration complete recipient before previous(PDO)"
+    },
+    {
+      "id": "IN-4",
+      "result": "PASS",
+      "detail": "F2/R5 do not require full postal"
+    },
+    {
+      "id": "IN-5",
+      "result": "PASS",
+      "detail": "F2 present name passes 120 guard"
+    },
+    {
+      "id": "IN-6",
+      "result": "PASS",
+      "detail": "AEAT mapper 120 Unicode"
+    },
+    {
+      "id": "IN-7",
+      "result": "PASS",
+      "detail": "WEB confirmation recipient 120"
+    },
+    {
+      "id": "IN-8",
+      "result": "PASS",
+      "detail": "SIF signed confirmation recipient 120"
+    },
+    {
+      "id": "IN-9",
+      "result": "PASS",
+      "detail": "WEB and SIF declared payer 150 separate"
+    },
+    {
+      "id": "IN-10",
+      "result": "PASS",
+      "detail": "CURS HTML 120"
+    },
+    {
+      "id": "IN-11",
+      "result": "PASS",
+      "detail": "GRUP HTML 120"
+    },
+    {
+      "id": "IN-12",
+      "result": "PASS",
+      "detail": "REGAL HTML 120"
+    },
+    {
+      "id": "IN-13",
+      "result": "PASS",
+      "detail": "shared SIF/WEB identification blob parity"
+    },
+    {
+      "id": "GAP-1",
+      "result": "PASS confirmed defect",
+      "detail": "main PACK POST lacks billing_id_type and billing_id_country"
+    },
+    {
+      "id": "GAP-2",
+      "result": "PASS confirmed defect",
+      "detail": "main PackBillingConfirmation::confirm normalizes before session and CSRF"
+    },
+    {
+      "id": "GAP-3",
+      "result": "PASS confirmed defect",
+      "detail": "main PACK has no 422 editable recovery"
+    },
+    {
+      "id": "GAP-4",
+      "result": "PASS confirmed defect",
+      "detail": "main PACK HTML uses generic 180 max name"
+    }
+  ],
+  "verified_blobs": {
+    "sif/src/Aeat/FiscalSnapshotFactory.php": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
+    "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+    "sif/src/Aeat/RegistrationSnapshot.php": "add111be29912d637bf6a1350acb7d26f799d164",
+    "sif/src/Aeat/FiscalMapper.php": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+    "web/inc/CourseBillingConfirmation.php": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+    "web/pagina_confirmar_facturacio_automatic.php": "bca17f93bb419ea92252dc09b9c80bbd35c57860",
+    "web/pagina_confirmar_facturacio_grup.php": "e585d47a71389c8eef70e2b154aff588b71dff57",
+    "web/pagina_confirmar_facturacio_regal.php": "f67143a4bc48f2f36da92d9681c939aaf65e107e",
+    "web/pagina_confirmar_facturacio_pack.php": "4d517d68adae86808e430b8ad4b6e66b76f64576",
+    "web/inc/PackBillingConfirmation.php": "ef5c78eff7da1be465b5b87719a96388425f905a"
+  }
+}

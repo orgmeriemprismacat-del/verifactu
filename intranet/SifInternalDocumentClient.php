@@ -1,9 +1,13 @@
 <?php
 
+// Origen funcional: codi-drive/intranet-actual/SifInternalDocumentClient.php.
+// Manté l'adaptació canònica de #809: entorns, HMAC i cap redirecció.
 require_once __DIR__ . '/Uc001ReadChannelGate.php';
 
 class SifInternalDocumentClient
 {
+    private const MAX_RESPONSE_BYTES = 20971520;
+
     private string $url;
     private string $signedPath;
     private string $keyId;
@@ -43,8 +47,13 @@ class SifInternalDocumentClient
 
         $actorId = trim($actorId);
         $roles = $this->normalizeRoles($roles);
-        if ($actorId === '' || $roles === []) {
-            throw new InvalidArgumentException('Missing SIF actor identity');
+        // Header values must be plain validated scalar identities. A CR/LF
+        // in a session-derived actor would be interpreted as a second HTTP
+        // header by some transports, bypassing the intended HMAC envelope.
+        if ($actorId === '' || $roles === []
+            || strlen($actorId) > 480 || preg_match('//u', $actorId) !== 1
+            || preg_match('/[\\x00-\\x1f\\x7f]/', $actorId) === 1) {
+            throw new InvalidArgumentException('Invalid SIF actor identity', 403);
         }
 
         $body = json_encode(
@@ -71,7 +80,8 @@ class SifInternalDocumentClient
 
         $headers = [
             'Content-Type: application/json; charset=utf-8',
-            'Accept: application/octet-stream, application/pdf, application/xml, image/png',
+            // DEC-UC078: only the fiscal PDF with embedded QR is deliverable.
+            'Accept: application/pdf',
             'X-SIF-Key-Id: ' . $this->keyId,
             'X-SIF-Timestamp: ' . $timestamp,
             'X-SIF-Request-Id: ' . $requestId,
@@ -87,6 +97,8 @@ class SifInternalDocumentClient
     {
         if (function_exists('curl_init')) {
             $responseHeaders = [];
+            $bytes = '';
+            $limitExceeded = false;
             $curl = curl_init($this->url);
             if ($curl === false) {
                 throw new RuntimeException('Could not initialize SIF document client');
@@ -96,7 +108,18 @@ class SifInternalDocumentClient
                 CURLOPT_POST => true,
                 CURLOPT_HTTPHEADER => $headers,
                 CURLOPT_POSTFIELDS => $body,
-                CURLOPT_RETURNTRANSFER => true,
+                // Collect only a bounded body; reject before buffering an
+                // overflowing chunk, including responses without Content-Length.
+                CURLOPT_RETURNTRANSFER => false,
+                CURLOPT_WRITEFUNCTION => static function ($curl, string $chunk) use (&$bytes, &$limitExceeded): int {
+                    $length = strlen($chunk);
+                    if ($length > self::MAX_RESPONSE_BYTES - strlen($bytes)) {
+                        $limitExceeded = true;
+                        return 0; // Abort this transfer; never retry implicitly.
+                    }
+                    $bytes .= $chunk;
+                    return $length;
+                },
                 CURLOPT_TIMEOUT => $this->timeout,
                 CURLOPT_FOLLOWLOCATION => false,
                 CURLOPT_HEADERFUNCTION => static function ($curl, string $line) use (&$responseHeaders): int {
@@ -109,17 +132,19 @@ class SifInternalDocumentClient
                 },
             ]);
 
-            $bytes = curl_exec($curl);
+            $received = curl_exec($curl);
             $status = (int) curl_getinfo($curl, CURLINFO_HTTP_CODE);
             $error = curl_error($curl);
             curl_close($curl);
 
-            if (!is_string($bytes)) {
+            if ($limitExceeded) {
+                throw new RuntimeException('Document response exceeds the reader limit');
+            }
+            if ($received === false) {
                 throw new RuntimeException(
                     $error !== '' ? 'Could not reach SIF document API: ' . $error : 'Could not reach SIF document API'
                 );
             }
-            if (strlen($bytes) > 20971520) throw new RuntimeException('Document response exceeds the reader limit');
 
             return [
                 'status' => $status,
@@ -140,11 +165,11 @@ class SifInternalDocumentClient
             ],
         ]);
 
-        $bytes = file_get_contents($this->url, false, $context, 0, 20971521);
+        $bytes = file_get_contents($this->url, false, $context, 0, self::MAX_RESPONSE_BYTES + 1);
         if ($bytes === false) {
             throw new RuntimeException('Could not reach SIF document API');
         }
-        if (strlen($bytes) > 20971520) throw new RuntimeException('Document response exceeds the reader limit');
+        if (strlen($bytes) > self::MAX_RESPONSE_BYTES) throw new RuntimeException('Document response exceeds the reader limit');
 
         $responseHeaders = [];
         $status = 0;
@@ -185,7 +210,7 @@ class SifInternalDocumentClient
 
         if ($allowLocalHttp
             && $scheme === 'http'
-            && in_array($host, ['127.0.0.1', 'localhost', '::1'], true)) {
+            && in_array($host, ['127.0.0.1', 'localhost', '[::1]'], true)) {
             return;
         }
 
@@ -196,8 +221,18 @@ class SifInternalDocumentClient
     {
         $normalized = [];
         foreach ($roles as $role) {
-            $value = strtoupper(trim((string) $role));
+            // Values must already be roles provided by the refreshed session.
+            // Never coerce arrays or objects and never let embedded commas or
+            // control bytes smuggle another signed role into the header.
+            if (!is_string($role) || preg_match('//u', $role) !== 1
+                || preg_match('/[\\x00-\\x1f\\x7f,]/', $role) === 1) {
+                throw new InvalidArgumentException('Invalid SIF actor role', 403);
+            }
+            $value = strtoupper(trim($role));
             if ($value !== '') {
+                if (strlen($value) > 80) {
+                    throw new InvalidArgumentException('Invalid SIF actor role', 403);
+                }
                 $normalized[$value] = true;
             }
         }

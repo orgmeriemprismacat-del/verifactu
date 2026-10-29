@@ -1,0 +1,12 @@
+[PASS] mount performs no automatic navigation request
+[PASS] fixed same-origin POST carries only invoice identity with purpose token
+[PASS] navigation POST carries opaque context and CSRF without UUID in URL or form
+[PASS] pending operation or declined draft confirmation blocks handoff
+[PASS] double click creates one request and one navigation
+[PASS] foreign invoice response cannot navigate
+[PASS] invalid context token cannot reach form
+[PASS] authorization failure remains a visible denial
+[PASS] uncertain prior operation is preserved
+[PASS] transport error does not retry or navigate automatically
+[PASS] changing invoice aborts and ignores stale selection response
+UC076 selection browser: 11 PASS / 0 FAIL; DOM/fetch double only

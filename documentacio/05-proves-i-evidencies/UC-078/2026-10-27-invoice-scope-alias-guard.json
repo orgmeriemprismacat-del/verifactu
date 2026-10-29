@@ -1,0 +1,114 @@
+{
+  "uc": "UC-078",
+  "date": "2026-10-27",
+  "scope": "Fail-closed on per-invoice UUID case aliases and malformed invoice_scope.invoices nested map",
+  "source": {
+    "repo": "orgmeriemprismacat-del/verifactu",
+    "main_commit": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+    "branch": "audit/uc078-pdf-only-document-delivery-20261027",
+    "previous_policy_blob": "f5d9172e6ea0e3d789aee0f0f338f5c5c199592f",
+    "corrected_policy_blob": "e621acd99ff446c56468b4180df55cc8ecbebcd7",
+    "test_blob": "cb07fed83d2b3a84746760d05508605476e2dbb1",
+    "workflow_blob": "49781a710b0718a7062d785de5ab72e2e45efe76",
+    "interface_blob": "0078207355e5c70f2a0c8a4f76830e59721c670a",
+    "existing_tests": {
+      "pdf": "b4701fd322d44d8479d631f9d3a3121cb6d7601f",
+      "identity": "75dd8d67c98b3d03ebcb115a6aa4ddba602a53f0",
+      "scope": "8f21ed8743584e2675fb9b2aba53ffd5b684dbb0"
+    }
+  },
+  "environment": {
+    "language": "PHP",
+    "version": "8.4.24 CLI",
+    "execution": "local isolated exact-Git-blob source subset",
+    "database": "none",
+    "http": false,
+    "external": false
+  },
+  "baseline": {
+    "source_blob": "f5d9172e6ea0e3d789aee0f0f338f5c5c199592f",
+    "runner": "php sif/tests/run-uc078-invoice-scope-aliases-no-db.php",
+    "status": "FAIL_EXPECTED_REPRODUCED",
+    "passing": 10,
+    "failing": 8,
+    "total": 18,
+    "exit_code": 1,
+    "failures": [
+      "uppercase MINIMAL invoice alias falls through to global FULL",
+      "uppercase FULL invoice alias falls through to global FULL",
+      "exact FULL plus conflicting uppercase MINIMAL alias",
+      "exact FULL plus duplicate uppercase FULL alias",
+      "nested invoice map string bypasses to global FULL",
+      "nested invoice map null bypasses to global FULL",
+      "nested invoice map false bypasses to global FULL",
+      "nested invoice map integer bypasses to global FULL"
+    ]
+  },
+  "corrected": {
+    "status": "PASS",
+    "command": "php sif/tests/run-uc078-invoice-scope-aliases-no-db.php",
+    "passing": 18,
+    "total": 18,
+    "failing": 0,
+    "exit_code": 0,
+    "rule": "Reject non-array invoices map and differently-cased aliases of the current invoice UUID, including duplicate case-colliding entries; preserve exact invoice-specific FULL, MINIMAL precedence and valid global FULL fallback."
+  },
+  "regressions": [
+    {
+      "command": "php sif/tests/run-uc078-recipient-pdf-only-no-db.php",
+      "passing": 16,
+      "failing": 0,
+      "exit_code": 0
+    },
+    {
+      "command": "php sif/tests/run-uc078-document-invoice-binding-no-db.php",
+      "passing": 20,
+      "failing": 0,
+      "exit_code": 0
+    },
+    {
+      "command": "php sif/tests/run-uc078-download-scope-no-db.php",
+      "passing": 15,
+      "failing": 0,
+      "exit_code": 0
+    }
+  ],
+  "total_php_pure": {
+    "passing": 69,
+    "total": 69,
+    "failing": 0,
+    "exit_code": 0
+  },
+  "lint": {
+    "command": "php -l",
+    "passing": 6,
+    "total": 6,
+    "failing": 0,
+    "files": [
+      "sif/src/Contract/DocumentAuthorizationPolicyInterface.php",
+      "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php",
+      "sif/tests/run-uc078-recipient-pdf-only-no-db.php",
+      "sif/tests/run-uc078-document-invoice-binding-no-db.php",
+      "sif/tests/run-uc078-download-scope-no-db.php",
+      "sif/tests/run-uc078-invoice-scope-aliases-no-db.php"
+    ]
+  },
+  "relation": {
+    "decision": "DEC-UC078-FORMATS-2026-10-16-01 unchanged",
+    "PR #1362": "only policy and its pure tests/workflow",
+    "PR #1363": "UC-080 owns audit durability and HMAC anti-replay, untouched",
+    "PR #1288": "QA composed files untouched"
+  },
+  "not_executed": [
+    "full checkout native PHP/Node",
+    "combined #1362+#1363+#1288",
+    "MySQL8",
+    "signed HTTP HMAC replay against server",
+    "PDF final optical scan",
+    "hosting",
+    "SMTP",
+    "AEAT"
+  ],
+  "deferred": "physical document crash test #696",
+  "status": "IMPLEMENTED_IN_BRANCH_NOT_MAIN"
+}

@@ -1,0 +1,165 @@
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testReadsLocalCorrectedFieldsWithDecimalStrings
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testRejectsAmbiguousAndIrrelevantOptions
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testRejectsUrlsMalformedJsonListsAndOversizedFiles
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordPayloadBuilderTest::testPreservesTextAliasesAndOriginalRecord
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordPayloadBuilderTest::testRejectsNonTextReasonsAndKinds
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordPayloadBuilderTest::testRejectsNonTextTraceAndExplanationFields
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordPayloadBuilderTest::testNullOptionalTextKeepsItsExistingMeaning
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\FiscalRecordPayloadBuilderTest::testFingerprintIgnoresKeyOrderButDetectsCorrectionChanges
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\SubsanationContractTest::testEveryModeBuildsValidXmlWithoutChangingTheInvoiceIdentity
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\SubsanationContractTest::testCorrectedFieldsCannotReplaceAnyInvoiceIdentityField
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\SubsanationContractTest::testSubsanationStatesMatchTheCanonicalFourModeTable
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\SubsanationContractTest::testUncertainQueueOrAnyPriorAttemptBlocksMissingRecordMode
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\TransactionRunnerTest::testRunCommitsSuccessfulCallback
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\TransactionRunnerTest::testRunRollsBackWhenCallbackThrows
+[FAIL][runtime-no-db] Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::testFalseBeginNeverInvokesTheWriter: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[FAIL][runtime-no-db] Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::testFalseCommitCannotReturnFiscalSuccess: Expected exception Prisma\Sif\Exception\SifException was not thrown
+[FAIL][runtime-no-db] Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::testRollbackExceptionNeverHidesTheCommitFailure: Expected \RuntimeException::__set_state(array(
+   'message' => 'commit acknowledgement lost',
+   'string' => '',
+   'code' => 0,
+   'file' => '/repo/sif/tests/Unit/TransactionRunnerFailureTest.php',
+   'line' => 47,
+   'trace' => 
+  array (
+    0 => 
+    array (
+      'function' => 'testRollbackExceptionNeverHidesTheCommitFailure',
+      'class' => 'Prisma\\Sif\\Tests\\Unit\\TransactionRunnerFailureTest',
+      'type' => '->',
+      'args' => 
+      array (
+      ),
+    ),
+    1 => 
+    array (
+      'file' => '/repo/sif/tests/run-uc076-offline.php',
+      'line' => 29,
+      'function' => 'invoke',
+      'class' => 'ReflectionMethod',
+      'type' => '->',
+      'args' => 
+      array (
+        0 => 
+        \Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::__set_state(array(
+        )),
+      ),
+    ),
+  ),
+   'previous' => NULL,
+)), got \RuntimeException::__set_state(array(
+   'message' => 'cleanup failed',
+   'string' => '',
+   'code' => 0,
+   'file' => '/repo/sif/tests/Unit/TransactionRunnerFailureTest.php',
+   'line' => 49,
+   'trace' => 
+  array (
+    0 => 
+    array (
+      'function' => 'testRollbackExceptionNeverHidesTheCommitFailure',
+      'class' => 'Prisma\\Sif\\Tests\\Unit\\TransactionRunnerFailureTest',
+      'type' => '->',
+      'args' => 
+      array (
+      ),
+    ),
+    1 => 
+    array (
+      'file' => '/repo/sif/tests/run-uc076-offline.php',
+      'line' => 29,
+      'function' => 'invoke',
+      'class' => 'ReflectionMethod',
+      'type' => '->',
+      'args' => 
+      array (
+        0 => 
+        \Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::__set_state(array(
+        )),
+      ),
+    ),
+  ),
+   'previous' => NULL,
+))
+[FAIL][runtime-no-db] Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::testRollbackExceptionNeverHidesTheCallbackFailure: Expected \RuntimeException::__set_state(array(
+   'message' => 'writer failed',
+   'string' => '',
+   'code' => 0,
+   'file' => '/repo/sif/tests/Unit/TransactionRunnerFailureTest.php',
+   'line' => 60,
+   'trace' => 
+  array (
+    0 => 
+    array (
+      'function' => 'testRollbackExceptionNeverHidesTheCallbackFailure',
+      'class' => 'Prisma\\Sif\\Tests\\Unit\\TransactionRunnerFailureTest',
+      'type' => '->',
+      'args' => 
+      array (
+      ),
+    ),
+    1 => 
+    array (
+      'file' => '/repo/sif/tests/run-uc076-offline.php',
+      'line' => 29,
+      'function' => 'invoke',
+      'class' => 'ReflectionMethod',
+      'type' => '->',
+      'args' => 
+      array (
+        0 => 
+        \Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::__set_state(array(
+        )),
+      ),
+    ),
+  ),
+   'previous' => NULL,
+)), got \RuntimeException::__set_state(array(
+   'message' => 'cleanup failed',
+   'string' => '',
+   'code' => 0,
+   'file' => '/repo/sif/tests/Unit/TransactionRunnerFailureTest.php',
+   'line' => 59,
+   'trace' => 
+  array (
+    0 => 
+    array (
+      'function' => 'testRollbackExceptionNeverHidesTheCallbackFailure',
+      'class' => 'Prisma\\Sif\\Tests\\Unit\\TransactionRunnerFailureTest',
+      'type' => '->',
+      'args' => 
+      array (
+      ),
+    ),
+    1 => 
+    array (
+      'file' => '/repo/sif/tests/run-uc076-offline.php',
+      'line' => 29,
+      'function' => 'invoke',
+      'class' => 'ReflectionMethod',
+      'type' => '->',
+      'args' => 
+      array (
+        0 => 
+        \Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::__set_state(array(
+        )),
+      ),
+    ),
+  ),
+   'previous' => NULL,
+))
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\TransactionRunnerFailureTest::testCommitExceptionAfterDurabilityNeverRetriesTheCallback
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testSubsanationSeparatesRejectedFromMissingRemoteRecord
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testTransitionPolicyRequiresKnownRemoteStateBeforeCorrection
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testF3IsAnExplicitFunctionalExclusion
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testOfficialFirstRecordHashVector
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testAltaXsdEscapingAndStableRetry
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testCancellationChainsToGlobalPreviousRecord
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testRejectsTamperedHashMissingFieldAndInvalidDate
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testParsesAllLineStates
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testRejectsWrongInvoiceFaultAndEntities
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testDoesNotApplyOriginalAltaResponseToSubsanation
+[PASS][runtime-no-db] Prisma\Sif\Tests\Unit\AeatProtocolTest::testPersistedJsonKeyOrderDoesNotChangeRequestBytes
+[PASS][static-source-contract] Prisma\Sif\Tests\Integration\FiscalRecordScriptsTest::testPreviewDoesNotCreateFiscalRecordsOrPayments
+[PASS][static-source-contract] Prisma\Sif\Tests\Integration\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync
+28 PASS, 4 FAIL; MySQL/HTTP/AEAT/hosting NO EXECUTAT

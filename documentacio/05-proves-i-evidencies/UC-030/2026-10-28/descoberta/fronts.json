@@ -1,0 +1,106 @@
+{
+  "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "candidate_parent": "9159449ec3c09f5e6340a15ed5b4ba2960093cdc",
+  "fronts": [
+    {
+      "number": 924,
+      "head_sha": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "updated_at": "2026-10-28T01:07:19Z",
+      "state": "open",
+      "draft": true,
+      "changed_file_count": 67,
+      "overlap_with_this_increment": [],
+      "overlap_with_shared_uc030_runtime": [
+        "sif/src/Aeat/SerialWorker.php",
+        "sif/src/Repository/FiscalQueueRepository.php"
+      ]
+    },
+    {
+      "number": 922,
+      "head_sha": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "updated_at": "2026-10-28T01:07:17Z",
+      "state": "open",
+      "draft": true,
+      "changed_file_count": 60,
+      "overlap_with_this_increment": [],
+      "overlap_with_shared_uc030_runtime": [
+        "sif/src/Aeat/SerialWorker.php",
+        "sif/src/Repository/FiscalQueueRepository.php"
+      ]
+    },
+    {
+      "number": 1296,
+      "head_sha": "b55604b9812964e39d6291559621818c2f079a07",
+      "updated_at": "2026-10-28T01:07:14Z",
+      "state": "open",
+      "draft": true,
+      "changed_file_count": 94,
+      "overlap_with_this_increment": [],
+      "overlap_with_shared_uc030_runtime": []
+    },
+    {
+      "number": 1316,
+      "head_sha": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "updated_at": "2026-10-28T01:07:13Z",
+      "state": "open",
+      "draft": true,
+      "changed_file_count": 276,
+      "overlap_with_this_increment": [],
+      "overlap_with_shared_uc030_runtime": []
+    },
+    {
+      "number": 1392,
+      "head_sha": "e968050c02b6359412f54076e95b99b3f57641da",
+      "updated_at": "2026-10-28T01:07:08Z",
+      "state": "open",
+      "draft": true,
+      "changed_file_count": 102,
+      "overlap_with_this_increment": [],
+      "overlap_with_shared_uc030_runtime": [
+        "sif/src/Aeat/SerialWorker.php",
+        "sif/src/Repository/FiscalQueueRepository.php"
+      ]
+    }
+  ],
+  "verified_shared_blobs": [
+    {
+      "pr": 922,
+      "ref": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "blob": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "sameAs1392": true
+    },
+    {
+      "pr": 922,
+      "ref": "3c40534ac691b8ae8df6f6f97439bd180529bcb9",
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "blob": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "sameAs1392": true
+    },
+    {
+      "pr": 924,
+      "ref": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "blob": "bf05937171ffef1c6ddfd2d13d581972e8e57b50",
+      "sameAs1392": true
+    },
+    {
+      "pr": 924,
+      "ref": "a06978916f28c56adbb6edba018fb6b2276de3cf",
+      "path": "sif/src/Repository/FiscalQueueRepository.php",
+      "blob": "c8560dc13a998a6032275018e105a2f0619bdbc0",
+      "sameAs1392": true
+    },
+    {
+      "pr": 1316,
+      "ref": "07939f6150571881b1bd480314bac7dff0e02d6c",
+      "path": "documentacio/06-compliment-aeat/decisio-rectificatives-subsanacions-anullacions-recuperacio-2026-10-10.md",
+      "blob": "b2018b9f5f453109405ab05e78a206de11633f45"
+    }
+  ],
+  "note": "This is a later branch snapshot. Earlier 198-PR ownership scan remains historical; two shared runtime paths are now in other fronts.",
+  "last_observed_main": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "main_recheck": "main-recheck.json",
+  "canonical_development_status": "PENDENT_CONSOLIDACIO_I_INTEGRACIO",
+  "candidate_implementation_status": "IMPLEMENTAT_I_PROVAT"
+}

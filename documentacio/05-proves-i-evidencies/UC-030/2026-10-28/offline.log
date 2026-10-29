@@ -1,0 +1,307 @@
+
+[RUN] sif/tests/run-uc075-cancellation-no-db.php
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testRejectedAltaRequiresExplicitRejectionIncludingDefaultMode
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testKnownAcceptedStatesStillAllowOrdinaryCancellation
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testRejectedRecordAllowsExplicitRejectionModeOnly
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testNoPreviousRecordRequiresUnattemptedPendingQueue
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testUnresolvedDeliveryBlocksEveryCancellationMode
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testOnlyRejectedCancellationCanHaveNewRejectionRecord
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testCancellationModesAndResponseCorrelationSurvivePersistedJson
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordCancellationTest::testCancellationHashUsesAnuladaIdentityAndGlobalPreviousHash
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testOfficialFirstRecordHashVector
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testAltaXsdEscapingAndStableRetry
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testCancellationChainsToGlobalPreviousRecord
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testRejectsTamperedHashMissingFieldAndInvalidDate
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testParsesAllLineStates
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testRejectsWrongInvoiceFaultAndEntities
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testDoesNotApplyOriginalAltaResponseToSubsanation
+[PASS] Prisma\Sif\Tests\Unit\AeatProtocolTest::testPersistedJsonKeyOrderDoesNotChangeRequestBytes
+[PASS] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testSubsanationSeparatesRejectedFromMissingRemoteRecord
+[PASS] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testTransitionPolicyRequiresKnownRemoteStateBeforeCorrection
+[PASS] Prisma\Sif\Tests\Unit\AeatCorrectionPolicyTest::testF3IsAnExplicitFunctionalExclusion
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testReadsLocalCorrectedFieldsWithDecimalStrings
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testRejectsAmbiguousAndIrrelevantOptions
+[PASS] Prisma\Sif\Tests\Unit\FiscalRecordArgumentsTest::testRejectsUrlsMalformedJsonListsAndOversizedFiles
+[PASS] Prisma\Sif\Tests\Integration\FiscalRecordScriptsTest::testPreviewDoesNotCreateFiscalRecordsOrPayments
+[PASS] Prisma\Sif\Tests\Integration\FiscalRecordScriptsTest::testProcessorBuildsFiscalRecordServiceWithoutPaymentsOrLegacySync
+24 PASS / 0 FAIL; no DB/HTTP, no environment certification
+[EXIT] 0
+
+[RUN] sif/tests/run-uc075-cancellation-origin-no-db.php
+[PASS] ALTA source recovered
+[PASS] ALTA predecessor/request/approval fields preserved
+[PASS] ALTA source query is scoped and locked
+[PASS] SUBSANACIO source recovered
+[PASS] SUBSANACIO predecessor/request/approval fields preserved
+[PASS] SUBSANACIO source query is scoped and locked
+[PASS] transaction required
+[PASS] missing ALTA rejected
+[PASS] foreign source invoice rejected
+[PASS] source after cancellation rejected
+[PASS] source internal hash checked
+[PASS] rejected predecessor internal hash checked
+[PASS] rehashing source cannot replace frozen ALTA
+[PASS] missing frozen source rejected
+[PASS] AEAT huella validated independently of internal hash
+[PASS] unrelated mode remains unchanged
+[PASS] ordinary cancellation verifies real source without another lookup
+[PASS] ordinary cancellation validates predecessor internal hash
+[PASS] ordinary cancellation validates AEAT huella
+[PASS] SQL failures remain technical exceptions
+UC-075 cancellation origin: 20 PASS / 0 FAIL; PDO simulated, no MySQL/HTTP
+[EXIT] 0
+
+[RUN] sif/tests/run-uc075-approved-command-no-db.php
+[PASS] real producer writes one new human approval
+[PASS] approval does not create a fiscal record, queue item or cancellation
+[PASS] real approved writer adds exactly one cancellation and queue item
+[PASS] execution audit refers to the actual producer approval
+[PASS] immutable cancellation preserves approval and executor identity
+[PASS] new cancellation passes the real local XML/XSD codec
+[PASS] fresh approval transport request reuses the immutable business approval
+[PASS] fresh execution transport request reuses the same fiscal result
+[PASS] two-stage replay duplicates neither registration, queue item nor audit
+[PASS] replay preserves the first executor transport provenance
+[PASS] rejected ALTA is approved and cancelled with explicit RechazoPrevio
+[PASS] recovery approval remains bound to the rejected cancellation predecessor
+[PASS] real writer creates one new recovery record after rejected cancellation
+[PASS] recovery retains the rejected predecessor and global internal chain
+[PASS] recovery restores the exact immutable ALTA without replacing the predecessor
+[PASS] recovery cancellation passes the real XML/XSD codec
+[PASS] stale original invalidates its old approval
+[PASS] stale approval leaves no cancellation, queue, chain or execution audit change
+[PASS] execution audit append error propagates
+[PASS] failed execution audit rolls back registration, queue, invoice state and chain
+UC-075 real approve/execute/replay: 20 PASS / 0 FAIL; PDO state model only, no DB/HTTP
+[EXIT] 0
+
+[RUN] sif/tests/run-uc075-execution-context-no-db.php
+[PASS] context uses resolved server role
+[PASS] unresolved actor cannot create execution context
+[PASS] forged scope with unrelated role denied
+[PASS] transport request must be UUID
+[PASS] missing server environment denied
+[PASS] missing executor denied before fiscal transaction
+[PASS] missing executor never touches PDO
+[PASS] real engine creates one registration and one queue item
+[PASS] executor frozen in immutable fiscal payload
+[PASS] audit links executor, approval and fiscal result
+[PASS] fiscal graph and audit share successful transaction
+[PASS] fresh transport nonce reuses functional command
+[PASS] replay creates neither duplicate registration nor duplicate execution audit
+[PASS] approved replay rejects changed queue type despite same request and approval
+[PASS] approved replay rejects a forged executor in the queue copy
+[PASS] approved replay rechecks immutable registration hash
+[PASS] rejected replay integrity checks do not create fiscal or audit rows
+[PASS] audit cannot be appended outside transaction
+[PASS] audit error is propagated
+[PASS] simulated transaction rolls back fiscal graph if audit fails
+UC-075 execution identity: 20 PASS / 0 FAIL; real engine, simulated PDO only
+[EXIT] 0
+
+[RUN] sif/tests/run-uc075-recovery-status-no-db.php
+[PASS] read recovers pending approval by identity only
+[PASS] executor review comes from immutable approval
+[PASS] approver can read while execution is disabled
+[PASS] status does not write approval, invoice, record, chain or queue
+[PASS] unconfigured read role denied
+[PASS] unauthorized reader denied before SQL
+[PASS] approver read permission cannot execute
+[PASS] execution flag remains mandatory
+[PASS] forged command cannot replace frozen approval
+[PASS] approval from another invoice denied
+[PASS] read cannot accept a browser command
+[PASS] native fiscal trees rejected
+[PASS] identity-only execution uses one existing writer transaction and execution audit
+[PASS] local queue/AEAT/executor states are distinct
+[PASS] fresh-nonce identity replay never duplicates fiscal work
+[PASS] PENDING read reports remote result without resend or writes
+[PASS] PROCESSING read reports remote result without resend or writes
+[PASS] SENT read reports remote result without resend or writes
+[PASS] REVIEW read reports remote result without resend or writes
+[PASS] DEAD_LETTER read reports remote result without resend or writes
+[PASS] terminal rejected response is never displayed as accepted delivery
+[PASS] SENT with uncertain AEAT result requires reconciliation, not resend
+[PASS] missing durable execution audit requires reconciliation
+[PASS] status verifies mutable queue against immutable record
+[PASS] tampered frozen command fingerprint denied
+[PASS] older approval without recoverable input is not guessed
+[PASS] old complete-input replay remains compatible when immutable fingerprint matches
+[PASS] main source-bound preview is preserved and does not write fiscal state
+[PASS] preview rejects a stale expected source under locks
+[PASS] new approval rejects stale/malformed source under invoice and record locks
+[PASS] new approval rejects stale/malformed source under invoice and record locks
+[PASS] source race rejection appends no stale approval or fiscal work
+[PASS] common-producer private binding stays off public business input
+[PASS] exact replay precedes expected-source checks after successful cancellation
+[PASS] approval replay precedes stale-source check after committed cancellation
+[PASS] common preview restores immutable ALTA after rejected cancellation without changing state or predecessor
+UC-075 authoritative recovery/status: 36 PASS / 0 FAIL; PDO model, no DB/HTTP/AEAT
+[EXIT] 0
+
+[RUN] sif/tests/run-uc074-service-legacy-default-deny-no-db.php
+[PASS] legacy cancellation by UUID: 403 before any database call
+[PASS] legacy cancellation by visible number: 403 before any database call
+[PASS] legacy subsanation by UUID: 403 before any database call
+[PASS] legacy subsanation by visible number: 403 before any database call
+[PASS] disallow production capability: 403
+[PASS] disallow real database capability: 403
+[PASS] disallow remote test capability: 403
+[PASS] test label forged from non-test runtime denied
+UC-074 default-deny service: 8 PASS / 0 FAIL
+[EXIT] 0
+
+[RUN] sif/tests/run-uc074-fiscal-record-http-contract-no-db.php
+[PASS] approve_record accepted with normalized mode
+[PASS] execute_record keeps UUID binding
+[PASS] unknown action denied
+[PASS] native AEAT field denied
+[PASS] native corrected fields denied
+[PASS] subsanation without mode and source preview denied
+[PASS] unknown root field denied
+[PASS] unknown cancellation mode denied
+[PASS] approval cannot bring execution event
+[PASS] execution cannot bring approval evidence
+[PASS] execution must reference approved event
+[PASS] invalid invoice UUID denied
+[PASS] executing roles must be configured
+[PASS] execution and approval roles stay separate
+[PASS] forged execution role denied
+UC-074 fiscal record signed API: 15 PASS / 0 FAIL
+[EXIT] 0
+
+[RUN] intranet/tests/test-uc075-cancellation-access.php
+[PASS] server identity and explicit approver scope
+[PASS] executor is not implicitly approver
+[PASS] unconfigured role denied despite edit
+[PASS] fiscal role does not bypass invoice menu edit
+[PASS] fiscal role does not bypass invoice read
+[PASS] empty fiscal cause configuration fails closed
+UC-075 access: 6 PASS / 0 FAIL (menu/user doubles)
+[EXIT] 0
+
+[RUN] intranet/tests/test-uc075-cancellation-workspace.php
+[PASS] status is inert before preparation
+[PASS] config OFF blocks the workflow
+[PASS] native AEAT injection rejected
+[PASS] unconfigured fiscal reason rejected
+[PASS] UC076 cannot enter the cancellation workspace
+[PASS] legal evidence minimum enforced
+[PASS] prepare performs no approval
+[PASS] reference remains stable within SIF key-part limit
+[PASS] only reviewed invoice fields shown
+[PASS] explicit approval confirmation required
+[PASS] execution role does not grant approval
+[PASS] frozen input cannot be changed at approval
+[PASS] timeout preserves unknown approval state
+[PASS] unknown approval cannot be reset
+[PASS] unknown approval cannot create new fiscal reference
+[PASS] replay recovers classification
+[PASS] approval replay has exact same business payload and ID
+[PASS] different executor reviews authoritative approved facts before execution
+[PASS] handoff preserves exact frozen command and approval
+[PASS] separate executor signs its own identity and reuses server-owned approval
+[PASS] new session conservatively recovers prepared/uncertain approval
+[PASS] imported uncertain approval cannot allocate fresh reference
+[PASS] new-session approval replay preserves original request ID/input/evidence
+[PASS] executor cannot impersonate original approver during approval recovery
+[PASS] handoff cannot inject native fiscal data
+[PASS] approval role does not grant execution
+[PASS] ambiguous execution preserves recovery state
+[PASS] unknown execution cannot be reset
+[PASS] execution result stays QUEUED, never remote ACCEPTED
+[PASS] execution replay uses exact approval UUID without caller fiscal input
+[PASS] workspace bound to authenticated actor
+[PASS] definitive initial denial can be corrected without unknown result
+[PASS] definitively rejected preparation can be reset
+UC-075 workspace: 33 PASS / 0 FAIL (synthetic transport, no DB/HTTP)
+[EXIT] 0
+
+[RUN] intranet/tests/test-uc075-cancellation-readback.php
+[PASS] legacy handoff narrative is replaced by the authoritative approved command
+[PASS] different executor sees authoritative justification and approver before confirmation
+[PASS] authoritative approval and invoice are marked reviewed
+[PASS] import sends only approved identity and performs no fiscal command
+[PASS] pending approved operation cannot be discarded into a new reference
+[PASS] new identity-only packet recovers the same approved command
+[PASS] authoritative common UC074 approval preserves its existing reference
+[PASS] incomplete/mismatched approved review cannot install an executable workspace 0
+[PASS] incomplete/mismatched approved review cannot install an executable workspace 1
+[PASS] incomplete/mismatched approved review cannot install an executable workspace 2
+[PASS] incomplete/mismatched approved review cannot install an executable workspace 3
+[PASS] incomplete/mismatched approved review cannot install an executable workspace 4
+[PASS] a concurrent absent result cannot erase execution uncertainty
+[PASS] read without a result does not allow a fresh fiscal reference
+[PASS] read recovers a committed execution and exposes its terminal AEAT result
+[PASS] recovery after lost execution response reads without replay or SOAP
+[PASS] slower pending response cannot erase an already confirmed fiscal result
+[PASS] slower queue response cannot roll delivered state backwards
+[PASS] status failure preserves the recoverable operation instead of inventing a fresh one
+[PASS] slow command response cannot overwrite a concurrently recovered delivered result
+[PASS] SENT with AEAT rejection requires review and never counts as acceptance
+[PASS] SENT without terminal AEAT result cannot be shown as delivered
+[PASS] read exposes queue incidence without automatic reopening REVIEW
+[PASS] queue incidence cannot start a second execution REVIEW
+[PASS] read exposes queue incidence without automatic reopening DEAD_LETTER
+[PASS] queue incidence cannot start a second execution DEAD_LETTER
+UC-075 authoritative readback: 26 PASS / 0 FAIL (synthetic transport only)
+[EXIT] 0
+
+[RUN] intranet/tests/test-uc075-invoice-selection.php
+[PASS] exact unique number resolves authoritative invoice UUID
+[PASS] ambiguous/incomplete/nonexact search fails closed 1
+[PASS] ambiguous/incomplete/nonexact search fails closed 2
+[PASS] ambiguous/incomplete/nonexact search fails closed 3
+[PASS] ambiguous/incomplete/nonexact search fails closed 4
+[PASS] ambiguous/incomplete/nonexact search fails closed 5
+[PASS] view cannot switch to a different UUID
+[PASS] view must retain exact searched number
+[PASS] inadmissible invoice/mode state rejected 8
+[PASS] inadmissible invoice/mode state rejected 9
+[PASS] inadmissible invoice/mode state rejected 10
+[PASS] inadmissible invoice/mode state rejected 11
+[PASS] partial invoice projection cannot be presented as reviewed
+[PASS] ambiguous client invoice selectors rejected
+UC-075 invoice selection: 14 PASS / 0 FAIL (query/view transport doubles)
+[EXIT] 0
+
+[RUN] intranet/tests/test-uc075-session-durability.php
+[PASS] UNKNOWN persisted before the network boundary
+[PASS] workflow rebound to the reopened session
+[PASS] APPROVED survives the next session open
+UC-075 file-session durability: 3 PASS / 0 FAIL (no HTTP/DB)
+[EXIT] 0
+
+[RUN] sif/tests/run-uc030-rejected-cancellation-boundary-no-db.php
+[PASS] ALTA: explicit RECHAZO_PREVIO passes the local transition boundary
+[PASS] ALTA: omitted mode denied after rejection
+[PASS] ALTA: explicit NORMAL denied after rejection
+[PASS] ALTA: REVIEW denies NORMAL
+[PASS] ALTA: REVIEW denies RECHAZO_PREVIO
+[PASS] ALTA: REVIEW denies SIN_REGISTRO_PREVIO
+[PASS] ALTA: PROCESSING denies NORMAL
+[PASS] ALTA: PROCESSING denies RECHAZO_PREVIO
+[PASS] ALTA: PROCESSING denies SIN_REGISTRO_PREVIO
+[PASS] ANULACIO: explicit RECHAZO_PREVIO passes the local transition boundary
+[PASS] ANULACIO: omitted mode denied after rejection
+[PASS] ANULACIO: explicit NORMAL denied after rejection
+[PASS] ANULACIO: REVIEW denies NORMAL
+[PASS] ANULACIO: REVIEW denies RECHAZO_PREVIO
+[PASS] ANULACIO: REVIEW denies SIN_REGISTRO_PREVIO
+[PASS] ANULACIO: PROCESSING denies NORMAL
+[PASS] ANULACIO: PROCESSING denies RECHAZO_PREVIO
+[PASS] ANULACIO: PROCESSING denies SIN_REGISTRO_PREVIO
+[PASS] worker refuses to process behind a rejected DEAD_LETTER head
+[PASS] worker reports the rejected predecessor requiring review
+[PASS] head and pending successor remain unchanged; no synthetic unlock or claim
+[PASS] neither rejected predecessor nor corrected successor reaches transport
+[PASS] worker releases its advisory lock after refusing the blocked head
+[PASS] strict PDO model permits only identity, lock, worker initialization, head read and release
+[PASS] functional recovery limitation is reproduced by the real worker
+[BLOCKED] UC-030 end-to-end recovery: RECHAZO_PREVIO can pass local validation, but the corrected successor remains behind the rejected DEAD_LETTER head. Owner UC-077/UC-054 must define and implement any authorized release; this runner never unlocks or resends.
+{"use_case":"UC-030","scope":"real transition/serial-worker boundary with strict PDO model","safety_passed":25,"safety_failed":0,"functional_recovery":"BLOCKED","require_recovery":false,"database_connections":0,"transport_calls":0,"environment_acceptance":"NOT_EXECUTED"}
+[EXIT] 0
+
+UC-030 offline runners: 13 PASS / 0 FAIL / 0 NO EXECUTAT
+Scope: local safety/contract checks; no MySQL locks, real HTTP, browser, AEAT or hosting qualification.
+The rejected-head probe reports functional recovery separately; safety PASS does not close UC-030.

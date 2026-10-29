@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Exception\SifException;
 
 final class ManualRectificationPayloadBuilder
@@ -30,7 +31,7 @@ final class ManualRectificationPayloadBuilder
         $mode = $this->mode($this->requiredString($input, ['mode', 'mode_rectificacio'], 'rectification mode'));
         $numVisible = $this->requiredString($invoice, ['NUM_VISIBLE'], 'original invoice number');
         $sourceId = (int) ($invoice['ID'] ?? 0);
-        $billing = $this->billing($invoice, $input, $mode);
+        $billing = $this->billing($invoice, $input, $mode, $originalAeat);
 
         $hasNormalizedLines = array_key_exists('fiscal_lines', $input);
         if ($hasNormalizedLines && (
@@ -76,6 +77,7 @@ final class ManualRectificationPayloadBuilder
                 $input['fiscal_year'] ?? $input['year'] ?? null
             ),
             'type' => strtoupper($this->optionalString($input, ['type', 'tipus_factura'], 'R1')),
+            'operation_date' => $this->originalOperationDate($invoice, $originalAeat),
             'source_channel' => 'INTRANET',
             'source_type' => 'RECTIFICATIVA',
             'created_by' => $this->optionalString($input, ['created_by', 'user', 'usuari']),
@@ -136,6 +138,38 @@ final class ManualRectificationPayloadBuilder
         }
 
         return $payload;
+    }
+
+    private function originalOperationDate(array $invoice, ?array $originalAeat): string
+    {
+        $normalize = static function (mixed $value): string {
+            if (!is_string($value) || trim($value) === '') {
+                throw SifException::validation('Original operation date is unavailable');
+            }
+            $value = trim($value);
+            foreach (['!d-m-Y','!Y-m-d','!Y-m-d H:i:s','!Y-m-d H:i:s.u'] as $format) {
+                $date = \DateTimeImmutable::createFromFormat($format,$value);
+                $errors = \DateTimeImmutable::getLastErrors();
+                if ($date !== false && ($errors === false || ($errors['warning_count'] === 0 && $errors['error_count'] === 0))) {
+                    return $date->format('Y-m-d');
+                }
+            }
+            throw SifException::validation('Original operation date is invalid');
+        };
+        $stored = $invoice['DATA_OPERACIO'] ?? null;
+        if ($originalAeat !== null) {
+            $record = $this->officialOriginalRecord($originalAeat);
+            // An omitted FechaOperacion on the original represents its issue date.
+            // Never substitute the new rectification's date or client input.
+            $source = array_key_exists('FechaOperacion',$record)
+                ? $record['FechaOperacion'] : ($record['IDFactura']['FechaExpedicionFactura'] ?? null);
+            $date = $normalize($source);
+            if ($stored !== null && $stored !== '' && $normalize($stored) !== $date) {
+                throw SifException::conflict('Stored operation date differs from immutable original AEAT');
+            }
+            return $date;
+        }
+        return $normalize($stored !== null && $stored !== '' ? $stored : ($invoice['DATA_EMISSIO'] ?? null));
     }
 
     private function rectificationSnapshot(
@@ -410,7 +444,7 @@ final class ManualRectificationPayloadBuilder
         return $this->fromCents($cents);
     }
 
-    private function billing(array $invoice, array $input, string $mode): array
+    private function billing(array $invoice, array $input, string $mode, ?array $originalAeat = null): array
     {
         $original = [
             'name' => $this->requiredString($invoice, ['BILLING_NOM_RAO'], 'billing name'),
@@ -423,9 +457,46 @@ final class ManualRectificationPayloadBuilder
             'email' => $invoice['BILLING_EMAIL'] ?? null,
         ];
 
+        // Classification comes from the original immutable AEAT choice, never
+        // from the postal country or today's client profile. Invoice identity
+        // and date are also checked by rectificationSnapshot before returning.
+        if ($originalAeat !== null) {
+            $record = $this->officialOriginalRecord($originalAeat);
+            $recipients = $record['Destinatarios']['IDDestinatario'] ?? null;
+            if ($recipients !== null) {
+                if (!is_array($recipients) || !array_is_list($recipients)
+                    || count($recipients) !== 1 || !is_array($recipients[0])) {
+                    throw SifException::validation('Original fiscal recipient is ambiguous');
+                }
+                $recipient = $recipients[0];
+                $hasNif = array_key_exists('NIF', $recipient);
+                $hasOther = array_key_exists('IDOtro', $recipient);
+                if ($hasNif === $hasOther) {
+                    throw SifException::validation('Original fiscal recipient identification is ambiguous');
+                }
+                if ($hasNif) {
+                    if (!is_string($recipient['NIF'])
+                        || strtoupper(trim($recipient['NIF'])) !== strtoupper(trim($original['nif']))) {
+                        throw SifException::validation('Original fiscal recipient differs from invoice');
+                    }
+                    $original['id_type'] = 'NIF';
+                } else {
+                    $other = $recipient['IDOtro'];
+                    if (!is_array($other) || !is_string($other['ID'] ?? null)
+                        || $other['ID'] !== $original['nif']
+                        || !is_string($other['IDType'] ?? null)
+                        || !is_string($other['CodigoPais'] ?? null)) {
+                        throw SifException::validation('Original foreign recipient differs from invoice');
+                    }
+                    $original['id_type'] = $other['IDType'];
+                    $original['id_country'] = $other['CodigoPais'];
+                }
+            }
+        }
+
         $correction = $input['billing'] ?? null;
         if ($correction === null) {
-            return $original;
+            return $this->checkedIdentification($original);
         }
         if (!is_array($correction)) {
             throw SifException::validation('Invalid rectification billing block');
@@ -443,6 +514,8 @@ final class ManualRectificationPayloadBuilder
             'province' => ['province', 'provincia'],
             'country' => ['country', 'pais'],
             'email' => ['email', 'correu'],
+            'id_type' => ['id_type'],
+            'id_country' => ['id_country'],
         ];
 
         $result = $original;
@@ -452,14 +525,32 @@ final class ManualRectificationPayloadBuilder
                 continue;
             }
 
+            if (in_array($target, ['id_type', 'id_country'], true) && !is_string($value)) {
+                throw SifException::validation('Invalid corrected fiscal identification ' . $target);
+            }
+
             $result[$target] = trim((string) $value);
+            if (in_array($target, ['id_type', 'id_country'], true)) {
+                $result[$target] = strtoupper($result[$target]);
+            }
         }
 
         if ($result['name'] === '' || $result['nif'] === '') {
             throw SifException::validation('Corrected billing requires name and NIF');
         }
+        if (($result['id_type'] ?? null) === 'NIF' && !array_key_exists('id_country', $correction)) {
+            unset($result['id_country']);
+        }
 
-        return $result;
+        return $this->checkedIdentification($result);
+    }
+
+    private function checkedIdentification(array $billing): array
+    {
+        if (array_key_exists('id_type', $billing) || array_key_exists('id_country', $billing)) {
+            FiscalRecipientIdentificationBoundary::assertReadyToIssue($billing);
+        }
+        return $billing;
     }
 
     private function fiscalTotals(array $invoice, array $input, ?array $originalAeat = null): array
@@ -475,7 +566,7 @@ final class ManualRectificationPayloadBuilder
                 'discount' => '0.00',
                 'taxable_base' => $this->money($this->required($explicit, ['taxable_base'], 'rectification fiscal taxable_base')),
                 'iva_regim' => strtoupper($this->requiredString($explicit, ['iva_regim'], 'rectification IVA regime')),
-                'iva_pct' => $this->money($this->required($explicit, ['iva_pct'], 'rectification IVA percentage')),
+                'iva_pct' => $this->percentage($this->required($explicit, ['iva_pct'], 'rectification IVA percentage')),
                 'iva_import' => $this->money($this->required($explicit, ['iva_import'], 'rectification IVA amount')),
                 'total' => $this->money($this->required($explicit, ['total'], 'rectification fiscal total')),
             ];
@@ -486,7 +577,7 @@ final class ManualRectificationPayloadBuilder
             }
 
             $this->assertFiscalConsistency($totals);
-            if (abs((float) $totals['total']) < 0.005) {
+            if ($this->toCents($totals['total']) === 0) {
                 throw SifException::validation('Invalid rectification amount');
             }
 
@@ -500,7 +591,7 @@ final class ManualRectificationPayloadBuilder
 
         $amount = $this->amount($this->required($input, ['amount', 'import'], 'rectification amount'));
         $ivaRegim = strtoupper(trim((string) ($invoice['IVA_REGIM'] ?? 'EXEMPT')));
-        $ivaPct = $this->money($invoice['IVA_PCT'] ?? '0.00');
+        $ivaPct = $this->percentage($invoice['IVA_PCT'] ?? '0.00');
         $ivaImport = $this->money($invoice['IVA_IMPORT'] ?? '0.00');
 
         if ($ivaRegim !== 'EXEMPT' || $ivaPct !== '0.00' || $ivaImport !== '0.00') {
@@ -585,39 +676,53 @@ final class ManualRectificationPayloadBuilder
     private function amount(mixed $value): string
     {
         $amount = $this->money($value, 'rectification amount');
-        if (abs((float) $amount) < 0.005) {
+        if ($this->toCents($amount) === 0) {
             throw SifException::validation('Invalid rectification amount');
         }
 
         return $amount;
     }
 
+    // DEC-SIF-2026-10-12: validate the original value BEFORE formatting.
+    // DecimalAmount also serves non-fiscal callers and accepts floats, so the
+    // invoice boundary must explicitly reject them instead of laundering them.
     private function money(mixed $value, string $label = 'rectification monetary value'): string
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid ' . $label);
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('Invalid ' . $label . ': exact decimal string or integer required');
         }
 
-        return number_format((float) $value, 2, '.', '');
+        try {
+            return DecimalAmount::normalize($value);
+        } catch (\InvalidArgumentException) {
+            throw SifException::validation('Invalid ' . $label . ': at most two decimal places required');
+        }
     }
 
     private function moneyOrNull(mixed $value): ?string
     {
-        return is_numeric($value) ? number_format((float) $value, 2, '.', '') : null;
+        return $value === null || $value === '' ? null : $this->money($value);
     }
 
     private function toCents(mixed $value): int
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid rectification monetary value');
-        }
-
-        return (int) round((float) $value * 100, 0, PHP_ROUND_HALF_UP);
+        return DecimalAmount::cents($this->money($value));
     }
 
     private function fromCents(int $value): string
     {
-        return number_format($value / 100, 2, '.', '');
+        return DecimalAmount::format($value);
+    }
+
+    // Percentages are not monetary inputs. Preserve the existing percentage
+    // contract; this patch does not apply the monetary decimal limit to rates.
+    private function percentage(mixed $value): string
+    {
+        if (!is_numeric($value)) {
+            throw SifException::validation('Invalid rectification IVA percentage');
+        }
+
+        return number_format((float) $value, 2, '.', '');
     }
 
     private function requiredString(array $data, array $keys, string $label): string

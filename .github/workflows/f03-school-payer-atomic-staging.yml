@@ -1,0 +1,37 @@
+name: F-03 school payer atomic staging (NO-GO)
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/GroupSchool*'
+      - 'sif/src/Service/PaymentLink*'
+      - 'sif/src/Service/Redsys*'
+      - 'sif/src/Service/InvoiceService.php'
+      - 'sif/src/Service/ManualSharedExistingInvoicePaymentService.php'
+      - 'sif/public/api/groups/school-payer.php'
+      - 'intranet/Sif*'
+      - 'intranet/ajax/facturacio/sifPagadorEscola.php'
+      - 'intranet/facturacio-sif-pagador-escola.php'
+      - 'intranet/js/sif-school-payer-admin.js'
+      - 'sif/tests/run-f03-school-assumption-pure.php'
+      - '.github/workflows/f03-school-payer-atomic-staging.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  unit-and-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, pdo, openssl
+          coverage: none
+      - name: PHP syntax of changed boundaries
+        run: |
+          for file in sif/src/Service/GroupSchoolPayerTakeoverCommitService.php sif/src/Service/GroupSchoolTakeoverLockedSnapshotReader.php sif/src/Service/GroupSchoolTakeoverPreviewService.php sif/src/Service/PaymentLinkService.php sif/src/Service/PaymentLinkSourceBlockGuard.php sif/src/Service/RedsysGroupPaymentIntentService.php sif/src/Service/RedsysGroupInvoiceService.php sif/src/Service/RedsysPaymentIntentService.php sif/src/Service/InvoiceService.php sif/src/Service/ManualSharedExistingInvoicePaymentService.php sif/public/api/groups/school-payer.php intranet/SifSchoolPayerAdminAccess.php intranet/SifInternalApiClient.php intranet/SifPaymentLinkAdminService.php intranet/facturacio-sif-pagador-escola.php intranet/ajax/facturacio/sifPagadorEscola.php sif/tests/run-f03-school-assumption-pure.php sif/tests/Unit/GroupSchoolPayerTakeoverCommitServiceTest.php sif/tests/Unit/GroupSchoolIntranetAdministrationTest.php; do php -l "$file" || exit 1; done
+      - name: Pure regression (not MySQL or Redsys E2E)
+        run: php sif/tests/run-f03-school-assumption-pure.php
+      - name: Browser adapter syntax
+        run: node --check intranet/js/sif-school-payer-admin.js

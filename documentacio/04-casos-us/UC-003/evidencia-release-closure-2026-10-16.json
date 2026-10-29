@@ -1,0 +1,114 @@
+{
+  "observations": [
+    {
+      "name": "main",
+      "head": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "manifest_git_blob": "9a98b9ca1954be7e94ac27c76c20ec0620cd7940",
+      "exit_code": 1,
+      "report": {
+        "ok": false,
+        "scope": "UC003_DECLARED_RELEASE_DEPENDENCIES_ONLY",
+        "manifest_sha256": "b0c5f687ad584ddd62552f6f18fd92e959aae1e663df8ed4d85d15086102eaf1",
+        "checked_core_paths": 23,
+        "missing_core_files": [
+          "src/Service/RedsysWorkerResultClassifier.php"
+        ],
+        "missing_projection_files": [
+          "src/Service/WebInvoiceRelationOutbox.php",
+          "src/Service/WebInvoiceRelationWriter.php"
+        ],
+        "package_built": false,
+        "environment_verified": false,
+        "production_authorized": false
+      }
+    },
+    {
+      "name": "#976",
+      "head": "80818ba7fbb5dbbacdeca8e2db72b7f795b9d79f",
+      "manifest_git_blob": "fddca6ce22f46de94861a63626bdbde157ec5d98",
+      "exit_code": 1,
+      "report": {
+        "ok": false,
+        "scope": "UC003_DECLARED_RELEASE_DEPENDENCIES_ONLY",
+        "manifest_sha256": "3b32f0294d1f3b2477858a5bca1e4de9bdc46f431f6bf73445577ec3e2ea292c",
+        "checked_core_paths": 23,
+        "missing_core_files": [
+          "src/Service/RedsysWorkerResultClassifier.php"
+        ],
+        "missing_projection_files": [
+          "src/Service/WebInvoiceRelationOutbox.php",
+          "src/Service/WebInvoiceRelationWriter.php"
+        ],
+        "package_built": false,
+        "environment_verified": false,
+        "production_authorized": false
+      }
+    },
+    {
+      "name": "#902",
+      "head": "7bd5c3344b1dd2eb8cb10776cbb77b44ed3b34e1",
+      "manifest_git_blob": "d12283e922fe62fdf132b44f3ccb473ee1bcfb17",
+      "exit_code": 1,
+      "report": {
+        "ok": false,
+        "scope": "UC003_DECLARED_RELEASE_DEPENDENCIES_ONLY",
+        "manifest_sha256": "d01f680c66a85a4abb68ff0b2007b6a81a1315ba1e6d4ec09ae6687fe29bec7c",
+        "checked_core_paths": 23,
+        "missing_core_files": [
+          "src/Service/RedsysWorkerResultClassifier.php"
+        ],
+        "missing_projection_files": [
+          "src/Service/WebInvoiceRelationOutbox.php",
+          "src/Service/WebInvoiceRelationWriter.php"
+        ],
+        "package_built": false,
+        "environment_verified": false,
+        "production_authorized": false
+      }
+    },
+    {
+      "name": "#860",
+      "head": "71a5cb452172f7114a2bb206f54ac22eac2a0c95",
+      "manifest_git_blob": "01d1f79611377c2732ccb18d6404e4e38eff2c3a",
+      "exit_code": 1,
+      "report": {
+        "ok": false,
+        "scope": "UC003_DECLARED_RELEASE_DEPENDENCIES_ONLY",
+        "manifest_sha256": "c91b0f36bd149e1e74e82850bd9265780b5b7c1558bd142dccb7bc1ad69fc753",
+        "checked_core_paths": 23,
+        "missing_core_files": [
+          "src/Repository/RedsysSignedCallbackEvidenceRepository.php",
+          "src/Service/RedsysOrderCriticalSection.php",
+          "src/Service/RedsysWorkerResultClassifier.php"
+        ],
+        "missing_projection_files": [
+          "src/Service/WebInvoiceRelationOutbox.php",
+          "src/Service/WebInvoiceRelationWriter.php"
+        ],
+        "package_built": false,
+        "environment_verified": false,
+        "production_authorized": false
+      }
+    }
+  ],
+  "controls": [
+    {
+      "name": "synthetic declaration only; NOT repository correction or built release",
+      "exit_code": 0,
+      "report": {
+        "ok": true,
+        "scope": "UC003_DECLARED_RELEASE_DEPENDENCIES_ONLY",
+        "manifest_sha256": "7ee89bf0a5cd02d83e3d8bd7f35941b51ef16779800db6f6ca2f6e4851f75d59",
+        "checked_core_paths": 23,
+        "missing_core_files": [],
+        "missing_projection_files": [],
+        "package_built": false,
+        "environment_verified": false,
+        "production_authorized": false
+      }
+    }
+  ],
+  "package_built": false,
+  "lint": "No syntax errors detected in review/sif/tests/run-uc003-release-manifest-contract.php\n",
+  "builder_git_blob": "fbfd397803501acb3982136f81e038da160ca3cf"
+}

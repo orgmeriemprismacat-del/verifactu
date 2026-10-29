@@ -1,0 +1,102 @@
+name: UC106 automatic Moodle username owner (no database)
+
+on:
+  pull_request:
+    paths:
+      - 'intranet-alumne/**'
+      - 'intranet/enllac-pagament-curs.php'
+      - 'intranet/tests/uc106_secretary_entrypoint_boundary_test.py'
+      - 'intranet/scripts/uc106-secretary-preflight.php'
+      - 'intranet/tests/uc106-secretary-preflight-no-db.php'
+      - 'intranet/tests/uc106-secretary-preflight-filesystem-no-db.php'
+      - 'intranet/tests/uc106_private_symlink_runtime_test.py'
+      - 'web/inc/Uc106VerifiedCampusAccess.php'
+      - 'web/inc/Uc107ConfirmationRecovery.php'
+      - 'web/scripts/preflight-uc107-readonly.php'
+      - 'web/tests/uc106_automatic_original_owner_contract_test.cjs'
+      - 'web/tests/uc107_preflight_schema_contract_test.cjs'
+      - 'intranet-alumne/config/uc107-confirmation-recovery.json'
+      - 'web/database/migrations/2026_10_17_uc106_verified_campus_binding.sql'
+      - 'web/database/diagnostics/UC106_VERIFIED_BINDING_PREFLIGHT_READ_ONLY.sql'
+      - 'web/database/diagnostics/UC106_LEGACY_ACCOUNT_COLLISIONS_READ_ONLY.sql'
+      - 'web/tests/uc106_verified_binding_contract_test.cjs'
+      - '.github/workflows/uc106-verified-campus-binding-no-db.yml'
+  workflow_dispatch:
+
+jobs:
+  offline-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP syntax of original Moodle owner bridge and UC107 dependent issuer
+        run: |
+          php -l web/inc/Uc106VerifiedCampusAccess.php
+          php -l web/inc/Uc107ConfirmationRecovery.php
+          php -l web/scripts/preflight-uc107-readonly.php
+          php -l web/tests/uc107_confirmation_recovery_no_db.php
+          php -l intranet-alumne/inc/CampusPaymentSession.php
+          php -l intranet-alumne/inc/Uc106StudentShellAuth.php
+          php -l intranet-alumne/tests/uc106_student_shell_mode_test.php
+          php -l intranet-alumne/tests/uc106_shell_auth_status_no_db.php
+          php -l intranet-alumne/meus-cursos.php
+          php -l intranet-alumne/tests/uc106_campus_session_boundary_test.php
+          php -l intranet-alumne/pagaments-cursos.php
+          php -l intranet/enllac-pagament-curs.php
+          php -l intranet/scripts/uc106-secretary-preflight.php
+          php -l intranet/tests/uc106-secretary-preflight-no-db.php
+          php -l intranet/tests/uc106-secretary-preflight-filesystem-no-db.php
+          php -l intranet-alumne/ajax/cursos/obtenirUrlPagament.php
+          php -l intranet-alumne/ajax/cursos/contextPagament.php
+          php -l intranet-alumne/ajax/cursos/obtenirUrlConfirmacio.php
+          php -l intranet-alumne/tests/Support/PortalDatabaseFixture.php
+          php -l intranet-alumne/tests/course_payment_verified_binding_test.php
+          php -l intranet-alumne/tests/course_payment_runtime_test.php
+          php -l intranet-alumne/scripts/uc106-runtime-preflight.php
+          php -l intranet-alumne/tests/uc106_runtime_preflight_test.php
+          php -l intranet-alumne/tests/uc106_runtime_layout_test.php
+          php -l intranet-alumne/tests/uc106_confirmation_script_gate_test.php
+      - name: Four real UC106 PHP entrypoints reject symlink into public PHP
+        run: python3 intranet/tests/uc106_private_symlink_runtime_test.py
+      - name: Secretary offline preflight (pure assertions, no DB)
+        run: php -n intranet/tests/uc106-secretary-preflight-no-db.php
+      - name: Secretary offline preflight (real temp filesystem/symlink)
+        run: php -n intranet/tests/uc106-secretary-preflight-filesystem-no-db.php
+      - name: Authorized Secretary payment link and private WEB code boundary (isolated PHP)
+        run: python3 intranet/tests/uc106_secretary_entrypoint_boundary_test.py
+      - name: Actual student course entrypoint shell (DEV/PRE/TEST vs PROD)
+        run: php -n intranet-alumne/tests/uc106_student_shell_mode_test.php
+      - name: Real PHP shell HTTP modes and legacy isolation (Python harness, no services)
+        run: python3 intranet-alumne/tests/uc106_shell_http_native_test.py
+      - name: Actual shell auth 200/401/503 and private-path boundary (synthetic Moodle)
+        run: php -n intranet-alumne/tests/uc106_shell_auth_status_no_db.php
+      - name: Runtime campus PROD/non-PROD boundary (synthetic Moodle)
+        run: php -n intranet-alumne/tests/uc106_campus_session_boundary_test.php
+      - name: Actual automatic Moodle username to WEB.USUARI reader (fake mysqli)
+        run: php -n intranet-alumne/tests/course_payment_verified_binding_test.php
+      - name: Actual isolated portal endpoint/page regression
+        run: php intranet-alumne/tests/course_payment_runtime_test.php
+      - name: Three UC106 actual portal endpoints with synthetic private roots
+        run: python3 intranet-alumne/tests/uc106_portal_entrypoint_boundary_test.py
+      - name: Contract: method guards and private code must precede PHP bootstrap
+        run: node intranet-alumne/tests/uc106_portal_entrypoint_private_root_contract_test.cjs
+      - name: Read-only campus configuration policy regression (no hosting)
+        run: php -n intranet-alumne/tests/uc106_runtime_preflight_test.php
+      - name: Real filesystem CLI configuration check (isolated tree)
+        run: php -n intranet-alumne/tests/uc106_runtime_layout_test.php
+      - name: Actual PHP page render when UC107 flag is OFF/ON (no Moodle/DB)
+        run: php -n intranet-alumne/tests/uc106_confirmation_script_gate_test.php
+      - name: Static release and authorization contract
+        run: node web/tests/uc106_verified_binding_contract_test.cjs
+      - name: Exact original owner and no-manual-binding contract
+        run: node web/tests/uc106_automatic_original_owner_contract_test.cjs
+      - name: UC107 synthetic V2 reissue under original WEB.USUARI (no services)
+        run: php -n web/tests/uc107_confirmation_recovery_no_db.php
+      - name: UC107 V2 schema metadata no manual-binding requirement
+        run: node web/tests/uc107_preflight_schema_contract_test.cjs
+      - name: UC107 confirmation source/broker contract
+        run: node intranet-alumne/tests/uc107_confirmation_navigation_contract_test.cjs
+      - name: CSS and image integrity of Meus cursos (no browser/HTTP)
+        run: node intranet-alumne/tests/uc106_css_assets_contract_test.cjs
+      - name: SQLite synthetic ownership predicate (NOT production MySQL)
+        run: python3 web/tests/uc106_verified_binding_sqlite_model_test.py

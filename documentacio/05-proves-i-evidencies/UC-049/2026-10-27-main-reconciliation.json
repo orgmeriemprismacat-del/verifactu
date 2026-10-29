@@ -1,0 +1,58 @@
+{
+  "date": "2026-10-27",
+  "uc": "UC-049",
+  "event": "main selective reconciliation after concurrent repository updates",
+  "old_base": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "old_branch_head": "f7c647e503bebf6db4f7aac30202d21529e1cf12",
+  "backup_ref": "archive/uc049-before-main-reconcile-20261027-f7c647e5",
+  "main_base": "e9ef6ea38dc612a1b32ca40f6874dce5f9c0579c",
+  "rebased_commit": "8695a4bae08eda23fea0fbeb888b8472ccd76017",
+  "tree_analysis": {
+    "branch_changed_paths": 88,
+    "branch_deleted_paths": 0,
+    "paths_unchanged_in_main": 85,
+    "overlap_merged": 3,
+    "trees_complete": true,
+    "main_changes_in_between": 384
+  },
+  "overlaps": {
+    "sif/config/pay-domain-deployment.json": {
+      "new_blob": "43ffe34f49cda80dc70d70005ae7ca26cf0ed4f7",
+      "policy": "Preserve all current main PAY/WEB entries and append 13 UC049 paths"
+    },
+    "sif/scripts/run-payment-notifications.php": {
+      "new_blob": "5de607e1467fc0c50fc04fb7a3e3421a0f267206",
+      "policy": "Preserve current main command validation, add safe DEV redirect default"
+    },
+    "sif/src/Service/PrivatePaymentNotificationWorker.php": {
+      "new_blob": "c2f939c1045184c4858fc84d850e14620faaa3df",
+      "policy": "Preserve existing canonical worker and add QA-only DEV template"
+    }
+  },
+  "structural_revalidation": {
+    "passed": 9,
+    "failed": 0,
+    "checks": [
+      "DEV default redirect",
+      "Explicit dry-run retains priority",
+      "UC049 QA template included",
+      "QA disallowed outside DEV",
+      "Current main UUID validation preserved",
+      "Manifest guard included once",
+      "Main WEB runtime paths preserved",
+      "GROUP blocks invoices",
+      "Attachment fiscal check precedes PDF byte reads"
+    ]
+  },
+  "git_result_at_commit": {
+    "ahead_of_main": 1,
+    "behind_main": 0,
+    "mergeable": true
+  },
+  "limitations": [
+    "Other commits in UC049 branch after rebase change HEAD; consult PR for current HEAD",
+    "No merge to main, no SMTP, FTP, DDL or flags",
+    "9/9 static checks do not substitute PHP/Node native suite and MySQL/HMAC/SMTP E2E",
+    "No approved general real-recipient manual mail policy, UC049 still not globally complete"
+  ]
+}

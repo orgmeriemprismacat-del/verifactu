@@ -1,0 +1,136 @@
+{
+  "audit_date": "2026-10-14",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_sha": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "scope": "UC-063 core and immediate callback identity boundary; partial channel trace, not end-to-end qualification",
+  "environment": {
+    "php": "8.4.24 CLI",
+    "pdo": true,
+    "pdo_mysql": false,
+    "network_or_live_database_used": false
+  },
+  "baseline_blobs": {
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Repository/RedsysPaymentIntentRepository.php": "a22cc9073b0cd692fb3f7f0d72454c9a697bfd80",
+    "sif/src/Service/CourseIntentSnapshotValidator.php": "da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1",
+    "sif/src/Service/RedsysCallbackService.php": "16705b43a1a1bb77999e1ac601057953b753d56f",
+    "sif/src/Service/RedsysPaymentIntentService.php": "a6cb0f4e8da1d1064336a1a7f35ee93e0f1983dd",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php": "3e78bf13dcc7e812e4c607bd4d792df37c3611a9",
+    "sif/tests/run-uc063-offline.php": "68fe04921d2509f903bdf5b383d0dbe6e481f5f6"
+  },
+  "executed_candidate_blobs": {
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Repository/RedsysPaymentIntentRepository.php": "a22cc9073b0cd692fb3f7f0d72454c9a697bfd80",
+    "sif/src/Service/CourseIntentSnapshotValidator.php": "da2a66ad7aae2a73982a3f6ff3afe84afae7f0c1",
+    "sif/src/Service/RedsysCallbackService.php": "fbbbe4430615c08f9d7e659bae877c82e54a1221",
+    "sif/src/Service/RedsysPaymentIntentService.php": "a6cb0f4e8da1d1064336a1a7f35ee93e0f1983dd",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/tests/Support/Assert.php": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f",
+    "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php": "46ad98f45a6996e0c25c6824dc82b8d4974ee850",
+    "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php": "fc6b6340c7dd94ec4f8f1de05e39fef5bea74ac8",
+    "sif/tests/run-uc063-expiry-probe.php": "518dab67f2a9f1b4598446afef6d31272dd3fa3d",
+    "sif/tests/run-uc063-offline.php": "364c8f2a88abcea71f7c9f0a613884e636e075ab"
+  },
+  "workflow_blob": "ea022eb1702e416ff94f6f18505941fc225f3227",
+  "results": {
+    "baseline_original_offline": {
+      "pass": 10,
+      "fail": 1,
+      "exit": 1,
+      "failure": "testReplayReturnsWinnerStatusWithoutPrivateSnapshot expects REVIEW reuse"
+    },
+    "new_callback_tests_before_runtime_fix": {
+      "pass": 22,
+      "fail": 3,
+      "exit": 1,
+      "note": "Negative-boundary sentinel Error is a fixture outcome, not evidence of an HTTP server crash."
+    },
+    "callback_pure_comparator": [
+      {
+        "source": "baseline",
+        "output": "ACCEPTED",
+        "stderr": "",
+        "exit": 0
+      },
+      {
+        "source": "candidate",
+        "output": "REJECTED 422",
+        "stderr": "",
+        "exit": 0
+      }
+    ],
+    "candidate_offline": {
+      "pass": 25,
+      "fail": 0,
+      "exit": 0,
+      "stdout": "[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n25 passed, 0 failed\n"
+    },
+    "candidate_lint": {
+      "pass": 12,
+      "fail": 0,
+      "paths": [
+        "sif/src/Domain/UuidGenerator.php",
+        "sif/src/Exception/SifException.php",
+        "sif/src/Repository/RedsysPaymentIntentRepository.php",
+        "sif/src/Service/CourseIntentSnapshotValidator.php",
+        "sif/src/Service/RedsysCallbackService.php",
+        "sif/src/Service/RedsysPaymentIntentService.php",
+        "sif/src/autoload.php",
+        "sif/tests/Support/Assert.php",
+        "sif/tests/Unit/RedsysCallbackIntentIdentityUnitTest.php",
+        "sif/tests/Unit/RedsysPaymentIntentRecoveryUnitTest.php",
+        "sif/tests/run-uc063-expiry-probe.php",
+        "sif/tests/run-uc063-offline.php"
+      ]
+    },
+    "mutation_controls": [
+      {
+        "mutation": "existing",
+        "caught": true,
+        "exit": 1,
+        "summary": "24 passed, 1 failed"
+      },
+      {
+        "mutation": "winner",
+        "caught": true,
+        "exit": 1,
+        "summary": "24 passed, 1 failed"
+      },
+      {
+        "mutation": "callback_order",
+        "caught": true,
+        "exit": 1,
+        "summary": "22 passed, 3 failed"
+      }
+    ],
+    "generic_expiry_precharge_probe": {
+      "pass": 0,
+      "fail": 2,
+      "exit": 1,
+      "stdout": "[FAIL] initial-read: expired PENDING returned; reused=true\n[FAIL] duplicate-key-recovery: expired PENDING returned; reused=true\n0 passed, 2 failed\n",
+      "interpretation": "Fails the precharge-expiry requirement if the generic API is used as checkout authorization; no browser exploit or bank charge established."
+    },
+    "mysql_two_connections": "NOT_EXECUTED — explicitly deferred; no pdo_mysql; no reset flag enabled",
+    "php_82_ci_http_redsys_e2e": "NOT_EXECUTED",
+    "smtp_aeat_pdf_web_projection": "NOT_EXECUTED",
+    "mysql_workflow_job": "existing job preserved byte-for-byte; no workflow_dispatch invoked"
+  },
+  "commands": [
+    "php sif/tests/run-uc063-offline.php",
+    "php sif/tests/run-uc063-expiry-probe.php",
+    "php -l <each executed_candidate_blobs path>"
+  ],
+  "changes_prohibited_not_performed": [
+    "merge",
+    "deploy",
+    "FTP",
+    "database migration",
+    "flag activation",
+    "original/ modification",
+    "codi-drive/ development"
+  ]
+}

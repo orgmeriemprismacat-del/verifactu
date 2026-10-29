@@ -1,0 +1,70 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent": "e1d74c26ea943b7679376c57430f29a669eab500",
+  "php": "8.3.6",
+  "runtime_blobs": {
+    "sif/scripts/verify-redsys-callback-queue-health.php": "54eed805c12b96a0ea3f6350096c9a80ded28aee",
+    "sif/scripts/inspect-redsys-callback-queue.php": "4a0dd8222bb16cdf9aa452fa88d037b3a086a8aa",
+    "sif/scripts/preflight-redsys-callback-queue.php": "c124cde1ed371d53c4e4e8843ba2b215a46a119a"
+  },
+  "error_test_blob": "2a5986a36aae38807bba293e8a0cdb67a1689e57",
+  "tests": [
+    {
+      "command": "php sif/tests/run-uc052-health-cli-no-db.php",
+      "pass": 20,
+      "fail": 0
+    },
+    {
+      "command": "php sif/tests/run-uc052-inspect-cli-no-db.php",
+      "pass": 20,
+      "fail": 0
+    },
+    {
+      "command": "php sif/tests/run-uc052-health-config-error-no-db.php",
+      "pass": 8,
+      "fail": 0,
+      "injected_exceptions_reached": 8
+    },
+    {
+      "command": "php sif/tests/run-redsys-ingress-concurrency-offline-tests.php",
+      "pass": 8,
+      "fail": 0,
+      "pdo": "simulated"
+    }
+  ],
+  "negative_control": {
+    "old_health_blob": "10affdf00f972a76bed5bb09db99683648446ee8",
+    "old_inspection_blob": "4a834b3093ac5e626b69488081935bf49380d11f",
+    "pass": 3,
+    "fail": 3,
+    "exit": 1,
+    "injected_exceptions_reached": 6
+  },
+  "total": {
+    "pass": 56,
+    "fail": 0
+  },
+  "lint_php": {
+    "pass": 6,
+    "fail": 0
+  },
+  "workflow_yaml": "structural PASS, not remote execution",
+  "remaining_code": [
+    "C02 worker CLI error contract, owned by shared front #882"
+  ],
+  "database_access": false,
+  "real_configuration_loaded": false,
+  "merged": false,
+  "deployed": false,
+  "flags_changed": false,
+  "preflight_negative_control": {
+    "old_preflight_blob": "362b03ced462b9119a9e10aef59fbdbe2e2c8c82",
+    "health_and_inspection": "corrected",
+    "pass": 6,
+    "fail": 2,
+    "exit": 1,
+    "injected_exceptions_reached": 8
+  }
+}

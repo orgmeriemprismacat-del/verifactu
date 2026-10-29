@@ -1,0 +1,91 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-17",
+  "main_reviewed": "e61fb18b00840cf59219fb6d20077e73304e186c",
+  "technical_gap": {
+    "description": "Worker pre-settlement guard unconditionally joins redsys_payment_intent_revocation, but UC-052 preflight did not require the table or UUID_INTENT column.",
+    "owner_source": "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php::assertWorkerMaySettle",
+    "migration_source": "sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql",
+    "fixed_in_branch": true,
+    "code_effect": "Read-only structural preflight now checks exact revocation table and join column; PAY release contract requires corresponding migration path.",
+    "no_ddl_executed": true
+  },
+  "artifacts": [
+    {
+      "path": "sif/scripts/preflight-redsys-callback-queue.php",
+      "blob": "6e1b68476d5aa0aaf2e1ce2874ab6a1ac6a8e447"
+    },
+    {
+      "path": "sif/tests/run-uc052-preflight-exact-tables-no-db.php",
+      "blob": "4b27d8314c8fe03d8353d47c7d2a147f9ec05c42"
+    },
+    {
+      "path": "sif/tests/run-uc052-release-manifest-contract.php",
+      "blob": "b8a59eff567453481ae1622c18020eab247964c1"
+    },
+    {
+      "path": "sif/tests/run-uc052-release-manifest-no-db.php",
+      "blob": "d9eabc94a9eeb714ba7775723be2cf20e6d91936"
+    }
+  ],
+  "executed_local": {
+    "php_version": "8.4.24 CLI",
+    "git_hash_object_identical_to_published_files": true,
+    "lint_all_four_php": "PASS",
+    "preflight_runner": {
+      "pass": 24,
+      "fail": 0,
+      "exit_code": 0,
+      "real_database": false,
+      "negative_cases_added": [
+        "revocation table absent",
+        "revocation join column UUID_INTENT absent"
+      ]
+    },
+    "release_runner": {
+      "pass": 11,
+      "fail": 0,
+      "exit_code": 0,
+      "real_release": false,
+      "checks": [
+        "complete manifest",
+        "missing revocation migration",
+        "missing worker CLI",
+        "missing preflight CLI",
+        "missing health CLI",
+        "missing inspect CLI",
+        "empty manifest",
+        "non-string path",
+        "duplicate manifest path",
+        "missing sifFiles",
+        "invalid JSON"
+      ]
+    },
+    "combined_checks": 35,
+    "no_secrets_loaded": true,
+    "no_real_http_requests": true
+  },
+  "static_validation": {
+    "manifest_main_declares_migration_and_four_clis": true,
+    "manifest_branch_declares_migration_and_four_clis": true,
+    "note": "Presence in a release manifest is not evidence the SQL migration was applied or the complete release can be deployed."
+  },
+  "not_executed": [
+    "Real MySQL 8 or migration",
+    "Two concurrent workers",
+    "Postcommit failure on live DB",
+    "Physical PAY release bundle",
+    "Redsys HTTP sandbox",
+    "SMTP/PDF/QR/AEAT",
+    "Hosting and cron",
+    "GitHub Actions PHP job execution"
+  ],
+  "other_fronts": [
+    "#1043 UC-003 RELEASE_LOCK cleanup",
+    " #968 UC-051 anomalous callback",
+    " #976 UC-016 GROUP"
+  ],
+  "unapproved_decision": "Manual replay of INCIDENT remains blocked pending explicit actor/evidence/bank/CAS/journal contract",
+  "merged": false,
+  "deployed": false
+}

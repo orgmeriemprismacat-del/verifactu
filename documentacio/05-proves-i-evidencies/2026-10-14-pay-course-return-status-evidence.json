@@ -1,0 +1,300 @@
+{
+  "recorded_at_utc": "2026-10-14T10:37:23.695424+00:00",
+  "base_commit": "3cf025873bb08b6b67919d6cb0a90dd850bcecf8",
+  "main_observed": "7cb5a00398477989263df7ad8bc51eb1a85dcbe8",
+  "branch": "fix/web-pay-routes-recovery-20261014",
+  "pr": 881,
+  "environment": {
+    "php": "PHP 8.4.24 (cli) (built: Jul 31 2026 05:11:11) (NTS)",
+    "node": "v22.16.0",
+    "snapshot": "partial, base files checked against Git blob hashes"
+  },
+  "suites": [
+    {
+      "ok": true,
+      "checks": 97,
+      "database": false,
+      "network": false,
+      "bank": false
+    },
+    {
+      "ok": true,
+      "cases": 33,
+      "real_browser": false,
+      "network": false,
+      "payment_posts": 0
+    },
+    {
+      "ok": true,
+      "cases": 29,
+      "real_php_sessions": true,
+      "synthetic_financial_services": true,
+      "external_network": false,
+      "bank": false
+    }
+  ],
+  "lint": [
+    {
+      "file": "sif/config/pay-web-dependencies.json",
+      "check": "json_parse",
+      "exit_code": 0
+    },
+    {
+      "file": "sif/config/pay-web-routes.php",
+      "check": "php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /mnt/data/return-work/candidate/sif/config/pay-web-routes.php",
+      "stderr": ""
+    },
+    {
+      "file": "sif/scripts/build-pay-dev-overlay.cjs",
+      "check": "node",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "file": "sif/src/Http/PayBrowserPrivacy.php",
+      "check": "php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /mnt/data/return-work/candidate/sif/src/Http/PayBrowserPrivacy.php",
+      "stderr": ""
+    },
+    {
+      "file": "web/ajax/consultar_estat_pagament_curs.php",
+      "check": "php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /mnt/data/return-work/candidate/web/ajax/consultar_estat_pagament_curs.php",
+      "stderr": ""
+    },
+    {
+      "file": "web/inc/PayCourseReturnContext.php",
+      "check": "php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /mnt/data/return-work/candidate/web/inc/PayCourseReturnContext.php",
+      "stderr": ""
+    },
+    {
+      "file": "web/inc/PayCourseStatusClient.php",
+      "check": "php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /mnt/data/return-work/candidate/web/inc/PayCourseStatusClient.php",
+      "stderr": ""
+    },
+    {
+      "file": "web/inc/PrismaPayUrls.php",
+      "check": "php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /mnt/data/return-work/candidate/web/inc/PrismaPayUrls.php",
+      "stderr": ""
+    },
+    {
+      "file": "web/js1619773569/pay-browser-privacy.js",
+      "check": "node",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "file": "web/js1619773569/pay-course-return.js",
+      "check": "node",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "file": "web/pagina_efectuar_pagament_automatic.php",
+      "check": "php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /mnt/data/return-work/candidate/web/pagina_efectuar_pagament_automatic.php",
+      "stderr": ""
+    },
+    {
+      "file": "web/respostaKoPagamentAutomatic.php",
+      "check": "php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /mnt/data/return-work/candidate/web/respostaKoPagamentAutomatic.php",
+      "stderr": ""
+    },
+    {
+      "file": "web/respostaOkPagamentAutomatic.php",
+      "check": "php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /mnt/data/return-work/candidate/web/respostaOkPagamentAutomatic.php",
+      "stderr": ""
+    },
+    {
+      "file": "web/tests/pay_course_return_browser_test.py",
+      "check": "python_ast",
+      "exit_code": 0
+    },
+    {
+      "file": "web/tests/pay_course_return_frontend_test.cjs",
+      "check": "node",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "file": "web/tests/pay_course_return_http_test.cjs",
+      "check": "node",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "file": "web/tests/pay_course_return_test.php",
+      "check": "php",
+      "exit_code": 0,
+      "stdout": "No syntax errors detected in /mnt/data/return-work/candidate/web/tests/pay_course_return_test.php",
+      "stderr": ""
+    },
+    {
+      "file": "web/tests/run-pay-course-return.sh",
+      "check": "bash",
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": ""
+    }
+  ],
+  "base_blobs": {
+    "web/inc/PrismaPayUrls.php": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
+    "web/js1619773569/pay-browser-privacy.js": "5995a3573674d3b04898332258ade8f6f23f172f",
+    "sif/config/pay-web-routes.php": "d7c2c11fa2987a327810c6d6bbc992f2f7981fd9",
+    "sif/src/Http/PayBrowserPrivacy.php": "78361fa963f104a25aee8eac6f9ec740f8bc49af",
+    "web/pagina_efectuar_pagament_automatic.php": "ffefd4c21c226936cc280d7a35d3a0e649f93a30",
+    "web/respostaOkPagamentAutomatic.php": "5353e44eeea7c9252c843be2904935955ca2ff59",
+    "web/respostaKoPagamentAutomatic.php": "e7b979ab539f08f676f7d790b93348fb4ef82488",
+    "sif/config/pay-web-dependencies.json": "9f5150ae2892c5f469e3c1bd3de13af09dcb3caa",
+    "sif/scripts/build-pay-dev-overlay.cjs": "ebc6c93f03f4534cd4cfc47148d9afa1b7d2c24a"
+  },
+  "changed_files_excluding_this_evidence": [
+    {
+      "path": "documentacio/05-proves-i-evidencies/2026-10-14-pay-course-return-status.md",
+      "git_blob_sha": "0c32a77ad6d7eb12bd9af6b463f06004b0f598a8",
+      "sha256": "3a9c5f9b476222220c4b1a1b86ebe2b21ceb9af6389956e3e825f30beac04d46",
+      "bytes": 8138
+    },
+    {
+      "path": "sif/config/pay-web-dependencies.json",
+      "git_blob_sha": "7f2ebc1595b3b1fad71df7777a00381a5c1056ab",
+      "sha256": "8e10bd44b814c0e797770e7496ef7811fcf5da36b37d4f7e6403fd91de16e5c1",
+      "bytes": 2047
+    },
+    {
+      "path": "sif/config/pay-web-routes.php",
+      "git_blob_sha": "5c0f8c9b61f25bc638b5a2136fa974a86f10f0bc",
+      "sha256": "4908ae2406b3768816b226a24bf927fa9526471e59db55f4e2c12bbf549a29ee",
+      "bytes": 3904
+    },
+    {
+      "path": "sif/scripts/build-pay-dev-overlay.cjs",
+      "git_blob_sha": "fbfd397803501acb3982136f81e038da160ca3cf",
+      "sha256": "d5c1ed16c1cc2504507ad9e7677e0c67068ccb6b645b7b3333c211bae2416e0b",
+      "bytes": 8110
+    },
+    {
+      "path": "sif/src/Http/PayBrowserPrivacy.php",
+      "git_blob_sha": "5a3dbecb05b4e4e0d5a181e7daf783d0f871ad34",
+      "sha256": "f63469a5401d6a70739013b9f1ad59c74b1803fffe3994351eae22c88b88fb32",
+      "bytes": 6393
+    },
+    {
+      "path": "web/ajax/consultar_estat_pagament_curs.php",
+      "git_blob_sha": "887617609cc609ab72c89b1224342785ecf324a3",
+      "sha256": "acf30e8da12a1e568b30148d5dae0a94dfaae2ae89f1eeea56b930d338b4cfbe",
+      "bytes": 1518
+    },
+    {
+      "path": "web/inc/PayCourseReturnContext.php",
+      "git_blob_sha": "3700c1695a65050cced7ec53770cad2d5863bf30",
+      "sha256": "ff76f8a5c40c8f66185b93fd204f31c82ea09033ea24b891e7b05dee1bbfe4d9",
+      "bytes": 5025
+    },
+    {
+      "path": "web/inc/PayCourseStatusClient.php",
+      "git_blob_sha": "ff2e36a6e631677ce808e4e848260a8aed09bab0",
+      "sha256": "effe5ffa759a88b2ef134ad0b3872719c2e85dc5b89d82d1256e914b5ce81bbb",
+      "bytes": 5483
+    },
+    {
+      "path": "web/js1619773569/pay-browser-privacy.js",
+      "git_blob_sha": "a7e711b9ab63746403bffbac9993137302a75763",
+      "sha256": "21480ff8656a8fe3532c54752185cae7d0f80b421a8ad9a880dca1feb6c05153",
+      "bytes": 2009
+    },
+    {
+      "path": "web/js1619773569/pay-course-return.js",
+      "git_blob_sha": "2e02ae2537972fcac2c323d37fed95bffce2ebf5",
+      "sha256": "d321f91fe998e62d74bc0d171942ca1dd561b73705e79d6b7e5b342636281057",
+      "bytes": 5024
+    },
+    {
+      "path": "web/pagina_efectuar_pagament_automatic.php",
+      "git_blob_sha": "4feffee3011ec59515ba1229ac554218e83da6a9",
+      "sha256": "cd645b016f2f7b3f7e41b82d250a09cd7e9fbbd7c0e39b87c4a92dee8826125c",
+      "bytes": 18521
+    },
+    {
+      "path": "web/respostaKoPagamentAutomatic.php",
+      "git_blob_sha": "d900f1a73f8b0277b296299cccec92be19940893",
+      "sha256": "6661de6f9032c308dd8b29d41aee583ff79b6b8a9d79f2de1863412586e4ec2c",
+      "bytes": 3373
+    },
+    {
+      "path": "web/respostaOkPagamentAutomatic.php",
+      "git_blob_sha": "a23760921f405a2e936d447224324ca19ba37844",
+      "sha256": "e119d74b62450c0c4106795c3036949f7befb62687a98af3b7aa3b39752a6af6",
+      "bytes": 3372
+    },
+    {
+      "path": "web/tests/pay_course_return_browser_test.py",
+      "git_blob_sha": "599b699401d94c69bc137ab2382ec25fce8ee182",
+      "sha256": "2a91960c5e887b03506aed1e3f86db6142ab748e48cb150a5d939ede0c61dcde",
+      "bytes": 7532
+    },
+    {
+      "path": "web/tests/pay_course_return_frontend_test.cjs",
+      "git_blob_sha": "a48ebaf6d2507cbcacf01cf39c3349cff3fe0e56",
+      "sha256": "e473c9359fec2aaf8c0c17ddeb8075705e48a29222fe2e495577dc50dd8b4a2f",
+      "bytes": 5913
+    },
+    {
+      "path": "web/tests/pay_course_return_http_test.cjs",
+      "git_blob_sha": "f24a6f12d434f9cb6c470ccfab7f81835ed3ce97",
+      "sha256": "faac55aeafb9e2a1ca24a9ff140cfac55f92c955fc3474024ed2aa90b0af7c39",
+      "bytes": 11017
+    },
+    {
+      "path": "web/tests/pay_course_return_test.php",
+      "git_blob_sha": "49dc7272257127d48e4815341d9ca3c87556b538",
+      "sha256": "a8ea561555ea1a75a4a95b33265467ab75c9015ab4864591f2ce2cb6b3262867",
+      "bytes": 8537
+    },
+    {
+      "path": "web/tests/run-pay-course-return.sh",
+      "git_blob_sha": "a03abfdd3897246599d2405e3079b04af28a2ed8",
+      "sha256": "974dc9c6fa5af1c45ad03b7740b688cf49eb32372a0eb247bd4f5f5b049b0dff",
+      "bytes": 298
+    }
+  ],
+  "browser_attempt": {
+    "status": "BLOCKED_BEFORE_NAVIGATION",
+    "checks_executed": 0,
+    "error": "net::ERR_BLOCKED_BY_ADMINISTRATOR",
+    "url": "https://pay-dev.prisma.cat/fixture-form",
+    "administrative_policy_modified": false,
+    "qualified": false
+  },
+  "not_executed": [
+    "real MySQL",
+    "real cURL/TLS",
+    "real Redsys",
+    "full browser checkout",
+    "full release generator",
+    "full repository tests",
+    "remote CI validation",
+    "deployment"
+  ],
+  "remote_publication": "pending at evidence generation; consult PR head for actual published commit"
+}

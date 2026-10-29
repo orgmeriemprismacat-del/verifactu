@@ -1,0 +1,39 @@
+{
+  "date": "2026-10-27",
+  "title": "UC049 actor-bound DEV QA cancellation",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "static_checks": {
+    "count": 24,
+    "passed": 24,
+    "failed": 0,
+    "source": "direct source-text assertions using GitHub blobs; native PHP test NOT executed here"
+  },
+  "source_blobs": {
+    "service": "824f0803f7462160e01f89d7d7d77a5494c4f71f",
+    "endpoint": "3afe9998f0a0ddf1db1aa3a058724b1ec47680db",
+    "bridge": "66faf4cc89ed4251169a0a11cdf86241c70a786f",
+    "intranet_client": "6d52f9d6a7f477156088a9e8fa641f32c152a148",
+    "runner": "68f284aac8f3c298dd8584ceeb1cf15fa575a370",
+    "security_contract": "caed0f28ccdeb34ab6c21fbe46ff8bdf053a9361",
+    "manifest": "0c2e51856fa7f91863d0658b8007a531ba7b944f"
+  },
+  "security_invariants": [
+    "only development",
+    "HMAC path and full-read actor",
+    "only actor's original command",
+    "only PENDING or CANCELLED",
+    "existing CAS cancellation gate",
+    "no SMTP or replay sending",
+    "audit after committed outbox cancellation",
+    "status recovery without resend"
+  ],
+  "not_executed": [
+    "native PHPUnit/PHP runner",
+    "MySQL real concurrent transitions",
+    "HTTP session/HMAC and UI",
+    "SMTP provider",
+    "deploy or runtime flags"
+  ],
+  "uc_global_complete": false,
+  "policy_issue": "https://github.com/orgmeriemprismacat-del/verifactu/issues/1374"
+}

@@ -1,0 +1,77 @@
+{
+  "uc": "UC-069",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "owner_pr": 944,
+  "owner_commit": "17dac6195578d4a9f8d512fab8de49727ec97120",
+  "state": "PREPARED_FLAG_OFF_NO_GO",
+  "new_flag": "SIF_UC004_INTRANET_HTTP_ENABLED",
+  "real_environment_value": "NOT_SET_BY_THIS_CHANGE",
+  "disabled_response": {
+    "code": 503,
+    "status": "UNAVAILABLE"
+  },
+  "sources_exact_git_blobs": {
+    "intranet/alumnes-genera-factura-abans-pagar.php": "2bf0f75f1543478ba4eecc45b3894274a7e10c99",
+    "intranet/ajax/alumnes/sifFacturaAbansPagar.php": "f7a39d81ea400d66940d8e314adb733c2d6aaed7",
+    "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php": "95548270162ac433f4e989a8498d75887555a09c",
+    "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php": "9a61fb3dfdfd94c84c07c13b434584c9494f678c",
+    "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php": "92ae7635d71f874c5d45a6708b060f9b1b2836af",
+    "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php": "a417687e3cde26aa8bb4cd8ad265647e2852c208",
+    "intranet/Date.php": "567fc49567a90297169cca4cc81d81625e3833ca"
+  },
+  "executed": [
+    {
+      "scope": "reconstructed exact initial PHP gate prefix, downstream business code deliberately omitted",
+      "runtime": "PHP 8.4.24 -n",
+      "command": "php -n /tmp/uc069-local-prefix-test/intranet/tests/gate.php",
+      "pass": 48,
+      "fail": 0,
+      "flags": [
+        "unset",
+        "0",
+        "true",
+        "yes",
+        "01",
+        "1 ",
+        " 1",
+        "2"
+      ],
+      "paths": 6,
+      "warning": "not the exact full committed runner or full endpoints"
+    },
+    {
+      "scope": "PHP syntax of six local isolated prefix fixtures, not full endpoints",
+      "pass": 6,
+      "fail": 0,
+      "command": "php -n -l each prefixed fixture"
+    },
+    {
+      "scope": "GitHub direct static checks on all six published full endpoint source blobs; release predicate and 503/return before session/DB/includes",
+      "pass": 6,
+      "fail": 0,
+      "source": "GitHub connector"
+    }
+  ],
+  "not_executed": [
+    "php -n intranet/tests/test-uc069-http-release-gate-no-db.php on a complete GitHub checkout (54 cases expected)",
+    "php -n intranet/tests/test-uc069-date-dependency-no-db.php on exact promoted Date.php",
+    "complete PHP lint for all six real endpoint files",
+    "flag=1 path with session, authorization and real data",
+    "web UI/browser/CSRF/HMAC+TLS",
+    "MySQL 8 concurrency/locks, full signature and callback",
+    "Redsys, PDF/QR/AEAT/SMTP",
+    "deployment/migrations/flag changes"
+  ],
+  "dependencies": {
+    "central_pr": 852,
+    "central_commit": "95337fa52686fa2cf962947d76f389e04a816261",
+    "relevant_fix": "SAPI-aware no-gate fallback now coded in PR owner; not merged",
+    "identifier_prs": [
+      942,
+      945
+    ],
+    "multi_recipient_pr": 856,
+    "pack_session_owner_pr": 1006
+  }
+}

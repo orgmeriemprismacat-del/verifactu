@@ -1,0 +1,206 @@
+[
+  {
+    "path": "sif/tests/run-uc031-read-model.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc031-read-model.php\n",
+    "sha256": "45e7a46596dfc74146936cb0d646ed3447c6ae4573f7815c1108d49a4956d11a"
+  },
+  {
+    "path": "sif/tests/run-uc031-composition-diagnostic.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc031-composition-diagnostic.php\n",
+    "sha256": "f791182882fa8d5df838c2d4b8fd3d8140d4ebe67b419d84c464fd5cc395947e"
+  },
+  {
+    "path": "sif/tests/run-uc054-queue-head-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc054-queue-head-no-db.php\n",
+    "sha256": "b6fd496aa33df38b8f8ea822be88d821adaa8b7b87b8b0c7af3ec776dca0af68"
+  },
+  {
+    "path": "sif/tests/run-uc076-common-closure-no-db.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc076-common-closure-no-db.php\n",
+    "sha256": "785f5f63da0dee4f19bd2eca01f3e462c58091fb483b7d626e480a0d2eff8de5"
+  },
+  {
+    "path": "sif/tests/run-uc077-queue-sqlite.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc077-queue-sqlite.php\n",
+    "sha256": "9ef733dd1801895ca30ce61975723781ae4017ebb8b8000717c7bb679f0a22e2"
+  },
+  {
+    "path": "sif/tests/run-uc054-queue-alerts-pure.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc054-queue-alerts-pure.php\n",
+    "sha256": "06a28097254ded4f55c7f84efef207321870fe60c39a43ede2613f06154e0a71"
+  },
+  {
+    "path": "sif/tests/run-uc031-terminal-recovery.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc031-terminal-recovery.php\n",
+    "sha256": "7d71b8e7428bc5de5ea15e6d8730647060d73383444574f5b6bdd1bd0f2e7ed8"
+  },
+  {
+    "path": "sif/tests/run-uc031-producer-offline.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc031-producer-offline.php\n",
+    "sha256": "947bbb5144c2767cc6dd1c55c0a7101e8e3f117e0a70622b9a75b2f49498f4b5"
+  },
+  {
+    "path": "sif/tests/run-uc031-common-case.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/run-uc031-common-case.php\n",
+    "sha256": "3c7477fa9bd4eb611a8a49b50ebe67307482bde798a0932b0a6cc08ca395d015"
+  },
+  {
+    "path": "sif/src/Repository/FiscalQueueSchedulingHead.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Repository/FiscalQueueSchedulingHead.php\n",
+    "sha256": "11184b16e43ba92a5eb02ec8369703ce7d3fa02099cd98879c1530bbd6b389c8"
+  },
+  {
+    "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Repository/FiscalQueueMetricsRepository.php\n",
+    "sha256": "a72bd97a5628a459405af110b090c62923dbac29c23829635c3151a644eb1173"
+  },
+  {
+    "path": "sif/src/Repository/FiscalQueueTerminalResolutionRepository.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Repository/FiscalQueueTerminalResolutionRepository.php\n",
+    "sha256": "a978bd2c66ddf951b66eefa74ce7e2273d0e0c793a6823571be037e67f2a8f51"
+  },
+  {
+    "path": "sif/src/Repository/FiscalQueueRepository.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Repository/FiscalQueueRepository.php\n",
+    "sha256": "4f631b43bc1830506420781cff009c07dec47e47f1d1be621b0306eb01d469fd"
+  },
+  {
+    "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Repository/AeatOperationsReadRepository.php\n",
+    "sha256": "4e5b58723a8cc9b9ad98070585ffa36062f5d85fb78a22238afbb63fb60278c0"
+  },
+  {
+    "path": "sif/src/Repository/FiscalRecordRepository.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Repository/FiscalRecordRepository.php\n",
+    "sha256": "d4f9de263bf71187744465e7a4352b6974602765812f34bb2a5fd923fadb52f6"
+  },
+  {
+    "path": "sif/src/Aeat/SerialWorker.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Aeat/SerialWorker.php\n",
+    "sha256": "b3bb8cadd9ae09706c90ee2ea05de80b2afaad6120e22ed9413eb92fbeed3047"
+  },
+  {
+    "path": "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalSubsanationExecutionAudit.php\n",
+    "sha256": "e9fdfad3a3ba12909a609d8caf6192ceab22b22353be85ac7565d52055feaffc"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordPayloadBuilder.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordPayloadBuilder.php\n",
+    "sha256": "b3ca2bacbd3befa0e786aee18527701ab79745172b4fbff9a0c197f438ffbcf9"
+  },
+  {
+    "path": "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php\n",
+    "sha256": "43684e0e588b14bc27fc89ccdb728e49d850b81ef07499010cde7aed65e89df4"
+  },
+  {
+    "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/AeatQueueOperationalAlerts.php\n",
+    "sha256": "8f5d31354cfa2ca99cb39daa0bb57b027e564201c2d424f022c815cf8fffa795"
+  },
+  {
+    "path": "sif/src/Service/FiscalCorrectionCaseSource.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalCorrectionCaseSource.php\n",
+    "sha256": "f0b24166a74e2f4bb96f5a78c12b3f3f2155a0f5eb91aa18b785de11012b31b2"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordTransitionValidator.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordTransitionValidator.php\n",
+    "sha256": "df8a32723c241c75e2aa718e764ee8b7c198d646430a877dc5cabaad3ae653ee"
+  },
+  {
+    "path": "sif/src/Service/FiscalSubsanationAeatState.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalSubsanationAeatState.php\n",
+    "sha256": "7b9f335fee93ee7e0718254f86ec3179d7fb44abe9ec8d6f88bf517628d17907"
+  },
+  {
+    "path": "sif/src/Service/FiscalRecordService.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/src/Service/FiscalRecordService.php\n",
+    "sha256": "8dc280aaa7f1e7f89fcbcee662755e89f7b691323abcb708ba73bcb63ebb2bc3"
+  },
+  {
+    "path": "sif/tests/Support/SubsanationDatabase.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Support/SubsanationDatabase.php\n",
+    "sha256": "10a4fa104e76446f5bf49128a9762c8a7cd79c856f0856f620d01b59e47ce9ad"
+  },
+  {
+    "path": "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Unit/FiscalSubsanationWorkflowTest.php\n",
+    "sha256": "313ada20486dbdb44eb21bb63bb7ce46c84b0b2ed2f119e658ec20b4cec20a90"
+  },
+  {
+    "path": "sif/tests/Unit/AeatCorrectionPolicyTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Unit/AeatCorrectionPolicyTest.php\n",
+    "sha256": "0cbef17b1ef3ade9222a61ec2fcdc09c3f42bc9ce3ef2e9b95d04937992a531c"
+  },
+  {
+    "path": "sif/tests/Unit/SubsanationContractTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Unit/SubsanationContractTest.php\n",
+    "sha256": "920653aefda1aa72b9e640d36b766222d78afaf980087f33bc3db28e616838f3"
+  },
+  {
+    "path": "intranet/uc076-registre-subsanacio.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/uc076-registre-subsanacio.php\n",
+    "sha256": "d9ce380e296cd49ffc1da8163f2830b660413e1e9a85682d86b7a7b99f67a786"
+  },
+  {
+    "path": "intranet/Uc076SubsanationWorkflow.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/Uc076SubsanationWorkflow.php\n",
+    "sha256": "753b2123511b4e83c9ef9675db069a976ec0084f05059f1dfafe3b3b831a04e1"
+  },
+  {
+    "path": "intranet/tests/test-uc076-subsanation-workflow.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-subsanation-workflow.php\n",
+    "sha256": "747639cedbe006ea6807ec2556e3f6880859cdae97bad519a8a729118db3cfd7"
+  },
+  {
+    "path": "intranet/tests/test-uc076-invoice-selection.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-invoice-selection.php\n",
+    "sha256": "96d281291f7549254c3a005e44ee89069dd55154880c4216888203560d7984ee"
+  },
+  {
+    "path": "intranet/tests/test-uc076-preview-recovery-contract.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in intranet/tests/test-uc076-preview-recovery-contract.php\n",
+    "sha256": "82b95ca478b40eeaceb8ef74e1492859f789737e9cb683a3735203dcd22bcf11"
+  },
+  {
+    "path": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+    "exit_code": 0,
+    "output": "No syntax errors detected in sif/tests/Integration/AeatOperationsPreflightContractTest.php\n",
+    "sha256": "39723d00820ab646804c6bf9205573d733460176d23a49ac6a730f1b95343e3e"
+  }
+]

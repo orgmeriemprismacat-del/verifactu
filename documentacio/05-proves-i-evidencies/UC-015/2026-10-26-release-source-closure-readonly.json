@@ -1,0 +1,62 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-26",
+  "candidate_branch": "integration/uc015-pack-integre-receptor-unic-20261024",
+  "merged_main_sha": "0c7449ca7bbe28617bc52069cd2c8d7279f95809",
+  "tree_sha_at_preflight": "2e3bd585380704964974e0e521efcc79c93ca74b",
+  "source": "GitHub exact recursive tree (not truncated) and declared release manifest, inspected read-only",
+  "checks": {
+    "sifFiles": {
+      "declared": 1042,
+      "missing_declared_blobs": 0,
+      "duplicates": 0
+    },
+    "webFiles": {
+      "declared": 128,
+      "missing_declared_blobs": 0,
+      "duplicates": 0
+    },
+    "webRuntimeFiles": {
+      "declared": 681,
+      "missing_declared_blobs": 0,
+      "duplicates": 0
+    },
+    "payWebDependencies": {
+      "declared": 83,
+      "missing_declared_blobs": 0,
+      "duplicates": 0
+    },
+    "web_cross_section_duplicate_destinations": 0,
+    "strict_sif_source_closure_missing_from_manifest": 19,
+    "strict_sif_source_closure_preexisting_before_main_sync": 18,
+    "strict_sif_source_closure_new_in_main_sync": 1
+  },
+  "extra_live_sif_sources_not_declared": [
+    "database/migrations/2026_10_12_000015_group_school_payer_assumption.sql",
+    "database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql",
+    "database/migrations/2026_10_24_000001_uc023_fiscal_approval.sql",
+    "public/api/groups/school-payer.php",
+    "src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php",
+    "src/Repository/PackRecipientLockedUnbilledScopeRepository.php",
+    "src/Repository/Uc023FrozenFiscalApprovalRepository.php",
+    "src/Service/GroupSchoolPayerTakeoverCommitService.php",
+    "src/Service/PackRecipientCommercialPartyMutationGuard.php",
+    "src/Service/PackRecipientCommercialPartyPreparation.php",
+    "src/Service/PackRecipientCommercialPartyReferenceGuard.php",
+    "src/Service/PackRecipientHistoricalAllocationProjection.php",
+    "src/Service/PackRecipientPaymentSlicePlanner.php",
+    "src/Service/PackRecipientScopedPaymentConsentPolicy.php",
+    "src/Service/PackRecipientSubsequentReceiptLedgerPolicy.php",
+    "src/Service/PackReturnFiscalProjectionPolicy.php",
+    "src/Service/PackReturnReceiptStatusPolicy.php",
+    "src/Service/RedsysPackPaymentStatusService.php",
+    "src/Service/Uc130ReceiptFence.php"
+  ],
+  "interpretation": "Every declared file exists in the candidate Git tree; that does NOT prove strict source-closure of the global SIF release. Omitted files involve other UC owners (UC-016/023/088/130 and PACK return); they were NOT automatically added to a production manifest or activated by this review.",
+  "limitations": [
+    "No builder --require-complete, runtime PHP include audit or FTP packaging executed",
+    "No server configuration, DB, Redsys or AEAT tested",
+    "No merges into main, flags, migrations or deployment",
+    "Review omissions with their owners before classifying a complete code release"
+  ]
+}

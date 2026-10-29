@@ -1,0 +1,31 @@
+name: UC107 recovery engine metadata (offline)
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/Uc107ConfirmationRecovery.php'
+      - 'web/tests/uc107_recovery_engine_fetch_failclosed_offline_test.php'
+      - '.github/workflows/uc107-recovery-metadata-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fake-mysqli-metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Syntax of WEB recovery guard and focused offline test
+        run: |
+          php -n -l web/inc/Uc107ConfirmationRecovery.php
+          php -n -l web/tests/uc107_recovery_engine_fetch_failclosed_offline_test.php
+      - name: Native offline mysqli fetch failure and EOF regression
+        run: php -n web/tests/uc107_recovery_engine_fetch_failclosed_offline_test.php

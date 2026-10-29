@@ -1,8 +1,7 @@
 <?php
 
-require dirname(__DIR__) . '/src/autoload.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
@@ -40,6 +39,7 @@ use Prisma\Sif\Service\PackEnrollmentFundAllocationService;
 use Prisma\Sif\Service\PackPaymentNotificationService;
 use Prisma\Sif\Service\RedsysCallbackDispatcher;
 use Prisma\Sif\Service\RedsysCallbackWorker;
+use Prisma\Sif\Service\RedsysWorkerResultClassifier;
 use Prisma\Sif\Service\RedsysCourseInvoiceService;
 use Prisma\Sif\Service\PaymentService;
 use Prisma\Sif\Service\RedsysCourseSettlementHandler;
@@ -59,51 +59,65 @@ if (PHP_SAPI !== 'cli') {
     exit(1);
 }
 
-$baseDir = dirname(__DIR__);
-$config = require $baseDir . '/config/sif.php';
-$allowProduction = filter_var(
-    getenv('SIF_REDSYS_WORKER_ALLOW_PRODUCTION') ?: '0',
-    FILTER_VALIDATE_BOOLEAN
-);
-if (($config['env'] ?? 'local') === 'production' && !$allowProduction) {
-    fwrite(
-        STDERR,
-        "Refusing Redsys callback queue processing with SIF_ENV=production unless SIF_REDSYS_WORKER_ALLOW_PRODUCTION=1.\n"
-    );
-    exit(1);
-}
-
 $limit = 25;
 $workerId = '';
 $dsOrder = '';
 $targetedRequested = false;
+$argumentsValid = true;
+$seenOptions = [];
 foreach (array_slice($argv, 1) as $argument) {
+    $option = explode('=', $argument, 2)[0];
+    if (isset($seenOptions[$option])) {
+        $argumentsValid = false;
+        break;
+    }
+    $seenOptions[$option] = true;
     if (str_starts_with($argument, '--limit=')) {
-        $limit = (int) substr($argument, strlen('--limit='));
+        $rawLimit = substr($argument, strlen('--limit='));
+        if (preg_match('/^(?:[1-9][0-9]?|100)$/D', $rawLimit) !== 1) {
+            $argumentsValid = false;
+            break;
+        }
+        $limit = (int) $rawLimit;
     } elseif (str_starts_with($argument, '--worker-id=')) {
         $workerId = trim(substr($argument, strlen('--worker-id=')));
     } elseif (str_starts_with($argument, '--ds-order=')) {
         $targetedRequested = true;
         $dsOrder = trim(substr($argument, strlen('--ds-order=')));
+    } else {
+        $argumentsValid = false;
+        break;
     }
 }
 
-if ($limit < 1 || $limit > 100 || $workerId === ''
-    || ($targetedRequested && ($dsOrder === '' || strlen($dsOrder) > 40))
+if (!$argumentsValid || $limit < 1 || $limit > 100 || $workerId === ''
+    || ($targetedRequested && preg_match('/^[A-Za-z0-9]{4,40}$/D', $dsOrder) !== 1)
 ) {
     fwrite(STDERR, "Usage: php sif/scripts/process-redsys-callback-queue.php --limit=25 --worker-id=pay-prisma-1 [--ds-order=ORDER]\n");
     exit(1);
 }
 
+$baseDir = dirname(__DIR__);
 try {
+    require $baseDir . '/src/autoload.php';
+    $config = require $baseDir . '/config/sif.php';
+    $allowProduction = filter_var(
+        getenv('SIF_REDSYS_WORKER_ALLOW_PRODUCTION') ?: '0',
+        FILTER_VALIDATE_BOOLEAN
+    );
+    if (($config['env'] ?? 'local') === 'production' && !$allowProduction) {
+        fwrite(
+            STDERR,
+            "Refusing Redsys callback queue processing with SIF_ENV=production unless SIF_REDSYS_WORKER_ALLOW_PRODUCTION=1.\n"
+        );
+        exit(1);
+    }
+
     $db = ConnectionFactory::make($config);
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $notifications = new RedsysNotificationRepository();
-    // The explicit partial F1 issuer lives in PR #622. This worker branch
-    // remains usable for complete legacy receipts before the shared merge,
-    // but fails CLOSED for partial receipts until the issuer/coverage module
-    // exists and is migrated. PHP accepts trailing positional arguments when
-    // reading this draft branch's older InvoiceService constructor.
+    // Fraccionament i cobertura mixta es van consolidar selectivament a main via #655.
+    // Conservar el wiring canònic actual; no restaurar constructors/emissors històrics #622/#631.
     $courseCoverage = new CommercialCourseInvoiceCoverageRepository();
     $invoiceService = new InvoiceService(
         new TransactionRunner($db),
@@ -160,7 +174,18 @@ try {
                 new EnrollmentFundMovementRepository(new UuidGenerator())
             )
         ),
-        new RedsysGroupInvoiceService($notifications, new LegacyGroupSnapshotRepository(), new LegacyGroupInvoicePayloadBuilder(), $redsysPayloads, $invoiceService),
+        new RedsysGroupInvoiceService(
+            $notifications,
+            new LegacyGroupSnapshotRepository(),
+            new LegacyGroupInvoicePayloadBuilder(),
+            $redsysPayloads,
+            $invoiceService,
+            null,
+            null,
+            new \Prisma\Sif\Service\GroupPaymentNotificationService(
+                new NotificationOutboxRepository(new UuidGenerator())
+            )
+        ),
         new RedsysGiftInvoiceService(
             $notifications,
             new LegacyGiftSnapshotRepository(),
@@ -197,6 +222,11 @@ try {
             )]
             : []),
     ]);
+    // UC-047 is strictly opt-in. OFF preserves the existing callback and
+    // WEB commercial behavior, without opening summary-writer credentials.
+    $summaryWriterDb = getenv('SIF_UC047_WEB_WRITE_ENABLED') === '1'
+        ? Uc047LegacyWebWriterConnection::open($config, $legacyDb)
+        : null;
     $processor = new RedsysLegacySyncingProcessor(
         $dispatcher,
         $legacyDb,
@@ -204,14 +234,19 @@ try {
         new CourseLegacyPaymentSyncService(),
         new CoursePaymentNotificationService(
             new NotificationOutboxRepository(new UuidGenerator())
-        )
+        ),
+        $summaryWriterDb
     );
     $worker = new RedsysCallbackWorker(
         new RedsysCallbackQueueRepository(new UuidGenerator()),
         $processor,
         new IncidentRepository(),
-        5
+        5,
+        null,
+        new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator()),
+        (string) ($config['env'] ?? 'local')
     );
+    $resultClassifier = new RedsysWorkerResultClassifier();
     $counts = ['claimed' => 0, 'processed' => 0, 'retried' => 0, 'incidents' => 0, 'jasom_not_staged' => 0];
 
     for ($index = 0; $index < $limit; $index++) {
@@ -229,10 +264,10 @@ try {
         if (($result['novice_promotion_sync'] ?? null) === 'NOT_STAGED') {
             $counts['jasom_not_staged']++;
         }
-        $status = (string) ($result['status'] ?? 'PROCESSED');
-        if ($status === 'RETRY') {
+        $terminal = $resultClassifier->classify($result);
+        if ($terminal === 'RETRY') {
             $counts['retried']++;
-        } elseif ($status === 'INCIDENT') {
+        } elseif ($terminal === 'INCIDENT') {
             $counts['incidents']++;
         } else {
             $counts['processed']++;
@@ -246,6 +281,7 @@ try {
     echo json_encode($output, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES), PHP_EOL;
     exit(0);
 } catch (Throwable $exception) {
-    echo json_encode(['ok' => false, 'error' => $exception->getMessage()], JSON_PRETTY_PRINT), PHP_EOL;
+    // Bootstrap, configuration, database and runtime failures share a safe boundary.
+    echo json_encode(['ok' => false, 'error' => 'REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED'], JSON_PRETTY_PRINT), PHP_EOL;
     exit(1);
 }

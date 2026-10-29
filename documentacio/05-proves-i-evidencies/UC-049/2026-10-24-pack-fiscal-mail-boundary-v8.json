@@ -1,0 +1,48 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-24",
+  "baseline_main": "0393b9b277791c08b3c16e25749151492b6e775a",
+  "pr": "1188",
+  "test_path": "sif/tests/Contract/uc049-mail-boundary-no-db.cjs",
+  "test_blob": "8dbd5462dc8320cc4b1b1ec28b3ff61210e64a42",
+  "execution": "V8 execution of exact JS test source with explicit read-only virtual node:fs / node:path / process adapters; repository PHP files were exact GitHub blobs. This is not native Node, PHP, SMTP or MySQL.",
+  "source_sha": {
+    "sif/src/Repository/NotificationOutboxRepository.php": "40e45329e0ce462b345871d7519d4a52abc56282",
+    "sif/src/Service/NotificationOutboxDeliveryService.php": "288e0e4a83b13786261e93434dfe1112640f06b3",
+    "sif/src/Service/NotificationMailComposer.php": "c8ad90a5baa7cc733ff46ea0107070e6fe56f980",
+    "sif/src/Service/NotificationPhpMailerTransport.php": "85d7f8b3ae4a8b3bcd82d3f661ca4714958cff10",
+    "sif/src/Service/PrivatePaymentNotificationWorker.php": "a8010159691ac8535b056471772ad7f711c0dd4f",
+    "sif/src/Service/NotificationPreSendRetryService.php": "7c232979dfbd88e6de302f04335f46a32dc8fee6",
+    "sif/src/Service/NotificationManualAcceptanceReconciliationService.php": "07c191abbc1aeaea867fb340587d0d862d55bb8c",
+    "sif/scripts/process-course-notification-outbox.php": "9c3c032568bccd3961509f6bd61c1d66c9476c72",
+    "sif/scripts/run-payment-notifications.php": "97380ad456a3082632f93f93e4121efb3f856c34"
+  },
+  "results": {
+    "normal": {
+      "passes": 15,
+      "failures": 0,
+      "exit": 0
+    },
+    "strict": {
+      "passes": 15,
+      "failures": 2,
+      "exit": 1,
+      "expected_blockers": [
+        "UC049-G1: GROUP shared tail adds nonnull invoice UUID without explicit no-attachment guard; owner #1017",
+        "UC049-G7: PACK legacy recipient/receipt hash insufficient for rights to fiscal invoice PDF; owner #976"
+      ]
+    }
+  },
+  "limitations": [
+    "The harness does not execute native Node fs, PHP, a full checkout or real data",
+    "Structural markers can miss alternative guards; review owner implementation and rerun after integration",
+    "No claim that email or fiscal PDF was actually disclosed"
+  ],
+  "disallowed": [
+    "no merge",
+    "no FTP",
+    "no SMTP",
+    "no flags",
+    "no DDL"
+  ]
+}

@@ -21,6 +21,7 @@ use Prisma\Sif\Service\ManualInstallmentPaymentPayloadBuilder;
 use Prisma\Sif\Service\ManualInstallmentPaymentService;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\Uc023WebPaymentProjectionRuntime;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -93,7 +94,33 @@ try {
         )
     );
 
-    JsonResponse::send($gateway->register($db, $actor, $payload));
+    $result = $gateway->register($db, $actor, $payload);
+    // UC-023 monetary COMMIT is already complete. Never convert an
+    // acknowledged CHARGE into an error or repeat it for a WEB outage.
+    if (($result['ok'] ?? null) === true) {
+        $pending = [
+            'status' => 'PENDING',
+            'uuid_factura' => $result['uuid_factura'] ?? $payload['uuid_factura'] ?? null,
+            'retry_payment' => false,
+        ];
+        try {
+            // Even autoload/parse failure of a not-yet-integrated optional
+            // WEB consumer must NOT reverse an acknowledged economic COMMIT.
+            if (class_exists(Uc023WebPaymentProjectionRuntime::class)) {
+                $result['web_projection'] = (new Uc023WebPaymentProjectionRuntime())
+                    ->afterCommit($db, $config, $payload, $result);
+            } else {
+                $result['web_projection'] = $pending + [
+                    'code' => 'UC023_WEB_PROJECTION_DEPENDENCY_NOT_INSTALLED',
+                ];
+            }
+        } catch (\Throwable) {
+            $result['web_projection'] = $pending + [
+                'code' => 'UC023_WEB_FAMILY_PROJECTION_PENDING_OR_REVIEW',
+            ];
+        }
+    }
+    JsonResponse::send($result);
 } catch (\Throwable $exception) {
     JsonResponse::fromThrowable($exception);
 }

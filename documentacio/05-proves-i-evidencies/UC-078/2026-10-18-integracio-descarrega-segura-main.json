@@ -1,0 +1,110 @@
+{
+  "scope": "UC-078 / UC-007 / UC-055 / UC-036 secure invoice PDF document read, metadata, and signed download",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc087-uc078-secure-download-20261018",
+  "base_main_sha": "ae658a01e82964281ab362dd01c89dd441b589c4",
+  "owner_heads": {
+    "#876": "c66b915bb428015c4d911475480b60a45ce53aec",
+    "#921": "03bbf3122e70276e4798b37efebd0df125d1c842",
+    "#923": "e796bad8557d973b82c85a8d98907a839909090c"
+  },
+  "exact_runtime_blobs_promoted": {
+    "sif/src/Service/PrivateDocumentStore.php": "b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "sif/src/Repository/DocumentRepository.php": "adfc5aeb00cdbf411e92d5a3b4acccd6dad95928",
+    "sif/src/Repository/DocumentJobRepository.php": "315c94c9b6dca04d276b0fba1eebb4ef790d7052",
+    "sif/src/Service/DocumentDownloadId.php": "cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+    "sif/public/api/documents/download.php": "ac730efb4cac8f143ec8941ea09102f7fb6816a6",
+    "sif/config/pay-domain-deployment.json": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b"
+  },
+  "exact_test_blobs_imported": {
+    "sif/tests/run-uc007-private-store-symlink-no-db.php": "5d9ecb438f737c8de15e3b2fc844456950f0a6f0",
+    "sif/tests/run-uc055-document-metadata-no-db.php": "049a211e424cfbe2e384175511a8f13017bae3bd",
+    "sif/tests/run-uc055-document-queue-no-db.php": "766e4bc4d775e2b24a5ef910d2b1ac264f702852",
+    "sif/tests/run-uc055-invoice-queue-no-db.php": "b31419c23b0b258241b04b82053d743587632dff",
+    "sif/tests/run-uc036-document-id-pure.php": "9b593b38a2f146ca382f9f67c8782bafaf218e32",
+    "sif/tests/run-uc036-download-body-http-no-db.php": "ddabc05e51f587a19a66a80936f519a67b8696b3",
+    "sif/tests/run-uc036-signed-download-boundary-no-db.php": "364ae33e5f715e2cc385aa005e07c26326ea9ff8",
+    "sif/tests/uc036-manifest-coverage.test.cjs": "0cf430676be4d09cf882ca577d96620a7803e9dd"
+  },
+  "exact_workflows_imported": {
+    ".github/workflows/uc007-private-document-boundary.yml": "61f12f8208aa8e825b1265a89c07d6571264ce22",
+    ".github/workflows/uc055-document-boundaries.yml": "5fb41e0042673cbd36c0530ff9fa4912501c8d1d",
+    ".github/workflows/uc036-document-id.yml": "8ab00d9d52c56cb3d1423eb875b4fcac1a7caa15"
+  },
+  "existing_files_explicitly_not_modified": {
+    "intranet/ajax/alumnes/sifFactures.php": "fa0a317449b1de00a159991e89f029825be6790e",
+    "sif/src/Service/InvoiceDocumentAccessService.php": "b9d7641ffa1d684f978fcf8c7671eff0b80acba7",
+    "sif/src/Service/ResolvedDocumentAuthorizationPolicy.php": "6a98804ccda22444475253631369e042809510ea",
+    "sif/src/Service/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b"
+  },
+  "integration_tests": {
+    "source_inspection": {
+      "pass": 31,
+      "fail": 0,
+      "mode": "Actual GitHub branch sources inspected read-only; static invariants, NOT PHP or HTTP execution",
+      "covers": [
+        "HMAC before ID parsing",
+        "POST method and body 128 KiB bound before SIF config",
+        "exact 32-bit decimal ID",
+        "role/full-scope before bytes",
+        "READY/ARCHIVED only",
+        "SHA256 and max size and private root",
+        "symlink alias and ancestor guards pre+post read",
+        "SQL prepare/execute and positive ID guards",
+        "idempotent job equality on initial and concurrent replay",
+        "one parser in manifest",
+        "WEB/PAY inventory preserved",
+        "IDOtro OFF"
+      ]
+    },
+    "owner_historical_not_rerun": [
+      {
+        "source": "#876",
+        "scope": "exact pure PHP symlink runner after source change",
+        "historical_result": "17/17 PASS",
+        "limits": "local synthetic temp directories, no hostname ACL or TOCTOU proof"
+      },
+      {
+        "source": "#921",
+        "scope": "three exact PHP metadata/job runners from owner evidence 2026-10-17",
+        "historical_result": "49/49 PASS",
+        "limits": "no real MySQL, new merged head unexecuted"
+      },
+      {
+        "source": "#923",
+        "scope": "owner pure parser, signed boundary and localhost HTTP runners",
+        "historical_result": "27/27 + 23/23 + 6/6 PASS on exact previously tested blobs",
+        "limits": "not executed on combined HEAD or hosting"
+      }
+    ],
+    "new_composed_checkout_native_php": "NOT EXECUTED — deferred",
+    "new_composed_mysql": "NOT EXECUTED — deferred",
+    "new_composed_http_hmac_acl": "NOT EXECUTED — deferred",
+    "new_composed_pdf_qr_optical": "NOT EXECUTED — deferred",
+    "aeat_smtp_dev_pre_prod": "NOT EXECUTED — deferred",
+    "github_ci_steps": "NOT CHECKED on new candidate before PR creation; do not claim PASS"
+  },
+  "manifest": {
+    "baseline_sif_files": 963,
+    "now_sif_files": 964,
+    "added_only": "src/Service/DocumentDownloadId.php",
+    "retained": "all 963 original main SIF paths, 124 webFiles, 676 webRuntimeFiles",
+    "duplicate_avoided": true,
+    "release_package_built": false
+  },
+  "policy": {
+    "signed_download_requires_authenticated_full_scope": true,
+    "unapproved_international_IDOtro": "OFF",
+    "seven_UC069_http_503": "unchanged",
+    "recipient_artifact": "PDF with embedded QR; AEAT XML separate, no new independent Facturae/PNG flow",
+    "ftp": false,
+    "deploy": false,
+    "ddl": false,
+    "db_mutation": false,
+    "secrets": false,
+    "flags": false,
+    "merge": false,
+    "remaining": "Full native tests, MySQL, HTTP/ACL, physical custody, final PDF optical QR, hosting and crash #696 deferred"
+  }
+}

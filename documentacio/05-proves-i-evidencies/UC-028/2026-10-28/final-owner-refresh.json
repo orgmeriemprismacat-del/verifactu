@@ -1,0 +1,146 @@
+{
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "observed_at_utc": "2026-10-28 00:06:24 UTC",
+  "reviewed_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "main_unchanged": true,
+  "baseline_inventory": "open-pr-overlaps.json",
+  "baseline_inventory_pr_count": 192,
+  "refresh_method": "GET open pull requests sorted by updated descending; inspect all updated since previous inventory and refresh named dependency heads.",
+  "recent_open_sample": [
+    {
+      "number": 1295,
+      "updated_at": "2026-10-28T00:03:46Z",
+      "head_sha": "ff877dc79ed3aef19c98ff0b35d66dbe1190ab36"
+    },
+    {
+      "number": 1372,
+      "updated_at": "2026-10-27T12:52:23Z",
+      "head_sha": "f08e1d72ec649066f18cc37935db5a17fc0d6e27"
+    },
+    {
+      "number": 1370,
+      "updated_at": "2026-10-27T11:45:55Z",
+      "head_sha": "99f5d0fbd5ccedc6a0a23b599f5eaea64c1a0528"
+    },
+    {
+      "number": 1365,
+      "updated_at": "2026-10-27T10:24:44Z",
+      "head_sha": "e817782ba562a22c4981a8d5d8b313bcf30fd284"
+    },
+    {
+      "number": 1366,
+      "updated_at": "2026-10-27T10:24:18Z",
+      "head_sha": "bfa26d7efe508689b3e0608a5228b6093386423a"
+    },
+    {
+      "number": 1379,
+      "updated_at": "2026-10-27T10:16:26Z",
+      "head_sha": "8ad37e6e294126876b9a737428d325653d5b95b7"
+    },
+    {
+      "number": 1296,
+      "updated_at": "2026-10-27T08:14:23Z",
+      "head_sha": "a24b5ab08cc64c89bc14f33b40e940237d82a584"
+    },
+    {
+      "number": 1099,
+      "updated_at": "2026-10-27T07:27:47Z",
+      "head_sha": "701d17a22eb9cf5f3315e412dcbe052151b95132"
+    },
+    {
+      "number": 1328,
+      "updated_at": "2026-10-27T06:54:48Z",
+      "head_sha": "8ad37e6e294126876b9a737428d325653d5b95b7"
+    },
+    {
+      "number": 1363,
+      "updated_at": "2026-10-27T06:49:45Z",
+      "head_sha": "f6791954ce8ded382a159e2a067692da4cf8bf96"
+    }
+  ],
+  "new_open_pr_numbers_since_inventory": [],
+  "changed_since_inventory": [
+    {
+      "number": 1295,
+      "previous_head_sha": "e54ba085fe27e4bb8194ec1a09c70ea649632fd6",
+      "intermediate_head_sha": "ea4adb44beee3340efbb933846dff75f3cc97e3c",
+      "head_sha": "ff877dc79ed3aef19c98ff0b35d66dbe1190ab36",
+      "changed_file_count": 308,
+      "manual_refund_or_shared_transaction_paths": []
+    }
+  ],
+  "dependency_heads": [
+    {
+      "number": 905,
+      "head_sha": "35a2034ca0f7aedef40b892c0a2b28eb3ed9e9b0",
+      "state": "open",
+      "merged": false,
+      "updated_at": "2026-10-15T11:53:06Z"
+    },
+    {
+      "number": 1295,
+      "head_sha": "ff877dc79ed3aef19c98ff0b35d66dbe1190ab36",
+      "state": "open",
+      "merged": false,
+      "updated_at": "2026-10-28T00:03:46Z"
+    },
+    {
+      "number": 1338,
+      "head_sha": "a420989fe463aaf21115ee7e48ef64138edf2889",
+      "state": "open",
+      "merged": false,
+      "updated_at": "2026-10-26T10:13:50Z"
+    },
+    {
+      "number": 903,
+      "head_sha": "34b1f6907ce37698620e2a2b7a8b9590fe3537fe",
+      "state": "open",
+      "merged": false,
+      "updated_at": "2026-10-23T12:41:00Z"
+    },
+    {
+      "number": 927,
+      "head_sha": "1753c435c067dd1785e5679d4e4717f8e1a0bbf1",
+      "state": "open",
+      "merged": false,
+      "updated_at": "2026-10-17T22:49:09Z"
+    },
+    {
+      "number": 1316,
+      "head_sha": "8e888c791caeab0a881b5202a217b3f07411905b",
+      "state": "open",
+      "merged": false,
+      "updated_at": "2026-10-26T20:47:56Z"
+    }
+  ],
+  "uc090_latest_delta_files": [
+    {
+      "path": "documentacio/04-casos-us/UC-090/README-historic-abans-reconciliacio-2026-10-28.md",
+      "sha": "3d2a005266e6b12426f9a96cbcc410993fd4dadd",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-090/README.md",
+      "sha": "d0f72a917ec183ee63c48543266f02ced283f5b4",
+      "status": "modified"
+    }
+  ],
+  "uc090_refund_path_revalidation": [
+    {
+      "path": "sif/src/Service/LateDiscountAttestedRefundSettlementService.php",
+      "blob_sha": "641a19ff5abae6a8df92b31ada38442b8f4fe974",
+      "unchanged_from_e54ba085": true,
+      "payment_action_gateway_reference": false,
+      "payment_action_event_reference": false
+    },
+    {
+      "path": "sif/public/api/late-discount/settle-refund.php",
+      "blob_sha": "7671996c27b1db76f55a98e18c408b4497704205",
+      "unchanged_from_e54ba085": true,
+      "payment_action_gateway_reference": false,
+      "payment_action_event_reference": false
+    }
+  ],
+  "new_conflicts": [],
+  "errors": []
+}

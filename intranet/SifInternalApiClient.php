@@ -3,6 +3,9 @@
 class SifInternalApiClient
 {
     private const UC004_CONTRACT_VERSION = 'UC004-V1';
+    private const UC004_RECIPIENT_CONTRACT_VERSION = 'UC004-V2';
+    public const UC004_FISCAL_CONTEXT_VERSION = 1;
+    public const UC004_RECIPIENT_CONTEXT_VERSION = 2;
     private string $url;
     private string $signedPath;
     private string $keyId;
@@ -160,6 +163,145 @@ class SifInternalApiClient
         $this->assertSecureUrl($this->invoiceIssueUrl);
     }
 
+    public function manageGroupSchoolPayer(string $actorId, array $roles, array $request): array
+    {
+        $path = trim((string) (getenv('SIF_INTERNAL_GROUP_SCHOOL_ADMIN_SIGNED_PATH')
+            ?: '/api/groups/school-payer.php'));
+        $url = trim((string) (getenv('SIF_GROUP_SCHOOL_ADMIN_API_URL')
+            ?: $this->urlWithPath($this->url, $path, $this->signedPath)));
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $request);
+    }
+
+    /** Read the audited UC049 summary over its own exact signed route. */
+    public function previewUc049InvoiceMail(
+        string $actorId, array $roles, int $documentId
+    ): array {
+        if ($documentId < 1 || $documentId > 2147483647) {
+            throw new InvalidArgumentException('UC049 invalid preview document', 422);
+        }
+        $path = '/api/notifications/uc049-preview.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'document_id' => $documentId,
+        ]);
+    }
+
+    public function previewUc049FiscalInvoiceMail(string $actorId, array $roles, int $documentId): array
+    {
+        if ($documentId < 1 || $documentId > 2147483647) {
+            throw new InvalidArgumentException('UC049 invalid invoice document', 422);
+        }
+        return $this->requestUc049Fiscal($actorId, $roles, 'preview', ['document_id' => $documentId]);
+    }
+
+    public function requestUc049InvoiceMail(
+        string $actorId, array $roles, int $documentId, string $commandId
+    ): array {
+        if ($documentId < 1 || $documentId > 2147483647) {
+            throw new InvalidArgumentException('UC049 invalid invoice document', 422);
+        }
+        return $this->requestUc049Fiscal($actorId, $roles, 'send', [
+            'document_id' => $documentId,
+            'command_id' => $this->uc049CommandId($commandId),
+            'confirmation' => 'SEND_CONFIRMED_FISCAL_CONTACT',
+        ]);
+    }
+
+    public function readUc049InvoiceMailStatus(string $actorId, array $roles, string $commandId): array
+    {
+        return $this->requestUc049Fiscal($actorId, $roles, 'status', [
+            'command_id' => $this->uc049CommandId($commandId),
+        ]);
+    }
+
+    public function cancelUc049InvoiceMail(string $actorId, array $roles, string $commandId): array
+    {
+        return $this->requestUc049Fiscal($actorId, $roles, 'cancel', [
+            'command_id' => $this->uc049CommandId($commandId),
+            'confirmation' => 'CANCEL_UNSENT_FISCAL_INVOICE',
+        ]);
+    }
+
+    private function uc049CommandId(string $commandId): string
+    {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 command must be UUIDv4', 422);
+        }
+        return strtolower($commandId);
+    }
+
+    private function requestUc049Fiscal(string $actorId, array $roles, string $action, array $payload): array
+    {
+        $path = match ($action) {
+            'preview' => '/api/notifications/uc049-preview-fiscal.php',
+            'send' => '/api/notifications/uc049-send-fiscal.php',
+            'status' => '/api/notifications/uc049-status-fiscal.php',
+            'cancel' => '/api/notifications/uc049-cancel-fiscal.php',
+            default => throw new InvalidArgumentException('UC049 invalid fiscal action', 422),
+        };
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $payload);
+    }
+
+    /**
+     * UC-049: sign the exact DEV-QA fiscal mail command. This method does not
+     * choose a recipient or send email. SIF checks the real environment/actor.
+     */
+    public function requestUc049DevInvoiceQa(
+        string $actorId, array $roles, int $documentId, string $commandId
+    ): array {
+        if ($documentId < 1 || $documentId > 2147483647
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1
+        ) {
+            throw new InvalidArgumentException('UC049 invalid QA document command', 422);
+        }
+        $path = '/api/notifications/uc049-send-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'document_id' => $documentId,
+            'command_id' => strtolower($commandId),
+            'confirmation' => 'SEND_DEV_TEST_ONLY',
+        ]);
+    }
+
+    /**
+     * Read UC049 DEV QA SMTP state without re-sending or claiming the outbox.
+     * Only the original HMAC actor may see the status in PAY.
+     */
+    public function readUc049DevInvoiceQaStatus(
+        string $actorId, array $roles, string $commandId
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 invalid status command', 422);
+        }
+        $path = '/api/notifications/uc049-status-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'command_id' => strtolower($commandId),
+        ]);
+    }
+
+    /** Cancel an unsent, actor-owned UC049 DEV QA outbox notification. */
+    public function cancelUc049DevInvoiceQa(
+        string $actorId, array $roles, string $commandId
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $commandId) !== 1) {
+            throw new InvalidArgumentException('UC049 invalid cancel command', 422);
+        }
+        $path = '/api/notifications/uc049-cancel-dev.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'command_id' => strtolower($commandId),
+            'confirmation' => 'CANCEL_UNSENT_DEV_QA',
+        ]);
+    }
+
     public function viewInvoice(string $actorId, array $roles, string $uuidFactura): array
     {
         return $this->request($actorId, $roles, [
@@ -174,6 +316,93 @@ class SifInternalApiClient
             'action' => 'search',
             'criteria' => $criteria,
             'limit' => max(1, min(100, $limit)),
+        ]);
+    }
+
+    /**
+     * UC-023 signed READ-ONLY observation of a SIF-frozen CURS_PAYMENT event.
+     * No browser-derived enrollment, IDPAG, invoice or fiscal recipient here.
+     * Caller must separately revalidate the session ACL and operation ownership.
+     */
+    public function inspectUc023CommercialScope(
+        string $actorId,
+        array $roles,
+        string $operationUuid,
+        string $receiptAmount
+    ): array {
+        $path = '/api/payments/uc023-frozen-scope.php';
+        if (preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di', $operationUuid) !== 1
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $receiptAmount) !== 1) {
+            throw new InvalidArgumentException('Invalid UC023 commercial scope request', 422);
+        }
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action'=>'INSPECT_SCOPE',
+            'uuid_operation'=>strtolower($operationUuid),
+            'amount'=>$receiptAmount,
+        ]);
+    }
+
+    /**
+     * UC-023 safe HMAC-only observation: IDPAG comes from WEB read-only server,
+     * and SIF must find exactly one immutable matching CURS_PAYMENT event.
+     */
+    public function resolveUc023EnrollmentScope(
+        string $actorId, array $roles, int $idInsc, int $idpag, string $amount
+    ): array {
+        if ($idInsc <= 0 || $idpag <= 0
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\\.[0-9]{1,2})?$/D', $amount) !== 1) {
+            throw new InvalidArgumentException('Invalid UC023 WEB enrollment scope', 422);
+        }
+        $path = '/api/payments/uc023-frozen-scope.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, [
+            'action'=>'RESOLVE_ENROLLMENT', 'id_insc'=>$idInsc,
+            'idpag'=>$idpag, 'amount'=>$amount,
+        ]);
+    }
+
+    /**
+     * UC-023 server-to-server fiscal PREVIEW/CONFIRM, separate from payment.
+     * The caller MUST first resolve enrollment IDPAG and edit ACL in INTRANET.
+     * The SIF then independently re-reads the WEB, INTRANET and fiscal source.
+     */
+    public function uc023FiscalApproval(string $actorId, array $roles, array $request): array
+    {
+        $action = $request['action'] ?? null;
+        if (!in_array($action, ['PREVIEW','CONFIRM'], true)
+            || !is_int($request['id_insc'] ?? null)
+            || !is_int($request['idpag'] ?? null)
+            || $request['id_insc'] < 1 || $request['idpag'] < 1
+            || !is_string($request['amount'] ?? null)) {
+            throw new InvalidArgumentException('Invalid UC023 signed fiscal request', 422);
+        }
+        $path = '/api/payments/uc023-fiscal-approval.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $request);
+    }
+
+    /**
+     * UC-023 TERMINAL payment/fiscal command: dedicated signed server-only
+     * route, accepts only the SIF UUID of a pre-existing audited bank review.
+     * Never send a browser amount, fiscal receiver, bank boolean or DS_ORDER.
+     */
+    public function settleUc023FirstManual(
+        string $actorId, array $roles, string $uuidReview
+    ): array {
+        if (preg_match('/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di',
+            $uuidReview) !== 1) {
+            throw new InvalidArgumentException('UC023 original SIF bank review UUID invalid',422);
+        }
+        $path = '/api/payments/uc023-first-manual-settlement.php';
+        $url = $this->urlWithPath($this->url,$path,$this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url,$path,$actorId,$roles,[
+            'action'=>'ISSUE_FIRST_MANUAL_F1',
+            'uuid_review'=>strtolower($uuidReview)
         ]);
     }
 
@@ -212,15 +441,18 @@ class SifInternalApiClient
         array $roles,
         array $inscriptionIds,
         int $entityId,
-        string $observations = ''
+        string $observations = '',
+        array $fiscalContext = []
     ): array {
-        return $this->request($actorId, $roles, [
-            'contract_version' => self::UC004_CONTRACT_VERSION,
+        return $this->request($actorId, $roles, array_merge([
+            'contract_version' => array_intersect(array_keys($fiscalContext),
+                ['billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []
+                ? self::UC004_RECIPIENT_CONTRACT_VERSION : self::UC004_CONTRACT_VERSION,
             'action' => 'preview',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
             'observations' => trim($observations),
-        ]);
+        ], $this->uc004FiscalContext($fiscalContext, false)));
     }
 
     public function confirmInvoiceBeforePayment(
@@ -229,16 +461,86 @@ class SifInternalApiClient
         array $inscriptionIds,
         int $entityId,
         string $expectedFingerprint,
-        string $observations = ''
+        string $observations = '',
+        array $fiscalContext = []
     ): array {
-        return $this->request($actorId, $roles, [
-            'contract_version' => self::UC004_CONTRACT_VERSION,
+        return $this->request($actorId, $roles, array_merge([
+            'contract_version' => self::UC004_RECIPIENT_CONTRACT_VERSION,
             'action' => 'confirm',
             'inscription_ids' => array_values($inscriptionIds),
             'entity_id' => $entityId,
             'expected_fingerprint' => strtolower(trim($expectedFingerprint)),
             'observations' => trim($observations),
-        ]);
+        ], $this->uc004FiscalContext($fiscalContext, true)));
+    }
+
+    /** UC-069: only explicitly accepted fiscal context enters the signed body. */
+    private function uc004FiscalContext(array $input, bool $confirm): array
+    {
+        if (array_diff(array_keys($input), ['billing_province', 'confirmed_fiscal_snapshot', 'billing_country', 'billing_id_type', 'billing_id_country', 'billing_document']) !== []) {
+            throw new InvalidArgumentException('Unsupported UC004 fiscal context', 422);
+        }
+        $result = [];
+        if (array_key_exists('billing_province', $input)) {
+            if (!is_string($input['billing_province'])) {
+                throw new InvalidArgumentException('Invalid UC004 billing province', 422);
+            }
+            $province = trim($input['billing_province']);
+            // The signed client must reject the same invalid provincial
+            // inputs as the SIF receiver, also when mbstring is unavailable.
+            $length = function_exists('mb_strlen')
+                ? mb_strlen($province, 'UTF-8')
+                : preg_match_all('/./us', $province);
+            if (!is_int($length) || $length < 2 || $length > 100
+                || preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1
+                || preg_match('/\p{Cf}/u', $province) === 1
+                // Match UC-069's SIF/proxy XML-invalid Unicode guard before HMAC.
+                || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $province) !== 1
+                || preg_match('/[\x00-\x1f\x7f<>]/', $province) === 1) {
+                throw new InvalidArgumentException('Invalid UC004 billing province', 422);
+            }
+            $result['billing_province'] = $province;
+        }
+        foreach (['billing_country', 'billing_id_type', 'billing_id_country'] as $field) {
+            if (!array_key_exists($field, $input)) continue;
+            if (!is_string($input[$field])) throw new InvalidArgumentException('Invalid UC004 ' . $field, 422);
+            $value = strtoupper(trim($input[$field]));
+            $valid = $field === 'billing_id_type'
+                ? in_array($value, ['NIF', '02', '03', '04', '05', '06'], true)
+                : preg_match('/^[A-Z]{2}$/D', $value) === 1;
+            if (!$valid) throw new InvalidArgumentException('Invalid UC004 ' . $field, 422);
+            $result[$field] = $value;
+        }
+        if (array_key_exists('billing_document', $input)) {
+            $document = $input['billing_document'];
+            if (!is_string($document)) {
+                throw new InvalidArgumentException('Invalid UC004 billing document', 422);
+            }
+            $document = trim($document);
+            $length = preg_match('//u', $document) === 1
+                ? preg_match_all('/./us', $document) : false;
+            if (!is_int($length) || $length < 1 || $length > 20
+                || preg_match('/\\S/u', $document) !== 1
+                || preg_match('/\\p{Cf}/u', $document) === 1
+                || preg_match('/[\\x00-\\x1F\\x7F<>]/', $document) === 1
+                || preg_match('/\\A[\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]+\\z/uD', $document) !== 1) {
+                throw new InvalidArgumentException('Invalid UC004 billing document', 422);
+            }
+            $type = $result['billing_id_type']
+                ?? (($result['billing_country'] ?? 'ES') === 'ES' ? 'NIF' : null);
+            if ($type === 'NIF' && preg_match('/^[A-Z0-9]{9}$/D', $document) !== 1) {
+                throw new InvalidArgumentException('Invalid UC004 canonical NIF document', 422);
+            }
+            $result['billing_document'] = $document;
+        }
+        if ($confirm) {
+            if (!isset($result['billing_country'])) throw new InvalidArgumentException('Explicit UC004 fiscal country is required', 422);
+            if (($input['confirmed_fiscal_snapshot'] ?? null) !== true) {
+                throw new InvalidArgumentException('Explicit UC004 fiscal acceptance is required', 422);
+            }
+            $result['confirmed_fiscal_snapshot'] = true;
+        }
+        return $result;
     }
 
     /**
@@ -407,6 +709,14 @@ class SifInternalApiClient
         );
     }
 
+    public function previewCredit(string $actorId, array $roles, string $uuidCredit, string $uuidFactura, array $payment): array
+    {
+        return $this->requestTo($this->creditApplyUrl, $this->creditApplySignedPath, $actorId, $roles, [
+            'action' => 'preview_credit', 'uuid_credit' => $uuidCredit,
+            'uuid_factura' => $uuidFactura, 'payment' => $payment,
+        ]);
+    }
+
     public function applyCredit(
         string $actorId,
         array $roles,
@@ -533,6 +843,15 @@ class SifInternalApiClient
             $roles,
             $payload
         );
+    }
+
+    /** UC-075 uses the existing HMAC transport and a dedicated fiscal path. */
+    public function manageFiscalRecordCorrection(string $actorId, array $roles, array $payload): array
+    {
+        $path = '/api/factures/fiscal-record-correction.php';
+        $url = $this->urlWithPath($this->url, $path, $this->signedPath);
+        $this->assertSecureUrl($url);
+        return $this->requestTo($url, $path, $actorId, $roles, $payload);
     }
 
     private function assertRectificationConfigured(): void
@@ -935,3 +1254,4 @@ class SifInternalApiClient
         );
     }
 }
+

@@ -1,0 +1,36 @@
+{
+  "uc": "UC-088 / UC-087",
+  "date": "2026-10-21",
+  "baseline_main": "97db7114644136f448e57018acf23a150471c986",
+  "owner_pr": 856,
+  "sources": {
+    "planner": "sif/src/Service/PackRecipientPaymentSlicePlanner.php@3aec527444f17fb1f10741897d966f0cda31f7bb",
+    "reader": "sif/src/Repository/PackRecipientLockedUnbilledScopeRepository.php@4465eba955c7ab8f654bef0232ebe7bd33de1996",
+    "pure_php": "sif/tests/run-uc088-first-split-with-unconfirmed-recipients-no-db.php@e823bedb35fb0cea7d782be3e25c7e0135ef691e",
+    "fake_pdo_php": "sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php@dcf9431077b436ab9d84da4e54688bb215d4a97d",
+    "static_pure": "sif/tests/run-uc088-unconfirmed-member-first-split-static.cjs@73f1cc68181961d810cab8ed9620aec1d2a480c1",
+    "static_reader": "sif/tests/run-uc088-selected-first-split-reader-static.cjs@121846bf1d4e0e27752a9b1efd0f7aafc0e169b2"
+  },
+  "tests": {
+    "pure_static": "25/25 PASS V8 exact GitHub blobs",
+    "reader_static": "29/29 PASS V8 exact GitHub blobs",
+    "native_php": "NOT EXECUTED",
+    "mysql_concurrency": "NOT EXECUTED",
+    "redsys_e2e": "NOT EXECUTED"
+  },
+  "constraints": [
+    "one recipient for selected payment",
+    "unselected PAYER is never fiscal recipient evidence",
+    "complete locked commercial/fiscal family validated",
+    "zero prior intent/callback/CHARGE/F1 for first payment",
+    "original all-receiver reader behavior preserved",
+    "no banking, SQL mutation, tax issuance or flags"
+  ],
+  "outstanding": [
+    "authorized SIF commercial fiscal party writer absent",
+    "historical second+ payments ledger adapter absent",
+    "independent bank intents/UUID_PAYMENT writer absent",
+    "real E2E required before enabling"
+  ],
+  "no_deployment": true
+}

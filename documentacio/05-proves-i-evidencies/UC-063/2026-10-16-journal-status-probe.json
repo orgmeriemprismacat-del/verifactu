@@ -1,0 +1,132 @@
+{
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "candidate_tested": "794cd2b13ae07f7a6ec23a81acc8e3b2951d9285",
+  "status": "UNRESOLVED_SHARED_STATUS_READER_DEFECT",
+  "probe": "sif/tests/run-uc063-signed-status-probe.php",
+  "expected_green": false,
+  "environment": "PHP 8.3.6; complete classes; PDO SELECT-only fixtures; no real signature verification",
+  "sources": [
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "ref": "794cd2b13ae07f7a6ec23a81acc8e3b2951d9285",
+      "sha": "524c3d80459e4ca47a1476f0b6235d1d31b5f54e"
+    },
+    {
+      "path": "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "b96637a22f49f4252aff313ed9676ae888a46671"
+    },
+    {
+      "path": "sif/public/api/redsys/callback.php",
+      "ref": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+      "sha": "15bf0259ffab16f13c4c5ee31626a3db17a25e14"
+    }
+  ],
+  "shared_fronts": [
+    {
+      "pr": 998,
+      "head": "c1b1d7cb2caec8ebe4b254c5df7b079943ca3afc",
+      "paths": [
+        "documentacio/04-casos-us/UC-106/03-estat-caducat-i-dependencies-2026-10-16.md",
+        "documentacio/04-casos-us/UC-106/05-tres-vies-acces-pagament-2026-10-16.md",
+        "documentacio/04-casos-us/UC-106/README.md",
+        "documentacio/05-proves-i-evidencies/UC-106/2026-10-16-course-status-no-db.json",
+        "sif/src/Service/RedsysCoursePaymentStatusService.php",
+        "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php",
+        "sif/tests/run-uc106-course-status-no-db.php",
+        "sif/tests/run-uc106-persistent-enrollment-offline.php"
+      ]
+    },
+    {
+      "pr": 1001,
+      "head": "f1a69c8faeb41b7ee830cb3c80e5322e76f5d81b",
+      "paths": [
+        ".github/workflows/uc112-intent-expiry-offline.yml",
+        "00-control/01-governanca/DEC-UC112-RENEWAL-2026-10-16-01.md",
+        "00-control/01-governanca/registre-decisions.md",
+        "documentacio/04-casos-us/UC-112/23-estat-i-renovacio-verificada-2026-10-16.md",
+        "documentacio/04-casos-us/UC-112/README.md",
+        "documentacio/05-proves-i-evidencies/UC-112/2026-10-16-course-status-expiry-php83.json",
+        "sif/database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql",
+        "sif/scripts/retire-verified-course-intent.php",
+        "sif/src/Repository/RedsysPaymentIntentRepository.php",
+        "sif/src/Service/RedsysCoursePaymentIntentService.php",
+        "sif/src/Service/RedsysCoursePaymentStatusService.php",
+        "sif/src/Service/VerifiedCourseIntentRetirementService.php",
+        "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php",
+        "sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php",
+        "sif/tests/Unit/Uc112VerifiedCourseIntentRetirementTest.php",
+        "sif/tests/run-uc112-course-status-offline.php",
+        "sif/tests/run-uc112-verified-retirement-offline.php"
+      ]
+    },
+    {
+      "pr": 994,
+      "head": "c29095f811817ed5921eeee211eb4f5f0a09a8c2",
+      "paths": [
+        ".github/workflows/uc003-redsys-guard-unit.yml",
+        "documentacio/04-casos-us/UC-003/17-reauditoria-consolidacio-2026-10-16.md",
+        "documentacio/04-casos-us/UC-003/18-completament-nucli-2026-10-16.md",
+        "documentacio/04-casos-us/UC-003/evidencia-completament-nucli-2026-10-16.json",
+        "documentacio/04-casos-us/UC-003/evidencia-reauditoria-2026-10-16.json",
+        "sif/src/Service/RedsysCallbackWorker.php",
+        "sif/tests/Integration/RedsysGroupWorkerEndToEndTest.php",
+        "sif/tests/Unit/RedsysCallbackGuardUnitTest.php",
+        "sif/tests/run-redsys-ingress-concurrency-offline-tests.php",
+        "sif/tests/run-uc003-claim-acquisition-pure.php",
+        "sif/tests/run-uc003-guard-unit.php",
+        "sif/tests/run-uc003-worker-recovery-no-db.php"
+      ]
+    }
+  ],
+  "readme_pr": {
+    "number": 955,
+    "head": "8400d34f4ef16a9605361881b50445f5c792f853",
+    "runtime_changed": false
+  },
+  "actions": {
+    "merge": false,
+    "deploy": false,
+    "database_migrations": false,
+    "flags_changed": false
+  },
+  "not_executed": [
+    "MySQL",
+    "HTTP / real HMAC / Redsys",
+    "fiscal worker / E2E",
+    "SMTP / PDF / AEAT / hosting"
+  ],
+  "historical_passes": "386 checks on ancestor candidate preserved; new probe is separate and FAIL",
+  "executed": [
+    {
+      "pr": 998,
+      "head": "c1b1d7cb2caec8ebe4b254c5df7b079943ca3afc",
+      "sha": "4ec01609d389a7bd2d0331e8e194b116eca8f304",
+      "exit_code": 1,
+      "stdout": "[PASS] CURS:legacy-pending-without-journal\n[PASS] CURS:legacy-confirmed-without-journal\n[PASS] CURS:legacy-rejected-without-journal\n[FAIL] CURS:quarantine-before-notification: Expected 'REVIEW', got 'PENDING'\n[FAIL] CURS:quarantine-after-confirmed: Expected 'REVIEW', got 'CONFIRMED'\n[FAIL] CURS:quarantine-after-rejected: Expected 'REVIEW', got 'REJECTED'\n[FAIL] CURS:conflicting-captured-receipts: Expected 'REVIEW', got 'CONFIRMED'\n[PASS] CURS:wrong-idpag-before-evidence\n[FAIL] USOC_ALUMNE:legacy-pending-without-journal: Course payment status not found\n[FAIL] USOC_ALUMNE:legacy-confirmed-without-journal: Course payment status not found\n[FAIL] USOC_ALUMNE:legacy-rejected-without-journal: Course payment status not found\n[FAIL] USOC_ALUMNE:quarantine-before-notification: Course payment status not found\n[FAIL] USOC_ALUMNE:quarantine-after-confirmed: Course payment status not found\n[FAIL] USOC_ALUMNE:quarantine-after-rejected: Course payment status not found\n[FAIL] USOC_ALUMNE:conflicting-captured-receipts: Course payment status not found\n[PASS] USOC_ALUMNE:wrong-idpag-before-evidence\n5 passed, 11 failed\n",
+      "stderr": ""
+    },
+    {
+      "pr": 1001,
+      "head": "f1a69c8faeb41b7ee830cb3c80e5322e76f5d81b",
+      "sha": "04434abe406e1a8d5dc4b719cada01df24053672",
+      "exit_code": 1,
+      "stdout": "[PASS] CURS:legacy-pending-without-journal\n[PASS] CURS:legacy-confirmed-without-journal\n[PASS] CURS:legacy-rejected-without-journal\n[FAIL] CURS:quarantine-before-notification: Expected 'REVIEW', got 'PENDING'\n[FAIL] CURS:quarantine-after-confirmed: Expected 'REVIEW', got 'CONFIRMED'\n[FAIL] CURS:quarantine-after-rejected: Expected 'REVIEW', got 'REJECTED'\n[FAIL] CURS:conflicting-captured-receipts: Expected 'REVIEW', got 'CONFIRMED'\n[PASS] CURS:wrong-idpag-before-evidence\n[FAIL] USOC_ALUMNE:legacy-pending-without-journal: Course payment status not found\n[FAIL] USOC_ALUMNE:legacy-confirmed-without-journal: Course payment status not found\n[FAIL] USOC_ALUMNE:legacy-rejected-without-journal: Course payment status not found\n[FAIL] USOC_ALUMNE:quarantine-before-notification: Course payment status not found\n[FAIL] USOC_ALUMNE:quarantine-after-confirmed: Course payment status not found\n[FAIL] USOC_ALUMNE:quarantine-after-rejected: Course payment status not found\n[FAIL] USOC_ALUMNE:conflicting-captured-receipts: Course payment status not found\n[PASS] USOC_ALUMNE:wrong-idpag-before-evidence\n5 passed, 11 failed\n",
+      "stderr": ""
+    },
+    {
+      "pr": 993,
+      "head": "794cd2b13ae07f7a6ec23a81acc8e3b2951d9285",
+      "exit_code": 1,
+      "stdout": "[PASS] CURS:legacy-pending-without-journal\n[PASS] CURS:legacy-confirmed-without-journal\n[PASS] CURS:legacy-rejected-without-journal\n[FAIL] CURS:quarantine-before-notification: Expected 'REVIEW', got 'PENDING'\n[FAIL] CURS:quarantine-after-confirmed: Expected 'REVIEW', got 'CONFIRMED'\n[FAIL] CURS:quarantine-after-rejected: Expected 'REVIEW', got 'REJECTED'\n[FAIL] CURS:conflicting-captured-receipts: Expected 'REVIEW', got 'CONFIRMED'\n[PASS] CURS:wrong-idpag-before-evidence\n[PASS] USOC_ALUMNE:legacy-pending-without-journal\n[PASS] USOC_ALUMNE:legacy-confirmed-without-journal\n[PASS] USOC_ALUMNE:legacy-rejected-without-journal\n[FAIL] USOC_ALUMNE:quarantine-before-notification: Expected 'REVIEW', got 'PENDING'\n[FAIL] USOC_ALUMNE:quarantine-after-confirmed: Expected 'REVIEW', got 'CONFIRMED'\n[FAIL] USOC_ALUMNE:quarantine-after-rejected: Expected 'REVIEW', got 'REJECTED'\n[FAIL] USOC_ALUMNE:conflicting-captured-receipts: Expected 'REVIEW', got 'CONFIRMED'\n[PASS] USOC_ALUMNE:wrong-idpag-before-evidence\n8 passed, 8 failed\n",
+      "stderr": ""
+    }
+  ],
+  "probe_blob_sha": "7ef1d9e446629c9c0c856667b16b645d49a3cbe3",
+  "lint": {
+    "exit_code": 0,
+    "stdout": "No syntax errors detected in snapshot/sif/tests/run-uc063-signed-status-probe.php\n",
+    "stderr": ""
+  }
+}

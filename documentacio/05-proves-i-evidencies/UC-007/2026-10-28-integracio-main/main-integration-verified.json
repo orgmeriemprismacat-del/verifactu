@@ -1,0 +1,365 @@
+{
+  "main": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+  "actual_main_after_merge": "94a80d08f6ea42491c2eeb2452df22e2c1f03a6f",
+  "pr": 1395,
+  "merged": true,
+  "head": "d527b1eae5c989a73ba259620a096620024ae342",
+  "tree": "78f83eec8d2440f425e95cf14d1cb2ea16024484",
+  "tree_matches_candidate": true,
+  "parents": [
+    "3fc0d618dd8d553dda7252dadea29c2206c19373",
+    "d527b1eae5c989a73ba259620a096620024ae342"
+  ],
+  "premerge_main": "3fc0d618dd8d553dda7252dadea29c2206c19373",
+  "delta": [
+    {
+      "path": "00-control/01-governanca/DEC-UC007-INTEGRACIO-MAIN-2026-10-28-01.md",
+      "sha": "09f38e3a18eceb33c787d97aa22288e2ba2fd7ec",
+      "status": "added"
+    },
+    {
+      "path": "00-control/01-governanca/EXEC-UC007-AUDITORIA-CONSOLIDACIO-2026-10-28-01.md",
+      "sha": "d3e9210f086c38df68fc8e1a4d170ebc0a30009f",
+      "status": "added"
+    },
+    {
+      "path": "00-control/01-governanca/EXEC-UC007-COMPLECIO-DESENVOLUPAMENT-2026-10-28-02.md",
+      "sha": "f4834690fb53b8483646fb39ad8cfe3158c4cad0",
+      "status": "added"
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "sha": "6eb29b5f1d594fbe1fef171a104949080ab607a9",
+      "status": "modified"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md",
+      "sha": "38487f00d0e35e5ad6e41ccfc2045ae6403b0732",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-complecio-manifest.json",
+      "sha": "3d6ea6893ae390f69a1059291c7cfd039f8417ba",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-complecio-publicacio.json",
+      "sha": "92119e043bf2519a8f6a4d2332d580bdfbe322d6",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-defectes-compartits.md",
+      "sha": "893fb963f050956b336206580853f7d10d8c30a1",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-dependencies.json",
+      "sha": "70f978c39cd5e467824a78446a8f7174f5997259",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md",
+      "sha": "afc868682da038a97cbbb732005e74c031dfc7e8",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-font219-reconciliacio.json",
+      "sha": "f48b4b7b85925e39772a9d53229baaa62fd6ed98",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-font219-reconciliacio.md",
+      "sha": "4cb1b898d68c75ee0465cc5074725111111fd96f",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-front1363-consulta-ui.md",
+      "sha": "1d8302843a791a7de2915af77f522da10b33d3d3",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-front945-consulta-proxy-entrada.md",
+      "sha": "e7619e0859c1aff31005930be611fe2fd00e38f5",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/2026-10-28-manifest.json",
+      "sha": "f9eddc5cf76bcd842e1003eb62097059a67db71f",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-007/README.md",
+      "sha": "e985beb08b32e85e9e09ce70160cb03544f0bb7d",
+      "status": "modified"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/README.md",
+      "sha": "469d0c80ed866fe46a71e51f8a113ac000a22a2c",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/cutover-counts-prepared.json",
+      "sha": "8777263e050daf4bad3898ac10a7b8f8facd3353",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/entry-js-results.json",
+      "sha": "04bd38def895f1581420d83f5f636fb6a545515a",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/entry-tag-results.log",
+      "sha": "8a35759a8234e9010871a21a6fbbce6183892a33",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/independent-review.json",
+      "sha": "e4172098738047316f49ffa796a4005a0620ce59",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/intranet-preflight-results.json",
+      "sha": "b75c965fe4943bf452df15879b9a7a3800cc1094",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/owner-page-composition.json",
+      "sha": "eead1d6d8ec4642ae5ae905104725f4f14557a71",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/proxy-baseline-results.json",
+      "sha": "ee9f156bdedbb461d4d1a82e2d09741e8312e77f",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/proxy-candidate-results.json",
+      "sha": "ec6516d833cc4114584020797bd9611f23985edb",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/proxy-consolidation.json",
+      "sha": "6f082140845a55f9b2f134604257da64d838da04",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/results.json",
+      "sha": "831a05a8fc7ec301d8c864c596eaf976819d2d3a",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/root-syntax-results.json",
+      "sha": "4e496cf44ac7c2deab8d470e45355a8892830885",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/ui-baseline-results.json",
+      "sha": "eee9f8abfb4531d42f744b0d01fe682ad90fc91c",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/ui-candidate-results.json",
+      "sha": "a8baa65813d11c7421c08f27c309b924ff00b4b0",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/ui-fade-reproduction-results.json",
+      "sha": "3458de73baf389fc0d531d346ffdbde714ac027b",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28-complecio/ui-owner-evidence.json",
+      "sha": "041f1859afb8878194bcbf6c7f25b613639aeea4",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28/criteria-baseline.log",
+      "sha": "ec9ca4e93cb5f483fed40226ec60da197a692ef3",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28/criteria-candidate.log",
+      "sha": "7cf8dffa8bf05e0088832aea2b190f8bb60d047b",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28/preflight-candidate.json",
+      "sha": "723230c4d087cc65291c9acd3c02a9b2c57c5003",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28/query-errors-baseline.json",
+      "sha": "95d2a27f3a10dc67a734d7d9d932798afabb762a",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28/query-errors-candidate.json",
+      "sha": "0594d1269bafdf91c600e83fecf791b8d755af50",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-007/2026-10-28/results.json",
+      "sha": "8b074a163c5d126ad6b530a74a9ab2ed9674e857",
+      "status": "added"
+    },
+    {
+      "path": "documentacio/README.md",
+      "sha": "2a91297004bca3d393da2b392cb6cb24eafd39aa",
+      "status": "modified"
+    },
+    {
+      "path": "intranet/README.md",
+      "sha": "6205314f0721d1c9f58db2ed78f525862e04cb80",
+      "status": "modified"
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentReader.php",
+      "sha": "31719b6c1ff2fd85f7a16d77faf88a8a4380b56e",
+      "status": "modified"
+    },
+    {
+      "path": "intranet/Uc001InvoicePageCutoverGate.php",
+      "sha": "d63ea0586b49162726fd2ed9e4f5142c915cab97",
+      "status": "modified"
+    },
+    {
+      "path": "intranet/Uc007InvoiceEntryPageTag.php",
+      "sha": "56f3fa110dc2d9f07cea0338ee49340cf91fa27e",
+      "status": "added"
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifFactures.php",
+      "sha": "86dadb110e299b81d4159a293e6238c17d1b9824",
+      "status": "modified"
+    },
+    {
+      "path": "intranet/alumnes-factura.php",
+      "sha": "a50039169448553325c18afea0ec7200aa9f04e3",
+      "status": "modified"
+    },
+    {
+      "path": "intranet/alumnes-mostrar-alumne.php",
+      "sha": "fd033b579c1a1fb6aa84d186c7787a1341d156fb",
+      "status": "modified"
+    },
+    {
+      "path": "intranet/js/alumnes-factura.js",
+      "sha": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+      "status": "modified"
+    },
+    {
+      "path": "intranet/js/uc007-invoice-entry.js",
+      "sha": "24cd4bff1185928a8bf38719b12a61a6c1e5f38b",
+      "status": "added"
+    },
+    {
+      "path": "intranet/preflight-uc007-invoice-query.php",
+      "sha": "f093749e6cd84ae3ee78e8c0028fefba891339e7",
+      "status": "added"
+    },
+    {
+      "path": "intranet/tests/run-uc007-query-proxy-no-db.php",
+      "sha": "44004a31118c0c5fdcab45e02717987ab383f30f",
+      "status": "added"
+    },
+    {
+      "path": "intranet/tests/test-uc001-invoice-page-cutover.php",
+      "sha": "fcda95c33c67907a284403927ee63c7f3a5b52c2",
+      "status": "modified"
+    },
+    {
+      "path": "intranet/tests/test-uc001-page-browser-assets.php",
+      "sha": "77c102c97c8e33aa32882be83b3c9fc488a82dfa",
+      "status": "modified"
+    },
+    {
+      "path": "intranet/tests/uc007-historical-document-availability-no-db.php",
+      "sha": "a32a451941bfadb1fc85e76e972ee31b2609c123",
+      "status": "added"
+    },
+    {
+      "path": "intranet/tests/uc007-intranet-preflight-no-db.php",
+      "sha": "072ac54e166047047c1406a1aa48cde455f45ea9",
+      "status": "added"
+    },
+    {
+      "path": "intranet/tests/uc007-invoice-entry-tag-no-db.php",
+      "sha": "bb9ced8b2d749142a4b59ae452651d10ac4edafa",
+      "status": "added"
+    },
+    {
+      "path": "intranet/tests/uc007-invoice-entry.test.cjs",
+      "sha": "37d747cbdc1701d95510cc3e5e5ff5fce8295b9d",
+      "status": "added"
+    },
+    {
+      "path": "intranet/tests/uc007-query-ui.test.cjs",
+      "sha": "f216b5498c48867495617c4fcf30a62f89285874",
+      "status": "added"
+    },
+    {
+      "path": "intranet/uc007-apache-routes.example.conf",
+      "sha": "59ff3c94d54cd52a813316eae083ec15799564cd",
+      "status": "added"
+    },
+    {
+      "path": "sif/config/README.md",
+      "sha": "8693e995ef920043753916693ae70369ff55ea12",
+      "status": "modified"
+    },
+    {
+      "path": "sif/config/environments/uc007-query.runtime.example.ini",
+      "sha": "0521cc86387ecc045e53c10313beb214bcea6e1c",
+      "status": "added"
+    },
+    {
+      "path": "sif/public/api/factures/query.php",
+      "sha": "f21dd831dcb1e479df36e48134ab9415df42f9ed",
+      "status": "modified"
+    },
+    {
+      "path": "sif/scripts/preflight-invoice-query.php",
+      "sha": "a6fba757b8aa34fe2eb2a744bdaf03a9766503c6",
+      "status": "added"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryCriteriaValidator.php",
+      "sha": "1b0dea6bf112832cec11fc1bcd2f2f0b0c5eb28b",
+      "status": "modified"
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryReadinessInspector.php",
+      "sha": "466b1095ca76dc3fe0ddbb7aed35db027df4cf87",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/README.md",
+      "sha": "b475509d3db8001343b1d1942ccab75912843c64",
+      "status": "modified"
+    },
+    {
+      "path": "sif/tests/Unit/InvoiceQueryCriteriaValidatorTest.php",
+      "sha": "f373377a310853ffe93254b3987f90b1cbf5da2c",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-criteria-no-db.php",
+      "sha": "c6220c1cb60168694c2ffab6d1db210dc3359cb6",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-errors-no-db.php",
+      "sha": "a04a7259177a4d78e99f741f5c29f8d48f43edd6",
+      "status": "added"
+    },
+    {
+      "path": "sif/tests/run-uc007-query-preflight-no-db.php",
+      "sha": "adfbccefaf8b5b0ea1862dffc19815ff233cdb2d",
+      "status": "added"
+    }
+  ],
+  "delta_matches_allowlist": true,
+  "other_main_files_unchanged": true,
+  "kind": "STATIC_GIT_METADATA_VERIFICATION",
+  "runtime_tests_this_review": "NO EXECUTAT"
+}

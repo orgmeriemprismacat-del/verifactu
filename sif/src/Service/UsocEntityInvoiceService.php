@@ -2,6 +2,7 @@
 
 namespace Prisma\Sif\Service;
 
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\LegacyUsocSnapshotRepository;
@@ -133,29 +134,36 @@ final class UsocEntityInvoiceService
 
     private function positiveInt(mixed $value, string $message): int
     {
-        if (!is_numeric($value)) {
+        if (!is_int($value) && !is_string($value)) {
             throw SifException::validation($message);
         }
 
-        $intValue = (int) $value;
-        if ($intValue <= 0) {
+        $text = trim((string) $value);
+        if (preg_match('/^[1-9][0-9]*$/D', $text) !== 1
+            || (string) (int) $text !== $text) {
             throw SifException::validation($message);
         }
 
-        return $intValue;
+        return (int) $text;
     }
 
     private function positiveMoney(mixed $value, string $message): string
     {
-        if (!is_numeric($value)) {
+        // DEC-SIF-2026-10-12: reject lossy inputs before staging or issuing.
+        // DecimalAmount also supports historical floats; this boundary does not.
+        if (!is_int($value) && !is_string($value)) {
             throw SifException::validation($message);
         }
 
-        $amount = (float) $value;
-        if ($amount <= 0.0) {
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\InvalidArgumentException) {
+            throw SifException::validation($message);
+        }
+        if ($cents <= 0) {
             throw SifException::validation($message);
         }
 
-        return number_format($amount, 2, '.', '');
+        return DecimalAmount::format($cents);
     }
 }

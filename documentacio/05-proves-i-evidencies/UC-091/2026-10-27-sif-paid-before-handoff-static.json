@@ -1,0 +1,27 @@
+{
+  "scope": "UC091_SIF_LOCKED_PAID_BEFORE_HANDOFF",
+  "date": "2026-10-27",
+  "branch": "integration/uc091-sif-hardening-uc118-20261027",
+  "pr": 1364,
+  "impact": "Keep SIF-locked accumulated paid-before in verified payment snapshot for UC016 pending locked-boundary integration",
+  "commits": [
+    "23ce01d3fadef272d0703e8ee357eede51b72feb",
+    "2b2df673ddc81c3f0a5446d8d96a03c5946a47a8",
+    "9654738b95599e0cd79abc59d3a5e0c8df2968b6"
+  ],
+  "blobs": {
+    "sif/src/Service/Uc091FrozenGroupSnapshotEnricher.php": "22876e91c1c18538152f9e9eb3f1653d62056e78",
+    "sif/tests/run-uc091-snapshot-enricher-pure.php": "ac5f1eb01d57915919019a3787e09694f2dc26f7",
+    "sif/tests/run-uc091-commercial-preflight-fake-pdo.php": "f2aabcabbb53897576fbc66cbadc1b9f08bc9ad0"
+  },
+  "checks": {
+    "type": "static V8 source contract",
+    "pass": 10,
+    "failed": 0
+  },
+  "php": "NOT_EXECUTED",
+  "mysql": "NOT_EXECUTED",
+  "bank": "NOT_EXECUTED",
+  "integration": "UC016 separate branch integration/uc091-uc016-locked-preflight-20261027 found; do not duplicate owner work",
+  "notes": "No bank intent writer changed; no native PHP runner executed from this exact checkout; DRAFT/NO-GO."
+}

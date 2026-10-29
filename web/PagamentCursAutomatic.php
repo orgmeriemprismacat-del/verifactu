@@ -24,18 +24,41 @@ class PagamentCursAutomatic {
 
    /*********************************** FUNCIONS CONSTRUCTORS ***********************************/
 
-   public function __construct($idPag) {
+   public function __construct($idPag, ?int $expectedEnrollmentId = null) {
+      if ($expectedEnrollmentId !== null && $expectedEnrollmentId < 1) {
+         throw new RuntimeException('UC107_COURSE_CONFIRMATION_ENROLLMENT_INVALID', 409);
+      }
       $connexio = new ConnexioBBDDSTMT();
+      $stmt = null;
+      try {
    	$connexio->connectarBD();
 
-      $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')";
+      $cnsInsc = "SELECT ID, ANY, MES, CURS, A_PAGAR, PAGAMENT, FRACCIONAT, CORREU, DNI, IDPAG, TIPUS_DESC, VALID_DESC FROM inscripcions WHERE IDPAG=? AND (`INSC CURS`='0' OR `INSC CURS`='1' OR `INSC CURS`='M')
+         AND (TIPUS_INSC IS NULL OR TIPUS_INSC <> 'T')
+         AND NOT EXISTS (SELECT 1 FROM inscripcions AS other
+                         WHERE other.IDPAG = inscripcions.IDPAG
+                           AND other.ID <> inscripcions.ID)";
+      // Keep a V2 confirmation bound to the authenticated enrollment across
+      // the reader's lookup and this separate database connection.
+      if ($expectedEnrollmentId !== null) $cnsInsc .= " AND ID=?";
 		$stmt=$connexio->prepare($cnsInsc);
-		$stmt->bind_param("d", $idPag);
-		$stmt->execute();
-		$stmt->store_result();
-		if ( $stmt->num_rows() == 1 ) {
-			$stmt->bind_result($idInsc, $anyInsc, $mesInsc, $cursInsc, $aPagarInsc, $pagInsc, $fraccInsc, $correu, $dni, $idpag, $tipusDesc, $validDesc);
-			$stmt->fetch();
+      $lookupIdpag = (string) $idPag;
+      if ($stmt === false
+          || !($expectedEnrollmentId === null
+               ? $stmt->bind_param('s', $lookupIdpag)
+               : $stmt->bind_param('si', $lookupIdpag, $expectedEnrollmentId))
+          || !$stmt->execute() || !$stmt->store_result()) {
+         throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
+      }
+      if ($expectedEnrollmentId !== null && $stmt->num_rows !== 1) {
+         throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
+      }
+		if ( $stmt->num_rows == 1 ) {
+         if (!$stmt->bind_result($idInsc, $anyInsc, $mesInsc, $cursInsc, $aPagarInsc, $pagInsc, $fraccInsc, $correu, $dni, $idpag, $tipusDesc, $validDesc)
+             || $stmt->fetch() !== true || $stmt->errno !== 0
+             || $stmt->fetch() !== null || $stmt->errno !== 0) {
+            throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
+         }
          require_once 'Text.php';
          require_once 'Numero.php';
          if ($idInsc!=null and $idInsc!='')
@@ -76,14 +99,19 @@ class PagamentCursAutomatic {
          if ($idpag==0)
             throw new Exception('',1516);
 
-         $connexio->closeStmt();
+         try { $stmt->close(); }
+         catch (Throwable $closeFailure) { error_log('UC107_COURSE_CONFIRMATION_STATEMENT_CLOSE_FAILED'); }
+         $stmt = null;
          if ($this->anyInsc!=null and $this->mesInsc!=null and $this->cursInsc!=null) {
             $cnsEd = "SELECT NOM_CURS, HORES, DATAI, DATAF FROM curs WHERE ANY=? AND MES=? AND CURS=?";
       		$stmt=$connexio->prepare($cnsEd);
-      		$stmt->bind_param("dss", $anyInsc, $mesInsc, $cursInsc);
-      		$stmt->execute();
-            $stmt->bind_result($nomCurs, $hores, $datai, $dataf);
-   			$stmt->fetch();
+            if ($stmt === false || !$stmt->bind_param("dss", $anyInsc, $mesInsc, $cursInsc)
+                || !$stmt->execute() || !$stmt->store_result() || $stmt->num_rows !== 1
+                || !$stmt->bind_result($nomCurs, $hores, $datai, $dataf)
+                || $stmt->fetch() !== true || $stmt->errno !== 0
+                || $stmt->fetch() !== null || $stmt->errno !== 0) {
+               throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503);
+            }
             if ($nomCurs!=null and $nomCurs!='')
                $this->titol = new Text($nomCurs);
             else
@@ -108,16 +136,22 @@ class PagamentCursAutomatic {
             $this->dataf = null;
          }
 		}
-      else if ( $stmt->num_rows() > 1 ) {
-        echo $idPag;
+      else if ( $stmt->num_rows > 1 ) {
          throw new Exception('',1512);
 		}
       else {
-        // echo $idPag;
          throw new Exception('',1502);
 		}
-      $connexio->closeStmt();
-      $connexio->desconectarBD();
+      } catch (mysqli_sql_exception $readFailure) {
+         throw new RuntimeException('UC107_COURSE_CONFIRMATION_UNAVAILABLE', 503, $readFailure);
+      } finally {
+         if ($stmt !== null && $stmt !== false) {
+            try { $stmt->close(); }
+            catch (Throwable $closeFailure) { error_log('UC107_COURSE_CONFIRMATION_STATEMENT_CLOSE_FAILED'); }
+         }
+         try { $connexio->desconectarBD(); }
+         catch (Throwable $closeFailure) { error_log('UC107_COURSE_CONFIRMATION_CONNECTION_CLOSE_FAILED'); }
+      }
    }
 
    /*********************************** FUNCIONS CONSULTAR ATRIBUTS ***********************************/
@@ -257,6 +291,27 @@ class PagamentCursAutomatic {
       return $this->idInsc;
    }
 
+
+   /** Converteix imports monetaris legacy a cèntims exactes sense float. */
+   private function moneyCents($value) {
+      $raw = trim(str_replace(',', '.', (string) $value));
+      if (!preg_match('/^\\d{1,10}(?:\\.\\d{1,2})?$/D', $raw)) {
+         throw new RuntimeException('INVALID_COURSE_PAYMENT_MONEY');
+      }
+      [$euros, $decimals] = array_pad(explode('.', $raw, 2), 2, '');
+      return ((int) $euros * 100) + (int) str_pad($decimals, 2, '0');
+   }
+
+   /** Formata cèntims exactes com a decimal canònic de dos decimals. */
+   private function moneyAmount($cents) {
+      $cents = (int) $cents;
+      if ($cents < 0) {
+         throw new RuntimeException('INVALID_COURSE_PAYMENT_MONEY');
+      }
+      return intdiv($cents, 100) . '.' .
+         str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
+   }
+
    /*********************************** FUNCIONS MODIFICAR ATRIBUTS ***********************************/
 
    /*
@@ -268,9 +323,12 @@ class PagamentCursAutomatic {
       $titol = $this->obtenirTitol()->obtenirText();
       $dates = $this->__mostrarDatesEdicio();
       $durada = $this->obtenirHores()->obtenirNumero();
-      $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
-      $preuPagat = floatval($this->obtenirPreuPagat()->obtenirNumero());
-      $faltaPagar = $preuAPagar - $preuPagat;
+      $preuAPagarCents = $this->moneyCents($this->obtenirPreuAPagar()->obtenirNumero());
+      $preuPagatCents = $this->moneyCents($this->obtenirPreuPagat()->obtenirNumero());
+      $faltaPagarCents = $preuAPagarCents - $preuPagatCents;
+      $preuAPagar = $this->moneyAmount($preuAPagarCents);
+      $preuPagat = $this->moneyAmount($preuPagatCents);
+      $faltaPagar = $this->moneyAmount(max(0, $faltaPagarCents));
 
       $recentTitulat = 0;
       if  ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
@@ -279,10 +337,10 @@ class PagamentCursAutomatic {
         $connexio->connectarBD();
         $cnsInsc = "SELECT ID FROM recent_titulat WHERE ID_INSC = ?";
         $stmt=$connexio->prepare($cnsInsc);
-        $stmt->bind_param("d", $idInsc);
+        $stmt->bind_param("i", $idInsc);
         $stmt->execute();
         $stmt->store_result();
-        if ( $stmt->num_rows() == 1 ) {
+        if ( $stmt->num_rows == 1 ) {
           $recentTitulat = 1;
         }
         $connexio->closeStmt();
@@ -290,13 +348,14 @@ class PagamentCursAutomatic {
       }
 
       $titolPage = "Pagament d'inscripci&oacute";
+      $vistaPag = '';
 
-      if ($faltaPagar>0) {
+      if ($faltaPagarCents > 0) {
          if ( $this->obtenirCodi()->obtenirText() == 'JASOM' ) {
             if ( $recentTitulat == 1 )
                $vistaPag .= $this->__mostrarPagamentTargeta(1);
             else
-               $vistaPag .= "<p>Tan bon punt hàgim pogut validar el títol, acabarem el procés de reserva de la plaça i t’enviarem les dades per fer el pagament.</p>";
+               $vistaPag .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades per completar el pagament de la inscripció.</p>";
          }
          else {
             $vistaPag .= $this->__mostrarPagamentTargeta(1);
@@ -332,9 +391,12 @@ class PagamentCursAutomatic {
       $titol = $this->obtenirTitol()->obtenirText();
       $dates = $this->__mostrarDatesEdicio();
       $durada = $this->obtenirHores()->obtenirNumero();
-      $preuAPagar = floatval($this->obtenirPreuAPagar()->obtenirNumero());
-      $preuPagat = floatval($this->obtenirPreuPagat()->obtenirNumero());
-      $faltaPagar = $preuAPagar - $preuPagat;
+      $preuAPagarCents = $this->moneyCents($this->obtenirPreuAPagar()->obtenirNumero());
+      $preuPagatCents = $this->moneyCents($this->obtenirPreuPagat()->obtenirNumero());
+      $faltaPagarCents = $preuAPagarCents - $preuPagatCents;
+      $preuAPagar = $this->moneyAmount($preuAPagarCents);
+      $preuPagat = $this->moneyAmount($preuPagatCents);
+      $faltaPagar = $this->moneyAmount(max(0, $faltaPagarCents));
 
       $titolPagina = "Confirmació de la inscripció";
       $rebutConfirmacio = "el missatge de confirmació de la inscripció";
@@ -345,15 +407,15 @@ class PagamentCursAutomatic {
          $connexio->connectarBD();
          $cnsInsc = "SELECT ID FROM recent_titulat WHERE ID_INSC = ?";
          $stmt=$connexio->prepare($cnsInsc);
-         $stmt->bind_param("d", $idInsc);
+         $stmt->bind_param("i", $idInsc);
          $stmt->execute();
          $stmt->store_result();
-         if ( $stmt->num_rows() == 1 ) $recentTitulat = 1;
+         if ( $stmt->num_rows == 1 ) $recentTitulat = 1;
          $connexio->closeStmt();
          $connexio->desconectarBD();
       }
 
-      $mostrarImport = ( $this->validDesc == 1 && $faltaPagar > 0 ) || ( $this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 );
+      $mostrarImport = ( $this->validDesc == 1 && $faltaPagarCents > 0 ) || ( $this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 );
 
       require_once 'Template.php';
       $templates = new Template();
@@ -362,14 +424,13 @@ class PagamentCursAutomatic {
    	$names_function   = array($this->obtenirCorreu()->obtenirText(), $preuAPagar, $titolPagina, $rebutConfirmacio);
    	$mostrar = str_replace($names_template, $names_function, $msg);
 
-      if ( $faltaPagar > 0 &&
+      if ( $faltaPagarCents > 0 &&
          ( ( $this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 0 ) ||
             ( $this->obtenirCodi()->obtenirText() != 'JASOM') )
       )
         $mostrar .= $this->__mostrarPagamentTargeta(2);
       else if ($this->obtenirCodi()->obtenirText() == 'JASOM' && $recentTitulat == 1 )
-        $mostrar .= "<p>Tan bon punt hàgim pogut validar el títol, acabarem el
-        procés de reserva de la plaça i t’enviarem les dades per fer el pagament.</p>";
+        $mostrar .= "<p>Tan bon punt hàgim pogut validar el títol, t’enviarem les dades per completar el pagament de la inscripció.</p>";
 
       $mostrar .= $this->__modalError();
 
@@ -378,7 +439,7 @@ class PagamentCursAutomatic {
           $mostrar .= $this->__mostrarPagamentTransferencia(2);
         }
       }
-      else if ( $this->validDesc == 1 && $faltaPagar > 0 ) {
+      else if ( $this->validDesc == 1 && $faltaPagarCents > 0 ) {
         $mostrar .= $this->__mostrarPagamentTransferencia(2);
       }
 
@@ -472,16 +533,28 @@ class PagamentCursAutomatic {
          }
       }
 
-      if ( $this->validDesc == 1 ) {
+      $mostrar = '';
+      $uc019DeniedView = false;
+      if (in_array((int) $this->tipusDesc, [0, 1], true)
+          && (int) $this->validDesc === 2) {
+         // Only the active DEV SIF checkout may present a rejected USOC
+         // enrollment. An usoc2 handoff was checked by the AJAX selector;
+         // the WEB POST and SIF independently reread the immutable offer.
+         require_once __DIR__ . '/inc/Uc019DeniedWebOfferGuard.php';
+         $uc019DeniedView = Uc019DeniedWebOfferGuard::mayDisplay(
+            (int) $this->tipusDesc, (int) $this->validDesc
+         );
+      }
+      if ($this->validDesc == 1 || $uc019DeniedView) {
          $inputNom = $templates->getTemplate_Web_Formulari_Nom();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("Nom i cognoms del titular de la targeta", 'nom-titular');
-         $formNom .= str_replace($names_template, $names_function, $inputNom);
+         $formNom = str_replace($names_template, $names_function, $inputNom);
 
          $inputDni = $templates->getTemplate_Web_Formulari_Dni();
          $names_template = array("[NOM_LABEL]", "[ID_INPUT]", "[ID_SPAN_ERRONI]");
          $names_function   = array("DNI amb lletra", 'nif', 'dni_erroni');
-         $formDni .= str_replace($names_template, $names_function, $inputDni);
+         $formDni = str_replace($names_template, $names_function, $inputDni);
 
 
          $input = $templates->getTemplate_Web_Formulari_Fraccionat();
@@ -490,15 +563,18 @@ class PagamentCursAutomatic {
          'importPagare', 'import_erroni', 'import', 'importPagat');
          $formFracc = str_replace($names_template, $names_function, $input);
 
-         if ($this->obtenirFraccionat()) {
-            $valueInputPayOrig = $aPagar;
-            $valueInputPayPayed = $preuPagat;
+         // Client-side installment entry must be bounded by the remaining
+         // course balance, never by the historical full contract amount.
+         // PAY and SIF still recompute and authorise amounts from the DB.
+         $pendingCents = $this->moneyCents($aPagar) - $this->moneyCents($preuPagat);
+         if ($pendingCents <= 0) {
+            throw new RuntimeException('COURSE_PAYMENT_ALREADY_SETTLED');
          }
-         else {
-            $valueInputPayOrig = $aPagar;
-            $valueInputPayFalta = $aPagar;
-            $valueInputPayPayed = $preuPagat;
-         }
+         $valueInputPayFalta = $this->moneyAmount($pendingCents);
+         // The existing browser reads #import as the upper limit.
+         $valueInputPayOrig = $this->obtenirFraccionat()
+            ? $valueInputPayFalta : $aPagar;
+         $valueInputPayPayed = $preuPagat;
 
          $textInputs = "<input type='hidden' id='idPag' name='idPag' value='".$this->obtenirIdPag()."'>";
          if ($cutover) {
@@ -531,6 +607,18 @@ class PagamentCursAutomatic {
       	$names_function   = array($valueInputPayOrig, $valueInputPayPayed, $valueInputPayFalta,
             $urlEfectPagament, $formNom, $formDni, $formFracc, $textInputs);
       	$mostrar = str_replace($names_template, $names_function, $msg);
+         if ($uc019DeniedView) {
+            // The user sees the complete WEB price and must actively
+            // reconfirm the offer during the separate billing step.
+            // The browser has no authority to change the frozen price.
+            $kind = (int) $this->tipusDesc === 1
+               ? 'tarifa Alumne PrisMa' : 'tarifa ordinària';
+            $mostrar = '<p>La sol·licitud de descompte USOC ha estat denegada. '
+               . 'Se t\'ofereix la ' . $kind
+               . ' i l\'import complet és a càrrec teu. '
+               . 'Revisa les dades i l\'import abans de confirmar.</p>'
+               . $mostrar;
+         }
       }
 
    	return $mostrar;

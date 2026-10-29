@@ -1,0 +1,116 @@
+{
+  "schema": "prisma.uc112.immutable_course_snapshot_native.v2",
+  "created_at_date": "2026-10-17",
+  "scope": "UC-112 CURS only; snapshot amount/source/payer identity and commercial stager pre-SQL guards",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "main_status": "PR #1096 OPEN/DRAFT, not merged; bank recovery #1077 already merged independently",
+  "runtime": {
+    "php": "8.4.24",
+    "node": "22.16.0",
+    "database": "none",
+    "network": "none"
+  },
+  "materialization": "Code and native runners materialized in isolated container; every executable source Git blob matched the GitHub ref exactly",
+  "verified_git_blobs": {
+    "sif/src/Service/CourseIntentSnapshotValidator.php": "dc6d5dd9e461c590d6e7907d9e4fce13f62f3a59",
+    "sif/src/Service/CoursePaymentCommercialStager.php": "9bc2860895bc3f5ec25032a45c29b94073ee4a7c",
+    "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php": "5369b37b4bb8a52cf2e8da8f3d90d0b586e829e9",
+    "sif/tests/run-uc112-course-staging-balance-no-db.php": "952a0cbacd263329c5e315801af61e7682a76a4e",
+    "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs": "6f3d965ac5d13da1326fe1bb76a139cc8c549407",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "execution": [
+    {
+      "command": "php sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
+      "scope": "complete byte-identical CourseIntentSnapshotValidator; no DB",
+      "examples_pass": 41,
+      "examples_fail": 0,
+      "cent_grid_pass": 10100,
+      "cent_grid_fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "a9a19b51d4f52d4edd0819e45748f5377a7b135295d113ca1327793eaf1c761a",
+      "verifies": [
+        "payment.IDPAG and payment.idpag consistent when supplied",
+        "inscription.ID and inscription.id consistent",
+        "inscription.IDPAG and inscription.idpag consistent",
+        "payment.amount, payment.IMPORT and payment.import equivalent in exact cents",
+        "legacy absent optional aliases remain compatible",
+        "non-discounted frozen total and prior payment bound receipt",
+        "discounted snapshot compatibility"
+      ]
+    },
+    {
+      "command": "php sif/tests/run-uc112-course-staging-balance-no-db.php",
+      "scope": "complete byte-identical CoursePaymentCommercialStager and DecimalAmount on synthetic PDO",
+      "examples_pass": 25,
+      "examples_fail": 0,
+      "cent_grid_pass": 10100,
+      "cent_grid_fail": 0,
+      "exit_code": 0,
+      "synthetic_pdo_prepare_count": 0,
+      "stdout_sha256": "89f75bdee2efe6e3b5eead079431ae5329af47a63a7baefe0c6fd5c19f080de3",
+      "verifies": [
+        "commercial frozen receipt never exceeds balance",
+        "positive amount and nonnegative paid_before",
+        "IDPAG and source ID aliases consistent before any SQL",
+        "malformed amounts are 422, conflicts 409"
+      ]
+    },
+    {
+      "command": "node --check sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "pass": true,
+      "exit_code": 0
+    },
+    {
+      "command": "node sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs --self-test",
+      "fixture_pass": 5,
+      "fixture_fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "556aa6ad9a36c2a61a90da6dc461180e413e1d0a9f89b4601b4f346a7bd1e7cf",
+      "scope": "self-test fixtures only, not full Node checkout probe"
+    }
+  ],
+  "lint": "php -l PASS for full two services, two native PHP runners, DecimalAmount, SifException, autoload",
+  "other_checks": {
+    "independent_remote_git_static_checks": {
+      "pass": 40,
+      "fail": 0,
+      "files": 17
+    },
+    "global_offline_suite": {
+      "subprocesses": 32,
+      "status": "NOT EXECUTED on full checkout"
+    }
+  },
+  "previous_evidence_superseded_for_current_totals": [
+    "documentacio/05-proves-i-evidencies/UC-112/2026-10-17-native-two-cur-services-36-25-pass.json",
+    "documentacio/05-proves-i-evidencies/UC-112/2026-10-17-postmerge-static-node-native.json (prior Node blob summary)"
+  ],
+  "unexecuted": [
+    "full 32-process checkout runner",
+    "full Node source probe on complete checkout",
+    "MySQL8 positive persistence, concurrent two-session locks/deadlocks",
+    "Redsys signed callback/bank status, real payments",
+    "worker/CHARGE/F1/invoices, AEAT, PDF/QR, SMTP, hosting DEV/PRE/PROD",
+    "database migration, flags, deployment"
+  ],
+  "remaining_functional_dependency": "UC-115 capacity/seat reservations PAUSED; six commercial stagers still persist null capacity_snapshot_json",
+  "no_go": "UC-112 global partial. No merge, migration, FTP, flags or deployment.",
+  "local_offline_aggregator": {
+    "file": "sif/tests/run-uc112-selective-offline.php",
+    "git_blob": "be31f54515192e86c757de33f101127cde7fc5dd",
+    "materialized_byte_exact": true,
+    "php_8_4_24_lint": "PASS",
+    "subprocess_declaration": {
+      "syntax_checks": 12,
+      "php_test_processes": 14,
+      "timezone_probes": 6,
+      "total": 32
+    },
+    "full_execution": "NO EXECUTAT: other service/test files not materialized into complete checkout",
+    "effect": "read-only, no bank, no DB, no deployment"
+  }
+}

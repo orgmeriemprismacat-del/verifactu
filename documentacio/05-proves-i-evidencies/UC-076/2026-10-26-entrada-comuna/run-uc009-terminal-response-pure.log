@@ -1,0 +1,26 @@
+[PASS] ACCEPTED matches Correcto
+[PASS] ACCEPTED_WITH_ERRORS matches AceptadoConErrores
+[PASS] REJECTED matches Incorrecto
+[PASS] reject false acceptance blocked (409)
+[PASS] reject contradictory rejection blocked (409)
+[PASS] reject unknown line state blocked (409)
+[PASS] reject non-string line state blocked (409)
+[PASS] reject contradictory RESPONSE_CODE blocked (409)
+[PASS] reject contradictory RESPONSE_CSV blocked (409)
+[PASS] preserve legacy record without line state
+[PASS] reject non-terminal attempt blocked (409)
+[PASS] reject legacy contradicting RESPONSE_CODE without line state blocked (409)
+[PASS] reject legacy contradicting RESPONSE_CSV without line state blocked (409)
+[PASS] accept legacy matching optional fields without line state
+[PASS] reject missing response CSV with anchored ledger CSV blocked (409)
+[PASS] accepted normal result needs no review
+[PASS] accepted duplicate requires review
+[PASS] accepted result may require review for local flow-control HOLD
+[PASS] historic rejected attempt without review projections remains readable
+[PASS] rejected attempt with required review is coherent
+[PASS] reject REJECTED with suppressed review blocked (409)
+[PASS] reject ACCEPTED_WITH_ERRORS with suppressed review blocked (409)
+[PASS] reject AEAT duplicate with suppressed review blocked (409)
+[PASS] reject malformed duplicate flag string blocked (409)
+[PASS] reject malformed review flag string blocked (409)
+UC-009 terminal response pure checks: 25 passed, 0 failed

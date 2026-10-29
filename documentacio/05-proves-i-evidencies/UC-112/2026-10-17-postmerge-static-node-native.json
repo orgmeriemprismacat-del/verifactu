@@ -1,0 +1,146 @@
+{
+  "schema": "prisma.uc112.postmerge.static-node.v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "commit_type": "draft PR #1096 only, not main",
+  "main_base_sha": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "native_node": {
+    "version": "v22.16.0",
+    "source": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+    "blob": "d0852a0f84268912e0e9cb87200731ae13dcf749",
+    "materialization_verified_by_git_hash_object": true,
+    "syntax_check": {
+      "command": "node --check sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    "fixture_self_tests": {
+      "command": "node sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs --self-test",
+      "pass": 5,
+      "fail": 0,
+      "exit_code": 0,
+      "scope": "pure predicate self-tests only"
+    }
+  },
+  "remote_static": {
+    "scope": "GitHub exact source blobs of PR branch, read-only script matching guards and manifest",
+    "files_examined": 17,
+    "passed": 25,
+    "failed": 0,
+    "groups": [
+      "6 commercial frozen price/tax",
+      "2 fiscal snapshot guards",
+      "2 callback bank identities",
+      "WEB billing HMAC boundary",
+      "generic 1062 under lock",
+      "2 ordinary course frozen-money guards",
+      "offline runner dependency",
+      "UTC expiry",
+      "4 GRUP/PACK bank+scope guards",
+      "2 retirement guarantees",
+      "2 manifest consistency checks"
+    ],
+    "bank_execution": false,
+    "php_execution": false,
+    "node_full_checkout_execution": false
+  },
+  "php_native": {
+    "source": "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
+    "blob": "4bbbce490ae71ce93fb4a6dc76a5b487e6a26460",
+    "version": "PHP 8.4.24",
+    "examples": {
+      "passed": 16,
+      "failed": 0
+    },
+    "cent_matrix": {
+      "passed": 10100,
+      "failed": 0
+    },
+    "requires_mysql": false,
+    "evidence_file": "documentacio/05-proves-i-evidencies/UC-112/2026-10-17-course-no-discount-frozen-balance-php.json"
+  },
+  "explicitly_unexecuted": [
+    "Node full repo checkout mode",
+    "PHP full 27-process regression suite",
+    "MySQL 8 two-session locks",
+    "Redsys bank real",
+    "HMAC HTTP real",
+    "SIF payment settlement worker/AEAT/PDF/SMTP",
+    "DEPLOY/FTP/flags/DDL"
+  ],
+  "followup": {
+    "date": "2026-10-17",
+    "current_main_sha": "c0f89f37e07c8784fd18b080a992276b56eab98a",
+    "latest_node_source_blob": "c69f407da36f77f276c1e6113e15c959174836d1",
+    "current_source_checks": {
+      "scope": "read-only exact source GitHub blobs from PR #1096",
+      "files_examined": 17,
+      "passed": 29,
+      "failed": 0,
+      "added_guards": [
+        "Course commercial stager invokes balance guard before SQL",
+        "Exact cents and remainder compare",
+        "Negative paid-before validation",
+        "Native stager PHP runner declared in offline aggregator"
+      ],
+      "all_6_stagers_capacity_json_null": true
+    },
+    "previous_native_node_test": {
+      "executed_blob": "d0852a0f84268912e0e9cb87200731ae13dcf749",
+      "unchanged_self_tests_in_new_blob_but_not_reexecuted": true
+    },
+    "current_native_node_full_run": "NO EXECUTAT",
+    "php_stager_method_extract": {
+      "1058": "bytes of exact extracted private methods",
+      "source_blob": "52bdb95713075d6c8bd47417d2bc8d328b2248eb",
+      "fnv1a32": "68220fe0",
+      "native_php_version": "8.4.24",
+      "named_pass": 9,
+      "named_fail": 0,
+      "matrix_pass": 10100,
+      "matrix_fail": 0,
+      "full_stager_class_run": "NO EXECUTAT"
+    },
+    "full_php_offline_subprocesses": 28,
+    "checkout_full_suite": "NO EXECUTAT",
+    "other_environment_tests": "NO EXECUTAT"
+  },
+  "current_postmerge_20261017": {
+    "source": {
+      "file": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "git_blob": "a8fe47550dc4361f3d6e59f631a8c1ac5367e899",
+      "materialized_byte_identical": true
+    },
+    "node_runtime": "v22.16.0",
+    "syntax": {
+      "command": "node --check sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "status": "PASS",
+      "exit_code": 0
+    },
+    "fixture_self_test": {
+      "command": "node sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs --self-test",
+      "pass": 5,
+      "fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "556aa6ad9a36c2a61a90da6dc461180e413e1d0a9f89b4601b4f346a7bd1e7cf"
+    },
+    "read_only_remote_git_source_inspection": {
+      "checks": 40,
+      "pass": 40,
+      "fail": 0,
+      "files": 17,
+      "note": "Independently evaluated relevant static predicates on remote blob content; not the whole source probe process"
+    },
+    "unexecuted": [
+      "full Node probe on complete checkout",
+      "PHP 32 subprocess offline bundle",
+      "DB, bank, AEAT, deployment"
+    ],
+    "supersedes_for_current_status": [
+      "native_node.blob",
+      "followup.latest_node_source_blob",
+      "remote_static"
+    ],
+    "conclusion": "current Node script verified, parser/self-tests PASS; full source probe remains NOT EXECUTED"
+  }
+}

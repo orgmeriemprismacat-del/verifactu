@@ -1,0 +1,60 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "candidate_pr": 1331,
+  "main_at_start": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "tested_boundary": "PrivatePaymentNotificationWorker::runBatch/processOne, SELECT and WAIT_DOCUMENT preclaim updates",
+  "github_blobs": {
+    "sif/src/Service/PrivatePaymentNotificationWorker.php": "9f3591c0f5c5dbc1c14e8aea3cb5ef871033a5f4",
+    "sif/tests/run-uc058-private-read-silent-pdo-no-db.php": "c530ca4ac1bd13fe7d091b74efd136adfa833e4e",
+    "sif/tests/run-uc058-implementation-offline.php": "3f44003c2ef327535665fe717492861db11df936"
+  },
+  "verified_structural_source_checks": {
+    "passed": 12,
+    "failed": 0,
+    "notes": "Direct inspection of exact GitHub branch blobs: SELECT, fetchAll and postpone guards; test scenarios, fake dependencies, gate registration."
+  },
+  "isolated_php_8_4_24_method_slice": {
+    "passed": 12,
+    "failed": 0,
+    "segments": [
+      {
+        "scope": "batch and single read early entry",
+        "passed": 8
+      },
+      {
+        "scope": "WAIT_DOCUMENT conditional UPDATE",
+        "passed": 4
+      }
+    ],
+    "method": "Local reduced class manually reproducing the relevant worker method slices, tested with fake PDO/composer/transport; does not reproduce the whole worker blob.",
+    "tests_are_exact_versioned_worker": false,
+    "pdo_mysql": false,
+    "smtp": false
+  },
+  "versioned_regression": {
+    "path": "sif/tests/run-uc058-private-read-silent-pdo-no-db.php",
+    "cases_prepared": 12,
+    "executed_on_complete_checkout": false,
+    "runner": "php sif/tests/run-uc058-private-read-silent-pdo-no-db.php",
+    "gate": "php sif/tests/run-uc058-implementation-offline.php",
+    "gate_scripts_prepared": 18,
+    "gate_executed_on_complete_checkout": false
+  },
+  "negative_boundaries": [
+    "PDO prepare false",
+    "PDO execute false",
+    "PDO fetchAll false",
+    "postpone update returns rowCount 0"
+  ],
+  "acceptance": {
+    "mysql8": false,
+    "concurrency": false,
+    "http": false,
+    "redsys": false,
+    "actual_smtp": false,
+    "dev_ftp": false,
+    "complete_offline_gate": false
+  },
+  "status": "OPEN/DRAFT/NO_GO; no merge, no DDL, no flags, no email, no payments or AEAT"
+}

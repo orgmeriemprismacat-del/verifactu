@@ -3,7 +3,8 @@
 declare(strict_types=1);
 
 // UC-001 staged invoice page. Disabled by default and fail-closed unless
-// the UC-005/007 runtime, both 410 endpoints and pinned JS are installed.
+// the UC-007 runtime, both 410 endpoints and pinned JS are installed.
+// UC-005 remains an independently authorized optional capability.
 // This is NOT a deploy authorization; see UC-001 dossier and E2E gates.
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -45,6 +46,8 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET')) !== 'GET') {
 $user = null;
 $intranet = null;
 $browserConfig = ['enabled' => false, 'csrf' => ''];
+$invoiceMailConfig = ['enabled' => false, 'qa_enabled' => false, 'development' => false,
+    'csrf' => '', 'storage_scope' => ''];
 
 try {
     require_once __DIR__ . '/LegacyInvoiceReadContext.php';
@@ -55,9 +58,9 @@ try {
     [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/factura/');
 
     if ($preflight['rectification_enabled'] === true) {
-        // Only the explicitly enabled UC-005 capability loads its access
-        // service and can create a CSRF token. Missing/disabled UC-005 remains
-        // read-only even for actors who would otherwise have edit permission.
+        // Only the explicitly enabled UC-005 capability gets rectification
+        // presentation. The invoice mail action below independently reuses the
+        // access/CSRF service and never enables invoice rectifications.
         require_once __DIR__ . '/SifRectificationAccess.php';
         require_once __DIR__ . '/Uc001InvoicePageActorMode.php';
         $browserConfig = Uc001InvoicePageActorMode::forAuthorizedReader(
@@ -66,7 +69,23 @@ try {
         );
     }
 
-    // UC-005 resolve may refresh roles, and read access can be revoked.
+    // Invoice mail is independent of the optional UC005 rectification UI.
+    // SIF rechecks FULL scope, fiscal contact confirmation and transport on
+    // every command. DEV also offers the distinct QA-only scope and redirects
+    // its transport according to DEC-DEV-MAIL-REDIRECT-2026-10-26-01.
+    if (in_array(strtolower(trim((string) getenv('SIF_ENV'))),
+        ['development', 'test', 'preproduction', 'production'], true)) {
+        require_once __DIR__ . '/SifRectificationAccess.php';
+        require_once __DIR__ . '/Uc049InvoiceMailPageConfig.php';
+        $invoiceMailConfig = Uc049InvoiceMailPageConfig::forAuthorizedReader(
+            (string) getenv('SIF_ENV'),
+            static fn (): array => SifRectificationAccess::resolve($user, $intranet),
+            static fn (): string => SifRectificationAccess::csrfToken(),
+            $_SESSION
+        );
+    }
+
+    // UC-005/UC-049 resolve may refresh roles, and read access can be revoked.
     // Revalidate even in read-only mode, independently of the edit right.
     LegacyInvoiceReadAuthorization::assertCanView($user, '/alumnes/factura/');
 } catch (Throwable $exception) {
@@ -105,6 +124,9 @@ header('Content-Type: text/html; charset=utf-8');
     <link rel="stylesheet" href="/css/alerts.min.css?ver=1.0">
     <link rel="stylesheet" href="/css/modals.min.css?ver=1.0">
     <link rel="stylesheet" href="/css/alumnes-factura.css?ver=1.0">
+    <?php if ($invoiceMailConfig['enabled'] === true): ?>
+    <link rel="stylesheet" href="/css/uc049-invoice-mail.css?v=1">
+    <?php endif; ?>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
     <script src="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/js/bootstrap.min.js"></script>
     <script src="https://kit.fontawesome.com/4c5c8acff3.js"></script>
@@ -114,7 +136,42 @@ header('Content-Type: text/html; charset=utf-8');
         <div class="sidebar h-100 position-fixed bg-white"></div>
         <div class="mainpanel h-100 position-relative float-right ps"></div>
     </div>
-    <script src="/js/general.js?ver=1.0"></script>
+    <!-- Local modals use synchronous Bootstrap transitions: a fast query or
+         related-invoice response must not lose show/hide while transitioning. -->
+    <div class="modal" id="modalLoading" tabindex="-1" role="dialog" aria-hidden="true">
+      <div class="modal-dialog modal-dialog-centered" role="document">
+        <div class="modal-content"><div class="modal-body text-center" role="status">Carregant la consulta…</div></div>
+      </div>
+    </div>
+    <div class="modal" id="modalErrors" tabindex="-1" role="alertdialog" aria-labelledby="uc001-error-title" aria-modal="true">
+      <div class="modal-dialog" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="uc001-error-title">Consulta no disponible</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body" role="alert"></div>
+      </div></div>
+    </div>
+    <div class="modal" id="modalSuccess" tabindex="-1" role="dialog" aria-labelledby="uc001-success-title" aria-modal="true">
+      <div class="modal-dialog" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="uc001-success-title">Operació completada</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body"></div>
+      </div></div>
+    </div>
+    <div class="modal" id="modalConsultaInformacio" tabindex="-1" role="dialog" aria-labelledby="uc001-detail-title" aria-modal="true">
+      <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="uc001-detail-title">Consulta de factura</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body"></div>
+      </div></div>
+    </div>
+    <div class="modal" id="modalPrevisualizaFactura" tabindex="-1" role="dialog" aria-labelledby="uc001-preview-title" aria-modal="true">
+      <div class="modal-dialog modal-lg" role="document"><div class="modal-content">
+        <div class="modal-header"><h5 class="modal-title" id="uc001-preview-title">Resum de factura històrica</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Tanca"><span aria-hidden="true">&times;</span></button></div>
+        <div class="modal-body"></div>
+      </div></div>
+    </div>
+    <script src="/js/uc001-read-ui.js?ver=1.0"></script>
     <script>
         window.sifUc005RectificationConfig = <?php
             echo json_encode(
@@ -124,6 +181,19 @@ header('Content-Type: text/html; charset=utf-8');
             );
         ?>;
     </script>
-    <script src="/js/alumnes-factura.js?v=38787edc91fa63657fc6f551d97f86b452448188"></script>
+    <script src="/js/alumnes-factura.js?v=1e76bf117b086e248a9b384dee3f0ea72a2945d1"></script>
+    <?php if ($invoiceMailConfig['enabled'] === true): ?>
+    <script>
+        window.sifUc049InvoiceMailConfig = <?php
+            echo json_encode(
+                $invoiceMailConfig,
+                JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
+                | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR
+            );
+        ?>;
+    </script>
+    <script src="/js/uc049-invoice-mail.js?v=1"></script>
+    <?php endif; ?>
 </body>
 </html>
+

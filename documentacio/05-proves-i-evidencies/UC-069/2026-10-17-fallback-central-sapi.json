@@ -1,0 +1,46 @@
+{
+  "uc": "UC-069",
+  "date": "2026-10-17",
+  "owner_pr": 852,
+  "state": "IMPLEMENTED_IN_BRANCH_NO_GO",
+  "main_reviewed": "40a7c5cfae8b277d2aa4dbe923025b81388d72bb",
+  "subject": "InvoiceService requires TEST CLI, not HTTP, when UC069 guard is absent",
+  "code_file": "sif/src/Service/InvoiceService.php",
+  "code_blob": "f7c940c5875113ff086f6b328ee080c10d21668e",
+  "source_commit": "b8fbd50aa85f0963bfd52f6bce3eabd3f36c2234",
+  "runner_file": "sif/tests/run-uc069-central-entry-no-db.php",
+  "runner_initial_blob": "3204645d88f95a4451c9f5d87c249a4dcd9531f1",
+  "executed": {
+    "php_version": "8.4.24",
+    "cmd": "php -n /tmp/uc069-fallback-predicate.php",
+    "kind": "verbatim private method body isolated in short PHP class, NOT full repo runner",
+    "pass": 12,
+    "fail": 0,
+    "syntax_pass": 1
+  },
+  "not_executed": [
+    "exact full InvoiceService runner",
+    "cross-PR compose",
+    "real HTTP+TLS+HMAC",
+    "MySQL/AEAT/PDF/SMTP/Redsys",
+    "deployment/flags/migrations"
+  ],
+  "dependency": "PR #944 owner guard callback",
+  "comment": "https://github.com/orgmeriemprismacat-del/verifactu/pull/852#issuecomment-6225859520",
+  "loopback_test": {
+    "commit": "57a15091507c1d41a674409060e181d77cf3215e",
+    "fixture_blob": "6ea4d7e3a953fd15d3eb4948966d22965d4eeb00",
+    "runner_blob": "c7d98684f135ba5079ec28be859117c26fd13d2a",
+    "locally_executed": {
+      "php": "8.4.24 -n",
+      "mode": "actual PHP -S and stream HTTP",
+      "requests": 2,
+      "expected_http": 403,
+      "passed": 2,
+      "failed": 0,
+      "syntax_pass": 2,
+      "important_limit": "Actual InvoiceService was replaced by a minimal stub in local reconstruction; real full-file checkout NOT EXECUTED"
+    },
+    "not_executed": "GitHub exact runner using actual InvoiceService in full PR checkout"
+  }
+}

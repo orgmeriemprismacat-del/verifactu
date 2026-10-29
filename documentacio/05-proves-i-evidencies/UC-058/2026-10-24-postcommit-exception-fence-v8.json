@@ -1,0 +1,47 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-24",
+  "main_base": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "commit_under_review": "032d4011fa28970590cf2d3ef07dc08f77e7d20b",
+  "source_files": {
+    "dispatcher": "sif/src/Service/Uc023FirstManualSettlementDispatcher.php",
+    "dispatcher_blob": "d712632143c47139184e29030227209c37ab18f7",
+    "prepared_test": "sif/tests/run-uc058-postcommit-exception-boundary-no-db.php",
+    "test_blob": "756a262a94cb6a57a52b33984af8ed26e80308a8"
+  },
+  "method": "24 source-level predicates evaluated in JavaScript/V8 against GitHub file content. This DOES NOT execute any native PHP unit tests, parser, database, SMTP or HTTP requests.",
+  "result": {
+    "pass": 24,
+    "fail": 0,
+    "total": 24
+  },
+  "verified_structurally": [
+    "one canonical first F1 and CHARGE issuer",
+    "WEB -> UC047 -> UC058 order only after issuance",
+    "independent Throwable fences UC023 WEB, UC047 summary, UC058 notice",
+    "fallback PENDING/no-new-money/no-SMTP with immutable UUID_PAYMENT",
+    "original confirmed fiscal success and safe_to_repeat_settlement=false preserved",
+    "strictly whitelisted internal review codes, no exception text in ACK",
+    "typed UC023 and UC047 guards already in notice runtime",
+    "PHP regression runner versioned as a source contract only",
+    "HTTP 503 retained, PAY manifest 1042 unique, no replacement of CURS producer/worker"
+  ],
+  "not_executed": [
+    "php -l",
+    "php sif/tests/run-uc058-postcommit-exception-boundary-no-db.php",
+    "php sif/tests/run-uc058-postcommit-summary-guard-no-db.php",
+    "24 UC002 offline suites",
+    "MySQL8 real COMMIT failure and concurrency",
+    "HTTP/HMAC/CSRF",
+    "SMTP or actual mailbox delivery",
+    "E2E",
+    "FTP/deploy",
+    "Redsys/AEAT"
+  ],
+  "deferment": "#1239 express validation postponement",
+  "pending": [
+    "#1218 recover-uc023-web-family.php currently only restores WEB, not UC047 summary + UC058 notice",
+    "integration of #1221 subject to explicit merge authorization"
+  ],
+  "safety": "No merge, deploy, FTP, migrations, DB modifications, real SMTP, F1, CHARGE, AEAT or flags."
+}

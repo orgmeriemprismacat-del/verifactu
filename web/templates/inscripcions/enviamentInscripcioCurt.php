@@ -4,6 +4,7 @@
 /* #################      Preu, idpag, url pagament       ################## */
 /* ######################## ################################################# */
 $textSubv = '';
+$textPagament = '';
 if ( $tipusCurs == 'S' )
    $textSubv = "<p><strong>Preu:</strong> Subvencionat</p>";
 else {
@@ -22,25 +23,25 @@ if ( $codiCurs == 'JASOM' )
 
 /* ######################################################################### */
 /* ################# Preparem el text del Codi descompte  ################## */
-/* ######################## ################################################# */
-if ( $promocioATrobadaplicada != '' )  {
-   $textPromocioTobada = "<p><strong>Codi descompte del
-   ".explode('|', $promocioATrobadaplicada)[1]."% per una trobada:</strong>
-   ".explode('|', $promocioATrobadaplicada)[0]."</p>";
+$textPromocioTobada = '';
+$textPromocio = '';
+require_once __DIR__ . '/../../inc/CoursePromotionMailDescription.php';
+
+if (isset($promocioATrobadaplicada) && $promocioATrobadaplicada !== '') {
+   if (!is_string($promocioATrobadaplicada)) {
+      throw new RuntimeException('COURSE_MEETING_PROMOTION_EMAIL_INVALID');
+   }
+   $textPromocioTobada = CoursePromotionMailDescription::meeting($promocioATrobadaplicada);
 }
 
-/* ######################################################################### */
-/* ################# Preparem el text del Codi promociona  ################## */
-/* ######################## ################################################# */
-if ( $promocioAplicada != '' )  {
-   if ( explode('|', $promocioAplicada)[2] == 0 )
-      $textPromocio = "<p><strong>Codi promocional d'un
-      ".explode('|', $promocioAplicada)[1]."%:</strong>
-      ".explode('|', $promocioAplicada)[0]."</p>";
-   else
-      $textPromocio = "<p><strong>Codi promocional de
-      ".explode('|', $promocioAplicada)[1]."€:</strong>
-      ".explode('|', $promocioAplicada)[0]."</p>";
+/* ################# Preparem el text del Codi promocional ################# */
+if (isset($promocioAplicada) && $promocioAplicada !== '') {
+   if (!is_string($promocioAplicada)) {
+      throw new RuntimeException('COURSE_PROMOTION_EMAIL_INVALID');
+   }
+   // Third canonical component is calculation MODE 0/1/2, not amount.
+   // FIXED means final price, not the euro value of a discount.
+   $textPromocio = CoursePromotionMailDescription::unique($promocioAplicada);
 }
 
 /* ######################################################################### */
@@ -53,6 +54,7 @@ else $textMailing = 'No';
 /* ######################################################################### */
 /* ################ Preparem el text del tipus de descompte ################# */
 /* ######################## ################################################# */
+$textTipusDescompte = '';
 if ($tipusDescompte==2) $textTipusDescompte = '<p>Carnet Jove</p>';
 else if ($tipusDescompte==4) $textTipusDescompte = '<p>Carnet USOC</p>';
 else if ($tipusDescompte==5) $textTipusDescompte = '<p>Carnet de discapacitat</p>';

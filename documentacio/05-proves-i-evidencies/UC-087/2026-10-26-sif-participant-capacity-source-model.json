@@ -1,0 +1,64 @@
+{
+  "date": "2026-10-26",
+  "final_code_head": "ed47df4becd1542c22854cdd368171d625e1c83d",
+  "implementation_commit": "51550e89307dc570e9001186a98eab6d2d7e83ac",
+  "command_executed": "python3 sif/tests/uc087_participant_capacity_source_model.py",
+  "mode": "Python textual assertions and independent character/schema models only; no PHP/SQL execution",
+  "tests_run": 9,
+  "passed": 9,
+  "failed": 0,
+  "final_candidate_adjustment": "Removed result-returning diagnostic SELECT and replaced already-wide SELECT branch with DO 0 for the existing PDO::exec migration runner. Only source checked; not a runtime compatibility claim.",
+  "independent_peer_review": "No blocking guard/hook/migration defect found; Python nine tests repeated by reviewer. Native/DB verification remains deferred.",
+  "files": {
+    "sif/database/migrations/2026_10_26_000002_uc087_academic_participant_capacity.sql": {
+      "sha256": "0bbef2863017391511dc7678de00438e29fddfc117ec487164c8b34ee1370899",
+      "git_blob": "bf9ae3e78a8a1654a7a6476a5f80e1e2560612fd"
+    },
+    "sif/src/Database/CommercialOperationPartyDocumentCapacityGuard.php": {
+      "sha256": "240d15c70911ad5c9af7674d1d8c83b40f82b2cd42f3f92a9acf2ac587bea1cd",
+      "git_blob": "43212927496a863b7dfbb563e318250fd977d943"
+    },
+    "sif/src/Repository/CommercialOperationPartyRepository.php": {
+      "sha256": "ce435161e43b866577f4a2329bfef25e327b96b087b1c71e45e0ff49c9d08661",
+      "git_blob": "3bf6ca533d008efd504c4ada93a5f770443e5146"
+    },
+    "sif/src/Service/CoursePaymentCommercialStager.php": {
+      "sha256": "a2fd8774dd9c0841ea11c39da4fa41d7a7088c67d855dc677f760d520f8a2c18",
+      "git_blob": "1d8c7d001139d3a5c83a7cdb61d08e432de09540"
+    },
+    "sif/src/Service/GroupInvoiceCommercialStager.php": {
+      "sha256": "804742b591cae217922a66b2f3cd574aa0d6a940b97d5d502f4b2474633bd761",
+      "git_blob": "ad87a2ea27f48591654915eff8a6b3cf15ceb9f6"
+    },
+    "sif/src/Service/PrismaStudentCourseCheckoutService.php": {
+      "sha256": "1071dc363084453a2812aa8ef325d790a39f8f75a9d40e9dd50face55e09f7e0",
+      "git_blob": "69d7fd7641186a3ce6a3d69f63e930ca665c0626"
+    },
+    "sif/src/Service/UsocCommercialStager.php": {
+      "sha256": "99777ffcffe8b4fa929a2f2b2d03fd54502ad0a1a5864e8b7d753dbbc7500033",
+      "git_blob": "6eed38046a3d63a6162b6039b348d4aa874058cc"
+    },
+    "sif/tests/run-uc087-participant-capacity-pure.php": {
+      "sha256": "763e600407e6ca19542b28a08b84a86afe32bfd2ea4142083c2ec22a85759e8f",
+      "git_blob": "80b6b4883a7e87915665e29484646922d2ce15e0"
+    },
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php": {
+      "sha256": "c59b2d0363d0c07fafdf4f029f2b61d75711b3368608bde052167f401d5bc6b1",
+      "git_blob": "92612374492f4a92d7d25da1d1c249f008f69d93"
+    },
+    "sif/tests/uc087_participant_capacity_source_model.py": {
+      "sha256": "9e2ae34ec87f00d212967d5dc3690eb8f7928922a3ab0438a1bfad146dc7dbb7",
+      "git_blob": "da18bea3ea4954033ac9649343c18efcddd7046e"
+    }
+  },
+  "prepared_not_executed": [
+    "sif/tests/run-uc087-participant-capacity-pure.php",
+    "sif/tests/run-uc112-course-staging-replay-fakepdo.php"
+  ],
+  "limitations": [
+    "Migration candidate not executed; physical20 refuses documents21–30 before new staging.",
+    "Complete immutable replay bypasses metadata. Missing-participant repair is guarded.",
+    "USOC existing canonicalNif participant comparison unchanged; parked Gift/Novice direct SQL unchanged.",
+    "Fiscal NIF9/IDOtro20 and IDOtro OFF unchanged."
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "base_commit": "78e6878c15b86092f80fc294c69df74a97a77d6c",
+  "php": "8.4.24",
+  "type": "selected verified repository sources, not a full clone",
+  "base_blobs": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/Service/RedsysSignatureValidator.php": "f4fb1bf713d9e63407bcbdb7f7f5f0250ea7c4be",
+    "sif/src/Service/GroupV1ReviewEvidence.php": "c649be812cb5558d976519359f38f2df3fcf8bb6",
+    "sif/src/Service/GroupV1SifReadOnlyPreviewService.php": "77636f0b1348507364a5c1be02bf05eb2632e656",
+    "sif/public/api/payments/group-v1-review-preview.php": "607098d557c12c26e4f616bead0f2db81587845f",
+    "sif/tests/run-group-v1-sif-preview-pure.php": "d9d9ec84fea0e655374cccff6709c1df84b3c54a"
+  },
+  "results": {
+    "baseline_pure": "PASS",
+    "original_boundary_14": {
+      "passed": 4,
+      "failed": 10
+    },
+    "patched_boundary_24": {
+      "passed": 24,
+      "failed": 0
+    },
+    "mysql": false,
+    "http": false,
+    "redsys": false,
+    "smtp": false
+  }
+}

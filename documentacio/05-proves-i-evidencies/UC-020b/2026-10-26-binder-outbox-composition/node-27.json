@@ -1,0 +1,137 @@
+[
+  {
+    "file": "intranet/tests/uc020b-price-projection-ui.test.cjs",
+    "exit": 0,
+    "output": "[PASS] amount binding only prepares SIF and still requires a read-only quote\n[PASS] bound amount keeps the original request and cannot bind after quoting\n[PASS] uncertain amount binding blocks a new quote until same-case recovery\n[PASS] amount recovery reuses the existing binder idempotency and original request\n[PASS] preparation disabled before authorized quote\n[PASS] confirmation disabled before preview and consent\n[PASS] first stage is a read-only inspection\n[PASS] request sends only case/identifier/action/CSRF\n[PASS] quoted amount and revision visible without private reason\n[PASS] only prepare becomes available after quote\n[PASS] prepare preserves business request id\n[PASS] opaque proof and explicit review still required\n[PASS] approved external proof enables server validation step\n[PASS] acknowledge sends opaque proof only after explicit review\n[PASS] verified confirmation clears capability before allowing commit\n[PASS] WEB commit requested only after SIF READY\n[PASS] DONE is not payment nor mail confirmation\n[PASS] DONE disallows another WEB CAS\n[PASS] notification is a separate post-DONE outbox operation, not SMTP\n[PASS] uncertain WEB commit blocks repeated complete\n[PASS] retry control offers safe recovery\n[PASS] after uncertain commit, retry uses reconcile and SAME request ID\n[PASS] WEB CAS is never blindly retried\n[PASS] verified READY replay resumes commit without demanding original opaque proof\n[PASS] no duplicate reconfirmation issued after READY replay\n[PASS] READY replay completes through normal fenced server action\n[PASS] unproven READY response cannot enable WEB write\n[PASS] page reload can recover a known journal ID without reapplying WEB\n[PASS] unbound amount response cannot enable the quote\n[PASS] missing or foreign DONE request cannot unlock post-commit actions\n[PASS] rejected DONE recovers with the same journal and never repeats WEB CAS\n[PASS] reload recovery rejects DONE without matching request\n[PASS] unverified reload recovery preserves its original request\n[PASS] missing or foreign notification request never confirms the outbox\n[PASS] notification retry remains separate from WEB and SIF finalization\n[PASS] unbound amount response cannot enable the quote\n[PASS] missing or foreign DONE request cannot unlock post-commit actions\n[PASS] rejected DONE recovers with the same journal and never repeats WEB CAS\n[PASS] reload recovery rejects DONE without matching request\n[PASS] unverified reload recovery preserves its original request\n[PASS] missing or foreign notification request never confirms the outbox\n[PASS] notification retry remains separate from WEB and SIF finalization\n[PASS] foreign case response is rejected, no price mutation allowed\n[PASS] case modification invalidates quote and locks UI\n[PASS] invalid case never reaches transport\n[PASS] no browser persistence, raw HTML or cookie access\nUC020b Secretary commercial UI: 46 PASS / 0 FAIL\n"
+  },
+  {
+    "file": "intranet/tests/uc020b-secretaria-resolution-idempotency.test.cjs",
+    "exit": 0,
+    "output": "[PASS] first synthetic document downloaded\n[PASS] reviewer can attempt first decision\n[PASS] first APPROVED sent once\n[PASS] request id has UUID shape\n[PASS] uncertain response visible\n[PASS] same case and decision retry preserves id\n[PASS] retry preserves case and verified proof\n[PASS] second verified response succeeds\n[PASS] changing decision cancels checkbox review\n[PASS] contradictory retry cannot reach SIF\n[PASS] contradiction requires reconciliation\n[PASS] new document blocked after uncertain resolution\n[PASS] no new case after an uncertain resolution\n[PASS] changing case after uncertainty requires reconciliation\n[PASS] switching back to original case preserves first business request id\n[PASS] after reconciliation only original intended decision can retry\n[PASS] decision can change BEFORE initial request\n[PASS] first rejection binds evidence digest\n[PASS] properly bound pending case confirmed once\n[PASS] verified case result shown without payment\n[PASS] malformed case UUID cannot be displayed as confirmed\n[PASS] string idempotency proof cannot confirm case intake\nUC020b Secretary inline JS: 22 PASS / 0 FAIL\n"
+  },
+  {
+    "file": "sif/tests/uc020_commercial_pdo_integration_contract.test.cjs",
+    "exit": 0,
+    "output": "UC-020 SIF commercial PDO integrated source: 23 PASS (static; not PHP/MySQL)\n"
+  },
+  {
+    "file": "sif/tests/uc020a_ap_history_price_integration_contract.test.cjs",
+    "exit": 0,
+    "output": "UC020a SIF history/tariff integration: 17 static checks PASS (no MySQL)\n"
+  },
+  {
+    "file": "sif/tests/uc020b_approved_amount_evidence_integrity_contract.test.cjs",
+    "exit": 0,
+    "output": "UC020b approved amount private evidence integrity: 20 PASS (static)\n"
+  },
+  {
+    "file": "sif/tests/uc020b_approved_amount_pdo_failclosed_contract.test.cjs",
+    "exit": 0,
+    "output": "UC020b approved amount PDO source: 16 PASS (static, no PHP/MySQL)\n"
+  },
+  {
+    "file": "sif/tests/uc020b_approved_amount_review_integrity_contract.test.cjs",
+    "exit": 0,
+    "output": "UC020b approved amount REVIEW integrity source: 17 PASS (static only)\n"
+  },
+  {
+    "file": "sif/tests/uc020b_critical_documentary_boundaries_pdo.test.cjs",
+    "exit": 0,
+    "output": "UC020b binder, intake and durable WEB receipt: 15 PASS (static, no PHP/DB)\n"
+  },
+  {
+    "file": "sif/tests/uc020b_finalizer_fetch_error_contract.test.cjs",
+    "exit": 0,
+    "output": "UC020b finalizer fetch-error source contract: 11 PASS\n"
+  },
+  {
+    "file": "sif/tests/uc020b_journal_silent_pdo_contract.test.cjs",
+    "exit": 0,
+    "output": "UC020b journal silent PDO source: 10 PASS (static, no PHP/DB)\n"
+  },
+  {
+    "file": "sif/tests/uc020b_payment_fence_existing_guards_contract.test.cjs",
+    "exit": 0,
+    "output": "UC020b current guarded payment paths: 11 static PASS; all-channel proof remains pending\n"
+  },
+  {
+    "file": "sif/tests/uc020b_reconfirmation_pdo_failclosed_source.test.cjs",
+    "exit": 0,
+    "output": "UC020b reconfirmation PDO false source: 9 PASS (no DB / PHP execution)\n"
+  },
+  {
+    "file": "sif/tests/uc020b_remaining_pdo_fetch_failclosed_contract.test.cjs",
+    "exit": 0,
+    "output": "UC020b PDO fetch safety source: 15 PASS (static, no PHP or DB)\n"
+  },
+  {
+    "file": "sif/tests/uc020b_stage_fetch_failclosed_source.test.cjs",
+    "exit": 0,
+    "output": "UC020b pending WEB\u2192SIF stage fetch-failclosed source: 11 PASS\n"
+  },
+  {
+    "file": "web/tests/uc020_ap_fallback_wiring_test.cjs",
+    "exit": 0,
+    "output": "UC-020 AP fallback wiring: 20 static checks PASS (not PHP/MySQL/HTTP/E2E)\n"
+  },
+  {
+    "file": "web/tests/uc020_consolidated_runtime_contract.test.cjs",
+    "exit": 0,
+    "output": "UC020 consolidated JS and runtime packaging: 42 PASS (no deployment)\n"
+  },
+  {
+    "file": "web/tests/uc020_preview_post_privacy_contract_test.cjs",
+    "exit": 0,
+    "output": "UC020 preview POST privacy source contract: 22 PASS; GET removal pending inventory\n"
+  },
+  {
+    "file": "web/tests/uc020b_recovery_pdo_failclosed_source.test.cjs",
+    "exit": 0,
+    "output": "UC020b WEB recovery PDO failclosed: 20 static checks PASS; PHP/MySQL not executed\n"
+  },
+  {
+    "file": "web/tests/uc020b_stage_status_parity.test.cjs",
+    "exit": 0,
+    "output": "UC020b WEB/SIF stage status parity: 17 PASS (static, no PHP/DB)\n"
+  },
+  {
+    "file": "web/tests/uc020c_documentacio_uml_contract_test.cjs",
+    "exit": 0,
+    "output": "UC020cDocumentationUmlContract: 45 PASS (source/diagram consistency only; rendering, SQL and E2E NOT EXECUTED)\n"
+  },
+  {
+    "file": "web/tests/uc020c_stacked_fiscal_route_contract_test.cjs",
+    "exit": 0,
+    "output": "UC020cStackedFiscalRouteContract: 24 static PASS; PHP/DB/SMTP/Redsys/AEAT/E2E not executed\n"
+  },
+  {
+    "file": "web/tests/uc020cd_browser_quote_synthetic_test.cjs",
+    "exit": 0,
+    "output": "UC020cdRealBrowserPriceSynthetic: 14 PASS V8 on actual production function, synthetic DOM/cents only\n"
+  },
+  {
+    "file": "web/tests/uc020cd_end_to_end_source_contract_test.cjs",
+    "exit": 0,
+    "output": "UC020cdAtomicStackedSourceContract: 35 structural PASS; PHP/MySQL/browser/SMTP/Redsys/SIF/AEAT NOT EXECUTED\n"
+  },
+  {
+    "file": "web/tests/uc020cd_legacy_price_precedence_contract_test.cjs",
+    "exit": 0,
+    "output": "UC020cLegacyContract: 32 PASS on preserved original/drive/current sources (offline only)\n"
+  },
+  {
+    "file": "web/tests/uc020d_base_tariff_wiring_contract_test.cjs",
+    "exit": 0,
+    "output": "UC020dBaseTariffWiring: 27 structural PASS; MySQL NOT EXECUTED\n"
+  },
+  {
+    "file": "web/tests/uc020d_main_forwardport_contract_test.cjs",
+    "exit": 0,
+    "output": "UC020dMainForwardPort: 35 structural PASS; MySQL/E2E NOT EXECUTED\n"
+  },
+  {
+    "file": "web/tests/uc020d_postmerge_documentation_contract_test.cjs",
+    "exit": 0,
+    "output": "PASS UC020d postmerge documentation/source contract 37/37 (static only; no SQL, HTTP, Redsys or deployment)\n"
+  }
+]

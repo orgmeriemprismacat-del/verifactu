@@ -7,6 +7,20 @@
  */
 final class SifUc004IssueRequestValidator
 {
+    /**
+     * PHP's associative json_decode converts {"0":11} into [11].
+     * Preserve the original JSON array/object distinction at the HTTP edge.
+     */
+    public static function assertRawJsonSelectionArray(string $rawBody): void
+    {
+        $wire = json_decode($rawBody, false);
+        if (!$wire instanceof \stdClass
+            || !property_exists($wire, 'inscription_ids')
+            || !is_array($wire->inscription_ids)) {
+            throw new InvalidArgumentException('inscription_ids must be a JSON array', 422);
+        }
+    }
+
     public static function normalize(array $payload): array
     {
         $action = is_string($payload['action'] ?? null)
@@ -17,7 +31,7 @@ final class SifUc004IssueRequestValidator
         }
 
         $rawIds = $payload['inscription_ids'] ?? null;
-        if (!is_array($rawIds) || $rawIds === [] || count($rawIds) > 200) {
+        if (!is_array($rawIds) || !array_is_list($rawIds) || $rawIds === [] || count($rawIds) > 200) {
             throw new InvalidArgumentException('Invalid inscription_ids', 422);
         }
 
@@ -36,17 +50,94 @@ final class SifUc004IssueRequestValidator
         $entityId = self::positiveId($payload['entity_id'] ?? null);
 
         $observations = $payload['observations'] ?? '';
-        $observationsLength = is_string($observations)
+        // Use the same Unicode character count as the SIF receiver, even on
+        // hosts without mbstring. An invalid UTF-8 sequence is never accepted
+        // as fiscal context merely because a byte count happens to fit.
+        $observationsLength = is_string($observations) && preg_match('//u', $observations) === 1
             ? (function_exists('mb_strlen')
                 ? mb_strlen($observations, 'UTF-8')
-                : strlen($observations))
-            : 501;
-        if (!is_string($observations) || $observationsLength > 500) {
+                : preg_match_all('/./us', $observations))
+            : false;
+        if (!is_int($observationsLength) || $observationsLength > 500) {
             throw new InvalidArgumentException('Invalid observations', 422);
+        }
+
+        $province = null;
+        if (array_key_exists('billing_province', $payload)) {
+            $province = $payload['billing_province'];
+            if (!is_string($province)) {
+                throw new InvalidArgumentException('Invalid billing_province', 422);
+            }
+            $province = trim($province);
+            // Keep the proxy's exact character-level rule aligned with
+            // InvoiceBeforePaymentProvinceInput on SIF, including php -n.
+            $length = function_exists('mb_strlen')
+                ? mb_strlen($province, 'UTF-8')
+                : preg_match_all('/./us', $province);
+            if (!is_int($length) || $length < 2 || $length > 100
+                || preg_match('/[^\p{Z}\p{C}]/u', $province) !== 1
+                || preg_match('/\p{Cf}/u', $province) === 1
+                // Reject Unicode noncharacters before preview/signing/freeze.
+                || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $province) !== 1
+                || preg_match('/[\x00-\x1f\x7f<>]/', $province) === 1) {
+                throw new InvalidArgumentException('Invalid billing_province', 422);
+            }
+        }
+
+        $recipient = [];
+        foreach (['billing_country', 'billing_id_type', 'billing_id_country'] as $field) {
+            if (!array_key_exists($field, $payload)) continue;
+            if (!is_string($payload[$field])) {
+                throw new InvalidArgumentException('Invalid ' . $field, 422);
+            }
+            $value = strtoupper(trim($payload[$field]));
+            $valid = $field === 'billing_id_type'
+                ? in_array($value, ['NIF', '02', '03', '04', '05', '06'], true)
+                : preg_match('/^[A-Z]{2}$/D', $value) === 1;
+            if (!$valid) throw new InvalidArgumentException('Invalid ' . $field, 422);
+            $recipient[$field] = $value;
+        }
+
+        if (array_key_exists('billing_document', $payload)) {
+            $document = $payload['billing_document'];
+            if (!is_string($document)) {
+                throw new InvalidArgumentException('Invalid UC004 billing_document', 422);
+            }
+            $document = trim($document);
+            $length = preg_match('//u', $document) === 1
+                ? preg_match_all('/./us', $document) : false;
+            if (!is_int($length) || $length < 1 || $length > 20
+                || preg_match('/\\S/u', $document) !== 1
+                || preg_match('/\\p{Cf}/u', $document) === 1
+                || preg_match('/[\\x00-\\x1F\\x7F<>]/', $document) === 1
+                || preg_match('/\\A[\\x{20}-\\x{D7FF}\\x{E000}-\\x{FFFD}\\x{10000}-\\x{10FFFF}]+\\z/uD', $document) !== 1) {
+                throw new InvalidArgumentException('Invalid UC004 billing_document', 422);
+            }
+            $type = $recipient['billing_id_type']
+                ?? (($recipient['billing_country'] ?? 'ES') === 'ES' ? 'NIF' : null);
+            if ($type === 'NIF' && preg_match('/^[A-Z0-9]{9}$/D', $document) !== 1) {
+                throw new InvalidArgumentException('Invalid UC004 canonical NIF document', 422);
+            }
+            $recipient['billing_document'] = $document;
+        }
+
+        // UC004-V2 cannot confirm a fiscal receiver whose domicile country
+        // was never explicitly declared. Legacy previews may still be read.
+        if ($action === 'confirm' && !isset($recipient['billing_country'])) {
+            throw new InvalidArgumentException('Explicit billing_country is required', 422);
         }
 
         $fingerprint = null;
         if ($action === 'confirm') {
+            // UC-069: an explicit acceptance is required in addition to the
+            // preview fingerprint. A client-side checkbox alone is not a gate.
+            if (($payload['confirmed_fiscal_snapshot'] ?? null) !== true) {
+                throw new InvalidArgumentException(
+                    'Explicit fiscal preview acceptance is required',
+                    422
+                );
+            }
+
             $fingerprint = $payload['expected_fingerprint'] ?? null;
             if (!is_string($fingerprint)
                 || preg_match('/^[a-fA-F0-9]{64}$/D', $fingerprint) !== 1
@@ -56,13 +147,20 @@ final class SifUc004IssueRequestValidator
             $fingerprint = strtolower($fingerprint);
         }
 
-        return [
+        $normalized = [
             'action' => $action,
             'inscription_ids' => $ids,
             'entity_id' => $entityId,
             'observations' => $observations,
             'expected_fingerprint' => $fingerprint,
+            // Preserve verified consent for the signed-client adapter. Never
+            // derive it later from the existence of a fingerprint alone.
+            'confirmed_fiscal_snapshot' => $action === 'confirm',
         ];
+        if ($province !== null) {
+            $normalized['billing_province'] = $province;
+        }
+        return array_merge($normalized, $recipient);
     }
 
     private static function positiveId(mixed $value): int
@@ -78,3 +176,4 @@ final class SifUc004IssueRequestValidator
         return $id;
     }
 }
+

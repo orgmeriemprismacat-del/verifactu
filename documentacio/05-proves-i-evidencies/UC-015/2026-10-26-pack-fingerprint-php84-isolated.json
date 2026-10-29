@@ -1,0 +1,25 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-26",
+  "scope": "Idempotent PACK enrollment request fingerprint: scalar compatibility, rejection of arrays/objects, UTF-8, canonical order and 2000 deterministic differential cases",
+  "candidate_branch": "integration/uc015-pack-integre-receptor-unic-20261024",
+  "runtime": "PHP 8.4.24 CLI",
+  "sources": {
+    "web/inc/PackEnrollmentRequestFingerprint.php": "7752a841766dbedbe59a71321e6ffc7ad95a9de4",
+    "web/tests/uc015_pack_request_fingerprint_no_db.php": "80d80ee9c533f296f1a8d39c2c2fd794818d0141"
+  },
+  "method": "Two GitHub-source files recreated in isolated local scratch tree, with git hash-object byte-identical to each respective Git blob before running native PHP tests.",
+  "results": {
+    "php_lint_pass": 2,
+    "git_blob_sha_matches": 2,
+    "native_php_pass": 2024,
+    "native_php_fail": 0,
+    "stdout": "UC015 PACK request fingerprint: 2024 PASS / 0 FAIL (no DB)"
+  },
+  "limits": [
+    "Not from full repository checkout",
+    "No PDO/MySQL concurrency or IDPAG allocation executed",
+    "No SMTP, Redsys, fiscal invoice, outbox or AEAT executed",
+    "No flags, migration, merge to main or deployment"
+  ]
+}

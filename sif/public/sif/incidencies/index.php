@@ -94,17 +94,43 @@ $csrf = $session->csrfToken();
 
 <main id="incident-app" class="shell"
       data-csrf="<?= htmlspecialchars($csrf, ENT_QUOTES, 'UTF-8') ?>"
+      data-atomic-recovery="<?= getenv('SIF_UC008_ATOMIC_RECOVERY_ENABLED') === '1' ? '1' : '0' ?>"
       data-can-manage="<?= $canManage ? '1' : '0' ?>"
       data-intranet-base="<?= htmlspecialchars($intranetBaseUrl, ENT_QUOTES, 'UTF-8') ?>">
     <section class="hero">
         <div>
             <h1>Gestió d’incidències</h1>
+            <p><a href="../reconciliacio/">Conciliació SIF i llegat</a></p>
             <p>Font oficial del cicle d’incidències SIF. Les reparacions fiscals o econòmiques es fan al cas d’ús corresponent.</p>
         </div>
         <button id="refresh" class="button primary" type="button">Actualitzar</button>
     </section>
 
     <div id="alert" class="alert hidden" role="alert"></div>
+
+    <?php if ($canManage): ?>
+    <section class="panel" aria-labelledby="open-title">
+        <h2 id="open-title">Obrir incidència</h2>
+        <form id="open-form" class="action-card">
+            <label>Tipus <input name="type" maxlength="50" required placeholder="DOCUMENT, PAYMENT, AEAT…"></label>
+            <label>Prioritat <select name="severity"><option>LOW</option><option selected>MEDIUM</option><option>HIGH</option><option>CRITICAL</option></select></label>
+            <label>Motiu <input name="reason_code" maxlength="80" required value="MANUAL_OPEN"></label>
+            <label>Descripció <textarea name="message" required></textarea></label>
+            <label>UUID de factura (opcional) <input name="uuid_factura" maxlength="36"></label>
+            <label>UUID de pagament (opcional) <input name="uuid_payment" maxlength="36"></label>
+            <label>Tipus de recurs (opcional) <input name="resource_type" maxlength="40"></label>
+            <label>Identificador de recurs <input name="resource_id" maxlength="120"></label>
+            <button class="button primary" type="submit">Obrir incidència</button>
+        </form>
+    </section>
+    <?php endif; ?>
+
+    <?php if ($canManage && getenv('SIF_UC008_ATOMIC_RECOVERY_ENABLED') === '1'): ?>
+    <section class="panel" aria-label="Comprovació d'accions">
+        <button id="check-command" class="button" type="button">Comprovar l’última acció</button>
+        <button id="cancel-command" class="button hidden" type="button">Cancel·lar l’acció que no s’ha enviat</button>
+    </section>
+    <?php endif; ?>
 
     <section id="summary" class="metrics" aria-label="Resum d'incidències"></section>
 

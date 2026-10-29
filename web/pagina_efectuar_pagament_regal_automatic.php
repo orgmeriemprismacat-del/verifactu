@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 // Do not prepare a parallel legacy order once the canonical SIF gift cutover
 // is enabled. Old signed callbacks remain available at their own endpoint.
 if (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
@@ -86,11 +87,11 @@ if (filter_var(getenv('SIF_REDSYS_GIFT_CUTOVER_ENABLED') ?: '0', FILTER_VALIDATE
       $fuc = trim((string) getenv('REDSYS_MERCHANT_CODE'));
       $terminal = trim((string) getenv('REDSYS_TERMINAL'));
       $kc = trim((string) getenv('REDSYS_MERCHANT_KEY'));
-      $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
+      $gatewayUrl = CourseRedsysGatewayGuard::fromEnvironment();
       if ($fuc === '' || !preg_match('/^[0-9]{1,3}$/D', $terminal) || $kc === '') {
          throw new RuntimeException('REDSYS_LEGACY_CONFIG_NOT_AVAILABLE');
       }
-      if (!str_starts_with($gatewayUrl, 'https://')) {
+      if ($gatewayUrl !== CourseRedsysGatewayGuard::expected((string) getenv('SIF_ENV'))) {
          throw new RuntimeException('REDSYS_GATEWAY_URL_MUST_USE_HTTPS');
       }
       $moneda = "978";

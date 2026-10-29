@@ -1,0 +1,71 @@
+{
+  "uc": "UC-058",
+  "date": "2026-10-27",
+  "candidate_pr": 1331,
+  "baseline_main": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "execution": {
+    "tool": "PHP CLI 8.4.24 local isolated reconstructed working directory",
+    "source": "Exact UTF-8 files obtained via GitHub connector; Git blob SHA verified by git hash-object before/after connector updates",
+    "working_copy": "subset of sif/ classes and tests; not a full checkout",
+    "php_lint": "PASS for both updated services and the expanded fake-PDO test",
+    "tests": [
+      {
+        "cmd": "SIF_ENV=local php sif/tests/run-uc058-operator-transaction-fences-no-db.php",
+        "checks": 24,
+        "passed": 24,
+        "failed": 0,
+        "uses_real_class_source": true,
+        "uses_mysql": false,
+        "uses_smtp": false
+      },
+      {
+        "cmd": "SIF_ENV=local php sif/tests/run-uc058-cli-operator-safety-no-db.php",
+        "checks": 18,
+        "passed": 18,
+        "failed": 0,
+        "uses_mysql": false,
+        "uses_smtp": false,
+        "note": "CLI+autoload+test exact blobs; shared UUID predicate represented by a minimal local class, not the full worker"
+      }
+    ],
+    "mutation_controls": [
+      {
+        "change": "restore (int) fetchColumn() conversion on false history",
+        "effect": "test fails at retry/retry_history_fetch_false",
+        "expected_failure_observed": true
+      },
+      {
+        "change": "remove audit execute/rowCount guard",
+        "effect": "test fails at retry/retry_audit_execute_false",
+        "expected_failure_observed": true
+      },
+      {
+        "change": "ignore attempt UPDATE execute=false in acceptance reconciliation",
+        "effect": "test fails at reconcile/reconcile_update_attempt_execute_false",
+        "expected_failure_observed": true
+      }
+    ],
+    "test_guard_count": 17,
+    "test_guard_complete_run": false
+  },
+  "file_blobs": {
+    "sif/src/Service/NotificationPreSendRetryService.php": "d0cf419abd1d9d08b7963020e1f97270ac02d8d3",
+    "sif/src/Service/NotificationManualAcceptanceReconciliationService.php": "90bf545ba219355db3649bb5b442bf8584e75e51",
+    "sif/tests/run-uc058-operator-transaction-fences-no-db.php": "c3fd12e4028e1ed8b00e502ec60704072c741bfb",
+    "sif/tests/run-uc058-cli-operator-safety-no-db.php": "9f43b04cf6b64b98499cde6cdc945acf14746e9e",
+    "sif/scripts/run-payment-notifications.php": "e2177555ae99de2e20037e1fc1f0dbebe49df337"
+  },
+  "boundaries": {
+    "mysql8": false,
+    "http": false,
+    "live_smtp": false,
+    "concurrency": false,
+    "redsys": false,
+    "dev_deploy": false,
+    "ftp": false,
+    "fiscal_writes": false,
+    "complete_offline_gate": false
+  },
+  "release_status": "OPEN/DRAFT/NO_GO",
+  "validation_deferred_to_issue": 1239
+}

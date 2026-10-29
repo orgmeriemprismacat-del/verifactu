@@ -298,7 +298,7 @@ final class CreditBalanceService
             'ok' => true,
             'idempotency_reused' => $reused,
             'uuid_credit' => (string) $existing['UUID_CREDIT'],
-            'import_disponible' => number_format((float) $existing['IMPORT_DISPONIBLE'], 2, '.', ''),
+            'import_disponible' => \Prisma\Sif\Domain\DecimalAmount::normalize((string) $existing['IMPORT_DISPONIBLE']),
             'estat' => (string) $existing['ESTAT'],
         ];
     }
@@ -313,6 +313,69 @@ final class CreditBalanceService
             }
 
             return $this->reuseCompensationAfterDuplicateKey($uuidCredit, 'uuid', $uuidFactura, $input);
+        }
+    }
+
+    /** Read-only preflight; execution always repeats these checks under locks. */
+    public function previewCompensation(string $uuidCredit, string $uuidFactura, array $input): array
+    {
+        return $this->transactions->run(function (\PDO $db) use ($uuidCredit, $uuidFactura, $input): array {
+            [$credit, $invoice, $payload] = $this->lockedCompensationContext($db, $uuidCredit, 'uuid', $uuidFactura, $input);
+            $this->assertCreditCanBeApplied($db, $credit, $invoice, $payload['amount']);
+            if (isset($payload['target_enrollment_id'])) {
+                $this->funds->findInvoiceLineForInscription($db, $uuidFactura, $payload['target_enrollment_id']);
+            }
+            return [
+                'ok' => true, 'mutation_performed' => false,
+                'uuid_credit' => $credit['UUID_CREDIT'], 'uuid_factura' => $invoice['UUID_FACTURA'],
+                'num_visible' => $invoice['NUM_VISIBLE'], 'amount' => $payload['amount'],
+                'movement_date' => $payload['movement_date'], 'notes' => $payload['notes'] ?? '',
+                'holder_name' => $credit['HOLDER_NOM_RAO'],
+                'holder_tax_id' => $credit['HOLDER_NIF_CIF'] ?? null,
+                'source_type' => $credit['SOURCE_TYPE'],
+                'uuid_factura_origen' => $credit['UUID_FACTURA_ORIGEN'] ?? null,
+                'import_disponible' => $credit['IMPORT_DISPONIBLE'],
+                'invoice_outstanding' => $this->credits->invoiceOutstandingAmount($db, $uuidFactura),
+                'review_after' => $credit['REVIEW_AFTER'] ?? null,
+                'review_required' => $this->creditReviewRequired($credit),
+                'context_hash' => $this->compensationContextHash($db, $credit, $invoice),
+                'target_enrollment_id' => $payload['target_enrollment_id'] ?? null,
+            ];
+        });
+    }
+
+    private function creditReviewRequired(array $credit): bool
+    {
+        $date = $credit['REVIEW_AFTER'] ?? null;
+        if ($date === null || $date === '') return false;
+        $timezone = new \DateTimeZone((string) (getenv('SIF_BUSINESS_TIMEZONE') ?: 'Europe/Madrid'));
+        return (string) $date <= (new \DateTimeImmutable('today', $timezone))->format('Y-m-d');
+    }
+
+    private function assertCreditReviewed(array $credit, array $input): void
+    {
+        if ($this->creditReviewRequired($credit) && ($input['credit_review_confirmed'] ?? false) !== true) {
+            throw SifException::validation('Credit balance requires operator review before compensation');
+        }
+    }
+
+    private function compensationContextHash(\PDO $db, array $credit, array $invoice): string
+    {
+        return hash('sha256', json_encode([
+            $credit['UUID_CREDIT'], $credit['HOLDER_NIF_CIF'] ?? null, $credit['HOLDER_NOM_RAO'],
+            $credit['SOURCE_TYPE'], $credit['UUID_FACTURA_ORIGEN'] ?? null,
+            $credit['IMPORT_DISPONIBLE'], $credit['ESTAT'], $credit['REVIEW_AFTER'] ?? null,
+            $invoice['UUID_FACTURA'], $invoice['BILLING_NIF_CIF'] ?? null, $invoice['BILLING_NOM_RAO'] ?? null,
+            $invoice['ESTAT_FACTURA'], $invoice['TIPUS_SERIE'], $invoice['TIPUS_FACTURA'],
+            $this->credits->invoiceOutstandingAmount($db, (string) $invoice['UUID_FACTURA']),
+        ], JSON_THROW_ON_ERROR));
+    }
+
+    private function assertCompensationContext(\PDO $db, array $credit, array $invoice, array $input): void
+    {
+        if (isset($input['expected_context_hash']) && (!is_string($input['expected_context_hash'])
+            || !hash_equals($this->compensationContextHash($db, $credit, $invoice), $input['expected_context_hash']))) {
+            throw SifException::conflict('Credit or invoice changed after operator review');
         }
     }
 
@@ -406,6 +469,8 @@ final class CreditBalanceService
             $invoice,
             $payload['amount']
         );
+        $this->assertCreditReviewed($credit, $input);
+        $this->assertCompensationContext($db, $credit, $invoice, $input);
 
         try {
             $payment = $this->payments->createPayment($db, $payload);
@@ -483,6 +548,8 @@ final class CreditBalanceService
             }
 
             $this->assertCreditCanBeApplied($db, $credit, $invoice, $payload['amount']);
+            $this->assertCreditReviewed($credit, $input);
+            $this->assertCompensationContext($db, $credit, $invoice, $input);
             $payment = $this->payments->createPayment($db, $payload);
             $this->ensureCompensationFundAllocation(
                 $db,
@@ -561,6 +628,14 @@ final class CreditBalanceService
             $this->builder->forCompensation($credit['UUID_CREDIT'], $invoice['UUID_FACTURA'], $input, $invoice)
         );
 
+        // Preserve the payload of historical applications whose provider_ref
+        // was the credit UUID. Only an exact idempotency-key lookup may select
+        // this compatibility path; a new application always gets its own ref.
+        $existing = $this->payments->findByIdempotencyKey($db, $payload['idempotency_key'], true);
+        if ($existing !== null && (string) ($existing['PROVIDER_REF'] ?? '') === (string) $credit['UUID_CREDIT']) {
+            $payload['provider_ref'] = (string) $credit['UUID_CREDIT'];
+        }
+
         return [$credit, $invoice, $payload];
     }
 
@@ -613,6 +688,11 @@ final class CreditBalanceService
 
     private function assertCreditCanBeApplied(\PDO $db, array $credit, array $invoice, string $amount): void
     {
+        if (($invoice['ESTAT_FACTURA'] ?? '') !== 'ISSUED'
+            || ($invoice['TIPUS_SERIE'] ?? '') === 'R'
+            || str_starts_with((string) ($invoice['TIPUS_FACTURA'] ?? ''), 'R')) {
+            throw SifException::conflict('Credit compensation requires an active issued invoice');
+        }
         if (($credit['ESTAT'] ?? '') !== 'ACTIVE') {
             throw SifException::validation('Credit balance is not active');
         }
@@ -756,11 +836,11 @@ final class CreditBalanceService
 
     private function cents(string $amount): int
     {
-        return (int) round(((float) $amount) * 100);
+        return \Prisma\Sif\Domain\StrictMoneyCents::parse($amount);
     }
 
     private function amount(int $cents): string
     {
-        return number_format($cents / 100, 2, '.', '');
+        return intdiv($cents, 100) . '.' . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }

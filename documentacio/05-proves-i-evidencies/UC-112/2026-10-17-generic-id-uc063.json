@@ -1,0 +1,29 @@
+{
+  "uc": "UC-063",
+  "owner_pr": 852,
+  "checked_at": "2026-10-17",
+  "main_at_start": "2257d198e81bf408697a80a2d7fa8530ca269153",
+  "production_source": "sif/src/Service/RedsysPaymentIntentService.php",
+  "production_blob": "1d252956b00a59e2f81a67a6ca8bd25ae4737722",
+  "runner": "sif/tests/run-uc063-generic-identities-no-db.php",
+  "runner_blob": "4d4e9731766f963ba61d6f3f01d4c490df4cf67b",
+  "method": "Strict parser methods updated in the owning PR, without replacing other business guards",
+  "actual_execution": {
+    "command": "php /mnt/data/uc063_checks/check_parsers.php",
+    "php": "8.4.24",
+    "type": "A manually reproduced, behaviorally matched mirror of the edited private methods; not a native run of the complete GitHub classes",
+    "expected_cases": 41,
+    "passed": 41,
+    "failed": 0,
+    "lint": "PASS",
+    "sha256": "d497651c2759b66e3150578fa2da7804c09721fc3c94e4c1"
+  },
+  "not_executed": [
+    "native runner on complete original full service class",
+    "MySQL 8 two-session concurrency and collation",
+    "Redsys/HMAC via actual hosting",
+    "all checkout commercial guards and ledger integration",
+    "Actions CI, DEV/PRE, deployment"
+  ],
+  "decision_change": "None. Existing signed bank and paid enrollment exact-identity invariants applied before SQL."
+}

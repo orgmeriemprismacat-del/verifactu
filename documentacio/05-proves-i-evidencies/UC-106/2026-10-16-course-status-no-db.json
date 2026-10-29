@@ -1,0 +1,120 @@
+{
+  "date": "2026-10-16",
+  "baseline": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "scope": "UC-106/112 course payment status; no enrollment writer changes",
+  "php": "8.3.6",
+  "baseline_result": {
+    "pass": 51,
+    "fail": 30,
+    "exit": 1
+  },
+  "fixed_result": {
+    "pass": 81,
+    "fail": 0,
+    "exit": 0,
+    "zones": [
+      "UTC",
+      "Europe/Madrid",
+      "Asia/Tokyo"
+    ],
+    "uses": "real service and repositories; SELECT-only PDO/PDOStatement fixtures"
+  },
+  "regressions": [
+    {
+      "command": "php sif/tests/run-uc106-persistent-enrollment-offline.php",
+      "pass": 9,
+      "fail": 0,
+      "additional_status_checks": 81
+    },
+    {
+      "command": "php web/tests/uc106_deferred_course_payment_policy_test.php",
+      "pass": 8,
+      "fail": 0
+    }
+  ],
+  "lint": {
+    "files": 4,
+    "result": "PASS"
+  },
+  "baseline_blobs": [
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentStatusService.php",
+      "sha": "0e703aaba7572f0a1d069222be9166ce6a3cfe0f"
+    },
+    {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "sha": "a22cc9073b0cd692fb3f7f0d72454c9a697bfd80"
+    },
+    {
+      "path": "sif/src/Repository/RedsysNotificationRepository.php",
+      "sha": "e71ab197f16c14bdda6c663bb3e36b1b052cab64"
+    },
+    {
+      "path": "sif/src/Repository/RedsysCallbackQueueRepository.php",
+      "sha": "c5fcbe6c8b15fb655657b7e10940fb39a41be920"
+    },
+    {
+      "path": "sif/src/Domain/UuidGenerator.php",
+      "sha": "7576a02193023ac92b6385964a7a40986fac3d23"
+    },
+    {
+      "path": "sif/src/autoload.php",
+      "sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+    },
+    {
+      "path": "sif/tests/bootstrap.php",
+      "sha": "09006c1a13385290e249d24cc0f7306fc6c3b98f"
+    },
+    {
+      "path": "sif/tests/Support/Assert.php",
+      "sha": "d0d2e652fd7129cc9009d9fd1091e0ef1230721f"
+    },
+    {
+      "path": "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php",
+      "sha": "e8ac7de6c4d816667983260febaaaf2f730703ab"
+    },
+    {
+      "path": "sif/public/api/redsys/course-status.php",
+      "sha": "9e8a9d407f96b2384739d606585f8bdfb23510c2"
+    },
+    {
+      "path": "web/inc/PayCourseReturnContext.php",
+      "sha": "3700c1695a65050cced7ec53770cad2d5863bf30"
+    },
+    {
+      "path": "sif/tests/run-uc106-persistent-enrollment-offline.php",
+      "sha": "d41d40e20419043ec18e495a9d876eb2a266772e"
+    }
+  ],
+  "dependencies": [
+    {
+      "pr": 990,
+      "head": "08c400e4e46245624f2dd14488b4af8942273926",
+      "state": "OPEN / not integrated at audit",
+      "scope": "writers, mutex, error/SMTP recovery"
+    },
+    {
+      "pr": 989,
+      "scope": "UC-112 CI/docs; no status runtime overlap"
+    },
+    {
+      "pr": 988,
+      "state": "MERGED",
+      "sha": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4"
+    }
+  ],
+  "not_executed": [
+    "MySQL integration test prepared, not run",
+    "concurrency, HTTP/HMAC/browser, SMTP, Redsys, PDF/QR/AEAT, hosting/E2E deferred to final development",
+    "CI green not accredited"
+  ],
+  "operational_actions": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "migrations": false,
+    "flags": false
+  },
+  "status": "PARTIAL; status fix in candidate, writer/recovery owner dependencies remain"
+}
+

@@ -47,6 +47,8 @@ $cutoverPhase = match (true) {
 
 $checks = [
     'environment_is_test_or_preproduction' => in_array($env, ['test', 'preproduction'], true),
+    'internal_api_mbstring_available' => function_exists('mb_strlen'),
+    'redsys_openssl_available' => function_exists('openssl_encrypt'),
     'redsys_merchant_key_configured' => $sifMerchantKey !== '',
     'bridge_redsys_merchant_code_configured' => $merchantCode !== '',
     'sif_redsys_merchant_code_configured' => $sifMerchantCode !== '',
@@ -99,6 +101,8 @@ $checks = [
     'redsys_payment_intent_table' => false,
     'redsys_notifications_table' => false,
     'redsys_callback_queue_table' => false,
+    'redsys_signed_callback_evidence_table' => false,
+    'redsys_verified_intent_retirement_table' => false,
     'callback_endpoint_present' => is_file(dirname(__DIR__) . '/public/api/redsys/callback.php'),
     'course_intent_endpoint_present' => is_file(dirname(__DIR__) . '/public/api/redsys/course-intent.php'),
     'course_status_endpoint_present' => is_file(dirname(__DIR__) . '/public/api/redsys/course-status.php'),
@@ -121,6 +125,8 @@ try {
     $checks['redsys_payment_intent_table'] = tableExists($sifDb, 'redsys_payment_intent');
     $checks['redsys_notifications_table'] = tableExists($sifDb, 'redsys_notifications');
     $checks['redsys_callback_queue_table'] = tableExists($sifDb, 'redsys_callback_queue');
+    $checks['redsys_signed_callback_evidence_table'] = tableExists($sifDb, 'redsys_signed_callback_evidence');
+    $checks['redsys_verified_intent_retirement_table'] = tableExists($sifDb, 'redsys_verified_intent_retirement');
     $checks['fiscal_chain_state_seeded'] = rowExists(
         $sifDb,
         'SELECT COUNT(*) FROM fiscal_chain_state WHERE ID = 1'
@@ -159,9 +165,20 @@ exit(count($failed) === 0 ? 0 : 1);
 
 function tableExists(\PDO $db, string $table): bool
 {
-    $stmt = $db->query('SHOW TABLES LIKE ' . $db->quote($table));
+    // LIKE would treat underscores in fiscal table names as SQL wildcards.
+    // Match an actual base table, in the connected schema, byte-for-byte.
+    $stmt = $db->prepare(
+        "SELECT 1 FROM information_schema.TABLES
+         WHERE TABLE_SCHEMA = DATABASE()
+           AND BINARY TABLE_NAME = BINARY ?
+           AND TABLE_TYPE = 'BASE TABLE'
+         LIMIT 1"
+    );
+    if (!$stmt instanceof \PDOStatement || !$stmt->execute([$table])) {
+        throw new \RuntimeException('Cannot inspect required SIF table');
+    }
 
-    return $stmt !== false && $stmt->fetchColumn() !== false;
+    return $stmt->fetchColumn() !== false;
 }
 
 function rowExists(\PDO $db, string $sql): bool

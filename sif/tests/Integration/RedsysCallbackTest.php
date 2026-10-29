@@ -18,11 +18,11 @@ final class RedsysCallbackTest
     public function testAuthorizedCallbackCreatesOneJobWithoutIssuingInvoice(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'ORDERQUEUE1', 'CURS', '80.00');
+        $this->createIntent($db, '063000000101', 'CURS', '80.00');
         $service = $this->callbackService();
 
         $result = $service->receiveCallback($db, [
-            'ds_order' => 'ORDERQUEUE1',
+            'ds_order' => '063000000101',
             'amount' => '80.00',
             'response_code' => '0000',
             'currency' => 'EUR',
@@ -40,10 +40,10 @@ final class RedsysCallbackTest
     public function testDuplicateAuthorizedCallbackKeepsOneJob(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'ORDERQUEUE3', 'CURS', '80.00');
+        $this->createIntent($db, '063000000103', 'CURS', '80.00');
         $service = $this->callbackService();
         $payload = [
-            'ds_order' => 'ORDERQUEUE3',
+            'ds_order' => '063000000103',
             'amount' => '80.00',
             'response_code' => '0000',
             'currency' => 'EUR',
@@ -63,10 +63,10 @@ final class RedsysCallbackTest
     public function testContradictoryDuplicateCallbackConflictsAndKeepsOneJob(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'ORDERQUEUECONFLICT', 'CURS', '80.00');
+        $this->createIntent($db, '063000000104', 'CURS', '80.00');
         $service = $this->callbackService();
         $payload = [
-            'ds_order' => 'ORDERQUEUECONFLICT',
+            'ds_order' => '063000000104',
             'amount' => '80.00',
             'response_code' => '0000',
             'currency' => 'EUR',
@@ -95,7 +95,7 @@ final class RedsysCallbackTest
         $service = $this->callbackService();
 
         $payload = [
-            'ds_order' => 'UNKNOWN000001',
+            'ds_order' => '063000000105',
             'amount' => '80.00',
             'response_code' => '0000',
             'currency' => 'EUR',
@@ -117,10 +117,10 @@ final class RedsysCallbackTest
     public function testMismatchedAmountRollsBackNotificationAndJob(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'ORDERQUEUE4', 'CURS', '80.00');
+        $this->createIntent($db, '063000000106', 'CURS', '80.00');
         $service = $this->callbackService();
         $payload = [
-            'ds_order' => 'ORDERQUEUE4',
+            'ds_order' => '063000000106',
             'amount' => '81.00',
             'response_code' => '0000',
             'currency' => 'EUR',
@@ -141,11 +141,11 @@ final class RedsysCallbackTest
     public function testCallbackIgnoresExternalIdpagAndUsesIntent(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'ORDERQUEUE5', 'CURS', '80.00');
+        $this->createIntent($db, '063000000107', 'CURS', '80.00');
         $service = $this->callbackService();
 
         $service->receiveCallback($db, [
-            'ds_order' => 'ORDERQUEUE5',
+            'ds_order' => '063000000107',
             'idpag' => 999,
             'amount' => '80.00',
             'response_code' => '0000',
@@ -157,7 +157,7 @@ final class RedsysCallbackTest
         ], true);
 
         $idpag = $db->query(
-            "SELECT IDPAG FROM redsys_notifications WHERE DS_ORDER = 'ORDERQUEUE5'"
+            "SELECT IDPAG FROM redsys_notifications WHERE DS_ORDER = '063000000107'"
         )->fetchColumn();
         Assert::same(700, (int) $idpag);
     }
@@ -165,11 +165,11 @@ final class RedsysCallbackTest
     public function testCallbackAcceptsCurrentSignatureValidatorPayloadShape(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'ORDERQUEUE6', 'CURS', '80.00');
+        $this->createIntent($db, '063000000108', 'CURS', '80.00');
         $service = $this->callbackService();
 
         $result = $service->receiveCallback($db, [
-            'ds_order' => 'ORDERQUEUE6',
+            'ds_order' => '063000000108',
             'amount' => '80.00',
             'response_code' => '0000',
             'redsys' => [
@@ -186,11 +186,11 @@ final class RedsysCallbackTest
     public function testSmallCentAmountIsPersistedExactly(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'CENT00000001', 'CURS', '0.10');
+        $this->createIntent($db, '063000000109', 'CURS', '0.10');
         $service = $this->callbackService();
 
         $service->receiveCallback($db, [
-            'ds_order' => 'CENT00000001',
+            'ds_order' => '063000000109',
             'amount' => '0.10',
             'response_code' => '0000',
             'currency' => 'EUR',
@@ -200,7 +200,7 @@ final class RedsysCallbackTest
             'payload_hash' => str_repeat('7', 64),
         ], true);
 
-        $stored = $db->query("SELECT IMPORT FROM redsys_notifications WHERE DS_ORDER='CENT00000001'")
+        $stored = $db->query("SELECT IMPORT FROM redsys_notifications WHERE DS_ORDER='063000000109'")
             ->fetchColumn();
         Assert::same('0.10', number_format((float) $stored, 2, '.', ''));
     }
@@ -210,8 +210,8 @@ final class RedsysCallbackTest
         $db = TestDatabase::fresh();
         $repo = new RedsysNotificationRepository();
 
-        $first = $repo->recordReceived($db, 'ORDER123', 123, '120.00', '0000', true, ['source' => 'test']);
-        $second = $repo->recordReceived($db, 'ORDER123', 123, '120.00', '0000', true, ['source' => 'test']);
+        $first = $repo->recordReceived($db, '063000000110', 123, '120.00', '0000', true, ['source' => 'test']);
+        $second = $repo->recordReceived($db, '063000000110', 123, '120.00', '0000', true, ['source' => 'test']);
 
         Assert::same(false, $first['duplicate']);
         Assert::same(true, $second['duplicate']);
@@ -225,7 +225,7 @@ final class RedsysCallbackTest
 
         Assert::throws(SifException::class, function () use ($db, $service): void {
             $service->receiveCallback($db, [
-                'ds_order' => 'ORDER124',
+                'ds_order' => '063000000111',
                 'idpag' => 124,
                 'amount' => '80.00',
                 'response_code' => '0000',
@@ -238,11 +238,11 @@ final class RedsysCallbackTest
     public function testAuthorizedCallbackValidatesNotificationAndQueuesFiscalWork(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'ORDER125', 'CURS', '60.00');
+        $this->createIntent($db, '063000000112', 'CURS', '60.00');
         $service = $this->callbackService();
 
         $result = $service->receiveCallback($db, [
-            'ds_order' => 'ORDER125',
+            'ds_order' => '063000000112',
             'amount' => '60.00',
             'response_code' => '0000',
             'currency' => 'EUR',
@@ -254,7 +254,7 @@ final class RedsysCallbackTest
 
         Assert::same(true, $result['ok']);
         Assert::same(false, $result['duplicate']);
-        Assert::same('ORDER125', $result['ds_order']);
+        Assert::same('063000000112', $result['ds_order']);
         Assert::same('VALIDATED', $result['status']);
         Assert::same('QUEUED', $result['queue_status']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
@@ -263,7 +263,7 @@ final class RedsysCallbackTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
 
         $stmt = $db->prepare('SELECT STATUS, SIGNATURE_VALID FROM redsys_notifications WHERE DS_ORDER = ?');
-        $stmt->execute(['ORDER125']);
+        $stmt->execute(['063000000112']);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         Assert::same('VALIDATED', $row['STATUS']);
@@ -273,12 +273,12 @@ final class RedsysCallbackTest
     public function testMalformedResponseCodeIsRejectedBeforeRecording(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'ORDERBADCODE1', 'CURS', '60.00');
+        $this->createIntent($db, '063000000113', 'CURS', '60.00');
         $service = $this->callbackService();
 
         Assert::throws(SifException::class, static function () use ($db, $service): void {
             $service->receiveCallback($db, [
-                'ds_order' => 'ORDERBADCODE1',
+                'ds_order' => '063000000113',
                 'amount' => '60.00',
                 'response_code' => 'ABCD',
                 'currency' => 'EUR',
@@ -296,11 +296,11 @@ final class RedsysCallbackTest
     public function testDeniedCallbackRecordsErrorWithoutFiscalOrPaymentEffects(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'ORDER126', 'CURS', '60.00');
+        $this->createIntent($db, '063000000114', 'CURS', '60.00');
         $service = $this->callbackService();
 
         $result = $service->receiveCallback($db, [
-            'ds_order' => 'ORDER126',
+            'ds_order' => '063000000114',
             'amount' => '60.00',
             'response_code' => '0101',
             'currency' => 'EUR',
@@ -312,7 +312,7 @@ final class RedsysCallbackTest
 
         Assert::same(true, $result['ok']);
         Assert::same(false, $result['duplicate']);
-        Assert::same('ORDER126', $result['ds_order']);
+        Assert::same('063000000114', $result['ds_order']);
         Assert::same('ERROR', $result['status']);
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM redsys_notifications')->fetchColumn());
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_callback_queue')->fetchColumn());
@@ -320,7 +320,7 @@ final class RedsysCallbackTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
 
         $stmt = $db->prepare('SELECT STATUS, RESPONSE_CODE, SIGNATURE_VALID FROM redsys_notifications WHERE DS_ORDER = ?');
-        $stmt->execute(['ORDER126']);
+        $stmt->execute(['063000000114']);
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         Assert::same('ERROR', $row['STATUS']);
@@ -334,11 +334,11 @@ final class RedsysCallbackTest
             foreach ([null, '2099-01-01 00:00:00'] as $expiresAt) {
                 $db = TestDatabase::fresh();
                 // REVIEW must block even with a future deadline or legacy NULL expiry.
-                $this->createIntent($db, 'REVIEWFIRST1', $sourceType, '80.00', $expiresAt, $this->reviewSnapshot($sourceType));
-                $db->exec("UPDATE redsys_payment_intent SET STATUS='REVIEW' WHERE DS_ORDER='REVIEWFIRST1'");
+                $this->createIntent($db, '063000000115', $sourceType, '80.00', $expiresAt, $this->reviewSnapshot($sourceType));
+                $db->exec("UPDATE redsys_payment_intent SET STATUS='REVIEW' WHERE DS_ORDER='063000000115'");
                 $service = $this->callbackService();
                 $payload = [
-                    'ds_order' => 'REVIEWFIRST1',
+                    'ds_order' => '063000000115',
                     'amount' => '80.00',
                     'response_code' => '0000',
                     'currency' => 'EUR',
@@ -381,7 +381,7 @@ final class RedsysCallbackTest
     {
         foreach (['CURS', 'GRUP', 'USOC_ALUMNE'] as $sourceType) {
             $db = TestDatabase::fresh();
-            $this->createIntent($db, 'LATE00001', $sourceType, '80.00', '2000-01-01 00:00:00');
+            $this->createExpiredIntent($db, '063000000118', $sourceType, '80.00');
             $service = $this->callbackService();
             $payload = $this->latePayload();
             $first = $service->receiveCallback($db, $payload, true);
@@ -414,7 +414,7 @@ final class RedsysCallbackTest
     public function testProcessedDuplicateAfterExpiryKeepsSettlementAndCreatesNothing(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'LATE00001', 'CURS', '80.00', '2099-01-01 00:00:00');
+        $this->createIntent($db, '063000000118', 'CURS', '80.00', '2099-01-01 00:00:00');
         $service = $this->callbackService();
         $payload = $this->latePayload();
         $first = $service->receiveCallback($db, $payload, true);
@@ -440,7 +440,7 @@ final class RedsysCallbackTest
     public function testQueuedDuplicateAfterExpiryIsNotDowngradedToReview(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'LATE00001', 'CURS', '80.00', '2099-01-01 00:00:00');
+        $this->createIntent($db, '063000000118', 'CURS', '80.00', '2099-01-01 00:00:00');
         $service = $this->callbackService();
         $payload = $this->latePayload();
         $first = $service->receiveCallback($db, $payload, true);
@@ -455,7 +455,7 @@ final class RedsysCallbackTest
     public function testExpiredDeniedCallbackStaysError(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'LATE00001', 'CURS', '80.00', '2000-01-01 00:00:00');
+        $this->createExpiredIntent($db, '063000000118', 'CURS', '80.00');
         $payload = $this->latePayload();
         $payload['response_code'] = '0101';
         $result = $this->callbackService()->receiveCallback($db, $payload, true);
@@ -467,7 +467,7 @@ final class RedsysCallbackTest
     public function testContradictoryReviewReplayIsRejectedAndCannotQueue(): void
     {
         $db = TestDatabase::fresh();
-        $this->createIntent($db, 'LATE00001', 'CURS', '80.00', '2000-01-01 00:00:00');
+        $this->createExpiredIntent($db, '063000000118', 'CURS', '80.00');
         $service = $this->callbackService();
         $payload = $this->latePayload();
         $service->receiveCallback($db, $payload, true);
@@ -484,10 +484,10 @@ final class RedsysCallbackTest
     {
         foreach (['CURS', 'PACK', 'GRUP', 'REGAL', 'USOC_ALUMNE'] as $sourceType) {
             $db = TestDatabase::fresh();
-            $this->createIntent($db, 'REVIEWDENIED1', $sourceType, '80.00', null, $this->reviewSnapshot($sourceType));
+            $this->createIntent($db, '063000000116', $sourceType, '80.00', null, $this->reviewSnapshot($sourceType));
             $db->exec("UPDATE redsys_payment_intent SET STATUS='REVIEW'");
             $payload = $this->latePayload();
-            $payload['ds_order'] = 'REVIEWDENIED1';
+            $payload['ds_order'] = '063000000116';
             $payload['response_code'] = '0101';
             $service = $this->callbackService();
 
@@ -512,10 +512,10 @@ final class RedsysCallbackTest
     {
         foreach (['CURS', 'PACK', 'GRUP', 'REGAL', 'USOC_ALUMNE'] as $sourceType) {
             $db = TestDatabase::fresh();
-            $this->createIntent($db, 'REVIEWCONFLICT1', $sourceType, '80.00', '2099-01-01 00:00:00', $this->reviewSnapshot($sourceType));
+            $this->createIntent($db, '063000000117', $sourceType, '80.00', '2099-01-01 00:00:00', $this->reviewSnapshot($sourceType));
             $db->exec("UPDATE redsys_payment_intent SET STATUS='REVIEW'");
             $payload = $this->latePayload();
-            $payload['ds_order'] = 'REVIEWCONFLICT1';
+            $payload['ds_order'] = '063000000117';
             $service = $this->callbackService();
             $service->receiveCallback($db, $payload, true);
             $payload['payload_hash'] = str_repeat('9', 64);
@@ -565,7 +565,7 @@ final class RedsysCallbackTest
     private function latePayload(): array
     {
         return [
-            'ds_order' => 'LATE00001',
+            'ds_order' => '063000000118',
             'amount' => '80.00',
             'response_code' => '0000',
             'currency' => 'EUR',
@@ -574,6 +574,16 @@ final class RedsysCallbackTest
             'signature_version' => 'HMAC_SHA512_V2',
             'payload_hash' => str_repeat('6', 64),
         ];
+    }
+
+    /** Create a once-valid intent, then simulate time passing in the test DB.
+     * The production creator correctly refuses a brand-new expired intent.
+     */
+    private function createExpiredIntent(\PDO $db, string $order, string $type, string $amount): void
+    {
+        $this->createIntent($db, $order, $type, $amount, '2099-01-01 00:00:00');
+        $statement = $db->prepare('UPDATE redsys_payment_intent SET EXPIRES_AT = ? WHERE DS_ORDER = ?');
+        $statement->execute(['2000-01-01 00:00:00', $order]);
     }
 
     private function createIntent(\PDO $db, string $dsOrder, string $sourceType, string $amount, ?string $expiresAt = null, ?array $snapshot = null): array

@@ -1,0 +1,22 @@
+[
+  {
+    "suite": "run-uc074-case-source-no-db.php",
+    "exit": 1,
+    "tail": " total from immutable AEAT data: Call to undefined method Prisma\\Sif\\Service\\FiscalCorrectionClassifier::proposeRectification()\n[FAIL] recipient correction with unchanged billing is rejected by canonical policy: Call to undefined method Prisma\\Sif\\Service\\FiscalCorrectionClassifier::proposeRectification()\n[FAIL] rejected original cannot be silently rectified instead of repaired: Call to undefined method Prisma\\Sif\\Service\\FiscalCorrectionClassifier::proposeRectification()\n[PASS] missing fiscal record cannot create a proposal\nUC-074 concrete source composition: 31 PASS / 5 FAIL\nNO EXECUTAT: real MySQL locking/commit durability, fiscal mutation executors, HTTP/HMAC, AEAT delivery and hosting.\n"
+  },
+  {
+    "suite": "run-uc074-case-executor-no-db.php",
+    "exit": 1,
+    "tail": "[FAIL] canonical rectification proposal validates exact payload without an approval write: Call to undefined method Prisma\\Sif\\Service\\FiscalCorrectionClassifier::proposeRectification()\n[FAIL] UC005 command adapter rejects malformed source evidence before preview/audit: Canonical proposal control did not succeed\n[FAIL] UC005 adapter reaches real approval, strict resolver, preview and issuer disappearance guard: Canonical proposal control did not succeed\n[FAIL] UC005 actual issue stores frozen hash, recovers its mutation and rejects locked source drift: Canonical proposal control did not succeed\n\nUC-074 concrete executor: 35 passed, 4 failed; SQL-only PDO double, no MySQL/transport execution\n"
+  },
+  {
+    "suite": "run-uc074-typed-reader-no-db.php",
+    "exit": 1,
+    "tail": " no-effect requires producer business_source_fingerprint\n[PASS] unrelated source UC cannot masquerade as a no-effect approval\n[PASS] unsupported decision stringREVIEW_REQUIRED stays unprojected\n[PASS] unsupported decision stringNEW_INVOICE stays unprojected\n[PASS] unsupported decision stringANULACIO stays unprojected\n[PASS] unsupported decision stringSUBSANACIO stays unprojected\n[PASS] unsupported decision string stays unprojected\n[PASS] unsupported decision null stays unprojected\n[PASS] unsupported decision array stays unprojected\n[PASS] empty and malformed immutable event data remains unavailable\n\nUC-074 typed approval reader: 23 passed, 3 failed; pure projection, no DB/producer execution\n"
+  },
+  {
+    "suite": "run-uc074-approval-snapshot-no-db.php",
+    "exit": 1,
+    "tail": "erprint.php\",\"git_blob_sha1\":\"566fb9422e9b2a9e4929e62bd40d0c8fdcd22448\",\"sha256\":\"12dc49f441a0432dc3d7854697d25671c59985e32908fe247c3c136b1ad6d7a0\"},{\"path\":\"sif/tests/run-uc074-approval-snapshot-no-db.php\",\"git_blob_sha1\":\"256b869285831b968c1cc749c55be96fb91bcb36\",\"sha256\":\"93602bed52787e307ea73a38ab9b7ef9328cc88a1b58b651052056dcd9605fd0\"}],\"service_mocks\":false,\"synthetic_sql_storage\":true,\"executed\":[\"FiscalCorrectionApprovalService::approve\",\"FiscalNoEffectApprovalService::approve\",\"FiscalCorrectionCaseNoEffectVerifier::verify\",\"InvoiceQueryService::correctionDecisionProjection\"],\"not_executed\":[\"MySQL\",\"real transactions/advisory locks\",\"HTTP/HMAC\",\"hosting\",\"AEAT or fiscal issuance\"]}\n"
+  }
+]

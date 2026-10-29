@@ -259,12 +259,12 @@ jobs:
         uses: shivammathur/setup-php@v2
         with:
           php-version: "8.4"
-          extensions: pdo_mysql, openssl, mbstring
+          extensions: pdo_mysql, openssl, mbstring, curl
           coverage: none
 
       - name: Preparar BD legacy de proves
         run: |
-          mysql -h 127.0.0.1 -P 3306 -uroot -proot             -e "CREATE DATABASE IF NOT EXISTS sif_legacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+          mysql -h 127.0.0.1 -P 3306 -uroot -proot             -e "CREATE DATABASE IF NOT EXISTS sif_legacy_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci; CREATE DATABASE IF NOT EXISTS sif_test_uc006_web; CREATE DATABASE IF NOT EXISTS sif_test_uc006_moodle; CREATE DATABASE IF NOT EXISTS sif_test_uc006_moodle_previous;"
 
       - name: Lint UC-015 pack web flow
         run: |
@@ -394,6 +394,16 @@ jobs:
           php -l codi-drive/intranet-actual/facturacio-control-morosos.php
           php -l codi-drive/intranet-actual/Intranet.php
           node --check codi-drive/intranet-actual/js/claim-payment-sif.js
+
+      - name: WEB fact_rels post-commit writer contract (without MySQL)
+        run: |
+          php -l sif/src/Service/WebInvoiceRelationOutbox.php
+          php -l sif/src/Service/WebInvoiceRelationWriter.php
+          php -l sif/src/Service/WebInvoiceRelationProjectionPlan.php
+          php -l sif/scripts/sync-web-invoice-relations.php
+          php -l sif/tests/Unit/WebInvoiceRelationWriterNoDbTest.php
+          php sif/tests/Unit/WebInvoiceRelationProjectionPlanTest.php
+          php sif/tests/run-web-invoice-relation-writer-no-db.php
 
       - name: Executar suite SIF
         run: php sif/tests/run-tests.php

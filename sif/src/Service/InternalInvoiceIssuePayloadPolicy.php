@@ -36,6 +36,17 @@ final class InternalInvoiceIssuePayloadPolicy
             }
         }
 
+        // The generic issuer must not bypass the dedicated UC-005/UC-074
+        // classification, authorization and confirmation boundary. Keep this
+        // guard here, not in InvoiceService, which UC-005 legitimately reuses.
+        // R2/R5 remain excluded by the existing shared fiscal validator.
+        if (($payload['series'] ?? null) === 'R'
+            || in_array($payload['type'] ?? null, ['R1', 'R2', 'R3', 'R4', 'R5'], true)) {
+            throw SifException::validation(
+                'Rectification operations must use the dedicated UC-005 endpoint'
+            );
+        }
+
         if (!empty($payload['emesa_abans_cobrament']) || !empty($payload['uc004_invoice_before_payment'])) {
             throw SifException::validation(
                 'Invoice-before-payment operations must use the dedicated UC-004 endpoint'

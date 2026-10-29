@@ -1,0 +1,45 @@
+{
+  "date": "2026-10-26",
+  "decision": "DEC-DEV-MAIL-REDIRECT-2026-10-26-01",
+  "branch": "audit/uc049-mail-boundary-20261020",
+  "execution": {
+    "runtime": "PHP 8.4.24 CLI",
+    "command": "php sif/tests/run-dev-mail-policy-no-network.php",
+    "passed": 25,
+    "failed": 0,
+    "exit_code": 0,
+    "method": "Native subprocesses executing exact runtime loader and preview endpoint bytes. The exact notification runner is copied into an isolated temporary tree with synthetic DB/worker/SMTP dependencies to capture its selected mode. No network, real database or SMTP delivery. Local files were checked against Git blob SHA-1 identifiers returned by GitHub after publication."
+  },
+  "verified_blobs": {
+    "sif/config/load-runtime-secrets.php": "f75129acfc3e6f3f2db1578ed464ca3769167d45",
+    "sif/public/api/notifications/uc049-preview.php": "c5fee2fceb79f7a065bb3e82dcc7c52738561d66",
+    "sif/scripts/run-payment-notifications.php": "b84e752495cadba33baffdb640e850f1b172573a",
+    "sif/tests/run-dev-mail-policy-no-network.php": "885b1e61870e4c6c7126be7c58e1f5b147aef964",
+    "sif/src/Http/JsonResponse.php": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "coverage": [
+    "DEV enables notification SMTP with a valid private test mailbox despite legacy OFF or absent SMTP flag",
+    "Missing, malformed, multiple-recipient and header-injected mailboxes cannot enable delivery",
+    "PRE/PROD/TEST/unknown environment SMTP values are unchanged",
+    "Private INI-only configuration supplies development environment and test mailbox before activation",
+    "DEV preview accepts the normal request-validation path without opt-in; GET remains 405, not a blanket 503",
+    "TEST preview opt-in and PRE/PROD preview protection remain unchanged",
+    "DEV notification runner defaults to SMTP; explicit dry-run remains non-sending",
+    "Production runner still defaults to dry-run and real sending still requires its existing permissions"
+  ],
+  "source_changes": [
+    "sif/config/load-runtime-secrets.php",
+    "sif/public/api/notifications/uc049-preview.php",
+    "sif/scripts/run-payment-notifications.php"
+  ],
+  "other_tests": "Existing preview HTTP and structural contracts updated to the approved DEV default-on semantics; not counted in these 25 native assertions.",
+  "not_verified": [
+    "SMTP server acceptance or delivery to an actual inbox",
+    "Hosting private settings or deployment",
+    "Full UC-049 suite and real HMAC/DB/PDF workflow",
+    "All WEB/intranet mail paths end-to-end"
+  ],
+  "not_performed": ["merge into main", "hosting changes", "external email", "database writes", "AEAT or Redsys activation"],
+  "recipient_policy": "Use Meriem's own test inbox from private runtime configuration. No personal recipient address committed to the repository. Existing DEV transport redirection remains mandatory."
+}

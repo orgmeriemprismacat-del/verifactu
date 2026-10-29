@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Database\TransactionRunner;
+use Prisma\Sif\Domain\DecimalAmount;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -23,7 +24,8 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         private RedsysInvoicePayloadBuilder $redsysPayloads,
         private InvoiceService $invoices,
         ?GroupInvoiceCommercialStager $commercialStager = null,
-        ?CommercialOperationRepository $commercialOperations = null
+        ?CommercialOperationRepository $commercialOperations = null,
+        private ?GroupPaymentNotificationService $groupNotifications = null
     ) {
         $this->commercialStager = $commercialStager
             ?? new GroupInvoiceCommercialStager(new UuidGenerator());
@@ -38,7 +40,18 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
+        // The recipient-scoped UC-088 protocol is a separate SIF settlement
+        // path. Never downgrade its frozen selection to a legacy GRUP charge.
+        $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+        $frozen = is_array($intent) ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+        if (RecipientScopedReceiptContract::isScoped($snapshot)
+            || (is_array($frozen) && RecipientScopedReceiptContract::isScoped($frozen))) {
+            return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $snapshot);
+        }
         $notification = $this->validatedNotification($sifDb, $dsOrder);
+        // Fail before staging any commercial data. The shared fiscal worker
+        // will revalidate this same signed receipt under its own locks.
+        $this->assertFrozenReceiptBeforeStaging($notification, $snapshot);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $basePayload = $this->stageCommercialPayload($sifDb, $snapshot, $basePayload);
 
@@ -52,11 +65,17 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     public function issueFromValidatedNotification(\PDO $sifDb, \PDO $legacyDb, string $dsOrder): array
     {
+        $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+        $frozen = is_array($intent) ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+        if (is_array($frozen) && RecipientScopedReceiptContract::isScoped($frozen)) {
+            return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $frozen);
+        }
         $notification = $this->validatedNotification($sifDb, $dsOrder);
         $idpag = $this->idpag($notification);
         $amount = $this->amount($notification);
 
         $snapshot = $this->legacySnapshots->loadByIdpag($legacyDb, $idpag, $amount);
+        $this->assertFrozenReceiptBeforeStaging($notification, $snapshot);
         $basePayload = $this->legacyPayloads->build($snapshot);
         $basePayload = $this->stageCommercialPayload($sifDb, $snapshot, $basePayload);
 
@@ -79,9 +98,19 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
             throw SifException::conflict('Group invoice payload lacks commercial operation');
         }
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
+            // The original signed SIF intent is the only source of receipt scope.
+            // Never enqueue using a mutable WEB snapshot reconstructed on retry.
+            $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())
+                ->findByDsOrder($sifDb, $dsOrder);
+            $frozen = is_array($intent)
+                ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+            if (!is_array($frozen)) {
+                throw SifException::conflict('Atomic GRUP notification lacks frozen original intent');
+            }
             return (new SharedReceiptWorkerBridge())->settle(
                 $sifDb, $this->invoices, $uuidOperation,
-                $dsOrder, (array) ($basePayload['billing'] ?? [])
+                $dsOrder, (array) ($basePayload['billing'] ?? []),
+                $this->atomicGroupNotification($dsOrder, $frozen)
             );
         }
 
@@ -148,6 +177,21 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         return $result;
     }
 
+    /**
+     * Outbox and fiscal allocations share a COMMIT; SMTP is postcommit only.
+     * An identical replay restores a missing notice without another CHARGE.
+     */
+    private function atomicGroupNotification(string $dsOrder, array $frozen): callable
+    {
+        if ($this->groupNotifications === null) {
+            throw SifException::conflict('Atomic GRUP receipt requires notification outbox dependency');
+        }
+        return fn (\PDO $transaction, array $settled): array =>
+            $this->groupNotifications->enqueueSharedReceipt(
+                $transaction, $dsOrder, $frozen, $settled
+            );
+    }
+
     private function registerFollowUpPayment(
         \PDO $sifDb,
         string $dsOrder,
@@ -205,6 +249,10 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
                 $paymentService, $paymentPayload, $uuidFactura,
                 $dsOrder, $basePayload, $amount
             ): array {
+                (new GroupSchoolPayerTakeoverGuard())
+                    ->assertOriginalGroupReceiptReplayOnly(
+                        $db, (int) ($paymentPayload['idpag'] ?? 0), $dsOrder
+                    );
                 $receipt = $db->prepare(
                     'SELECT UUID_PAYMENT FROM payment_transaction
                      WHERE DS_ORDER = ? ORDER BY UUID_PAYMENT FOR UPDATE'
@@ -332,10 +380,13 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         array $snapshot,
         array $payload
     ): array {
-        $idpag = (int) ($snapshot['payment']['idpag'] ?? $snapshot['payment']['IDPAG'] ?? 0);
-        if ($idpag <= 0) {
-            throw SifException::validation('Group commercial staging requires IDPAG');
+        $payment = $snapshot['payment'] ?? null;
+        if (!is_array($payment)) {
+            throw SifException::validation('Group commercial staging requires payment snapshot');
         }
+        $idpag = $this->positiveGroupIdpag(
+            $payment['idpag'] ?? $payment['IDPAG'] ?? null
+        );
 
         $ownsTransaction = !$sifDb->inTransaction();
         if ($ownsTransaction) {
@@ -363,6 +414,45 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
         }
     }
 
+    /**
+     * Read-only preflight. This does not approve payment or replace the
+     * transaction's locked signed-intent and commercial coverage guards.
+     * It prevents an obviously contradictory callback from staging even
+     * a commercial operation before the final, authoritative transaction.
+     */
+    private function assertFrozenReceiptBeforeStaging(
+        array $notification,
+        array $snapshot
+    ): void {
+        $response = $notification['RESPONSE_CODE'] ?? null;
+        $currency = $notification['CURRENCY_CODE'] ?? null;
+        if (($notification['STATUS'] ?? null) !== 'VALIDATED'
+            || (int) ($notification['SIGNATURE_VALID'] ?? 0) !== 1
+            || !is_string($response)
+            || preg_match('/^[0-9]{1,4}$/D', $response) !== 1
+            || (int) $response >= 100
+            || ($currency !== null && $currency !== '' && $currency !== '978')) {
+            throw SifException::conflict('Group pre-staging receipt is not a signed approved EUR callback');
+        }
+
+        $payment = $snapshot['payment'] ?? null;
+        if (!is_array($payment)) {
+            throw SifException::conflict('Group pre-staging receipt has no frozen payment');
+        }
+        $notificationIdpag = $this->idpag($notification);
+        $frozenIdpag = $this->positiveGroupIdpag($payment['idpag'] ?? null);
+        if ($notificationIdpag !== $frozenIdpag) {
+            throw SifException::conflict('Group callback IDPAG differs from frozen group scope');
+        }
+
+        $frozenAmount = $payment['amount'] ?? null;
+        if (!is_string($frozenAmount)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\.[0-9]{2}$/D', $frozenAmount) !== 1
+            || !hash_equals($this->amount($notification), $frozenAmount)) {
+            throw SifException::conflict('Group callback amount differs from frozen fiscal receipt');
+        }
+    }
+
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
     {
         $notification = $this->notifications->findByDsOrder($sifDb, $dsOrder);
@@ -379,24 +469,43 @@ final class RedsysGroupInvoiceService implements RedsysIntentHandler
 
     private function idpag(array $notification): int
     {
-        if (!array_key_exists('IDPAG', $notification) || $notification['IDPAG'] === null || $notification['IDPAG'] === '') {
-            throw SifException::validation('Validated Redsys group notification requires IDPAG');
-        }
+        return $this->positiveGroupIdpag($notification['IDPAG'] ?? null);
+    }
 
-        $idpag = (int) $notification['IDPAG'];
-        if ($idpag <= 0) {
-            throw SifException::validation('Invalid Redsys group IDPAG');
+    private function positiveGroupIdpag(mixed $value): int
+    {
+        // A frozen group reference cannot be changed by integer coercion,
+        // including a float, bool, exponent, leading-zero alias or overflow.
+        // MySQL INT columns are returned as integers or exact decimal strings.
+        if (is_int($value)) {
+            if ($value > 0) return $value;
+        } elseif (is_string($value)
+            && preg_match('/^[1-9][0-9]*$/D', $value) === 1
+            && (string) (int) $value === $value) {
+            return (int) $value;
         }
-
-        return $idpag;
+        throw SifException::validation('Invalid Redsys group IDPAG');
     }
 
     private function amount(array $notification): string
     {
-        if (!array_key_exists('IMPORT', $notification) || !is_numeric($notification['IMPORT'])) {
+        // DEC-SIF-2026-10-12: never round or coerce a signed receipt amount.
+        // The DECIMAL field read from redsys_notifications is a string.
+        $value = $notification['IMPORT'] ?? null;
+        if (!is_string($value)
+            || preg_match('/^(?:0|[1-9][0-9]{0,9})\\.[0-9]{2}$/D', $value) !== 1) {
             throw SifException::validation('Invalid Redsys group amount');
         }
 
-        return number_format((float) $notification['IMPORT'], 2, '.', '');
+        try {
+            $cents = DecimalAmount::cents($value);
+        } catch (\\InvalidArgumentException) {
+            throw SifException::validation('Invalid Redsys group amount');
+        }
+        if ($cents <= 0) {
+            throw SifException::validation('Invalid Redsys group amount');
+        }
+
+        return DecimalAmount::format($cents);
     }
 }

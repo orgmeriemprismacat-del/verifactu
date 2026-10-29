@@ -1,5 +1,8 @@
 # UC-014 · Matriu de traçabilitat, inventari de fitxers, proves i decisions
 
+> **CONTROL DE VIGÈNCIA (17/10/2026):** aquesta matriu es manté com a inventari/hashes del `main` del 09/10, **no** com a evidència de mancances actuals. El checkout WEB/PAY, el worker, la consulta d'estat, les fraccions (#959), les validacions de cURL (#947) i outbox/estat terminal (#951/#952) tenen codi integrat en el tall reconsultat. **Matriu vigent:** [19-matriu-documental-i-proves-2026-10-17.md](19-matriu-documental-i-proves-2026-10-17.md). Cal continuar distingint integració, proves i desplegament.
+
+
 **Base de contrast:** `main@a3f576f8cd0b55eb55b566a14543aaab14440860`, 2026-10-09. Evidència de codi per **Git blob SHA** (no és un certificat de producció ni el SHA del darrer canvi individual). Tots els fitxers `original/` i `codi-drive/` es mantenen sense cap mutació.
 
 ## 1. Matriu funcional i de dades

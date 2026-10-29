@@ -1,5 +1,22 @@
 # Decisió canònica — rectificatives, subsanacions, anul·lacions i recuperació AEAT
 
+**Reconciliació UC031 integrada a main:** #1392, merge `ef345ce3bc0a1d329a9bc6b85d808d1dcbf14bcc`. [Autorització i verificació de la integració](../04-casos-us/UC-031/06-integracio-main-2026-10-28.md). **SUPERADA PER aquesta integració** la menció «en candidata / encara no main» del tall següent; la regla tècnica i la història de política es conserven. No acredita validació fiscal operativa ni entorn.
+
+## Reconciliació vigent per UC031 en candidata — 28/10/2026
+
+**SUPERADES PARCIALMENT PER [DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01](../../00-control/01-governanca/DEC-UC031-COMPLETAR-DESENVOLUPAMENT-2026-10-28-01.md)** les precondicions de subsanació de §4 i la fila REJECTED→SENT de §6. La fotografia de 10/10 es conserva a sota; el codi canònic UC077 ja persisteix el rebuig com DEAD_LETTER. [Implementació i fonts AEAT revalidades](../04-casos-us/UC-031/04-desenvolupament-complet-2026-10-28.md), continuació #1316/#1296/#922/#924 i composició #1392, encara no main.
+
+| Supòsit acreditat per font immutable i ledger coherent | Mode | Subsanacion / RechazoPrevio |
+|---|---|---|
+| Registre acceptat, amb o sense errors | SUBSANACION | S / N |
+| Alta o corrector rebutjat, sense registre remot acceptat a la mateixa història | SIN_REGISTRO_PREVIO | S / X |
+| Subsanació rebutjada d'un registre remot existent | SUBSANACION_RECHAZADA; àlies històric RECHAZO_PREVIO | S / S |
+| PENDING/0, estat incert, prova incompleta/contradictòria o duplicat | Revisió; no subsanació nova | — |
+
+La proposta V2 vincula la prova a l'aprovació; no transforma aprovacions antigues pendents ni registres ja emesos. El rebuig conserva REJECTED/DEAD_LETTER; una correcció aprovada encuada pot aportar un certificat atòmic verificable que permet continuar FIFO. No canvia l'original a SENT, no elimina altres bloqueigs, no tanca incidents i no prova acceptació remota. UC075 i la separació entre rectificatives, diners i documents continuen sota les regles respectives. Casos fiscals operatius, configuració i entorn pendents; desenvolupament complet en candidata.
+
+## Fotografia de política del 10/10 — conservar amb la superació parcial anterior
+
 **Data de reconciliació:** 2026-10-10  
 **Tall tècnic contrastat:** `main@e6296a5de5d07c169517016f1772f19c497f9e9b`  
 **Estat:** documentació canònica de política tècnica i funcional. **No acredita desplegament ni prova real AEAT PRE/PROD.**
@@ -96,6 +113,13 @@ Invariants:
 | `SIN_REGISTRO_PREVIO` | S | N | registre `PENDING`, cua `PENDING`, `ATTEMPTS=0` |
 
 Una anul·lació de registre no implica automàticament anul·lar una inscripció, retornar diners ni emetre una factura R. Aquestes decisions pertanyen al cas de negoci corresponent.
+
+**Revalidació UC-075, 26/10/2026:** la regla de rebuig previ de §6 s'aplica també
+quan el caller omet el mode i el builder selecciona `NORMAL`: si el resultat
+anterior és `REJECTED`, la nova anul·lació ha de declarar `RECHAZO_PREVIO`.
+El validador compartit s'endureix en la branca d'auditoria, sense nova política
+jurídica ni canvis als replays ja existents. [Dossier, SHA, proves i dependències
+encara no integrades](../04-casos-us/UC-075/2026-10-26-auditoria-consolidacio.md).
 
 ## 6. Estat remot incert i recuperació
 

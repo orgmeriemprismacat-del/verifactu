@@ -1,0 +1,84 @@
+PASS authorized document metadata is allowlisted with a decimal string identifier
+PASS owner UUID is case insensitive and projected canonically
+PASS requested UUID is normalized before document ownership validation
+PASS canonical document ID boundary #0
+PASS canonical document ID boundary #1
+PASS canonical document ID boundary #2
+PASS canonical document ID boundary #3
+PASS canonical document ID boundary #4
+PASS canonical document ID boundary #5
+PASS noncanonical or out-of-range document ID #0 fails closed
+PASS noncanonical or out-of-range document ID #1 fails closed
+PASS noncanonical or out-of-range document ID #2 fails closed
+PASS noncanonical or out-of-range document ID #3 fails closed
+PASS noncanonical or out-of-range document ID #4 fails closed
+PASS noncanonical or out-of-range document ID #5 fails closed
+PASS noncanonical or out-of-range document ID #6 fails closed
+PASS noncanonical or out-of-range document ID #7 fails closed
+PASS noncanonical or out-of-range document ID #8 fails closed
+PASS noncanonical or out-of-range document ID #9 fails closed
+PASS noncanonical or out-of-range document ID #10 fails closed
+PASS noncanonical or out-of-range document ID #11 fails closed
+PASS noncanonical or out-of-range document ID #12 fails closed
+PASS noncanonical or out-of-range document ID #13 fails closed
+PASS noncanonical or out-of-range document ID #14 fails closed
+PASS noncanonical or out-of-range document ID #15 fails closed
+PASS noncanonical or out-of-range document ID #16 fails closed
+PASS noncanonical or out-of-range document ID #17 fails closed
+PASS noncanonical or out-of-range document ID #18 fails closed
+PASS noncanonical or out-of-range document ID #19 fails closed
+PASS noncanonical or out-of-range document ID #20 fails closed
+PASS noncanonical or out-of-range document ID #21 fails closed
+PASS noncanonical or out-of-range document ID #22 fails closed
+PASS noncanonical or out-of-range document ID #23 fails closed
+PASS noncanonical or out-of-range document ID #24 fails closed
+PASS missing document ID is rejected
+PASS invalid or foreign document owner #0 fails closed
+PASS invalid or foreign document owner #1 fails closed
+PASS invalid or foreign document owner #2 fails closed
+PASS invalid or foreign document owner #3 fails closed
+PASS invalid or foreign document owner #4 fails closed
+PASS invalid or foreign document owner #5 fails closed
+PASS invalid or foreign document owner #6 fails closed
+PASS invalid or foreign document owner #7 fails closed
+PASS invalid or foreign document owner #8 fails closed
+PASS missing document owner is rejected
+PASS absent or redacted documents stay not exposed 'missing'
+PASS absent or redacted documents stay not exposed NULL
+PASS empty documents are an empty projection without an existence claim
+PASS malformed document collection or row #0 fails closed
+PASS malformed document collection or row #1 fails closed
+PASS malformed document collection or row #2 fails closed
+PASS malformed document collection or row #3 fails closed
+PASS malformed document collection or row #4 fails closed
+PASS malformed document collection or row #5 fails closed
+PASS malformed document collection or row #6 fails closed
+PASS a foreign second document invalidates the whole response instead of being omitted
+PASS order and duplicate document metadata are retained
+PASS missing optional metadata remains null
+PASS nonscalar metadata remains null without coercion
+PASS state and type are recorded text without readiness inference or permission
+PASS storage, paths, URL, hash, XML, details and job errors are excluded
+PASS document jobs cannot substitute for missing document metadata
+PASS real canonical MINIMAL policy retains neutral redaction without metadata fallback
+PASS Review lookup includes the validated document projection without raw metadata
+PASS Review preserves recorded PDF status string 'READY'
+PASS Review preserves recorded PDF status string 'NOT_ENQUEUED'
+PASS Review preserves recorded PDF status string 'QUEUED'
+PASS Review preserves recorded PDF status string 'FAILED'
+PASS Review preserves recorded PDF status string 'UNKNOWN_RECORDED_STATUS'
+PASS Review preserves recorded PDF status string '<b>READY</b>'
+PASS Review preserves recorded PDF status string ''
+PASS Review preserves missing PDF status as unknown
+PASS Review leaves non-string PDF status unknown #0
+PASS Review leaves non-string PDF status unknown #1
+PASS Review leaves non-string PDF status unknown #2
+PASS Review leaves non-string PDF status unknown #3
+PASS Review leaves non-string PDF status unknown #4
+PASS Review leaves non-string PDF status unknown #5
+PASS Review leaves non-string PDF status unknown #6
+PASS Review leaves non-string PDF status unknown #7
+PASS READY PDF job status does not infer metadata rows or fiscal capabilities
+PASS Review rejects foreign document metadata returned through the view callback
+PASS Review of real MINIMAL projection preserves PDF status without documents or permissions
+Invoice treatment documents: 83 PASS / 0 FAIL; pure projection, no DB or HTTP

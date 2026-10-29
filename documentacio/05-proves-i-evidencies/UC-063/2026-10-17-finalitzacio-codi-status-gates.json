@@ -1,0 +1,144 @@
+{
+  "schema": "prisma.uc063.status-final-code-gates/1",
+  "snapshot_date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_at_start": "89859625f94629c56d83649cf7c62358a962f22d",
+  "main_second_review": "62939a416fcce1029a1275879a18b01fcc55bc5b",
+  "branch": "audit/uc063-status-request-identity-20261016",
+  "pr": 1019,
+  "implementation_scope": "HMAC CURS/USOC_ALUMNE status request literal DS_ORDER + canonical IDPAG; signed notification DS_ORDER/IDPAG/SIGNATURE_VALID; row ID; callback queue NOTIFICATION_ID and UUID_INTENT; read-only status (never settlement)",
+  "exact_github_blob_sha": {
+    "sif/src/Service/RedsysCoursePaymentStatusService.php": "770243e2e687c3eadbbd1c82c688885b0bad0af3",
+    "sif/public/api/redsys/course-status.php": "4bf54aed61da9bc1a4c87ae37f9123345fae15e7",
+    "sif/tests/run-uc063-course-status-offline.php": "28bdaa9f7cf4ea83832bd4e539bdf4fe2ca3e5dd",
+    "sif/tests/run-uc063-signed-status-probe.php": "be206be0da70fb682b79216c7334a977d8b3cc3d",
+    "sif/tests/run-uc063-course-status-request-no-db.php": "ed1e848d94f5d21ce83c62d145744a3d98548b95",
+    "sif/tests/run-uc106-course-status-no-db.php": "80eb16d93423f233c09ab2b77db68e856910b049",
+    "sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php": "75cae72f31e970da78a27ec664ac503008e08e96",
+    "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php": "63ac16a375e306be8e3b4c15b8adfcd723bca238",
+    "sif/tests/run-uc063-mysql-races.php": "cf8282d43fc0b56c011ff79403d3e049ff8898e3",
+    ".github/workflows/uc063-offline-idempotency.yml": "2b16fb1bb2144f406a1b47df9ce6833138ecd20f"
+  },
+  "executed": [
+    {
+      "category": "review_static",
+      "result": "PASS",
+      "passed": 44,
+      "failed": 0,
+      "description": "44 explicit JavaScript source-structure assertions on 10 complete GitHub blobs, including authorization ordering, exact identity, guard priority, no writes, test fixtures, guarded MySQL and CI. This does not execute PHP."
+    },
+    {
+      "category": "local_php_pure_synthetic_microfixture",
+      "result": "PASS",
+      "passed": 64,
+      "failed": 0,
+      "lint": "PASS",
+      "php_version": "8.4.24",
+      "description": "Manual isolated replica of the order, IDPAG, notification signature and queue guards. Exact real PHP classes/services, autoloaders and repository runners were not executed; do not claim source-byte equivalence.",
+      "local_cli_command": "php -l /mnt/data/uc063_status_guard_microfixture.php && php /mnt/data/uc063_status_guard_microfixture.php"
+    },
+    {
+      "category": "recheck_static_on_final_workflow_and_runtime",
+      "result": "PASS",
+      "passed": 36,
+      "failed": 0,
+      "description": "Additional source-structure checks against current 10 GitHub blobs, confirming UC-106 and UC-112 runners are executable steps in the offline matrix. No native PHP execution."
+    }
+  ],
+  "planned_regressions_in_repository": [
+    {
+      "runner": "sif/tests/run-uc063-course-status-request-no-db.php",
+      "status": "NOT_EXECUTED",
+      "description": "PHP contract on real status class and endpoint source; no DB"
+    },
+    {
+      "runner": "sif/tests/run-uc063-course-status-offline.php",
+      "status": "NOT_EXECUTED",
+      "description": "Real classes with SELECT-only PDO doubles, CURS/USOC"
+    },
+    {
+      "runner": "sif/tests/run-uc063-signed-status-probe.php",
+      "status": "NOT_EXECUTED",
+      "description": "Journal, signed identity and queue"
+    },
+    {
+      "runner": "sif/tests/run-uc112-course-status-offline.php",
+      "status": "NOT_EXECUTED",
+      "description": "Shared UTC/expired intent reader"
+    },
+    {
+      "runner": "sif/tests/run-uc106-course-status-no-db.php",
+      "status": "NOT_EXECUTED",
+      "description": "Existing enrollment status contract"
+    },
+    {
+      "runner": "sif/tests/run-uc063-mysql-races.php",
+      "status": "NOT_EXECUTED",
+      "total_cases": 10,
+      "destructive_only_on": "sif_test* disposable MySQL8 instance",
+      "guards": [
+        "SIF_ENV=test",
+        "SIF_UC063_ALLOW_RESET=1",
+        "localhost",
+        "GET_LOCK"
+      ]
+    },
+    {
+      "runner": ".github/workflows/uc063-offline-idempotency.yml",
+      "status": "NOT_EXECUTED",
+      "description": "Workflow runs existing UC-063 in 3 timezones plus UC-112 and UC-106 read-only regressions; its MySQL leg has 10 tests on disposable sif_test."
+    }
+  ],
+  "ci_prior_run": {
+    "run_id": 38962779686,
+    "head": "9c576229e871f8a5708032a4f68cac1645ff3e35",
+    "classification": "CI_BLOCKED_NO_STEPS",
+    "jobs": "php82, php84, mysql84 all steps=null and runner_id=null; this was earlier HEAD"
+  },
+  "environment_tests_deferred": [
+    "MySQL8 two-session race",
+    "real PAY/WEB HTTPS/HMAC",
+    "signed Redsys sandbox",
+    "worker accounting/CHARGE and invoices",
+    "PDF/QR, SMTP, AEAT",
+    "DEV/PRE/PROD deployment and private config"
+  ],
+  "external_actions_done": [],
+  "no_merge": true,
+  "no_ftp": true,
+  "no_migrations": true,
+  "no_flag_activation": true,
+  "no_bank_calls": true,
+  "docs": {
+    "current": "documentacio/04-casos-us/UC-063/23-finalitzacio-contracte-estat-curs-usoc-2026-10-17.md",
+    "predecessor": "UC-063/22",
+    "readme_owner_pr": 955
+  },
+  "conclusion": "Code candidate complete for audited UC-063 status reader boundary, not integrated in main, not verified E2E or deployed; other channel and manifest owners remain independent.",
+  "main_latest_reviewed": "907d07c1ca3dad0d71f5679bde8fe27ccdd70424",
+  "ci_latest_observed": {
+    "head_sha": "86373e8c06d7f4e7b5c77202ab19043d7a4fa32c",
+    "run_id": 38976684658,
+    "status": "completed",
+    "conclusion": "failure",
+    "classification": "CI_BLOCKED_NO_EXECUTED_STEPS",
+    "jobs": [
+      {
+        "id": 117227704863,
+        "name": "PHP 8.2 PDO simulation",
+        "steps": null
+      },
+      {
+        "id": 117227705122,
+        "name": "MySQL 8.4 status+races+PACK 10 tests",
+        "steps": null
+      },
+      {
+        "id": 117227705144,
+        "name": "PHP 8.4 PDO simulation",
+        "steps": null
+      }
+    ],
+    "causal_diagnosis": "not established; lack of job steps means no PHP/MySQL test evidence"
+  }
+}

@@ -3,6 +3,7 @@
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\ConnectionFactory;
+use Prisma\Sif\Database\Uc047LegacyWebWriterConnection;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Domain\PaymentStatusCalculator;
@@ -61,6 +62,7 @@ foreach ([
 
 try {
     $sifDb = ConnectionFactory::make($config);
+    \Prisma\Sif\Service\PaymentCliReportAudit::start($sifDb, $config, 'process-manual-pack', 'CREATE');
     $legacyDb = ConnectionFactory::makeLegacy($config);
     $invoiceService = new InvoiceService(
         new TransactionRunner($sifDb),
@@ -68,7 +70,13 @@ try {
         new FiscalSequenceRepository(),
         new InvoiceRepository(new UuidGenerator(), new HashCalculator()),
         new PaymentPayloadValidator(),
-        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+        new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator()),
+        paymentAuditGateway: new \Prisma\Sif\Service\PaymentActionGateway($sifDb, new TransactionRunner($sifDb),
+            new \Prisma\Sif\Repository\PaymentActionEventRepository(new UuidGenerator())),
+        paymentAuditContext: array_replace(
+            (new \Prisma\Sif\Service\PaymentAuditContextFactory())->forCli($config, 'process-manual-pack', 'CREATE', 'UC086_INVOICE_WITH_PAYMENT'),
+            ['changeset' => ['scope' => 'INVOICE_WITH_PAYMENT', 'execution_boundary' => 'ATOMIC']]
+        )
     );
     $service = new ManualPackInvoiceService(
         new LegacyPackSnapshotRepository(),
@@ -80,12 +88,14 @@ try {
     $legacySync = $result['legacy_sync'] ?? ['relations' => [], 'estat_cobrament' => 'PAID'];
 
     if ($syncLegacy && ($result['ok'] ?? false) === true) {
-        (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
-            $legacyDb,
+        $result['legacy_summary_projection'] = (new LegacySyncService(new LegacySyncRepository()))->syncAfterSifSuccess(
+            Uc047LegacyWebWriterConnection::open($config, $legacyDb),
             $legacySync['relations'] ?? [],
             (string) $result['uuid_factura'],
             (string) $result['num_visible'],
-            (string) ($legacySync['estat_cobrament'] ?? 'PAID')
+            (string) ($legacySync['estat_cobrament'] ?? 'PAID'),
+            $sifDb,
+            isset($result['uuid_payment']) ? (string) $result['uuid_payment'] : null
         );
         $result['legacy_sync_executed'] = true;
     } else {

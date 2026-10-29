@@ -1,0 +1,104 @@
+{
+  "base": "fb2a293e789b2b2041f7ead283f67c95a5e62d89",
+  "sources": [
+    {
+      "path": "web/InscripcioCurs.php",
+      "base_blob": "b7d9d46d80274e8f5789ad5d13c3a5a2c60c9cef",
+      "current_blob": "e110aa09c022111d846fd9b6101bf7f45b16b4d8",
+      "references": {
+        "original/web/InscripcioCurs.php": "3dcdbc1e2ea6b00dd36d82d3134b350e6237a56d",
+        "codi-drive/web-actual/InscripcioCurs.php": "3dcdbc1e2ea6b00dd36d82d3134b350e6237a56d"
+      }
+    },
+    {
+      "path": "web/InscripcioCursAfiliat.php",
+      "base_blob": "1bba1e2297217e9d9752d08349102d1fbb24e9a1",
+      "current_blob": "a140f62e43b84de91f32a341b9b62612bf084440",
+      "references": {
+        "original/web/InscripcioCursAfiliat.php": "35ee9a58c8c172d927b867daf7c310d28c6579a3",
+        "codi-drive/web-actual/InscripcioCursAfiliat.php": "35ee9a58c8c172d927b867daf7c310d28c6579a3"
+      }
+    },
+    {
+      "path": "web/InscripcioPack.php",
+      "base_blob": "e9df2f6d809f44da7eb0bfa35cfec995b4f1062e",
+      "current_blob": "d4b1dc91cf2ad1b9deb28138282a3ca97e34a004",
+      "references": {
+        "original/web/InscripcioPack.php": "57089a8f5691e0bfda19f39b210418f98fa55bb6",
+        "codi-drive/web-actual/InscripcioPack.php": "b9d0109c7c5c33aabe83dedcaa5eb984253bd9bc"
+      }
+    },
+    {
+      "path": "web/inc/Uc087StudentDocument.php",
+      "base_blob": "88b0fd0216a592269eb4355db7bbf3d196bee7cd",
+      "current_blob": "073f124517bc42ecf3099193b7d365dd80193603",
+      "references": {}
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcions.min.js",
+      "base_blob": "306610ccc99b03e4d011137a77169eac7ef43229",
+      "current_blob": "bd8f8bd7e4c232f45930424b57c65c5b7dfce6c4",
+      "references": {
+        "original/web/js1619773569/mostrarInscripcions.min.js": "73368bf3e290dc273754bffdccb78462ff913f42",
+        "codi-drive/web-actual/js1619773569/mostrarInscripcions.min.js": "b425a4bf8b80f14f54c3796cddaea906db20aac2"
+      }
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcionsAfiliats.min.js",
+      "base_blob": "a6445a4e28bc3ce5666a280e8b7077d3b6c7c4a2",
+      "current_blob": "5e4de87dd5538fd338e605176b50a698ce85fe6f",
+      "references": {
+        "original/web/js1619773569/mostrarInscripcionsAfiliats.min.js": "e8f6c2ebc8b62c1a8fb78aad905547f718ded729",
+        "codi-drive/web-actual/js1619773569/mostrarInscripcionsAfiliats.min.js": "e8f6c2ebc8b62c1a8fb78aad905547f718ded729"
+      }
+    },
+    {
+      "path": "web/js1619773569/mostrarInscripcioPack.min.js",
+      "base_blob": "4cd6c2a3183a41e7365d8532dad0624764d69733",
+      "current_blob": "3b26b4a53acc3a506f1ca0ca6e4b82c38560c52d",
+      "references": {
+        "original/web/js1619773569/mostrarInscripcioPack.min.js": "2d91b33ac742fa1b148d586d19ec6cb484db2579",
+        "codi-drive/web-actual/js1619773569/mostrarInscripcioPack.min.js": "59a89f7c82c1338d8a2bc607df2d3fb398b027e6"
+      }
+    },
+    {
+      "path": "web/pagina_inscripcions.php",
+      "base_blob": "5a2465e84cc5129b3a4fc6bbe31a5287647e5b41",
+      "current_blob": "707f5f469197193e39229881066b666623b39990",
+      "references": {
+        "original/web/pagina_inscripcions.php": "73ed63519d737145d24f42560e7a58f580d631d4",
+        "codi-drive/web-actual/pagina_inscripcions.php": "73ed63519d737145d24f42560e7a58f580d631d4"
+      }
+    },
+    {
+      "path": "web/pagina_inscripcio_afiliats.php",
+      "base_blob": "7da16c06b03a07af5aae077365e8e3f12829705f",
+      "current_blob": "8973ed466a013efd3322efe22f97415982a5805b",
+      "references": {
+        "original/web/pagina_inscripcio_afiliats.php": "187ee8bdf0a9641f7167846bb6b739570fd441ad",
+        "codi-drive/web-actual/pagina_inscripcio_afiliats.php": "187ee8bdf0a9641f7167846bb6b739570fd441ad"
+      }
+    },
+    {
+      "path": "web/pagina_inscripcio_pack.php",
+      "base_blob": "994d1245a35452f89fb224ced63785eb8e9deefb",
+      "current_blob": "3a6f7894bc9da0cc6bc0e705d377fd67ad93fcfa",
+      "references": {
+        "original/web/pagina_inscripcio_pack.php": "7b0106b057c2f1e1e0e9eb2d972a6bf68a511aac",
+        "codi-drive/web-actual/pagina_inscripcio_pack.php": "079460dcefcc7e67bf1c3698a9a406e01912b08c"
+      }
+    },
+    {
+      "path": "web/tests/uc087_student_document_browser_pure.cjs",
+      "base_blob": "573d4797d076a5f55bd788de0dce807d4ec24086",
+      "current_blob": "5d943bf839a9f633ae85bcd672b7b5343c25858d",
+      "references": {}
+    },
+    {
+      "path": "web/tests/uc087_student_document_no_db.php",
+      "base_blob": "980e71386102b9cd3cde5c90f732d50068031d28",
+      "current_blob": "4e84dcc3a5b780218f91efee012b102d02dff90e",
+      "references": {}
+    }
+  ]
+}

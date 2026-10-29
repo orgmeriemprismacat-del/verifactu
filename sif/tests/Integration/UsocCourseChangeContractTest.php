@@ -1,175 +1,71 @@
 <?php
-
 namespace Prisma\Sif\Tests\Integration;
-
-use Prisma\Sif\Tests\Support\Assert;
+use Prisma\Sif\Tests\Support\{Assert,UsocCanonicalSource as Source};
+use Prisma\Sif\Service\UsocFundedCourseAmounts;
 
 final class UsocCourseChangeContractTest
 {
     public function testValidatedUsocUsesServerSidePricingAndExactFrozenTarget(): void
     {
-        $root = dirname(__DIR__, 3);
-        $endpoint = file_get_contents(
-            $root . '/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php'
-        );
-        $resolver = file_get_contents(
-            $root . '/codi-drive/intranet-actual/LegacyUsocCourseChangePricingResolver.php'
-        );
-
-        if ($endpoint === false || $resolver === false) {
-            Assert::fail('Could not read USOC course change pricing boundary');
-        }
-
-        Assert::stringContainsString('LegacyUsocCourseChangePricingResolver', $endpoint);
-        Assert::stringContainsString('normalizeUc013CourseChangeMoney(', $endpoint);
-        Assert::stringContainsString("'target_student_total'", $endpoint);
-        Assert::stringContainsString("'target_student_course_amount'", $endpoint);
-        Assert::stringContainsString("'management_fee'", $endpoint);
-        Assert::same(false, str_contains($resolver, 'number_format((float)'));
+        Source::contains('sif/src/Repository/UsocCourseChangePricingReader.php',[
+            'd.TIPUS = 0', "d.USOC_PAYMENT_MODEL = 'ENTITY_FINANCING'", 'UsocFundedCourseAmounts::split(',
+            "'target_student_course_amount' => \$amounts['student_amount']", "'contract_quote' => \$amounts",
+        ]);
+        Source::contains('sif/src/Service/UsocCourseChangeCommandService.php',[
+            'expectedPricingFingerprint','pricing_fingerprint','hash_equals($fingerprint, $expectedPricingFingerprint)',
+            'UsocCourseChangePricingReader::canonical($resolved)',
+        ]);
+        $source=Source::read('sif/src/Repository/UsocCourseChangePricingReader.php');
+        Assert::same(false,str_contains($source,'number_format((float)'));
     }
-
     public function testLegacyProjectionDoesNotCopyRealPaidFunds(): void
     {
-        $root = dirname(__DIR__, 3);
-        $endpoint = file_get_contents(
-            $root . '/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php'
-        );
-
-        if ($endpoint === false) {
-            Assert::fail('Could not read USOC course change endpoint');
-        }
-
-        $academic = strpos($endpoint, 'realitzarCanviCurs_modalCanviCurs(');
-        $paidZero = strpos($endpoint, "'0.00'", $academic ?: 0);
-        $targetTotal = strpos($endpoint, '$targetStudentTotal', $paidZero ?: 0);
-        $sifManaged = strpos($endpoint, 'true', $targetTotal ?: 0);
-
-        Assert::same(true, is_int($academic));
-        Assert::same(true, is_int($paidZero));
-        Assert::same(true, is_int($targetTotal));
-        Assert::same(true, is_int($sifManaged));
-        Assert::same(true, $academic < $paidZero && $paidZero < $targetTotal);
+        Source::contains('intranet/UsocCourseChangeAcademicService.php',[
+            'PAGAMENT=0', 'reserveIdpag()', 'confirmCourseChangeLegacyHandoff(',
+        ]);
+        Source::contains('intranet/js/alumnes-usoc-canvi-curs.js',[
+            "action: 'complete_course_change_academic'", 'academicRequest', 'reason',
+        ]);
     }
-
     public function testDestinationInvoicesAreValidatedBeforeSourceRectification(): void
     {
-        $root = dirname(__DIR__, 3);
-        $executor = file_get_contents(
-            $root . '/sif/src/Service/UsocCourseChangeExecutionService.php'
-        );
-        $policy = file_get_contents(
-            $root . '/sif/src/Service/OfficialAeatInvoicePayloadPolicy.php'
-        );
-
-        if ($executor === false || $policy === false) {
-            Assert::fail('Could not read official AEAT course-change contract files');
-        }
-
-        $validateAt = strpos($executor, 'validateIssuePayload($studentPayload)');
-        $rectifyAt = strpos($executor, '$studentRectification = $this->rectifySource(');
-
-        Assert::same(true, is_int($validateAt));
-        Assert::same(true, is_int($rectifyAt));
-        Assert::same(true, $validateAt < $rectifyAt);
-        Assert::stringContainsString('assertDerivedSnapshotShape', $policy);
-        Assert::stringContainsString('RecordFactory', $policy);
+        $source=Source::read('sif/src/Service/UsocCourseChangeExecutionService.php');
+        Source::ordered($source,[
+            '$studentPayload = $validator->validate(', '$entityPayload = $validator->validate(',
+            '$mapper->map($factory->freeze(', '$studentRectification = $this->fiscal->confirm(',
+        ]);
+        Source::contains('sif/src/Service/UsocCourseChangeExecutionService.php', ['FiscalSnapshotFactory','FiscalMapper','InvoicePayloadValidator']);
     }
-
     public function testCompensationUsesExactAuditableFunds(): void
     {
-        $root = dirname(__DIR__, 3);
-        $repository = file_get_contents(
-            $root . '/sif/src/Repository/EnrollmentFundMovementRepository.php'
-        );
-
-        if ($repository === false) {
-            Assert::fail('Could not read EnrollmentFundMovementRepository');
-        }
-
-        Assert::stringContainsString('use Prisma\\Sif\\Domain\\DecimalAmount;', $repository);
-        Assert::stringContainsString(
-            'public function insertOrReuseCompensationAllocation(',
-            $repository
-        );
-        Assert::stringContainsString(
-            "['CHARGE', 'COMPENSATION']",
-            $repository
-        );
-        Assert::stringContainsString(
-            'Compensation allocation requires confirmed traceable origin funds',
-            $repository
-        );
-        Assert::stringContainsString('DecimalAmount::normalize($value)', $repository);
+        Source::contains('sif/src/Service/UsocCourseChangeFundTransferService.php',[
+            'DecimalAmount::cents(', 'DecimalAmount::normalize(', "'source_invoice'=>\$sourceInvoice", "'destination_invoice'=>\$targetInvoice",
+        ]);
+        Source::contains('sif/src/Repository/EnrollmentFundMovementRepository.php',[
+            'insertOrReuseCompensationAllocation(', 'SOURCE_UUID_FACTURA', 'DESTINATION_UUID_FACTURA',
+            'Compensation allocation requires a confirmed origin charge',
+        ]);
     }
-
     public function testSifManagedCourseChangeQueuesCommunicationAfterLegacyHandoff(): void
     {
-        $root = dirname(__DIR__, 3);
-        $endpoint = file_get_contents(
-            $root . '/codi-drive/intranet-actual/ajax/alumnes/realitzarCanviCurs_CanviCurs.php'
-        );
-        $executor = file_get_contents(
-            $root . '/sif/src/Service/UsocCourseChangeExecutionService.php'
-        );
-
-        if ($endpoint === false || $executor === false) {
-            Assert::fail('Could not read USOC course-change communication contract');
-        }
-
-        Assert::stringContainsString(
-            "'notification_recipients' => \$notificationRecipients",
-            $endpoint
-        );
-        Assert::stringContainsString(
-            "mb_strtolower(trim((string) \$source['email']), 'UTF-8')",
-            $endpoint
-        );
-        Assert::stringContainsString(
-            'NotificationOutboxRepository',
-            $executor
-        );
-        Assert::stringContainsString(
-            "'template_code' => 'COURSE_CHANGE_CONFIRMED'",
-            $executor
-        );
-        Assert::stringContainsString(
-            "'template_version' => 'UC071-V1'",
-            $executor
-        );
-
-        $handoffGate = strpos(
-            $executor,
-            'USOC course change legacy handoff must be durably confirmed before execution'
-        );
-        $notification = strpos($executor, '$this->enqueueNotifications(');
-
-        Assert::same(true, is_int($handoffGate));
-        Assert::same(true, is_int($notification));
-        Assert::same(true, $handoffGate < $notification);
+        $source=Source::read('sif/src/Service/UsocCourseChangeExecutionService.php');
+        Source::ordered($source,[
+            'USOC course change legacy handoff must be durably confirmed before execution',
+            '$result[\'notifications\'] = $this->enqueueNotifications(', '$this->executions->complete(',
+        ]);
+        Source::contains('sif/src/Service/UsocCourseChangeExecutionService.php',[
+            "'template_code' => 'COURSE_CHANGE_CONFIRMED'", "'template_version' => 'UC071-V1'", "\$type !== 'STUDENT'",
+            'recipient_hash', 'target_enrollment_id',
+        ]);
     }
-
     public function testSifModelsEntityPartAsIndependentUsocAmount(): void
     {
-        $root = dirname(__DIR__, 3);
-        $builder = file_get_contents(
-            $root . '/sif/src/Service/LegacyUsocInvoicePayloadBuilder.php'
-        );
-
-        if ($builder === false) {
-            Assert::fail('Could not read LegacyUsocInvoicePayloadBuilder');
-        }
-
-        Assert::stringContainsString(
-            '$baseCents = $studentCents + $discountCents;',
-            $builder
-        );
-        Assert::stringContainsString(
-            "'discount_origin'] = 'USOC'",
-            $builder
-        );
-        Assert::stringContainsString(
-            'USOC snapshot entity amount does not match invoice discount',
-            $builder
-        );
+        $amounts=UsocFundedCourseAmounts::split('120.00','20.00','10.00');
+        Assert::same('100.00',$amounts['contract_amount']); Assert::same('90.00',$amounts['entity_amount']);
+        Assert::throws(\InvalidArgumentException::class,fn()=>UsocFundedCourseAmounts::split('120.00','20.001','10.00'));
+        Source::contains('sif/src/Service/LegacyUsocInvoicePayloadBuilder.php',[
+            "'import_base' => \$studentAmount", "'discount_amount' => '0.00'",
+            'USOC original price minus commercial discount must equal student plus entity obligations',
+        ]);
     }
 }

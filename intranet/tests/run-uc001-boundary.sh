@@ -44,5 +44,31 @@ php intranet/tests/test-uc001-session-approval-pins.php
 php intranet/tests/test-uc001-page-browser-assets.php
 php intranet/tests/test-uc001-invoice-page-actor-mode.php
 php intranet/tests/test-uc001-invoice-page-mock-runtime.php
+php -l intranet/Uc001LegacyInvoiceDetail.php
+php -l intranet/ajax/alumnes/mostraModalConsultaInformacio_Factures.php
+php -l intranet/ajax/alumnes/mostraModalPrevFactura_Factures.php
+php -l intranet/ajax/alumnes/descarregaFactura.php
+php -l intranet/tests/test-uc001-browser-history-boundary.php
+php intranet/tests/test-uc001-browser-history-boundary.php
+php -l intranet/tests/test-uc001-history-presenter-no-db.php
+php intranet/tests/test-uc001-history-presenter-no-db.php
+php -l intranet/tests/test-uc001-history-list-no-db.php
+php intranet/tests/test-uc001-history-list-no-db.php
+# HTTP loopback with the SIF/reader flags forced to 0; never uses MySQL.
+python3 intranet/tests/test-uc001-historic-http-disabled.py
+# Uses the real controller, but explicitly FAKE ACL and GESTIO inside a temp docroot.
+python3 intranet/tests/test-uc001-historic-http-fake-auth.py
 bash intranet/tests/run-uc001-invoice-page-disabled.sh
 bash intranet/tests/run-uc001-legacy-tombstones.sh
+# UC-001 document read boundary; the second runner uses a fake cURL and no network.
+php -l intranet/tests/test-uc001-document-targets.php
+php -l intranet/tests/test-uc001-document-curl-budget.php
+php intranet/tests/test-uc001-document-targets.php
+php -n -d allow_url_fopen=0 intranet/tests/test-uc001-document-curl-budget.php
+
+node --check intranet/js/uc001-read-ui.js
+node --check intranet/js/alumnes-factura.js
+node --check intranet/tests/uc001_historic_modal_response_test.cjs
+node intranet/tests/uc001_historic_modal_response_test.cjs
+node --check intranet/tests/uc001_legacy_search_response_test.cjs
+node intranet/tests/uc001_legacy_search_response_test.cjs

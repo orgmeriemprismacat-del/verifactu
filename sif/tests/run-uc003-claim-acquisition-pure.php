@@ -127,7 +127,7 @@ $invalidResults = [
     ['ok' => 1, 'uuid_factura' => 'f', 'uuid_payment' => 'p'],
 ];
 foreach ($invalidResults as $index => $result) {
-    rejectsUc003(fn () => $repository->markProcessed($invalidDb, 17, $result, $now), 409, 'invalid processed result ' . $index);
+    rejectsUc003(fn () => $repository->markProcessed($invalidDb, 17, $result, $now, 'unit-worker', 1), 409, 'invalid processed result ' . $index);
 }
 ensureUc003($invalidDb->prepares === 0, 'invalid result rejected before SQL');
 
@@ -137,8 +137,9 @@ $repository->markProcessed($completeDb, 17, [
     'ok' => true,
     'uuid_factura' => '11111111-1111-4111-8111-111111111111',
     'uuid_payment' => '22222222-2222-4222-8222-222222222222',
-], $now);
+], $now, 'unit-worker', 1);
 ensureUc003(str_contains($completeDb->lastSql, "STATUS = 'PROCESSED'"), 'complete result reaches persistence');
 ensureUc003($completeDb->lastParams[4] === 17, 'processed job identity bound');
+ensureUc003(array_slice($completeDb->lastParams, -2) === ['unit-worker', 1], 'processed lease identity bound');
 
 echo sprintf('UC-003 pure queue guards: %d checks passed, 0 failed', $checks) . PHP_EOL;

@@ -1,0 +1,33 @@
+name: UC-001 legacy guard no-DB
+
+on:
+  pull_request:
+    paths:
+      - "intranet/SifLegacyInvoiceMutationGuard.php"
+      - "intranet/Uc001LegacyRelationProfile.php"
+      - "intranet/cli/uc001-legacy-relation-profile.php"
+      - "intranet/tests/run-uc007-legacy-relation-mysqli.sh"
+      - "intranet/tests/test-uc007-legacy-relation-mysqli.php"
+      - "intranet/tests/test-uc001-legacy-id-range.php"
+      - "intranet/tests/test-uc001-legacy-relation-profile.php"
+      - ".github/workflows/uc001-legacy-guard-no-db.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  legacy-guard-readonly:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mysqli, mbstring
+          coverage: none
+      - name: Run UC-001 and UC-007 safe checks
+        run: bash intranet/tests/run-uc007-legacy-relation-mysqli.sh

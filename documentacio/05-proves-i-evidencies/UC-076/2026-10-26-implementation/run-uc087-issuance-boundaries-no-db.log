@@ -1,0 +1,255 @@
+PASS UC087 boundary: NIF abroad survives validator unchanged
+PASS UC087 boundary: frozen billing preserves domicile and explicit type
+PASS UC087 boundary: ES nonblank province survives fiscal freeze
+PASS UC087 boundary: validator rejects mandatory postal data before transaction: address missing
+PASS UC087 boundary: issueInvoice rejects mandatory postal data before beginTransaction: address missing
+PASS UC087 boundary: validator rejects mandatory postal data before transaction: postcode invisible
+PASS UC087 boundary: issueInvoice rejects mandatory postal data before beginTransaction: postcode invisible
+PASS UC087 boundary: validator rejects mandatory postal data before transaction: city XML-invalid
+PASS UC087 boundary: issueInvoice rejects mandatory postal data before beginTransaction: city XML-invalid
+PASS UC087 boundary: validator rejects mandatory postal data before transaction: country missing
+PASS UC087 boundary: issueInvoice rejects mandatory postal data before beginTransaction: country missing
+PASS UC087 boundary: validator rejects mandatory postal data before transaction: ES province missing
+PASS UC087 boundary: issueInvoice rejects mandatory postal data before beginTransaction: ES province missing
+PASS UC087 boundary: validator rejects mandatory postal data before transaction: ES province invisible
+PASS UC087 boundary: issueInvoice rejects mandatory postal data before beginTransaction: ES province invisible
+PASS UC087 boundary: validator rejects mandatory postal data before transaction: FR region XML-invalid
+PASS UC087 boundary: issueInvoice rejects mandatory postal data before beginTransaction: FR region XML-invalid
+PASS UC087 boundary: valid ES postcode and province pass pre-transaction postal guard
+PASS UC087 boundary: validator rejects oversized AEAT recipient: ASCII over 120
+PASS UC087 boundary: issueInvoice rejects oversized AEAT recipient before beginTransaction: ASCII over 120
+PASS UC087 boundary: freeze rejects oversized AEAT recipient: ASCII over 120
+PASS UC087 boundary: registration rejects oversized AEAT recipient before PDO: ASCII over 120
+PASS UC087 boundary: validator rejects oversized AEAT recipient: multibyte over 120
+PASS UC087 boundary: issueInvoice rejects oversized AEAT recipient before beginTransaction: multibyte over 120
+PASS UC087 boundary: freeze rejects oversized AEAT recipient: multibyte over 120
+PASS UC087 boundary: registration rejects oversized AEAT recipient before PDO: multibyte over 120
+PASS UC087 boundary: AEAT recipient name at exactly 120 chars passes input guard: ASCII boundary 120
+PASS UC087 boundary: AEAT recipient name at exactly 120 chars passes input guard: multibyte boundary 120
+PASS UC087 boundary: full fiscal name: empty
+PASS UC087 boundary: validator fiscal name: empty
+PASS UC087 boundary: full fiscal name: ASCII whitespace
+PASS UC087 boundary: validator fiscal name: ASCII whitespace
+PASS UC087 boundary: full fiscal name: NBSP
+PASS UC087 boundary: validator fiscal name: NBSP
+PASS UC087 boundary: full fiscal name: em space
+PASS UC087 boundary: validator fiscal name: em space
+PASS UC087 boundary: full fiscal name: narrow NBSP
+PASS UC087 boundary: validator fiscal name: narrow NBSP
+PASS UC087 boundary: full fiscal name: zero width space
+PASS UC087 boundary: validator fiscal name: zero width space
+PASS UC087 boundary: full fiscal name: BOM format character
+PASS UC087 boundary: validator fiscal name: BOM format character
+PASS UC087 boundary: full fiscal name: bidi override
+PASS UC087 boundary: validator fiscal name: bidi override
+PASS UC087 boundary: full fiscal name: mixed invisible characters
+PASS UC087 boundary: validator fiscal name: mixed invisible characters
+PASS UC087 boundary: full fiscal name: invalid UTF-8
+PASS UC087 boundary: validator fiscal name: invalid UTF-8
+PASS UC087 boundary: full fiscal address: empty
+PASS UC087 boundary: full fiscal address: ASCII whitespace
+PASS UC087 boundary: full fiscal address: NBSP
+PASS UC087 boundary: full fiscal address: em space
+PASS UC087 boundary: full fiscal address: narrow NBSP
+PASS UC087 boundary: full fiscal address: zero width space
+PASS UC087 boundary: full fiscal address: BOM format character
+PASS UC087 boundary: full fiscal address: bidi override
+PASS UC087 boundary: full fiscal address: mixed invisible characters
+PASS UC087 boundary: full fiscal address: invalid UTF-8
+PASS UC087 boundary: full fiscal cp: empty
+PASS UC087 boundary: full fiscal cp: ASCII whitespace
+PASS UC087 boundary: full fiscal cp: NBSP
+PASS UC087 boundary: full fiscal cp: em space
+PASS UC087 boundary: full fiscal cp: narrow NBSP
+PASS UC087 boundary: full fiscal cp: zero width space
+PASS UC087 boundary: full fiscal cp: BOM format character
+PASS UC087 boundary: full fiscal cp: bidi override
+PASS UC087 boundary: full fiscal cp: mixed invisible characters
+PASS UC087 boundary: full fiscal cp: invalid UTF-8
+PASS UC087 boundary: full fiscal city: empty
+PASS UC087 boundary: full fiscal city: ASCII whitespace
+PASS UC087 boundary: full fiscal city: NBSP
+PASS UC087 boundary: full fiscal city: em space
+PASS UC087 boundary: full fiscal city: narrow NBSP
+PASS UC087 boundary: full fiscal city: zero width space
+PASS UC087 boundary: full fiscal city: BOM format character
+PASS UC087 boundary: full fiscal city: bidi override
+PASS UC087 boundary: full fiscal city: mixed invisible characters
+PASS UC087 boundary: full fiscal city: invalid UTF-8
+PASS UC087 boundary: XML-unsafe name: embedded NUL
+PASS UC087 boundary: validator XML-unsafe name: embedded NUL
+PASS UC087 boundary: XML-unsafe name: embedded U+0001
+PASS UC087 boundary: validator XML-unsafe name: embedded U+0001
+PASS UC087 boundary: XML-unsafe name: embedded vertical tab
+PASS UC087 boundary: validator XML-unsafe name: embedded vertical tab
+PASS UC087 boundary: XML-unsafe name: embedded U+FFFE
+PASS UC087 boundary: validator XML-unsafe name: embedded U+FFFE
+PASS UC087 boundary: XML-unsafe name: embedded U+FFFF
+PASS UC087 boundary: validator XML-unsafe name: embedded U+FFFF
+PASS UC087 boundary: XML-unsafe name: embedded zero-width
+PASS UC087 boundary: validator XML-unsafe name: embedded zero-width
+PASS UC087 boundary: XML-unsafe name: embedded bidi override
+PASS UC087 boundary: validator XML-unsafe name: embedded bidi override
+PASS UC087 boundary: XML-unsafe name: embedded BOM
+PASS UC087 boundary: validator XML-unsafe name: embedded BOM
+PASS UC087 boundary: XML-unsafe address: embedded NUL
+PASS UC087 boundary: XML-unsafe address: embedded U+0001
+PASS UC087 boundary: XML-unsafe address: embedded vertical tab
+PASS UC087 boundary: XML-unsafe address: embedded U+FFFE
+PASS UC087 boundary: XML-unsafe address: embedded U+FFFF
+PASS UC087 boundary: XML-unsafe address: embedded zero-width
+PASS UC087 boundary: XML-unsafe address: embedded bidi override
+PASS UC087 boundary: XML-unsafe address: embedded BOM
+PASS UC087 boundary: XML-unsafe cp: embedded NUL
+PASS UC087 boundary: XML-unsafe cp: embedded U+0001
+PASS UC087 boundary: XML-unsafe cp: embedded vertical tab
+PASS UC087 boundary: XML-unsafe cp: embedded U+FFFE
+PASS UC087 boundary: XML-unsafe cp: embedded U+FFFF
+PASS UC087 boundary: XML-unsafe cp: embedded zero-width
+PASS UC087 boundary: XML-unsafe cp: embedded bidi override
+PASS UC087 boundary: XML-unsafe cp: embedded BOM
+PASS UC087 boundary: XML-unsafe city: embedded NUL
+PASS UC087 boundary: XML-unsafe city: embedded U+0001
+PASS UC087 boundary: XML-unsafe city: embedded vertical tab
+PASS UC087 boundary: XML-unsafe city: embedded U+FFFE
+PASS UC087 boundary: XML-unsafe city: embedded U+FFFF
+PASS UC087 boundary: XML-unsafe city: embedded zero-width
+PASS UC087 boundary: XML-unsafe city: embedded bidi override
+PASS UC087 boundary: XML-unsafe city: embedded BOM
+PASS UC087 boundary: XML-unsafe province: embedded NUL
+PASS UC087 boundary: XML-unsafe province: embedded U+0001
+PASS UC087 boundary: XML-unsafe province: embedded vertical tab
+PASS UC087 boundary: XML-unsafe province: embedded U+FFFE
+PASS UC087 boundary: XML-unsafe province: embedded U+FFFF
+PASS UC087 boundary: XML-unsafe province: embedded zero-width
+PASS UC087 boundary: XML-unsafe province: embedded bidi override
+PASS UC087 boundary: XML-unsafe province: embedded BOM
+PASS UC087 boundary: XML-escapable recipient text stays frozen unchanged
+PASS UC087 boundary: real accented recipient fields survive validator and freeze
+PASS UC087 boundary: ES province before freeze: absent
+PASS UC087 boundary: ES province before freeze: empty
+PASS UC087 boundary: ES province before freeze: ascii spaces
+PASS UC087 boundary: ES province before freeze: unicode nbsp
+PASS UC087 boundary: ES province before freeze: unicode em space
+PASS UC087 boundary: ES province before freeze: unicode narrow nbsp
+PASS UC087 boundary: ES province before freeze: zero width space
+PASS UC087 boundary: ES province before freeze: BOM format character
+PASS UC087 boundary: ES province before freeze: bidi override
+PASS UC087 boundary: ES province before freeze: mixed invisible characters
+PASS UC087 boundary: ES province before freeze: invalid UTF-8
+PASS UC087 boundary: non-ES domicile need not invent a Spanish province
+PASS UC087 boundary: foreign province optional: missing
+PASS UC087 boundary: foreign province optional: null
+PASS UC087 boundary: invalid optional foreign province: only NBSP
+PASS UC087 boundary: invalid optional foreign province: zero width only
+PASS UC087 boundary: invalid optional foreign province: embedded NUL
+PASS UC087 boundary: invalid optional foreign province: embedded U+FFFE
+PASS UC087 boundary: legitimate accented foreign province stays immutable
+PASS UC087 boundary: F2 province exception is unchanged
+PASS UC087 boundary: validator F1: unclassified foreign domicile
+PASS UC087 boundary: validator F1: classified passport with gate OFF
+PASS UC087 boundary: validator F1: country absent from XSD
+PASS UC087 boundary: validator F1: unrepresentable NIF
+PASS UC087 boundary: validator F1: XML-invalid document 0
+PASS UC087 boundary: validator F1: XML-invalid document 1
+PASS UC087 boundary: validator F1: XML-invalid document 2
+PASS UC087 boundary: validator R1: unclassified foreign domicile
+PASS UC087 boundary: validator R1: classified passport with gate OFF
+PASS UC087 boundary: validator R1: country absent from XSD
+PASS UC087 boundary: validator R1: unrepresentable NIF
+PASS UC087 boundary: validator R1: XML-invalid document 0
+PASS UC087 boundary: validator R1: XML-invalid document 1
+PASS UC087 boundary: validator R1: XML-invalid document 2
+PASS UC087 boundary: validator R3: unclassified foreign domicile
+PASS UC087 boundary: validator R3: classified passport with gate OFF
+PASS UC087 boundary: validator R3: country absent from XSD
+PASS UC087 boundary: validator R3: unrepresentable NIF
+PASS UC087 boundary: validator R3: XML-invalid document 0
+PASS UC087 boundary: validator R3: XML-invalid document 1
+PASS UC087 boundary: validator R3: XML-invalid document 2
+PASS UC087 boundary: validator R4: unclassified foreign domicile
+PASS UC087 boundary: validator R4: classified passport with gate OFF
+PASS UC087 boundary: validator R4: country absent from XSD
+PASS UC087 boundary: validator R4: unrepresentable NIF
+PASS UC087 boundary: validator R4: XML-invalid document 0
+PASS UC087 boundary: validator R4: XML-invalid document 1
+PASS UC087 boundary: validator R4: XML-invalid document 2
+PASS UC087 boundary: validator rejects noncanonical ID type before transaction: nif
+PASS UC087 boundary: issueInvoice rejects noncanonical ID type before beginTransaction: nif
+PASS UC087 boundary: freeze rejects noncanonical ID type: nif
+PASS UC087 boundary: registration rejects noncanonical ID type before PDO: nif
+PASS UC087 boundary: validator rejects noncanonical ID type before transaction:  NIF
+PASS UC087 boundary: issueInvoice rejects noncanonical ID type before beginTransaction:  NIF
+PASS UC087 boundary: freeze rejects noncanonical ID type:  NIF
+PASS UC087 boundary: registration rejects noncanonical ID type before PDO:  NIF
+PASS UC087 boundary: validator rejects noncanonical ID type before transaction: NIF 
+PASS UC087 boundary: issueInvoice rejects noncanonical ID type before beginTransaction: NIF 
+PASS UC087 boundary: freeze rejects noncanonical ID type: NIF 
+PASS UC087 boundary: registration rejects noncanonical ID type before PDO: NIF 
+PASS UC087 boundary: validator rejects noncanonical ID type before transaction: nIf
+PASS UC087 boundary: issueInvoice rejects noncanonical ID type before beginTransaction: nIf
+PASS UC087 boundary: freeze rejects noncanonical ID type: nIf
+PASS UC087 boundary: registration rejects noncanonical ID type before PDO: nIf
+PASS UC087 boundary: validator rejects IDOtro whitespace before transaction
+PASS UC087 boundary: issueInvoice rejects IDOtro whitespace before beginTransaction
+PASS UC087 boundary: freeze rejects IDOtro document with edge whitespace
+PASS UC087 boundary: registration rejects IDOtro document whitespace before PDO
+PASS UC087 boundary: validator rejects IDOtro whitespace before transaction
+PASS UC087 boundary: issueInvoice rejects IDOtro whitespace before beginTransaction
+PASS UC087 boundary: freeze rejects IDOtro document with edge whitespace
+PASS UC087 boundary: registration rejects IDOtro document whitespace before PDO
+PASS UC087 boundary: validator rejects IDOtro whitespace before transaction
+PASS UC087 boundary: issueInvoice rejects IDOtro whitespace before beginTransaction
+PASS UC087 boundary: freeze rejects IDOtro document with edge whitespace
+PASS UC087 boundary: registration rejects IDOtro document whitespace before PDO
+PASS UC087 boundary: F2 retains legacy type compatibility at validator
+PASS UC087 boundary: F2 retains legacy type compatibility at freeze
+PASS UC087 boundary: F2 validator rejects excessive AEAT name: F2 ASCII >120
+PASS UC087 boundary: F2 issueInvoice rejects name before transaction: F2 ASCII >120
+PASS UC087 boundary: F2 freeze rejects excessive AEAT name: F2 ASCII >120
+PASS UC087 boundary: F2 registration rejects name before chain PDO: F2 ASCII >120
+PASS UC087 boundary: F2 validator rejects excessive AEAT name: F2 Unicode >120
+PASS UC087 boundary: F2 issueInvoice rejects name before transaction: F2 Unicode >120
+PASS UC087 boundary: F2 freeze rejects excessive AEAT name: F2 Unicode >120
+PASS UC087 boundary: F2 registration rejects name before chain PDO: F2 Unicode >120
+PASS UC087 boundary: F2 at 120 AEAT chars passes pretransaction validator: F2 ASCII =120
+PASS UC087 boundary: F2 at 120 AEAT chars survives freeze: F2 ASCII =120
+PASS UC087 boundary: F2 at 120 AEAT chars passes pretransaction validator: F2 Unicode =120
+PASS UC087 boundary: F2 at 120 AEAT chars survives freeze: F2 Unicode =120
+PASS UC087 boundary: F2 sparse ASCII 120 Unicode passes validator without postal address
+PASS UC087 boundary: F2 sparse ASCII 120 Unicode freezes without postal address
+PASS UC087 boundary: F2 sparse ASCII 121 Unicode rejects at validator without postal address
+PASS UC087 boundary: F2 sparse ASCII 121 Unicode rejects before invoice transaction
+PASS UC087 boundary: F2 sparse ASCII 121 Unicode rejects at fiscal freeze
+PASS UC087 boundary: F2 sparse Unicode 120 Unicode passes validator without postal address
+PASS UC087 boundary: F2 sparse Unicode 120 Unicode freezes without postal address
+PASS UC087 boundary: F2 sparse Unicode 121 Unicode rejects at validator without postal address
+PASS UC087 boundary: F2 sparse Unicode 121 Unicode rejects before invoice transaction
+PASS UC087 boundary: F2 sparse Unicode 121 Unicode rejects at fiscal freeze
+PASS UC087 boundary: registration requires name before PDO
+PASS UC087 boundary: registration requires address before PDO
+PASS UC087 boundary: registration requires cp before PDO
+PASS UC087 boundary: registration requires city before PDO
+PASS UC087 boundary: registration requires country before PDO
+PASS UC087 boundary: registration rejects invisible name before PDO
+PASS UC087 boundary: registration rejects XML-invalid address before PDO
+PASS UC087 boundary: registration requires ES province before PDO
+PASS UC087 boundary: registration rejects optional non-ES XML-invalid province
+PASS UC087 boundary: registration requires the immutable invoice snapshot
+PASS UC087 boundary: F2 postal exception retained at final AEAT edge
+PASS UC087 boundary: freeze: unclassified foreign domicile
+PASS UC087 boundary: registration before PDO: unclassified foreign domicile
+PASS UC087 boundary: freeze: classified passport with gate OFF
+PASS UC087 boundary: registration before PDO: classified passport with gate OFF
+PASS UC087 boundary: freeze: country absent from XSD
+PASS UC087 boundary: registration before PDO: country absent from XSD
+PASS UC087 boundary: freeze: unrepresentable NIF
+PASS UC087 boundary: registration before PDO: unrepresentable NIF
+PASS UC087 boundary: freeze: XML-invalid document 0
+PASS UC087 boundary: registration before PDO: XML-invalid document 0
+PASS UC087 boundary: freeze: XML-invalid document 1
+PASS UC087 boundary: registration before PDO: XML-invalid document 1
+PASS UC087 boundary: freeze: XML-invalid document 2
+PASS UC087 boundary: registration before PDO: XML-invalid document 2
+PASS UC087 boundary: original payload and frozen identity remain immutable
+UC087 issuance boundaries no-DB: 254 PASS

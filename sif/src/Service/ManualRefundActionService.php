@@ -59,9 +59,24 @@ final class ManualRefundActionService
         return $this->gateway->run(
             $context,
             static function (\PDO $db) use ($input, $operation): array {
+                // This manual entry point has no authoritative Redsys
+                // evidence reader. A method/reference or caller boolean is
+                // not provider confirmation, including on an attempted replay.
+                // Keep the generic builder/service available to consumers
+                // that verify provider evidence before invoking them.
+                $method = $input['method'] ?? null;
+                if ($method !== null && !is_string($method)) {
+                    throw SifException::validation('Manual refund method must be a string');
+                }
+                if ($method !== null && strtoupper(trim($method)) === 'REDSYS') {
+                    throw SifException::conflict(
+                        'Manual Redsys refund requires authoritative provider evidence; this manual entry point cannot verify it'
+                    );
+                }
+
                 // An audited refund without a source enrollment would
                 // create payment_transaction without REFUND_EXIT/provenance.
-                // Reject inside the gateway so REQUESTED/FAILED is audited.
+                // Reject inside the gateway so REQUESTED/REJECTED is audited.
                 $hasSource = false;
                 foreach (['source_enrollment_id', 'id_insc_origin', 'id_insc_origen'] as $key) {
                     if (array_key_exists($key, $input)) {

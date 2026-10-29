@@ -1,0 +1,32 @@
+{
+  "uc": "UC-088 / UC-087",
+  "date": "2026-10-21",
+  "baseline": "main@917a77c4c9e3547e31fae4ad6826cbf01428d0f2",
+  "owner_pr": 856,
+  "blobs": {
+    "guard": "sif/src/Service/PackRecipientCommercialPartyReferenceGuard.php@75d682a1719062a90a3fb66fb986fd9ab2e25ac0",
+    "adapter": "sif/src/Repository/PackRecipientCommercialPartyLockedPreviewRepository.php@49da9366fd63b0542caef4f3d072d0fd77508357",
+    "php_guard": "sif/tests/run-uc088-pack-party-reference-integrity-no-db.php@b11c1976a56a741897806f9565af06b93a112d68",
+    "php_fakepdo": "sif/tests/run-uc088-party-locked-preview-integrity-no-db.php@a4327a59e769d7d0acbb1654be551e465ae070a5",
+    "static": "sif/tests/run-uc088-party-reference-locked-static.cjs@1e89d858f85f05b5a1e7258d17b4f4822eb6a0ac"
+  },
+  "static": {
+    "passed": 25,
+    "total": 25,
+    "fail": 0,
+    "execution": "Exact JS runner evaluated in isolated V8 over five current GitHub owner source blobs with fs/path/assert shims; not native Node or PHP."
+  },
+  "nativePhp": "NOT EXECUTED/DEFERRED",
+  "mysqlConcurrency": "NOT EXECUTED/DEFERRED",
+  "httpRedSysFiscal": "NOT EXECUTED/DEFERRED",
+  "changes": [
+    "lock full commercial_operation_party family in existing transaction",
+    "ensure every line references a real PAYER or BILLING_RECIPIENT in the same UUID_OPERATION",
+    "verify frozen fiscal key maps to canonical NIF, XML-safe recipient",
+    "validate orphan and conflicting roles for unselected lines",
+    "preserve canonical pure collision guard; no mutations"
+  ],
+  "noFlags": true,
+  "noDeployment": true,
+  "bankWrites": false
+}

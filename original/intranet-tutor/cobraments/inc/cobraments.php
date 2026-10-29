@@ -255,7 +255,7 @@ if (isloggedin())
             $dates = str_replace("\'","'",$_POST[dates]);
 
             //$to = "suport.informatic@prisma.cat";
-                      $to = "facturacio@formacio.prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
+                      $to = "facturacio@prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
 
             $subject = "Factura curs (".$_POST[any].$_POST[curs].$_POST[mes].")";
 
@@ -432,7 +432,7 @@ if (isloggedin())
             $dates = str_replace("\'","'",$_POST[dates]);
 
             //$to = "suport.informatic@prisma.cat";
-                      $to = "facturacio@formacio.prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
+                      $to = "facturacio@prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
 
             $mesD = intval($_POST[mes]);
             if ($mesD == 12 || $mesD == 11 || $mesD == 10) {
@@ -637,7 +637,7 @@ if (isloggedin())
             $dates = str_replace("\'","'",$_POST[dates]);
 
             //$to = "suport.informatic@prisma.cat";
-                      $to = "facturacio@formacio.prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
+                      $to = "facturacio@prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
 
             $mesA = intval($_POST[mes]);
             if ($mesA == 12 || $mesA == 11 || $mesA == 10) {
@@ -817,7 +817,7 @@ if (isloggedin())
             $dates = str_replace("\'","'",$_POST[dates]);
 
             //$to = "suport.informatic@prisma.cat";
-            $to = "facturacio@formacio.prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
+            $to = "facturacio@prisma.cat, secretaria@prisma.cat, suport.informatic@prisma.cat, suport@prisma.cat";
 
             $mesC = intval($_POST[mes]);
             if ($mesC == 12 || $mesC == 11 || $mesC == 10) {

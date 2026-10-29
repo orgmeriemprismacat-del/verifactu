@@ -16,6 +16,16 @@ use Prisma\Sif\Tests\Support\Assert;
  */
 final class PaymentExternalReceiptLookupTest
 {
+    public function testCreditCompensationProvenanceIsNotAnExternalReceipt(): void
+    {
+        $db = new Uc002ReceiptLookupFakePdo();
+        Assert::same(null, $this->repository()->findByExternalReceipt($db, [
+            'movement_type' => 'COMPENSATION', 'method' => 'COMPENSACIO',
+            'provider_ref' => 'credit-with-many-orders',
+        ], true));
+        Assert::same([], $db->queries);
+    }
+
     public function testHistoricalBankAliasReturnsExistingPaymentWithoutWriting(): void
     {
         $db = new Uc002ReceiptLookupFakePdo();

@@ -18,6 +18,8 @@ final class Uc001InvoicePageView
             <i class="material-icons" aria-hidden="true">more_vert</i>
         </button>
         <h1 class="d-flex align-items-center">Consulta de factures</h1>
+        <a href="/factures-historiques.php" class="ml-3">Documents històrics</a>
+        <a href="/factura-tractament.php" class="ml-3">Revisar tractament d’una factura</a>
     </div>
 </div>
 <div id="content-page" class="px-3 py-2">

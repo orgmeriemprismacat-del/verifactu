@@ -12,20 +12,12 @@ final class Uc001LegacyInvoiceLookup
 
     public static function assertFullReader(string $actor, array $roles): void
     {
-        $core = dirname(__DIR__) . '/sif/src/';
-        foreach (['Exception/SifException.php', 'Service/InternalInvoiceScopeResolver.php'] as $path) {
-            if (!is_file($core . $path)) throw new RuntimeException('Politica de lectura no disponible', 503);
-            require_once $core . $path;
-        }
-        // Reuse the SIF FULL/MINIMAL policy. No local role default or elevation.
-        $resolver = new Prisma\Sif\Service\InternalInvoiceScopeResolver(
-            explode(',', (string) getenv('SIF_INVOICE_FULL_READ_ROLES')),
-            explode(',', (string) getenv('SIF_INVOICE_MINIMAL_READ_ROLES'))
-        );
-        $scope = $resolver->resolve(['actor_id' => $actor, 'roles' => $roles]);
-        if (($scope['invoice_scope']['projection'] ?? '') !== 'FULL') {
-            throw new RuntimeException('Consulta de dades personals no autoritzada', 403);
-        }
+        // INTRANET and PAY/SIF are separate hosts. This local FULL preflight
+        // must never load the fiscal PHP tree from a sibling /sif/src folder.
+        // The common POST endpoint refreshes the actor/roles from the session,
+        // enforces same-origin and checks read authorization before this call.
+        require_once __DIR__ . '/Uc001HistoricalFullReadGate.php';
+        Uc001HistoricalFullReadGate::assertAllowed($actor, $roles);
     }
 
     public static function text(array $input, string $key, int $limit): string
@@ -166,11 +158,26 @@ final class Uc001LegacyInvoiceLookup
         });
         $html = '<div class="card-header"><p class="title">' . self::escape($title) . '</p></div><div class="card-body"><div id="totes-factures" class="regCursos">';
         if ($rows === []) return $html . '<p>No s\'han trobat resultats</p></div></div>';
-        $html .= '<p class="titol-apartat">Totes les factures</p><p>Consulta detallada i PDF llegat pendents de validació.</p>'
-            . '<table class="table table-striped text-center"><thead><tr><th>FACTURA REL.</th><th>ANY</th><th>N. FACT</th><th>RAÓ</th><th>CIF</th><th>CURS</th></tr></thead><tbody>';
+        $html .= '<p class="titol-apartat">Totes les factures</p>'
+            . '<p>Consulta històrica de només lectura; PDF llegat no disponible.</p>'
+            . '<table class="table table-striped text-center"><thead><tr><th>FACTURA REL.</th><th>ANY</th><th>N. FACT</th><th>RAÓ</th><th>CIF</th><th>CURS</th><th>ACCIONS</th></tr></thead><tbody>';
         foreach ($rows as $row) {
+            $invoiceId = (string) ($row['ID'] ?? '');
+            if (preg_match('/^[1-9][0-9]{0,9}$/D', $invoiceId) !== 1
+                || (strlen($invoiceId) === 10 && strcmp($invoiceId, '2147483647') > 0)) {
+                throw new RuntimeException('Identificador històric inconsistent', 503);
+            }
             $html .= '<tr>';
-            foreach (['factura_relacionada', 'any', 'num', 'rao', 'cif', 'curs'] as $field) $html .= '<td>' . self::escape($row[$field]) . '</td>';
+            foreach (['factura_relacionada', 'any', 'num', 'rao', 'cif', 'curs'] as $field) {
+                $html .= '<td>' . self::escape($row[$field]) . '</td>';
+            }
+            // Both actions use the existing staged JS handlers. Never add edit,
+            // cancellation, or an unauthorised legacy fiscal-PDF link.
+            $safeId = self::escape($invoiceId);
+            $html .= '<td><button type="button" class="btn btn-default btn-sm cns-informacio" id="info-'
+                . $safeId . '">Detall</button> '
+                . '<button type="button" class="btn btn-default btn-sm prev-factura" id="preview-'
+                . $safeId . '">Resum</button></td>';
             $html .= '</tr>';
         }
         return $html . '</tbody></table></div></div>';

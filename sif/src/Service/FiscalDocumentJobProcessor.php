@@ -362,7 +362,8 @@ final class FiscalDocumentJobProcessor
             throw SifException::conflict('Recovered document bytes failed integrity verification');
         }
         if ($extension === 'pdf'
-            && (!str_starts_with($contents, '%PDF-') || !str_contains($contents, '%%EOF'))) {
+            && (!str_starts_with($contents, '%PDF-')
+                || preg_match('/%%EOF[ \t\r\n]*\z/', $contents) !== 1)) {
             throw SifException::conflict('Recovered immutable PDF is not structurally recognizable');
         }
 

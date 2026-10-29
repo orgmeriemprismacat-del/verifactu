@@ -1,0 +1,25 @@
+{
+  "base": "9d8af4e8a7fadf37168f98bb0daccc579b0b51ea",
+  "scope": "UC081 continuation: viewed version, optimistic concurrency, atomic binding and panel",
+  "date": "2026-10-27",
+  "files": {
+    "sif/public/sif/incidencies/actions.php": "2af884f68d495357953f03b011b439842299ed94dcdcd605f3fa870601a81140",
+    "sif/public/sif/incidencies/app.js": "28c1a39c0abbcdd8609814f3b1a804f46599b167fa310de6ba1f166a8b4f4ff5",
+    "sif/src/Repository/IncidentActionRepository.php": "60d4617b180b98ee2383929c2b213fcb20b72c10fa67c438e0b66196d2517d0a",
+    "sif/src/Service/IncidentCommandReceipt.php": "3ef0a076244e3d2cc2ba2756480801c4a4c26bdff86e885439265ee9b1e3e496",
+    "sif/src/Service/IncidentLifecycleService.php": "85bdf788c4e5512d3ca7765874abe313d2b49158364ca9abf15a7404ddf1404a",
+    "sif/tests/Integration/FiscalLifecycleCoverageTest.php": "0bc25d2e24134307e7915cfc7c0c8bebc9c74a977a2795fd7fc3f32db46ffd0b",
+    "sif/tests/Integration/IncidentAtomicCommandTest.php": "4e7917a7876f4e28c71fd761e756e6a340d68f85cd7d49d001f43925182ea1cb",
+    "sif/tests/Integration/IncidentConcurrencyTest.php": "689a819e5b7bceb3adf09a2014888561d21afe7c32be4f4c12f1ed954dcdd6ef",
+    "sif/tests/Integration/IncidentLifecycleRecoveryTest.php": "4d9c2e999c09e7c86e3dcef40728fe09bf2ee469adc14bfcefc39bd489928078",
+    "sif/tests/Support/ConcurrentIncidentWorker.php": "43b82acc8af8c172c25037130e26ce077c98ef469fe9d9f478cc94c5d0cd277a",
+    "sif/tests/browser/incident-panel-http.cjs": "b90a004c73f2175d8a89e3601db877ef456c8ccc008619b5be48b3c52034833a",
+    "sif/tests/browser/incident-panel.cjs": "f41b1c3e5b9174653d9989f2eed61311b7e2471d5fe6f6f6340933c2bcf35327",
+    "sif/tests/run-uc008-panel-mutations.cjs": "4cc9c07de23756c0b7e68629ee9bb0babb41082799fd7cd3b10efe28e761b786"
+  },
+  "php": "8.4.27",
+  "mysql": "8.4.13",
+  "node": "24.19.0",
+  "hosting_verified": false,
+  "deployed": false
+}

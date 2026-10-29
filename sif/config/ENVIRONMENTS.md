@@ -108,6 +108,50 @@ Plantilles de referència:
 
 Cada entorn ha de tenir claus HMAC, sessions, paths, logs i credencials pròpies.
 
+**Credencials MySQL: separació obligatòria per base de dades i entorn.** Els noms de
+variable es repeteixen a les plantilles DEV/TEST/PRE/PROD perquè cada host carrega
+**el seu propi fitxer privat**, no perquè comparteixi la contrasenya. No copiar
+ni inferir `WEB_DB_PASSWORD` de `SIF_DB_PASSWORD`; cadascun prové de la
+credencial del seu usuari de MySQL i base de dades.
+
+| Entorn | SIF: `SIF_DB_*` | WEB llegida per SIF: `SIF_LEGACY_DB_*` | INTRANET llegida per SIF: `SIF_LEGACY_INTRANET_DB_*` |
+| --- | --- | --- | --- |
+| DEV | `sif_dev` | `web_dev` | `intra_dev` |
+| TEST | `sif_test` | fixtures WEB TEST independents | fixtures INTRA TEST independents |
+| PRE | `sif_pre` | `web_pre` | `intra_pre` |
+| PROD | `factures` | `gestio` (fins al tall autoritzat a `web`) | `intranet_prisma` |
+
+A WEB es configura **per separat** `WEB_DB_HOST`, `WEB_DB_NAME`,
+`WEB_DB_USER` i `WEB_DB_PASSWORD` al procés PHP de cada host WEB.
+PAY pot connectar a la mateixa BD WEB amb un usuari propi de lectura
+(`SIF_LEGACY_DB_USER/PASSWORD`), que no cal que sigui el de WEB. En canvi,
+la BD fiscal `sif_dev` no reutilitza la contrasenya de `web_dev`.
+La intranet legacy que consumeix un fitxer privat `parametres-connexio-web.php`
+requereix també credencials específiques de la seva destinació; no copiar-hi
+la contrasenya del SIF. No s'han incorporat contrasenyes reals al repositori.
+
+Els preflights HTTP tokenitzats de WEB i PAY poden indicar si aquestes
+configuracions són presents i, a PAY-DEV, si les contrasenyes per a les bases
+físiques SIF i WEB són diferents; **mai no n'imprimeixen els valors**.
+Les connexions a cada servidor real continuen pendents de verificació després
+del desplegament FTP.
+
+
+## Frontera d'entorn estricta per a les credencials (15/10/2026)
+
+La política `sif/config/SifDatabaseCredentialBoundary.php` s'executa quan es llegeix `sif/config/sif.php`. **DEV, PRE i PROD ja no poden heretar el DSN `sif_test` ni l'usuari de proves per omissió.** Aquests entorns exigeixen el DSN, l'usuari i la contrasenya fiscal de la seva BD real; quan els lectors WEB/INTRA s'utilitzen, també exigeixen els seus propis tres camps.
+
+- SIF: DEV `sif_dev`; PRE `sif_pre`; PROD `factures`.
+- Lector WEB: DEV `web_dev`; PRE `web_pre`; PROD `gestio`, i `web` només quan es produeixi el tall de dades aprovat.
+- Lector INTRANET: DEV `intra_dev`; PRE `intra_pre`; PROD `intranet_prisma`.
+- TEST preserva fixtures aïllats i rebutja noms físics de DEV/PRE/PROD; `local` es manté per a l'entorn de desenvolupament local i les proves de codi.
+
+La política rebutja una mateixa contrasenya utilitzada per a dues **BD físiques diferents** en la configuració SIF. No compara la contrasenya de `WEB_DB_PASSWORD` del procés PHP WEB amb la de `SIF_LEGACY_DB_PASSWORD`: totes dues poden apuntar a `web_dev` mitjançant usuaris diferents, i no s'han de reutilitzar ni derivar automàticament.
+
+Si s'incompleix alguna regla, el SIF falla **abans d'obrir PDO** amb un codi genèric de frontera. A DEV, la pàgina de diagnòstic autenticada exposa `configuration_error_code` només si és un codi d'error conegut i sense dades personals ni secrets, així com `GO_INTRANET_DB_READ_DEV` per a la lectura opcional de `intra_dev`. Per a la prova exclusiva de CURS WEB/SIF no cal fer dependència de l'INTRA completa. No es modifiquen automàticament les contrasenyes del hosting.
+
+**Compatibilitat:** els accessos legacy de `intranet/LegacyConnexioWeb.php` continuen requerint el seu fitxer privat `parametres-connexio-web.php` del servidor, que no es guarda al repositori; no s'ha de substituir pel password fiscal SIF. Aquest canal no es declara validat a PRE/PROD per la mera existència de la classe.
+
 ## Usuaris MySQL
 
 Separar, quan el hosting ho permeti:
@@ -170,3 +214,35 @@ PROD
 ```
 
 PRE no és un lloc de desenvolupament continu: ha de representar el candidat que es vol promoure a producció.
+
+## UC-047 — escriptor de resum WEB independent
+
+La sincronització versionada `SIF → WEB` s'ha integrat al worker Redsys amb una **via separada i desactivada per defecte**. `SIF_UC047_WEB_WRITE_ENABLED` ha de continuar absent o `0` fins a les proves/autorització de cutover conjunta. En aquest estat no es crea la connexió nova ni es canvia el comportament històric del worker.
+
+Quan es validi explícitament en DEV/TEST/PRE, el servei `Uc047LegacyWebWriterConnection` exigeix un compte MySQL WEB diferent del lector amb:
+- `SIF_UC047_WEB_WRITE_ENABLED=1`;
+- `SIF_UC047_WEB_WRITE_DSN` (el mateix esquema WEB que el lector del mateix entorn, no l'esquema SIF);
+- `SIF_UC047_WEB_WRITE_USER` (identitat diferent del lector);
+- `SIF_UC047_WEB_WRITE_PASSWORD` (secret privat, mai versionat).
+
+El servei bloqueja producció i entorns desconeguts, confronta `DATABASE()`, exigeix transaccions i evita compartir PDO amb SIF/WEB reader. Un error després de COMMIT fiscal significa recuperació/REVIEW de projecció, **mai un segon CHARGE o F1**. La CLI d'UC-047 no s'ha d'executar automàticament sense consentiment operatiu. Les proves MySQL8, dues sessions, HMAC/HTTP i worker real continuen ajornades segons #1239. Mai publicar contrasenyes, DSN reals, documents bancaris o dades d'alumnes.
+
+
+## UC-008 · Comprovació d'accions incertes (implementació local, OFF per defecte)
+
+Decisió funcional [DEC-UC008-RECOVERY-BINDING-2026-10-26](../../00-control/01-governanca/DEC-UC008-RECOVERY-BINDING-PROPOSADA-2026-10-26.md),
+aprovada per desenvolupar/provar en local, sense activació al hosting.
+`SIF_UC008_ATOMIC_RECOVERY_ENABLED` absent o diferent de `1` conserva el camí
+anterior. Amb `1`, només s'admet `SIF_ENV=test` sobre BD real `sif_test*`, o
+`development/dev` sobre BD real `sif_dev`; PRE/PROD es rebutgen. Els tests
+activen la flag únicament dins de fixtures/contenidors efímers. No s'ha afegit
+a cap configuració efectiva o plantilla d'activació.
+
+La migració additiva `2026_10_26_000001_add_atomic_incident_commands.sql` és
+codi candidat i només s'ha aplicat a MySQL sintètic local. No és la proposta
+antiga de taula de #1176: hi ha actor mutex, reserva mínima i binding append-only,
+amb OPEN sense incident_id previ. No activar la flag sense esquema InnoDB i
+permisos correctes. Aquest mode no importa ni habilita
+`SIF_UC008_DURABLE_PREPARE_ENABLED`; ambdues flags iguals a 1 es rebutgen; tots dos fronts s'han de reconciliar abans
+d'una futura composició operativa. Retenció/revisió productives i desplegament
+continuen pendents i no es dedueixen de la implementació local.

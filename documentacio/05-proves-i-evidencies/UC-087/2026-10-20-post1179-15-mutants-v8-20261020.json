@@ -1,0 +1,120 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-20",
+  "reference_main": "0e2d556e8c12c67d9f3e128f37069dbf1ea2de54",
+  "branch": "audit/uc087-main-post1179-reconcile-20261020",
+  "pr": 1192,
+  "implementation_commit": "f262afa5bb0c1550d483180a6f47300715fbe7b7",
+  "static_runner": {
+    "path": "sif/tests/run-uc087-postmerge-contract-static.cjs",
+    "blob": "6106ee6caf837fd96b3b5be91fc0e811bb10148d",
+    "assertions": 15
+  },
+  "selftest": {
+    "path": "sif/tests/run-uc087-postmerge-contract-selftest.cjs",
+    "blob": "52a2adc7ff8908fc3f67778db13fea07e5c8acd4",
+    "cases": 16,
+    "baseline": 1,
+    "isolated_negative_mutants": 15
+  },
+  "execution": {
+    "kind": "V8 JavaScript execution via isolated evaluator; Node APIs fs/path/assert/vm implemented as in-memory read-only shims",
+    "source": "20 exact GitHub source texts (2 branch runners and 18 canonical main PHP files), no local checkout, network or database from evaluated program",
+    "result": "PASS",
+    "passes": 16,
+    "failures": 0,
+    "native_node": "NO EXECUTAT / AJORNAT EXPRESSAMENT",
+    "native_php": "NO EXECUTAT / AJORNAT EXPRESSAMENT",
+    "mysql_http_redsys_pdf_aeat_smtp": "NO EXECUTAT / AJORNAT EXPRESSAMENT",
+    "limitations": [
+      "V8 JavaScript + Node API stand-ins does not prove Node native test suite, VM timeout semantics, PHP functionality or end-to-end checkout",
+      "Source-contract checks are textual invariants, not semantic/HTTP/DB tests",
+      "No application deployment, feature flag, real payment, fiscal decision or database operation"
+    ]
+  },
+  "mutants": [
+    {
+      "invariant": 1,
+      "target": "web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "expected_assertion": "WEB/SIF identification pure code stays byte-identical"
+    },
+    {
+      "invariant": 2,
+      "target": "web/inc/uc087/AeatRecipientCountryCatalog.php",
+      "expected_assertion": "WEB/SIF country catalogue stays byte-identical"
+    },
+    {
+      "invariant": 3,
+      "target": "web/inc/uc087/SifException.php",
+      "expected_assertion": "WEB/SIF exception contract stays byte-identical"
+    },
+    {
+      "invariant": 4,
+      "target": "sif/src/Service/InvoicePayloadValidator.php",
+      "expected_assertion": "validator protects canonical identifier before readiness gate"
+    },
+    {
+      "invariant": 5,
+      "target": "sif/src/Service/InvoiceService.php",
+      "expected_assertion": "ordinary issuer validates before transaction"
+    },
+    {
+      "invariant": 6,
+      "target": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "expected_assertion": "factory validates recipient before frozen invoice snapshot"
+    },
+    {
+      "invariant": 7,
+      "target": "sif/src/Aeat/RegistrationSnapshot.php",
+      "expected_assertion": "registration checks the frozen recipient before previous chain read"
+    },
+    {
+      "invariant": 8,
+      "target": "sif/src/Aeat/FiscalSnapshotFactory.php",
+      "expected_assertion": "F2 postal exception retains AEAT name-length guard"
+    },
+    {
+      "invariant": 9,
+      "target": "sif/src/Aeat/FiscalMapper.php",
+      "expected_assertion": "AEAT map uses 120 Unicode code points for fiscal name"
+    },
+    {
+      "invariant": 10,
+      "target": "web/inc/CourseBillingConfirmation.php",
+      "expected_assertion": "WEB and signed SIF agree on fiscal-recipient 120"
+    },
+    {
+      "invariant": 11,
+      "target": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "expected_assertion": "payer declared separately remains at 150 on both sides"
+    },
+    {
+      "invariant": 12,
+      "target": "web/pagina_confirmar_facturacio_grup.php",
+      "expected_assertion": "course, group and gift screens prevent an overlong fiscal name"
+    },
+    {
+      "invariant": 13,
+      "target": "sif/src/Service/FiscalRecipientIdentificationBoundary.php and web/inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "expected_assertion": "IDOtro fiscal issuance gate stays fail-closed without exact flag 1",
+      "note": "mirrored mutation preserves pure WEB/SIF parity"
+    },
+    {
+      "invariant": 14,
+      "target": "sif/src/Service/FiscalTextXmlGuard.php",
+      "expected_assertion": "XML 1.0 guard still excludes invisible format controls"
+    },
+    {
+      "invariant": 15,
+      "target": "sif/src/Service/VerifactuFiscalPdfRenderer.php",
+      "expected_assertion": "PDF refuses a different mutable recipient versus fiscal snapshot"
+    }
+  ],
+  "unresolved": {
+    "f2_xml_direct_snapshot": "#945 owner, not implemented here",
+    "pack_fiscal_capture_csrf_recovery": "#1006 owner, not merged",
+    "multirecipient": "#856 owner, not merged",
+    "fiscal_decisions": "IDOtro OFF; type 07, NIF census, non-ES postcodes and multi-recipient classification pending",
+    "environment_and_native_tests": "Issue #1150; deferred"
+  }
+}

@@ -1,7 +1,5 @@
 <?php
 
-require dirname(__DIR__, 4) . '/src/autoload.php';
-
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
@@ -9,12 +7,21 @@ use Prisma\Sif\Http\JsonResponse;
 use Prisma\Sif\Repository\InternalApiRequestRepository;
 use Prisma\Sif\Repository\RedsysPaymentIntentRepository;
 use Prisma\Sif\Service\InternalApiAuthenticator;
+use Prisma\Sif\Service\RedsysGenericIntentSourceGuard;
 use Prisma\Sif\Service\RedsysPackPaymentIntentService;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
+
+try {
+    $bootstrap = dirname(__DIR__, 4) . '/src/autoload.php';
+    $configPath = dirname(__DIR__, 4) . '/config/sif.php';
+    if (!is_file($bootstrap) || !is_file($configPath)) {
+        throw new \RuntimeException('REDSYS_INTENT_DEPENDENCY_UNAVAILABLE');
+    }
+    require $bootstrap;
 
 if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
@@ -27,8 +34,7 @@ if ($rawBody === false) {
     return;
 }
 
-try {
-    $config = require dirname(__DIR__, 4) . '/config/sif.php';
+    $config = require $configPath;
     $db = ConnectionFactory::make($config);
 
     $internalApi = $config['internal_api'] ?? [];
@@ -65,12 +71,30 @@ try {
     // Actor identity is authoritative from the signed request, never from JSON.
     $payload['created_by'] = (string) ($actor['actor_id'] ?? '');
 
+    // Authorised internal actors must still use channel-specific economic
+    // preflight. A signed caller cannot create an extra CURS/GRUP/REGAL/USOC
+    // DS_ORDER through this generic fallback.
+    $sourceInput = $payload['source_type'] ?? '';
+    if (!is_string($sourceInput)) {
+        throw SifException::validation('Invalid Redsys source type');
+    }
+    $sourceType = strtoupper(trim($sourceInput));
+    (new RedsysGenericIntentSourceGuard())->assertAllowed($sourceType);
+
+    // UC-015 / DEC-PAY-BILLING-CONFIRM: an authenticated internal caller
+    // is not allowed to skip fiscal confirmation by using the generic
+    // Redsys intent endpoint directly. Historical callbacks/replays never
+    // pass this new-intent entry point.
+    if ($sourceType === 'PACK'
+        && !filter_var(getenv('SIF_REDSYS_PACK_BILLING_CONFIRM_ENABLED') ?: '0', FILTER_VALIDATE_BOOLEAN)) {
+        throw SifException::conflict('PACK fiscal confirmation is required before bank intent');
+    }
+
     $service = new RedsysPaymentIntentService(
         new RedsysPaymentIntentRepository(),
         new UuidGenerator()
     );
 
-    $sourceType = strtoupper(trim((string) ($payload['source_type'] ?? '')));
     $intent = $sourceType === 'PACK'
         ? (new RedsysPackPaymentIntentService($service))->create($db, $payload)
         : $service->create($db, $payload);
@@ -80,5 +104,23 @@ try {
         'intent' => $intent,
     ]);
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // Preserve intentional 4xx validation/auth/role errors, but never return
+    // PDO, bootstrap, host, secret or stack messages in 5xx responses.
+    // Native fallback also works if autoload or JsonResponse is unavailable.
+    $clientError = $exception instanceof SifException
+        && $exception->getCode() >= 400 && $exception->getCode() < 500;
+    if ($clientError && class_exists(JsonResponse::class, false)) {
+        JsonResponse::fromThrowable($exception);
+        return;
+    }
+    $status = $clientError ? $exception->getCode()
+        : ($exception instanceof SifException
+            && $exception->getCode() >= 500 && $exception->getCode() < 600
+            ? $exception->getCode() : 500);
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => false,
+        'error' => $clientError ? $exception->getMessage() : 'REDSYS_INTENT_CREATE_FAILED',
+    ], JSON_INVALID_UTF8_SUBSTITUTE);
 }

@@ -1,0 +1,53 @@
+{
+  "uc": "UC-019",
+  "date": "2026-10-16",
+  "base_sha": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+  "branch": "audit/uc019-financing-terms-exact-identity-20261016",
+  "affected": {
+    "code": {
+      "path": "sif/src/Service/UsocFinancingTermsStateHasher.php",
+      "before_blob": "033ca788268b95108e019062f6fa50d794091f01",
+      "after_blob": "345b01e9415b344663bd7c59f191412c2057e083"
+    },
+    "test": {
+      "path": "sif/tests/run-uc019-financing-terms-identity-pure.php",
+      "after_blob": "b5f0ae2521aacddd831c21efe4373ef35c44ed23"
+    }
+  },
+  "php_version": "8.4.24",
+  "used_exact_support_sources": {
+    "autoload": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif_exception": "666b776e462322f5112b52908a178e026cc979"
+  },
+  "before": {
+    "run": "php check_collision.php with actual main hasher and SifException",
+    "result": "FAIL_EXPECTED",
+    "failures": [
+      "ID out of PHP_INT_MAX range and PHP_INT_MAX produce identical SHA256",
+      "IDPAG out of PHP_INT_MAX range and PHP_INT_MAX produce identical SHA256"
+    ]
+  },
+  "after": {
+    "lint_hasher": "PASS",
+    "lint_runner": "PASS",
+    "run": "php sif/tests/run-uc019-financing-terms-identity-pure.php",
+    "result": "PASS",
+    "checks": 50,
+    "failures": 0,
+    "output": "UC019 financing terms exact identity: 50 PASS / 0 FAIL",
+    "compare_published_git_blob_with_executed_local_file": true
+  },
+  "limitations": [
+    "financing terms service/repository from PR #143 are absent on main",
+    "this is a standalone hasher identity invariant, not a claim of full UC-019 completion",
+    "MySQL concurrency, HTTP auth/CSRF/HMAC, Redsys, SMTP, invoices, PDFs, AEAT, DEV/PRE E2E not executed"
+  ],
+  "operations": {
+    "merge": false,
+    "deploy": false,
+    "ddl": false,
+    "flags": false,
+    "real_data": false,
+    "mail": false
+  }
+}

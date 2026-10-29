@@ -1,0 +1,71 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "candidate_before": "28b2087bebbb1fdf6fcbfce132d128a05522f8bb",
+  "php": "8.3.6",
+  "tests": [
+    {
+      "command": "php sif/tests/run-uc052-health-cli-no-db.php",
+      "passed": 20,
+      "failed": 0,
+      "exit": 0,
+      "source_blob": "10affdf00f972a76bed5bb09db99683648446ee8",
+      "runner_blob": "b8cf02e2e33db409911943a4940c38a6c6469793"
+    },
+    {
+      "command": "php sif/tests/run-uc052-inspect-cli-no-db.php",
+      "passed": 20,
+      "failed": 0,
+      "exit": 0,
+      "source_blob": "4a834b3093ac5e626b69488081935bf49380d11f",
+      "runner_blob": "829ac9b3e57d9e1961a6641df47b079f1047acfb"
+    },
+    {
+      "command": "php sif/tests/run-redsys-ingress-concurrency-offline-tests.php",
+      "passed": 8,
+      "failed": 0,
+      "exit": 0,
+      "runner_blob": "276b35e8db425f7b0fd170976bca441b0803d4e2",
+      "pdo": "simulated",
+      "real_concurrency": false
+    },
+    {
+      "command": "php sif/tests/run-uc052-health-config-error-no-db.php",
+      "passed": 0,
+      "failed": 1,
+      "exit": 1,
+      "child_exit": 255,
+      "valid_json": false,
+      "synthetic_marker_exposed": true,
+      "source_blob": "10affdf00f972a76bed5bb09db99683648446ee8",
+      "runner_blob": "e7af208cf7613a60ad6e86176c5f720832ec544f",
+      "owner_pr": 919
+    }
+  ],
+  "lint": {
+    "passed": 5,
+    "failed": 0
+  },
+  "functional_total": {
+    "passed": 48,
+    "failed": 1
+  },
+  "real_config_loaded": false,
+  "real_database_accessed": false,
+  "runtime_changed": false,
+  "not_executed": [
+    "MySQL",
+    "two real workers",
+    "Redsys sandbox",
+    "hosting",
+    "AEAT",
+    "PDF",
+    "SMTP",
+    "remote CI"
+  ],
+  "deployed": false,
+  "merged": false,
+  "ddl_executed": false,
+  "flags_changed": false
+}

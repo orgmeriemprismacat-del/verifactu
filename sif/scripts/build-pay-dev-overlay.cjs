@@ -6,7 +6,31 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 const root = path.resolve(__dirname, '../..');
-const manifest = require('../config/pay-domain-deployment.json');
+
+// The operator guide is part of the deliverable, not an unchecked late copy.
+// Validate before creating output, and copy the SAME bytes that were checked.
+const releaseGuideSource = 'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md';
+const releaseGuidePath = path.join(root, releaseGuideSource);
+const releaseGuideStat = fs.lstatSync(releaseGuidePath);
+if (!releaseGuideStat.isFile() || releaseGuideStat.isSymbolicLink()
+    || !fs.realpathSync(releaseGuidePath).startsWith(fs.realpathSync(root) + path.sep)) {
+    throw new Error('Release guide must be a regular file inside the repository');
+}
+const releaseGuideBytes = fs.readFileSync(releaseGuidePath);
+const releaseGuideText = new TextDecoder('utf-8', {fatal:true}).decode(releaseGuideBytes);
+if (!releaseGuideText.trim()) throw new Error('Release guide is empty');
+const conflictMarker = /^(?:\uFEFF)?[ \t]*(?:<{7,}(?:[ \t].*)?|\|{7,}(?:[ \t].*)?|={7,}[ \t]*|>{7,}(?:[ \t].*)?)\r?$/m;
+const conflict = conflictMarker.exec(releaseGuideText);
+if (conflict) {
+    const line = releaseGuideText.slice(0, conflict.index).split('\n').length;
+    throw new Error('Unresolved merge marker in release guide: ' + releaseGuideSource + ':' + line);
+}
+const releaseGuide = {source:releaseGuideSource, destination:'LLEGIU-ABANS-DE-PUJAR.md',
+    sha256:crypto.createHash('sha256').update(releaseGuideBytes).digest('hex')};
+// Keep the current owner's PAY/WEB inventory intact. UC091 adds only reviewed files.
+const manifest = require('../config/uc053-runtime-manifest.cjs')
+    .extend(require('../config/uc091-runtime-manifest.cjs')
+        .extend(require('../config/pay-domain-deployment.json')));
 const dependencies = require('../config/pay-web-dependencies.json');
 // Refuse to package a stale manifest when SIF adds runtime PHP or SQL.
 // Files under tools/ and tests/ are intentionally not published automatically.
@@ -68,19 +92,91 @@ function copy(source, destination) {
     fs.writeFileSync(target,bytes);
     files.push({source,destination,sha256:crypto.createHash('sha256').update(bytes).digest('hex')});
 }
+// PACK receipt consultation is a PAY-session boundary. Its declared sources
+// may also appear in the broad WEB manifests; never promote these particular
+// handlers/helpers into the public WEB destination while completing the bundle.
+const packReturnFiles = [
+    'inc/PayPackReturnContext.php',
+    'inc/PayPackStatusClient.php',
+    'ajax/consultar_estat_pagament_pack.php',
+    'js1619773569/pay-pack-return.js',
+    'respostaPagamentPack.php',
+];
+const privatePackReturnDependencies = new Set(packReturnFiles);
+// GRUP status and return capabilities are PAY-session-only: never place in WEB public.
+const privateGroupReturnDependencies = new Set([
+    'inc/PayGroupReturnContext.php',
+    'inc/PayGroupStatusClient.php',
+    'ajax/consultar_estat_pagament_grup.php',
+    'js1619773569/pay-group-return.js',
+]);
 for (const file of manifest.sifFiles) copy('sif/'+file,'pay-dev/htdocs/'+file);
 for (const file of manifest.webFiles) {
     // The private PAY copy never becomes a public DocumentRoot.
     if (file !== '.htaccess') copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
-    copy('web/'+file,'web-dev/htdocs/'+file);
+    if (!privatePackReturnDependencies.has(file) && !privateGroupReturnDependencies.has(file)) {
+        copy('web/'+file,'web-dev/htdocs/'+file);
+    }
 }
 const privateCourseDependencies = new Set(['CourseCheckoutToken.php','CourseCheckoutPostGuard.php','SifRedsysCourseIntentClient.php','inc/JasomNovicePaymentGate.php']);
+// A reviewed WEB helper may belong to both the catalog and PAY runtime
+// inventories. Reuse only the SAME canonical source/destination pair; the
+// strict copy() collision guard remains in force for every other collision.
+function copySharedWebRuntime(file, destination) {
+    const source = 'web/' + file;
+    const existing = files.find(item => item.destination === destination);
+    if (existing) {
+        if (existing.source !== source) throw new Error('Different sources share release destination: ' + destination);
+        return;
+    }
+    copy(source, destination);
+}
 for (const file of manifest.webRuntimeFiles || []) {
-    copy('web/'+file,'pay-dev/htdocs/private/checkout-release/'+file);
-    if (!privateCourseDependencies.has(file)) copy('web/'+file,'web-dev/htdocs/'+file);
+    copySharedWebRuntime(file,'pay-dev/htdocs/private/checkout-release/'+file);
+    if (!privateCourseDependencies.has(file) && !privatePackReturnDependencies.has(file)
+        && !privateGroupReturnDependencies.has(file)) {
+        copySharedWebRuntime(file,'web-dev/htdocs/'+file);
+    }
 }
 copy('sif/config/pay-domain.development.runtime-secrets.example.ini','configuration/pay-domain.development.runtime-secrets.example.ini');
 const payPrefix = 'pay-dev/htdocs/private/checkout-release/';
+// Reviewed CURS return dependencies are PAY-only, never public WEB handlers.
+// Keep the broad legacy manifest unchanged; final package hashes include this explicit delta.
+const courseReturnFiles = [
+    'inc/PayCourseReturnContext.php', 'inc/PayCourseStatusClient.php',
+    'ajax/consultar_estat_pagament_curs.php', 'js1619773569/pay-course-return.js',
+];
+for (const file of courseReturnFiles) {
+    if (!dependencies.includes(file)) throw new Error('Missing declared return dependency: ' + file);
+    if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
+}
+// Reviewed GRUP return is a PAY-only read path. It must not be copied as
+// public web-dev AJAX/JS: only the server-side checkout on PAY may query SIF.
+const groupReturnFiles = [
+    'inc/GroupedPaymentAccessToken.php',
+    'inc/GroupedPaymentLegacyCompatibility.php',
+    'inc/GroupedPaymentTokenPolicy.php',
+    'inc/RedsysGroupIntentSourceIdGuard.php',
+    'inc/PayGroupReturnContext.php',
+    'inc/PayGroupStatusClient.php',
+    'ajax/consultar_estat_pagament_grup.php',
+    'js1619773569/pay-group-return.js',
+];
+for (const file of groupReturnFiles) {
+    if (!dependencies.includes(file)) throw new Error('Missing declared group return dependency: ' + file);
+    if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
+}
+for (const file of packReturnFiles) {
+    if (!dependencies.includes(file)) throw new Error('Missing declared PACK return dependency: ' + file);
+    if (!destinations.has(payPrefix + file)) copy('web/' + file, payPrefix + file);
+}
+// Defense in depth against future broad-manifest promotion of sensitive GRUP readers.
+for (const file of privateGroupReturnDependencies) {
+    if (destinations.has('web-dev/htdocs/' + file)
+        || destinations.has('pay-dev/htdocs/public/' + file)) {
+        throw new Error('PAY GRUP return was copied outside private checkout: ' + file);
+    }
+}
 const delivered = new Set(files.filter(file => file.destination.startsWith(payPrefix))
     .map(file => file.destination.slice(payPrefix.length)));
 const missingRuntimeDependencies = dependencies.filter(file => !delivered.has(file));
@@ -100,11 +196,22 @@ if (process.argv.includes('--require-complete')) {
         try { dependencyReport = JSON.parse(result.stdout); }
         catch { dependencyReport = {code_dependencies_complete:false,error:'INVALID_DEPENDENCY_INSPECTION_RESULT'}; }
     }
+    // A successful JSON claim never overrides a failed/killed inspector process.
+    if (result.error || result.status !== 0) {
+        dependencyReport = {...dependencyReport, code_dependencies_complete:false,
+            inspector_execution_failed:true, inspector_exit_code:result.status,
+            inspector_signal:result.signal || null};
+    }
     fs.writeFileSync(path.join(output,'dependency-report.json'),JSON.stringify(dependencyReport,null,2)+'\n');
     const core = spawnSync(process.env.PHP_BINARY || 'php',
         [path.join(output,'pay-dev/htdocs/scripts/inspect-sif-code-release.php'),path.join(output,'pay-dev/htdocs')],
         {encoding:'utf8',windowsHide:true});
     try { coreReport = core.error ? null : JSON.parse(core.stdout); } catch { coreReport = null; }
+    if (core.error || core.status !== 0) {
+        coreReport = {...coreReport, code_dependencies_complete:false,
+            inspector_execution_failed:true, inspector_exit_code:core.status,
+            inspector_signal:core.signal || null};
+    }
     fs.writeFileSync(path.join(output,'sif-code-report.json'),JSON.stringify(coreReport,null,2)+'\n');
 }
 fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
@@ -113,10 +220,11 @@ fs.writeFileSync(path.join(output,'manifest.json'),JSON.stringify({
     sourceWorkingTreeModified,
     kind:manifest.kind || 'overlay_requires_existing_reviewed_release',readyToActivate:false,
     dependencyInventoryScope:'minimum_files_only_not_transitive_or_server_validation',
-    codeDependenciesComplete:dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,
-    missingRuntimeDependencies,files
+    codeDependenciesComplete:missingRuntimeDependencies.length === 0
+        && dependencyReport?.code_dependencies_complete === true && coreReport?.code_dependencies_complete === true,
+    missingRuntimeDependencies,files,releaseGuide
 },null,2)+'\n');
-fs.copyFileSync(path.join(root,'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-DEV-2026-10-12.md'),path.join(output,'LLEGIU-ABANS-DE-PUJAR.md'));
+fs.writeFileSync(path.join(output,releaseGuide.destination),releaseGuideBytes);
 console.log(JSON.stringify({output,files:files.length,readyToActivate:false,containsSecrets:false,
     missingRuntimeDependencies}));
 if (process.argv.includes('--require-complete') && (missingRuntimeDependencies.length !== 0

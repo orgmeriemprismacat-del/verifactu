@@ -61,6 +61,11 @@ final class FiscalCorrectionApprovalServiceTest
         Assert::same(false, $first['idempotency_reused']);
         Assert::same(true, $retry['idempotency_reused']);
         Assert::same($first['decision_event_uuid'], $retry['decision_event_uuid']);
+        $snapshot = $db->prepare('SELECT CHANGESET_JSON FROM sif_audit_event WHERE UUID_EVENT = ?');
+        $snapshot->execute([$first['decision_event_uuid']]);
+        $changeset = json_decode((string) $snapshot->fetchColumn(), true, 512, JSON_THROW_ON_ERROR);
+        Assert::same($this->correction(), $changeset['correction']);
+        Assert::same($first['correction_fingerprint'], $changeset['correction_fingerprint']);
         Assert::same(1, (int) $db->query(
             "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'FISCAL_CORRECTION_CLASSIFIED'"
         )->fetchColumn());
@@ -254,6 +259,20 @@ final class FiscalCorrectionApprovalServiceTest
         );
         Assert::same($first['decision_event_uuid'], $second['decision_event_uuid']);
         Assert::same(true, $second['idempotency_reused']);
+    }
+
+    public function testHumanReviewFingerprintIsRecheckedUnderInvoiceLockBeforeApproval(): void
+    {
+        $db=TestDatabase::fresh();
+        $invoice=IssueInvoiceTest::serviceFor($db)->issueInvoice(Fixtures::invoicePayload(['idempotency_key'=>'UC074|EXPECTED|SOURCE']));
+        $actor=$this->fiscalActor('uc074-expected-source'); $service=$this->service();
+        Assert::throws(SifException::class,fn()=>$service->approve($db,$actor,$invoice['uuid_factura'],
+            $this->correction(),$this->classification(),$this->evidence(),'expected-source-key',str_repeat('0',64)),409);
+        Assert::same(0,(int)$db->query("SELECT COUNT(*) FROM sif_audit_event WHERE ACTION='FISCAL_CORRECTION_CLASSIFIED'")->fetchColumn());
+        $repo=new ManualPaymentInvoiceRepository();
+        $fingerprint=(new FiscalCorrectionSourceFingerprint())->calculate($repo->findByUuid($db,$invoice['uuid_factura']),$repo->findLatestFiscalRecordByUuid($db,$invoice['uuid_factura']));
+        $approved=$service->approve($db,$actor,$invoice['uuid_factura'],$this->correction(),$this->classification(),$this->evidence(),'expected-source-key',$fingerprint);
+        Assert::same(true,$approved['ok']);
     }
 
     private function fiscalActor(string $requestId): array

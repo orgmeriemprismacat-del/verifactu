@@ -15,6 +15,22 @@ final class PackBillingConfirmationPolicy
 {
     public static function normalize(mixed $raw, array $trustedSnapshot, int $idpag, int $packId, string $amount): array
     {
+        // DEC-UC088: the existing single-receiver PACK intent MUST NOT
+        // silently discard a newly supplied per-receiver payment scope.
+        // The separate DS_ORDER/UUID_PAYMENT writer is not connected.
+        if (is_array($raw)) {
+            // Detect unsupported selections even under nested PAY metadata;
+            // the ordinary PACK writer must not discard a recipient map.
+            SharedPaymentFractionIngressBoundary::assertNoIgnoredSelection($raw);
+            foreach (['recipient_payment_scope', 'confirmed_recipient_payment_scope',
+                      'selected_inscription_ids', 'recipient_key'] as $field) {
+                if (array_key_exists($field, $raw)) {
+                    throw SifException::conflict(
+                        'Per-recipient PACK consent requires independent payment staging'
+                    );
+                }
+            }
+        }
         $confirmation = CourseBillingConfirmationPolicy::normalize($raw);
         if (!is_array($raw) || !is_array($raw['pack_scope'] ?? null)) {
             throw SifException::validation('PACK fiscal confirmation is required');

@@ -1,0 +1,15 @@
+[PASS] full source bound to SIF original
+[PASS] missing AEAT source
+[PASS] wrong AEAT record type
+[PASS] no issuer in header
+[PASS] issuer mismatch
+[PASS] invoice number mismatch
+[PASS] missing invoice visible number
+[PASS] bad issue date
+[PASS] malformed issue date with NUL
+[PASS] wrong lexical issue date
+[PASS] missing VERIFACTU usage flag
+[PASS] multi OT mode forbidden
+[PASS] multiple OT forbidden
+[PASS] missing AEAT invoice identity
+UC-074 bound AEAT ALTA: 14 PASS / 0 FAIL

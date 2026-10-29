@@ -1,0 +1,72 @@
+{
+  "title": "UC-087/UC-128 · Revalidació de la candidata WEB/PAY sobre main",
+  "date": "2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc087-uc128-webpay-confirm-20261018",
+  "branch_head_before_evidence": "61b6809ad87064fcc6c5e33b8d688201c310e5f6",
+  "main_sha": "2d5d100555bb26e1e9e84a96ce5d5136bb31c919",
+  "owner_pr": 945,
+  "owner_head": "d056182faa3b6d228b44b085e1eb803418bf50c9",
+  "owner_latest_change": "The last commit after 31ae350f1e32f00316b1ea547b071649e297f501 adds only a JSON evidence file; no executable changes.",
+  "runtime_blobs_verified_exact_against_owner": {
+    "sif/src/Service/CourseBillingConfirmationPolicy.php": "e648ec6c54c94e5810fbf4bb643f94fb985dd0b9",
+    "web/inc/CourseBillingConfirmation.php": "536cd1d63a32a5682fde8887bd900735866190a7",
+    "web/inc/GroupBillingConfirmation.php": "d03b3a8dfaad2642d06e6a77abd151a819c6714f",
+    "web/inc/GiftBillingConfirmation.php": "ad8ad82f03660a01cf124851e2009d7688defe6d",
+    "web/inc/FiscalRecipientIdentification.php": "2e052b4e5317d9d677f5b82fa99720d3ed908dc0",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "web/pagina_confirmar_facturacio_automatic.php": "dd357c035195973d24e41de06a8f1deec77da3c1",
+    "web/pagina_confirmar_facturacio_grup.php": "d7d092b54bea506e795841ad4b454651d04e6fde",
+    "web/pagina_confirmar_facturacio_regal.php": "aeb813fd6e17a7fcb23ed7e49a048e7b8d3b8c55",
+    "web/tests/uc014_group_billing_confirmation_test.php": "ca0bad98c04bd30e2be53b5916b1df6049c7270b",
+    "web/tests/uc128_pay_session_smoke_no_db.php": "c4503f78b440ebe227e84e071a49831f29c91c30",
+    "web/tests/uc087_checkout_identity_test.php": "5115172d9625477fa25cf7fcca61a51e6dbd799d"
+  },
+  "static_inspection": {
+    "kind": "read-only exact source checks, NOT native PHP/Node runtime tests",
+    "pass": 20,
+    "fail": 0,
+    "checks": [
+      "COURSE CSRF checked before consent revocation and fiscal normalization",
+      "GROUP CSRF checked before consent revocation and fiscal normalization",
+      "GIFT consent single-use after CSRF authentication",
+      "SIF fiscal recipient identity revalidated after authenticated transport",
+      "SIF immutable billing and payer compared together",
+      "WEB fiscal helper uses in-app local dependencies, not SIF host filesystem",
+      "WEB fiscal helper distinguishes 409 and 422",
+      "WEB fiscal helper HTML escapes",
+      "CURS/GRUP/REGAL each: opaque CSRF is string with lowercase 64-hex format",
+      "CURS/GRUP/REGAL each: POST identity values must be strings",
+      "CURS/GRUP/REGAL each: id_type and id_country conditional input",
+      "CURS/GRUP/REGAL each: HTML escaping of form content"
+    ]
+  },
+  "release_manifest": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "main_blob": "2baaa37e0c4ff285035df63fb8f01d74091ce966",
+    "owner_pr": 976,
+    "missing_webFiles_and_webRuntimeFiles": [
+      "inc/FiscalRecipientIdentification.php",
+      "inc/uc087/AeatRecipientCountryCatalog.php",
+      "inc/uc087/FiscalRecipientIdentificationBoundary.php",
+      "inc/uc087/SifException.php"
+    ],
+    "status": "BLOCKS packaging, not changed here to avoid competing with #976"
+  },
+  "scope": {
+    "included": "CURS, GRUP, REGAL, SIF shared confirmation policy",
+    "excluded": "PACK belongs to #1006; PDF #928; rectifications #880; multirecipient #856"
+  },
+  "no_go": {
+    "idoTro": "OFF by default; fiscal authorization pending",
+    "seven_uc069_http_503": "MUST REMAIN",
+    "mysql_http_redsys_pdf_aeat_smtp_dev_pre_prod": "NO EXECUTAT, intentionally deferred",
+    "php_node_full_checkout": "NO EXECUTAT, intentionally deferred",
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "ddl": false,
+    "flags": false
+  },
+  "note": "This is a fresh source-level review on the candidate branch. Existing 44+7 structural checks are independent; do not add them to 20 as native PHP test passes."
+}

@@ -1,5 +1,16 @@
 <?php
 require_once dirname(__DIR__) . '/inc/PrismaPayUrls.php';
+require_once dirname(__DIR__) . '/inc/Uc107MysqliEnrollmentMutexStore.php';
+require_once dirname(__DIR__) . '/inc/Uc107EnrollmentWriteScope.php';
+require_once dirname(__DIR__) . '/inc/Uc107EnrollmentReceipt.php';
+require_once dirname(__DIR__) . '/inc/PublicWebMutationAuthorization.php';
+require_once dirname(__DIR__) . '/inc/Uc087EnrollmentDocumentInput.php';
+require_once dirname(__DIR__) . '/inc/Uc087LegacyStudentAccount.php';
+require_once dirname(__DIR__) . '/inc/Uc087EnrollmentSchemaGuard.php';
+header('Cache-Control: no-store, private');
+$uc107Scope = null;
+$uc107Attempted = false;
+$tallerTransaction = false;
 
 include("../ConnexioBBDD_PreparedStatment.php");
 include("../inc/buscarPaginaStmt.php");
@@ -13,57 +24,73 @@ include("../Curs.php");
 include("../MailSMTPComvive.php");
 include("../MailSMTP.php");
 
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    header('Allow: POST');
+    http_response_code(405);
+    echo 'Error: mètode no permès.';
+    return;
+}
+
 try {
-	$textNom = new Text($_GET['nom']);
-	$textCog = new Text($_GET['cog']);
-	$textDocumentacio = new Text($_GET['dni']);
-	$numTelf = new Numero($_GET['telf']);
-	$textEmail = new Text($_GET['email']);
-	$textAdreca = new Text($_GET['adreca']);
-	$textCodiPostal = new Text($_GET['codiPostal']);
-	$textPoblacio = new Text($_GET['poblacio']);
-	$textPerfil = new Text($_GET['perfil']);
-	if ( $_GET['perfil'] == "Altres")
-		$textPerfilAltres = new Text($_GET['perfilAltres']);
+	PublicWebMutationAuthorization::assertSameOriginAjax();
+	// Academic document format only; no physical authenticity review.
+	try {
+		$uc087Student = Uc087EnrollmentDocumentInput::fromRequest($_POST);
+	} catch (InvalidArgumentException $error) {
+		http_response_code(422);
+		echo 'Error: revisa el tipus, número i país emissor del document de matrícula.';
+		return;
+	}
+	$textNom = new Text($_POST['nom']);
+	$textCog = new Text($_POST['cog']);
+	$textDocumentacio = new Text($uc087Student === null ? $_POST['dni'] : $uc087Student['number']);
+	$numTelf = new Numero($_POST['telf']);
+	$textEmail = new Text($_POST['email']);
+	$textAdreca = new Text($_POST['adreca']);
+	$textCodiPostal = new Text($_POST['codiPostal']);
+	$textPoblacio = new Text($_POST['poblacio']);
+	$textPerfil = new Text($_POST['perfil']);
+	if ( $_POST['perfil'] == "Altres")
+		$textPerfilAltres = new Text($_POST['perfilAltres']);
 	else
 		$textPerfilAltres = null;
-	if ( $_GET['titulacio'] == "Altres") {
-		$textTitulacio = new Text($_GET['titulacio']);
-		$textTitulacioAltres = new Text($_GET['titulacioAltres']);
+	if ( $_POST['titulacio'] == "Altres") {
+		$textTitulacio = new Text($_POST['titulacio']);
+		$textTitulacioAltres = new Text($_POST['titulacioAltres']);
 		$textTitulacioSecundaria = null;
 		$textTitulacioEstudiant = null;
 	}
-	else if ( $_GET['titulacio'] == "Prof. Ed. Secundària") {
+	else if ( $_POST['titulacio'] == "Prof. Ed. Secundària") {
 		$textTitulacio = new Text('Ed. Secundària');
 		$textTitulacioAltres = null;
-		$textTitulacioSecundaria = new Text($_GET['titulacioSecundaria']);
+		$textTitulacioSecundaria = new Text($_POST['titulacioSecundaria']);
 		$textTitulacioEstudiant = null;
 	}
-	else if ( $_GET['titulacio'] == "Encara no tinc cap titulació, sóc estudiant de") {
+	else if ( $_POST['titulacio'] == "Encara no tinc cap titulació, sóc estudiant de") {
 		$textTitulacio = new Text('Estudiant');
 		$textTitulacioAltres = null;
 		$textTitulacioSecundaria = null;
-		$textTitulacioEstudiant = new Text($_GET['titulacioEstudiant']);
+		$textTitulacioEstudiant = new Text($_POST['titulacioEstudiant']);
 	}
 	else {
-		$textTitulacio = new Text($_GET['titulacio']);
+		$textTitulacio = new Text($_POST['titulacio']);
 		$textTitulacioAltres = null;
 		$textTitulacioSecundaria = null;
 		$textTitulacioEstudiant = null;
 	}
-	if ( $_GET['tbTitulacio'] != '')
-		$textTbTitulacio = new Text($_GET['tbTitulacio']);
+	if ( $_POST['tbTitulacio'] != '')
+		$textTbTitulacio = new Text($_POST['tbTitulacio']);
 	else
 		$textTbTitulacio = null;
-	$textPagFrac = new Text($_GET['pagFrac']);
-	$textConegut = new Text($_GET['conegut']);
-	if ( $_GET['comentaris'] != '')
-		$textComentaris = new Text($_GET['comentaris']);
+	$textPagFrac = new Text($_POST['pagFrac']);
+	$textConegut = new Text($_POST['conegut']);
+	if ( $_POST['comentaris'] != '')
+		$textComentaris = new Text($_POST['comentaris']);
 	else
 		$textComentaris = null;
-	$textMailing = new Text($_GET['mailing']);
-	$numPreuTaller = new Numero($_GET['preuTaller']);
-	$textCodiTaller = new Text($_GET['codiTaller']);
+	$textMailing = new Text($_POST['mailing']);
+	$numPreuTaller = new Numero($_POST['preuTaller']);
+	$textCodiTaller = new Text($_POST['codiTaller']);
 
 	$textNom->arreglarParaulaBD('noms');
 	$textCog->arreglarParaulaBD('noms');
@@ -83,6 +110,8 @@ try {
 
 	$connexio = new ConnexioBBDDSTMT();
 	$connexio->connectarBD();
+	// Same WEB connection, before locks, IDPAG, SMTP or any enrollment write.
+	Uc087EnrollmentSchemaGuard::assertReady($connexio->connexio);
 
 	/* ######################################################################### */
 	$cnsInfo = "SELECT TITOL FROM informacio WHERE CODI_CURS=? AND ESTAT=1";
@@ -134,6 +163,36 @@ try {
 		throw new Exception('',2912);
 	}
 
+
+	// UC107: possession of the original random capability is required for replay.
+	$uc107Attempted = true;
+	$uc107Identity = ['dni' => $textDocumentacio->obtenirText(), 'curs' => $codiTaller, 'any' => $any, 'mes' => $mes];
+	$uc107Store = new Uc107MysqliEnrollmentMutexStore($connexio->connexio, $uc087Student);
+	$uc107Scope = Uc107EnrollmentWriteScope::acquire($uc107Store, $uc107Identity);
+	$uc107Scope->assertOwned();
+	$uc107Attempt = new Uc107EnrollmentReceipt(
+		$connexio->connexio, $uc107Store->databaseScope(), $uc107Identity, 'TALLER', $_POST
+	);
+	$uc107Replay = $uc107Attempt->begin((string) $keyEncr);
+	if ($uc107Replay !== null) {
+		$uc107Scope->confirmPersisted($uc107Attempt->enrollmentId());
+		$uc107Scope->release();
+		$connexio->desconectarBD();
+		echo $uc107Replay;
+		return;
+	}
+	// Classification-free historical requests may only recover their own receipt.
+	Uc087EnrollmentDocumentInput::requireTypedForNewEnrollment($uc087Student);
+    // Preserve the current numeric account mapping without overflow or a float.
+    Uc087LegacyStudentAccount::assertStorageReady($connexio->connexio);
+    $usuariBD = Uc087LegacyStudentAccount::fromDocument($uc087Student['number']);
+	// Proven private retries above retain their original receipt. Fresh attempts
+	// must also reject different classifications of the same old academic key.
+	$uc107Scope->assertOwned();
+	if ($uc107Store->hasMatchingEnrollment($uc107Identity)) {
+		throw new RuntimeException('UC107_EXISTING_ACTIVE_ENROLLMENT');
+	}
+	$uc107Scope->assertOwned();
 	$objDateI = new Date($dataI);
 
 	$textLlocTaller = "<p>El taller tindrà lloc <strong>a l'espai de ".$lloc." des de les 10 h fins a les 14 h</strong>.</p>";
@@ -152,7 +211,7 @@ try {
 		$documentacio = $textDocumentacio->obtenirText();
 	   $stmt->execute();
 	   $stmt->store_result();
-		if ($stmt->num_rows() > 0) {
+		if ($stmt->num_rows > 0) {
 			$esAlumne = 1;
 		}
 	   $connexio->closeStmt();
@@ -162,7 +221,13 @@ try {
 	}
 
 	/* ######################################################################### */
+	$uc107Scope->assertOwned();
+	$uc107Attempt->start();
+	$uc107Scope->startJournal();
 	$idPag = $connexio->reserveIdPag();
+	$uc107Scope->noteIdpag((int) $idPag);
+	$uc107Scope->assertOwned();
+	$uc107Attempt->recordIdpag((int) $idPag);
 
 	$ivlen = openssl_cipher_iv_length($cipher);
 	$iv = openssl_random_pseudo_bytes($ivlen);
@@ -355,6 +420,7 @@ try {
 	$mailCopiaInsc = new MailSMTPComvive($usernameInsc, $passwordInsc, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopiaInsc);
 
 	$nomFromHead = 'Secretaria PrisMa';
 	$correuFromHead = 'secretaria@prisma.cat';
@@ -369,6 +435,7 @@ try {
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject2, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopiaSecre);
 
 	$nomTo = 'Secretaria PrisMa';
 	$correuTo = 'inscripcions@prisma.cat';
@@ -376,6 +443,7 @@ try {
 	$mailCopiaSecre = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopiaSecre);
 
 	/* ######################################################################### */
 	$nomBD = $textNom->obtenirText();
@@ -422,41 +490,49 @@ try {
 	else if ($mailing=='Yes') $mailingBD = '1';
 	else $mailingBD = '0';
 
-	$usuariBD = '';
-	$clean = preg_replace('~[^0-9]+~', '', $documentacioBD);
-	preg_match_all('!\d+!', $clean, $numero);
-	$usuariBD = implode(' ', $numero[0]);
+	// $usuariBD was validated before the new receipt/IDPAG/SMTP path.
 
 	$perenne = 'X';
 	$tipusInsc = 'T';
 
+	$connexio->beginTransaction();
+	$tallerTransaction = true;
+	$uc107Scope->assertOwned();
+	$uc087StudentType = $uc087Student['type'];
+	$uc087Issuer = $uc087Student['country'];
 	$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
-					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
+					 CORREU, DNI, TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
 					 TELEFON, COMENTARIS, FRACCIONAT, INSC_MAILING,
 					 A_PAGAR, USUARI, IDPAG, PERENNE, CONEGUT, TIPUS_INSC, OBSERVACIONS)
-					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
+					 VALUES (?,?,?,CURRENT_TIME,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)";
 	if ( $stmt=$connexio->prepare($insertBD) ) {
-		$stmt->bind_param("dsssssssssssdsdsdddssss", $any, $mes, $codiTaller,
-			$nomBD, $cogBD, $emailBD, $documentacioBD, $adrecaBD, $codiPostalBD, $poblacioBD,
+		$stmt->bind_param("dsssssssssssssdsdsdsdssss", $any, $mes, $codiTaller,
+			$nomBD, $cogBD, $emailBD, $documentacioBD, $uc087StudentType, $uc087Issuer, $adrecaBD, $codiPostalBD, $poblacioBD,
 			$perfilsBD, $titulacionsBD, $telfBD, $comentarisBD, $pagFraccBD, $mailingBD,
 			$preuTaller, $usuariBD, $idPag, $perenne, $conegutBD, $tipusInsc, $observacions);
-		$stmt->execute();
+		if (!$stmt->execute()) {
+			throw new RuntimeException('TALLER_ENROLLMENT_INSERT_FAILED');
+		}
+		$idInserit = $connexio->lastInsertId();
+		if ($idInserit <= 0) {
+			throw new RuntimeException('TALLER_ENROLLMENT_INSERT_ID_MISSING');
+		}
 		$connexio->closeStmt();
-		$connexio->releaseIdPag();
+	// El lock IDPAG ja s'ha alliberat dins reserveIdPag().
 	}
 	else {
 		throw new Exception('',2915);
 	}
 
-	$idInserit = $connexio->lastInsertId();
+	$uc107Scope->assertOwned();
+	$hashIdInserit = $uc107Attempt->complete((int) $idPag, (int) $idInserit, (string) $keyEncr);
+	$uc107Scope->assertOwned();
+	$connexio->commitTransaction();
+	$tallerTransaction = false;
+	$uc107Scope->confirmPersisted((int) $idInserit);
 
-	$ivlen = openssl_cipher_iv_length($cipher);
-	$iv = openssl_random_pseudo_bytes($ivlen);
-	$ciphertext_raw = openssl_encrypt($idInserit, $cipher, $keyEncr, $options=OPENSSL_RAW_DATA, $iv);
-	$hmac = hash_hmac('sha256', $ciphertext_raw, $keyEncr, $as_binary=true);
-	$hashIdInserit = base64_encode( $iv.$hmac.$ciphertext_raw );
 
-	echo $hashIdInserit;
+
 
 	$nomFromHead = $nameUser;
 	$correuFromHead = $username;
@@ -469,6 +545,7 @@ try {
 	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subjectMailInsc, $msgInsc);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopia);
 
 	if ($mailingBD == '1') {
 		$cnsMailing = "SELECT ID FROM mailing WHERE MAIL=?";
@@ -476,12 +553,12 @@ try {
 			$stmt->bind_param("s", $emailBD);
 			$stmt->execute();
 			$stmt->store_result();
-			if ( $stmt->num_rows() <= 0 ) {
+			if ( $stmt->num_rows <= 0 ) {
 				$connexio->closeStmt();
 
 				$insertMailing = "INSERT INTO mailing (mail, nom, usuari) VALUES (?, ?, ?)";
 				$stmt=$connexio->prepare($insertMailing);
-				$stmt->bind_param("ssd", $emailBD, $nomBD, $usuariBD);
+				$stmt->bind_param("sss", $emailBD, $nomBD, $usuariBD);
 				$stmt->execute();
 				$stmt->fetch();
 			}
@@ -497,7 +574,7 @@ try {
 		$stmt->bind_param("ds", $codiPostalBD, $poblacioBD);
 		$stmt->execute();
 		$stmt->store_result();
-		if ( $stmt->num_rows() <= 0 ) {
+		if ( $stmt->num_rows <= 0 ) {
 			$connexio->closeStmt();
 
 			$insertMailing = "INSERT INTO poblacions_validar (CP, POBLE) VALUES (?,?)";
@@ -547,6 +624,7 @@ try {
 	$mailCopia = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject2, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailCopia);
 
 	$nomTo = $nomCognoms;
 	$correuTo = $email;
@@ -555,15 +633,72 @@ try {
 	$mailAlumne = new MailSMTPComvive($username, $password, $nomFromHead, $correuFromHead,
 										$nomReplyHead, $correuReplyHead, $nomTo, $correuTo,
 										$subject, $missatge);
+	Uc106EnrollmentAttemptJournal::requireMailConfirmed($mailAlumne);
 
 	$connexio->desconectarBD();
+	echo $hashIdInserit;
 
 }
-catch(Exception $e) {
-	if ($e->getCode()==404)
-      echo mostrarPagina404();
-   else
-      echo missatgeError($e->getCode());
+catch(Throwable $e) {
+	if ($tallerTransaction && isset($connexio)) {
+		try { $connexio->rollbackTransaction(); }
+		catch (Throwable $rollbackFailure) {
+			error_log('UC107_ROLLBACK_FAILED ' . get_class($rollbackFailure));
+		}
+	}
+	if ($uc107Scope !== null) {
+		try { $uc107Scope->release($e); }
+		catch (Throwable $cleanupFailure) { $e = $cleanupFailure; }
+	}
+	if ($e instanceof Uc087LegacyStudentAccountStorageException) {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        error_log('UC087_LEGACY_STUDENT_ACCOUNT_STORAGE_REFUSED ' . get_class($e));
+        http_response_code(503);
+        echo 'Error: temporalment no es pot preparar la inscripció. Torna-ho a provar més tard.';
+        return;
+    }
+    if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+        && $e->getMessage() === 'UC087_LEGACY_STUDENT_ACCOUNT_OUT_OF_RANGE') {
+        try { $connexio->desconectarBD(); }
+        catch (Throwable $closeFailure) { error_log('UC087_ACCOUNT_CONNECTION_CLOSE_FAILED'); }
+        http_response_code(422);
+        echo 'Error: el format del document és vàlid, però supera la capacitat numèrica del sistema actual. No s’ha creat cap nova inscripció. Contacta amb PrisMa per resoldre la incidència.';
+        return;
+    }
+	if ($e instanceof InvalidArgumentException && $e->getCode() === 422
+		&& $e->getMessage() === 'UC087_DOCUMENT_FIELDS_REQUIRED') {
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC087_LEGACY_CONNECTION_CLOSE_FAILED'); }
+		http_response_code(422);
+		echo 'Error: selecciona el tipus i el país emissor del document abans de crear una nova inscripció.';
+		return;
+	}
+	if ($uc107Attempted && $e->getMessage() === 'UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION') {
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) { error_log('UC107_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure)); }
+		error_log('UC087_ACADEMIC_DOCUMENT_IDENTITY_COLLISION ' . get_class($e));
+		http_response_code(409);
+		echo "Error: revisa el tipus i el país emissor del document de matrícula. Si les dades són correctes, contacta amb Secretaria per resoldre una coincidència administrativa; no cal enviar cap còpia del document.";
+		return;
+	}
+	if ($uc107Attempted) {
+		try { $connexio->desconectarBD(); }
+		catch (Throwable $closeFailure) {
+			error_log('UC107_CONNECTION_CLOSE_FAILED ' . get_class($closeFailure));
+		}
+		$uc107Reason = preg_match('/^UC107_[A-Z_]+$/D', $e->getMessage())
+			? $e->getMessage() : 'UC107_ENROLLMENT_REVIEW_REQUIRED';
+		error_log($uc107Reason . ' ' . get_class($e));
+		http_response_code(409);
+		echo "Error: no s'ha pogut confirmar la inscripció. Consulta secretaria abans de tornar a provar-ho.";
+		return;
+	}
+	$uc107Status = in_array((int) $e->getCode(), [403,404,405,422], true) ? (int) $e->getCode() : 503;
+	http_response_code($uc107Status);
+	error_log('UC107_ENROLLMENT_REFUSED ' . get_class($e));
+	echo "Error: no s'ha pogut preparar la inscripció. Consulta secretaria.";
 }
 
 ?>
+

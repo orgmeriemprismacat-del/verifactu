@@ -1,0 +1,5 @@
+12 unit tests PASS
+exit=0
+No syntax errors detected in payment/web/inc/JasomNovicePaymentGate.php
+No syntax errors detected in payment/sif/src/Service/RedsysCoursePaymentIntentService.php
+No syntax errors detected in payment/sif/tests/run-uc116-documentary-payment-gate-pure.php

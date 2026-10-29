@@ -1,0 +1,111 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-18",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "base_main_sha": "6d7e5b1195bd6b6c7a79166f973bcdd3b176fec6",
+  "integrated_uc069_merge_sha": "569ab4a566a066a446ffef265636c451f74da4ee",
+  "owner_pr_942_head": "6850eb349c9c1f521920d765205ebb3fbd6adce9",
+  "branch": "integration/uc087-aeat-uc069-composed-20261018",
+  "php": {
+    "version": "8.4.24 CLI",
+    "configuration": "php -n",
+    "scope": "partial reconstruction of original Git blob sources, not a full repository checkout",
+    "verified_git_blobs": {
+      "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+      "sif/src/Service/FiscalTextXmlGuard.php": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8",
+      "sif/tests/run-uc087-xml-text-pure.php": "3912793070469d7ad69f14ad0f2d30a0a9aaf316",
+      "sif/tests/run-uc087-unicode-presence-pure.php": "cff14219f94232bda3a592f5ec05021a0d0cef07"
+    },
+    "executed": [
+      {
+        "command": "php -n sif/tests/run-uc087-xml-text-pure.php",
+        "pass": 35,
+        "fail": 0,
+        "exit": 0
+      },
+      {
+        "command": "php -n sif/tests/run-uc087-unicode-presence-pure.php",
+        "pass": 16,
+        "fail": 0,
+        "exit": 0
+      },
+      {
+        "command": "php -l [autoload, FiscalTextXmlGuard, run-uc087-xml-text-pure, run-uc087-unicode-presence-pure]",
+        "pass": 4,
+        "fail": 0,
+        "exit": 0
+      }
+    ]
+  },
+  "composed_blobs": {
+    "sif/src/Aeat/FiscalMapper.php": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+    "sif/src/Aeat/FiscalSnapshotFactory.php": "b64369875d11693a5a56f4b269a28a33b90bb892",
+    "sif/src/Aeat/RegistrationSnapshot.php": "add111be29912d637bf6a1350acb7d26f799d164",
+    "sif/src/Service/InvoicePayloadValidator.php": "c49d163645327701a117341fae109233e5294a93",
+    "sif/src/Service/FiscalTextXmlGuard.php": "e909bb94bb1af4f41c6726bfd42cf699ac527ef8"
+  },
+  "staticChecks": {
+    "count": 16,
+    "pass": 16,
+    "fail": 0,
+    "descriptions": [
+      "mapper AEAT choice NIF/IDOtro",
+      "mapper retains UC069 UTF8 no-mbstring",
+      "mapper leaves F2 classification branch",
+      "mapper exact cents not floats",
+      "validator central UC087 gate",
+      "validator Unicode billing guard",
+      "validator retains UC069 actor UTF8 fallback",
+      "validator F2 bypass remains",
+      "freeze checks ES province",
+      "freeze checks foreign optional province XML",
+      "freeze checks identification",
+      "registration validates before PDO",
+      "XML guard rejects format controls",
+      "IDOtro gate still opt-in OFF by default",
+      "original XML runner source exact",
+      "original Unicode runner source exact"
+    ],
+    "scope": "source-level verification on GitHub current branch, NOT a PHP E2E execution"
+  },
+  "changed_files": [
+    ".github/workflows/uc087-fiscal-mapper-integration-offline.yml",
+    "documentacio/04-casos-us/UC-087/13-integracio-nucli-pur-2026-10-17.md",
+    "documentacio/04-casos-us/UC-087/16-integracio-aeat-sobre-main-uc069-2026-10-18.md",
+    "documentacio/04-casos-us/UC-087/2026-10-17-auditoria-independent-main-e61-ac355.md",
+    "documentacio/04-casos-us/UC-087/README.md",
+    "documentacio/05-proves-i-evidencies/UC-087/2026-10-17-auditoria-main-vs-942-exact-blobs.json",
+    "sif/src/Aeat/FiscalMapper.php",
+    "sif/src/Aeat/FiscalSnapshotFactory.php",
+    "sif/src/Aeat/RegistrationSnapshot.php",
+    "sif/src/Service/FiscalTextXmlGuard.php",
+    "sif/src/Service/InvoicePayloadValidator.php",
+    "sif/tests/run-uc087-aeat-mapper-no-db.php",
+    "sif/tests/run-uc087-issuance-boundaries-no-db.php",
+    "sif/tests/run-uc087-unicode-presence-pure.php",
+    "sif/tests/run-uc087-xml-text-pure.php"
+  ],
+  "boundaries": {
+    "source_changes_outside_scope": 0,
+    "merges_executed": false,
+    "deploy": false,
+    "ftp": false,
+    "db_migrations": false,
+    "flags_activated": false,
+    "idotro_approved": false,
+    "host_effective_flag_value": "NOT_CHECKED"
+  },
+  "not_executed": [
+    "native UC087 AEAT mapper/XSD runner on full checkout",
+    "native issuance boundaries PDO no-DB runner on full checkout",
+    "full SIF PHP unit and integration test suites",
+    "UC069 postmerge full checkout regressions (#1134)",
+    "MySQL / concurrent writes",
+    "HTTP/TLS/HMAC and 503 release-gates on host",
+    "Redsys payments/callbacks",
+    "PDF/QR custody and immutable rendering",
+    "full AEAT XML/XSD, external AEAT validation or census",
+    "SMTP/outbox and hosting DEV/PRE/PROD"
+  ],
+  "policy": "No earlier PASS from the owner PR is transferred to this branch HEAD. Environment verification was expressly deferred. GitHub Actions without executed job steps is neither PHP PASS nor functional FAIL."
+}

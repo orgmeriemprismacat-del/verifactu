@@ -1,0 +1,31 @@
+name: UC107 recovery HMAC offline contract
+
+on:
+  pull_request:
+    paths:
+      - 'web/inc/Uc107RecoverySignedProtocol.php'
+      - 'web/tests/uc107_recovery_hmac_whitespace_no_db.php'
+      - '.github/workflows/uc107-recovery-hmac-offline.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pure-hmac:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint UC107 HMAC protocol and offline contract
+        run: |
+          php -n -l web/inc/Uc107RecoverySignedProtocol.php
+          php -n -l web/tests/uc107_recovery_hmac_whitespace_no_db.php
+      - name: Pure UC107 HMAC fail-closed regression (no DB, no network)
+        run: php -n web/tests/uc107_recovery_hmac_whitespace_no_db.php

@@ -1,0 +1,38 @@
+{
+  "uc": "UC-106",
+  "checked_at": "2026-10-16",
+  "github_main_baseline": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+  "candidate_commit": "9e2da7e04fee89389377b4253939de27f47e9aac",
+  "js_blob": "fa4e5a7cc6b34fc72db99083c891e6910af52924",
+  "validation": {
+    "status": "PASS",
+    "assertions": 47,
+    "runtime": "JavaScript V8 with simulated URL, DOM, fetch and click event",
+    "source": "exact GitHub JS blob",
+    "scenarios": [
+      "typed course handler",
+      "legacy G/P/T bypass",
+      "unexpected legacy ID bypass",
+      "different data-idpag vs button ID denied",
+      "unexpected PAY origin denied",
+      "different returned token IDPAG denied",
+      "standalone page control retained"
+    ]
+  },
+  "limits": {
+    "node_cli_suite": "NO EXECUTAT",
+    "real_browser": "NO EXECUTAT",
+    "http_network": "NO EXECUTAT",
+    "mysql": "NO EXECUTAT",
+    "payment_e2e": "AJORNAT FINS FINAL DESENVOLUPAMENT",
+    "uc107_final_tests": "AJORNADES"
+  },
+  "not_executed": [
+    "merge",
+    "ftp",
+    "deploy",
+    "database_ddl",
+    "migrations",
+    "flags"
+  ]
+}

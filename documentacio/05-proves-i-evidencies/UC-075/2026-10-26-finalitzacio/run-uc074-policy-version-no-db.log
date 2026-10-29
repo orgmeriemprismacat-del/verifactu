@@ -1,0 +1,8 @@
+[PASS] valid policy
+[PASS] whitespace normalized
+[PASS] older policy denied
+[PASS] unconfigured server denied
+[PASS] missing client version denied
+[PASS] empty client version denied
+[PASS] non-string version denied
+UC-074 policy boundary: 7 PASS / 0 FAIL

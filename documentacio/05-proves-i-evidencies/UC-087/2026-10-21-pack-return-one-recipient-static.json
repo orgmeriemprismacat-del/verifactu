@@ -1,0 +1,36 @@
+{
+  "uc": "UC-087/088",
+  "date": "2026-10-21",
+  "baseline_main": "d580490cbf4480d0047c556af5c6778edd0b5a9f",
+  "source_owner_pr": 1006,
+  "source_branch": "feat/uc015-pack-verified-return-status-20261016",
+  "changes": [
+    "PackReturnFiscalProjectionPolicy.php",
+    "PackReturnReceiptStatusPolicy.php",
+    "RedsysPackPaymentStatusService.php",
+    "run-uc015-pack-return-no-db.php",
+    "run-uc015-pack-status-service-no-db.php"
+  ],
+  "checks": {
+    "method": "Static GitHub exact blob inspections; not PHP execution",
+    "pass": 11,
+    "fail": 0,
+    "details": [
+      "status SELECT reads f.BILLING_NIF_CIF AS FISCAL_RECIPIENT_NIF",
+      "policy enforces one NIF across all allocations for one CHARGE",
+      "missing recipient yields REVIEW",
+      "frozen PAY confirmed NIF must match fiscal invoice NIF",
+      "exact 9 ASCII NIF shape",
+      "policy does not write DB",
+      "status return does not expose NIF",
+      "status service test uses fiscal NIF",
+      "pure test uses fiscal NIF",
+      "tests reject multi fiscal recipients",
+      "tests reject altered frozen receiver"
+    ]
+  },
+  "php_native": "NO EXECUTAT / AJORNAT",
+  "http_mysql_redsys_pdf_aeat_smtp": "NO EXECUTAT / AJORNAT",
+  "activation": "No endpoint/routes/manifests/flags, no deploy or DDL",
+  "purpose": "Read-only return status, one fiscal recipient per UUID_PAYMENT"
+}

@@ -1,0 +1,505 @@
+{
+  "date": "2026-10-26",
+  "base_commit": "c9cea28632b15d041b5e1bd3fd20cf9daa1f6a45",
+  "branch": "feat/uc044-complete-20261026",
+  "source_pr": 930,
+  "source_head": "d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31",
+  "versions": {
+    "PHP": "8.4.27",
+    "MySQL": "8.4.13",
+    "Node": "v24.19.0"
+  },
+  "results": {
+    "offline": {
+      "passed": 97,
+      "failed": 0
+    },
+    "ui": {
+      "passed": 10,
+      "failed": 0
+    },
+    "mysql-http": {
+      "passed": 18,
+      "failed": 0
+    }
+  },
+  "passed": 125,
+  "failed": 0,
+  "php_lint_files": 18,
+  "js_syntax": "PASS",
+  "workflow_yaml_parse": "PASS",
+  "mysql_executed": true,
+  "http_executed": true,
+  "browser_executed": false,
+  "hosting_accessed": false,
+  "production_data_accessed": false,
+  "github_actions_executed": false,
+  "full_repository_suite_executed": false,
+  "isolation": "fresh ephemeral uc044-mysql Docker container; local fixture schemas sif_dev/web_dev; no hosting DSNs; synthetic credentials/data",
+  "commands": [
+    "docker run --rm -v /workspace:/workspace -w /workspace/work/uc044 verifactu-php:8.4 sh work/uc044/verify.sh",
+    "node intranet/tests/uc044-ui-state.test.cjs",
+    "docker run --rm --network uc044-tests -v /workspace:/workspace -w /workspace/work/uc044 verifactu-php:8.4 php sif/tests/run-uc044-mysql.php --disposable-container"
+  ],
+  "manifest": [
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:.github/workflows/uc044-maintenance-checks.yml",
+      "destination": ".github/workflows/uc044-maintenance-checks.yml",
+      "source_git_blob": "9e217e94d1f02d9cbf53d9e4596a526ab87e749d",
+      "final_git_blob": "391512043318287e89eab15f1d94bfdd16516dd3",
+      "sha256": "189da958935c0c6a7f03b1accacc7f720d3a6545bf94ea684643e35eaec3e2c8",
+      "action": "promoted_and_reviewed",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/04-casos-us/UC-044/00-auditoria-consolidacio-2026-10-15.md",
+      "destination": "documentacio/04-casos-us/UC-044/00-auditoria-consolidacio-2026-10-15.md",
+      "source_git_blob": "5ceded62a6af7513cfc84531863efb1051d1eef3",
+      "final_git_blob": "5ceded62a6af7513cfc84531863efb1051d1eef3",
+      "sha256": "8da071ad5c0202d7459a77ccf2e93a1104aa342b23fdeff90c68adf76ffd8d29",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/04-casos-us/UC-044/01-manteniment-mapping-web-2026-10-16.md",
+      "destination": "documentacio/04-casos-us/UC-044/01-manteniment-mapping-web-2026-10-16.md",
+      "source_git_blob": "7465eaec7680f5cb503813214fc1850970c8f062",
+      "final_git_blob": "7465eaec7680f5cb503813214fc1850970c8f062",
+      "sha256": "72a5853ed879dbcab359db2c2520e262da25e87e9c641bd411c5f0a4bc158a6f",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/04-casos-us/UC-044/02-reauditoria-main-d86dbe-2026-10-16.md",
+      "destination": "documentacio/04-casos-us/UC-044/02-reauditoria-main-d86dbe-2026-10-16.md",
+      "source_git_blob": "00254491c7565213f1b45c23deb549a162322d56",
+      "final_git_blob": "00254491c7565213f1b45c23deb549a162322d56",
+      "sha256": "990c66b05444448ab991f85378c40410c54d87b7d896e9a57f395316ac567c96",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/04-casos-us/UC-044/03-continuacio-rectificatives-policy-2026-10-18.md",
+      "destination": "documentacio/04-casos-us/UC-044/03-continuacio-rectificatives-policy-2026-10-18.md",
+      "source_git_blob": "f3f0ba087c6d32f4d075f7fec35c865c83af8736",
+      "final_git_blob": "f3f0ba087c6d32f4d075f7fec35c865c83af8736",
+      "sha256": "7b13b6935ca0334193a6aafb9be4c1f6f97ab8b8a8b9819aaa9a144971cf70c6",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/04-casos-us/UC-044/04-compat-main-idempotencia-permisos-2026-10-18.md",
+      "destination": "documentacio/04-casos-us/UC-044/04-compat-main-idempotencia-permisos-2026-10-18.md",
+      "source_git_blob": "43fb9808bbdfc7d0ea197a3a58cac9aa8835259f",
+      "final_git_blob": "43fb9808bbdfc7d0ea197a3a58cac9aa8835259f",
+      "sha256": "0766b3b4b41f214d2909670d9d3e8d32ced15dd11942ba4d5b9658f324018d46",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/04-casos-us/UC-044/05-consolidacio-final-codi-2026-10-21.md",
+      "destination": "documentacio/04-casos-us/UC-044/05-consolidacio-final-codi-2026-10-21.md",
+      "source_git_blob": "a9db31ee05cb52cbb09f2e63411e6eace2e553b0",
+      "final_git_blob": "a9db31ee05cb52cbb09f2e63411e6eace2e553b0",
+      "sha256": "e7bce1cd43a22857ef6f0ea80e9cf67529a494d7445479501bae9c10c9d9aae3",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/04-casos-us/UC-044/06-validacio-nativa-uuid-i-context-2026-10-21.md",
+      "destination": "documentacio/04-casos-us/UC-044/06-validacio-nativa-uuid-i-context-2026-10-21.md",
+      "source_git_blob": "62a622729a44fc572e6b22302b06f60a7d9e1f29",
+      "final_git_blob": "62a622729a44fc572e6b22302b06f60a7d9e1f29",
+      "sha256": "5980c89670cac8ddd625667fd85ca4e32ca2c2d779ecf1ae7fdf9de59f73b7d5",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/04-casos-us/UC-044/07-reauditoria-code-complete-candidate-2026-10-24.md",
+      "destination": "documentacio/04-casos-us/UC-044/07-reauditoria-code-complete-candidate-2026-10-24.md",
+      "source_git_blob": "a1bfcf07c59bb03d5e332ad498c0a8afa51ae366",
+      "final_git_blob": "a1bfcf07c59bb03d5e332ad498c0a8afa51ae366",
+      "sha256": "052eb262bfae17565d375fc18240470d019754ab50d08ff5fe75159322647c78",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/04-casos-us/UC-044/README.md",
+      "destination": "documentacio/04-casos-us/UC-044/README.md",
+      "source_git_blob": "d50733f4f315438c82e6857d508bd9eb5f58d412",
+      "final_git_blob": "f8ddfb520f5e565974c1269f8c67e8674698ec0c",
+      "sha256": "417ce31ae3fd0f45147ca651d949688ed90c7fb0c31f2ac9960c9b63ac7a023f",
+      "action": "promoted_and_reviewed",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/05-proves-i-evidencies/UC-044/2026-10-16-maintenance-local.log",
+      "destination": "documentacio/05-proves-i-evidencies/UC-044/2026-10-16-maintenance-local.log",
+      "source_git_blob": "72f04b0270915aeb344beae18bc73e54a58cb9da",
+      "final_git_blob": "72f04b0270915aeb344beae18bc73e54a58cb9da",
+      "sha256": "b3235317b2ddda564b978f728728ef392a7f7005b9191ed841cf9c0d303abb80",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/05-proves-i-evidencies/UC-044/2026-10-18-grant-main-compat-static.json",
+      "destination": "documentacio/05-proves-i-evidencies/UC-044/2026-10-18-grant-main-compat-static.json",
+      "source_git_blob": "17d128a7a7b52ddf4bf86fd2dedaf193df4d827b",
+      "final_git_blob": "17d128a7a7b52ddf4bf86fd2dedaf193df4d827b",
+      "sha256": "caedbda07f45141a87bd6988cd3978898da49374b13c40a272ef3df42b1167f8",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/05-proves-i-evidencies/UC-044/2026-10-18-policy-smoke-php84.log",
+      "destination": "documentacio/05-proves-i-evidencies/UC-044/2026-10-18-policy-smoke-php84.log",
+      "source_git_blob": "e24d77777a023d321a9eba025e86e8bf47b540a8",
+      "final_git_blob": "e24d77777a023d321a9eba025e86e8bf47b540a8",
+      "sha256": "78ffa34db5fb10c80065bcbdf4f97af4e2ff888236179dbc08051264910e3b3d",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/05-proves-i-evidencies/UC-044/2026-10-21-intranet-access-php-12-pass.log",
+      "destination": "documentacio/05-proves-i-evidencies/UC-044/2026-10-21-intranet-access-php-12-pass.log",
+      "source_git_blob": "fa7fdb0d94bc8ee20810d812ba9acd8509d82dab",
+      "final_git_blob": "fa7fdb0d94bc8ee20810d812ba9acd8509d82dab",
+      "sha256": "aa8a051c2bc43fa34569225412cc7ec6a2a280c3127bdbbbedd72f48da334673",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/05-proves-i-evidencies/UC-044/2026-10-21-policy-v2-php-11-pass-storage-scope.log",
+      "destination": "documentacio/05-proves-i-evidencies/UC-044/2026-10-21-policy-v2-php-11-pass-storage-scope.log",
+      "source_git_blob": "0517c9be5f2fa63269958081de342a4badf06c89",
+      "final_git_blob": "0517c9be5f2fa63269958081de342a4badf06c89",
+      "sha256": "11a32173d655c52e57f977d1b390d6f3ac94b8b3462dd55abcd004af6b4c74d4",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/05-proves-i-evidencies/UC-044/2026-10-21-policy-v2-php-native-pass.log",
+      "destination": "documentacio/05-proves-i-evidencies/UC-044/2026-10-21-policy-v2-php-native-pass.log",
+      "source_git_blob": "c16d00b1a8906683c09273adf0e5199033b6d302",
+      "final_git_blob": "c16d00b1a8906683c09273adf0e5199033b6d302",
+      "sha256": "6284fa6290637517b7c1d9c111aaf92db5ceda8a618c0879acb7acd45ff7a46e",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:documentacio/05-proves-i-evidencies/UC-044/2026-10-21-ui-v8-storage-csp.md",
+      "destination": "documentacio/05-proves-i-evidencies/UC-044/2026-10-21-ui-v8-storage-csp.md",
+      "source_git_blob": "2b03d9e72b20be66e905cf3eb74aee3d1e8c321f",
+      "final_git_blob": "2b03d9e72b20be66e905cf3eb74aee3d1e8c321f",
+      "sha256": "42e04a2da7f3b948fb783db4bea717b2635b648bbf07b817c54838a253a69a87",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:intranet/SifFactRelationAccess.php",
+      "destination": "intranet/SifFactRelationAccess.php",
+      "source_git_blob": "3f38fc4a0c25f531ef68694b7d32d1dba3471588",
+      "final_git_blob": "3f38fc4a0c25f531ef68694b7d32d1dba3471588",
+      "sha256": "04b80695551fe1e7c28dcb1eafff8c518e0a6a5285f423754e4f8e67cf4c8af8",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:intranet/ajax/sif/sifFactRelations.php",
+      "destination": "intranet/ajax/sif/sifFactRelations.php",
+      "source_git_blob": "3272cb028e10220209a251c4a30a4271cb12f4ea",
+      "final_git_blob": "3272cb028e10220209a251c4a30a4271cb12f4ea",
+      "sha256": "c9a77ba8498ae38b1d7bea9fd6516ff5d676a7068c3ae7adf923ec92755cb3ed",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:intranet/facturacio-relacions.php",
+      "destination": "intranet/facturacio-relacions.php",
+      "source_git_blob": "f2bcedd84ddc2767dd1fcf012a14956af7acfb89",
+      "final_git_blob": "f2bcedd84ddc2767dd1fcf012a14956af7acfb89",
+      "sha256": "6e7660cafeafc111538c6c71361543eb29d3ccfe626e1329d53290fa19c6d26d",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:intranet/js/facturacio-relacions.js",
+      "destination": "intranet/js/facturacio-relacions.js",
+      "source_git_blob": "eaa0038683c644af75d0b0156d31d7ed49615b10",
+      "final_git_blob": "eaa0038683c644af75d0b0156d31d7ed49615b10",
+      "sha256": "947cc0dbee7c09af0e99a219204bd8562cc56c7e5f432340d09a589be227e8e9",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:intranet/tests/uc044-access.php",
+      "destination": "intranet/tests/uc044-access.php",
+      "source_git_blob": "6cf630196da61773af28b53d93ab500da06abd6b",
+      "final_git_blob": "6cf630196da61773af28b53d93ab500da06abd6b",
+      "sha256": "085ce4bd4f1192191fdb8d1a38c2a3dd019d01e50dbcd3785b02143d9751062a",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:intranet/tests/uc044-ui-state.test.cjs",
+      "destination": "intranet/tests/uc044-ui-state.test.cjs",
+      "source_git_blob": "c35efc697172288ec9f546124d4da379b1920950",
+      "final_git_blob": "c35efc697172288ec9f546124d4da379b1920950",
+      "sha256": "b2d291a13565335742468f3ddeaff8ddd8e9ea130bf1ad8381da66f11eea237e",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql",
+      "destination": "sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql",
+      "source_git_blob": "ae77ba8453faba5ae76089ae0974c6dfd521d254",
+      "final_git_blob": "ae77ba8453faba5ae76089ae0974c6dfd521d254",
+      "sha256": "0a1eba63fadd2ba18c8b103e668d1609c935c19f2fe546c4fbc269775f0b229c",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/public/api/fact-relations/manage.php",
+      "destination": "sif/public/api/fact-relations/manage.php",
+      "source_git_blob": "b39469ec66a16f84e984e19949c370671dc96de2",
+      "final_git_blob": "b39469ec66a16f84e984e19949c370671dc96de2",
+      "sha256": "ea7a9b347c7366b85d5e3ab95aa23dfe68594daaa03fdb0abf1f4762b553c07f",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/scripts/inspect-fact-relations-uc044.php",
+      "destination": "sif/scripts/inspect-fact-relations-uc044.php",
+      "source_git_blob": "0960c2d16fdb6f407c03872409d8f2ee183af9c3",
+      "final_git_blob": "35cf4a5bd1bd1ac48809edb297933ba204b21ec0",
+      "sha256": "e61182dba6093776f6610f6613fa6fea42147ca87f5b8221d977d33e6da92386",
+      "action": "promoted_and_reviewed",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/src/Contract/FactRelationMaintenanceStore.php",
+      "destination": "sif/src/Contract/FactRelationMaintenanceStore.php",
+      "source_git_blob": "72ad18ad6f268c7c4e28202361af6f4427057fbf",
+      "final_git_blob": "72ad18ad6f268c7c4e28202361af6f4427057fbf",
+      "sha256": "931c62df9cf36cdf5dd29a2be7962dfd70ab14b8869c93a4f51bf0313cacedaf",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/src/Repository/PdoFactRelationMaintenanceStore.php",
+      "destination": "sif/src/Repository/PdoFactRelationMaintenanceStore.php",
+      "source_git_blob": "2f22d4395e688777198c41e7071d90ba4bf49fc1",
+      "final_git_blob": "b01eea0c2c8cdc5f7108023f48f13cbd04c4eda6",
+      "sha256": "de491fc153bb6fa9690b05ed86567dc26e6403ea663d3ade5d6347eab3bb7243",
+      "action": "promoted_and_reviewed",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/src/Service/FactRelationAuditPolicy.php",
+      "destination": "sif/src/Service/FactRelationAuditPolicy.php",
+      "source_git_blob": "4dfa01ad9004e9f40adb028b6ec87ec9379eb388",
+      "final_git_blob": "4dfa01ad9004e9f40adb028b6ec87ec9379eb388",
+      "sha256": "dac080005fb2c4d13af5bb29522e6286be137e3d5e16e1140f30a1ff3df435bd",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/src/Service/FactRelationMaintenancePolicy.php",
+      "destination": "sif/src/Service/FactRelationMaintenancePolicy.php",
+      "source_git_blob": "8c763127fbf2c5c4d0329ed660aa1adf1e6fe00a",
+      "final_git_blob": "8c763127fbf2c5c4d0329ed660aa1adf1e6fe00a",
+      "sha256": "2a4dd3f9f002e207397d982864e70f8b699413f8641d7a38bae29435f73b7725",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/src/Service/FactRelationMaintenanceService.php",
+      "destination": "sif/src/Service/FactRelationMaintenanceService.php",
+      "source_git_blob": "6168e3c5e17093463986317b806c31dc63e7ae74",
+      "final_git_blob": "6168e3c5e17093463986317b806c31dc63e7ae74",
+      "sha256": "5ca63fc97f7abf17aa04842e5f4b3bf344bdd57c04396e0aadc92b30108ae228",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/tests/Support/Uc044MemoryPdo.php",
+      "destination": "sif/tests/Support/Uc044MemoryPdo.php",
+      "source_git_blob": "7cfce2e485540511e7bc76fc0ed3107d65a8108d",
+      "final_git_blob": "74bfed2e376e68e89a04e394864d6db1a447b261",
+      "sha256": "2f6766f123aba307f0c5bfe183fc5aac677b8af9d534215b750e2d6daf5341b0",
+      "action": "promoted_and_reviewed",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/tests/run-uc044-cli-no-db.php",
+      "destination": "sif/tests/run-uc044-cli-no-db.php",
+      "source_git_blob": "666a79f3501e34b79b6288d6a12ca71147cbd995",
+      "final_git_blob": "53920c0385f9a6afd7991d33125f7fc00ee250f1",
+      "sha256": "5201e7bb12e5bda0aed20b665b7a2fe2a0b4fda2334ca6d20d22a378b65e5638",
+      "action": "promoted_and_reviewed",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/tests/run-uc044-entry-gates-no-db.php",
+      "destination": "sif/tests/run-uc044-entry-gates-no-db.php",
+      "source_git_blob": "da76f68a2f0d35f6af751182e300e0b118086474",
+      "final_git_blob": "da76f68a2f0d35f6af751182e300e0b118086474",
+      "sha256": "8fde423d5d385fc974d6dd5d3e6723753375a1076b2ea22c0c4336d307832be8",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/tests/run-uc044-fact-rels-no-db.php",
+      "destination": "sif/tests/run-uc044-fact-rels-no-db.php",
+      "source_git_blob": "2ae74806b94e2e5b9a7e206c0b50806c871595f5",
+      "final_git_blob": "2ae74806b94e2e5b9a7e206c0b50806c871595f5",
+      "sha256": "2e1639522a6446db96a4fd2f403f2fa6703a4f67c224fd936b9e30108baa0377",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/tests/run-uc044-maintenance-no-db.php",
+      "destination": "sif/tests/run-uc044-maintenance-no-db.php",
+      "source_git_blob": "d399a37f39ca7a9cd4554eb6bd785c662e9a97eb",
+      "final_git_blob": "35ddd76b087c483442acab249658682bcfb42b53",
+      "sha256": "6f3bc0e90855652dea795a7135a924e79d625685aaeb0ea7843b304c77e3977c",
+      "action": "promoted_and_reviewed",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:sif/tests/run-uc044-policy-smoke-no-db.php",
+      "destination": "sif/tests/run-uc044-policy-smoke-no-db.php",
+      "source_git_blob": "a2404e188da80af907b87a62aabb5b62fd3cfc96",
+      "final_git_blob": "a2404e188da80af907b87a62aabb5b62fd3cfc96",
+      "sha256": "6c102808e573fe7fd6ed8e984e745b5e28e3ef3cc1e05d8079badb5cfd65f80c",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "origin": "#930@d33ba9f4fa54e86b5f99cb4350d07ced6c8f6b31:web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql",
+      "destination": "web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql",
+      "source_git_blob": "84a29c2bff71de96c26fb13acc94fa1fdbfaeb8f",
+      "final_git_blob": "84a29c2bff71de96c26fb13acc94fa1fdbfaeb8f",
+      "sha256": "222c9836c23a8b64afcd9eb8a57aee04b7948109734862147baa2c1271a60147",
+      "action": "promoted_exact",
+      "state": "implemented_in_candidate",
+      "priority": "UC044",
+      "evidence": "2026-10-26-native-validation.log"
+    },
+    {
+      "destination": "sif/tests/run-uc044-mysql.php",
+      "sha256": "fa496ba9ba91ba83299c5560056c69cc4ca7a3c51150e90df43c4179a51be09d",
+      "action": "new_native_runner"
+    },
+    {
+      "destination": "sif/src/Repository/InvoiceReadRepository.php",
+      "sha256": "51a24fe059616b6fb4e8b84609a4ce4b81343142130c806416c7432f4596921a",
+      "action": "shared_main_dependency_unchanged"
+    },
+    {
+      "destination": "sif/src/Repository/SifAuditEventRepository.php",
+      "sha256": "932d9ce10bb1baf206de483a1641f64aae9aefd71483b5d078bfd3d9117db190",
+      "action": "shared_main_dependency_unchanged"
+    },
+    {
+      "destination": "sif/src/Repository/OperationalEventRepository.php",
+      "sha256": "becf9e42840414d755168c22fac1bfec5256d3c0e8d2fefeada7080cf65eed09",
+      "action": "shared_main_dependency_unchanged"
+    },
+    {
+      "destination": "sif/src/Service/InternalApiAuthenticator.php",
+      "sha256": "9903a218caea5e564b92aa27cd1135a2c9d67b475d9e9b1bbe5cffc561f3a96b",
+      "action": "shared_main_dependency_unchanged"
+    },
+    {
+      "destination": "sif/src/Service/WebSifInvoiceBridgePlanner.php",
+      "sha256": "c586f10b8165cccdf9677a57501015f0fb0132ccdbc413a7302a44acaf0121eb",
+      "action": "shared_main_dependency_unchanged"
+    },
+    {
+      "destination": "sif/src/Database/ConnectionFactory.php",
+      "sha256": "91e381ffcb295a19596caa6168bbdfe6dafa6e599b1b85a7485fe2e2f1d7a46f",
+      "action": "shared_main_dependency_unchanged"
+    }
+  ],
+  "limits": [
+    "Real intranet academic session/ACL, browser and TLS between hosts not tested",
+    "Hosting migrations/grants/triggers not applied or verified",
+    "Shared writer issue #1293 remains open outside manual maintainer",
+    "Integration review and hosting acceptance pending"
+  ]
+}

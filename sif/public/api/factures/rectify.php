@@ -29,6 +29,7 @@ use Prisma\Sif\Service\ManualRectificationService;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\RectificationCommandService;
 use Prisma\Sif\Service\FiscalCorrectionApprovalService;
+use Prisma\Sif\Service\FiscalCorrectionPolicyVersionGuard;
 use Prisma\Sif\Service\InternalFiscalCorrectionScopeResolver;
 use Prisma\Sif\Service\FiscalCorrectionSourceGuard;
 use Prisma\Sif\Service\FiscalCorrectionSourceFingerprint;
@@ -44,7 +45,11 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-$rawBody = file_get_contents('php://input');
+$rawBody = file_get_contents('php://input', false, null, 0, 1048577);
+if (is_string($rawBody) && strlen($rawBody) > 1048576) {
+    JsonResponse::send(['ok' => false, 'error' => 'Request too large'], 413);
+    return;
+}
 if ($rawBody === false) {
     JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
     return;
@@ -80,6 +85,64 @@ try {
     }
 
     $action = strtolower(trim((string) ($payload['action'] ?? '')));
+    if (in_array($action, ['propose_recipient_correction', 'approve_proposal', 'proposal_status', 'approved_rectification_context'], true)) {
+        if ($action === 'approved_rectification_context') {
+            if (($rectificationConfig['enabled'] ?? false) !== true) {
+                throw SifException::forbidden('UC-005 rectification is disabled');
+            }
+            $fiscalActor = (new InternalRectificationScopeResolver(
+                (array) ($rectificationConfig['write_roles'] ?? [])
+            ))->resolve($actor);
+        } else {
+            if (($fiscalCorrectionConfig['enabled'] ?? false) !== true) {
+                throw SifException::forbidden('UC-074 fiscal classification is disabled');
+            }
+            $fiscalActor = (new InternalFiscalCorrectionScopeResolver(
+                (array) ($fiscalCorrectionConfig['write_roles'] ?? [])
+            ))->resolve($actor);
+        }
+        $allowed = match ($action) {
+            'propose_recipient_correction' => ['action', 'uuid_factura', 'billing', 'facts'],
+            'approve_proposal' => ['action', 'uuid_factura', 'proposal_uuid', 'confirmed'],
+            'approved_rectification_context' => ['action','uuid_factura','classification_event_uuid'],
+            default => ['action', 'uuid_factura'],
+        };
+        if (array_diff(array_keys($payload), $allowed) !== []
+            || !is_string($payload['uuid_factura'] ?? null)
+            || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $payload['uuid_factura']) !== 1) {
+            throw SifException::validation('Invalid UC074 proposal request');
+        }
+        $uuid = strtolower($payload['uuid_factura']);
+        $classifier = new \Prisma\Sif\Service\FiscalCorrectionClassifier(
+            $db, new TransactionRunner($db), new ManualPaymentInvoiceRepository(),
+            new FiscalCorrectionDecisionRepository(), new SifAuditEventRepository(new UuidGenerator()),
+            new FiscalCorrectionDecisionGuard(), new ManualRectificationPayloadBuilder(),
+            new RectificationDecisionFingerprint(), (string) ($config['env'] ?? ''),
+            (string) ($fiscalCorrectionConfig['policy_version'] ?? '')
+        );
+        if ($action === 'propose_recipient_correction') {
+            if (!is_array($payload['billing'] ?? null) || !is_string($payload['facts'] ?? null)) {
+                throw SifException::validation('Recipient facts and billing are required');
+            }
+            JsonResponse::send($classifier->proposeRecipientCorrection($fiscalActor, $uuid, $payload['billing'], $payload['facts']));
+        } elseif ($action === 'approve_proposal') {
+            if (($payload['confirmed'] ?? false) !== true || !is_string($payload['proposal_uuid'] ?? null)) {
+                throw SifException::validation('Explicit proposal confirmation is required');
+            }
+            JsonResponse::send($classifier->approveProposal($fiscalActor, $uuid, $payload['proposal_uuid']));
+        } elseif ($action === 'approved_rectification_context') {
+            $eventUuid = $payload['classification_event_uuid'] ?? null;
+            if ($eventUuid !== null && (!is_string($eventUuid)
+                || preg_match('/^[a-f0-9]{8}-[a-f0-9]{4}-[1-5][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/Di', $eventUuid) !== 1)) {
+                throw SifException::validation('Invalid approval context');
+            }
+            JsonResponse::send($classifier->approvedRectificationContext($fiscalActor,$uuid,$eventUuid === null ? null : strtolower($eventUuid)));
+        } else {
+            JsonResponse::send($classifier->proposalStatus($fiscalActor, $uuid));
+        }
+        return;
+    }
+
     if ($action === 'approve_classification') {
         $fiscalConfig = (array) ($config['fiscal_correction'] ?? []);
         if (($fiscalConfig['enabled'] ?? false) !== true) {
@@ -96,6 +159,12 @@ try {
                 throw SifException::validation('UC-074 requires ' . $field);
             }
         }
+        // The alternate approval path accepts a client-submitted policy version.
+        // It must agree with the version owned by this SIF environment.
+        (new FiscalCorrectionPolicyVersionGuard())->assertCurrent(
+            $payload['classification'],
+            (string) ($fiscalConfig['policy_version'] ?? '')
+        );
         JsonResponse::send((new FiscalCorrectionApprovalService(
             new ManualPaymentInvoiceRepository(),
             new SifAuditEventRepository(new UuidGenerator()),

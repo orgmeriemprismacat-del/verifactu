@@ -1,0 +1,82 @@
+{
+  "method": "Independent static review plus a targeted two-worker HTTP session race; no global suite repeated",
+  "files": [
+    {
+      "path": "intranet/SifFiscalAuditAccess.php",
+      "blob": "0814cfb2441274770bebb45c8899901bfdb1d87a"
+    },
+    {
+      "path": "intranet/SifFiscalAuditGrantSession.php",
+      "blob": "b81d1774bb568465a31dcefb58d590a664f8952c"
+    },
+    {
+      "path": "intranet/SifFiscalAuditBeneficiaryLookup.php",
+      "blob": "5d761abd5817f5bcf6585b439f22c00709e9f1cc"
+    },
+    {
+      "path": "intranet/SifFiscalAuditGrantClient.php",
+      "blob": "4496dbf0aa029bb2e5abf0c26c16d77c4460b281"
+    },
+    {
+      "path": "intranet/SifFiscalAuditClient.php",
+      "blob": "f33fee6c2e592fa163964e5992f4c75fe9f20e48"
+    },
+    {
+      "path": "intranet/SifFiscalAuditRuntimeGate.php",
+      "blob": "debf4b842dd32c008f33a720f57285e3ec084c55"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAudit.php",
+      "blob": "2429eda094df5e951b811f1334efdc2910e6b73e"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAuditGrant.php",
+      "blob": "ad82d47d0494a7a689de6817e334e002986f8e09"
+    },
+    {
+      "path": "intranet/sif-registre-fiscal.php",
+      "blob": "87a4c4d55f262ed04a41067c977f9eee381e6e3f"
+    },
+    {
+      "path": "intranet/sif-acces-auditor.php",
+      "blob": "0f451c64192fac463ec6e6c71fc3b6c4016d1200"
+    },
+    {
+      "path": "intranet/js/sif-fiscal-workspace.js",
+      "blob": "98f5b5511a88a3eb55e2c3ac897e92711bde899e"
+    },
+    {
+      "path": "intranet/js/sif-auditor-grants.js",
+      "blob": "1fd292e9871953af3024a6ad8593f8c79428ba3b"
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-035/07-acces-auditor-i-complecio-2026-10-28.md",
+      "blob": "5045a8aa03615c20012c4648a36326a40fe895a8"
+    },
+    {
+      "path": "00-control/01-governanca/EXEC-UC035-DESENVOLUPAMENT-2026-10-28-03.md",
+      "blob": "9152b3ff9d39d8b7a20536a0f8f3e7027335e6b7"
+    }
+  ],
+  "finding": {
+    "severity": "P2",
+    "code": "STALE_BIND_AFTER_CONFIRMED_CLEAR",
+    "status": "FIXED_AND_REPRODUCED_PASS",
+    "before_evidence": "uc035-bind-clear-race-before.json",
+    "after_evidence": "uc035-bind-clear-race-after.json",
+    "regression": "intranet/tests/test_uc035_bind_clear_race_http.py"
+  },
+  "static_review": [
+    "Browser management grammar excludes identity attestations and beneficiary roles; server lookup constructs the signed assertion.",
+    "Manager roles require the configured three-way intersection and canonical menu/session authorization.",
+    "Credential travels in POST body and private PHP session; fixed URLs have no credential parameter and fiscal export strips credential fields.",
+    "An admitted failed bind retains a blocked selection; stale selection revision cannot replace the current grant.",
+    "Browser generations reject late data and export completions; clear rotates the server selection revision.",
+    "Documentation distinguishes UTC grant times, stored journal timestamps and deferred MySQL concurrency; revised nonce explanation matches the fix."
+  ],
+  "additional_concrete_findings": [],
+  "limitations": [
+    "Identity account lookup is static and double-tested, not executed against the environment identity DB.",
+    "The HTTP race proves PHP session selection ordering only, not MySQL locking, production hosting or live AEAT."
+  ]
+}

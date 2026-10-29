@@ -1,0 +1,154 @@
+{
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "baseline_reproduced": {
+    "pr": 993,
+    "sha": "1a8c7a4cc246d554912ddefede5ec62a6807f3dc",
+    "original_probe": {
+      "pass": 8,
+      "fail": 8,
+      "exit": 1
+    }
+  },
+  "php": "8.3.6",
+  "results": [
+    {
+      "suite": "Lint all UC-112 owner sources and tests",
+      "exit": 0,
+      "summaries": []
+    },
+    {
+      "suite": "Execute 175 isolated regressions in three host timezones",
+      "exit": 0,
+      "summaries": [
+        "13 passed, 0 failed",
+        "7 passed, 0 failed",
+        "8 passed, 0 failed",
+        "8 passed, 0 failed",
+        "24 passed, 0 failed",
+        "36 passed, 0 failed",
+        "22 passed, 0 failed",
+        "31 passed, 0 failed",
+        "26 passed, 0 failed",
+        "13 passed, 0 failed",
+        "7 passed, 0 failed",
+        "8 passed, 0 failed",
+        "8 passed, 0 failed",
+        "24 passed, 0 failed",
+        "36 passed, 0 failed",
+        "22 passed, 0 failed",
+        "31 passed, 0 failed",
+        "26 passed, 0 failed",
+        "13 passed, 0 failed",
+        "7 passed, 0 failed",
+        "8 passed, 0 failed",
+        "8 passed, 0 failed",
+        "24 passed, 0 failed",
+        "36 passed, 0 failed",
+        "22 passed, 0 failed",
+        "31 passed, 0 failed",
+        "26 passed, 0 failed"
+      ]
+    },
+    {
+      "suite": "run-uc063-offline.php",
+      "zone": "UTC",
+      "exit": 0,
+      "summary": "36 passed, 0 failed"
+    },
+    {
+      "suite": "run-uc063-offline.php",
+      "zone": "Europe/Madrid",
+      "exit": 0,
+      "summary": "36 passed, 0 failed"
+    },
+    {
+      "suite": "run-uc063-offline.php",
+      "zone": "Asia/Tokyo",
+      "exit": 0,
+      "summary": "36 passed, 0 failed"
+    },
+    {
+      "suite": "run-uc063-expiry-probe.php",
+      "zone": "UTC",
+      "exit": 0,
+      "summary": "2 passed, 0 failed"
+    },
+    {
+      "suite": "run-uc063-expiry-probe.php",
+      "zone": "Europe/Madrid",
+      "exit": 0,
+      "summary": "2 passed, 0 failed"
+    },
+    {
+      "suite": "run-uc063-expiry-probe.php",
+      "zone": "Asia/Tokyo",
+      "exit": 0,
+      "summary": "2 passed, 0 failed"
+    },
+    {
+      "suite": "run-uc063-course-status-offline.php",
+      "zone": "UTC",
+      "exit": 0,
+      "summary": "50 passed, 0 failed"
+    },
+    {
+      "suite": "run-uc063-course-status-offline.php",
+      "zone": "Europe/Madrid",
+      "exit": 0,
+      "summary": "50 passed, 0 failed"
+    },
+    {
+      "suite": "run-uc063-course-status-offline.php",
+      "zone": "Asia/Tokyo",
+      "exit": 0,
+      "summary": "50 passed, 0 failed"
+    },
+    {
+      "suite": "UC106 status (internally three zones)",
+      "exit": 0,
+      "summary": "81 PASS / 0 FAIL (real service; PDO fixtures, no MySQL)"
+    }
+  ],
+  "uc112": {
+    "distinct_cases": 175,
+    "pass": 525,
+    "fail": 0,
+    "includes_journal_cases": 36
+  },
+  "uc063": {
+    "cases_per_zone": 124,
+    "pass": 372,
+    "includes_same_journal_cases": true
+  },
+  "uc106": {
+    "pass": 81,
+    "internal_timezones": 3
+  },
+  "scope": "Full classes, PDO SELECT-only fixtures; no MySQL or real bank",
+  "mysql_job_preserved_bytewise": true,
+  "blobs": {
+    "sif/src/Service/RedsysCoursePaymentStatusService.php": "eb6c9b1e026c8592686b0b07f5cf101bdb2359b6",
+    "sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php": "7cd420e0602c6430ebf4cf9603fed460e79b0961",
+    "sif/tests/run-uc063-signed-status-probe.php": "af3e06f87d74198be5190d52ea8c659edc10ca4d",
+    "sif/tests/run-uc063-course-status-offline.php": "ab24dd9697ce13de085827bc26b99c6fd472d7d7",
+    "sif/tests/run-uc106-course-status-no-db.php": "894b3b037bbedd561c058db6174ca7157aca71ff",
+    ".github/workflows/uc112-intent-expiry-offline.yml": "1c13051bfdc571a9787919f39282d4196d1104ce",
+    ".github/workflows/uc063-offline-idempotency.yml": "7a7ee592eed3fa6d8d732d18db927904928c1201"
+  },
+  "not_executed": [
+    "MySQL",
+    "bank verification",
+    "HTTP authentication/E2E",
+    "CLI apply",
+    "full worker",
+    "PDF",
+    "SMTP",
+    "AEAT",
+    "hosting"
+  ],
+  "merge": false,
+  "ddl": false,
+  "flags": false,
+  "deploy": false
+}

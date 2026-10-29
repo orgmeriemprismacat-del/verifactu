@@ -59,27 +59,25 @@ try {
     }
 
     if ($action === 'view') {
+        $uuid = (string) ($payload['uuid_factura'] ?? '');
         $response = $client->viewInvoice(
             $actorId,
             $roles,
-            (string) ($payload['uuid_factura'] ?? '')
+            $uuid
         );
+        assertUc007InvoiceViewResponse($response, $uuid);
     } elseif ($action === 'view_by_enrollment') {
-        $idInsc = (string) ($payload['id_insc'] ?? '');
-        if (!ctype_digit($idInsc) || (int) $idInsc <= 0) {
-            http_response_code(422);
-            echo json_encode(['ok' => false, 'error' => 'Invalid enrollment id']);
-            return;
-        }
+        $idInsc = uc007PositiveEnrollmentId($payload['id_insc'] ?? null);
 
         $matches = $client->searchInvoices(
             $actorId,
             $roles,
-            ['source_ids' => [(int) $idInsc], 'source_type' => 'INSCRIPCIO'],
+            ['source_ids' => [$idInsc], 'source_type' => 'INSCRIPCIO'],
             20
         );
 
-        $matchStatus = (int) ($matches['_http_status'] ?? 200);
+        assertUc007InvoiceSearchResponse($matches);
+        $matchStatus = $matches['_http_status'];
         if ($matchStatus < 400 && ($matches['has_more'] ?? false) === true) {
             http_response_code(422);
             echo json_encode([
@@ -103,7 +101,10 @@ try {
             } elseif (count($results) === 1) {
                 $uuid = (string) ($results[0]['uuid_factura'] ?? '');
                 $response = $client->viewInvoice($actorId, $roles, $uuid);
-                $response['resolution'] = 'VIEW';
+                assertUc007InvoiceViewResponse($response, $uuid);
+                if ($response['_http_status'] === 200) {
+                    $response['resolution'] = 'VIEW';
+                }
             } else {
                 $response = [
                     'ok' => true,
@@ -171,6 +172,7 @@ try {
                 $criteria,
                 $limit
             );
+            assertUc007InvoiceSearchResponse($response);
         }
     } else {
         http_response_code(422);
@@ -203,6 +205,78 @@ try {
 }
 
 
+/** Preserve the requested identifier before the integer-only SIF wire contract. */
+function uc007PositiveEnrollmentId(mixed $value): int
+{
+    if (is_int($value) && $value > 0) {
+        return $value;
+    }
+    if (!is_string($value) || !ctype_digit($value)) {
+        throw new InvalidArgumentException('Invalid enrollment id', 422);
+    }
+    $decimal = ltrim($value, '0');
+    $maximum = (string) PHP_INT_MAX;
+    if ($decimal === '' || strlen($decimal) > strlen($maximum)
+        || (strlen($decimal) === strlen($maximum) && strcmp($decimal, $maximum) > 0)
+    ) {
+        throw new InvalidArgumentException('Invalid enrollment id', 422);
+    }
+
+    return (int) $decimal;
+}
+
+/** A successful view must be complete and bound to the requested invoice. */
+function assertUc007InvoiceViewResponse(array $response, string $expectedUuid): void
+{
+    $status = $response['_http_status'] ?? null;
+    if (!is_int($status) || ($status !== 200 && ($status < 400 || $status > 599))) {
+        throw new RuntimeException('Invalid SIF invoice view status', 502);
+    }
+    // Keep upstream domain errors and the common 401/5xx mapping unchanged.
+    if ($status >= 400) {
+        return;
+    }
+
+    $invoice = $response['invoice'] ?? null;
+    $uuid = is_array($invoice) ? ($invoice['uuid_factura'] ?? null) : null;
+    if (($response['ok'] ?? null) !== true || !is_array($invoice)
+        || !is_string($uuid)
+        || preg_match('/^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$/D', $uuid) !== 1
+        || strtolower($uuid) !== strtolower(trim($expectedUuid))
+    ) {
+        throw new RuntimeException('Invalid SIF invoice view identity', 502);
+    }
+
+    // These fields/containers are emitted by both FULL and MINIMAL. Do not
+    // require FULL-only billing, totals, classification flags or decisions.
+    foreach (['num_visible', 'tipus_factura', 'data_emissio', 'estat_factura',
+        'estat_cobrament', 'estat_aeat', 'pdf_status'] as $key) {
+        if (!is_string($invoice[$key] ?? null)) {
+            throw new RuntimeException('Invalid SIF invoice view field', 502);
+        }
+    }
+    if (!is_int($invoice['emesa_abans_cobrament'] ?? null)) {
+        throw new RuntimeException('Invalid SIF invoice view field', 502);
+    }
+    foreach (['lines', 'relations', 'resolved_relations', 'rectifications',
+        'payments', 'documents', 'document_jobs'] as $key) {
+        if (!is_array($response[$key] ?? null) || !array_is_list($response[$key])) {
+            throw new RuntimeException('Invalid SIF invoice view collection', 502);
+        }
+        foreach ($response[$key] as $row) {
+            if (!is_array($row)) {
+                throw new RuntimeException('Invalid SIF invoice view row', 502);
+            }
+        }
+    }
+    if (!array_key_exists('fiscal_record', $response)
+        || ($response['fiscal_record'] !== null && !is_array($response['fiscal_record']))
+    ) {
+        throw new RuntimeException('Invalid SIF invoice view fiscal record', 502);
+    }
+}
+
+
 function enrollmentIdsByIdentity(string $document, string $email): array
 {
     $connection = new ConnexioWeb();
@@ -230,22 +304,26 @@ function enrollmentIdsByIdentity(string $document, string $email): array
             return [];
         }
 
-        $stmt->execute();
-        $stmt->store_result();
-        $stmt->bind_result($id);
-
-        while ($stmt->fetch()) {
-            $ids[(int) $id] = true;
-            if (count($ids) > 200) {
-                $connection->closeStmt();
-                throw new InvalidArgumentException(
-                    'Massa inscripcions coincideixen amb la identitat; afegeix un filtre més específic',
-                    422
-                );
+        try {
+            if (!$stmt->execute() || !$stmt->store_result() || !$stmt->bind_result($id)) {
+                throw new RuntimeException('Could not read enrollment identity matches', 503);
             }
-        }
 
-        $connection->closeStmt();
+            while (($fetched = $stmt->fetch()) !== null) {
+                if ($fetched !== true) {
+                    throw new RuntimeException('Incomplete enrollment identity matches', 503);
+                }
+                $ids[(int) $id] = true;
+                if (count($ids) > 200) {
+                    throw new InvalidArgumentException(
+                        'Massa inscripcions coincideixen amb la identitat; afegeix un filtre més específic',
+                        422
+                    );
+                }
+            }
+        } finally {
+            $connection->closeStmt();
+        }
     } finally {
         if (isset($connection->connexio) && $connection->connexio instanceof mysqli) {
             $connection->desconectarBD();
@@ -262,7 +340,8 @@ function mergeInvoiceSearchResponses(array $responses, int $limit): array
     $hasMore = false;
 
     foreach ($responses as $response) {
-        $responseStatus = (int) ($response['_http_status'] ?? 200);
+        assertUc007InvoiceSearchResponse($response);
+        $responseStatus = $response['_http_status'];
         if ($responseStatus >= 400) {
             return $response;
         }
@@ -310,4 +389,37 @@ function mergeInvoiceSearchResponses(array $responses, int $limit): array
         'has_more' => $hasMore,
         '_http_status' => $status,
     ];
+}
+
+/** An incomplete upstream search is an error, never evidence that SIF has no invoice. */
+function assertUc007InvoiceSearchResponse(array $response): void
+{
+    $status = $response['_http_status'] ?? null;
+    if (!is_int($status) || ($status !== 200 && ($status < 400 || $status > 599))) {
+        throw new RuntimeException('Invalid SIF invoice search status', 502);
+    }
+    // Keep upstream 4xx/5xx for the existing error mapping; never merge their results.
+    if ($status >= 400) {
+        return;
+    }
+    if (($response['ok'] ?? null) !== true
+        || !is_array($response['results'] ?? null)
+        || !array_is_list($response['results'])
+        || !is_int($response['count'] ?? null)
+        || $response['count'] !== count($response['results'])
+        || !is_bool($response['has_more'] ?? null)
+    ) {
+        throw new RuntimeException('Invalid SIF invoice search response', 502);
+    }
+    $seen = [];
+    foreach ($response['results'] as $invoice) {
+        if (!is_array($invoice)
+            || !is_string($invoice['uuid_factura'] ?? null)
+            || trim($invoice['uuid_factura']) === ''
+            || isset($seen[$invoice['uuid_factura']])
+        ) {
+            throw new RuntimeException('Invalid SIF invoice search result', 502);
+        }
+        $seen[$invoice['uuid_factura']] = true;
+    }
 }

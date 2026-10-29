@@ -32,7 +32,7 @@ class InscripcioCurs {
          $stm->bind_param("d", $idUrl);
          $stm->execute();
          $stm->store_result();
-         if ( $stm->num_rows() <= 0 ) {
+         if ( $stm->num_rows <= 0 ) {
             $this->estat=0;
          }
          else {
@@ -51,7 +51,7 @@ class InscripcioCurs {
          $stmtHoresPreu->execute();
          $stmtHoresPreu->store_result();
 
-         if ( $stmtHoresPreu->num_rows() > 0 ) {
+         if ( $stmtHoresPreu->num_rows > 0 ) {
             $stmtHoresPreu->bind_result($hores, $cursEscolar, $gtaf, $idPreu);
             $stmtHoresPreu->fetch();
             $connexio->closeStmt();
@@ -97,7 +97,7 @@ class InscripcioCurs {
              $stmtHoresPreu->bind_param("ds", $diesObets, $codi);
              $stmtHoresPreu->execute();
              $stmtHoresPreu->store_result();
-             if ( $stmtHoresPreu->num_rows() > 0 ) {
+             if ( $stmtHoresPreu->num_rows > 0 ) {
                $stmtHoresPreu->bind_result($hores, $cursEscolar, $gtaf, $idPreu);
                $stmtHoresPreu->fetch();
              }
@@ -160,7 +160,7 @@ class InscripcioCurs {
       $stmtInfo->bind_result($any, $mes);
       $stmtInfo->store_result();
 
-      if ( $stmtInfo->num_rows() <= 0 )
+      if ( $stmtInfo->num_rows <= 0 )
          $complet = 1;
       $connexio->closeStmt();
       $connexio->desconectarBD();
@@ -184,7 +184,7 @@ class InscripcioCurs {
       $stmtInfo->bind_result($any, $mes);
       $stmtInfo->store_result();
 
-      if ( $stmtInfo->num_rows() <= 0 )
+      if ( $stmtInfo->num_rows <= 0 )
          $complet = 1;
       $connexio->closeStmt();
       $connexio->desconectarBD();
@@ -347,7 +347,7 @@ class InscripcioCurs {
       $stmtParam->execute();
       $stmtParam->store_result();
       // Si té una alerta d'inscripció
-      if ( $stmtParam->num_rows() > 0 ) {
+      if ( $stmtParam->num_rows > 0 ) {
          $stmtParam->bind_result($valorRes);
          $stmtParam->fetch();
          $arrValors = explode('|',$valorRes);
@@ -404,6 +404,8 @@ class InscripcioCurs {
    * @return Retorna el contingut del apartat de dades personals de la pàgina d'inscripció d'un curs
    */
    private function __mostrarDadesPersonals() {
+      require_once __DIR__ . '/inc/Uc087StudentDocument.php';
+      $documentIssuerCountries = htmlspecialchars(implode(' ', Uc087StudentDocument::issuerCountries()), ENT_QUOTES, 'UTF-8');
       $mostrar = "<div class='form-dades'>
          <h3>Dades personals</h3>";
       if ( !$this->cursEsSubvencionat() )
@@ -417,15 +419,26 @@ class InscripcioCurs {
             <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2'>
                <div class='form-group field-wrap position-relative'>
                   <div id='doc' class='select d-flex flex-column justify-content-center w-100 position-relative m-0'>
-                  <span class='element-selected font-weight-normal w-100'>NIF/NIE</span>
+                  <span class='element-selected font-weight-normal w-100'>DNI / NIF</span>
                   <ul class='select-list position-absolute ' style='display: none;'>
-                  <li class='border-bottom m-0' id='doc-dni'><a href='#'>NIF/NIE</a></li>
-                  <li class='border-bottom m-0' id='doc-passaport'><a href='#'>Altres</a></li>
+                  <li class='border-bottom m-0' id='doc-dni'><a href='#'>DNI / NIF</a></li>
+                  <li class='border-bottom m-0' id='doc-nie'><a href='#'>NIE</a></li>
+                  <li class='border-bottom m-0' id='doc-passaport'><a href='#'>Passaport</a></li>
+                  <li class='border-bottom m-0' id='doc-estranger'><a href='#'>Document d'identitat estranger</a></li>
+                  <li class='border-bottom m-0' id='doc-altre'><a href='#'>Altre document acreditatiu</a></li>
                   </ul><i class='fa triangle-inferior fa-angle-down position-absolute'></i></div>
                </div>
             </div>
             <div class='col-12 col-md-3 pl-0 pr-0 pr-md-2' id='input_doc'>".$this->mostrarInput("nif", "DNI amb lletra", "text", "dni_erroni", "1")."</div>
             <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("telf", "Telèfon de contacte", "tel", "telf_erroni", "1")."</div>
+         </div>
+         <div class='d-flex flex-column flex-md-row align-items-center'>
+            <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>
+               <div class='form-group field-wrap'>
+                  <label for='pais_emissor_document'>País emissor del document (codi de dues lletres) <span class='req'>*</span></label>
+                  <input type='text' class='form-control' id='pais_emissor_document' name='pais_emissor_document' data-uc087-issuer-countries='".$documentIssuerCountries."' value='ES' maxlength='2' required readonly>
+               </div>
+            </div>
          </div>".$this->__modalCorreuValid()."
          <div class='d-flex flex-column flex-md-row algin-items-center justify-content-center'>
             <div class='col-12 col-md-6 pl-0 pr-0 pr-md-2'>".$this->mostrarInput("email", "Correu electrònic", "email", "correu_erroni", "1")."</div>
@@ -582,6 +595,60 @@ class InscripcioCurs {
         $mostrar .= $checkCarnetUSOC;
         $mostrar .= $checkCarnetFile;
         $mostrar .= $cntCodiProm;
+        // UI demonstration only. The public WEB has no authorized balance
+        // lookup or atomic SIF credit settlement yet. No real credit amount,
+        // holder identifier or UUID is ever rendered into public HTML.
+        require_once __DIR__ . '/inc/CourseRegistrationDevActivation.php';
+        if (CourseRegistrationDevActivation::previewFromEnvironment()) {
+          $mostrar .= "<fieldset class='form-group border rounded p-3 mt-3'
+                     id='credit_saldo_bloc' data-credit-preview-cents='3500'
+                     data-credit-source='simulation' aria-describedby='saldo_credit_info'>
+             <legend class='h6 px-2 w-auto'>Utilitzar el meu saldo
+                <span class='badge badge-secondary'>Simulació DEV</span></legend>
+             <div class='d-flex justify-content-between align-items-center mb-3'>
+               <span>Saldo disponible d'exemple</span>
+               <strong id='credit_saldo_disponible'>35,00 € ficticis</strong>
+             </div>
+             <div class='form-check mb-3'>
+               <input class='form-check-input' type='checkbox' id='aplicar_saldo_credit'>
+               <label class='form-check-label' for='aplicar_saldo_credit'>Vull utilitzar el meu saldo</label>
+             </div>
+             <div id='credit_saldo_import_container' class='form-group d-none'>
+               <label for='import_saldo_credit'>Quantitat que vull utilitzar</label>
+               <div class='input-group'>
+                 <input type='number' class='form-control' id='import_saldo_credit'
+                        min='0.01' max='35.00' step='0.01' inputmode='decimal'
+                        value='20.00' aria-describedby='credit_saldo_ajuda'>
+                 <div class='input-group-append'><span class='input-group-text'>€</span></div>
+               </div>
+               <small id='credit_saldo_ajuda' class='form-text text-muted'>
+                 Pots simular l'ús total o parcial del saldo. No es consumirà cap crèdit.
+               </small>
+               <div class='text-danger small' id='credit_saldo_error' role='alert'></div>
+             </div>
+             <div id='credit_saldo_resum' class='border-top pt-3' aria-live='polite'>
+               <div class='d-flex justify-content-between mb-2'>
+                 <span>Preu original del curs</span><span id='credit_preu_original'>—</span>
+               </div>
+               <div class='d-flex justify-content-between mb-2'>
+                 <span>Preu després dels descomptes</span><strong id='credit_preu_total'>—</strong>
+               </div>
+               <div class='d-flex justify-content-between mb-2'>
+                 <span>Saldo d'exemple aplicat</span><span id='credit_import_aplicat'>0,00 €</span>
+               </div>
+               <div class='d-flex justify-content-between border-top pt-2'>
+                 <strong>Pendent amb targeta (simulació)</strong>
+                 <strong id='credit_pendent_targeta'>—</strong>
+               </div>
+             </div>
+             <input type='hidden' id='saldo_credit_uuid' value=''>
+             <p class='small text-muted mt-3 mb-0' id='saldo_credit_info'>
+               Exemple fictici només per revisar el formulari a DEV.
+               No consulta el saldo real ni autoritza pagaments o compensacions.
+               Per inscriure't, desmarca aquesta simulació: el saldo encara no es pot aplicar.
+             </p>
+           </fieldset>";
+        }
       }
       if ( $this->cursEsSubvencionat() ) {
         $mostrar .= "<div>
@@ -883,3 +950,4 @@ class InscripcioCurs {
 
 }
 ?>
+

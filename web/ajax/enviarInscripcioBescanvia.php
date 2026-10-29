@@ -467,7 +467,7 @@ try {
 	$aPagar = 0;
 
 	$legacyGiftTransaction = false;
-	$idPagLockHeld = false;
+	
 	try {
 		$connexio->connexio->begin_transaction();
 		$legacyGiftTransaction = true;
@@ -565,8 +565,15 @@ try {
 			$idInserit = (int) $candidateId;
 		}
 		else {
-			$idPag = $connexio->reserveIdPag();
-			$idPagLockHeld = true;
+			// Connexió independent: la reserva s'ha de confirmar fora de la
+			// transacció de bescanvi que ja està oberta a $connexio.
+			$idPagAllocator = new ConnexioBBDDSTMT();
+			$idPagAllocator->connectarBD();
+			try {
+				$idPag = $idPagAllocator->reserveIdPag();
+			} finally {
+				$idPagAllocator->desconectarBD();
+			}
 
 			$insertBD = "INSERT INTO inscripcions (ANY, MES, CURS, DATA_INSC, NOM, COGNOMS,
 					 CORREU, DNI, ADRECA, Codi_Postal, POBLACIO, PERFIL, TITULACIO,
@@ -582,8 +589,7 @@ try {
 			$stmt->execute();
 			$idInserit = (int) $connexio->lastInsertId();
 			$connexio->closeStmt();
-			$connexio->releaseIdPag();
-			$idPagLockHeld = false;
+
 		}
 
 		if ((int) $idInserit <= 0) {
@@ -594,9 +600,7 @@ try {
 		$legacyGiftTransaction = false;
 	}
 	catch(Throwable $writerException) {
-		if ($idPagLockHeld) {
-			$connexio->releaseIdPag();
-		}
+
 		if ($legacyGiftTransaction) {
 			$connexio->connexio->rollback();
 		}

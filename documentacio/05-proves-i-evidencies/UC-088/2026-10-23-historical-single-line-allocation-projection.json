@@ -1,0 +1,26 @@
+{
+  "uc": "UC-088/UC-087",
+  "date": "2026-10-23",
+  "baseline_main": "c93dc4a40ee109f51be5fca9a50ab543662e6cc3",
+  "origin_pr": 856,
+  "blobs": {
+    "policy": "17b5d88c3d47a25961ecf528ab976f7ce47086b4",
+    "php_runner": "130c5590d0ba0dbfea6c02c47b7931764f50b16a",
+    "static_runner": "b038f52bb9a1f7fde667a7bfe79b96e3cb88cfbc",
+    "main_payment_repo": "4071b452edd61bfe9c9f59756daf01061ef8c104",
+    "main_invoice_link_repo": "a26f0e243ee7c55b85a55cdf91ec99645018704c"
+  },
+  "static": {
+    "status": "PASS",
+    "checks": 19,
+    "total": 19,
+    "method": "Exact JS static runner evaluated under isolated V8 against five GitHub blobs (fs/path/assert simulated); NOT native Node/PHP."
+  },
+  "php": {
+    "status": "NOT EXECUTED / DEFERRED",
+    "note": "No complete native checkout available; incomplete temporary transfer was not counted."
+  },
+  "mysql_http_redsys_aeat": "NOT EXECUTED / DEFERRED",
+  "safety": "No invoice-line allocation invented for multi-line invoices; no writes, flags, secrets, DDL or deployment",
+  "global_status": "NO-GO until trusted complete SIF read adapter, verified bank evidence and independent per-recipient intent settlement."
+}

@@ -34,8 +34,8 @@ final class RedsysCourseEndToEndSimulatedTest
         $legacy = new RedsysCourseE2ELegacyPdo('95.50', 'M');
         [$callback, $worker] = $this->circuit($db, $legacy);
 
-        $this->createIntent($db, 'E2EFULL00001', '95.50', '95.50');
-        $payload = $this->callbackPayload('E2EFULL00001', '95.50');
+        $this->createIntent($db, '063000000201', '95.50', '95.50');
+        $payload = $this->callbackPayload('063000000201', '95.50');
 
         $queued = $callback->receiveCallback($db, $payload, true);
         Assert::same('QUEUED', $queued['queue_status']);
@@ -59,7 +59,7 @@ final class RedsysCourseEndToEndSimulatedTest
             "SELECT IDEMPOTENCY_KEY, MOVEMENT_TYPE, ID_INSC_DESTI, IMPORT, UUID_PAYMENT, UUID_FACTURA
              FROM enrollment_fund_movement"
         )->fetch(\PDO::FETCH_ASSOC);
-        Assert::same('FUND|CURS|ORDER:E2EFULL00001|INSC:410', $fund['IDEMPOTENCY_KEY']);
+        Assert::same('FUND|CURS|ORDER:063000000201|INSC:410', $fund['IDEMPOTENCY_KEY']);
         Assert::same('EXTERNAL_ALLOCATION', $fund['MOVEMENT_TYPE']);
         Assert::same(410, (int) $fund['ID_INSC_DESTI']);
         Assert::same('95.50', $fund['IMPORT']);
@@ -73,7 +73,7 @@ final class RedsysCourseEndToEndSimulatedTest
             "SELECT IDEMPOTENCY_KEY, TEMPLATE_CODE, RECIPIENT_TYPE, RECIPIENT_HASH, PAYLOAD_JSON
              FROM notification_outbox"
         )->fetch(\PDO::FETCH_ASSOC);
-        Assert::same('NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:E2EFULL00001', $outbox['IDEMPOTENCY_KEY']);
+        Assert::same('NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:063000000201', $outbox['IDEMPOTENCY_KEY']);
         Assert::same('COURSE_PAYMENT_CONFIRMED', $outbox['TEMPLATE_CODE']);
         Assert::same('ALUMNE', $outbox['RECIPIENT_TYPE']);
         Assert::same(hash('sha256', 'joan@example.invalid'), $outbox['RECIPIENT_HASH']);
@@ -103,8 +103,8 @@ final class RedsysCourseEndToEndSimulatedTest
         $db = TestDatabase::fresh();
         $legacy = new RedsysCourseE2ELegacyPdo('95.50', 'M');
         [$callback, $worker] = $this->circuit($db, $legacy);
-        $this->createIntent($db, 'E2ELATE00001', '95.50', '95.50');
-        $payload = $this->callbackPayload('E2ELATE00001', '95.50');
+        $this->createIntent($db, '063000000202', '95.50', '95.50');
+        $payload = $this->callbackPayload('063000000202', '95.50');
         $callback->receiveCallback($db, $payload, true);
         $worker->runOne($db, 'first', new \DateTimeImmutable('2030-06-19 10:00:00'));
         $result = $callback->receiveCallback($db, $payload, true);
@@ -121,8 +121,8 @@ final class RedsysCourseEndToEndSimulatedTest
         $legacy = new RedsysCourseE2ELegacyPdo('120.00', '0');
         [$callback, $worker] = $this->circuit($db, $legacy);
 
-        $this->createIntent($db, 'E2EPART00001', '50.00', '120.00', true);
-        $callback->receiveCallback($db, $this->callbackPayload('E2EPART00001', '50.00'), true);
+        $this->createIntent($db, '063000000203', '50.00', '120.00', true);
+        $callback->receiveCallback($db, $this->callbackPayload('063000000203', '50.00'), true);
         $partial = $worker->runOne($db, 'e2e-worker', new \DateTimeImmutable('2030-06-19 11:00:00'));
 
         Assert::same('PARTIALLY_PAID', $partial['legacy_payment_sync']['status']);
@@ -141,8 +141,8 @@ final class RedsysCourseEndToEndSimulatedTest
         Assert::same('PARTIALLY_PAID', $partialPayload['payment_status']);
         Assert::same('70.00', $partialPayload['remaining_after']);
 
-        $this->createIntent($db, 'E2EPART00002', '70.00', '120.00', true);
-        $callback->receiveCallback($db, $this->callbackPayload('E2EPART00002', '70.00'), true);
+        $this->createIntent($db, '063000000204', '70.00', '120.00', true);
+        $callback->receiveCallback($db, $this->callbackPayload('063000000204', '70.00'), true);
         $complete = $worker->runOne($db, 'e2e-worker', new \DateTimeImmutable('2030-06-19 11:10:00'));
 
         Assert::same('PAID', $complete['legacy_payment_sync']['status']);
@@ -177,8 +177,8 @@ final class RedsysCourseEndToEndSimulatedTest
         $legacy = new RedsysCourseE2ELegacyPdo('0.30', '0');
         [$callback, $worker] = $this->circuit($db, $legacy);
 
-        $this->createIntent($db, 'E2ECENTS0001', '0.10', '0.30', true);
-        $callback->receiveCallback($db, $this->callbackPayload('E2ECENTS0001', '0.10'), true);
+        $this->createIntent($db, '063000000205', '0.10', '0.30', true);
+        $callback->receiveCallback($db, $this->callbackPayload('063000000205', '0.10'), true);
         $partial = $worker->runOne($db, 'e2e-worker', new \DateTimeImmutable('2030-06-19 12:00:00'));
 
         Assert::same('0.10', $partial['legacy_payment_sync']['confirmed_amount']);
@@ -190,8 +190,8 @@ final class RedsysCourseEndToEndSimulatedTest
         );
         Assert::same('0.20', $partialPayload['remaining_after']);
 
-        $this->createIntent($db, 'E2ECENTS0002', '0.20', '0.30', true);
-        $callback->receiveCallback($db, $this->callbackPayload('E2ECENTS0002', '0.20'), true);
+        $this->createIntent($db, '063000000206', '0.20', '0.30', true);
+        $callback->receiveCallback($db, $this->callbackPayload('063000000206', '0.20'), true);
         $complete = $worker->runOne($db, 'e2e-worker', new \DateTimeImmutable('2030-06-19 12:10:00'));
 
         Assert::same('0.30', $complete['legacy_payment_sync']['confirmed_amount']);

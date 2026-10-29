@@ -1,0 +1,166 @@
+{
+  "uc": "UC-052",
+  "observed_at": "2026-10-16",
+  "main_sha": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "scope": "read-only Redsys queue inspection and PAY release composition",
+  "reviewed": {
+    "agents_blob": "c30d3d58bd74c7b2ffb4e474b734f8ab41eab9c3",
+    "queue_repository_main_blob": "c5fcbe6c8b15fb655657b7e10940fb39a41be920",
+    "worker_main_blob": "3758593ff86ec2f136b22ac6612fe9a832befc94",
+    "callback_main_blob": "15bf0259ffab16f13c4c5ee31626a3db17a25e14",
+    "pr919_inspection_blob": "e0e9556538a91e16c0ff654bcc7d70c7bfaa4119",
+    "pr919_inspection_test_blob": "578e4a1e69c44826607a473542342ffe411609ef",
+    "pr919_release_contract_blob": "340b90f960806ba9cef31ab921dd6b08b588e487",
+    "pr976_manifest_blob": "7834898f0cffdb6eb969fd3b375addb4180ac0e6",
+    "pr976_head_observed": "37a32e004d44e8244a3d9d1f0ac8b2d44a6e1b1f",
+    "pr994_head": "8a490c8e3e452db1742441c437ba773bae659e06",
+    "pr919_exact_inspection_runner_blob": "578e4a1e69c44826607a473542342ffe411609ef"
+  },
+  "published_commits": [
+    "3c74e06c8fb62a44a4e1df645f5d8b167987d5e7",
+    "e8765ed68b130d2608ee14784bd502af7a6de347",
+    "c54126c3e2bdb23cd0fc3464112a8b32590d916f",
+    "a83391b444d6005c8825fcc308028f33a63720ed"
+  ],
+  "tests_executed_this_audit": {
+    "php_version": "8.4.24",
+    "git_blob_verified": [
+      "sif/scripts/inspect-redsys-callback-queue.php",
+      "sif/tests/run-uc052-release-manifest-contract.php",
+      "sif/tests/run-uc052-inspect-cli-no-db.php"
+    ],
+    "php_lint_versioned_sources": {
+      "pass": 3,
+      "fail": 0
+    },
+    "synthetic_inspection_process": {
+      "pass": 10,
+      "fail": 0,
+      "cases": [
+        "found order including stale-owned, non-stale-owned, incident and incomplete terminal",
+        "missing exact order",
+        "synthetic SQL failure redacted",
+        "synthetic DB failure redacted",
+        "synthetic config failure redacted",
+        "no arguments rejected before bootstrap",
+        "unknown option rejected before bootstrap",
+        "SQL injection rejected before bootstrap",
+        "duplicate option rejected before bootstrap",
+        "case-sensitive non-match"
+      ]
+    },
+    "synthetic_manifest_contract": {
+      "pass": 2,
+      "fail": 0,
+      "cases": [
+        "missing two scripts => exit 1 expected",
+        "both scripts declared => exit 0"
+      ]
+    },
+    "actual_manifest_observation": {
+      "mode": "static GitHub manifest JSON read",
+      "diagnostic_scripts_declared": false,
+      "missing": [
+        "scripts/verify-redsys-callback-queue-health.php",
+        "scripts/inspect-redsys-callback-queue.php"
+      ],
+      "relevant_owner": "PR #976",
+      "test_against_full_remote_manifest": "NOT_EXECUTED"
+    },
+    "earlier_pr_claims": {
+      "total_pass": 87,
+      "total_fail": 0,
+      "not_reexecuted_here": true,
+      "do_not_sum_as_this_audit": true
+    },
+    "remote_ci_observation": {
+      "run_id": 38916071685,
+      "workflow": "UC-052 queue diagnostics without database",
+      "jobs": [
+        {
+          "id": 117023752106,
+          "php": "8.2",
+          "conclusion": "failure",
+          "steps": 0
+        },
+        {
+          "id": 117023752293,
+          "php": "8.4",
+          "conclusion": "failure",
+          "steps": 0
+        }
+      ],
+      "logs": "404 BlobNotFound",
+      "classification": "workflow triggered; zero PHP/test steps run; root cause unconfirmed; no functional PHP outcome",
+      "manual_rerun": false
+    },
+    "exact_inspect_runner": {
+      "php": "8.4.24",
+      "runner_git_blob": "578e4a1e69c44826607a473542342ffe411609ef",
+      "source_git_blob": "e0e9556538a91e16c0ff654bcc7d70c7bfaa4119",
+      "pass": 20,
+      "fail": 0,
+      "cases": [
+        "no arguments",
+        "positional",
+        "unknown option",
+        "duplicate option",
+        "extra positional",
+        "empty order",
+        "short order",
+        "long order",
+        "order with spaces",
+        "order with dash",
+        "order with underscore",
+        "SQL injection",
+        "newline",
+        "unicode",
+        "blank option",
+        "minimum valid",
+        "maximum valid",
+        "missing valid",
+        "case-sensitive order",
+        "db exception redacted"
+      ],
+      "real_config": false,
+      "real_database": false
+    }
+  },
+  "not_executed": [
+    "MySQL8",
+    "two live workers",
+    "real stale claim recovery",
+    "real crash postcommit",
+    "Redsys/HTTP",
+    "hosting",
+    "SMTP",
+    "PDF/QR",
+    "AEAT",
+    "full PAY overlay build",
+    "CI PHP/test steps (workflow failed before any step)"
+  ],
+  "no_side_effects": {
+    "real_db": false,
+    "real_config": false,
+    "real_flags": false,
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "ddl": false,
+    "payment_operations": false
+  },
+  "notes": "Only local mock tests were run on exact published blobs for the inspection PHP and release contract PHP. Synthetic controls do not prove full CI, package composition or integration of #919/#976/#994. An old leased-at timestamp is diagnostic only; live order locks take priority.",
+  "main_sha_after_recheck": "d457be972dbef5c3a3f210e652a7c494d8e2f3ca",
+  "main_delta_recheck": {
+    "commits": 12,
+    "files_changed": 8,
+    "classification": "UC-107 WEB and docs only; no UC-052 or shared Redsys path"
+  },
+  "main_sha_after_recheck_final": "b3673d625adf2ded061e26f5eda278ae0b26a674",
+  "main_final_delta": {
+    "base": "d457be972dbef5c3a3f210e652a7c494d8e2f3ca",
+    "head": "b3673d625adf2ded061e26f5eda278ae0b26a674",
+    "commits": 10,
+    "changed_scope": "UC-020, UC-020a, UC-107 and WEB pricing/enrollment; no UC-052 or SIF Redsys paths"
+  }
+}

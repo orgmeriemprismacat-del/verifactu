@@ -1,5 +1,7 @@
 # UC-020 — Diagrames de classes ACTUAL i FINAL
 
+> **Nota de vigència UC-020c (17/10/2026):** aquesta vista històrica/general d'UC-020 prioritza Alumne PrisMa. La promoció temporal i la combinació de codi UNIQUE ACUM0/1, claim UC107, snapshots WEB/PAY i fraccions estan modelats a l'[UML específic UC-020c integrat a main](uc-020c-uml-integrat-main-2026-10-17.md) i a la [fitxa funcional vigent](uc-020c-fitxa-funcional-vigent-2026-10-17.md). No reinterpretar esquemes/actors d'aquesta fotografia antiga com a absència d'implementació UC-020c.
+
 **Data d'auditoria:** 30/09/2026 · revalidació 06/10/2026  
 **Abast:** aplicació del descompte «Alumne PrisMa» en alta web, P05 intranet, preparació de pagament i facturació SIF posterior. Revalidat contra `main` i reconciliat el 06/10/2026.  
 **Regla d'evidència:** ACTUAL = executable llegat inspeccionat. FINAL = codi existent a la branca quan s'indica `IMPLEMENTAT`; `PENDENT` quan encara falta integració runtime.

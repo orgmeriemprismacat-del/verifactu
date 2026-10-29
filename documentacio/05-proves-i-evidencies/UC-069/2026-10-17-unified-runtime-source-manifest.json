@@ -1,0 +1,557 @@
+{
+  "name": "UC-069-unified-runtime-git-blob-manifest",
+  "date": "2026-10-17",
+  "project": "orgmeriemprismacat-del/verifactu",
+  "base_main_sha": "2257d198e81bf408697a80a2d7fa8530ca269153",
+  "unified_code_commit": "ba4ff10859e0ab29f50ad33ffce98331ee770a4b",
+  "unified_docs_commit": "2c4b8d26d496d2008c840114ef7619261f7acfb0",
+  "sources": {
+    "#944": "c6b2528cfc952f6c6159ee63ee2675364b9e9469",
+    "#1067": "fbb2d4c189d056abbc1ea62135d13d01150f1fa7",
+    "#1073": "cc8606d2754e7f7327b98d3bfd38cdda26475ff5",
+    "#1083": "43c963231580817a296e66056b9331cdd9a8b4d0"
+  },
+  "paths_count": 84,
+  "selection_counts": {
+    "#1083": 69,
+    "#1067": 14,
+    "COMPOSED(#1067+#1083)": 1
+  },
+  "main_collision_count": 0,
+  "runtime_and_test_files": {
+    "intranet/Date.php": {
+      "sha": "567fc49567a90297169cca4cc81d81625e3833ca",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/SifInternalApiClient.php": {
+      "sha": "deb314ccf7842eb019d75688805e5485aff4e4af",
+      "from": "#1083",
+      "base_sha": "fbca76559595e4649167b1caaa06c81fd45c4cb5",
+      "main_before_sha": "fbca76559595e4649167b1caaa06c81fd45c4cb5"
+    },
+    "intranet/SifUc004IssueCommand.php": {
+      "sha": "51090ba91cdae8ccfaeeffc2a5f7226332d7c6e6",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/SifUc004IssueRequestValidator.php": {
+      "sha": "4f93735e920fb31bfebbeb80e0a78bf7a5969ce3",
+      "from": "#1083",
+      "base_sha": "b728e490676c665c3f678bb856a8f605ed685778",
+      "main_before_sha": "b728e490676c665c3f678bb856a8f605ed685778"
+    },
+    "intranet/SifUc004SessionContext.php": {
+      "sha": "a11664e2af4f69dcdc96d7d862468b40e1bb25cf",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php": {
+      "sha": "eeafb7ab3908d43524b74a450d2100766b109de0",
+      "from": "#1083",
+      "base_sha": "0ea5e1b2efec10b2f867b39ceb9ec923b6fd8164",
+      "main_before_sha": "0ea5e1b2efec10b2f867b39ceb9ec923b6fd8164"
+    },
+    "intranet/ajax/alumnes/sifFacturaAbansPagar.php": {
+      "sha": "0c19aa85f45e75fedefb43d2b72549364ea0f049",
+      "from": "#1083",
+      "base_sha": "e68b876180456466fe96e76fa7bbcd866f3477d6",
+      "main_before_sha": "e68b876180456466fe96e76fa7bbcd866f3477d6"
+    },
+    "intranet/ajax/alumnes/sifFacturaAbansPagarDocument.php": {
+      "sha": "c927719addad8bb15b0086dd5bbe236c00059813",
+      "from": "#1083",
+      "base_sha": "9b6ee7eb3e5a301830c9b70a4894a34afc37ea87",
+      "main_before_sha": "9b6ee7eb3e5a301830c9b70a4894a34afc37ea87"
+    },
+    "intranet/ajax/alumnes/sifFacturaAbansPagarEntitats.php": {
+      "sha": "1d84ea01d017b5a8e6dad45bf8e2bb67b3349f56",
+      "from": "#1083",
+      "base_sha": "bf9367afa20862aa986d64418853d9f5905bb6c8",
+      "main_before_sha": "bf9367afa20862aa986d64418853d9f5905bb6c8"
+    },
+    "intranet/ajax/alumnes/sifFacturaAbansPagarToken.php": {
+      "sha": "0d19c2d6bef9a42c34ffac65868b279225404701",
+      "from": "#1083",
+      "base_sha": "5207d4fb29ae9c2c607b2a839d64cf6be967982f",
+      "main_before_sha": "5207d4fb29ae9c2c607b2a839d64cf6be967982f"
+    },
+    "intranet/alumnes-genera-factura-abans-pagar.php": {
+      "sha": "749ddb2aa85b99fdfdf97a51fdde6834f8798723",
+      "from": "#1083",
+      "base_sha": "7dc0c10d71a42a4614e7d7112360ac4e05b73ada",
+      "main_before_sha": "7dc0c10d71a42a4614e7d7112360ac4e05b73ada"
+    },
+    "intranet/js/alumnes-genera-factura-abans-pagar.js": {
+      "sha": "cb7f1e10a728b1be849c77b87ef68db78327bd59",
+      "from": "#1083",
+      "base_sha": "6cafed39bb47bfde319590709889b6d8a6bb5252",
+      "main_before_sha": "6cafed39bb47bfde319590709889b6d8a6bb5252"
+    },
+    "intranet/tests/test-uc004-issue-request-validator.php": {
+      "sha": "e1dd26f1f3314cd39dfb1068153e33af2c6c3fa6",
+      "from": "#1083",
+      "base_sha": "6a5a4afd25895ebe7e35646da8c4122b594952b7",
+      "main_before_sha": "6a5a4afd25895ebe7e35646da8c4122b594952b7"
+    },
+    "intranet/tests/test-uc069-date-dependency-no-db.php": {
+      "sha": "ec5f59da8e5a5268d3c81183223051a8ef7dae10",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-hard-503-release-boundary-no-db.php": {
+      "sha": "6d0984beb775d80a847f699c63c9877718e610f5",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-old-client-gate.php": {
+      "sha": "665dd6a0934fb6e8267d08bd09df096aa8f5e634",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-preview-boundary.cjs": {
+      "sha": "30110faf16c94374e082e3d3dd47c85bbaf4fbd0",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-preview-runtime.cjs": {
+      "sha": "f8bc670e38ab0d9c99af8d4da04b75249b24a948",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-recipient-v1-gate.php": {
+      "sha": "4a5dd774d3b0722f2cb446d8dc7ce0828a81d439",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-session-context-no-db.php": {
+      "sha": "becc2c58f80c9c09807ddf63194d98d1af6ca957",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-session-principal-no-db.php": {
+      "sha": "b461b7fd42ae6cd4f23a1ca3a102c4ed7ff9f214",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-signed-client-v1-no-db.php": {
+      "sha": "4812f200ddce0662d74458d3d181a8a2c3f94f75",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-signed-client-v2-no-db.php": {
+      "sha": "6188ece5434db95853138e5707614c4b5049fb96",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-signed-context.php": {
+      "sha": "3e05f80898bdfab4bcb60caf1cbe1f627626c3ea",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-v2-asset-revision-no-db.php": {
+      "sha": "3978fa6a956d81090e1ac50c64d091b298f6f407",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-v2-fiscal-boundary-no-db.php": {
+      "sha": "74ccb5ae11cddd989cc281283e360d83531da10a",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc069-v2-input-no-db.php": {
+      "sha": "108f4d0e68063d5e8e14c654b3c20be5535ed5b2",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc087-entity-cif-selector-static.php": {
+      "sha": "fa8b4c5f00043218eacd45b7a3cd0f2fd93f15bb",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc087-province-proxy-sif-parity-no-db.php": {
+      "sha": "c2926add0d14bfe252fb57b16b1be67f2ba0f5c0",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc087-proxy-sif-document-contract-no-db.php": {
+      "sha": "50d652e58b4f2bab7139dd1ecedceb077428b43e",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/test-uc087-proxy-utf8-no-db.php": {
+      "sha": "1035c5c5f0097cb726017c6ee4849ed29eac14dd",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "intranet/tests/uc069_integrated_boundary_static.cjs": {
+      "sha": "c94169d39f535cc49f83e21a0772eb3a085bc04f",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/database/diagnostics/uc069_fiscal_confirmation_schema_readonly.sql": {
+      "sha": "28eb5d154919783196cb049a3e9408ad6f57be48",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/public/api/factures/before-payment.php": {
+      "sha": "75e2fb5de70d97c3867edb17f00c8645185c9816",
+      "from": "#1083",
+      "base_sha": "2019375a683b32c3fb1d02908fd378e45c5cf046",
+      "main_before_sha": "2019375a683b32c3fb1d02908fd378e45c5cf046"
+    },
+    "sif/scripts/preflight-invoice-before-payment-from-legacy.php": {
+      "sha": "86834c2a68f589b3c90bbadbfb1cd64f6116ebe3",
+      "from": "#1083",
+      "base_sha": "32939c45f67164004fd011fbf343e7434594e418",
+      "main_before_sha": "32939c45f67164004fd011fbf343e7434594e418"
+    },
+    "sif/scripts/run-uc069-offline.sh": {
+      "sha": "6469996fc64ecb46f437fdb8c9cd8a3ca9b324f4",
+      "from": "COMPOSED(#1067+#1083)",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/src/Aeat/FiscalMapper.php": {
+      "sha": "a0b56530be7573c3c60828609d4cdd7a4149fe36",
+      "from": "#1083",
+      "base_sha": "a57f89381445739618ade33587e5ef0b9ec21def",
+      "main_before_sha": "a57f89381445739618ade33587e5ef0b9ec21def"
+    },
+    "sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php": {
+      "sha": "7e04c44781b915cee32fb33edf99d5e2dba02ce7",
+      "from": "#1083",
+      "base_sha": "2a7f3bf6bc0ddd33c40f9ed0ecfc52861f63c937",
+      "main_before_sha": "2a7f3bf6bc0ddd33c40f9ed0ecfc52861f63c937"
+    },
+    "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php": {
+      "sha": "a9ec5a15c73132ce6278ec5548192f48fee67658",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/src/Repository/InvoiceRepository.php": {
+      "sha": "00638065ba0d4d29d428172a344ccf1dbe3d0232",
+      "from": "#1083",
+      "base_sha": "5b988e6b8e0ff79b30ffc26389d732c21689f100",
+      "main_before_sha": "5b988e6b8e0ff79b30ffc26389d732c21689f100"
+    },
+    "sif/src/Service/InternalApiAuthenticator.php": {
+      "sha": "23b43d847d8781e746d6571bc7c6f7dc31424ada",
+      "from": "#1083",
+      "base_sha": "332dc71b65aef6d21ea359c9ba1324c1819fbb5b",
+      "main_before_sha": "332dc71b65aef6d21ea359c9ba1324c1819fbb5b"
+    },
+    "sif/src/Service/InternalInvoiceBeforePaymentScopeResolver.php": {
+      "sha": "343b2dd6bb1e65d9c03ab72ed5bb317cfffad56c",
+      "from": "#1083",
+      "base_sha": "71653a0c2261dace1e285905303c1d0b1c47f2b5",
+      "main_before_sha": "71653a0c2261dace1e285905303c1d0b1c47f2b5"
+    },
+    "sif/src/Service/InvoiceBeforePaymentCommandService.php": {
+      "sha": "9f5cf3a0155f7294c233af3d382ddf4128b77a7f",
+      "from": "#1083",
+      "base_sha": "169200baf8696d51069f5a38fe94477bea92450a",
+      "main_before_sha": "169200baf8696d51069f5a38fe94477bea92450a"
+    },
+    "sif/src/Service/InvoiceBeforePaymentEvidenceSchemaPreflight.php": {
+      "sha": "26c051dc0e8676f304b2729f819cbe3313489050",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php": {
+      "sha": "fccfa294df1a73667da7873f5b6bebe1958afe4a",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php": {
+      "sha": "34931684362d06c39f271065af90eb626f49f66d",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php": {
+      "sha": "28e70111580e65a87adb2505f770d0acae0a1320",
+      "from": "#1083",
+      "base_sha": "495213a94194579020a74f6b7855f70899962ae4",
+      "main_before_sha": "495213a94194579020a74f6b7855f70899962ae4"
+    },
+    "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php": {
+      "sha": "f850993e04193e5229804fdbf1c3d84d259127d0",
+      "from": "#1083",
+      "base_sha": "98446f661b394bd540aea54cb3a70f63ffd6ce2a",
+      "main_before_sha": "98446f661b394bd540aea54cb3a70f63ffd6ce2a"
+    },
+    "sif/src/Service/InvoiceBeforePaymentPayloadBuilder.php": {
+      "sha": "5d64e8c97ecc2e74309447557b436ad0ae4496a2",
+      "from": "#1083",
+      "base_sha": "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3",
+      "main_before_sha": "fcf7e1bc0e7d574f3b9c5cd7dc9945eb3b36a2b3"
+    },
+    "sif/src/Service/InvoiceBeforePaymentProvinceInput.php": {
+      "sha": "9980a7dd7e15931ae999e6cad2f5d572d5611483",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/src/Service/InvoiceBeforePaymentRecipientInput.php": {
+      "sha": "e0b099062de927610ecf9712731f6d4d2661aa0c",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/src/Service/InvoiceBeforePaymentService.php": {
+      "sha": "b01cc950b036ec6fdf7b335b6bdad7cc0d5143e8",
+      "from": "#1083",
+      "base_sha": "86d8dc45f51107e0d69893a00747ce3711907bad",
+      "main_before_sha": "86d8dc45f51107e0d69893a00747ce3711907bad"
+    },
+    "sif/src/Service/InvoicePayloadValidator.php": {
+      "sha": "bbab9fe1a2c88afec1203a556309fec4547df543",
+      "from": "#1083",
+      "base_sha": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be",
+      "main_before_sha": "5d479ef1f3f91b3196929bfc97da7c1eb5bd94be"
+    },
+    "sif/src/Service/InvoiceService.php": {
+      "sha": "9389756dd09c028d1046a335c4bd52384b9d4946",
+      "from": "#1083",
+      "base_sha": "c3fa418373b14752b1ad90b1e86c2776dfcd6127",
+      "main_before_sha": "c3fa418373b14752b1ad90b1e86c2776dfcd6127"
+    },
+    "sif/tests/Integration/InvoiceBeforePaymentCommandServiceTest.php": {
+      "sha": "e8828383fc6d69f7d79c785e03a813957042f181",
+      "from": "#1083",
+      "base_sha": "d870160d06c1befb3f215c77a6f51e3073d42797",
+      "main_before_sha": "d870160d06c1befb3f215c77a6f51e3073d42797"
+    },
+    "sif/tests/Integration/InvoiceBeforePaymentLegacyScriptsTest.php": {
+      "sha": "47efc1af2d05bfbafc3b903f791bb6c262dbd065",
+      "from": "#1083",
+      "base_sha": "89ebefcb8e9607209e41c1c697677b7e3681a5fc",
+      "main_before_sha": "89ebefcb8e9607209e41c1c697677b7e3681a5fc"
+    },
+    "sif/tests/Unit/InternalInvoiceBeforePaymentScopeResolverTest.php": {
+      "sha": "b57cc7991053c00c54cf541eee6a8070191df06a",
+      "from": "#1083",
+      "base_sha": "5ef6b4b5bac7b5731b12996afee06c0e56e5dedb",
+      "main_before_sha": "5ef6b4b5bac7b5731b12996afee06c0e56e5dedb"
+    },
+    "sif/tests/Unit/InvoiceBeforePaymentHttpInputValidatorTest.php": {
+      "sha": "31ca27c35742b391382448beca8ee1c40153d756",
+      "from": "#1067",
+      "base_sha": "7efc0623daa5c164411341da4262f3827f039fd0",
+      "main_before_sha": "7efc0623daa5c164411341da4262f3827f039fd0"
+    },
+    "sif/tests/fixtures/uc069-test-http-central-guard.php": {
+      "sha": "6ea4d7e3a953fd15d3eb4948966d22965d4eeb00",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-aeat-unicode-no-mbstring.php": {
+      "sha": "d5c5fd815fc0e67030b305135d721146c66602af",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-central-entry-no-db.php": {
+      "sha": "b424a749058cffd0614530f6f44a5227238dbe89",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-central-http-no-db.php": {
+      "sha": "c7d98684f135ba5079ec28be859117c26fd13d2a",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-confirmation-no-db.php": {
+      "sha": "54f657a53f1db4d717d454f000309bb40efe4c2e",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-direct-command-consent-no-db.php": {
+      "sha": "5a0846616fc92c50885a4b9fcd34861a7346d1de",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-evidence-schema-preflight-no-db.php": {
+      "sha": "ce1e796f9e2115b9fc66dc15b7677fd8d02a8869",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-explicit-e1-no-db.php": {
+      "sha": "48274f2c6abc642118076d6a37277b8b5a094a92",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-http-domain-consent-bridge-no-db.php": {
+      "sha": "14eb4555b4520f4542cf950496be0ae3b1700fbe",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-http-validator-unit-no-db.php": {
+      "sha": "c97d7fc07fe4f6d34e4e9bcac2ff9e3114e74fec",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-issue-gate-no-db.php": {
+      "sha": "c0140ccf26d2dace6eb917bb29ea5088fb61f1f6",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-persistence-no-db.php": {
+      "sha": "5f74249f76f4d06d2508c64fe6c46c7718529134",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-preparation-no-db.php": {
+      "sha": "f6455abe532617bd758425bf5ed6a1ed4373e47d",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-province-no-db.php": {
+      "sha": "8c3bb666f0649d3c4b5e91f320db42a8406329d0",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-real-preparation-no-db.php": {
+      "sha": "4e7358cd8b348f6e067dcf251c3483345f7be395",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-sapi-consent-no-db.php": {
+      "sha": "bbcd51f9e7f677aa2e76323122f6235243e5824f",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-sif-http-consent-no-db.php": {
+      "sha": "3a74e24a93dddf5beb4eb83ca8e8f7eb16b00f81",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-sif-http-gate-no-db.php": {
+      "sha": "9e57eb7949e60d5f9fbc89c2f6e6199f47a89019",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-signed-chain-no-db.php": {
+      "sha": "283e30a0e0616d28540037e412bdf1213ba55c6a",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-trace-unicode-no-mbstring.php": {
+      "sha": "fe4a4670b494ec98f031852ad90d7987767997be",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-v1-proxy-to-sif-no-db.php": {
+      "sha": "27586c4c490c02ee83d92ede10bf29085b365d70",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc069-v1-v2-declarations-no-db.php": {
+      "sha": "75586630d70cbb252308be1785df0e775583e547",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc087-missing-legacy-cif-no-db.php": {
+      "sha": "bafc09e6bcdb976615ce1ca6b4e2f2ef00f1644c",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc087-operator-xml-pure.php": {
+      "sha": "f9acfef04c0a90fe253c5e72a7e76550e583acc7",
+      "from": "#1067",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/run-uc087-owner-fallback-no-db.php": {
+      "sha": "0ec09a4f1b759ceafd7c8e1273558f91a41db713",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    },
+    "sif/tests/uc069_atomic_sql_contract_static.cjs": {
+      "sha": "b5605e705d29a112dd565c1c09ad2aa2fbc25bb7",
+      "from": "#1083",
+      "base_sha": null,
+      "main_before_sha": null
+    }
+  },
+  "retired_tests_not_promoted": [
+    {
+      "source": "#944",
+      "path": "intranet/tests/test-uc069-http-release-gate-no-db.php",
+      "reason": "SUPERADA: assumes environment-enabled 503 instead of unconditional 503; new test is hard-503"
+    },
+    {
+      "source": "#944",
+      "path": "intranet/tests/test-uc087-operator-document-old-client-gate.php",
+      "reason": "SUPERADA: allows legacy V1 explicit billing_country; V1 now preview-only and denies all UC087 identity declarations"
+    },
+    {
+      "source": "#1069",
+      "path": "intranet/tests/test-uc069-ui-contract-static.php",
+      "reason": "SUPERADA: assumes gate flag; new static suite checks literal unconditional 503"
+    },
+    {
+      "source": "#944",
+      "path": "sif/tests/diagnostics/uc069-web-recipient-contract.php",
+      "reason": "NOT PROMOTED: manual cross-front diagnostic requires explicit #945/UC087 candidate sources and external arguments; not a self-contained successor runtime test"
+    }
+  ],
+  "notes": [
+    "PHP/JS source files imported as existing Git blobs; original and codi-drive untouched",
+    "No change to 00-control/01-governanca or F03 owner",
+    "Main may move: re-evaluate dependencies and blobs before merge",
+    "No release flags or HTTP activation",
+    "Owner #976 must update PAY release manifest before deploy",
+    "PHP/Node quick and all suites not executed in this integration checkout"
+  ]
+}

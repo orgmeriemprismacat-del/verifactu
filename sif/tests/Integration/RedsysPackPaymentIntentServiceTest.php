@@ -56,6 +56,78 @@ final class RedsysPackPaymentIntentServiceTest
         );
     }
 
+    public function testMalformedPackIntentEnvelopeCannotAllocateFiscalState(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service();
+        $base = $this->input('910000000099');
+        foreach ([
+            ['idpag' => 910.0],
+            ['expected_amount' => 210.0],
+            ['source_id' => 77.0],
+            ['source_type' => ['PACK']],
+            ['currency' => true],
+            ['terminal' => 1.0],
+            ['created_by' => ['forged']],
+        ] as $invalid) {
+            Assert::throws(SifException::class, fn () =>
+                $service->create($db, array_replace($base, $invalid)), 422);
+        }
+        $badPack = $base;
+        $badPack['snapshot']['pack']['ID_PACK'] = 77.0;
+        Assert::throws(SifException::class, fn () =>
+            $service->create($db, $badPack), 422);
+
+        // Every malformed envelope must stop before staging or intent creation.
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
+    public function testNoUntrustedMultiRecipientMapReachesFiscalIntent(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service();
+        $base = $this->input('910000000090');
+        $cases = [
+            ['snapshot' => ['confirmed_pack_recipients' => ['idpag' => 910]]],
+            ['snapshot' => ['recipients' => [
+                ['id_insc' => 501, 'recipient_key' => 'NIF:12345678Z'],
+            ]]],
+            ['item' => ['billing_recipient' => [
+                'name' => 'Other', 'nif' => 'B12345678',
+            ]]],
+            ['item' => ['inscription' => [
+                'recipient_key' => 'NIF:B12345678',
+            ]]],
+            ['item' => ['inscription' => [
+                'fiscal_recipient' => ['name' => 'Other', 'nif' => 'B12345678'],
+            ]]],
+            ['snapshot' => ['recipient_partitions' => null]],
+            ['snapshot' => ['recipient_map' => ['701' => 'NIF:B12345678']]],
+        ];
+        foreach ($cases as $case) {
+            $input = $base;
+            if (isset($case['item'])) {
+                // Array union (+) silently discards nested 'inscription'
+                // keys already present in the base item; merge these test
+                // mutations recursively so the forged recipient is real.
+                $input['snapshot']['items'][0] = array_replace_recursive(
+                    $input['snapshot']['items'][0], $case['item']
+                );
+            } else {
+                $input['snapshot'] += $case['snapshot'];
+            }
+            Assert::throws(SifException::class, fn () =>
+                $service->create($db, $input), 409);
+        }
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM commercial_operation')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM redsys_payment_intent')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
     public function testRetryReusesCanonicalPackIntentEvenWhenCheckoutGeneratedAnotherOrder(): void
     {
         $db = TestDatabase::fresh();

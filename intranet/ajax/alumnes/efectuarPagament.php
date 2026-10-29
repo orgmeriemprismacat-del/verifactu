@@ -4,7 +4,7 @@
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: private, no-store, max-age=0");
 http_response_code(503);
-echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","message"=>"Servei temporalment no disponible."]);
+echo json_encode(["ok"=>false,"status"=>"UNAVAILABLE","boundary"=>"UC002_PRE_DISPATCH_503","command_confirmed"=>false,"mutation_performed"=>false,"recovery_required"=>false,"message"=>"Servei temporalment no disponible."]);
 return;
 
 
@@ -22,45 +22,45 @@ if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
     return;
 }
 
-require_once $root . '/LegacyInvoiceReadContext.php';
+require_once $root . '/Uc002PaymentActionPolicy.php';
+require_once $root . '/Uc002PaymentAccess.php';
+require_once $root . '/IntranetMutationCsrf.php';
 require_once $root . '/LegacyInvoiceMutationAuthorization.php';
 require_once $root . '/SifAuthenticatedActor.php';
 require_once $root . '/SifInternalApiClient.php';
 require_once $root . '/SifPaymentWorkspace.php';
+require_once $root . '/SifPaymentCommandResult.php';
+require_once $root . '/Uc002CreditApplicationInput.php';
+require_once $root . '/Uc002PaymentFailureOutcome.php';
 
-$user = null;
-$intranet = null;
-
+// Set immediately before the first possible remote fiscal/payment dispatch.
+// A later controller exception cannot assert that the SIF rolled back.
+$dispatchStarted = false;
 try {
-    [$user, $intranet] = LegacyInvoiceReadContext::open('/alumnes/pagaments/');
+    [$actorId, $roles] = Uc002PaymentAccess::open(true);
     LegacyInvoiceMutationAuthorization::assertSameOrigin();
-    LegacyInvoiceMutationAuthorization::assertCanEdit(
-        $user,
-        $intranet,
-        '/alumnes/pagaments/'
-    );
+    IntranetMutationCsrf::assertValid(Uc002PaymentAccess::CSRF_SCOPE, $_SERVER);
+    $input = Uc002PaymentAccess::readJson((string) file_get_contents('php://input', false, null, 0, 16385), (string) ($_SERVER['CONTENT_TYPE'] ?? ''));
 
-    $csrfSession = trim((string) ($_SESSION['csrf_alumnes_pagaments'] ?? ''));
-    $csrfReceived = trim((string) ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? ''));
-    if ($csrfSession === ''
-        || $csrfReceived === ''
-        || !hash_equals($csrfSession, $csrfReceived)
-    ) {
-        throw new RuntimeException('Token CSRF de pagaments no vàlid', 403);
-    }
-
-    [$actorId, $roles] = SifAuthenticatedActor::fromUser($user);
-
-    $rawBody = file_get_contents('php://input');
-    $input = json_decode($rawBody === false ? '' : $rawBody, true);
-    if (!is_array($input)) {
-        throw new InvalidArgumentException('JSON no vàlid', 400);
-    }
-
+    $action = Uc002PaymentActionPolicy::normalize($input);
     $client = new SifInternalApiClient();
-    $action = strtoupper(trim((string) ($input['action'] ?? 'REGISTER_PAYMENT')));
 
     if ($action === 'ISSUE_AND_PAY') {
+        // UC-023 owns initial manual invoice issuance. Do not require its
+        // separate module for ordinary payments against an existing F1/A.
+        // The module remains required for this action and fails closed
+        // *before* any fiscal/payment dispatch when it is not integrated.
+        $uc023GuardPath = $root . '/Uc023FirstFractionIssueGuard.php';
+        if (!is_file($uc023GuardPath) || is_link($uc023GuardPath)) {
+            throw new LogicException(
+                'L\'emissió de la primera factura manual encara no està disponible',
+                503
+            );
+        }
+        require_once $uc023GuardPath;
+        if (!class_exists('Uc023FirstFractionIssueGuard', false)) {
+            throw new LogicException('No es pot validar l\'emissió de la primera factura manual', 503);
+        }
         $draftId = strtolower(trim((string) ($input['draft_id'] ?? '')));
         if ($draftId === '') {
             throw new InvalidArgumentException(
@@ -89,6 +89,8 @@ try {
             );
         }
 
+        Uc023FirstFractionIssueGuard::assertGenericIssueAllowed($input, $draft);
+
         $invoicePayload = $draft['invoice_payload'];
         $invoicePayload['emesa_abans_cobrament'] = 0;
         $initialPayment = SifPaymentWorkspace::buildInitialPayment(
@@ -97,12 +99,13 @@ try {
             (string) ($draft['allocation_type'] ?? 'INVOICE_PAYMENT')
         );
 
-        $response = $client->issueInvoiceWithPayment(
+        $dispatchStarted = true;
+        $response = SifPaymentCommandResult::execute(fn (): array => $client->issueInvoiceWithPayment(
             $actorId,
             $roles,
             $invoicePayload,
             $initialPayment
-        );
+        ), null, true);
         $status = (int) ($response['_http_status'] ?? 200);
         unset($response['_http_status']);
 
@@ -135,9 +138,12 @@ try {
     }
 
     $view = $client->viewInvoice($actorId, $roles, $uuidFactura);
-    $viewStatus = (int) ($view['_http_status'] ?? 200);
+    $viewStatus = $view['_http_status'] ?? null;
     unset($view['_http_status']);
-    if ($viewStatus >= 400 || $viewStatus === 0) {
+    if (!is_int($viewStatus) || $viewStatus !== 200
+        || ($view['ok'] ?? null) !== true
+        || ($view['invoice']['uuid_factura'] ?? null) !== $uuidFactura
+    ) {
         throw new RuntimeException('No es pot rellegir la factura SIF', 502);
     }
 
@@ -149,6 +155,9 @@ try {
         echo json_encode([
             'ok' => false,
             'mutation_performed' => false,
+            'command_confirmed' => false,
+            'recovery_required' => false,
+            'boundary' => 'UC002_READONLY_DECISION',
             'resolution' => $decision['action'],
             'route' => $decision['route'] ?? null,
             'reason' => $decision['reason'] ?? null,
@@ -179,19 +188,15 @@ try {
             throw new InvalidArgumentException('command_id ha de ser UUIDv4', 422);
         }
 
-        $paymentInput = [
-            'idempotency_key' => 'INTRANET|COMPENSACIO|COMMAND:' . $commandId,
-            'amount' => $decision['amount'],
-            'movement_date' => (string) ($input['movement_date'] ?? ''),
-            'notes' => trim((string) ($input['notes'] ?? '')),
-            'correlation_id' => $commandId,
-        ];
-        $targetEnrollmentId = (int) ($input['target_enrollment_id'] ?? 0);
-        if ($targetEnrollmentId > 0) {
-            $paymentInput['target_enrollment_id'] = $targetEnrollmentId;
-        }
+        // UC-002 adapter: strict optional enrollment identity and notes.
+        // Never coerce "12junk" or JSON arrays into another person's funds.
+        $paymentInput = Uc002CreditApplicationInput::build(
+            $input,
+            $commandId,
+            $decision['amount']
+        );
 
-        $response = $client->applyCredit(
+        $command = fn (): array => $client->applyCredit(
             $actorId,
             $roles,
             $uuidCredit,
@@ -204,14 +209,43 @@ try {
             $input,
             $actorId
         );
-        $response = $client->registerPayment(
-            $actorId,
-            $roles,
-            $paymentPayload
-        );
+        if (($input['is_installment'] ?? false) === true) {
+            $installmentModule = $root . '/SifInternalInstallmentClient.php';
+            if (!is_file($installmentModule)) {
+                throw new RuntimeException('El connector UC-023 encara no està integrat', 503);
+            }
+            require_once $installmentModule;
+            $installmentClient = new SifInternalInstallmentClient();
+            $command = fn (): array => $installmentClient->registerWorkspace(
+                $actorId, $roles, $uuidFactura, $paymentPayload
+            );
+        } else {
+            $command = fn (): array => $client->registerPayment(
+                $actorId, $roles, $paymentPayload
+            );
+        }
     }
 
-    $status = (int) ($response['_http_status'] ?? 200);
+    $dispatchStarted = true;
+    $response = SifPaymentCommandResult::execute(
+        $command,
+        static function () use ($client, $actorId, $roles, $uuidFactura): array {
+            $fresh = $client->viewInvoice($actorId, $roles, $uuidFactura);
+            $status = $fresh['_http_status'] ?? null;
+            if (!is_int($status) || $status !== 200
+                || ($fresh['ok'] ?? null) !== true
+                || ($fresh['invoice']['uuid_factura'] ?? null) !== $uuidFactura
+            ) {
+                throw new RuntimeException('No es pot rellegir la factura SIF', 502);
+            }
+            return ['ok' => true, 'can_register_payment' => true] + SifPaymentWorkspace::projectInvoiceView($fresh);
+        },
+        // UC-006 returns a fiscal UUID and must prove it is this invoice.
+        // Ordinary registerPayment may omit it but must never contradict it.
+        ($decision['action'] ?? '') === 'APPLY_CREDIT',
+        $uuidFactura
+    );
+    $status = (int) $response['_http_status'];
     unset($response['_http_status']);
     if ($status >= 400 || $status === 0) {
         http_response_code($status >= 400 && $status <= 599 ? $status : 502);
@@ -222,17 +256,9 @@ try {
         return;
     }
 
-    $fresh = $client->viewInvoice($actorId, $roles, $uuidFactura);
-    $freshStatus = (int) ($fresh['_http_status'] ?? 200);
-    unset($fresh['_http_status']);
-
     $response['resolution'] = $decision['action'];
     $response['route'] = $decision['route'] ?? null;
-    $response['mutation_performed'] = true;
     $response['invoice_before_payment'] = $context['invoice_before_payment'];
-    $response['workspace'] = $freshStatus < 400
-        ? SifPaymentWorkspace::projectInvoiceView($fresh)
-        : null;
 
     http_response_code(200);
     echo json_encode(
@@ -240,16 +266,10 @@ try {
         JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
     );
 } catch (Throwable $exception) {
-    $code = (int) $exception->getCode();
-    $status = $code >= 400 && $code <= 599 ? $code : 500;
+    $outcome = Uc002PaymentFailureOutcome::fromThrowable($exception, $dispatchStarted);
+    $status = $outcome['_http_status'];
+    unset($outcome['_http_status']);
     http_response_code($status);
-    echo json_encode([
-        'ok' => false,
-        'mutation_performed' => false,
-        'error' => $status >= 500
-            ? 'No s’ha pogut executar el cobrament SIF'
-            : $exception->getMessage(),
-    ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-} finally {
-    LegacyInvoiceReadContext::persist($user, $intranet);
+    echo json_encode($outcome, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 }
+

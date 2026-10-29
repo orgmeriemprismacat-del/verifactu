@@ -1,0 +1,105 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-18",
+  "main_at_start": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "owner_pr": 1096,
+  "owner_branch": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "runtime_change": {
+    "path": "sif/src/Service/CoursePaymentCommercialStager.php",
+    "before_blob": "38222f95354951cc766f6aae8e7e0d6de003ab4a",
+    "after_blob": "b7d58ff9bd9b3bbcca5f0a5bef0b7b7cb3226adb",
+    "commit": "b2e280d5a7a1dd439d5a896551af881e4b17b6e9",
+    "problem": "SQLSTATE 23000 includes nonduplicate integrity violations; treating all as duplicate may mask a failed INSERT as an idempotent replay",
+    "fix": "Only SQLSTATE 23000 with MySQL native errno 1062 authorizes duplicate-key reread; preserve frozen commercial and transaction guards"
+  },
+  "regression": {
+    "path": "sif/tests/run-uc112-course-staging-replay-fakepdo.php",
+    "after_blob": "581b06de8fa035747922e0fe2a8e49005450e32b",
+    "commits": [
+      "b14a2007af74bd32ad952d244f234e06793d85c4",
+      "198f7d25de4b7b8e96baac7562c79cc37f48db22"
+    ],
+    "scenarios": [
+      "foreign key 1452 propagates before rereread",
+      "integrity SQLSTATE 23000 without native errno propagates",
+      "1062 on same immutable operation succeeds after locked reread",
+      "1062 on different paid-before idempotency event without matching row propagates",
+      "no SQL writes on injection"
+    ],
+    "full_native_php_runner": "NOT_EXECUTED_ON_NEW_BLOBS",
+    "reason": "Complete private repository checkout not available in this environment; not a failing PHP test",
+    "source_gate_updated": {
+      "path": "sif/tests/uc112-pre-tpv-frozen-snapshot-contract.cjs",
+      "blob": "bc8a35e662939549f81b849f922afa53ec523c81",
+      "commit": "1363bc7a22f3746ae2f7a1980ab577f5a0c9185e",
+      "status": "EXECUTED_V8_SOURCE_50_PASS",
+      "caveat": "Does not replace execution of amended native PHP fake PDO test"
+    }
+  },
+  "executed": {
+    "php_extracted_helper": {
+      "version": "8.4.24",
+      "source": "method body copied exactly from new GitHub production source, placed in isolated test class for execution",
+      "cases": 8,
+      "passed": 8,
+      "failed": 0,
+      "lint": "PASS",
+      "script_sha256": "206b299a6d692a5a65a87bba47015088032e8ef136d8e0dfbf3ecd2a2209f855",
+      "stdout": "PASS 8 helper cases. Isolated extracted method; not checkout execution."
+    },
+    "static_source_gates_in_V8_shim": {
+      "gate_48": {
+        "gate_blob": "36749f5852c226b21bf1fc033219f0e5fc8bdbd1",
+        "pass": 48,
+        "fail": 0,
+        "environment": "Exact Node JavaScript executed in V8 with filesystem/require shims fed by GitHub source",
+        "historical_before_added_sql_regression": true
+      },
+      "gate_11": {
+        "gate_blob": "1ade6738cfde3dc6ae5d5fdc9e17011c358d0818",
+        "pass": 11,
+        "gap": 0,
+        "environment": "Exact Node JavaScript executed in V8 with filesystem/require shims fed by GitHub source"
+      },
+      "new_sql_static_assertions": {
+        "pass": 9,
+        "fail": 0
+      },
+      "gate_50": {
+        "gate_blob": "bc8a35e662939549f81b849f922afa53ec523c81",
+        "pass": 50,
+        "fail": 0,
+        "exit_code": 0,
+        "sources_read": 19,
+        "new_controls": [
+          "CURS replay only recovers SQLSTATE 23000 with native MySQL 1062",
+          "CURS synthetic PDO covers FK 1452/missing errno/native 1062/no matching idempotency"
+        ],
+        "execution": "Actual JavaScript evaluated in V8 with fs/path/assert shim backed by exact GitHub source; NOT Node CLI on a checkout",
+        "fixtures": {
+          "pass": 6,
+          "fail": 0,
+          "exit_code": 0
+        }
+      }
+    }
+  },
+  "historical_not_reexecuted": {
+    "course_php_native_before_runtime_change": "20,373 PASS on prior service blob 38222f9535; DO NOT ATTRIBUTE to new blob"
+  },
+  "not_executed": [
+    "new full PHP synthetic PDO replay runner",
+    "parent suite of 34 subprocesses",
+    "real MySQL 8 two-session locks and 1062 race",
+    "signed Redsys/bank evidence",
+    "HTTP HMAC",
+    "worker CHARGE",
+    "invoice/AEAT/PDF/QR/SMTP",
+    "DEV/PRE/PROD",
+    "physical deployment package"
+  ],
+  "uc115": "PAUSED: capacity_snapshot_json null is not a seat reservation",
+  "policy": "DEC-UC112-RENEWAL-2026-10-16-01 unchanged: no renewal without definitive verified bank proof of no charge",
+  "overall": "PARCIAL; owner PR not merged; NO-GO E2E",
+  "release_changes": "NONE: no merge to main, database migrations, flags, deployment, FTP or real banking operations"
+}

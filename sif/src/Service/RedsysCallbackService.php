@@ -29,100 +29,98 @@ final class RedsysCallbackService
 
     public function receiveAuthorizedCallback(\PDO $db, array $signedData): array
     {
-        $payload = $this->validatePayload($signedData);
-        $db->beginTransaction();
-
         try {
-            $intent = $this->intents->findByDsOrder($db, $payload['ds_order'], true);
-            if ($intent === null) {
-                throw SifException::validation('Unknown Redsys payment intent');
-            }
-
-            $this->assertMatchesIntent($intent, $payload);
-            $status = $this->statusForResponseCode($payload['response_code']);
-            $existing = $this->notifications->findByDsOrder($db, $payload['ds_order'], true);
-            // Expiry and the intent's state govern the FIRST authorization.
-            // A pre-existing REVIEW/non-PENDING intent cannot become VALIDATED
-            // merely because it has not received a notification yet. Already
-            // validated notifications still preserve their settled replay.
-            $review = $status === 'VALIDATED'
-                && (($existing['STATUS'] ?? null) === 'REVIEW'
-                    || ($existing === null && (
-                        strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING'
-                        || $this->intentExpired($intent)
-                    )));
-            $record = $this->notifications->recordReceived(
-                $db,
-                $payload['ds_order'],
-                $intent['IDPAG'] === null ? null : (int) $intent['IDPAG'],
-                $payload['amount'],
-                $payload['response_code'],
-                true,
-                $signedData,
-                $review ? 'REVIEW' : $status
+            return (new \Prisma\Sif\Database\TransactionRunner($db))->run(
+                fn (\PDO $db): array => $this->receiveAuthorizedCallbackInTransaction($db, $signedData)
             );
-
-            $job = null;
-            if ($review) {
-                $this->intents->markReviewByDsOrder($db, $payload['ds_order']);
-                $details = json_encode([
-                    'ds_order' => $payload['ds_order'],
-                    'uuid_intent' => (string) $intent['UUID_INTENT'],
-                    'source_type' => (string) $intent['SOURCE_TYPE'],
-                    'source_id' => (string) $intent['SOURCE_ID'],
-                    'expires_at' => $intent['EXPIRES_AT'],
-                    'message' => 'Authorized callback requires reconciliation for non-pending or expired intent',
-                ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
-                $this->incidents->openDetailedWithJournal($db, [
-                    'source_type' => (string) $intent['SOURCE_TYPE'],
-                    'source_id' => (string) $intent['SOURCE_ID'],
-                    'type' => 'REDSYS_CALLBACK_LATE_AUTHORIZED',
-                    'message' => $details,
-                    'severity' => 'HIGH',
-                    'correlation_id' => 'REDSYS_LATE_AUTHORIZED:' . $payload['ds_order'],
-                    'idempotency_key' => 'INCIDENT|REDSYS_LATE_AUTHORIZED|ORDER:' . $payload['ds_order'],
-                    'reason_code' => 'REDSYS_LATE_AUTHORIZED',
-                ]);
-            } elseif ($record['duplicate']) {
-                // Read the existing job; do not recreate a missing job on replay.
-                $job = $this->queue->findByNotificationId($db, (int) $record['notification_id']);
-            } elseif ($status === 'VALIDATED') {
-                $job = $this->queue->enqueue(
-                    $db,
-                    (int) $record['notification_id'],
-                    (string) $intent['UUID_INTENT']
-                );
-            }
-
-            $db->commit();
-
-            return [
-                'ok' => true,
-                'duplicate' => (bool) $record['duplicate'],
-                'ds_order' => $record['ds_order'],
-                'status' => $review ? 'REVIEW' : $record['status'],
-                'queue_status' => $job['STATUS'] ?? null,
-                'uuid_job' => $job['UUID_JOB'] ?? null,
-            ];
         } catch (\Throwable $exception) {
-            if ($db->inTransaction()) {
-                $db->rollBack();
-            }
             if ($exception instanceof SifException && $exception->getCode() === 409) {
                 $details = json_encode([
-                    'ds_order' => $payload['ds_order'],
+                    'ds_order' => (string) ($signedData['ds_order'] ?? ''),
                     'message' => $exception->getMessage(),
                 ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                $this->incidents->open(
-                    $db,
-                    null,
-                    'REDSYS_CALLBACK',
-                    $details === false ? $exception->getMessage() : $details
-                );
+                $this->incidents->open($db, null, 'REDSYS_CALLBACK',
+                    $details === false ? $exception->getMessage() : $details);
             }
-
             throw $exception;
         }
+    }
+
+    public function receiveAuthorizedCallbackInTransaction(\PDO $db, array $signedData): array
+    {
+        if (!$db->inTransaction()) {
+            throw new \LogicException('Redsys callback requires an active transaction');
+        }
+        $payload = $this->validatePayload($signedData);
+        $intent = $this->intents->findByDsOrder($db, $payload['ds_order'], true);
+        if ($intent === null) {
+            throw SifException::validation('Unknown Redsys payment intent');
+        }
+
+        $this->assertMatchesIntent($intent, $payload);
+        $status = $this->statusForResponseCode($payload['response_code']);
+        $existing = $this->notifications->findByDsOrder($db, $payload['ds_order'], true);
+        // Expiry and the intent's state govern the FIRST authorization.
+        // A pre-existing REVIEW/non-PENDING intent cannot become VALIDATED
+        // merely because it has not received a notification yet. Already
+        // validated notifications still preserve their settled replay.
+        $review = $status === 'VALIDATED'
+            && (($existing['STATUS'] ?? null) === 'REVIEW'
+                || ($existing === null && (
+                    strtoupper(trim((string) ($intent['STATUS'] ?? ''))) !== 'PENDING'
+                    || $this->intentExpired($intent)
+                )));
+        $record = $this->notifications->recordReceived(
+            $db,
+            $payload['ds_order'],
+            $intent['IDPAG'] === null ? null : (int) $intent['IDPAG'],
+            $payload['amount'],
+            $payload['response_code'],
+            true,
+            $signedData,
+            $review ? 'REVIEW' : $status
+        );
+
+        $job = null;
+        if ($review) {
+            $this->intents->markReviewByDsOrder($db, $payload['ds_order']);
+            $details = json_encode([
+                'ds_order' => $payload['ds_order'],
+                'uuid_intent' => (string) $intent['UUID_INTENT'],
+                'source_type' => (string) $intent['SOURCE_TYPE'],
+                'source_id' => (string) $intent['SOURCE_ID'],
+                'expires_at' => $intent['EXPIRES_AT'],
+                'message' => 'Authorized callback requires reconciliation for non-pending or expired intent',
+            ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR);
+            $this->incidents->openDetailedWithJournal($db, [
+                'source_type' => (string) $intent['SOURCE_TYPE'],
+                'source_id' => (string) $intent['SOURCE_ID'],
+                'type' => 'REDSYS_CALLBACK_LATE_AUTHORIZED',
+                'message' => $details,
+                'severity' => 'HIGH',
+                'correlation_id' => 'REDSYS_LATE_AUTHORIZED:' . $payload['ds_order'],
+                'idempotency_key' => 'INCIDENT|REDSYS_LATE_AUTHORIZED|ORDER:' . $payload['ds_order'],
+                'reason_code' => 'REDSYS_LATE_AUTHORIZED',
+            ]);
+        } elseif ($record['duplicate']) {
+            // Read the existing job; do not recreate a missing job on replay.
+            $job = $this->queue->findByNotificationId($db, (int) $record['notification_id']);
+        } elseif ($status === 'VALIDATED') {
+            $job = $this->queue->enqueue(
+                $db,
+                (int) $record['notification_id'],
+                (string) $intent['UUID_INTENT']
+            );
+        }
+
+        return [
+            'ok' => true,
+            'duplicate' => (bool) $record['duplicate'],
+            'ds_order' => $record['ds_order'],
+            'status' => $review ? 'REVIEW' : $record['status'],
+            'queue_status' => $job['STATUS'] ?? null,
+            'uuid_job' => $job['UUID_JOB'] ?? null,
+        ];
     }
 
     private function validatePayload(array $payload): array
@@ -165,7 +163,10 @@ final class RedsysCallbackService
 
     private function assertMatchesIntent(array $intent, array $payload): void
     {
-        $matches = $this->decimalCents($intent['EXPECTED_AMOUNT'], 'Invalid Redsys intent amount')
+        // DS_ORDER is an exact signed identifier. A case-insensitive DB
+        // lookup is not proof that the callback belongs to the stored order.
+        $matches = (string) ($intent['DS_ORDER'] ?? '') === $payload['ds_order']
+            && $this->decimalCents($intent['EXPECTED_AMOUNT'], 'Invalid Redsys intent amount')
                 === $this->decimalCents($payload['amount'], 'Invalid Redsys callback amount')
             && (string) $intent['CURRENCY'] === $payload['currency']
             && (string) $intent['TERMINAL'] === $payload['terminal'];

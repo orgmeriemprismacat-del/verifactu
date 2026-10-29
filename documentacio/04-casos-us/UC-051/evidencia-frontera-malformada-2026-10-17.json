@@ -1,0 +1,93 @@
+{
+  "date": "2026-10-17",
+  "uc": "UC-051",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "pr": 968,
+  "mode": "local selective exact-blob offline verification",
+  "runtime": "PHP 8.4.24 CLI (pdo, openssl, proc_open; NO pdo_mysql)",
+  "before_main": "40a7c5cfae8b277d2aa4dbe923025b81388d72bb",
+  "main_rechecked": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "scope": "Signed callback envelope shape, intent source shape, isolation/review recovery; simulated downstream storage",
+  "published_code": {
+    "sif/public/api/redsys/callback.php": "e82e51372269fc061031f09e09b892a13339c8cc",
+    "sif/public/api/redsys/intents/create.php": "5c93e9e3a647ea81d02489b9b1da9a0d9762e797",
+    "sif/src/Service/RedsysGenericIntentSourceGuard.php": "5094e460c066267700684370f57664d29baa756e",
+    "sif/src/Service/RedsysSignedCallbackReviewService.php": "14e98d9f262d1111ee537e4f27583c0ee9e58078",
+    "sif/src/Http/JsonResponse.php": "f31acca01d9d79c5c6c970a6cd477eb6758a8df8",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "actual_local_executed": [
+    {
+      "runner": "sif/tests/run-uc051-callback-boundary-no-db.php",
+      "sha": "c8e589ee50fadb9ef92b238816315b83e29fcb44",
+      "passed": 18,
+      "failed": 0,
+      "exit": 0,
+      "notes": "real callback.php + real JsonResponse, fake DB and signature; three malformed PHP form shape tests with display_errors=1"
+    },
+    {
+      "runner": "sif/tests/run-uc051-generic-endpoint-no-db.php",
+      "sha": "8427ad58da6f659db8c854d257ff62a763d38cc4",
+      "passed": 19,
+      "failed": 0,
+      "exit": 0,
+      "notes": "real signed internal endpoint and source guard, fake HMAC/role/DB; rejects array/object source"
+    },
+    {
+      "runner": "sif/tests/run-uc051-generic-intent-source-no-db.php",
+      "sha": "50d794a2c8d746849ffdba312e51391f107713e3",
+      "passed": 10,
+      "failed": 0,
+      "exit": 0,
+      "notes": "guard allowlist and endpoint wiring"
+    },
+    {
+      "runner": "sif/tests/run-uc051-callback-recovery-no-db.php",
+      "sha": "a875e8f87ab0af4c1c4bc662048d88f96bcac8af",
+      "passed": 13,
+      "failed": 0,
+      "exit": 0,
+      "notes": "unknown/mismatch/conflict, durable review, repair without settlement, duplicate preservation, defensive failures"
+    },
+    {
+      "runner": "sif/tests/run-uc051-canonical-review-replay-no-db.php",
+      "sha": "5adc10318e1a41c340c0e9c7c70abf30395b8953",
+      "passed": 15,
+      "failed": 0,
+      "exit": 0,
+      "notes": "real review service with PDO doubles, canonical late authorized replay"
+    }
+  ],
+  "total_offline_assertions": 75,
+  "remark": "Assertions overlap; do not label as 75 distinct E2E tests. No bank/HTTP/MySQL/AEAT effects executed.",
+  "regression_control": {
+    "previous_runner": "sif/tests/run-uc051-callback-recovery-no-db.php",
+    "previous_fixture_sha": "69bd02e2856835f716d96fc25408e93ca566e318",
+    "observed": "10 PASS, 3 FAIL because double PDO rejected new canonical redsys_notifications lookup",
+    "after_fix": "13 PASS, 0 FAIL",
+    "classification": "fixture defect, not proof of a real MySQL failure"
+  },
+  "not_executed": [
+    "full 7/7 offline aggregate (two other runners not assembled locally)",
+    "MySQL 8 isolated fixture and two simultaneous PDO connections",
+    "real signed HTTP/TLS/HMAC credential transport",
+    "Redsys sandbox and bank reconciliation",
+    "multi-DS_ORDER fiscal settlement and outbox",
+    "SMTP, PDF/QR, AEAT, hosting, deployment"
+  ],
+  "restrictions": {
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "database_migrations": false,
+    "flags": false,
+    "original_or_drive_modified": false
+  },
+  "status": {
+    "implemented": "PR #968 only",
+    "passed_offline": true,
+    "verified_environment": false,
+    "main_merged": false,
+    "production_authorized": false
+  }
+}

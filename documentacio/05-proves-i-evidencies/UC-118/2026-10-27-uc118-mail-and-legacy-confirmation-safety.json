@@ -1,0 +1,75 @@
+{
+  "schema": "uc118-implementation-evidence-v1",
+  "date": "2026-10-27",
+  "pr": 1328,
+  "branch": "integration/uc118-uc091-web-handoff-20261026",
+  "status": "DRAFT_NO_GO",
+  "scope": "pre-IDPAG exact WEB SMTP credentials/legacy crypto checks; prior stable edition and confirmation-key guards retained",
+  "source_blobs": {
+    "web/inc/Uc118GroupConfirmationKeyReader.php": "4236f01825d071176c71be99d963f66c42dc791a",
+    "web/tests/uc118_group_confirmation_key_fake_mysqli_no_db.php": "6e740253c7bff7e2d0fde2d39e7fdc74b5be1734",
+    "web/inc/Uc118GroupEditionDetailsReader.php": "43e6332bb033171b53eea8df78e34c7d29776e43",
+    "web/tests/uc118_group_edition_details_fake_mysqli_no_db.php": "e9304fc8aef6a941bb89c2eede7b98eaba75b753",
+    "web/inc/Uc118GroupSmtpCredentialsReader.php": "f73425b62c462eaefedb09b280c53de1ce999017",
+    "web/tests/uc118_group_smtp_credentials_fake_mysqli_no_db.php": "e53af1766a05c11e84bb4a42f0e824d40fdfd4dd",
+    "web/inc/Uc118GroupLegacyConfirmationEncoder.php": "b182a6d475ef68193a15a9a7f0ed18dda3143092",
+    "web/tests/uc118_group_legacy_confirmation_encoder_pure.php": "90b72ee26b5e7e0135e2d5c7d0fbe1cc35a74dfa",
+    "web/DescompteGrup.php": "18499a5e498b50af9b7f398bf7dc4ffdeb367803",
+    "web/tests/uc118_group_locked_price_wiring_test.cjs": "64ae3c1fa57ddf822744d2b6775eaae086cd6451",
+    "scripts/uc118-uc091-native-gate.cjs": "fdff521e0c4861917f2479a9863916b2e4da578d",
+    "sif/config/pay-domain-deployment.json": "6cc4fc12a6c274536b1578f8f03b226fbb9d42c1"
+  },
+  "native_execution": {
+    "runtime": "PHP 8.4.24 CLI; php -n for fake mysqli; real OpenSSL for pure legacy bearer; no DB and no SMTP",
+    "test_results": [
+      {
+        "file": "web/tests/uc118_group_confirmation_key_fake_mysqli_no_db.php",
+        "passed": 16,
+        "failed": 0
+      },
+      {
+        "file": "web/tests/uc118_group_edition_details_fake_mysqli_no_db.php",
+        "passed": 31,
+        "failed": 0
+      },
+      {
+        "file": "web/tests/uc118_group_smtp_credentials_fake_mysqli_no_db.php",
+        "passed": 24,
+        "failed": 0
+      },
+      {
+        "file": "web/tests/uc118_group_legacy_confirmation_encoder_pure.php",
+        "passed": 25,
+        "failed": 0
+      }
+    ],
+    "total_passed": 96,
+    "total_failed": 0,
+    "lint": "New PHP helpers and tests lint clean in isolation",
+    "proof": "git hash-object of each locally executed file matches exact GitHub blob sha; no real credentials or identities"
+  },
+  "structural_review": {
+    "checks_passed": 12,
+    "checks_total": 12,
+    "type": "source invariants inspected against GitHub blobs, NOT Node CLI",
+    "paths": "both credential types and key, IV before claim and IDPAG, V1 token after IDPAG, SQL EOF strict, no duplicate SMTP postcommit read, manifest 137/698 no duplicates"
+  },
+  "execution_separation": {
+    "native_full_checkout_gate_executed": false,
+    "monolith_lint_executed": false,
+    "mysql8_concurrency_executed": false,
+    "http_csrf_executed": false,
+    "real_smtp_executed": false,
+    "web_pay_sif_e2e_executed": false,
+    "fiscal_approval": false,
+    "deployed": false,
+    "main_merged": false
+  },
+  "limitations": [
+    "UC091 quote HMAC environment secret and migration/grants unverified",
+    "CURS/MES tier precedence requires live data and approved policy",
+    "SMTP fanout may be 6+4*N messages and synchronous",
+    "main diverges from stacked UC118/091",
+    "no DDL, FTP, flags, real mail, Redsys, AEAT, SIF invoice action"
+  ]
+}

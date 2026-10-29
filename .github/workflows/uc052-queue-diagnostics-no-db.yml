@@ -1,0 +1,66 @@
+name: UC-052 queue diagnostics without database
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/uc052-queue-diagnostics-no-db.yml'
+      - 'sif/scripts/verify-redsys-callback-queue-health.php'
+      - 'sif/scripts/inspect-redsys-callback-queue.php'
+      - 'sif/scripts/preflight-redsys-callback-queue.php'
+      - 'sif/scripts/process-redsys-callback-queue.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - 'sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql'
+      - 'sif/database/migrations/2026_06_19_000003_create_redsys_callback_queue.sql'
+      - 'sif/database/migrations/2026_06_19_000002_create_redsys_payment_intent.sql'
+      - 'sif/database/migrations/2026_06_02_000001_create_sif_core.sql'
+      - 'sif/database/migrations/2026_06_19_000004_harden_redsys_notifications.sql'
+      - 'sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql'
+      - 'sif/tests/run-uc052-*.php'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostics:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ['8.2', '8.4']
+    steps:
+      - name: Checkout exact head
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Configure PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: pdo
+          coverage: none
+      - name: Lint diagnostics and isolated fixtures
+        run: |
+          set -eu
+          php -l sif/scripts/verify-redsys-callback-queue-health.php
+          php -l sif/scripts/inspect-redsys-callback-queue.php
+          php -l sif/scripts/preflight-redsys-callback-queue.php
+          php -l sif/tests/run-uc052-health-cli-no-db.php
+          php -l sif/tests/run-uc052-inspect-cli-no-db.php
+          php -l sif/tests/run-uc052-health-config-error-no-db.php
+          php -l sif/tests/run-uc052-release-manifest-contract.php
+          php -l sif/tests/run-uc052-release-manifest-no-db.php
+          php -l sif/tests/run-uc052-preflight-exact-tables-no-db.php
+      - name: Check UC-052 preflight exact-table identity (synthetic)
+        run: php sif/tests/run-uc052-preflight-exact-tables-no-db.php
+      - name: Check UC-052 PAY release files (read only)
+        run: |
+          php sif/tests/run-uc052-release-manifest-contract.php
+          php sif/tests/run-uc052-release-manifest-no-db.php
+      - name: Run 48 cases with synthetic dependencies
+        run: |
+          set -eu
+          php sif/tests/run-uc052-health-cli-no-db.php
+          php sif/tests/run-uc052-inspect-cli-no-db.php
+          php sif/tests/run-uc052-health-config-error-no-db.php

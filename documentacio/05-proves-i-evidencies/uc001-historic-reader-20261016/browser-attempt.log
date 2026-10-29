@@ -1,0 +1,50 @@
+browserType.launch: Executable doesn't exist at /root/.cache/ms-playwright/chromium_headless_shell-1234/chrome-headless-shell-linux64/chrome-headless-shell
+╔════════════════════════════════════════════════════════════╗
+║ Looks like Playwright was just installed or updated.       ║
+║ Please run the following command to download new browsers: ║
+║                                                            ║
+║     npx playwright install                                 ║
+║                                                            ║
+║ <3 Playwright Team                                         ║
+╚════════════════════════════════════════════════════════════╝
+    at /workspace/scratch/99b4b2b97299/audit-main/intranet/tests/uc001_historical_documents_browser.cjs:17:47
+    at Object.<anonymous> (/workspace/scratch/99b4b2b97299/audit-main/intranet/tests/uc001_historical_documents_browser.cjs:82:3) {
+  log: [],
+  name: 'Error'
+}
+PASS disabled page HTTP 503
+PASS disabled reader HTTP 503
+PASS authorized page HTTP 200
+PASS page POST forbidden HTTP 405
+PASS reader GET forbidden HTTP 405
+PASS missing actor HTTP 401
+PASS minimal role HTTP 403
+PASS wrong origin HTTP 403
+PASS no origin HTTP 403
+PASS no AJAX marker HTTP 403
+PASS exact-number metadata lookup HTTP 200
+PASS custodied PDF bytes via signed clients HTTP 200
+PASS arbitrary document ID rejected HTTP 404
+PASS array invoice number rejected HTTP 422
+PASS caller actor injection rejected HTTP 422
+PASS unknown action rejected HTTP 422
+PASS duplicate HTTP 409
+PASS partial HTTP 409
+PASS missing HTTP 404
+PASS outage HTTP 503
+PASS known history without PDF HTTP 200
+PASS missing PDF is not generated HTTP 404
+PASS wrong_doc HTTP 502
+PASS hash_conflict HTTP 409
+PASS changed session pin rejected HTTP 503
+PASS restored session pin HTTP 200
+PASS real-client HMAC, fresh nonces and read-only route allowlist: 23 requests
+Traceback (most recent call last):
+  File "/workspace/scratch/99b4b2b97299/audit-main/intranet/tests/test-uc001-historical-documents-http.py", line 275, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/workspace/scratch/99b4b2b97299/audit-main/intranet/tests/test-uc001-historical-documents-http.py", line 259, in main
+    subprocess.run(['node', str(SOURCE / 'tests/uc001_historical_documents_browser.cjs')],
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['node', '/workspace/scratch/99b4b2b97299/audit-main/intranet/tests/uc001_historical_documents_browser.cjs']' returned non-zero exit status 1.

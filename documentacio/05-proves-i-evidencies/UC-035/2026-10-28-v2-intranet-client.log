@@ -1,0 +1,3 @@
+/tmp/uc035-php-runtime/bin/php intranet/tests/run-uc035-client-contract-no-db.php /workspace/scratch/76ded8f0943b/metadata/uc035-workspace-ui-fixtures.json
+UC-035 query client contract: 33 PASS / 0 FAIL; transport doubled, no network
+Exit code: 0

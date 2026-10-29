@@ -170,6 +170,11 @@ final class GroupSchoolGuardFakeStatement extends PDOStatement
         return $this->scalar;
     }
 
+    public function errorCode(): ?string
+    {
+        return '00000';
+    }
+
     public function fetch(int $mode = PDO::FETCH_DEFAULT, int $cursorOrientation = PDO::FETCH_ORI_NEXT, int $cursorOffset = 0): mixed
     {
         return $this->row === null ? false : $this->row;

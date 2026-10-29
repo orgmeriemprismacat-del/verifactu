@@ -1,0 +1,42 @@
+{
+  "uc": "UC-088 / UC-087",
+  "date": "2026-10-21",
+  "baseline_main": "bf492db536817dd200d075a8308df656cd75fb84",
+  "source_owner_pr": 856,
+  "branch_owner": "feat/f01-multirecipient-fiscal-boundary-20261014",
+  "exact_blobs": {
+    "repository": "sif/src/Repository/PackRecipientLockedUnbilledScopeRepository.php@cea143a9746b77eca9f4d220610a05f4f036e225",
+    "test": "sif/tests/run-uc088-pack-first-split-locked-reader-no-db.php@19843351b8212e9bc4ea206c4f48f31bdc3a8206",
+    "static_runner": "sif/tests/run-uc088-locked-first-split-static.cjs@f7b74f07b4d78b3f126ce92b2c731ba56849784d"
+  },
+  "results": {
+    "static_contracts": 21,
+    "passed": 21,
+    "failed": 0,
+    "execution": "Exact static runner JS executed in isolated V8 with node fs/path/assert shims backed by exact GitHub owner source blobs. Not native Node/PHP or real SQL."
+  },
+  "checks": [
+    "transaction required",
+    "operation UUID/source/IDPAG canonical",
+    "no UUID_FACTURA/UUID_PAYMENT/UUID_INTENT on first split",
+    "payment ledger empty for IDPAG",
+    "operation invoice links empty",
+    "PACK fact_rels origin empty",
+    "each line has explicit BILLING_RECIPIENT",
+    "NIF canonical 9 ASCII",
+    "2..500 commercial line family",
+    "unique enrollment UUID/id",
+    "exact gross-discount-net and total",
+    "legacy factura_linia/fact_rels on each enrollment absent",
+    "FOR UPDATE on all SIF reads",
+    "read-only SELECT / no bank writes",
+    "planner per receiver exact cents",
+    "fake PDO SELECT FOR UPDATE allowed rather than falsely matched as SQL UPDATE"
+  ],
+  "native_checkout_php": "NO EXECUTAT / DEFERRED",
+  "mysql_concurrency_redsys_aeat_http": "NO EXECUTAT / DEFERRED",
+  "functional_scope": "Only FIRST unbilled split in operation with zero old payments or invoices; reader deliberately rejects current legacy PACK PAYER commercial staging. Subsequent splits and preinvoices need ledger-aware adapter and declared recipient producer.",
+  "flags_changed": false,
+  "payments_issued": false,
+  "production_deployed": false
+}

@@ -1,0 +1,65 @@
+{
+  "uc": "UC-106",
+  "scope": "post-merge HTTP recovery only",
+  "date": "2026-10-17",
+  "pr": 1082,
+  "original_pr_merged": 1054,
+  "merged_source_pr_head": "28fe95fb93d046206df76573545a9a17b5224999",
+  "source_pr_merge_sha": "144ca013190ee80222461b051d64a0a5ffa791b0",
+  "base_main_sha": "66495067d3dc8b65868de3b5e1a017ceb46eca06",
+  "candidate_code_sha": "232df874c1d45ca7e1437391b1b765c9bcd7b2f7",
+  "source_branch_after_merged_head": "3f113e372e1f449d4c315d8b59233103d5a6d5c7",
+  "actual_files_and_blobs": {
+    "intranet-alumne/meus-cursos.php": "6a4f1d75ba1f8bb90d51cf2627984c7fdd392050",
+    "intranet-alumne/inc/Uc106StudentShellAuth.php": "2011221a34cd53643c4a2478e5c535342dcf2477",
+    "intranet-alumne/tests/uc106_student_shell_mode_test.php": "42c8f55bd9aa2ad80b33b164619b8e63930398a2",
+    "intranet-alumne/tests/course_payment_canonical_layout_test.py": "adbeebd1dff707e3f86002bd49d2255fd38c6ee1",
+    "intranet-alumne/config/uc106-channel-module.json": "38ce3819d8ad24ae6393ee1a921ed587ead6f41f",
+    "web/tests/uc106_verified_binding_contract_test.cjs": "e4f8fb3f9b3fc3044680e9765aa96cdc3d0cfb88",
+    "intranet-alumne/inc/CampusPaymentSession.php": "a4dff590fe987a8f97e670ffbdd616923962ebc9",
+    "intranet-alumne/pagaments-cursos.php": "231ea88ac23b701eea309baee798ba92eb19c318"
+  },
+  "executed": {
+    "kind": "V8 source/parity inspections against exact remote GitHub blobs and parse check of CJS source, NOT native PHP/Node CLI/Python execution",
+    "pass": 24,
+    "fail": 0,
+    "contracts": [
+      "GET-only before Moodle bootstrap",
+      "405 no login redirect",
+      "401 denied Moodle principal",
+      "503 infrastructure and unknown SIF_ENV generic Secretaria recovery",
+      "optional typed by-reference auth status preserves bool API",
+      "synthetic PHP tests prepared for all 3 status types",
+      "exact shell and denial byte-fragments in Python parity runner",
+      "manifest v9 and Node CJS structural checks",
+      "already integrated CampusPaymentSession pre-bootstrap public-path rejection",
+      "UC107 disabled copy stays Secretaria"
+    ]
+  },
+  "ci": {
+    "run_id": 39012630313,
+    "job_id": 117338204177,
+    "conclusion": "failure",
+    "observed_job_steps": 0,
+    "interpretation": "Workflow could not provide test execution evidence; do not claim native PHP failures or passing CI"
+  },
+  "not_executed": [
+    "native PHP new runnable fixtures on full checkout",
+    "full Python exact-layout runner",
+    "Node CLI full CJS regression",
+    "real Moodle session/HTTP",
+    "WEB MySQL schema and grants",
+    "physical VERIFIED bindings",
+    "SMTP/PAY/SIF/Redsys/browser/E2E"
+  ],
+  "owner_dependencies_not_duplicated": [
+    "#996 UC116 documentary payment guard",
+    "#1019 UC063/112 payment status",
+    "#1055 UC107 InnoDB preflight"
+  ],
+  "environment_mutation": false,
+  "merge": false,
+  "deploy": false,
+  "database_migration": false,
+  "flag_activation": false
+}

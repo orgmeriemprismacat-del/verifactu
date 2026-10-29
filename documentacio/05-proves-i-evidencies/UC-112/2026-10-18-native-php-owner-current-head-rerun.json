@@ -1,0 +1,59 @@
+{
+  "uc": "UC-112",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "pr_owner": 1096,
+  "owner_head_checked": "ce3367ce98906c54c522badfdc5ba560dc228e84",
+  "execution": "PHP CLI 8.4.24 native Linux on previously assembled local source subset, all repository-origin source files confirmed by git hash-object matching GitHub blob SHAs at current PR HEAD; not a whole checkout",
+  "exact_runtime_blobs": {
+    "validator": "b4a64958d7106a5db00baf982f6c37377f9eb90f",
+    "stager": "38222f95354951cc766f6aae8e7e0d6de003ab4a"
+  },
+  "results": [
+    {
+      "path": "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
+      "blob": "c42c87c2f8954d5998b8b57963a2bb3f57d5db96",
+      "examples": 83,
+      "cent_grid": 10100,
+      "pass": 10183,
+      "fail": 0,
+      "exit": 0,
+      "stdout_sha256": "ce25c9f89dc3de933c832697eab25223e33e42f7573e3fe11c167bb22c84b2e8"
+    },
+    {
+      "path": "sif/tests/run-uc112-course-staging-balance-no-db.php",
+      "blob": "1cc3fef462eaabacacd94c17e8ba6c4c7ae50f68",
+      "examples": 39,
+      "cent_grid": 10100,
+      "pass": 10139,
+      "fail": 0,
+      "exit": 0,
+      "stdout_sha256": "b064660b48ed940dc847e4c28796c7c1cc98bb0feaff0580939e09098e9503ed"
+    },
+    {
+      "path": "sif/tests/run-uc112-course-staging-replay-fakepdo.php",
+      "blob": "2f5fda65454247a1657b3e359a79da63f3c3ef84",
+      "examples": 51,
+      "cent_grid": 0,
+      "pass": 51,
+      "fail": 0,
+      "exit": 0,
+      "stdout_sha256": "714671a019a4ec0bcb61f760849d5d1d556ca2e3a0446c1e8aad7689c669f265"
+    }
+  ],
+  "total_pass": 20373,
+  "total_fail": 0,
+  "runner_parent": {
+    "path": "sif/tests/run-uc112-selective-offline.php",
+    "blob": "9ba98ba608aed7d7308ac65ac8be3ed4ecfc7e4c",
+    "status_self_test": "6 PASS / 0 FAIL / exit 0",
+    "subset_execution": "8 subprocesses PASS / 0 FAIL / 26 NOT EXECUTED / exit 2 due to missing checkout files, not a PHP failure",
+    "expected_total": 34
+  },
+  "limits": [
+    "not a complete checkout; only native PHP runner subset",
+    "PDO synthetic; no real MySQL concurrent transaction",
+    "no signed Redsys callback, bank check, HTTP HMAC, worker CHARGE, invoicing, AEAT, PDF or SMTP",
+    "no DEV/PRE/PROD, physical release, migrations, flags or deployment"
+  ],
+  "outcome": "CURS code locally tested with native PHP; UC-112 remains PARCIAL/NO-GO E2E and PR not merged"
+}

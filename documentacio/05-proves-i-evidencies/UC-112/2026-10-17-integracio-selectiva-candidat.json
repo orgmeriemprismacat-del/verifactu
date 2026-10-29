@@ -1,0 +1,128 @@
+{
+  "schema": "uc112_selective_bank_recovery_candidate/v1",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_base": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "branch": "integration/uc112-selective-bank-recovery-20261017",
+  "service_sources": [
+    {
+      "path": "sif/src/Service/RedsysGroupPaymentIntentService.php",
+      "owner_pr": 976,
+      "owner_sha": "74e7e2d9709b99be9e47fca4be9a15d8fdc29de1",
+      "candidate_sha": "74e7e2d9709b99be9e47fca4be9a15d8fdc29de1",
+      "hunks": 6,
+      "other_policy_imported": false
+    },
+    {
+      "path": "sif/src/Service/RedsysPackPaymentIntentService.php",
+      "owner_pr": 856,
+      "owner_sha": "8afb27a92eac2c0fd3878515d949d00d91ea7e39",
+      "candidate_sha": "6dd4ecb02d8889fd2ee755cce871e967713dbbe3",
+      "hunks": 7,
+      "other_policy_imported": false,
+      "excluded": [
+        "F01 confirmed_pack_recipients policy",
+        "F01 plural billing map rejection"
+      ]
+    },
+    {
+      "path": "sif/src/Service/RedsysPaymentIntentService.php",
+      "owner_pr": 852,
+      "owner_sha": "59b4b040c4223ea6b3fa5470c35f7b19957380a7",
+      "candidate_sha": "9fe759bab50da2eb146896023b79256a31628f10",
+      "hunks": 9,
+      "other_policy_imported": false,
+      "excluded": [
+        "F03 GroupSchoolPayerTakeoverGuard"
+      ]
+    },
+    {
+      "path": "sif/src/Service/VerifiedIntentRetirementService.php",
+      "owner_pr": 976,
+      "owner_sha": "698585c38ab158ac98e9f1f7cb609c59b2ae238a",
+      "candidate_sha": "698585c38ab158ac98e9f1f7cb609c59b2ae238a",
+      "hunks": 3,
+      "other_policy_imported": false
+    }
+  ],
+  "manifest": {
+    "main_blob": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+    "candidate_blob": "14ce6ceb4bb393640cf6b8e913cd9f0ea45db0f1",
+    "change": "Add exactly four already-integrated UC087 fiscal pure PHP files, no code or flags",
+    "sif": 904,
+    "web": 124,
+    "web_runtime": 650,
+    "physical_source_absent": 0,
+    "main_runtime_php_sql_files": 705,
+    "undeclared_runtime": 0
+  },
+  "tests": {
+    "original_test_files": 10,
+    "new_scope_test": "sif/tests/run-uc112-selective-integration-scope-no-db.php",
+    "dedicated_workflow": ".github/workflows/uc112-selective-bank-recovery.yml",
+    "php_matrix": [
+      "8.2",
+      "8.4"
+    ],
+    "original_runner_execution": "NOT EXECUTED YET",
+    "structural_checks": {
+      "pass": 17,
+      "fail": 0
+    },
+    "mysql": "NOT EXECUTED",
+    "redsys": "NOT EXECUTED",
+    "structural_scope_checked_independently": {
+      "pass": 29,
+      "fail": 0,
+      "method": "Read-only JavaScript equivalent checking actual source fields and Git tree; not a PHP execution"
+    },
+    "real_php_ci": {
+      "run_id": 39009860768,
+      "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/39009860768",
+      "first_attempt": {
+        "status": "completed",
+        "conclusion": "failure",
+        "php82_steps": 0,
+        "php84_steps": 0
+      },
+      "rerun_attempt": {
+        "attempt": 2,
+        "status": "completed",
+        "conclusion": "failure",
+        "php82_job": 117330889833,
+        "php84_job": 117330889673,
+        "php82_steps": 0,
+        "php84_steps": 0
+      },
+      "logs": "unavailable (GitHub job logs 404 BlobNotFound)",
+      "classification": "CI_BLOCKED__NO_PHP_TEST_EXECUTION_EVIDENCE",
+      "reason": "Both attempts report failure without any steps; never infer production PHP FAIL/PASS.",
+      "status_after_second_attempt": "CI_BLOCKED; retry returned zero steps and 404 job logs"
+    },
+    "merge_readiness": "NOT VERIFIED: original no-DB PHP tests have not executed with step/log evidence"
+  },
+  "policy": {
+    "source": "00-control/01-governanca/DEC-UC112-RENEWAL-2026-10-16-01.md",
+    "no_new_fiscal_approval": true,
+    "do_not_merge_f01_f03": true,
+    "uc115_paused": true
+  },
+  "actions": {
+    "main_modified": false,
+    "merge": false,
+    "ddl": false,
+    "flags": false,
+    "bank": false,
+    "deployment": false
+  },
+  "pull_request": {
+    "number": 1077,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1077",
+    "head_when_checked": "911de373869d506eb8e64b1c77cfd5cc0d974ce7",
+    "base": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+    "mergeable_on_git": true,
+    "merged": false,
+    "draft": true,
+    "status_comment": "Convertida a DRAFT per no permetre una fusió accidental mentre el CI de PHP 8.2/8.4 no executa cap pas"
+  }
+}

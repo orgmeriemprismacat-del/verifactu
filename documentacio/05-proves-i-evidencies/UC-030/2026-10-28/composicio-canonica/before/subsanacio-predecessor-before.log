@@ -1,0 +1,6 @@
+[PASS] Real UC031 producer creates an approved SUBSANACIO from the accepted ALTA
+[PASS] Canonical fixture anchors the SUBSANACIO rejection and preserves ALTA acceptance
+[PASS] Real UC074 classifier proposes ANULACIO/RECHAZO_PREVIO
+[PASS] Real UC075 writer creates the exact linked cancellation successor
+{"head_queue_id":2,"head_record_type":"SUBSANACIO","successor_queue_id":3,"successor_record_type":"ANULACIO","mode":"RECHAZO_PREVIO","attempt_uuid":"31000000-0000-4000-8000-000000020001"}
+[FAIL] Existing approved cancellation cannot reach UC030 review: Prisma\Sif\Exception\SifException 409 UC030 continuation supports only a rejected ALTA or ANULACIO

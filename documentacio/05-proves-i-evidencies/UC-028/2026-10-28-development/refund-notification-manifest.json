@@ -1,0 +1,56 @@
+{
+  "scope": "UC028 communication only",
+  "reviewed_main": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "tests": {
+    "passed": 32,
+    "failed": 0,
+    "pdo": "simulated",
+    "smtp": "simulated",
+    "mysql": "NOT_EXECUTED",
+    "network": "NOT_EXECUTED"
+  },
+  "files": [
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationContactSource.php",
+      "git_blob": "e887442c8dbf8629b4b7a6d090e0a75715806f80",
+      "sha256": "e2dae058008a6464530b7cca0652c6ce97c826b906354a3e61e8766fddbeb4b2",
+      "lint": "PASS"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationComposer.php",
+      "git_blob": "1ce48c23da457d669b0d43a95e9ca1b070ca6eb0",
+      "sha256": "f37c53108bd17896983287f01c4691bc6b72b013f3c62ad524ca5528a052f966",
+      "lint": "PASS"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationService.php",
+      "git_blob": "63d2ce81484d1bfed50c6ebd5ab8ba3d37514ac2",
+      "sha256": "eb4dd2934da1c562fb3661d1f85f26ef82f5a126f34c5b25e6fcb99d0d10119e",
+      "lint": "PASS"
+    },
+    {
+      "path": "sif/src/Service/RefundRegistrationNotificationWorker.php",
+      "git_blob": "b0f484d85e2db79a2c1c2648212a66a238ae34fb",
+      "sha256": "cdf6e47cda72f02e9558a0558bafee75b9bc504eababbeb07283df16311b6d35",
+      "lint": "PASS"
+    },
+    {
+      "path": "sif/scripts/run-refund-notifications.php",
+      "git_blob": "b09b5fae4ddc40af95e9850a514993daa601ff65",
+      "sha256": "ba3e376bc8b5269ed855098b688281ea0c9d52d51f8bfcb76416df3ece2555a0",
+      "lint": "PASS"
+    },
+    {
+      "path": "sif/tests/Unit/RefundRegistrationNotificationTest.php",
+      "git_blob": "646a10b6fc59a069cd052d7b540aaba183b4ca65",
+      "sha256": "e13f1622665f67865bafa45b0646459f212257cabf0945a8760672ee4a4a38ae",
+      "lint": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc028-refund-notification-no-db.php",
+      "git_blob": "1dfd4aa36fae9c2b4195f42dd861c0e123c00387",
+      "sha256": "e473a1680f273ac28b998eb44f9d8ffc817da7f06ed9796d125aac264a46cb9b",
+      "lint": "PASS"
+    }
+  ]
+}

@@ -1,0 +1,53 @@
+{
+  "uc": "UC-049",
+  "date": "2026-10-26",
+  "current_main": "46da43261aa29de0360ac4d99bf7830c6a7c5e6a",
+  "previous_pr": "baad664404194f1ed518acc91ae03cd0e704aecf",
+  "archived_branch": "archive/uc049-before-main-refresh-20261026-baad6644",
+  "reconciled_pr_head": "c243be64b266b201bd3b4ae88887064d876b7ac1",
+  "tree_sha": "8b88428816effdb0adf33f276313ed6e2e886265",
+  "method": "Full recursive Git tree compare: base 20545 blobs, new main 21072, prior UC049 20608. Applied 65 own blob changes over new main tree; one overlapping path was reviewed manually and reconciled, preserving expanded PACK/GRUP/REGAL/USOC worker scope and DEV redirect; atomic ref update with expected SHA succeeded.",
+  "overlap": "sif/scripts/run-payment-notifications.php",
+  "compare_after": {
+    "ahead": 1,
+    "behind": 0,
+    "changed_paths": 65
+  },
+  "structural_tests": {
+    "method": "Exact GitHub CJS bytes executed within V8 isolate with read-only in-memory filesystem shims. Not native Node/PHP nor MySQL/SMTP.",
+    "cases": [
+      {
+        "path": "sif/tests/Contract/uc049-invoice-mail-boundary-no-db.cjs",
+        "passed": 37,
+        "failed": 0
+      },
+      {
+        "path": "sif/tests/Contract/uc049-preview-api-boundary-no-db.cjs",
+        "passed": 22,
+        "failed": 0
+      },
+      {
+        "path": "sif/tests/Contract/uc049-preview-audit-boundary-no-db.cjs",
+        "passed": 27,
+        "failed": 0
+      }
+    ],
+    "total_pass": 86,
+    "total_fail": 0
+  },
+  "functional_remaining": [
+    "UC049 manual invoice send/resent command with recipient authorization and approved template not yet implemented",
+    "Shared UC058 outbox worker to be reused; no duplicate SMTP",
+    "PACK fiscal PDF individual recipient gate #976 not integrated",
+    "GROUP receipt fiscal PDF guard #1017 not integrated",
+    "PAY manifest missing UC049 paths",
+    "Native PHP whole suite and E2E environment pending"
+  ],
+  "not_done": [
+    "merge to main",
+    "SMTP send",
+    "FTP deploy",
+    "DB or fiscal writes",
+    "feature flag changes on hosting"
+  ]
+}

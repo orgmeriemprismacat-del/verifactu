@@ -1,0 +1,270 @@
+{
+  "schema_version": 1,
+  "uc": "UC-001",
+  "date": "2026-10-16",
+  "base_main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent_commit": "1eb3127487538ffc23bbd544626045bdbbc435f6",
+  "pr": 999,
+  "implementation": "Historical document bridge, page, UI, tests, workflow. No fiscal renderer, no historical import, no database migration.",
+  "source_mode": "Selected canonical sources with exact Git blobs, own new files and separate offline overlay of #939. Not a full git checkout or branch reconciliation.",
+  "runtime": {
+    "php": "8.3.6",
+    "node": "24.19.0",
+    "mbstring": "Native php8.3-mbstring 8.3.6-0ubuntu0.24.04.10, locally extracted and loaded per CLI process; no polyfill/system or hosting change.",
+    "mysql": "NO EXECUTAT",
+    "browser": "NO EXECUTAT: Chromium executable unavailable; install download returned an invalid archive."
+  },
+  "tests": [
+    {
+      "command": "php -d extension=<native-mbstring.so> sif/tests/run-uc001-reviewed-tests.php --unit",
+      "result": "PASS",
+      "passed": 66,
+      "failed": 0,
+      "exit": 0,
+      "log": "core-with-native-mbstring.json"
+    },
+    {
+      "command": "bash intranet/tests/run-uc001-historical-documents.sh",
+      "sources": "new code + canonical main dependencies",
+      "result": "PASS",
+      "php_unit": 60,
+      "dom_fixture": 17,
+      "http": 26,
+      "php_lints": 6,
+      "node_syntax": 3,
+      "exit": 0,
+      "log": "reader-runner.log",
+      "limits": "HTTP uses real gates, resolver, clients/HMAC; fake session and fake SIF. No DB or actual historical PDF."
+    },
+    {
+      "command": "bash intranet/tests/run-uc001-historical-documents.sh",
+      "sources": "new code + #939/current-main offline overlay",
+      "result": "PASS",
+      "exit": 0,
+      "log": "reader-overlay.log",
+      "limits": "Same assertions repeated; not unique additional coverage or a reconciled branch."
+    },
+    {
+      "command": "bash intranet/tests/run-uc001-boundary.sh",
+      "sources": "main + new code",
+      "result": "PASS",
+      "assertions": 349,
+      "additional_cli": 9,
+      "exit": 0,
+      "log": "main-boundary-after.log"
+    },
+    {
+      "command": "bash sif/tests/run-uc001-integrated-no-db.sh",
+      "sources": "#939 offline overlay + own new code",
+      "result": "PASS",
+      "exit": 0,
+      "log": "overlay-integrated-regression.log"
+    },
+    {
+      "command": "bash -n intranet/tests/run-uc001-historical-documents.sh; parse workflow YAML/permissions",
+      "result": "PASS"
+    },
+    {
+      "command": "python3 intranet/tests/test-uc001-historical-documents-http.py --browser",
+      "result": "BROWSER_NOT_EXECUTED",
+      "reason": "Native browser dependency unavailable; no browser assertions reached. HTTP cases ran before this infrastructure error.",
+      "log": "browser-attempt.log"
+    }
+  ],
+  "sources": [
+    {
+      "path": "intranet/Uc001HistoricalDocumentReader.php",
+      "sha": "7a03a292458531a2c1a86ec445c8e52979bbf66c",
+      "bytes": 7260
+    },
+    {
+      "path": "intranet/Uc001HistoricalDocumentRuntime.php",
+      "sha": "9b95100d793a428d18f8817e2ff56c47a9817bed",
+      "bytes": 3735
+    },
+    {
+      "path": "intranet/Uc001InvoicePageView.php",
+      "sha": "a5e5e0e0fd4916bd07476ac5a47e57891d37abda",
+      "bytes": 3067
+    },
+    {
+      "path": "intranet/factures-historiques.php",
+      "sha": "57c57fb9a2f746329f5747db7cb64590a4c630b6",
+      "bytes": 2466
+    },
+    {
+      "path": "intranet/ajax/alumnes/sifDocumentsHistorics.php",
+      "sha": "8162834d2279fbdde01e5a7b742ed7022196c18d",
+      "bytes": 2120
+    },
+    {
+      "path": "intranet/js/uc001-historical-documents.js",
+      "sha": "bde13e9379b559f7dcbbde1e4f8f265ecd22d341",
+      "bytes": 4971
+    },
+    {
+      "path": "intranet/css/uc001-historical-documents.css",
+      "sha": "38753e7c06e24812c2e57a92b32665a0043ba9c4",
+      "bytes": 872
+    },
+    {
+      "path": ".github/workflows/uc001-historical-documents.yml",
+      "sha": "c375281ea73810a55c69a4e8d7f4f7f7f698d438",
+      "bytes": 1186
+    },
+    {
+      "path": "intranet/tests/test-uc001-historical-documents-http.py",
+      "sha": "1e8545fa07fc999de189c6fe736da66ee519cba2",
+      "bytes": 14413
+    },
+    {
+      "path": "intranet/tests/uc001_historical_documents_dom_test.cjs",
+      "sha": "bf70085ee5c59443ab3950d3b7f0470496c1c28b",
+      "bytes": 8634
+    },
+    {
+      "path": "intranet/tests/run-uc001-historical-documents.sh",
+      "sha": "13a48ac2af7be622f1420b75d271eb2c492b9cf1",
+      "bytes": 1011
+    },
+    {
+      "path": "intranet/tests/test-uc001-historical-document-reader.php",
+      "sha": "dcadd73efc2fe4dc05492252a4b769ffb520831c",
+      "bytes": 9675
+    },
+    {
+      "path": "intranet/tests/uc001_historical_documents_browser.cjs",
+      "sha": "a0dab8cd9c1cd5a532a948fb5d924002c65c480d",
+      "bytes": 4485
+    },
+    {
+      "path": "sif/tests/run-uc001-reviewed-tests.php",
+      "sha": "f5390a092e8868173a857a3dbb3045da60496ba8",
+      "bytes": 4248
+    },
+    {
+      "path": "sif/src/Service/InvoiceQueryService.php",
+      "sha": "aff75c383f55279b1cbff0426cb4ba01d0ad1550",
+      "bytes": 13389
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoiceDocumentCustodyService.php",
+      "sha": "bdb3191756150679592c23111bd81b90d55d3957",
+      "bytes": 17735
+    },
+    {
+      "path": "sif/src/Service/HistoricalInvoicePayloadBuilder.php",
+      "sha": "6b1bd0c34ee777359ee535f1e4ccf4bbf349a085",
+      "bytes": 25878
+    },
+    {
+      "path": "sif/src/Repository/InvoiceReadRepository.php",
+      "sha": "f6760847ad4fbcb918afe56bae35c1cf2f7c91e1",
+      "bytes": 17161
+    },
+    {
+      "path": "intranet/SifInternalApiClient.php",
+      "sha": "fbca76559595e4649167b1caaa06c81fd45c4cb5",
+      "bytes": 34245
+    },
+    {
+      "path": "intranet/SifInternalDocumentClient.php",
+      "sha": "158a525e19fb07b83a2688da61a0808025e58712",
+      "bytes": 7726
+    },
+    {
+      "path": "intranet/Uc001ReadChannelGate.php",
+      "sha": "ea7a2777d306257a9b4be66941652ca2d14da022",
+      "bytes": 2730
+    },
+    {
+      "path": "intranet/SifInvoiceReadContext.php",
+      "sha": "e4798f7bbcd62ed38c88858dcfbaf7f40babcf6e",
+      "bytes": 2030
+    },
+    {
+      "path": "intranet/LegacyInvoiceMutationAuthorization.php",
+      "sha": "214e56495463059d426261cc20d1877fa2601944",
+      "bytes": 2983
+    },
+    {
+      "path": "sif/src/Service/InternalInvoiceScopeResolver.php",
+      "sha": "9b684ed9da47c893265ac65fc1ebaf107f480f27",
+      "bytes": 2942
+    }
+  ],
+  "small_dependencies_revalidated": [
+    {
+      "path": "intranet/Uc001InvoicePageView.php",
+      "base_main_blob": "51b4ea542f5702bdd1050fb44aa8d60a43be4ea5",
+      "classification": "adaptat",
+      "scope": "Canonical source read; View navigation changed in own branch, remaining eight sources unchanged."
+    },
+    {
+      "path": "intranet/ConnexioIntranet.php",
+      "base_main_blob": "5ba6f1aab474a669c7531a25529f9bb52370a12f",
+      "classification": "adaptat",
+      "scope": "Canonical source read; View navigation changed in own branch, remaining eight sources unchanged."
+    },
+    {
+      "path": "intranet/ConnexioWeb.php",
+      "base_main_blob": "20c4b36e4fda1b1de658942d59f37e808f306ade",
+      "classification": "adaptat",
+      "scope": "Canonical source read; View navigation changed in own branch, remaining eight sources unchanged."
+    },
+    {
+      "path": "intranet/ConnexioGestio.php",
+      "base_main_blob": "4f579e4c4346541151c5ccfd5fd949116ba815ec",
+      "classification": "adaptat",
+      "scope": "Canonical source read; View navigation changed in own branch, remaining eight sources unchanged."
+    },
+    {
+      "path": "intranet/inc/missatgesError.php",
+      "base_main_blob": "7eb3ec9b4b13ab64000904340ce90aaf5434bde8",
+      "classification": "adaptat",
+      "scope": "Canonical source read; View navigation changed in own branch, remaining eight sources unchanged."
+    },
+    {
+      "path": "intranet/ajax/mostrarMain.php",
+      "base_main_blob": "ab3dd6a9315474a7f4d6cbe88b013f68c7d7272a",
+      "classification": "adaptat",
+      "scope": "Canonical source read; View navigation changed in own branch, remaining eight sources unchanged."
+    },
+    {
+      "path": "intranet/ajax/alumnes/consultaUsuarisFacturaRelacionada.php",
+      "base_main_blob": "e2ac8d65e0468ea3b0d2c6510a744e0ffa25b5ce",
+      "classification": "adaptat",
+      "scope": "Canonical source read; View navigation changed in own branch, remaining eight sources unchanged."
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarTaulaUsuaris2.php",
+      "base_main_blob": "eea97a0357afa213d7572b1748a8e6acc6c01a2e",
+      "classification": "adaptat",
+      "scope": "Canonical source read; View navigation changed in own branch, remaining eight sources unchanged."
+    },
+    {
+      "path": "intranet/ajax/alumnes/mostrarTotesFacturesUsuari_Factures.php",
+      "base_main_blob": "109246887646d3d99ec81b9d60fa09417f5d86dc",
+      "classification": "adaptat",
+      "scope": "Canonical source read; View navigation changed in own branch, remaining eight sources unchanged."
+    }
+  ],
+  "other_fronts": {
+    "policy": "#879/#939",
+    "document_client": "#936/#939",
+    "store_and_proxy": "#876/#939",
+    "screen": "#939",
+    "candidate_head": "ce7bb8e2028b85f27db951ac861b01e0de29b347",
+    "behind_at_review": 247,
+    "files_modified_in_these_fronts": []
+  },
+  "not_executed": [
+    "Full browser layout/download automation",
+    "Actual session/role backend and revocation",
+    "Real SIF HTTP with MySQL",
+    "Historical custody/hash on real migrated documents",
+    "MySQL concurrency/rollback/issuance/payment/AEAT/PDF workers",
+    "Hosting or deployment"
+  ],
+  "state": "New bridge IMPLEMENTED IN BRANCH and locally tested within declared fixture limits. Existing front integrations and operational UC closure remain pending; no merge/deploy/FTP/DDL/real flag activation."
+}

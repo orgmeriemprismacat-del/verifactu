@@ -18,18 +18,48 @@ final class UsocFinancingTermsStateHasher
 
         $amount = $this->canonicalAmount($legacy['A_PAGAR']);
 
+        // Preserve exact identity: PHP's (int) cast saturates decimal strings
+        // greater than PHP_INT_MAX. Two distinct enrollment IDs would then
+        // produce the same financing-state fingerprint.
         $canonical = json_encode([
-            'ID' => (int) $legacy['ID'],
-            'IDPAG' => (int) $legacy['IDPAG'],
-            'ANY' => (int) $legacy['ANY'],
+            'ID' => $this->decimalInteger($legacy['ID'], 'ID', false),
+            'IDPAG' => $this->decimalInteger($legacy['IDPAG'], 'IDPAG', false),
+            'ANY' => $this->decimalInteger($legacy['ANY'], 'ANY', false),
             'MES' => (string) $legacy['MES'],
             'CURS' => (string) $legacy['CURS'],
-            'TIPUS_DESC' => (int) $legacy['TIPUS_DESC'],
-            'VALID_DESC' => (int) $legacy['VALID_DESC'],
+            'TIPUS_DESC' => $this->decimalInteger($legacy['TIPUS_DESC'], 'TIPUS_DESC', true),
+            'VALID_DESC' => $this->decimalInteger($legacy['VALID_DESC'], 'VALID_DESC', true),
             'A_PAGAR' => $amount,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
 
         return hash('sha256', $canonical);
+    }
+
+    /** Decimal-only, range-checked SQL integer. Keep historical JSON/hashes stable. */
+    private function decimalInteger(mixed $value, string $field, bool $allowZero): int
+    {
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation('Invalid legacy USOC financing terms field ' . $field);
+        }
+
+        $raw = (string) $value;
+        if ($raw === '' || strlen($raw) > 32 || preg_match('/^[0-9]+$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid legacy USOC financing terms field ' . $field);
+        }
+        $digits = ltrim($raw, '0');
+        if ($digits === '') {
+            $digits = '0';
+        }
+        $max = (string) PHP_INT_MAX;
+        if (strlen($digits) > strlen($max)
+            || (strlen($digits) === strlen($max) && strcmp($digits, $max) > 0)) {
+            throw SifException::validation('Out-of-range legacy USOC financing terms field ' . $field);
+        }
+        $integer = (int) $digits;
+        if (!$allowZero && $integer === 0) {
+            throw SifException::validation('Invalid legacy USOC financing terms field ' . $field);
+        }
+        return $integer;
     }
 
     /**

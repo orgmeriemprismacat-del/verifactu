@@ -1,6 +1,19 @@
 # Configuració SIF
 
 
+## Rebut manual ordinari UC-002 → UC-047 → UC-058 (candidata #1331, OFF)
+
+El connector **no** obre un endpoint nou de notificacions. Després del COMMIT del `register.php` HMAC canònic i d'una projecció WEB `PROJECTED`, el servei `Uc002OrdinaryManualReceiptPostcommitRuntime` pot reprendre el resum versionat UC-047 i la cua privada UC-058 **sense SMTP inline ni un segon cobrament**. A més dels pilots `SIF_UC002_ORDINARY_CORE_ENABLED` i `SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED`, exigeix simultàniament aquests flags independents, tots **OFF per defecte**:
+
+- `SIF_UC002_ORDINARY_POSTCOMMIT_NOTICE_ENABLED=0` (nova connexió ordinària).
+- `SIF_UC002_MANUAL_RECEIPT_NOTICE_ENABLED=0` (autorització existent del rebut manual).
+- `SIF_UC002_AFTERCOMMIT_SUMMARY_ENABLED=0` (gate UC-047 exclusiu d'UC-002; no altera el gate UC-023).
+- `SIF_UC047_WEB_WRITE_ENABLED=0` (writer WEB del resum versionat, credencial pròpia).
+
+Els valors de les configuracions privades de cada entorn s'han de revisar separadament abans de qualsevol activació. La cua només confirma un missatge `PENDING`/reutilitzat: `SENT` pot denotar acceptació SMTP prèvia, **no** lliurament a la bústia. El transport manté opt-in SMTP separat i exclusivament DEV amb destinatari sink. Prohibida l'activació per navegador, fins i tot quan una PR es pugui fusionar. Dossier: [UC-058, rebut ordinari postcommit](../../documentacio/04-casos-us/UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md). **No PHP/MySQL/HTTP/SMTP executat (#1239), sense merge ni desplegament.**
+
+
+
 > **Bases de dades (confirmació 10/10/2026):** [Bases de dades WEB/INTRANET/SIF confirmades](../../documentacio/05-bases-de-dades/CATALEG-DEV-TEST-PRE-2026-10-10.md). PAY = `sif_dev`/`sif_test`/`sif_pre`/`factures`; WEB = `web_dev`/`web_pre`/`gestio`; INTRANET = `intra_dev`/`intra_pre`/`intranet_prisma`. WEB i INTRANET **no tenen un esquema TEST independent confirmat**. Aquesta informació és de nomenclatura, no acredita el desplegament ni la configuració efectiva.
 
 ## Abast
@@ -59,6 +72,10 @@ L'absència del fitxer és tolerada per entorns locals/test; els fluxos sensible
 
 ## Consulta interna de factures — UC-007
 
+**Integració verificada · 28/10/2026:** #1395 fusionada a `94a80d08f6ea42491c2eeb2452df22e2c1f03a6f`. [DESENVOLUPAMENT COMPLET del recorregut intern DEV/TEST](../../documentacio/04-casos-us/UC-007/2026-10-28-integracio-main.md). **SUPERADA PARCIALMENT PER aquesta nota** la qualificació de candidata/main pendent del paràgraf següent, conservat com a fotografia de preparació. Les regles de configuració, flags OFF, placeholders i límits dels preflights romanen vigents; cap configuració efectiva, pin de release o activació autoritzat per aquest merge.
+
+**Compleció del 28/10/2026, en candidata #1395:** [exemple acotat de configuració](environments/uc007-query.runtime.example.ini), amb flags OFF, pins/rols buits i claus actuals de consulta; no es carreguen ni activen els seus valors. Substitueix només les addicions UC007 dels exemples antics #219, sense editar els quatre exemples del front #995 ni inventar retenció de nonces. El [preflight Intranet](../../intranet/preflight-uc007-invoice-query.php) usa únicament variables del procés i gates canònics; el preflight SIF del primer lot continua separat. Cap dels dos aprova release, configuració d'HTTP, dades o desplegament. [Dossier, rutes i límits DEV/TEST/HISTORY](../../documentacio/04-casos-us/UC-007/2026-10-28-desenvolupament-complet.md). La certificació formal a main resta pendent d'integració autoritzada.
+
 La consulta HTTP de factures és **fail-closed**. Sense aquestes variables no s'ha d'activar el pont de la intranet.
 
 ### SIF / pay.prisma.cat
@@ -78,19 +95,21 @@ La consulta HTTP de factures és **fail-closed**. Sense aquestes variables no s'
 
 ### Intranet
 
-- `SIF_UC007_QUERY_ENABLED=1`: activa el pont UC-007 de consulta SIF a la intranet. Per defecte, absent/0, `sifFactures.php` respon `FEATURE_DISABLED` i la pantalla conserva el fallback llegat.
+- `SIF_UC007_QUERY_ENABLED=1`: permet el pont UC-007, juntament amb els guards de canal, sessió, permisos i destí. Absent/0, el proxy `sifFactures.php` respon HTTP 200 amb `FEATURE_DISABLED` abans del context; això no habilita la pàgina canònica: `alumnes-factura.php` retorna 503 si no es compleixen `SIF_UC001_INVOICE_PAGE_ENABLED=1`, `SIF_UC007_QUERY_ENABLED=1`, pins i dependències de `Uc001InvoicePageCutoverGate`.
 - `SIF_INTERNAL_API_URL`: URL server-to-server de `sif/public/api/factures/query.php`.
 - `SIF_INTERNAL_API_KEY_ID`: mateix key id.
 - `SIF_INTERNAL_API_SECRET`: mateix secret.
 - `SIF_INTERNAL_API_SIGNED_PATH`: mateix path canònic.
-- `SIF_UC080_DOCUMENT_ENABLED=1`: activa el proxy segur de descàrrega documental. Per defecte queda desactivat.
+- `SIF_UC080_DOCUMENT_ENABLED=1`: permet el proxy segur de descàrrega documental, amb els seus guards d'identitat i canal. Absent/0, `sifDocument.php` retorna 503 abans de carregar sessió o client; no recupera el PDF llegat.
 - `SIF_INTERNAL_DOCUMENT_API_URL`: URL server-to-server de `sif/public/api/documents/download.php`.
 - `SIF_INTERNAL_DOCUMENT_SIGNED_PATH`: mateix path canònic de document; default `/api/documents/download.php`.
 
 El secret no s'envia al navegador. `ajax/alumnes/sifFactures.php` refresca la sessió des de BD, extreu actor/rol al servidor i `SifInternalApiClient` crea la signatura HMAC.
 
-- `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1`: quan UC-007 està operatiu, impedeix que F05/F06/F07 i AL-17 tornin al generador/edició llegada per una factura que ja existeix al SIF. Si el SIF no es pot consultar, el guard falla tancat amb 503.
+- `SIF_BLOCK_LEGACY_INVOICE_MUTATIONS=1`: els callers vigents de `SifLegacyInvoiceMutationGuard` exigeixen protecció i consulta preparades. Un flag absent/OFF o una consulta no fiable produeix 503; cobertura SIF identificada produeix 409. OFF no autoritza un bypass, i aquest flag no restaura els mutadors ni generadors retirats amb 410.
 - `INTRANET_ALLOWED_ORIGINS`: orígens permesos, separats per `;` o `,`, per a operacions llegades sensibles. Default actual: `https://intranet.prisma.cat`.
+
+**Revalidació UC-007 · 28/10/2026, main `ebc252d5fbe687741405b14262c1feddb821b272`:** SUPERADES PER les regles anteriors les descripcions històriques «absent/0 … la pantalla conserva el fallback llegat» i del bloqueig legacy com a protecció optativa. Es conserva el seu antecedent al blob `12e1227ae8d36d538bf042053d8c198db122fafe`. Un marcador del proxy, els gates de la pàgina i el guard d'una mutació són fronteres diferents. [Recorregut, preflight optatiu i límits](../../documentacio/04-casos-us/UC-007/2026-10-28-auditoria-consolidacio.md). No s'ha canviat configuració efectiva, flag o pin.
 
 ## Rotació
 
@@ -98,6 +117,8 @@ Per rotar la clau sense exposar-la al repositori: actualitzar variables d'entorn
 
 
 ## Ordre recomanat d'activació
+
+**Antecedent conservat; SUPERAT com a procediment suficient per la revalidació UC-007 del 28/10/2026:** els passos següents no inclouen tots els pins, guards ni autoritzacions vigents i no autoritzen activar res. La preparació/validació s'ha de separar de l'activació expressament aprovada; mantenir #444/#1376/#696 segons els seus ajornaments. El preflight nou només inventaria prerequisits i sempre informa `safe_to_deploy=false`.
 
 1. Configurar secrets HMAC i rols al SIF, mantenint `SIF_UC007_QUERY_ENABLED=0` a la intranet.
 2. Verificar connectivitat server-to-server i migració `internal_api_request` en preproducció.

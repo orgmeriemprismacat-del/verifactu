@@ -1,0 +1,27 @@
+{
+  "files": [
+    "sif/public/api/factures/fiscal-record-correction.php",
+    "sif/src/Database/TransactionRunner.php",
+    "sif/src/Repository/FiscalRecordRepository.php",
+    "sif/src/Repository/FiscalSubsanationSourceRepository.php",
+    "sif/src/Service/FiscalRecordExecutionObserver.php",
+    "sif/src/Service/FiscalRecordPayloadBuilder.php",
+    "sif/src/Service/FiscalRecordService.php",
+    "sif/src/Service/FiscalRecordTransitionValidator.php",
+    "sif/src/Service/FiscalRecordUc074ApiRequest.php",
+    "sif/src/Service/FiscalRecordUc074ApprovalService.php",
+    "sif/src/Service/FiscalSubsanationExecutionAudit.php",
+    "sif/src/Service/FiscalSubsanationFrozenInvoiceSource.php",
+    "sif/src/Service/FiscalSubsanationWorkflow.php",
+    "sif/tests/Support/SubsanationDatabase.php",
+    "sif/tests/Unit/FiscalRecordPayloadBuilderTest.php",
+    "sif/tests/Unit/FiscalSubsanationWorkflowTest.php",
+    "sif/tests/Unit/SubsanationContractTest.php",
+    "sif/tests/Unit/TransactionRunnerFailureTest.php",
+    "sif/tests/run-uc074-fiscal-record-http-contract-no-db.php",
+    "sif/tests/run-uc076-implementation.php",
+    "sif/tests/run-uc076-offline.php"
+  ],
+  "count": 21,
+  "exit_code": 0
+}

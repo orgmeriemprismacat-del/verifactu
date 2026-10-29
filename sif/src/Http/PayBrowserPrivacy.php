@@ -46,6 +46,68 @@ final class PayBrowserPrivacy
     /** Returns true only after emitting a terminal response/redirect. */
     public static function exchange(array $route, string $uri, string $method): bool
     {
+        // UC-088 keeps one non-authorizing opaque selector. Provider fields
+        // are discarded before rendering; only the PAY session can resolve it.
+        if (($route['file'] ?? null) === 'respostaPagamentReceptor.php'
+            && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+            $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
+            $views = []; $invalidSelector = false;
+            foreach (explode('&', $query) as $part) {
+                [$key, $value] = array_pad(explode('=', $part, 2), 2, '');
+                $key = rawurldecode($key);
+                if ($key === 'view') $views[] = $value;
+                elseif (str_starts_with($key, 'view[')) $invalidSelector = true;
+            }
+            if ($invalidSelector || count($views) !== 1 || preg_match('/^[a-f0-9]{32}$/D', $views[0]) !== 1) {
+                http_response_code(410);
+                return true;
+            }
+            $allowed = 'view=' . $views[0];
+            if ($method === 'POST' || $query !== $allowed) {
+                header('Location: /respostaPagamentReceptor.php?' . $allowed, true, 303);
+                return true;
+            }
+            return false;
+        }
+        // UC-015 PACK browser return: keep only one non-authorizing,
+        // opaque view selector. Strip all Redsys POST fields via 303 and
+        // never treat the provider's URLOK/URLKO as proof of payment.
+        if (($route['file'] ?? null) === 'respostaPagamentPack.php'
+            && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+            $clean = '/respostaPagamentPack.php';
+            $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
+            $views = [];
+            foreach (explode('&', $query) as $part) {
+                if (str_starts_with($part, 'view=')) {
+                    $views[] = substr($part, 5);
+                }
+            }
+            $allowed = count($views) === 1
+                && preg_match('/^[a-f0-9]{32}$/D', $views[0]) === 1
+                ? 'view=' . $views[0] : '';
+            if ($method === 'POST' || $query !== $allowed) {
+                header('Location: ' . $clean . ($allowed === '' ? '' : '?' . $allowed), true, 303);
+                return true;
+            }
+            return false;
+        }
+        // Only a non-authorizing public selector survives on canonical CURS returns.
+        if (in_array($route['file'] ?? '', ['respostaOkPagamentAutomatic.php', 'respostaKoPagamentAutomatic.php'], true)
+            && in_array($method, ['GET', 'HEAD', 'POST'], true)) {
+            $clean = '/' . $route['file'];
+            $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
+            $selectors = [];
+            foreach (explode('&', $query) as $part) {
+                if (str_starts_with($part, 'view=')) $selectors[] = substr($part, 5);
+            }
+            $allowed = count($selectors) === 1 && preg_match('/^[a-f0-9]{32}$/D', $selectors[0]) === 1
+                ? 'view=' . $selectors[0] : '';
+            if (($method === 'POST' && $allowed !== '') || $query !== $allowed) {
+                header('Location: ' . $clean . ($allowed === '' ? '' : '?' . $allowed), true, 303);
+                return true; // Ignore all bank POST fields; refresh becomes a GET.
+            }
+            return false;
+        }
         if (isset($route['file']) && str_starts_with($route['file'], 'resposta')
             && in_array($method, ['GET', 'HEAD'], true) && str_contains($uri, '?')) {
             header('Location: ' . explode('?', $uri, 2)[0], true, 303);

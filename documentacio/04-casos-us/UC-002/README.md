@@ -1,0 +1,61 @@
+# UC-002 — Estat canònic de consolidació de codi
+
+
+> **Recuperació ordinària i avís (candidata #1331):** el CLI privat existent `recover-uc002-web-payment.php` no s'atura ara en la projecció de WEB: quan el COMMIT WEB està confirmat, reprèn de manera acotada UC-047/058 dels cobraments SIF originals amb idempotència, `retry_payment=false` i sense SMTP. Respecta `--list` inspect-only, `--apply` autoritzat i flags OFF. No és un segon executor ni implica 100% implementat/validat de la UC global. [Traça](../UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md).
+
+
+
+> **Rebut ordinari després de COMMIT · candidata #1331 (26/10/2026):** `register.php` reutilitza la projecció WEB i encadena UC-047 `VERIFIED` i outbox manual UC-058 sota flags independents OFF, sense segon emissor ni endpoint de correu inexistent. S'exigeixen ACK original, origen bancari, una assignació, una inscripció, cèntims exactes i F1/A no rectificada abans de considerar `QUEUED_OR_REUSED`. [Dossier UC-058](../UC-058/2026-10-26-uc002-ordinary-postcommit-outbox.md). Codi **EN BRANCA**, no validat ni desplegat; `SAVE_SEND` continua pendent a #1237 i la porta general d'acceptació a #1239.
+
+
+
+> **Reauditoria de cablejat 26/10/2026 · PR #1331 (DRAFT):** la recuperació d'una fracció manual ja projectada a WEB reprèn resum UC-047 i outbox UC-058 per UUID_PAYMENT original, amb IDPAG i imports revalidats abans del primer writer. [Dossier](2026-10-26-recuperacio-postcommit-uc023-047-058.md) i [24 controls estructurals de fonts/503](../../05-proves-i-evidencies/UC-002/2026-10-26-uc023-047-058-wiring-1331-structural.json). La candidata continua fora de main, i el circuit complet manté barreres 503/410/flags OFF i dependències de notes, activació i proves ajornades a #1239. **Aquesta addenda no declara UC-002/023/047/058 completament implementades ni desplegades.**
+
+
+**Tall revisat:** 23/10/2026 · **main després de #1247:** `cbab095a18307217c046c15d6cdac1951dad1fad`.  
+**Estat:** COBRAMENT ORDINARI SOBRE F1/A EXISTENT **INTEGRAT COM A CODI AMB PILOT OFF**; **NO VALIDAT**, **NO ACTIVAT**, **NO DESPLEGAT**. La UC-002 global continua **PARCIAL / NO-GO**.
+
+## Codi integrat a main
+
+| PR | Abast |
+|---|---|
+| [#1231](https://github.com/orgmeriemprismacat-del/verifactu/pull/1231) | Consulta alumne mínima (protecció GET 410, lector read-only amb 503) |
+| [#1240](https://github.com/orgmeriemprismacat-del/verifactu/pull/1240) | 57 paths selectius: notes, guards, repositori WEB, projector i DDL només versionat |
+| [#1241](https://github.com/orgmeriemprismacat-del/verifactu/pull/1241) | 14 paths d'intranet tancats amb 503 i regressions de UI |
+| [#1242](https://github.com/orgmeriemprismacat-del/verifactu/pull/1242) | Guards del replay extern a `PaymentService` i helper de cobertura neta |
+| [#1244](https://github.com/orgmeriemprismacat-del/verifactu/pull/1244) | Política pura de pilot, 17 proves PHP natives i manifest PAY 965→981 |
+| [#1245](https://github.com/orgmeriemprismacat-del/verifactu/pull/1245) | `register.php`, assignació de fons i coexistència amb projecció llegat sota pilot OFF; manifest PAY 981→982 |
+| [#1247](https://github.com/orgmeriemprismacat-del/verifactu/pull/1247) | `SifPaymentWorkspace.php` i regressió de projecció/decisió, amb els controladors encara sota HTTP 503 |
+
+L'endpoint SIF ja és el registre canònic existent, **no hi ha nou money writer**. `Uc002OrdinaryPilotPolicy` exigeix `SIF_UC002_ORDINARY_CORE_ENABLED=1`, entorn no productiu, `INTRANET`, `MANUAL/TRANSFERENCIA`, `CHARGE` i `INTRANET|PAGAMENT|COMMAND:<UUIDv4>`. Fora del pilot no s'usa la nova derivació d'assignacions ni el nou projector; un client no autoritzat no pot activar la ruta via un camp de formulari. El segon flag `SIF_UC002_WEB_PAYMENT_PROJECTION_ENABLED` també està OFF.
+
+## Mantenir els bloquejos de publicació
+
+- `intranet/alumnes-pagaments.php` i POST `intranet/ajax/alumnes/efectuarPagament.php`: **503 predispatch**, mai registrar CHARGE des del navegador abans de l'acceptació.
+- GET monetaris antics de Consulta alumne: **410**. Lector del modal SIF i POST de notes: **503**. `SAVE_SEND`: **403**; outbox de notes `HOLD_POLICY`, sense SMTP.
+- Les dues DEC de `SAVE_SEND` **ACORDADES**: alumne de la matrícula **i** Secretaria amb ambdós correus obligatoris. La consulta de Secretaria des de BD amb `getauthSecretaria()`, la UI, la plantilla, la confirmació i els reintents continuen en el front d'intranet [#1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237), no en un segon lector SIF.
+- Cap DDL aplicat, cap flag activat, cap FTP/AEAT/SMTP/entorn desplegat per aquests merges.
+
+
+**Tall de pantalla #1247:** el consumidor de decisió/consulta de pagament ordinari està integrat a `main` com a codi amb `read_integrity`, detecció d'identitats contradictòries, cèntims exactes i atribució de matrícules. Els tres controllers que el carreguen (`efectuarPagament.php`, `mostrarModalInfoPag.php`, `uc002ModalConsulta.php`) fan HTTP 503 i `return` abans del `require_once`; la regressió de projecció està escrita, **no executada** en aquest tall. `SAVE_SEND` resta al front d'intranet de notes #1237, UC-023 primera F1 i UC-058 avís de rebut són independents.
+
+## Branca i fronts pendents
+
+- [#1243](https://github.com/orgmeriemprismacat-del/verifactu/pull/1243) **DRAFT**, reconciliada a `6c6d228eede5c392bed5ae3f890ebe969225e0c7`, `behind=0`. Només tres fitxers diferents: un dossier històric, `SifInternalApiClient::queueManualReceiptNotice` (avís de rebut/UC-058) i `SifInternalInstallmentClient` (connector UC-023). **No són pendents de desenvolupament del cobrament ordinari UC-002**; no importar-los en bloc.
+- [#1218](https://github.com/orgmeriemprismacat-del/verifactu/pull/1218) **DRAFT**, reconciliada a `a405fa649469d422056fdeca73f993021c49e1ea`, 0 commits per darrere de main, **270 fitxers encara diferents** que inclouen fronts d'altres UC. Preserva els blobs actuals de `main` dels escriptors SIF i manifest PAY, així com el README canònic i el workspace ja integrat. **No fusionar-la sencera.**
+- UC-023 primera F1/transferència excepcional, UC-047 resum llegat i UC-058 notificacions de rebut conserven fronts i propietaris independents.
+
+## Porta conjunta de proves integrada com a codi (sense executar)
+
+- [Runner UC-002](../../../sif/tests/run-uc002-acceptance-gate.php): `php sif/tests/run-uc002-acceptance-gate.php --list` inventaria **13 suites PHP + 11 Node = 24**. `--offline` és el mode de regressions pures i de CLI simulades. `--mysql-test` només queda disponible en un `sif_test*` local autoritzat expressament; no executar-lo sense aprovació.
+- [Dossier d'integració del gate](2026-10-23-gate-24-suites-selectiu.md): tests i autoprova versionats, **sense cap PASS atribuït a les 24 suites conjuntes**. El preflight d'integració de PAY comprova les 13 dependències del cobrament ordinari; els vuit components d'avís de rebut corresponen a UC-058 i mantenen seguiment independent.
+- Les barreres d'intranet **503**, els antics GET **410**, el `SAVE_SEND` **403/HOLD_POLICY**, el pilot ordinari i la projecció WEB **OFF** no es modifiquen. L'acceptació executada i el cutover continuen ajornats a [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
+
+## Evidències i fase posterior
+
+- **17/17 PASS PHP 8.4.24 reals** només per la política pura del pilot, amb hash de dos fitxers coincident entre execució local i GitHub.
+- **18/18 comprovacions estructurals** de la composició SIF prèvia a #1245, **NO** equivalen a `php -l` del nou endpoint ni a prova funcional/BD.
+- [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239) conserva ajornades **24 suites conjuntes (13 PHP + 11 Node)**, `php -l` de les peces compartides, MySQL8/InnoDB i concurrència, HMAC/ACL/CSRF/HTTP, navegador, recuperació d'ACK i postcommit, sense activar cap endpoint.
+- **DOCUMENTAT / IMPLEMENTAT (codi main amb pilot OFF):** sí pel subflux ordinari sobre F1/A existent. **PROVAT E2E / VERIFICAT EN ENTORN / DESPLEGAT:** no. **GO fiscal/operatiu:** no.
+
+Seguiment i decisió: [DECISIONS-FRACCIONAMENT-2026-10-11](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md), [protocol de decisions](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md), i dossier de [nucli selectiu](2026-10-23-sif-core-selective-pilot-off.md).

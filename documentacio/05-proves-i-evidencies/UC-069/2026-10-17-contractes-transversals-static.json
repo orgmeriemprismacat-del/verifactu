@@ -1,0 +1,109 @@
+{
+  "uc": "UC-069",
+  "date": "2026-10-17",
+  "method": "Direct per-file GitHub source inspection across exact owner branches and expected contract tokens; no combined checkout",
+  "checked": 13,
+  "static_pass": 13,
+  "static_fail": 0,
+  "source_matrix": [
+    {
+      "file": "intranet/SifInternalApiClient.php",
+      "owner": "#852",
+      "blob": "8e863a0e994e26f450b4b3fc2f802f4a83686143",
+      "scope": "V2 + boolean consent + capability 2",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "intranet/SifUc004IssueCommand.php",
+      "owner": "#944",
+      "blob": "f1b14f3a37a75daa35d44e4d7b9ac850eeeb0eb4",
+      "scope": "capability check before signed dispatch",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "intranet/SifUc004IssueRequestValidator.php",
+      "owner": "#944",
+      "blob": "db7fb0088ecf301a2ce81a1a79a4b08e2809e76a",
+      "scope": "typed fiscal input and consent",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php",
+      "owner": "#944",
+      "blob": "bf1823e4205f8900d11cb9afe017b7f24e8b2436",
+      "scope": "V1 preview-only, V2 accepts only explicit consent",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "sif/src/Service/InvoiceBeforePaymentRecipientInput.php",
+      "owner": "#944",
+      "blob": "2bed651071642983cbf3b33d5d26fd29eb814a6e",
+      "scope": "operator fiscal document, source and UC087 delegate",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "sif/src/Service/FiscalRecipientIdentificationBoundary.php",
+      "owner": "#942",
+      "blob": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+      "scope": "IDOtro gate disabled by default",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "sif/src/Service/CourseBillingConfirmationPolicy.php",
+      "owner": "#945",
+      "blob": "54aa7831202ecae7cb45bd1eefbd03c6324bacb9",
+      "scope": "WEB/PAY preserves documented ID type/country",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php",
+      "owner": "#944",
+      "blob": "f850993e04193e5229804fdbf1c3d84d259127d0",
+      "scope": "builder/provenance and fiscal fingerprint",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php",
+      "owner": "#944",
+      "blob": "a9ec5a15c73132ce6278ec5548192f48fee67658",
+      "scope": "profile + audit + replay postcondition",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "sif/src/Service/InvoiceBeforePaymentService.php",
+      "owner": "#944",
+      "blob": "b01cc950b036ec6fdf7b335b6bdad7cc0d5143e8",
+      "scope": "issuer callback and postcommit document failure",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "sif/src/Service/InvoiceService.php",
+      "owner": "#852",
+      "blob": "f7c940c5875113ff086f6b328ee080c10d21668e",
+      "scope": "central caller cannot bypass in HTTP TEST when gate absent",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "intranet/alumnes-genera-factura-abans-pagar.php",
+      "owner": "#944",
+      "blob": "2bf0f75f1543478ba4eecc45b3894274a7e10c99",
+      "scope": "INTRANET release gate OFF by default",
+      "status": "STATIC_PASS"
+    },
+    {
+      "file": "web/inc/PackBillingConfirmation.php",
+      "owner": "#1006",
+      "blob": "7f79058c7e54f57be73d541fd76dacb661fffc04",
+      "scope": "PACK session and CSRF/nonce owner",
+      "status": "STATIC_PASS"
+    }
+  ],
+  "limits": [
+    "Not PHP execution",
+    "Not Git mergeability or functional version compatibility proof",
+    "Not HTTP HMAC/nonce/CSRF real",
+    "Not MySQL/AEAT/PDF/SMTP or browser",
+    "Current GitHub branches may evolve; all checks pinned to blob SHAs"
+  ],
+  "next": "Re-run combined no-DB suites and E2E after authorized branch integration; do not enable release flag until code release and environment verification."
+}

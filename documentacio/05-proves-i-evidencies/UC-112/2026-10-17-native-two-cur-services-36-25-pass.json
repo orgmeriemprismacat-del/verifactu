@@ -1,0 +1,84 @@
+{
+  "schema": "prisma.uc112.native_php_postmerge_snapshot.v1",
+  "recorded_date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "main_baseline": "e61fb18b00840cf59219fb6d20077e73304e186c",
+  "host": "isolated local PHP 8.4.24 CLI with exact GitHub source blobs; no checked-out full repository",
+  "code_under_test": {
+    "sif/src/Service/CourseIntentSnapshotValidator.php": "1779d2936d772c760b6ee8d31d1b9d11695366a2",
+    "sif/src/Service/CoursePaymentCommercialStager.php": "9bc2860895bc3f5ec25032a45c29b94073ee4a7c",
+    "sif/tests/run-uc112-course-frozen-nondiscount-no-db.php": "3a1ade31de98e7734c61241b76baf95e8a2aa7ea",
+    "sif/tests/run-uc112-course-staging-balance-no-db.php": "952a0cbacd263329c5e315801af61e7682a76a4e",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8"
+  },
+  "tests": [
+    {
+      "command": "php sif/tests/run-uc112-course-frozen-nondiscount-no-db.php",
+      "execution": "complete native PHP runner against byte-identical complete validator class",
+      "exit_code": 0,
+      "example_cases": {
+        "pass": 36,
+        "fail": 0
+      },
+      "cent_grid": {
+        "pass": 10100,
+        "fail": 0
+      },
+      "stdout_sha256": "041e6f75bdeac20d26277798a601134a0ba38b56223aba91a131bdef75ace50e",
+      "coverage": [
+        "non-discount frozen balance",
+        "discounted compatibility",
+        "payment vs inscription IDPAG",
+        "legacy IDPAG aliases",
+        "source ID aliases",
+        "conflicting payment amount aliases"
+      ],
+      "baseline_replay_evidence": {
+        "old_validator_blob": "a458ba0ab7347f2957ae36751d07d5fb40ad8aab",
+        "tested_prior_runner_blob": "80ca3fe4469194d1834a53929be860c63458c0cd",
+        "examples_pass": 19,
+        "examples_fail": 8,
+        "cent_grid_pass": 10100,
+        "cent_grid_fail": 0,
+        "exit_code": 1,
+        "note": "This historical baseline compared an earlier 27-example runner, NOT the 36-example current runner."
+      }
+    },
+    {
+      "command": "php sif/tests/run-uc112-course-staging-balance-no-db.php",
+      "execution": "complete native PHP runner against byte-identical complete commercial stager class, actual DecimalAmount, fake PDO rejecting any SQL",
+      "exit_code": 0,
+      "example_cases": {
+        "pass": 25,
+        "fail": 0
+      },
+      "cent_grid": {
+        "pass": 10100,
+        "fail": 0
+      },
+      "observed_pdo_prepare_calls_for_rejected_inputs": 0,
+      "stdout_sha256": "89f75bdee2efe6e3b5eead079431ae5329af47a63a7baefe0c6fd5c19f080de3",
+      "coverage": [
+        "positive exact cents",
+        "zero and oversized receipts",
+        "previously paid sums",
+        "IDPAG input",
+        "both IDPAG aliases",
+        "source ID aliases",
+        "409 and 422 error distinction"
+      ]
+    }
+  ],
+  "syntax": "php -l PASS for all 7 source/test files named above",
+  "warnings": [
+    "No entire repository checkout. Files and runners listed above were materialized byte-for-byte; this verifies the exercised isolated classes, not all dependencies/callsites.",
+    "Positive commercial staging with actual database and persistent rows NOT EXECUTED. Synthetic PDO rejects DB access on invalid inputs only.",
+    "The global offline runner with 32 subprocesses was not executed.",
+    "MySQL concurrency, Redsys bank evidence, signed callbacks, worker/CHARGE, invoicing, AEAT, PDF, SMTP, DEV/PRE and deployment remain NOT EXECUTED.",
+    "UC-115 seat capacity freeze remains paused. No environmental operation or new fiscal decision."
+  ],
+  "status": "native PHP PASS for two complete classes on exact Git blobs; no E2E or deployment"
+}

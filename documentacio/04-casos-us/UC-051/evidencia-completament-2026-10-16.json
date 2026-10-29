@@ -1,0 +1,47 @@
+{
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "parent": "930366ec074d05ef872b65161e39313da54909cb",
+  "php": "8.3.6",
+  "open_prs_checked": 111,
+  "other_fronts_touching_new_boundary": [],
+  "blobs": {
+    "sif/public/api/redsys/callback.php": "ae9fd69560e914adc790356f2661aaf81310d0ae",
+    "sif/tests/run-uc051-callback-recovery-no-db.php": "69bd02e2856835f716d96fc25408e93ca566e318",
+    "sif/tests/run-uc051-callback-boundary-no-db.php": "56626eee3491b1115683feebc29f7a431d2b6276",
+    "sif/tests/run-uc051-offline.php": "82063f85a87d5483c488ea5f33b93748cc8dadf4"
+  },
+  "negative_control": {
+    "exit": 1,
+    "stdout": "FAIL bootstrap\nFAIL config\nFAIL connection\nFAIL missing-bootstrap\nFAIL missing-config\nFAIL lock\nFAIL journal\nFAIL service\nFAIL release\nPASS signature\nPASS validation\nPASS method\nPASS success\nFAIL response\nFAIL signature-no-response\nUC-051 boundary fixture: 4 passed, 11 failed (real JsonResponse, fake infrastructure)\n",
+    "stderr": "",
+    "expected_failure": true
+  },
+  "offline": {
+    "command": "php sif/tests/run-uc051-offline.php",
+    "exit": 0,
+    "stdout": "[PASS] testValidNotificationDecodesAndNormalizesSignedPayload\n[PASS] testValidSha512V2NotificationIsVerifiedAndNormalized\n[PASS] testSignedV1Base64AndBase64UrlFormsRepresentSameMac\n[PASS] testInvalidSha512V2SignatureIsRejected\n[PASS] testExpectedMerchantCodeAcceptsMatchingSignedPayload\n[PASS] testExpectedMerchantCodeRejectsDifferentSignedMerchant\n[PASS] testUnexpectedTransactionTypeIsRejected\n[PASS] testMissingMerchantKeyRejectsNotificationBeforeTrustingPayload\n[PASS] testAmountNormalizationUsesIntegerCents\n[PASS] testSourceDoesNotHardcodeRedsysSecret\nUC-051 signatures: 10 passed, 0 failed\n[PASS] PACK preserved with specialised staging\n[PASS] withdrawn debt retains separate flags\n[PASS] CURS cannot skip balance gate\n[PASS] USOC cannot skip payer gate\n[PASS] GRUP cannot skip shared coverage\n[PASS] REGAL cannot skip gift state\n[PASS] unknown source rejected\n[PASS] blank source rejected\n[PASS] un-normalised source rejected by policy\n[PASS] generic HTTP entrypoint wiring (static)\nUC-051 generic Redsys source gate: 10/10 PASS (no BD, no HTTP)\nEndpoint blob: 6509dc1ab6992e3318d3a03dfc6dd5106f45c9b7\nPASS CURS\nPASS USOC_ALUMNE\nPASS GRUP\nPASS REGAL\nPASS UNKNOWN\nPASS \nPASS  curs \nPASS  usoc_alumne \nPASS grup\nPASS regal\nPASS PACK dispatch\nPASS PACK normalized\nPASS debt dispatch only (flags not exercised)\nPASS auth before dispatch\nPASS role before dispatch\nPASS invalid JSON\nPASS GET rejected\nUC-051 endpoint fixture: 17 passed, 0 failed (fake auth/storage, no HTTP)\nCallback blob: ae9fd69560e914adc790356f2661aaf81310d0ae\nPASS unknown: failure retains durable review\nPASS unknown: retry repairs incident without settlement\nPASS unknown: repeated retry preserves original incident\nPASS mismatch: failure retains durable review\nPASS mismatch: retry repairs incident without settlement\nPASS mismatch: repeated retry preserves original incident\nPASS conflict: failure retains durable review\nPASS conflict: retry repairs incident without settlement\nPASS conflict: repeated retry preserves original incident\nPASS incident identity conflict fails closed\nPASS lookup failure fails closed\nPASS marker failure returns error and releases lock\nPASS nested transaction rejected without rolling caller back\nUC-051 recovery fixture: 13 passed, 0 failed\nPASS bootstrap\nPASS config\nPASS connection\nPASS missing-bootstrap\nPASS missing-config\nPASS lock\nPASS journal\nPASS service\nPASS release\nPASS signature\nPASS validation\nPASS method\nPASS success\nPASS response\nPASS signature-no-response\nUC-051 boundary fixture: 15 passed, 0 failed (real JsonResponse, fake infrastructure)\n[PASS] testEquivalentDuplicateReusesCommittedWinner\n[PASS] testDivergentDuplicateBecomesConflict409\n[PASS] testDifferentSqlFailurePropagatesWithoutRetry\n[PASS] testDuplicateOfDifferentKeyDoesNotBecomeSuccessfulReplay\n[PASS] testDuplicateCodeWithNonIntegritySqlStatePropagates\n[PASS] testForeignKeyIntegrityErrorDoesNotRecover\n[PASS] testChangedFrozenSnapshotBecomesConflict409\n[PASS] testPendingReplayReturnsContractWithoutPrivateSnapshot\n[PASS] testExistingIntentOnFirstSelectNeverInserts\n[PASS] testDifferentCaseDsOrderFoundInitiallyIsConflict409\n[PASS] testDifferentCaseDsOrderAfterInsertRaceIsConflict409\n[PASS] testNonPendingFirstReadRequiresReconciliation\n[PASS] testNonPendingRaceWinnerRequiresReconciliation\n[PASS] testEveryMaterialIdentityChangeConflictsOnBothReadPaths\n[PASS] testInvalidStoredSnapshotConflictsOnBothReadPaths\n[PASS] testListOrderIsMaterialOnBothReadPaths\n[PASS] testFreshInsertPersistsIntentOnlyAndReturnsLimitedContract\n[PASS] testOtherUniqueViolationPreservesOriginalException\n[PASS] testExpiredPendingInitialReadRequiresReconciliation\n[PASS] testExpiredRaceWinnerRejectsEvenWhenNewCandidateIsFresh\n[PASS] testNewIntentWithPastDeadlineRejectedBeforeInsert\n[PASS] testMalformedDeadlineRejectedBeforeInsert\n[PASS] testFutureDeadlineMayBeReusedOnBothReadPaths\n[PASS] testInvalidBankOrderNeverReachesDatabase\n[PASS] testBankOrderBoundaryLengthsCanCreateFreshIntents\n[PASS] testUnsupportedThreeLetterCurrenciesRejectedBeforeDatabase\n[PASS] testInvalidBankTerminalsRejectedBeforeDatabase\n[PASS] testEuroAndBankTerminalBoundariesAcceptedForFreshIntents\n[PASS] testInvalidBankIdentityCannotReachGiftCommercialLedger\n[PASS] testMatchingIdentityPassesPureCheck\n[PASS] testDifferentCaseIsRejectedBeforeNotification\n[PASS] testDifferentOrderIsRejectedBeforeNotification\n[PASS] testMissingStoredOrderIsRejectedBeforeNotification\n[PASS] testAmountMismatchStillRejected\n[PASS] testCurrencyMismatchStillRejected\n[PASS] testTerminalMismatchStillRejected\n36 passed, 0 failed\nUC-051 offline runners: 6/6 PASS; no HTTP/MySQL/bank.\n",
+    "stderr": ""
+  },
+  "lint": {
+    "passed": 4,
+    "failed": 0
+  },
+  "not_executed": [
+    "MySQL",
+    "HTTP/HMAC real",
+    "bank",
+    "concurrency",
+    "CI",
+    "AEAT",
+    "SMTP",
+    "PDF",
+    "hosting"
+  ],
+  "no_operations": [
+    "main merge",
+    "deployment",
+    "FTP",
+    "database migrations",
+    "flag activation"
+  ]
+}

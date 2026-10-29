@@ -1,0 +1,121 @@
+{
+  "reviewed_at_utc": "2026-10-28T00:12:38.216771+00:00",
+  "reviewer": "independent pr_inventory agent; no production code or test edits",
+  "baseline_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "inputs": [
+    {
+      "path": "sif/src/Service/LegacyReconciliationWorkflow.php",
+      "expected_git_blob": "3719e88486410754b2767cf583739ae9fc1c6754",
+      "actual_git_blob": "3719e88486410754b2767cf583739ae9fc1c6754",
+      "status": "PASS"
+    },
+    {
+      "path": "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php",
+      "expected_git_blob": "7d8213b339e2ecd8976d5fe61924bcfbdbd5e114",
+      "actual_git_blob": "7d8213b339e2ecd8976d5fe61924bcfbdbd5e114",
+      "status": "PASS"
+    }
+  ],
+  "outcome": "PASS within static and offline Workflow scope; no blocker found in the final reviewed bytes",
+  "executed_checks": [
+    {
+      "check": "suite",
+      "command": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php"
+      ],
+      "cwd": "$AUDIT_ROOT/verifactu",
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "independent-suite.log",
+      "summary": {
+        "pass": 61,
+        "fail": 0,
+        "php": "8.3.6",
+        "scope": "real Workflow; PDO/comparison/audit/gateway doubles; no database or environment"
+      }
+    },
+    {
+      "check": "workflow-lint",
+      "command": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "-l",
+        "sif/src/Service/LegacyReconciliationWorkflow.php"
+      ],
+      "cwd": "$AUDIT_ROOT/verifactu",
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "canonical-workflow-lint.log"
+    },
+    {
+      "check": "suite-lint",
+      "command": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "-l",
+        "sif/tests/run-uc053-canonical-resolution-boundary-no-db.php"
+      ],
+      "cwd": "$AUDIT_ROOT/verifactu",
+      "exit_code": 0,
+      "status": "PASS",
+      "log": "canonical-suite-lint.log"
+    }
+  ],
+  "static_review": [
+    {
+      "area": "Frozen producer contract and JSON hashes",
+      "status": "PASS",
+      "finding": "Exact UC082-ENROLLMENT-2 producer shapes and ordered fields match LegacyReconciliationComparisonService and TpvReconciliationRepository. The guard restores associative field order but preserves scalar values, list order, duplicate invoice UUID references and the historical default json_encode digest. Offline cases cover reordered JSON, Unicode/slashes/NULL/scalars and the full 500-ID scope."
+    },
+    {
+      "area": "Item/run identity and locked verification",
+      "status": "PASS",
+      "finding": "The item must belong to a completed canonical WEB/SIF_LEGACY run, a supported difference and matching frozen snapshot. Identity is rechecked after FOR UPDATE before terminal changes. Unknown contracts and changed source/cause/status are rejected."
+    },
+    {
+      "area": "PENDING reservation",
+      "status": "PASS",
+      "finding": "The existing JSON column stores UC053-CANONICAL-RESERVATION-1 with item_evidence_hash before independent WEB repair. A retry compares that anchor before comparator/source access. Historical NULL PENDING receipts are preserved and denied before source I/O; a fresh preview and command_key is required. Input fingerprint and schema remain unchanged."
+    },
+    {
+      "area": "COMPLETED replay and after_hash reproduction",
+      "status": "PASS",
+      "finding": "The previously reproduced mutation of RESULT_JSON.after_hash is now rejected. Replay requires exactly one committed terminal event linked by item and binary command_key, whose normalized actor/reason/environment/channel/result and AFTER_HASH agree. Missing or duplicate audit events and anchor disagreement are rejected. Legacy completed receipts are supported only when both receipt and terminal event lack the new anchor."
+    },
+    {
+      "area": "Recovery request identity",
+      "status": "PASS",
+      "finding": "Recovery may use a new request/correlation after terminal rollback, while item, command, actor, reason, result and frozen evidence remain linked. The final audit is intentionally not required to equal the initial reservation request. This is exercised by the offline suite."
+    },
+    {
+      "area": "Audit repository and DDL compatibility",
+      "status": "PASS (STATIC ONLY)",
+      "finding": "All selected fields exist in the checked-in sif_audit_event DDL. RESULT_JSON is already nullable JSON in legacy_reconciliation_command. Actor trimming, reason uppercasing, lower-case hash and audit field normalization match SifAuditEventRepository. Parameterized binary JSON command-key comparison is statically consistent; no migration is introduced."
+    }
+  ],
+  "supporting_source_paths": [
+    "sif/src/Service/LegacyReconciliationComparisonService.php",
+    "sif/src/Repository/TpvReconciliationRepository.php",
+    "sif/src/Repository/SifAuditEventRepository.php",
+    "sif/database/migrations/2026_10_27_000001_add_legacy_reconciliation_commands.sql",
+    "sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql"
+  ],
+  "not_executed": [
+    {
+      "status": "NO EXECUTAT",
+      "scope": "MySQL execution of the JSON_EXTRACT/CAST AS BINARY replay query, real DDL/column availability, real JSON storage round-trip and PDO returned types"
+    },
+    {
+      "status": "NO EXECUTAT",
+      "scope": "GET_LOCK/FOR UPDATE, real transaction isolation, concurrent workers, commit/rollback failure and independent WEB/SIF database commits"
+    },
+    {
+      "status": "NO EXECUTAT",
+      "scope": "HTTP/panel or CLI environment acceptance, roles/configuration/credentials, real writer privileges and production data"
+    },
+    {
+      "status": "NO EXECUTAT",
+      "scope": "Merge, deployment, FTP, database migrations and feature-flag activation"
+    }
+  ],
+  "limitations": "The regression suite executes the real Workflow with PDO, comparison, audit and gateway doubles. Its PASS does not certify real SQL, the whole UC-053 route or environment readiness. Historical NULL PENDING commands intentionally require a new preview/key; retained legacy COMPLETED compatibility proves internal ledger/audit consistency, not a cryptographic defense against coordinated database modification."
+}

@@ -8,6 +8,7 @@ use Prisma\Sif\Domain\StrictMoneyCents;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\InstallmentInvoiceEligibilityPolicy;
 
 final class PaymentRepository
 {
@@ -195,6 +196,10 @@ final class PaymentRepository
 
     public function createPayment(\PDO $db, array $payload): array
     {
+        (new \Prisma\Sif\Service\PaymentSingleRecipientGuard())->assertLocked($db, $payload);
+        // Includes canonical issuers and credit compensation that call the
+        // repository directly instead of the generic PaymentService facade.
+        \Prisma\Sif\Service\SensitiveDiscountPaymentFence::beforePayment($db,$payload);
         $this->assertAllocationsWithinOutstanding($db, $payload);
         $this->assertInstallmentAllocationsAllowed($db, $payload);
         $uuid = $this->uuidGenerator->generate();
@@ -339,7 +344,11 @@ final class PaymentRepository
         }
 
         $providerRef = trim((string) ($payload['provider_ref'] ?? ''));
-        if ($providerRef !== '') {
+        // UC-029a stores UUID_CREDIT here as provenance. A credit may fund
+        // several distinct orders; it is not a unique external receipt.
+        $creditCompensation = ($payload['movement_type'] ?? null) === 'COMPENSATION'
+            && ($payload['method'] ?? null) === 'COMPENSACIO';
+        if ($providerRef !== '' && !$creditCompensation) {
             $receipts[] = [
                 'key' => 'PROVIDER_REF|' . $providerRef,
                 'aliases' => ['PROVIDER_REF|' . $providerRef],
@@ -393,6 +402,19 @@ final class PaymentRepository
             return;
         }
 
+        // UC-023: only a NEW confirmed installment needs the active-family
+        // preflight. Existing immutable receipts take PaymentService's replay
+        // path before createPayment, even when the invoice is later corrected.
+        $isInstallment = false;
+        foreach ($allocations as $allocation) {
+            if (is_array($allocation)
+                && strtoupper(trim((string) ($allocation['allocation_type'] ?? ''))) === 'INSTALLMENT_PAYMENT'
+            ) {
+                $isInstallment = true;
+                break;
+            }
+        }
+
         $requestedByInvoice = [];
         foreach ($allocations as $allocation) {
             if (!is_array($allocation)) {
@@ -440,6 +462,22 @@ final class PaymentRepository
                 );
             }
 
+            if ($isInstallment) {
+                // The invoice row was locked FOR UPDATE above. A separate
+                // locking read of the fiscal relation prevents assigning fresh
+                // money to an original subsequently corrected by another F1.
+                $rectification = $db->prepare(
+                    'SELECT 1 FROM factura_rectificacio
+                     WHERE UUID_FACTURA_RECTIFICADA = ?
+                     LIMIT 1 FOR UPDATE'
+                );
+                $rectification->execute([$uuidFactura]);
+                (new InstallmentInvoiceEligibilityPolicy())->assertCanAllocate(
+                    $invoice,
+                    $rectification->fetchColumn() !== false
+                );
+            }
+
             $invoiceTotal = (string) $invoice['TOTAL'];
 
             $charges = $this->sumAllocationsByMovementTypes(
@@ -476,7 +514,7 @@ final class PaymentRepository
         $hasInstallment = false;
         foreach ($allocations as $allocation) {
             if (is_array($allocation)
-                && (string) ($allocation['allocation_type'] ?? '') === 'INSTALLMENT_PAYMENT') {
+                && strtoupper(trim((string) ($allocation['allocation_type'] ?? ''))) === 'INSTALLMENT_PAYMENT') {
                 $hasInstallment = true;
                 break;
             }
@@ -484,6 +522,9 @@ final class PaymentRepository
 
         if (!$hasInstallment) {
             return;
+        }
+        if (($payload['movement_type'] ?? null) !== 'CHARGE') {
+            throw SifException::validation('Installment allocation requires a CHARGE movement');
         }
 
         $inscriptionId = (int) ($payload['inscription_id'] ?? 0);
@@ -493,7 +534,7 @@ final class PaymentRepository
 
         foreach ($allocations as $allocation) {
             if (!is_array($allocation)
-                || (string) ($allocation['allocation_type'] ?? '') !== 'INSTALLMENT_PAYMENT') {
+                || strtoupper(trim((string) ($allocation['allocation_type'] ?? ''))) !== 'INSTALLMENT_PAYMENT') {
                 continue;
             }
 

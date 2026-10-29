@@ -1,0 +1,72 @@
+{
+  "date": "2026-10-24",
+  "pr": 1291,
+  "purpose": "UC-091 correct legacy open-ended tier and prove frozen commercial amounts match real WEB enrollment amount",
+  "related_owner": {
+    "UC-118": "PR #1287",
+    "UC-016": "PR #1099 and #976"
+  },
+  "main_sha_inspected": "175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "verified_git_blobs": {
+    "web/inc/Uc091GroupTierQuotePolicy.php": "817738ac5fb1d2339c91cbf1d6b9ab7c08519534",
+    "web/inc/Uc091GroupTierQuoteReader.php": "24b23dd0d29efa426978e74d97a84d6f5653d37d",
+    "web/inc/Uc091GroupTierQuoteJournal.php": "63f14caaf32dd5265e992a84204671dc4c2bb9c2",
+    "sif/src/Repository/Uc091FrozenGroupQuoteReader.php": "506d1934bb375d97b3505b56b1f98ee6a7e990a8",
+    "sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php": "281876c5ee7c3909415394d7316946ee00c90190",
+    "web/tests/uc091_legacy_open_tier_pure.php": "7c1597c4c6f4e9af4e51447dc1d3473bcbf9c15d",
+    "sif/src/Service/Uc091FrozenGroupQuoteContract.php": "23d6fd32de749091a0dc4f1d115aceec2ed76c99",
+    "sif/tests/run-uc091-frozen-group-quote-pure.php": "d672b752b14049c56599a0ad0ffaef4a8e1f528d",
+    "sif/tests/run-uc091-web-sif-quote-interoperability-pure.php": "6beebeeeddd949bd65e89bea9631c99923f664ab",
+    "web/inc/Uc091GroupQuoteAcceptance.php": "fcd77b49c0771181bfab1ffd7aaee2a4000b61bf",
+    "web/tests/uc091_group_quote_acceptance_pure.php": "b3249923cf15ca8bb72a4e7cc78feea1cea7f2f8"
+  },
+  "native_test_runtime": "PHP 8.4.24 CLI",
+  "test_runs": [
+    {
+      "cmd": "php sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php",
+      "passed": 26,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-frozen-group-quote-pure.php",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "cmd": "php sif/tests/run-uc091-web-sif-quote-interoperability-pure.php",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "cmd": "php web/tests/uc091_group_quote_acceptance_pure.php",
+      "passed": 21,
+      "failed": 0
+    },
+    {
+      "cmd": "php web/tests/uc091_legacy_open_tier_pure.php",
+      "passed": 13,
+      "failed": 0
+    }
+  ],
+  "total_pure_tests_passed": 96,
+  "total_failed": 0,
+  "lint_executed": [
+    "sif/src/Repository/Uc091FrozenGroupQuoteReader.php",
+    "sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php",
+    "web/tests/uc091_legacy_open_tier_pure.php"
+  ],
+  "change_claims": [
+    "Treat NUM_ALUMN_MAX=0 or '0' exactly as an open upper tier, matching PR #1287",
+    "Require published c.PUBLIC=1 when deriving WEB base price, matching UC-118",
+    "At initial quote journal stage, lock all IDPAG members and require TIPUS_INSC=G, eligible status and actual inscripcions.A_PAGAR=accepted per-member net",
+    "At SIF read, join all IDPAG rows, require G/status/curs and compare real A_PAGAR before using the quote, not a self-copied amount"
+  ],
+  "limitations": [
+    "WEB Journal PHP changed on GitHub but no native end-to-end test of entire journal revision",
+    "MariaDB/MySQL 8 real type mapping for A_PAGAR and transaction locks not tested",
+    "Legacy existing groups have no backfilled accepted quotes and must not be silently granted a tariff",
+    "No WEB POST real confirmation or WEB→SIF live auth wired to owners",
+    "No merge/DDL execution/FTP/flags/payment"
+  ],
+  "overall_status": "NO_GO_END_TO_END"
+}

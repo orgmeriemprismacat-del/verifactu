@@ -21,6 +21,12 @@ use Prisma\Sif\Service\PaymentOutcomeMapper;
 use Prisma\Sif\Service\PaymentRegistrationReceiptGuard;
 use Prisma\Sif\Service\PaymentPayloadValidator;
 use Prisma\Sif\Service\PaymentService;
+use Prisma\Sif\Service\OrderedEnrollmentPaymentPlan;
+use Prisma\Sif\Service\Uc002WebPaymentProjectionRuntime;
+use Prisma\Sif\Service\Uc002OrdinaryManualReceiptPostcommitRuntime;
+use Prisma\Sif\Service\Uc002ManualInvoiceScopeGuard;
+use Prisma\Sif\Service\Uc002OrdinaryPilotPolicy;
+use Prisma\Sif\Service\Uc023GenericInstallmentReplayGate;
 
 header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
@@ -57,33 +63,9 @@ try {
         (string) ($internalApi['payment_signed_path'] ?? '/api/payments/register.php')
     );
 
-    // Persist rejections independently of a payment transaction. Never store raw
-    // request bodies, bank data or other sensitive payload fields in audit events.
-    $rejected = static function (string $action, string $reason, array $safePayload = []) use ($db, $config, &$actor): void {
-        $context = (new PaymentAuditContextFactory())->build(
-            $config, $actor, $safePayload, $action, 'SIF_API', $reason
-        );
-        (new PaymentActionEventRepository(new UuidGenerator()))->append($db, array_merge($context, [
-            'result' => 'REJECTED', 'is_terminal' => true, 'error_code' => $reason,
-        ]));
-    };
-
+    // Every authenticated request begins before business validation. Invalid
+    // optional audit metadata uses trusted identifiers for its rejection pair.
     $payload = json_decode($rawBody, true);
-    if (!is_array($payload)) {
-        $rejected('VALIDATION_REJECTED', 'INVALID_JSON');
-        throw SifException::validation('Invalid JSON');
-    }
-
-    // UC-002 general payment registration has no enrollment-fund
-    // provenance writer. REFUND must use the governed UC-006 path with
-    // invoice owner, economic decision and a matching REFUND_EXIT, not this
-    // generic CHARGE/COMPENSATION registration endpoint.
-    if (strtoupper(trim((string) ($payload['movement_type'] ?? ''))) === 'REFUND') {
-        throw SifException::forbidden(
-            'Generic payment registration cannot create REFUND; use UC-006 with source-fund provenance'
-        );
-    }
-
     $roles = array_values(array_filter(array_map(
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) ($actor['roles'] ?? [])
@@ -92,118 +74,181 @@ try {
         static fn (mixed $role): string => strtoupper(trim((string) $role)),
         (array) ($config['payments']['write_roles'] ?? [])
     )));
-    if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
-        $rejected('ACCESS_DENIED', 'UC002_ACCESS_DENIED');
-        throw SifException::forbidden('Payment registration role is not authorized');
-    }
-
-    $actor['effective_role'] = array_values(array_intersect($allowedRoles, $roles))[0];
-
-    // UC-002 only accepts direct manual charge registrations. Other economic
-    // operations must use their dedicated authenticated reconciliation flows.
-    $method = strtoupper(trim((string) ($payload['method'] ?? '')));
-    $channel = strtoupper(trim((string) ($payload['source_channel'] ?? '')));
-    $movement = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
-    if ($method === 'REDSYS' || in_array($channel, ['TPV', 'RECONCILIATION', 'REDSYS', 'REDSYS_CALLBACK', 'REDSYS_WORKER'], true)) {
-        $rejected('VALIDATION_REJECTED', 'UC002_RECONCILIATION_ROUTE_REQUIRED');
-        throw SifException::conflict('Redsys payments require the dedicated reconciliation flow');
-    }
-    if ($method === 'COMPENSACIO' || ($movement !== '' && $movement !== 'CHARGE')) {
-        $rejected('VALIDATION_REJECTED', 'UC002_MOVEMENT_ROUTE_REQUIRED');
-        throw SifException::conflict('Non-charge economic movements require their dedicated flow');
-    }
-    foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
-        if (!is_array($allocation)) {
-            continue;
-        }
-        $type = strtoupper(trim((string) ($allocation['allocation_type'] ?? '')));
-        if (in_array($type, ['CREDIT_COMPENSATION', 'CLAIM_PAYMENT'], true)) {
-            $rejected('VALIDATION_REJECTED', 'UC002_SPECIAL_ROUTE_REQUIRED');
-            throw SifException::conflict('Compensations and claim payments require their dedicated flow');
-        }
-    }
-    if ($channel === 'INTRANET' && $method === 'TRANSFERENCIA'
-        && trim((string) ($payload['bank'] ?? '')) === '') {
-        $rejected('VALIDATION_REJECTED', 'UC002_TRANSFER_BANK_REQUIRED');
-        throw SifException::validation('Intranet transfer payments require bank metadata');
-    }
-    if ($channel === 'INTRANET' && in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
-        && trim((string) ($payload['reference'] ?? '')) === '') {
-        $rejected('VALIDATION_REJECTED', 'UC002_EXTERNAL_RECEIPT_REQUIRED');
-        throw SifException::validation('Intranet manual payments require a stable external reference');
-    }
-
-    // Receipt identity is distinct from request idempotency. The pure guard
-    // is unit-testable and rejects untraceable manual/transfer money receipts.
-    try {
-        (new PaymentRegistrationReceiptGuard())->assertPresent($payload);
-    } catch (SifException $exception) {
-        $rejected('VALIDATION_REJECTED', 'UC002_RECEIPT_IDENTITY_REQUIRED');
-        throw $exception;
-    }
-
-    $transactions = new TransactionRunner($db);
-    $service = new PaymentService(
-        $transactions,
-        new PaymentPayloadValidator(),
-        new PaymentRepository(
-            new UuidGenerator(),
-            new PaymentStatusCalculator()
-        )
-    );
-
+    $grantedRoles = array_values(array_intersect($allowedRoles, $roles));
+    if ($grantedRoles !== []) { $actor['effective_role'] = $grantedRoles[0]; }
+    $auditMetadataError = null;
     try {
         $auditContext = (new PaymentAuditContextFactory())->build(
-            $config,
-            $actor,
-            $payload,
-            'CREATE'
+            $config, $actor, is_array($payload) ? $payload : [], 'CREATE', null, 'UC002_PAYMENT_REGISTRATION'
         );
     } catch (SifException $exception) {
-        // Invalid optional audit metadata must not create a payment or ledger
-        // movement; persist a reason-only rejection using trusted identifiers.
-        $rejected('VALIDATION_REJECTED', 'UC002_INVALID_AUDIT_METADATA');
-        throw $exception;
+        $auditMetadataError = $exception;
+        $auditContext = (new PaymentAuditContextFactory())->build(
+            $config, $actor, [], 'CREATE', 'SIF_API', 'UC002_INVALID_AUDIT_METADATA'
+        );
     }
-
-    $funds = new PaymentEnrollmentFundAllocationService(
-        new EnrollmentFundMovementRepository(new UuidGenerator())
-    );
-
-    $installmentFunds = new InstallmentEnrollmentFundAllocationService(
-        new EnrollmentFundMovementRepository(new UuidGenerator())
-    );
-
+    $uc002Pilot = false;
     $result = (new PaymentActionGateway(
-        $db,
-        $transactions,
-        new PaymentActionEventRepository(new UuidGenerator())
-    ))->run(
-        $auditContext,
-        static function (\PDO $txDb) use ($service, $payload, $funds, $installmentFunds): array {
-            $funds->assertAttributionContract($payload, $txDb);
-            $hasInstallment = false;
-            foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
-                if (is_array($allocation) && strtoupper(trim((string) ($allocation['allocation_type'] ?? ''))) === 'INSTALLMENT_PAYMENT') {
-                    $hasInstallment = true;
-                }
-            }
-            $hasExplicitPlan = isset($payload['enrollment_allocations'])
-                && is_array($payload['enrollment_allocations']) && $payload['enrollment_allocations'] !== [];
-            if ($hasInstallment && $hasExplicitPlan) {
-                throw SifException::validation('Installment and explicit enrollment allocation plans cannot be combined');
-            }
-            $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
-            if ($hasExplicitPlan) {
-                $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult);
-            }
-            if ($hasInstallment) {
-                $paymentResult['enrollment_fund_allocation'] = $installmentFunds->allocate($txDb, $payload, $paymentResult);
-            }
-            return $paymentResult;
+        $db, new TransactionRunner($db), new PaymentActionEventRepository(new UuidGenerator())
+    ))->run($auditContext, static function (\PDO $txDb) use (
+        $db, $config, $actor, $payload, $roles, $allowedRoles, $auditMetadataError, &$uc002Pilot
+    ): array {
+        if (!is_array($payload)) {
+            throw SifException::validation('Invalid JSON');
         }
-    );
 
+        // UC-002 general payment registration has no enrollment-fund
+        // provenance writer. REFUND must use the governed UC-006 path with
+        // invoice owner, economic decision and a matching REFUND_EXIT, not this
+        // generic CHARGE/COMPENSATION registration endpoint.
+        if (strtoupper(trim((string) ($payload['movement_type'] ?? ''))) === 'REFUND') {
+            throw SifException::forbidden(
+                'Generic payment registration cannot create REFUND; use UC-006 with source-fund provenance'
+            );
+        }
+
+        if ($allowedRoles === [] || array_intersect($roles, $allowedRoles) === []) {
+            throw SifException::forbidden('Payment registration role is not authorized');
+        }
+
+        $actor['effective_role'] = array_values(array_intersect($allowedRoles, $roles))[0];
+
+        // UC-002 only accepts direct manual charge registrations. Other economic
+        // operations must use their dedicated authenticated reconciliation flows.
+        $method = strtoupper(trim((string) ($payload['method'] ?? '')));
+        $channel = strtoupper(trim((string) ($payload['source_channel'] ?? '')));
+        $movement = strtoupper(trim((string) ($payload['movement_type'] ?? '')));
+        if ($method === 'REDSYS' || in_array($channel, ['TPV', 'RECONCILIATION', 'REDSYS', 'REDSYS_CALLBACK', 'REDSYS_WORKER'], true)) {
+            throw SifException::conflict('Redsys payments require the dedicated reconciliation flow');
+        }
+        if ($method === 'COMPENSACIO' || ($movement !== '' && $movement !== 'CHARGE')) {
+            throw SifException::conflict('Non-charge economic movements require their dedicated flow');
+        }
+        foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
+            if (!is_array($allocation)) {
+                continue;
+            }
+            $type = strtoupper(trim((string) ($allocation['allocation_type'] ?? '')));
+            if (in_array($type, ['CREDIT_COMPENSATION', 'CLAIM_PAYMENT'], true)) {
+                throw SifException::conflict('Compensations and claim payments require their dedicated flow');
+            }
+        }
+        if ($channel === 'INTRANET' && $method === 'TRANSFERENCIA'
+            && trim((string) ($payload['bank'] ?? '')) === '') {
+            throw SifException::validation('Intranet transfer payments require bank metadata');
+        }
+        if ($channel === 'INTRANET' && in_array($method, ['TRANSFERENCIA', 'MANUAL'], true)
+            && trim((string) ($payload['reference'] ?? '')) === '') {
+            throw SifException::validation('Intranet manual payments require a stable external reference');
+        }
+
+        // Receipt identity is distinct from request idempotency. The pure guard
+        // is unit-testable and rejects untraceable manual/transfer money receipts.
+        (new PaymentRegistrationReceiptGuard())->assertPresent($payload);
+
+        $transactions = new TransactionRunner($db);
+        $service = new PaymentService(
+            $transactions,
+            new PaymentPayloadValidator(),
+            new PaymentRepository(
+                new UuidGenerator(),
+                new PaymentStatusCalculator()
+            )
+        );
+
+        if ($auditMetadataError !== null) { throw $auditMetadataError; }
+
+        $funds = new PaymentEnrollmentFundAllocationService(
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        );
+
+        $installmentFunds = new InstallmentEnrollmentFundAllocationService(
+            new EnrollmentFundMovementRepository(new UuidGenerator())
+        );
+
+        // New UC-002 ordinary route is STAGED. The signed API serves other
+        // channels: a feature flag cannot silently enable this route in PROD.
+        // Never infer UC-002 eligibility solely from a browser flow_variant.
+        $uc002Pilot = Uc002OrdinaryPilotPolicy::enabled($config, $payload);
+        if (array_key_exists('derive_enrollment_order', $payload) && !$uc002Pilot) {
+            throw SifException::conflict('UC002 ordered registration is not activated');
+        }
+
+        // The authenticated endpoint must re-check fiscal ownership from
+        // locked SIF rows; flow_variant/browser data alone is not authority.
+        if ($uc002Pilot) {
+            // Fiscal source and order are rechecked under the SIF writer lock.
+            (new Uc002ManualInvoiceScopeGuard())->assertOrdinary($txDb, $payload);
+            if (array_key_exists('derive_enrollment_order', $payload) && !is_bool($payload['derive_enrollment_order'])) {
+                throw SifException::validation('Invalid ordered enrollment attribution selector');
+            }
+            if (($payload['derive_enrollment_order'] ?? false) === true) {
+                $payload = (new PaymentPayloadValidator())->validate($payload);
+                $payload = (new OrderedEnrollmentPaymentPlan(
+                    new EnrollmentFundMovementRepository(new UuidGenerator()),
+                    new PaymentRepository(new UuidGenerator(), new PaymentStatusCalculator())
+                ))->derive($txDb, $payload);
+            }
+        }
+        $funds->assertAttributionContract($payload, $txDb);
+        $hasInstallment = false;
+        foreach ((array) ($payload['allocations'] ?? []) as $allocation) {
+            if (is_array($allocation) && strtoupper(trim((string) ($allocation['allocation_type'] ?? ''))) === 'INSTALLMENT_PAYMENT') {
+                $hasInstallment = true;
+            }
+        }
+        $hasExplicitPlan = isset($payload['enrollment_allocations'])
+            && is_array($payload['enrollment_allocations']) && $payload['enrollment_allocations'] !== [];
+        if ($hasInstallment && $hasExplicitPlan) {
+            throw SifException::validation('Installment and explicit enrollment allocation plans cannot be combined');
+        }
+        // UC-023 is owned by /api/payments/installment.php. The generic
+        // route may recover an older confirmed command only if its
+        // original allocation AND fund lot already exist. This runs
+        // before PaymentService, so it cannot create NEW installment money
+        // or backfill a historical receipt with missing provenance.
+        if ($hasInstallment && $uc002Pilot) {
+            (new Uc023GenericInstallmentReplayGate())->assertReplayOnly($txDb, $payload);
+        }
+        $paymentResult = $service->registerPaymentInTransaction($txDb, $payload);
+        if ($hasExplicitPlan) {
+            $paymentResult['enrollment_fund_allocation'] = $funds->allocate($txDb, $payload, $paymentResult, $uc002Pilot);
+        }
+        if ($hasInstallment) {
+            $paymentResult['enrollment_fund_allocation'] = $installmentFunds->allocate($txDb, $payload, $paymentResult);
+        }
+        return $paymentResult;
+    });
+
+    // PaymentActionGateway has committed here. Never let a WEB outage turn
+    // an acknowledged SIF receipt into a failed charge response.
+    if ($uc002Pilot) {
+        // A WEB failure after COMMIT is an incident, never a failed SIF charge.
+        try {
+            $result['web_projection'] = (new Uc002WebPaymentProjectionRuntime())
+                ->afterCommit($db, $config, $payload, $result);
+        } catch (\Throwable) {
+            $result['web_projection'] = [
+                'status' => 'PENDING',
+                'retry_payment' => false,
+                'code' => 'UC002_WEB_POSTCOMMIT_EXCEPTION_REQUIRES_REVIEW',
+            ];
+        }
+        // Queue the original verified manual receipt; do not send SMTP inline.
+        try {
+            $result['manual_receipt_notice'] = (new Uc002OrdinaryManualReceiptPostcommitRuntime())
+                ->afterCommit($db, $config, $payload, $result, $result['web_projection']);
+        } catch (\Throwable) {
+            $result['manual_receipt_notice'] = [
+                'status' => 'PENDING',
+                'web_summary_status' => 'PENDING_OR_REVIEW',
+                'notification_queued' => false,
+                'smtp_attempted' => false,
+                'retry_payment' => false,
+                'code' => 'UC058_ORDINARY_POSTCOMMIT_REQUIRES_REVIEW',
+            ];
+        }
+    }
     $result['actor_id'] = (string) ($actor['actor_id'] ?? '');
     $result['request_id'] = (string) ($actor['request_id'] ?? '');
 
@@ -216,3 +261,4 @@ try {
         'error' => $outcomes->publicMessage($exception),
     ], $outcomes->status($exception));
 }
+

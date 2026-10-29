@@ -54,6 +54,16 @@ final class CourseInstallmentDiscountAllocator
         ];
     }
 
+    /**
+     * Reusable integer-cents proportional share, including zero allocations.
+     * The same overflow-safe half-up rule underpins the overall cumulative
+     * installment discount and the per-component cumulative shares.
+     */
+    public function prorateCents(int $a, int $b, int $c): int
+    {
+        return $this->mulDivHalfUp($a, $b, $c);
+    }
+
     /** Round a*b/c to nearest cent without an overflowing intermediate product. */
     private function mulDivHalfUp(int $a, int $b, int $c): int
     {

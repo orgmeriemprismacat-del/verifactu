@@ -1,5 +1,19 @@
 # UC-008 — Gestionar incidència · auditoria i reconciliació 2026-10-09
 
+> **Comprovació aprovada i implementada en local (26/10/2026):** [resposta perduda, contingut/journal atòmics i recuperació](29-comprovacio-atomica-aprovada-2026-10-26.md). 22 MySQL + 10 HTTP de recuperació PASS; mode OFF per defecte, sense desplegament. SUPERADA la marca pendent dels talls següents només per al desenvolupament local aprovat.
+
+
+> **Recuperació, 26/10/2026:** [7 comprovacions MySQL del rebut d'identitat i proposta de binding pendent](28-revisio-recuperacio-i-decisio-2026-10-26.md). No equival a prova del contingut ni aprova el protocol durable.
+
+
+> **HTTP local 26/10/2026:** [sessió/HMAC/CSRF/navegador/MySQL reals i redacció d'errors](27-http-sessio-csrf-i-errors-2026-10-26.md), 17/17 PASS amb dades sintètiques. Intranet operativa/TLS/hosting/PRE encara no verificats.
+
+
+> **Continuació local 26/10/2026:** [nucli UC008/081 reconciliat selectivament i proves natives](26-consolidacio-core-i-proves-natives-2026-10-26.md). 122 + 2 casos MySQL PASS; protocol durable de #1176 encara separat i pendent. Integració/CI/hosting no acreditats.
+
+
+> **Increment local 26/10/2026:** [obertura manual, errors/reintents i replay segur de tancament](15-implementacio-panell-i-replay-2026-10-26.md). Revalidació local sobre `c9cea2863`; l’auditoria datada següent es conserva com a tall històric. Integració i acceptació d’entorn pendents.
+
 > **Estat:** REVALIDACIÓ ESTÀTICA PARCIAL SOBRE MAIN, amb codi preexistent; ENDURIMENT PENDENT D'INTEGRACIÓ; CI SHA ACTUAL I ACCEPTACIÓ D'ENTORN NO VERIFICATS. Aquesta carpeta no acredita desplegament ni lliurament final.
 
 ## 1. Identitat i fonts immutables del tall

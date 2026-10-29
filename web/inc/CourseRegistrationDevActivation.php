@@ -1,0 +1,87 @@
+<?php
+declare(strict_types=1);
+
+/**
+ * Safe WEB-DEV activation defaults for UC-014 smoke tests.
+ *
+ * WEB-DEV (web_dev) defaults to an authoritative enrollment-price guard and a
+ * clearly simulated credit preview. Explicit "0" disables either feature.
+ * PRE/PROD retain their pre-existing opt-in rule; this code never grants SIF
+ * credit application, Redsys cutover or fiscal promo activation.
+ */
+final class CourseRegistrationDevActivation
+{
+    public static function authoritativePricing(
+        string $environment,
+        string $dbName,
+        string|false $flag
+    ): bool {
+        if ($environment === 'development') {
+            if ($dbName !== 'web_dev') {
+                // Never enable the default on a mislabeled database.
+                return false;
+            }
+            return $flag === false || $flag === '' || $flag === '1';
+        }
+        return $flag === '1';
+    }
+
+    public static function simulatedCreditPreview(
+        string $environment,
+        string|false $flag
+    ): bool {
+        if ($environment !== 'development') {
+            return false;
+        }
+        return $flag === false || $flag === '' || $flag === '1';
+    }
+
+    /**
+     * UC-020a: an explicit Carnet Jove claim always requires server-side
+     * entitlement and exact-price validation, even if the general pricing
+     * cutover is disabled. Other discounts retain the existing rollout policy.
+     * The strict requested discount type is checked again by the price guard.
+     */
+    public static function parseSubmittedDiscountType(mixed $discountType): ?int
+    {
+        // Numero preserves raw POST text. Validate before any numeric bind.
+        if ((!is_string($discountType) && !is_int($discountType))
+            || preg_match('/^(0|[1-9][0-9]{0,2})$/D', (string) $discountType) !== 1) {
+            return null;
+        }
+        return (int) $discountType;
+    }
+
+    public static function mustValidateSubmittedDiscount(bool $pricingEnabled, mixed $discountType): bool
+    {
+        return $pricingEnabled || self::parseSubmittedDiscountType($discountType) === 2;
+    }
+
+    /**
+     * A promotion may not fall back to client-supplied prices when the
+     * authoritative WEB price validator is disabled for an environment.
+     * Type validation is performed separately; malformed inputs still fail.
+     */
+    public static function promoBlockedByPricingRollback(
+        bool $pricingEnabled, mixed $uniqueCode, mixed $meetingCode
+    ): bool {
+        return !$pricingEnabled && ($uniqueCode !== '' || $meetingCode !== '');
+    }
+
+    public static function pricingFromEnvironment(): bool
+    {
+        return self::authoritativePricing(
+            (string) getenv('SIF_ENV'),
+            (string) getenv('WEB_DB_NAME'),
+            getenv('WEB_COURSE_AUTHORITATIVE_PRICING_ENABLED')
+        );
+    }
+
+    public static function previewFromEnvironment(): bool
+    {
+        return self::simulatedCreditPreview(
+            (string) getenv('SIF_ENV'),
+            getenv('WEB_SIF_CREDIT_CHECKOUT_UI_PREVIEW_ENABLED')
+        );
+    }
+}

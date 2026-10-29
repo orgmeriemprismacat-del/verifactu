@@ -3,6 +3,7 @@
 namespace Prisma\Sif\Service;
 
 use Prisma\Sif\Contract\InvoiceBeforePaymentDocumentQueueInterface;
+use Prisma\Sif\Repository\InvoiceBeforePaymentFiscalConfirmationRepository;
 
 final class InvoiceBeforePaymentService
 {
@@ -13,10 +14,30 @@ final class InvoiceBeforePaymentService
     ) {
     }
 
-    public function issueBeforePayment(array $input): array
+    public function issueBeforePayment(array $input, ?callable $beforeCommit = null): array
     {
+        // Do not allow the historic payload-only CLI/API route to bypass
+        // UC-069 in any runtime that might issue real fiscal records.
+        InvoiceBeforePaymentFiscalConsentGate::assertCanIssue(
+            $beforeCommit, (string) (getenv('SIF_ENV') ?: '')
+        );
+
         $payload = $this->payloadBuilder->build($input);
-        $result = $this->invoices->issueInvoice($payload);
+
+        if ($beforeCommit !== null) {
+            // A callback is not, by itself, proof of fiscal acceptance.
+            // Assert the matching version + audit inside the SAME SIF
+            // transaction as the invoice, before any fiscal COMMIT.
+            $expectedHash = (new PayloadIdempotencyValidator())->calculateHash($payload);
+            $writer = $beforeCommit;
+            $beforeCommit = static function (\PDO $db, array $invoice) use ($writer, $expectedHash): void {
+                $writer($db, $invoice);
+                (new InvoiceBeforePaymentFiscalConfirmationRepository())
+                    ->assertRecorded($db, $invoice, $expectedHash);
+            };
+        }
+
+        $result = $this->invoices->issueInvoice($payload, $beforeCommit);
 
         if ($this->documents === null || ($result['document_status'] ?? null) === 'READY') {
             // Central issuance already queued the job. A ready legacy PDF

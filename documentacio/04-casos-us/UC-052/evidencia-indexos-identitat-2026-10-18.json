@@ -1,0 +1,95 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-18",
+  "main_sha_verified": "055e37d75ff5981290f998a5560f0a9eaeb0a670",
+  "scope": "Exact read-only integrity preflight for Redsys intent, notification, signed custody and callback queue",
+  "sources": {
+    "preflight": {
+      "path": "sif/scripts/preflight-redsys-callback-queue.php",
+      "git_blob": "7cb69022497217fd20a8b625735d6643eac4c975"
+    },
+    "runner": {
+      "path": "sif/tests/run-uc052-preflight-exact-tables-no-db.php",
+      "git_blob": "bc183dfd12875694e6f1782b97114d7a27288614"
+    }
+  },
+  "invariants": [
+    {
+      "table": "redsys_payment_intent",
+      "constraint": "UNIQUE exact DS_ORDER",
+      "ddl": "2026_06_19_000002_create_redsys_payment_intent.sql",
+      "preflight_key": "redsys_payment_intent_unique_order"
+    },
+    {
+      "table": "redsys_notifications",
+      "constraint": "UNIQUE exact DS_ORDER",
+      "ddl": "2026_06_02_000001_create_sif_core.sql",
+      "preflight_key": "redsys_notifications_unique_order"
+    },
+    {
+      "table": "redsys_signed_callback_evidence",
+      "constraint": "UNIQUE exact (DS_ORDER,PAYLOAD_HASH)",
+      "ddl": "2026_10_14_000001_add_redsys_signed_callback_evidence.sql",
+      "preflight_key": "redsys_signed_evidence_unique_order_hash"
+    },
+    {
+      "table": "redsys_callback_queue",
+      "constraint": "UNIQUE exact NOTIFICATION_ID, ordered index (STATUS,AVAILABLE_AT)",
+      "ddl": "2026_06_19_000003_create_redsys_callback_queue.sql",
+      "preflight_key": "redsys_callback_queue_unique_notification"
+    }
+  ],
+  "regression_cases_added": [
+    "missing_intent_order",
+    "nonunique_intent_order",
+    "missing_notification_order",
+    "nonunique_notification_order",
+    "missing_evidence_order_hash",
+    "wrong_evidence_order_hash",
+    "nonunique_evidence_order_hash"
+  ],
+  "tests": {
+    "performed": {
+      "method": "Static comparison on actual GitHub blob sources, fixture assertions and canonical migration texts",
+      "pass": 15,
+      "fail": 0
+    },
+    "prepared_in_php_runner": {
+      "total_synthetic_cases": 38,
+      "new_cases": 7,
+      "status": "VERSIONED_BUT_NOT_EXECUTED",
+      "case_count_method": "32 explicit array entries plus 6 dynamic missing-table cases in array_map; exact source inspected in current branch",
+      "native_executed": false
+    },
+    "native_php_lint": "NO EXECUTAT per al SHA nou",
+    "mysql8": "NO EXECUTAT",
+    "github_ci": {
+      "old_head": "033cb684543481e10433dab55710db81d0055d11",
+      "workflow_run_id": 39077381830,
+      "rerun_attempted": true,
+      "retried_jobs": "FAIL, 0 steps executed",
+      "new_head_ci": "NO EXECUTAT"
+    },
+    "historical_tests": "24/24 and 11/11 PHP local PASS refer to prior source blobs only, not this head",
+    "static_case_count_reconciliation": {
+      "old_count_reported": 31,
+      "corrected_count": 38,
+      "reason": "The earlier count omitted some previously versioned negative cases; only the static inventory was re-counted, no PHP CLI execution."
+    }
+  },
+  "states": {
+    "implemented_in_branch": true,
+    "merged_to_main": false,
+    "environment_verified": false,
+    "deployed": false,
+    "other_fronts": {
+      "uc003_worker": "#1043 MERGED",
+      "uc051_callback": "#968 MERGED",
+      "uc016_group": "#976 OPEN"
+    },
+    "pending_decision": "#1139 manual INCIDENT replay without approved policy",
+    "environment_follow_up": "#1135 and #1085",
+    "migrations_applied_by_this_change": false,
+    "flags_activated": false
+  }
+}

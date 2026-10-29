@@ -8,7 +8,7 @@ use Prisma\Sif\Exception\AeatDeliveryUncertainException;
 use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\HashCalculator;
 use Prisma\Sif\Repository\{AeatSubmissionAttemptRepository, FiscalRecordRepository, ManualPaymentInvoiceRepository};
-use Prisma\Sif\Service\{FiscalRecordService, FiscalRecordPayloadBuilder};
+use Prisma\Sif\Service\{FiscalRecordService, FiscalRecordPayloadBuilder, FiscalRecordLegacyTestAuthorization};
 use Prisma\Sif\Tests\Support\{Assert, Fixtures, AeatFixtures, TestDatabase};
 
 final class AeatWorkflowTest
@@ -21,7 +21,11 @@ final class AeatWorkflowTest
     private function service(\PDO $db): FiscalRecordService
     {
         return new FiscalRecordService(new TransactionRunner($db), new ManualPaymentInvoiceRepository(),
-            new FiscalRecordRepository(new HashCalculator()), new FiscalRecordPayloadBuilder());
+            new FiscalRecordRepository(new HashCalculator()), new FiscalRecordPayloadBuilder(),
+            null, null, FiscalRecordLegacyTestAuthorization::forIsolatedTest(
+                'test',
+                (string) ((require dirname(__DIR__, 2) . '/config/sif.php')['db']['dsn'] ?? '')
+            ));
     }
 
     public function testIssueSubsanateCancelWithPersistedXmlAndGlobalChain(): void
@@ -124,7 +128,7 @@ final class AeatWorkflowTest
         Assert::same('WAIT', $worker->runOnce()['reason']);
         Assert::same(1, $transport->calls);
         Assert::stringContainsString('RegistroAlta', $db->query('SELECT XML_PAYLOAD FROM factura_registres ORDER BY FISCAL_ORDER LIMIT 1')->fetchColumn());
-        Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_REVIEW'")->fetchColumn());
+        Assert::same(0, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_RESPONSE_REVIEW'")->fetchColumn());
     }
 
     public function testAcceptedResponseWithReviewFlagCreatesIncidentWithoutResending(): void
@@ -154,10 +158,10 @@ final class AeatWorkflowTest
             Assert::same('ACCEPTED', $result['aeat_status']);
             Assert::same(true, $result['requires_review']);
             Assert::same('SENT', $db->query('SELECT STATUS FROM fiscal_queue')->fetchColumn());
-            Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_REVIEW'")->fetchColumn());
+            Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_RESPONSE_REVIEW'")->fetchColumn());
             Assert::same('EMPTY', $worker->runOnce()['reason']);
             Assert::same(1, $transport->calls);
-            Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_REVIEW'")->fetchColumn());
+            Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_RESPONSE_REVIEW'")->fetchColumn());
         }
     }
 
@@ -170,7 +174,7 @@ final class AeatWorkflowTest
             public array $requests = [];
             public function send(array $payload): array {
                 $this->requests[] = (new XmlCodec())->request($payload['aeat']);
-                throw new \RuntimeException('Synthetic timeout');
+                throw new \Prisma\Sif\Exception\AeatNotSentException('Synthetic pre-send failure');
             }
         };
         $worker = new SerialWorker($db, $transport);
@@ -182,10 +186,59 @@ final class AeatWorkflowTest
         Assert::same('DEAD_LETTER', $result['queue_status']);
         Assert::same(1, count(array_unique($transport->requests)));
         Assert::same('HEAD_REQUIRES_REVIEW', $worker->runOnce()['reason']);
-        Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_REVIEW'")->fetchColumn());
+        Assert::same(1, (int) $db->query("SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_DEAD_LETTER'")->fetchColumn());
     }
 
-    public function testFailedDeliveryRestartsGlobalWaitAndSurvivesWorkerRestart(): void
+    public function testCertifiedPreSendFailureKeepsOrdinaryWaitAndRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload('AEAT-CERTIFIED-NOT-SENT'));
+        $transport = new class implements AeatTransport {
+            public function send(array $payload): array {
+                throw new \Prisma\Sif\Exception\AeatNotSentException('Synthetic certified pre-send failure');
+            }
+        };
+        $worker = new SerialWorker($db, $transport);
+        Assert::same('RETRY', $worker->runOnce()['queue_status']);
+        $seconds = (int) $db->query('SELECT TIMESTAMPDIFF(SECOND,NOW(),NEXT_SEND_AT) FROM aeat_worker_state WHERE ID=1')->fetchColumn();
+        Assert::same(true, $seconds >= 55 && $seconds <= 60);
+        Assert::same('FAILED', $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn());
+        Assert::same('WAIT', $worker->runOnce()['reason']);
+    }
+
+    public function testExplicitUncertainTransportFailureRetainsHoldAndUncertainAttempt(): void
+    {
+        $db = TestDatabase::fresh();
+        IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload('AEAT-EXPLICIT-UNCERTAIN-HOLD'));
+        $transport = new class implements AeatTransport {
+            public function send(array $payload): array {
+                throw new \Prisma\Sif\Exception\AeatDeliveryUncertainException('Synthetic uncertain transport');
+            }
+        };
+        Assert::same('REVIEW', (new SerialWorker($db, $transport))->runOnce()['queue_status']);
+        Assert::same('9999-12-31 23:59:59', $db->query('SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID=1')->fetchColumn());
+        Assert::same('UNCERTAIN', $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn());
+    }
+
+    public function testInvalidRemoteResultCannotReleaseTheDurableFlowHold(): void
+    {
+        foreach ([
+            ['status' => 'ACCEPTED', 'response' => 'invalid-response'],
+            ['status' => 'UNKNOWN', 'response' => ['flow_wait_seconds' => 60]],
+        ] as $index => $invalidResult) {
+            $db = TestDatabase::fresh();
+            IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload('AEAT-INVALID-RESULT-HOLD-' . $index));
+            $transport = new class($invalidResult) implements AeatTransport {
+                public function __construct(private array $result) {}
+                public function send(array $payload): array { return $this->result; }
+            };
+            Assert::same('REVIEW', (new SerialWorker($db, $transport))->runOnce()['queue_status']);
+            Assert::same('9999-12-31 23:59:59', $db->query('SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID=1')->fetchColumn());
+            Assert::same('UNCERTAIN', $db->query('SELECT STATUS FROM aeat_submission_attempt')->fetchColumn());
+        }
+    }
+
+    public function testUnknownDeliveryRetainsDurableHoldAndBlocksRestart(): void
     {
         $db = TestDatabase::fresh();
         IssueInvoiceTest::serviceFor($db)->issueInvoice($this->payload());
@@ -202,16 +255,11 @@ final class AeatWorkflowTest
 
         $result = (new SerialWorker($db, $transport))->runOnce();
 
-        Assert::same('RETRY', $result['queue_status']);
+        Assert::same('REVIEW', $result['queue_status']);
         Assert::same('Synthetic timeout', $result['error']);
-        Assert::same(
-            1,
-            (int) $db->query(
-                'SELECT NEXT_SEND_AT >= DATE_ADD(NOW(), INTERVAL 55 SECOND) FROM aeat_worker_state WHERE ID = 1'
-            )->fetchColumn()
-        );
+        Assert::same('9999-12-31 23:59:59', $db->query('SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID=1')->fetchColumn());
         $db->exec('UPDATE fiscal_queue SET NEXT_RETRY_AT = NULL');
-        Assert::same('WAIT', (new SerialWorker($db, $transport))->runOnce()['reason']);
+        Assert::same('HEAD_REQUIRES_REVIEW', (new SerialWorker($db, $transport))->runOnce()['reason']);
         Assert::same(1, $transport->calls);
         Assert::same(1, (int) $db->query('SELECT ATTEMPTS FROM fiscal_queue')->fetchColumn());
     }
@@ -254,16 +302,11 @@ final class AeatWorkflowTest
         Assert::same(
             1,
             (int) $db->query(
-                "SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_REVIEW'"
+                "SELECT COUNT(*) FROM errors_verifactu WHERE TIPUS_INCIDENCIA = 'AEAT_RESPONSE_REVIEW'"
             )->fetchColumn()
         );
-        Assert::same(
-            1,
-            (int) $db->query(
-                'SELECT NEXT_SEND_AT >= DATE_ADD(NOW(), INTERVAL 55 SECOND) FROM aeat_worker_state WHERE ID = 1'
-            )->fetchColumn()
-        );
-        Assert::same('WAIT', $worker->runOnce()['reason']);
+        Assert::same('9999-12-31 23:59:59', $db->query('SELECT NEXT_SEND_AT FROM aeat_worker_state WHERE ID=1')->fetchColumn());
+        Assert::same('FLOW_CONTROL_HOLD_REQUIRES_REVIEW', $worker->runOnce()['reason']);
         Assert::same(1, $transport->calls);
         Assert::same('PENDING', $db->query('SELECT STATUS FROM fiscal_queue ORDER BY ID DESC LIMIT 1')->fetchColumn());
     }

@@ -1,0 +1,31 @@
+No syntax errors detected in sif/src/Service/GroupV1ReviewEvidence.php
+No syntax errors detected in sif/src/Service/GroupV1SifReadOnlyPreviewService.php
+No syntax errors detected in sif/public/api/payments/group-v1-review-preview.php
+No syntax errors detected in sif/tests/run-group-v1-sif-preview-pure.php
+No syntax errors detected in sif/tests/run-group-v1-review-boundary-no-db.php
+PASS P1 historical GRUP V1 private evidence + pure SIF preview (no DB, no emails, no bank)
+PASS three-payment sentinel is conflict, not exception
+PASS intent/payment IDPAG mismatch
+PASS notification/intent IDPAG mismatch
+PASS consistent snapshot still cannot settle money
+PASS unknown legacy binding stays explicit
+PASS orphan allocation survives SQL projection
+PASS fail-closed set
+PASS fail-closed start
+PASS fail-closed prepare
+PASS fail-closed execute
+PASS fail-closed commit
+PASS physical PROD database blocked before transaction
+PASS callers transaction is never committed
+PASS only SELECT and read-only transaction controls
+PASS reject DSN mysql:host=fixture.invalid;dbname=factures
+PASS reject DSN mysql:dbname=sif_pre
+PASS reject DSN mysql:dbname=sif_test
+PASS reject DSN mysql:host=fixture.invalid
+PASS reject DSN mysql:dbname=sif_dev;dbname=factures
+PASS reject DSN mysql:dbname=sif_dev;dbname=sif_dev
+PASS reject DSN sqlite::memory:
+PASS development mysql DSN accepted without connection
+PASS production environment rejected even with DEV DSN
+PASS endpoint gate ordering (static source contract)
+24 passed, 0 failed (real PHP service; PDO doubles, no MySQL/HTTP/bank)

@@ -1,0 +1,2030 @@
+{
+  "recorded_at_utc": "2026-10-26T08:46:44.032846+00:00",
+  "previous_candidate": "e83617f55d7c16843ea2789dd9538d6fe27e23e5",
+  "main": "33f16191f1d8006c94a742e011ddd04162a02a90",
+  "code_commit": "9c128ec3cab8a7b4bb7e5b8487b8b73f0b58c4f2",
+  "commits": {
+    "implementation": "3b107a630049aca53954314905cc8558a9f0f254",
+    "main_reconciliation": "388a85cce26648ba4ff5e8ab83d247004548bce9",
+    "legacy_invoice_marker_correction": "9c128ec3cab8a7b4bb7e5b8487b8b73f0b58c4f2"
+  },
+  "source_prs": [
+    {
+      "pr": 1306,
+      "head": "386f5b357eb4e3cdd6ad6e9f4f0a1d1cc18e052f"
+    },
+    {
+      "pr": 973,
+      "head": "964826292b27f7c3e989a5d1dbd533c729ae760c"
+    },
+    {
+      "pr": 963,
+      "head": "cbabaa3d10c30be4e70b32dcc460872098e84fce"
+    },
+    {
+      "pr": 1156,
+      "head": "8cb306089d8b4476172d1a5b325287c3265eff58"
+    },
+    {
+      "pr": 1162,
+      "head": "bb73e3e330c904f2614a8deb45179236418a817c"
+    },
+    {
+      "pr": 1292,
+      "head": "5d960c4dfee07c889afe6f91632eac177f4a9323"
+    }
+  ],
+  "runtime": {
+    "php": "8.4.27",
+    "node": "24.19.0",
+    "php_container_network": "none",
+    "SIF_ENV": "test",
+    "business_credentials_used": false
+  },
+  "files": [
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "previous_blob": "2917f8025095ccf0bf93d4d7311040c4191ce6d1",
+      "main_blob": "79fef4758e3fb74236c2eef534e2a95eca2a00e2",
+      "candidate_blob": "905f481c0dda635b7d17017499c62dcdfc4a3c69",
+      "tests": [
+        "UC116-12",
+        "MANIFEST"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/config/uc020b-projection-hooks.example.php",
+      "previous_blob": "c32fc1732263618a6e884a42fd5648eb6c2aa393",
+      "main_blob": null,
+      "candidate_blob": "57ce8ce21cbe7ebd25529c2492a93634be8eec67",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/scripts/inspect-uc020b-legacy-projections.php",
+      "previous_blob": null,
+      "main_blob": null,
+      "candidate_blob": "1a56022882fb5d57dbad95eedd77b164808a8943",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/scripts/process-discount-evidence-notices.php",
+      "previous_blob": "148eced747a436aa47fb392699da1389176d81f2",
+      "main_blob": "148eced747a436aa47fb392699da1389176d81f2",
+      "candidate_blob": "4fa2bdc35fcaf03d390e35029291fa80382f86e6",
+      "tests": [
+        "DOC-46",
+        "UC116-12",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Repository/EnrollmentFundMovementRepository.php",
+      "previous_blob": "dba44f416f728ae7948878738a4a38b66056f0d8",
+      "main_blob": "dba44f416f728ae7948878738a4a38b66056f0d8",
+      "candidate_blob": "fd2f10eff0b31d40d3b7134a25638685f3c35514",
+      "tests": [
+        "DOC-46",
+        "INTEGRATION-16",
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Repository/InvoiceRepository.php",
+      "previous_blob": "00638065ba0d4d29d428172a344ccf1dbe3d0232",
+      "main_blob": "00638065ba0d4d29d428172a344ccf1dbe3d0232",
+      "candidate_blob": "a88943b9ffc0cbd54ead7edac2a904b9530f4558",
+      "tests": [
+        "DOC-46",
+        "INTEGRATION-16",
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Repository/PaymentRepository.php",
+      "previous_blob": "7a8b75116df29c76967e74d6f632f25f130b673e",
+      "main_blob": "7a8b75116df29c76967e74d6f632f25f130b673e",
+      "candidate_blob": "81db57f2d41bb686f53be424ef4abf3a90041396",
+      "tests": [
+        "DOC-46",
+        "INTEGRATION-16",
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Repository/RedsysPaymentIntentRepository.php",
+      "previous_blob": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
+      "main_blob": "931752d2db5a2b5df756b08d7ee5ea3ce25bf127",
+      "candidate_blob": "3c4c304dd41623c7cb218878920d3139f25f5a33",
+      "tests": [
+        "DOC-46",
+        "INTEGRATION-16",
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionPolicy.php",
+      "previous_blob": "c75d5364d445fc2c1a39fbefd19bc9ca039266eb",
+      "main_blob": "ee5da02a0f841999d13226a0a3a80c13cbe43491",
+      "candidate_blob": "b4bcbd7b51d98f89b33b199c18a6c35e403fde87",
+      "tests": [
+        "UC116-12",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceDenialAcceptancePolicy.php",
+      "previous_blob": "946c66578f3dca518a1b956b6133cb30c6f94e09",
+      "main_blob": "946c66578f3dca518a1b956b6133cb30c6f94e09",
+      "candidate_blob": "2df0cbda3a464d657709f37f07b4857c67313216",
+      "tests": [
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentPolicy.php",
+      "previous_blob": "fc51e87bd814a006eec56a4aaf4f494bc20df35a",
+      "main_blob": "fc51e87bd814a006eec56a4aaf4f494bc20df35a",
+      "candidate_blob": "779c73542f2cb6b12daa132b08a3af12e9507e40",
+      "tests": [
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeContent.php",
+      "previous_blob": "7d0b6bc0e934629b1cbd0a0f4bbad94355590260",
+      "main_blob": "7d0b6bc0e934629b1cbd0a0f4bbad94355590260",
+      "candidate_blob": "1cd00842670220ee86f5cac8a7a6bca96a98ece0",
+      "tests": [
+        "DOC-46",
+        "UC116-12",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeDeliverySource.php",
+      "previous_blob": "f9f71f307f4f18e84df01fda74ec9ff9fefb5c0d",
+      "main_blob": "f9f71f307f4f18e84df01fda74ec9ff9fefb5c0d",
+      "candidate_blob": "f5cef59c108e00b72ca5b849fbdb0850178fda4b",
+      "tests": [
+        "DOC-46",
+        "UC116-12",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/EnrollmentFundTransferService.php",
+      "previous_blob": "5055fa54afe75c100cdc05d2db4602d1535beb6c",
+      "main_blob": "5055fa54afe75c100cdc05d2db4602d1535beb6c",
+      "candidate_blob": "61dc80d6c0f055235658a4e813d395c3a67b19fe",
+      "tests": [
+        "DOC-46",
+        "INTEGRATION-16",
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/InvoiceService.php",
+      "previous_blob": "a00aad30f5e1f9768c989f8b39d1e9677742a80d",
+      "main_blob": "a00aad30f5e1f9768c989f8b39d1e9677742a80d",
+      "candidate_blob": "345e8faa8eb4f05c80fe996ae5837c1fab4beb9e",
+      "tests": [
+        "DOC-46",
+        "INTEGRATION-16",
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/ManualFirstFractionCanonicalIssuer.php",
+      "previous_blob": "89fe16c020ba4894f19d93cd2dca457de505a39e",
+      "main_blob": "89fe16c020ba4894f19d93cd2dca457de505a39e",
+      "candidate_blob": "bf9c28274ba86a8f6aeba2cc9f07915b1169087f",
+      "tests": [
+        "DOC-46",
+        "INTEGRATION-16",
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/PaymentService.php",
+      "previous_blob": "b6696210bc4dfe3d23306528d2cb84558201d687",
+      "main_blob": "b6696210bc4dfe3d23306528d2cb84558201d687",
+      "candidate_blob": "3a0e6d6262c973e5d3d60b735245f1e1a51235ed",
+      "tests": [
+        "DOC-46",
+        "INTEGRATION-16",
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/RedsysCoursePaymentIntentService.php",
+      "previous_blob": "886f69067a6284df04567cdc745926d7808d6358",
+      "main_blob": "8868c79343555f97232e7d550dd13c547676c132",
+      "candidate_blob": "c7524576b5b98d2c6129fc90f3012d29ac8a21bb",
+      "tests": [
+        "DOC-46",
+        "INTEGRATION-16",
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/RedsysPaymentIntentService.php",
+      "previous_blob": "eb87465b0e1dd666bc0e830b1acf7372bbcfc555",
+      "main_blob": "eb87465b0e1dd666bc0e830b1acf7372bbcfc555",
+      "candidate_blob": "10bfda86e28a84d7f87d4751190db840b4f27985",
+      "tests": [
+        "DOC-46",
+        "INTEGRATION-16",
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountApprovedAmountBinder.php",
+      "previous_blob": "2477f95e6f7bb7eea3b0583dbd7e5c3c36770ca3",
+      "main_blob": null,
+      "candidate_blob": "80e3283c76e42c4d7c672e42b1591b874fb1e878",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountCheckoutProvenanceReader.php",
+      "previous_blob": "095198494186745b869a74caefd72c1b21360fd9",
+      "main_blob": null,
+      "candidate_blob": "444e1352a1565351222245142cd818b85844d181",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountEconomicEffectGuard.php",
+      "previous_blob": "6e1ffeeb7b1429f36646c4a2ae80c55bad6b6292",
+      "main_blob": null,
+      "candidate_blob": "66d6daac545e9e48638bb2a79add6a53acd6a1fa",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountLegacyStateInspector.php",
+      "previous_blob": null,
+      "main_blob": null,
+      "candidate_blob": "125daacd0cb669af1bb9a5377155fcd136605b9f",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNeutralNotificationOutboxService.php",
+      "previous_blob": "9409933321e2ec0967dc727db6c8a6ab106a02fe",
+      "main_blob": null,
+      "candidate_blob": "93641f9bbfd7628f1263c070c1b078a0d53bb125",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountNoticeDeliverySource.php",
+      "previous_blob": null,
+      "main_blob": null,
+      "candidate_blob": "2eead7bcd9b0f0fe7a75cedf6c803028d6d15bf9",
+      "tests": [
+        "DOC-46",
+        "UC116-12",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountPaymentFence.php",
+      "previous_blob": null,
+      "main_blob": null,
+      "candidate_blob": "84ecccea1a47642901ee7a0e0e11406483b22c79",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionBackend.php",
+      "previous_blob": null,
+      "main_blob": null,
+      "candidate_blob": "fc6144ae2d8b4151613dc163a1d99cd1a863d4c1",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionFinalizer.php",
+      "previous_blob": "94ab219b50e651c6c69837eaf2281ba56cfe9efb",
+      "main_blob": null,
+      "candidate_blob": "9461522c38fcb837c4202849d273a2cae5f70331",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionJournal.php",
+      "previous_blob": "b1b5df6d5235498e70f7ad139d60c495a07adbf7",
+      "main_blob": null,
+      "candidate_blob": "4decca0ed5170510433dc683dd0d968fe153c2a3",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountProjectionPreflight.php",
+      "previous_blob": "782e77f41cbfc2254c77f3a1c19cbb9ad65a2eaf",
+      "main_blob": null,
+      "candidate_blob": "743164ce4f4754fbe05c1968cfa10e484954ca6c",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/SensitiveDiscountWebProjectionWriter.php",
+      "previous_blob": "746e8511d8429bb3f59aa47414e7870394a4e045",
+      "main_blob": null,
+      "candidate_blob": "579aebb8f669f794f2bfee2fa10684c6a286e50e",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/src/Service/Uc116ReleaseManifestGuard.php",
+      "previous_blob": "acde5020e681f073f0eeb645a2a254040f5a9eac",
+      "main_blob": "7ace5cd9fc19d3d096d48d273451b027cdf01ef3",
+      "candidate_blob": "e9b5518f5ba22244b5574999c6d15584331d2c19",
+      "tests": [
+        "UC116-12",
+        "PHP-LINT",
+        "MANIFEST"
+      ],
+      "status": "IMPLEMENTED_AND_PASSED_OFFLINE"
+    },
+    {
+      "path": "sif/tests/Support/Uc020bProjectionFlowPdo.php",
+      "previous_blob": "32cd5693d757bafcc33082acb39a65b7b818cba4",
+      "main_blob": null,
+      "candidate_blob": "7a4ecba6991afbc62b16a4e7275a9f11e7158c8d",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-approved-amount-fakepdo.php",
+      "previous_blob": "8fb977cb26007b1ddc804d29f7cb88ff8c970900",
+      "main_blob": null,
+      "candidate_blob": "5a585231a024254bd3d4538594344df1ef703c41",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-canonical-backend-fakepdo.php",
+      "previous_blob": null,
+      "main_blob": null,
+      "candidate_blob": "87edf7d04c8e025ee522ce1fff777cf45fecee89",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-economic-effects-offline.php",
+      "previous_blob": "56c7a41e534f542a917fc66bfe694d9dd853547f",
+      "main_blob": null,
+      "candidate_blob": "fb529a7f439c0225530452b7db98c68a19ce1b1d",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-legacy-inspector-pure.php",
+      "previous_blob": null,
+      "main_blob": null,
+      "candidate_blob": "1145edc6a59ba36a175e35ed605541e9517b3669",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-offline-suite.php",
+      "previous_blob": "4d6febd4b9b084e4981d617d0a249028b3dc7509",
+      "main_blob": null,
+      "candidate_blob": "64c2fb907ef1bf390d51b7c534c347e0e303b184",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-finalizer-fakepdo.php",
+      "previous_blob": "03f63349abf843e65e8953bedf0ebcd9aeb030a5",
+      "main_blob": null,
+      "candidate_blob": "84d236eb5e69322a853d1cb3ab022900d251ab08",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-journal-fakepdo.php",
+      "previous_blob": "a9cc12759545c6c59ff27352311c3410b0618d2f",
+      "main_blob": null,
+      "candidate_blob": "de84f97a33505a048d7081c4177ee766a9ae6e43",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-reconfirmation-fakepdo.php",
+      "previous_blob": "2578e1e27cfffed1c980f156249a41181f12be7a",
+      "main_blob": null,
+      "candidate_blob": "99274204593a52167765afded7ae7d78c3d87c16",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-projection-route-config-offline.php",
+      "previous_blob": "1186fe102f1712a0db03d17195f464219a44d063",
+      "main_blob": null,
+      "candidate_blob": "41f701a4e3270a29478e4ad81576e7a0d5df36a8",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc020b-web-projection-writer-fakepdo.php",
+      "previous_blob": "9791fa6965386de9e90802af375e2dc953cf6347",
+      "main_blob": null,
+      "candidate_blob": "227534831c50278e1e9e46f42af04c536c68f899",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc112-specialized-bank-reuse-no-db.php",
+      "previous_blob": "7e9e97223e6a01d8b9d6e233236cd53d27bfc4db",
+      "main_blob": "7e9e97223e6a01d8b9d6e233236cd53d27bfc4db",
+      "candidate_blob": "d8c7c4a541eb4bfd9388ed93599d81d68047e2df",
+      "tests": [
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc116-commercial-projection-policy-pure.php",
+      "previous_blob": "7e902a980492f8f18d4930a84fae88a6cfb5a28c",
+      "main_blob": "63e09de6d886eb3c3a0b8ca136373f437b4758df",
+      "candidate_blob": "758b8b57a0ba626704e52d1d0cc2e13684c6d3e1",
+      "tests": [
+        "UC116-12",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc116-denial-acceptance-pure.php",
+      "previous_blob": "c3d2a9a5cbc64bd2a9fdb46e061c4f4ff191d1b4",
+      "main_blob": "c3d2a9a5cbc64bd2a9fdb46e061c4f4ff191d1b4",
+      "candidate_blob": "2b692c9b18e739c88ade88e64c0e5585c66c8d00",
+      "tests": [
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc116-enrollment-policy-pure.php",
+      "previous_blob": "3ca21f3d957d051be8b98259eb1fe50b1cdb0278",
+      "main_blob": "3ca21f3d957d051be8b98259eb1fe50b1cdb0278",
+      "candidate_blob": "734df11f3f16bf0c707e9142642a1b15c95f6e18",
+      "tests": [
+        "EXTRA-7",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc116-notice-delivery-source-fakepdo.php",
+      "previous_blob": "6bf79a37d0059830e257915b938c1bd6bdb7bd5b",
+      "main_blob": "6bf79a37d0059830e257915b938c1bd6bdb7bd5b",
+      "candidate_blob": "7a9de510fc6fbeea91ca35233ffb13c7040c6fcc",
+      "tests": [
+        "DOC-46",
+        "PHP-LINT"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    },
+    {
+      "path": "sif/tests/run-uc116-release-manifest-guard-pure.php",
+      "previous_blob": "b5fdd363b966aed4a0f16761096c27e571466a99",
+      "main_blob": "e3637f77c039dc7006ec85456194d89fd3844adc",
+      "candidate_blob": "2e6a4b2e8bf0fdbbccf7dbf628fb489469dbf16c",
+      "tests": [
+        "UC116-12",
+        "PHP-LINT",
+        "MANIFEST"
+      ],
+      "status": "EXECUTED_NATIVE_OFFLINE"
+    }
+  ],
+  "protected_main_paths": [
+    {
+      "path": "sif/src/Service/DiscountEvidenceAcceptancePreflight.php",
+      "main_blob": "68eefa24e2422d11891c6c2ddaa1b3f66ad07c33",
+      "candidate_blob": "68eefa24e2422d11891c6c2ddaa1b3f66ad07c33",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCaseAccess.php",
+      "main_blob": "0689a40a84a3bd61d40396b185d89c664fabe3ea",
+      "candidate_blob": "0689a40a84a3bd61d40396b185d89c664fabe3ea",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenanceGuard.php",
+      "main_blob": "c250a0e6420c35afbb72ba3b3013b9a955ef006a",
+      "candidate_blob": "e6f92bf42fb50d9739119c6b6fa4bce2c8b2488c",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenancePolicy.php",
+      "main_blob": "a0937871a3dac0c55f54301c7fabef2b6630ae0c",
+      "candidate_blob": "29041fc52d53dfd205d0eafecd76941f0844f067",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCheckoutProvenanceReader.php",
+      "main_blob": "9d2ed4f5a48b0d1e2ee6eb21d8327fb18f02664e",
+      "candidate_blob": "9d2ed4f5a48b0d1e2ee6eb21d8327fb18f02664e",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionPolicy.php",
+      "main_blob": "ee5da02a0f841999d13226a0a3a80c13cbe43491",
+      "candidate_blob": "b4bcbd7b51d98f89b33b199c18a6c35e403fde87",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceCommercialProjectionService.php",
+      "main_blob": "4172f04e93555b3d14af714378aa857580df0b71",
+      "candidate_blob": "50d2c1c60ce3c877218231b96a05be7afca4e334",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceContentService.php",
+      "main_blob": "a6139bb4f606ce7c5c36282f9b993ef8abbc69dd",
+      "candidate_blob": "a6139bb4f606ce7c5c36282f9b993ef8abbc69dd",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceDenialAcceptancePolicy.php",
+      "main_blob": "946c66578f3dca518a1b956b6133cb30c6f94e09",
+      "candidate_blob": "2df0cbda3a464d657709f37f07b4857c67313216",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentPolicy.php",
+      "main_blob": "fc51e87bd814a006eec56a4aaf4f494bc20df35a",
+      "candidate_blob": "779c73542f2cb6b12daa132b08a3af12e9507e40",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentStager.php",
+      "main_blob": "870f18b80ef432091cfb92fc9ea6d245b979140a",
+      "candidate_blob": "870f18b80ef432091cfb92fc9ea6d245b979140a",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceEnrollmentWebConnection.php",
+      "main_blob": "2262184afe6bb0f3f7b42b1e8effbe6c1c5ab026",
+      "candidate_blob": "2262184afe6bb0f3f7b42b1e8effbe6c1c5ab026",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceGrantAdminService.php",
+      "main_blob": "e067b8721b1eebde4f9fd48a80fb1d70f319277d",
+      "candidate_blob": "63dee3a3f086b5d859afd47dddbdcfa5e48831de",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceIntegrityInspector.php",
+      "main_blob": "9a33eeb15aafea8e8a2b41690afbff3cacaaeca5",
+      "candidate_blob": "9a33eeb15aafea8e8a2b41690afbff3cacaaeca5",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeContent.php",
+      "main_blob": "7d0b6bc0e934629b1cbd0a0f4bbad94355590260",
+      "candidate_blob": "1cd00842670220ee86f5cac8a7a6bca96a98ece0",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeDeliverySource.php",
+      "main_blob": "f9f71f307f4f18e84df01fda74ec9ff9fefb5c0d",
+      "candidate_blob": "f5cef59c108e00b72ca5b849fbdb0850178fda4b",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticePlan.php",
+      "main_blob": "54b5c9bd93d99a12475496ee77641868931e527b",
+      "candidate_blob": "cbdffb0d909146bfa16efa34a0bb5f5c79edf405",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceNoticeQueueService.php",
+      "main_blob": "645c8d2ab93fad2ff88e16a5b264a2ffa83015af",
+      "candidate_blob": "645c8d2ab93fad2ff88e16a5b264a2ffa83015af",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidencePrivateStorage.php",
+      "main_blob": "2a7eb484be5c95aa1df2387525323a016fb1c6e9",
+      "candidate_blob": "2a7eb484be5c95aa1df2387525323a016fb1c6e9",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidencePurgeService.php",
+      "main_blob": "b4c65baba8679c0c0d8f22ac6241e8691195a509",
+      "candidate_blob": "ca72d8e9b7fe5a9a26776af0dd61d90e2f17f62c",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceResolutionService.php",
+      "main_blob": "34ca55dafa8a8ef7634ad05c66ddc31c5465857a",
+      "candidate_blob": "13234959a5744bd8e39b729c9e179647e611332c",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceRetentionGate.php",
+      "main_blob": "cba0e54466aa39833d7687b029031d76f8e31791",
+      "candidate_blob": "5b0de3f11e66bfed204d66af19ad55ed8be40196",
+      "unchanged": false,
+      "basis": "DEC-UC020B-VALIDACIO-SENSE-REACCEPTACIO-2026-10-26-03; DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02; canonical provider/delivery dependency"
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceReviewGate.php",
+      "main_blob": "f701560fe2412d392d01f11fe556afd553c6312b",
+      "candidate_blob": "f701560fe2412d392d01f11fe556afd553c6312b",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceServices.php",
+      "main_blob": "35e5a26337619cf44cb73a3aab11137933cfe38e",
+      "candidate_blob": "35e5a26337619cf44cb73a3aab11137933cfe38e",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceSubmissionService.php",
+      "main_blob": "dbdf4cd6caa8b3ef5a4a080f1b413294f376212a",
+      "candidate_blob": "dbdf4cd6caa8b3ef5a4a080f1b413294f376212a",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "sif/src/Service/DiscountEvidenceWebWriterConnection.php",
+      "main_blob": "d379eefd0a74876925a3e774ea02fee9fd79a9be",
+      "candidate_blob": "d379eefd0a74876925a3e774ea02fee9fd79a9be",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CoursePromotionClaimAudit.php",
+      "main_blob": "a05a348830bf186e01ba5294537f2193bb1cc82b",
+      "candidate_blob": "a05a348830bf186e01ba5294537f2193bb1cc82b",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CoursePromotionClaimFingerprint.php",
+      "main_blob": "133cccc06099b726816b802cb5e5f01d4801b94d",
+      "candidate_blob": "133cccc06099b726816b802cb5e5f01d4801b94d",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CoursePromotionMailDescription.php",
+      "main_blob": "cb129abf22014b3857dadae6de76ac12a4f86edf",
+      "candidate_blob": "cb129abf22014b3857dadae6de76ac12a4f86edf",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CoursePromotionSequentialQuote.php",
+      "main_blob": "f6741feec6675bfd846b310fa14b742205ae68d6",
+      "candidate_blob": "f6741feec6675bfd846b310fa14b742205ae68d6",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CourseRegistrationDevActivation.php",
+      "main_blob": "2162de8109bf4096112dc798bf18289e35ca23fc",
+      "candidate_blob": "2162de8109bf4096112dc798bf18289e35ca23fc",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CourseRegistrationPriceGuard.php",
+      "main_blob": "a93838b21c45f6adc4bb965477bf85d80811e935",
+      "candidate_blob": "a93838b21c45f6adc4bb965477bf85d80811e935",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CourseRegistrationPromotionGuard.php",
+      "main_blob": "dafb92f3216ce27de2c1fef523d5559caca3f7e6",
+      "candidate_blob": "dafb92f3216ce27de2c1fef523d5559caca3f7e6",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionAccumulationPolicy.php",
+      "main_blob": "54269abcc42910353d94759badba242317180fa2",
+      "candidate_blob": "54269abcc42910353d94759badba242317180fa2",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionEnrollment.php",
+      "main_blob": "0c9bc9b3823daffde7fdb8b9d9ea383bb176a1eb",
+      "candidate_blob": "0c9bc9b3823daffde7fdb8b9d9ea383bb176a1eb",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CourseTemporalPromotionProof.php",
+      "main_blob": "6bd0a3ec2954b480bf28404fa54d1c6e6ff07178",
+      "candidate_blob": "6bd0a3ec2954b480bf28404fa54d1c6e6ff07178",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CourseTemporalStackedEvidence.php",
+      "main_blob": "57aa2b7fb892fb852dd2537c0bfde8e5d47cc498",
+      "candidate_blob": "57aa2b7fb892fb852dd2537c0bfde8e5d47cc498",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/CourseTemporalStackedSnapshotEnrollment.php",
+      "main_blob": "4c668196e4bc9cb18856a83fe5e0d9e2ad1acb06",
+      "candidate_blob": "4c668196e4bc9cb18856a83fe5e0d9e2ad1acb06",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/JasomNovicePaymentGate.php",
+      "main_blob": "8375e7e815315ef9458c09de512f4141af242c64",
+      "candidate_blob": "8375e7e815315ef9458c09de512f4141af242c64",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/Uc107ConfirmationRecovery.php",
+      "main_blob": "991866b91c9ab70387aa068f64257fe0eeedc495",
+      "candidate_blob": "991866b91c9ab70387aa068f64257fe0eeedc495",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/Uc107ConfirmationTokenV2.php",
+      "main_blob": "f9afc141ca21cc07753d1721a58da12675d132f3",
+      "candidate_blob": "f9afc141ca21cc07753d1721a58da12675d132f3",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/Uc107DuplicateCandidateClassifier.php",
+      "main_blob": "e9dc34da68a8193abaefc25e22df689e59ec88fd",
+      "candidate_blob": "e9dc34da68a8193abaefc25e22df689e59ec88fd",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentBatchScope.php",
+      "main_blob": "e83614c81025f0de9d4104279b2bfcb3c912851b",
+      "candidate_blob": "e83614c81025f0de9d4104279b2bfcb3c912851b",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentMutex.php",
+      "main_blob": "91ef62c3eff6df2da0b299e7148eef20066b2c7a",
+      "candidate_blob": "91ef62c3eff6df2da0b299e7148eef20066b2c7a",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentReceipt.php",
+      "main_blob": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917",
+      "candidate_blob": "4e5eb2137f6cf90a40525c9f86b5d3ec0fd1b917",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/Uc107EnrollmentWriteScope.php",
+      "main_blob": "a9acbb90964046f2c0ce3380ddb7f3797bc34b8c",
+      "candidate_blob": "a9acbb90964046f2c0ce3380ddb7f3797bc34b8c",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/Uc107MysqliEnrollmentMutexStore.php",
+      "main_blob": "c69f916e4f1f1643da1b1f447ecaac2ea40d7d01",
+      "candidate_blob": "c69f916e4f1f1643da1b1f447ecaac2ea40d7d01",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/Uc107RecoveryPrivateClient.php",
+      "main_blob": "2cdad14c827576fd6de1a742a67f4a1e9f52a421",
+      "candidate_blob": "2cdad14c827576fd6de1a742a67f4a1e9f52a421",
+      "unchanged": true,
+      "basis": null
+    },
+    {
+      "path": "web/inc/Uc107RecoverySignedProtocol.php",
+      "main_blob": "48b0a55929bcffecb5571d5e2acbe76fb0e8dc5e",
+      "candidate_blob": "48b0a55929bcffecb5571d5e2acbe76fb0e8dc5e",
+      "unchanged": true,
+      "basis": null
+    }
+  ],
+  "protected_unchanged_count": 36,
+  "manifest": {
+    "sif_count": 1121,
+    "all_main_sif_entries_preserved": true,
+    "sif_main_count": 1077,
+    "all_main_web_entries_preserved": true,
+    "missing_physical_sif_files": [],
+    "duplicate_sif_entries": 0
+  },
+  "upstream_main_changes": [
+    {
+      "path": ".github/workflows/uc-009-audit.yml",
+      "main_blob": "07010c55ace50e16931d66f4ee805e2eb6a8f911",
+      "candidate_blob": "07010c55ace50e16931d66f4ee805e2eb6a8f911",
+      "unchanged": true
+    },
+    {
+      "path": ".github/workflows/uc-009-intranet-overlay.yml",
+      "main_blob": "e09e98ff4104391bc76e1212d84c63903a7020e0",
+      "candidate_blob": "e09e98ff4104391bc76e1212d84c63903a7020e0",
+      "unchanged": true
+    },
+    {
+      "path": ".github/workflows/uc009-integration-offline.yml",
+      "main_blob": "f309451392a2c11df2cd49013d0963dc439a861b",
+      "candidate_blob": "f309451392a2c11df2cd49013d0963dc439a861b",
+      "unchanged": true
+    },
+    {
+      "path": ".github/workflows/uc009-prepared-offline.yml",
+      "main_blob": "3ec3c3d077106a7791117d3d5cce73844e55c5ae",
+      "candidate_blob": "3ec3c3d077106a7791117d3d5cce73844e55c5ae",
+      "unchanged": true
+    },
+    {
+      "path": ".github/workflows/uc009-terminal-response-pure.yml",
+      "main_blob": "62490515d813d2c608dff70275758bbd9858cc6d",
+      "candidate_blob": "62490515d813d2c608dff70275758bbd9858cc6d",
+      "unchanged": true
+    },
+    {
+      "path": ".github/workflows/uc054-queue-preflight.yml",
+      "main_blob": "51c3edf7b05e2c11a933ea6e0c209aa8bff08dd6",
+      "candidate_blob": "51c3edf7b05e2c11a933ea6e0c209aa8bff08dd6",
+      "unchanged": true
+    },
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "main_blob": "d5dd81367579069db49037c7d11fd184562b7672",
+      "candidate_blob": "00b47a036385a2bc48c3de1c8ce632aaa72c77ee",
+      "unchanged": false
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-13-consolidacio-panell-aeat-notificacions-331-820.md",
+      "main_blob": "5ad66956b31a333445c69b9067226642d9f0c45b",
+      "candidate_blob": "5ad66956b31a333445c69b9067226642d9f0c45b",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-14-auditoria-consolidacio-menu.md",
+      "main_blob": "18be62003156b0d4b1f879e1beb2776ddede7ec0",
+      "candidate_blob": "18be62003156b0d4b1f879e1beb2776ddede7ec0",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-16-auditoria-consolidacio-terminal.md",
+      "main_blob": "54540e4a61efae052c2516fbac07b59ecceeb856",
+      "candidate_blob": "54540e4a61efae052c2516fbac07b59ecceeb856",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-16-continuacio-implementacio.md",
+      "main_blob": "b3bf645f7a732ec23953ec46b63736854c2fc67d",
+      "candidate_blob": "b3bf645f7a732ec23953ec46b63736854c2fc67d",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-16-reauditoria-release-metadata.md",
+      "main_blob": "4c2054e79f2761ee3ed3b2baa766c9b1d64655d8",
+      "candidate_blob": "4c2054e79f2761ee3ed3b2baa766c9b1d64655d8",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-16-restauracio-regressio-release-gate.md",
+      "main_blob": "064614974cd3ae89093f304dbda15a763f2d2efd",
+      "candidate_blob": "064614974cd3ae89093f304dbda15a763f2d2efd",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-16-visibilitat-sent-vs-acceptacio.md",
+      "main_blob": "84d2f2895296a37c712f3b42ca37eeb25c473e84",
+      "candidate_blob": "84d2f2895296a37c712f3b42ca37eeb25c473e84",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-18-consolidacio-integrada-pendent-merge.md",
+      "main_blob": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
+      "candidate_blob": "4e54769b1fc58d7da1b42ee639e119d13bbfe39c",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-18-manifest-integracio-selectiva.json",
+      "main_blob": "d838aab7b93c22acbea96a9fa95ba4d597178557",
+      "candidate_blob": "d838aab7b93c22acbea96a9fa95ba4d597178557",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-19-reconciliacio-font213.json",
+      "main_blob": "4a9507b2cc8eca6c58488729b9e94765b2c50c07",
+      "candidate_blob": "4a9507b2cc8eca6c58488729b9e94765b2c50c07",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-20-revalidacio-main-i-procedencia.md",
+      "main_blob": "7cba10980b73bbac551226b0d3d0883e64cff4d6",
+      "candidate_blob": "7cba10980b73bbac551226b0d3d0883e64cff4d6",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-21-certificacio-desenvolupament-branca.md",
+      "main_blob": "f104709810fb131195facd2b17ce5504fa73f578",
+      "candidate_blob": "f104709810fb131195facd2b17ce5504fa73f578",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-21-proteccio-revisio-terminal.md",
+      "main_blob": "540f35273e822c683748bb50b549258f81900529",
+      "candidate_blob": "540f35273e822c683748bb50b549258f81900529",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-24-guard-ordre-intents-failclosed.md",
+      "main_blob": "a2e82628447c5dc3f711c2644a56527b06f7929b",
+      "candidate_blob": "a2e82628447c5dc3f711c2644a56527b06f7929b",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-24-intents-ui-failclosed.md",
+      "main_blob": "e5aa5ed813a186b36799c1320ae182f3d0ba5842",
+      "candidate_blob": "e5aa5ed813a186b36799c1320ae182f3d0ba5842",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-24-mysql8-schema-readonly.md",
+      "main_blob": "f5d5129010cbef23956fb10e3c575cd601319d0d",
+      "candidate_blob": "f5d5129010cbef23956fb10e3c575cd601319d0d",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-24-reconciliacio-main-candidata.md",
+      "main_blob": "5a56d06b3a82bbcf26251b687f324cb25c7dbe37",
+      "candidate_blob": "5a56d06b3a82bbcf26251b687f324cb25c7dbe37",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-24-runner-offline-local.md",
+      "main_blob": "213dd296f347f03d41304c7f83c10474c7f9d560",
+      "candidate_blob": "213dd296f347f03d41304c7f83c10474c7f9d560",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-26-bigint-queue-id-ui.md",
+      "main_blob": "40fbe8755441630d1c24604d87b2a2d343550683",
+      "candidate_blob": "40fbe8755441630d1c24604d87b2a2d343550683",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-26-preflight-head-bigint.md",
+      "main_blob": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb",
+      "candidate_blob": "08b3f55d4f1efadc5ae704b98167ed0768df3bdb",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-26-reconciliacio-main-runtime.md",
+      "main_blob": "c91a424d00aee2efab14677f29b61e24d6b57c65",
+      "candidate_blob": "c91a424d00aee2efab14677f29b61e24d6b57c65",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/2026-10-26-validacio-queue-id-api.md",
+      "main_blob": "b27364b153b20b28f8c055f2dab42f4ab94347de",
+      "candidate_blob": "b27364b153b20b28f8c055f2dab42f4ab94347de",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-009/README.md",
+      "main_blob": "24151427967c1a799e63a0f42e0a5e90c0c936d0",
+      "candidate_blob": "24151427967c1a799e63a0f42e0a5e90c0c936d0",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-18-criteri-operatiu-capcal-i-flow-hold.md",
+      "main_blob": "0f2dae4c50568b53a472d82f101a9755c1bb4852",
+      "candidate_blob": "0f2dae4c50568b53a472d82f101a9755c1bb4852",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-18-uml-recorregut-cua-fiscal.md",
+      "main_blob": "294c98cb5e78898daa79b528031e6e30f467537f",
+      "candidate_blob": "294c98cb5e78898daa79b528031e6e30f467537f",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-20-auditoria-paritat-i-recuperacio.md",
+      "main_blob": "84515011476e27e1f4243673e8e665c44881d269",
+      "candidate_blob": "84515011476e27e1f4243673e8e665c44881d269",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-20-consolidacio-parser-unic.md",
+      "main_blob": "49fe4a87f79510e3025f33077178dada2d401aa6",
+      "candidate_blob": "49fe4a87f79510e3025f33077178dada2d401aa6",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-20-correccio-pressupost-intents.md",
+      "main_blob": "7beb59e9f9652a0624552dac5b79f40246e3d038",
+      "candidate_blob": "7beb59e9f9652a0624552dac5b79f40246e3d038",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-20-datetime-diagnostics.md",
+      "main_blob": "6d6c594835478d62a8f429b82d837664ddcb1ea4",
+      "candidate_blob": "6d6c594835478d62a8f429b82d837664ddcb1ea4",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-20-guard-config-raw-worker.md",
+      "main_blob": "862f4e4efd4d6151070b66fe0d89db4095c26686",
+      "candidate_blob": "862f4e4efd4d6151070b66fe0d89db4095c26686",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-20-metrics-fail-closed.md",
+      "main_blob": "7c21381d010c14a460cc217b39db41fc87eb7928",
+      "candidate_blob": "7c21381d010c14a460cc217b39db41fc87eb7928",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-20-preflight-cli-config-fail-closed.md",
+      "main_blob": "a87d81785b4af5ddd82116d11428f5f128d29f2e",
+      "candidate_blob": "a87d81785b4af5ddd82116d11428f5f128d29f2e",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-20-validacio-configuracio-reintents.md",
+      "main_blob": "b8200addd38d3a696e3b49cd99c0dd54820ee3a1",
+      "candidate_blob": "b8200addd38d3a696e3b49cd99c0dd54820ee3a1",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-21-estat-implementacio-branca.md",
+      "main_blob": "ee704639f09ba070fcf0788567e1391bbc2820b8",
+      "candidate_blob": "ee704639f09ba070fcf0788567e1391bbc2820b8",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-21-preflight-cli-stale-lock-regressio.md",
+      "main_blob": "1009dc96c71882285b29d7e44c03b1567bac4253",
+      "candidate_blob": "1009dc96c71882285b29d7e44c03b1567bac4253",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-21-reconciliacio-candidata-main.md",
+      "main_blob": "a90ea49453b5a6590c2fef82c32e18418d9a4c0b",
+      "candidate_blob": "a90ea49453b5a6590c2fef82c32e18418d9a4c0b",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-21-worker-bootstrap-fail-closed.md",
+      "main_blob": "b234bc779f1be05ac80a263795f05ad8c5e113a3",
+      "candidate_blob": "b234bc779f1be05ac80a263795f05ad8c5e113a3",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-26-certificacio-implementacio-completa.md",
+      "main_blob": "2775ba23f8517316f06613782352ac0d73d6a084",
+      "candidate_blob": "2775ba23f8517316f06613782352ac0d73d6a084",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-26-constructor-worker-fail-closed.md",
+      "main_blob": "13a056f8a7f03c094b9c58174175193abd3c41ac",
+      "candidate_blob": "13a056f8a7f03c094b9c58174175193abd3c41ac",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-26-dictamen-certificacio-global.md",
+      "main_blob": "c600ecea69e59a01c946b057fcd7daf777c9b153",
+      "candidate_blob": "c600ecea69e59a01c946b057fcd7daf777c9b153",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-26-implementacio-recuperacio-i-retry.md",
+      "main_blob": "55e70d2206957e6a3da2b6651d33cdcba337b0de",
+      "candidate_blob": "55e70d2206957e6a3da2b6651d33cdcba337b0de",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/2026-10-26-regla-vigent-reintents.md",
+      "main_blob": "31d76553927e482926f319426973552e61297f41",
+      "candidate_blob": "31d76553927e482926f319426973552e61297f41",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-054/README.md",
+      "main_blob": "e0124c21e4cc84e6e44e7d5fe72b798f8d10fdc9",
+      "candidate_blob": "e0124c21e4cc84e6e44e7d5fe72b798f8d10fdc9",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-077/2026-10-26-recuperacio-rellotge-mysql.md",
+      "main_blob": "5f13d6195d887bea0c0b64343b6a09e7c51a5f76",
+      "candidate_blob": "5f13d6195d887bea0c0b64343b6a09e7c51a5f76",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-077/README.md",
+      "main_blob": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
+      "candidate_blob": "5464dedd3f4bedbed5bc6565ec1557f368196d6c",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-16-continuacio-implementacio.json",
+      "main_blob": "75ed6604c9f25566c347920eef8759ada1fbf7ed",
+      "candidate_blob": "75ed6604c9f25566c347920eef8759ada1fbf7ed",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-16-release-metadata.json",
+      "main_blob": "7c0711470e69d3614586d1d2169627a8d690956f",
+      "candidate_blob": "7c0711470e69d3614586d1d2169627a8d690956f",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-18-guards-pures-locals.json",
+      "main_blob": "e7402979cf5b30627099ad783b379136ddaf358d",
+      "candidate_blob": "e7402979cf5b30627099ad783b379136ddaf358d",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-21-projeccions-revisio-terminal-local.json",
+      "main_blob": "634698834cf9ad0b8300b6fbc7ed2d8fd784671f",
+      "candidate_blob": "634698834cf9ad0b8300b6fbc7ed2d8fd784671f",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-24-php-pure-exact-blobs.json",
+      "main_blob": "75b099ac596a48480247abc9ce735636f919efea",
+      "candidate_blob": "75b099ac596a48480247abc9ce735636f919efea",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-25-ui-v8-exact-source-regression.json",
+      "main_blob": "5a5e6e184ec8353c5c3b0072dc12cd1fee865315",
+      "candidate_blob": "5a5e6e184ec8353c5c3b0072dc12cd1fee865315",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/2026-10-26-bigint-queue-id-v8-regression.json",
+      "main_blob": "d66fea935c2c6ab030f57a27c3c292d4beb83780",
+      "candidate_blob": "d66fea935c2c6ab030f57a27c3c292d4beb83780",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-009/check-integrated-manifest.php",
+      "main_blob": "a8404933d7c0b0feb6d1e596de1dbe3bfb22eba9",
+      "candidate_blob": "a8404933d7c0b0feb6d1e596de1dbe3bfb22eba9",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-continuacio-head-fail-closed-no-db.json",
+      "main_blob": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b",
+      "candidate_blob": "394f9b1fdf912adf96795c2e3a6e7a6313e1f26b",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-head-block-hold-smoke.json",
+      "main_blob": "6eb7c9a9df6b816950a5e524095494c542bc5737",
+      "candidate_blob": "6eb7c9a9df6b816950a5e524095494c542bc5737",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-offline-exact-blobs.json",
+      "main_blob": "8560dcd20f4f9558da69729fa44fd133aed98763",
+      "candidate_blob": "8560dcd20f4f9558da69729fa44fd133aed98763",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-operational-thresholds-and-release.json",
+      "main_blob": "8907976bda6f7dc3a03e524d10922b0db57beb5b",
+      "candidate_blob": "8907976bda6f7dc3a03e524d10922b0db57beb5b",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-18-stale-lock-mysql-clock-offline.json",
+      "main_blob": "9cf89a4503b07565df8edd16729a3dd377c01fb6",
+      "candidate_blob": "9cf89a4503b07565df8edd16729a3dd377c01fb6",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-bootstrap-cli-redacted-local.json",
+      "main_blob": "84ba6b66c13b4317d56c37de59b0d5f6ed0eb38b",
+      "candidate_blob": "84ba6b66c13b4317d56c37de59b0d5f6ed0eb38b",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-correccio-test-rellotge-php.json",
+      "main_blob": "abbedec7a01dd73d9893dda8e98290ebc799c610",
+      "candidate_blob": "abbedec7a01dd73d9893dda8e98290ebc799c610",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-datetime-diagnostics-no-db.json",
+      "main_blob": "f1933dd171c36c5700e63bc9dc5cd4d737b3c1e7",
+      "candidate_blob": "f1933dd171c36c5700e63bc9dc5cd4d737b3c1e7",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-intents-esgotats-offline.json",
+      "main_blob": "3d6c3bd7cf51f97f28c17d996fed62616eecfde1",
+      "candidate_blob": "3d6c3bd7cf51f97f28c17d996fed62616eecfde1",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-metrics-fail-closed-offline.json",
+      "main_blob": "4f9c091af168e4265c19de47609d86ff70f3b37e",
+      "candidate_blob": "4f9c091af168e4265c19de47609d86ff70f3b37e",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-postreconciliacio-parser-unic.json",
+      "main_blob": "70668671c56d798285758e0b1f6f91bfb83bc4f0",
+      "candidate_blob": "70668671c56d798285758e0b1f6f91bfb83bc4f0",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-reauditoria-offline.json",
+      "main_blob": "39b2088890af84be770b3060c17efc7c640eeba5",
+      "candidate_blob": "39b2088890af84be770b3060c17efc7c640eeba5",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-20-worker-config-guard-offline.json",
+      "main_blob": "a2550575349dd466bef4b174f136280b675e94af",
+      "candidate_blob": "a2550575349dd466bef4b174f136280b675e94af",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-execucio-real-38-metrics-policy.json",
+      "main_blob": "0919b14b507a113a9856e652c6339f5361acc166",
+      "candidate_blob": "0919b14b507a113a9856e652c6339f5361acc166",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-preflight-cli-stale-lock-offline.json",
+      "main_blob": "0fbac4a0aa128ccc9d500a91a2d420b2bb9b22b6",
+      "candidate_blob": "0fbac4a0aa128ccc9d500a91a2d420b2bb9b22b6",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-processing-head-static.json",
+      "main_blob": "69586b9ca12b485d07a9c78069cced1e9ae9fe78",
+      "candidate_blob": "69586b9ca12b485d07a9c78069cced1e9ae9fe78",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-reconciliacio-tres-vies-i-closure.json",
+      "main_blob": "a79de081cbf447d2ab1b48679115f3250e396ce7",
+      "candidate_blob": "a79de081cbf447d2ab1b48679115f3250e396ce7",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-stale-threshold-minimum-60-offline.json",
+      "main_blob": "4451636c55f1e912937969e4ddaf306a923a3334",
+      "candidate_blob": "4451636c55f1e912937969e4ddaf306a923a3334",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-21-worker-bootstrap-offline.json",
+      "main_blob": "907dee9afcc0a3939cf005e2b5bd7cfe8a46a082",
+      "candidate_blob": "907dee9afcc0a3939cf005e2b5bd7cfe8a46a082",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-constructor-worker-offline.json",
+      "main_blob": "e46cdd22cacf2a10cf4c4e78a0806a8848e7aa90",
+      "candidate_blob": "e46cdd22cacf2a10cf4c4e78a0806a8848e7aa90",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-implemented-checkout-offline.json",
+      "main_blob": "4faa8637880f0861994009e7ecd1cb7727846a68",
+      "candidate_blob": "4faa8637880f0861994009e7ecd1cb7727846a68",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-054/2026-10-26-implemented-source-inventory.json",
+      "main_blob": "e5732c8469702da01c4d827d50119fb56ea64542",
+      "candidate_blob": "e5732c8469702da01c4d827d50119fb56ea64542",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-integrity-read-retry.json",
+      "main_blob": "b47d53cfd7555ae1de6fda09c99700a075f3d9f4",
+      "candidate_blob": "b47d53cfd7555ae1de6fda09c99700a075f3d9f4",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-recovery-before-after.json",
+      "main_blob": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459",
+      "candidate_blob": "7fe9c4db59b4bb9cb0dda2ce68857d4ff6168459",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/UC-077/2026-10-26-retry-clock-offline.json",
+      "main_blob": "24e652c3e53a7c7ff27a8c597ba9c96c4064eb92",
+      "candidate_blob": "24e652c3e53a7c7ff27a8c597ba9c96c4064eb92",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc009-consolidacio-2026-10-14/comprova-lot.php",
+      "main_blob": "e1b7d7fbe1aa41c9574b53213b51c0498034d89a",
+      "candidate_blob": "e1b7d7fbe1aa41c9574b53213b51c0498034d89a",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc009-consolidacio-2026-10-14/execucio.log",
+      "main_blob": "a0218da7398bb4745d01c626b377319ff37c2a24",
+      "candidate_blob": "a0218da7398bb4745d01c626b377319ff37c2a24",
+      "unchanged": true
+    },
+    {
+      "path": "documentacio/05-proves-i-evidencies/uc009-consolidacio-2026-10-14/resultats.json",
+      "main_blob": "351fe30a98975df689caa14db44dcd2427633e1c",
+      "candidate_blob": "351fe30a98975df689caa14db44dcd2427633e1c",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/SifAeatAccess.php",
+      "main_blob": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
+      "candidate_blob": "6e5d444f5657d57601d1d7fe41d1408f734fea70",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/SifAeatMenuDiscovery.php",
+      "main_blob": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
+      "candidate_blob": "dc3d0f8b70b01fddce1b1c1492d6ab0a611943ee",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/ajax/sif/sifAeat.php",
+      "main_blob": "96d9c021fe117d8013e16e52d09b4955a64579d9",
+      "candidate_blob": "96d9c021fe117d8013e16e52d09b4955a64579d9",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/css/sif-registres-aeat.css",
+      "main_blob": "b3bbc58b9c055c4c1dd396dc3ae6c4fbd7c02fdd",
+      "candidate_blob": "b3bbc58b9c055c4c1dd396dc3ae6c4fbd7c02fdd",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/js/sif-registres-aeat.js",
+      "main_blob": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "candidate_blob": "c7514adbe24feb2bd436d0e5a59f8f2f7e624a70",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/preflight-sif-registres-aeat-menu.php",
+      "main_blob": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66",
+      "candidate_blob": "ccc90d3bb6c3ff49a99cbe7f2824ac3671b1ee66",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/sif-registres-aeat.php",
+      "main_blob": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
+      "candidate_blob": "ba3d92dca986b129b70c18ad0686f61e68f3addf",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/tests/run-uc009-prepared-browser-contract-no-db.cjs",
+      "main_blob": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
+      "candidate_blob": "be3ebdf3a3beb9e674280a76528c14093c6ef714",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/tests/test-uc009-access-context.php",
+      "main_blob": "cd588d60601ab0c14c419f7d950ed715bb1ea3a0",
+      "candidate_blob": "cd588d60601ab0c14c419f7d950ed715bb1ea3a0",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/tests/test-uc009-menu-discovery.php",
+      "main_blob": "c7781f48baef6330616492c41cfb0be802440a79",
+      "candidate_blob": "c7781f48baef6330616492c41cfb0be802440a79",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/tests/test-uc009-panel-static.php",
+      "main_blob": "6a854ab04cd302e254b24860cd6b7ab164c44e62",
+      "candidate_blob": "6a854ab04cd302e254b24860cd6b7ab164c44e62",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/tests/test-uc009-prepared-page.php",
+      "main_blob": "e26926e36cec9d244a53363edee431cef4bb62a0",
+      "candidate_blob": "e26926e36cec9d244a53363edee431cef4bb62a0",
+      "unchanged": true
+    },
+    {
+      "path": "intranet/tests/uc009_prepared_bridge_test.py",
+      "main_blob": "03c3a6593ce266cdffcd08cff30f451a1ce3e639",
+      "candidate_blob": "03c3a6593ce266cdffcd08cff30f451a1ce3e639",
+      "unchanged": true
+    },
+    {
+      "path": "sif/config/environments/development.runtime-secrets.example.ini",
+      "main_blob": "8d1e5a93584f0675e7257e24f6fb524f1ea91062",
+      "candidate_blob": "8d1e5a93584f0675e7257e24f6fb524f1ea91062",
+      "unchanged": true
+    },
+    {
+      "path": "sif/config/environments/preproduction.runtime-secrets.example.ini",
+      "main_blob": "fea0e28b30e63b49a3a7dd73edef49b4e5f582c6",
+      "candidate_blob": "fea0e28b30e63b49a3a7dd73edef49b4e5f582c6",
+      "unchanged": true
+    },
+    {
+      "path": "sif/config/environments/production.runtime-secrets.example.ini",
+      "main_blob": "5a72752af8c1f1721c6dceedb6fcea445c983567",
+      "candidate_blob": "5a72752af8c1f1721c6dceedb6fcea445c983567",
+      "unchanged": true
+    },
+    {
+      "path": "sif/config/environments/test.runtime-secrets.example.ini",
+      "main_blob": "bdccce5499775d9f942d720d2d65d6bf69fccf8c",
+      "candidate_blob": "bdccce5499775d9f942d720d2d65d6bf69fccf8c",
+      "unchanged": true
+    },
+    {
+      "path": "sif/config/pay-domain-deployment.json",
+      "main_blob": "79fef4758e3fb74236c2eef534e2a95eca2a00e2",
+      "candidate_blob": "905f481c0dda635b7d17017499c62dcdfc4a3c69",
+      "unchanged": false
+    },
+    {
+      "path": "sif/config/sif.php",
+      "main_blob": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
+      "candidate_blob": "ae3d16d0f5bc04b4183c2995b427e7efa8118896",
+      "unchanged": true
+    },
+    {
+      "path": "sif/database/diagnostics/UC009_AEAT_SCHEMA_PREFLIGHT_READ_ONLY.sql",
+      "main_blob": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
+      "candidate_blob": "ae34811d80e36cfc4c19cd1f2e5866c1b7dee445",
+      "unchanged": true
+    },
+    {
+      "path": "sif/public/api/aeat/operations.php",
+      "main_blob": "421261ec39f66a022d3e27702e10ef9b1d57a193",
+      "candidate_blob": "421261ec39f66a022d3e27702e10ef9b1d57a193",
+      "unchanged": true
+    },
+    {
+      "path": "sif/scripts/preflight-aeat-worker.php",
+      "main_blob": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab",
+      "candidate_blob": "47b4fde37c66663bd4cdf1f575170bb8c1c53cab",
+      "unchanged": true
+    },
+    {
+      "path": "sif/scripts/run-aeat-worker.php",
+      "main_blob": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
+      "candidate_blob": "e5777a32ce0ab11dae72f4f64ae92d1622d5e9fb",
+      "unchanged": true
+    },
+    {
+      "path": "sif/scripts/run-uc009-offline.php",
+      "main_blob": "0c78c427ede571d66b5f2a0f906b54a3fd50d779",
+      "candidate_blob": "0c78c427ede571d66b5f2a0f906b54a3fd50d779",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Aeat/AeatReleaseGate.php",
+      "main_blob": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+      "candidate_blob": "8b1e5f887bf54853d914391cd6f5cb8776237447",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Aeat/SerialWorker.php",
+      "main_blob": "336cdbe21e0d49f2258e35afeb6baa2fafdb4922",
+      "candidate_blob": "336cdbe21e0d49f2258e35afeb6baa2fafdb4922",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Repository/AeatOperationsReadRepository.php",
+      "main_blob": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "candidate_blob": "f0fcbd59acc6be7048fe088743f34258ff257491",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Repository/FiscalQueueMetricsRepository.php",
+      "main_blob": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
+      "candidate_blob": "8752b9ccc345f7960ff1e59df30bae5cc1d4c9d1",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/AeatEvidenceReconciliationService.php",
+      "main_blob": "537d1919f3f3ba34f15cb0087ff694ec9da83ab3",
+      "candidate_blob": "537d1919f3f3ba34f15cb0087ff694ec9da83ab3",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/AeatLatestSubmissionAttemptGuard.php",
+      "main_blob": "50df73477038927355e7367ee51fa92d39b57e55",
+      "candidate_blob": "50df73477038927355e7367ee51fa92d39b57e55",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/AeatQueueHeadJsonProjection.php",
+      "main_blob": "be66275b3e3300f8036b96596ba2025eef740cbd",
+      "candidate_blob": "be66275b3e3300f8036b96596ba2025eef740cbd",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/AeatQueueIdInput.php",
+      "main_blob": "e929de8062d555207e9ee183b10b701f41d006b4",
+      "candidate_blob": "e929de8062d555207e9ee183b10b701f41d006b4",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/AeatQueueOperationalAlerts.php",
+      "main_blob": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
+      "candidate_blob": "ce39ba08b85b9a66a7b2ed283a4e52b0c1e62015",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/AeatReconciliationRecordGuard.php",
+      "main_blob": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "candidate_blob": "7013a918d3e88a243cc349ab162f8081df12b72f",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/AeatReviewReconciliationService.php",
+      "main_blob": "cb05ece0674d8e2ec5f5b58688ce4685d622cb48",
+      "candidate_blob": "cb05ece0674d8e2ec5f5b58688ce4685d622cb48",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/AeatTerminalResponseConsistency.php",
+      "main_blob": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "candidate_blob": "57eee07b46d6d28284f4f154050feba8dbbb1220",
+      "unchanged": true
+    },
+    {
+      "path": "sif/src/Service/FiscalQueueProcessor.php",
+      "main_blob": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
+      "candidate_blob": "df0095a526e62b21a510c0cc6a33c7b0bd5e754e",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Integration/AeatEvidenceReconciliationServiceTest.php",
+      "main_blob": "04de7541573733991122a9aba985836a27fce097",
+      "candidate_blob": "04de7541573733991122a9aba985836a27fce097",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Integration/AeatIntranetUiContractTest.php",
+      "main_blob": "286605babfd69363cf496047bd10ff4d2c91ddf6",
+      "candidate_blob": "286605babfd69363cf496047bd10ff4d2c91ddf6",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Integration/AeatOperationsPreflightContractTest.php",
+      "main_blob": "536d38fcd337b3ebba3a791edc4245066136167e",
+      "candidate_blob": "536d38fcd337b3ebba3a791edc4245066136167e",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Integration/AeatOperationsReadRepositoryTest.php",
+      "main_blob": "91d0e06073d6769ffe2a5dbc0e7d4af52461ad27",
+      "candidate_blob": "91d0e06073d6769ffe2a5dbc0e7d4af52461ad27",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Integration/AeatReviewReconciliationServiceTest.php",
+      "main_blob": "69e5e9f9fbf5206e63092cbe8ec59e77fbca5fc2",
+      "candidate_blob": "69e5e9f9fbf5206e63092cbe8ec59e77fbca5fc2",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Integration/AeatWorkerPreflightScriptTest.php",
+      "main_blob": "f3e819b62678f08f01039b628322d8e7011a6d45",
+      "candidate_blob": "f3e819b62678f08f01039b628322d8e7011a6d45",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Integration/FiscalLifecycleCoverageTest.php",
+      "main_blob": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+      "candidate_blob": "9652b35e5970cccca2e39ab8bfdbb42312700046",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Integration/FiscalQueueMetricsRepositoryTest.php",
+      "main_blob": "f76966ea34e450ad75021974b81fc7883bcbf895",
+      "candidate_blob": "f76966ea34e450ad75021974b81fc7883bcbf895",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Integration/FiscalQueueProcessorTest.php",
+      "main_blob": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
+      "candidate_blob": "4d48b1a9fa1ca6ee386911702a86669a4cf54ee4",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Unit/AeatReleaseGateTest.php",
+      "main_blob": "df0cb8c6b2b8c14e923064e82435946b4b5f6d73",
+      "candidate_blob": "df0cb8c6b2b8c14e923064e82435946b4b5f6d73",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/Unit/AeatRuntimeTemplatesTest.php",
+      "main_blob": "5f01b35546f6954d27ed2cfc7d925c3d6f92dbfb",
+      "candidate_blob": "5f01b35546f6954d27ed2cfc7d925c3d6f92dbfb",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/fixtures/uc054-malformed-runtime-secrets.ini",
+      "main_blob": "dc97ac69a5b35206b506f22d2fbe27e354ed9c53",
+      "candidate_blob": "dc97ac69a5b35206b506f22d2fbe27e354ed9c53",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc009-head-json-pure.php",
+      "main_blob": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
+      "candidate_blob": "b9c93c492306d9239a84db929bdbaa5aa461f7f4",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc009-latest-attempt-pure.php",
+      "main_blob": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
+      "candidate_blob": "116c2826ff0342497aeec4cb7f2bf77a3ca0e92c",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc009-offline-gate-selftest.php",
+      "main_blob": "eef389792310b1d57d29a4b0b9156532b9cdc4b1",
+      "candidate_blob": "eef389792310b1d57d29a4b0b9156532b9cdc4b1",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc009-queue-id-pure.php",
+      "main_blob": "33307effe1eb4d22c3c997b918e1896936cfa0f4",
+      "candidate_blob": "33307effe1eb4d22c3c997b918e1896936cfa0f4",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc009-record-binding-pdo-no-db.php",
+      "main_blob": "11e56ba35e3160ec4d7e44ed5f1448994eca9b44",
+      "candidate_blob": "11e56ba35e3160ec4d7e44ed5f1448994eca9b44",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc009-record-binding-pure.php",
+      "main_blob": "5c45bd17717edc65688b51654dd4826d72779608",
+      "candidate_blob": "5c45bd17717edc65688b51654dd4826d72779608",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc009-release-controls-no-db.php",
+      "main_blob": "1cf98e771af43b58101a78a81f61e829f9890a49",
+      "candidate_blob": "1cf98e771af43b58101a78a81f61e829f9890a49",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc009-terminal-response-pure.php",
+      "main_blob": "62a597e8f542f8f09b32a8117d7a68f19a025b37",
+      "candidate_blob": "62a597e8f542f8f09b32a8117d7a68f19a025b37",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc009-tests.php",
+      "main_blob": "c3301a6f77bbb911d9f0094df1f859a58a240e6e",
+      "candidate_blob": "c3301a6f77bbb911d9f0094df1f859a58a240e6e",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-attempt-budget-gap-no-db.php",
+      "main_blob": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
+      "candidate_blob": "909ae154f9c1bc791cb6d39b3e0724c01ca6c297",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-config-preflight-bootstrap-no-db.php",
+      "main_blob": "67e8b3599292c8816450c95d0a36b30609ed8f87",
+      "candidate_blob": "67e8b3599292c8816450c95d0a36b30609ed8f87",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-metrics-fail-closed-no-db.php",
+      "main_blob": "a4323bc159bbab956bc4a81a2106fd4821409201",
+      "candidate_blob": "a4323bc159bbab956bc4a81a2106fd4821409201",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-preflight-contract-no-db.php",
+      "main_blob": "c599a416dc20518660fc591be3d3c919c5e2157c",
+      "candidate_blob": "c599a416dc20518660fc591be3d3c919c5e2157c",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-alerts-pure.php",
+      "main_blob": "ad96b72ca85fec31a0494b7e8326620f59b2dfd3",
+      "candidate_blob": "ad96b72ca85fec31a0494b7e8326620f59b2dfd3",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-queue-head-no-db.php",
+      "main_blob": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
+      "candidate_blob": "0f3bb8d4c923fbe43794bcf120f63da04e34aa7b",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-recovery-clock-no-db.php",
+      "main_blob": "39cb325a8c96e1aefceb47192ff44a5471915b19",
+      "candidate_blob": "39cb325a8c96e1aefceb47192ff44a5471915b19",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-release-manifest-no-db.cjs",
+      "main_blob": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
+      "candidate_blob": "0d4ee0cd80ae99d8e4af4d9c7dca45b65c0cc7a7",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-retry-config-no-db.php",
+      "main_blob": "ab613cbf7a00fa6632059fe7468e8a9e7ef0a008",
+      "candidate_blob": "ab613cbf7a00fa6632059fe7468e8a9e7ef0a008",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-worker-bootstrap-no-db.php",
+      "main_blob": "690a03e60d2af82bf26ef68e5f27db74404cd6e4",
+      "candidate_blob": "690a03e60d2af82bf26ef68e5f27db74404cd6e4",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc054-worker-constructor-no-db.php",
+      "main_blob": "566dccfea837f3e6e2e7aeab76f56110ead8551c",
+      "candidate_blob": "566dccfea837f3e6e2e7aeab76f56110ead8551c",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc077-integrity-read-failure-no-db.php",
+      "main_blob": "bb0b0c0c27f9758e8e4376845550bccd434a3587",
+      "candidate_blob": "bb0b0c0c27f9758e8e4376845550bccd434a3587",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc077-recovery-clock-no-db.php",
+      "main_blob": "5e3724f22fa528c6effbe7c9de320ee3bbd38dac",
+      "candidate_blob": "5e3724f22fa528c6effbe7c9de320ee3bbd38dac",
+      "unchanged": true
+    },
+    {
+      "path": "sif/tests/run-uc077-retry-clock-no-db.php",
+      "main_blob": "253dce05b745b147d19aa9a400d28724a6af6fff",
+      "candidate_blob": "253dce05b745b147d19aa9a400d28724a6af6fff",
+      "unchanged": true
+    }
+  ],
+  "tests": {
+    "DOC-46": {
+      "runners": 46,
+      "canonical_backend_assertions": 117
+    },
+    "INTEGRATION-16": {
+      "runners": 16,
+      "preview": 66,
+      "balance": 67,
+      "properties": 4000
+    },
+    "UC116-12": {
+      "runners": 12,
+      "assertions": 359
+    },
+    "EXTRA-7": {
+      "runners": 7,
+      "enrollment_policy": 26,
+      "legacy_denial_compatibility": 30,
+      "bank_custody": 262,
+      "exact_bank_order": 11,
+      "uc130_routes": 25,
+      "uc130_fiscal": 18,
+      "uc130_launch": 20
+    },
+    "NODE-27": {
+      "runners": 27
+    },
+    "PHP-LINT": {
+      "files": 110
+    }
+  },
+  "artifacts": [
+    {
+      "id": "DOC-46",
+      "path": "doc-46.log",
+      "sha256": "3b91c53c9d0bea7d1cbca75d0724a11a20e153c931b4130d70847487eded1a67",
+      "result": "PASS"
+    },
+    {
+      "id": "INTEGRATION-16",
+      "path": "integration-16.log",
+      "sha256": "e9aeb40f3be8e57d6aac6b7fdf73c9b04b4116cca1290e9bc422284f9e42ca0c",
+      "result": "PASS"
+    },
+    {
+      "id": "UC116-12",
+      "path": "uc116-12.log",
+      "sha256": "8047ec9cb571db1b83008dc8a2f28b4021c03bf0d384277b866e1449b47fc7e0",
+      "result": "PASS"
+    },
+    {
+      "id": "EXTRA-7",
+      "path": "extra-7.log",
+      "sha256": "79fc70dc1fbd838792b66d1ca1528671b633aa3980c1532c3c292ebaa3b72bb7",
+      "result": "PASS"
+    },
+    {
+      "id": "PHP-LINT",
+      "path": "php-lint.log",
+      "sha256": "a31b09cb691f670a69fb54ec70b910aefd08b03bf9f78cd723b66a5cf16d7db3",
+      "result": "PASS"
+    },
+    {
+      "id": "NODE-27",
+      "path": "node-27.log",
+      "sha256": "d3eea821293d9d21f0f53b77850dfda031d14c4a6d80edcf3a53cb0705c38143",
+      "result": "PASS"
+    },
+    {
+      "id": "BASELINE-UC112-PARSER",
+      "path": "baseline-uc112-parser.log",
+      "sha256": "46dff2eb0386f9c805e4cc546214f5f4fe6356d509cfe298e0055b04dfd48753",
+      "result": "EXPECTED_BASELINE_PARSE_FAILURE"
+    },
+    {
+      "id": "NODE-27-DETAIL",
+      "path": "node-27.json",
+      "sha256": "88d121949f73d036a13c84488aaa813b0eac62ea50cd2a83932c59225e42c78f",
+      "result": "PASS"
+    }
+  ],
+  "state": {
+    "documented": true,
+    "implemented_in_branch": true,
+    "native_offline_tests_passed": true,
+    "integrated_main": false,
+    "hosting_verified": false,
+    "deployed": false
+  },
+  "not_executed": [
+    "GitHub Actions",
+    "DDL/migrations",
+    "actual old-data inventory",
+    "real MySQL/concurrency/commit/grants",
+    "HTTP/HMAC/TLS/browser E2E",
+    "SMTP delivery",
+    "Redsys sandbox",
+    "invoice/PDF/QR/AEAT E2E",
+    "actual document purge/restore",
+    "operational flags",
+    "FTP/deployment"
+  ]
+}

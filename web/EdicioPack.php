@@ -409,58 +409,8 @@ class EdicioPack {
          $stmt->bind_result($idParam);
          $stmt->store_result();
          if ($stmt->num_rows() > 0) {
-            $mostrar .= " <span role='button' class='llista-espera font-weight-bold'
-            data-toggle='modal' data-target='#modalLlista'>Vols que t'avisem si s'allibera una plaça?</span>";
-
-            $mostrar .= "<div class='modal fade in' id='modalLlista' tabindex='-1' role='dialog' aria-labelledby='modalLlistaTitle' aria-hidden='true'>";
-            $mostrar .= "<div class='modal-dialog modal-dialog-centered modal-notify modal-success justify-content-center text-center' role='document'>";
-            $mostrar .= "<div class='modal-content w-100 border-0'><div class='modal-header border-0 text-white background-prisma'>";
-            $mostrar .= "<p class='modal-title modal-title-success text-white m-0' id='modalLlistaTitle'>Vols que t'avisem si s'allibera una plaça?</p>";
-            $mostrar .= "<button role='button' class='close' data-dismiss='modal' aria-label='Close'><span aria-hidden='true' class='text-white'>×</span></button></div>";
-            $mostrar .= "<div class='modal-body' id='modalLlistaBody'>";
-            $mostrar .= "<div class='formulari-llista-espera flex-column'>";
-            $mostrar .= "<p>Completa les dades següents i
-            en cas que hi hagi una plaça disponible abans de l'inici del curs ens
-            posarem en contacte amb tu (seguint l'ordre d'arribada de les
-            sol·licituds de la llista d'espera).</p>";
-            $mostrar .= "<div class='d-flex flex-row w-100'>";
-            $mostrar .= "<div class='col-6'><div class='form-group field-wrap position-relative m-0'>";
-            $mostrar .= "<label for='nom'><span class='camp'>Nom</span><span class='req'>*</span></label>";
-            $mostrar .= "<input type='text' class='form-control' id='nom' aria-required='' required=''>";
-            $mostrar .= "<span id='nom_erroni'></span></div></div>";
-            $mostrar .= "<div class='col-6'><div class='form-group field-wrap position-relative m-0'>";
-            $mostrar .= "<label for='cog'><span class='camp'>Cognoms</span><span class='req'>*</span></label>";
-            $mostrar .= "<input type='text' class='form-control' id='cog' aria-required='' required=''>";
-            $mostrar .= "<span id='cog_erroni'></span></div></div>";
-            $mostrar .= "</div>";
-            $mostrar .= "<div class='d-flex flex-row w-100'>";
-            $mostrar .= "<div class='col-6'><div class='form-group field-wrap position-relative m-0'>";
-            $mostrar .= "<label for='email'><span class='camp'>Adreça electrònica</span><span class='req'>*</span></label>";
-            $mostrar .= "<input type='email' class='form-control' id='email' aria-required='' required=''>";
-            $mostrar .= "<span id='correu_erroni'></span></div></div>";
-            $mostrar .= "<div class='col-6'><div class='form-group field-wrap position-relative m-0'>";
-            $mostrar .= "<label for='telf'><span class='camp'>Telèfon</span><span class='req'>*</span></label>";
-            $mostrar .= "<input type='tel' class='form-control' id='telf' aria-required='' required='' maxlength='9'>";
-            $mostrar .= "<span id='telf_erroni'></span></div></div>";
-            $mostrar .= "</div>";
-            $mostrar .= "<label for='comprovaSpam' class='comprovaSpam'>Si veus això, no omplis el camp!</label>";
-            $mostrar .= "<input id='comprovaSpam' name='comprovaSpam' class='comprovaSpam' value=''>";
-            $mostrar .= "<input id='edicio' name='edicio' class='comprovaSpam' value='".$mes."'>";
-            $mostrar .= "<input id='curs' name='curs' class='comprovaSpam' value='".$codiCurs."'>";
-            $mostrar .= "</div>
-               <div id='loading-wrapper' style='display: none'>
-                  <div id='loading-text'>Enviant...</div>
-                  <div id='loading-content'></div>
-               </div>
-               <div id='modalSuccessLlistaBody' style='display: none'>
-            </div>
-
-            </div>";
-            $mostrar .= "<div class='modal-footer justify-content-center text-center border-0 pt-0'>";
-            $mostrar .= "<button role='button' id='form_enviar_dades' class='boto-blau ";
-            $mostrar .= "border-0 border-radius-2 text-center negreta500 text-white m-0'>";
-            $mostrar .= "Envia</button>";
-            $mostrar .= "</div></div></div></div>";
+            // DEC-UC115-UC130-FORMULARIS-AJORNATS-2026-10-25-08: no orphaned form while UC115 is paused.
+            $mostrar .= " <span class='llista-espera-indisponible'>La llista d'espera no està disponible temporalment.</span>";
          }
          $connexio->closeStmt();
          $connexio->desconectarBD();
@@ -567,7 +517,7 @@ class EdicioPack {
       $sentencia->execute();
       $sentencia->bind_result($text_horari);
       $sentencia->store_result();
-      if ( $sentencia->num_rows() == 0 )
+      if ( $sentencia->num_rows == 0 )
 	  	$text_horari="de <span class='font-weight-bold'>17:30 a 19:30 h</span>";
 	  else {
 	  	$sentencia->fetch();
@@ -584,3 +534,4 @@ class EdicioPack {
    }
 }
 ?>
+

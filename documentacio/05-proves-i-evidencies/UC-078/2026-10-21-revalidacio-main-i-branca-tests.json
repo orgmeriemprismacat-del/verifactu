@@ -1,0 +1,65 @@
+{
+  "date": "2026-10-21",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "uc": "UC-078",
+  "pr": 1184,
+  "main_reviewed": "63f92dfe6c2729b8c673183febbf61f670a03aad",
+  "pr_head_reviewed": "583ec905f9a5029e860bcce9501d8f576ea2d210",
+  "branch": "test/uc078-postmerge-offline-gates-20261019",
+  "pr_status": "OPEN_DRAFT_UNMERGED",
+  "comparison": {
+    "ahead": 12,
+    "behind": 157,
+    "mergeable": true,
+    "overlap_runtime_files": 0,
+    "pr_only_paths": 8
+  },
+  "runtime_equal_main": [
+    "sif/src/Service/PrivateDocumentStore.php@b07c8d0b7fc45966d037a384d6ce37fbcb5f462d",
+    "sif/src/Service/InvoiceDocumentAccessService.php@b9d7641ffa1d684f978fcf8c7671eff0b80acba7",
+    "sif/src/Repository/DocumentRepository.php@adfc5aeb00cdbf411e92d5a3b4acccd6dad95928",
+    "sif/src/Repository/DocumentJobRepository.php@315c94c9b6dca04d276b0fba1eebb4ef790d7052",
+    "sif/src/Service/DocumentDownloadId.php@cf176e66eaf32766dbe02c658b9734b73e9cdc2e",
+    "sif/public/api/documents/download.php@ac730efb4cac8f143ec8941ea09102f7fb6816a6",
+    "sif/src/Service/FiscalDocumentJobProcessor.php@9092da23fe326c2b617ee11e9736799e6a4df0f8",
+    "sif/src/Service/InvoicePdfJobRecoveryService.php@46774a52d9d5a74fcbcc30c660a80d59a524050f",
+    "sif/src/Service/VerifactuFiscalPdfRenderer.php@540bee6465e1182a5864c5152ca5361bd672eb5a"
+  ],
+  "main_manifest": {
+    "blob": "5472b4dcab7afdc9d0f47d026742b43758fb6b7d",
+    "sif_files": 965,
+    "document_download_id_present": true,
+    "duplicates": 0
+  },
+  "old_pr_branch_manifest": {
+    "blob": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+    "sif_files": 964,
+    "only_missing_vs_main": [
+      "public/api/redsys/pack-status.php"
+    ]
+  },
+  "manifest_safe": "PR #1184 never modifies pay-domain-deployment.json. Do not restore its branch's older manifest onto main or attempt to integrate PACK through this UC.",
+  "published_test_sources": {
+    "node_preflight": "b2d3d33baa196d0a8cb01b0b18431d96f25c4d50",
+    "mutation_test": "e7838d3c81ba46258184d6ccc9b7130b601ffaae",
+    "workflow": "c2b6104061d23ef0055aa5bc4d047e44fe83f15c",
+    "composed_php": "17fd51bd816f9130144784a169685635b61fa33a"
+  },
+  "prior_evidence": "2026-10-20-exact-preflight-negative-controls.json",
+  "honesty": {
+    "executed_full_exact_checkout": false,
+    "php18_suites_all_executed": false,
+    "php_local_prior_pass": 91,
+    "gitHub_actions_steps_empty": true,
+    "scope": "Read-only GitHub blob/file comparison; not hosting execution."
+  },
+  "remaining": "NO runtime implementation deficit in UC-078 or QA branch; full offline checkout tests and operational/optical/environment acceptance remain separate. PDF crash #696 intentionally deferred.",
+  "operations": {
+    "merge": false,
+    "deployment": false,
+    "ftp": false,
+    "ddl": false,
+    "flags": false,
+    "real_db": false
+  }
+}

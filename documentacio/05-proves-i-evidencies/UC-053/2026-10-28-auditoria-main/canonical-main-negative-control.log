@@ -1,0 +1,62 @@
+PASS current writer item accepted
+FAIL run RUNNING cannot resolve
+FAIL run FAILED cannot resolve
+FAIL foreign source denied
+FAIL foreign item type denied
+FAIL future diagnostic denied
+FAIL wrong frozen reference denied
+FAIL missing frozen JSON denied
+FAIL invalid JSON denied
+FAIL wrong run hash denied
+FAIL noncanonical physical result denied
+FAIL unsupported resolution status denied
+FAIL future evidence rule denied
+FAIL wrong evidence source denied
+FAIL wrong evidence hash denied
+FAIL wrong invoice evidence denied
+FAIL future run rule denied
+FAIL wrong run scope denied
+FAIL wrong run count denied
+FAIL snapshot body tamper denied
+PASS MySQL JSON key reordering preserves writer hashes
+PASS Unicode slashes NULL and scalar types preserve existing hashes
+PASS same invoice UUID with distinct source references remains diagnosable
+PASS 500-enrollment frozen scope remains supported
+PASS corrected current cause resolves once
+PASS completed retry reuses receipt without another update
+FAIL valid source changed under lock denied
+FAIL valid source changed under lock leaves no terminal write
+FAIL valid cause changed under lock denied
+FAIL valid cause changed under lock leaves no terminal write
+FAIL other command resolved under lock denied
+FAIL other command resolved under lock leaves no terminal write
+PASS key ordering change under lock is not identity drift
+FAIL completed replay with corrupt frozen item denied
+FAIL completed command physical item mismatch denied
+FAIL completed command physical action mismatch denied
+FAIL completed command physical actor mismatch denied
+FAIL completed receipt item mismatch denied
+FAIL completed receipt anchor mismatch denied
+FAIL completed receipt after_hash tamper denied
+FAIL missing committed terminal audit denied
+FAIL ambiguous committed terminal audits denied
+FAIL terminal audit actor mismatch denied
+FAIL terminal audit reason mismatch denied
+FAIL terminal audit not successful denied
+FAIL terminal audit anchor mismatch denied
+FAIL completed replay rebound to another valid frozen scope denied
+PASS pre-hardening completed receipt retains strict compatibility
+PASS terminal audit JSON key order does not break replay
+PASS terminal failure is reported
+PASS failed terminal preserves durable command and pending item
+FAIL durable reservation anchors the item before source work
+FAIL pending retry bound to different source denied
+FAIL pending different source drift rejected before source I/O
+FAIL pending retry bound to different cause denied
+FAIL pending different cause drift rejected before source I/O
+FAIL legacy unanchored PENDING command denied
+FAIL legacy pending attempt preserved without unproved repair
+FAIL fresh recovery command: Item already resolved by another command
+PASS durable pending command resumes after terminal failure
+PASS completed recovery audit is linked by item and command despite a new request
+{"pass":14,"fail":47,"php":"8.3.6","scope":"real Workflow; PDO\/comparison\/audit\/gateway doubles; no database or environment"}

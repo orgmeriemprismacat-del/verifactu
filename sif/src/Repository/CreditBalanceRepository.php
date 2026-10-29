@@ -107,16 +107,24 @@ final class CreditBalanceRepository
         );
         $stmt->execute(array_merge([$uuidFactura], $movementTypes));
 
-        return number_format((float) $stmt->fetchColumn(), 2, '.', '');
+        return $this->amount($this->cents((string) $stmt->fetchColumn()));
     }
 
     private function cents(string $amount): int
     {
-        return (int) round(((float) $amount) * 100);
+        $amount = trim($amount);
+        if (!preg_match('/^(\d{1,10})(?:\.(\d{1,2}))?$/D', $amount, $match)) {
+            throw new \InvalidArgumentException('Invalid credit balance amount.');
+        }
+
+        return ((int) $match[1] * 100)
+            + (int) str_pad($match[2] ?? '', 2, '0', STR_PAD_RIGHT);
     }
 
     private function amount(int $cents): string
     {
-        return number_format($cents / 100, 2, '.', '');
+        return intdiv($cents, 100)
+            . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 }

@@ -29,6 +29,13 @@ try {
         throw new RuntimeException('SIF_DOCUMENT_ROOT is required');
     }
 
+    // Enforce private custody before opening SQL, claiming a job or rendering.
+    $storage = new PrivateDocumentWriter(
+        $root,
+        (int) ($documents['max_bytes'] ?? 20971520),
+        publicRoot: dirname(__DIR__) . '/public'
+    );
+
     $db = ConnectionFactory::make($config);
     $renderer = new VerifactuFiscalPdfRenderer(
         PdfEngineFactory::fromConfig($documents),
@@ -47,10 +54,7 @@ try {
         new TransactionRunner($db),
         new DocumentJobRepository(),
         $renderer,
-        new PrivateDocumentWriter(
-            $root,
-            (int) ($documents['max_bytes'] ?? 20971520)
-        ),
+        $storage,
         new DocumentRepository(),
         documentTypeFilter: 'PDF'
     );

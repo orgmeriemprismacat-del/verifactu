@@ -1,0 +1,244 @@
+{
+  "scope": "UC007_CANONICAL_QUERY_UI_SYNTHETIC",
+  "node": "v24.22.1",
+  "source": "/workspace/scratch/34662cf35439/verifactu/intranet/js/alumnes-factura.js",
+  "source_blob": "1e76bf117b086e248a9b384dee3f0ea72a2945d1",
+  "page": "/workspace/scratch/34662cf35439/audit_cache/uc007-completion-ui/alumnes-factura.baseline.php",
+  "page_blob": "7780fe35a1d10997f7d2b53658786998f24524f2",
+  "passed": 52,
+  "failed": 3,
+  "tests": [
+    {
+      "name": "First legacy candidate list uses canonical ascending value 1",
+      "status": "PASS"
+    },
+    {
+      "name": "MINIMAL before-payment detail uses authorized integer field",
+      "status": "PASS"
+    },
+    {
+      "name": "MINIMAL identifies historical state without new server fields",
+      "status": "PASS"
+    },
+    {
+      "name": "MINIMAL identifies historical AEAT state without new server fields",
+      "status": "PASS"
+    },
+    {
+      "name": "MINIMAL identifies rectificative type without new server fields",
+      "status": "PASS"
+    },
+    {
+      "name": "MINIMAL identifies rectified original without new server fields",
+      "status": "PASS"
+    },
+    {
+      "name": "MINIMAL identifies before payment without new server fields",
+      "status": "PASS"
+    },
+    {
+      "name": "MINIMAL does not invent Normal when hidden series/source cannot be inferred",
+      "status": "PASS"
+    },
+    {
+      "name": "FULL known normal keeps its existing label",
+      "status": "PASS"
+    },
+    {
+      "name": "Unknown before-payment value is never rendered as a fabricated No",
+      "status": "PASS"
+    },
+    {
+      "name": "Existing first SIF search generation still rejects late results",
+      "status": "PASS"
+    },
+    {
+      "name": "Legacy secondary candidates cannot overwrite a later SIF search",
+      "status": "PASS"
+    },
+    {
+      "name": "Two sort requests in one search keep the last selection",
+      "status": "PASS"
+    },
+    {
+      "name": "Two legacy invoice requests in one search keep the last student",
+      "status": "PASS"
+    },
+    {
+      "name": "Late secondary failure does not replace a new result with an error",
+      "status": "PASS"
+    },
+    {
+      "name": "SIF detail A cannot overwrite a newer SIF detail B",
+      "status": "PASS"
+    },
+    {
+      "name": "Late SIF detail failure does not show an obsolete error",
+      "status": "PASS"
+    },
+    {
+      "name": "Legacy detail and SIF detail share the last-selection boundary",
+      "status": "PASS"
+    },
+    {
+      "name": "SIF detail cannot overwrite a later legacy detail",
+      "status": "PASS"
+    },
+    {
+      "name": "Starting a new search invalidates an outstanding detail",
+      "status": "PASS"
+    },
+    {
+      "name": "Submitting an empty form invalidates the preceding outstanding search",
+      "status": "PASS"
+    },
+    {
+      "name": "Historical summary requests keep only the last summary",
+      "status": "PASS"
+    },
+    {
+      "name": "Historical metadata GET contract stays intact",
+      "status": "PASS"
+    },
+    {
+      "name": "View rejects missing invoice before rendering",
+      "status": "PASS"
+    },
+    {
+      "name": "View rejects wrong invoice UUID before rendering",
+      "status": "PASS"
+    },
+    {
+      "name": "View rejects missing required array before rendering",
+      "status": "PASS"
+    },
+    {
+      "name": "View rejects malformed list row before rendering",
+      "status": "PASS"
+    },
+    {
+      "name": "View rejects malformed core field before rendering",
+      "status": "PASS"
+    },
+    {
+      "name": "Valid MINIMAL view does not need billing, totals or classification flags",
+      "status": "PASS"
+    },
+    {
+      "name": "Malformed search response is an error, never evidence of no SIF invoice",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid populated filter cannot be dropped to broaden a search",
+      "status": "PASS"
+    },
+    {
+      "name": "An empty but incomplete SIF search cannot establish historical absence",
+      "status": "PASS"
+    },
+    {
+      "name": "A valid empty ordinary search preserves historical read-only lookup",
+      "status": "PASS"
+    },
+    {
+      "name": "SIF 503 never starts a historical fallback",
+      "status": "PASS"
+    },
+    {
+      "name": "Disabled SIF marker does not start a historical fallback",
+      "status": "PASS"
+    },
+    {
+      "name": "Enrollment deep link sends the decimal string without numeric rounding",
+      "status": "PASS"
+    },
+    {
+      "name": "Largest signed 64-bit enrollment remains an exact string",
+      "status": "PASS"
+    },
+    {
+      "name": "Enrollment VIEW reuses the canonical detail modal",
+      "status": "PASS"
+    },
+    {
+      "name": "Enrollment MULTIPLE uses the canonical selector and revalidates chosen UUID",
+      "status": "PASS"
+    },
+    {
+      "name": "Enrollment NO_SIF offers the existing historical document route without legacy AJAX",
+      "status": "PASS"
+    },
+    {
+      "name": "Enrollment FEATURE_DISABLED and unknown resolution never become success",
+      "status": "PASS"
+    },
+    {
+      "name": "Enrollment MULTIPLE cannot silently discard has_more",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid deep link zero issues no SIF or historical request",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid deep link negative issues no SIF or historical request",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid deep link exponent issues no SIF or historical request",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid deep link overflow issues no SIF or historical request",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid deep link huge decimal issues no SIF or historical request",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid deep link bad encoding issues no SIF or historical request",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid deep link extra segment issues no SIF or historical request",
+      "status": "PASS"
+    },
+    {
+      "name": "Invalid deep link bad UUID issues no SIF or historical request",
+      "status": "PASS"
+    },
+    {
+      "name": "Legacy encoded UUID deep link stays compatible",
+      "status": "PASS"
+    },
+    {
+      "name": "Modal adapter reproduces Bootstrap rejecting show during a fade hide transition",
+      "status": "PASS"
+    },
+    {
+      "name": "Canonical page keeps all five read-flow modals free of asynchronous fade",
+      "status": "FAIL",
+      "reason": "Unsafe transition in modalLoading\n\ntrue !== false\n"
+    },
+    {
+      "name": "A fast second detail remains visible under the actual page modal contract",
+      "status": "FAIL",
+      "reason": "Expected values to be strictly equal:\n\nfalse !== true\n"
+    },
+    {
+      "name": "A fast successful read does not leave the loading dialog stuck open",
+      "status": "FAIL",
+      "reason": "Expected values to be strictly equal:\n\ntrue !== false\n"
+    }
+  ],
+  "limitations": [
+    "JQUERY_DOM_ADAPTER_WITH_BOOTSTRAP_MODAL_TRANSITION_MODEL",
+    "NO_BROWSER",
+    "NO_NETWORK",
+    "NO_PHP",
+    "NO_DB",
+    "NO_UC005_MUTATIONS",
+    "NO_UC080_DELIVERY_OR_DEFERRED_SUITES"
+  ]
+}

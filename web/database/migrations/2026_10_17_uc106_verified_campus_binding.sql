@@ -1,0 +1,39 @@
+-- SUPERADA / OBSOLETA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02
+-- The user explicitly confirmed that Moodle.username maps automatically to
+-- WEB.inscripcions.USUARI, as it did in the original student portal.
+-- NO APLICAR: this former table was an unapproved manual identity gate.
+-- Historical DDL is preserved below only as SQL comments for provenance.
+-- No CREATE/ALTER/DROP executed; no existing database objects are removed.
+-- Original historical blob: 43ae136989621424309e1da140bbb31c23ee605d
+--
+-- [OBSOLETE] -- UC-106: explicit enrollment-specific, manually verified Moodle binding.
+-- [OBSOLETE] -- STAGED ONLY. NEVER run automatically or populate by DNI/username/email guess.
+-- [OBSOLETE] -- Execute against the authorized WEB schema *after* physical schema preflight.
+-- [OBSOLETE] -- Existing legacy inscripcions may be MyISAM: do not invent a foreign key.
+-- [OBSOLETE] CREATE TABLE uc106_campus_enrollment_binding (
+-- [OBSOLETE]   ENROLLMENT_ID BIGINT UNSIGNED NOT NULL,
+-- [OBSOLETE]   IDPAG_SNAPSHOT BIGINT UNSIGNED NOT NULL,
+-- [OBSOLETE]   WEB_OWNER_SNAPSHOT VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL,
+-- [OBSOLETE]   MOODLE_ORIGIN VARCHAR(255) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+-- [OBSOLETE]   MOODLE_USER_ID BIGINT UNSIGNED NOT NULL,
+-- [OBSOLETE]   STATUS ENUM('PENDING','VERIFIED','REVOKED') NOT NULL DEFAULT 'PENDING',
+-- [OBSOLETE]   VERIFICATION_REF_SHA256 CHAR(64) CHARACTER SET ascii COLLATE ascii_bin DEFAULT NULL,
+-- [OBSOLETE]   VERIFIED_BY VARCHAR(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_bin DEFAULT NULL,
+-- [OBSOLETE]   VERIFIED_AT DATETIME(6) DEFAULT NULL,
+-- [OBSOLETE]   REVOKED_AT DATETIME(6) DEFAULT NULL,
+-- [OBSOLETE]   CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
+-- [OBSOLETE]   PRIMARY KEY (ENROLLMENT_ID),
+-- [OBSOLETE]   INDEX ix_uc106_verified_principal (MOODLE_ORIGIN, MOODLE_USER_ID, STATUS),
+-- [OBSOLETE]   CONSTRAINT ck_uc106_binding_verified CHECK (
+-- [OBSOLETE]     STATUS <> 'VERIFIED' OR (
+-- [OBSOLETE]       VERIFICATION_REF_SHA256 IS NOT NULL
+-- [OBSOLETE]       AND VERIFIED_BY IS NOT NULL AND VERIFIED_BY <> ''
+-- [OBSOLETE]       AND VERIFICATION_REF_SHA256 REGEXP '^[a-f0-9]{64}$'
+-- [OBSOLETE]       AND VERIFIED_AT IS NOT NULL
+-- [OBSOLETE]       AND REVOKED_AT IS NULL
+-- [OBSOLETE]     )
+-- [OBSOLETE]   ),
+-- [OBSOLETE]   CONSTRAINT ck_uc106_binding_revoked CHECK (
+-- [OBSOLETE]     STATUS <> 'REVOKED' OR REVOKED_AT IS NOT NULL
+-- [OBSOLETE]   )
+-- [OBSOLETE] ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_bin;

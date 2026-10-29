@@ -1,0 +1,102 @@
+name: UC-078 PDF custody pure contracts
+
+on:
+  pull_request:
+    paths:
+      - 'sif/scripts/run-document-worker.php'
+      - 'sif/src/Service/PrivateDocumentWriter.php'
+      - 'sif/src/Service/ResolvedDocumentAuthorizationPolicy.php'
+      - 'sif/src/Service/VerifactuFiscalPdfRenderer.php'
+      - 'sif/tests/Integration/PrivateDocumentWriterTest.php'
+      - 'sif/tests/Unit/VerifactuFiscalPdfRendererTest.php'
+      - 'sif/tests/run-uc078-*.php'
+      - 'sif/tests/run-uc087-pdf-identity-no-db.php'
+      - 'sif/tests/run-uc087-pdf-postal-xml-no-db.php'
+      - 'sif/config/pay-domain-deployment.json'
+      - '.github/workflows/uc078-pdf-custody.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  uc078-pdf-custody:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: PHP syntax of UC-078 code and tests
+        run: |
+          php -l sif/scripts/run-document-worker.php
+          php -l sif/src/Service/PrivateDocumentWriter.php
+          php -l sif/src/Service/VerifactuFiscalPdfRenderer.php
+          php -l sif/tests/Integration/PrivateDocumentWriterTest.php
+          php -l sif/tests/Unit/VerifactuFiscalPdfRendererTest.php
+          php -l sif/tests/run-uc078-private-custody-pure.php
+          php -l sif/tests/run-uc078-worker-root-boundary-pure.php
+          php -l sif/tests/run-uc078-renderer-pure.php
+          php -l sif/tests/run-uc087-pdf-identity-no-db.php
+          php -l sif/tests/run-uc087-pdf-postal-xml-no-db.php
+          php -l sif/tests/run-uc078-render-custody-no-db.php
+          php -l sif/tests/run-uc078-pdf-recovery-envelope-no-db.php
+          php -l sif/tests/run-uc078-download-scope-no-db.php
+          php -l sif/src/Service/ResolvedDocumentAuthorizationPolicy.php
+          php -l sif/tests/run-uc078-document-invoice-binding-no-db.php
+          php -l sif/tests/run-uc078-recipient-pdf-only-no-db.php
+          php -l sif/tests/run-uc078-invoice-scope-aliases-no-db.php
+          php -l sif/tests/run-uc078-scope-projection-types-no-db.php
+          php -l sif/tests/run-uc078-internal-role-download-no-db.php
+          php -l sif/tests/run-uc078-pdf-backfill-lock-no-db.php
+          php -l sif/src/Service/InvoicePdfJobRecoveryService.php
+          php -l sif/src/Service/FiscalDocumentJobProcessor.php
+      - name: PAY runtime files remain in deployment allowlist
+        run: |
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const manifest = JSON.parse(fs.readFileSync('sif/config/pay-domain-deployment.json', 'utf8'));
+          for (const path of [
+            'scripts/run-document-worker.php',
+            'src/Service/PrivateDocumentWriter.php',
+            'src/Service/VerifactuFiscalPdfRenderer.php'
+          ]) {
+            if (!Array.isArray(manifest.sifFiles) || !manifest.sifFiles.includes(path)) {
+              throw new Error('Missing PAY runtime entry: ' + path);
+            }
+          }
+          NODE
+      - name: Private custody regressions (no DB)
+        run: php sif/tests/run-uc078-private-custody-pure.php
+      - name: Pre-SQL worker root validation (no DB)
+        run: php sif/tests/run-uc078-worker-root-boundary-pure.php
+      - name: PDF renderer contract (synthetic engine)
+        run: php sif/tests/run-uc078-renderer-pure.php
+      - name: UC-087 official recipient choice in PDF (no DB or PDF engine)
+        run: php sif/tests/run-uc087-pdf-identity-no-db.php
+      - name: UC-087 immutable postal XML safety in PDF (33 cases, no DB)
+        run: php sif/tests/run-uc087-pdf-postal-xml-no-db.php
+      - name: Immutable PDF custody offline (no DB)
+        run: php sif/tests/run-immutable-pdf-custody-offline.php
+      - name: Render -> custody -> immutable recovery offline (no DB)
+        run: php sif/tests/run-uc078-render-custody-no-db.php
+      - name: Fiscal PDF, preissue, optical readback pure units (no DB)
+        run: php sif/tests/run-pdf-fiscal-unit.php
+      - name: Immutable recovery rejects nonterminal PDF EOF (no DB)
+        run: php sif/tests/run-uc078-pdf-recovery-envelope-no-db.php
+      - name: Authorized PDF download scope (no DB, no HTTP)
+        run: php sif/tests/run-uc078-download-scope-no-db.php
+      - name: UC-078 document UUID must belong to the authorized fiscal invoice (no DB)
+        run: php sif/tests/run-uc078-document-invoice-binding-no-db.php
+      - name: UC-078 recipient formats PDF-only, independently of audit UC-080 (no DB)
+        run: php sif/tests/run-uc078-recipient-pdf-only-no-db.php
+      - name: UC-078 explicit per-invoice MINIMAL and UUID case alias cannot bypass FULL (no DB)
+        run: php sif/tests/run-uc078-invoice-scope-aliases-no-db.php
+      - name: UC-078 projected scope values must be real strings, not coercible objects or arrays (no DB)
+        run: php sif/tests/run-uc078-scope-projection-types-no-db.php
+      - name: Authenticated internal roles cannot escalate invoice PDF scope (no DB)
+        run: php sif/tests/run-uc078-internal-role-download-no-db.php
+      - name: Recheck PDF backfill eligibility under invoice lock (fake PDO)
+        run: php sif/tests/run-uc078-pdf-backfill-lock-no-db.php

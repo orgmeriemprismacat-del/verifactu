@@ -51,37 +51,31 @@ final class InvoiceQueryCriteriaValidator
         if (array_key_exists('factura_relacionada', $criteria)
             && $criteria['factura_relacionada'] !== null
             && $criteria['factura_relacionada'] !== '') {
-            $legacy = (string) $criteria['factura_relacionada'];
-            if (!ctype_digit($legacy) || (int) $legacy <= 0) {
-                throw SifException::validation('Invalid legacy invoice relation');
-            }
-            $clean['factura_relacionada'] = (int) $legacy;
+            $clean['factura_relacionada'] = $this->positiveId(
+                $criteria['factura_relacionada'],
+                'Invalid legacy invoice relation'
+            );
         }
 
-        $hasSourceType = array_key_exists('source_type', $criteria)
-            && trim((string) ($criteria['source_type'] ?? '')) !== '';
+        $sourceType = $this->stringValue($criteria, 'source_type', 30);
+        $hasSourceType = $sourceType !== null;
         $hasSourceIds = array_key_exists('source_ids', $criteria)
             && $criteria['source_ids'] !== null;
 
         if ($hasSourceType || $hasSourceIds) {
-            if (!$hasSourceType || !$hasSourceIds || !is_array($criteria['source_ids'])) {
+            if (!$hasSourceType || !$hasSourceIds || !is_array($criteria['source_ids'])
+                || !array_is_list($criteria['source_ids'])) {
                 throw SifException::validation('Source type and source ids are required together');
             }
 
-            $sourceType = strtoupper(trim((string) $criteria['source_type']));
-            if (mb_strlen($sourceType, 'UTF-8') > 30
-                || preg_match('/^[A-Z0-9_:-]+$/D', $sourceType) !== 1) {
+            $sourceType = strtoupper($sourceType);
+            if (preg_match('/^[A-Z0-9_:-]+$/D', $sourceType) !== 1) {
                 throw SifException::validation('Invalid source type');
             }
 
             $sourceIds = [];
             foreach ($criteria['source_ids'] as $sourceId) {
-                $value = (string) $sourceId;
-                if (!ctype_digit($value) || (int) $value <= 0) {
-                    throw SifException::validation('Invalid source id');
-                }
-
-                $sourceIds[(int) $value] = true;
+                $sourceIds[$this->positiveId($sourceId, 'Invalid source id')] = true;
                 if (count($sourceIds) > 200) {
                     throw SifException::validation('Too many source ids');
                 }
@@ -102,13 +96,43 @@ final class InvoiceQueryCriteriaValidator
         return $clean;
     }
 
+    private function positiveId(mixed $value, string $error): int
+    {
+        if (is_int($value)) {
+            if ($value <= 0) {
+                throw SifException::validation($error);
+            }
+            return $value;
+        }
+
+        // The repository binds integer IDs. Reject coercions and overflow before
+        // casting, so an invalid search cannot select a different identifier.
+        if (!is_string($value) || !ctype_digit($value)) {
+            throw SifException::validation($error);
+        }
+        $decimal = ltrim($value, '0');
+        $maximum = (string) PHP_INT_MAX;
+        if ($decimal === '' || strlen($decimal) > strlen($maximum)
+            || (strlen($decimal) === strlen($maximum) && strcmp($decimal, $maximum) > 0)) {
+            throw SifException::validation($error);
+        }
+
+        return (int) $decimal;
+    }
+
     private function stringValue(array $criteria, string $key, int $maxLength): ?string
     {
         if (!array_key_exists($key, $criteria) || $criteria[$key] === null) {
             return null;
         }
 
-        $value = trim((string) $criteria[$key]);
+        if (!is_string($criteria[$key]) || !mb_check_encoding($criteria[$key], 'UTF-8')) {
+            throw SifException::validation('Invalid invoice search criterion: ' . $key);
+        }
+        if (preg_match('/[\x00-\x1F\x7F]/', $criteria[$key]) === 1) {
+            throw SifException::validation('Invalid invoice search criterion: ' . $key);
+        }
+        $value = trim($criteria[$key]);
         if ($value === '') {
             return null;
         }

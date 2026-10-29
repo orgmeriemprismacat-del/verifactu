@@ -19,7 +19,10 @@ RewriteRule ^(?:pagina_|realitzaPagament)[^/]*prova[^/]*\.php(?:/|$) - [R=404,EN
 # Staged WEB recovery: never promote a legacy payment URL/token to PAY.
 # Direct access stays blocked even after accidental FTP upload of obsolete PHP.
 RewriteRule ^(?:confirmacio_antic|pagament_antic|efectuarPagament_antic)(?:/|$) - [R=404,END,NC]
-RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic|pagina_descompte_grup)\.php(?:/|$) - [R=404,END,NC]
+RewriteRule ^(?:pagina_confirmacio_inscripcio|pagina_pagament|pagina_efectuar_pagament|pagina_descompte_amic)\.php(?:/|$) - [R=404,END,NC]
+# GRUP: keep friendly URL's internal rewrite operational, but block direct PHP requests.
+RewriteCond %{THE_REQUEST} "\\s/+pagina_descompte_grup\\.php(?:[?\\s]|$)" [NC]
+RewriteRule ^pagina_descompte_grup\\.php$ - [R=404,END,NC]
 
 # BEGIN PAY migration: temporary GET/HEAD compatibility only
 RewriteCond %{HTTP_HOST} ^(?:www\.)?prisma\.cat$ [NC]
@@ -216,7 +219,7 @@ RewriteRule ^descomptes-usoc /pagina_descomptes_usoc.php
 RewriteRule ^descomptes /pagina_descomptes.php
 RewriteRule ^descompte-amic/confirmacio/(.+) /pagina_confirmacio_descompte_grup.php
 RewriteRule ^descompte-amic /pagina_descompte_amic.php
-RewriteRule ^descompte-curs-grup/confirmacio/(.+) /pagina_confirmacio_descompte_grup.php
+RewriteRule ^descompte-curs-grup/confirmacio/(.+) /pagina_confirmacio_inscripcio_grup.php
 RewriteRule ^descompte-curs-grup/(.+) /pagina_descompte_grup.php
 RewriteRule ^descompte-curs-grup /pagina_descompte_grup.php
 

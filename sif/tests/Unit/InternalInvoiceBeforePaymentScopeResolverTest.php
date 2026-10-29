@@ -21,6 +21,7 @@ final class InternalInvoiceBeforePaymentScopeResolverTest
 
         Assert::same('gestio-test', $resolved['actor_id']);
         Assert::same(['ALTRES', 'FACTURACIO'], $resolved['roles']);
+        Assert::same('FACTURACIO', $resolved['invoice_before_payment_write_role']);
         Assert::same(true, $resolved['invoice_before_payment_scope']['issue']);
         Assert::same('INTERNAL_ROLE', $resolved['invoice_before_payment_scope_source']);
     }

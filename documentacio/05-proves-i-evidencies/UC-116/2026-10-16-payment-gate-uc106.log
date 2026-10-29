@@ -1,0 +1,10 @@
+[PASS] unpaid_years_old_keeps_original_enrollment
+[PASS] repeat_preview_keeps_same_enrollment_and_data
+[PASS] unapproved_partial_charge_rejected
+[PASS] authorized_fractional_charge_uses_current_debt
+[PASS] fully_paid_cannot_generate_another_payment
+[PASS] wrong_course_and_noncanonical_idpag_rejected
+[PASS] pending_novice_validation_not_bypassed_by_later_payment
+[PASS] unvalidated_prisma_student_discount_not_bypassed
+8 passed, 0 failed
+exit=0

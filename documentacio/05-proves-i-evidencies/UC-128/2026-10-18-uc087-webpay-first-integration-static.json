@@ -1,0 +1,126 @@
+{
+  "uc": [
+    "UC-087",
+    "UC-128"
+  ],
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc087-uc128-webpay-confirm-20261018",
+  "base_main": "05c581e17400cd6b28d122080385e503c733accb",
+  "owner_pr": 945,
+  "owner_head": "d3bfd5e2901d7a975c376725ac19451e324ae1c2",
+  "first_commit": "ac939d34ff4b0a6f54b0b893ca0c92e57fac319d",
+  "promoted": {
+    "runtime_files": 11,
+    "owner_php_test_files": 7,
+    "method": "exact Git blob SHA selected from owner #945"
+  },
+  "probes": {
+    "structural": {
+      "result": "PASS",
+      "pass": 14,
+      "fail": 0,
+      "method": "Read actual GitHub PHP sources on candidate branch; test source-level invariants; not PHP execution",
+      "subjects": [
+        "SIF fiscal normalization",
+        "SIF ES province",
+        "XML Unicode format controls",
+        "payer separation",
+        "WEB helper",
+        "WEB normalization",
+        "session CSRF before fiscal validation",
+        "commercial offer binding",
+        "GROUP CSRF order",
+        "GIFT CSRF order",
+        "WEB/SIF separation",
+        "IDOtro error mapping",
+        "IDOtro default-OFF",
+        "three-page test scope"
+      ]
+    },
+    "three_page_sources": {
+      "result": "PASS",
+      "pass": 30,
+      "fail": 0,
+      "method": "Read three PHP template source files from GitHub and evaluate ten code-source assertions each; not Node/browser execution",
+      "pages": [
+        {
+          "path": "web/pagina_confirmar_facturacio_automatic.php",
+          "sha": "dd357c035195973d24e41de06a8f1deec77da3c1"
+        },
+        {
+          "path": "web/pagina_confirmar_facturacio_grup.php",
+          "sha": "d7d092b54bea506e795841ad4b454651d04e6fde"
+        },
+        {
+          "path": "web/pagina_confirmar_facturacio_regal.php",
+          "sha": "aeb813fd6e17a7fcb23ed7e49a048e7b8d3b8c55"
+        }
+      ],
+      "checks": [
+        "Confirmator dependency",
+        "typed CSRF",
+        "64 lowercase hex CSRF",
+        "explicit id_type and id_country",
+        "fiscal fields HTML",
+        "summary escaped",
+        "correctable error mapping",
+        "422 without nonce",
+        "typed CSRF before confirm",
+        "no inline JavaScript"
+      ]
+    }
+  },
+  "independent_dependencies": [
+    {
+      "front": 1006,
+      "status": "PACK confirmator/page not promoted; currently parses fiscal input before session CSRF. No competing fix."
+    },
+    {
+      "front": 976,
+      "status": "PAY manifest not edited. New web/inc/FiscalRecipientIdentification.php and web/inc/uc087/* absent from webFiles/webRuntimeFiles."
+    },
+    {
+      "front": 928,
+      "status": "PDF/QR and custody not promoted"
+    },
+    {
+      "front": 880,
+      "status": "rectification identification/recovery not promoted"
+    },
+    {
+      "front": 856,
+      "status": "multi-receiver emission still fail-closed, no executor"
+    }
+  ],
+  "tests_versioned_but_NOT_EXECUTED": [
+    "sif/tests/run-uc128-fiscal-address-pure.php",
+    "sif/tests/run-uc128-delegated-fiscal-address-pure.php",
+    "web/tests/uc014_group_billing_confirmation_test.php",
+    "web/tests/uc017_gift_billing_confirmation_test.php",
+    "web/tests/uc087_checkout_identity_test.php",
+    "web/tests/uc128_billing_minimum_test.php",
+    "web/tests/uc128_pay_session_smoke_no_db.php",
+    "web/tests/uc087_uc128_three_checkout_static.cjs",
+    ".github/workflows/uc087-uc128-webpay-capture-no-db.yml"
+  ],
+  "environment_tests_NOT_EXECUTED": [
+    "full checkout PHP/Node",
+    "HTTP/TLS/CSP/HMAC",
+    "MySQL",
+    "Redsys/callback",
+    "PDF/QR",
+    "AEAT/XML/XSD E2E",
+    "SMTP",
+    "DEV/PRE/PROD"
+  ],
+  "controls": {
+    "idotro_issuance_flag": "NOT_ACTIVATED; DEFAULT OFF",
+    "merge": false,
+    "deploy": false,
+    "ftp": false,
+    "migrations": false,
+    "real_data": false
+  },
+  "note": "No historical 237/239/291 owner PASS counts were carried into the current branch. Static PASS is not an executable PHP regression PASS."
+}

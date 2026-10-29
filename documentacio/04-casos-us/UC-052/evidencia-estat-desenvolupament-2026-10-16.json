@@ -1,0 +1,78 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-16",
+  "main": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "development": "BASE_ROUTE_IMPLEMENTED_IN_CANDIDATES",
+  "integrated_in_main": false,
+  "candidates": {
+    "diagnostics_pr919": "29b989ccc7ea2084a5a34fed02bbfdbaf207c914",
+    "worker_cli_pr976": "b10b22b6b40cc185760ac214c1a9b15a5d0c6bb0",
+    "worker_contract_pr994_tested": "c29095f811817ed5921eeee211eb4f5f0a09a8c2",
+    "worker_contract_pr994_latest": "8a490c8e3e452db1742441c437ba773bae659e06",
+    "pr994_latest_delta_runtime_changed": false
+  },
+  "php": "8.3.6",
+  "tests": {
+    "health": 20,
+    "inspect": 20,
+    "diagnostic_errors": 8,
+    "main_ingress_simulated_pdo": 8,
+    "worker_cli": 12,
+    "worker_recovery_simulated_pdo": 19
+  },
+  "total": {
+    "pass": 87,
+    "fail": 0
+  },
+  "negative_control_c02": {
+    "pass": 1,
+    "fail": 11,
+    "exit": 1
+  },
+  "partial_fixture_setup": {
+    "pass": 6,
+    "load_errors": 13,
+    "cause": "Missing local PayloadIdempotencyValidator and interface",
+    "resolved_by": "Loading exact original dependencies",
+    "final_pass": 19,
+    "final_fail": 0
+  },
+  "worker994_blobs_verified": {
+    "sif/tests/run-uc003-worker-recovery-no-db.php": "42a75efeca789fa6dc90dd0aa2bb55fd50aa7194",
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Domain/UuidGenerator.php": "7576a02193023ac92b6385964a7a40986fac3d23",
+    "sif/src/Repository/RedsysCallbackQueueRepository.php": "c5fcbe6c8b15fb655657b7e10940fb39a41be920",
+    "sif/src/Repository/IncidentActionRepository.php": "285e01c16ac21b2cdb6be0cccb8007c9e4598203",
+    "sif/src/Repository/RedsysSignedCallbackEvidenceRepository.php": "b96637a22f49f4252aff313ed9676ae888a46671",
+    "sif/src/Repository/IncidentRepository.php": "83812c081f6a68509af86a91faa70a171a2ce19f",
+    "sif/src/Contract/PayloadIdempotencyValidatorInterface.php": "68412d61dc0ca9976fcfd825e4cb4067ccd0bc9a",
+    "sif/src/Service/PayloadIdempotencyValidator.php": "6d2403e986e3e9e552bab898b6eaa24a7e13d109",
+    "sif/src/Service/SensitiveDataRedactor.php": "e3b006191a7220a2dcf3287b21abe9a95e0b21bc",
+    "sif/src/Service/RedsysJobProcessor.php": "6d57c45b5d4c777d94451ddd8f68b1830e179e98",
+    "sif/src/Service/RedsysCallbackWorker.php": "9ed38792d5c23dbac187b4b8b2e27320b38388e6",
+    "sif/src/Service/RedsysOrderCriticalSection.php": "d7982ef2ac7156f0e960a2ac1127f144589f8d75",
+    "sif/src/Service/RedsysWorkerResultClassifier.php": "925dee3e61c29d1b0be06280ae6da338add6d783",
+    "sif/src/Exception/StaleRedsysJobClaimException.php": "46e64605830b8cdb093aaf4b4b14cfaee3e4c432",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979"
+  },
+  "worker_cli_blob": "8d05b39845751d936058ed3b21fbce33f5613c08",
+  "worker_cli_test_blob": "c4d708b575a68da6143073b52dfab89776167e85",
+  "runtime_changes_only_in_owner_pr": 976,
+  "real_database_accessed": false,
+  "real_configuration_loaded": false,
+  "merged": false,
+  "deployed": false,
+  "real_flags_changed": false,
+  "not_executed": [
+    "MySQL",
+    "real concurrent workers",
+    "HTTP",
+    "Redsys sandbox",
+    "hosting",
+    "SMTP",
+    "PDF",
+    "AEAT",
+    "remote CI"
+  ],
+  "manual_incident_replay": "PENDING_DECISION_NOT_IMPLEMENTED"
+}

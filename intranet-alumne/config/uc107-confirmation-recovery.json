@@ -1,0 +1,113 @@
+{
+  "uc": "UC-107",
+  "version": 4,
+  "status": "PREPARED_DISABLED_NOT_DEPLOYED",
+  "portal_public_files": [
+    "meus-cursos.php",
+    "pagaments-cursos.php",
+    "ajax/cursos/obtenirUrlConfirmacio.php",
+    "js/course-confirmation.js"
+  ],
+  "intranet_public_files": [
+    "confirmacio-matricula.php",
+    "js/uc107-confirmation-secretary.js",
+    "enllac-pagament-curs.php"
+  ],
+  "portal_and_intranet_private_shared_files": [
+    "inc/PrismaPayUrls.php",
+    "inc/Uc107RecoverySignedProtocol.php",
+    "inc/Uc107RecoveryPrivateClient.php"
+  ],
+  "web_authoritative_files": [
+    "ajax/uc107ConfirmationRecoveryInternal.php",
+    "inc/Uc107ConfirmationRecovery.php",
+    "inc/Uc107RecoverySignedProtocol.php",
+    "inc/Uc107ConfirmationTokenV2.php",
+    "inc/PrismaPayUrls.php",
+    "inc/WebDatabaseConfig.php",
+    "inc/Uc106VerifiedCampusAccess.php",
+    "inc/ExistingCoursePaymentAccess.php"
+  ],
+  "web_database_migrations_prepared_not_executed": [
+    "web/database/migrations/2026_10_16_uc107_confirmation_reissue_audit.sql"
+  ],
+  "policies": [
+    "DEC-UC107-DUPLICAT-LEGACY-2026-10-16-01",
+    "DEC-UC107-CONFIRMATION-V2-2026-10-16-02",
+    "DEC-UC107-RECUPERACIO-V2-PORTAL-SECRETARIA-2026-10-16-03",
+    "DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02"
+  ],
+  "configuration": {
+    "shared": [
+      "SIF_ENV",
+      "UC107_CONFIRMATION_RECOVERY_ENABLED"
+    ],
+    "web_only": [
+      "WEB_DB_HOST",
+      "WEB_DB_NAME",
+      "WEB_DB_USER",
+      "WEB_DB_PASSWORD",
+      "WEB_DB_PORT",
+      "UC107_RECOVERY_PORTAL_HMAC_SECRET",
+      "UC107_RECOVERY_SECRETARY_HMAC_SECRET",
+      "UC107_CONFIRMATION_RECOVERY_STAFF_ROLES",
+      "params.keyEncriptar (DB; never export to portal/intranet)"
+    ],
+    "portal_only": [
+      "PRISMA_CAMPUS_CONFIG_FILE",
+      "PRISMA_CAMPUS_EXPECTED_ORIGIN",
+      "PRISMA_COURSE_ACCESS_CODE_ROOT",
+      "UC107_RECOVERY_PORTAL_HMAC_SECRET"
+    ],
+    "secretary_only": [
+      "PRISMA_COURSE_ACCESS_CODE_ROOT",
+      "UC107_RECOVERY_SECRETARY_HMAC_SECRET",
+      "UC107_CONFIRMATION_RECOVERY_STAFF_ROLES"
+    ]
+  },
+  "tests_prepared_not_executed": [
+    "web/tests/uc107_confirmation_recovery_no_db.php",
+    "intranet-alumne/tests/uc107_confirmation_navigation_contract_test.cjs"
+  ],
+  "gates": [
+    "UC107 PORTAL rechecks authenticated numeric Moodle.username against the original WEB.inscripcions.USUARI under a WEB enrollment transaction; it does not require any manually VERIFIED mapping or uc106_campus_enrollment_binding. InnoDB is required for inscripcions and uc107_confirmation_reissue_audit.",
+    "WEB exclusively holds the V2 master key in params.keyEncriptar and signs AEAD V2; portal/staff only hold distinct scoped HMAC credentials.",
+    "Enable only after WEB, campus, intranet, PAY environment and TLS are verified; no redirects or host aliases.",
+    "Moodle POST must have valid live sesskey and current session; staff POST must have role, verification reference, HTTPS Origin and Intranet CSRF.",
+    "Provision InnoDB uc107_confirmation_reissue_audit with UNIQUE REQUEST_HASH; WEB credential requires restricted INSERT and SELECT.",
+    "No V1 fallback, no financial mutation, no direct master-key environment on portal/staff.",
+    "PAY V2 fragment readers must be in the same environment; shared release manifests must include the new WEB endpoint/helpers.",
+    "UC107-FIN-01..17 and real server/DB/HTTP tests deferred to final development.",
+    "SUPERADA PER DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02: historical manual mapping and revocation proposal no longer gates UC107. Moodle account identity and academic USUARI equality, original IDPAG uniqueness, live sesskey and signed HMAC remain enforced."
+  ],
+  "portal_extra_private_files_from_uc106": [
+    "inc/Uc106VerifiedCampusAccess.php",
+    "inc/ExistingCoursePaymentAccess.php",
+    "inc/WebDatabaseConfig.php",
+    "CourseCheckoutToken.php"
+  ],
+  "portal_uc106_dependency_manifest": "intranet-alumne/config/uc106-channel-module.json",
+  "verified_portal_identity": {
+    "integrated_via_pr": 1053,
+    "merge_commit": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+    "identity_basis": "LIVE_MOODLE_USERNAME_EQUALS_ORIGINAL_WEB_USUARI_NO_MANUAL_BINDING",
+    "no_identity_inference_from": [
+      "browser_DNI",
+      "Moodle_user_id_as_WEB_owner",
+      "email",
+      "untrusted_browser_username"
+    ],
+    "web_lock": "UC106 CONFIRMATION_SQL original ID + literal USUARI with FOR UPDATE within UC107 issuance transaction",
+    "portal_payload_fields": [
+      "channel",
+      "idInsc",
+      "moodleOrigin",
+      "moodleUserId",
+      "username"
+    ],
+    "schema_preflight": "InnoDB inscripcions and uc107_confirmation_reissue_audit; no UC106 manual binding table",
+    "migration_applied": false,
+    "decision": "DEC-UC106-IDENTITAT-AUTOMATICA-2026-10-17-02",
+    "requires_manual_verified_bindings": false
+  }
+}

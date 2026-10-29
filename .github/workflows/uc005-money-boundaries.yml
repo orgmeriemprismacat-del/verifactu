@@ -1,0 +1,47 @@
+name: UC-005 exact money boundaries (no DB)
+
+on:
+  pull_request:
+    paths:
+      - "intranet/ajax/alumnes/sifRectificarFactura.php"
+      - "sif/src/Domain/DecimalAmount.php"
+      - "sif/src/Service/ManualRectificationPayloadBuilder.php"
+      - "sif/src/Service/FiscalYearResolver.php"
+      - "sif/scripts/preview-manual-rectification.php"
+      - "sif/scripts/process-manual-rectification.php"
+      - "sif/tests/run-uc005-money-boundaries-no-db.php"
+      - "sif/tests/run-uc005-original-operation-date-no-db.php"
+      - "sif/tests/run-uc005-fiscal-lines-proxy-no-db.php"
+      - ".github/workflows/uc005-money-boundaries.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  pure-money-boundaries:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+          extensions: mbstring
+          coverage: none
+      - name: Require real mbstring (no silent proxy-test skip in CI)
+        run: |
+          php -r "exit(extension_loaded('mbstring') ? 0 : 1);"
+      - name: Syntax and pure boundaries; no DB service or secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+          php -l intranet/ajax/alumnes/sifRectificarFactura.php
+          php -l sif/src/Service/ManualRectificationPayloadBuilder.php
+          php -l sif/scripts/preview-manual-rectification.php
+          php -l sif/scripts/process-manual-rectification.php
+          php -l sif/tests/run-uc005-money-boundaries-no-db.php
+          php sif/tests/run-uc005-money-boundaries-no-db.php
+          php -l sif/tests/run-uc005-fiscal-lines-proxy-no-db.php
+          php sif/tests/run-uc005-fiscal-lines-proxy-no-db.php
+          php -l sif/tests/run-uc005-original-operation-date-no-db.php
+          php sif/tests/run-uc005-original-operation-date-no-db.php

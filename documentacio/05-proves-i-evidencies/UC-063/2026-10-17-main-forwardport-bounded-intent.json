@@ -1,0 +1,59 @@
+{
+  "uc": "UC-063",
+  "date": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha_after_sync": "8b7efc6d33391703e711e8cefd4119d20bb31c16",
+  "archived_prior_head": {
+    "branch": "archive/uc063-1093-before-main-sync-3ea5bf7-20261017",
+    "sha": "3ea5bf7b60f5ce53db71d8f902428c2a4233a996"
+  },
+  "method": "new commit with 9 exact candidate blobs over verified current main tree, old PR head kept in archive, lease-protected update; no merge and no competing PR",
+  "php_environment": {
+    "version": "8.4.24",
+    "pdo_mysql": false,
+    "mysql": false
+  },
+  "endpoint": {
+    "path": "sif/public/api/redsys/course-intent.php",
+    "sha": "b1bf371fbe8da4e3cfaf619a6be8cbe3308478e3",
+    "runner": "sif/tests/run-uc063-course-intent-boundary-no-db.php",
+    "runner_sha": "428ab9da35c2ba7612c00d896a585ee8dc687259",
+    "cases_passed": 12,
+    "cases_failed": 0,
+    "stdout_sha256": "6642cc82157876bc9e66a5d2562b80a658e33c5cb15490942b583de9facb1033",
+    "type": "real complete PHP endpoint copied to isolated sandbox; synthetics for auth/DB; bounded stream read assertion is static",
+    "lint_php": "PASS"
+  },
+  "schema": {
+    "path": "sif/scripts/preflight-redsys-course.php",
+    "sha": "20aaf783a4aac28b6f5f53645ee0583095211f2d",
+    "test": "sif/tests/run-uc063-preflight-exact-tables-no-db.php",
+    "test_sha": "2efdabd1fd898f72981b54d4a1d44d609f4ae128",
+    "cases_passed": 9,
+    "cases_failed": 0,
+    "stdout_sha256": "888108a6d92de63c0caaf84db7c0c31515ffd57ea5a9a053496abe2997bd5414",
+    "type": "real exact helper body and PDO statement doubles, not MySQL",
+    "lint_runner": "PASS"
+  },
+  "static_contract": {
+    "assertions_passed": 9,
+    "assertions_failed": 0,
+    "type": "JS checks directly on same GitHub source blobs; native Node repo runner not executed"
+  },
+  "not_executed": [
+    "all existing offline UC-063 suites over complete checkout",
+    "real information_schema SELECT and grants",
+    "two-session MySQL collision/colllation",
+    "positive HMAC TLS request and real commerce",
+    "Redsys signed callback/worker/payment/AEAT",
+    "hosting DEV/PRE, FTP, deploy, migrations, flags"
+  ],
+  "ownership": [
+    "#1019 merged: status API/reader",
+    "open #852 generic IDPAG/DS_ORDER validation",
+    "open #996 CURS positiveInt canonical parser",
+    "open #955 UC-063 README",
+    "open #976 touching shared status service"
+  ],
+  "status": "CODE_IN_CANDIDATE; NO_MERGE; NO_DEPLOY; UC_GLOBAL_PARTIAL"
+}

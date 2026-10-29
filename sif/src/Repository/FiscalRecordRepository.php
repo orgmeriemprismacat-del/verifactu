@@ -14,7 +14,8 @@ final class FiscalRecordRepository
         \PDO $db,
         string $idempotencyKey,
         bool $forUpdate = false,
-        ?string $requestHash = null
+        ?string $requestHash = null,
+        ?string $approvedEventUuid = null
     ): ?array {
         $sql = 'SELECT * FROM fiscal_queue WHERE IDEMPOTENCY_KEY = ?';
         if ($forUpdate) {
@@ -35,6 +36,43 @@ final class FiscalRecordRepository
         if ($requestHash !== null && (!isset($payload['request_hash'])
             || !hash_equals($payload['request_hash'], $requestHash))) {
             throw \Prisma\Sif\Exception\SifException::conflict('Fiscal reference reused with different input');
+        }
+        if ($approvedEventUuid !== null) {
+            $recordedApproval = strtolower(trim((string) (
+                $payload['uc074_classification_event_uuid'] ?? ''
+            )));
+            if ($recordedApproval === ''
+                || !hash_equals(strtolower(trim($approvedEventUuid)), $recordedApproval)
+            ) {
+                throw \Prisma\Sif\Exception\SifException::conflict(
+                    'Queued fiscal record has no matching immutable UC-074 approval'
+                );
+            }
+            // An exact business request/approval UUID alone does not prove that
+            // the mutable queue copy still describes the immutable result.
+            // Reuse the worker's existing payload/chain validator before
+            // returning an approved replay as a successful fiscal operation.
+            (new FiscalQueueRepository())->assertImmutablePayload(
+                $db,
+                $row,
+                new \Prisma\Sif\Service\PayloadIdempotencyValidator()
+            );
+            $terminal = $payload['subsanation_state']['latest_terminal'] ?? null;
+            if (($payload['record_type'] ?? null) === 'SUBSANACIO'
+                && ($payload['subsanation_state']['protocol_version'] ?? null)
+                    === \Prisma\Sif\Service\FiscalSubsanationAeatState::PROTOCOL_VERSION
+                && is_array($terminal) && ($terminal['status'] ?? null) === 'REJECTED'
+                && ($terminal['queue_status'] ?? null) === 'DEAD_LETTER') {
+                // A replay never manufactures a missing certificate. An exact
+                // new command is successful only with its atomic recovery proof.
+                $predecessor = $db->prepare('SELECT * FROM fiscal_queue WHERE ID = ?');
+                $predecessor->execute([$terminal['queue_id'] ?? null]);
+                $held = $predecessor->fetch(\PDO::FETCH_ASSOC);
+                if (!is_array($held)) {
+                    throw \Prisma\Sif\Exception\SifException::conflict('Correction terminal predecessor is unavailable');
+                }
+                (new FiscalQueueTerminalResolutionRepository())->assertForQueue($db, $held);
+            }
         }
 
         $record = $db->prepare(
@@ -115,6 +153,45 @@ final class FiscalRecordRepository
                 UUID_FACTURA, FISCAL_ORDER, TIPUS_REGISTRE, HASH_FACT, HASH_FACT_ANT, PAYLOAD_JSON
             ) VALUES (?, ?, ?, ?, ?, ?)'
         )->execute([$invoice['UUID_FACTURA'], $fiscalOrder, $recordType, $hash, $previousHash, $json]);
+
+        if ($recordType === 'SUBSANACIO') {
+            $recordId = (int) $db->lastInsertId();
+            if ($recordId < 1) {
+                throw new \RuntimeException('Subsanation registration ID unavailable.');
+            }
+            $previous = $db->prepare('SELECT ID FROM factura_registres WHERE FISCAL_ORDER = ? LIMIT 1');
+            $previous->execute([(int) $chain['LAST_FISCAL_ORDER']]);
+            $previousId = $previous->fetchColumn();
+            if ($previousId === false) {
+                throw new \RuntimeException('Previous global fiscal record unavailable for subsanation control.');
+            }
+            $kind = $payload['subsanation_kind'];
+            $correlation = (string) ($payload['reference'] ?? $idempotencyKey);
+            if (preg_match('//u', $correlation) !== 1) {
+                throw \Prisma\Sif\Exception\SifException::validation('Invalid subsanation correlation encoding');
+            }
+            if (function_exists('mb_substr')) {
+                $correlation = mb_substr($correlation, 0, 120, 'UTF-8');
+            } else {
+                preg_match_all('/./us', $correlation, $characters);
+                $correlation = implode('', array_slice($characters[0], 0, 120));
+            }
+            $db->prepare(
+                'INSERT INTO factura_registre_control (
+                    FACTURA_REGISTRE_ID, PREVIOUS_REGISTRE_ID, RECORD_ACTION,
+                    CORRECTION_KIND, REJECTION_PREVIOUS, WITHOUT_PREVIOUS_RECORD,
+                    XML_HASH, GENERATOR_VERSION, CORRELATION_ID
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            )->execute([$recordId, (int) $previousId, 'SUBSANACIO', $kind,
+                ($payload['previous_record']['estat_aeat'] ?? null) === 'REJECTED' ? 1 : 0,
+                isset($payload['aeat'])
+                    ? (($payload['aeat']['record']['RechazoPrevio'] ?? null) === 'X' ? 1 : 0)
+                    : ($kind === 'SIN_REGISTRO_PREVIO' ? 1 : 0),
+                isset($payload['aeat']) ? hash('sha256', (new \Prisma\Sif\Aeat\XmlCodec())->request($payload['aeat'])) : null,
+                ($payload['subsanation_state']['protocol_version'] ?? null)
+                    === \Prisma\Sif\Service\FiscalSubsanationAeatState::PROTOCOL_VERSION
+                    ? 'uc031-aeat-state-v2' : 'uc076-frozen-invoice-v1', $correlation]);
+        }
 
         $db->prepare('UPDATE fiscal_chain_state SET LAST_FISCAL_ORDER = ?, LAST_HASH = ? WHERE ID = 1')
             ->execute([$fiscalOrder, $hash]);

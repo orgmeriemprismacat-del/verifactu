@@ -14,7 +14,7 @@ final class PayWebRouter
         $path = explode('?', $uri, 2)[0];
         foreach ($this->routes['pages'] as $prefix => $file) {
             if ($path === '/' . $prefix || str_starts_with($path, '/' . $prefix . '/')) {
-                $methods = ($prefix === 'packs/confirmacio' || isset(PayBrowserPrivacy::TOKEN_ROUTES[$prefix])) ? ['GET', 'HEAD', 'POST'] : ['GET', 'HEAD'];
+                $methods = (in_array($prefix, ['packs/confirmacio', 'descompte-curs-grup/confirmacio'], true) || isset(PayBrowserPrivacy::TOKEN_ROUTES[$prefix])) ? ['GET', 'HEAD', 'POST'] : ['GET', 'HEAD'];
                 $key = $path === '/' . $prefix ? '' : substr($path, strlen('/' . $prefix . '/'));
                 return $this->result($file, $method, $methods, rawurldecode($key));
             }

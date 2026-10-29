@@ -30,23 +30,20 @@ if (!isset($configOk) || !$configOk || !isset($_SESSION['usuari'], $_SESSION['in
 }
 
 // The legacy session stores serialized Intranet instances; load their class
-// definitions before calling unserialize() in this stateless AJAX request.
+// definitions before decoding the legacy session in this AJAX request.
 require_once $root . '/Date.php';
 require_once $root . '/Intranet.php';
+require_once $root . '/SifUc004SessionContext.php';
 require_once $root . '/SifInvoiceBeforePaymentAccess.php';
 require_once $root . '/SifUc004IssueRequestValidator.php';
+require_once $root . '/SifUc004IssueCommand.php';
 require_once $root . '/SifInternalApiClient.php';
 
 $user = null;
 $intranet = null;
 
 try {
-    $user = is_string($_SESSION['usuari'])
-        ? unserialize($_SESSION['usuari'])
-        : $_SESSION['usuari'];
-    $intranet = is_string($_SESSION['intranet'])
-        ? unserialize($_SESSION['intranet'])
-        : $_SESSION['intranet'];
+    [$user, $intranet] = SifUc004SessionContext::decode($_SESSION);
 
     if (!is_object($user) || !is_object($intranet)) {
         throw new RuntimeException('Invalid authenticated session', 401);
@@ -73,17 +70,13 @@ try {
     // Normalize all invoice-critical identifiers before any signed SIF call.
     // Never rely on PHP casts of booleans, arrays or numeric prefixes.
     try {
+        SifUc004IssueRequestValidator::assertRawJsonSelectionArray($rawBody);
         $validated = SifUc004IssueRequestValidator::normalize($payload);
     } catch (InvalidArgumentException $invalid) {
         http_response_code(422);
         echo json_encode(['ok' => false, 'error' => $invalid->getMessage()]);
         return;
     }
-
-    $action = $validated['action'];
-    $normalizedIds = $validated['inscription_ids'];
-    $entityId = $validated['entity_id'];
-    $observations = $validated['observations'];
 
     $url = trim((string) (getenv('SIF_INTERNAL_UC004_URL') ?: ''));
     $signedPath = trim((string) (
@@ -92,25 +85,7 @@ try {
 
     $client = new SifInternalApiClient($url, $signedPath);
 
-    if ($action === 'preview') {
-        $response = $client->previewInvoiceBeforePayment(
-            $actor['actor_id'],
-            $actor['roles'],
-            $normalizedIds,
-            $entityId,
-            $observations
-        );
-    } else {
-        $fingerprint = $validated['expected_fingerprint'];
-        $response = $client->confirmInvoiceBeforePayment(
-            $actor['actor_id'],
-            $actor['roles'],
-            $normalizedIds,
-            $entityId,
-            $fingerprint,
-            $observations
-        );
-    }
+    $response = SifUc004IssueCommand::dispatch($client, $actor, $validated);
 
     $status = (int) ($response['_http_status'] ?? 0);
     unset($response['_http_status']);
@@ -131,6 +106,9 @@ try {
     if ($status === 401) {
         http_response_code(401);
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment session not authorized']);
+    } elseif ($status === 503) {
+        http_response_code(503);
+        echo json_encode(['ok' => false, 'error' => 'SIF fiscal confirmation contract unavailable']);
     } elseif ($status === 403) {
         http_response_code(403);
         echo json_encode(['ok' => false, 'error' => 'Invoice-before-payment access denied']);
@@ -142,7 +120,8 @@ try {
     if (is_object($user)) {
         $_SESSION['usuari'] = serialize($user);
     }
-    if (is_object($intranet)) {
+    // Never reserialize legacy INTRANET strings with incomplete cached classes.
+    if ($intranet instanceof Intranet && !is_string($_SESSION['intranet'] ?? null)) {
         $_SESSION['intranet'] = serialize($intranet);
     }
 }

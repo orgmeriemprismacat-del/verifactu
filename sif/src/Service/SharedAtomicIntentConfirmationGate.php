@@ -55,5 +55,9 @@ final class SharedAtomicIntentConfirmationGate
         }
         // Channel-specific GroupBillingConfirmationPolicy / PackBillingConfirmationPolicy
         // already validates all inscription IDs and checksum before this boundary.
+        // Use exactly the same PERSON/ENTITY rule as the settlement worker.
+        // Otherwise Redsys could charge an unsupported declared payer and
+        // only then fail to post its first immutable CHARGE.
+        SharedDeclaredPayerIdentityPolicy::classify($payer['document']);
     }
 }

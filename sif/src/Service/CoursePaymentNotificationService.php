@@ -19,7 +19,7 @@ final class CoursePaymentNotificationService
         array $legacyPaymentSync
     ): array {
         $dsOrder = trim($dsOrder);
-        if ($dsOrder === '') {
+        if (!preg_match('/^[0-9]{4}[A-Za-z0-9]{0,8}$/D', $dsOrder)) {
             throw SifException::validation('Missing course notification DS_ORDER');
         }
 
@@ -46,17 +46,29 @@ final class CoursePaymentNotificationService
 
         $snapshotIdpag = $payment['idpag'] ?? $inscription['IDPAG'] ?? null;
         $snapshotIdInsc = $inscription['ID'] ?? null;
-        if ($snapshotIdpag !== null && (int) $snapshotIdpag !== $idpag) {
+        if ($snapshotIdpag !== null
+            && $this->positiveInt($snapshotIdpag, 'Invalid course notification snapshot IDPAG') !== $idpag) {
             throw SifException::conflict('Course notification IDPAG does not match payment sync');
         }
-        if ($snapshotIdInsc !== null && (int) $snapshotIdInsc !== $idInsc) {
+        if ($snapshotIdInsc !== null
+            && $this->positiveInt($snapshotIdInsc, 'Invalid course notification snapshot inscription ID') !== $idInsc) {
             throw SifException::conflict('Course notification inscription does not match payment sync');
         }
 
-        $uuidFactura = trim((string) ($invoiceResult['uuid_factura'] ?? ''));
-        $uuidPayment = trim((string) ($invoiceResult['uuid_payment'] ?? ''));
-        $numVisible = trim((string) ($invoiceResult['num_visible'] ?? ''));
-        if ($uuidFactura === '' || $uuidPayment === '' || $numVisible === '') {
+        $uuidFacturaRaw = $invoiceResult['uuid_factura'] ?? null;
+        $uuidPaymentRaw = $invoiceResult['uuid_payment'] ?? null;
+        $numVisibleRaw = $invoiceResult['num_visible'] ?? null;
+        // Avoid converting unexpected arrays/floats to strings (or emitting
+        // PHP warnings) while validating a fiscal/economic identifier.
+        $uuidFactura = is_string($uuidFacturaRaw) ? trim($uuidFacturaRaw) : '';
+        $uuidPayment = is_string($uuidPaymentRaw) ? trim($uuidPaymentRaw) : '';
+        $numVisible = is_string($numVisibleRaw) || is_int($numVisibleRaw)
+            ? trim((string) $numVisibleRaw) : '';
+        // The notification may only refer to actual SIF identifiers, never
+        // free-form callback/browser values that merely look nonempty.
+        $uuidPattern = '/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/Di';
+        if (!preg_match($uuidPattern, $uuidFactura)
+            || !preg_match($uuidPattern, $uuidPayment) || $numVisible === '') {
             throw SifException::conflict('Course notification lacks persisted invoice/payment identity');
         }
 
@@ -102,7 +114,7 @@ final class CoursePaymentNotificationService
             throw SifException::validation('Missing course notification course identity');
         }
 
-        return $this->outbox->enqueue($db, [
+        $message = [
             'idempotency_key' => 'NOTIFY|COURSE_PAYMENT_CONFIRMED|ORDER:' . $dsOrder,
             'template_code' => 'COURSE_PAYMENT_CONFIRMED',
             'template_version' => 'v1',
@@ -112,7 +124,7 @@ final class CoursePaymentNotificationService
             'uuid_payment' => $uuidPayment,
             'correlation_id' => 'REDSYS|' . $dsOrder,
             'payload' => [
-                'source_type' => 'CURS',
+                'source_type' => ($snapshot['usoc_checkout_model'] ?? null) === UsocCheckoutModelPolicy::ENTITY_FINANCING ? 'USOC_ALUMNE' : 'CURS',
                 'ds_order' => $dsOrder,
                 'idpag' => $idpag,
                 'inscription_id' => $idInsc,
@@ -127,20 +139,66 @@ final class CoursePaymentNotificationService
                 'num_visible' => $numVisible,
                 'recipient_resolution' => 'LEGACY_INSCRIPTION_EMAIL_HASH',
             ],
-        ]);
+        ];
+
+        // A Redsys job may replay after another confirmed installment changed
+        // the aggregate WEB projection. The original receipt's immutable
+        // message must remain frozen: never replace its PAID/remaining snapshot
+        // with the current total on replay. Let the outbox repository compare
+        // every other field, UUID, recipient and correlation strictly.
+        if (($message['payload']['source_type'] ?? null) === 'USOC_ALUMNE') {
+            UsocStudentPaymentNoticeVerifier::assertPayload($message['payload']);
+        }
+
+        $existing = $this->outbox->findByIdempotencyKey(
+            $db, (string) $message['idempotency_key']
+        );
+        if ($existing !== null) {
+            $storedPayload = json_decode((string) ($existing['PAYLOAD_JSON'] ?? ''), true);
+            if (!is_array($storedPayload)) {
+                throw SifException::conflict('Stored course notification payload is invalid');
+            }
+            foreach (['confirmed_amount', 'projected_payment',
+                      'remaining_after', 'payment_status'] as $aggregateField) {
+                if (!isset($storedPayload[$aggregateField])
+                    || !is_string($storedPayload[$aggregateField])) {
+                    throw SifException::conflict('Stored course notification snapshot is incomplete');
+                }
+                $message['payload'][$aggregateField] = $storedPayload[$aggregateField];
+            }
+            if (($message['payload']['source_type'] ?? null) === 'USOC_ALUMNE') {
+                UsocStudentPaymentNoticeVerifier::assertPayload($message['payload']);
+            }
+        }
+
+        return $this->outbox->enqueue($db, $message);
     }
 
     private function positiveInt(mixed $value, string $message): int
     {
-        if (!is_numeric($value) || (int) $value <= 0) {
+        // Never coerce fractional/scientific IDs, booleans or an overflowing
+        // numeric string into another enrolment's identity.
+        if (!is_int($value) && !is_string($value)) {
+            throw SifException::validation($message);
+        }
+        $raw = (string) $value;
+        if (preg_match('/^[1-9][0-9]*$/D', $raw) !== 1) {
+            throw SifException::validation($message);
+        }
+        $id = (int) $raw;
+        if ($id < 1 || (string) $id !== $raw) {
             throw SifException::validation($message);
         }
 
-        return (int) $value;
+        return $id;
     }
 
     private function cents(mixed $value, string $message): int
     {
+        // A float has already lost its original decimal precision.
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation($message);
+        }
         $raw = trim(str_replace(',', '.', (string) $value));
         if (!preg_match('/^\d{1,10}(?:\.\d{1,2})?$/D', $raw)) {
             throw SifException::validation($message);

@@ -15,7 +15,7 @@ if (!is_string($page) || !is_string($script)) {
 
 $assets = [
     'ajax/mostrarMain.php' => ['js', 'path + "mostrarMain.php"'],
-    'js/general.js' => ['page', 'src="/js/general.js?'],
+    'js/uc001-read-ui.js' => ['page', 'src="/js/uc001-read-ui.js?'],
     'css/general.min.css' => ['page', 'href="/css/general.min.css?'],
     'css/forms.min.css' => ['page', 'href="/css/forms.min.css?'],
     'css/table.css' => ['page', 'href="/css/table.css?'],
@@ -58,8 +58,8 @@ $clear = static function () use ($tmp): void {
 
 try {
     $initial = $inspect();
-    $check('read-only preflight requires 42 files',
-        ($initial['required_file_count'] ?? null) === 42);
+    $check('read-only preflight requires 46 files',
+        ($initial['required_file_count'] ?? null) === 46);
     $check('does not certify deployment', $initial['safe_to_deploy'] === false);
     $check('read-only configuration keeps UC005 disabled', $initial['rectification_enabled'] === false);
 

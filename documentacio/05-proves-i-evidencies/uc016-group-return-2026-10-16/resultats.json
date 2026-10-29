@@ -1,0 +1,112 @@
+{
+  "uc": "UC-016",
+  "date": "2026-10-16",
+  "branch": "fix/uc016-group-source-id-contract-20261016",
+  "base_main_sha": "ac7ca979e6e9019bf425f60054038c9f60a8b6d4",
+  "pull_request": 1002,
+  "scope": "GRUP signed SIF read-only return status, PAY opaque session, browser reconsultation, no payment/fiscal writes",
+  "local_execution": {
+    "php_version": "8.4.24",
+    "node_version": "v22.16.0",
+    "exact_git_blobs_reconstructed": true,
+    "tests": [
+      {
+        "command": "php sif/tests/run-uc016-group-return-status-no-db.php",
+        "result": "PASS",
+        "cases_passed": 46,
+        "cases_failed": 0,
+        "output": "UC-016 GRUP return-status policy: PASS 46 / FAIL 0\n",
+        "output_sha256": "9cc660ec940ca67b80f2d0a63b2335ddc5e1e1422b3395a2a1cabe9e9a896f93"
+      },
+      {
+        "command": "php web/tests/uc016_group_return_no_network.php",
+        "result": "PASS",
+        "cases_passed": 28,
+        "cases_failed": 0,
+        "output": "UC-016 GRUP return PAY: PASS 28 / FAIL 0\n",
+        "output_sha256": "ef2238dae3de2b684f185b466789c0cce8e8a85fc3380687bf1e33a672b17c06"
+      },
+      {
+        "command": "node web/tests/uc016_group_return_browser_test.cjs",
+        "result": "PASS",
+        "cases_passed": 19,
+        "cases_failed": 0,
+        "output": "UC-016 GRUP browser return: PASS 19 / FAIL 0\n",
+        "output_sha256": "9ec36a392dcb1582eacaa4e5787de02d37499cbf5e58d78b137b9191916a7c5b"
+      }
+    ],
+    "total_passed": 93,
+    "total_failed": 0,
+    "php_syntax": "PASS for locally reconstructed code files listed below; complete checkout and return-page PHP lint not executed here",
+    "js_syntax": "node --check PASS for both return JS and its test"
+  },
+  "pinned_git_blobs": {
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Service/RedsysGroupPaymentStatusPolicy.php": "669ab23ef91da696adb495a1490b5234b5788faa",
+    "sif/src/Service/RedsysGroupPaymentStatusService.php": "e150ff798461965da84445c4744a97e7f9e1a39a",
+    "sif/public/api/redsys/group-status.php": "29f33a692cce3117b655f026664dfab32a6a7eab",
+    "sif/tests/run-uc016-group-return-status-no-db.php": "b5fdd13d21f99b6b6be4d0acef037d4fcfc7e24c",
+    "web/inc/PrismaPayUrls.php": "f430a9e5b4630ab2e2c471cad641d47792e8945e",
+    "web/inc/RedsysExactMoney.php": "122141cb55d700f955ba3be31872642487671165",
+    "web/inc/RedsysGroupIntentSourceIdGuard.php": "efd2a51a5e38893acb36ce6ebc3e9b64dd402264",
+    "web/inc/PayGroupReturnContext.php": "253435413e4dd9ad34e2186c380aec18aa59271f",
+    "web/inc/PayGroupStatusClient.php": "5cc12513af4a235d6673d22df96a121a03eb4210",
+    "web/ajax/consultar_estat_pagament_grup.php": "8bea605baa42bcedf87cbcabc9812d6a6e1584d7",
+    "web/tests/uc016_group_return_no_network.php": "c17002bd876c15c3efca2429d83101627595dd9a",
+    "web/js1619773569/pay-group-return.js": "d9c09b54d25205bf8da7de9ebcb6dd5d481a1598",
+    "web/tests/uc016_group_return_browser_test.cjs": "6bb85f7b2917ac0982f15b46f83ad95796f8b442"
+  },
+  "static_review": {
+    "result": "PASS for route/code references, subject to full build verification",
+    "contract": "1 DS_ORDER + 1 IDPAG + valid signed notification + queue PROCESSED + CHARGE CONFIRMED + allocations sum exactly to paid amount",
+    "mixed_receipt": "2 invoice allocations, 1 payment transaction, shown as one confirmed receipt without claiming whole group paid",
+    "oversized_allocations": "101 allocations PASS; no arbitrary group-size business cap",
+    "browser_query": "groupview=<32hex> only, scoped to PAY session, no DS_ORDER/PII/UUID in URL",
+    "document_status": "NOT_CHECKED, never infer PDF READY",
+    "dependencies_reserved": {
+      "pr_976": "sif/config/pay-domain-deployment.json contains no new endpoint/service paths",
+      "pr_954": "sif/config/pay-web-dependencies.json contains no new WEB dependencies",
+      "pr_902": "GROUP_RECEIPT_CONFIRMED consumer SMTP not yet implemented/accredited"
+    }
+  },
+  "github_actions": {
+    "latest_verified_run_id": 38902980371,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/38902980371",
+    "head_sha": "91497b17d8993d8007d14b663ce75d3a45fdbe35",
+    "conclusion": "failure",
+    "jobs": [
+      {
+        "name": "group-browser-no-db",
+        "id": 116979514943,
+        "steps": 0
+      },
+      {
+        "name": "php-no-db",
+        "id": 116979515245,
+        "steps": 0
+      }
+    ],
+    "classification": "CI_BLOCKED_NO_EXECUTED_STEPS",
+    "php_or_node_test_failure_evidenced": false,
+    "note": "GitHub reports failure and steps=[]; no evidence a PHP/Node command executed. Preserve local PASS separately."
+  },
+  "not_executed": [
+    "end-to-end MySQL 8 and multi-connection",
+    "HTTP HMAC on deployed PAY/SIF",
+    "browser session/cookie on actual bank redirect",
+    "Redsys sandbox",
+    "SMTP group notifications",
+    "PDF and QR availability",
+    "AEAT validation",
+    "preproduction and production deployment"
+  ],
+  "actions_not_performed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "database migration",
+    "flag activation",
+    "live payment"
+  ],
+  "conclusion": "Developed in draft branch; no GO / no UC closure"
+}

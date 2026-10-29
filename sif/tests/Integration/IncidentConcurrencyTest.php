@@ -91,7 +91,7 @@ final class IncidentConcurrencyTest
             'SELECT ESTAT, SEVERITY, ASSIGNED_TO
              FROM errors_verifactu
              WHERE ID = ' . (int) $opened['incident_id']
-        )->fetch(PDO::FETCH_ASSOC);
+        )->fetch(\PDO::FETCH_ASSOC);
 
         Assert::same('IN_PROGRESS', $incident['ESTAT']);
         Assert::same('HIGH', $incident['SEVERITY']);
@@ -159,7 +159,26 @@ final class IncidentConcurrencyTest
         Assert::same(['assignee-a', 'assignee-b'], $assignees);
     }
 
-    private function runConcurrentWorkers(string $mode, int $incidentId = 0): array
+    public function testConcurrentVersionedAssignmentsAcceptOnlyOneNewDecision(): void
+    {
+        $db=TestDatabase::fresh(); $service=$this->service($db);
+        $opened=$service->open($this->manager(),[
+            'type'=>'CONCURRENT_VERSION','message'=>'Synthetic shared version',
+            'idempotency_key'=>'VERSION|concurrent-open']);
+        $id=(int)$opened['incident_id'];
+        $version=$service->view($this->manager(),$id)['version'];
+        $results=$this->runConcurrentWorkers('assign-versioned',$id,$version);
+        $a=json_decode($results['a']['stdout'],true,512,JSON_THROW_ON_ERROR);
+        $b=json_decode($results['b']['stdout'],true,512,JSON_THROW_ON_ERROR);
+        $statuses=[$a['http_status']??200,$b['http_status']??200]; sort($statuses);
+        Assert::same([200,409],$statuses);
+        $view=$service->view($this->manager(),$id);
+        Assert::same('IN_PROGRESS',$view['incident']['ESTAT']);
+        Assert::same(2,count($view['actions']));
+        Assert::same($view['incident']['ASSIGNED_TO'],$view['actions'][1]['ASSIGNEE_ID']);
+    }
+
+    private function runConcurrentWorkers(string $mode, int $incidentId = 0, string $version = ''): array
     {
         $barrier = sys_get_temp_dir() . '/uc008-' . bin2hex(random_bytes(8));
         if (!mkdir($barrier, 0700, true) && !is_dir($barrier)) {
@@ -176,6 +195,7 @@ final class IncidentConcurrencyTest
                     $barrier,
                     $worker,
                     (string) $incidentId,
+                    $version,
                 ];
                 $pipes = [];
                 $process = proc_open(

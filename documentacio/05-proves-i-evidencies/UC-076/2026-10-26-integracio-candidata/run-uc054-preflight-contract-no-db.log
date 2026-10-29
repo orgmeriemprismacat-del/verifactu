@@ -1,0 +1,10 @@
+[PASS] UC054 source contract: testPreflightReportsReadinessMetricsAndAlertsWithoutSending
+[PASS] UC054 source contract: testWorkerSeparatesApplicationEnvironmentFromAeatMode
+[PASS] UC054 source contract: testOperationsPreflightCannotReportReadyWithMissingSchemaOrOutOfScopeF3
+[PASS] UC054 source contract: testOperationsQueuePreflightUsesReadOnlyFailClosedQueuePolicy
+[PASS] UC054 source contract: testHeadSnapshotIsReadOnlyAndMatchesSerialWorkerOrdering
+[PASS] UC054 source contract: testMysqlTimezoneRegressionRestoresPhpTimezoneInExecutableCode
+[PASS] UC054 source contract: testOperationalPolicyRejectsBlockedHeadAndDurableFlowHold
+[PASS] UC054 source contract: testOperationalThresholdsRejectExplicitOverridesAcrossCliAndApi
+[PASS] UC054 source contract: testAttemptBudgetMatchesWorkerAndBlocksExhaustedHead
+[PASS] UC054 source contract: testUnexpectedInternalFailuresDoNotLeakDatabaseOrReleaseSecrets

@@ -1,0 +1,31 @@
+{
+  "uc": "UC-052",
+  "date": "2026-10-17",
+  "scope": "Contracte read-only de manifest de release de les quatre CLI de cua Redsys",
+  "script_path": "sif/tests/run-uc052-release-manifest-contract.php",
+  "git_blob": "88865c20ab943b1b3e7afc1c6e74452d83c6f7cd",
+  "source_verified_by_git_hash_object": true,
+  "php_cli": "8.4.24",
+  "lint": "PASS",
+  "execution": "php sif/tests/run-uc052-release-manifest-contract.php <synthetic-manifest>",
+  "pass": 7,
+  "fail": 0,
+  "cases": [
+    "les quatre declarades",
+    "worker absent",
+    "preflight absent",
+    "health absent",
+    "inspect absent",
+    "sifFiles conté element no textual",
+    "JSON malformat"
+  ],
+  "environment": "Manifestos temporals sintètics, sense checkout SIF complet, BD ni xarxa",
+  "main_manifest_check": "Lectura estàtica main: scripts/process-redsys-callback-queue.php, scripts/preflight-redsys-callback-queue.php, scripts/verify-redsys-callback-queue-health.php, scripts/inspect-redsys-callback-queue.php presents en sifFiles; aquesta comprovació no crea paquet",
+  "not_executed": [
+    "build-pay-dev-overlay.cjs --require-complete",
+    "deploy FTP",
+    "proves hosting",
+    "MySQL/Redsys/AEAT/SMTP"
+  ],
+  "ready_to_deploy": false
+}

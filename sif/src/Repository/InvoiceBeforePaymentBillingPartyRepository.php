@@ -6,7 +6,11 @@ use Prisma\Sif\Exception\SifException;
 
 final class InvoiceBeforePaymentBillingPartyRepository
 {
-    public function loadByEntityId(\PDO $legacyIntranetDb, int $entityId): array
+    public function loadByEntityId(
+        \PDO $legacyIntranetDb,
+        int $entityId,
+        bool $allowMissingFiscalDocument = false
+    ): array
     {
         if ($entityId <= 0) {
             throw SifException::validation('Invalid invoice before payment entity ID');
@@ -27,7 +31,10 @@ final class InvoiceBeforePaymentBillingPartyRepository
 
         $name = trim((string) ($entity['RAO'] ?? ''));
         $nif = trim((string) ($entity['CIF'] ?? ''));
-        if ($name === '' || $nif === '') {
+        // UC-087: absent legacy CIF may be completed by an explicitly
+        // signed operator declaration for THIS fiscal proposal only. The
+        // existing default remains strict for all other callers.
+        if ($name === '' || ($nif === '' && !$allowMissingFiscalDocument)) {
             throw SifException::conflict('Invoice before payment billing entity has incomplete fiscal identity');
         }
 

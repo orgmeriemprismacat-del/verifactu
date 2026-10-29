@@ -1,0 +1,76 @@
+{
+  "scope": "UC-051/selective current-main audit",
+  "as_of": "2026-10-17",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_reviewed": "489c2bcff4a1dae1b95c369c171e817f199a1142",
+  "owner_pr": 968,
+  "integrated_pr": 1057,
+  "integrated_identical_blobs": [
+    {
+      "path": "sif/public/api/redsys/intents/create.php",
+      "sha": "1b64fdab5f1cc029dc0626d135e8c196148c97c2"
+    },
+    {
+      "path": "sif/src/Service/RedsysGenericIntentSourceGuard.php",
+      "sha": "5094e460c066267700684370f57664d29baa756e"
+    },
+    {
+      "path": "sif/tests/run-uc051-generic-intent-source-no-db.php",
+      "sha": "50d794a2c8d746849ffdba312e51391f107713e3"
+    }
+  ],
+  "missing_from_main": [
+    "sif/src/Service/RedsysSignedCallbackReviewService.php",
+    "sif/public/api/redsys/callback.php (improved PR #968 version)"
+  ],
+  "manifest": {
+    "path": "sif/config/pay-domain-deployment.json",
+    "git_blob_sha": "2b5ebe6a6fb9496efa2a26e19d610f451a74eb59",
+    "declared_sif_files": 900,
+    "duplicate_entries": false,
+    "present": [
+      "public/api/redsys/callback.php",
+      "public/api/redsys/intents/create.php",
+      "src/Service/RedsysGenericIntentSourceGuard.php"
+    ],
+    "missing": [
+      "src/Service/RedsysSignedCallbackReviewService.php"
+    ],
+    "owner_pr": 976
+  },
+  "checks_this_turn": {
+    "github_branch_and_pr_status": "PASS",
+    "three_identical_git_blobs": "PASS",
+    "manifest_presence": "FAIL_ONE_ENTRY_MISSING",
+    "php_executed": "NO",
+    "e2e_executed": "NO"
+  },
+  "historic_not_reexecuted": {
+    "offline_runners": 6,
+    "offline_pass_assertions": 95,
+    "php_version": "8.4.24",
+    "evidence_file": "evidencia-errors-intent-2026-10-17.json"
+  },
+  "not_executed": [
+    "full 8-runner aggregate",
+    "MySQL 8 and two simultaneous PDO connections",
+    "HTTP/TLS/HMAC with real bank merchant",
+    "Redsys sandbox",
+    "two DS_ORDER and fiscal settlement",
+    "SMTP/PDF/QR/AEAT",
+    "hosting/FTP/cutover"
+  ],
+  "restrictions": {
+    "merge": false,
+    "deploy": false,
+    "sql": false,
+    "flags": false,
+    "secrets": false
+  },
+  "state": {
+    "three_sources_on_main": true,
+    "remaining_receiver_code_in_owner_pr": true,
+    "release_ready": false,
+    "uc_complete": false
+  }
+}

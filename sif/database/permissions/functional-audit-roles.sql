@@ -14,6 +14,12 @@ GRANT SELECT, INSERT ON fiscal_document_access TO 'sif_app_writer';
 GRANT SELECT, INSERT ON fiscal_export_access TO 'sif_app_writer';
 GRANT SELECT, INSERT, UPDATE ON commercial_operation TO 'sif_app_writer';
 GRANT SELECT, INSERT ON commercial_operation_party TO 'sif_app_writer';
+-- UC-088: fiscal binding and request identity are append-only. Only the
+-- settlement result columns of a request can be updated by application roles.
+GRANT SELECT, INSERT ON commercial_operation_line_recipient TO 'sif_app_writer';
+GRANT SELECT, INSERT ON shared_recipient_payment_request TO 'sif_app_writer';
+GRANT UPDATE (STATUS, UUID_PAYMENT, RESULT_JSON, SETTLED_AT)
+    ON shared_recipient_payment_request TO 'sif_app_writer';
 GRANT SELECT, INSERT, UPDATE ON discount_validation TO 'sif_app_writer';
 GRANT SELECT, INSERT, UPDATE ON payment_link TO 'sif_app_writer';
 
@@ -21,6 +27,10 @@ GRANT SELECT, INSERT ON aeat_submission_attempt TO 'sif_worker';
 GRANT SELECT, INSERT ON notification_delivery_attempt TO 'sif_worker';
 GRANT SELECT, INSERT ON sif_incident_action TO 'sif_worker';
 GRANT SELECT, INSERT ON backup_restore_evidence TO 'sif_worker';
+GRANT SELECT ON commercial_operation_line_recipient TO 'sif_worker';
+GRANT SELECT ON shared_recipient_payment_request TO 'sif_worker';
+GRANT UPDATE (STATUS, UUID_PAYMENT, RESULT_JSON, SETTLED_AT)
+    ON shared_recipient_payment_request TO 'sif_worker';
 
 GRANT SELECT ON factura TO 'sif_auditor_readonly';
 GRANT SELECT ON factura_linia TO 'sif_auditor_readonly';
@@ -40,6 +50,8 @@ GRANT SELECT ON sif_version TO 'sif_auditor_readonly';
 GRANT SELECT ON sif_declaration TO 'sif_auditor_readonly';
 GRANT SELECT ON commercial_operation TO 'sif_auditor_readonly';
 GRANT SELECT ON commercial_operation_party TO 'sif_auditor_readonly';
+GRANT SELECT ON commercial_operation_line_recipient TO 'sif_auditor_readonly';
+GRANT SELECT ON shared_recipient_payment_request TO 'sif_auditor_readonly';
 GRANT SELECT ON discount_validation TO 'sif_auditor_readonly';
 GRANT SELECT ON payment_link TO 'sif_auditor_readonly';
 

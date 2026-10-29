@@ -20,7 +20,7 @@ final class RedsysPaymentIntentTest
         );
 
         $created = $service->create($db, [
-            'ds_order' => 'ORDERINTENT1',
+            'ds_order' => '063000000001',
             'idpag' => 700,
             'source_type' => 'CURS',
             'source_id' => '700',
@@ -31,7 +31,7 @@ final class RedsysPaymentIntentTest
             'created_by' => 'test',
         ]);
 
-        $loaded = (new RedsysPaymentIntentRepository())->findByDsOrder($db, 'ORDERINTENT1');
+        $loaded = (new RedsysPaymentIntentRepository())->findByDsOrder($db, '063000000001');
 
         Assert::same($created['uuid_intent'], $loaded['UUID_INTENT']);
         Assert::same('120.00', number_format((float) $loaded['EXPECTED_AMOUNT'], 2, '.', ''));
@@ -46,7 +46,7 @@ final class RedsysPaymentIntentTest
         );
 
         $created = $service->create($db, [
-            'ds_order' => 'ORDERPACKINTENT1',
+            'ds_order' => '063000000041',
             'idpag' => 915,
             'source_type' => 'PACK',
             'source_id' => '77',
@@ -78,7 +78,7 @@ final class RedsysPaymentIntentTest
             'created_by' => 'web-checkout',
         ]);
 
-        $loaded = (new RedsysPaymentIntentRepository())->findByDsOrder($db, 'ORDERPACKINTENT1');
+        $loaded = (new RedsysPaymentIntentRepository())->findByDsOrder($db, '063000000041');
         $snapshot = json_decode((string) $loaded['SNAPSHOT_JSON'], true);
 
         Assert::same(false, $created['idempotency_reused']);
@@ -109,7 +109,7 @@ final class RedsysPaymentIntentTest
         );
 
         $input = [
-            'ds_order' => 'ORDERPACKINTENT2',
+            'ds_order' => '063000000042',
             'idpag' => 916,
             'source_type' => 'PACK',
             'source_id' => '77',
@@ -155,7 +155,7 @@ final class RedsysPaymentIntentTest
         );
 
         $input = [
-            'ds_order' => 'ORDERPACKINTENT3',
+            'ds_order' => '063000000043',
             'idpag' => 917,
             'source_type' => 'PACK',
             'source_id' => '77',
@@ -197,7 +197,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT2');
+        $input = $this->intentInput('063000000002');
 
         $first = $service->create($db, $input);
         $second = $service->create($db, $input);
@@ -218,7 +218,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT3');
+        $input = $this->intentInput('063000000003');
         $service->create($db, $input);
 
         $changed = $input;
@@ -245,16 +245,16 @@ final class RedsysPaymentIntentTest
             new UuidGenerator()
         );
 
-        $first = $this->intentInput('CASEORDERUC063');
+        $first = $this->intentInput('0630Case0001');
         $created = $service->create($db, $first);
-        $second = $this->intentInput('caseorderuc063');
+        $second = $this->intentInput('0630case0001');
 
         $conflict = Assert::throws(SifException::class, static function () use ($service, $db, $second): void {
             $service->create($db, $second);
         }, 409);
         Assert::stringContainsString('DS_ORDER already exists with different data', $conflict->getMessage());
         $rows = $db->query('SELECT DS_ORDER FROM redsys_payment_intent')->fetchAll(\PDO::FETCH_COLUMN);
-        Assert::same(['CASEORDERUC063'], $rows);
+        Assert::same(['0630Case0001'], $rows);
         Assert::same(false, $created['idempotency_reused']);
     }
 
@@ -271,12 +271,12 @@ final class RedsysPaymentIntentTest
         $dbA->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
         $dbA->beginTransaction();
         try {
-            $inputA = $this->intentInput('caseorderuc063race');
+            $inputA = $this->intentInput('0630case0002');
             $stmt = $dbA->prepare('SELECT UUID_INTENT FROM redsys_payment_intent WHERE DS_ORDER = ?');
             $stmt->execute([$inputA['ds_order']]);
             Assert::same(false, $stmt->fetchColumn());
 
-            $inputB = $this->intentInput('CASEORDERUC063RACE');
+            $inputB = $this->intentInput('0630Case0002');
             $service->create($dbB, $inputB); // committed after A's read-view
 
             $conflict = Assert::throws(SifException::class, static function () use ($dbA, $service, $inputA): void {
@@ -346,7 +346,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput($different ? 'ORDERINTENTRACE2' : 'ORDERINTENTRACE1');
+        $input = $this->intentInput($different ? '0630Race0002' : '0630Race0001');
 
         $dbA->exec('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
         $dbA->beginTransaction();
@@ -391,7 +391,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT4');
+        $input = $this->intentInput('063000000004');
         $input['source_type'] = 'ALTRE';
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -406,7 +406,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT5');
+        $input = $this->intentInput('063000000005');
         $input['snapshot'] = [];
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -421,7 +421,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT16');
+        $input = $this->intentInput('063000000016');
         $input['snapshot'] = 'text';
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -438,7 +438,7 @@ final class RedsysPaymentIntentTest
         );
         $snapshot = [];
         $snapshot['self'] = &$snapshot;
-        $input = $this->intentInput('ORDERINTENT17');
+        $input = $this->intentInput('063000000017');
         $input['snapshot'] = $snapshot;
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -453,7 +453,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT6');
+        $input = $this->intentInput('063000000006');
         $input['expected_amount'] = '0.00';
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -468,7 +468,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT14');
+        $input = $this->intentInput('063000000014');
         $input['expected_amount'] = '12oops';
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -490,14 +490,14 @@ final class RedsysPaymentIntentTest
         }, 422);
     }
 
-    public function testRejectsDsOrderLongerThanColumn(): void
+    public function testRejectsDsOrderLongerThanBankLimit(): void
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput(str_repeat('A', 41));
+        $input = $this->intentInput('1234567890123'); // 13 digits; bank maximum is 12.
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
             $service->create($db, $input);
@@ -511,7 +511,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT7');
+        $input = $this->intentInput('063000000007');
         $input['idpag'] = 0;
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -526,7 +526,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT15');
+        $input = $this->intentInput('063000000015');
         $input['idpag'] = '7oops';
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -534,15 +534,15 @@ final class RedsysPaymentIntentTest
         }, 422);
     }
 
-    public function testRejectsInvalidCurrency(): void
+    public function testRejectsUnsupportedCurrencyEvenWhenThreeLetters(): void
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT8');
-        $input['currency'] = 'EURO';
+        $input = $this->intentInput('063000000008');
+        $input['currency'] = 'USD'; // valid ISO length but unsupported by signed EUR-only callback
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
             $service->create($db, $input);
@@ -556,7 +556,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT9');
+        $input = $this->intentInput('063000000009');
         $input['source_id'] = '   ';
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -571,7 +571,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT10');
+        $input = $this->intentInput('063000000010');
         $input['source_id'] = str_repeat('1', 65);
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -586,7 +586,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT11');
+        $input = $this->intentInput('063000000011');
         $input['idpag'] = null;
         $input['source_type'] = 'REGAL';
         $input['source_id'] = 'CODI-X';
@@ -603,7 +603,7 @@ final class RedsysPaymentIntentTest
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT12');
+        $input = $this->intentInput('063000000012');
         $input['terminal'] = '   ';
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -611,15 +611,15 @@ final class RedsysPaymentIntentTest
         }, 422);
     }
 
-    public function testRejectsTerminalLongerThanColumn(): void
+    public function testRejectsTerminalLongerThanBankLimit(): void
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(
             new RedsysPaymentIntentRepository(),
             new UuidGenerator()
         );
-        $input = $this->intentInput('ORDERINTENT13');
-        $input['terminal'] = str_repeat('1', 21);
+        $input = $this->intentInput('063000000013');
+        $input['terminal'] = '1234'; // four digits; Redsys terminal length is 1-3
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
             $service->create($db, $input);
@@ -635,7 +635,7 @@ final class RedsysPaymentIntentTest
         );
 
         $created = $service->create($db, [
-            'ds_order' => 'ORDERCOURSEAP1',
+            'ds_order' => '063000000051',
             'idpag' => 930,
             'source_type' => 'CURS',
             'source_id' => '830',
@@ -652,7 +652,7 @@ final class RedsysPaymentIntentTest
             'created_by' => 'web-checkout',
         ]);
 
-        $loaded = (new RedsysPaymentIntentRepository())->findByDsOrder($db, 'ORDERCOURSEAP1');
+        $loaded = (new RedsysPaymentIntentRepository())->findByDsOrder($db, '063000000051');
         $snapshot = json_decode((string) $loaded['SNAPSHOT_JSON'], true);
 
         Assert::same(false, $created['idempotency_reused']);
@@ -664,7 +664,7 @@ final class RedsysPaymentIntentTest
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(), new UuidGenerator());
-        $input = $this->intentInput('ORDERCOURSEAP2');
+        $input = $this->intentInput('063000000052');
         $input['source_id'] = '701';
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -676,7 +676,7 @@ final class RedsysPaymentIntentTest
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(), new UuidGenerator());
-        $input = $this->intentInput('ORDERCOURSEAP3');
+        $input = $this->intentInput('063000000053');
         $input['idpag'] = 701;
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -688,7 +688,7 @@ final class RedsysPaymentIntentTest
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(), new UuidGenerator());
-        $input = $this->intentInput('ORDERCOURSEAP4');
+        $input = $this->intentInput('063000000054');
         $input['expected_amount'] = '119.00';
 
         Assert::throws(SifException::class, static function () use ($db, $service, $input): void {
@@ -700,7 +700,7 @@ final class RedsysPaymentIntentTest
     {
         $db = TestDatabase::fresh();
         $service = new RedsysPaymentIntentService(new RedsysPaymentIntentRepository(), new UuidGenerator());
-        $input = $this->intentInput('ORDERCOURSEAP5');
+        $input = $this->intentInput('063000000055');
         $input['expected_amount'] = '90.00';
         $input['snapshot'] = $this->courseSnapshot(700, 700, '90.00', [
             'mode' => 'FIXED_PRICE',

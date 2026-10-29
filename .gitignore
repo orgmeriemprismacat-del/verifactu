@@ -41,6 +41,12 @@ codi-drive/**/parametres_connexio.php
 # Artefactes temporals generats durant les revisions locals.
 .codex-temp/
 
+# Dependencies i resultats locals de Playwright.
+node_modules/
+test-results/
+playwright-report/
+playwright/.cache/
+
 # Exportacions OAuth i credencials: excloure noves còpies en qualsevol aplicació.
 # NOTA: gitignore NO protegeix fitxers ja versionats ni impedeix git add -f.
 **/client_secret*.json

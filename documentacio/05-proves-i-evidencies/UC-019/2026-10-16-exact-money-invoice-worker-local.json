@@ -1,0 +1,112 @@
+{
+  "uc": "UC-019/019a/019b",
+  "date": "2026-10-16",
+  "main_sha": "23d37db9ceb5b919fd9349ee1aee0c7cf9de0c0c",
+  "branch": "audit/uc019-invoice-money-exact-20261016",
+  "source_blobs": {
+    "sif/src/Service/LegacyUsocInvoicePayloadBuilder.php": {
+      "main": "29409be27f3d93e92cecc4e1c7b477fc6707c5f8",
+      "candidate": "227eaf3d2fe39ad38819a43f47c300cee6940bf6"
+    },
+    "sif/src/Service/RedsysUsocInvoiceService.php": {
+      "main": "94351474c1be722a4e543c622d738d935e6870a1",
+      "candidate": "e77d1d08562d088d4f3dd1a40d77266234e7f0a0"
+    },
+    "sif/tests/run-uc019-invoice-money-boundary-pure.php": {
+      "candidate": "4ccede30c380c6aa911e96938d9cbffa43dda64f"
+    },
+    "sif/tests/run-uc019-redsys-exact-money-pure.php": {
+      "candidate": "afb54322b2e4ecc4f6fa9422a116e23681fe410f"
+    }
+  },
+  "dependencies": {
+    "sif/src/autoload.php": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+    "sif/src/Domain/DecimalAmount.php": "1cc97a4125df109da1f73664fc5b4e9bc3f22dd9",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e026cc979",
+    "sif/src/Service/FiscalYearResolver.php": "74970ea0cb520aefefc75c4e6d9ccca82ad98172",
+    "sif/src/Service/RedsysIntentHandler.php": "8052621891c92d1f6aebcebbb13fdb7cffdc3b0d"
+  },
+  "local_execution": {
+    "version": "PHP 8.4.24",
+    "byte_match_git_blobs": true,
+    "lint_php_files": 4,
+    "lint_status": "PASS",
+    "tests": [
+      {
+        "script": "php sif/tests/run-uc019-invoice-money-boundary-pure.php",
+        "checks": 34,
+        "failures": 0,
+        "result": "PASS",
+        "class": "real production builder",
+        "db": false
+      },
+      {
+        "script": "php sif/tests/run-uc019-redsys-exact-money-pure.php",
+        "checks": 59,
+        "failures": 0,
+        "result": "PASS",
+        "class": "real production handler (reflected pure boundary methods)",
+        "db": false
+      },
+      {
+        "script": "php sif/tests/run-uc019-financing-terms-identity-pure.php",
+        "checks": 50,
+        "failures": 0,
+        "result": "PASS",
+        "source": "PR #1033"
+      },
+      {
+        "script": "php sif/tests/run-uc019-student-invoice-link-exact-pure.php",
+        "checks": 23,
+        "failures": 0,
+        "result": "PASS",
+        "source": "PR #1033"
+      },
+      {
+        "script": "php sif/tests/run-uc019-affiliate-tariff-scope-pure.php",
+        "checks": 12,
+        "failures": 0,
+        "result": "PASS",
+        "source": "PR #1025"
+      },
+      {
+        "script": "php sif/tests/run-uc019-affiliate-discount-pure.php",
+        "checks": 15,
+        "failures": 0,
+        "result": "PASS",
+        "source": "PR #1025"
+      }
+    ],
+    "six_runner_checks": 193,
+    "six_runner_failures": 0,
+    "first_candidate_error": "Initial builder trial accepted a float commercial discount after (string) cast; corrected and retested with final blob."
+  },
+  "limits": {
+    "tested_mysql": false,
+    "tested_real_redsys": false,
+    "tested_http": false,
+    "tested_full_invoice_pipeline": false,
+    "tested_pdf_qr_aeat": false,
+    "tested_smtp": false,
+    "tested_ci_functional": false,
+    "tested_dev_preprod": false
+  },
+  "other_fronts_not_modified": [
+    1004,
+    991,
+    867,
+    906,
+    907,
+    963,
+    996,
+    968,
+    902
+  ],
+  "no_merge": true,
+  "no_deploy": true,
+  "no_ddl": true,
+  "no_flags": true,
+  "no_real_data": true,
+  "no_email": true,
+  "status": "IMPLEMENTED_IN_DRAFT_ONLY__UC019_PARTIAL_NO_GO"
+}

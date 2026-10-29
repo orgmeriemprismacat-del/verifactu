@@ -1,0 +1,6 @@
+--- a/intranet-alumne/meus-cursos.php
++++ b/intranet-alumne/meus-cursos.php
+@@ -55,2 +55,3 @@
+ 		<script src="https://campus.prisma.cat/intranet-alumnes/js/meus-cursos.js?ver=5.2"></script>
++		<script defer src="/intranet-alumnes/js/course-payment.js?ver=uc106-2"></script>
+ 	</body>

@@ -28,6 +28,27 @@ for(const file of manifest.files) {
 }
 assert.ok(fs.existsSync(path.join(output,'pay-dev/htdocs/public/.htaccess')));
 assert.ok(fs.existsSync(path.join(output,'pay-dev/htdocs/private/checkout-release/inc/PrismaPayUrls.php')));
+
+// UC-015: no false-positive success from the PHP dependency inventory alone.
+// The release must physically contain every gp2 runtime helper on both WEB-DEV
+// and private PAY-DEV, never inside PAY's public DocumentRoot.
+for (const name of [
+    'GroupedPaymentAccessToken.php',
+    'GroupedPaymentLegacyCompatibility.php',
+    'GroupedPaymentTokenPolicy.php',
+]) {
+    for (const dest of [
+        'pay-dev/htdocs/private/checkout-release/inc/' + name,
+        'web-dev/htdocs/inc/' + name,
+    ]) {
+        assert.ok(fs.existsSync(path.join(output,dest)), 'gp2 not packaged: ' + dest);
+        assert.ok(manifest.files.some(file => file.source === 'web/inc/' + name && file.destination === dest),
+            'gp2 missing hash manifest entry: ' + dest);
+    }
+    assert.ok(!fs.existsSync(path.join(output,'pay-dev/htdocs/public/inc/' + name)),
+        'gp2 must never be public in PAY');
+}
+
 assert.ok(!fs.existsSync(path.join(output,'pay-dev/htdocs/private/config/runtime-secrets.ini')));
 // Run the DELIVERED preflight, so missing dependencies in the package cannot
 // accidentally be satisfied by this checkout's sif/ directory.

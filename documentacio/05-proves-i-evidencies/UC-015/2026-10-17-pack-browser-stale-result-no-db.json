@@ -1,0 +1,48 @@
+{
+  "uc": "UC-015",
+  "date": "2026-10-17",
+  "case": "UC015-PACK-RETURN-RACE-01",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "base_pr_head": "9514593c48e90d8bde31f3cc58175ee258686bf6",
+  "affected": [
+    "web/js1619773569/pay-pack-return.js",
+    "web/tests/uc015_pack_return_browser_test.cjs"
+  ],
+  "tested_blobs": {
+    "web/js1619773569/pay-pack-return.js": "375893ab520d45c1d7c141db16779ebc4b2c89ed",
+    "web/tests/uc015_pack_return_browser_test.cjs": "dee32da38c2074a325906c25c11485f8bccced58"
+  },
+  "baseline": {
+    "script_blob": "95669fefc6ff9522727c2055661ee3af0c53d0f9",
+    "updated_test_result": "FAIL expected",
+    "failure": "old request may not unlock the newer read"
+  },
+  "execution": {
+    "runtime": "Node 22.16.0",
+    "kind": "exact versioned browser VM runner with deferred fetch; no network",
+    "checks": 30,
+    "passed": 30,
+    "failed": 0,
+    "syntax": "node --check on both exact files PASS"
+  },
+  "scenarios": [
+    "old fetch resolves while newer read pending",
+    "stale error arrives after REVIEW",
+    "stale CONFIRMED arrives after REVIEW",
+    "stale JSON arrives after REVIEW",
+    "pagehide/pageshow bfcache",
+    "no POST/issueInvoice/registerPayment"
+  ],
+  "production_effects": false,
+  "not_executed": [
+    "real browser/cookie/bfcache navigation",
+    "MySQL8",
+    "Redsys bank/callback",
+    "SMTP",
+    "PDF/AEAT",
+    "PRE/PROD",
+    "CI"
+  ],
+  "go": "NO_GO",
+  "authorization": "No merge, deployment, FTP, DDL or flag activation"
+}

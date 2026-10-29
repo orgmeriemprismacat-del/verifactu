@@ -1,0 +1,211 @@
+{
+  "uc": "UC-106",
+  "date": "2026-10-16",
+  "reviewed_main": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+  "tested_candidate_commit": "74832945e7cb7e1e3fca83f7526a76d420694824",
+  "tested_php_method_blob": "fa9c822efbc86fbaf947a03714dead2afa10c9b0",
+  "scope": "campus CURS courses() owner isolation",
+  "execution_environment": {
+    "php": "PHP CLI php -n (installed interpreter)",
+    "sql": "Python sqlite3 in-memory SQLite COLLATE NOCASE",
+    "github": "GitHub Actions jobs metadata; no job log execution asserted"
+  },
+  "tests": [
+    {
+      "name": "SQLite synthetic NOCASE query cross-case demonstration",
+      "type": "synthetic_sql",
+      "status": "PASS",
+      "assertions": 2,
+      "observed_sql_rows": 2,
+      "observed_other_literal_username_rows": 1,
+      "limit": "models a case-insensitive SQL collation, not the WEB MySQL instance"
+    },
+    {
+      "name": "PHP -n lint of exact courses() method embedded in synthetic class",
+      "type": "php_lint_partial_class",
+      "status": "PASS",
+      "limit": "not PHP -l of full GitHub file"
+    },
+    {
+      "name": "PHP -n literal courses() method with mysqli double and NOCASE comparison",
+      "type": "php_synthetic",
+      "status": "PASS",
+      "assertions": 6,
+      "failed_assertions": 0,
+      "coverage": [
+        "only exact owner listed",
+        "no foreign username",
+        "no foreign course title",
+        "case-variant owner sees own entry",
+        "missing owner none",
+        "NULL row rejected"
+      ],
+      "limit": "literal method extracted from SHA, not full repository runner"
+    },
+    {
+      "name": "Existing portal test suite intranet-alumne/tests/course_payment_portal_test.php",
+      "status": "NO_EXECUTAT",
+      "reason": "private full checkout not mounted in PHP test runtime; regression committed for later execution"
+    },
+    {
+      "name": "MySQL, HTML/HTTP, Moodle, Redsys/SMTP, E2E, deferred UC107-FIN",
+      "status": "NO_EXECUTAT",
+      "reason": "environment and final-development checks deferred"
+    }
+  ],
+  "ci": {
+    "status": "CI_BLOCKED",
+    "interpretation": "four workflow conclusion=failure with four jobs steps=[]; no evidence tests started; not a demonstrated PHP regression",
+    "runs": [
+      {
+        "id": 38910963919,
+        "name": "PAY domain boundary",
+        "conclusion": "failure",
+        "job_id": 117006399720,
+        "job_steps": 0
+      },
+      {
+        "id": 38910964271,
+        "name": "Staged web and intranet route checks",
+        "conclusion": "failure",
+        "job_id": 117006400621,
+        "job_steps": 0
+      },
+      {
+        "id": 38910963981,
+        "name": "UC-111 integration verification",
+        "conclusion": "failure",
+        "job_id": 117006400624,
+        "job_steps": 0
+      },
+      {
+        "id": 38910963903,
+        "name": "Developed channels checks",
+        "conclusion": "failure",
+        "job_id": 117006400850,
+        "job_steps": 0
+      }
+    ]
+  },
+  "no_changes_executed": [
+    "merge",
+    "deployment",
+    "FTP",
+    "database migration",
+    "schema DDL",
+    "operational flags"
+  ],
+  "incremental_2026_10_16": {
+    "reviewed_main": "d86dbe48e24dc3156296b071f99cc0354ad4f418",
+    "code_commit": "4209b57074da5ad8e580aac236519b9e96239856",
+    "production_code_blob": "edd07420a6b3f9c0b94dd97d1dccc44bf239165a",
+    "changes": [
+      "COURSES_SQL derives IDPAG_UNIQUE across all academic states",
+      "assertPayable requires canonical enrollment/IDPAG and verified uniqueness when supplied",
+      "case-sensitive owner filter preserved",
+      "page regression added for shared IDPAG and malformed ID"
+    ],
+    "executed": [
+      {
+        "command": "python3 synthetic sql_gate.py",
+        "environment": "Python SQLite NOCASE in-memory",
+        "status": "PASS",
+        "assertions": 19,
+        "limitation": "exact SQL query manually copied from named Git blob; not production MySQL"
+      },
+      {
+        "command": "php -n -l synthetic php_gate.php",
+        "environment": "PHP 8.4.24 synthetic class",
+        "status": "PASS",
+        "limitation": "partial class scaffold, not full source file lint"
+      },
+      {
+        "command": "php -n synthetic php_gate.php",
+        "environment": "PHP 8.4.24 fake mysqli",
+        "status": "PASS",
+        "assertions": 28,
+        "limitation": "methods copied literally from named blob with stubs for surrounding methods; not the full repo runner"
+      }
+    ],
+    "deferred": [
+      "Existing full portal test suite including new cases",
+      "Actual portal page subprocess test with copied GitHub tree",
+      "MySQL 8 query plans/collation on same-environment WEB database",
+      "Moodle/HTTP/cookies and E2E WEB–PAY–SIF",
+      "Full UC107-FIN acceptance deferred to the end of development"
+    ],
+    "no_environment_mutations": true
+  },
+  "owner_schema_increment": {
+    "branch_head_before_evidence": "c1544811f92041317dba7dab27a8fdf1f89350ed",
+    "baseline_main_on_new_contract": "b3673d625adf2ded061e26f5eda278ae0b26a674",
+    "diagnostic_blob": "84fd7f6c89bc80f0bd90d97b65657c03c38fd7ae",
+    "node_runner_blob": "4a8e1f16bd87dd30142700613b48957bdcf3374f",
+    "static_checks": {
+      "status": "PASS",
+      "count": 15,
+      "source": "GitHub source blobs evaluated with JavaScript assertions in connector runtime",
+      "note": "not native node execution or deployment"
+    },
+    "reference_sources": {
+      "legacy_bootstrap": "3bd79d719f7fea584112a419430c0820b1aed395",
+      "greenfield": "1268df21ce052bd17ee21cf10786d45a0f9bceab",
+      "academic_writer_at_branch": "1ed5040aa695d1c281ead8975a10d17ba2aa89f5",
+      "campus_session": "7b65eaa38af279ea19da374377021e2ec8d42300"
+    },
+    "limits": [
+      "real physical WEB.usuari datatype, collations and indexes unknown",
+      "real Moodle-to-WEB account mapping not verified",
+      "diagnostic read-only SQL not executed against DEV/PRE/PROD",
+      "Node CLI native runner not executed",
+      "current CI not certified",
+      "no schema, secrets, notifications, Redsys, AEAT or hosting changes"
+    ]
+  },
+  "typed_owner_increment": {
+    "code_blob": "6fbe049fec621fd87de5ddac582b6bf79a75b65c",
+    "php_owner_predicate_literal_reproduction": {
+      "status": "PASS",
+      "assertions": 10,
+      "runtime": "PHP 8.4.24 -n local",
+      "syntax": "PASS PHP -n -l",
+      "exact_helper_confirmed": true,
+      "covers": [
+        "integer owner 12345678 exact Moodle username",
+        "leading zeros denied",
+        "case-different text denied",
+        "float denied",
+        "bool denied",
+        "NULL denied",
+        "string exact positive"
+      ],
+      "limitation": "isolated PHP reproduction of the exact helper body, not the full GitHub class or mysqli connector"
+    },
+    "source_checks": {
+      "status": "PASS",
+      "checks": [
+        "same ownerMatches used in course list and paid link",
+        "Moodle identity remains a string",
+        "no implicit float/numeric normalization",
+        "course_payment_portal_test.php extended",
+        "uc106_campus_owner_contract_test.cjs extended"
+      ],
+      "limitation": "static source assertions, not full PHP/Node suite"
+    },
+    "deferred": [
+      "Full PHP portal regression with synthetic mysqli in complete checkout",
+      "MySQL 8 native bind_result integer versus string",
+      "Moodle session and actual WEB.usuari mapping",
+      "WEB/PAY/SMTP/Redsys/AEAT E2E"
+    ],
+    "pure_test_file": "intranet-alumne/tests/course_payment_owner_type_pure_test.php",
+    "pure_test_file_verification": {
+      "local_syntax": "PASS PHP 8.4.24 -n -l",
+      "local_execution": "15 PASS / 0 FAIL",
+      "execution_source": "locally rebuilt minimal scaffold using a literal copy of ownerMatches verified against GitHub blob 6fbe049fec621fd87de5ddac582b6bf79a75b65c",
+      "production_class_from_git": "NO EXECUTAT",
+      "mysql_database": "NO EXECUTAT",
+      "test_is_versioned_in_pr": true
+    }
+  }
+}

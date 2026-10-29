@@ -1,0 +1,682 @@
+{
+  "uc": "UC-087",
+  "date": "2026-10-18",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "baseline_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "method": "Static GitHub blob + literal-source inspections executed with connected GitHub read API; NOT executed PHP/Node, NOT full semantic proof, NOT host deployment",
+  "sources": {
+    "AGENTS.md": "8ece6077a291e927a528219a3fc70a4564fadaef",
+    "00-control/01-governanca/registre-decisions.md": "fd9149ae82170c54cc174c7e6f7acbd4b96b0712",
+    "documentacio/04-casos-us/UC-087/README.md": "b6fa8c74d08ddacada481b21b415e448d2019a01",
+    "web/pagina_confirmar_facturacio_pack.php": "4d517d68adae86808e430b8ad4b6e66b76f64576",
+    "sif/src/Service/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "web/inc/uc087/FiscalRecipientIdentificationBoundary.php": "18baaabd999c65a31ad5f10d9cb248bd982a3b3b",
+    "sif/src/Aeat/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "web/inc/uc087/AeatRecipientCountryCatalog.php": "9a52221e441f0cf5f36d7eec1af5ab4cbb5a2180",
+    "sif/src/Exception/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "web/inc/uc087/SifException.php": "666b776e462322f5112b52908a178e9a026cc979",
+    "sif/config/pay-domain-deployment.json": "97af56ef41c3b03c002fc9d0aed8d137c8bb585b",
+    "sif/config/pay-web-dependencies.json": "5608278ddc9cc0b39d67be86f887cbb6cb1227d6",
+    "sif/src/Repository/InvoiceRepository.php": "00638065ba0d4d29d428172a344ccf1dbe3d0232",
+    "sif/src/Aeat/RegistrationSnapshot.php": "add111be29912d637bf6a1350acb7d26f799d164",
+    "sif/src/Aeat/FiscalMapper.php": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+    "sif/src/Service/InvoicePayloadValidator.php": "c49d163645327701a117341fae109233e5294a93",
+    "web/inc/CourseBillingConfirmation.php": "536cd1d63a32a5682fde8887bd900735866190a7",
+    "web/inc/GroupBillingConfirmation.php": "d03b3a8dfaad2642d06e6a77abd151a819c6714f",
+    "web/pagina_confirmar_facturacio_grup.php": "d7d092b54bea506e795841ad4b454651d04e6fde",
+    "web/pagina_confirmar_facturacio_regal.php": "aeb813fd6e17a7fcb23ed7e49a048e7b8d3b8c55",
+    "sif/src/Service/VerifactuFiscalPdfRenderer.php": "540bee6465e1182a5864c5152ca5361bd672eb5a",
+    "web/inc/PackBillingConfirmation.php": "ef5c78eff7da1be465b5b87719a96388425f905a",
+    "#1006:web/inc/PackBillingConfirmation.php": "ec9f0bc423625f903ef0a4f710206cf521b47183"
+  },
+  "manifest_snapshot": {
+    "sifFiles": 964,
+    "webFiles": 124,
+    "webRuntimeFiles": 676,
+    "payWebDependencies": 76
+  },
+  "checks": [
+    {
+      "id": "PARITY_FiscalRecipientIdentificationBoundary",
+      "status": "PASS",
+      "detail": "SIF and WEB blob SHA identical"
+    },
+    {
+      "id": "PARITY_AeatRecipientCountryCatalog",
+      "status": "PASS",
+      "detail": "SIF and WEB blob SHA identical"
+    },
+    {
+      "id": "PARITY_SifException",
+      "status": "PASS",
+      "detail": "SIF and WEB blob SHA identical"
+    },
+    {
+      "id": "MANIFEST_FiscalRecipientIdentification",
+      "status": "PASS",
+      "detail": "WEB runtime + private dependencies"
+    },
+    {
+      "id": "MANIFEST_uc087_AeatRecipientCountryCatalog",
+      "status": "PASS",
+      "detail": "WEB runtime + private dependencies"
+    },
+    {
+      "id": "MANIFEST_uc087_FiscalRecipientIdentificationBoundary",
+      "status": "PASS",
+      "detail": "WEB runtime + private dependencies"
+    },
+    {
+      "id": "MANIFEST_uc087_SifException",
+      "status": "PASS",
+      "detail": "WEB runtime + private dependencies"
+    },
+    {
+      "id": "WEB_DISJOINT",
+      "status": "PASS",
+      "detail": "webFiles ∩ webRuntimeFiles = 0"
+    },
+    {
+      "id": "WEB_PAY_URLS_SINGLE",
+      "status": "PASS",
+      "detail": "PrismaPayUrls in webFiles only"
+    },
+    {
+      "id": "IDOtro_OFF_DEFAULT",
+      "status": "PASS",
+      "detail": "guard requires env variable literal '1'; host not inspected"
+    },
+    {
+      "id": "NIF_POSTAL_INDEPENDENT",
+      "status": "PASS",
+      "detail": "NIF/IDOtro explicit branch; not fiscal approval"
+    },
+    {
+      "id": "F2_EXCEPTION",
+      "status": "PASS",
+      "detail": "F2 not subject to recipient classification guard"
+    },
+    {
+      "id": "PRE_PDO_GUARD",
+      "status": "PASS",
+      "detail": "recipient guard text appears before previous(PDO)"
+    },
+    {
+      "id": "IMMUTABLE_FISCAL_GRAPH",
+      "status": "PASS",
+      "detail": "freeze appears before insertInvoice in graph builder"
+    },
+    {
+      "id": "CENTRAL_AEAT_MAPPING",
+      "status": "PASS",
+      "detail": "mapper calls canonical identifier mapping"
+    },
+    {
+      "id": "PDF_IMMUTABLE",
+      "status": "PASS",
+      "detail": "renderer has frozen recipient mismatch guard"
+    },
+    {
+      "id": "CURS_REVOKE_NONCE",
+      "status": "PASS",
+      "detail": "authenticated correction unsets stored confirmed nonce"
+    },
+    {
+      "id": "GRUP_REVOKE_NONCE",
+      "status": "PASS",
+      "detail": "group correction includes unset on stored confirmation; static signal"
+    },
+    {
+      "id": "GRUP_TRANSPORT_ID",
+      "status": "PASS",
+      "detail": "page parses identity fields from POST"
+    },
+    {
+      "id": "REGAL_TRANSPORT_ID",
+      "status": "PASS",
+      "detail": "page parses identity fields from POST"
+    },
+    {
+      "id": "PACK_TRANSPORT_ID",
+      "status": "FAIL",
+      "detail": "PACK page lines 61-75 omit id_type/id_country"
+    },
+    {
+      "id": "PACK_RENDER_ID",
+      "status": "FAIL",
+      "detail": "PACK page lines 139-155 omit identification widget"
+    },
+    {
+      "id": "PACK_RECOVER_422",
+      "status": "FAIL",
+      "detail": "PACK page lines 87-90 fallback 409, no recoverable 422"
+    },
+    {
+      "id": "PACK_CSRF_BEFORE_FISCAL_VALIDATION_MAIN",
+      "status": "FAIL",
+      "detail": "main PackBillingConfirmation::confirm lines 37-42 calls CourseBillingConfirmation::normalize before session/CSRF check; #1006 already orders auth before normalization. Static contract, no external exploit asserted."
+    },
+    {
+      "id": "PACK_INVALID_CORRECTION_REVOKES_NONCE_MAIN",
+      "status": "FAIL",
+      "detail": "main PackBillingConfirmation::confirm lines 37-57 does not unset prior confirmation on authenticated failed normalization, so old nonce may remain valid; #1006 contains revoke-after-CSRF before validation. PHP/session test not executed."
+    }
+  ],
+  "summary": {
+    "total": 25,
+    "pass_static": 20,
+    "fail_static": 5,
+    "php_executed": 0,
+    "node_executed": 0,
+    "e2e_executed": 0
+  },
+  "owner_coordination": {
+    "pr": 1006,
+    "pr_head": "05c19faff641d3c30bf1ac1fe8e8623e9729fa92",
+    "comment_id": 6253636111,
+    "subsystem": "PACK POST, form, 422 recovery",
+    "competitor_fix_created": false,
+    "session_owner_pr_1006": {
+      "branch_sha": "05c19faff641d3c30bf1ac1fe8e8623e9729fa92",
+      "source_blob": "ec9f0bc423625f903ef0a4f710206cf521b47183",
+      "csfr_order_corrected_in_branch": true,
+      "nonce_revoke_corrected_in_branch": true,
+      "merged_to_main": false
+    }
+  },
+  "not_executed": [
+    "php_unit_on_current_checkout",
+    "php_pure_runners_current_checkout",
+    "node_manifest_builder_current_checkout",
+    "mysql_8_and_transaction_rollback",
+    "http_tls_csrf_hmac",
+    "redsys_actual_callbacks",
+    "fiscal_document_pdf_qr_ocr_or_visual",
+    "aeat_xsd_and_test",
+    "smtp_notices",
+    "dev_pre_prod_hosting"
+  ],
+  "decision": {
+    "idotro_enabled": false,
+    "flag_host_verified": false,
+    "international_fiscal_validated": false
+  },
+  "mutations": {
+    "business_code": false,
+    "repository_docs_branch": true,
+    "db": false,
+    "ftp": false,
+    "deploy": false,
+    "flags": false,
+    "merge": false
+  },
+  "focused_correction": {
+    "identifier": "UC087-CANONICAL-IDENTITY-POSTAL-AEAT-NAME-2026-10-19",
+    "description": "In PR only: F1/full-recipient SIF validation of exact AEAT/PDF identifier, complete recipient postal fields and AEAT NombreRazon <=120 Unicode characters before ordinary invoice transaction, with same immutable freeze and pre-chain-PDO guards; F2 legacy exception preserved. WEB/PAY confirmation currently accepts 150, owner #945 notified for pre-Redsys correction. Simplified F2 is also protected against an already-invalid AEAT NombreRazon >120 when the name is supplied, without changing the F2 postal/identification exception.",
+    "base_main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "before": {
+      "sif/src/Aeat/FiscalSnapshotFactory.php": "b64369875d11693a5a56f4b269a28a33b90bb892",
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "cd21fd33c7a719f6d72d6605bc800451f3eeca18",
+      "sif/src/Service/InvoicePayloadValidator.php": "c49d163645327701a117341fae109233e5294a93"
+    },
+    "after": {
+      "sif/src/Aeat/FiscalSnapshotFactory.php": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
+      "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+      "sif/tests/run-uc087-issuance-boundaries-no-db.php": "0775102a67022674389db5a9eca1a81de465862d"
+    },
+    "static_checks": {
+      "executed": true,
+      "result": "First targeted correction 9/9 PASS; extension foreign ID document 10/10 PASS; both are static read-only source inspections, NOT PHP execution",
+      "prior_9_pass": true,
+      "foreign_extension_10_pass": true,
+      "extension_checks": [
+        "old canonical ID type guard retained",
+        "new canonical IDOtro fiscal document guard present",
+        "guard applies only to types 02,03,04,05,06",
+        "document compare is byte-preserving and trim edge whitespace rejected",
+        "guard precedes assertReadyToIssue and any chain PDO",
+        "F2/R5 early return preserved",
+        "three foreign whitespace source fixtures present",
+        "two assertions each case declared",
+        "both failure codes explicitly 422",
+        "new cases do not enable any flag"
+      ],
+      "current_revision": {
+        "executed": true,
+        "result": "16 PASS / 0 FAIL, static GitHub blob/source inspections only",
+        "coverage": [
+          "shared guard reused by validator and freeze",
+          "validator invoked before name/nif trim and IDOtro gate",
+          "registration calls freeze guard before previous PDO",
+          "type and foreign ID byte-parity checks retained",
+          "type 02..06 only and F2/R5 bypass preserved",
+          "new 7 validator assertions, 14 preexisting freeze/registration tests, two positive F2 tests present",
+          "no runtime flags changed"
+        ]
+      },
+      "postal_early_validation": {
+        "result": "12 PASS / 0 FAIL (static source/blob inspections only)",
+        "details": [
+          "validator calls FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration after required identity handling",
+          "postal check ordered before monetary validation and transaction",
+          "existing canonical guard precedes trimming",
+          "postal check after required name/NIF normalization",
+          "F2/R5 exception preserved",
+          "freeze still enforces complete postal data",
+          "registration still enforces final pre-chain-PDO guard",
+          "seven postal cases exist",
+          "422 asserted in validator test",
+          "Spanish valid province positive case",
+          "F2 positive case retained",
+          "no flags/environment writes"
+        ],
+        "file_blobs": {
+          "sif/src/Service/InvoicePayloadValidator.php": "2cc4823726a9c9a2ef9df8c94c06f1cd80b81b83",
+          "sif/tests/run-uc087-issuance-boundaries-no-db.php": "71eddd77037e67222f626e10d2b29420d7dd6ad5",
+          "sif/src/Aeat/FiscalSnapshotFactory.php": "88a9cb22a8c8e7fbced248fe89d27ac5a14ab9dd"
+        }
+      },
+      "invoice_service_tripwire": {
+        "count": 14,
+        "pass": 14,
+        "fail": 0,
+        "kind": "Static source inspections of runner and actual InvoiceService ordering, not PHP execution",
+        "notes": [
+          "Real InvoiceService constructed with synthetic no-DB TransactionRunner",
+          "PDO beginTransaction overridden to throw if reached",
+          "PDO prepare still throws if reached",
+          "Deterministic documentGeneratorVersion",
+          "Fixture service initialized before use",
+          "4 type + 3 IDOtro + 7 postal cases each assert 422 at issueInvoice()",
+          "InvoiceService issueInvoice validates before calling createOrReuseInvoice",
+          "TransactionRunner begins PDO only from run()"
+        ]
+      },
+      "recipient_name_120": {
+        "count": 13,
+        "pass": 13,
+        "fail": 0,
+        "kind": "Read-only static SHA/source inspections; not executed PHP",
+        "checked": [
+          "max 120 Unicode count (not bytes)",
+          "guard applied after required string presence and before issuer sequence",
+          "full invoice only, F2 exception retained",
+          "validator already calls shared full postal/recipient guard",
+          "two negative 121-character cases through four barriers",
+          "two positive 120-character cases prepared",
+          "mapped AEAT billing name is limited to 120",
+          "no flag or runtime switch changed"
+        ],
+        "blobs": {
+          "factory": "ca406c3d5c97a08f8d927097b82011eaee9b6a34",
+          "runner": "4265dfc24374b6d910ae889f13448f21bd1f4e25"
+        }
+      },
+      "f2_aeat_name_length": {
+        "count": 14,
+        "pass": 14,
+        "fail": 0,
+        "kind": "Static source inspections; not PHP execution",
+        "checked": [
+          "mapper name 120 also in F2",
+          "optional F2 supplied name validated prior to simplified return",
+          "no full postal demanded for F2",
+          "shared helper Unicode characters matches mapper",
+          "no F2 type/id classification added",
+          "F2 validator already invokes factory guard",
+          "RegistrationSnapshot now initialized before earlier 120/121 regression",
+          "8 negative F2 and 4 positive F2 assertions present",
+          "no runtime flag change"
+        ],
+        "factory_blob": "c70f29b89d6bd1bb99839bef04f92cd17e3bb2d5",
+        "runner_blob": "3f2269d02d76a68ee3e9d19ad23c088f1af2aaf2"
+      },
+      "sparse_f2": {
+        "kind": "12 source/ordering checks performed; 12 PASS, 0 FAIL. Not PHP execution.",
+        "pass": 12,
+        "fail": 0,
+        "checked": [
+          "two ASCII/Unicode cases",
+          "sparse F2 billing array has only name and nif",
+          "validator and freeze accept 120",
+          "validator, InvoiceService and freeze reject 121",
+          "RegistrationSnapshot created before prior name tests",
+          "F2 bypasses full postal guard after checking supplied name",
+          "no new typed ID requirement",
+          "ordinary InvoiceService validation before transaction"
+        ],
+        "runner_blob": "0775102a67022674389db5a9eca1a81de465862d"
+      }
+    },
+    "new_test_cases": {
+      "added_negative_assertions": 64,
+      "added_positive_assertions": 13,
+      "total_added_assertions": 77,
+      "scenarios": 9,
+      "type_variants": [
+        "nif",
+        " NIF",
+        "NIF ",
+        "nIf"
+      ],
+      "foreign_document_variants": [
+        " pA-1234/7",
+        "pA-1234/7 ",
+        "pA-1234/7\\t"
+      ],
+      "negative_assertions_per_scenario": [
+        "validator 422 before transaction",
+        "freeze 422",
+        "RegistrationSnapshot 422 before chain PDO"
+      ],
+      "f2_regressions": [
+        "validator still accepts F2 with legacy id_type=nif",
+        "freeze still retains F2 recipient exception"
+      ],
+      "postal_intake_negative_variants": [
+        "address missing",
+        "cp NBSP invisible",
+        "city XML-invalid U+FFFE",
+        "country missing",
+        "ES province missing",
+        "ES province NBSP invisible",
+        "FR optional region XML-invalid U+FFFE"
+      ],
+      "postal_positive_variants": [
+        "ES mandatory province and valid postal address passes InvoicePayloadValidator"
+      ],
+      "real_invoice_service_no_db_tripwire": {
+        "cases": 14,
+        "scenario_groups": {
+          "id_type_uncanonical": 4,
+          "id_otro_document_edge_whitespace": 3,
+          "recipient_postal_invalid": 7
+        },
+        "instrumentation": "Actual InvoiceService::issueInvoice with real TransactionRunner and repository collaborators; Uc087NoDatabase extends PDO and throws if beginTransaction() or prepare() is called",
+        "expected_result": "SifException validation 422 before any beginTransaction or PDO query",
+        "execution": "NOT EXECUTED / deferred by user",
+        "source_sha": "ccbf96b2c2dcd6eb6386bf4f393ce1c0c5c60568"
+      },
+      "recipient_aeat_name_length": {
+        "fiscal_mapper_source_blob": "bbed967d1d79c8f3505d347ff76003a1c5c2c558",
+        "web_confirm_source_blob": "536cd1d63a32a5682fde8887bd900735866190a7",
+        "sif_signed_confirmation_source_blob": "e648ec6c54c94e5810fbf4bb643f94fb985dd0b9",
+        "overlength_variants": [
+          "121 ASCII A characters",
+          "121 Unicode É characters"
+        ],
+        "boundary_valid_variants": [
+          "120 ASCII A characters",
+          "120 Unicode É characters"
+        ],
+        "new_negative": 8,
+        "new_positive": 2,
+        "expected": [
+          "InvoicePayloadValidator rejects 422 pretransaction",
+          "InvoiceService::issueInvoice rejects 422 before beginTransaction",
+          "FiscalSnapshotFactory::freeze rejects 422",
+          "RegistrationSnapshot::invoice rejects 422 before previous PDO"
+        ],
+        "owner_followup_pr": 945,
+        "owner_comment_id": 6261695992,
+        "limitations": "Central guard does not yet make WEB/PAY confirmation reject >120 before a Redsys intent; that must be fixed in #945 and coordinated with #1006. F2 was not modified."
+      },
+      "f2_aeat_name_length": {
+        "reason": "FiscalMapper::billing() validates NombreRazon length <=120 even when identifyRecipient=false for F2. Full postal/address and IDOtro choice checks remain exempt for simplified invoices.",
+        "runner_initialization_fix": "RegistrationSnapshot moved before earlier name-length assertions (prior runner used it before initialization); one instance only.",
+        "negative_cases": 8,
+        "positive_cases": 4,
+        "negative_variants": [
+          "F2 ASCII 121 chars",
+          "F2 Unicode É 121 chars"
+        ],
+        "negative_assertions_per_variant": [
+          "InvoicePayloadValidator 422",
+          "InvoiceService issueInvoice 422 before beginTransaction",
+          "FiscalSnapshotFactory freeze 422",
+          "RegistrationSnapshot invoice 422 before chain PDO"
+        ],
+        "positive_variants": [
+          "F2 ASCII 120 chars",
+          "F2 Unicode É 120 chars"
+        ],
+        "positive_assertions_per_variant": [
+          "InvoicePayloadValidator pass",
+          "FiscalSnapshotFactory freeze pass"
+        ],
+        "preserved": [
+          "F2 missing province exception",
+          "F2 lacks typed-id requirement",
+          "F2 direct-freeze empty postal test"
+        ],
+        "native_execution": "NOT EXECUTED / explicitly deferred"
+      },
+      "f2_sparse_recipient_contract": {
+        "source_blob": "0775102a67022674389db5a9eca1a81de465862d",
+        "positive": 4,
+        "negative": 6,
+        "positive_cases": [
+          "F2 with billing.name 120 ASCII and NIF only: validator + freeze",
+          "F2 with billing.name 120 Unicode and NIF only: validator + freeze"
+        ],
+        "negative_cases": [
+          "F2 with billing.name 121 ASCII and NIF only: validator, InvoiceService no-transaction tripwire, freeze",
+          "F2 with billing.name 121 Unicode and NIF only: validator, InvoiceService no-transaction tripwire, freeze"
+        ],
+        "exclusions_preserved": [
+          "no billing.address",
+          "no billing.cp",
+          "no billing.city",
+          "no billing.province",
+          "no billing.country",
+          "no billing.id_type/id_country"
+        ],
+        "execution": "NOT EXECUTED. Static source inspection only."
+      }
+    },
+    "native_execution": {
+      "php": "NO EXECUTAT · AJORNAT. All 77 assertions are newly prepared and unexecuted.",
+      "node": "NO EXECUTAT",
+      "mysql": "NO EXECUTAT",
+      "http": "NO EXECUTAT",
+      "pdf": "NO EXECUTAT",
+      "xsd": "NO EXECUTAT"
+    },
+    "scope_control": {
+      "no_pr_owner_overlap_confirmed": [
+        945,
+        856,
+        976,
+        1006,
+        928,
+        880,
+        1147
+      ],
+      "main_unchanged": true,
+      "merge": false,
+      "deploy": false,
+      "ftp": false,
+      "ddl": false,
+      "flags": false,
+      "current_owner_prs": {
+        "web_pay_confirmation_owner": 945,
+        "pack_confirmation_owner": 1006
+      }
+    },
+    "transaction_order_static": {
+      "verified_paths": [
+        "sif/src/Service/InvoiceService.php@a00aad30f5e1f9768c989f8b39d1e9677742a80d",
+        "sif/src/Repository/InvoiceRepository.php@00638065ba0d4d29d428172a344ccf1dbe3d0232",
+        "sif/src/Aeat/RegistrationSnapshot.php@add111be29912d637bf6a1350acb7d26f799d164",
+        "sif/src/Aeat/FiscalSnapshotFactory.php@8c5613f95cf86410be102017e3083f2a005be58a"
+      ],
+      "observation": "For ordinary InvoiceService::issueInvoice and issueCourseInstallmentInvoice flows, both the canonical ID and full postal/ES province/XML-safe recipient guards now run within InvoicePayloadValidator before createOrReuseInvoice opens its invoice transaction. Factory freeze and RegistrationSnapshot still protect callers/snapshots that bypass validator, after other DB/sequence operations may have happened. Rollback remains an unexecuted MySQL task.",
+      "rollback_mysql": "NO EXECUTAT — AJORNAT",
+      "sql_or_ddl_executed": false,
+      "php_executed": false
+    },
+    "owner_coordination_update": {
+      "pack_owner_pr": 1006,
+      "pack_branch_sha": "28e236bfa70359691fd664d2da8196ad9a838f68",
+      "pack_page_blob": "4d517d68adae86808e430b8ad4b6e66b76f64576",
+      "uc128_owner_pr": 945,
+      "uc128_branch_sha": "23902df5ad53ba7a24cdbb60f2a638305459caaf",
+      "uc128_pack_page_candidate_blob": "daa7bdfb8f7c3777da582cc6c270361de382e48f",
+      "pack_session_owner_branch_blob": "ec9f0bc423625f903ef0a4f710206cf521b47183",
+      "owner_pr_comment_id": 6262084567,
+      "assessment": "#945 has partial pack page fix for identity fields and 422; #1006 has improved session; neither is merged and the two must be selectively reconciled with current main dependencies. No merge/cherry-pick done."
+    }
+  },
+  "post_audit_pack_owner_2026_10_19": {
+    "repository": "orgmeriemprismacat-del/verifactu",
+    "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "owner_pr": 1006,
+    "owner_branch": "feat/uc015-pack-verified-return-status-20261016",
+    "owner_head_at_verification": "8c86f254b7d37ad3a144da1e75414d5b94813fdb",
+    "owner_addendum_final_head": "2b1d9923092f56b7ff761b64c2ee46be1148d07c",
+    "screen_candidate": "web/pagina_confirmar_facturacio_pack.php@7509c012d0391acb295c96a947b8bbd811f8158d",
+    "session_candidate": "web/inc/PackBillingConfirmation.php@7ae552373cf04f981f6d4a3782d21846d178e9d5",
+    "sif_pack_signed_candidate": "sif/src/Service/PackBillingConfirmationPolicy.php@6855ab924046afc4534f1f8bbf8898989e210b9a",
+    "main_copy_course_confirm": "web/inc/CourseBillingConfirmation.php@536cd1d63a32a5682fde8887bd900735866190a7",
+    "main_copy_sif_policy": "sif/src/Service/CourseBillingConfirmationPolicy.php@e648ec6c54c94e5810fbf4bb643f94fb985dd0b9",
+    "manifest": "sif/config/pay-domain-deployment.json@98caac68a1eb3a649fa3cabed8da844379144e67",
+    "dependencies": "sif/config/pay-web-dependencies.json@710cbd52c4cb274d137d7850b7d6404d41512142",
+    "branch_code_status": "CODE CANDIDATE for 5 earlier main static failures; NOT INTEGRATED",
+    "static_review": {
+      "screen_and_dependencies": "19/19 PASS",
+      "signed_sif_boundary": "14/14 PASS",
+      "classification": "STATIC_GITHUB_SOURCE_INSPECTION_ONLY"
+    },
+    "tests": {
+      "php": "NOT EXECUTED",
+      "node": "NOT EXECUTED",
+      "mysql": "NOT EXECUTED",
+      "http": "NOT EXECUTED",
+      "redsys": "NOT EXECUTED",
+      "aeat": "NOT EXECUTED",
+      "e2e": "NOT EXECUTED"
+    },
+    "mergeability_at_verification": false,
+    "behind_main_at_verification": 302,
+    "branch_sif_manifest_files": 964,
+    "main_sif_manifest_files": 964,
+    "risk": "Manifest SIF path omission resolved (964 same as main) and seven shared code files aligned exact. Owner branch remains diverged by 302 commits and mergeable=false; no PHP/Node/E2E or deploy, international fiscal and multirecipient unresolved.",
+    "issue_1150_comment_id": 6262554747,
+    "initial_branch_sif_manifest_files": 956,
+    "owner_latest_reconciliation": {
+      "main": "2e896a69ed75921cf65d157b1264f8590341eec5",
+      "owner_pr": 1006,
+      "owner_head_at_last_code_promotion": "f657bcbde081e2b98938165aacb5b2d86c3228de",
+      "owner_main_behind_commits": 302,
+      "owner_mergeable": false,
+      "sif_manifest_blob": "1e72fcc2c21d536ae8fa005475ba7a052b8f7fbe",
+      "sif_manifest_main_path_set_identical": true,
+      "web_files_main_path_set_identical": true,
+      "web_runtime_added_owner": [
+        "inc/PrismaPayUrls.php"
+      ],
+      "pay_web_dependencies_main_superset_plus_owner_only": [
+        "inc/PayPackReturnContext.php",
+        "inc/PayPackStatusClient.php",
+        "ajax/consultar_estat_pagament_pack.php",
+        "respostaPagamentPack.php",
+        "js1619773569/pay-pack-return.js"
+      ],
+      "eight_missing_sif_dependencies_now_copied_exactly_from_main": true,
+      "canonical_main_files_promoted_exactly": [
+        "sif/src/Service/InvoiceService.php",
+        "sif/src/Service/InvoicePayloadValidator.php",
+        "sif/src/Aeat/FiscalSnapshotFactory.php",
+        "sif/src/Aeat/RegistrationSnapshot.php",
+        "sif/src/Aeat/FiscalMapper.php",
+        "sif/public/api/redsys/callback.php",
+        "sif/public/api/redsys/course-intent.php"
+      ],
+      "no_automatic_merge_or_rebase": true,
+      "test_runner_prepared_not_executed": "sif/tests/run-uc015-pack-manifest-parity-main-no-db.cjs",
+      "conclusion": "Manifest missing-path issue resolved in owner PR; 302 behind and merge conflict risk remains. This is not main integration or runtime verification."
+    },
+    "post_merge_main_into_owner": {
+      "main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+      "owner_previous_sha": "b0b729f33cb04b3d2ed8c50ba04a9814e44893f3",
+      "git_merge_commit_sha": "abd48e838c49b8e3c1e22fa552e9a7cbea0862f3",
+      "merge_tree_sha": "dc06b05825fb0eacf21e5a86c4b440e0a5ecfc03",
+      "parents_order": [
+        "b0b729f33cb04b3d2ed8c50ba04a9814e44893f3",
+        "2e896a69ed75921cf65d157b1264f8590341eec5"
+      ],
+      "old_behind": 302,
+      "new_behind": 0,
+      "new_ahead_at_merge": 47,
+      "owner_delta_from_base": 111,
+      "owner_only_changes": 88,
+      "owner_already_same_as_main": 21,
+      "manifests_reconciled": 2,
+      "preserved_owner_changes": 111,
+      "preserved_main_non_owner_changes": true,
+      "missing_or_unexpected": 0,
+      "pr_mergeable_after": true,
+      "merged_into_main": false,
+      "pr_remains_draft": true,
+      "ci_snapshot": {
+        "observed_utc": "2026-10-19",
+        "github_check_runs_summary": "failures reported",
+        "jobs_inspected": [
+          "UC-015 PACK billing session isolation",
+          "UC-015 PACK verified return (read only)",
+          "UC087 fiscal mapper integration offline",
+          "PAY domain boundary",
+          "UC-015 SIF pack checks"
+        ],
+        "steps_in_inspected_jobs": 0,
+        "runner_assigned": false,
+        "classification": "CI NOT EXECUTED; no PHP/Node test PASS or functional failure established"
+      },
+      "integration_decision": "NO GO merge to main until native/offline CI passes and payment/fiscal validation is authorized. No deploy, DDL, FTP, flags."
+    }
+  },
+  "post_audit_national_aeat_name_120_promotion_2026_10_20": {
+    "baseline_main_sha": "2e896a69ed75921cf65d157b1264f8590341eec5",
+    "source_owner_pr": 945,
+    "source_owner_head": "b015068327b19a1a1f7dab1ed946dbbddf67fcfc",
+    "destination_pr": 1179,
+    "scope": "Selective promotion ONLY of 120-character fiscal recipient field limit, not rest of #945; declared payer remains 150. Covers COURSE/GROUP/GIFT form + WEB validation + signed SIF confirmation.",
+    "exact_owner_source_blobs": {
+      "web/inc/CourseBillingConfirmation.php": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+      "sif/src/Service/CourseBillingConfirmationPolicy.php": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+      "web/pagina_confirmar_facturacio_automatic.php": "bca17f93bb419ea92252dc09b9c80bbd35c57860",
+      "web/pagina_confirmar_facturacio_grup.php": "e585d47a71389c8eef70e2b154aff588b71dff57",
+      "web/pagina_confirmar_facturacio_regal.php": "f67143a4bc48f2f36da92d9681c939aaf65e107e"
+    },
+    "static_contract": "10 PASS / 0 FAIL from source/blob comparisons; JS runner created but NOT executed",
+    "static_runner": "web/tests/uc087_aeat_name_120_three_checkouts_static.cjs@25af6200e38d58bee56084268946d45734d2e207",
+    "runtime_php_executed": false,
+    "node_executed": false,
+    "http_e2e_executed": false,
+    "ci_observed": {
+      "pr1179_run": 39315896524,
+      "pr1006_run": 39319471881,
+      "conclusion": "failure",
+      "jobs_have_empty_steps": true,
+      "logs": "unavailable (GitHub storage 404 BlobNotFound)",
+      "interpretation": "No evidence tests actually reached PHP/Node; cause of workflow failure could not be confirmed. NOT a test PASS or a code failure diagnosis."
+    },
+    "owner_pack_alignment": {
+      "pr": 1006,
+      "web_confirm_blob": "b36e5a8e67f991aa7dec92895748f9e53cb7ce21",
+      "sif_confirmation_blob": "31f6d2ce7978003b9a6e4850e804476eb39d844d",
+      "pack_signed_limit_120": "in owner PACK policy, no flags enabled"
+    },
+    "remaining": "All native PHP/Node tests including 77 prepared fiscal assertions are NOT EXECUTED in this session; XSD/E2E/AEAT/MySQL/hosting also pending. IDOtro OFF; multirecipient #856 not merged.",
+    "additional_no_db_tests": {
+      "web/tests/uc087_aeat_name_120_web_sif_no_db.php": "PHP direct against actual WEB and signed SIF policies, 8 assertions prepared: 120 ASCII/É accepted with payer 150, 121 rejected WEB correctable and SIF 422",
+      "web/tests/uc087_aeat_name_120_three_checkouts_static.cjs": "Six Node static source-contract checks prepared; not executed",
+      "workflow": ".github/workflows/uc087-uc128-webpay-capture-no-db.yml@fe7259bfe6ed23b293d4e00761372ebef5476749",
+      "execution_status": "NOT EXECUTED — CI runs reported failure with empty steps; runner availability unverified. No false PASS."
+    },
+    "web_sif_php_no_db_assertions_prepared": 8,
+    "node_static_checks_prepared": 6,
+    "sif_core_runner_assertions_prepared": 77,
+    "backend_status": "code complete for currently authorized national NIF scope in PR; no decision to turn on IDOtro / multi-recipient"
+  }
+}

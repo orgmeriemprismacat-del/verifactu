@@ -1,0 +1,15 @@
+[PASS] channel preparation performs no approval or fiscal write
+[PASS] real producer approval is reread through the real status service
+[PASS] channel displays authoritative approver while fiscal record remains absent
+[PASS] different executor imports opaque approval and reviews canonical business facts
+[PASS] lost reply preserves uncertainty after one real modeled writer transaction
+[PASS] status recovers queued execution from actual repositories
+[PASS] recovery reads existing result without command replay or additional writes
+[PASS] only one execution request is sent and it carries approved identity alone
+[PASS] real SENT plus AEAT rejection is shown as requiring review
+[PASS] terminal rejection read changes no fiscal state or resend budget
+[PASS] SENT without terminal AEAT result keeps prior recoverable state
+[PASS] lost real approval reply preserves original request identity
+[PASS] new session exact approval replay recovers one original durable approval
+[PASS] successful actual service nested execution response is consumed without a second command
+UC-075 channel/services integration: 14 PASS / 0 FAIL; actual services, PDO model, no DB/HTTP/AEAT

@@ -1,0 +1,251 @@
+{
+  "audit_date": "2026-10-28",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "versions": {
+    "python": "3.12.14 (main, Aug 25 2026, 14:00:49) [Clang 22.1.3 ]",
+    "php": "PHP 8.3.6 (cli) (built: Oct 19 2026 15:16:58) (NTS)\nCopyright (c) The PHP Group\nZend Engine v4.3.6, Copyright (c) Zend Technologies\n"
+  },
+  "blobs": [
+    {
+      "source_pr": 980,
+      "source_ref": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+      "source_path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "expected_git_blob_sha": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "local_path": "$AUDIT_ROOT/aux-pr-tests/pr980/documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "actual_git_blob_sha": "e5c3c5d4f1c3d69dbbd7d169b366f79ba3c831bb",
+      "bytes": 10119,
+      "pass_": true
+    },
+    {
+      "source_pr": 980,
+      "source_ref": "3a36a882a924dfd9f4b029fc54b73cb12f0305c0",
+      "source_path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "expected_git_blob_sha": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "local_path": "$AUDIT_ROOT/aux-pr-tests/pr980/documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/test_reconcile_4bd.py",
+      "actual_git_blob_sha": "b96a55657f7eb9535deed55293c0d44db5bd6a98",
+      "bytes": 4394,
+      "pass_": true
+    },
+    {
+      "source_pr": 997,
+      "source_ref": "49e38d1521d84c2ed9323e99760f66605958e68d",
+      "source_path": "sif/scripts/sync-web-invoice-relations.php",
+      "expected_git_blob_sha": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "local_path": "$AUDIT_ROOT/aux-pr-tests/pr997/sif/scripts/sync-web-invoice-relations.php",
+      "actual_git_blob_sha": "f579d1aba04686384e5042304909800d6cd31c6f",
+      "bytes": 4593,
+      "pass_": true
+    },
+    {
+      "source_pr": 997,
+      "source_ref": "49e38d1521d84c2ed9323e99760f66605958e68d",
+      "source_path": "sif/tests/run-web-relation-worker-summary-no-db.php",
+      "expected_git_blob_sha": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "local_path": "$AUDIT_ROOT/aux-pr-tests/pr997/sif/tests/run-web-relation-worker-summary-no-db.php",
+      "actual_git_blob_sha": "7070c550f183b3efb82ac8320a3cd7889d9c34ee",
+      "bytes": 3358,
+      "pass_": true
+    },
+    {
+      "source_pr": 1021,
+      "source_ref": "2ac73d2d1e746b3e709d29421cb5d82206a090ff",
+      "source_path": "sif/tests/Contract/uc053_detail_summary_contract.php",
+      "expected_git_blob_sha": "3569614210973b5b749cf1eac768af35fa05f4c8",
+      "local_path": "$AUDIT_ROOT/aux-pr-tests/pr1021-composed-pr918/sif/tests/Contract/uc053_detail_summary_contract.php",
+      "actual_git_blob_sha": "3569614210973b5b749cf1eac768af35fa05f4c8",
+      "bytes": 3506,
+      "pass_": true
+    },
+    {
+      "source_pr": "1021+918",
+      "source_ref": "80a78582d1559a8941e136a38f432acba16ea1ee",
+      "source_path": "sif/src/Service/LegacyDivergenceSnapshotInspector.php",
+      "expected_git_blob_sha": "ef813113b30e8f84133fc8f8843c24204c85d208",
+      "local_path": "$AUDIT_ROOT/aux-pr-tests/pr1021-composed-pr918/sif/src/Service/LegacyDivergenceSnapshotInspector.php",
+      "actual_git_blob_sha": "ef813113b30e8f84133fc8f8843c24204c85d208",
+      "bytes": 17454,
+      "pass_": true
+    },
+    {
+      "source_pr": "main",
+      "source_ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "source_path": "documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "expected_git_blob_sha": "b10c307e7e7c1f021633d5d61e77b384fbfcc6cc",
+      "local_path": "$AUDIT_ROOT/aux-pr-tests/main-baseline/documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11/reconcile_4bd.py",
+      "actual_git_blob_sha": "b10c307e7e7c1f021633d5d61e77b384fbfcc6cc",
+      "bytes": 10119,
+      "pass_": true
+    },
+    {
+      "source_pr": "main",
+      "source_ref": "ebc252d5fbe687741405b14262c1feddb821b272",
+      "source_path": "sif/scripts/sync-web-invoice-relations.php",
+      "expected_git_blob_sha": "0f439056fd5691c8b6dba5119ada4f8af6291a10",
+      "local_path": "$AUDIT_ROOT/aux-pr-tests/main-baseline/sif/scripts/sync-web-invoice-relations.php",
+      "actual_git_blob_sha": "0f439056fd5691c8b6dba5119ada4f8af6291a10",
+      "bytes": 4446,
+      "pass_": true
+    }
+  ],
+  "results": [
+    {
+      "name": "pr980-python-tests",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-m",
+        "unittest",
+        "-v",
+        "test_reconcile_4bd.py"
+      ],
+      "cwd": "$AUDIT_ROOT/aux-pr-tests/pr980/documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11",
+      "exit": 0,
+      "expected_exit": 0,
+      "matches_expected_exit": true,
+      "log": "pr980-python-tests.log",
+      "pass_count": 6,
+      "fail_count": 0,
+      "classification": "PASS"
+    },
+    {
+      "name": "main-with-pr980-negative-control",
+      "argv": [
+        "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+        "-m",
+        "unittest",
+        "-v",
+        "test_reconcile_4bd.py"
+      ],
+      "cwd": "$AUDIT_ROOT/aux-pr-tests/main-baseline/documentacio/05-bases-de-dades/diagnostics/exports_4bd_2026_10_11",
+      "exit": 1,
+      "expected_exit": 1,
+      "matches_expected_exit": true,
+      "log": "main-with-pr980-negative-control.log",
+      "pass_count": 4,
+      "fail_count": 2,
+      "classification": "FAIL (reproduced main defect; expected negative-control exit)"
+    },
+    {
+      "name": "pr997-worker-summary",
+      "argv": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "sif/tests/run-web-relation-worker-summary-no-db.php"
+      ],
+      "cwd": "$AUDIT_ROOT/aux-pr-tests/pr997",
+      "exit": 0,
+      "expected_exit": 0,
+      "matches_expected_exit": true,
+      "log": "pr997-worker-summary.log",
+      "pass_count": 9,
+      "fail_count": 0,
+      "classification": "PASS"
+    },
+    {
+      "name": "main-with-pr997-negative-control",
+      "argv": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "$AUDIT_ROOT/aux-pr-tests/pr997/sif/tests/run-web-relation-worker-summary-no-db.php",
+        "$AUDIT_ROOT/aux-pr-tests/main-baseline/sif/scripts/sync-web-invoice-relations.php"
+      ],
+      "cwd": "$AUDIT_ROOT/aux-pr-tests",
+      "exit": 1,
+      "expected_exit": 1,
+      "matches_expected_exit": true,
+      "log": "main-with-pr997-negative-control.log",
+      "pass_count": 5,
+      "fail_count": 4,
+      "classification": "FAIL (reproduced main defect; expected negative-control exit)"
+    },
+    {
+      "name": "pr1021-with-current-pr918-contract",
+      "argv": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "sif/tests/Contract/uc053_detail_summary_contract.php"
+      ],
+      "cwd": "$AUDIT_ROOT/aux-pr-tests/pr1021-composed-pr918",
+      "exit": 0,
+      "expected_exit": 0,
+      "matches_expected_exit": true,
+      "log": "pr1021-with-current-pr918-contract.log",
+      "pass_count": 5,
+      "fail_count": 0,
+      "classification": "PASS"
+    },
+    {
+      "name": "lint-sync-web-invoice-relations",
+      "argv": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "-l",
+        "$AUDIT_ROOT/aux-pr-tests/pr997/sif/scripts/sync-web-invoice-relations.php"
+      ],
+      "cwd": "$AUDIT_ROOT/aux-pr-tests",
+      "exit": 0,
+      "expected_exit": 0,
+      "matches_expected_exit": true,
+      "log": "lint-sync-web-invoice-relations.log",
+      "classification": "PASS"
+    },
+    {
+      "name": "lint-run-web-relation-worker-summary-no-db",
+      "argv": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "-l",
+        "$AUDIT_ROOT/aux-pr-tests/pr997/sif/tests/run-web-relation-worker-summary-no-db.php"
+      ],
+      "cwd": "$AUDIT_ROOT/aux-pr-tests",
+      "exit": 0,
+      "expected_exit": 0,
+      "matches_expected_exit": true,
+      "log": "lint-run-web-relation-worker-summary-no-db.log",
+      "classification": "PASS"
+    },
+    {
+      "name": "lint-uc053_detail_summary_contract",
+      "argv": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "-l",
+        "$AUDIT_ROOT/aux-pr-tests/pr1021-composed-pr918/sif/tests/Contract/uc053_detail_summary_contract.php"
+      ],
+      "cwd": "$AUDIT_ROOT/aux-pr-tests",
+      "exit": 0,
+      "expected_exit": 0,
+      "matches_expected_exit": true,
+      "log": "lint-uc053_detail_summary_contract.log",
+      "classification": "PASS"
+    },
+    {
+      "name": "lint-LegacyDivergenceSnapshotInspector",
+      "argv": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "-l",
+        "$AUDIT_ROOT/aux-pr-tests/pr1021-composed-pr918/sif/src/Service/LegacyDivergenceSnapshotInspector.php"
+      ],
+      "cwd": "$AUDIT_ROOT/aux-pr-tests",
+      "exit": 0,
+      "expected_exit": 0,
+      "matches_expected_exit": true,
+      "log": "lint-LegacyDivergenceSnapshotInspector.log",
+      "classification": "PASS"
+    },
+    {
+      "name": "lint-sync-web-invoice-relations-main",
+      "argv": [
+        "$AUDIT_ROOT/runtime-bin/php",
+        "-l",
+        "$AUDIT_ROOT/aux-pr-tests/main-baseline/sif/scripts/sync-web-invoice-relations.php"
+      ],
+      "cwd": "$AUDIT_ROOT/aux-pr-tests",
+      "exit": 0,
+      "expected_exit": 0,
+      "matches_expected_exit": true,
+      "log": "lint-sync-web-invoice-relations-main.log",
+      "classification": "PASS"
+    }
+  ],
+  "limits": [
+    "Synthetic offline fixtures only; no database, network, configuration or environment access.",
+    "PR #997 executes only the source reporting loop, not bootstrap, PDO, locks, fencing or whole CLI.",
+    "PR #1021 contract composed with inspector from #918@80a78582d1559a8941e136a38f432acba16ea1ee; does not imply either PR integrated.",
+    "Main negative controls intentionally fail; owner corrections remain in open PRs."
+  ]
+}

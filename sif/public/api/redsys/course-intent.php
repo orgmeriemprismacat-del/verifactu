@@ -1,6 +1,6 @@
 <?php
 
-require dirname(__DIR__, 3) . '/src/autoload.php';
+declare(strict_types=1);
 
 use Prisma\Sif\Database\ConnectionFactory;
 use Prisma\Sif\Domain\UuidGenerator;
@@ -16,6 +16,7 @@ use Prisma\Sif\Service\LegacyUsocInvoicePayloadBuilder;
 use Prisma\Sif\Service\LegacyUsocPriceSnapshotResolver;
 use Prisma\Sif\Service\PrismaStudentCourseCheckoutService;
 use Prisma\Sif\Service\RedsysCoursePaymentIntentService;
+use Prisma\Sif\Service\RedsysCoursePaymentStatusService;
 use Prisma\Sif\Service\RedsysDsOrderGenerator;
 use Prisma\Sif\Service\RedsysPaymentIntentService;
 use Prisma\Sif\Service\UsocCommercialStager;
@@ -25,21 +26,32 @@ header('Cache-Control: private, no-store, max-age=0');
 header('Pragma: no-cache');
 header('X-Content-Type-Options: nosniff');
 
-if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
-    JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
-    return;
-}
-
-$rawBody = file_get_contents('php://input');
-if ($rawBody === false) {
-    JsonResponse::send(['ok' => false, 'error' => 'Could not read request body'], 400);
-    return;
-}
-
 try {
-    $config = require dirname(__DIR__, 3) . '/config/sif.php';
+    // Bootstrap failures are server errors, never publicly exposed PHP paths.
+    $bootstrap = dirname(__DIR__, 3) . '/src/autoload.php';
+    $configPath = dirname(__DIR__, 3) . '/config/sif.php';
+    if (!is_file($bootstrap) || !is_file($configPath)) {
+        throw new \RuntimeException('REDSYS_COURSE_INTENT_DEPENDENCY_UNAVAILABLE');
+    }
+    @require $bootstrap;
+
+    if (strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? '')) !== 'POST') {
+        JsonResponse::send(['ok' => false, 'error' => 'Method not allowed'], 405);
+        return;
+    }
+
+    // Read at most one byte above the accepted limit, not an unbounded body.
+    $rawBody = file_get_contents('php://input', false, null, 0, 65537);
+    // Limit signed internal input before opening a DB or claiming HMAC replay.
+    // Billing confirmation contains structured address/consent details, so it
+    // has a larger bound than the two-identifier course-status request.
+    if (!is_string($rawBody) || strlen($rawBody) > 65536) {
+        JsonResponse::send(['ok' => false, 'error' => 'Invalid request body'], 400);
+        return;
+    }
+
+    $config = @require $configPath;
     $sifDb = ConnectionFactory::make($config);
-    $legacyDb = ConnectionFactory::makeLegacy($config);
 
     $internalApi = $config['internal_api'] ?? [];
     $actor = (new InternalApiAuthenticator(
@@ -64,6 +76,14 @@ try {
         throw SifException::validation('Invalid JSON');
     }
 
+    // The read-only status API already owns the canonical course IDPAG parser.
+    // Reuse its exact numeric identity contract BEFORE opening legacy data.
+    // This is additional boundary defence, not a replacement for the
+    // course service validation controlled by UC-116.
+    $idpag = RedsysCoursePaymentStatusService::requireCanonicalIdpag($payload['idpag'] ?? null);
+
+    // Never connect to legacy data for an unauthenticated/invalid request.
+    $legacyDb = ConnectionFactory::makeLegacy($config);
     $intentService = new RedsysPaymentIntentService(
         new RedsysPaymentIntentRepository(),
         new UuidGenerator()
@@ -87,7 +107,7 @@ try {
     JsonResponse::send([
         'ok' => true,
         'intent' => $service->createForPayCheckout($sifDb, $legacyDb, [
-            'idpag' => $payload['idpag'] ?? null,
+            'idpag' => $idpag,
             'requested_amount' => $payload['requested_amount'] ?? null,
             'terminal' => $payload['terminal'] ?? null,
             'billing_confirmation' => $payload['billing_confirmation'] ?? null,
@@ -95,5 +115,22 @@ try {
         ], (int) ($config['redsys']['course_intent_ttl_seconds'] ?? 1800)),
     ]);
 } catch (\Throwable $exception) {
-    JsonResponse::fromThrowable($exception);
+    // Preserve deliberate authorization/validation conflicts but never leak
+    // SQL, configuration, exception messages or hosting paths on 5xx.
+    $clientError = $exception instanceof SifException
+        && $exception->getCode() >= 400 && $exception->getCode() < 500;
+    if ($clientError && class_exists(JsonResponse::class, false)) {
+        JsonResponse::fromThrowable($exception);
+        return;
+    }
+    $status = $clientError ? $exception->getCode()
+        : ($exception instanceof SifException
+            && $exception->getCode() >= 500 && $exception->getCode() < 600
+            ? $exception->getCode() : 500);
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    echo json_encode([
+        'ok' => false,
+        'error' => $clientError ? $exception->getMessage() : 'REDSYS_COURSE_INTENT_UNAVAILABLE',
+    ], JSON_INVALID_UTF8_SUBSTITUTE);
 }

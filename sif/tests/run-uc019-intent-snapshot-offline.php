@@ -15,4 +15,4 @@ foreach ((new ReflectionClass($test))->getMethods(ReflectionMethod::IS_PUBLIC) a
     catch (Throwable $error) { ++$failed; echo '[FAIL] ' . $method->getName() . ': ' . $error->getMessage() . PHP_EOL; }
 }
 echo "USOC snapshot: $passed passed, $failed failed" . PHP_EOL;
-exit($passed === 5 && $failed === 0 ? 0 : 1);
+exit($passed === 6 && $failed === 0 ? 0 : 1);

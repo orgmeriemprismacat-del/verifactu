@@ -1,0 +1,38 @@
+{
+  "uc": "UC-063",
+  "date": "2026-10-17",
+  "scope": "Only literal table discovery in UC-063 PAY/SIF preflight",
+  "base_inspector_blob": "13d3484e304b606c7fa3fc1aef09215f9264bf79",
+  "candidate_inspector_blob": "20aaf783a4aac28b6f5f53645ee0583095211f2d",
+  "runner_blob": "2efdabd1fd898f72981b54d4a1d44d609f4ae128",
+  "risk": "The previous SHOW TABLES LIKE treated underscores in fiscal table names as single-character wildcards. Discovery could match a similarly named but incorrect table.",
+  "fix": "Bound SELECT 1 from information_schema.TABLES scoped to DATABASE(), comparing BINARY TABLE_NAME = BINARY ? and TABLE_TYPE = BASE TABLE, with no LIKE.",
+  "executed": {
+    "php_version": "8.4.24",
+    "command": "php sif/tests/run-uc063-preflight-exact-tables-no-db.php",
+    "passed": 9,
+    "failed": 0,
+    "output_sha256": "888108a6d92de63c0caaf84db7c0c31515ffd57ea5a9a053496abe2997bd5414",
+    "test_type": "Canonical helper function body with simulated PDO and PDOStatement; no DB connection",
+    "lint_runner": "PASS",
+    "lint_function_excerpt": "PASS",
+    "git_blob_exact": "PASS",
+    "cases": [
+      "exact known table accepted",
+      "full unmodified name bound",
+      "current database scope",
+      "binary table match",
+      "BASE TABLE requirement",
+      "no LIKE",
+      "missing table rejected",
+      "second name bound",
+      "hostile name bound without SQL concatenation"
+    ]
+  },
+  "not_executed": [
+    "entire preflight with actual application configuration",
+    "MySQL INFORMATION_SCHEMA physical query",
+    "permissions/index/grants in DEV or PRE",
+    "Redsys/worker/E2E or billing"
+  ]
+}

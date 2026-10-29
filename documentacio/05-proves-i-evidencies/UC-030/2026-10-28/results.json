@@ -1,0 +1,140 @@
+{
+  "date": "2026-10-28",
+  "uc": "UC-030",
+  "main_commit": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "main_tree": "60d4e64bfb154c302c0308201e93bf0f9b494949",
+  "runtime": {
+    "php": "8.3.6",
+    "pdo_drivers": [],
+    "dom": true,
+    "mbstring": true,
+    "binary_sha256": "7f1ac2fe89d267364311651c0e7e6651d32ea006c9a701c0cab68eb2394a67d7",
+    "node": "v24.22.1",
+    "argument_checks": [
+      {
+        "path": "sif/tests/run-uc030-offline.php",
+        "arguments": [
+          "--unknown"
+        ],
+        "exit_code": 2,
+        "result": "PASS: invalid arguments rejected before test bootstrap"
+      },
+      {
+        "path": "sif/tests/run-uc030-rejected-cancellation-boundary-no-db.php",
+        "arguments": [
+          "--require-recovery",
+          "--require-recovery"
+        ],
+        "exit_code": 2,
+        "result": "PASS: invalid arguments rejected before test bootstrap"
+      }
+    ]
+  },
+  "runs": [
+    {
+      "name": "offline",
+      "command": [
+        "sif/tests/run-uc030-offline.php"
+      ],
+      "runtime": "PHP 8.3.6",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "pass_markers": 250,
+      "fail_markers": 0,
+      "duration_seconds": 1.159,
+      "result": "PASS",
+      "log": "offline.log"
+    },
+    {
+      "name": "browser-double",
+      "command": [
+        "intranet/tests/test-uc075-cancellation-browser.cjs"
+      ],
+      "runtime": "Node v24.22.1",
+      "exit_code": 0,
+      "expected_exit_code": 0,
+      "pass_markers": 11,
+      "fail_markers": 0,
+      "duration_seconds": 0.053,
+      "result": "PASS",
+      "log": "browser-double.log"
+    },
+    {
+      "name": "recovery-diagnostic",
+      "command": [
+        "sif/tests/run-uc030-rejected-cancellation-boundary-no-db.php",
+        "--require-recovery"
+      ],
+      "runtime": "PHP 8.3.6",
+      "exit_code": 1,
+      "expected_exit_code": 1,
+      "pass_markers": 25,
+      "fail_markers": 1,
+      "duration_seconds": 0.022,
+      "result": "FAIL_FUNCTIONAL_BLOCKED_EXPECTED",
+      "log": "recovery-diagnostic.log"
+    },
+    {
+      "name": "common-case-sqlite",
+      "command": [
+        "sif/tests/run-uc075-common-case-no-db.php"
+      ],
+      "runtime": "PHP 8.3.6",
+      "exit_code": 2,
+      "expected_exit_code": 2,
+      "pass_markers": 0,
+      "fail_markers": 0,
+      "duration_seconds": 0.015,
+      "result": "NO_EXECUTAT",
+      "log": "common-case-sqlite.log"
+    }
+  ],
+  "lint": {
+    "result": "PASS",
+    "files": 42,
+    "log": "lint.log"
+  },
+  "source_verification": {
+    "count": 207,
+    "historical_suffixes_preserved": 2,
+    "manifest": "source-blobs.json",
+    "byte_identical_unchanged_files": 205,
+    "manifest_kind": "BASE_MAIN"
+  },
+  "new_test_blobs": [
+    {
+      "path": "sif/tests/run-uc030-offline.php",
+      "git_blob": "46b680d9280b42d6cd324ebe7f559146aabdd2af",
+      "sha256": "9f6f7961c9c2f9b4ee0317ddf2ff0f07f60bf8472475ce914d9a2759f046e703"
+    },
+    {
+      "path": "sif/tests/run-uc030-rejected-cancellation-boundary-no-db.php",
+      "git_blob": "336f056ba1084cb205c98a526f2970bb8a8448c1",
+      "sha256": "05bf4e4e7ad507857b96b00fcc0f873399b3f184ffe0efa6b0d3dfdcaa999983"
+    }
+  ],
+  "retired_legacy_probes": {
+    "result": "PASS",
+    "count": 4,
+    "evidence": "retirement-probes.json"
+  },
+  "counting_note": "The 25 PASS safety checks in recovery-diagnostic are a repeated invocation of the last runner included in the 250 offline checks; do not add them twice. Lint, CLI argument checks and 4 legacy probes are reported separately.",
+  "functional_recovery": "BLOCKED: DEP-UC030-01, no authorized terminal-head release exercised",
+  "environment_tests": "NO_EXECUTAT: real MySQL locks/concurrency, HTTP/browser, AEAT, SMTP, hosting and deployment",
+  "uc_complete": false,
+  "historical_changes": [
+    {
+      "path": "documentacio-pendent-validacio/06-fitxes-funcionals/uc-030.md",
+      "base_blob": "3078e2b2cee28e7340386c14f07a7b71219701e1",
+      "new_blob": "8d7315d1040592dc02c23c1f7dce7bf5e079c2c1",
+      "original_suffix_preserved": true
+    },
+    {
+      "path": "documentacio-pendent-validacio/07-uml-integrat/uc-030-anul-lar-registre-improcedent.md",
+      "base_blob": "eb85c9b8e4717bd81aa8fdbcc8fbfd4c0223bffb",
+      "new_blob": "2f5350a58a4b464d0124bf3348b4c3c70ab0f961",
+      "original_suffix_preserved": true
+    }
+  ],
+  "dependency_issue": "https://github.com/orgmeriemprismacat-del/verifactu/issues/1388"
+}

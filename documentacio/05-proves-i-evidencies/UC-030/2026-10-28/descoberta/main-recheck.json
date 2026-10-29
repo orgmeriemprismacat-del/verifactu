@@ -1,0 +1,28 @@
+{
+  "baseline": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "current": "673c94ab332e6495ce823fa0c101b76b0896b46b",
+  "tree": "cf376c31b73d6cbde0b708eda6d5b31809a7daaf",
+  "changedMaterializedDependencies": [
+    {
+      "path": "00-control/01-governanca/registre-decisions.md",
+      "baseline": "9241a4e444d0f6b583f7456cf87acbe3a2f671cf",
+      "current": "f87494b52768ef306c43a3897c78a025502de312"
+    }
+  ],
+  "allSifChanged": [
+    {
+      "path": "sif/scripts/check-uc128-decision-register.py",
+      "current": "c9713c782ab6d25dce71926ea62e01f83976ff74"
+    },
+    {
+      "path": "sif/tests/test-uc128-decision-register.py",
+      "current": "ddd0008a7896ae76b51f198277e8a1d990d462de"
+    }
+  ],
+  "development_decision": {
+    "path": "00-control/01-governanca/DEC-GOV-UC-DEV-2026-10-16-01.md",
+    "blob": "19f5d06c68f4a5d40f055a6a1767f2c16023f4bc"
+  },
+  "runtime_dependency_changes": [],
+  "registry_reviewed": true
+}

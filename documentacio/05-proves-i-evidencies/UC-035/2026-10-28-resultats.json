@@ -1,0 +1,659 @@
+{
+  "reviewed_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+  "date": "2026-10-28",
+  "timezone": "Europe/Madrid",
+  "candidate_status": "IMPLEMENTED_AND_LOCALLY_TESTED_NOT_MERGED_NOT_ACTIVATED",
+  "publication_and_ci": {
+    "repository": "orgmeriemprismacat-del/verifactu",
+    "pull_request": 1394,
+    "url": "https://github.com/orgmeriemprismacat-del/verifactu/pull/1394",
+    "observed_commit_sha": "33586683f87909274945c70abdd9b36b75d4806b",
+    "base_main_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "observed_at_utc": "2026-10-28T00:24:02Z",
+    "remote_file_verification": {
+      "files": 44,
+      "matched_candidate_blobs": 44,
+      "added": 41,
+      "modified": 3,
+      "deletions": 0
+    },
+    "checks": [
+      {
+        "id": 122553640303,
+        "name": "uc088-mysql",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417576/job/122553640303"
+      },
+      {
+        "id": 122553640221,
+        "name": "uc088-contracts",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417576/job/122553640221"
+      },
+      {
+        "id": 122553640114,
+        "name": "PHP 8.2 - source and synthetic bank replay",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417557/job/122553640114"
+      },
+      {
+        "id": 122553640038,
+        "name": "channel-scope",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417631/job/122553640038"
+      },
+      {
+        "id": 122553639962,
+        "name": "uc082",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417618/job/122553639962"
+      },
+      {
+        "id": 122553639918,
+        "name": "uc010-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417579/job/122553639918"
+      },
+      {
+        "id": 122553639795,
+        "name": "isolated-php-checks",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417499/job/122553639795"
+      },
+      {
+        "id": 122553639781,
+        "name": "unit-and-lint",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417585/job/122553639781"
+      },
+      {
+        "id": 122553639777,
+        "name": "PHP 8.4 - source and synthetic bank replay",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417557/job/122553639777"
+      },
+      {
+        "id": 122553639707,
+        "name": "execution-and-migration-recovery",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417500/job/122553639707"
+      },
+      {
+        "id": 122553639683,
+        "name": "audit",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417563/job/122553639683"
+      },
+      {
+        "id": 122553639681,
+        "name": "pure-contracts",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417554/job/122553639681"
+      },
+      {
+        "id": 122553639667,
+        "name": "preparation-mysql",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417500/job/122553639667"
+      },
+      {
+        "id": 122553639649,
+        "name": "uc111-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417598/job/122553639649"
+      },
+      {
+        "id": 122553639596,
+        "name": "static-contract",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417523/job/122553639596"
+      },
+      {
+        "id": 122553639551,
+        "name": "uc006-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417503/job/122553639551"
+      },
+      {
+        "id": 122553639333,
+        "name": "uc014-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417473/job/122553639333"
+      },
+      {
+        "id": 122553639300,
+        "name": "mysql-receipts",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417554/job/122553639300"
+      },
+      {
+        "id": 122553639294,
+        "name": "sif-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417480/job/122553639294"
+      },
+      {
+        "id": 122553639254,
+        "name": "uc044-offline",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417456/job/122553639254"
+      },
+      {
+        "id": 122553639229,
+        "name": "boundary",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417500/job/122553639229"
+      },
+      {
+        "id": 122553639218,
+        "name": "php-and-sif-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417513/job/122553639218"
+      },
+      {
+        "id": 122553639148,
+        "name": "pay-domain",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417494/job/122553639148"
+      },
+      {
+        "id": 122553639120,
+        "name": "uc015-tests",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417470/job/122553639120"
+      },
+      {
+        "id": 122553639036,
+        "name": "offline-contract",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417448/job/122553639036"
+      },
+      {
+        "id": 122553638875,
+        "name": "uc044-mysql-http",
+        "status": "completed",
+        "conclusion": "failure",
+        "details_url": "https://github.com/orgmeriemprismacat-del/verifactu/actions/runs/40608417456/job/122553638875"
+      }
+    ],
+    "total_count": 26,
+    "sampled_job_steps": [
+      {
+        "job_id": 122553639294,
+        "result": {
+          "steps": []
+        }
+      },
+      {
+        "job_id": 122553639596,
+        "result": {
+          "steps": []
+        }
+      },
+      {
+        "job_id": 122553639148,
+        "result": {
+          "steps": []
+        }
+      }
+    ],
+    "sif_run_jobs": {
+      "jobs": [
+        {
+          "id": 122553639294,
+          "name": "sif-tests",
+          "status": "completed",
+          "conclusion": "failure",
+          "run_id": 40608417480,
+          "logs_url": null,
+          "steps": null
+        }
+      ]
+    },
+    "sampled_log": {
+      "job_id": 122553639294,
+      "status": 404,
+      "code": "BlobNotFound"
+    },
+    "conclusion": "FAIL reported by GitHub; sampled jobs have no recorded steps and no retrievable SIF log; functional execution not evidenced; cause undetermined.",
+    "not_done": [
+      "rerun",
+      "workflow modifications",
+      "protection bypass",
+      "merge",
+      "deployment",
+      "operational flags"
+    ],
+    "main_after_publication_sha": "ebc252d5fbe687741405b14262c1feddb821b272",
+    "main_unchanged": true
+  },
+  "runtime": {
+    "php": "8.3.6 native",
+    "sqlite": "3.45.1",
+    "node": "24.22.1"
+  },
+  "executed": [
+    {
+      "command": "php sif/tests/run-uc035-projector-no-db.php",
+      "pass": 35,
+      "fail": 0,
+      "log": "uc035-projector-final.log"
+    },
+    {
+      "command": "php sif/tests/run-uc035-read-service-sqlite.php",
+      "pass": 78,
+      "fail": 0,
+      "log": "uc035-read-service-sqlite.log"
+    },
+    {
+      "command": "php sif/tests/run-uc035-http-boundary-no-db.php",
+      "pass": 19,
+      "fail": 0,
+      "log": "uc035-http-boundary.log"
+    },
+    {
+      "command": "php intranet/tests/run-uc035-channel-no-db.php",
+      "pass": 61,
+      "fail": 0,
+      "scope": "native PHP 8.3.6; gate, fixed target, CSRF; no HTTP/SQL"
+    },
+    {
+      "command": "php intranet/tests/run-uc035-client-contract-no-db.php",
+      "pass": 16,
+      "fail": 0,
+      "scope": "full wrapper, existing HMAC transport doubled; no network"
+    },
+    {
+      "command": "python3 intranet/tests/test_uc035_channel_http.py --php /tmp/uc035-php-runtime/bin/php",
+      "pass": 105,
+      "fail": 0,
+      "scope": "loopback PHP server; real page/bridge/wrapper/CSRF; shared identity and transport doubles; no SQL"
+    },
+    {
+      "command": "node intranet/tests/run-uc035-browser-contract-no-db.cjs /tmp/uc035-ui.json",
+      "pass": 39,
+      "fail": 0,
+      "scope": "same 33 plus 6 actual projector DTOs; repository-contained generator, no DB/HTTP",
+      "prepare": "php sif/tests/export-uc035-projector-ui-fixtures.php > /tmp/uc035-ui.json",
+      "log": "uc035-ui/logs/projector-ui-contract.log"
+    }
+  ],
+  "candidate_checks_total": {
+    "pass": 353,
+    "fail": 0,
+    "not_all_e2e": true
+  },
+  "syntax": [
+    {
+      "path": "intranet/SifFiscalAuditClient.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "intranet/SifFiscalAuditClient.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in intranet/SifFiscalAuditClient.php"
+    },
+    {
+      "path": "intranet/SifFiscalAuditRuntimeGate.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "intranet/SifFiscalAuditRuntimeGate.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in intranet/SifFiscalAuditRuntimeGate.php"
+    },
+    {
+      "path": "intranet/ajax/sif/sifFiscalAudit.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "intranet/ajax/sif/sifFiscalAudit.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in intranet/ajax/sif/sifFiscalAudit.php"
+    },
+    {
+      "path": "intranet/js/sif-registre-fiscal.js",
+      "command": [
+        "node",
+        "--check",
+        "intranet/js/sif-registre-fiscal.js"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": ""
+    },
+    {
+      "path": "intranet/sif-registre-fiscal.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "intranet/sif-registre-fiscal.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in intranet/sif-registre-fiscal.php"
+    },
+    {
+      "path": "intranet/tests/probe-uc035-shared-panel-races.cjs",
+      "command": [
+        "node",
+        "--check",
+        "intranet/tests/probe-uc035-shared-panel-races.cjs"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": ""
+    },
+    {
+      "path": "intranet/tests/run-uc035-browser-contract-no-db.cjs",
+      "command": [
+        "node",
+        "--check",
+        "intranet/tests/run-uc035-browser-contract-no-db.cjs"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": ""
+    },
+    {
+      "path": "intranet/tests/run-uc035-channel-no-db.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "intranet/tests/run-uc035-channel-no-db.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in intranet/tests/run-uc035-channel-no-db.php"
+    },
+    {
+      "path": "intranet/tests/run-uc035-client-contract-no-db.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "intranet/tests/run-uc035-client-contract-no-db.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in intranet/tests/run-uc035-client-contract-no-db.php"
+    },
+    {
+      "path": "intranet/tests/test_uc035_channel_http.py",
+      "kind": "Python AST",
+      "result": "PASS"
+    },
+    {
+      "path": "sif/public/api/fiscal-records/query.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "sif/public/api/fiscal-records/query.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in sif/public/api/fiscal-records/query.php"
+    },
+    {
+      "path": "sif/src/Repository/FiscalAuditReadRepository.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "sif/src/Repository/FiscalAuditReadRepository.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in sif/src/Repository/FiscalAuditReadRepository.php"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditQueryHandler.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "sif/src/Service/FiscalAuditQueryHandler.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in sif/src/Service/FiscalAuditQueryHandler.php"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadProjector.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "sif/src/Service/FiscalAuditReadProjector.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in sif/src/Service/FiscalAuditReadProjector.php"
+    },
+    {
+      "path": "sif/src/Service/FiscalAuditReadService.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "sif/src/Service/FiscalAuditReadService.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in sif/src/Service/FiscalAuditReadService.php"
+    },
+    {
+      "path": "sif/tests/export-uc035-projector-ui-fixtures.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "sif/tests/export-uc035-projector-ui-fixtures.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in sif/tests/export-uc035-projector-ui-fixtures.php"
+    },
+    {
+      "path": "sif/tests/run-uc035-http-boundary-no-db.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "sif/tests/run-uc035-http-boundary-no-db.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in sif/tests/run-uc035-http-boundary-no-db.php"
+    },
+    {
+      "path": "sif/tests/run-uc035-projector-no-db.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "sif/tests/run-uc035-projector-no-db.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in sif/tests/run-uc035-projector-no-db.php"
+    },
+    {
+      "path": "sif/tests/run-uc035-read-service-sqlite.php",
+      "command": [
+        "/tmp/uc035-php-runtime/bin/php",
+        "-l",
+        "sif/tests/run-uc035-read-service-sqlite.php"
+      ],
+      "exit_code": 0,
+      "result": "PASS",
+      "output": "No syntax errors detected in sif/tests/run-uc035-read-service-sqlite.php"
+    }
+  ],
+  "candidate_source_hashes": {
+    "intranet/SifFiscalAuditClient.php": {
+      "git_blob_sha1": "a65f535465a601a1762e966aadb9b9c551d125d2",
+      "sha256": "1bd91bf8ea05d6889643cf3d702f27c64709b13038ff86169cc1f323d87765a8",
+      "bytes": 2424
+    },
+    "intranet/SifFiscalAuditRuntimeGate.php": {
+      "git_blob_sha1": "49d7e6d5ae891fd00eb494d663c688edcbf9b6cf",
+      "sha256": "23dfe7e3307686b5e4f421f257ba4c03e142ee63de2d4f97cfd6b8076565fb51",
+      "bytes": 3136
+    },
+    "intranet/ajax/sif/sifFiscalAudit.php": {
+      "git_blob_sha1": "c9b1db24ea29909f2926cc1080e101db09fc0607",
+      "sha256": "cd22fa035af0903e2c634589ff397f98d9bc0a5111a174fc4ce04ae7e4712097",
+      "bytes": 2728
+    },
+    "intranet/css/sif-registre-fiscal.css": {
+      "git_blob_sha1": "7b5808a57bb19380ee82f51c2c09116b4fe71324",
+      "sha256": "b7b2cb29e309ff22363b7bbb199c9d5d16837c977c38b96377dc0cfd1b774a45",
+      "bytes": 2851
+    },
+    "intranet/js/sif-registre-fiscal.js": {
+      "git_blob_sha1": "28a67140e5a5269a285966716e57e501988efd0c",
+      "sha256": "a5a92ed486cc325156a24dc3db9f0526a89b664f5ef5b1b714dd6aacf331558b",
+      "bytes": 13640
+    },
+    "intranet/sif-registre-fiscal.php": {
+      "git_blob_sha1": "66442bbd09e5b45e44e465dc8a8383cf9c222e5c",
+      "sha256": "ad1dc2fe64a48f83270ff4ad12569784b3e3c022eaef4441f168bf5d9deaa7f5",
+      "bytes": 3607
+    },
+    "intranet/tests/probe-uc035-shared-panel-races.cjs": {
+      "git_blob_sha1": "ba3a7abf94add3c6f0cc28fea0b87c6d3a7f3889",
+      "sha256": "24b93fa227d0d31355d8930914abef1ee7de9a52e628bb4b75095d2505d332b7",
+      "bytes": 3356
+    },
+    "intranet/tests/run-uc035-browser-contract-no-db.cjs": {
+      "git_blob_sha1": "3cc453a6df44c2f3ebd0d6e240af0e0776d3a152",
+      "sha256": "c9d223c78b31e525a39fe275d538c7a249b436bcd57404001776220e13e148a7",
+      "bytes": 12678
+    },
+    "intranet/tests/run-uc035-channel-no-db.php": {
+      "git_blob_sha1": "3f4106bc7a202a24fe6c0c6c1473d0fa2986d3cc",
+      "sha256": "bf5819018e1325444950c7d0ba135eedbbfef20753763384a297e8de8b638853",
+      "bytes": 6904
+    },
+    "intranet/tests/run-uc035-client-contract-no-db.php": {
+      "git_blob_sha1": "35128992b77e72f919368948dfbc314e6e037eb9",
+      "sha256": "ae359a97be6e2fe8a97dd9fc6ff130e89d8769fa20869249d2051739ebd74cb7",
+      "bytes": 4712
+    },
+    "intranet/tests/test_uc035_channel_http.py": {
+      "git_blob_sha1": "3e4ec2f7b2e430bd7867693f94c59672cf3f80d0",
+      "sha256": "cf5a911a03d462a6e48422d29f22cfc2290e7b52f040f53043ce1f7a7ca0d40f",
+      "bytes": 12286
+    },
+    "sif/public/api/fiscal-records/query.php": {
+      "git_blob_sha1": "1a05feaea500c8cc069701832d265d2b13e7dbea",
+      "sha256": "3c836d5900c3004132670d3ba4975932080a9756471bbbbb1ce83ea4b7e9e828",
+      "bytes": 3023
+    },
+    "sif/src/Repository/FiscalAuditReadRepository.php": {
+      "git_blob_sha1": "f30ab31a7b6b24b7ff23325a2276197c08e0a880",
+      "sha256": "a02e598d9480f3db38789df00ed51c138d62477c6ddb769f0cde06a2be2a92c0",
+      "bytes": 4534
+    },
+    "sif/src/Service/FiscalAuditQueryHandler.php": {
+      "git_blob_sha1": "55873e550f450976b4eb2c5bb2491f3291811d3c",
+      "sha256": "04cb9ad93fec47c14c15dcc0123a5a4b3b876bd2a746521b3788ba5ce1f4f441",
+      "bytes": 4525
+    },
+    "sif/src/Service/FiscalAuditReadProjector.php": {
+      "git_blob_sha1": "3e17b3580c37518851004c8e2a8fc51c4908a542",
+      "sha256": "8e79a336928b71bf07e2697d0189f5c1401729150cd9a5912b4df73db0688314",
+      "bytes": 25026
+    },
+    "sif/src/Service/FiscalAuditReadService.php": {
+      "git_blob_sha1": "58f5ecaa85e8b95b176c35d31beeef594c36c943",
+      "sha256": "c39d61b2cc112e60d099dbb678d245539c8f876c4b73cfcfb16c9e938697e289",
+      "bytes": 8948
+    },
+    "sif/tests/export-uc035-projector-ui-fixtures.php": {
+      "git_blob_sha1": "c8178231b2f91f4c23ec7d0e97cc2ecc0ac41c11",
+      "sha256": "a5d316bf687c59a65e175006f7a4e8e4f4b9b527303467ae116e75f0aceb1e5c",
+      "bytes": 6667
+    },
+    "sif/tests/run-uc035-http-boundary-no-db.php": {
+      "git_blob_sha1": "64998f7a515b061a7c66cf0a302043e8771e5c45",
+      "sha256": "324d15b0e76e335229de33dae66744e913ee597751ed9529fd8fa271bc62a5f1",
+      "bytes": 9856
+    },
+    "sif/tests/run-uc035-projector-no-db.php": {
+      "git_blob_sha1": "5cda7e53d01ea22211785fea7a6e644d0f94805e",
+      "sha256": "d3faf019f248da0a97a83b7cbf8cb3f4a230147e21eb813f4709a61c8d0eaec2",
+      "bytes": 24549
+    },
+    "sif/tests/run-uc035-read-service-sqlite.php": {
+      "git_blob_sha1": "8e084ff11e57dfd1b5accfd711c78a479cb76542",
+      "sha256": "3e0759e94960dcfbb3a0806d2ac0587e61eee72fd6eb3adc8e8d69e5dbfaf3cc",
+      "bytes": 30575
+    }
+  },
+  "shared_panel": {
+    "existing_test_pass": 15,
+    "existing_test_fail": 0,
+    "additional_race_probe_pass": 0,
+    "additional_race_probe_fail": 2,
+    "changed": false,
+    "probe_command": "node intranet/tests/probe-uc035-shared-panel-races.cjs",
+    "probe_log": "uc035-ui/logs/shared-panel-races.log",
+    "expected_exit": 1,
+    "automatic_pass_gate": false
+  },
+  "independent_pre_fix_http_review": {
+    "endpoint_sha256": "7b454ffc05e9987acd9f7f9110c698389973e8ed8b096358da3b7e4754217e5e",
+    "observed": [
+      "autoload missing: HTTP500 empty body",
+      "JsonResponse missing: HTTP500 empty body"
+    ],
+    "method": "Native loopback HTTP, display_errors=0, exact source copies and config sentinel",
+    "regression_after_fix": "Both cases included in final 19/19 HTTP suite; no claim they failed in that suite before the fix"
+  },
+  "not_executed": [
+    "MySQL/PDO MySQL and concurrency",
+    "real identity/session/menu/roles",
+    "single HTTP to real HMAC client to PAY to MySQL E2E",
+    "real browser/visual hosting QA",
+    "full global fiscal-chain scan",
+    "current-commit functional CI",
+    "hosting",
+    "AEAT",
+    "SMTP"
+  ],
+  "deferred_environment_rule": "UC077/08: owner completes purchase, uploads code herself, then provides environment access",
+  "prohibited_actions_performed": [],
+  "complete_uc_claimed": false,
+  "scope_notes": [
+    "SQLite uses synthetic in-memory DDL fixtures, no application migrations.",
+    "Intranet HTTP uses identity/transport doubles; PAY HTTP is config-sentinel/no-DB.",
+    "DOM/fetch are test doubles; 39 includes the 33 UI checks plus six actual projector DTOs.",
+    "Operational configuration was not accessed/changed; new gate defaults OFF. Test-process flags are synthetic fixtures only.",
+    "Shared panel race probe intentionally remains FAIL; owner implementation is not duplicated."
+  ]
+}

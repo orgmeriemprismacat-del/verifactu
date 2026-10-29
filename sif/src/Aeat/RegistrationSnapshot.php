@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Aeat;
 
+use Prisma\Sif\Service\MultiConceptInvoiceDecisionService;
+
 /**
  * Freezes the mapped AEAT registration while the global fiscal chain is locked.
  *
@@ -44,6 +46,20 @@ final class RegistrationSnapshot
         array $fiscalSnapshot,
         \DateTimeImmutable $generatedAt
     ): array {
+        // A caller with an already constructed fiscal snapshot must not
+        // skip the postal/document guard simply because no new freeze is
+        // requested. The SAME check protects normal issue and this last AEAT
+        // edge, before even reading the fiscal chain from PDO.
+        $invoice = $fiscalSnapshot['invoice'] ?? null;
+        FiscalSnapshotFactory::assertCompleteRecipientBeforeRegistration(
+            is_array($invoice) ? $invoice : []
+        );
+        MultiConceptInvoiceDecisionService::assertSingleDocument($invoice);
+        if (array_key_exists('issuer', $fiscalSnapshot)) {
+            $withIssuer = $invoice;
+            $withIssuer['issuer'] = $fiscalSnapshot['issuer'];
+            MultiConceptInvoiceDecisionService::assertSingleDocument($withIssuer);
+        }
         $previous = $this->previous($db, $chain);
         $mapped = $this->mapper->map($fiscalSnapshot);
 

@@ -22,7 +22,7 @@ use Prisma\Sif\Repository\SharedReceiptFundCoverageRepository;
  */
 final class GroupSchoolTakeoverLockedSnapshotReader
 {
-    public function read(\PDO $db, string $uuidOperation, int $idpag): array
+    public function read(\PDO $db, string $uuidOperation, int $idpag, bool $allowAtomicRevocation = false): array
     {
         (new SharedReceiptRuntimePolicy())->assertDevelopmentDatabase($db);
         if (!$db->inTransaction() || $idpag < 1
@@ -276,7 +276,7 @@ final class GroupSchoolTakeoverLockedSnapshotReader
              FROM payment_link_source_block
              WHERE IDPAG = ? AND SOURCE_TYPE IN ('CURS','USOC_ALUMNE')
                AND SOURCE_ID IN (" . $marks . ")
-             ORDER BY SOURCE_ID FOR UPDATE"
+             ORDER BY SOURCE_ID, SOURCE_TYPE FOR UPDATE"
         );
         $blocks->execute(array_merge([$idpag], array_map('strval', $origins)));
         $blockRows = $blocks->fetchAll(\PDO::FETCH_ASSOC);
@@ -288,13 +288,16 @@ final class GroupSchoolTakeoverLockedSnapshotReader
 
         $links = $db->prepare(
             "SELECT UUID_PAYMENT_LINK, STATUS, REVOKED_AT
-             FROM payment_link WHERE UUID_OPERATION = ? FOR UPDATE"
+             FROM payment_link WHERE UUID_OPERATION = ? ORDER BY UUID_PAYMENT_LINK FOR UPDATE"
         );
         $links->execute([$uuidOperation]);
         $genericLinkRows = $links->fetchAll(\PDO::FETCH_ASSOC);
         foreach ($genericLinkRows as $link) {
-            if ($link['STATUS'] === 'ACTIVE') {
+            if ($link['STATUS'] === 'ACTIVE' && !$allowAtomicRevocation) {
                 throw SifException::conflict('Generic active payment link must be revoked before school takeover');
+            }
+            if ($link['STATUS'] === 'ACTIVE' && $link['REVOKED_AT'] !== null) {
+                throw SifException::conflict('Active group payment link has inconsistent revocation metadata');
             }
         }
 

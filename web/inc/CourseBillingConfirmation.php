@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+require_once __DIR__ . '/FiscalRecipientIdentification.php';
+
 /**
  * PAY-only, server-held UC-014 billing confirmation.
  * A billing confirmation is not a receipt and never authorizes a Redsys charge.
@@ -17,10 +19,13 @@ final class CourseBillingConfirmation
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
         $canonicalPayer = self::payer($payer);
+        // Identity policy may reject missing/changed UC-019 offer evidence.
+        // Validate before opening a PHP session so denials never keep a lock.
+        $sessionKey = self::key($approved, $checkoutToken);
         self::start();
         $csrf = bin2hex(random_bytes(32));
         $_SESSION[self::SESSION_KEY] = [
-            'key' => self::key($approved, $checkoutToken),
+            'key' => $sessionKey,
             'csrf' => $csrf,
             'payer' => $canonicalPayer,
             'expires_at' => min($identity['expires_at'], time() + self::TTL),
@@ -29,21 +34,41 @@ final class CourseBillingConfirmation
         return $csrf;
     }
 
-    /** @return array{nonce:string,billing:array<string,string>} */
-    public static function confirm(array $approved, string $checkoutToken, string $csrf, array $billing): array
+    /**
+     * @param bool $actionValid Parsed form action only; false still revokes an
+     * authenticated previous consent, but can never mint a replacement nonce.
+     * @return array{nonce:string,billing:array<string,string>}
+     */
+    public static function confirm(array $approved, string $checkoutToken, string $csrf, array $billing, bool $actionValid = true): array
     {
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
-        $canonical = self::normalize($billing);
+        $sessionKey = self::key($approved, $checkoutToken);
         self::start();
         $entry = $_SESSION[self::SESSION_KEY] ?? null;
         if (!is_array($entry) || !is_string($entry['key'] ?? null)
-            || !hash_equals($entry['key'], self::key($approved, $checkoutToken))
+            || !hash_equals($entry['key'], $sessionKey)
             || !is_string($entry['csrf'] ?? null)
             || !hash_equals($entry['csrf'], $csrf)
             || (int) ($entry['expires_at'] ?? 0) <= time()) {
             session_write_close();
             throw new RuntimeException('BILLING_CONFIRMATION_STALE');
+        }
+        // Authenticated correction replaces the previous consent attempt.
+        // If fiscal validation now fails (422), the old nonce must not remain
+        // payable with an obsolete recipient. Never revoke on forged CSRF.
+        unset($_SESSION[self::SESSION_KEY]['confirmed']);
+        // Validate fiscal fields only after the session CSRF, scope and expiry.
+        // Otherwise malformed fiscal input could expose an editable 422 to a
+        // request whose CSRF token has never been authorized.
+        try {
+            if (!$actionValid) {
+                throw new RuntimeException('BILLING_CONFIRMATION_POST_MALFORMED');
+            }
+            $canonical = self::normalize($billing);
+        } catch (\Throwable $error) {
+            session_write_close();
+            throw $error;
         }
         $nonce = bin2hex(random_bytes(32));
         $_SESSION[self::SESSION_KEY]['confirmed'] = [
@@ -64,12 +89,13 @@ final class CourseBillingConfirmation
         }
         $identity = CourseCheckoutToken::verify($checkoutToken);
         self::assertIdentity($approved, $identity);
+        $sessionKey = self::key($approved, $checkoutToken);
         self::start();
         $entry = $_SESSION[self::SESSION_KEY] ?? null;
         $confirmed = is_array($entry) ? ($entry['confirmed'] ?? null) : null;
         $valid = is_array($entry) && is_array($confirmed)
             && is_string($entry['key'] ?? null)
-            && hash_equals($entry['key'], self::key($approved, $checkoutToken))
+            && hash_equals($entry['key'], $sessionKey)
             && (int) ($entry['expires_at'] ?? 0) > time()
             && is_string($confirmed['nonce_hash'] ?? null)
             && hash_equals($confirmed['nonce_hash'], hash('sha256', $nonce));
@@ -87,8 +113,9 @@ final class CourseBillingConfirmation
     /** @return array<string,string> */
     public static function normalize(array $input): array
     {
+        $input = FiscalRecipientIdentification::normalize($input);
         $rules = [
-            'name' => [2, 150], 'nif' => [5, 20], 'address' => [3, 180],
+            'name' => [2, 120], 'nif' => [1, 80], 'address' => [3, 180],
             'cp' => [2, 20], 'city' => [2, 100], 'province' => [0, 100],
             'country' => [2, 2], 'email' => [3, 190],
         ];
@@ -98,28 +125,101 @@ final class CourseBillingConfirmation
                 throw new RuntimeException('BILLING_FIELD_INVALID_' . $field);
             }
             $value = trim($input[$field]);
-            if (strlen($value) < $min || strlen($value) > $max
+            // Limits on the fiscal form and AEAT XML are Unicode characters,
+            // not UTF-8 bytes. preg_match_all works in PHP without mbstring.
+            $characters = preg_match_all('/./us', $value);
+            if (!is_int($characters) || $characters < $min || $characters > $max
+                || preg_match('//u', $value) !== 1
+                // Unicode separators and control/format/private-use/unassigned-only
+                // text cannot identify a fiscal field; parity with UC-069 operator.
+                // Keep legitimate accented text; never infer postal values.
+                || ($value !== '' && preg_match('/[^\p{Z}\p{C}]/u', $value) !== 1)
+                // UC-069 operator parity: embedded bidi/zero-width Unicode is
+                // unsafe even when the rest of the fiscal text is visible.
+                || preg_match('/\p{Cf}/u', $value) === 1
+                // Match the immutable UC087 XML 1.0 text boundary before a
+                // signed PAY -> SIF intent is ever created. A visible name
+                // containing U+FFFE is not a renderable fiscal recipient.
+                || ($value !== '' && preg_match(
+                    '/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD',
+                    $value
+                ) !== 1)
                 || preg_match('/[\x00-\x1F\x7F<>]/', $value)) {
                 throw new RuntimeException('BILLING_FIELD_INVALID_' . $field);
             }
             $result[$field] = $value;
         }
-        $result['nif'] = strtoupper(preg_replace('/[\s.\-]/', '', $result['nif']));
+        foreach (['id_type', 'id_country'] as $field) {
+            if (array_key_exists($field, $input)) $result[$field] = $input[$field];
+        }
         $result['country'] = strtoupper($result['country']);
-        if (!preg_match('/^[A-Z0-9]{5,20}$/D', $result['nif'])
-            || !preg_match('/^[A-Z]{2}$/D', $result['country'])
+        // UC-128: no infereix província a partir de CP o població.
+        if ($result['country'] === 'ES' && preg_match('/[^\p{Z}\p{C}]/u', $result['province']) !== 1) {
+            throw new RuntimeException('BILLING_FIELD_INVALID_province');
+        }
+        if (!preg_match('/^[A-Z]{2}$/D', $result['country'])
             || filter_var($result['email'], FILTER_VALIDATE_EMAIL) === false) {
             throw new RuntimeException('BILLING_DOCUMENT_OR_EMAIL_INVALID');
         }
         return $result;
     }
 
+    /** Safe UI text only for correctable billing-input validation failures. */
+    public static function validationMessage(\Throwable $error): ?string
+    {
+        if (!$error instanceof \RuntimeException) {
+            return null;
+        }
+        if ($error->getMessage() === 'BILLING_IDENTIFICATION_REVIEW_REQUIRED') {
+            return 'La facturació amb aquest tipus d’identificador fiscal encara no està habilitada. '
+                . 'Pots corregir les dades si el receptor fiscal és diferent de l’alumne. '
+                . 'No s’ha iniciat cap cobrament.';
+        }
+        if ($error->getMessage() === 'BILLING_IDENTIFICATION_INVALID') {
+            return 'Revisa el número, el tipus i el país emissor del document fiscal.';
+        }
+        $labels = [
+            'name' => 'el nom o la raó social', 'nif' => 'el NIF o document fiscal',
+            'address' => "l'adreça fiscal", 'cp' => 'el codi postal',
+            'city' => 'la població', 'province' => 'la província o regió (obligatòria si el país és ES)',
+            'country' => 'el país', 'email' => 'el correu de facturació',
+        ];
+        foreach ($labels as $field => $label) {
+            if ($error->getMessage() === 'BILLING_FIELD_INVALID_' . $field) {
+                return 'Revisa ' . $label . ' i torna a confirmar les dades de facturació.';
+            }
+        }
+        if ($error->getMessage() === 'BILLING_DOCUMENT_OR_EMAIL_INVALID') {
+            return 'Revisa el document fiscal, el país i el correu de facturació abans de confirmar.';
+        }
+        return null;
+    }
+
+    public static function normalizePayer(array $data): array
+    {
+        return self::payer($data);
+    }
+
     private static function payer(array $data): array
     {
-        $name = trim((string) ($data['name'] ?? ''));
-        $document = strtoupper(trim((string) ($data['document'] ?? '')));
-        if (strlen($name) < 2 || strlen($name) > 150 || preg_match('/[\x00-\x1F\x7F<>]/', $name)
-            || !preg_match('/^[A-Z0-9.\- ]{5,30}$/D', $document)) {
+        // Never turn array-valued POST inputs into the literal word "Array".
+        if (!is_string($data['name'] ?? null) || !is_string($data['document'] ?? null)) {
+            throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
+        }
+        $name = trim($data['name']);
+        $document = strtoupper(trim($data['document']));
+        $payerCharacters = preg_match_all('/./us', $name);
+        if (!is_int($payerCharacters) || $payerCharacters < 2 || $payerCharacters > 150
+            || preg_match('/[^\p{Z}\p{C}]/u', $name) !== 1
+            // Embedded bidi/zero-width controls and XML noncharacters are
+            // unsafe even if other visible letters are present.
+            || preg_match('/\p{Cf}/u', $name) === 1
+            || preg_match('/\A[\x{9}\x{A}\x{D}\x{20}-\x{D7FF}\x{E000}-\x{FFFD}\x{10000}-\x{10FFFF}]+\z/uD', $name) !== 1
+            || preg_match('/[\x00-\x1F\x7F<>]/', $name)
+            // A declared payer can use the same short/slash-containing
+            // document accepted at academic enrollment. Preserve legacy
+            // punctuation; this is not an AEAT recipient classification.
+            || !preg_match('/^[A-Z0-9.\/\- ]{3,30}$/D', $document)) {
             throw new RuntimeException('PAYMENT_PAYER_DATA_INVALID');
         }
         return ['name' => $name, 'document' => $document, 'source' => 'PAY_CHECKOUT_DECLARED'];
@@ -127,10 +227,24 @@ final class CourseBillingConfirmation
 
     private static function key(array $approved, string $token): string
     {
-        return hash('sha256', implode('|', [
+        $parts = [
             $token, (string) $approved['idpag'], (string) $approved['enrollment_id'],
             (string) $approved['payment_amount'],
-        ]));
+        ];
+        // UC-019: billing confirmation for a denied offer must also bind
+        // the immutable REQUEST_ID, target and total that the student
+        // explicitly accepted. Do not change normal course session keys.
+        if (($approved['uc019_denied_offer'] ?? null) !== null
+            || ((int) ($approved['discount_status'] ?? -1) === 2
+                && in_array((int) ($approved['discount_type'] ?? -1), [0, 1], true))) {
+            require_once __DIR__ . '/Uc019DeniedOfferConsentPolicy.php';
+            $identity = Uc019DeniedOfferConsentPolicy::identity($approved);
+            if ($identity === null) {
+                throw new RuntimeException('UC019_DENIAL_BILLING_PROOF_MISSING');
+            }
+            $parts[] = $identity;
+        }
+        return hash('sha256', implode('|', $parts));
     }
 
     private static function assertIdentity(array $approved, array $token): void

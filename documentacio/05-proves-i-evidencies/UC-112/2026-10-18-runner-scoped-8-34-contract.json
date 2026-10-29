@@ -1,0 +1,117 @@
+{
+  "uc": "UC-112",
+  "date": "2026-10-18",
+  "source_branch": "audit/uc112-postmerge-snapshot-closure-20261017",
+  "pr_owner": 1096,
+  "main_base": "2e896a69ed75921cf65d157b1264f8590341eec5",
+  "code": {
+    "path": "sif/tests/run-uc112-selective-offline.php",
+    "commit": "7fea9018c93db086d775a0661e4b963a69fc85f1",
+    "blob": "3147a8863bc984fff49a94f87562a056e1b20cef",
+    "git_hash_object_matches_github": true,
+    "changes": [
+      "--course-only selects 5 lints and 3 native CURS tests, default still has 34 multichannel processes",
+      "scope integrity control: exact expected counts 8 CURS and 34 all-channels, missing/miscounted checks produce exit 2",
+      "output identifies CURS-only as not running GRUP/PACK or all-channels as appropriate"
+    ]
+  },
+  "runtime": "PHP 8.4.24 CLI; local partial checkout reconstructed byte-exact from authenticated GitHub blobs; test-only synthetic PDO and no external services",
+  "executed": {
+    "syntax_check": {
+      "pass": true,
+      "exit_code": 0
+    },
+    "status_classifier": {
+      "cases_pass": 8,
+      "cases_fail": 0,
+      "exit_code": 0,
+      "stdout_sha256": "b8751d3eae625f28e6b7f565b4e47cc6196f8a5f11fac349ce5a905957dd464f"
+    },
+    "focused_utc": {
+      "exit_code": 0,
+      "subprocesses_pass": 8,
+      "subprocesses_fail": 0,
+      "subprocesses_not_executed": 0,
+      "stdout_sha256": "9d2b6898db7ed320b54f68497d52f227ddab44f01705140f857e6faa03064b2e",
+      "stderr_bytes": 0
+    },
+    "focused_europe_madrid": {
+      "exit_code": 0,
+      "subprocesses_pass": 8,
+      "subprocesses_fail": 0,
+      "subprocesses_not_executed": 0,
+      "stdout_sha256": "9d2b6898db7ed320b54f68497d52f227ddab44f01705140f857e6faa03064b2e",
+      "stderr_bytes": 0
+    },
+    "focused_asia_tokyo": {
+      "exit_code": 0,
+      "subprocesses_pass": 8,
+      "subprocesses_fail": 0,
+      "subprocesses_not_executed": 0,
+      "stdout_sha256": "9d2b6898db7ed320b54f68497d52f227ddab44f01705140f857e6faa03064b2e",
+      "stderr_bytes": 0
+    },
+    "default_partial_checkout": {
+      "exit_code": 2,
+      "subprocesses_pass": 8,
+      "subprocesses_fail": 0,
+      "subprocesses_not_executed": 26,
+      "stdout_sha256": "061f0dad34d96084a7c6c42197d18dc21b41e3f5ba74fce1729fe944a69343b9",
+      "stderr_sha256": "da0e925291c9320e502b7c0147f671dbb062034fa3c9e41ad213f27449092e84",
+      "reason": "Other 26 tests absent from partial checkout, not PHP failure"
+    },
+    "native_runner_assertions": {
+      "cases_pass": 20379,
+      "cases_fail": 0,
+      "includes": [
+        "frozen-nondiscount no-db",
+        "staging-balance no-db",
+        "staging-replay fakePDO"
+      ],
+      "note": "Already reported in previous evidence; not added again to 8 subprocesses"
+    },
+    "scope_mutation_red_green": {
+      "method": "In a temporary local copy of the exact runner source, intentionally remove one CURS-only test or one all-channel test, execute PHP CLI, then restore the original source byte-for-byte and verify git hash-object.",
+      "variants": [
+        {
+          "kind": "CURS_ONLY_REMOVE_ONE",
+          "expected": 8,
+          "observed": 6,
+          "exit_code": 2,
+          "stdout": "",
+          "stderr": "[NOT EXECUTED] UC-112 CURS-only expected 8 processes; got 6. Review the test scope.\n",
+          "stderr_sha256": "80c5dc7c8b11eab6103743c67261704ea6e43264778e8bb1c760ece33636b638"
+        },
+        {
+          "kind": "ALL_CHANNELS_REMOVE_ONE",
+          "expected": 34,
+          "observed": 33,
+          "exit_code": 2,
+          "stdout": "",
+          "stderr": "[NOT EXECUTED] UC-112 all-channels expected 34 processes; got 33. Review the test scope.\n",
+          "stderr_sha256": "dd4e264627cbc45438204ceeb093849a94e13e0985dda14e8e3a2b1037af0530"
+        }
+      ],
+      "restored_hash": "3147a8863bc984fff49a94f87562a056e1b20cef",
+      "restored_result": {
+        "mode": "--course-only",
+        "exit_code": 0,
+        "passed": 8,
+        "failed": 0,
+        "not_executed": 0
+      },
+      "note": "Mutated source never published to GitHub. This is a local test of cardinality fail-closed, not a real bank/DB test."
+    }
+  },
+  "prior_evidence": "2026-10-18-runner-course-only-8-subprocesses.json",
+  "supersession": "Updated output SHA and source blob supersede only the prior focused-runner output hashes/status text. Historical 8/8 result remains valid for earlier runner blob 5b797908..., and the 20,379 PHP assertions are unchanged.",
+  "not_executed": [
+    "Full 34/34 multichannel suite on complete checkout",
+    "real MySQL8 two sessions",
+    "Redsys signed HTTP callback / banking evidence",
+    "CHARGE / invoice / AEAT / PDF / QR / SMTP",
+    "DEV/PRE/PROD / flag / deployment"
+  ],
+  "uc115": "PAUSADA / no seat capacity guarantee",
+  "final_status": "UC-112 PARCIAL / NO-GO E2E; draft owner PR, no merge, migration or deploy"
+}

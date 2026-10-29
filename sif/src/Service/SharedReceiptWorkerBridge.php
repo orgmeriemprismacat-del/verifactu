@@ -38,6 +38,12 @@ final class SharedReceiptWorkerBridge
         if (!is_array($frozenSnapshot)) {
             throw SifException::conflict('Shared checkout intent has an invalid frozen snapshot');
         }
+        // The current shared executor creates at most one new fiscal F1.
+        // Explicit per-inscription recipient maps must not be silently reduced
+        // to its single confirmed_billing (even if upstream intent checks change).
+        SharedSingleRecipientWorkerBoundary::assertSupported(
+            $frozenSnapshot, (string) $intent['SOURCE_TYPE']
+        );
         if (array_key_exists('confirmed_billing', $frozenSnapshot)) {
             if (!is_array($frozenSnapshot['confirmed_billing'])) {
                 throw SifException::conflict('Shared checkout has invalid confirmed recipient');
@@ -45,29 +51,33 @@ final class SharedReceiptWorkerBridge
             $billing = $frozenSnapshot['confirmed_billing'];
         }
 
+        // The fiscal reconciliation must happen inside InvoiceService's
+        // transaction, BEFORE its only commit (including idempotent replay).
+        // Keep the existing PACK notification callback in the same transaction.
+        $verifiedFiscalResult = null;
+        $validateBeforeCommit = function (\PDO $tx, array $settled) use (
+            &$verifiedFiscalResult, $intent, $onSettledInTransaction
+        ): array {
+            $verifiedFiscalResult = (new SharedReceiptFiscalDocumentReader())
+                ->projectLocked($tx, $settled, (string) $intent['EXPECTED_AMOUNT']);
+            return $onSettledInTransaction !== null
+                ? $onSettledInTransaction($tx, $settled) : [];
+        };
         $result = $invoices->settleSharedConfirmedReceipt(
             $uuidOperation, $dsOrder, $billing,
             [new SharedReceiptCheckoutPayerResolver(), 'resolve'],
             'ON_RECEIPT',
-            $onSettledInTransaction
+            $validateBeforeCommit
         );
-        $invoiceUuid = (string) ($result['new_invoice_uuid'] ?? '');
-        if ($invoiceUuid === '') {
-            $allocation = $result['invoice_allocations'][0] ?? null;
-            $invoiceUuid = is_array($allocation)
-                ? (string) ($allocation['uuid_factura'] ?? '') : '';
+        if ($verifiedFiscalResult === null) {
+            throw SifException::conflict('Shared receipt did not validate fiscal documents before commit');
         }
-        if ($invoiceUuid === '') {
-            throw SifException::conflict('Shared receipt has no fiscal invoice identity');
-        }
-        $stmt = $db->prepare(
-            'SELECT NUM_VISIBLE, ESTAT_FACTURA, ESTAT_COBRAMENT, ESTAT_AEAT
-             FROM factura WHERE UUID_FACTURA = ?'
-        );
-        $stmt->execute([$invoiceUuid]);
-        $fiscal = $stmt->fetch(\PDO::FETCH_ASSOC);
-        if (!is_array($fiscal) || (string) $fiscal['ESTAT_FACTURA'] !== 'ISSUED') {
-            throw SifException::conflict('Shared receipt references an invalid issued invoice');
+        // The callback projection contains only validated scalar/display
+        // fields and leaves notification_outbox produced by the original
+        // in-transaction callback intact.
+        $result = array_replace($result, $verifiedFiscalResult);
+        if ($onSettledInTransaction === null) {
+            unset($result['notification_outbox']);
         }
         $notification = (new \Prisma\Sif\Repository\RedsysNotificationRepository())
             ->findByDsOrder($db, $dsOrder);
@@ -78,13 +88,6 @@ final class SharedReceiptWorkerBridge
         if ($date === '') {
             throw SifException::conflict('Missing confirmed shared receipt date');
         }
-        $result['uuid_factura'] = $invoiceUuid;
-        $result['num_visible'] = (string) $fiscal['NUM_VISIBLE'];
-        $result['status'] = [
-            'invoice' => (string) $fiscal['ESTAT_FACTURA'],
-            'payment' => (string) $fiscal['ESTAT_COBRAMENT'],
-            'aeat' => (string) $fiscal['ESTAT_AEAT'],
-        ];
         // A postcommit adapter reads the SIF ledger again; the worker is not
         // completed until its legacy projection succeeds or is retried.
         $result['shared_receipt_sync'] = [

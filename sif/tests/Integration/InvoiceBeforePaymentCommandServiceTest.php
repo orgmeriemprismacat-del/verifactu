@@ -43,34 +43,73 @@ final class InvoiceBeforePaymentCommandServiceTest
             $coverage
         );
 
+        // An entity has no verified legacy province. Preview remains
+        // available, but issuing without a confirmed province must fail.
+        $missingProvince = $commands->preview(
+            [11], 7, 'gestio-test', ['fiscal_year' => 2026]
+        );
+        Assert::same(null, $missingProvince['billing']['province']);
+        Assert::throws(SifException::class, static function () use ($commands, $missingProvince): void {
+            $commands->confirm(
+                [11], 7, 'gestio-test', $missingProvince['fingerprint'],
+                ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'confirmed_fiscal_snapshot' => true]
+            );
+        }, 422);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+
+        // An authorized operator may declare the genuine province explicitly.
+        // It is NOT inferred from the postcode or the participant address.
         $preview = $commands->preview(
             [11],
             7,
             'gestio-test',
-            ['fiscal_year' => 2026]
+            ['fiscal_year' => 2026, 'billing_country' => 'ES', 'billing_province' => 'Barcelona']
         );
 
         Assert::same('preview', $preview['action']);
         Assert::same([11], $preview['selection']['ids']);
+        Assert::same('Barcelona', $preview['billing']['province']);
+        Assert::same('OPERATOR_DECLARED', $preview['payload']['uc004_context']['billing_province_source']);
 
         $first = $commands->confirm(
             [11],
             7,
             'gestio-test',
             $preview['fingerprint'],
-            ['fiscal_year' => 2026]
+            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_country' => 'ES', 'billing_province' => 'Barcelona', 'confirmed_fiscal_snapshot' => true]
         );
         $second = $commands->confirm(
             [11],
             7,
             'gestio-test',
             $preview['fingerprint'],
-            ['fiscal_year' => 2026]
+            ['fiscal_year' => 2026, 'actor_role' => 'FACTURACIO', 'billing_country' => 'ES', 'billing_province' => 'Barcelona', 'confirmed_fiscal_snapshot' => true]
         );
 
         Assert::same(false, $first['idempotency_reused']);
         Assert::same(true, $second['idempotency_reused']);
         Assert::same($first['uuid_factura'], $second['uuid_factura']);
+        Assert::same($preview['fingerprint'], $first['fiscal_confirmation_hash']);
+        Assert::same(1, (int) $first['fiscal_confirmation_version']);
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM billing_profile_history WHERE SUBJECT_TYPE = 'FACTURA'"
+        )->fetchColumn());
+        $storedHash = $db->prepare(
+            'SELECT SNAPSHOT_HASH FROM billing_profile_history WHERE SUBJECT_ID = ?'
+        );
+        $storedHash->execute([$first['uuid_factura']]);
+        Assert::same($preview['fingerprint'], $storedHash->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            "SELECT COUNT(*) FROM sif_audit_event WHERE ACTION = 'CONFIRM_FISCAL_SNAPSHOT'"
+        )->fetchColumn());
+        Assert::same('HUMAN', (string) $db->query(
+            "SELECT ACTOR_TYPE FROM sif_audit_event
+             WHERE ACTION = 'ISSUE_INVOICE' ORDER BY ID DESC LIMIT 1"
+        )->fetchColumn());
+        Assert::same('FACTURACIO', (string) $db->query(
+            "SELECT ACTOR_ROLE FROM sif_audit_event
+             WHERE ACTION = 'ISSUE_INVOICE' ORDER BY ID DESC LIMIT 1"
+        )->fetchColumn());
         Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
         Assert::same(
             1,

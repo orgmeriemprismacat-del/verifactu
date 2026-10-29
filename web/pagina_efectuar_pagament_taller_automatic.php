@@ -1,5 +1,6 @@
 <?php
 require_once __DIR__ . '/inc/PrismaPayUrls.php';
+require_once __DIR__ . '/inc/CourseRedsysGatewayGuard.php';
 header('Cache-Control: private, no-store, max-age=0');
 header('Referrer-Policy: no-referrer');
 header('X-Content-Type-Options: nosniff');
@@ -12,7 +13,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
 // No production initiation may use this unsecured legacy callback.
 // This temporary route can only be exercised against the Redsys sandbox.
 if (getenv('SIF_REDSYS_TALLER_SANDBOX_ONLY') !== '1'
-    || trim((string) getenv('REDSYS_GATEWAY_URL')) !== 'https://sis-t.redsys.es:25443/sis/realizarPago'
+    || trim((string) getenv('REDSYS_GATEWAY_URL')) !== CourseRedsysGatewayGuard::TEST_URL
     || strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST'))) !== 'sis-t.redsys.es') {
     http_response_code(503);
     header('Content-Type: text/plain; charset=utf-8');
@@ -122,13 +123,10 @@ function tallerPayEscape(mixed $value): string {
       $name='Associaci&oacute; per al Desenvolupament Infantil i Familiar PrisMa';
 
       $producto = $dniTitularPag . ' | ' . stripslashes($titolPag);
-      $gatewayUrl = trim((string) getenv('REDSYS_GATEWAY_URL'));
+      $gatewayUrl = CourseRedsysGatewayGuard::fromEnvironment();
       $gatewayParts = parse_url($gatewayUrl);
       $expectedHost = strtolower(trim((string) getenv('SIF_REDSYS_EXPECTED_GATEWAY_HOST')));
-      if (!in_array($gatewayUrl, [
-              'https://sis.redsys.es/sis/realizarPago',
-              'https://sis-t.redsys.es:25443/sis/realizarPago',
-          ], true)
+      if ($gatewayUrl !== CourseRedsysGatewayGuard::expected((string) getenv('SIF_ENV'))
           || $expectedHost === ''
           || !is_array($gatewayParts)
           || strtolower((string) ($gatewayParts['host'] ?? '')) !== $expectedHost

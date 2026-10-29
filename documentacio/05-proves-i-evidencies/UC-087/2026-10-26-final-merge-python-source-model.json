@@ -1,0 +1,39 @@
+{
+  "head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "mode": "Python source contracts and explicit models only; no PHP/Node runtime, SQL engine, DB, HTTP, browser, SMTP or DDL",
+  "passed": true,
+  "runs": [
+    {
+      "test": "web/tests/uc087_pending_document_compatibility_source_model.py",
+      "passed": true,
+      "exit_code": 0,
+      "tests_run": 13,
+      "output": "test_every_academic_classification_changes_the_receipt (__main__.PendingDocumentHashModel.test_every_academic_classification_changes_the_receipt) ... ok\ntest_legacy_and_typed_receipts_are_distinct (__main__.PendingDocumentHashModel.test_legacy_and_typed_receipts_are_distinct) ... ok\ntest_long_and_short_foreign_numbers_remain_complete (__main__.PendingDocumentHashModel.test_long_and_short_foreign_numbers_remain_complete) ... ok\ntest_money_idpag_and_scope_commitments_are_preserved (__main__.PendingDocumentHashModel.test_money_idpag_and_scope_commitments_are_preserved) ... ok\ntest_existing_document_and_schema_boundaries_are_reused (__main__.PendingDocumentSource.test_existing_document_and_schema_boundaries_are_reused) ... ok\ntest_legacy_has_safe_optional_column_read_and_no_new_admission (__main__.PendingDocumentSource.test_legacy_has_safe_optional_column_read_and_no_new_admission) ... ok\ntest_number_and_classification_are_one_atomic_insert (__main__.PendingDocumentSource.test_number_and_classification_are_one_atomic_insert) ... ok\ntest_owner_quote_lock_commit_and_sentinel_methods_are_unchanged (__main__.PendingDocumentSource.test_owner_quote_lock_commit_and_sentinel_methods_are_unchanged) ... ok\ntest_pending_json_precedes_upload_and_normal_confirmation (__main__.PendingDocumentSource.test_pending_json_precedes_upload_and_normal_confirmation) ... ok\ntest_raw_post_and_owner_activation_boundary_remain (__main__.PendingDocumentSource.test_raw_post_and_owner_activation_boundary_remain) ... ok\ntest_typed_digest_appends_exact_classification (__main__.PendingDocumentSource.test_typed_digest_appends_exact_classification) ... ok\ntest_typed_replay_never_reclassifies_historical_row (__main__.PendingDocumentSource.test_typed_replay_never_reclassifies_historical_row) ... ok\ntest_typed_schema_preflight_precedes_mutex_and_allocator (__main__.PendingDocumentSource.test_typed_schema_preflight_precedes_mutex_and_allocator) ... ok\n\n----------------------------------------------------------------------\nRan 13 tests in 0.004s\n\nOK\n"
+    },
+    {
+      "test": "web/tests/uc087_pending_schema_readiness_source_model.py",
+      "passed": true,
+      "exit_code": 0,
+      "tests_run": 19,
+      "output": "...................\n----------------------------------------------------------------------\nRan 19 tests in 0.002s\n\nOK\n"
+    },
+    {
+      "test": "sif/tests/uc087_pending_receipt_typed_source_model.py",
+      "passed": true,
+      "exit_code": 0,
+      "tests_run": 11,
+      "output": "test_all_types_and_foreign_number_boundaries (__main__.TypedPendingSourceModel.test_all_types_and_foreign_number_boundaries) ... ok\ntest_capacity_failure_precedes_new_operation_and_missing_party (__main__.TypedPendingSourceModel.test_capacity_failure_precedes_new_operation_and_missing_party) ... ok\ntest_explicit_academic_context_preserves_role_and_other_limits (__main__.TypedPendingSourceModel.test_explicit_academic_context_preserves_role_and_other_limits) ... ok\ntest_legacy_digest_remains_byte_exact (__main__.TypedPendingSourceModel.test_legacy_digest_remains_byte_exact) ... ok\ntest_no_partial_or_noncanonical_downgrade (__main__.TypedPendingSourceModel.test_no_partial_or_noncanonical_downgrade) ... ok\ntest_optional_fields_are_transported_without_referencing_old_schema (__main__.TypedPendingSourceModel.test_optional_fields_are_transported_without_referencing_old_schema) ... ok\ntest_shared_repository_sql_and_ordinary_entry_preserved (__main__.TypedPendingSourceModel.test_shared_repository_sql_and_ordinary_entry_preserved) ... ok\ntest_stage_capacity_and_role_proof_precede_operation (__main__.TypedPendingSourceModel.test_stage_capacity_and_role_proof_precede_operation) ... ok\ntest_type_and_issuer_are_bound_without_changing_academic_lock (__main__.TypedPendingSourceModel.test_type_and_issuer_are_bound_without_changing_academic_lock) ... ok\ntest_typed_row_cannot_reuse_old_digest (__main__.TypedPendingSourceModel.test_typed_row_cannot_reuse_old_digest) ... ok\ntest_web_sif_ordered_commitment_contract (__main__.TypedPendingSourceModel.test_web_sif_ordered_commitment_contract) ... ok\n\n----------------------------------------------------------------------\nRan 11 tests in 0.002s\n\nOK\n"
+    }
+  ],
+  "source_sha256": "/workspace/work/uc087-final-merge-source-sha256.json",
+  "source_snapshot_verification": {
+    "stable": true,
+    "changed": [],
+    "crlf": [],
+    "unsafe": [],
+    "head_after": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+    "sif_peer_hashes_match_final_sources": true
+  },
+  "final_code_head": "9e094624ddeda676a4c8866a4cef13c3e86a64b4",
+  "latest_main": "1cd9bfc12737c71e136ea03cd64bdfa88291f2b4"
+}

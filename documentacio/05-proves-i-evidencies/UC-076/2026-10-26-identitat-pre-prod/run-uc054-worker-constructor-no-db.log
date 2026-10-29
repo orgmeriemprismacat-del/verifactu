@@ -1,0 +1,10 @@
+[PASS] UC054 direct worker zero attempts
+[PASS] UC054 direct worker negative attempts
+[PASS] UC054 direct worker zero base retry
+[PASS] UC054 direct worker negative base retry
+[PASS] UC054 direct worker zero cap
+[PASS] UC054 direct worker inverted retry
+[PASS] UC054 direct worker defaults
+[PASS] UC054 direct worker minimum policy
+[PASS] UC054 direct worker equal base and cap
+[PASS] UC054 direct worker large valid integers

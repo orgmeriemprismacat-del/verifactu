@@ -26,6 +26,12 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
 
     public function issueFromIntentSnapshot(\PDO $sifDb, string $dsOrder, array $snapshot): array
     {
+        $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+        $frozen = is_array($intent) ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+        if (RecipientScopedReceiptContract::isScoped($snapshot)
+            || (is_array($frozen) && RecipientScopedReceiptContract::isScoped($frozen))) {
+            return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $snapshot);
+        }
         $basePayload = $this->legacyPayloads->build($snapshot);
         if ((new SharedReceiptRuntimePolicy())->enabled()) {
             return (new SharedReceiptWorkerBridge())->settle(
@@ -59,6 +65,11 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
 
     public function issueFromValidatedNotification(\PDO $sifDb, \PDO $legacyDb, string $dsOrder): array
     {
+        $intent = (new \Prisma\Sif\Repository\RedsysPaymentIntentRepository())->findByDsOrder($sifDb, $dsOrder);
+        $frozen = is_array($intent) ? json_decode((string) ($intent['SNAPSHOT_JSON'] ?? ''), true) : null;
+        if (is_array($frozen) && RecipientScopedReceiptContract::isScoped($frozen)) {
+            return (new RecipientScopedReceiptWorkerBridge())->settle($sifDb, $this->invoices, $dsOrder, $frozen);
+        }
         $notification = $this->validatedNotification($sifDb, $dsOrder);
         $idpag = $this->idpag($notification);
         $amount = $this->amount($notification);
@@ -144,21 +155,44 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
         return $result;
     }
 
+    /**
+     * Legacy full-payment fallback only. The shared atomic PACK worker has its
+     * own fiscal coverage guards; do not round a legacy invoice into agreement
+     * with an independently validated Redsys receipt.
+     */
     private function assertPaymentMatchesInvoice(array $payload): void
     {
-        $invoiceTotal = $payload['totals']['total'] ?? null;
-        $paymentAmount = $payload['payment']['amount'] ?? null;
+        $invoiceCents = $this->exactPositiveCents($payload['totals']['total'] ?? null);
+        $paymentCents = $this->exactPositiveCents($payload['payment']['amount'] ?? null);
 
-        if (!is_numeric($invoiceTotal) || !is_numeric($paymentAmount)) {
-            throw SifException::validation('Pack invoice/payment reconciliation data is incomplete');
-        }
-
-        $invoiceTotal = number_format((float) $invoiceTotal, 2, '.', '');
-        $paymentAmount = number_format((float) $paymentAmount, 2, '.', '');
-
-        if ($invoiceTotal !== $paymentAmount) {
+        if ($invoiceCents !== $paymentCents) {
             throw SifException::conflict('Pack invoice total does not match validated Redsys amount');
         }
+    }
+
+    /**
+     * Require an exact DECIMAL (or integer), never a PHP float, exponent or
+     * extra fractional digits. Mirrors the canonical Redsys invoice adapter's
+     * two-decimal policy without widening the legacy fiscal route.
+     */
+    private function exactPositiveCents(mixed $value): int
+    {
+        if (!is_string($value) && !is_int($value)) {
+            throw SifException::validation('Invalid exact Redsys PACK amount');
+        }
+
+        $raw = trim((string) $value);
+        if (preg_match('/^(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', $raw) !== 1) {
+            throw SifException::validation('Invalid exact Redsys PACK amount');
+        }
+
+        [$whole, $fraction] = array_pad(explode('.', $raw, 2), 2, '');
+        $cents = (int) $whole * 100 + (int) str_pad($fraction, 2, '0', STR_PAD_RIGHT);
+        if ($cents <= 0) {
+            throw SifException::validation('Redsys PACK amount must be positive');
+        }
+
+        return $cents;
     }
 
     private function validatedNotification(\PDO $sifDb, string $dsOrder): array
@@ -191,10 +225,10 @@ final class RedsysPackInvoiceService implements RedsysIntentHandler
 
     private function amount(array $notification): string
     {
-        if (!array_key_exists('IMPORT', $notification) || !is_numeric($notification['IMPORT'])) {
-            throw SifException::validation('Invalid Redsys pack amount');
-        }
+        $cents = $this->exactPositiveCents($notification['IMPORT'] ?? null);
 
-        return number_format((float) $notification['IMPORT'], 2, '.', '');
+        return intdiv($cents, 100) . '.'
+            . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
+
 }

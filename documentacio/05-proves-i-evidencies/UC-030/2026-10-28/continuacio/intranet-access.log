@@ -1,0 +1,39 @@
+[PASS] default UI gate denies
+[PASS] OFF precedes session, menu DB and transport
+[PASS] empty role allowlist denies before session
+[PASS] malformed role allowlist denies
+[PASS] role configuration matches SIF shape: INVALID ROLE
+[PASS] role configuration matches SIF shape: INVALID/ROLE
+[PASS] invalid configuration never opens shared runtime
+[PASS] page reuses authenticated read context
+[PASS] page token is UC030 purpose scoped
+[PASS] AJAX refreshes session through same-origin runtime
+[PASS] read permission never substitutes for edit or target validation
+[PASS] unconfigured role denied
+[PASS] unconfigured reviewer cannot reach menu edit boundary
+[PASS] review role cannot bypass invoice edit policy
+[PASS] review role cannot bypass CSRF
+[PASS] malformed session roles rejected
+[PASS] attempt identity normalized without remote lookup
+[PASS] head-only readback supports another browser
+[PASS] confirmation preserves semantic identity and trims reason
+[PASS] browser cannot inject actor_id
+[PASS] browser cannot inject roles
+[PASS] browser cannot inject url
+[PASS] browser cannot inject proof
+[PASS] nonpositive/noninteger queue ID denied string
+[PASS] nonpositive/noninteger queue ID denied float
+[PASS] nonpositive/noninteger queue ID denied int
+[PASS] nonpositive/noninteger queue ID denied int
+[PASS] nonpositive/noninteger queue ID denied bool
+[PASS] successor must follow predecessor
+[PASS] invalid confirmation field rejected: confirmed
+[PASS] invalid confirmation field rejected: expected_fingerprint
+[PASS] invalid confirmation field rejected: reason
+[PASS] invalid confirmation field rejected: command_id
+[PASS] control bytes forbidden in review reason
+[PASS] null command identity does not silently become head-only query
+[PASS] errors are redacted before channel response
+[PASS] actual uc030-revisio-capcal.php OFF before loading shared session/DB bootstrap
+[PASS] actual ajax/alumnes/uc030-revisio-capcal.php OFF before loading shared session/DB bootstrap
+UC030 access/input: 38 PASS / 0 FAIL (boundary doubles and isolated inactive entry points)

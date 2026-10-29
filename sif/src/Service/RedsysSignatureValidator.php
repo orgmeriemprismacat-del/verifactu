@@ -26,6 +26,13 @@ final class RedsysSignatureValidator
         if ($merchantParameters === null || $merchantParameters === '') {
             throw SifException::validation('Missing Redsys merchant parameters');
         }
+        // The durable journal admits at most 16 KiB of the original signed
+        // parameters. Bound untrusted input BEFORE base64/JSON decoding and
+        // costly signature derivation so even a valid MAC is never accepted
+        // by ingress only to be rejected by signed evidence custody.
+        if (strlen($merchantParameters) > 16384) {
+            throw SifException::validation('Invalid Redsys merchant parameters');
+        }
 
         if ($receivedSignature === null || $receivedSignature === '') {
             throw SifException::validation('Missing Redsys signature');
@@ -38,7 +45,11 @@ final class RedsysSignatureValidator
             $signatureVersion
         );
 
-        if (!hash_equals($this->normalizeSignature($expectedSignature), $this->normalizeSignature($receivedSignature))) {
+        // Redsys may serialize a valid MAC as standard Base64 or Base64URL.
+        // Compare decoded raw MAC bytes, never untrusted textual variants.
+        $expectedMac = $this->decodeSignatureBytes($expectedSignature, $signatureVersion);
+        $actualMac = $this->decodeSignatureBytes($receivedSignature, $signatureVersion);
+        if (!hash_equals($expectedMac, $actualMac)) {
             throw SifException::validation('Invalid Redsys signature');
         }
 
@@ -182,6 +193,14 @@ final class RedsysSignatureValidator
             'redsys' => [
                 'signature_version' => $signatureVersion,
                 'merchant_parameters' => $merchantParameters,
+                // A replay with the same MAC in standard Base64 or Base64URL
+                // must produce the same immutable evidence snapshot.
+                'received_signature' => rtrim(strtr(base64_encode(
+                    $this->decodeSignatureBytes(
+                        (string) $this->field($request, 'Ds_Signature'),
+                        $signatureVersion
+                    )
+                ), '+/', '-_'), '='),
                 'decoded' => $decoded,
             ],
         ];
@@ -221,9 +240,25 @@ final class RedsysSignatureValidator
             . str_pad((string) ($cents % 100), 2, '0', STR_PAD_LEFT);
     }
 
-    private function normalizeSignature(string $signature): string
+    private function decodeSignatureBytes(string $signature, string $version): string
     {
-        return rtrim(str_replace(' ', '+', trim($signature)), '=');
+        $signature = str_replace(' ', '+', trim($signature));
+        if ($signature === '' || strlen($signature) > 256
+            || preg_match('~^[A-Za-z0-9+/_=-]+$~D', $signature) !== 1) {
+            throw SifException::validation('Invalid Redsys signature');
+        }
+        $standard = strtr($signature, '-_', '+/');
+        $raw = base64_decode($standard, true);
+        $length = $version === 'HMAC_SHA256_V1' ? 32 : 64;
+        if (!is_string($raw) || strlen($raw) !== $length
+            || !hash_equals(
+                rtrim(base64_encode($raw), '='),
+                rtrim($standard, '=')
+            )
+        ) {
+            throw SifException::validation('Invalid Redsys signature');
+        }
+        return $raw;
     }
 
     private function field(array $values, string $name): ?string
@@ -237,6 +272,13 @@ final class RedsysSignatureValidator
 
             if ($value === null) {
                 return null;
+            }
+
+            // MerchantParameters is decoded before checking the MAC. Reject
+            // nested JSON values rather than cast them to "Array" and emit a
+            // warning for a callback that has not authenticated yet.
+            if (!is_scalar($value)) {
+                throw SifException::validation('Invalid Redsys field type');
             }
 
             return (string) $value;

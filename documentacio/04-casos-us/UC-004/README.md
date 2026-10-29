@@ -1,5 +1,20 @@
 # UC-004 — Emetre factura abans de cobrar
 
+## Revisió del 14/10/2026
+
+**Tall:** `main@78e6878c15b86092f80fc294c69df74a97a77d6c`. **Estat:** consolidació acotada en branca, no acceptació operativa.
+
+[Auditoria, recorregut, procedència, proves i pendents del 14/10](2026-10-14-auditoria-consolidacio-precisio-i-retirada.md).
+
+La #822 ja està fusionada; la UI i l'API documental específiques existeixen a main, però conserven bloquejos 503. Aquest lot corregeix la precisió monetària a l'assembler UC-004 i promociona el tombstone 410 de l'emissor retirat. No restaura cap writer fiscal legacy ni activa la UI. Proves locals: 13/13 mètodes nous, 2/2 del parser existent, 2/2 sondes CLI GET/POST; MySQL/E2E/entorns no executats.
+
+**SUPERADA PER la revisió enllaçada, amb abast limitat:** la presència de peces i els estats d'integració de les fotografies del 09/10 i del [dossier 13/10](2026-10-13-consolidacio-factures-consulta-documents-703-816.md). No se superen globalment la fitxa ni els seus criteris funcionals, no s'esborren les evidències datades i es manté el PDF crash ajornat. Les candidates obertes continuen separades de main. **UC-004 NO ACABADA; cap merge ni desplegament autoritzat per aquest lliurament.**
+
+<details>
+<summary>Antecedent íntegre del 09/10/2026 — no és l'estat actual de les PR</summary>
+
+# UC-004 — Emetre factura abans de cobrar
+
 **Tall de contrast:** 2026-10-09 · `main@eda2f15fb6dc3bef8a3d78313e5f86b4d905e660`  
 **Estat:** **PARCIALMENT AUDITADA EN EL NOU ARBRE · NO ACCEPTADA OPERATIVAMENT**. No equival a prova, desplegament, homologació AEAT ni GO de preproducció.  
 **Branca de represa:** `audit/uc-004-represa-2026-10-09`. No alterar `original/` ni `documentacio-pendent-validacio/`.
@@ -37,3 +52,5 @@
 - Aquest paquet incorpora únicament **documentació de contrast**, no declara proves executades ni cap merge funcional.
 
 **Nota de coordinació:** abans de qualsevol merge, comparar de nou amb `main`, amb les PR obertes, i validar especialment `InvoiceService`, cobertura entre canals i el pipeline documental; els HEAD poden canviar per treball simultani de ChatGPT/Codex.
+
+</details>

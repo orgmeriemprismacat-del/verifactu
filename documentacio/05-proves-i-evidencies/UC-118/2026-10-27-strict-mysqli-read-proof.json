@@ -1,0 +1,100 @@
+{
+  "date": "2026-10-27",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "branch": "integration/uc118-uc091-web-handoff-20261026",
+  "pr": 1328,
+  "head_before_evidence": "c2b8ea8ab446a42b91a5695dea573d5e6316eb53",
+  "main_observed": "85f5205795b3e4051810d6a3d2fc499ae1733cfb",
+  "state": "DRAFT_IMPLEMENTED_NO_GO",
+  "issue": "Previously mysqli_stmt::fetch false (read error) could be mistaken for clean EOF in UC091 frozen commercial quote and UC118 locked tier reads",
+  "changes": [
+    {
+      "path": "web/inc/Uc091GroupTierQuoteJournal.php",
+      "sha": "8b942cc82ff4bf099a079f48728d685bfc77a983",
+      "detail": "requireTransaction, lockEnrollmentRequest, lockAndCheckMembers and findInitialForUpdate now require EXACT true rows, EXACT null EOF, errno=0; singleton reads bounded LIMIT 2 FOR UPDATE; group max500"
+    },
+    {
+      "path": "web/inc/Uc091GroupTierQuoteReader.php",
+      "sha": "c0380a6cbc872d0ca6cd11158f2ba66504329df9",
+      "detail": "Strict transaction/clock singleton reads and complete edition/scoped tier catalogs, fail closed on false fetch even errno=0"
+    },
+    {
+      "path": "web/inc/Uc118GroupCurrentPriceGuard.php",
+      "sha": "d28a3a0389fb37777b9976b97711bdcc475689de",
+      "detail": "Course/base/tier mysqli rows() rejects partial false fetch and errored null EOF"
+    }
+  ],
+  "regression_source_shas": {
+    "web/tests/uc091_group_journal_strict_fetch_fake_mysqli_no_db.php": "f7d8b42a5c9144f1b634e02da1dcb95f30fb50e8",
+    "web/tests/uc091_group_journal_strict_fetch_contract.cjs": "65e2b522ab90e40d8907a0cef1cc9e6365fd4940",
+    "web/tests/uc091_group_tier_reader_fake_mysqli_no_db.php": "42a47bce8d29dda5aa565e931665fa9a6bbbfaf1",
+    "web/tests/uc118_group_current_price_reader_fake_db.php": "596f41250ce91abaf20448286c23eb40b3050f6d",
+    "web/tests/uc091_group_quote_journal_fake_mysqli_no_db.php": "d744fb27ae0f6c4c186eb897f540034722835197",
+    "web/tests/uc091_group_quote_journal_native_no_db.php": "8cb51de80414ca54785515d1677fbab3a3551e2f",
+    "scripts/uc118-uc091-native-gate.cjs": "58e675f1fc3f7145733227d9b991c9fe4af86778"
+  },
+  "structural_v8_tests": [
+    {
+      "test": "uc118_group_locked_price_wiring_test.cjs",
+      "pass": 192,
+      "fail": 0
+    },
+    {
+      "test": "uc118_uc087_integrated_contract_test.cjs",
+      "pass": 64,
+      "fail": 0
+    },
+    {
+      "test": "group_enrollment_channel_contract_test.cjs",
+      "pass": 47,
+      "fail": 0
+    },
+    {
+      "test": "uc118_group_html_rendering_wiring_test.cjs",
+      "pass": 14,
+      "fail": 0
+    },
+    {
+      "test": "uc118_group_postcommit_smtp_contract.cjs",
+      "pass": 18,
+      "fail": 0
+    },
+    {
+      "test": "uc091_group_journal_strict_fetch_contract.cjs",
+      "pass": 41,
+      "fail": 0
+    }
+  ],
+  "total_structural_checks": 376,
+  "mode": "V8 read-only source adapters. No Node CLI, no PHP runtime for NEW mysqli changes, no DB, HTTP, SMTP",
+  "native_gate": {
+    "jobs": {
+      "php_lint": 25,
+      "php_pure": 15,
+      "php_no_mysqli": 5,
+      "node_source": 9
+    },
+    "script_js_parse": "PASS",
+    "run_status": "NOT_EXECUTED on full checkout",
+    "actions_workflow": "workflow_dispatch only; prior GitHub run failed before steps/logs, not a code result"
+  },
+  "native_mysql": "NOT_EXECUTED",
+  "mysql8_concurrency": "NOT_EXECUTED",
+  "release_blockers": [
+    "Native PHP -n fake mysqli runs and php -l on full branch",
+    "MySQL8 real locks, partial reads and scoped CURS/MES tier editor concurrency",
+    "Migration UC091 and HMAC secret per environment",
+    "SMTP bulk fanout/outbox decision and DEV-safe recipient routing",
+    "HTTP/CSRF/idempotency WEB-DEV -> PAY-DEV -> SIF fiscal verification",
+    "Final reconciliation with current main before merge"
+  ],
+  "actions_not_taken": [
+    "main merge",
+    "DDL",
+    "FTP",
+    "deploy",
+    "real SMTP",
+    "Redsys",
+    "AEAT"
+  ]
+}

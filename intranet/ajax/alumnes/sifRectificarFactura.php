@@ -163,21 +163,20 @@ function normalizeCorrection(mixed $value): array
 
     $amount = $value['amount'] ?? $value['import'] ?? null;
     if ($amount !== null && $amount !== '') {
-        if (!is_numeric($amount)) {
-            throw new RuntimeException('Import de rectificació invàlid', 422);
-        }
-        $result['amount'] = number_format((float) $amount, 2, '.', '');
+        $result['amount'] = normalizeRectificationMoney($amount, 'amount');
     }
 
     foreach ([
         'concept' => 180,
         'detail' => 1000,
         'reference' => 100,
+        'operation_description' => 500,
     ] as $field => $maxLength) {
         $aliases = match ($field) {
             'concept' => ['concept', 'concepte'],
             'detail' => ['detail', 'details', 'detall'],
             'reference' => ['reference', 'referencia'],
+            'operation_description' => ['operation_description'],
         };
         foreach ($aliases as $alias) {
             if (!array_key_exists($alias, $value)) {
@@ -198,6 +197,10 @@ function normalizeCorrection(mixed $value): array
         $result['fiscal'] = normalizeFiscal($value['fiscal']);
     }
 
+    if (array_key_exists('fiscal_lines', $value)) {
+        $result['fiscal_lines'] = normalizeRectificationFiscalLines($value['fiscal_lines']);
+    }
+
     if (array_key_exists('billing', $value)) {
         if ($mode !== 'SUBSTITUCIO') {
             throw new RuntimeException('El receptor només es pot corregir en SUBSTITUCIO', 422);
@@ -206,6 +209,41 @@ function normalizeCorrection(mixed $value): array
     }
 
     return $result;
+}
+
+/** Preserve the approved representation; SIF validates taxes, sums and origin. */
+function normalizeRectificationFiscalLines(mixed $value): array
+{
+    if (!is_array($value) || !array_is_list($value) || $value === [] || count($value) > 100) {
+        throw new RuntimeException('Línies fiscals invàlides', 422);
+    }
+    $fields = ['concept', 'detail', 'taxable_base', 'iva_regim', 'iva_pct', 'iva_import',
+        'total', 'exemption_reason', 'tax_code', 'tax_regime_key', 'tax_qualification'];
+    foreach ($value as $line) {
+        if (!is_array($line) || array_diff(array_keys($line), $fields) !== []) {
+            throw new RuntimeException('Camp de línia fiscal no admès', 422);
+        }
+        foreach (['concept', 'iva_regim', 'tax_code', 'tax_regime_key'] as $field) {
+            if (!is_string($line[$field] ?? null) || trim($line[$field]) === '') {
+                throw new RuntimeException('Camp de línia fiscal invàlid: ' . $field, 422);
+            }
+        }
+        foreach (['taxable_base', 'iva_import', 'total', 'iva_pct'] as $field) {
+            $raw = $line[$field] ?? null;
+            if ((!is_string($raw) && !is_int($raw))
+                || preg_match('/^-?(?:0|[1-9][0-9]{0,9})(?:\.[0-9]{1,2})?$/D', (string) $raw) !== 1) {
+                throw new RuntimeException('Import de línia fiscal invàlid: ' . $field, 422);
+            }
+        }
+        foreach ($line as $field => $raw) {
+            if (in_array($field, ['taxable_base', 'iva_import', 'total', 'iva_pct'], true)) continue;
+            if ($field === 'detail' && $raw === null) continue;
+            if (!is_string($raw) || mb_strlen($raw, 'UTF-8') > ($field === 'detail' ? 1000 : 180)) {
+                throw new RuntimeException('Text de línia fiscal invàlid: ' . $field, 422);
+            }
+        }
+    }
+    return $value;
 }
 
 function normalizeFiscal(mixed $value): array
@@ -219,7 +257,10 @@ function normalizeFiscal(mixed $value): array
         if (!array_key_exists($field, $value) || !is_numeric($value[$field])) {
             throw new RuntimeException('Camp fiscal invàlid: ' . $field, 422);
         }
-        $result[$field] = number_format((float) $value[$field], 2, '.', '');
+        // DEC-SIF-2026-10-12 excludes VAT percentages from monetary precision.
+        $result[$field] = $field === 'iva_pct'
+            ? number_format((float) $value[$field], 2, '.', '')
+            : normalizeRectificationMoney($value[$field], $field);
     }
 
     $regime = strtoupper(trim((string) ($value['iva_regim'] ?? '')));
@@ -241,6 +282,27 @@ function normalizeFiscal(mixed $value): array
     return $result;
 }
 
+/**
+ * Exact fiscal boundary for the INTRANET host (no filesystem dependency on PAY).
+ * Same accepted money grammar as SIF DecimalAmount, with strict scalar types.
+ * No implicit rounding before UC-074 fingerprinting or UC-005 preview/confirm.
+ */
+function normalizeRectificationMoney(mixed $value, string $field): string
+{
+    if ((!is_string($value) && !is_int($value))
+        || preg_match('/^(-?)(\d{1,10})(?:\.(\d{1,2}))?$/D', trim((string) $value), $match) !== 1
+    ) {
+        throw new RuntimeException('Import fiscal exacte invàlid: ' . $field, 422);
+    }
+
+    $whole = ltrim($match[2], '0');
+    $whole = $whole === '' ? '0' : $whole;
+    $fraction = str_pad($match[3] ?? '', 2, '0');
+    $negative = $match[1] === '-' && ($whole !== '0' || $fraction !== '00');
+
+    return ($negative ? '-' : '') . $whole . '.' . $fraction;
+}
+
 function normalizeBilling(mixed $value): array
 {
     if (!is_array($value)) {
@@ -256,6 +318,8 @@ function normalizeBilling(mixed $value): array
         'province' => ['province', 'provincia'],
         'country' => ['country', 'pais'],
         'email' => ['email', 'correu'],
+        'id_type' => ['id_type'],
+        'id_country' => ['id_country'],
     ];
     $limits = [
         'name' => 180,
@@ -266,6 +330,8 @@ function normalizeBilling(mixed $value): array
         'province' => 120,
         'country' => 2,
         'email' => 180,
+        'id_type' => 3,
+        'id_country' => 2,
     ];
 
     $result = [];
@@ -274,12 +340,16 @@ function normalizeBilling(mixed $value): array
             if (!array_key_exists($key, $value)) {
                 continue;
             }
+            if (in_array($target, ['id_type', 'id_country'], true) && !is_string($value[$key])) {
+                throw new RuntimeException('Identificació fiscal corregida invàlida', 422);
+            }
             $text = trim((string) $value[$key]);
             if ($text !== '' && mb_strlen($text, 'UTF-8') > $limits[$target]) {
                 throw new RuntimeException('Camp de receptor massa llarg: ' . $target, 422);
             }
             if ($text !== '') {
-                $result[$target] = $target === 'country' ? strtoupper($text) : $text;
+                $result[$target] = in_array($target, ['country', 'id_type', 'id_country'], true)
+                    ? strtoupper($text) : $text;
             }
             break;
         }

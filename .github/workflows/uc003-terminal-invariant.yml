@@ -1,0 +1,45 @@
+name: UC-003 terminal result and queue contract (no database)
+
+on:
+  pull_request:
+    paths:
+      - 'sif/src/Service/RedsysWorkerResultClassifier.php'
+      - 'sif/src/Repository/RedsysCallbackQueueRepository.php'
+      - 'sif/tests/run-uc003-result-classifier.php'
+      - 'sif/tests/run-uc003-queue-terminal-contract.php'
+      - '.github/workflows/uc003-terminal-invariant.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'sif/src/Service/RedsysWorkerResultClassifier.php'
+      - 'sif/src/Repository/RedsysCallbackQueueRepository.php'
+      - 'sif/tests/run-uc003-result-classifier.php'
+      - 'sif/tests/run-uc003-queue-terminal-contract.php'
+      - '.github/workflows/uc003-terminal-invariant.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  terminal-contract:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up PHP 8.4
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          coverage: none
+      - name: Lint UC-003 classifier and queue contracts
+        run: |
+          php -l sif/src/Service/RedsysWorkerResultClassifier.php
+          php -l sif/src/Repository/RedsysCallbackQueueRepository.php
+          php -l sif/tests/run-uc003-result-classifier.php
+          php -l sif/tests/run-uc003-queue-terminal-contract.php
+      - name: Run terminal invariants without configuration or database
+        run: |
+          php sif/tests/run-uc003-result-classifier.php
+          php sif/tests/run-uc003-queue-terminal-contract.php

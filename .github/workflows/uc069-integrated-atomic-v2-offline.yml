@@ -1,0 +1,93 @@
+name: UC069 integrated atomic V2 offline
+
+on:
+  pull_request:
+    paths:
+      - "sif/src/Service/InvoiceService.php"
+      - "sif/scripts/run-uc069-offline.sh"
+      - "sif/tests/run-uc069-*.php"
+      - "sif/tests/run-uc087-*.php"
+      - "intranet/tests/test-uc069-*.php"
+      - "intranet/tests/test-uc087-*.php"
+      - "intranet/tests/test-uc004-p06-browser.cjs"
+      - "intranet/Date.php"
+      - "intranet/alumnes-genera-factura-abans-pagar.php"
+      - "intranet/ajax/alumnes/mostrarInformacioInscripcio_generaFactura.php"
+      - "sif/database/diagnostics/uc069_fiscal_confirmation_schema_readonly.sql"
+      - "sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php"
+      - "sif/src/Service/InvoiceBeforePayment**"
+      - "sif/src/Service/InvoicePayloadValidator.php"
+      - "sif/src/Service/InternalApiAuthenticator.php"
+      - "sif/src/Repository/InvoiceRepository.php"
+      - "sif/src/Aeat/FiscalMapper.php"
+      - "sif/tests/run-uc069-aeat-unicode-no-mbstring.php"
+      - "sif/tests/run-uc069-trace-unicode-no-mbstring.php"
+      - "sif/public/api/factures/before-payment.php"
+      - "sif/tests/run-uc069-sif-http-gate-no-db.php"
+      - "intranet/SifInternalApiClient.php"
+      - "intranet/SifUc004*"
+      - "intranet/ajax/alumnes/sifFacturaAbansPagar*.php"
+      - "intranet/js/alumnes-genera-factura-abans-pagar.js"
+      - "intranet/tests/uc069_integrated_boundary_static.cjs"
+      - "intranet/tests/test-uc069-preview-boundary.cjs"
+      - "intranet/tests/test-uc069-preview-runtime.cjs"
+      - "intranet/tests/test-uc069-old-client-gate.php"
+      - "intranet/tests/test-uc069-date-dependency-no-db.php"
+      - "intranet/tests/test-uc069-v2-asset-revision-no-db.php"
+      - "sif/tests/run-uc069-sapi-consent-no-db.php"
+      - "sif/tests/uc069_atomic_sql_contract_static.cjs"
+      - "sif/tests/run-uc069-persistence-no-db.php"
+      - ".github/workflows/uc069-integrated-atomic-v2-offline.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  integrated-offline:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: ["8.2", "8.4"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          tools: none
+          coverage: none
+          extensions: pdo_mysql
+      - name: Lint staged SIF and INTRANET PHP
+        run: |
+          for file in \
+            sif/src/Repository/InvoiceBeforePaymentBillingPartyRepository.php \
+            sif/src/Repository/InvoiceBeforePaymentFiscalConfirmationRepository.php \
+            sif/src/Service/InvoiceBeforePaymentCommandService.php \
+            sif/src/Service/InvoiceBeforePaymentFiscalConfirmation.php \
+            sif/src/Service/InvoiceBeforePaymentFiscalConsentGate.php \
+            sif/src/Service/InvoiceBeforePaymentHttpInputValidator.php \
+            sif/src/Service/InvoiceBeforePaymentLegacyPreparationService.php \
+            sif/src/Service/InvoiceBeforePaymentService.php \
+            sif/src/Service/InternalApiAuthenticator.php \
+            sif/src/Repository/InvoiceRepository.php \
+            sif/src/Aeat/FiscalMapper.php \
+            sif/public/api/factures/before-payment.php \
+            intranet/SifInternalApiClient.php \
+            intranet/SifUc004IssueCommand.php \
+            intranet/SifUc004IssueRequestValidator.php \
+            intranet/SifUc004SessionContext.php \
+            intranet/ajax/alumnes/sifFacturaAbansPagar.php; do
+            php -l "$file"
+          done
+      - name: Assert all staged browser write entrypoints remain OFF
+        run: |
+          node intranet/tests/uc069_integrated_boundary_static.cjs
+          node intranet/tests/test-uc069-preview-boundary.cjs
+          node intranet/tests/test-uc069-preview-runtime.cjs
+          node sif/tests/uc069_atomic_sql_contract_static.cjs
+          node --check intranet/js/alumnes-genera-factura-abans-pagar.js
+      - name: Execute UC-069 consolidated quick gate
+        run: bash sif/scripts/run-uc069-offline.sh --quick
+      - name: Execute UC-069 consolidated offline test suite
+        run: bash sif/scripts/run-uc069-offline.sh --all

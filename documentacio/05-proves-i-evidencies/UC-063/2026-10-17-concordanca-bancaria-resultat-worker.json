@@ -1,0 +1,146 @@
+{
+  "schema": "prisma.uc063.bank-result-status-contract/1",
+  "date": "2026-10-17",
+  "repo": "orgmeriemprismacat-del/verifactu",
+  "main_ref": "04f2d65dadc08b91f0449bb32157fe5e251b5dd2",
+  "branch": "audit/uc063-status-request-identity-20261016",
+  "pr": 1019,
+  "pr_head_before_evidence": "b940db412a0cc18052c572cc37d1f40dfd9822ab",
+  "scope": "Signed CURS/USOC status only. No invoice/payment writer, business settlement or fiscal source changed.",
+  "source_blobs": {
+    "sif/src/Service/RedsysCoursePaymentStatusService.php": "428ee0501b9e51aaca50eba08768f89b77891585",
+    "sif/public/api/redsys/course-status.php": "4bf54aed61da9bc1a4c87ae37f9123345fae15e7",
+    "sif/tests/run-uc063-course-status-offline.php": "773865c54bfdb24f11373d9ca34956622c989775",
+    "sif/tests/run-uc063-signed-status-probe.php": "338397a80814bf63e11c0acf1de5e2e44431c322",
+    "sif/tests/run-uc063-course-status-request-no-db.php": "ed1e848d94f5d21ce83c62d145744a3d98548b95",
+    "sif/tests/run-uc106-course-status-no-db.php": "757b99e63fb569a8d61b81d06f3f3c8a96e310c4",
+    "sif/tests/Unit/Uc112CoursePaymentStatusExpiryTest.php": "577cc3f94f491eb8ef4a7d44463c6631b73b800a",
+    "sif/tests/Integration/RedsysCoursePaymentStatusServiceTest.php": "d50d42059d540d255de749d81df5ebfcbf919415",
+    "sif/tests/run-uc063-mysql-races.php": "4b4759bfaff70169e0b515caa60918b3d814b918",
+    ".github/workflows/uc063-offline-idempotency.yml": "62a2af6b9792d1db87b7a7125506a2132272ffb2"
+  },
+  "executed": [
+    {
+      "kind": "static_on_exact_github_blobs",
+      "result": "PASS",
+      "passed": 57,
+      "failed": 0,
+      "description": "57 source-structure assertions against 10 complete GitHub blobs, after the final terminal JSON fixture additions. This is not an executed PHP suite."
+    },
+    {
+      "kind": "local_php_cli_8.4.24_synthetic_guard_replica",
+      "result": "PASS",
+      "passed": 64,
+      "failed": 0,
+      "php_lint": "PASS",
+      "sha256": "e836db15dba6571698fbdaa1568d84893180ad7bbf463e2861331aebf0c4dbba",
+      "limitations": "Replica of status identity/queue guards in uc063_status_guard_microfixture.php, not the exact GitHub service."
+    },
+    {
+      "kind": "local_php_cli_8.4.24_synthetic_bank_terms_replica",
+      "result": "PASS",
+      "passed": 22,
+      "failed": 0,
+      "php_lint": "PASS",
+      "sha256": "b446a44bb9f494dc1902dfc60c86bca67cdebd6238cb333559b93f85a1cda5bb",
+      "limitations": "Replica of matchesFrozenBankTerms in uc063_bank_terms_probe.php, not the exact GitHub class."
+    },
+    {
+      "kind": "local_php_cli_8.4.24_synthetic_terminal_json_replica",
+      "result": "PASS",
+      "passed": 14,
+      "failed": 0,
+      "php_lint": "PASS",
+      "sha256": "d6025d4d88d5bbaff5f0320062e12648f2535370db859cda7f78a421cca8e4ea",
+      "limitations": "Replica of PROCESSED RESULT_JSON check in uc063_result_json_probe.php, not the exact GitHub service."
+    }
+  ],
+  "prepared_not_executed": [
+    {
+      "runner": "sif/tests/run-uc063-offline.php",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "runner": "sif/tests/run-uc063-course-status-offline.php",
+      "status": "NOT_EXECUTED",
+      "detail": "CURS and USOC with SELECT-only PDO fake and invalid notification/bank/worker-result states."
+    },
+    {
+      "runner": "sif/tests/run-uc063-signed-status-probe.php",
+      "status": "NOT_EXECUTED",
+      "detail": "Signed journal coherent/quarantine, historical receipts and terminal JSON."
+    },
+    {
+      "runner": "sif/tests/run-uc063-course-status-request-no-db.php",
+      "status": "NOT_EXECUTED",
+      "detail": "Literal signed order and canonical IDPAG."
+    },
+    {
+      "runner": "sif/tests/run-uc106-course-status-no-db.php",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "runner": "sif/tests/run-uc112-course-status-offline.php",
+      "status": "NOT_EXECUTED"
+    },
+    {
+      "runner": "sif/tests/run-uc063-mysql-races.php",
+      "status": "NOT_EXECUTED",
+      "test_count": 13,
+      "guards": [
+        "SIF_ENV=test",
+        "SIF_UC063_ALLOW_RESET=1",
+        "local sif_test* MySQL 8 database",
+        "GET_LOCK"
+      ],
+      "warning": "Destructive TestDatabase::fresh; not run without isolated DB."
+    }
+  ],
+  "ci": {
+    "head_sha": "b940db412a0cc18052c572cc37d1f40dfd9822ab",
+    "run_id": 38980116096,
+    "status": "completed",
+    "conclusion": "failure",
+    "classification": "CI_BLOCKED_NO_EXECUTED_STEPS",
+    "jobs": [
+      {
+        "id": 117238738849,
+        "name": "MySQL 8.4 with 13 tests",
+        "runner_id": null,
+        "steps": null
+      },
+      {
+        "id": 117238739021,
+        "name": "PHP 8.2",
+        "runner_id": null,
+        "steps": null
+      },
+      {
+        "id": 117238739729,
+        "name": "PHP 8.4",
+        "runner_id": null,
+        "steps": null
+      }
+    ],
+    "note": "No actual PHP/MySQL step reported; cause of job failure not established. Do not report PHP FAIL or PASS."
+  },
+  "not_executed": [
+    "full exact Github checkout PHP lint",
+    "PDO MySQL8 concurrency",
+    "real HTTP/TLS/HMAC authentication",
+    "signed Redsys bank sandbox",
+    "actual worker/CHARGE/invoice/allocations",
+    "PDF/QR/SMTP/AEAT",
+    "DEV/PRE/PROD E2E and hosting"
+  ],
+  "no_actions": [
+    "merge",
+    "FTP",
+    "deployment",
+    "database migrations",
+    "flags",
+    "bank operations",
+    "legacy source mutation"
+  ],
+  "conclusion": "UC063 audited reader fixes implemented and documented in PR #1019; not merged, not natively verified, not deployed or GO."
+}

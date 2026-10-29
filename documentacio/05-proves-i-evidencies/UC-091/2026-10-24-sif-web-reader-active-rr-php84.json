@@ -1,0 +1,67 @@
+{
+  "date": "2026-10-24",
+  "pr": 1291,
+  "baseline": "main@175bb506144a2b13223f310a83e5a79e8eb4536f",
+  "scope": "UC-091 SIF WEB custody PDO reader preflight and signed commercial acceptance",
+  "php": "8.4.24",
+  "exact_git_blobs": {
+    "sif/src/Repository/Uc091FrozenGroupQuoteReader.php": "7551c16213c8d2fdfcbed526c77f13741fe635de",
+    "sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php": "fb010a5ee7cab7aeeeeb0ab89d68e30109bf39ad",
+    "sif/src/Service/Uc091FrozenGroupQuoteContract.php": "23d6fd32de749091a0dc4f1d115aceec2ed76c99",
+    "sif/tests/run-uc091-frozen-group-quote-pure.php": "d672b752b14049c56599a0ad0ffaef4a8e1f528d",
+    "sif/tests/run-uc091-web-sif-quote-interoperability-pure.php": "6beebeeeddd949bd65e89bea9631c99923f664ab",
+    "web/inc/Uc091GroupQuoteAcceptance.php": "fcd77b49c0771181bfab1ffd7aaee2a4000b61bf",
+    "web/tests/uc091_group_quote_acceptance_pure.php": "b3249923cf15ca8bb72a4e7cc78feea1cea7f2f8",
+    "web/inc/Uc091GroupTierEnrollmentBridge.php": "2538e4c7a2993265b94caef2a9375d3ce517d9a3"
+  },
+  "executed": [
+    {
+      "command": "php sif/tests/run-uc091-frozen-group-quote-reader-pdo-pure.php",
+      "passed": 19,
+      "failed": 0
+    },
+    {
+      "command": "php sif/tests/run-uc091-frozen-group-quote-pure.php",
+      "passed": 28,
+      "failed": 0
+    },
+    {
+      "command": "php sif/tests/run-uc091-web-sif-quote-interoperability-pure.php",
+      "passed": 8,
+      "failed": 0
+    },
+    {
+      "command": "php web/tests/uc091_group_quote_acceptance_pure.php",
+      "passed": 21,
+      "failed": 0
+    },
+    {
+      "command": "php -l for newly written SIF WEB reader and acceptance sources",
+      "result": "PASS"
+    },
+    {
+      "command": "local isolated HMAC enrollment bridge with fake Reader/Journal",
+      "passed": 5,
+      "failed": 0,
+      "disclaimer": "stubbed services, not current full WEB adapter; actual bridge blob matched GitHub"
+    }
+  ],
+  "totals": {
+    "php_pure_pass": 76,
+    "php_pure_fail": 0,
+    "isolated_bridge_stub_pass": 5
+  },
+  "known_limits": {
+    "main": "Unchanged by this PR",
+    "pr": "DRAFT_UNMERGED",
+    "uc118_submit_confirmation": "NOT_WIRED",
+    "uc016_signed_intent_guard": "NOT_WIRED",
+    "mysql_real": "NOT_EXECUTED",
+    "transaction_isolation_actual": "NOT_EXECUTED",
+    "ddl": "NOT_APPLIED",
+    "redsys": "NOT_EXECUTED",
+    "aeat": "NOT_EXECUTED",
+    "deployment": "NOT_EXECUTED"
+  },
+  "go_no_go": "NO_GO_FULL_UC091"
+}
