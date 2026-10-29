@@ -4,34 +4,36 @@
 
 ## 1. Catàleg canònic de les 24 suites que realment enumera el runner
 
+**Comprovació estàtica addicional (29/10):** els 24 fitxers enumerats pel runner s'han recuperat individualment de GitHub a `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`, sense absències. Els blobs de la taula identifiquen exactament les fonts preparades (**24/24 PRESÈNCIA**, **0/24 RESULTATS D'EXECUCIÓ ACREDITATS en aquesta revisió**). El SHA de la porta `sif/tests/run-uc002-acceptance-gate.php` és `63201568afc657a837e09c2d8a4642ad15cac00a`. Aquesta xifra no esborra evidències històriques parcials i no atribueix FAIL als scripts.
+
 **Runner:** `sif/tests/run-uc002-acceptance-gate.php`, `UC002_OFFLINE_SUITES=13`, `UC002_FRONTEND_SUITES=11`. `--list` inventaria, `--offline` executaria les suites en entorn local autoritzat; `--mysql-test` exigeix `SIF_ENV=test`, `UC002_ALLOW_DESTRUCTIVE_MYSQL_TESTS=1`, mòduls PHP, DSN MySQL local i BD `sif_test*` aïllada. **No executar** amb bases DEV/PRE/PROD. Un runner `--list` o fitxers presents no són un PASS.
 
-| # | Suite exacta dins repo | Tipus | Estat de l'evidència a aquest tall |
-| ---: | --- | --- | --- |
-| 01 | `sif/tests/run-uc002-acceptance-gate-selftest.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 02 | `sif/tests/run-uc002-postcommit-ack-guard-offline.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 03 | `sif/tests/run-uc002-postcommit-receipt-source-offline.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 04 | `sif/tests/run-uc002-ordinary-invoice-charge-scope-offline.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 05 | `sif/tests/run-uc002-payment-date-postcondition-offline.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 06 | `sif/tests/run-uc002-manual-replay-identity-offline.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 07 | `sif/tests/run-uc002-manual-receipt-alias-consistency-offline.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 08 | `sif/tests/run-uc002-web-projection-offline.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 09 | `sif/tests/run-uc002-web-projection-cli-offline.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 10 | `sif/tests/run-uc002-pay-manifest-candidate-offline.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 11 | `sif/tests/run-uc002-pay-manifest-cli-offline.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 12 | `sif/tests/run-uc002-release-contract-no-db.php --self-test` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 13 | `sif/tests/run-uc002-composed-release-preflight-no-db.php` | PHP | VERSIONADA; no execució conjunta acreditada |
-| 14 | `intranet/tests/uc002-ambiguous-payment-ui.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
-| 15 | `intranet/tests/uc002-confirmed-browser-ack.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
-| 16 | `intranet/tests/uc002-inflight-reopen.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
-| 17 | `intranet/tests/uc002-invoice-journal-reload.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
-| 18 | `intranet/tests/uc002-note-editor-modal-offline.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
-| 19 | `intranet/tests/uc002-consulta-alumne-minimal-bridge.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
-| 20 | `intranet/tests/uc002-existing-search-shortcut.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
-| 21 | `intranet/tests/uc002-legacy-modal-guard.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
-| 22 | `intranet/tests/uc002-legacy-modal-ui.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
-| 23 | `intranet/tests/uc002-composed-release-fences.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
-| 24 | `intranet/tests/uc002-note-editor-composition.test.cjs` | Node | VERSIONADA; no execució conjunta acreditada |
+| # | Suite exacta dins repo | Tipus | Blob Git a main | Estat de l'evidència a aquest tall |
+| ---: | --- | --- | --- | --- |
+| 01 | `sif/tests/run-uc002-acceptance-gate-selftest.php` | PHP | `18b9cd14b07a5758fc1ec672dda83b0b3b45c193` | VERSIONADA; no execució conjunta acreditada |
+| 02 | `sif/tests/run-uc002-postcommit-ack-guard-offline.php` | PHP | `ec238322bf35cecaa6b94318021b05efe3d041ba` | VERSIONADA; no execució conjunta acreditada |
+| 03 | `sif/tests/run-uc002-postcommit-receipt-source-offline.php` | PHP | `397a26673f811c2f4638fd7215c1d2d627a696ac` | VERSIONADA; no execució conjunta acreditada |
+| 04 | `sif/tests/run-uc002-ordinary-invoice-charge-scope-offline.php` | PHP | `d176f6b6c41010ca5208222ae6bb8d3885dbbae4` | VERSIONADA; no execució conjunta acreditada |
+| 05 | `sif/tests/run-uc002-payment-date-postcondition-offline.php` | PHP | `c137af1834a1ed6c763657a23e4ddf307686a134` | VERSIONADA; no execució conjunta acreditada |
+| 06 | `sif/tests/run-uc002-manual-replay-identity-offline.php` | PHP | `024f60fb1f0bceeb228407d23a71f71fb56b2b4d` | VERSIONADA; no execució conjunta acreditada |
+| 07 | `sif/tests/run-uc002-manual-receipt-alias-consistency-offline.php` | PHP | `c3fdc7bf5e26959367f6eeb0cf6a00481b05ac17` | VERSIONADA; no execució conjunta acreditada |
+| 08 | `sif/tests/run-uc002-web-projection-offline.php` | PHP | `6b3d9edcf8592e7cc1a79a11087885caf8b9c7ca` | VERSIONADA; no execució conjunta acreditada |
+| 09 | `sif/tests/run-uc002-web-projection-cli-offline.php` | PHP | `58d293ccbd16a37555e09a2e6a33836a6fc061e6` | VERSIONADA; no execució conjunta acreditada |
+| 10 | `sif/tests/run-uc002-pay-manifest-candidate-offline.php` | PHP | `585efcda15a3444cb460e5fc2ea549ebfe11aebd` | VERSIONADA; no execució conjunta acreditada |
+| 11 | `sif/tests/run-uc002-pay-manifest-cli-offline.php` | PHP | `765ea5da55ff9b6dfa74b5905905019761f401c9` | VERSIONADA; no execució conjunta acreditada |
+| 12 | `sif/tests/run-uc002-release-contract-no-db.php --self-test` | PHP | `f28af21d4ab89ea62c6c0ec4f80b60e0ac169b89` | VERSIONADA; no execució conjunta acreditada |
+| 13 | `sif/tests/run-uc002-composed-release-preflight-no-db.php` | PHP | `5dcdfb2ee38dab0bb38243f51c6e68f0d39001ff` | VERSIONADA; no execució conjunta acreditada |
+| 14 | `intranet/tests/uc002-ambiguous-payment-ui.test.cjs` | Node | `a010b60a92441c1b574de4a60830c30828e30349` | VERSIONADA; no execució conjunta acreditada |
+| 15 | `intranet/tests/uc002-confirmed-browser-ack.test.cjs` | Node | `1487fda9bc86763332dfca5d5bad2d43eeb5d26c` | VERSIONADA; no execució conjunta acreditada |
+| 16 | `intranet/tests/uc002-inflight-reopen.test.cjs` | Node | `0e8855ab6b88d4c61f6cd03773f554b277926c43` | VERSIONADA; no execució conjunta acreditada |
+| 17 | `intranet/tests/uc002-invoice-journal-reload.test.cjs` | Node | `c64e6a38a26be34910c60e0b1437c1d79322d6bd` | VERSIONADA; no execució conjunta acreditada |
+| 18 | `intranet/tests/uc002-note-editor-modal-offline.test.cjs` | Node | `6188e620985bd95804b5ad0a6992dad515fff1c7` | VERSIONADA; no execució conjunta acreditada |
+| 19 | `intranet/tests/uc002-consulta-alumne-minimal-bridge.test.cjs` | Node | `5dad2e3f4c2f3e956d7b584fe038bd7d6047e1d4` | VERSIONADA; no execució conjunta acreditada |
+| 20 | `intranet/tests/uc002-existing-search-shortcut.test.cjs` | Node | `04c8606e60eff10434649614c790369d4dce8c69` | VERSIONADA; no execució conjunta acreditada |
+| 21 | `intranet/tests/uc002-legacy-modal-guard.test.cjs` | Node | `e4732719dd45767c14ef783baf10a1beeab32371` | VERSIONADA; no execució conjunta acreditada |
+| 22 | `intranet/tests/uc002-legacy-modal-ui.test.cjs` | Node | `2fe30c8f0241910be3c3adc07ed5a5dae9deaea5` | VERSIONADA; no execució conjunta acreditada |
+| 23 | `intranet/tests/uc002-composed-release-fences.test.cjs` | Node | `8b6cb0716aa22516816501d6ef6d4c6a86a520c3` | VERSIONADA; no execució conjunta acreditada |
+| 24 | `intranet/tests/uc002-note-editor-composition.test.cjs` | Node | `f1e273c870585cd9025409a181d770ef375c09c7` | VERSIONADA; no execució conjunta acreditada |
 
 **Fora de la porta de 24 però rellevants:** `sif/tests/run-uc002-reconciled-receipts-mysql.php` és destructiu en fixture local, NO EXECUTAT; `sif/tests/run-uc002-ordinary-pilot-policy-offline.php` tenia evidència històrica **17/17 PASS PHP 8.4** sobre dos blobs concrets del 23/10 (#1244), **no** sobre la bateria completa de `main`; el control estructural previ **18/18** és inspecció estàtica, no prova PHP/SQL. Altres scripts UC-002 existents requereixen propietat i entrada al catàleg si es decideix ampliar la porta; no comptar-los automàticament dins el 24.
 
