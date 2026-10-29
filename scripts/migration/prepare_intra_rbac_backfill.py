@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import hmac
 import json
 import re
 import sys
@@ -27,6 +28,12 @@ APARTAT_FIELDS = {
 }
 VALID_PERMISSIONS = {"READ", "WRITE", "SEND_MESSAGE", "APPROVE", "ADMIN"}
 MAX_ID = 2147483647
+PRIMARY = {
+    'rols': ('ID',), 'usuaris': ('ID',), 'apartats': ('ID',),
+    'funcionalitats': ('ID',), 'intra_user_role': ('USUARI_ID','ROL_ID'),
+    'intra_apartat_permission': ('ROL_ID','APARTAT_ID','PERMISSION'),
+    'intra_role_permission': ('ROL_ID','FUNCIONALITAT_ID','PERMISSION'),
+}
 
 
 class ReviewRequired(Exception):
@@ -166,10 +173,17 @@ def analyze(data, allow_partial=False):
         "ambiguous_field_count": len(review),
         "ambiguous_field_review": review,
         "rbac_mode": "KNOWN_ROLE_SUBSET_REVIEW_ONLY" if allow_partial else "STRICT",
-        "pending_meaning_review": {"intra_role_permission": "READ candidate, no WRITE/APPROVE/ADMIN inferred"},
+        "pending_meaning_review": {"intra_role_permission": "READ candidate; recorded approval not evidenced"},
+        "permission_grants_applied": False,
+        "application_authorized": False,
+        "preview_has_open_reviews": bool(review) or bool(missing["intra_role_permission"]),
     }
     # Digest of *all* inspected input, including empty grants, detects changed preview.
-    canonical = json.dumps(data, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    # JSON_ARRAYAGG can reorder rows, but the logical snapshot must not drift.
+    canonical_rows = {"schema": "intra_dev"}
+    for relation in SOURCE_NAMES + TARGET_NAMES:
+        canonical_rows[relation] = sorted(data[relation], key=lambda x: tuple(x[c] for c in PRIMARY[relation]))
+    canonical = json.dumps(canonical_rows, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     summary["snapshot_sha256"] = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
     return summary, missing, source_rows
 
