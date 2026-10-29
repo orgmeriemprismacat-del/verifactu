@@ -1,7 +1,7 @@
 {
   "revision": "2026-10-29",
   "source_schema": "gestio",
-  "basis": "Physical primary-key definitions in gestio (2).sql and target exports of 2026-10-28; matched PKs only",
+  "basis": "Physical PRIMARY KEYs confirmed by CREATE/ALTER extraction and MySQL 8.4 reconstruction of original and target snapshots; matched original IDs only. Supersedes prior erroneous unkeyed classification for three tables.",
   "source_not_migrated": [
     "calendari_moduls",
     "model_calendaris",
@@ -9,13 +9,8 @@
     "facts_rels"
   ],
   "review_only_tables": {
-    "web_dev": [
-      "info_pack",
-      "reptes_enquestes"
-    ],
-    "gestio_dev": [
-      "informe_tutor"
-    ]
+    "web_dev": [],
+    "gestio_dev": []
   },
   "target_primary_keys": {
     "web_dev": {
@@ -89,6 +84,9 @@
         "ID"
       ],
       "imatges": [
+        "ID"
+      ],
+      "info_pack": [
         "ID"
       ],
       "info_taller": [
@@ -169,6 +167,9 @@
       "reptes": [
         "ID"
       ],
+      "reptes_enquestes": [
+        "ID"
+      ],
       "respGrups": [
         "ID"
       ],
@@ -226,6 +227,9 @@
         "ID"
       ],
       "factures": [
+        "id"
+      ],
+      "informe_tutor": [
         "id"
       ],
       "intranet": [

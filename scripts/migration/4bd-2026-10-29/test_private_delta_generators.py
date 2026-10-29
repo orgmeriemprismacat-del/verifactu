@@ -79,6 +79,68 @@ class ParserTests(unittest.TestCase):
             self.assertEqual(preserved['rows_missing']['web_dev'],1)
             self.assertIn("'0000-00-00 00:00:00'",(root/'preserved/web_dev/delta_missing_inscripcions.sql').read_text())
 
+    def test_declared_integer_to_varchar_matches_same_value_only(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            src,web,gestio=(root/x for x in ('src.sql','web.sql','g.sql'))
+            dump(src,[('inscripcions',['ID','TELEFON','NOM'],[
+                ['1','123',"'same'"],['2','123',"'same'"],
+                ['3','0',"'same'"],['4','0',"'same'"],
+                ['5','NULL',"'same'"],['6','123',"'old'"],
+                ['7','123',"'new'"]])])
+            dump(web,[('inscripcions',['ID','TELEFON','NOM'],[
+                ['1',"'123'","'same'"],['2',"'00123'","'same'"],
+                ['3',"''","'same'"],['4','NULL',"'same'"],
+                ['5',"'0'","'same'"],['6',"'123'","'edited'"]])])
+            src.write_text('CREATE TABLE `inscripcions` (\n  `ID` int NOT NULL,\n  `TELEFON` int,\n  `NOM` varchar(20)\n) ENGINE=MyISAM;\n'+src.read_text())
+            web.write_text('CREATE TABLE `inscripcions` (\n  `ID` int NOT NULL,\n  `TELEFON` varchar(20),\n  `NOM` varchar(20)\n) ENGINE=InnoDB;\n'+web.read_text())
+            gestio.write_text('-- no data\n')
+            mapping=root/'map.json'
+            mapping.write_text(json.dumps({'target_primary_keys':{
+                'web_dev':{'inscripcions':['ID']},'gestio_dev':{}}}))
+            report=commercial.build(src,web,gestio,root/'private',mapping)
+            self.assertEqual(report['by_table']['web_dev.inscripcions'],
+                {'matching':1,'changed_existing':5,'missing':1})
+            self.assertEqual(report['rows_same_after_integer_to_text_projection_by_table'],
+                {'web_dev.inscripcions':1})
+            sql=(root/'private/web_dev/delta_missing_inscripcions.sql').read_text()
+            self.assertIn("SELECT 7, 123, 'new'",sql)
+            self.assertNotIn('UPDATE',sql)
+
+    def test_no_projection_without_physical_type_evidence(self):
+        original={'TELEFON':'123'};current={'TELEFON':"'123'"}
+        self.assertEqual(commercial.records_match(original,current,['TELEFON'],{},{}),
+                         (False,False))
+        self.assertEqual(commercial.records_match({'TELEFON':"'00123'"},current,
+            ['TELEFON'],{'TELEFON':'varchar'},{'TELEFON':'varchar'}),(False,False))
+
+    def test_gestio_legacy_users_have_inert_passwords_and_compare_projection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            src,web,gestio=(root/x for x in ('src.sql','web.sql','g.sql'))
+            fields=['id','contrasenya','rol']
+            dump(src,[('intranet',fields,[
+                ['1',"'production-secret-one'","'legacy-role'"],
+                ['2',"'production-secret-two'","'legacy-role'"],
+                ['3',"'production-secret-three'","'legacy-role'"]])])
+            dump(gestio,[('intranet',fields,[
+                ['1',"''","'legacy-role'"],
+                ['2',"'existing-target-secret'","'legacy-role'"]])])
+            web.write_text('-- no data\n')
+            mapping=root/'map.json'
+            mapping.write_text(json.dumps({'target_primary_keys':{
+                'web_dev':{},'gestio_dev':{'intranet':['id']}}}))
+            report=commercial.build(src,web,gestio,root/'private',mapping)
+            self.assertEqual(report['by_table']['gestio_dev.intranet'],
+                {'matching':1,'changed_existing':1,'missing':1})
+            self.assertEqual(report['inert_password_projection_rows_by_table'],
+                {'gestio_dev.intranet':3})
+            sql=(root/'private/gestio_dev/delta_missing_intranet.sql').read_text()
+            self.assertIn("SELECT 3, '', 'legacy-role'",sql)
+            self.assertNotIn('production-secret',sql)
+            self.assertNotIn('existing-target-secret',sql)
+            self.assertNotIn('UPDATE',sql)
+
     def test_intra_passwords_and_params_never_exported(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)

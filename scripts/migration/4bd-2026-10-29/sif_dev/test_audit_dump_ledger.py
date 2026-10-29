@@ -34,6 +34,10 @@ class OfflineLedgerTest(unittest.TestCase):
                     "INSERT INTO `sif_schema_migration` (`MIGRATION_FILE`,`SHA256`,`APPLIED_AT`) VALUES\n"
                     "('first.sql','" + digest + "','2026-10-29 01:00:00');\n")
             result = audit.compare(repo, archive)
+            plain = root / "sif.sql"
+            with zipfile.ZipFile(archive) as z:
+                plain.write_bytes(z.read("sif.sql"))
+            self.assertEqual(audit.compare(repo, plain), result)
             self.assertEqual(result["applied_count"], 1)
             self.assertEqual(result["pending_count"], 0)
             self.assertEqual(result["mismatches"], [])
@@ -52,6 +56,60 @@ class OfflineLedgerTest(unittest.TestCase):
             self.assertFalse(result['comment_only.sql']['contains_data_writes'])
             self.assertEqual(result['data_backfill.sql']['data_write_targets'],['historical_invoice_legacy_coverage'])
             self.assertTrue(result['trigger_change.sql']['contains_drop_or_truncate'])
+
+    def test_inherited_fk_collation_mismatch_is_reviewed_before_ddl(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);migrations=root/'repo/sif/database/migrations';migrations.mkdir(parents=True)
+            (migrations/'scope.sql').write_text(
+                'ALTER TABLE fund ADD COLUMN SOURCE_UUID CHAR(36) NULL, '
+                'ADD CONSTRAINT fk_scope FOREIGN KEY (SOURCE_UUID) REFERENCES factura(UUID_FACTURA);\n')
+            snapshot=root/'sif.sql';snapshot.write_text(
+                'CREATE TABLE `factura` (\n'
+                '  `UUID_FACTURA` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL\n'
+                ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n'
+                'CREATE TABLE `fund` (\n'
+                '  `ID` int NOT NULL\n'
+                ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;\n')
+            result=audit.compare(root/'repo',snapshot)
+            issues=result['pending'][0]['foreign_key_collation_issues']
+            self.assertEqual(result['foreign_key_collation_issue_count'],1)
+            self.assertEqual(issues[0]['code'],'TEXT_FOREIGN_KEY_COLLATION_MISMATCH')
+            self.assertEqual(issues[0]['column_collation'],'utf8mb4_0900_ai_ci')
+            self.assertEqual(issues[0]['referenced_collation'],'utf8mb4_unicode_ci')
+            # An explicit compatible collation does not need to change the table default.
+            (migrations/'scope.sql').write_text(
+                'ALTER TABLE fund ADD COLUMN SOURCE_UUID CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NULL, '
+                'ADD CONSTRAINT fk_scope FOREIGN KEY (SOURCE_UUID) REFERENCES factura(UUID_FACTURA);\n')
+            self.assertEqual(audit.compare(root/'repo',snapshot)['foreign_key_collation_issue_count'],0)
+
+    def test_omitted_table_collation_is_unproven_not_a_match(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);migrations=root/'repo/sif/database/migrations';migrations.mkdir(parents=True)
+            (migrations/'scope.sql').write_text(
+                'ALTER TABLE fund ADD COLUMN SOURCE_UUID CHAR(36) NULL, '
+                'ADD CONSTRAINT fk_scope FOREIGN KEY (SOURCE_UUID) REFERENCES factura(UUID_FACTURA);\n')
+            snapshot=root/'sif.sql';snapshot.write_text(
+                'CREATE TABLE `factura` (\n'
+                '  `UUID_FACTURA` char(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci NOT NULL\n'
+                ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;\n'
+                'CREATE TABLE `fund` (\n  `ID` int NOT NULL\n'
+                ') ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;\n')
+            issue=audit.compare(root/'repo',snapshot)['pending'][0]['foreign_key_collation_issues'][0]
+            self.assertEqual(issue['code'],'TEXT_FOREIGN_KEY_COLLATION_UNPROVEN')
+            self.assertIsNone(issue['column_collation'])
+            self.assertEqual(issue['referenced_collation'],'utf8mb4_unicode_ci')
+            self.assertIn('ADDED_COLUMN_COLLATION_NOT_EXPLICIT_IN_DUMP',issue['review_reasons'])
+
+    def test_unproven_parent_column_collation_is_reviewed_too(self):
+        physical={'fund':{'collation':'utf8mb4_unicode_ci','columns':{}},
+                  'factura':{'collation':None,'columns':{'UUID_FACTURA':{'type':'char','length':36,'collation':None}}}}
+        sql='ALTER TABLE fund ADD COLUMN SOURCE_UUID CHAR(36) NULL, ADD CONSTRAINT fk FOREIGN KEY (SOURCE_UUID) REFERENCES factura(UUID_FACTURA);'
+        issue=audit.inherited_foreign_key_collation_issues(sql,physical)[0]
+        self.assertEqual(issue['code'],'TEXT_FOREIGN_KEY_COLLATION_UNPROVEN')
+        self.assertIn('REFERENCED_COLLATION_NOT_EXPLICIT_IN_DUMP',issue['review_reasons'])
+        del physical['factura']['columns']['UUID_FACTURA']
+        issue=audit.inherited_foreign_key_collation_issues(sql,physical)[0]
+        self.assertIn('REFERENCED_TEXT_COLUMN_NOT_PROVEN_IN_DUMP',issue['review_reasons'])
 
     def test_hash_mismatch_fail_closed(self):
         with tempfile.TemporaryDirectory() as d:

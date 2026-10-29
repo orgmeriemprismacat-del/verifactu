@@ -78,6 +78,23 @@ class PreparationTests(unittest.TestCase):
             self.assertEqual(report['row_counts'],{'legacy':1,'sif':1,'claims':0,'relations':0})
             self.assertFalse(report['ready_for_import'])
             self.assertNotIn('DO_NOT_EXPORT_PERSONAL_FIELD',(root/'out/legacy.csv').read_text())
+            plain_report=pipeline.export_uc011(legacy,sif,root/'out-sql')
+            self.assertEqual(plain_report['row_counts'],report['row_counts'])
+            self.assertEqual(plain_report['files_sha256'],report['files_sha256'])
+    def test_separately_pinned_delivery_records_actual_hash_and_rejects_other_bytes(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);a=root/'original.sql';b=root/'alternate.sql'
+            a.write_text('-- original\n');b.write_text('-- redelivery\n')
+            primary={'filename':a.name,'sha256':commercial.sha256(a),
+                     'accepted_alternatives':[{'filename':b.name,'sha256':commercial.sha256(b)}]}
+            (root/'source_snapshots_2026_10_29.json').write_text(json.dumps({'sources':{
+                'intranet_original':primary,'intra_dev':primary}}))
+            with patch.object(pipeline,'HERE',root):
+                hashes=pipeline.validate_inputs({'intranet_original':a,'intra_dev':b},'intra')
+                self.assertEqual(hashes['intra_dev'],commercial.sha256(b))
+                b.write_text('-- other bytes\n')
+                with self.assertRaisesRegex(commercial.Stop,'SOURCE_SNAPSHOT_SHA_MISMATCH'):
+                    pipeline.validate_inputs({'intranet_original':a,'intra_dev':b},'intra')
     def test_stream_parser_refuses_truncated_final_tuple(self):
         with self.assertRaises(commercial.Stop):
             list(commercial.stream_dump_rows(io.StringIO("INSERT INTO `x` (`ID`) VALUES\n(1),\n"),{'x'}))

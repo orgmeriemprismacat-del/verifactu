@@ -8,6 +8,9 @@ on:
       - 'scripts/migration/tests/test_prepare_intra_rbac_backfill.py'
       - 'intranet/database/migrations/**'
       - 'sif/database/migrations/**'
+      - 'sif/src/Database/**'
+      - 'gestio/database/migrations/**'
+      - 'web/database/migrations/**'
       - '.github/workflows/4bd-migration-static.yml'
   workflow_dispatch:
 
@@ -34,6 +37,10 @@ jobs:
           python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py Pure -v
           python3 scripts/migration/4bd-2026-10-29/test_temporal_migration.py TemporalComparison -v
           python3 scripts/migration/4bd-2026-10-29/test_idpag_highwater.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_dump_schema.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_sif_snapshot.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_sif_pending_snapshot.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_legacy_physical_keys.py -v
       - name: Synthetic SIF ledger test
         run: python3 scripts/migration/4bd-2026-10-29/sif_dev/test_audit_dump_ledger.py -v
       - name: Synthetic INTRA RBAC test
@@ -86,6 +93,19 @@ jobs:
         run: |
           python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py -v
           python3 scripts/migration/4bd-2026-10-29/test_idpag_highwater.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_idpag_sequence_schema.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_gestio_estat_engine.py -v
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: pdo_mysql
+      - name: Canonical SIF UUID collation guard, ledger, resume and drift
+        env:
+          PRISMA_SIF_UUID_LAB_SOCKET: ${{ runner.temp }}/migration-mysql-socket/mysqld.sock
+        run: |
+          php -l sif/src/Database/MigrationRunner.php
+          php -l sif/src/Database/UsocFundScopeMigrationGuard.php
+          php scripts/migration/4bd-2026-10-29/test_sif_uuid_scope_lab.php
       - name: Start dedicated non-UTC temporal lab
         run: |
           mkdir -p "$RUNNER_TEMP/migration-temporal-socket"

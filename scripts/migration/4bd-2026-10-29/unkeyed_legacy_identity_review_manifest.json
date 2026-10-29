@@ -1,45 +1,46 @@
 {
   "format": "PRISMA_LEGACY_UNKEYED_IDENTITY_REVIEW_V1",
-  "status": "REVIEW_ONLY_NO_DDL_AUTHORIZED",
+  "status": "PHYSICAL_PRIMARY_KEYS_CONFIRMED_PRIOR_UNKEYED_CLASSIFICATION_SUPERSEDED",
   "observations": [
     {
       "target": "web_dev.reptes_enquestes",
-      "candidate": [
-        "ID"
-      ],
       "source_rows": 337,
       "source_distinct_ids": 337,
       "destination_rows": 330,
       "destination_distinct_ids": 330,
       "missing_ids": 7,
-      "decision": "REVIEW_DBA_PK_NOT_DECLARED"
+      "decision": "PRESERVE_ORIGINAL_PK_INSERT_MISSING_ONLY_WITH_LIVE_PREFLIGHT",
+      "physical_primary_key": [
+        "ID"
+      ]
     },
     {
       "target": "gestio_dev.informe_tutor",
-      "candidate": [
-        "id"
-      ],
       "source_rows": 3245,
       "source_distinct_ids": 3245,
       "destination_rows": 3240,
       "destination_distinct_ids": 3240,
       "missing_ids": 5,
-      "decision": "REVIEW_DBA_PK_NOT_DECLARED"
+      "decision": "PRESERVE_ORIGINAL_PK_INSERT_MISSING_ONLY_WITH_LIVE_PREFLIGHT",
+      "physical_primary_key": [
+        "id"
+      ]
     },
     {
       "target": "web_dev.info_pack",
-      "candidate": [
-        "ID"
-      ],
       "source_rows": 41,
       "source_distinct_ids": 41,
       "destination_rows": 41,
       "destination_distinct_ids": 41,
       "missing_ids": 0,
-      "decision": "NO_DATA_INSERT_NEEDED_SCHEMA_PK_REVIEW_SEPARATE"
+      "decision": "PRESERVE_ORIGINAL_PK_INSERT_MISSING_ONLY_WITH_LIVE_PREFLIGHT",
+      "physical_primary_key": [
+        "ID"
+      ]
     }
   ],
-  "source_evidence": "gestio (2).sql, web_dev (5).sql, gestio_dev (5).sql frozen dumps",
-  "policy": "No adding PK or copying 12 missing records before approved physical uniqueness and schema contract. Do not alter original source.",
-  "financial_effects": false
+  "source_evidence": "SHA-pinned gestio (2).sql, web_dev (5).sql, gestio_dev (5).sql plus isolated MySQL 8.4 DDL reconstruction, 2026-10-29",
+  "policy": "No primary key DDL is needed for the pinned dumps: all three already declare their original primary key in ALTER TABLE. MySQL 8.4 reconstruction verified source and target physical keys. Prior no-PK diagnosis superseded; live runner still checks PK metadata, exact existing content and never overwrites conflicts.",
+  "financial_effects": false,
+  "schema_version": 2
 }

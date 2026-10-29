@@ -1,3 +1,9 @@
+> **Tall actual — sis dumps recuperats i provats localment.** Vegeu
+> [auditoria i recomptes](../../../documentacio/05-bases-de-dades/MIGRACIO-AUDITORIA-SIS-DUMPS-2026-10-29.md)
+> i [procediment executable](../../../documentacio/05-bases-de-dades/MIGRACIO-PREPARACIO-EXECUTABLE-2026-10-29.md).
+> Supera els bloquejos de transferència, l'afirmació antiga «sense MySQL» i les
+> exclusions PK errònies que es conserven més avall com a antecedent.
+
 # Migracions incrementals reproduïbles — quatre BDs (2026-10-29)
 
 **Estat real:** IMPLEMENTAT EN PR #1410; no integrat a main, sense importació al hosting ni QA E2E de serveis; proves locals noves descrites a continuació. La migració **no** és una reinstal·lació greenfield. Codi i SQL al repo; fitxers generats amb dades privades **fora** de GitHub.
@@ -214,3 +220,13 @@ al procediment executable enllaçat més amunt.
 Els sis originals ja són accessibles al connector de Drive. La transferència al
 worker dels quatre grans continua bloquejada pel proxy (403); no cal dividir-los ni
 pujar-los al repositori. Els recomptes reals pendents continuen sense validar-se.
+
+### Continuació real amb els sis dumps
+
+`info_pack`, `reptes_enquestes` i `informe_tutor` tenen PK física; mapa corregit.
+Nous executors estructurals guardats: `prepare_idpag_sequence_schema.py` i
+`prepare_gestio_estat_engine.py`. Selecció explícita de taules amb `--only-table`
+al runner no fiscal, sense eliminar conflictes del manifest. El SIF conserva SQL
+immutable i usa el guard UUID del seu MigrationRunner; no hi ha ledger manual.
+Assaig privat reproduïble: `test_private_four_db_mysql.py` amb variables documentades
+al dossier. Dumps i deltes de treball fora de Git. No hi ha migració real ni merge.

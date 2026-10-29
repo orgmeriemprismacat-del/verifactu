@@ -1,0 +1,1503 @@
+{
+  "format": "PRISMA_SIX_DUMP_REAL_AUDIT_AGGREGATES_V1",
+  "as_of": "2026-10-29",
+  "scope": "IMPLEMENTED_AND_LOCALLY_TESTED_NOT_DEPLOYED",
+  "preparation_status": "PREPARED_NOT_APPLIED",
+  "source_sha256": {
+    "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
+    "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
+    "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d",
+    "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+    "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3"
+  },
+  "physical_schema_inventory": {
+    "legacy_gestio": {
+      "table_count": 81,
+      "tables": [
+        "acredit_cdd",
+        "amigable",
+        "aobservacions",
+        "articles",
+        "aula",
+        "bestretes",
+        "calendari_moduls",
+        "calendaris",
+        "canonica",
+        "cobraments",
+        "codis_errors_web",
+        "collaboradors",
+        "contacte",
+        "contingut",
+        "curs",
+        "cursives",
+        "cursos",
+        "dates_cobraments",
+        "descomptes",
+        "descomptes_grup",
+        "estat",
+        "events",
+        "facts_rels",
+        "factures",
+        "faq",
+        "festius_dates",
+        "festius_text",
+        "filtres",
+        "gtafs_subv",
+        "head",
+        "honoraris",
+        "imatges",
+        "info_pack",
+        "info_taller",
+        "informacio",
+        "informe_tutor",
+        "inscripcions",
+        "inscripcions_reptes",
+        "intranet",
+        "jornades",
+        "keywords",
+        "mailing",
+        "mailing_centres",
+        "mailing_trobades",
+        "mesos",
+        "meta",
+        "model_calendaris",
+        "nivells",
+        "og",
+        "packs",
+        "pagina",
+        "params",
+        "perfils",
+        "perfils_list",
+        "personal",
+        "poblacions",
+        "poblacions_antic",
+        "poblacions_validar",
+        "preu",
+        "promocions",
+        "provincies",
+        "recent_titulat",
+        "regal",
+        "rel_cuho",
+        "reptes",
+        "reptes_enquestes",
+        "respGrups",
+        "revisio_tutor",
+        "sessions_sincrones",
+        "sinonims",
+        "slider",
+        "sortejos",
+        "suspesos",
+        "temes",
+        "textos",
+        "tramitsDep",
+        "trobades",
+        "twitter",
+        "vals",
+        "videos",
+        "xerrades"
+      ],
+      "ddl_statement_count": 240
+    },
+    "gestio_dev": {
+      "table_count": 14,
+      "tables": [
+        "aobservacions",
+        "bestretes",
+        "calendaris",
+        "cobraments",
+        "dates_cobraments",
+        "estat",
+        "factures",
+        "informe_tutor",
+        "intranet",
+        "mailing_centres",
+        "mailing_trobades",
+        "mesos",
+        "revisio_tutor",
+        "suspesos"
+      ],
+      "ddl_statement_count": 42
+    },
+    "intra_dev": {
+      "table_count": 17,
+      "tables": [
+        "apartats",
+        "codis_errors_intranet",
+        "entitats",
+        "entitats_resp",
+        "funcionalitats",
+        "intra_apartat_permission",
+        "intra_role_permission",
+        "intra_sif_action_journal",
+        "intra_user_role",
+        "motiu_canvi",
+        "notificacions",
+        "notificacions_usuaris",
+        "params",
+        "pendents",
+        "rols",
+        "usuaris",
+        "xarxes_dates"
+      ],
+      "ddl_statement_count": 52
+    },
+    "web_dev": {
+      "table_count": 68,
+      "tables": [
+        "acredit_cdd",
+        "amigable",
+        "articles",
+        "aula",
+        "canonica",
+        "codis_errors_web",
+        "collaboradors",
+        "contacte",
+        "contingut",
+        "curs",
+        "cursives",
+        "cursos",
+        "descomptes",
+        "descomptes_grup",
+        "estat",
+        "events",
+        "fact_rels",
+        "faq",
+        "festius_dates",
+        "festius_text",
+        "filtres",
+        "gtafs_subv",
+        "head",
+        "honoraris",
+        "idpag_sequence",
+        "imatges",
+        "info_pack",
+        "info_taller",
+        "informacio",
+        "inscripcions",
+        "inscripcions_reptes",
+        "jornades",
+        "keywords",
+        "mailing",
+        "meta",
+        "nivells",
+        "og",
+        "packs",
+        "pagina",
+        "params",
+        "perfils",
+        "perfils_list",
+        "personal",
+        "poblacions",
+        "poblacions_antic",
+        "poblacions_validar",
+        "preu",
+        "promocions",
+        "provincies",
+        "recent_titulat",
+        "regal",
+        "rel_cuho",
+        "reptes",
+        "reptes_enquestes",
+        "respGrups",
+        "sessions_sincrones",
+        "sinonims",
+        "slider",
+        "sortejos",
+        "temes",
+        "textos",
+        "tramitsDep",
+        "trobades",
+        "twitter",
+        "vals",
+        "videos",
+        "web_sif_integration_outbox",
+        "web_sif_resource_link"
+      ],
+      "ddl_statement_count": 202
+    },
+    "intranet_original": {
+      "table_count": 14,
+      "tables": [
+        "apartats",
+        "apartats_",
+        "calendari_moduls",
+        "codis_errors_intranet",
+        "entitats",
+        "entitats_resp",
+        "funcionalitats",
+        "model_calendaris",
+        "motiu_canvi",
+        "params",
+        "pendents",
+        "rols",
+        "usuaris",
+        "xarxes_dates"
+      ],
+      "ddl_statement_count": 42
+    },
+    "sif_dev": {
+      "table_count": 95,
+      "tables": [
+        "academic_economic_state_event",
+        "academic_reconciliation_item",
+        "address_validation_case",
+        "aeat_submission_attempt",
+        "aeat_worker_state",
+        "backup_restore_evidence",
+        "billing_profile_history",
+        "capacity_reservation",
+        "commercial_entitlement",
+        "commercial_entitlement_event",
+        "commercial_operation",
+        "commercial_operation_line",
+        "commercial_operation_party",
+        "communication_consent",
+        "communication_consent_event",
+        "course_change_economic_movement",
+        "course_change_enrollment_lock",
+        "course_change_event",
+        "course_change_event_legacy_20260915",
+        "course_change_fiscal_effect",
+        "course_change_phase_event",
+        "credit_balance",
+        "discount_evidence",
+        "discount_validation",
+        "document_job",
+        "edition_lifecycle_event",
+        "edition_operation_impact",
+        "electronic_invoice_delivery",
+        "enrollment_cancellation_case",
+        "enrollment_cancellation_case_revision",
+        "enrollment_cancellation_event",
+        "enrollment_fund_movement",
+        "enrollment_fund_movement_provenance",
+        "enrollment_import_item",
+        "enrollment_import_run",
+        "errors_verifactu",
+        "external_identity_link",
+        "fact_rels",
+        "fact_rels_context",
+        "factura",
+        "factura_documents",
+        "factura_linia",
+        "factura_rectificacio",
+        "factura_registre_control",
+        "factura_registres",
+        "fiscal_chain_state",
+        "fiscal_document_access",
+        "fiscal_export",
+        "fiscal_export_access",
+        "fiscal_queue",
+        "fiscal_sequence",
+        "identity_conflict_case",
+        "internal_api_request",
+        "invoice_before_payment_coverage",
+        "master_data_change_request",
+        "notification_delivery_attempt",
+        "notification_outbox",
+        "novice_promotion_application",
+        "novice_promotion_application_transfer",
+        "novice_promotion_code_outbox",
+        "novice_promotion_derived_application",
+        "novice_promotion_derived_balance",
+        "novice_promotion_email_challenge",
+        "novice_promotion_grant",
+        "novice_promotion_root_refund_recovery",
+        "novice_promotion_root_refund_review",
+        "novice_promotion_verified_recipient",
+        "operation_line_invoice_link",
+        "operational_event",
+        "payment_action_event",
+        "payment_allocation",
+        "payment_external_receipt_claim",
+        "payment_link",
+        "payment_transaction",
+        "personal_data_change_request",
+        "reconciliation_item",
+        "reconciliation_run",
+        "redsys_callback_queue",
+        "redsys_notifications",
+        "redsys_payment_intent",
+        "sif_audit_event",
+        "sif_dashboard_alert_rule",
+        "sif_dashboard_user_preference",
+        "sif_declaration",
+        "sif_incident_action",
+        "sif_panel_notification",
+        "sif_panel_notification_target",
+        "sif_panel_notification_user_state",
+        "sif_schema_migration",
+        "sif_version",
+        "sif_version_activation",
+        "sif_version_state",
+        "usoc_financing_case",
+        "usoc_lifecycle_execution",
+        "usoc_validation_decision"
+      ],
+      "ddl_statement_count": 307
+    }
+  },
+  "preparation_implementation_sha256": {
+    "prepare_four_db_migration.py": "f51d2219218c387014020be2a0169e72d97bdb9de8a2e17874013c90d8ce1b43",
+    "generate_private_commercial_delta.py": "a715dc454a08d2c5f4ce43d3055016da4b33e1cbf7e893300ea95adcc6b8e738",
+    "generate_private_intra_delta.py": "ab53a43a651d227ab414daa8c05780540f3cb6d6dbacab972dbdc334d13233f1",
+    "nonfiscal_batch_runner.py": "6b87c6de559f5f59e828cd5b413965d0e99f49f238811a05b6b88b69c58c2d54",
+    "private_io.py": "b76b3cb1c267e7c753568685df2090a3ccccd04f418d3dd81fc916d8e53c3295",
+    "dump_schema.py": "87a425f4c92c699673e93cdcb5e3f75e107565ed1edbb3405ce0a9a2fb7a4663",
+    "audit_existing_bridges.py": "4fb6aac97e2ede4c47f49a81b1c6c42188d1dca13c87eb2c76d2014cc8c672e1",
+    "verify_uc011_handoff_schema.py": "b91329ca54a04ee1e702ae9b9cc7bcdcb63830b95dd76dc821d25378c2812133",
+    "reconcile_nonfiscal_source_lineage.py": "dcd8f8bc57cd7dea41a601b5b4246b1fc52868b77bb8b3f642ea97642b57c6cf",
+    "sif_snapshot.py": "87a5831ae33b993612529bfbce7856b71560dea9fde6d790d2ac002530416e3e",
+    "sif_dev/prepare_pending_migrations.py": "57b664226d2fbd572af91c8c3fecd3b3a524bdb44f8d049b18ec46d680ad9eab",
+    "sif_dev/audit_dump_ledger.py": "57363059d62446c2404c08d0652ba63406b4a6dedd7f5721ecd95d532cc3a244"
+  },
+  "preparation_contract_sha256": {
+    "web_schema_contract.json": "9495f639c00bbf95959c7289e0757a6642b01d8d48dde2b2109bcc8b2d54ba0b",
+    "intra_schema_contract.json": "225944df80e183d0c582af72392b905aa992f133a4081d2552a2b60c4bdc500f",
+    "data_transformations.json": "a7c4fbf9d78432dab37ad928c1a20fe9906612c6dffb97a3369d77fb1cf6a9cb",
+    "source_snapshots_2026_10_29.json": "6655e08e9cb666ef85a0d0a05cc23c364cda84be6e8b1add39f94a98c971f750",
+    "verified_pk_map.json": "64bfd85dc91b3d203dd668c70859db1f386f68344944145576844aaa11d3314d",
+    "uc011_handoff_nonfiscal_contract.json": "4ac0993f3daae62cd7e0e048ba11b47be4e2f4871bf83739d583f91895224517"
+  },
+  "implementation_sha256": {
+    "scripts/migration/4bd-2026-10-29/additive_schema_runner.py": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
+    "scripts/migration/4bd-2026-10-29/audit_existing_bridges.py": "4fb6aac97e2ede4c47f49a81b1c6c42188d1dca13c87eb2c76d2014cc8c672e1",
+    "scripts/migration/4bd-2026-10-29/build_intra_schema_contract.py": "e3d11a0ed3ec61fb38df0b656a7ea365f414f551bf4ca60de3061e7e2b45e964",
+    "scripts/migration/4bd-2026-10-29/build_web_schema_contract.py": "e8a6e6cf38f96c25c31ec7d33a3671a40b304412e91880ff7fadde0bd1d724bd",
+    "scripts/migration/4bd-2026-10-29/dump_schema.py": "87a425f4c92c699673e93cdcb5e3f75e107565ed1edbb3405ce0a9a2fb7a4663",
+    "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py": "a715dc454a08d2c5f4ce43d3055016da4b33e1cbf7e893300ea95adcc6b8e738",
+    "scripts/migration/4bd-2026-10-29/generate_private_intra_delta.py": "ab53a43a651d227ab414daa8c05780540f3cb6d6dbacab972dbdc334d13233f1",
+    "scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py": "6b87c6de559f5f59e828cd5b413965d0e99f49f238811a05b6b88b69c58c2d54",
+    "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": "f51d2219218c387014020be2a0169e72d97bdb9de8a2e17874013c90d8ce1b43",
+    "scripts/migration/4bd-2026-10-29/prepare_gestio_estat_engine.py": "d224aaa251e48bf435c3ac0634502d2aeabfd7881c7af8c5cfde4c0c2d716e52",
+    "scripts/migration/4bd-2026-10-29/prepare_idpag_sequence_schema.py": "cd2bf0f3bfc74d1d452b7b9ac9e28cdafd12c60ab48d92ad858799271f9b0c25",
+    "scripts/migration/4bd-2026-10-29/private_io.py": "b76b3cb1c267e7c753568685df2090a3ccccd04f418d3dd81fc916d8e53c3295",
+    "scripts/migration/4bd-2026-10-29/reconcile_idpag_highwater.py": "b7fb857a5af2420dad53c0234cfd82a4bde50cb7ed5fd57e8809246f86f5be74",
+    "scripts/migration/4bd-2026-10-29/reconcile_nonfiscal_source_lineage.py": "dcd8f8bc57cd7dea41a601b5b4246b1fc52868b77bb8b3f642ea97642b57c6cf",
+    "scripts/migration/4bd-2026-10-29/sif_dev/audit_dump_ledger.py": "57363059d62446c2404c08d0652ba63406b4a6dedd7f5721ecd95d532cc3a244",
+    "scripts/migration/4bd-2026-10-29/sif_dev/generate_private_uc011_review.py": "523bf1a0a8ed9a4e0bc6bdf1d2739b58fce9db8ca4de70261237b8b9aabf2f0a",
+    "scripts/migration/4bd-2026-10-29/sif_dev/prepare_pending_migrations.py": "57b664226d2fbd572af91c8c3fecd3b3a524bdb44f8d049b18ec46d680ad9eab",
+    "scripts/migration/4bd-2026-10-29/sif_dev/test_audit_dump_ledger.py": "252a884679cea7e93d5bb59c4cc2f4f82263a50d021e4f6c1f5a006fb72ebffb",
+    "scripts/migration/4bd-2026-10-29/sif_snapshot.py": "87a5831ae33b993612529bfbce7856b71560dea9fde6d790d2ac002530416e3e",
+    "scripts/migration/4bd-2026-10-29/test_additive_web_schema.py": "4144aee9305b25c9ad7cc68f14ef0c66723b91b614b68e284abb41b7588356ae",
+    "scripts/migration/4bd-2026-10-29/test_dump_schema.py": "efabb5eb671dd5e8476e7796461585915004d920b5cd284bf76b29594aa87902",
+    "scripts/migration/4bd-2026-10-29/test_existing_bridges.py": "65db42420bb6fc3502f723d8b2bbc7931cf3c06350e27b6dba7f22b9053cbfcc",
+    "scripts/migration/4bd-2026-10-29/test_gestio_estat_engine.py": "1dc404e9f302668e84d99a7c333e5c4b9c0d217f587c2006bdb799ab79ca8337",
+    "scripts/migration/4bd-2026-10-29/test_idpag_highwater.py": "8932fa633593bbec358f6d27c2633da82678c6ab9dc8f0fa4e08db08488a5154",
+    "scripts/migration/4bd-2026-10-29/test_idpag_sequence_schema.py": "7b661bbc36e2c1629bd0c32dd596e5a469c60068d893b6eae356313790171604",
+    "scripts/migration/4bd-2026-10-29/test_legacy_physical_keys.py": "a74120679f2a2a32abae7f6c63f56b9db8d0376fcd3e89648cdfc9464b7ab6e9",
+    "scripts/migration/4bd-2026-10-29/test_mysql_lab.py": "e505eab8184745ed3aa302991b87dff5301c8a9790d0897b7c622880fa8f3275",
+    "scripts/migration/4bd-2026-10-29/test_nonfiscal_batch_runner.py": "e636d67d906c3f83c3992e814eb2b8aa8b618856f39fea148a8851ff39601988",
+    "scripts/migration/4bd-2026-10-29/test_preparation_pipeline.py": "c94b74a9bdbf2adb7419561d8c8dbc9f381678e9a7b3504369cbe6323e878394",
+    "scripts/migration/4bd-2026-10-29/test_private_delta_generators.py": "36fa3d0a9b11bbe04264d93aaba8db0322316e3e542a26e142e6946fdae76cb1",
+    "scripts/migration/4bd-2026-10-29/test_private_four_db_mysql.py": "3503306651aab1e2e48ffca3a2db6c91cf88401175bcb944782ea31351c1e2ef",
+    "scripts/migration/4bd-2026-10-29/test_private_intra_mysql.py": "65adb3e9b2164d1656d2340129f35c01bc3b339376491d96401d9e04836a1216",
+    "scripts/migration/4bd-2026-10-29/test_reconcile_nonfiscal_source_lineage.py": "01a1dfc488cf41eaa67223a9d5338f1ca71967138d498d3b2485245f27599f4f",
+    "scripts/migration/4bd-2026-10-29/test_sif_pending_snapshot.py": "61b2678899bf62811b925eb4de27e30a3b5015adc009e3ea1bcbdc41ee560d4e",
+    "scripts/migration/4bd-2026-10-29/test_sif_snapshot.py": "4b4b7366a04ff4aebf0dc4926f28f43f39b41a0ff5dc2d2d3743374d165cf719",
+    "scripts/migration/4bd-2026-10-29/test_sif_uuid_scope_lab.php": "4220a133b276fa04d6ad04da97f8b1b2b24dbb25cae03091845e1f8ebe71044c",
+    "scripts/migration/4bd-2026-10-29/test_temporal_migration.py": "09d8ff615ddbded373703a423a59d6055aefafa1a6999291a5a58ff5d3c3788a",
+    "scripts/migration/4bd-2026-10-29/test_verify_uc011_handoff_schema.py": "b70c7882dcc965929e819026c14c3414d36e49c5a283bd84e27818e61a81c4d7",
+    "scripts/migration/4bd-2026-10-29/validate_static.py": "f35c08feab15898b471f52e60f9bc0dd67ac27b0c5cb0bb0136ccfbb5074005c",
+    "scripts/migration/4bd-2026-10-29/verify_uc011_handoff_schema.py": "b91329ca54a04ee1e702ae9b9cc7bcdcb63830b95dd76dc821d25378c2812133",
+    "sif/src/Database/MigrationRunner.php": "63bf071bab4d0d53ece7cf186944b153c6a0d43e186129604cbbb707722c5129",
+    "sif/src/Database/UsocFundScopeMigrationGuard.php": "a017ffb43f2084e3a92b3c46b4cdf5463381261ca60df61590e4e5226985a257"
+  },
+  "nonfiscal_package": {
+    "batches": 58,
+    "rows": 3051,
+    "targets": 35
+  },
+  "commercial_totals": {
+    "web_dev": {
+      "source": 329266,
+      "destination": 328972,
+      "matching": 328006,
+      "divergent": 966,
+      "missing_prepared": 281,
+      "missing_zero_date_review": 13
+    },
+    "gestio_dev": {
+      "source": 163547,
+      "destination": 162670,
+      "matching": 162618,
+      "divergent": 52,
+      "missing_prepared": 877,
+      "missing_zero_date_review": 0
+    }
+  },
+  "commercial_source_rows_by_table": {
+    "acredit_cdd": 5,
+    "amigable": 649,
+    "aobservacions": 40,
+    "articles": 21,
+    "aula": 6485,
+    "bestretes": 30,
+    "calendaris": 146394,
+    "canonica": 562,
+    "cobraments": 3170,
+    "codis_errors_web": 433,
+    "contacte": 9,
+    "contingut": 42,
+    "curs": 4679,
+    "cursives": 6,
+    "cursos": 5959,
+    "dates_cobraments": 52,
+    "descomptes": 175,
+    "descomptes_grup": 32,
+    "estat": 371,
+    "events": 80,
+    "factures": 64472,
+    "faq": 71,
+    "festius_dates": 263,
+    "festius_text": 22,
+    "filtres": 247,
+    "gtafs_subv": 20,
+    "head": 574,
+    "honoraris": 318,
+    "imatges": 1001,
+    "info_pack": 41,
+    "info_taller": 1,
+    "informacio": 97,
+    "informe_tutor": 3245,
+    "inscripcions": 118703,
+    "inscripcions_reptes": 1779,
+    "intranet": 44,
+    "jornades": 3,
+    "mailing": 16058,
+    "mailing_centres": 5567,
+    "mailing_trobades": 1616,
+    "mesos": 12,
+    "meta": 612,
+    "nivells": 12,
+    "og": 432,
+    "packs": 394,
+    "pagina": 42,
+    "params": 190,
+    "perfils": 2868,
+    "perfils_list": 8,
+    "personal": 119,
+    "poblacions": 1676,
+    "poblacions_antic": 8087,
+    "poblacions_validar": 5696,
+    "preu": 32,
+    "promocions": 146988,
+    "provincies": 52,
+    "recent_titulat": 14,
+    "regal": 610,
+    "rel_cuho": 450,
+    "reptes": 17,
+    "reptes_enquestes": 337,
+    "respGrups": 151,
+    "revisio_tutor": 2032,
+    "sessions_sincrones": 178,
+    "slider": 397,
+    "sortejos": 681,
+    "suspesos": 4226,
+    "temes": 15,
+    "textos": 84,
+    "tramitsDep": 65,
+    "trobades": 15,
+    "twitter": 432,
+    "vals": 210,
+    "videos": 67
+  },
+  "commercial_destination_rows_by_table": {
+    "gestio_dev.aobservacions": 40,
+    "gestio_dev.bestretes": 30,
+    "gestio_dev.calendaris": 145523,
+    "gestio_dev.cobraments": 3167,
+    "gestio_dev.dates_cobraments": 47,
+    "gestio_dev.estat": 371,
+    "gestio_dev.factures": 64407,
+    "gestio_dev.informe_tutor": 3240,
+    "gestio_dev.intranet": 44,
+    "gestio_dev.mailing_centres": 5567,
+    "gestio_dev.mailing_trobades": 1616,
+    "gestio_dev.mesos": 12,
+    "gestio_dev.revisio_tutor": 2031,
+    "gestio_dev.suspesos": 4226,
+    "web_dev.acredit_cdd": 5,
+    "web_dev.amigable": 649,
+    "web_dev.articles": 21,
+    "web_dev.aula": 6482,
+    "web_dev.canonica": 562,
+    "web_dev.codis_errors_web": 433,
+    "web_dev.contacte": 9,
+    "web_dev.contingut": 40,
+    "web_dev.curs": 4675,
+    "web_dev.cursives": 6,
+    "web_dev.cursos": 5955,
+    "web_dev.descomptes": 175,
+    "web_dev.descomptes_grup": 32,
+    "web_dev.events": 75,
+    "web_dev.faq": 71,
+    "web_dev.festius_dates": 249,
+    "web_dev.festius_text": 21,
+    "web_dev.filtres": 247,
+    "web_dev.gtafs_subv": 20,
+    "web_dev.head": 574,
+    "web_dev.honoraris": 313,
+    "web_dev.imatges": 1001,
+    "web_dev.info_pack": 41,
+    "web_dev.info_taller": 1,
+    "web_dev.informacio": 96,
+    "web_dev.inscripcions": 118621,
+    "web_dev.inscripcions_reptes": 1757,
+    "web_dev.jornades": 3,
+    "web_dev.mailing": 16038,
+    "web_dev.meta": 612,
+    "web_dev.nivells": 12,
+    "web_dev.og": 432,
+    "web_dev.packs": 364,
+    "web_dev.pagina": 40,
+    "web_dev.params": 190,
+    "web_dev.perfils": 2810,
+    "web_dev.perfils_list": 8,
+    "web_dev.personal": 119,
+    "web_dev.poblacions": 1676,
+    "web_dev.poblacions_antic": 8087,
+    "web_dev.poblacions_validar": 5673,
+    "web_dev.preu": 32,
+    "web_dev.promocions": 146985,
+    "web_dev.provincies": 52,
+    "web_dev.recent_titulat": 14,
+    "web_dev.regal": 609,
+    "web_dev.rel_cuho": 445,
+    "web_dev.reptes": 17,
+    "web_dev.reptes_enquestes": 330,
+    "web_dev.respGrups": 150,
+    "web_dev.sessions_sincrones": 178,
+    "web_dev.slider": 397,
+    "web_dev.sortejos": 681,
+    "web_dev.temes": 15,
+    "web_dev.textos": 84,
+    "web_dev.tramitsDep": 64,
+    "web_dev.trobades": 15,
+    "web_dev.twitter": 432,
+    "web_dev.vals": 210,
+    "web_dev.videos": 67
+  },
+  "commercial_counts_by_table": {
+    "gestio_dev.aobservacions": {
+      "matching": 40
+    },
+    "gestio_dev.bestretes": {
+      "uc011_review_only": 30
+    },
+    "gestio_dev.calendaris": {
+      "matching": 145523,
+      "missing": 871
+    },
+    "gestio_dev.cobraments": {
+      "uc011_review_only": 3170
+    },
+    "gestio_dev.dates_cobraments": {
+      "uc011_review_only": 52
+    },
+    "gestio_dev.estat": {
+      "matching": 371
+    },
+    "gestio_dev.factures": {
+      "uc011_review_only": 64472
+    },
+    "gestio_dev.informe_tutor": {
+      "matching": 3238,
+      "changed_existing": 2,
+      "missing": 5
+    },
+    "gestio_dev.intranet": {
+      "changed_existing": 44
+    },
+    "gestio_dev.mailing_centres": {
+      "matching": 5561,
+      "changed_existing": 6
+    },
+    "gestio_dev.mailing_trobades": {
+      "matching": 1616
+    },
+    "gestio_dev.mesos": {
+      "matching": 12
+    },
+    "gestio_dev.revisio_tutor": {
+      "matching": 2031,
+      "missing": 1
+    },
+    "gestio_dev.suspesos": {
+      "matching": 4226
+    },
+    "web_dev.acredit_cdd": {
+      "matching": 5
+    },
+    "web_dev.amigable": {
+      "matching": 649
+    },
+    "web_dev.articles": {
+      "matching": 21
+    },
+    "web_dev.aula": {
+      "matching": 6414,
+      "changed_existing": 68,
+      "missing": 3
+    },
+    "web_dev.canonica": {
+      "matching": 562
+    },
+    "web_dev.codis_errors_web": {
+      "matching": 433
+    },
+    "web_dev.contacte": {
+      "matching": 9
+    },
+    "web_dev.contingut": {
+      "matching": 40,
+      "missing": 2
+    },
+    "web_dev.curs": {
+      "matching": 4604,
+      "changed_existing": 71,
+      "missing": 4
+    },
+    "web_dev.cursives": {
+      "matching": 6
+    },
+    "web_dev.cursos": {
+      "matching": 5649,
+      "changed_existing": 306,
+      "missing": 4
+    },
+    "web_dev.descomptes": {
+      "matching": 175
+    },
+    "web_dev.descomptes_grup": {
+      "matching": 32
+    },
+    "web_dev.events": {
+      "matching": 75,
+      "missing": 5
+    },
+    "web_dev.faq": {
+      "matching": 71
+    },
+    "web_dev.festius_dates": {
+      "matching": 249,
+      "zero_date_review": 13,
+      "missing": 1
+    },
+    "web_dev.festius_text": {
+      "matching": 21,
+      "missing": 1
+    },
+    "web_dev.filtres": {
+      "matching": 247
+    },
+    "web_dev.gtafs_subv": {
+      "matching": 20
+    },
+    "web_dev.head": {
+      "matching": 574
+    },
+    "web_dev.honoraris": {
+      "matching": 297,
+      "changed_existing": 16,
+      "missing": 5
+    },
+    "web_dev.imatges": {
+      "matching": 1001
+    },
+    "web_dev.info_pack": {
+      "matching": 37,
+      "changed_existing": 4
+    },
+    "web_dev.info_taller": {
+      "matching": 1
+    },
+    "web_dev.informacio": {
+      "matching": 94,
+      "changed_existing": 2,
+      "missing": 1
+    },
+    "web_dev.inscripcions": {
+      "matching": 118212,
+      "changed_existing": 409,
+      "missing": 82
+    },
+    "web_dev.inscripcions_reptes": {
+      "matching": 1750,
+      "changed_existing": 7,
+      "missing": 22
+    },
+    "web_dev.jornades": {
+      "matching": 3
+    },
+    "web_dev.mailing": {
+      "matching": 16002,
+      "changed_existing": 36,
+      "missing": 20
+    },
+    "web_dev.meta": {
+      "matching": 612
+    },
+    "web_dev.nivells": {
+      "matching": 12
+    },
+    "web_dev.og": {
+      "matching": 432
+    },
+    "web_dev.packs": {
+      "matching": 334,
+      "changed_existing": 30,
+      "missing": 30
+    },
+    "web_dev.pagina": {
+      "matching": 37,
+      "changed_existing": 3,
+      "missing": 2
+    },
+    "web_dev.params": {
+      "matching": 187,
+      "changed_existing": 3
+    },
+    "web_dev.perfils": {
+      "matching": 2805,
+      "changed_existing": 5,
+      "missing": 58
+    },
+    "web_dev.perfils_list": {
+      "matching": 8
+    },
+    "web_dev.personal": {
+      "matching": 118,
+      "changed_existing": 1
+    },
+    "web_dev.poblacions": {
+      "matching": 1676
+    },
+    "web_dev.poblacions_antic": {
+      "matching": 8087
+    },
+    "web_dev.poblacions_validar": {
+      "matching": 5673,
+      "missing": 23
+    },
+    "web_dev.preu": {
+      "matching": 32
+    },
+    "web_dev.promocions": {
+      "matching": 146985,
+      "missing": 3
+    },
+    "web_dev.provincies": {
+      "matching": 52
+    },
+    "web_dev.recent_titulat": {
+      "changed_existing": 1,
+      "matching": 13
+    },
+    "web_dev.regal": {
+      "matching": 609,
+      "missing": 1
+    },
+    "web_dev.rel_cuho": {
+      "matching": 441,
+      "changed_existing": 4,
+      "missing": 5
+    },
+    "web_dev.reptes": {
+      "matching": 17
+    },
+    "web_dev.reptes_enquestes": {
+      "matching": 330,
+      "missing": 7
+    },
+    "web_dev.respGrups": {
+      "matching": 150,
+      "missing": 1
+    },
+    "web_dev.sessions_sincrones": {
+      "matching": 178
+    },
+    "web_dev.slider": {
+      "matching": 397
+    },
+    "web_dev.sortejos": {
+      "matching": 681
+    },
+    "web_dev.temes": {
+      "matching": 15
+    },
+    "web_dev.textos": {
+      "matching": 84
+    },
+    "web_dev.tramitsDep": {
+      "matching": 64,
+      "missing": 1
+    },
+    "web_dev.trobades": {
+      "matching": 15
+    },
+    "web_dev.twitter": {
+      "matching": 432
+    },
+    "web_dev.vals": {
+      "matching": 210
+    },
+    "web_dev.videos": {
+      "matching": 67
+    }
+  },
+  "commercial_integer_to_text_matches_by_table": {
+    "web_dev.contacte": 9,
+    "web_dev.inscripcions": 118212,
+    "web_dev.personal": 118,
+    "web_dev.regal": 609,
+    "web_dev.respGrups": 150
+  },
+  "commercial_target_only_rows_by_table": {
+    "web_dev.acredit_cdd": 0,
+    "web_dev.amigable": 0,
+    "web_dev.articles": 0,
+    "web_dev.aula": 0,
+    "web_dev.canonica": 0,
+    "web_dev.codis_errors_web": 0,
+    "web_dev.collaboradors": 0,
+    "web_dev.contacte": 0,
+    "web_dev.contingut": 0,
+    "web_dev.curs": 0,
+    "web_dev.cursives": 0,
+    "web_dev.cursos": 0,
+    "web_dev.descomptes": 0,
+    "web_dev.descomptes_grup": 0,
+    "web_dev.events": 0,
+    "web_dev.faq": 0,
+    "web_dev.festius_dates": 0,
+    "web_dev.festius_text": 0,
+    "web_dev.filtres": 0,
+    "web_dev.gtafs_subv": 0,
+    "web_dev.head": 0,
+    "web_dev.honoraris": 0,
+    "web_dev.imatges": 0,
+    "web_dev.info_pack": 0,
+    "web_dev.info_taller": 0,
+    "web_dev.informacio": 0,
+    "web_dev.inscripcions": 0,
+    "web_dev.inscripcions_reptes": 0,
+    "web_dev.jornades": 0,
+    "web_dev.keywords": 0,
+    "web_dev.mailing": 0,
+    "web_dev.meta": 0,
+    "web_dev.nivells": 0,
+    "web_dev.og": 0,
+    "web_dev.packs": 0,
+    "web_dev.pagina": 0,
+    "web_dev.params": 0,
+    "web_dev.perfils": 0,
+    "web_dev.perfils_list": 0,
+    "web_dev.personal": 0,
+    "web_dev.poblacions": 0,
+    "web_dev.poblacions_antic": 0,
+    "web_dev.poblacions_validar": 0,
+    "web_dev.preu": 0,
+    "web_dev.promocions": 0,
+    "web_dev.provincies": 0,
+    "web_dev.recent_titulat": 0,
+    "web_dev.regal": 0,
+    "web_dev.rel_cuho": 0,
+    "web_dev.reptes": 0,
+    "web_dev.reptes_enquestes": 0,
+    "web_dev.respGrups": 0,
+    "web_dev.sessions_sincrones": 0,
+    "web_dev.sinonims": 0,
+    "web_dev.slider": 0,
+    "web_dev.sortejos": 0,
+    "web_dev.temes": 0,
+    "web_dev.textos": 0,
+    "web_dev.tramitsDep": 0,
+    "web_dev.trobades": 0,
+    "web_dev.twitter": 0,
+    "web_dev.vals": 0,
+    "web_dev.videos": 0,
+    "gestio_dev.aobservacions": 0,
+    "gestio_dev.bestretes": 0,
+    "gestio_dev.calendaris": 0,
+    "gestio_dev.cobraments": 0,
+    "gestio_dev.dates_cobraments": 0,
+    "gestio_dev.estat": 0,
+    "gestio_dev.factures": 0,
+    "gestio_dev.informe_tutor": 0,
+    "gestio_dev.intranet": 0,
+    "gestio_dev.mailing_centres": 0,
+    "gestio_dev.mailing_trobades": 0,
+    "gestio_dev.mesos": 0,
+    "gestio_dev.revisio_tutor": 0,
+    "gestio_dev.suspesos": 0
+  },
+  "intra_source_rows": {
+    "apartats": 109,
+    "codis_errors_intranet": 655,
+    "entitats": 91,
+    "entitats_resp": 167,
+    "funcionalitats": 44,
+    "motiu_canvi": 0,
+    "params": 39,
+    "pendents": 509,
+    "rols": 13,
+    "usuaris": 32,
+    "xarxes_dates": 237
+  },
+  "intra_destination_rows": {
+    "apartats": 0,
+    "codis_errors_intranet": 0,
+    "entitats": 0,
+    "entitats_resp": 0,
+    "funcionalitats": 0,
+    "motiu_canvi": 0,
+    "params": 0,
+    "pendents": 0,
+    "rols": 0,
+    "usuaris": 0,
+    "xarxes_dates": 0
+  },
+  "intra_counts": {
+    "rols:missing": 13,
+    "apartats:missing": 109,
+    "funcionalitats:missing": 44,
+    "codis_errors_intranet:missing": 655,
+    "entitats:missing": 89,
+    "entitats:zero_date_review": 2,
+    "entitats_resp:missing": 167,
+    "pendents:missing": 508,
+    "pendents:zero_date_review": 1,
+    "xarxes_dates:missing": 237,
+    "usuaris:inert": 32,
+    "params:disabled": 39,
+    "intra_user_role:candidate": 54,
+    "intra_apartat_permission:candidate": 596,
+    "intra_role_permission:candidate": 87
+  },
+  "source_lineage_counts": {
+    "cancellation_date_present": 16523,
+    "cancellation_reason_blank": 438,
+    "cancellation_zero_date_sentinel_rows": 59087,
+    "canonical_curs_edition_ambiguous_enrollments": 4,
+    "canonical_curs_edition_candidate_not_found": 1822,
+    "canonical_curs_edition_duplicate_values": 1,
+    "edition_candidate_not_found": 360,
+    "enrollments": 118703,
+    "enrollments_with_positive_idpag": 118695,
+    "enrollments_without_positive_idpag": 8,
+    "group_contact_duplicate_idpag_values": 6,
+    "group_contact_rows": 151,
+    "group_idpag_enrollment_candidate_not_found": 9,
+    "has_legacy_invoice_group_reference": 61657,
+    "historical_group_enrollment_contact_absent_rows": 613,
+    "historical_group_enrollment_contact_ambiguous_rows": 1,
+    "legacy_cursos_edition_duplicate_values": 754,
+    "pack_component_repeated_pair_extra_rows": 64,
+    "pack_header_duplicate_business_id_values": 0,
+    "pack_header_rows": 41,
+    "pack_membership_rows": 394,
+    "recent_titulat_enrollment_candidate_not_found": 1,
+    "shared_idpag_enrollment_rows": 7317,
+    "shared_idpag_values": 2870
+  },
+  "target_lineage_counts": {
+    "cancellation_date_present": 16485,
+    "cancellation_reason_blank": 438,
+    "cancellation_zero_date_sentinel_rows": 59087,
+    "canonical_curs_edition_ambiguous_enrollments": 4,
+    "canonical_curs_edition_candidate_not_found": 1822,
+    "canonical_curs_edition_duplicate_values": 1,
+    "edition_candidate_not_found": 360,
+    "enrollments": 118621,
+    "enrollments_with_positive_idpag": 118613,
+    "enrollments_without_positive_idpag": 8,
+    "group_contact_duplicate_idpag_values": 6,
+    "group_contact_rows": 150,
+    "group_idpag_enrollment_candidate_not_found": 9,
+    "has_legacy_invoice_group_reference": 61574,
+    "historical_group_enrollment_contact_absent_rows": 613,
+    "historical_group_enrollment_contact_ambiguous_rows": 1,
+    "legacy_cursos_edition_duplicate_values": 754,
+    "pack_component_repeated_pair_extra_rows": 54,
+    "pack_header_duplicate_business_id_values": 0,
+    "pack_header_rows": 41,
+    "pack_membership_rows": 364,
+    "recent_titulat_enrollment_candidate_not_found": 1,
+    "shared_idpag_enrollment_rows": 7275,
+    "shared_idpag_values": 2851
+  },
+  "existing_bridge_counts": {
+    "fact_rels_explicit_inscription_orphans": 0,
+    "fact_rels_explicit_inscription_refs": 13267,
+    "fact_rels_invoice_orphans": 0,
+    "factura_linia_explicit_inscription_orphans": 0,
+    "factura_linia_invoice_orphans": 0,
+    "matched_group_uuid_pairs": 63977,
+    "sif_duplicate_invoice_uuid_rows": 0,
+    "sif_group_uuid_pairs": 63977,
+    "sif_group_uuid_pairs_absent_in_web": 0,
+    "sif_relation_rows": 77390,
+    "web_bridge_incomplete_rows": 0,
+    "web_bridge_rows": 63977,
+    "web_bridge_uuid_absent_in_sif_invoice": 0,
+    "web_duplicate_group_uuid_pairs": 0,
+    "web_group_uuid_pairs": 63977,
+    "web_group_uuid_pairs_absent_in_sif_relations": 0,
+    "web_target_enrollments": 118621
+  },
+  "uc011_csv_counts": {
+    "legacy": 64472,
+    "sif": 63977,
+    "claims": 0,
+    "relations": 77390
+  },
+  "uc011_owner_reconciliation": {
+    "ok": true,
+    "read_only": true,
+    "ready_for_import": false,
+    "fully_reconciled": false,
+    "legacy_rows": 64472,
+    "sif_rows": 63977,
+    "sif_only_rows": 0,
+    "invalid_sif_numbers": 17,
+    "status_counts": {
+      "DUPLICATE_LEGACY_NUMBER": 24,
+      "INVALID_LEGACY_NUMBER": 2,
+      "LEGACY_CLAIM_MISSING_OR_CONFLICT": 63946,
+      "LEGACY_NUMBER_COMPONENT_MISMATCH": 6,
+      "NOT_PRESENT_IN_SIF_DOCUMENT_REVIEW": 494
+    },
+    "owner_pr": 870,
+    "owner_commit": "e5de27f514a45d9ea771d06554e1175b7010234c",
+    "private_detail_rows": 64472,
+    "all_items_not_eligible": true,
+    "csv_input_sha256": {
+      "claims": "42a0486cd27ebef5c4e85f30d9cd16092b12ed3a424d357ff609bad956391d4a",
+      "legacy": "6f5b74700c508a310d331dc359667193045230cbe7e204861b3154bb503e61dd",
+      "relations": "2f6894608547d1f0cd7413234a12c95337d71590b9aa701c98fe58dc5d0fa312",
+      "sif": "8e308e9c70f21a666f46d47e72581697fdc89fa20ff5a7d7ece7aa7991dd56d9"
+    },
+    "bundle_sha256": "be0a2c893f76d9857af1c5a3d77ba311890564a1f9c06ee661bd8475304299f0",
+    "network": "none",
+    "no_database_connection": true,
+    "invoice_payment_aeat_hash_writes": 0,
+    "review_output_sha256": "19a29013a93db1d2ef6c91f3901bccbb25440ed70c05687ae56dc6a0b2d7e5c8"
+  },
+  "rehearsed_and_final_package_equal": true,
+  "rehearsed_and_final_owner_csv_equal": true,
+  "commercial_lab_rehearsal": {
+    "initial_existing_rows_sampled": 75,
+    "sample_scope": "up to 3 preexisting destination rows per delta table; not a full destination restore",
+    "schema": {
+      "web_dev": {
+        "operations": 34
+      },
+      "intra_dev": {
+        "operations": 5
+      }
+    },
+    "dry_run": {
+      "mode": "dry-run",
+      "batches_verified": 58,
+      "new_batches": 0,
+      "resumed_verified_batches": 0,
+      "inserted": 0,
+      "already_present": 0,
+      "missing": 3051,
+      "divergent": 0,
+      "review_required": true,
+      "unresolved_snapshot_conflict_rows": 1018,
+      "all_batches_visited": true,
+      "all_selected_batches_visited": true,
+      "selection_applied": false,
+      "selected_tables": [
+        "gestio_dev.calendaris",
+        "gestio_dev.informe_tutor",
+        "gestio_dev.revisio_tutor",
+        "intra_dev.apartats",
+        "intra_dev.codis_errors_intranet",
+        "intra_dev.entitats",
+        "intra_dev.entitats_resp",
+        "intra_dev.funcionalitats",
+        "intra_dev.params",
+        "intra_dev.pendents",
+        "intra_dev.rols",
+        "intra_dev.usuaris",
+        "intra_dev.xarxes_dates",
+        "web_dev.aula",
+        "web_dev.contingut",
+        "web_dev.curs",
+        "web_dev.cursos",
+        "web_dev.events",
+        "web_dev.festius_dates",
+        "web_dev.festius_text",
+        "web_dev.honoraris",
+        "web_dev.informacio",
+        "web_dev.inscripcions",
+        "web_dev.inscripcions_reptes",
+        "web_dev.mailing",
+        "web_dev.packs",
+        "web_dev.pagina",
+        "web_dev.perfils",
+        "web_dev.poblacions_validar",
+        "web_dev.promocions",
+        "web_dev.regal",
+        "web_dev.rel_cuho",
+        "web_dev.reptes_enquestes",
+        "web_dev.respGrups",
+        "web_dev.tramitsDep"
+      ],
+      "selected_batch_count": 58,
+      "selected_row_count": 3051,
+      "excluded_batch_count": 0,
+      "excluded_row_count": 0
+    },
+    "partial_apply": {
+      "mode": "apply",
+      "batches_verified": 3,
+      "new_batches": 3,
+      "resumed_verified_batches": 0,
+      "inserted": 300,
+      "already_present": 0,
+      "missing": 0,
+      "divergent": 0,
+      "review_required": true,
+      "unresolved_snapshot_conflict_rows": 1018,
+      "all_batches_visited": false,
+      "all_selected_batches_visited": false,
+      "selection_applied": true,
+      "selected_tables": [
+        "gestio_dev.calendaris",
+        "gestio_dev.revisio_tutor",
+        "intra_dev.apartats",
+        "intra_dev.codis_errors_intranet",
+        "intra_dev.entitats",
+        "intra_dev.entitats_resp",
+        "intra_dev.funcionalitats",
+        "intra_dev.params",
+        "intra_dev.pendents",
+        "intra_dev.rols",
+        "intra_dev.usuaris",
+        "intra_dev.xarxes_dates",
+        "web_dev.contingut",
+        "web_dev.events",
+        "web_dev.festius_dates",
+        "web_dev.festius_text",
+        "web_dev.poblacions_validar",
+        "web_dev.promocions",
+        "web_dev.regal",
+        "web_dev.reptes_enquestes",
+        "web_dev.respGrups",
+        "web_dev.tramitsDep"
+      ],
+      "selected_batch_count": 45,
+      "selected_row_count": 2810,
+      "excluded_batch_count": 13,
+      "excluded_row_count": 241
+    },
+    "resume_apply": {
+      "mode": "apply",
+      "batches_verified": 45,
+      "new_batches": 42,
+      "resumed_verified_batches": 3,
+      "inserted": 2510,
+      "already_present": 300,
+      "missing": 0,
+      "divergent": 0,
+      "review_required": true,
+      "unresolved_snapshot_conflict_rows": 1018,
+      "all_batches_visited": false,
+      "all_selected_batches_visited": true,
+      "selection_applied": true,
+      "selected_tables": [
+        "gestio_dev.calendaris",
+        "gestio_dev.revisio_tutor",
+        "intra_dev.apartats",
+        "intra_dev.codis_errors_intranet",
+        "intra_dev.entitats",
+        "intra_dev.entitats_resp",
+        "intra_dev.funcionalitats",
+        "intra_dev.params",
+        "intra_dev.pendents",
+        "intra_dev.rols",
+        "intra_dev.usuaris",
+        "intra_dev.xarxes_dates",
+        "web_dev.contingut",
+        "web_dev.events",
+        "web_dev.festius_dates",
+        "web_dev.festius_text",
+        "web_dev.poblacions_validar",
+        "web_dev.promocions",
+        "web_dev.regal",
+        "web_dev.reptes_enquestes",
+        "web_dev.respGrups",
+        "web_dev.tramitsDep"
+      ],
+      "selected_batch_count": 45,
+      "selected_row_count": 2810,
+      "excluded_batch_count": 13,
+      "excluded_row_count": 241
+    },
+    "verify": {
+      "mode": "verify",
+      "batches_verified": 45,
+      "new_batches": 0,
+      "resumed_verified_batches": 45,
+      "inserted": 0,
+      "already_present": 2810,
+      "missing": 0,
+      "divergent": 0,
+      "review_required": true,
+      "unresolved_snapshot_conflict_rows": 1018,
+      "all_batches_visited": false,
+      "all_selected_batches_visited": true,
+      "selection_applied": true,
+      "selected_tables": [
+        "gestio_dev.calendaris",
+        "gestio_dev.revisio_tutor",
+        "intra_dev.apartats",
+        "intra_dev.codis_errors_intranet",
+        "intra_dev.entitats",
+        "intra_dev.entitats_resp",
+        "intra_dev.funcionalitats",
+        "intra_dev.params",
+        "intra_dev.pendents",
+        "intra_dev.rols",
+        "intra_dev.usuaris",
+        "intra_dev.xarxes_dates",
+        "web_dev.contingut",
+        "web_dev.events",
+        "web_dev.festius_dates",
+        "web_dev.festius_text",
+        "web_dev.poblacions_validar",
+        "web_dev.promocions",
+        "web_dev.regal",
+        "web_dev.reptes_enquestes",
+        "web_dev.respGrups",
+        "web_dev.tramitsDep"
+      ],
+      "selected_batch_count": 45,
+      "selected_row_count": 2810,
+      "excluded_batch_count": 13,
+      "excluded_row_count": 241
+    },
+    "preexisting_sample_unchanged": true,
+    "local_lab_only": true,
+    "no_economic_rows_imported": true,
+    "selected_tables": [
+      "gestio_dev.calendaris",
+      "gestio_dev.revisio_tutor",
+      "intra_dev.apartats",
+      "intra_dev.codis_errors_intranet",
+      "intra_dev.entitats",
+      "intra_dev.entitats_resp",
+      "intra_dev.funcionalitats",
+      "intra_dev.params",
+      "intra_dev.pendents",
+      "intra_dev.rols",
+      "intra_dev.usuaris",
+      "intra_dev.xarxes_dates",
+      "web_dev.contingut",
+      "web_dev.events",
+      "web_dev.festius_dates",
+      "web_dev.festius_text",
+      "web_dev.poblacions_validar",
+      "web_dev.promocions",
+      "web_dev.regal",
+      "web_dev.reptes_enquestes",
+      "web_dev.respGrups",
+      "web_dev.tramitsDep"
+    ]
+  },
+  "gestio_schema_and_engine": {
+    "as_of": "2026-10-29",
+    "scope": "GESTIO real schema/engine and three previously misclassified legacy primary keys",
+    "mysql_version": "8.4",
+    "isolation": "Docker --network none / Unix socket / migration_lab_* schemas only",
+    "structure": {
+      "original_tables": 81,
+      "original_ddl": 240,
+      "gestio_target_tables": 14,
+      "gestio_target_ddl": 42,
+      "web_identity_tables": 2,
+      "web_identity_ddl": 6,
+      "missing_source_columns_in_gestio_target": 0,
+      "physical_pk_confirmed_in_source_and_target": {
+        "info_pack": [
+          "ID"
+        ],
+        "reptes_enquestes": [
+          "ID"
+        ],
+        "informe_tutor": [
+          "id"
+        ]
+      },
+      "target_estat_engine_before": "MyISAM",
+      "target_estat_widened_columns_preserved": true,
+      "target_factures_decimal_and_three_indexes_preserved": true
+    },
+    "identity_counts": {
+      "info_pack": {
+        "source_rows": 41,
+        "target_rows": 41,
+        "missing": 0,
+        "target_only": 0,
+        "shared": 41,
+        "changed_exact": 4,
+        "null_key_source": 0,
+        "null_key_target": 0
+      },
+      "reptes_enquestes": {
+        "source_rows": 337,
+        "target_rows": 330,
+        "missing": 7,
+        "target_only": 0,
+        "shared": 330,
+        "changed_exact": 0,
+        "null_key_source": 0,
+        "null_key_target": 0
+      },
+      "informe_tutor": {
+        "source_rows": 3245,
+        "target_rows": 3240,
+        "missing": 5,
+        "target_only": 0,
+        "shared": 3240,
+        "changed_exact": 2,
+        "null_key_source": 0,
+        "null_key_target": 0
+      },
+      "intranet": {
+        "source_rows": 44,
+        "target_rows": 44,
+        "missing": 0,
+        "target_only": 0,
+        "shared": 44,
+        "changed_exact": 0,
+        "null_key_source": 0,
+        "null_key_target": 0,
+        "missing_with_nonempty_password": 0
+      }
+    },
+    "estat_real_rows": 371,
+    "estat_engine_postflight": "ALREADY_PRESENT",
+    "estat_row_fingerprint_preserved": true,
+    "estat_extra_metadata_preserved": true,
+    "estat_replay_noop": true,
+    "tests": {
+      "engine_guard": {
+        "run": 10,
+        "passed": 10,
+        "failed": 0
+      },
+      "legacy_key_regression": {
+        "run": 1,
+        "passed": 1,
+        "failed": 0
+      }
+    },
+    "fiscal_data_written": false,
+    "protected_schema_sql_executed": false,
+    "manual_ledger_change": false,
+    "source_code_sha256": {
+      "prepare_gestio_estat_engine.py": "d224aaa251e48bf435c3ac0634502d2aeabfd7881c7af8c5cfde4c0c2d716e52",
+      "gestio_estat_engine_contract.json": "279de48347c6243056d57d174685edc2ccd15a4c38692b43d0704a72020e3c8b",
+      "test_gestio_estat_engine.py": "1dc404e9f302668e84d99a7c333e5c4b9c0d217f587c2006bdb799ab79ca8337",
+      "test_legacy_physical_keys.py": "a74120679f2a2a32abae7f6c63f56b9db8d0376fcd3e89648cdfc9464b7ab6e9",
+      "verified_pk_map.json": "64bfd85dc91b3d203dd668c70859db1f386f68344944145576844aaa11d3314d"
+    }
+  },
+  "sif_uuid_literal_safe_postflight": {
+    "ok": true,
+    "scope": "real SIF structure-only laboratory",
+    "mysql": "8.4.13",
+    "canonical_sql_unchanged": true,
+    "source_sha256": "2c9399f1c5ef8d39164e82acd2c1ef202bebb429b1bdd8f4b4a44a1cff9f31d2",
+    "guard_sha256": "a017ffb43f2084e3a92b3c46b4cdf5463381261ca60df61590e4e5226985a257",
+    "runner_sha256": "63bf071bab4d0d53ece7cf186944b153c6a0d43e186129604cbbb707722c5129",
+    "new_columns": 0,
+    "new_foreign_keys": 0,
+    "new_checks": 0,
+    "literal_safe_postflight": true,
+    "replay": "EXACT_METADATA_NOOP",
+    "ledger_rows_before": 0,
+    "ledger_rows_after": 0,
+    "no_business_rows_imported": true,
+    "no_drop_truncate": true,
+    "no_fiscal_circuit": true
+  },
+  "sif_reconstructed": {
+    "ddl_statements": 307,
+    "tables": 95,
+    "columns": 1391,
+    "index_parts": 440,
+    "foreign_keys": 134
+  },
+  "sif_incremental": {
+    "operation": "RESUMED_LIMITED_ADDITIVE_INCREMENTAL_EMPTY_LAB",
+    "previous_files_successful": 36,
+    "uuid_scope_guarded_file_successful": 1,
+    "remaining_selected_files": 22,
+    "gated_files_not_executed": 29,
+    "preflight_statement_and_prepared_string_audit": "PASS",
+    "no_DML": true,
+    "no_DROP_TRUNCATE": true,
+    "no_ledger_writes": true,
+    "no_canonical_runner_acceptance_claimed": true,
+    "ledger_rows_before": 0,
+    "ledger_rows_after": 0,
+    "final_tables": 161,
+    "final_columns": 2125,
+    "final_indexes": 643,
+    "final_foreign_keys": 207,
+    "final_checks": 119,
+    "populated_tables": [],
+    "remaining_files_successful": 22,
+    "files_blocked": 0,
+    "files_not_run": 0,
+    "total_selected_files_successful": 59,
+    "all_59_selected_completed": true
+  },
+  "tests": {
+    "four_db_unittest": {
+      "run": 112,
+      "passed": 112,
+      "failed": 0,
+      "skipped": 0
+    },
+    "sif_ledger": {
+      "run": 6,
+      "passed": 6
+    },
+    "rbac": {
+      "run": 11,
+      "passed": 11
+    },
+    "sif_php_mysql_guard": {
+      "run": 17,
+      "passed": 17
+    },
+    "owner_pr870_separate_suites": {
+      "run": 34,
+      "passed": 34
+    },
+    "static_python_files": 38,
+    "mermaid_diagrams_parsed": 3,
+    "remote_ci_verified": false
+  },
+  "boundaries": {
+    "local_mysql": "8.4.13",
+    "container_network": "none",
+    "physical_schemas": "migration_lab_* only",
+    "protected_schema_sql_executed": false,
+    "historical_economic_rows_imported": false,
+    "manual_ledger_writes": false,
+    "fiscal_activation": false,
+    "hosting_validation": false,
+    "merged_to_main": false,
+    "contains_personal_rows": false
+  }
+}

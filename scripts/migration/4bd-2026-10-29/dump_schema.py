@@ -21,6 +21,10 @@ def extract(path):
                 if re.search(r'\b(?:web_dev|gestio_dev|intra_dev|sif_dev)\s*\.',sql,re.I):
                     raise Stop('QUALIFIED_DUMP_SCHEMA_REQUIRES_REVIEW')
                 # Preserve original IDs through inserts, not a snapshot auto-increment counter.
+                # phpMyAdmin appends the table counter as a comma-separated
+                # ALTER option after MODIFY ... AUTO_INCREMENT. Remove that
+                # separator too, while preserving the column attribute.
+                sql=re.sub(r',\s*AUTO_INCREMENT\s*=\s*\d+','',sql,flags=re.I)
                 sql=re.sub(r'\bAUTO_INCREMENT\s*=\s*\d+','',sql,flags=re.I)
                 result.append(sql);active=[]
     if active:raise Stop('UNTERMINATED_DUMP_DDL')

@@ -3679,3 +3679,24 @@ ID reservat ni allocator activat. El gate de quiescència continua separat de la
 preparació. Fonts SQL històriques i ledger intactes. Evidència local ampliada al dossier;
 Drive autoritza les sis fonts, però el proxy de l'entorn bloqueja els quatre fitxers
 grans. No es declara migració global completada ni s'autoritza cap SQL a DEV/PROD.
+
+
+### Evidència amb sis fonts — mateixa EXEC-MIGRACIONS-MODELS-2026-10-29-02
+
+**SUPERATS els bloquejos de transferència dels talls anteriors:** lliurament exprés de
+la responsable a main/fitxers-bd, tall bb95be488c51ab96be01252af434f083fad696b6;
+recuperat fora del checkout. Cinc SHA originals i un nou lliurament SIF SQL pinat,
+sense inferir identitat binària amb ZIP. No s'incorporen dades privades a la PR de codi.
+
+Correccions tècniques dins l'encàrrec vigent: PK originals acreditades, comparació
+INT→VARCHAR tipada, contrasenya GESTIO inert, lineage VARCHAR de cursos, conversió
+ENGINE d'estat amb preservació, CHECK singleton IDPAG i compatibilitat de col·lació
+UUID dins runner SIF canònic, sense modificar SQL històrics o criteris fiscals.
+Cap permís nou de migració real; no es canvia una regla comercial/fiscal aprovada.
+
+[Auditoria dels sis dumps, recompte complet, 1.018 divergències, assaigs locals i matriu
+UC011/UC090](../../documentacio/05-bases-de-dades/MIGRACIO-AUDITORIA-SIS-DUMPS-2026-10-29.md).
+DOCUMENTAT / IMPLEMENTAT / PROVAT localment en candidata #1410. UC011 es comprova amb
+codi intacte #870, que manté totes les factures no elegibles. Sense desplegament,
+main, SQL a DEV/PROD, DROP/TRUNCATE, ledger manual o activació fiscal. Les dades i
+incidències privades continuen subjectes a revisió explícita abans d'aplicació futura.

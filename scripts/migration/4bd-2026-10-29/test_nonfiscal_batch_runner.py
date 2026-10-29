@@ -76,6 +76,16 @@ class TestBatches(unittest.TestCase):
         m.prepare(self.src,self.out,self.root,10)
         with self.assertRaisesRegex(m.Stop,'EXPLICIT_APPLY_CONFIRMATION_REQUIRED'):
             m.process(self.out,'apply',None,0)
+    def test_commercial_intranet_credentials_are_rejected_during_preparation(self):
+        sql=("USE `gestio_dev`;\nINSERT INTO `intranet` (`id`, `contrasenya`)\n"
+             "SELECT 1, 'production-secret' FROM DUAL WHERE NOT EXISTS (\n"
+             " SELECT 1 FROM `intranet` AS t WHERE t.`id` = 1);\n")
+        path=self.root/'intranet.sql';path.write_text(sql)
+        mapping={'gestio_dev':{'intranet':['id']}}
+        with self.assertRaisesRegex(m.Stop,'CREDENTIAL_VALUE_NOT_INERT'):
+            list(m.source_records(path,mapping))
+        path.write_text(sql.replace("'production-secret'","''"))
+        self.assertEqual(len(list(m.source_records(path,mapping))),1)
 
 class FakeDB:
     def __init__(self,store,schema):self.store=store;self.schema=schema;self.pending={}
@@ -197,6 +207,65 @@ class TestRollbackAndTamper(unittest.TestCase):
             self.assertIn('REVIEW_REQUIRED',
                 (package/'batch_execution_log.jsonl').read_text())
 
+    def test_selection_preserves_global_review_and_resumes_only_selected_batches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            source,sql=self.source(root,row('inscripcions',1,'new'))
+            package=root/'out';m.prepare(source,package,root,1)
+            manifest=json.loads((package/'manifest.json').read_text())
+            excluded=dict(manifest['batches'][0],id=2,table='other',kind='CORE',rows=7,
+                          file='excluded.jsonl',unresolved_snapshot_conflicts=3)
+            manifest['batches'].append(excluded)
+            manifest['unresolved_source_vs_dest_conflicts']={'web_dev.other':3}
+            # An unselected payload is deliberately unavailable. It must never
+            # be represented as verified or touched by this table selection.
+            manifest_path=package/'manifest.json';manifest_path.write_text(json.dumps(manifest))
+            original_manifest=manifest_path.read_bytes()
+            storage={};connections=[]
+            def connect(**kw):
+                connections.append(kw['database'])
+                return FakeDB(storage,kw['database'])
+            fake=types.SimpleNamespace(connect=connect,cursors=types.SimpleNamespace(DictCursor=object))
+            env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DEV_APPROVED':'YES',
+                 'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES','PRISMA_MIGRATION_DB_HOST':'fake',
+                 'PRISMA_MIGRATION_DB_USER':'test','PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+            with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
+                 patch.object(m,'key_map',return_value={'web_dev':{'inscripcions':['ID'],'other':['ID']}}):
+                result=m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0,
+                                 only_tables=['web_dev.inscripcions'])
+                self.assertEqual(result['inserted'],1)
+                self.assertTrue(result['review_required'])
+                self.assertEqual(result['unresolved_snapshot_conflict_rows'],3)
+                self.assertTrue(result['all_selected_batches_visited'])
+                self.assertFalse(result['all_batches_visited'])
+                self.assertEqual((result['selected_batch_count'],result['selected_row_count'],
+                                  result['excluded_batch_count'],result['excluded_row_count']),(1,1,1,7))
+                resumed=m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0,
+                                  only_tables=['web_dev.inscripcions'])
+                self.assertEqual((resumed['inserted'],resumed['resumed_verified_batches']),(0,1))
+                before=len(connections)
+                with self.assertRaisesRegex(m.Stop,'UNRESOLVED_TABLE_AUTHORITY_CONFLICTS'):
+                    m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0,
+                              only_tables=['web_dev.other'])
+                self.assertEqual(len(connections),before)
+            self.assertEqual(manifest_path.read_bytes(),original_manifest)
+            self.assertEqual(storage,{1:{'ID':1,'NOM':'new'}})
+
+    def test_invalid_selection_is_rejected_before_a_database_is_needed(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            source,sql=self.source(root,row('inscripcions',1,'new'))
+            package=root/'out';m.prepare(source,package,root,1)
+            for selection in ([],['web_dev.unknown'],'web_dev.inscripcions',['sif_dev.factura']):
+                with self.subTest(selection=selection),self.assertRaises(m.Stop):
+                    m.process(package,'dry-run',None,0,only_tables=selection)
+
+    def test_duplicate_batch_ids_in_excluded_tables_are_still_rejected(self):
+        batches=[{'id':1,'schema':'web_dev','table':'inscripcions','rows':1},
+                 {'id':1,'schema':'web_dev','table':'other','rows':1}]
+        with self.assertRaisesRegex(m.Stop,'DUPLICATED_OR_INVALID_BATCH_ID'):
+            m.select_batches(batches,['web_dev.inscripcions'])
+
     def test_existing_destination_conflicts_block_table_before_connect(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
@@ -230,11 +299,19 @@ class TestDryRunExit(unittest.TestCase):
         response=json.loads(out.getvalue())
         self.assertFalse(response['ok'])
         self.assertEqual((response['missing'],response['divergent']),(2,1))
+    def test_cli_forwards_repeated_table_selection(self):
+        with patch.object(m,'process',return_value={}) as process,contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(m.main(['--mode','dry-run','--bundle','/private/synthetic',
+                                    '--only-table','web_dev.inscripcions',
+                                    '--only-table','gestio_dev.informe_tutor']),0)
+        self.assertEqual(process.call_args.kwargs['only_tables'],
+                         ['web_dev.inscripcions','gestio_dev.informe_tutor'])
 
 class TestExecutionInertValues(unittest.TestCase):
     def test_tampered_credentials_blocked_even_with_rehashed_package(self):
-        for table,column,error in (('usuaris','PASSWORD','CREDENTIAL_VALUE_NOT_INERT'),
-                                   ('params','VALOR','CONFIG_VALUE_NOT_INERT')):
+        for schema,table,column,error in (('intra_dev','usuaris','PASSWORD','CREDENTIAL_VALUE_NOT_INERT'),
+                                   ('intra_dev','params','VALOR','CONFIG_VALUE_NOT_INERT'),
+                                   ('gestio_dev','intranet','contrasenya','CREDENTIAL_VALUE_NOT_INERT')):
             with self.subTest(table=table), tempfile.TemporaryDirectory() as tmp:
                 package=Path(tmp)
                 payload=json.dumps({'columns':['ID',column],'pk':['ID'],
@@ -242,7 +319,7 @@ class TestExecutionInertValues(unittest.TestCase):
                 (package/'rows.jsonl').write_text(payload)
                 (package/'manifest.json').write_text(json.dumps({
                     'format':'PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1',
-                    'batches':[{'id':1,'schema':'intra_dev','table':table,'kind':'REVIEW',
+                    'batches':[{'id':1,'schema':schema,'table':table,'kind':'REVIEW',
                                 'file':'rows.jsonl','sha256':m.sha(payload.encode()),'rows':1}]}))
                 storage={}
                 fake=types.SimpleNamespace(connect=lambda **kw:FakeDB(storage,kw['database']),
@@ -250,7 +327,7 @@ class TestExecutionInertValues(unittest.TestCase):
                 env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DB_HOST':'fake','PRISMA_MIGRATION_DB_USER':'test',
                      'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
                 with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
-                     patch.object(m,'key_map',return_value={'intra_dev':{table:['ID']}}):
+                     patch.object(m,'key_map',return_value={schema:{table:['ID']}}):
                     with self.assertRaisesRegex(m.Stop,'BATCH_FAILED_REVIEW_PRIVATE_LOG'):
                         m.process(package,'dry-run',None,0)
                 self.assertEqual(storage,{})

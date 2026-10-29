@@ -15,6 +15,6 @@ SELECT TABLE_NAME,ENGINE,TABLE_COLLATION
 FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
  AND TABLE_NAME IN ('estat','informe_tutor','calendaris')
 ORDER BY TABLE_NAME;
--- informe_tutor has no declared primary key; do not invent or silently
--- assign identities to five missing source rows without owner review.
+-- informe_tutor already has PRIMARY KEY(id) in the pinned original and target.
+-- Preserve it and review existing-key divergence; never assign new identities.
 -- UC011 handles factures, cobraments, dates_cobraments and bestretes.

@@ -14,6 +14,7 @@ import sys
 from pathlib import Path
 
 from audit_dump_ledger import compare as audit_dump
+from sif_snapshot import matches_snapshot, sha256
 
 EXPECTED_BASELINE = Path(__file__).resolve().parents[1] / "source_snapshots_2026_10_29.json"
 
@@ -23,8 +24,7 @@ class Stop(Exception):
 def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
     baseline = json.loads(EXPECTED_BASELINE.read_text())
     if strict_baseline:
-        digest=hashlib.sha256(sif_zip.read_bytes()).hexdigest()
-        if digest != baseline["sources"]["sif_dev"]["sha256"]:
+        if not matches_snapshot(sif_zip, baseline["sources"]["sif_dev"]):
             raise Stop("SIF physical SQL dump has changed since the reviewed snapshot")
     report=audit_dump(checkout, sif_zip)
     names=[r["name"] for r in report["pending"]]
@@ -58,16 +58,18 @@ def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
             "already_present_added_columns": corresponding["already_present_added_columns"],
             "missing_alter_targets": corresponding["alter_targets_absent"],
             "data_write_targets":corresponding["data_write_targets"],
+            "foreign_key_collation_issues":corresponding["foreign_key_collation_issues"],
             "prohibited_in_current_task":bool(corresponding["contains_drop_or_truncate"] or corresponding["contains_data_writes"]),
             "requires_review": bool(corresponding["existing_create_names"]
                  or corresponding["already_present_added_columns"]
                  or corresponding["alter_targets_absent"]
-                 or corresponding["contains_nonadditive_ddl"] or corresponding["contains_data_writes"]),
+                 or corresponding["contains_nonadditive_ddl"] or corresponding["contains_data_writes"]
+                 or corresponding["foreign_key_collation_issues"]),
         })
     blocked=[x["migration_file"] for x in manifest if x["requires_review"]]
     deliverable={
         "release":"4bd-2026-10-29",
-        "source_sif_sha256":baseline["sources"]["sif_dev"]["sha256"],
+        "source_sif_sha256":sha256(sif_zip),
         "source_applied_count":report["applied_count"],
         "pending_migration_count":len(manifest),
         "canonical_files_sha_verified":not report["mismatches"],
@@ -86,11 +88,11 @@ def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--checkout",type=Path,required=True)
-    p.add_argument("--sif-dump-zip",type=Path,required=True)
+    p.add_argument("--sif-dump", "--sif-dump-zip", dest="sif_dump",type=Path,required=True)
     p.add_argument("--out-manifest",type=Path,required=True)
     a=p.parse_args()
     try:
-        r=prepare(a.checkout,a.sif_dump_zip,a.out_manifest)
+        r=prepare(a.checkout,a.sif_dump,a.out_manifest)
         print(json.dumps({"pending":r["pending_migration_count"],
                           "requires_review":len(r["preexisting_schema_and_destructive_migration_reviews"]),
                           "status":"PREPARED_ONLY_NOT_APPLIED"}))

@@ -4,6 +4,10 @@ Continuació de #1410. SQL per al canvi d'estructura, scripts per a dades, separ
 explícita del propietari UC011/#870. [ERD i mapatge de models](MIGRACIO-MODELS-ERD-2026-10-29.md).
 Aquest document complementa el dossier anterior; no autoritza aplicar res al hosting.
 
+**Tall actual: sis fonts llegides i assaig complet de preparació.**
+[Auditoria dels sis dumps, correccions, recomptes i proves](MIGRACIO-AUDITORIA-SIS-DUMPS-2026-10-29.md).
+Aquest dossier nou supera les limitacions de transferència dels talls inicials següents.
+
 ## Implementació nova
 
 - `prepare_four_db_migration.py`: preflight de fonts i SHA, inventari DDL sense executar
@@ -61,19 +65,19 @@ En un segon clon s'ha assajat explícitament `--zero-date-policy preserve-legacy
 **1.896/1.896 files inserides i verificades**, incloses les tres dates zero literals.
 No es canvien per NULL ni per avui. Aquesta opció existeix a la preparació; no relaxa
 els modes del hosting al runner PyMySQL. Si el destí rebutja una data, el lot falla i
-es desfà. L'opció per defecte continua sent `review`. Les quatre fonts grans no s'han
-provat amb cap d'aquestes dues polítiques en aquesta continuació.
+es desfà. L'opció per defecte continua sent `review`. El tall inicial només provava INTRA. El dossier dels sis dumps acredita ara la
+preparació global en mode review i l'assaig incremental amb mostra de dades existents.
 
 Les deu taules UC130 s'han creat i repetit només al laboratori, sense files, de manera
 que el clon estructural final provat té 27 taules. El gate DBA s'ha comprovat abans de
 la fase opcional. La fase bàsica i els CHECK també s'han aplicat i repetit amb el nou
 executor. Aquesta prova **no** és una migració al hosting ni autoritza RBAC/cutover.
 
-Els quatre altres fitxers aportats (`gestio (2).sql`, `web_dev (5).sql`,
-`gestio_dev (5).sql`, `sif_dev (5).zip`) han estat rebutjats pel canal de transferència:
-**superen 32 MiB per fitxer**. No s'han llegit ni s'han reconstruït els seus recomptes
-reals en aquesta continuació. Cal transferir-los comprimits o en parts de menys de
-32 MiB, reconstruir-ne els bytes originals fora de Git i verificar els SHA fixats.
+**SUPERAT el bloqueig inicial de transferència:** els sis fitxers s'han recuperat del
+lliurament GitHub fora del checkout. Els cinc SQL originals mantenen el SHA; SIF disposa
+d'un nou SQL explícitament pinat després d'extreure el RAR. El manifest conserva també
+el pin ZIP anterior i rebutja lliuraments ambigus o bytes diferents. No s'han importat
+els dumps al checkout ni a la PR de codi.
 
 ## Procediment ordenat
 
@@ -81,7 +85,11 @@ Els exemples següents són de preparació o laboratori; no són una ordre d'apl
 
 1. Fixar el commit revisat. Instal·lar `scripts/migration/4bd-2026-10-29/requirements.txt`
    en un entorn Python privat. Els sis dumps han de ser fora del checkout i mantenir els
-   noms de `source_snapshots_2026_10_29.json`. No usar secrets de producció.
+   noms de `source_snapshots_2026_10_29.json`. SIF admet el ZIP original o l'alternativa
+   SQL explícitament pinada, només un lliurament present. ZIP/RAR de transport es
+   descomprimeixen fora del checkout; el pipeline no executa res del dump. No usar
+   secrets de producció. Codi/contractes es fixen al principi i qualsevol canvi dels
+   inputs durant la preparació impedeix publicar el report final.
 2. Comprovar només presència/SHA:
 
 ```sh
@@ -123,10 +131,26 @@ python3 scripts/migration/4bd-2026-10-29/additive_schema_runner.py \
    Un canvi entre pla i execució atura el procés. Un objecte compatible és ALREADY_PRESENT.
    No repetir els SQL compilats 01–06 directament: es conserva el seu contingut com a font,
    però la represa segura es fa amb aquest executor.
+   Abans de dades, GESTIO necessita el pla privat `prepare_gestio_estat_engine.py`
+   (`--mode plan --schema migration_lab_clon_gestio --private-plan /privat/estat.json`).
+   La conversió només ENGINE exigeix pla revisat, `PRISMA_MIGRATION_DDL_APPROVED=YES`,
+   `PRISMA_MIGRATION_ESTAT_WRITERS_QUIESCED=YES` i `APPLY_REVIEWED_ESTAT_ENGINE`.
+   No executar si hi ha divergència de metadades o canvi de files.
+
+   WEB requereix també `prepare_idpag_sequence_schema.py` abans del backfill/high-water:
+   `--mode plan --schema migration_lab_clon_web --private-plan /privat/idpag-schema.json`.
+   Només afegeix el CHECK singleton absent; confirmació
+   `APPLY_REVIEWED_IDPAG_SINGLETON_CHECK` amb `PRISMA_MIGRATION_IDPAG_WRITERS_QUIESCED=YES`.
+   No toca LAST_IDPAG ni reserva IDs. High-water es revisa després de les dades.
+
 8. Lots de dades: `dry-run` sobre tot el paquet → revisió → `apply` per lots → `verify`.
    Els flags d'aprovació del runner no es configuren per defecte. En laboratori, el socket
    local requereix `--lab-prefix migration_lab_clon`; no es pot redirigir a una BD real.
    Conservar el journal privat. Una divergència no es resol fent UPDATE, REPLACE o UPSERT.
+   Per executar només taules revisades sense conflictes, repetir `--only-table schema.taula`
+   als modes apply/verify (p. ex. `--only-table web_dev.reptes_enquestes`). No edita el
+   manifest: manté tots els conflictes globals, compta lots/files exclosos i declara
+   la selecció parcial. Una taula seleccionada amb conflictes continua bloquejada.
 9. Reexportar l'estat **actual del destí** per al preview RBAC amb les consultes privades
    existents i `prepare_intra_rbac_backfill.py`. Una coincidència de ID no autoritza un rol.
    El READ de funcionalitats i els nou camps anòmals continuen pendents de revisió semàntica.
@@ -138,6 +162,10 @@ python3 scripts/migration/4bd-2026-10-29/additive_schema_runner.py \
     canònic. **No executar indiscriminadament les 88 pendents**: algunes contenen DROP o
     backfills de dades, prohibits en aquest encàrrec. No filtrar-les i marcar-les al ledger;
     cada bloqueig requereix resolució en el front propietari. El pipeline només prepara el pla.
+    El desplegament posterior del runner ha d'incloure `UsocFundScopeMigrationGuard`:
+    conserva el SQL immutable i adapta la col·lació de dues columnes UUID noves.
+    El diagnòstic `sif_dev/06_uuid_scope_collation_prepostflight_readonly.sql` detecta
+    la incompatibilitat. No preaplicar un ALTER alternatiu ni marcar el ledger a mà.
 12. SELECT-only postflight, recompte d'origen/destí/absents/divergents/orfes, integritat de
     ponts i comprovació que no s'han creat cobraments, documents, cues, hashes o notificacions.
     Validació funcional/hosting i activació són fronts posteriors.
@@ -162,8 +190,9 @@ Python i 146 migracions SIF inventariades. Els tres ERD s'han validat amb Mermai
 La regeneració dels contractes WEB i INTRA produeix les mateixes definicions, i el
 readback d'INTRA torna a generar 1.893 coincidències sense nous INSERT.
 
-CI remot no acreditat. No es presenten aquests resultats com a proves sobre les quatre
-fonts no transferides ni com a validació funcional WEB→Redsys→SIF al hosting.
+Aquest és el tall inicial de 65 proves, ampliat posteriorment a 83 i després al tall
+amb sis fonts del dossier enllaçat. CI remot no acreditat; cap d'aquests assaigs locals
+és validació funcional WEB→Redsys→SIF al hosting.
 
 ## Reproducció de les proves amb fonts privades
 
@@ -181,9 +210,9 @@ python3 scripts/migration/tests/test_prepare_intra_rbac_backfill.py
 
 Sense les variables de laboratori, les proves MySQL/privades apareixen **SKIP**, no PASS.
 CI només rep fixtures sintètiques; no ha de rebre originals ni credencials DEV/PROD.
-Les limitacions antigues sobre absència de MySQL/INTRA són **SUPERADES PARCIALMENT PER**
-les proves d'aquest perímetre. Continuen sense acreditació el replay integral de SIF,
-les quatre fonts grans bloquejades en transferència i la validació funcional al hosting.
+Les limitacions antigues sobre absència de MySQL/INTRA i fonts grans són **SUPERADES PER**
+el dossier dels sis dumps. El replay additiu limitat de SIF està provat sobre esquema
+buit; no s'acrediten les 29 fases amb gates ni validació funcional al hosting.
 
 ## Revisió posterior: rellotge, namespace i comptador IDPAG
 
@@ -219,12 +248,9 @@ amb els dos dumps privats INTRA i el laboratori específic configurats. Inclouen
 1.896 files INTRA preservades, el servidor no UTC, col·lisions CHECK/FK i vuit casos
 IDPAG (represa, monotonia, lock, transacció oberta, deriva i cap reserva d'identificador).
 
-### Actualització de l'accés a les quatre fonts grans
+### Accés resolt i resultat actual
 
-**SUPERAT el bloqueig d'accés a Drive:** els sis fitxers s'han localitzat i la descàrrega
-està autoritzada amb el compte connectat. No s'han de dividir ni pujar a GitHub.
-La materialització al treballador continua bloquejada: el proxy rebutja amb 403 el
-servei d'actius retornat pel connector. No s'ha trobat una eina disponible per modificar
-la política de xarxa d'aquesta instància; l'usuari no ha localitzat la configuració.
-No és una manca de permisos de la carpeta de Drive. Els quatre dumps grans no s'han
-pogut llegir encara al treballador, i no s'hi atribueixen nous recomptes o proves.
+**SUPERATS els bloquejos anteriors de mida/Drive/proxy.** El lliurament GitHub ja
+s'ha llegit complet fora del checkout. Recomptes, assaig SQL/ETL, integració read-only
+amb #870, tests i dependències al [dossier dels sis dumps](MIGRACIO-AUDITORIA-SIS-DUMPS-2026-10-29.md).
+No cal tornar a pujar ni dividir fitxers.

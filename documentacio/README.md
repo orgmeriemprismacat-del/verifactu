@@ -124,3 +124,9 @@ No confondre els UML del codi ORIGINAL amb el comportament ACTUAL PRODUCCIÓ sen
 - [Còpies de contrast](../codi-drive/README.md)
 
 **Restriccions vigents:** no editar original/, no moure/reconstruir sif/, no eliminar evidències, no moure codi executable sense mapa de dependències, no modificar directament main ni desplegar en aquesta reorganització.
+## Migracions WEB / GESTIO / INTRA / SIF
+
+[Auditoria dels sis dumps, SQL/ETL, recomptes i dependències UC011/UC090](05-bases-de-dades/MIGRACIO-AUDITORIA-SIS-DUMPS-2026-10-29.md)
+· [Procediment executable](05-bases-de-dades/MIGRACIO-PREPARACIO-EXECUTABLE-2026-10-29.md)
+· [Mermaid ERD](05-bases-de-dades/MIGRACIO-MODELS-ERD-2026-10-29.md).
+Preparació provada localment; sense aplicació a DEV ni desplegament.

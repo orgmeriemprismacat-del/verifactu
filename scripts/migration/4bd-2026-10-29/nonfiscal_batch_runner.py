@@ -156,6 +156,8 @@ def source_records(path: Path, mapping: dict):
             raise Stop('CREDENTIAL_VALUE_NOT_INERT')
         if schema == 'intra_dev' and name == 'params' and fields.get('VALOR') != "''":
             raise Stop('CONFIG_VALUE_NOT_INERT')
+        if schema == 'gestio_dev' and name == 'intranet' and fields.get('contrasenya') != "''":
+            raise Stop('CREDENTIAL_VALUE_NOT_INERT')
         yield schema,name,cols,pk,vals,source_hash
 
 def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
@@ -360,7 +362,36 @@ def journal(path: Path,record: dict):
         out.write(line);out.flush();os.fsync(out.fileno())
     os.chmod(path,0o600)
 
-def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int, *, lab_schema_map=None):
+def select_batches(batches, only_tables):
+    """Select complete tables without editing the immutable package or authority index."""
+    known=set();ids=set()
+    for item in batches:
+        if not isinstance(item,dict) or not isinstance(item.get('id'),int) or item['id'] in ids:
+            raise Stop('DUPLICATED_OR_INVALID_BATCH_ID')
+        ids.add(item['id'])
+        schema=item.get('schema');table=item.get('table');rows=item.get('rows')
+        if schema not in ALLOWED_SCHEMAS or not isinstance(table,str) or not IDENT.fullmatch(table):
+            raise Stop('INVALID_BATCH_TARGET')
+        if not isinstance(rows,int) or rows<1:raise Stop('INVALID_BATCH_ROW_COUNT')
+        known.add(schema+'.'+table)
+    if only_tables is None:
+        chosen=known
+    else:
+        if not isinstance(only_tables,(list,tuple,set,frozenset)) or not only_tables or \
+           any(not isinstance(name,str) for name in only_tables):
+            raise Stop('INVALID_TABLE_SELECTION')
+        chosen=set(only_tables)
+        if not chosen.issubset(known):raise Stop('SELECTED_TABLE_NOT_IN_PACKAGE')
+    selected=[item for item in batches if item['schema']+'.'+item['table'] in chosen]
+    selected_ids={item['id'] for item in selected}
+    excluded=[item for item in batches if item['id'] not in selected_ids]
+    report={'selection_applied':only_tables is not None,'selected_tables':sorted(chosen),
+            'selected_batch_count':len(selected),'selected_row_count':sum(item['rows'] for item in selected),
+            'excluded_batch_count':len(excluded),'excluded_row_count':sum(item['rows'] for item in excluded)}
+    return selected,report
+
+
+def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int, *, lab_schema_map=None, only_tables=None):
     bundle=outside_repo(bundle)
     manifest=json.loads((bundle/'manifest.json').read_text())
     if manifest.get('format')!='PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1':
@@ -376,10 +407,13 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
     if max_batches < 0:raise Stop('INVALID_BATCH_LIMIT')
     authority_index=manifest.get('unresolved_source_vs_dest_conflicts',{})
     if not isinstance(authority_index,dict) or any(not isinstance(v,int) or v<0 for v in authority_index.values()):raise Stop('INVALID_PACKAGE_AUTHORITY_INDEX')
+    selected,selection=select_batches(batches,only_tables)
     if not batches:
         return {'mode':mode,'batches_verified':0,'new_batches':0,'resumed_verified_batches':0,
                 'inserted':0,'already_present':0,'missing':0,'divergent':0,
-                'review_required':any(authority_index.values()),'all_batches_visited':True,'no_rows_in_package':True}
+                'review_required':any(authority_index.values()),'all_batches_visited':True,
+                'all_selected_batches_visited':True,'no_rows_in_package':True,
+                'unresolved_snapshot_conflict_rows':sum(authority_index.values()),**selection}
     try:import pymysql
     except ImportError:raise Stop('PYMYSQL_REQUIRED_ONLY_FOR_MYSQL_MODE')
     host=os.environ.get('PRISMA_MIGRATION_DB_HOST','')
@@ -407,7 +441,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 committed[key]=status.get('sha256')
     approved_targets=key_map(Path(__file__).resolve().parent)
     visited=set()
-    for item in batches:
+    for item in selected:
         if item.get('id') in visited or not isinstance(item.get('id'),int):
             raise Stop('DUPLICATED_BATCH_ID')
         visited.add(item['id'])
@@ -487,6 +521,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                         raise Stop('CREDENTIAL_VALUE_NOT_INERT')
                     if schema=='intra_dev' and table=='params' and fields.get('VALOR')!="''":
                         raise Stop('CONFIG_VALUE_NOT_INERT')
+                    if schema=='gestio_dev' and table=='intranet' and fields.get('contrasenya')!="''":
+                        raise Stop('CREDENTIAL_VALUE_NOT_INERT')
                     if any(fields.get(k)=='NULL' for k in pk):
                         raise Stop('NULL_SOURCE_PK')
                     if primary!=pk or pk!=approved_targets[schema][table]:
@@ -551,7 +587,10 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
     return {'mode':mode,'batches_verified':done,'new_batches':new_batches,
             'resumed_verified_batches':resumed,'inserted':inserted,
             'already_present':skipped,'missing':missing,'divergent':divergent,
-            'review_required':divergent>0 or any(authority_index.values()),'unresolved_snapshot_conflict_rows':sum(authority_index.values()),'all_batches_visited':done==len(batches)}
+            'review_required':divergent>0 or any(authority_index.values()),
+            'unresolved_snapshot_conflict_rows':sum(authority_index.values()),
+            'all_batches_visited':done==len(batches),
+            'all_selected_batches_visited':done==len(selected),**selection}
 
 def main(argv=None):
     p=argparse.ArgumentParser(description=__doc__)
@@ -564,9 +603,12 @@ def main(argv=None):
     p.add_argument('--execute',action='store_true')
     p.add_argument('--confirm')
     p.add_argument('--lab-prefix',help='Local Unix-socket lab only; never a hosting schema')
+    p.add_argument('--only-table',action='append',dest='only_tables',
+                   help='Select a complete logical schema.table from the package; repeat for several tables')
     a=p.parse_args(argv)
     try:
         if a.mode=='prepare':
+            if a.only_tables:raise Stop('TABLE_SELECTION_ONLY_FOR_EXECUTION_MODES')
             if not a.private_sql_dir or not a.out_private:raise Stop('PREPARE_SOURCE_AND_OUTPUT_REQUIRED')
             result=prepare(a.private_sql_dir,a.out_private,Path(__file__).resolve().parent,a.batch_size)
         else:
@@ -576,7 +618,7 @@ def main(argv=None):
             if a.lab_prefix:
                 if not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',a.lab_prefix):raise Stop('INVALID_LAB_PREFIX')
                 mapping={s:a.lab_prefix+'_'+s.removesuffix('_dev') for s in ALLOWED_SCHEMAS}
-            result=process(a.bundle,a.mode,a.confirm,a.max_batches,lab_schema_map=mapping)
+            result=process(a.bundle,a.mode,a.confirm,a.max_batches,lab_schema_map=mapping,only_tables=a.only_tables)
         ok=not result.get('review_required',False)
         print(json.dumps({'ok':ok,**result},sort_keys=True));return 0 if ok else 2
     except (Stop,OSError,ValueError,KeyError,json.JSONDecodeError):

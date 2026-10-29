@@ -24,7 +24,16 @@
     },
     "sif_dev": {
       "filename": "sif_dev (5).zip",
-      "sha256": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9"
+      "sha256": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9",
+      "accepted_alternatives": [
+        {
+          "filename": "sif_dev (5).sql",
+          "sha256": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+          "origin": "User re-delivery: GitHub main/fitxers-bd/sif_dev (5).rar at bb95be488c51ab96be01252af434f083fad696b6",
+          "transport_sha256": "f1e261adba0e9e98b3977acfbb334284031796bff01504c1b97d9bcc69af4aa5",
+          "identity_policy": "Separately pinned user snapshot; no claim of byte identity with the unavailable original ZIP container."
+        }
+      ]
     }
   },
   "policy": "Fingerprint only; no source SQL/credentials/persons. Changing any input requires new reviewed manifest; no silent override.",

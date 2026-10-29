@@ -47,6 +47,11 @@ python_files=[
  ROOT/"sif_dev/prepare_pending_migrations.py",
  ROOT/"sif_dev/generate_private_uc011_review.py",
  ROOT/"sif_dev/test_audit_dump_ledger.py",
+ ROOT/"sif_snapshot.py", ROOT/"test_sif_snapshot.py", ROOT/"test_sif_pending_snapshot.py",
+ ROOT/"test_dump_schema.py", ROOT/"test_legacy_physical_keys.py",
+ ROOT/"prepare_idpag_sequence_schema.py", ROOT/"test_idpag_sequence_schema.py",
+ ROOT/"prepare_gestio_estat_engine.py", ROOT/"test_gestio_estat_engine.py",
+ ROOT/"test_private_four_db_mysql.py",
 ]
 for path in python_files:
     need(path.exists(),"missing_python:"+str(path.relative_to(ROOT)))
@@ -80,6 +85,9 @@ if handoff.exists():
     need(terms.get("readiness")=="SOURCES_MAPPED_NOT_FISCALLY_RECONCILED","accidental_uc011_ready_flag")
     need(not any("SIF_WRITE" in str(x) for x in terms.get("source_to_target",[])),"fiscal_writer_mixed_in")
 readonly=(
+ ROOT/"web_dev/10_idpag_singleton_schema_prepostflight_readonly.sql",
+ ROOT/"gestio_dev/04_estat_engine_prepostflight_readonly.sql",
+ ROOT/"sif_dev/06_uuid_scope_collation_prepostflight_readonly.sql",
  ROOT/"web_dev/09_idpag_highwater_prepostflight_readonly.sql",
  ROOT/"01_schema_catalog_readonly.sql",
  ROOT/"web_dev/07_nonfiscal_integrity_prepostflight_readonly.sql",

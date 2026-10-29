@@ -13,18 +13,25 @@ from pathlib import Path
 import sys
 from collections import Counter
 
-from generate_private_commercial_delta import dump_rows, sha256, Stop
+from generate_private_commercial_delta import dump_rows, sha256, Stop, ZERO_DATE
+from nonfiscal_batch_runner import decode_sql, Stop as ScalarStop
 
 ROOT = Path(__file__).resolve().parents[3]
-TABLES_WEB={'inscripcions','curs','cursos','packs','respGrups'}
+TABLES_WEB={'inscripcions','curs','cursos','packs','info_pack','respGrups',
+            'preu','descomptes','descomptes_grup','recent_titulat'}
 TABLES_INTRA={'motiu_canvi'}
 TECHNICAL_FIELDS={
  'inscripcions':('ID','IDPAG','ANY','MES','CURS','DATA_BAIXA',
-                 'MOTIU_BAIXA','FACTURA_RELACIONADA'),
- 'curs':('ID_CURS',),
- 'cursos':('id_Curs','ANY','MES','CURS'),
- 'packs':('ID','ID_CURS'),
+                 'MOTIU_BAIXA','FACTURA_RELACIONADA','TIPUS_INSC'),
+ 'curs':('ID_CURS','ANY','MES','CURS','ID_PREU'),
+ 'cursos':('id_Curs','ANY','MES','CURS','ID_PREU'),
+ 'packs':('ID','ID_PACK','ID_CURS'),
+ 'info_pack':('ID','ID_PACK','ID_PREU'),
  'respGrups':('ID','IDPAG'),
+ 'preu':('ID',),
+ 'descomptes':('ID','ID_PREU'),
+ 'descomptes_grup':('ID','ID_PREU'),
+ 'recent_titulat':('ID','ID_INSC'),
  'motiu_canvi':('ID','ID_INSC')
 }
 def only_technical(table,row):
@@ -39,6 +46,24 @@ def positive_id(value, where, nullable=False):
     if not text.isdigit():raise Stop('INVALID_TECHNICAL_ID:'+where)
     return int(text)
 
+def course_id(value, where, nullable=False):
+    """Preserve the VARCHAR(15) identity, including leading zeroes and letters.
+
+    phpMyAdmin quotes these fields even when all characters are digits. They
+    are distinct from the integer enrollment, group and payment identifiers.
+    """
+    if value is None or value in ('NULL', "''"):
+        if nullable:return None
+        raise Stop('EMPTY_TECHNICAL_ID:'+where)
+    try:
+        decoded=decode_sql(str(value))
+    except ScalarStop:
+        raise Stop('INVALID_COURSE_ID:'+where) from None
+    text=str(decoded)
+    if not text or len(text)>15 or any(ord(c)<32 for c in text):
+        raise Stop('INVALID_COURSE_ID:'+where)
+    return text
+
 def checked_file(filename, wanted):
     path=filename.resolve()
     if path==ROOT or ROOT in path.parents or not path.is_file():
@@ -46,10 +71,10 @@ def checked_file(filename, wanted):
     if sha256(path)!=wanted:raise Stop('PINNED_SOURCE_DUMP_CHANGED')
     return path
 
-def unique_id(rows,key,kind):
+def unique_id(rows,key,kind,converter=positive_id):
     result={}
     for row in rows:
-        identifier=positive_id(row.get(key),kind+'.'+key)
+        identifier=converter(row.get(key),kind+'.'+key)
         if identifier in result:raise Stop('DUPLICATED_SOURCE_PRIMARY:'+kind)
         result[identifier]=row
     return result
@@ -59,17 +84,24 @@ def build(gestio_path,intra_path):
     for name,row in dump_rows(gestio_path,TABLES_WEB):
         data[name].append(only_technical(name,row))
     enrollments=unique_id(data['inscripcions'],'ID','inscripcions')
-    catalog=unique_id(data['curs'],'ID_CURS','curs')
+    catalog=unique_id(data['curs'],'ID_CURS','curs',course_id)
+    canonical_editions=Counter(tuple(row.get(k) for k in ('ANY','MES','CURS'))
+                               for row in catalog.values())
     editions=set()
     edition_ids=set()
     for row in data['cursos']:
-        key=(row.get('id_Curs'),row.get('ANY'),row.get('MES'),row.get('CURS'))
+        key=(course_id(row.get('id_Curs'),'cursos.id_Curs'),
+             row.get('ANY'),row.get('MES'),row.get('CURS'))
         if key in edition_ids:raise Stop('DUPLICATED_EDITION_COMPOSITE')
         edition_ids.add(key)
         editions.add(key[1:])
     packs=unique_id(data['packs'],'ID','packs')
     groups=unique_id(data['respGrups'],'ID','respGrups')
     counters=Counter()
+    counters['canonical_curs_edition_duplicate_values']=sum(n>1 for n in canonical_editions.values())
+    legacy_editions=Counter(tuple(row.get(k) for k in ('ANY','MES','CURS'))
+                            for row in data['cursos'])
+    counters['legacy_cursos_edition_duplicate_values']=sum(n>1 for n in legacy_editions.values())
     idpags=set()
     for record in enrollments.values():
         counters['enrollments']+=1
@@ -80,7 +112,13 @@ def build(gestio_path,intra_path):
         else:counters['enrollments_without_positive_idpag']+=1
         edition=(record.get('ANY'),record.get('MES'),record.get('CURS'))
         if edition not in editions:counters['edition_candidate_not_found']+=1
-        if record.get('DATA_BAIXA') not in (None,'NULL',"''"):
+        # Canonical PHP consumers join curs, whereas cursos may have several
+        # classroom rows for one edition. Keep both diagnostics independent.
+        if not canonical_editions[edition]:counters['canonical_curs_edition_candidate_not_found']+=1
+        elif canonical_editions[edition]>1:counters['canonical_curs_edition_ambiguous_enrollments']+=1
+        if ZERO_DATE.fullmatch(record.get('DATA_BAIXA') or ''):
+            counters['cancellation_zero_date_sentinel_rows']+=1
+        elif record.get('DATA_BAIXA') not in (None,'NULL',"''"):
             counters['cancellation_date_present']+=1
             if record.get('MOTIU_BAIXA') in (None,'NULL',"''"):
                 counters['cancellation_reason_blank']+=1
@@ -90,15 +128,40 @@ def build(gestio_path,intra_path):
                                for x in enrollments.values())
     counters['shared_idpag_values']=sum(1 for k,n in idpag_multiplicity.items() if k and n>1)
     counters['shared_idpag_enrollment_rows']=sum(n for k,n in idpag_multiplicity.items() if k and n>1)
+    pack_headers=Counter(positive_id(row.get('ID_PACK'),'info_pack.ID_PACK')
+                         for row in data['info_pack'])
+    counters['pack_header_rows']=len(data['info_pack'])
+    counters['pack_header_duplicate_business_id_values']=sum(n>1 for n in pack_headers.values())
+    component_pairs=Counter()
     for row in packs.values():
         counters['pack_membership_rows']+=1
-        linked=positive_id(row.get('ID_CURS'),'packs.ID_CURS',nullable=True)
+        linked=course_id(row.get('ID_CURS'),'packs.ID_CURS',nullable=True)
         if linked not in catalog:counters['pack_course_catalog_candidate_not_found']+=1
+        header=positive_id(row.get('ID_PACK'),'packs.ID_PACK',nullable=True)
+        if header not in pack_headers:counters['pack_header_candidate_not_found']+=1
+        component_pairs[(header,linked)]+=1
+    counters['pack_component_repeated_pair_extra_rows']=sum(n-1 for n in component_pairs.values() if n>1)
+    group_idpags=Counter(positive_id(row.get('IDPAG'),'respGrups.IDPAG',True)
+                         for row in groups.values())
+    counters['group_contact_duplicate_idpag_values']=sum(n>1 for n in group_idpags.values())
     for row in groups.values():
         counters['group_contact_rows']+=1
         ident=positive_id(row.get('IDPAG'),'respGrups.IDPAG',nullable=True)
         if not ident or ident not in idpags:
             counters['group_idpag_enrollment_candidate_not_found']+=1
+    for row in enrollments.values():
+        if row.get('TIPUS_INSC')=="'G'":
+            group=positive_id(row.get('IDPAG'),'inscripcions.IDPAG',True)
+            if not group_idpags[group]:counters['historical_group_enrollment_contact_absent_rows']+=1
+            elif group_idpags[group]>1:counters['historical_group_enrollment_contact_ambiguous_rows']+=1
+    prices=unique_id(data['preu'],'ID','preu')
+    for table in ('curs','cursos','info_pack','descomptes','descomptes_grup'):
+        for row in data[table]:
+            price=positive_id(row.get('ID_PREU'),table+'.ID_PREU',True)
+            if price and price not in prices:counters[table+'_price_candidate_not_found']+=1
+    for row in data['recent_titulat']:
+        linked=positive_id(row.get('ID_INSC'),'recent_titulat.ID_INSC',True)
+        if linked not in enrollments:counters['recent_titulat_enrollment_candidate_not_found']+=1
     change_rows=(only_technical(table,row)
                  for table,row in dump_rows(intra_path,TABLES_INTRA))
     changes=unique_id(change_rows,'ID','motiu_canvi')
@@ -114,6 +177,8 @@ def build(gestio_path,intra_path):
         'counts':dict(sorted(counters.items())),
         'source_pk_unique':True,
         'source_edition_composite_unique':True,
+        'curs_and_cursos_are_independent_preserved_source_models':True,
+        'relationship_anomalies_are_review_only_no_fk_or_repair_inferred':True,
         'idpag_is_not_unique_by_design':True,
         'unknown_edition_is_review_not_economic_action':True,
         'course_change_destinations_not_in_source':True,

@@ -14,6 +14,7 @@ import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 import private_io
+from nonfiscal_batch_runner import decode_sql, Stop as ScalarStop
 
 HEADER = re.compile(r"^INSERT INTO `([^`]+)` \((.+)\) VALUES\s*$")
 IDENT = re.compile(r"`([^`]+)`")
@@ -23,6 +24,11 @@ ZERO_DATE = re.compile(r"^'0000-00-00(?: 00:00:00(?:\.000000)?)?'$")
 UC011_REVIEW_ONLY=frozenset({'factures','cobraments','dates_cobraments','bestretes','facts_rels'})
 MAX_FIELD = 16 * 1024 * 1024
 ALLOWED = re.compile(r"[A-Za-z0-9_ ]{1,64}\Z")
+CREATE_TABLE = re.compile(r"^CREATE TABLE `([^`]+)` \(")
+COLUMN_TYPE = re.compile(r"^\s+`([^`]+)`\s+([A-Za-z]+)\b")
+INTEGER_TYPES = frozenset({'tinyint','smallint','mediumint','int','integer','bigint'})
+TEXT_TYPES = frozenset({'char','varchar','tinytext','text','mediumtext','longtext'})
+INTEGER_LITERAL = re.compile(r"-?\d+\Z")
 
 class Stop(RuntimeError):
     pass
@@ -88,10 +94,13 @@ def stream_dump_rows(stream,eligible):
             continue
         if not stripped.startswith("(") or not line.endswith((",", ";")):
             raise Stop("Multiline/unsupported VALUES at line " + str(line_no))
-        values = parse_tuple(stripped[:-1])
-        if len(values) != len(cols):
-            raise Stop("Source column/value count mismatch at line " + str(line_no))
         if table in eligible:
+            # Large SIF custody/attachment blocks are not inputs to this
+            # projection. Keep checking block boundaries without materializing
+            # or tokenizing unrelated personal/JSON payloads.
+            values = parse_tuple(stripped[:-1])
+            if len(values) != len(cols):
+                raise Stop("Source column/value count mismatch at line " + str(line_no))
             yield table, dict(zip(cols, values))
         if line.endswith(";"):
             table, cols = None, None
@@ -111,6 +120,41 @@ def sha256(path):
 
 def value_digest(record, cols):
     return hashlib.sha256("\x1f".join(record.get(c, "__COLUMN_ABSENT__") for c in cols).encode("utf-8")).hexdigest()
+
+def dump_column_types(path):
+    """Read only physical CREATE column types; never execute any dump SQL."""
+    result={}; table=None
+    with path.open('r',encoding='utf8',errors='strict') as stream:
+        for line in stream:
+            head=CREATE_TABLE.match(line)
+            if head:
+                table=head.group(1);result[table]={}
+            elif table is not None:
+                column=COLUMN_TYPE.match(line)
+                if column:result[table][column.group(1)]=column.group(2).lower()
+                if line.rstrip().endswith(';'):table=None
+    return result
+
+def records_match(source,current,columns,source_types,target_types):
+    """Compare conservatively after a physically declared int-to-text change.
+
+    An integer column exported as 123 and its VARCHAR successor exported as
+    '123' have the same projected value. A text value '00123' keeps its zeroes;
+    NULL, empty text and zero remain different. Other type changes stay review.
+    """
+    projected=False
+    for column in columns:
+        before,after=source[column],current[column]
+        if before==after:continue
+        if (source_types.get(column) in INTEGER_TYPES
+                and target_types.get(column) in TEXT_TYPES
+                and INTEGER_LITERAL.fullmatch(before)):
+            try:decoded=decode_sql(after)
+            except ScalarStop:return False,False
+            if isinstance(decoded,str) and str(int(before))==decoded:
+                projected=True;continue
+        return False,False
+    return True,projected
 
 def key_of(record, cols):
     if not all(col in record for col in cols):
@@ -140,6 +184,11 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
     if len(selected) != sum(map(len, allowed.values())):
         raise Stop("Ambiguous target ownership")
     output = {}
+    source_types=dump_column_types(source_path)
+    target_types={'web_dev':dump_column_types(web_path),
+                  'gestio_dev':dump_column_types(admin_path)}
+    projected_matches=Counter()
+    inert_projections=Counter()
     indexes = {table: {} for table in selected}
     destination_count=Counter()
     source_count = Counter()
@@ -158,6 +207,11 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
     review = []
     for table, record in dump_rows(source_path, selected):
         db = "web_dev" if table in allowed["web_dev"] else "gestio_dev"
+        if db=='gestio_dev' and table=='intranet' and 'contrasenya' in record:
+            # Administrative legacy identities are not production credentials
+            # for DEV. Compare and insert the same inert intended projection.
+            record=dict(record);record['contrasenya']="''"
+            inert_projections[db+'.'+table]+=1
         key = key_of(record, allowed[db][table])
         if key in seen_source[table]:
             raise Stop("Duplicate PK in origin: " + table)
@@ -179,7 +233,10 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
                 stats[db + "." + table]["source_columns_absent_in_target_review"] += 1
                 continue
             common = [col for col in record if col in current]
-            status = "matching" if value_digest(record, common) == value_digest(current, common) else "changed_existing"
+            matching,projected=records_match(record,current,common,
+                source_types.get(table,{}),target_types[db].get(table,{}))
+            status = "matching" if matching else "changed_existing"
+            if projected:projected_matches[db+"."+table]+=1
             stats[db + "." + table][status] += 1
             continue
         if not allow_zero_dates and any(ZERO_DATE.fullmatch(value) for value in record.values()):
@@ -225,6 +282,9 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
         "rows_missing": {db: sum(v["missing"] for name, v in stats.items()
                                 if name.startswith(db + ".")) for db in ("web_dev", "gestio_dev")},
         "rows_changed_existing_not_overwritten": sum(v["changed_existing"] for v in stats.values()),
+        "comparison_policy":"EXACT_LITERALS_OR_DECLARED_INTEGER_TO_TEXT_PROJECTION",
+        "rows_same_after_integer_to_text_projection_by_table":dict(sorted(projected_matches.items())),
+        "inert_password_projection_rows_by_table":dict(sorted(inert_projections.items())),
         "zero_date_review_count": sum(v["zero_date_review"] for v in stats.values()),
         "review_zero_dates": review,
         "by_table": dict(sorted((k, dict(v)) for k, v in stats.items())),

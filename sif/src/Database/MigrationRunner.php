@@ -108,7 +108,16 @@ final class MigrationRunner
             if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
                 (new WebInvoiceRelationOutboxMigrationGuard())->assertBefore($db);
             }
-            $db->exec((string) file_get_contents($file));
+            // The immutable fund-scope ALTER must inherit the parent invoice
+            // UUID collation, rather than a divergent legacy table default.
+            // The guard validates before/after; only this runner records SHA.
+            if ($name === UsocFundScopeMigrationGuard::MIGRATION) {
+                $fundScope = new UsocFundScopeMigrationGuard();
+                $db->exec($fundScope->executionSql($db, $file));
+                $fundScope->assertAfter($db);
+            } else {
+                $db->exec((string) file_get_contents($file));
+            }
             if ($name === WebInvoiceRelationOutboxMigrationGuard::MIGRATION) {
                 (new WebInvoiceRelationOutboxMigrationGuard())->assertAfter($db);
             }
@@ -314,6 +323,17 @@ final class MigrationRunner
             && in_array(['IDEMPOTENCY_KEY'], $runUniques, true);
         $checks['reconciliation_item_canonical_unique_key'] =
             in_array(['UUID_ITEM'], $itemUniques, true);
+        // Ledger presence is not proof that FK/CHECK/UUID metadata remained
+        // intact after the migration. Postflight is SELECT-only, including the
+        // exact contract used for interrupted-DDL recovery.
+        if (isset($ledger[UsocFundScopeMigrationGuard::MIGRATION])) {
+            try {
+                (new UsocFundScopeMigrationGuard())->assertAfter($db);
+                $checks['uc090_fund_uuid_scope_physical_contract'] = true;
+            } catch (\RuntimeException $error) {
+                $checks['uc090_fund_uuid_scope_physical_contract'] = false;
+            }
+        }
         return $checks;
     }
 }

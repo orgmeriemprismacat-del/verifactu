@@ -14,7 +14,7 @@ import os
 from pathlib import Path
 import re
 import sys
-import zipfile
+import sif_snapshot
 
 import generate_private_commercial_delta as commercial
 import generate_private_intra_delta as intra
@@ -39,11 +39,15 @@ def validate_inputs(inputs,scope):
     pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
     required=set(pinned) if scope=='all' else {'intranet_original','intra_dev'}
     if set(inputs)!=required:raise commercial.Stop('SOURCE_FILE_SET_INCOMPLETE')
+    hashes={}
     for name,path in inputs.items():
         private_io.outside(path)
-        if commercial.sha256(path)!=pinned[name]['sha256']:
+        actual=commercial.sha256(path)
+        accepted=[pinned[name],*pinned[name].get('accepted_alternatives',[])]
+        if actual not in {record['sha256'] for record in accepted}:
             raise commercial.Stop('SOURCE_SNAPSHOT_SHA_MISMATCH:'+name)
-    return {k:pinned[k]['sha256'] for k in sorted(required)}
+        hashes[name]=actual
+    return dict(sorted(hashes.items()))
 
 def schema_summary(path):
     sql=dump_schema.extract(path)
@@ -71,12 +75,9 @@ def export_uc011(source,sif_zip,output):
             writers[key].writerow(['' if value is None else str(value) for value in values])
             counts[key]+=1
         for _,record in commercial.dump_rows(source,{'factures'}):emit('legacy',record)
-        with zipfile.ZipFile(sif_zip) as archive:
-            names=[n for n in archive.namelist() if n.lower().endswith('.sql') and not n.endswith('/')]
-            if len(names)!=1:raise commercial.Stop('EXPECTED_SINGLE_SIF_SQL_MEMBER')
-            with archive.open(names[0]) as raw,io.TextIOWrapper(raw,encoding='utf8',errors='strict') as stream:
-                for table,record in commercial.stream_dump_rows(stream,set(UC011_TABLES)):
-                    emit(UC011_TABLES[table],record)
+        with sif_snapshot.open_sql(sif_zip) as stream:
+            for table,record in commercial.stream_dump_rows(stream,set(UC011_TABLES)):
+                emit(UC011_TABLES[table],record)
     finally:
         for stream in handles.values():stream.close()
     report={'format':'PRISMA_UC011_CSV_HANDOFF_V1','owner_pr':870,
@@ -90,6 +91,18 @@ def export_uc011(source,sif_zip,output):
 
 def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review'):
     if zero_date_policy not in ('review','preserve-legacy'):raise commercial.Stop('UNAPPROVED_ZERO_DATE_POLICY')
+    # Pin the code actually consumed by this run. Documentation, tests and
+    # independent schema executors are not inputs to the offline data package.
+    implementation_names=('prepare_four_db_migration.py','generate_private_commercial_delta.py',
+        'generate_private_intra_delta.py','nonfiscal_batch_runner.py','private_io.py','dump_schema.py',
+        'audit_existing_bridges.py','verify_uc011_handoff_schema.py',
+        'reconcile_nonfiscal_source_lineage.py','sif_snapshot.py',
+        'sif_dev/prepare_pending_migrations.py','sif_dev/audit_dump_ledger.py')
+    tracked=[HERE/name for name in implementation_names]
+    implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
+    contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',
+                    'source_snapshots_2026_10_29.json','verified_pk_map.json','uc011_handoff_nonfiscal_contract.json')
+    contracts={name:commercial.sha256(HERE/name) for name in contract_names}
     hashes=validate_inputs(inputs,scope)
     private_io.outside(output)
     if output.exists():raise commercial.Stop('PRIVATE_OUTPUT_ALREADY_EXISTS')
@@ -132,10 +145,12 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review'):
         reports['sif_plan']=prepare_sif(REPO,inputs['sif_dev'],output/'sif_pending_plan.json')
     reports['intra']=intra.build(inputs['intranet_original'],inputs['intra_dev'],deltas/'intra',allow_zero_dates=zero_date_policy=='preserve-legacy')
     reports['batches']=batches.prepare(deltas,output/'batches',HERE,batch_size)
+    if any(commercial.sha256(HERE/name)!=digest for name,digest in {**implementation,**contracts}.items()):
+        raise commercial.Stop('PREPARATION_IMPLEMENTATION_CHANGED_DURING_RUN')
     summary={'format':'PRISMA_FOUR_DB_PREPARATION_V1','scope':scope,
         'source_sha256':hashes,'physical_schema_inventory':schemas,'zero_date_policy':zero_date_policy,
-        'implementation_sha256':{name:commercial.sha256(HERE/name) for name in ('prepare_four_db_migration.py','generate_private_commercial_delta.py','generate_private_intra_delta.py','nonfiscal_batch_runner.py')},
-        'contract_sha256':{name:commercial.sha256(HERE/name) for name in ('web_schema_contract.json','intra_schema_contract.json','data_transformations.json')},
+        'implementation_sha256':implementation,
+        'contract_sha256':contracts,
         'nonfiscal_batches':reports['batches'],
         'intra_counts':reports['intra']['counts'],
         'intra_source_rows':reports['intra']['source_rows_by_table'],
@@ -170,9 +185,14 @@ def main():
     try:
         pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
         names=set(pinned) if a.scope=='all' else {'intranet_original','intra_dev'}
-        inputs={name:a.source_dir/pinned[name]['filename'] for name in names}
+        inputs={}
+        for name in names:
+            candidates=[a.source_dir/record['filename'] for record in [pinned[name],*pinned[name].get('accepted_alternatives',[])]]
+            existing=[path for path in candidates if path.is_file()]
+            if len(existing)>1:raise commercial.Stop('AMBIGUOUS_SOURCE_DELIVERY:'+name)
+            inputs[name]=existing[0] if existing else candidates[0]
         if a.mode=='preflight':
-            status={name:('MISSING' if not path.is_file() else ('SHA_MATCH' if commercial.sha256(path)==pinned[name]['sha256'] else 'SHA_MISMATCH')) for name,path in sorted(inputs.items())}
+            status={name:('MISSING' if not path.is_file() else ('SHA_MATCH' if commercial.sha256(path) in {record['sha256'] for record in [pinned[name],*pinned[name].get('accepted_alternatives',[])]} else 'SHA_MISMATCH')) for name,path in sorted(inputs.items())}
             ok=all(v=='SHA_MATCH' for v in status.values())
             print(json.dumps({'ok':ok,'sources':status,'no_sql_executed':True}));return 0 if ok else 2
         report=prepare(inputs,a.out_private,a.scope,a.batch_size,a.zero_date_policy)

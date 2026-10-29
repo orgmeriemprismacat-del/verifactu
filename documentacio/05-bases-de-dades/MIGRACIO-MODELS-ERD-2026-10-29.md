@@ -39,12 +39,19 @@ erDiagram
         legacy CURS PK
     }
     WEB_curs {
-        legacy ID_CURS PK
+        varchar ID_CURS PK
+        legacy ANY
+        legacy MES
+        legacy CURS
+    }
+    WEB_info_pack {
+        int ID PK
+        int ID_PACK
     }
     WEB_packs {
         legacy ID PK
         legacy ID_PACK
-        legacy ID_CURS
+        varchar ID_CURS
     }
     WEB_respGrups {
         legacy ID PK
@@ -59,7 +66,9 @@ erDiagram
     }
     ORIGINAL_inscripcions ||..o| WEB_inscripcions : "mateix ID original"
     WEB_cursos }o..o{ WEB_inscripcions : "candidats ANY MES CURS revisio"
+    WEB_curs }o..o{ WEB_inscripcions : "join PHP ANY MES CURS revisio"
     WEB_curs ||..o{ WEB_packs : "ID_CURS verificat"
+    WEB_info_pack }o..o{ WEB_packs : "ID_PACK negoci no es PK"
     WEB_respGrups }o..o{ WEB_inscripcions : "IDPAG compartit candidat"
     WEB_inscripcions ||..o| WEB_course_enrollment_pricing_snapshot : "nomes prova comercial original"
 ```
@@ -131,7 +140,7 @@ erDiagram
     }
     WEB_fact_rels {
         legacy FACTURA_RELACIONADA
-        char UUID_FACTURA
+        char SIF_UUID_FACTURA
         varchar SYNC_STATE
     }
     WEB_inscripcions {
@@ -220,3 +229,4 @@ fases separades.
 
 [Contracte exhaustiu de 81 + 14 taules d'origen i descomposicions](../../scripts/migration/4bd-2026-10-29/data_transformations.json).
 [Procediment executable, resultats nous i límits](MIGRACIO-PREPARACIO-EXECUTABLE-2026-10-29.md).
+[Auditoria efectiva dels sis dumps i recomptes](MIGRACIO-AUDITORIA-SIS-DUMPS-2026-10-29.md).

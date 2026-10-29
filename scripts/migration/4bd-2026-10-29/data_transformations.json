@@ -223,9 +223,11 @@
     {
       "source": "gestio.info_pack",
       "target": "web_dev.info_pack",
-      "source_primary_key": null,
-      "policy": "UNKEYED_IDENTITY_REVIEW_ONLY",
-      "automatic_data_write": false
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
     },
     {
       "source": "gestio.info_taller",
@@ -455,9 +457,11 @@
     {
       "source": "gestio.reptes_enquestes",
       "target": "web_dev.reptes_enquestes",
-      "source_primary_key": null,
-      "policy": "UNKEYED_IDENTITY_REVIEW_ONLY",
-      "automatic_data_write": false
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
     },
     {
       "source": "gestio.respGrups",
@@ -633,9 +637,11 @@
     {
       "source": "gestio.informe_tutor",
       "target": "gestio_dev.informe_tutor",
-      "source_primary_key": null,
-      "policy": "UNKEYED_IDENTITY_REVIEW_ONLY",
-      "automatic_data_write": false
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
     },
     {
       "source": "gestio.intranet",
@@ -643,8 +649,12 @@
       "source_primary_key": [
         "id"
       ],
-      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
-      "automatic_data_write": true
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY_INERT_PASSWORD",
+      "automatic_data_write": true,
+      "inert_projection": {
+        "contrasenya": "''"
+      },
+      "projection_reason": "Preserve legacy identity and administrative fields without reactivating original credentials."
     },
     {
       "source": "gestio.mailing_centres",
