@@ -91,7 +91,7 @@ Els tests amb `TestDatabase::fresh` poden recrear esquemes: executar només en D
 **VERIFICAT:** lectura Git del codi, documents i noms de tests. **No** entorn/efectes.  
 **DESPLEGAT:** no verificable.
 
-**Risc refencial obert #368:** la taula `redsys_callback_queue` disposa de FK a notificació i intenció, **no** té FK declarades per `UUID_FACTURA`/`UUID_PAYMENT`; un resultat terminal correcte sintàcticament no pot substituir una prova econòmica d'existència, vinculació i imputació. Aquesta prova és exigible també en relacions N:M i cobraments fraccionats. L'issue #368 resta oberta; l'actualització documental no resol el control en runtime.
+**Risc referencial obert #368:** la taula `redsys_callback_queue` disposa de FK a notificació i intenció, **no** té FK declarades per `UUID_FACTURA`/`UUID_PAYMENT`; un resultat terminal correcte sintàcticament no pot substituir una prova econòmica d'existència, vinculació i imputació. Aquesta prova és exigible també en relacions N:M i cobraments fraccionats. L'issue #368 resta oberta; l'actualització documental no resol el control en runtime.
 
 **NO-GO** per elevar UC-003 o la seva documentació a «compliment SIF acreditat» mentre faltin: (a) execució/auditoria dels tests pertinents sobre checkout exacte del SHA, (b) MySQL8 i callback/worker concurrents, (c) comparació read-only del DDL físic i migracions aplicades, (d) composició física de release i gates per entorn, (e) proves de liquidació comercial i fiscal de les UC consumidores, (f) expedient global de declaració responsable i versions del SIF, (g) evidència TEST/PRE autoritzada i sign-off operatiu/fiscal. Aquestes portes són de **validació**, no una atribució automàtica de defecte a cada component.
 
