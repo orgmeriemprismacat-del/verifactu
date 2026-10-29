@@ -142,7 +142,7 @@ final class Uc011HistoricalStudentEconomyBatchRunner
                 if ($lastGroupToken !== null && $token !== $lastGroupToken) {
                     $this->handleStudent($studentRows,$lastGroupToken,$key,$subjectsSeen,
                         $relationsByEnrollment,$relationsByInvoice,$invoiceByUuid,$payByUuid,
-                        $allocsByInvoice,$lifecycleByEnrollment,$invoiceGroupCandidates,$counts,$batchItems);
+                        $allocsByInvoice,$paymentTotals,$lifecycleByEnrollment,$invoiceGroupCandidates,$counts,$batchItems);
                     if(count($batchItems)===$batchSize){
                         $this->finishBatch($batchItems,$batchNumber,$startBatch,$maxBatches,
                             $snapshotHash,$out,$counts);
@@ -160,7 +160,7 @@ final class Uc011HistoricalStudentEconomyBatchRunner
             if(!$hasMore && $studentRows!==[] && $lastGroupToken!==null) {
                 $this->handleStudent($studentRows,$lastGroupToken,$key,$subjectsSeen,
                     $relationsByEnrollment,$relationsByInvoice,$invoiceByUuid,$payByUuid,
-                    $allocsByInvoice,$lifecycleByEnrollment,$invoiceGroupCandidates,$counts,$batchItems);
+                    $allocsByInvoice,$paymentTotals,$lifecycleByEnrollment,$invoiceGroupCandidates,$counts,$batchItems);
             }
             if($batchItems!==[]) $this->finishBatch($batchItems,$batchNumber,$startBatch,$maxBatches,
                 $snapshotHash,$out,$counts);
@@ -178,7 +178,7 @@ final class Uc011HistoricalStudentEconomyBatchRunner
 
     private function handleStudent(array $enrollments,string $identity,string $secret,array &$seen,
         array $relationsByEnrollment,array $relationsByInvoice,array $invoiceByUuid,
-        array $payByUuid,array $allocsByInvoice,array $lifecycleByEnrollment,
+        array $payByUuid,array $allocsByInvoice,array $paymentTotals,array $lifecycleByEnrollment,
         array $invoiceGroupCandidates,array &$counts,array &$output):void
     {
         $subject = hash_hmac('sha256','UC011-STUDENT|'.$identity,$secret);
@@ -205,11 +205,19 @@ final class Uc011HistoricalStudentEconomyBatchRunner
                 $payments[$x['UUID_PAYMENT']]=$payByUuid[$x['UUID_PAYMENT']];
             }
         }
+        // The global sum was computed before any student was read, over all
+        // invoice allocations in the pinned SIF export. Do not fabricate
+        // conservation from a single student's filtered invoice rows.
+        $paymentConservation = [];
+        foreach (array_keys($payments) as $paymentUuid) {
+            $paymentConservation[$paymentUuid] = $paymentTotals[$paymentUuid] ?? 0;
+        }
         try {
             $projection=$this->reconstructor->reconstruct([
                 'student_key'=>$subject,'enrollments'=>$enrollments,
                 'relations'=>$contextRel,'invoices'=>$invoices,
                 'payments'=>array_values($payments),'allocations'=>$allocations,
+                'payment_allocation_totals_cents'=>$paymentConservation,
                 'lifecycle'=>$life,
             ]);
             $extra=[];

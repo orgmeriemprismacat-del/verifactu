@@ -131,6 +131,17 @@ final class HistoricalStudentEconomicReconstructor
         }
         $allocations = [];
         $seenAllocationId = [];
+        $localAllocatedByPayment = [];
+        $globalAllocatedByPayment = $bundle['payment_allocation_totals_cents'] ?? [];
+        if (!is_array($globalAllocatedByPayment)) {
+            throw new \InvalidArgumentException('INVALID_PAYMENT_CONSERVATION_EVIDENCE');
+        }
+        foreach ($globalAllocatedByPayment as $paymentUuid => $allocatedCents) {
+            $this->uuid($paymentUuid);
+            if (!is_int($allocatedCents) || $allocatedCents < 0) {
+                throw new \InvalidArgumentException('INVALID_PAYMENT_CONSERVATION_EVIDENCE');
+            }
+        }
         // Tracks independently verified SIF allocations per linked invoice,
         // not a payment inferred from legacy PAGAMENT/DATA_PAG.
         $verifiedInvoiceLinks = [];
@@ -140,8 +151,28 @@ final class HistoricalStudentEconomicReconstructor
             if (isset($seenAllocationId[$id])) throw new \InvalidArgumentException('DUPLICATE_ALLOCATION_ID');
             $seenAllocationId[$id] = true;
             $uuid = $this->uuid($row['UUID_FACTURA'] ?? null);
-            $this->uuid($row['UUID_PAYMENT'] ?? null);
+            $paymentUuid = $this->uuid($row['UUID_PAYMENT'] ?? null);
+            $allocatedCents = $this->money($row['IMPORT_ASSIGNAT'] ?? null);
+            if ($allocatedCents <= 0) {
+                throw new \InvalidArgumentException('INVALID_PAYMENT_ALLOCATION_AMOUNT');
+            }
+            $localAllocatedByPayment[$paymentUuid] =
+                ($localAllocatedByPayment[$paymentUuid] ?? 0) + $allocatedCents;
             $allocations[$uuid][] = $row;
+        }
+        // The standalone read-model must fail closed on over-allocation. In a
+        // per-student scope only part of a payment may be visible; the batch
+        // runner supplies the globally verified allocation sum from all SIF
+        // invoice allocations. Absence of that proof permits an exact local
+        // sum, but never treats a partial local sum as conserved.
+        foreach ($paymentsByUuid as $paymentUuid => $payment) {
+            $localCents = $localAllocatedByPayment[$paymentUuid] ?? 0;
+            $globalCents = $globalAllocatedByPayment[$paymentUuid] ?? $localCents;
+            $totalCents = $this->money($payment['IMPORT'] ?? null);
+            if ($totalCents <= 0 || $localCents > $globalCents
+                || $globalCents > $totalCents) {
+                throw new \InvalidArgumentException('SIF_PAYMENT_CONSERVATION_FAILED');
+            }
         }
         // Scoped origins are supplied with global per-invoice cardinality. Never
         // infer a 1:1 link from the local student's filtered subset.
@@ -184,8 +215,16 @@ final class HistoricalStudentEconomicReconstructor
                         $issues[] = $this->issue($id,'INVALID_SIF_PAYMENT_AMOUNT');
                         continue;
                     }
-                    // A payment may have N invoice allocations. The caller must
-                    // prove whole-payment conservation before invoking this class.
+                    // The amount attributed to this invoice remains valid
+                    // SIF evidence, but an incomplete whole-payment allocation
+                    // must never turn a numeric coincidence into a match.
+                    $allocatedTotal = $globalAllocatedByPayment[$paymentUuid]
+                        ?? $localAllocatedByPayment[$paymentUuid] ?? 0;
+                    if ($allocatedTotal !== $paymentTotal) {
+                        $issues[] = $this->issue($id, 'SIF_PAYMENT_ALLOCATION_INCOMPLETE');
+                    }
+                    // One payment can cover multiple invoices: use the
+                    // globally checked sum, not just this student's subset.
                     $kind = $payment['TIPUS_MOVIMENT'];
                     $field = match($kind) {
                         'CHARGE' => 'sif_charge_cents',

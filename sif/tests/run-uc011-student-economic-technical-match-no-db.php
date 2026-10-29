@@ -136,6 +136,55 @@ $check('projection-does-not-post-payments-or-authoritative-debt',
         $assert($v['authoritative_pending_balance_cents'] === null);
     });
 
+$check('partial-sif-payment-is-review-even-when-attributed-amount-matches',
+    static function () use ($bundle, $status, $issues, $assert): void {
+        $b = $bundle();
+        $b['payments'][0]['IMPORT'] = '100.00';
+        $assert($status($b) === 'REVIEW_REQUIRED');
+        $assert(in_array('SIF_PAYMENT_ALLOCATION_INCOMPLETE', $issues($b), true));
+    });
+$check('global-sif-allocation-proof-keeps-valid-multi-invoice-split',
+    static function () use ($bundle, $status, $assert): void {
+        $b = $bundle();
+        $b['payments'][0]['IMPORT'] = '100.00';
+        $b['payment_allocation_totals_cents'] = ['payment-1' => 10000];
+        $assert($status($b) === 'TECHNICAL_MATCH_REVIEW_REQUIRED');
+    });
+$check('globally-unallocated-payment-blocks-even-when-local-amount-is-exact',
+    static function () use ($bundle, $status, $issues, $assert): void {
+        $b = $bundle();
+        $b['payment_allocation_totals_cents'] = ['payment-1' => 8000];
+        $b['payments'][0]['IMPORT'] = '100.00';
+        $assert($status($b) === 'REVIEW_REQUIRED');
+        $assert(in_array('SIF_PAYMENT_ALLOCATION_INCOMPLETE', $issues($b), true));
+    });
+$check('standalone-overallocated-payment-rejected-before-attribution',
+    static function () use ($bundle, $engine, $assert): void {
+        $b = $bundle();
+        $second = $b['allocations'][0];
+        $second['ID'] = '2'; $second['IMPORT_ASSIGNAT'] = '10.00';
+        $b['allocations'][] = $second;
+        try {
+            $engine->reconstruct($b);
+        } catch (InvalidArgumentException $e) {
+            $assert($e->getMessage() === 'SIF_PAYMENT_CONSERVATION_FAILED');
+            return;
+        }
+        throw new RuntimeException('EXPECTED_CONSERVATION_FAILURE');
+    });
+$check('false-global-allocation-evidence-cannot-be-accepted',
+    static function () use ($bundle, $engine, $assert): void {
+        $b = $bundle();
+        $b['payment_allocation_totals_cents'] = ['payment-1' => '8000'];
+        try {
+            $engine->reconstruct($b);
+        } catch (InvalidArgumentException $e) {
+            $assert($e->getMessage() === 'INVALID_PAYMENT_CONSERVATION_EVIDENCE');
+            return;
+        }
+        throw new RuntimeException('EXPECTED_EVIDENCE_REJECTION');
+    });
+
 echo json_encode([
     'suite' => 'UC011_STUDENT_ECONOMIC_TECHNICAL_MATCH',
     'passed' => $passed, 'failed' => $failed,

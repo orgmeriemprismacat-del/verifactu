@@ -1,3 +1,5 @@
+> **UC-011 · 29/10/2026 — conservació global d'assignacions SIF:** [Dossier 20, flux de dades i regressions](20-conservacio-global-assignacions-historic-2026-10-29.md). La coincidència històric↔SIF exigeix que l'assignació global del pagament estigui completa, encara que la part local coincideixi. Sense generar diners ni actualitzar el ledger.
+
 > **UC-011 · 29/10/2026 — evidència real per a la coincidència tècnica econòmica:** [Dossier 19 i runner de regressió no-DB](19-coincidencia-tecnica-amb-evidencia-completa-2026-10-29.md). Un 0=0 no prova cobrament; els vincles compartits i les incidències/lifecycle impedeixen una etiqueta de coincidència. Proves noves versionades, pendents d'execució integral.
 
 > **UC-011 · 29/10/2026 — manifest privat i preview sense dades fiscals personals:** [Dossier 18, controls de privadesa i 26 comprovacions locals](18-privadesa-manifests-preview-2026-10-29.md). Els dos CLI de revisió exigeixen fitxers privats; el preview ja no mostra NIF, clients, DS_ORDER, UUID originals ni rutes. Cap preview és un permís d'importació.

@@ -105,6 +105,64 @@ try{
         [$code,$res]=$invoke(['--start-batch=2','--max-batches=1','--write-private='.$root.'/output']);
         $assert($code===0&&$res['counts']['batches_reused']===1);
     });
+    $test('partial-global-sif-payment-keeps-attribution-but-requires-review',
+        static function()use($invoke,$root,$src,$assert):void{
+            $file=$src.'/payments.csv';$manifestFile=$src.'/manifest.json';
+            $original=file_get_contents($file);
+            $originalManifest=file_get_contents($manifestFile);
+            try {
+                $modified=str_replace('MIGRACIO,80.00,','MIGRACIO,100.00,',$original,$changed);
+                $assert($changed===1);
+                file_put_contents($file,$modified);
+                $manifest=json_decode($originalManifest,true,512,JSON_THROW_ON_ERROR);
+                $manifest['sha256']['payments']=hash_file('sha256',$file);
+                file_put_contents($manifestFile,json_encode($manifest,JSON_THROW_ON_ERROR));
+                [$code,$summary]=$invoke(['--write-private='.$root.'/partial-global']);
+                $assert($code===0 && $summary['counts']['unallocated_sif_payments']===1);
+                $projection=json_decode(file_get_contents(
+                    $root.'/partial-global/batch-000001.jsonl'),true,512,JSON_THROW_ON_ERROR);
+                $assert($projection['enrollments'][0]['sif_charge_cents']===8000);
+                $assert($projection['enrollments'][0]['reconciliation_status']==='REVIEW_REQUIRED');
+                $assert(in_array('SIF_PAYMENT_ALLOCATION_INCOMPLETE',
+                    array_column($projection['issues'],'code'),true));
+            } finally {
+                file_put_contents($file,$original);
+                file_put_contents($manifestFile,$originalManifest);
+            }
+        });
+    $test('global-multi-invoice-conservation-valid-for-single-student-slice',
+        static function()use($invoke,$root,$src,$assert):void{
+            $names=['invoices','relations','payments','allocations'];
+            $original=[];$manifestFile=$src.'/manifest.json';
+            $originalManifest=file_get_contents($manifestFile);
+            foreach($names as $name)$original[$name]=file_get_contents($src.'/'.$name.'.csv');
+            try {
+                file_put_contents($src.'/invoices.csv',$original['invoices'].
+                    "invoice-2,A2024/2,20.00,HISTORICAL,NO_VERIFACTU,MIGRACIO,2024-01-05\\n");
+                file_put_contents($src.'/relations.csv',$original['relations'].
+                    "invoice-2,INSCRIPCIO,12,ORIGIN,901\\n");
+                $paymentModified=str_replace('MIGRACIO,80.00,','MIGRACIO,100.00,',
+                    $original['payments'],$changed);
+                $assert($changed===1);
+                file_put_contents($src.'/payments.csv',$paymentModified);
+                file_put_contents($src.'/allocations.csv',$original['allocations'].
+                    "2,payment-1,invoice-2,20.00,INVOICE_PAYMENT\\n");
+                $manifest=json_decode($originalManifest,true,512,JSON_THROW_ON_ERROR);
+                foreach($names as $name){
+                    $manifest['sha256'][$name]=hash_file('sha256',$src.'/'.$name.'.csv');
+                }
+                file_put_contents($manifestFile,json_encode($manifest,JSON_THROW_ON_ERROR));
+                [$code,$summary]=$invoke(['--write-private='.$root.'/global-split']);
+                $assert($code===0 && $summary['counts']['unallocated_sif_payments']===0);
+                $projection=json_decode(file_get_contents(
+                    $root.'/global-split/batch-000001.jsonl'),true,512,JSON_THROW_ON_ERROR);
+                $assert($projection['enrollments'][0]['sif_charge_cents']===8000);
+                $assert($projection['enrollments'][0]['reconciliation_status']==='TECHNICAL_MATCH_REVIEW_REQUIRED');
+            } finally {
+                foreach($names as $name)file_put_contents($src.'/'.$name.'.csv',$original[$name]);
+                file_put_contents($manifestFile,$originalManifest);
+            }
+        });
 }finally{
     $clear=static function(string $p)use(&$clear):void{
         if(is_dir($p)){
