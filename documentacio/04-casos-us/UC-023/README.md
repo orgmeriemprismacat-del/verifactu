@@ -48,6 +48,8 @@ No considerar noms de fitxers aïllats un contracte complet: comprovar `HMAC`, `
 - [Fitxa funcional històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-023.md) i [UML ACTUAL/FINAL del 03/10](../../../documentacio-pendent-validacio/07-uml-integrat/uc-023-sequencies-actual-final.md): **antecedents, no representació exacta d'aquest HEAD**.
 - **UML actual candidat però NO integrat:** [PR #1285](https://github.com/orgmeriemprismacat-del/verifactu/pull/1285) — set fonts PlantUML, sense SVG renderitzat confirmat. No duplicar-los a main des d'aquesta auditoria.
 
+[Model de dades UC-023 (Mermaid, associacions lògiques)](2026-10-29-model-relacions-dades.md). Les relacions no s'han de confondre amb FKs físiques aplicades.
+
 ## Desenvolupament, proves i documentació (separats)
 
 - **Codi:** serveis i guards principals presents en `main` al SHA de capçalera, però el recorregut manual complet roman **tancat per 503/flags OFF**; no afirmar-lo operatiu ni desplegat.
