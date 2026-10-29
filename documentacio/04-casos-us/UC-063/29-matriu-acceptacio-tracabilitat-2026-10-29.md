@@ -79,7 +79,7 @@ Fonts externes oficials consultades el 29/10: [RD 1007/2023 consolidat](https://
 
 **Cobertura del contracte documental funcional:** 15/15 controls del prompt tenen **un lloc de descripció i rutes en aquests tres documents canònics**: ID/objectiu/abast, actors, precondicions, postcondicions, flux principal, alternatives, errors, regles, entrades/sortides, estats, dependències, acceptació, casos límit, proves i estats/rutes de codi. **Això és cobertura d'especificació escrita, no un 100% de validació ni d'execució.** Les dependències no verificables continuen etiquetades explícitament.
 
-**UML documental:** 6/6 diagrames seleccionats per aquesta UC, creats al dossier 27 i versionats en aquesta PR; els 10 històrics estan marcats com a superats parcialment. No hi ha prova de renderització automatitzada, encara que els blocs de font són revisables.
+**UML documental:** 7/7 diagrames seleccionats per aquesta UC, creats al dossier 27 i versionats en aquesta PR; els 10 històrics estan marcats com a superats parcialment. No hi ha prova de renderització automatitzada, encara que els blocs de font són revisables.
 
 **Fiscal SIF:** matriu de pertinença directa/indirecta present; les peces globals d'emissió/AEAT i declaració responsable són referències a altres dossiers, **no** simulacions d'una certificació global.
 
