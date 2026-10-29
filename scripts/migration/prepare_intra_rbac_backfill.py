@@ -162,7 +162,10 @@ def analyze(data, allow_partial=False):
             if normalized in canonical_role_names:
                 raise ReviewRequired("ROLE_CATALOG_UPPER_NAME_COLLISION")
             canonical_role_names.add(normalized)
-            if not re.fullmatch(r"[A-Z0-9_:-]{1,20}", normalized, re.ASCII):
+            # Validate the ORIGINAL bytes too: Unicode uppercase can fold
+            # e.g. U+017F long-s to ASCII S, masking a non-ASCII source name.
+            if (not row["ROL"].isascii() or
+                    not re.fullmatch(r"[A-Z0-9_:-]{1,20}", normalized, re.ASCII)):
                 nonconfigurable_role_name_count += 1
         role_id = row_id(row.get("ID"), "rols.ID")
         if role_id in roles:
