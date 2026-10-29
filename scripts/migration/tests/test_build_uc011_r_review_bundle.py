@@ -104,6 +104,35 @@ class Uc011PrivateRReviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "EMPTY_LEGACY_INVOICE_EXPORT"):
             mod.build(self.legacy, self.sif, self.out)
 
+    def test_full_existing_multi_parent_lineage_is_not_deduplicated(self):
+        lineage = self.root / "existing_rectifications.csv"
+        lineage.write_text(
+            "UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA,"
+            "MODE_RECTIFICACIO,MOTIU,BILLING_NIF\\n"
+            "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,"
+            "11111111-2222-3333-4444-555555555555,DIFERENCIES,SYNTHETIC,SENSITIVE_NIF\\n"
+            "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,"
+            "22222222-3333-4444-5555-666666666666,DIFERENCIES,SYNTHETIC,SENSITIVE_NIF\\n",
+            encoding="utf-8"
+        )
+        summary = mod.build(self.legacy, self.sif, self.out, rectification_csv=lineage)
+        self.assertEqual(summary["row_counts"]["sif_rectifications"], 2)
+        self.assertFalse(summary["ready_for_import"])
+        self.assertFalse(summary["fiscal_mode_inferred"])
+        bundle = json.loads(self.out.read_text(encoding="utf-8"))
+        self.assertEqual(len(bundle["sif_rectifications"]), 2)
+        self.assertNotIn("SENSITIVE_NIF", self.out.read_text(encoding="utf-8"))
+
+    def test_lineage_missing_required_column_rejected(self):
+        lineage = self.root / "existing_rectifications.csv"
+        lineage.write_text(
+            "UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO,MOTIU\\n"
+            "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,DIFERENCIES,SYNTHETIC\\n",
+            encoding="utf-8"
+        )
+        with self.assertRaisesRegex(ValueError, "INVALID_CSV_HEADER"):
+            mod.build(self.legacy, self.sif, self.out, rectification_csv=lineage)
+
     def test_row_duplication_is_preserved_for_php_review(self):
         self.legacy.write_text(LEGACY + "11,R,Asso,800,R2024/5,SENSITIVE_NIF\n", encoding="utf-8")
         summary = mod.build(self.legacy, self.sif, self.out)
