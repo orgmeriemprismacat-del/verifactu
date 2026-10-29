@@ -26,6 +26,8 @@ python_files=[
  ROOT/"test_nonfiscal_batch_runner.py",
  ROOT/"reconcile_nonfiscal_source_lineage.py",
  ROOT/"test_reconcile_nonfiscal_source_lineage.py",
+ ROOT/"verify_uc011_handoff_schema.py",
+ ROOT/"test_verify_uc011_handoff_schema.py",
  ROOT/"test_mysql_lab.py",
  ROOT/"sif_dev/audit_dump_ledger.py",
  ROOT/"sif_dev/prepare_pending_migrations.py",
