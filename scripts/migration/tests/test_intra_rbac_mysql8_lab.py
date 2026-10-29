@@ -13,7 +13,7 @@ import re
 import unittest
 import uuid
 
-from test_intra_rbac_lab_schema import owner, snapshot
+from scripts.migration.tests.test_intra_rbac_lab_schema import owner, snapshot
 
 SOCKET=os.getenv("PRISMA_RBAC_MYSQL_LAB_SOCKET","")
 ENABLED=(bool(SOCKET) and SOCKET.startswith("/") and
