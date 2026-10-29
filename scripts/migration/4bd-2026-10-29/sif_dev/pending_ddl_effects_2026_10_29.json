@@ -497,7 +497,110 @@
       ],
       "alter": [],
       "nontrivial": false
+    },
+    {
+      "name": "2026_10_26_000001_add_atomic_incident_commands.sql",
+      "git_blob_sha": "c5e065a2263288f5942e0936e34789bd89625858",
+      "create": [
+        "sif_incident_command_actor",
+        "sif_incident_atomic_command",
+        "sif_incident_command_binding"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql",
+      "git_blob_sha": "a4a721582a0bc0f6545bbeee3048ac8bf466e80c",
+      "create": [],
+      "alter": [
+        "enrollment_fund_movement"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_26_000002_uc087_academic_participant_capacity.sql",
+      "git_blob_sha": "bf9ae3e78a8a1654a7a6476a5f80e1e2560612fd",
+      "create": [],
+      "alter": [
+        "commercial_operation_party"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_26_000090_uc090_postpay_commercial_approval.sql",
+      "git_blob_sha": "13784c55b84fd253f7977b951f35c06fcf88a761",
+      "create": [
+        "uc090_postpayment_commercial_approval"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_26_000091_uc090_postpay_coverage.sql",
+      "git_blob_sha": "b3c848078c963886f358f96578a63e5c438a015f",
+      "create": [
+        "uc090_postpayment_coverage"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_26_000092_uc090_canonical_outcome.sql",
+      "git_blob_sha": "efffbe999a488ca0b6db51082e8e393445a8300a",
+      "create": [
+        "uc090_canonical_outcome"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_27_000001_add_legacy_reconciliation_commands.sql",
+      "git_blob_sha": "cdf3ff6abf558fa054a8f91e5f9712b89c8e5543",
+      "create": [
+        "legacy_reconciliation_command"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000001_add_recipient_scoped_checkout.sql",
+      "git_blob_sha": "484e5952d442380303918cb73c0e692ba2cf6bd2",
+      "create": [
+        "commercial_operation_line_recipient",
+        "shared_recipient_payment_request"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000080_external_fiscal_document_grants.sql",
+      "git_blob_sha": "dbc26d33a0e832e55b1bc98bc03784cb233a1e91",
+      "create": [
+        "fiscal_document_identity_binding",
+        "fiscal_document_access_grant"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000093_uc090_postpayment_request.sql",
+      "git_blob_sha": "90c22d3532d7e234a2459adc9eb6305d8c3b4931",
+      "create": [
+        "uc090_postpayment_request"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_27_000094_uc090_grant_intake_link.sql",
+      "git_blob_sha": "a1d64ec21b76ee5b805f999d4f53732524ee1b09",
+      "create": [
+        "uc090_grant_intake_link"
+      ],
+      "alter": [],
+      "nontrivial": false
     }
   ],
-  "remaining": 32
+  "remaining": 21
 }
