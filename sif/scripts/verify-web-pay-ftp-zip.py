@@ -42,6 +42,97 @@ def hash_archive(path: Path) -> str:
     return hasher.hexdigest()
 
 
+def verify_transfer_plan(zf: zipfile.ZipFile, manifest: dict, hashes: dict[str, str]) -> None:
+    """Independently bind FTPS host/subpath/role to the ZIP bytes and source list."""
+    plan = require_json(zf, "inventory/transfer-plan.json")
+    if not isinstance(plan, dict):
+        reject("invalid FTPS transfer ledger")
+    root_checks = (
+        plan.get("scope") == "LOCAL_FTPS_FILE_MAPPING_NO_REMOTE_CONNECTION"
+        and plan.get("sourceCommit") == manifest.get("sourceCommit")
+        and plan.get("deploymentAuthorized") is False
+        and plan.get("readyToActivate") is False
+        and plan.get("includesSqlExecution") is False
+        and plan.get("startsWorkers") is False
+        and plan.get("configuresFlags") is False
+        and isinstance(plan.get("web"), dict)
+        and plan["web"].get("host") == "web-dev.prisma.cat"
+        and plan["web"].get("documentRoot") is None
+        and plan["web"].get("documentRootPhysicallyConfirmed") is False
+        and isinstance(plan.get("pay"), dict)
+        and plan["pay"].get("host") == "pay-dev.prisma.cat"
+        and plan["pay"].get("htdocsRoot") == "/furanet/sites/pay-dev.prisma.cat/web/htdocs"
+        and plan["pay"].get("documentRoot") == "/furanet/sites/pay-dev.prisma.cat/web/htdocs/public"
+        and plan["pay"].get("documentRootPhysicallyConfirmed") is True
+        and plan.get("neverTransfer") == [
+            "configuration/**", "inventory/**", "offline-migrations/**",
+            "runtime-secrets.ini", "*.pem", "*.key", "*.p12", "*.pfx", "*.zip", "*.sha256",
+        ]
+        and plan.get("protectedRemoteData") == [
+            "private/documents/**", "private/logs/**",
+            "private/certificates/**", "private/config/runtime-secrets.ini",
+        ]
+        and isinstance(plan.get("policy"), str)
+        and "never remote-delete" in plan["policy"]
+    )
+    if not root_checks:
+        reject("unsafe FTPS transfer policy")
+    generated = [
+        *[f"pay-dev/htdocs/private/{name}/.htaccess"
+          for name in ("config", "certificates", "documents", "logs", "aeat-evidence")],
+        "pay-dev/htdocs/private/checkout-release/release-manifest.json",
+    ]
+    expected: dict[str, dict] = {}
+
+    def expect(destination: str, source: str | None, sha: str, kind: str) -> None:
+        if not safe_name(destination) or destination in expected or destination not in hashes:
+            reject("duplicate, missing or unsafe transfer target")
+        is_web = destination.startswith("web-dev/htdocs/")
+        is_pay = destination.startswith("pay-dev/htdocs/")
+        if not (is_web or is_pay):
+            reject("unexpected FTPS destination")
+        relative = destination[len("web-dev/htdocs/"):] if is_web else destination[len("pay-dev/htdocs/"):]
+        if not safe_name(relative):
+            reject("empty or unsafe remote subpath")
+        if hashes[destination] != sha:
+            reject("FTPS target SHA mismatch")
+        expected[destination] = {
+            "host": "web-dev.prisma.cat" if is_web else "pay-dev.prisma.cat",
+            "relativePathUnderHostStagingRoot": relative,
+            "sourceInBundle": destination, "sha256": sha,
+            "bytes": zf.getinfo(destination).file_size,
+            "kind": kind,
+            "role": ("WEB_DOCUMENTROOT_REQUIRES_PHYSICAL_CONFIRMATION" if is_web
+                     else "PAY_PUBLIC_DOCUMENTROOT" if relative.startswith("public/")
+                     else "PAY_PRIVATE_OUTSIDE_DOCUMENTROOT"),
+            "uploadAuthorized": False, "backupExistingFirst": True,
+            "verifyRemoteBytesAfterCopy": True, "source": source,
+        }
+
+    for item in manifest["files"]:
+        destination = item["destination"]
+        if destination == "configuration/pay-domain.development.runtime-secrets.example.ini":
+            continue
+        expect(destination, item["source"], item["sha256"], "VERSIONED_CODE_OR_PRIVATE_SQL")
+    for destination in generated:
+        if destination not in hashes:
+            reject("missing private release/deny file")
+        if destination.endswith("/.htaccess") and zf.read(destination) != b"Require all denied\n":
+            reject("Apache private deny rule altered")
+        expect(destination, None, hashes[destination],
+               "GENERATED_PRIVATE_DENY_RULE" if destination.endswith("/.htaccess")
+               else "GENERATED_PRIVATE_RELEASE_LEDGER")
+
+    rows = plan.get("files")
+    if (not isinstance(rows, list) or len(rows) != len(expected)
+            or plan.get("fileCount") != len(expected)
+            or rows != [expected[name] for name in sorted(expected)]
+            or plan.get("bytes") != sum(item["bytes"] for item in expected.values())
+            or plan["web"].get("files") != sum(row["host"] == "web-dev.prisma.cat" for row in rows)
+            or plan["pay"].get("files") != sum(row["host"] == "pay-dev.prisma.cat" for row in rows)):
+        reject("FTPS transfer plan does not match ZIP payload and destinations")
+
+
 def verify(archive: Path, extract: Path | None = None) -> dict[str, object]:
     if not archive.is_file() or archive.is_symlink() or archive.suffix != ".zip":
         reject("archive must be a regular .zip file")
@@ -144,6 +235,7 @@ def verify(archive: Path, extract: Path | None = None) -> dict[str, object]:
                     hasher.update(chunk)
             if hasher.hexdigest() != entry_hashes[info.filename]:
                 reject("ZIP payload differs from manifest: " + info.filename)
+        verify_transfer_plan(zf, manifest, entry_hashes)
         for mandatory in ("dependency-report.json", "sif-code-report.json"):
             report = require_json(zf, mandatory)
             if not isinstance(report, dict) or report.get("code_dependencies_complete") is not True:
