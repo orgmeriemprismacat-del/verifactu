@@ -1,0 +1,231 @@
+#!/usr/bin/env python3
+"""Offline WEB_DEV/GESTIO_DEV missing-PK data migrations from verified phpMyAdmin dumps.
+
+This is source code only: never commit the generated SQL or raw dumps. The
+program does not connect to MySQL and never mutates source files.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import re
+import sys
+from collections import Counter, defaultdict
+from pathlib import Path
+
+HEADER = re.compile(r"^INSERT INTO `([^`]+)` \((.+)\) VALUES\s*$")
+IDENT = re.compile(r"`([^`]+)`")
+STRING = re.compile(r"'(?:\\.|[^'\\])*'\Z", re.S)
+NUMBER = re.compile(r"-?(?:\d+)(?:\.\d+)?\Z")
+ZERO_DATE = re.compile(r"^'0000-00-00(?: 00:00:00(?:\.000000)?)?'$")
+MAX_FIELD = 16 * 1024 * 1024
+ALLOWED = re.compile(r"[a-zA-Z_][a-zA-Z_0-9]*\Z")
+
+class Stop(RuntimeError):
+    pass
+
+def ident(s):
+    if not ALLOWED.fullmatch(s):
+        raise Stop("Unsupported identifier")
+    return "`" + s + "`"
+
+def parse_tuple(row):
+    if not row.startswith("(") or not row.endswith(")"):
+        raise Stop("Invalid VALUES tuple")
+    text = row[1:-1]
+    in_quote = escape = False
+    nesting = 0
+    result = []
+    start = 0
+    for i, ch in enumerate(text):
+        if in_quote:
+            if escape:
+                escape = False
+            elif ch == "\\":
+                escape = True
+            elif ch == "'":
+                in_quote = False
+        elif ch == "'":
+            in_quote = True
+        elif ch == "(":
+            nesting += 1
+        elif ch == ")":
+            nesting -= 1
+            if nesting < 0:
+                raise Stop("Unexpected parenthesis")
+        elif ch == "," and nesting == 0:
+            result.append(text[start:i].strip())
+            start = i + 1
+    if in_quote or nesting:
+        raise Stop("Unclosed SQL literal")
+    result.append(text[start:].strip())
+    for value in result:
+        if len(value) > MAX_FIELD or not (value == "NULL" or NUMBER.fullmatch(value)
+                                             or STRING.fullmatch(value)):
+            raise Stop("Unsafe or unsupported SQL scalar")
+    return result
+
+def dump_rows(path, eligible):
+    """Streaming phpMyAdmin parser. Fail closed if the export layout drifts."""
+    table = None
+    cols = None
+    with path.open("r", encoding="utf-8", errors="strict", newline="") as stream:
+        for line_no, line in enumerate(stream, 1):
+            line = line.rstrip("\r\n")
+            if table is None:
+                head = HEADER.fullmatch(line)
+                if head:
+                    table = head.group(1)
+                    cols = tuple(IDENT.findall(head.group(2)))
+                    if not cols or len(cols) != len(set(cols)):
+                        raise Stop("Invalid/duplicate source column list")
+                elif line.startswith("INSERT INTO "):
+                    raise Stop("Unsupported INSERT layout in dump at line " + str(line_no))
+                continue
+            stripped = line.strip()
+            if not stripped and cols is not None:
+                continue
+            if not stripped.startswith("(") or not line.endswith((",", ";")):
+                raise Stop("Multiline/unsupported VALUES at line " + str(line_no))
+            values = parse_tuple(stripped[:-1])
+            if len(values) != len(cols):
+                raise Stop("Source column/value count mismatch at line " + str(line_no))
+            if table in eligible:
+                yield table, dict(zip(cols, values))
+            if line.endswith(";"):
+                table, cols = None, None
+    if table is not None:
+        raise Stop("Unterminated source INSERT")
+
+def sha256(path):
+    h = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+def value_digest(record, cols):
+    return hashlib.sha256("\x1f".join(record.get(c, "__COLUMN_ABSENT__") for c in cols).encode("utf-8")).hexdigest()
+
+def key_of(record, cols):
+    if not all(col in record for col in cols):
+        raise Stop("Missing declared PK column")
+    return tuple(record[col] for col in cols)
+
+def sql_insert(table, record, key):
+    cols = list(record)
+    if not all(ALLOWED.fullmatch(x) for x in cols):
+        raise Stop("Unsafe target column")
+    values = ", ".join(record[col] for col in cols)
+    columns = ", ".join(ident(col) for col in cols)
+    guard = " AND ".join("t." + ident(col) + " = " + record[col] for col in key)
+    if any(record[col] == "NULL" for col in key):
+        raise Stop("NULL primary key is invalid")
+    return ("INSERT INTO " + ident(table) + " (" + columns + ")\n"
+            "SELECT " + values + " FROM DUAL WHERE NOT EXISTS (\n"
+            " SELECT 1 FROM " + ident(table) + " AS t WHERE " + guard + ");\n")
+
+def build(source_path, web_path, admin_path, out, map_path):
+    meta = json.loads(map_path.read_text(encoding="utf-8"))
+    allowed = meta["target_primary_keys"]
+    selected = set(allowed["web_dev"]) | set(allowed["gestio_dev"])
+    if len(selected) != sum(map(len, allowed.values())):
+        raise Stop("Ambiguous target ownership")
+    output = {}
+    indexes = {table: {} for table in selected}
+    source_count = Counter()
+    seen_source = {table: set() for table in selected}
+    # Target snapshots are authoritative for existing DEV IDs.
+    for db, path in (("web_dev", web_path), ("gestio_dev", admin_path)):
+        names = set(allowed[db])
+        for table, record in dump_rows(path, names):
+            key = key_of(record, allowed[db][table])
+            if key in indexes[table]:
+                raise Stop("Duplicate PK in DEV: " + table)
+            indexes[table][key] = record
+    staging = defaultdict(list)
+    stats = defaultdict(Counter)
+    review = []
+    for table, record in dump_rows(source_path, selected):
+        db = "web_dev" if table in allowed["web_dev"] else "gestio_dev"
+        key = key_of(record, allowed[db][table])
+        if key in seen_source[table]:
+            raise Stop("Duplicate PK in origin: " + table)
+        seen_source[table].add(key)
+        source_count[table] += 1
+        current = indexes[table].get(key)
+        if current is not None:
+            common = [col for col in record if col in current]
+            status = "matching" if value_digest(record, common) == value_digest(current, common) else "changed_existing"
+            stats[db + "." + table][status] += 1
+            continue
+        if any(ZERO_DATE.fullmatch(value) for value in record.values()):
+            stats[db + "." + table]["zero_date_review"] += 1
+            review.append({"table": db + "." + table, "pk_sha256":
+                          hashlib.sha256(repr(key).encode()).hexdigest()[:24],
+                          "reason": "zero_date_needs_explicit_mysql_policy"})
+            continue
+        staging[(db, table)].append(sql_insert(table, record, allowed[db][table]))
+        stats[db + "." + table]["missing"] += 1
+    # Fail if all source data is absent unexpectedly: no silent green report.
+    if sum(source_count.values()) == 0:
+        raise Stop("No source INSERT rows found")
+    out.mkdir(parents=True, exist_ok=True)
+    for db in ("web_dev", "gestio_dev"):
+        (out / db).mkdir(parents=True, exist_ok=True)
+    for (db, table), statements in sorted(staging.items()):
+        output_path = out / db / ("delta_missing_" + table + ".sql")
+        contents = [
+            "-- PRIVATE SQL generated from reviewed exports; NEVER COMMIT or deploy to production.",
+            "-- Target rows with existing PK are never overwritten. Compare against live preflight.",
+            "USE " + ident(db) + ";",
+            "SET NAMES utf8mb4;",
+            "SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';",
+            "START TRANSACTION;",
+            *statements,
+            "COMMIT;",
+        ]
+        output_path.write_text("\n".join(contents) + "\n", encoding="utf-8")
+    summary = {
+        "mode": "OFFLINE_GENERATED_NOT_APPLIED",
+        "input_sha256": {source_path.name: sha256(source_path),
+                         web_path.name: sha256(web_path), admin_path.name: sha256(admin_path)},
+        "files_created": sum(1 for _ in staging),
+        "rows_missing": {db: sum(v["missing"] for name, v in stats.items()
+                                if name.startswith(db + ".")) for db in ("web_dev", "gestio_dev")},
+        "rows_changed_existing_not_overwritten": sum(v["changed_existing"] for v in stats.values()),
+        "zero_date_review_count": len(review),
+        "review_zero_dates": review,
+        "by_table": dict(sorted((k, dict(v)) for k, v in stats.items())),
+        "excluded": meta.get("source_not_migrated", []),
+        "unresolved_tables": meta.get("review_only_tables", {}),
+        "safe_to_execute_unreviewed": False,
+    }
+    (out / "delta_report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
+    return summary
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--source-gestio", type=Path, required=True)
+    p.add_argument("--web-dev", type=Path, required=True)
+    p.add_argument("--gestio-dev", type=Path, required=True)
+    p.add_argument("--out-private", type=Path, required=True)
+    p.add_argument("--pk-map", type=Path, default=Path(__file__).with_name("verified_pk_map.json"))
+    p.add_argument("--confirm-private-output", action="store_true")
+    a = p.parse_args()
+    if not a.confirm_private_output:
+        p.error("Generated SQL contains personal data: pass --confirm-private-output")
+    directory = Path(__file__).resolve().parent
+    if a.out_private.resolve() == directory or directory in a.out_private.resolve().parents:
+        p.error("Private SQL must be written OUTSIDE the repository")
+    try:
+        print(json.dumps(build(a.source_gestio, a.web_dev, a.gestio_dev,
+                               a.out_private, a.pk_map)["rows_missing"]))
+        return 0
+    except (OSError, ValueError, KeyError, Stop) as exc:
+        print("NO-GO " + str(exc), file=sys.stderr)
+        return 2
+
+if __name__ == "__main__":
+    raise SystemExit(main())
