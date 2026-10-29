@@ -117,7 +117,7 @@ sequenceDiagram
   end
   G-->>S: intenció o error
   S-->>A: resposta
-  A-->>W: JSON signat en frontera interna
+  A-->>W: JSON resposta (validació de camps a WEB)
   W->>B: Formulari signat amb DS_ORDER
   Note over W,B: Cap pagament confirmat ni factura en aquest punt
 ~~~
