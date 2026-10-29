@@ -48,6 +48,10 @@ S'ha comprovat directament a GitHub la presència dels **19 fitxers diferents** 
 
 La lectura de `sif/scripts/process-redsys-callback-queue.php`, `RedsysLegacySyncingProcessor.php` i `Uc047LegacyWebWriterConnection.php` confirma dues vies condicionades i no acreditades com a actives: (a) `WITHDRAWN_COURSE_DEBT` només registrat amb `SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED=1`, amb cobrament contra F1 original existent; (b) projecció extra de resums WEB només amb `SIF_UC047_WEB_WRITE_ENABLED=1`, amb compte PDO separat i prohibició expressa de producció. Això exigeix separar proves de **codi integrat** i **flags realment activats**, i s'han afegit CQ-23/24 a [la matriu 26](26-matriu-acceptacio-proves-2026-10-29.md). El runner `run-uc047-redsys-optin-wiring-no-db.php` només prova el cablejat estàtic, no connectivitat ni acceptació funcional. Les conseqüències d'una fallada **després del commit SIF** continuen subjectes a reconciliació idempotent, sense segon CHARGE/F1.
 
+### 3.3. Distinció addicional de fallades de processament
+
+La revisió del [worker actual](../../../sif/src/Service/RedsysCallbackWorker.php) ha detectat un cas límit que quedava massa generalitzat als primers dossiers: `beginAudit` registra `REQUESTED` **després del claim amb commit**, però **abans** del bloc `try` on es fa `GET_LOCK` i es classifiquen errors a `RETRY/INCIDENT`. Si falla aquest registre pre-effect, el handler **no** s'executa, i el job pot romandre a `PROCESSING` per a recuperació posterior amb reaper/fencing, en lloc d'entrar directament a `RETRY`. S'ha aclarit a [27 — contractes](27-contractes-api-cli-i-fronteres-2026-10-29.md), [28 — recuperació](28-operacio-diagnostics-i-recuperacio-segura-2026-10-29.md) i [26 — criteris transversals](26-matriu-acceptacio-proves-2026-10-29.md). **No s'ha executat una prova de fallada d'audit inicial**; la constatació és lectura de flux del codi.
+
 ## 4. Matriu final d'estats independents
 
 | Dimensió | Acreditació d'aquesta continuació | Veredicte |
