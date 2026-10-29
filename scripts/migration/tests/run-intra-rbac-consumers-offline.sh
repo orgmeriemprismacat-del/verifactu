@@ -8,7 +8,8 @@ cd "$ROOT"
 python3 -m unittest -v \
   scripts.migration.tests.test_prepare_intra_rbac_backfill \
   scripts.migration.tests.test_intra_rbac_parity_readonly \
-  scripts.migration.tests.test_intra_rbac_lab_schema
+  scripts.migration.tests.test_intra_rbac_lab_schema \
+  scripts.migration.tests.test_intra_rbac_physical_ddl
 php -l intranet/Usuari.php
 php -l intranet/NotificationAudienceResolver.php
 php -l scripts/migration/tests/test_intra_rbac_legacy_php_semantics.php
