@@ -106,9 +106,10 @@ def build(src_path, dest_path, output, allow_zero_dates=False):
                 core.append(sql_insert(table, rec, ["ID"]))
                 stats[table + ":missing"] += 1
 
-    emit(output, "01_legacy_business_missing.sql", core, commit=False)
-    emit(output, "02_users_inert.sql", users, commit=False)
-    emit(output, "03_params_disabled.sql", params, commit=False)
+    emitted_sql_files = []
+    emitted_sql_files.append(emit(output, "01_legacy_business_missing.sql", core, commit=False))
+    emitted_sql_files.append(emit(output, "02_users_inert.sql", users, commit=False))
+    emitted_sql_files.append(emit(output, "03_params_disabled.sql", params, commit=False))
     known = set(rows["rols"])
     candidates = {name: {} for name in RBAC}
     issues = []
@@ -147,7 +148,7 @@ def build(src_path, dest_path, output, allow_zero_dates=False):
                          + str(key) + " AND SHA2(COALESCE(s.`" + field + "`,''),256)=" + quoted(digest) + ")"
                          + " AND EXISTS (SELECT 1 FROM `rols` r WHERE r.`ID`=" + str(source_role) + ")"
                          + " AND NOT EXISTS (SELECT 1 FROM `" + dest + "` p WHERE " + expr + ");")
-        emit(output, "04_" + dest + "_CANDIDATE.sql", lines, commit=False)
+        emitted_sql_files.append(emit(output, "04_" + dest + "_CANDIDATE.sql", lines, commit=False))
         stats[dest + ":candidate"] = len(lines)
 
     summary = {
@@ -158,6 +159,8 @@ def build(src_path, dest_path, output, allow_zero_dates=False):
         "counts": dict(stats),
         "excluded_tables": sorted(EXCLUDED),
         "not_backfilled_from_legacy": ["intra_sif_action_journal", "notificacions", "notificacions_usuaris"],
+        "sql_files_sha256": {f.relative_to(output).as_posix(): sha256(f)
+                              for f in sorted(emitted_sql_files)},
         "perms_not_authoritative_until_cutover": True,
         "original_passwords_written": False,
         "original_params_values_written": False,
