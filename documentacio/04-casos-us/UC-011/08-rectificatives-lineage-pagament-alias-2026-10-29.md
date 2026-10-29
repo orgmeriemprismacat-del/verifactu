@@ -15,7 +15,7 @@
 
 - 64.472 factures origen; 63.977 factures SIF; **17 àlies D aprovats** ja importats.
 - **495 files d'origen sense UUID SIF** (121 d'emissor SL fora de l'abast de l'associació, tres exclusions duplicades, 306 pendents de revisió del tall antic, 65 files posteriors).
-- 145 `factura_rectificacio` existents, totes `MODE_RECTIFICACIO=DIFERENCIES`.
+- 145 files de `factura_rectificacio` existents vinculades a **143 UUID de R**; dues R tenen dues originals cadascuna. Totes registren `MODE_RECTIFICACIO=DIFERENCIES`. Les quatre originals es preserven.
 - De les **293 R sense vincle d'origen SIF**, 275 tenen una sola A candidata pel grup, 17 en tenen diverses i una no en té cap. **Aquest índex no prova l'original ni el mode fiscal**. Les 293 continuen sense autorització fins revisió individual.
 - 64.434 `data_pagament` no nul·les i no zero a GESTIO; cinc discrepàncies de data entre documents ja vinculats GESTIO/SIF. **No fer UPDATE de DATA_PAGAMENT a factures històriques importades sense resolució material i política d'immutabilitat**.
 
@@ -48,7 +48,7 @@ php sif/scripts/preview-uc011-rectification-candidates.php /private/uc011-r-snap
 php sif/tests/run-uc011-rectification-candidates-no-db.php
 ```
 
-Això permet passar les **293 R pendents** per lots, prioritzant les 275 amb una sola A candidata (segons el dump del 28/10) per fer-ne la verificació documental, sense autoritzar en bloc cap R. Les altres 17 amb múltiples candidates i la que no té A requereixen més recerca d'origen. Les 145 R ja migrades no es tornen a processar.
+Això permet passar les **293 R pendents** per lots, prioritzant les 275 amb una sola A candidata (segons el dump del 28/10) per fer-ne la verificació documental, sense autoritzar en bloc cap R. Les altres 17 amb múltiples candidates i la R d'emissor buit requereixen més recerca d'origen. Les **143 R ja vinculades** (amb 145 relacions de rectificació) no es tornen a processar. Dues tenen dues originals acreditades al SIF: `R2022/36` i `R2026/21`.
 
 **Proves del classificador:** 7/7 casos sintètics PASS al tall local i runner expandit de 8 casos versionat; **reexecució exacta del runner publicat, executant amb l'autoload de la branca completa, encara pendent**. Aquest inventari no genera `evidence.rectification` automàticament ni pressuposa el motiu o mode fiscal.
 
