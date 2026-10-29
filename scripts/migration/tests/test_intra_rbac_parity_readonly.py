@@ -57,6 +57,12 @@ class IntraRbacParityContract(unittest.TestCase):
             self.assertIn("BASE_" + table + "_EMPTY_BLOCKER", self.sql)
         self.assertIn("IF(COUNT(*)=0, 1, 0)", self.sql)
 
+    def test_role_names_not_configurable_for_notifications_are_counted(self):
+        self.assertEqual(self.sql.count("ROLE_NAMES_NOT_CONFIGURABLE_FOR_NOTIFICATIONS"), 1)
+        self.assertIn("UPPER(ROL) COLLATE utf8mb4_bin", self.sql)
+        self.assertIn("'^[A-Z0-9_:-]{1,20}$'", self.sql)
+        self.assertNotIn("SELECT ROL FROM intra_dev.rols", self.no_comments)
+
     def test_secrets_never_projected_as_result_values(self):
         self.assertIn("PASSWORD IS NOT NULL", self.sql)
         self.assertIn("VALOR IS NOT NULL", self.sql)
