@@ -144,11 +144,11 @@ flowchart TD
   Race -- "No" --> Commit["Transacció: verificar UUID_JOB i ATTEMPTS, registrar READY, completar"]
   Publish2 --> Commit
   Commit --> Done
-  Snap -. "Error" .-> Failure["Registrar fallada a la lease actual"]
-  Reuse -. "Error" .-> Failure
-  Render -. "Error" .-> Failure
-  Publish -. "Error" .-> Failure
-  Commit -. "Error" .-> Failure
+  Snap -.->|Error| Failure["Registrar fallada a la lease actual"]
+  Reuse -.->|Error| Failure
+  Render -.->|Error| Failure
+  Publish -.->|Error| Failure
+  Commit -.->|Error| Failure
   Failure --> Loss{"Lease perduda: conflicte 409?"}
   Loss -- "Sí" --> Stale["Resultat STALE; no és estat persistent del job"]
   Loss -- "No" --> Term{"S'han esgotat intents?"}
@@ -167,6 +167,7 @@ sequenceDiagram
   participant DB as SIF SQL
   participant W as FiscalDocumentJobProcessor
   participant FS as PrivateDocumentWriter
+  participant Reader as PrivateDocumentStore
   participant R as Renderer PDF/QR
   participant API as API UC-080
   participant U as Client intern autoritzat
@@ -206,14 +207,14 @@ sequenceDiagram
   opt Descàrrega posterior independent i autoritzada
     U->>API: POST /api/documents/download.php signat
     API->>DB: Autenticar HMAC/replay i verificar scope, ACL, READY/ARCHIVED
-    API->>FS: Llegir i validar path, mida, hash i signatura PDF
-    FS-->>API: Bytes verificats
+    API->>Reader: Llegir i validar path, mida i hash; després servei valida PDF
+    Reader-->>API: Bytes verificats
     API->>DB: Persistir auditoria durable
     API-->>U: PDF o denegació
   end
 ```
 
-**Abast del diagrama:** representa els camins principals. La cursa de publicació amb conflicte 409 torna a llegir els bytes guanyadors abans de finalitzar; la recuperació de fallades terminals obre incidència idempotent. La ruta específica de factura prèvia `before-payment-document.php` continua bloquejada pel `503` inicial i **no** és el client actiu representat.
+**Abast del diagrama:** representa els camins principals. La lectura HTTP usa `PrivateDocumentStore` independentment del `PrivateDocumentWriter` que publica o recupera bytes del worker; `InvoiceDocumentAccessService` comprova a més la signatura PDF i registra auditoria abans de retornar contingut. La cursa de publicació amb conflicte 409 torna a llegir els bytes guanyadors abans de finalitzar; la recuperació de fallades terminals obre incidència idempotent. La ruta específica de factura prèvia `before-payment-document.php` continua bloquejada pel `503` inicial i **no** és el client actiu representat.
 
 ### 4.4. Estats del `document_job` (estats SQL, no respostes HTTP)
 
