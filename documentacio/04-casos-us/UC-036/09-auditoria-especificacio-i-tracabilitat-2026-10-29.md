@@ -42,7 +42,7 @@
 | Endpoint llegat `descarregaFactura.php` | Retirat: GET 405 i POST 410; no regenera factura amb Dompdf |
 | Funcionalitat encara desactivada en INTRANET | 503; codi integrat no implica flag habilitat ni desplegament |
 
-**Estats principals dels jobs:** `PENDING → PROCESSING → COMPLETED`, amb reintent `PENDING` o terminal `ERROR`; la representació real es determina a `DocumentJobRepository::claimNext/fail/complete`. **Documents:** `CREATED` (metadada no descarregable), `READY`, `ARCHIVED`; només els dos últims lliurables sota ACL. No inferir una transició automàtica a `ARCHIVED`: no forma part del productor principal auditat. Vegeu [UML vigent candidat](10-uml-operatiu-2026-10-29.md).
+**Estats principals dels jobs:** `PENDING → PROCESSING → COMPLETED`; els errors recuperables passen a `RETRY` amb `NEXT_ATTEMPT_AT`, des d'on poden tornar a `PROCESSING`, i l'esgotament acaba en `ERROR`; la representació real es determina a `DocumentJobRepository::claimNext/fail/complete`. **Documents:** `CREATED` (metadada no descarregable), `READY`, `ARCHIVED`; només els dos últims lliurables sota ACL. No inferir una transició automàtica a `ARCHIVED`: no forma part del productor principal auditat. Vegeu [UML vigent candidat](10-uml-operatiu-2026-10-29.md).
 
 ## 4. Components, API, persistència i concurrència
 
@@ -146,3 +146,12 @@ UC-001/UC-005 (factura i rectificació), UC-007 (consulta), UC-055 (cua/custòdi
 **NO-GO per a certificació de funcionament real** fins a prova de hosting DEV/PRE amb HMAC/ACL, disponibilitat de fonts QR i motors PDF, aplicació física de DDL i configuració/cron, reintents/crash, CI o prova reproduïble alternativa, evidència de QR del PDF final del hosting, permisos i retenció documental, verificació global fiscal i declaració de la versió. Aquests pendents no neguen el codi integrat ni els PASS locals.
 
 **Veredicte sobre `main` al SHA auditat: DOCUMENTACIÓ PARCIAL.** **Estat d'aquest document: PREPARAT EN BRANCA**, pendent revisió, integració documental i revalidació de nou `main`. No fer merge automàtic.
+
+## 11. Annexos nous de consolidació (només en PR fins al merge)
+
+- [11 — Contracte HTTP/HMAC, errors i auditoria](11-contracte-api-hmac-i-errors-2026-10-29.md), amb paràmetres exactes del proxy i del backend.
+- [12 — Matriu d'acceptació i proves](12-matriu-acceptacio-qa-2026-10-29.md), 35 escenaris amb prova local o pendent d'entorn explícit.
+- [13 — Runbook operatiu i recuperació](13-runbook-operatiu-i-recuperacio-2026-10-29.md), amb consultes diagnòstiques de només lectura i bloquejos CLI/hosting.
+- [14 — Traçabilitat normativa SIF/AEAT](14-tracabilitat-fiscal-sif-2026-10-29.md), separant obligacions globals del SIF de decisions i evidències internes.
+
+**Aclariment de cobertura:** el percentatge 33,3% de §8 és la situació de `main` **abans** de la consolidació documental de la PR #1415; no es recalcula com a documentació integrada fins que GitHub confirmi el merge i es revisi el nou SHA. La documentació preparada no equival a E2E al hosting o declaració responsable validada.
