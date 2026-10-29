@@ -132,3 +132,25 @@
 5. Executar i registrar proves natives PHP/Node, MySQL8 amb dues sessions/rollback/replay, HTTP HMAC/ACL/CSRF i E2E conjunta UC-002/023/047/058; separar proves locals, PRE i desplegament. Referència [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239) i [#702](https://github.com/orgmeriemprismacat-del/verifactu/issues/702).
 6. Revisar declaració responsable i controls AEAT al **nivell de versió del SIF**, sense generar un document legal independent per UC-023.
 7. Cap merge automàtic ni activació `503/flags`, migracions, FTP, SMTP, Redsys o AEAT des d'aquesta auditoria.
+
+## 10. Continuació de consolidació — contractes, fiscalitat, proves i operació (29/10)
+
+S'han creat **sense modificar codi funcional** els documents:
+
+1. [Contractes HTTP/API, errors i ACK](2026-10-29-contractes-api-errors-i-estats.md): routes i `array_keys` estrictes, `installment.php` contra factura existent i hard-503 de les APIs de primera F1; `COMMIT_OUTCOME_UNCERTAIN` diferenciat d'un error predispatch.
+2. [Matriu d'acceptació i 26 casos límit](2026-10-29-matriu-acceptacio-i-casos-limit.md): 12 criteris AC-023-01..12 i 26 escenaris, cap test executat en aquesta PR.
+3. [Matriu normativa i SIF](2026-10-29-matriu-fiscal-verifactu-sif.md): 16 requisits traçats, dependències compartides, modalitats AEAT diferents, declaració responsable global i riscos E1/IVA.
+4. [Runbook i recuperació](2026-10-29-runbook-recuperacio-i-gates.md): símptomes, estat incert, inspecció read-only, CLIs amb sintaxi real, gates i evidència mínima; cap execució ni activació.
+5. [ER lògic de dades](2026-10-29-model-relacions-dades.md): associacions de negoci, sense afirmar FK físiques.
+6. [Contrast dels UML de #1285 amb main](2026-10-29-revisio-uml-candidat-pr1285.md): identifica **desajustos materials concrets** del propietari del postcommit; només es proposen correccions a la PR UML propietària.
+
+### Contradiccions UML ara documentades amb detall
+
+- La UML #1285 `07-classes.puml` connecta `ManualFirstFractionApprovedSettlement` directament amb el projector WEB. Al codi auditat el projector després del COMMIT el crida **`Uc023FirstManualSettlementDispatcher`**.
+- La UML #1285 uneix `ManualInstallmentPaymentService` amb el projector. El codi real el connecta des del **controlador `sif/public/api/payments/installment.php`** després de `gateway->register`.
+- La UML #1285 suggereix `PROJECTED → UC058` sense el gate **UC047 `VERIFIED`** en primera F1. `Uc023PostcommitManualNoticeRuntime` requereix ambdós fets.
+- La seqüència de fracció existent dibuixa avís UC058 directament després del gateway. L'endpoint `installment.php` contrastat només invoca el projector directament; cal presentar l'avís com a consumidor diferenciat o en una composició on es demostri la crida real.
+
+### Estat de tancament després d'aquesta continuació
+
+L'índex, els contractes, l'acceptació, el mapa fiscal i el runbook han quedat **PREPARATS a la PR #1417**. El **percentatge integrat a main del tall base NO canvia** fins a un merge explícit i una revisió de qualitat. La cobertura documental íntegra encara necessita: (a) corregir/renderitzar/integrar #1285, (b) validar els models de taules físiques, (c) executar proves i conservar evidències i (d) revalidar el paquet global de declaració responsable SIF. La documentació no s'ha de confondre amb el GO funcional del circuit.
