@@ -1,0 +1,74 @@
+{
+  "uc": "UC-011",
+  "audit_date": "2026-10-29",
+  "owner_head_before_documentation": "0494037849fc7c91af3e60270ce8837b23eff6a1",
+  "main": "bb95be488c51ab96be01252af434f083fad696b6",
+  "pr1410": "ea80a55d6c8ad7b6cb977abe31b3d71e2ef5ce07",
+  "code_blobs": {
+    "rectification_evidence": "8fb1f021e3195576bd5f3db4ac61cbbab1dd8b9a",
+    "rectification_link_repo": "980ac340201bf2bd228f84829aa4950bf0be62ff",
+    "sif_exception": "666b776e462322f5112b52908a178e9a026cc979",
+    "transaction_runner": "2d34fbabf9b24c6cebcfb1a848f6b05644347da9"
+  },
+  "new_rules": {
+    "multi_originals_min": 2,
+    "multi_originals_max": 20,
+    "per_original_review_reference_required": true,
+    "distinct_parent_source_ids": true,
+    "distinct_uuids": true,
+    "canonical_uuid_order": true,
+    "common_mode_reason": true,
+    "d_archive_requires_immutable_audit": true,
+    "save_transactionally": true,
+    "existing_one_parent_contract_preserved": true
+  },
+  "executed_php": {
+    "version": "8.4.24",
+    "suite_one_original": {
+      "passed": 25,
+      "failed": 0,
+      "real_classes": true
+    },
+    "suite_multi_original": {
+      "passed": 19,
+      "failed": 0,
+      "real_classes": true,
+      "simulated_rollback_second_insert": true,
+      "real_transaction_runner": true
+    },
+    "totals": {
+      "passed": 44,
+      "failed": 0
+    },
+    "pdo_mysql": false,
+    "mysql8": false,
+    "full_repo_runner_executed": false
+  },
+  "snapshot": {
+    "source": "sif_dev (5).zip",
+    "sha256": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9f",
+    "invoice_rows": 63977,
+    "rectification_links": 145,
+    "distinct_R_children": 143,
+    "multi_parent_R_children": 2,
+    "all_145_parent_invoice_fiscal_classification_matches": true,
+    "all_145_issuer_and_subtype_consistent": true,
+    "orphan_or_invalid_parent": 0
+  },
+  "operation": {
+    "real_db_writes": 0,
+    "generated_invoices": 0,
+    "charges": 0,
+    "aeat_requests": 0,
+    "merge": false,
+    "release_enabled": false
+  },
+  "still_blocked": [
+    "MySQL8 isolated integration and real rollback",
+    "claims schema ledger and backfill via #1410",
+    "293 legacy R independently reviewed parent/mode/reason",
+    "real historical document custody",
+    "bank proof for migrated charges",
+    "safe eventual merge with main"
+  ]
+}
