@@ -1,3 +1,5 @@
+> **UC-011 · 29/10/2026 — rutes privades del processador econòmic:** [Dossier 21, symlinks i validació abans de mkdir](21-rutes-privades-lots-historic-2026-10-29.md). El runner refusa fonts o destins amb symlinks/pares no segurs i comprova les rutes abans de crear cap directori. Regressions versionades, prova de checkout pendent.
+
 > **UC-011 · 29/10/2026 — conservació global d'assignacions SIF:** [Dossier 20, flux de dades i regressions](20-conservacio-global-assignacions-historic-2026-10-29.md). La coincidència històric↔SIF exigeix que l'assignació global del pagament estigui completa, encara que la part local coincideixi. Sense generar diners ni actualitzar el ledger.
 
 > **UC-011 · 29/10/2026 — evidència real per a la coincidència tècnica econòmica:** [Dossier 19 i runner de regressió no-DB](19-coincidencia-tecnica-amb-evidencia-completa-2026-10-29.md). Un 0=0 no prova cobrament; els vincles compartits i les incidències/lifecycle impedeixen una etiqueta de coincidència. Proves noves versionades, pendents d'execució integral.

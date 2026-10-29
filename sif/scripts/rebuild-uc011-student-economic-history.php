@@ -312,6 +312,11 @@ final class Uc011HistoricalStudentEconomyBatchRunner
     }
     private function privateReadable(string $input):string
     {
+        // Realpath alone hides a symlinked source inside a DocumentRoot.
+        // Reject lexical aliases and any symlink component before opening it.
+        if (!$this->privateInputPath($input)) {
+            throw new RuntimeException('PRIVATE_SOURCE_FILE_UNAVAILABLE');
+        }
         $path=realpath($input);
         if($path===false||!is_file($path)||!is_readable($path)||!$this->privatePath($path)) {
             throw new RuntimeException('PRIVATE_SOURCE_FILE_UNAVAILABLE');
@@ -321,13 +326,37 @@ final class Uc011HistoricalStudentEconomyBatchRunner
     private function privateDirectory(string $input):string
     {
         if(!str_starts_with($input,'/'))throw new RuntimeException('ABSOLUTE_PRIVATE_OUTPUT_REQUIRED');
+        // No mkdir is permitted until the supplied path and all existing
+        // ancestors have been checked. The previous code could create a
+        // directory in the checkout and reject it only *after* creation.
+        if (!$this->privateInputPath($input)) {
+            throw new RuntimeException('UNSAFE_PRIVATE_DIRECTORY');
+        }
         if(!is_dir($input)&&!@mkdir($input,0700,true))throw new RuntimeException('PRIVATE_OUTPUT_DIRECTORY_UNAVAILABLE');
         $path=realpath($input);
-        if($path===false||!$this->privatePath($path)||!is_writable($path)
-            || (fileperms($path)&0077)!==0) {
+        if($path===false||!$this->privateInputPath($input)||!$this->privatePath($path)
+            ||!is_writable($path)|| (fileperms($path)&0077)!==0) {
             throw new RuntimeException('UNSAFE_PRIVATE_DIRECTORY');
         }
         return $path;
+    }
+    /**
+     * Private UC-011 path contract: absolute, no "."/".." segments,
+     * no symlinks (including parent folders), and no lexical checkout/public
+     * alias. Checking the lexical path protects paths whose realpath points
+     * outside the checkout despite being reachable from DocumentRoot.
+     */
+    private function privateInputPath(string $input):bool
+    {
+        if (!str_starts_with($input,'/') || !$this->privatePath($input)) return false;
+        $parts=explode('/',substr($input,1));
+        $cursor='';
+        foreach($parts as $part) {
+            if ($part===''||$part==='.'||$part==='..') return false;
+            $cursor.='/'.$part;
+            if (is_link($cursor)) return false;
+        }
+        return true;
     }
     private function privatePath(string $path):bool
     {

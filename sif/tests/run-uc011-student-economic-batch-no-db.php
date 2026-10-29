@@ -97,10 +97,53 @@ try{
         [$code,$res]=$invoke(['--batch-size=2']);
         $assert($code===2&&$res['error_code']==='INVALID_UC011_CLI_ARGUMENT');
     });
-    $test('private-output-inside-code-rejected',static function()use($invoke,$assert):void{
-        [$code,$res]=$invoke(['--write-private='.dirname(__DIR__).'/private-forbidden']);
-        $assert($code===2&&$res['no_db_write']===true);
+    $test('private-output-inside-code-rejected-before-mkdir',static function()use($invoke,$assert):void{
+        $forbidden=dirname(__DIR__).'/uc011-private-forbidden-'.bin2hex(random_bytes(6));
+        try {
+            $assert(!file_exists($forbidden));
+            [$code,$res]=$invoke(['--write-private='.$forbidden]);
+            $assert($code===2&&$res['no_db_write']===true&&!file_exists($forbidden));
+        } finally {
+            // Only our unique test directory, never another developer's files.
+            if (is_dir($forbidden)) @rmdir($forbidden);
+        }
     });
+    $test('direct-source-file-symlink-rejected-before-read',
+        static function()use($invoke,$root,$src,$assert):void {
+            $alias=$root.'/source-alias.csv';
+            if(!symlink($src.'/inscriptions.csv',$alias))throw new RuntimeException('FIXTURE_SYMLINK_FAILED');
+            try {
+                [$code,$result]=$invoke(['--inscriptions='.$alias]);
+                $assert($code===2&&$result['no_db_write']===true);
+            } finally { unlink($alias); }
+        });
+    $test('ancestor-source-directory-symlink-rejected',
+        static function()use($invoke,$root,$src,$assert):void {
+            $alias=$root.'/source-dir-alias';
+            if(!symlink($src,$alias))throw new RuntimeException('FIXTURE_SYMLINK_FAILED');
+            try {
+                [$code,$result]=$invoke(['--inscriptions='.$alias.'/inscriptions.csv']);
+                $assert($code===2&&$result['no_db_write']===true);
+            } finally { unlink($alias); }
+        });
+    $test('symlink-output-ancestor-does-not-create-directory',
+        static function()use($invoke,$root,$assert):void {
+            $safe=$root.'/output-real';
+            mkdir($safe,0700);
+            $alias=$root.'/output-directory-alias';
+            if(!symlink($safe,$alias))throw new RuntimeException('FIXTURE_SYMLINK_FAILED');
+            try {
+                [$code,$result]=$invoke(['--write-private='.$alias.'/new-folder']);
+                $assert($code===2&&$result['no_db_write']===true);
+                $assert(!file_exists($safe.'/new-folder'));
+            } finally { unlink($alias); rmdir($safe); }
+        });
+    $test('dotdot-output-path-rejected-before-mkdir',
+        static function()use($invoke,$root,$assert):void {
+            $target=$root.'/should-not-exist';
+            [$code,$result]=$invoke(['--write-private='.$root.'/source/../should-not-exist']);
+            $assert($code===2&&$result['no_db_write']===true&&!file_exists($target));
+        });
     $test('batch-window-select-only-one-batch',static function()use($invoke,$root,$assert):void{
         [$code,$res]=$invoke(['--start-batch=2','--max-batches=1','--write-private='.$root.'/output']);
         $assert($code===0&&$res['counts']['batches_reused']===1);
