@@ -25,7 +25,7 @@ final class HistoricalInvoicePayloadBuilderTest
         Assert::same('HISTORIC_WEB_FACTURES', $payload['source_type']);
         Assert::same('HISTORICAL', $payload['invoice_status']);
         Assert::same('NO_VERIFACTU', $payload['aeat_status']);
-        Assert::same('PAID', $payload['payment_status']);
+        Assert::same('UNKNOWN', $payload['payment_status']);
         Assert::same('HISTORIC_WEB_FACTURES', $payload['relations'][0]['source_type']);
         Assert::same(9123, $payload['relations'][0]['source_id']);
         Assert::same('HISTORIC_LINK', $payload['relations'][0]['relation_type']);
@@ -460,7 +460,7 @@ final class HistoricalInvoicePayloadBuilderTest
         return array_replace_recursive([
             'num_visible' => 'A2024/000123',
             'issue_date' => '2024-03-15 10:00:00',
-            'payment_status' => 'PAID',
+            'payment_status' => 'UNKNOWN',
             'billing' => [
                 'name' => 'Client Historic',
                 'nif' => '12345678Z',
