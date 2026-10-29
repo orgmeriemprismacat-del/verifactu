@@ -47,6 +47,49 @@ El builder obliga els inspectors PHP de checkout i SIF, el gate WEB i els hashes
 
 **Encara NO s'ha executat la construcció sobre el repo real, ni s'ha generat el ZIP real.** Les 10 fixtures sintètiques d'integritat s'han executat en un entorn de prova aïllat; la parse V8 de les fonts JS s'ha comprovat separadament. Aquests controls no certifiquen el servidor PHP, MySQL ni les transaccions.
 
+## Continuació: ZIP independent i pla de transferència per fitxer (29/10/2026)
+
+El generador incorpora ara un **segon control independent del ZIP** amb
+`sif/scripts/verify-web-pay-ftp-zip.py`. Comprova el `.zip.sha256`, tots els
+SHA-256 descomprimits, el mapa font→destí, els indicadors de no-activació, rutes
+segures, membres únics i ordenats, permisos regulars i timestamp determinista.
+El generador esborra el ZIP i checksum finals si el control falla, per evitar
+que un fitxer parcial sembli transferible. Els hashes **no són una signatura
+criptogràfica de procedència**; és imprescindible partir del commit Git revisat.
+
+**Verificació posterior a crear el ZIP (ordinador de desenvolupament, mai hosting):**
+
+```bash
+node sif/tests/prepare-web-pay-ftp-transfer-plan-no-db.cjs
+python3 sif/tests/verify-web-pay-ftp-zip-no-db.py
+python3 sif/scripts/verify-web-pay-ftp-zip.py /tmp/web-pay-dev-20261029.zip
+python3 sif/scripts/verify-web-pay-ftp-zip.py /tmp/web-pay-dev-20261029.zip --extract-to /tmp/web-pay-dev-verified-20261029
+```
+
+L'extracció opcional exigeix un directori **nou**, reexecuta el verificador Node
+del paquet extret i no deixa una extracció parcial si falla. No traslladar
+aquesta extracció al servidor ni executar-hi Node/PHP CLI, ja que Comvive
+només ofereix FTPS en aquest flux.
+
+El builder genera automàticament `inventory/transfer-plan.json` a partir
+dels fitxers realment copiats i llurs SHA-256. Separa WEB i PAY, documenta
+rutes relatives, mida, tipus, còpia de seguretat prèvia i comparació després
+de copiar. Inclou els sis fitxers privats generats (cinc `.htaccess` i el
+`release-manifest.json`) i **no inclou** els inventaris, exemples de
+configuració, SQL WEB offline, claus ni altres dades privades preexistents.
+No és un client FTP ni autoritza cap transferència; `uploadAuthorized=false`
+per fitxer, `deploymentAuthorized=false` global i
+`web.documentRootPhysicallyConfirmed=false` fins a obtenir evidència
+de la configuració del hosting. `private/documents`, certificats, logs i
+`runtime-secrets.ini` preexistents s'han de preservar sense sync destructiu.
+
+**Proves efectuades localment en fixtures aïllades:** 9 verificacions de
+capçalera/estructura/hash del ZIP, i 5 del pla de còpia. La prova d'extracció
+amb el verificador Node real i la construcció amb el checkout complet són
+encara **PENDENTS**; no s'ha fet FTPS real ni s'han executat PHP, MySQL,
+Redsys, SMTP o AEAT contra DEV. La publicació d'aquests scripts a la PR
+no equival a `main` integrat.
+
 ## Mapa Comvive/FTPS
 
 | Origen del paquet | Destí físic | Política |
