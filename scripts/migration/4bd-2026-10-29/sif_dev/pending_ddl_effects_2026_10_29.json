@@ -1,0 +1,107 @@
+{
+  "source": "main 6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
+  "export": "sif_dev (5).zip",
+  "method": "STATIC_DDL_EFFECT_INVENTORY_NOT_EXECUTION_APPROVAL",
+  "checked": [
+    {
+      "name": "2026_10_02_000033_allow_usoc_course_change_execution.sql",
+      "git_blob_sha": "b8e1b2118d75d07ad3677ca3229cb4a7786232fa",
+      "create": [],
+      "alter": [
+        "usoc_lifecycle_execution"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_04_000001_harden_uc010_version_governance.sql",
+      "git_blob_sha": "722114045069b5e58c3030ac147057dea7c72d05",
+      "create": [],
+      "alter": [
+        "sif_version",
+        "sif_version_activation"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_04_000002_harden_uc010_singleton_state.sql",
+      "git_blob_sha": "4b9cfa24527f3ecfed78fb5638c067023f4208f3",
+      "create": [],
+      "alter": [
+        "sif_version_state"
+      ],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_04_000033_serialize_usoc_validation_by_inscription.sql",
+      "git_blob_sha": "7256c0bb2ba73bf6218098ba443c22c692ee5b18",
+      "create": [],
+      "alter": [
+        "usoc_validation_decision"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_08_000001_add_aeat_attempt_release_id.sql",
+      "git_blob_sha": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+      "create": [],
+      "alter": [
+        "aeat_submission_attempt"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_08_000001_add_debt_claim_case.sql",
+      "git_blob_sha": "31b85dbbe432f08ccbd4a0975462e11283c6b962",
+      "create": [
+        "debt_claim_case",
+        "debt_claim_event"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000001_guard_active_usoc_course_change.sql",
+      "git_blob_sha": "dcccfc388df69955743e797940df9ee076c0ae87",
+      "create": [],
+      "alter": [
+        "usoc_lifecycle_execution"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+      "git_blob_sha": "60f5281411f27442afe8833560b9d01886fac6db",
+      "create": [
+        "historical_invoice_legacy_coverage"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000001_harden_uc010_declaration_immutability.sql",
+      "git_blob_sha": "77ed9700370988befcd8c1dae42076b282f8d199",
+      "create": [],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_08_000002_add_notification_cancellation.sql",
+      "git_blob_sha": "e43c6cde0ca5571ad92dbb0d93f1b1062a3a6978",
+      "create": [],
+      "alter": [
+        "notification_outbox"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_08_000002_harden_uc010_single_activation.sql",
+      "git_blob_sha": "e2b4646a80a939d783e9e4dcd99f7f5591658cc5",
+      "create": [],
+      "alter": [
+        "sif_version_activation"
+      ],
+      "nontrivial": false
+    }
+  ],
+  "remaining": 76
+}
