@@ -2,6 +2,22 @@
 
 > **ESTAT DOCUMENTAL VERIFICAT — 29/10/2026 · [main@6a92f061](https://github.com/orgmeriemprismacat-del/verifactu/commit/6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7):** [Auditoria completa, matriu de requisits i riscos](2026-10-29-auditoria-documental-main.md) · [UML operativa del codi real i de les barreres](2026-10-29-uml-operativa-main.md). **DOCUMENTACIÓ PARCIAL**, i no hi ha acceptació funcional ni desplegament acreditats. **PR #1331 fusionada a main el 27/10/2026**, amb el postcommit ordinari i la recuperació UC-002; en conseqüència, les descripcions antigues «candidata #1331», «EN BRANCA» i «fora de main» de les addendes 26/10 **són històriques i han quedat superades per aquesta nota**. La PR **#1218 continua OPEN/DRAFT**: no confondre la seva recuperació de família UC-023 amb el recuperador ordinari UC-002 ja a main. **#1243 segueix OPEN/DRAFT; #1261 OPEN.** El pilot i la projecció són opt-in OFF; els controladors Intranet continuen HTTP 503, els GET econòmics antics HTTP 410 i SAVE_SEND 403/HOLD. Els tests conjunts PHP/Node/MySQL/HTTP segueixen pendents a [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239).
 
+## Documentació vigent preparada a la PR #1420 (29/10/2026)
+
+Aquests fitxers **complementen** les decisions i l'històric, però **no substitueixen** proves funcionals ni la documentació fiscal global. Tots es basen en el mateix SHA fixat a la [auditoria](2026-10-29-auditoria-documental-main.md):
+
+| Funció | Document canònic d'aquesta consolidació | Estat |
+| --- | --- | --- |
+| Visió d'implementació i incoherències | [Auditoria, inventari i matriu requisit→document→diagrama→codi→prova](2026-10-29-auditoria-documental-main.md) | **PREPARAT EN PR**, no integrat a main |
+| Fitxa funcional completa de la UC | [Actors, abast, pre/postcondicions, fluxos, errors, decisions i criteris](2026-10-29-fitxa-funcional-vigent.md) | **PREPARAT EN PR**, runtime Intranet 503 |
+| Contractes tècnics i API | [HTTP efectiu vs. preparat, HMAC, payloads, ACK, errors, flags, transaccions, recuperació](2026-10-29-contractes-api-i-arquitectura.md) | **PREPARAT EN PR**, acceptació pendent |
+| Persistència i migracions | [SIF/WEB, fons, claims, DDL notes i preflight](2026-10-29-persistencia-migracions-preflight.md) | **PREPARAT EN PR**, esquemes reals no validats |
+| Proves | [24 suites versionades, 24 escenaris, registres i evidència pendent](2026-10-29-matriu-proves-i-evidencies.md) | **PREPARAT EN PR**, 24 suites no executades conjuntament |
+| Compliment fiscal | [Matriu obligació normativa vs. decisió tècnica, SIF/AEAT, declaració global](2026-10-29-traçabilitat-fiscal-sif-verifactu.md) | **PREPARAT EN PR**, conformitat global no acreditada |
+| UML operativa | [5 diagrames Mermaid del codi a main i barreres actives](2026-10-29-uml-operativa-main.md) | **PREPARAT EN PR**, no verificada en entorn |
+
+**Punts de tancament encara oberts:** [#1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237) per notes/SAVE_SEND i [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239) per acceptació d'entorn, a més dels fronts UC-023/047/058. La PR #1331 es va fusionar; #1218 segueix OPEN/DRAFT. No retirar `503/410/403` ni activar flags/DDL/SMTP amb aquesta consolidació documental.
+
 > **Nota cronològica:** els apartats següents documenten principalment el tall 23-26/10/2026 i es conserven per traçabilitat. Per decidir què és a `main` al SHA 29/10, prioritzeu els dos documents anteriors i el codi verificat; les dates i estat de PR estan fixats a l'auditoria.
 
 
