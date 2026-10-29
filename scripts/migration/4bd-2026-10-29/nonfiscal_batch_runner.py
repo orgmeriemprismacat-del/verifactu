@@ -1,0 +1,412 @@
+#!/usr/bin/env python3
+"""Prepare/apply/verify resumable, private non-fiscal MySQL 8 batches.
+
+No MySQL connection in prepare. Apply needs explicit approval and PyMySQL.
+All row data lives outside Git, never appears in logs or stdout.
+Input SQL must be produced by the pinned 4bd private delta generators.
+"""
+from __future__ import annotations
+
+import argparse
+import datetime as dt
+from decimal import Decimal, InvalidOperation
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+ROOT = Path(__file__).resolve().parents[3]
+ALLOWED_SCHEMAS = frozenset(('web_dev', 'gestio_dev', 'intra_dev'))
+EXCLUDED = frozenset({
+    ('gestio_dev', 'factures'), ('gestio_dev', 'cobraments'),
+    ('gestio_dev', 'dates_cobraments'), ('gestio_dev', 'bestretes'),
+    ('gestio_dev', 'legacy_facts_rels_snapshot'),
+    ('web_dev', 'fact_rels'), ('web_dev', 'web_sif_resource_link'),
+    ('web_dev', 'web_sif_integration_outbox'),
+    ('intra_dev', 'intra_user_role'), ('intra_dev', 'intra_role_permission'),
+    ('intra_dev', 'intra_apartat_permission'),
+    ('intra_dev', 'intra_sif_action_journal'),
+    ('intra_dev', 'notificacions'), ('intra_dev', 'notificacions_usuaris'),
+})
+SENSITIVE = frozenset({
+    ('web_dev', 'inscripcions'), ('web_dev', 'descomptes'),
+    ('web_dev', 'descomptes_grup'), ('web_dev', 'preu'),
+    ('web_dev', 'promocions'), ('web_dev', 'regal'),
+    ('web_dev', 'vals'), ('web_dev', 'packs'), ('web_dev', 'respGrups'),
+    ('web_dev', 'honoraris'), ('gestio_dev', 'intranet'),
+    ('intra_dev', 'usuaris'), ('intra_dev', 'params'),
+    ('intra_dev', 'rols'), ('intra_dev', 'apartats'),
+    ('intra_dev', 'funcionalitats'), ('intra_dev', 'entitats_resp'),
+})
+IDENT = re.compile(r'^[A-Za-z_0-9][A-Za-z_0-9 ]{0,63}$', re.ASCII)
+COLS = re.compile(r'\x60([^\x60]+)\x60')
+INSERT = re.compile(
+    r'^INSERT INTO \x60(?P<table>[A-Za-z_][A-Za-z_0-9]*)\x60 '
+    r'\((?P<columns>[^\r\n]+)\)\r?\nSELECT '
+    r'(?P<values>[^\r\n]*) FROM DUAL WHERE NOT EXISTS \(\r?\n'
+    r' SELECT 1 FROM \x60(?P=table)\x60 AS t WHERE '
+    r'(?P<guard>[^\r\n]+)\);$', re.MULTILINE)
+USE = re.compile(r'^USE \x60(?P<schema>[a-z_]+)\x60;$', re.MULTILINE)
+NUM = re.compile(r'^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[Ee][-+]?[0-9]+)?$')
+HEX = re.compile(r'^[0-9a-f]{64}$')
+
+class Stop(RuntimeError):
+    pass
+
+def sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+def safe_identifier(s: str) -> str:
+    if not isinstance(s, str) or not IDENT.fullmatch(s):
+        raise Stop('INVALID_IDENTIFIER')
+    return chr(96) + s + chr(96)
+
+def outside_repo(path: Path, must_exist: bool = False) -> Path:
+    p = path.resolve()
+    if p == ROOT or ROOT in p.parents:
+        raise Stop('PRIVATE_PATH_INSIDE_REPOSITORY')
+    if must_exist and not p.is_file():
+        raise Stop('PRIVATE_INPUT_NOT_REGULAR')
+    return p
+
+def tokens(expr: str) -> list[str]:
+    """MySQL scalar CSV, without calling a SQL evaluator."""
+    fields, start, quoted, escaped = [], 0, False, False
+    for i, c in enumerate(expr):
+        if quoted:
+            if escaped: escaped = False
+            elif c == '\\': escaped = True
+            elif c == "'": quoted = False
+        elif c == "'": quoted = True
+        elif c == ',': fields.append(expr[start:i].strip()); start = i + 1
+    fields.append(expr[start:].strip())
+    if quoted or not fields or any(not x for x in fields):
+        raise Stop('UNBALANCED_SQL_VALUES')
+    for x in fields:
+        if x == 'NULL' or NUM.fullmatch(x): continue
+        if len(x) < 2 or x[0] != "'" or x[-1] != "'":
+            raise Stop('NON_LITERAL_SQL_VALUE')
+        decode_sql(x)
+    return fields
+
+def decode_sql(raw: str):
+    if raw == 'NULL': return None
+    if NUM.fullmatch(raw):
+        try: return Decimal(raw)
+        except InvalidOperation: raise Stop('INVALID_DECIMAL')
+    if not raw.startswith("'") or not raw.endswith("'"):
+        raise Stop('INVALID_SQL_STRING')
+    value = raw[1:-1]
+    result, i = [], 0
+    escapes = {'0': '\0', 'n': '\n', 'r': '\r', 't': '\t',
+               'b': '\b', 'Z': '\x1a', "'": "'", '"': '"', '\\': '\\'}
+    while i < len(value):
+        c = value[i]
+        if c == '\\':
+            if i + 1 >= len(value): raise Stop('TRAILING_ESCAPE')
+            i += 1; result.append(escapes.get(value[i], value[i]))
+        elif c == "'":
+            if i + 1 < len(value) and value[i+1] == "'":
+                result.append("'"); i += 1
+            else: raise Stop('UNESCAPED_QUOTE')
+        else: result.append(c)
+        i += 1
+    return ''.join(result)
+
+def key_map(directory: Path) -> dict[str, dict[str, list[str]]]:
+    content = json.loads(directory.joinpath('verified_pk_map.json').read_text())
+    mapping = content['target_primary_keys']
+    mapping['intra_dev'] = {name: ['ID'] for name in (
+        'rols','apartats','funcionalitats','codis_errors_intranet',
+        'entitats','entitats_resp','pendents','xarxes_dates',
+        'motiu_canvi','usuaris','params')}
+    return mapping
+
+def source_records(path: Path, mapping: dict):
+    raw = outside_repo(path, True).read_text(encoding='utf8')
+    use = USE.findall(raw)
+    if len(use) != 1 or use[0] not in ALLOWED_SCHEMAS:
+        raise Stop('TARGET_SCHEMA_UNVERIFIED')
+    schema = use[0]
+    found = list(INSERT.finditer(raw))
+    if raw.count('INSERT INTO ') != len(found):
+        raise Stop('UNRECOGNIZED_OR_TRUNCATED_SQL_INSERT')
+    source_hash = sha(raw.encode())
+    for match in found:
+        name = match['table']
+        if (schema,name) in EXCLUDED:
+            raise Stop('FISCAL_OR_RUNTIME_TABLE_NOT_ALLOWED')
+        pk = mapping.get(schema,{}).get(name)
+        if not pk: raise Stop('MISSING_PHYSICAL_PK_CONTRACT:'+schema+'.'+name)
+        colstr = match['columns']
+        cols = COLS.findall(colstr)
+        if not cols or len(cols) != len(set(cols)) or \
+                ', '.join(safe_identifier(x) for x in cols) != colstr:
+            raise Stop('INVALID_COLUMN_NAMES')
+        vals = tokens(match['values'])
+        if len(vals) != len(cols) or not set(pk).issubset(cols):
+            raise Stop('VALUES_OR_PK_SHAPE')
+        fields = dict(zip(cols, vals))
+        expected = ' AND '.join('t.'+safe_identifier(k)+' = '+fields[k] for k in pk)
+        if match['guard'] != expected or any(fields[k] == 'NULL' for k in pk):
+            raise Stop('UNVERIFIED_OR_NULL_SOURCE_PK')
+        if schema == 'intra_dev' and name == 'usuaris' and fields.get('PASSWORD') != "''":
+            raise Stop('CREDENTIAL_VALUE_NOT_INERT')
+        if schema == 'intra_dev' and name == 'params' and fields.get('VALOR') != "''":
+            raise Stop('CONFIG_VALUE_NOT_INERT')
+        yield schema,name,cols,pk,vals,source_hash
+
+def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
+    if not 1 <= batch_size <= 1000: raise Stop('BATCH_SIZE_OUT_OF_RANGE')
+    source_dir = outside_repo(source_dir)
+    dest = outside_repo(output)
+    if dest.exists(): raise Stop('PRIVATE_OUTPUT_ALREADY_EXISTS')
+    mapping = key_map(directory)
+    pending,seen,source_files = {},set(),{}
+    inputs = sorted(p for p in source_dir.rglob('*.sql') if p.is_file())
+    if not inputs: raise Stop('NO_PRIVATE_SQL_INPUTS')
+    # Verify the private generator's own SHA evidence against the repository.
+    baseline_path = directory / 'source_snapshots_2026_10_29.json'
+    if not baseline_path.is_file(): raise Stop('PINNED_SOURCE_HASH_MANIFEST_MISSING')
+    pinned = json.loads(baseline_path.read_text())['sources']
+    commercial = sorted(source_dir.rglob('delta_report.json'))
+    intranet = sorted(source_dir.rglob('review_report.json'))
+    if not commercial and not intranet:
+        raise Stop('PRIVATE_DELTA_PROVENANCE_REPORT_MISSING')
+    if len(commercial)>1 or len(intranet)>1: raise Stop('AMBIGUOUS_SOURCE_REPORT')
+    if commercial:
+        report=json.loads(commercial[0].read_text())
+        for key in ('legacy_gestio','web_dev','gestio_dev'):
+            original=pinned[key]
+            if report.get('input_sha256',{}).get(original['filename'])!=original['sha256']:
+                raise Stop('COMMERCIAL_DUMP_PROVENANCE_MISMATCH')
+    if intranet:
+        report=json.loads(intranet[0].read_text())
+        if report.get('source_sha256')!=pinned['intranet_original']['sha256'] or \
+           report.get('target_sha256')!=pinned['intra_dev']['sha256']:
+            raise Stop('INTRA_DUMP_PROVENANCE_MISMATCH')
+    skipped=[]
+    for file in inputs:
+        if file.is_symlink():raise Stop('SOURCE_SQL_SYMLINK_REFUSED')
+        if file.name.endswith('_CANDIDATE.sql'):
+            skipped.append(file.name)
+            continue
+        for schema,table,cols,pk,vals,file_hash in source_records(file,mapping):
+            name=schema+'.'+table
+            key=tuple(vals[cols.index(x)] for x in pk)
+            if (name,key) in seen: raise Stop('DUPLICATE_SOURCE_PRIMARY_KEY')
+            seen.add((name,key))
+            if name not in pending:pending[name]=[]
+            if pending[name] and (pending[name][0]['columns'] != cols or pending[name][0]['pk'] != pk):
+                raise Stop('COLUMN_LAYOUT_CHANGED_IN_SOURCE')
+            pending[name].append({'columns':cols,'pk':pk,'values':vals})
+        source_files[str(file.relative_to(source_dir))]=sha(file.read_bytes())
+    if not pending: raise Stop('NO_ROWS_TO_PREPARE')
+    dest.mkdir(parents=True,mode=0o700)
+    batches=[]
+    for name,rows in sorted(pending.items()):
+        schema,table=name.split('.',1)
+        for off in range(0,len(rows),batch_size):
+            slice_rows=rows[off:off+batch_size]
+            batch_id=len(batches)+1
+            relative=f'{schema}/{table}/batch-{(off//batch_size)+1:05}.jsonl'
+            path=dest/relative;path.parent.mkdir(parents=True,exist_ok=True)
+            payload=''.join(json.dumps(x,ensure_ascii=False,separators=(',',':'))+'\n' for x in slice_rows)
+            with path.open('x',encoding='utf8') as out:out.write(payload)
+            os.chmod(path,0o600)
+            batches.append({'id':batch_id,'schema':schema,'table':table,
+                'kind':'REVIEW' if (schema,table) in SENSITIVE else 'CORE',
+                'file':relative,'sha256':sha(payload.encode()),
+                'rows':len(slice_rows)})
+    manifest={'format':'PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1',
+      'status':'PREPARED_NOT_EXECUTED','source_file_sha256':source_files,
+      'total_rows':len(seen),'batch_size':batch_size,'batches':batches,
+      'excluded_review_candidate_files':skipped,
+      'uc011_data_migrated':False,'no_implicit_permissions':True}
+    (dest/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8')
+    os.chmod(dest/'manifest.json',0o600)
+    return {'batches':len(batches),'rows':len(seen),'targets':len(pending)}
+
+def verify_row_match(actual: dict, columns: list[str], expected: list):
+    """Fail closed if MySQL normalizations are not demonstrably equivalent."""
+    for col,value in zip(columns,expected):
+        old=actual.get(col)
+        if old is None and value is None: continue
+        if old is None or value is None: return False
+        if isinstance(old,(int,float,Decimal)) and isinstance(value,Decimal):
+            if Decimal(str(old)) != value: return False
+        elif isinstance(old,(dt.datetime,dt.date,dt.time)):
+            if str(old) != str(value): return False
+        elif isinstance(old,(bytes,bytearray)):
+            if old != str(value).encode('utf8'): return False
+        elif str(old) != str(value): return False
+    return True
+
+def journal(path: Path,record: dict):
+    # No PK, SQL literals, customer names or credentials in logs.
+    line=json.dumps(record,sort_keys=True,separators=(',',':'))+'\n'
+    with path.open('a',encoding='utf8') as out:
+        out.write(line);out.flush();os.fsync(out.fileno())
+    os.chmod(path,0o600)
+
+def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int):
+    bundle=outside_repo(bundle)
+    manifest=json.loads((bundle/'manifest.json').read_text())
+    if manifest.get('format')!='PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1':
+        raise Stop('INVALID_PACKAGE_MANIFEST')
+    batches=manifest.get('batches')
+    if not isinstance(batches,list) or not batches or len(batches)>10000:
+        raise Stop('INVALID_BATCH_INDEX')
+    if mode=='apply' and confirmation!='APPLY_REVIEWED_NONFISCAL_DEV_BATCHES':
+        raise Stop('EXPLICIT_APPLY_CONFIRMATION_REQUIRED')
+    if mode not in ('verify','apply'):raise Stop('MODE_NOT_SUPPORTED')
+    if mode=='apply' and os.getenv('PRISMA_MIGRATION_DEV_APPROVED')!='YES':
+        raise Stop('DEV_MIGRATION_APPROVAL_ENV_REQUIRED')
+    if max_batches < 0:raise Stop('INVALID_BATCH_LIMIT')
+    try:import pymysql
+    except ImportError:raise Stop('PYMYSQL_REQUIRED_ONLY_FOR_MYSQL_MODE')
+    host=os.environ.get('PRISMA_MIGRATION_DB_HOST','')
+    user=os.environ.get('PRISMA_MIGRATION_DB_USER','')
+    password=os.environ.get('PRISMA_MIGRATION_DB_PASSWORD','')
+    if not host or not user or not password:
+        raise Stop('MISSING_PRIVATE_DB_CREDENTIALS')
+    journal_path=bundle/'batch_execution_log.jsonl'
+    done=0; inserted=0; skipped=0; new_batches=0; resumed=0
+    committed={}
+    if journal_path.is_file():
+        for line in journal_path.read_text(encoding='utf8').splitlines():
+            status=json.loads(line)
+            if status.get('status') in ('COMMITTED','RESUME_VERIFIED'):
+                key=status.get('batch_id')
+                if key in committed and committed[key]!=status.get('sha256'):
+                    raise Stop('CONFLICTING_PRIVATE_JOURNAL_HASH')
+                committed[key]=status.get('sha256')
+    visited=set()
+    for item in batches:
+        if item.get('id') in visited or not isinstance(item.get('id'),int):
+            raise Stop('DUPLICATED_BATCH_ID')
+        visited.add(item['id'])
+        if max_batches and new_batches>=max_batches:break
+        schema=item['schema'];table=item['table']
+        prior=committed.get(item['id'])
+        if prior and prior!=item['sha256']:raise Stop('JOURNAL_PACKAGE_SHA_MISMATCH')
+        effective='verify' if prior else mode
+        if effective=='apply' and item.get('kind')=='REVIEW' and \
+            os.getenv('PRISMA_MIGRATION_REVIEWED_DATA_APPROVED')!='YES':
+            raise Stop('SENSITIVE_NONFISCAL_REVIEW_APPROVAL_REQUIRED')
+        if schema not in ALLOWED_SCHEMAS or (schema,table) in EXCLUDED:
+            raise Stop('BATCH_TARGET_OUT_OF_SCOPE')
+        relative=Path(item['file'])
+        source=(bundle/relative).resolve()
+        if relative.is_absolute() or bundle not in source.parents or source.is_symlink():
+            raise Stop('UNSAFE_BATCH_PATH')
+        if not source.is_file() or not HEX.fullmatch(item.get('sha256','')) or \
+           sha(source.read_bytes())!=item['sha256']:
+            raise Stop('BATCH_CONTENT_SHA_MISMATCH')
+        records=[json.loads(line) for line in source.read_text().splitlines() if line.strip()]
+        if len(records)!=item['rows']:raise Stop('BATCH_ROW_COUNT_MISMATCH')
+        db=None;lock_name='prisma:nf:'+hashlib.sha256((schema+'.'+table).encode()).hexdigest()[:30]
+        try:
+            db=pymysql.connect(host=host,port=int(os.getenv('PRISMA_MIGRATION_DB_PORT','3306')),
+                user=user,password=password,database=schema,autocommit=False,
+                charset='utf8mb4',cursorclass=pymysql.cursors.DictCursor,
+                connect_timeout=8,read_timeout=30,write_timeout=30)
+            with db.cursor() as cur:
+                cur.execute('SELECT DATABASE() AS name, @@SESSION.sql_mode AS mode, '
+                            '@@SESSION.foreign_key_checks AS fk, @@SESSION.unique_checks AS uq')
+                session=cur.fetchone()
+                if session['name']!=schema or session['fk']!=1 or session['uq']!=1 or \
+                    not {'STRICT_ALL_TABLES','NO_AUTO_VALUE_ON_ZERO'}.issubset(set(session['mode'].split(','))):
+                    raise Stop('DATABASE_SESSION_GUARDS_MISSING')
+                cur.execute('SELECT GET_LOCK(%s,0) AS locked',(lock_name,))
+                if cur.fetchone()['locked']!=1:raise Stop('CONCURRENT_MIGRATION_LOCKED')
+                cur.execute('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=%s '
+                            'AND TABLE_NAME=%s',(schema,table))
+                row=cur.fetchone()
+                if not row or row['ENGINE']!='InnoDB':raise Stop('TARGET_TABLE_NOT_INNODB')
+                cur.execute('SELECT COLUMN_NAME FROM information_schema.COLUMNS '
+                            'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s',(schema,table))
+                physical={x['COLUMN_NAME'] for x in cur.fetchall()}
+                cur.execute("SELECT COLUMN_NAME FROM information_schema.STATISTICS "
+                  "WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND INDEX_NAME='PRIMARY' "
+                  "ORDER BY SEQ_IN_INDEX",(schema,table))
+                primary=[r['COLUMN_NAME'] for r in cur.fetchall()]
+                for record in records:
+                    cols=record['columns'];pk=record['pk']
+                    if primary!=pk:raise Stop('PHYSICAL_PRIMARY_KEY_DIFFERENT')
+                    if not isinstance(cols,list) or not isinstance(pk,list) or \
+                        not set(cols).issubset(physical) or not set(pk).issubset(cols):
+                        raise Stop('TARGET_COLUMN_OR_PK_DRIFT')
+                if effective=='apply':db.begin()
+                current_inserted=0;current_skipped=0
+                for record in records:
+                    cols=record['columns'];pk=record['pk']
+                    values=[decode_sql(x) for x in record['values']]
+                    lookup={key:values[cols.index(key)] for key in pk}
+                    key_sql=' AND '.join(safe_identifier(k)+'=%s' for k in pk)
+                    select='SELECT '+', '.join(safe_identifier(x) for x in cols)+ \
+                        ' FROM '+safe_identifier(table)+' WHERE '+key_sql+(' FOR UPDATE' if effective=='apply' else '')
+                    cur.execute(select,tuple(lookup.values()))
+                    found=cur.fetchone()
+                    if found is not None:
+                        if not verify_row_match(found,cols,values):raise Stop('EXISTING_ROW_DIVERGENT')
+                        current_skipped+=1
+                    elif effective=='verify':raise Stop('BATCH_ROW_NOT_YET_APPLIED')
+                    else:
+                        ins='INSERT INTO '+safe_identifier(table)+' ('+','.join(safe_identifier(k) for k in cols)+\
+                            ') VALUES ('+','.join(['%s']*len(cols))+')'
+                        cur.execute(ins,tuple(values))
+                        if cur.rowcount!=1:raise Stop('UNEXPECTED_INSERT_COUNT')
+                        current_inserted+=1
+                if effective=='apply':db.commit()
+                if prior:resumed+=1
+                elif effective=='apply':new_batches+=1
+                inserted+=current_inserted;skipped+=current_skipped;done+=1
+                journal(journal_path,{'batch_id':item['id'],'schema':schema,'table':table,
+                    'sha256':item['sha256'],'status':'RESUME_VERIFIED' if prior else ('VERIFIED' if mode=='verify' else 'COMMITTED'),
+                    'inserted':current_inserted,'already_present':current_skipped,
+                    'at':dt.datetime.now(dt.timezone.utc).isoformat()})
+        except Exception as exc:
+            if db is not None:db.rollback()
+            code=exc.args[0] if isinstance(exc,Stop) else 'MYSQL_BATCH_FAILURE'
+            journal(journal_path,{'batch_id':item['id'],'schema':schema,'table':table,
+                    'sha256':item['sha256'],'status':'REVIEW_REQUIRED',
+                    'error_code':str(code)[:80],
+                    'at':dt.datetime.now(dt.timezone.utc).isoformat()})
+            raise Stop('BATCH_FAILED_REVIEW_PRIVATE_LOG') from None
+        finally:
+            if db is not None:
+                try:
+                    with db.cursor() as cur:cur.execute('SELECT RELEASE_LOCK(%s)',(lock_name,))
+                finally:db.close()
+    return {'mode':mode,'batches_verified':done,'new_batches':new_batches,
+            'resumed_verified_batches':resumed,'inserted':inserted,
+            'already_present':skipped,'all_batches_visited':done==len(batches)}
+
+def main(argv=None):
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--mode',choices=('prepare','apply','verify'),required=True)
+    p.add_argument('--private-sql-dir',type=Path)
+    p.add_argument('--bundle',type=Path)
+    p.add_argument('--out-private',type=Path)
+    p.add_argument('--batch-size',type=int,default=100)
+    p.add_argument('--max-batches',type=int,default=0)
+    p.add_argument('--execute',action='store_true')
+    p.add_argument('--confirm')
+    a=p.parse_args(argv)
+    try:
+        if a.mode=='prepare':
+            if not a.private_sql_dir or not a.out_private:raise Stop('PREPARE_SOURCE_AND_OUTPUT_REQUIRED')
+            result=prepare(a.private_sql_dir,a.out_private,Path(__file__).resolve().parent,a.batch_size)
+        else:
+            if not a.bundle:raise Stop('PRIVATE_BATCH_PACKAGE_REQUIRED')
+            if a.mode=='apply' and not a.execute:raise Stop('APPLY_REQUIRES_EXECUTE_FLAG')
+            result=process(a.bundle,a.mode,a.confirm,a.max_batches)
+        print(json.dumps({'ok':True,**result},sort_keys=True));return 0
+    except (Stop,OSError,ValueError,KeyError,json.JSONDecodeError):
+        print(json.dumps({'ok':False,'code':'MIGRATION_BLOCKED_REVIEW_PRIVATE_LOG'}),file=sys.stderr)
+        return 2
+
+if __name__=='__main__':raise SystemExit(main())
