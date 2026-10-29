@@ -18,7 +18,9 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             $stmt = $db->prepare(
                 'SELECT SHA256 FROM sif_schema_migration WHERE MIGRATION_FILE = ?'
             );
-            $stmt->execute([self::MIGRATION_FILE]);
+            if (!$stmt instanceof \PDOStatement || $stmt->execute([self::MIGRATION_FILE]) !== true) {
+                throw new \RuntimeException('UC-011 historical migration ledger lookup failed');
+            }
             $value = $stmt->fetchColumn();
             if (is_string($value)) {
                 $recordedHash = $value;
@@ -191,8 +193,14 @@ final class HistoricalInvoiceLegacyCoveragePreflight
     {
         $stmt = $db->prepare('SELECT COUNT(*) FROM information_schema.TABLES
                               WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ?');
-        $stmt->execute([$table]);
-        return (int) $stmt->fetchColumn() === 1;
+        if (!$stmt instanceof \PDOStatement || $stmt->execute([$table]) !== true) {
+            throw new \RuntimeException('UC-011 information_schema lookup failed');
+        }
+        $value = $stmt->fetchColumn();
+        if ($value === false || !is_numeric($value)) {
+            throw new \RuntimeException('UC-011 information_schema lookup returned no count');
+        }
+        return (int) $value === 1;
     }
 
     private function count(\PDO $db, string $sql): int
@@ -201,6 +209,12 @@ final class HistoricalInvoiceLegacyCoveragePreflight
         if (!$stmt instanceof \PDOStatement) {
             throw new \RuntimeException('UC-011 coverage preflight SQL failed');
         }
-        return (int) $stmt->fetchColumn();
+        $value = $stmt->fetchColumn();
+        // COUNT(*) always returns a numeric row. A failed fetch must never
+        // be interpreted as zero blockers and accidentally enable imports.
+        if ($value === false || !is_numeric($value) || (float) $value < 0) {
+            throw new \RuntimeException('UC-011 aggregate preflight count failed');
+        }
+        return (int) $value;
     }
 }
