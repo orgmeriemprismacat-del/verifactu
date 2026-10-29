@@ -81,8 +81,24 @@ def role_tokens(raw, where, known, allow_partial=False, review=None):
     return sorted(found)
 
 
+def _reject_duplicate_json_keys(pairs):
+    """No JSON parser last-key-wins for role/ACL snapshots."""
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ReviewRequired("RBAC_SNAPSHOT_DUPLICATE_JSON_PROPERTY")
+        result[key] = value
+    return result
+
+
 def load_snapshot(filename):
-    data = json.loads(private_io.outside(Path(filename)).read_text(encoding="utf-8"))
+    data = json.loads(
+        private_io.outside(Path(filename)).read_text(encoding="utf-8"),
+        object_pairs_hook=_reject_duplicate_json_keys,
+        parse_constant=lambda _: (_ for _ in ()).throw(
+            ReviewRequired("RBAC_SNAPSHOT_NONFINITE_JSON_NUMBER")
+        ),
+    )
     if not isinstance(data, dict):
         raise ReviewRequired("Snapshot must be a JSON object")
     if data.get("schema") != "intra_dev":
