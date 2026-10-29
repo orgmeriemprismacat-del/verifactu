@@ -2,8 +2,8 @@
 // Deterministic MySQL SQL compiler for an approved, isolated 13-Oct legacy
 // snapshot -> populated WEB/GESTIO. Pure: no DB, DDL, fiscal or payment writes.
 const crypto=require('node:crypto');
-const stagePattern=/^(?:web_snapshot_20261013_|gestio_snapshot_20261013_|legacy_links_snapshot_20261013_|sif_snapshot_20261014_)[a-z0-9_]{1,32}$/;
-const allowedTargets=/^(?:web_dev|gestio_dev|web_test_rebuild_[a-z0-9_]{1,32}|gestio_test_rebuild_[a-z0-9_]{1,32}|sif_test_rebuild_[a-z0-9_]{1,32})$/;
+const stagePattern=/^(?:web_snapshot_20261013_|gestio_snapshot_20261013_|legacy_links_snapshot_20261013_|sif_snapshot_20261014_|gestio_snapshot_20261028(?:_[a-z0-9_]{1,32})?|intranet_snapshot_20261028(?:_[a-z0-9_]{1,32})?)$/;
+const allowedTargets=/^(?:web_dev|gestio_dev|intra_dev|web_test_rebuild_[a-z0-9_]{1,32}|gestio_test_rebuild_[a-z0-9_]{1,32}|intra_test_rebuild_[a-z0-9_]{1,32}|sif_test_rebuild_[a-z0-9_]{1,32})$/;
 const typeStrings=new Set(['char','varchar','text','tinytext','mediumtext','longtext','enum','set']);
 const SOURCE_POLICIES=Object.freeze({
  historical_invoice:[
@@ -90,7 +90,7 @@ function compile(options){
  if(isSif!==o.stageDb.startsWith('sif_snapshot_20261014_'))
   throw Error('SIF_SOURCE_TARGET_BOUNDARY_VIOLATION');
  if(o.sourceShaVariable
-   &&!/^@PRISMA_(?:WEB|GESTIO|LEGACY|SIF)_SOURCE_DUMP_SHA256$/.test(o.sourceShaVariable))
+   &&!/^@PRISMA_(?:WEB|GESTIO|LEGACY|SIF|INTRANET)_SOURCE_DUMP_SHA256$/.test(o.sourceShaVariable))
   throw Error('UNAUTHORIZED_SHA_SESSION_VARIABLE');
  if(o.sourcePolicy&&!Object.hasOwn(SOURCE_POLICIES,o.sourcePolicy))
   throw Error('UNAUTHORIZED_SOURCE_ROW_POLICY');
@@ -112,8 +112,10 @@ function compile(options){
  const destFields=check.columns.map(k=>ident(k)).join(', ');
  const sourceFields=check.columns.map(k=>'s.'+ident(k)).join(', ');
  const auth=isSif?'@SIF_REHEARSAL_APPROVED':
+  o.targetDb.startsWith('intra_')?'@INTRA_SNAPSHOT_DELTA_APPROVED':
   o.targetDb.startsWith('web_')?'@WEB_SNAPSHOT_DELTA_APPROVED':'@GESTIO_SNAPSHOT_DELTA_APPROVED';
  const token=isSif?'APPROVE_SIF_REVIEWED_TEST_REPLAY':
+  o.targetDb.startsWith('intra_')?'APPROVE_INTRA_DEV_SNAPSHOT_DELTA':
   o.targetDb.startsWith('web_')?'APPROVE_WEB_DEV_SNAPSHOT_DELTA':'APPROVE_GESTIO_DEV_SNAPSHOT_DELTA';
  const sourceShaVar=o.sourceShaVariable||'@PRISMA_SOURCE_DUMP_SHA256';
  const policyWhere=policy.length?policy.map(([column,value])=>
