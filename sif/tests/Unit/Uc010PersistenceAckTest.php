@@ -6,6 +6,7 @@ namespace Prisma\Sif\Tests\Unit;
 
 use PDO;
 use PDOStatement;
+use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Repository\SifVersionActivationRepository;
 use Prisma\Sif\Repository\SifVersionRepository;
@@ -17,10 +18,38 @@ final class Uc010AckPdo extends PDO
     public array $executed = [];
     public array $options = [];
     public ?array $persisted = null;
+    public bool $transactionOpen = false;
+    public int $commits = 0;
+    public int $rollbacks = 0;
 
     public function __construct(array $options = [])
     {
         $this->options = $options;
+    }
+
+    public function beginTransaction(): bool
+    {
+        $this->transactionOpen = true;
+        return true;
+    }
+
+    public function commit(): bool
+    {
+        $this->transactionOpen = false;
+        $this->commits++;
+        return true;
+    }
+
+    public function rollBack(): bool
+    {
+        $this->transactionOpen = false;
+        $this->rollbacks++;
+        return true;
+    }
+
+    public function inTransaction(): bool
+    {
+        return $this->transactionOpen;
     }
 
     public function prepare(string $query, array $options = []): PDOStatement|false
@@ -264,5 +293,40 @@ final class Uc010PersistenceAckTest
         Assert::throws(SifException::class, fn () => (new SifVersionActivationRepository())->append(
             $db, $this->activationInput()
         ), 503);
+    }
+
+    public function testFailedStateUpdateTriggersTransactionRollback(): void
+    {
+        $db = new Uc010AckPdo(['execute_false' => 'update_state']);
+        Assert::throws(SifException::class, static fn () => (new TransactionRunner($db))->run(
+            static fn (PDO $connection) => (new SifVersionRepository())->activate(
+                $connection, '11111111-1111-4111-8111-111111111111'
+            )
+        ), 503);
+        Assert::same(0, $db->commits);
+        Assert::same(1, $db->rollbacks);
+    }
+
+    public function testFailedActivationJournalTriggersTransactionRollback(): void
+    {
+        $db = new Uc010AckPdo(['execute_false' => 'insert_activation']);
+        Assert::throws(SifException::class, fn () => (new TransactionRunner($db))->run(
+            fn (PDO $connection) => (new SifVersionActivationRepository())->append(
+                $connection, $this->activationInput()
+            )
+        ), 503);
+        Assert::same(0, $db->commits);
+        Assert::same(1, $db->rollbacks);
+    }
+
+    public function testConfirmedJournalCommitsSyntheticTransactionOnce(): void
+    {
+        $db = new Uc010AckPdo();
+        $result = (new TransactionRunner($db))->run(fn (PDO $connection) =>
+            (new SifVersionActivationRepository())->append($connection, $this->activationInput())
+        );
+        Assert::same(false, $result['reused']);
+        Assert::same(1, $db->commits);
+        Assert::same(0, $db->rollbacks);
     }
 }
