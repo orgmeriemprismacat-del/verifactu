@@ -83,7 +83,7 @@ test('user exclusions and shadow table preserve original data, never copied',()=
 });
 test('missing source table cannot silently shrink mapping',()=>{
  const data=fixture();data.sources.gestio.tables.pop();
- assert.throws(()=>plan(data,options),/PHYSICAL_SNAPSHOT_TABLE_INVENTORY_CHANGED/);
+ assert.throws(()=>plan(data,options),/CENSUS_UNRECOGNIZED_TABLE|PHYSICAL_SNAPSHOT_TABLE_INVENTORY_CHANGED/);
 });
 
 test('every guarded INSERT pins frozen source row count',()=>{
