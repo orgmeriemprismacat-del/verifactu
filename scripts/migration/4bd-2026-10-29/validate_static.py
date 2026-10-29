@@ -24,6 +24,8 @@ python_files=[
  ROOT/"test_private_delta_generators.py",
  ROOT/"nonfiscal_batch_runner.py",
  ROOT/"test_nonfiscal_batch_runner.py",
+ ROOT/"reconcile_nonfiscal_source_lineage.py",
+ ROOT/"test_reconcile_nonfiscal_source_lineage.py",
  ROOT/"test_mysql_lab.py",
  ROOT/"sif_dev/audit_dump_ledger.py",
  ROOT/"sif_dev/prepare_pending_migrations.py",
