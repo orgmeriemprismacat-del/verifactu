@@ -74,3 +74,5 @@ La documentació anteriors és històric o especificació per etapes; la matriu 
 
 ### Fonts reguladores i límits
 [RD 1007/2023 (BOE)](https://www.boe.es/eli/es/rd/2023/12/05/1007), [Ordre HAC/1177/2024 (BOE)](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138), [informació tècnica AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/informacion-tecnica.html), [FAQ AEAT](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/sistemas-verifactu.html). No confondre requisits legals de la factura/SIF amb controls d'enginyeria addicionals de l'organització.
+
+**Avanç posterior (29/10):** els set diagrames de [#1285](https://github.com/orgmeriemprismacat-del/verifactu/pull/1285) s'han **corregit en la seva branca propietària** i tenen una [revalidació estructural 36/36](https://github.com/orgmeriemprismacat-del/verifactu/blob/docs/uc023-plantuml-evidencia-20261024/documentacio/05-proves-i-evidencies/UC-023/2026-10-29-revalidacio-diagrames-plantuml.md). Continua pendent el render PlantUML natiu, revisió visual i fusió a `main`.
