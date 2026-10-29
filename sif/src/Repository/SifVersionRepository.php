@@ -185,27 +185,38 @@ final class SifVersionRepository
             throw SifException::conflict('Only a DRAFT SIF version can be activated');
         }
 
-        $db->prepare(
+        $supersede = $db->prepare(
             "UPDATE sif_version
              SET STATUS = 'SUPERSEDED'
              WHERE STATUS = 'ACTIVE' AND UUID_VERSION <> ?"
-        )->execute([$uuid]);
+        );
+        if ($supersede === false || $supersede->execute([$uuid]) !== true) {
+            throw SifException::unavailable('Previous SIF version supersession was not confirmed');
+        }
 
         $stmt = $db->prepare(
             "UPDATE sif_version
              SET STATUS = 'ACTIVE', ACTIVATED_AT = NOW(6)
              WHERE UUID_VERSION = ? AND STATUS = 'DRAFT'"
         );
-        $stmt->execute([$uuid]);
+        if ($stmt === false || $stmt->execute([$uuid]) !== true) {
+            throw SifException::unavailable('SIF version activation UPDATE was not confirmed');
+        }
         if ($stmt->rowCount() !== 1) {
             throw SifException::conflict('SIF version candidate changed before activation');
         }
 
-        $db->prepare(
+        $stateUpdate = $db->prepare(
             'UPDATE sif_version_state
              SET ACTIVE_UUID_VERSION = ?, LOCK_VERSION = LOCK_VERSION + 1
              WHERE ID = 1'
-        )->execute([$uuid]);
+        );
+        if ($stateUpdate === false || $stateUpdate->execute([$uuid]) !== true) {
+            throw SifException::unavailable('SIF active version pointer update was not confirmed');
+        }
+        if ($stateUpdate->rowCount() !== 1) {
+            throw SifException::conflict('SIF active version pointer was not updated exactly once');
+        }
     }
 
     public function findByIdempotencyKey(\PDO $db, string $key, bool $forUpdate = false): ?array
