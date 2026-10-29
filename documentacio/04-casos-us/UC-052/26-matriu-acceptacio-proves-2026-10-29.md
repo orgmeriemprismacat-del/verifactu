@@ -33,7 +33,7 @@
 
 - **HTTP receptor:** `POST /api/redsys/callback.php`; `GET`/altres mètodes són refusats amb 405 al controlador. La resta dels codis/respostes particulars d'anomalies s'han de consultar a [UC-051](../UC-051/README.md) i al codi. **No inferir codis detallats sense executar un test HTTP real de la variant.**
 - **CLI worker:** `php sif/scripts/process-redsys-callback-queue.php --worker-id=ID [--limit=N] [--ds-order=ORDER]`, amb `N` d'1 a 100 i `ORDER` alfanumèric de 4 a 40. Error de bootstrap general `REDSYS_CALLBACK_QUEUE_PROCESSING_FAILED`. La ruta dirigida no autoritza reanimar un `INCIDENT`.
-- **CLI inspect:** `--ds-order=ORDER` únic; `ok=true` indica lectura correcta; `settlement_verified=false`; el resultat no exposa rebut signat o dades de pagament crues.
+- **CLI inspect:** `--ds-order=ORDER` únic; `ok=true` indica lectura correcta; `settlement_verified=false`; el resultat no exposa rebut signat o dades de pagament crues. La consulta no modifica la cua ni moviments econòmics, **però escriu audit de l'exportació amb `PaymentCliReportAudit`**, que pot bloquejar la sortida si falla.
 - **CLI preflight:** consulta de `information_schema`, comprova identitat binària de les taules, columnes essencials, índexs i FKs. No migra dades ni prova esquema del hosting fins a executar-lo en aquell entorn.
 - **Mètodes i permisos d'operació:** no existeix un endpoint HTTP públic de replay de job UC-052. Només el mecanisme d'incidències [UC-008](../UC-008/README.md) pot gestionar els seus estats, **sense mutar la cua per resolució**.
 
