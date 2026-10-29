@@ -72,6 +72,8 @@ No registrar l'acció `status` com a funcional al servidor ni provar HMAC/ACL en
 
 **Límits transaccionals:** (a) factura + outbox PDF en una transacció SQL del productor, quan passa per `InvoiceService`; (b) claim/recovery de job en una altra transacció; (c) escriptura a filesystem privat **fora** d'una transacció SQL; (d) `factura_documents READY` + `document_job COMPLETED` en la mateixa transacció SQL final. **No existeix commit atòmic entre filesystem i MySQL.** La reconstrucció després de caiguda reutilitza bytes verificats en lloc de recrear una factura.
 
+**Límit d'intents:** la migració `2026_09_15_000003_add_functional_audit_control.sql` defineix `document_job.MAX_ATTEMPTS INT NOT NULL DEFAULT 5`; l'algoritme compara `ATTEMPTS >= MAX_ATTEMPTS` amb **el valor persistent del job**, sense imposar un nombre 5 per codi en cada fila. `FiscalDocumentJobProcessor` calcula backoff des de 60 segons amb màxim 3600 segons per defecte (paràmetres configurables al constructor); la disponibilitat real de polls/cron continua no verificada.
+
 **Estats:** `document_job`: PENDING, PROCESSING, RETRY, COMPLETED, ERROR. `factura_documents`: CREATED, READY, ARCHIVED, distingits dels estats del job. `CREATED` no és disponibilitat de bytes; `ARCHIVED` pot permetre lectura històrica sota els mateixos controls de seguretat. Veure diagrama d'estats a UC-055/17.
 
 ## 5. Model de dades i migracions
