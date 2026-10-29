@@ -31,6 +31,17 @@ final class HistoricalRectificationCandidateIndex
         }
         usort($rectifications, fn (array $a, array $b): int =>
             ($this->positive($a['id'] ?? null) ?? PHP_INT_MAX) <=> ($this->positive($b['id'] ?? null) ?? PHP_INT_MAX));
+        // afterId is an exclusive cursor. If two R rows share the same source
+        // ID, slicing them across two pages would silently skip one. An
+        // invalid ID cannot be represented in the cursor either: stop safely.
+        $paginationSafe = true;
+        foreach ($rectifications as $candidateRow) {
+            $candidateId = $this->positive($candidateRow['id'] ?? null);
+            if ($candidateId === null || ($seenIds[$candidateId] ?? 0) !== 1) {
+                $paginationSafe = false;
+                break;
+            }
+        }
         $origins = [];
         $invalidOriginTokens = [];
         foreach ($sifOrigins as $row) {
@@ -129,7 +140,11 @@ final class HistoricalRectificationCandidateIndex
             'rectification_candidates_seen' => count($rectifications),
             'returned' => count($items),
             'has_more' => count($rectifications) > $limit,
-            'next_after_id' => $items !== [] ? end($items)['legacy_rectification_id'] : $afterId,
+            'pagination_safe' => $paginationSafe,
+            'pagination_issue' => $paginationSafe ? null : 'INVALID_OR_DUPLICATE_R_SOURCE_ID',
+            'next_after_id' => $paginationSafe
+                ? ($items !== [] ? end($items)['legacy_rectification_id'] : $afterId)
+                : null,
             'status_counts' => $statusCounts,
             'items' => $items,
         ];
