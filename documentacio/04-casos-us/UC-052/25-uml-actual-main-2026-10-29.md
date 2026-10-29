@@ -12,8 +12,9 @@ A continuació s'afegeixen les vistes que faltaven: **casos d'ús**, **estats de
 
 ```mermaid
 flowchart LR
-  R["Redsys"] --> IN["UC-051: rebre/validar callback"]
-  IN --> Q(("UC-052: operar cua Redsys"))
+  R["Redsys"] --> IN["UC-003: ingestió i autenticació callback"]
+  IN -->|Notificació VALIDATED| Q(("UC-052: operar cua Redsys"))
+  IN -->|Anomalia, ERROR o REVIEW| AN["UC-051: quarantena/revisió, sense job nou"]
   W["Cron / worker SIF"] --> Q
   O["Operador tècnic autoritzat"] --> HEALTH["Consultar health, inspect i preflight (CLI privada)"]
   Q --> CLAIM["Reclamar job sota lock i fencing"]
@@ -27,7 +28,7 @@ flowchart LR
   FUT["Replay manual d'INCIDENT: no autoritzat (#1139)"] -.-> INCIDENT
 ```
 
-**Frontera:** `UC-052` només opera jobs de notificacions validables. La validació bancària no prové de la pantalla humana ni del retorn del navegador. El panell d'incidències **no** reencua automàticament; `FUT` és una nota de contracte **NO IMPLEMENTAT/NO APROVAT**, no un camí executable. `UC-054` és cua AEAT i no apareix com a subcas de Redsys.
+**Frontera i propietat:** UC-003 proporciona el nucli d'ingrés signat i processament asíncron; UC-051 és la via específica de tractament de callbacks anòmals. El diagrama anterior etiquetava erròniament tota l'entrada nominal com a UC-051; això es corregeix aquí. `UC-052` només opera jobs de notificacions validables. La validació bancària no prové de la pantalla humana ni del retorn del navegador. El panell d'incidències **no** reencua automàticament; `FUT` és una nota de contracte **NO IMPLEMENTAT/NO APROVAT**, no un camí executable. `UC-054` és cua AEAT i no apareix com a subcas de Redsys.
 
 ## 2. Diagrama d'estats del job — ACTUAL
 
