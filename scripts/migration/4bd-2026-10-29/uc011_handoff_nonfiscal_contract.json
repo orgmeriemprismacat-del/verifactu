@@ -1,0 +1,284 @@
+{
+  "format": "PRISMA_UC011_FOUR_DB_HANDOFF_20261029_V1",
+  "readiness": "SOURCES_MAPPED_NOT_FISCALLY_RECONCILED",
+  "owner": "PR-1410 nonfiscal source preservation; PR-870 UC011 historical economics and invoices",
+  "source_snapshot_main_sha": "6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
+  "source_data_dumps": [
+    "gestio (2).sql",
+    "web_dev (5).sql",
+    "gestio_dev (5).sql",
+    "intra_dev (2).sql",
+    "intranet_prisma (3).sql",
+    "sif_dev (5).zip"
+  ],
+  "source_to_target": [
+    {
+      "kind": "ENROLLMENT",
+      "source": "gestio.inscripcions",
+      "destination": "web_dev.inscripcions",
+      "source_pk": [
+        "ID"
+      ],
+      "destination_pk": [
+        "ID"
+      ],
+      "fields": [
+        "ID",
+        "IDPAG",
+        "ANY",
+        "MES",
+        "CURS",
+        "Grup",
+        "FACTURA_RELACIONADA",
+        "TIPUS_INSC",
+        "TIPUS_DESC",
+        "VALID_DESC",
+        "FRACCIONAT",
+        "A_PAGAR",
+        "FRACCIO",
+        "PAGAMENT",
+        "DATA PAG",
+        "forma_pagament",
+        "DATA_BAIXA",
+        "MOTIU_BAIXA",
+        "QUI_BAIXA"
+      ],
+      "semantics": "ID is unchanged; monetary fields are legacy evidence, NEVER create a SIF payment from them"
+    },
+    {
+      "kind": "COURSE_EDITION",
+      "source": "gestio.cursos",
+      "destination": "web_dev.cursos",
+      "source_pk": [
+        "id_Curs",
+        "ANY",
+        "MES",
+        "CURS"
+      ],
+      "destination_pk": [
+        "id_Curs",
+        "ANY",
+        "MES",
+        "CURS"
+      ],
+      "fields": [
+        "id_Curs",
+        "ANY",
+        "MES",
+        "CURS",
+        "ID_PREU"
+      ],
+      "semantics": "Preserve composite key; do not infer enrollment mapping if course key is ambiguous"
+    },
+    {
+      "kind": "COURSE_CATALOG",
+      "source": "gestio.curs",
+      "destination": "web_dev.curs",
+      "source_pk": [
+        "ID_CURS"
+      ],
+      "destination_pk": [
+        "ID_CURS"
+      ],
+      "fields": [
+        "ID_CURS",
+        "ANY",
+        "MES",
+        "CURS",
+        "ID_PREU"
+      ],
+      "semantics": "Course catalog identity differs from edition composite key"
+    },
+    {
+      "kind": "PACK_RELATION",
+      "source": "gestio.packs",
+      "destination": "web_dev.packs",
+      "source_pk": [
+        "ID"
+      ],
+      "destination_pk": [
+        "ID"
+      ],
+      "fields": [
+        "ID",
+        "ID_PACK",
+        "ID_CURS",
+        "ESTAT"
+      ],
+      "semantics": "Preserve membership; no invoice/payment allocation inferred from pack"
+    },
+    {
+      "kind": "GROUP_CONTACT",
+      "source": "gestio.respGrups",
+      "destination": "web_dev.respGrups",
+      "source_pk": [
+        "ID"
+      ],
+      "destination_pk": [
+        "ID"
+      ],
+      "fields": [
+        "ID",
+        "IDPAG"
+      ],
+      "semantics": "IDPAG is reused by group/pack enrollments; never enforce uniqueness of IDPAG"
+    },
+    {
+      "kind": "ENROLLMENT_CANCELLATION",
+      "source": "gestio.inscripcions",
+      "destination": "web_dev.inscripcions",
+      "source_pk": [
+        "ID"
+      ],
+      "destination_pk": [
+        "ID"
+      ],
+      "fields": [
+        "DATA_BAIXA",
+        "MOTIU_BAIXA",
+        "QUI_BAIXA"
+      ],
+      "semantics": "Cancellation evidence; do NOT synthesize REFUND or rectification"
+    },
+    {
+      "kind": "COURSE_CHANGE_AUDIT",
+      "source": "intranet_prisma.motiu_canvi",
+      "destination": "intra_dev.motiu_canvi",
+      "source_pk": [
+        "ID"
+      ],
+      "destination_pk": [
+        "ID"
+      ],
+      "fields": [
+        "ID",
+        "ID_INSC",
+        "TYPE_CANVI",
+        "TYPE_CANVI2",
+        "DETAILS",
+        "ANTIBUG"
+      ],
+      "nullable_target_fields": [
+        "SIF_UUID_EVENT",
+        "ID_INSC_DESTI",
+        "ACTOR_ID",
+        "CORRELATION_ID",
+        "REASON_CODE",
+        "OCCURRED_AT"
+      ],
+      "semantics": "Source has 6 columns, target 12; never manufacture event UUID or destination inscription from incomplete evidence"
+    },
+    {
+      "kind": "LEGACY_ECONOMIC_DOCUMENT",
+      "source": "gestio.factures",
+      "destination": "UC011_REVIEW_ONLY",
+      "source_pk": [
+        "id"
+      ],
+      "fields": [
+        "id",
+        "factura_relacionada",
+        "tipus",
+        "any",
+        "ordre",
+        "num",
+        "E_FACT",
+        "data_pagament"
+      ],
+      "semantics": "PR870 owns invoice identity; not included in nonfiscal data INSERT"
+    },
+    {
+      "kind": "LEGACY_ECONOMIC_MOVEMENT",
+      "source": "gestio.cobraments",
+      "destination": "UC011_REVIEW_ONLY",
+      "source_pk": [
+        "ID"
+      ],
+      "fields": [
+        "ID",
+        "IMPORT",
+        "IRPF",
+        "APAGAR",
+        "GESTIONAT",
+        "PAGAT",
+        "BESTRETA"
+      ],
+      "semantics": "No CHARGE/REFUND or balance backfill in PR1410"
+    },
+    {
+      "kind": "LEGACY_ECONOMIC_DATES",
+      "source": "gestio.dates_cobraments",
+      "destination": "UC011_REVIEW_ONLY",
+      "source_pk": [
+        "ID"
+      ],
+      "fields": [
+        "ID",
+        "HORES",
+        "1T",
+        "2T",
+        "3T",
+        "4T",
+        "curs_escolar"
+      ],
+      "semantics": "No payment event backfill in PR1410"
+    },
+    {
+      "kind": "LEGACY_ADVANCE",
+      "source": "gestio.bestretes",
+      "destination": "UC011_REVIEW_ONLY",
+      "fields": [
+        "SOURCE_TABLE_ONLY"
+      ],
+      "semantics": "Separate economic provenance; no direct money movement"
+    },
+    {
+      "kind": "LEGACY_INVOICE_RELATION",
+      "source": "gestio.facts_rels",
+      "destination": "gestio_dev.legacy_facts_rels_snapshot_ONLY_IF_UC011_APPROVED",
+      "source_pk": [
+        "ID"
+      ],
+      "fields": [
+        "ID",
+        "FACTURA_RELACIONADA",
+        "TIPUS",
+        "ANY",
+        "ORDRE",
+        "E_FACT"
+      ],
+      "semantics": "Zero rows in supplied source; not web_dev.fact_rels and not sif_dev.fact_rels"
+    }
+  ],
+  "canonical_destinations_not_written": [
+    "sif_dev.factura",
+    "sif_dev.factura_linia",
+    "sif_dev.payment_transaction",
+    "sif_dev.payment_allocation",
+    "sif_dev.credit_balance",
+    "sif_dev.fact_rels",
+    "sif_dev.fiscal_queue",
+    "sif_dev.fiscal_chain_state",
+    "web_dev.fact_rels",
+    "web_dev.web_sif_integration_outbox"
+  ],
+  "ambiguities_to_reconcile": [
+    "inscripcions.IDPAG may repeat across group/pack, not a unique enrollment or payment key",
+    "inscripcions.FACTURA_RELACIONADA groups invoices, not a direct UUID_FACTURA or ownership proof",
+    "gestio.cursos uses composite edition key whereas gestio.curs has ID_CURS",
+    "source motiu_canvi has no SIF_UUID_EVENT nor ID_INSC_DESTI; NULLs remain NULL",
+    "historical fiscal numbers and payment statuses must be reconciled independently by UC011"
+  ],
+  "verification_required": [
+    "all ID-preserving source/destination PK matches",
+    "no target row silently overwritten; differing fields classified REVIEW",
+    "group/pack memberships and course references separately tested",
+    "no money or SIF event created from commercial history",
+    "same consistent source snapshot SHA verified by both PRs",
+    "UC011 owner acceptance before any new economic-history schema migration"
+  ],
+  "references": [
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/870",
+    "https://github.com/orgmeriemprismacat-del/verifactu/pull/1410"
+  ]
+}
