@@ -50,6 +50,7 @@ No considerar noms de fitxers aïllats un contracte complet: comprovar `HMAC`, `
 | [Runbook i gates](2026-10-29-runbook-recuperacio-i-gates.md) | Incidències, ACK incert, CLI selectiva, flags, control de recuperació | No executar ni activar en PROD |
 | [ER lògic de dades](2026-10-29-model-relacions-dades.md) | Relacions amb ledger, revisió bancària, aprovació fiscal | No acredita FK/grants físics |
 | [Auditoria UML de #1285](2026-10-29-revisio-uml-candidat-pr1285.md) | Fonts PlantUML candidates i contradiccions concretes amb el codi | No substitueix ni modifica #1285 |
+| [Evidència estructural amb SHA](../../05-proves-i-evidencies/UC-023/2026-10-29-contrast-estatic-fonts-main.md) | 16/16 comprovacions estàtiques de codi i gates de 503 | No són proves natives ni E2E |
 | [Auditoria documental i traçabilitat](2026-10-29-auditoria-documental-tracabilitat.md) | Inventari, PR, matriu, estat i punts oberts | Veredicte a main: PARCIAL |
 
 La documentació anteriors és històric o especificació per etapes; la matriu i els contractes anteriors defineixen l'estat **observat** al SHA auditat, sense substituir decisions canòniques. PlantUML i l'evidència E2E encara no estan complets.
