@@ -68,9 +68,9 @@ $tests['limit zero is rejected before SQL'] = static function () use ($runner, $
         fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 0));
     Assert::same('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED', $e->getMessage());
 };
-$tests['unsupported ninth step cannot enter through a larger limit'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
+$tests['unsupported fifteenth step cannot enter through a larger limit'] = static function () use ($runner, $db, $plan, $planSha, $uuid): void {
     $e = Assert::throws(InvalidArgumentException::class,
-        fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 9));
+        fn () => $runner->planStructurePrefix($db, $plan, $planSha, 'migration_lab_prefix', $uuid, 15));
     Assert::same('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED', $e->getMessage());
 };
 $tests['changed reviewed plan is rejected before SQL'] = static function () use ($runner, $db, $plan, $uuid): void {
@@ -117,7 +117,7 @@ foreach ([[], ['baseline.sql' => 'changed'], ['baseline.sql' => 'base', 'second.
         Assert::throws(RuntimeException::class, fn () => $position->invoke($runner, $ledger, $baseline, $selected));
     };
 }
-foreach ([4, 7, 8] as $acceptedLimit) {
+foreach ([4, 7, 8, 9, 10, 11, 12, 13, 14] as $acceptedLimit) {
     $tests['reviewed qualified prefix '.$acceptedLimit.' accepted without narrowing inventory'] = static function () use ($runner, $plan, $planSha, $acceptedLimit): void {
         $inputs = new ReflectionMethod(MigrationRunner::class, 'structurePrefixInputs');
         [$reviewed, $canonical] = $inputs->invoke($runner, $plan, $planSha, $acceptedLimit);
@@ -129,31 +129,70 @@ foreach ([4, 7, 8] as $acceptedLimit) {
             $reviewed['files'][6]['migration_file']);
         Assert::same('2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql',
             $reviewed['files'][7]['migration_file']);
+        Assert::same('2026_10_08_000005_harden_uc010_version_state_machine.sql',
+            $reviewed['files'][13]['migration_file']);
     };
 }
-$tests['all provenance rejection cases issued no SQL'] = static fn () => Assert::same(0, $db->queries);
-$tests['reviewed inherited table default drift is rejected before DDL'] = static function () use ($runner): void {
-    $metadata = new StructurePrefixTableDefaultsPdo();
-    $defaults = new ReflectionMethod(MigrationRunner::class, 'structureInheritedBaseTableDefaults');
-    $digest = new ReflectionMethod(MigrationRunner::class, 'structureDigest');
-    $compare = new ReflectionMethod(MigrationRunner::class, 'assertReviewedStructurePrefixBinding');
-    $makeReview = static function () use ($runner, $metadata, $defaults, $digest): array {
-        $binding = ['inherited_base_table_defaults'=>$defaults->invoke($runner, $metadata,
-            ['2026_10_08_000001_guard_active_usoc_course_change.sql'])];
-        return ['format'=>'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1',
-            'review_binding'=>$binding, 'review_binding_sha256'=>$digest->invoke($runner, $binding)];
+$originalNames = array_column(json_decode(file_get_contents($plan), true, 512, JSON_THROW_ON_ERROR)['files'], 'migration_file');
+$selection14 = array_slice($originalNames, 0, 14);
+foreach ([
+    'empty selection' => [$originalNames[0], []],
+    'gapped original selection' => [$originalNames[0], [$originalNames[0],$originalNames[2]]],
+    'unknown extra source name' => [$originalNames[0], array_merge(array_slice($originalNames,0,8),['unreviewed_extra_trigger.sql'])],
+    'source not selected in reviewed eight' => [$originalNames[8],array_slice($originalNames,0,8)],
+    'fifteenth source outside selected fourteen' => [$originalNames[14],$selection14],
+    'later source substituted into the selected context' => [$originalNames[12],array_merge(array_slice($originalNames,0,13),[$originalNames[14]])],
+    'non-list selection' => [$originalNames[0],['external_context'=>$originalNames[0]]],
+] as $reason => [$sourceName,$selection]) {
+    $tests['unbound recovery context rejected before metadata: '.$reason] = static function () use ($runner,$db,$repo,$sourceName,$selection): void {
+        $sql = new ReflectionMethod(MigrationRunner::class, 'structurePrefixSql');
+        $e = Assert::throws(RuntimeException::class, fn () => $sql->invoke($runner,$db,
+            $repo.'/sif/database/migrations/'.$sourceName,$selection));
+        Assert::same('STRUCTURE_PREFIX_CONTEXT_NOT_FROM_SELECTED_ORIGINAL_PREFIX',$e->getMessage());
+        Assert::same(0,$db->queries);
     };
-    $reviewed = $makeReview();
-    $compare->invoke($runner, $reviewed, $makeReview());
-    // Both defaults are individually supported; a reviewed inheritance context
-    // may still not silently change between preview and the first DDL.
-    $metadata->collation = 'utf8mb4_0900_ai_ci';
-    $fresh = $makeReview();
-    Assert::same('utf8mb4_0900_ai_ci', $fresh['review_binding']['inherited_base_table_defaults'][0]['TABLE_COLLATION']);
-    $e = Assert::throws(RuntimeException::class, fn () => $compare->invoke($runner, $reviewed, $fresh));
-    Assert::same('REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED', $e->getMessage());
-    Assert::same(0, $metadata->writes);
+}
+$tests['reviewed eight-step selection cannot accept a caller-expanded trigger context'] = static function () use ($runner,$selection14): void {
+    $digest = new ReflectionMethod(MigrationRunner::class,'structureDigest');
+    $compare = new ReflectionMethod(MigrationRunner::class,'assertReviewedStructurePrefixBinding');
+    $make = static function (array $names) use ($runner,$digest): array {
+        $binding = ['selected_files'=>array_fill_keys($names,'fixed-source-hash')];
+        return ['format'=>'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1',
+            'review_binding'=>$binding,'review_binding_sha256'=>$digest->invoke($runner,$binding)];
+    };
+    $e = Assert::throws(RuntimeException::class,fn () => $compare->invoke($runner,
+        $make(array_slice($selection14,0,8)),$make($selection14)));
+    Assert::same('REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED',$e->getMessage());
 };
+$tests['all provenance rejection cases issued no SQL'] = static fn () => Assert::same(0, $db->queries);
+foreach ([
+    '2026_10_08_000001_guard_active_usoc_course_change.sql'=>'usoc_lifecycle_execution',
+    '2026_10_08_000002_add_notification_cancellation.sql'=>'notification_outbox',
+    '2026_10_08_000003_normalize_uc010_declaration_status.sql'=>'sif_declaration',
+] as $sourceName=>$tableName) {
+    $tests['reviewed inherited '.$tableName.' default drift is rejected before DDL'] = static function () use ($runner,$sourceName): void {
+        $metadata = new StructurePrefixTableDefaultsPdo();
+        $defaults = new ReflectionMethod(MigrationRunner::class, 'structureInheritedBaseTableDefaults');
+        $digest = new ReflectionMethod(MigrationRunner::class, 'structureDigest');
+        $compare = new ReflectionMethod(MigrationRunner::class, 'assertReviewedStructurePrefixBinding');
+        $makeReview = static function () use ($runner, $metadata, $defaults, $digest, $sourceName): array {
+            $binding = ['inherited_base_table_defaults'=>$defaults->invoke($runner, $metadata,
+                [$sourceName])];
+            return ['format'=>'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1',
+                'review_binding'=>$binding, 'review_binding_sha256'=>$digest->invoke($runner, $binding)];
+        };
+        $reviewed = $makeReview();
+        $compare->invoke($runner, $reviewed, $makeReview());
+        // Both defaults are individually supported; a reviewed inheritance context
+        // may still not silently change between preview and the first DDL.
+        $metadata->collation = 'utf8mb4_0900_ai_ci';
+        $fresh = $makeReview();
+        Assert::same('utf8mb4_0900_ai_ci', $fresh['review_binding']['inherited_base_table_defaults'][0]['TABLE_COLLATION']);
+        $e = Assert::throws(RuntimeException::class, fn () => $compare->invoke($runner, $reviewed, $fresh));
+        Assert::same('REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED', $e->getMessage());
+        Assert::same(0, $metadata->writes);
+    };
+}
 foreach (['missing','duplicate','extra'] as $shape) {
     $tests['inherited table metadata '.$shape.' is not qualified'] = static function () use ($runner, $shape): void {
         $metadata = new StructurePrefixTableDefaultsPdo();
@@ -180,8 +219,10 @@ $baseArgs = ['--reviewed-plan='.$plan, '--expected-plan-sha256='.$planSha,
 foreach ([
     'no implicit execution mode' => [[], 'EXACTLY_ONE_PREFIX_MODE_REQUIRED'],
     'conflicting CLI modes' => [['--plan', '--execute'], 'EXACTLY_ONE_PREFIX_MODE_REQUIRED'],
-    'CLI does not allow limit nine' => [['--plan', '--limit=9'], 'STRUCTURE_PREFIX_LIMIT_UNSUPPORTED'],
+    'CLI does not allow limit fifteen' => [['--plan', '--limit=15'], 'STRUCTURE_PREFIX_LIMIT_UNSUPPORTED'],
     'CLI plan refuses execution-only confirmation' => [['--plan', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
+    'CLI accepts ten at the explicit planning option boundary' => [['--plan', '--limit=10', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
+    'CLI accepts fourteen at the explicit planning option boundary' => [['--plan', '--limit=14', '--confirm=YES'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
     'CLI plan refuses partial execution-review options' => [['--plan', '--reviewed-prefix=unused'], 'EXECUTION_OPTIONS_REQUIRE_EXECUTE_MODE'],
     'CLI execute refuses implicit confirmation' => [['--execute'], 'EXPLICIT_STRUCTURE_PREFIX_CONFIRMATION_AND_QUIESCENCE_REQUIRED'],
     'CLI execute requires quiescence declaration' => [['--execute', '--confirm=APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX'], 'EXPLICIT_STRUCTURE_PREFIX_CONFIRMATION_AND_QUIESCENCE_REQUIRED'],

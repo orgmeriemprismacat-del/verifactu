@@ -4,6 +4,23 @@ namespace Prisma\Sif\Database;
 
 final class MigrationRunner
 {
+    private const STRUCTURE_PREFIX_NAMES = [
+        '2026_10_02_000033_allow_usoc_course_change_execution.sql',
+        '2026_10_04_000001_harden_uc010_version_governance.sql',
+        '2026_10_04_000002_harden_uc010_singleton_state.sql',
+        '2026_10_04_000033_serialize_usoc_validation_by_inscription.sql',
+        '2026_10_08_000001_add_aeat_attempt_release_id.sql',
+        '2026_10_08_000001_add_debt_claim_case.sql',
+        '2026_10_08_000001_guard_active_usoc_course_change.sql',
+        '2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql',
+        '2026_10_08_000001_harden_uc010_declaration_immutability.sql',
+        '2026_10_08_000002_add_notification_cancellation.sql',
+        '2026_10_08_000002_harden_uc010_single_activation.sql',
+        '2026_10_08_000003_normalize_uc010_declaration_status.sql',
+        '2026_10_08_000004_harden_uc010_state_pointer.sql',
+        '2026_10_08_000005_harden_uc010_version_state_machine.sql',
+    ];
+
     public function __construct(private string $databaseDir) {}
 
     public function files(): array
@@ -161,23 +178,26 @@ final class MigrationRunner
                 __DIR__.'/StructureMigrationPlan.php', __DIR__.'/StructureAdditivePrefixGuard.php',
                 __DIR__.'/UsocValidationSerializationSchemaInspector.php',
                 __DIR__.'/HistoricalInvoiceIdentityMigrationRecoveryGuard.php',
-                dirname(__DIR__).'/Service/HistoricalInvoiceLegacyCoveragePreflight.php']),
+                dirname(__DIR__).'/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
+                __DIR__.'/Uc010GovernancePrefixRecoveryGuard.php']),
         ];
         $files = [];
         foreach ($selected as $name) {
             $file = $this->databaseDir.'/migrations/'.$name;
             if (isset($applied[$name])) {
-                $this->assertStructurePrefixAfter($db, $file);
+                $this->assertStructurePrefixAfter($db, $file, $selected);
                 $sql = 'DO 0';
             } else {
-                $sql = $this->structurePrefixSql($db, $file);
+                $sql = $this->structurePrefixSql($db, $file, $selected);
             }
             $files[] = ['migration_file' => $name, 'canonical_sha256' => $canonical[$name],
                 'already_registered' => isset($applied[$name]),
                 'prepared_sql_sha256' => hash('sha256', $sql),
                 'recovery_action' => $sql === 'DO 0' ? 'EXACT_COMPLETE_NO_DDL'
                     : (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
-                        ? 'QUALIFIED_TECHNICAL_IDENTITY_BACKFILL' : 'QUALIFIED_ADDITIVE_RECOVERY')];
+                        ? 'QUALIFIED_TECHNICAL_IDENTITY_BACKFILL'
+                        : (Uc010GovernancePrefixRecoveryGuard::supports($name)
+                            ? 'QUALIFIED_EMPTY_GOVERNANCE_RECOVERY' : 'QUALIFIED_ADDITIVE_RECOVERY'))];
         }
         // Reading metadata is not execution authority. The immutable binding is
         // separate from volatile missing/exact object state, so an interrupted
@@ -189,7 +209,7 @@ final class MigrationRunner
             'remaining_unselected_count' => count(array_diff($pendingNames, $selected)),
             'read_only' => true, 'sql_writes_performed' => false, 'seeds_executed' => false,
             'application_allowed' => false, 'full_package_certified_complete' => false,
-            'scope' => 'FIRST_EIGHT_QUALIFIED_PREFIX_WITH_TECHNICAL_IDENTITY_BACKFILL',
+            'scope' => 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE',
             'writers_quiescence_is_operator_declaration_not_a_lock_proof' => true];
     }
 
@@ -208,6 +228,7 @@ final class MigrationRunner
                 $expectedSchema, $expectedServerUuid, $limit);
             $binding = $fresh['review_binding'];
             $this->assertReviewedStructurePrefixBinding($reviewedPrefix, $fresh);
+            $selected = array_keys($binding['selected_files']);
             $record = $db->prepare('INSERT INTO sif_schema_migration (MIGRATION_FILE, SHA256) VALUES (?, ?)');
             if (!$record instanceof \PDOStatement) throw new \RuntimeException('CANONICAL_MIGRATION_RECORD_UNAVAILABLE');
             $messages = [];
@@ -222,13 +243,13 @@ final class MigrationRunner
                 $file = $this->databaseDir.'/migrations/'.$name;
                 $applied = $this->structureLedger($db, $binding['canonical_files_sha256']);
                 if (isset($applied[$name])) {
-                    $this->assertStructurePrefixAfter($db, $file);
+                    $this->assertStructurePrefixAfter($db, $file, $selected);
                     $messages[] = "Skipped {$name} (already applied and physical contract rechecked)";
                     continue;
                 }
-                $sql = $this->structurePrefixSql($db, $file);
+                $sql = $this->structurePrefixSql($db, $file, $selected);
                 if ($db->exec($sql) === false) throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
-                $this->assertStructurePrefixAfter($db, $file);
+                $this->assertStructurePrefixAfter($db, $file, $selected);
                 // A source or identity change after DDL must never enter the
                 // ledger. DDL may already be committed; retain for re-review.
                 $after = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
@@ -238,7 +259,9 @@ final class MigrationRunner
                 }
                 $this->recordCanonicalMigration($record, $name, $file, $expectedHash);
                 $kind = HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
-                    ? 'qualified technical identity backfill' : 'qualified additive recovery';
+                    ? 'qualified technical identity backfill'
+                    : (Uc010GovernancePrefixRecoveryGuard::supports($name)
+                        ? 'qualified empty governance recovery' : 'qualified additive recovery');
                 $messages[] = "Migrated {$name} ({$kind})";
             }
             $postflight = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
@@ -251,13 +274,13 @@ final class MigrationRunner
                 'remaining_unselected_count' => $postflight['remaining_unselected_count'],
                 'seeds_executed' => false, 'canonical_ledger_only' => true,
                 'application_allowed' => false, 'full_package_certified_complete' => false,
-                'scope' => 'FIRST_EIGHT_QUALIFIED_PREFIX_WITH_TECHNICAL_IDENTITY_BACKFILL'];
+                'scope' => 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE'];
         });
     }
 
     private function structurePrefixInputs(string $path, string $expectedHash, int $limit): array
     {
-        if ($limit < 1 || $limit > 8) throw new \InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
+        if ($limit < 1 || $limit > count(self::STRUCTURE_PREFIX_NAMES)) throw new \InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
         if (is_link($path) || !is_file($path) || filesize($path) > 4 * 1024 * 1024
             || preg_match('/^[a-f0-9]{64}$/D', $expectedHash) !== 1) {
             throw new \InvalidArgumentException('EXPLICIT_REVIEWED_STRUCTURE_PLAN_REQUIRED');
@@ -270,21 +293,14 @@ final class MigrationRunner
         if (!is_array($plan)) throw new \InvalidArgumentException('INVALID_REVIEWED_STRUCTURE_PLAN');
         $review = (new StructureMigrationPlan($this))->fromReviewedPlan($plan);
         $names = array_column($plan['files'], 'migration_file');
-        $expectedPrefix = ['2026_10_02_000033_allow_usoc_course_change_execution.sql',
-            '2026_10_04_000001_harden_uc010_version_governance.sql',
-            '2026_10_04_000002_harden_uc010_singleton_state.sql',
-            '2026_10_04_000033_serialize_usoc_validation_by_inscription.sql',
-            '2026_10_08_000001_add_aeat_attempt_release_id.sql',
-            '2026_10_08_000001_add_debt_claim_case.sql',
-            '2026_10_08_000001_guard_active_usoc_course_change.sql',
-            HistoricalInvoiceIdentityMigrationRecoveryGuard::MIGRATION];
-        if (array_slice($names, 0, 8) !== $expectedPrefix) {
+        if (array_slice($names, 0, count(self::STRUCTURE_PREFIX_NAMES)) !== self::STRUCTURE_PREFIX_NAMES) {
             throw new \RuntimeException('REVIEWED_STRUCTURE_PLAN_INITIAL_PREFIX_UNSUPPORTED');
         }
         foreach (array_slice($names, 0, $limit) as $name) {
             if (!Uc010MigrationSafetyGuard::supportsFirstBlockRecovery($name)
                 && !StructureAdditivePrefixGuard::supports($name)
-                && !HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)) {
+                && !HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
+                && !Uc010GovernancePrefixRecoveryGuard::supports($name)) {
                 throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
             }
         }
@@ -294,10 +310,11 @@ final class MigrationRunner
     }
 
     /** Each adapter proves an exact-source, full-file contract; no unqualified SQL fallback. */
-    private function structurePrefixSql(\PDO $db, string $file): string
+    private function structurePrefixSql(\PDO $db, string $file, array $selected): string
     {
+        $this->assertStructurePrefixContext($file, $selected);
         if (Uc010MigrationSafetyGuard::supportsFirstBlockRecovery(basename($file))) {
-            return (new Uc010MigrationSafetyGuard())->firstBlockRecoverySql($db, $file);
+            return (new Uc010MigrationSafetyGuard())->firstBlockRecoverySql($db, $file, $selected);
         }
         if (StructureAdditivePrefixGuard::supports(basename($file))) {
             return (new StructureAdditivePrefixGuard())->executionSql($db, $file);
@@ -305,13 +322,17 @@ final class MigrationRunner
         if (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports(basename($file))) {
             return (new HistoricalInvoiceIdentityMigrationRecoveryGuard())->executionSql($db, $file);
         }
+        if (Uc010GovernancePrefixRecoveryGuard::supports(basename($file))) {
+            return (new Uc010GovernancePrefixRecoveryGuard())->executionSql($db, $file, $selected);
+        }
         throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
     }
 
-    private function assertStructurePrefixAfter(\PDO $db, string $file): void
+    private function assertStructurePrefixAfter(\PDO $db, string $file, array $selected): void
     {
+        $this->assertStructurePrefixContext($file, $selected);
         if (Uc010MigrationSafetyGuard::supportsFirstBlockRecovery(basename($file))) {
-            (new Uc010MigrationSafetyGuard())->assertAfterFirstBlockRecovery($db, $file);
+            (new Uc010MigrationSafetyGuard())->assertAfterFirstBlockRecovery($db, $file, $selected);
             return;
         }
         if (StructureAdditivePrefixGuard::supports(basename($file))) {
@@ -322,7 +343,22 @@ final class MigrationRunner
             (new HistoricalInvoiceIdentityMigrationRecoveryGuard())->assertAfter($db, $file);
             return;
         }
+        if (Uc010GovernancePrefixRecoveryGuard::supports(basename($file))) {
+            (new Uc010GovernancePrefixRecoveryGuard())->assertAfter($db, $file, $selected);
+            return;
+        }
         throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
+    }
+
+    /** Context is always the original contiguous selection, never a trigger allowlist. */
+    private function assertStructurePrefixContext(string $file, array $selected): void
+    {
+        if (!array_is_list($selected) || $selected === []
+            || count($selected) > count(self::STRUCTURE_PREFIX_NAMES)
+            || $selected !== array_slice(self::STRUCTURE_PREFIX_NAMES, 0, count($selected))
+            || !in_array(basename($file), $selected, true)) {
+            throw new \RuntimeException('STRUCTURE_PREFIX_CONTEXT_NOT_FROM_SELECTED_ORIGINAL_PREFIX');
+        }
     }
 
     private function assertReviewedStructurePrefixBinding(array $reviewed, array $fresh): void
@@ -342,6 +378,8 @@ final class MigrationRunner
             '2026_10_08_000001_add_aeat_attempt_release_id.sql' => 'aeat_submission_attempt',
             '2026_10_08_000001_add_debt_claim_case.sql' => 'factura',
             '2026_10_08_000001_guard_active_usoc_course_change.sql' => 'usoc_lifecycle_execution',
+            '2026_10_08_000002_add_notification_cancellation.sql' => 'notification_outbox',
+            '2026_10_08_000003_normalize_uc010_declaration_status.sql' => 'sif_declaration',
         ];
         $tables = array_values(array_unique(array_intersect_key($uses, array_flip($selected))));
         sort($tables, SORT_STRING);
@@ -357,7 +395,7 @@ final class MigrationRunner
             throw new \RuntimeException('STRUCTURE_PREFIX_INHERITED_TABLE_DEFAULTS_UNQUALIFIED');
         }
         foreach ($rows as $row) {
-            $collations = in_array($row['TABLE_NAME'], ['usoc_validation_decision','usoc_lifecycle_execution'], true)
+            $collations = in_array($row['TABLE_NAME'], ['usoc_validation_decision','usoc_lifecycle_execution','notification_outbox','sif_declaration'], true)
                 ? ['utf8mb4_unicode_ci','utf8mb4_0900_ai_ci'] : ['utf8mb4_unicode_ci'];
             if (array_keys($row) !== ['TABLE_NAME','TABLE_TYPE','ENGINE','TABLE_COLLATION','CREATE_OPTIONS','TABLE_COMMENT']
                 || $row['TABLE_TYPE'] !== 'BASE TABLE' || $row['ENGINE'] !== 'InnoDB'

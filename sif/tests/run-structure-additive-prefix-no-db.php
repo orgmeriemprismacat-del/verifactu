@@ -12,6 +12,7 @@ const ADDITIVE_FILES = [
     '2026_10_08_000001_add_aeat_attempt_release_id.sql',
     '2026_10_08_000001_add_debt_claim_case.sql',
     '2026_10_08_000001_guard_active_usoc_course_change.sql',
+    '2026_10_08_000002_add_notification_cancellation.sql',
 ];
 
 final class AdditiveNoConnectionPdo extends PDO

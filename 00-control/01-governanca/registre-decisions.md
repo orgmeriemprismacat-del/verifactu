@@ -3824,3 +3824,16 @@ SUPERADES PARCIALMENT les exclusions de desenvolupament de prefix/recuperació
 de12/14, només per l'estat tècnic buit inicial demostrat i assaigs locals.
 Cap adopció ACTIVE/pointer, substitució divergent, SQL real, DROP/TRUNCATE,
 ledger manual, writer UC011 duplicat, efecte fiscal, activació o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-PREFIX-CANONIC-SENSE-DROP-2026-10-29-16
+
+Continuació expressa «continuacontinua» de la preparació #1410 després d’a2b76a0.
+[Abast tècnic, replay qualificat i límits](EXEC-MIGRACIO-PREFIX-CANONIC-SENSE-DROP-2026-10-29-16.md).
+Preparar els passos9–14 al mateix runner, amb governança buida i fonts exactes,
+sense DROP/UPDATE de dades/seeds o ledger alternatiu. La pregunta sobre
+DROP TRIGGER/CHECK continua PENDENT DE DECISIÓ, no aprovada pel «continua».
+Sense SQL a DEV/producció, modificació fiscal, activació, desplegament o merge.
+La [proposta concreta15–20](../../documentacio/05-bases-de-dades/MIGRACIO-SIF-PROPOSTA-TRANSICIONS-TRIGGERS-2026-10-29.md)
+delimita cinc noms i futurs assajos de laboratori, sense implementar-los.
+L’absència després de DROP continua sense represa automàtica acreditada;
+cap excepció o nou mecanisme d’intent durable queda aprovat.

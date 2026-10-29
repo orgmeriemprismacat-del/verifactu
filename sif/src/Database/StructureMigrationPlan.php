@@ -138,10 +138,11 @@ final class StructureMigrationPlan
             'canonical_seed_files_excluded' => $this->inventory($this->runner->seedFiles()),
             'bounded_structure_recovery' => [
                 'runner_method' => 'MigrationRunner::migrateStructurePrefix',
-                'maximum_supported_initial_prefix' => 8,
-                'scope' => 'FIRST_EIGHT_QUALIFIED_PREFIX_WITH_TECHNICAL_IDENTITY_BACKFILL',
+                'maximum_supported_initial_prefix' => 14,
+                'scope' => 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE',
                 'source_sha_bound_full_file_adapter_required' => true,
                 'technical_identity_backfill_in_maximum_prefix' => true,
+                'empty_governance_recovery_without_trigger_replacement' => true,
                 'invoice_import_or_fiscal_hash_generation' => false,
                 'supports_all_pending_migrations' => false,
                 'seeds_executed' => false,

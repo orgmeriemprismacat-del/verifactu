@@ -4,7 +4,7 @@ Inventari offline de 88 fitxers, sense connexió, execució, seeds o ledger. Reu
 
 Snapshot inicial: 95 taules i 58 migracions al ledger. Fitxers amb DROP: 21; DML persistent: 4; triggers: 12; DDL dinàmic: 3. Routing de revisió encara no acreditat per a 65 fitxers.
 
-**Prefix canònic original autoritzat: 0.** El primer pendent conté DROP CHECK. No es pot saltar ni registrar-ne només fragments. La modalitat acotada del mateix runner suporta els primers8: governança inicial buida, quatre additius qualificats i backfill tècnic d’identitats; no acredita el destí actual ni els80 restants. El conjunt continua sense autorització.
+**Prefix canònic original autoritzat: 0.** El primer pendent conté DROP CHECK. No es pot saltar ni registrar-ne només fragments. La modalitat acotada del mateix runner suporta els primers14: governança buida, additius i backfill tècnic d’identitats qualificats, sense DROP ni UPDATE de declaracions; no acredita el destí actual ni els74 restants. El conjunt continua sense autorització.
 
 Presència inicial no acredita equivalència física, dependències completes o represa. El propietari funcional UNKNOWN requereix acreditació; el routing documentat tampoc autoritza aplicar.
 

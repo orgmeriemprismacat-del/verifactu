@@ -1,0 +1,234 @@
+<?php
+declare(strict_types=1);
+
+require dirname(__DIR__).'/src/autoload.php';
+use Prisma\Sif\Database\Uc010GovernancePrefixRecoveryGuard as Guard;
+
+const GOV9='2026_10_08_000001_harden_uc010_declaration_immutability.sql';
+const GOV11='2026_10_08_000002_harden_uc010_single_activation.sql';
+const GOV12='2026_10_08_000003_normalize_uc010_declaration_status.sql';
+const GOV13='2026_10_08_000004_harden_uc010_state_pointer.sql';
+const GOV14='2026_10_08_000005_harden_uc010_version_state_machine.sql';
+$source=dirname(__DIR__).'/database/migrations/';
+$baseline=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
+$selection=array_column(array_slice($baseline['files'],0,14),'migration_file');
+
+function govPureColumn(string$name,string$type,string$nullable,mixed$default=null,string$extra=''):array
+{
+    $text=str_starts_with($type,'char')||str_starts_with($type,'varchar');
+    return['COLUMN_NAME'=>$name,'COLUMN_TYPE'=>$type,'IS_NULLABLE'=>$nullable,'COLUMN_DEFAULT'=>$default,
+        'EXTRA'=>$extra,'CHARACTER_SET_NAME'=>$text?'utf8mb4':null,'COLLATION_NAME'=>$text?'utf8mb4_unicode_ci':null,
+        'GENERATION_EXPRESSION'=>'','COLUMN_COMMENT'=>''];
+}
+function govPureTrigger(string$file,string$name,string$table,string$event,int$start,int$end,array$context):array
+{
+    global$source;$lines=explode("\n",file_get_contents($source.$file));
+    $sql=trim(implode("\n",array_slice($lines,$start-1,$end-$start+1)));$body=explode("FOR EACH ROW\n",$sql,2)[1];
+    return['TRIGGER_NAME'=>$name,'EVENT_OBJECT_TABLE'=>$table,'ACTION_TIMING'=>'BEFORE','EVENT_MANIPULATION'=>$event,
+        'ACTION_STATEMENT'=>rtrim($body,';'),'ACTION_ORDER'=>1,'ACTION_ORIENTATION'=>'ROW',
+        'SQL_MODE'=>$context['SQL_MODE'],'DEFINER'=>$context['DEFINER'],'CHARACTER_SET_CLIENT'=>$context['CHARACTER_SET_CLIENT'],
+        'COLLATION_CONNECTION'=>$context['COLLATION_CONNECTION'],'DATABASE_COLLATION'=>$context['DATABASE_COLLATION']];
+}
+function govPureFixture(bool$complete=false,string$tableDefault='utf8mb4_unicode_ci'):array
+{
+    $defs=[
+        'sif_version'=>[
+            'UUID_VERSION'=>['char(36)','NO'], 'STATUS'=>['varchar(30)','NO','DRAFT'],
+            'VERSION_CODE'=>['varchar(80)','NO'], 'GIT_REVISION'=>['char(40)','NO'],
+            'ARTIFACT_HASH'=>['char(64)','NO'],'CONFIG_HASH'=>['char(64)','NO'],
+            'DATABASE_VERSION'=>['varchar(80)','NO'],'CREATED_BY'=>['varchar(120)','NO'],
+            'CREATED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED'],
+            'ACTIVATED_AT'=>['datetime(6)','YES'],'IDEMPOTENCY_KEY'=>['varchar(140)','YES'],
+            'IDEMPOTENCY_PAYLOAD_HASH'=>['char(64)','YES']],
+        'sif_version_activation'=>['UUID_VERSION'=>['char(36)','NO'],'STATUS'=>['varchar(30)','NO','ACTIVATED']],
+        'sif_version_state'=>['ID'=>['tinyint','NO'],'ACTIVE_UUID_VERSION'=>['char(36)','YES'],'LOCK_VERSION'=>['bigint','NO','0']],
+        'sif_declaration'=>['STATUS'=>['varchar(30)','NO',$complete?'APPROVED':'ACTIVE']],
+        'usoc_lifecycle_execution'=>['OPERATION'=>['varchar(30)','NO']],
+    ];$columns=[];$tables=[];
+    foreach($defs as$table=>$fields){$tables[$table]=['TABLE_TYPE'=>'BASE TABLE','ENGINE'=>'InnoDB',
+        'TABLE_COLLATION'=>$table==='sif_declaration'?$tableDefault:'utf8mb4_unicode_ci'];
+        foreach($fields as$name=>$definition)$columns[$table][$name]=govPureColumn($name,...$definition);}
+    if($complete)$columns['sif_declaration']['STATUS']['COLLATION_NAME']=$tableDefault;
+    $context=['DEFINER'=>'guard@localhost','SQL_MODE'=>'STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION',
+        'CHARACTER_SET_CLIENT'=>'utf8mb4','COLLATION_CONNECTION'=>'utf8mb4_0900_ai_ci','DATABASE_COLLATION'=>'utf8mb4_unicode_ci'];
+    $f=['tables'=>$tables,'columns'=>$columns,'counts'=>['sif_version'=>0,'sif_version_activation'=>0,
+        'sif_declaration'=>0,'usoc_lifecycle_execution'=>0,'active_declarations'=>0,'duplicate_versions'=>0],
+        'state'=>[['ID'=>1,'ACTIVE_UUID_VERSION'=>null,'LOCK_VERSION'=>0]],'context'=>[$context],
+        'triggers'=>[],'check'=>[],'index'=>[],'primary'=>[['INDEX_NAME'=>'PRIMARY','NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>1,
+            'COLUMN_NAME'=>'ID','SUB_PART'=>null,'COLLATION'=>'A','INDEX_TYPE'=>'BTREE','IS_VISIBLE'=>'YES',
+            'EXPRESSION'=>null,'INDEX_COMMENT'=>'','PACKED'=>null]],
+        'grants'=>[['GRANT_SCOPE'=>'GLOBAL','TABLE_NAME'=>null]],'partial_revokes'=>0,
+        'fail_prepare'=>null,'fail_execute'=>null,'count_override'=>null];
+    if(!$complete)return$f;
+    $f['index']=[['INDEX_NAME'=>'uq_sif_version_activation_once','NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>1,
+        'COLUMN_NAME'=>'UUID_VERSION','SUB_PART'=>null,'COLLATION'=>'A','INDEX_TYPE'=>'BTREE','IS_VISIBLE'=>'YES',
+        'EXPRESSION'=>null,'INDEX_COMMENT'=>'','PACKED'=>null]];
+    $f['check']=[['TABLE_NAME'=>'sif_declaration','CONSTRAINT_NAME'=>'chk_sif_declaration_status_uc010',
+        'CONSTRAINT_TYPE'=>'CHECK','ENFORCED'=>'YES','CHECK_CLAUSE'=>"(`STATUS` = _utf8mb4'APPROVED')"]];
+    foreach([
+        [GOV9,'trg_sif_declaration_no_update','sif_declaration','UPDATE',11,15],
+        [GOV9,'trg_sif_declaration_no_delete','sif_declaration','DELETE',18,22],
+        [GOV13,'trg_sif_version_state_validate_pointer','sif_version_state','UPDATE',8,36],
+        [GOV14,'trg_sif_version_validate_insert','sif_version','INSERT',10,18],
+        [GOV14,'trg_sif_version_validate_update','sif_version','UPDATE',21,61],
+        [GOV14,'trg_sif_version_no_delete','sif_version','DELETE',64,68],
+    ]as[$file,$name,$table,$event,$start,$end])$f['triggers'][]=govPureTrigger($file,$name,$table,$event,$start,$end,$context);
+    return$f;
+}
+
+final class GovPureStatement extends PDOStatement
+{
+    private array$rows=[];private mixed$scalar=null;
+    public function __construct(private GovPurePdo$db,private string$sql){}
+    public function execute(?array$params=null):bool
+    {if($this->db->fails('fail_execute',$this->sql))return false;[$this->rows,$this->scalar]=$this->db->read($this->sql,$params??[]);return true;}
+    public function fetchAll(int$mode=PDO::FETCH_DEFAULT,mixed...$args):array{return$this->rows;}
+    public function fetchColumn(int$column=0):mixed{return$this->scalar;}
+}
+final class GovPurePdo extends PDO
+{
+    public int$writes=0;public int$reads=0;
+    public function __construct(public array$fixture){}
+    public function fails(string$key,string$sql):bool{return is_string($this->fixture[$key])&&str_contains($sql,$this->fixture[$key]);}
+    public function prepare(string$query,array$options=[]):PDOStatement|false
+    {return$this->fails('fail_prepare',$query)?false:new GovPureStatement($this,$query);}
+    public function query(string$query,?int$fetchMode=null,mixed...$args):PDOStatement|false
+    {$q=new GovPureStatement($this,$query);return$q->execute()?$q:false;}
+    public function exec(string$statement):int|false{++$this->writes;throw new LogicException('Guard cannot write');}
+    public function read(string$sql,array$params):array
+    {
+        if(preg_match('/^SELECT\b/',ltrim($sql))!==1){++$this->writes;throw new LogicException('Guard must only SELECT');}++$this->reads;$f=$this->fixture;
+        if($sql==='SELECT CURRENT_USER()')return[[],'guard@localhost'];
+        if($sql==='SELECT @@partial_revokes')return[[],$f['partial_revokes']];
+        if(str_contains($sql,'information_schema.USER_PRIVILEGES'))return[$f['grants'],null];
+        if(str_contains($sql,' AS DEFINER,'))return[$f['context'],null];
+        if(str_contains($sql,'information_schema.TABLES'))return[isset($f['tables'][$params[0]])?[$f['tables'][$params[0]]]:[],null];
+        if(str_contains($sql,'information_schema.COLUMNS'))return[array_values($f['columns'][$params[0]]??[]),null];
+        if(str_contains($sql,'information_schema.STATISTICS'))return[str_contains($sql,"INDEX_NAME='PRIMARY'")?$f['primary']:$f['index'],null];
+        if(str_contains($sql,'information_schema.TABLE_CONSTRAINTS'))return[$f['check'],null];
+        if(str_contains($sql,'information_schema.TRIGGERS'))return[array_values(array_filter($f['triggers'],static fn(array$r):bool=>
+            in_array($r['EVENT_OBJECT_TABLE'],$params,true)||in_array($r['TRIGGER_NAME'],$params,true))),null];
+        if($sql==='SELECT ID,ACTIVE_UUID_VERSION,LOCK_VERSION FROM sif_version_state')return[$f['state'],null];
+        if(str_starts_with($sql,'SELECT COUNT(*)')){
+            $count=match(true){str_contains($sql,'AS duplicate_versions')=>$f['counts']['duplicate_versions'],
+                str_contains($sql,"WHERE STATUS='ACTIVE'")=>$f['counts']['active_declarations'],
+                default=>$f['counts'][substr($sql,strlen('SELECT COUNT(*) FROM '))]};
+            return[[['COUNT(*)'=>$f['count_override']??$count]],null];}
+        throw new LogicException('Unexpected scripted query');
+    }
+}
+
+$passed=0;$failed=[];
+function govPureCase(string$label,string$file,bool$complete=false,?callable$change=null,?string$review=null,bool$after=false):void
+{
+    global$passed,$failed,$source,$selection;
+    try{$f=govPureFixture($complete);if($change!==null)$change($f);$before=json_encode($f,JSON_THROW_ON_ERROR);$db=new GovPurePdo($f);$caught=null;$sql=null;
+        try{if($after)(new Guard())->assertAfter($db,$source.$file,$selection);else$sql=(new Guard())->executionSql($db,$source.$file,$selection);}
+        catch(RuntimeException$error){$caught=$error->getMessage();}
+        if($review===null&&$caught!==null)throw new LogicException($caught);
+        if($review!==null&&($caught===null||!str_contains($caught,$review)))throw new LogicException('Expected '.$review.'; got '.($caught??'success'));
+        if($sql!==null){if(preg_match('/\b(?:DROP|TRUNCATE|INSERT INTO|REPLACE|GRANT|REVOKE)\b/',$sql)===1
+            ||preg_match('/(?:^|;)\s*(?:UPDATE|DELETE)\b/',$sql)===1)throw new LogicException('Prohibited generated effect');
+            if($complete&&$sql!=='DO 0')throw new LogicException('Complete contract must no-op');
+            if(!$complete&&$sql==='DO 0')throw new LogicException('Absent contract must emit work');}
+        if($db->writes!==0||json_encode($db->fixture,JSON_THROW_ON_ERROR)!==$before)throw new LogicException('Guard mutated fixture');
+        ++$passed;echo'PASS '.$label."\n";
+    }catch(Throwable$error){$failed[]=$label.': '.$error->getMessage();}
+}
+
+foreach([GOV9,GOV11,GOV12,GOV13,GOV14]as$file){
+    govPureCase('missing contracts '.$file,$file);
+    govPureCase('exact contracts no-op '.$file,$file,true);
+    govPureCase('exact postflight '.$file,$file,true,null,null,true);
+    govPureCase('incomplete postflight blocks '.$file,$file,false,null,'complete physical contract',true);
+    foreach(['sif_version','sif_version_activation','sif_declaration','usoc_lifecycle_execution']as$table)
+        govPureCase('nonempty '.$table.' blocks '.$file,$file,true,static function(array&$f)use($table):void{$f['counts'][$table]=1;},'requires empty governance');
+}
+foreach(['body','event','timing','table','order','orientation','definer','sqlmode','client','connection','database','unknown']as$kind){
+    govPureCase('trigger '.$kind.' differs',GOV14,true,static function(array&$f)use($kind):void{
+        $index=3;$key=match($kind){'body'=>'ACTION_STATEMENT','event'=>'EVENT_MANIPULATION','timing'=>'ACTION_TIMING',
+            'table'=>'EVENT_OBJECT_TABLE','order'=>'ACTION_ORDER','orientation'=>'ACTION_ORIENTATION','definer'=>'DEFINER',
+            'sqlmode'=>'SQL_MODE','client'=>'CHARACTER_SET_CLIENT','connection'=>'COLLATION_CONNECTION',
+            'database'=>'DATABASE_COLLATION','unknown'=>'TRIGGER_NAME'};
+        $f['triggers'][$index][$key]=$kind==='order'?2:'different';
+    },in_array($kind,['definer','sqlmode','client','connection','database'],true)?'creation context':($kind==='unknown'?'unknown trigger':'trigger name/table/event/body/order'));
+}
+foreach(['type','nullable','default','extra','charset','collation','generated','comment','missing']as$kind){
+    govPureCase('referenced version column '.$kind,GOV14,true,static function(array&$f)use($kind):void{
+        if($kind==='missing'){unset($f['columns']['sif_version']['ARTIFACT_HASH']);return;}
+        $key=match($kind){'type'=>'COLUMN_TYPE','nullable'=>'IS_NULLABLE','default'=>'COLUMN_DEFAULT','extra'=>'EXTRA',
+            'charset'=>'CHARACTER_SET_NAME','collation'=>'COLLATION_NAME','generated'=>'GENERATION_EXPRESSION','comment'=>'COLUMN_COMMENT'};
+        $f['columns']['sif_version']['ARTIFACT_HASH'][$key]='different';
+    },$kind==='missing'?'referenced version column absent':'referenced column definition');
+}
+foreach(['prefix','invisible','nonunique','composite','functional','comment']as$kind)
+    govPureCase('activation index '.$kind,GOV11,true,static function(array&$f)use($kind):void{
+        if($kind==='composite'){$f['index'][]=$f['index'][0];$f['index'][1]['SEQ_IN_INDEX']=2;return;}
+        $key=match($kind){'prefix'=>'SUB_PART','invisible'=>'IS_VISIBLE','nonunique'=>'NON_UNIQUE','functional'=>'EXPRESSION','comment'=>'INDEX_COMMENT'};
+        $f['index'][0][$key]=$kind==='prefix'?4:($kind==='nonunique'?1:'different');
+    },'activation unique index');
+foreach(['wrongtable','wrongliteral','unenforced','collision']as$kind)
+    govPureCase('declaration CHECK '.$kind,GOV12,true,static function(array&$f)use($kind):void{
+        if($kind==='wrongtable')$f['check'][0]['TABLE_NAME']='other_table';
+        if($kind==='wrongliteral')$f['check'][0]['CHECK_CLAUSE']="(`STATUS` = _utf8mb4'approved')";
+        if($kind==='unenforced')$f['check'][0]['ENFORCED']='NO';
+        if($kind==='collision')$f['check'][0]['CONSTRAINT_TYPE']='UNIQUE';
+    },'declaration CHECK');
+foreach([GOV9,GOV11,GOV12,GOV13,GOV14]as$file)foreach(['contradictory','permissive']as$kind)
+    govPureCase('unknown declaration CHECK '.$kind.' blocks '.$file,$file,true,static function(array&$f)use($kind):void{
+        $f['check'][]=['TABLE_NAME'=>'sif_declaration','CONSTRAINT_NAME'=>'unreviewed_declaration_rule',
+            'CONSTRAINT_TYPE'=>'CHECK','ENFORCED'=>'YES','CHECK_CLAUSE'=>$kind==='contradictory'
+                ?"(`STATUS` = _utf8mb4'ACTIVE')":"(char_length(`STATUS`) > 0)"];
+    },'declaration CHECK');
+foreach(['state-missing','state-extra','state-pointer','state-lock','state-primary','hidden-triggers','unknown-table-default','bad-count']as$kind)
+    govPureCase('governance '.$kind,GOV13,true,static function(array&$f)use($kind):void{
+        if($kind==='state-missing')$f['state']=[];
+        if($kind==='state-extra')$f['state'][]=$f['state'][0];
+        if($kind==='state-pointer')$f['state'][0]['ACTIVE_UUID_VERSION']='unapproved';
+        if($kind==='state-lock')$f['state'][0]['LOCK_VERSION']=1;
+        if($kind==='state-primary')$f['primary'][0]['SUB_PART']=2;
+        if($kind==='hidden-triggers')$f['grants']=[];
+        if($kind==='unknown-table-default')$f['tables']['sif_declaration']['TABLE_COLLATION']='utf8mb4_bin';
+        if($kind==='bad-count')$f['count_override']=false;
+    },match($kind){'state-primary'=>'singleton primary key','hidden-triggers'=>'direct schema-wide grant',
+        'unknown-table-default'=>'table engine','bad-count'=>'count value',default=>'untouched initial singleton'});
+govPureCase('partial MODIFY approved/table0900 accepts CHECK and triggers',GOV12,false,static function(array&$f):void{
+    $f['tables']['sif_declaration']['TABLE_COLLATION']='utf8mb4_0900_ai_ci';
+    $f['columns']['sif_declaration']['STATUS']['COLUMN_DEFAULT']='APPROVED';
+    $f['columns']['sif_declaration']['STATUS']['COLLATION_NAME']='utf8mb4_0900_ai_ci';
+});
+govPureCase('partial MODIFY wrong final collation stays review',GOV12,true,static function(array&$f):void{
+    $f['tables']['sif_declaration']['TABLE_COLLATION']='utf8mb4_0900_ai_ci';
+},'referenced column definition');
+govPureCase('canonical UPDATE zero-effect revalidated',GOV12,false,static function(array&$f):void{$f['counts']['active_declarations']=1;},'UPDATE is not proven zero-effect');
+
+foreach(['default-none','gapped','unselected','exact','changed-body']as$kind){
+    try{$f=govPureFixture(true);$db=new GovPurePdo($f);$names=$selection;$row=$f['triggers'][2];
+        if($kind==='default-none')$names=[];
+        if($kind==='gapped')array_shift($names);
+        if($kind==='unselected')$names=array_slice($names,0,12);
+        if($kind==='changed-body')$row['ACTION_STATEMENT'].="\n";
+        $caught=null;$ok=false;try{$ok=(new Guard())->assertSelectedExtraTrigger($db,$row,$names);}catch(RuntimeException$error){$caught=$error->getMessage();}
+        if($kind==='exact'&&(!$ok||$caught!==null))throw new LogicException('Exact selected source was not qualified');
+        if(in_array($kind,['default-none','unselected'],true)&&($ok||$caught!==null))throw new LogicException('Unselected extra should not be accepted');
+        if(in_array($kind,['gapped','changed-body'],true)&&$caught===null)throw new LogicException('Forged context/body should reject');
+        if($db->writes!==0)throw new LogicException('Extra proof wrote');++$passed;echo'PASS selected extra '.$kind."\n";
+    }catch(Throwable$error){$failed[]='selected extra '.$kind.': '.$error->getMessage();}
+}
+try{(new Guard())->executionSql(new GovPurePdo(govPureFixture()),__FILE__);$failed[]='unsupported source accepted';}
+catch(RuntimeException$error){++$passed;echo"PASS unsupported source rejected before queries\n";}
+foreach(['changed-bytes','symlink']as$kind){
+    $directory=sys_get_temp_dir().'/prisma-gov-pure-'.bin2hex(random_bytes(6));
+    $temporary=$directory.'/'.GOV14;
+    try{if(!mkdir($directory,0700))throw new RuntimeException('Cannot create private test directory');
+        if($kind==='symlink')symlink($source.GOV14,$temporary);
+        else file_put_contents($temporary,file_get_contents($source.GOV14)."\n-- altered immutable source\n");
+        $db=new GovPurePdo(govPureFixture());$caught=null;
+        try{(new Guard())->executionSql($db,$temporary,$selection);}catch(RuntimeException$error){$caught=$error->getMessage();}
+        if($caught===null||$db->reads!==0||$db->writes!==0)throw new LogicException('Invalid source must reject before metadata');
+        ++$passed;echo'PASS immutable source '.$kind."\n";
+    }catch(Throwable$error){$failed[]='immutable source '.$kind.': '.$error->getMessage();}
+    finally{if(is_file($temporary)||is_link($temporary))unlink($temporary);if(is_dir($directory))rmdir($directory);}
+}
+foreach($failed as$error)fwrite(STDERR,'FAIL '.$error."\n");echo'RESULT '.$passed.' PASS / '.count($failed)." FAIL\n";
+exit($failed===[]?0:1);

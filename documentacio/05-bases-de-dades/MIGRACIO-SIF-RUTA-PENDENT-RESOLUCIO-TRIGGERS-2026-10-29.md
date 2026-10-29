@@ -1,6 +1,6 @@
 # SIF: ruta pendent i substitucions de triggers que cal resoldre
 
-**Diagnòstic de desenvolupament15, sense aprovació d’efectes nous.** Fonts:
+**Actualització16, sense aprovació de DROP o d’efectes fiscals.** Fonts:
 [EXEC15](../../00-control/01-governanca/EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15.md),
 [pla original de88 pendents](../../scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json),
 [prefix al runner existent](MIGRACIO-SIF-PREFIX-CANONIC-RECUPERACIO-2026-10-29.md)
@@ -10,45 +10,26 @@ aquesta revisió documental.
 
 ## Què encara ha de completar #1410
 
-El primer bloc de tres fitxers té prova nativa amb ledger original58→61,
-interrupció/represa i replay del CLI. El desenvolupament implementat arriba
-als passos additius4–7 i al backfill tècnic d’identitat8, màxim8 i límit9
-rebutjat. Les proves focals dels guards no substitueixen l’assaig integrat
-ampliat o la regressió final: el tall final58→66 i429 proves correctes
-es recull separadament a l’evidència final15. Resten80 passos
-que necessiten desenvolupament/qualificació: no són només desplegament.
+El mateix runner suporta els primers14 del pla original, amb límit15 rebutjat.
+[Recuperació qualificada9–14](MIGRACIO-SIF-RECUPERACIO-GOVERNANCA-I-OUTBOX-2026-10-29.md).
+El snapshot estructural ha passat58→72 amb interrupció/represa/replayCLI.
+El backfill tècnic del8 és de #1410 i reutilitza el preflight existent;
+no és el writer d’importació fiscal de #870. Els talls de tres/vuit passos
+es conserven als seus rebuts històrics, sense traslladar-ne el PASS a altres
+proves. La prova nova amb205.344 files originals té un resultat separat.
 
-La resta no es pot atribuir globalment a «altres propietaris» ni reduir a una
-aplicació posterior. #1410 ha de qualificar els passos estructurals, mixtos,
-backfills i recuperacions que pertoquen al migrador. El report estàtic marca58
-dels88 amb `requires_review=false`; això només vol dir que no hi ha detectat
-les incidències estàtiques enumerades, no que s’hagin executat, que siguin
-reentrants o que tota la seva estructura preexistent sigui exacta. Tampoc
-els85 que quedaven fora del primer assaig equivalen a85 bloquejos externs.
+Resten74 fitxers amb desenvolupament/qualificació, no només desplegament o
+altres propietaris. L’inventari estàtic no acredita equivalència física,
+represa o aplicació. El límit15 no es resol ometent-lo, creant un segon nom
+de trigger o fabricant un registre. La prohibició de DROP continua intacta:
+«continuacontinua» autoritza treballar dins els límits, no aixeca el veto.
 
-El pas8 és
-[`2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql`](../../sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql),
-SHA `04459db5d2da8145ea59eb5419155c7c0f81c57db7eb682314188580f93233b7`:
-CREATE de `historical_invoice_legacy_coverage`, línies12–28, i INSERT SELECT
-de claims d’identitat, línies30–50. Pertany a estructura/backfill de #1410.
-No crea factures històriques: aquestes importacions continuen al writer de
-#870. La recuperació implementada al prefix reutilitza el
-[`HistoricalInvoiceLegacyCoveragePreflight`](../../sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php)
-existent mitjançant
-[`HistoricalInvoiceIdentityMigrationRecoveryGuard`](../../sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php).
-Qualifica la forma física i el conjunt complet abans de CREATE/INSERT.
-Destí absent: font canònica completa; parcial exacte: INSERT només dels
-absents amb la mateixa projecció; complet exacte: DO0. Divergències i
-altres bloquejos del classificador queden en revisió, sense sobreescriure,
-DISTINCT, IGNORE, UPDATE o REPLACE. El postflight complet precedeix el
-registre, que només fa el runner. No s’amaga el resultat del preflight ni
-es fabrica un registre del ledger per adoptar una taula.
-
-Les proves focals són45 casos purs,19 MySQL/120 comprovacions i tres lint
-PHP correctes. Acrediten el guard8 i els seus límits; el snapshot integrat
-de vuit, la regressió final i la preparació final ja s’han executat
-amb els bytes congelats:58→66,429 proves Python correctes i3.075 candidates
-en60 lots/37 taules. [Evidència final15](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-prefix-canonic-consumidors.json). Les80 fases posteriors continuen pendents.
+El contracte del8 preserva la font
+`2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql`, SHA
+`04459db5d2da8145ea59eb5419155c7c0f81c57db7eb682314188580f93233b7`.
+El [guard d’identitat](../../sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php)
+compara tot el conjunt abans de reprendre només absents; mateixes claus
+amb altres bytes continuen en revisió. Cap nova factura/UUID/hash fiscal.
 
 ## Conflicte concret: diferents cossos sota el mateix nom
 
@@ -92,10 +73,15 @@ genèrica del DML.
 |Permetre més endavant una transició canònica delimitada amb DROP TRIGGER |Necessitaria una decisió expressa i estreta: només noms/fonts/SHA revisats, cos predecessor exacte, context/definer i estat de dades acreditats, writers aturats, recuperació/postflight complets al mateix runner. No està aprovada ni implementada per aquest dossier. No inclouria DROP TABLE, factures, activació o seeds. |
 |Crear directament el cos final, canviar noms o saltar fitxers intermedis |No acredita els efectes complets de cada font original i pot alterar altres invariants. No s’adopta aquesta via ni es registra retrospectivament una història no demostrada. Reescriure les fonts alteraria els seus SHA i exigiria un altre contracte explícit. |
 
-No es demana ara una autorització de DROP: primer cal una proposta tècnica
-completa i revisable del tram afectat. Tampoc s’infereix permís de l’encàrrec
-«acabar la migració». La via actual manté els bloquejos, no modifica el ledger
-manualment i no executa SQL a DEV/producció, activacions, desplegaments o merges.
+El tram concret revisable figura a la
+[proposta de transicions15–20](MIGRACIO-SIF-PROPOSTA-TRANSICIONS-TRIGGERS-2026-10-29.md):
+cinc noms de trigger i assajos exclusivament en laboratoris sense xarxa,
+amb predecessors/successors exactes i sense excepció per a taules o dades.
+També identifica el buit d’intent durable: una interrupció entre DROP/CREATE
+quedaria en revisió, sense represa automàtica acreditada. **PENDENT DE DECISIÓ;
+no implementada ni aprovada.** No s’infereix permís de l’encàrrec «acabar la
+migració». La via actual manté els bloquejos, no modifica el ledger manualment
+i no executa SQL a DEV/producció, activacions, desplegaments o merges.
 
 La prova final de #1410 haurà de separar desenvolupament qualificat, assaig
 real de laboratori, conflictes materials i aplicació posterior. Un recompte

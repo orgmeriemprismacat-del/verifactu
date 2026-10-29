@@ -3,18 +3,14 @@
 [Matriu dels 88 pendents](MIGRACIO-SIF-EFECTES-88-PENDENTS-2026-10-29.md) ·
 [Procediment consolidat](MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).
 
-**Actualització vigent15:** la matriu referencia també el
-[prefix delimitat implementat al mateix MigrationRunner](MIGRACIO-SIF-PREFIX-CANONIC-RECUPERACIO-2026-10-29.md).
-**SUPERADA PARCIALMENT** la conclusió antiga de manca de recuperació: hi ha
-recuperació additiva dels primers1–3 fitxers provada localment, i ampliació
-implementada als additius4–7 i al backfill tècnic d’identitat8. Només admet
-governança buida, singleton inicial i objectes absents o exactes. No executa
-DROP, UPDATE de pointer o seeds; el8 inclou INSERT tècnic des d’identitats
-existents, diferent d’importar factures. El màxim actual és8, no9. El suport
-nou no altera els efectes literals dels88 SQL originals ni qualifica els
-altres80 fitxers. L’assaig integrat final58→66 i les429 proves Python són correctes, amb
-límits de restauració de dades/triggers detallats a l’evidència final15. La matriu continua
-sense autoritzar aplicació real i no infereix el propietari dels65 UNKNOWN.
+**Actualització vigent16:** el prefix canònic delimitat suporta1–14, amb
+nou helpers i context original seleccionat. El8 té INSERT tècnic de claims;
+el12 exigeix zero declaracions i no executa UPDATE. Sense DROP/seeds/pointer
+nou, objectes divergents en revisió; límit15 rebutjat. La matriu literal dels88
+conserva21 fitxers amb DROP,4 amb DML,12 amb triggers i3 dinàmics, sense deduir
+aplicabilitat o propietat dels65 UNKNOWN. Resten74 passos per qualificar.
+[Recuperació de governança/outbox](MIGRACIO-SIF-RECUPERACIO-GOVERNANCA-I-OUTBOX-2026-10-29.md).
+Les evidències15 conserven els seus SHA; no certifiquen retroactivament16.
 
 La continuació de #1410 concreta la revisió per fitxer de l'acord08. No substitueix
 `MigrationRunner`, els guards, l'inventari Python o el manifest estructural

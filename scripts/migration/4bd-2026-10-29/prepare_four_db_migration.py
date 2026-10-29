@@ -281,7 +281,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         '../../../sif/src/Database/StructureAdditivePrefixGuard.php',
         '../../../sif/src/Database/UsocValidationSerializationSchemaInspector.php',
         '../../../sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php',
-        '../../../sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php')
+        '../../../sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
+        '../../../sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php')
     tracked=[HERE/name for name in implementation_names]
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',
@@ -406,9 +407,11 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             'reviewed_source_plan_sha256':commercial.sha256(output/'sif_pending_plan.json'),
             'source_plan_first_candidates':[
                 {'migration_file':row['migration_file'],'sha256':row['sha256']}
-                for row in reports['sif_plan']['files'][:8]],
-            'maximum_implemented_recovery_prefix':8,
-            'implemented_scope':'FIRST_EIGHT_QUALIFIED_PREFIX_WITH_TECHNICAL_IDENTITY_BACKFILL',
+                for row in reports['sif_plan']['files'][:14]],
+            'maximum_implemented_recovery_prefix':14,
+            'implemented_scope':'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE',
+            'declaration_history_required_empty':True,
+            'declaration_normalization_update_executed':False,
             'includes_qualified_technical_identity_backfill':True,
             'invoice_importer_or_fiscal_writer_included':False,
             'runtime_qualification_required':True,

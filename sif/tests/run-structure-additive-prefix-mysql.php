@@ -11,7 +11,8 @@ const ADD_VALIDATION='2026_10_04_000033_serialize_usoc_validation_by_inscription
 const ADD_RELEASE='2026_10_08_000001_add_aeat_attempt_release_id.sql';
 const ADD_DEBT='2026_10_08_000001_add_debt_claim_case.sql';
 const ADD_COURSE='2026_10_08_000001_guard_active_usoc_course_change.sql';
-const ADDITIVE_FILES=[ADD_VALIDATION,ADD_RELEASE,ADD_DEBT,ADD_COURSE];
+const ADD_NOTIFICATION='2026_10_08_000002_add_notification_cancellation.sql';
+const ADDITIVE_FILES=[ADD_VALIDATION,ADD_RELEASE,ADD_DEBT,ADD_COURSE,ADD_NOTIFICATION];
 
 $socket=getenv('PRISMA_ADDITIVE_PREFIX_MYSQL_SOCKET');
 $expected=getenv('PRISMA_ADDITIVE_PREFIX_SERVER_UUID');
@@ -78,6 +79,15 @@ function additiveBase(): array
     additiveExec($db,"INSERT INTO aeat_submission_attempt VALUES(1,'test','synthetic')");
     additiveExec($db,"INSERT INTO factura VALUES(1,'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee')");
     additiveExec($db,"INSERT INTO usoc_lifecycle_execution VALUES(1,101,9001,'CANCELLATION','COMPLETED')");
+    additiveExec($db,"CREATE TABLE notification_outbox (ID BIGINT AUTO_INCREMENT PRIMARY KEY,
+        UUID_NOTIFICATION CHAR(36) NOT NULL UNIQUE,STATUS VARCHAR(30) NOT NULL DEFAULT 'PENDING',
+        NEXT_ATTEMPT_AT DATETIME(6) NULL,PAYLOAD_JSON JSON NOT NULL,SENT_AT DATETIME(6) NULL)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    additiveExec($db,"INSERT INTO notification_outbox(UUID_NOTIFICATION,STATUS,NEXT_ATTEMPT_AT,PAYLOAD_JSON,SENT_AT)
+        VALUES('11111111-2222-4333-8444-555555555555','PENDING','2030-01-02 03:04:05.123456',
+            JSON_OBJECT('synthetic','pending'),NULL),
+        ('22222222-3333-4444-8555-666666666666','SENT',NULL,
+            JSON_OBJECT('synthetic','sent'),'2020-01-02 03:04:05.654321')");
     return [$db,new AdditiveReadOnlyNativePdo($dsn.';dbname='.$schema,'root','',$options)];
 }
 
@@ -89,6 +99,7 @@ function additiveOriginalRows(PDO $db): array
         'factura'=>'ID,UUID_FACTURA','usoc_lifecycle_execution'=>'ID,ID_INSC,IDPAG,OPERATION,STATE'] as $table=>$fields) {
         $out[$table]=$db->query('SELECT '.$fields.' FROM '.$table.' ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
     }
+    $out['notification_outbox']=$db->query('SELECT * FROM notification_outbox ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
     foreach (['debt_claim_case','debt_claim_event'] as $table) {
         $exists=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$table."'")->fetchColumn();
         if ((int)$exists===1) $out[$table]=$db->query('SELECT * FROM '.$table.' ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
@@ -119,6 +130,7 @@ function additiveCase(string $label,string $file,?callable $fixture=null,bool $r
     if ($fixture!==null) $fixture($db);
     $before=additiveOriginalRows($db);
     $physical=additivePhysicalState($db);
+    $notificationCounter=$db->query("SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='notification_outbox'")->fetchColumn();
     $caught=null;
     $sql=null;
     try { $sql=$guard->executionSql($readonly,$database.$file); }
@@ -138,8 +150,24 @@ function additiveCase(string $label,string $file,?callable $fixture=null,bool $r
     }
     additiveCheck(($caught!==null)===$review,'expected outcome');
     $after=additiveOriginalRows($db);
-    foreach ($before as $table=>$rows) additiveCheck(($after[$table]??null)===$rows,'all original synthetic row cells preserved: '.$table);
+    foreach ($before as $table=>$rows) {
+        $actual=$after[$table]??null;
+        $preserved=is_array($actual) && count($actual)===count($rows);
+        foreach ($rows as $position=>$row) {
+            $preserved=$preserved && isset($actual[$position]) && array_intersect_key($actual[$position],$row)===$row;
+            if ($table==='notification_outbox') {
+                foreach (['CANCELLED_AT','CANCEL_REASON'] as $field) {
+                    if (!array_key_exists($field,$row) && array_key_exists($field,$actual[$position])) {
+                        $preserved=$preserved && $actual[$position][$field]===null;
+                    }
+                }
+            }
+        }
+        additiveCheck($preserved,'all original synthetic row cells preserved: '.$table);
+    }
     foreach (array_diff(array_keys($after),array_keys($before)) as $table) additiveCheck($after[$table]===[],'new tables contain no synthesized history');
+    additiveCheck($db->query("SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='notification_outbox'")->fetchColumn()===$notificationCounter,
+        'notification auto-increment counter preserved');
     additiveCheck($readonly->writes===0 && $readonly->reads>0,'planning and postflight SELECT-only');
     additiveCheck((int)$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
         AND TABLE_NAME IN ('sif_schema_migration','sif_seed_migration')")->fetchColumn()===0,'no ledger created');
@@ -244,6 +272,80 @@ try {
     },true);
     additiveCase('debt parent nontransactional engine remains review',ADD_DEBT,static function(PDO $db):void {
         additiveExec($db,'ALTER TABLE factura ENGINE=MyISAM');
+    },true);
+    additiveCase('notification observed 0900 default remains additive',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+    });
+    additiveCase('notification exact timestamp column resumes reason only',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL');
+    });
+    additiveCase('notification exact pair with historical values is preserved',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL,
+            ADD COLUMN CANCEL_REASON VARCHAR(120) NULL');
+        additiveExec($db,"INSERT INTO notification_outbox(UUID_NOTIFICATION,STATUS,NEXT_ATTEMPT_AT,PAYLOAD_JSON,SENT_AT,CANCELLED_AT,CANCEL_REASON)
+            VALUES('33333333-4444-4555-8666-777777777777','CANCELLED',NULL,JSON_OBJECT('synthetic','already-cancelled'),NULL,
+                '2021-02-03 04:05:06.123456','synthetic prior cancellation')");
+    });
+    additiveCase('notification exact 0900 inherited pair replays',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL,
+            ADD COLUMN CANCEL_REASON VARCHAR(120) NULL');
+    });
+    additiveCase('notification reverse partial state remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCEL_REASON VARCHAR(120) NULL');
+    },true);
+    additiveCase('notification divergent timestamp precision remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(3) NULL');
+    },true);
+    additiveCase('notification divergent reason width remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL,
+            ADD COLUMN CANCEL_REASON VARCHAR(119) NULL');
+    },true);
+    additiveCase('notification divergent timestamp default remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL DEFAULT CURRENT_TIMESTAMP(6)');
+    },true);
+    additiveCase('notification divergent generated field remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6)
+            GENERATED ALWAYS AS(SENT_AT) STORED');
+    },true);
+    additiveCase('notification divergent field comment remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,"ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL COMMENT 'unreviewed marker'");
+    },true);
+    additiveCase('notification divergent nullable property remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,"ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL,
+            ADD COLUMN CANCEL_REASON VARCHAR(120) NOT NULL DEFAULT ''");
+    },true);
+    additiveCase('notification divergent pair ordinal remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCEL_REASON VARCHAR(120) NULL,
+            ADD COLUMN CANCELLED_AT DATETIME(6) NULL');
+    },true);
+    additiveCase('notification divergent trailing column remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL,
+            ADD COLUMN CANCEL_REASON VARCHAR(120) NULL,ADD COLUMN EXTRA_NOTIFICATION INT NULL');
+    },true);
+    additiveCase('notification divergent inherited reason collation remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL,
+            ADD COLUMN CANCEL_REASON VARCHAR(120) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL');
+    },true);
+    additiveCase('notification extra index on cancellation field remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL,
+            ADD COLUMN CANCEL_REASON VARCHAR(120) NULL,ADD KEY idx_unreviewed_cancel(CANCELLED_AT)');
+    },true);
+    additiveCase('notification extra CHECK on cancellation field remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE notification_outbox ADD COLUMN CANCELLED_AT DATETIME(6) NULL,
+            ADD COLUMN CANCEL_REASON VARCHAR(120) NULL,
+            ADD CONSTRAINT chk_unreviewed_cancel CHECK(CANCELLED_AT IS NULL OR CANCEL_REASON IS NOT NULL)');
+    },true);
+    additiveCase('notification unrelated base CHECK remains intact',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,"ALTER TABLE notification_outbox ADD CONSTRAINT chk_synthetic_notification_status
+            CHECK(STATUS IN ('PENDING','SENT','CANCELLED'))");
+    });
+    additiveCase('notification existing trigger remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,"CREATE TRIGGER synthetic_notification_guard BEFORE INSERT ON notification_outbox
+            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic notification trigger'");
+    },true);
+    additiveCase('notification divergent base status default remains review',ADD_NOTIFICATION,static function(PDO $db):void {
+        additiveExec($db,"ALTER TABLE notification_outbox MODIFY COLUMN STATUS VARCHAR(30) NOT NULL DEFAULT 'SENT'");
     },true);
     $report=['format'=>'PRISMA_STRUCTURE_ADDITIVE_PREFIX_NATIVE_V1','mysql'=>'8.0.40','cases'=>$results,
         'passed'=>count($results),'failed'=>0,'assertions'=>$assertions,

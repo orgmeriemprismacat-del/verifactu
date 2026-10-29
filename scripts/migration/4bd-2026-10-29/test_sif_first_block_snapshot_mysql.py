@@ -53,7 +53,7 @@ $db->exec("SET SESSION time_zone='+00:00'");
 if($db->query('SELECT @@server_uuid')->fetchColumn()!==$input['uuid'])throw new RuntimeException('Wrong isolated server');
 $runner=new \Prisma\Sif\Database\MigrationRunner($input['repo'].'/sif/database');
 if(count($runner->files())!==146)throw new RuntimeException('Full canonical inventory required');
-$arguments=[$db,$input['plan'],hash_file('sha256',$input['plan']),$input['schema'],$input['uuid'],8];
+$arguments=[$db,$input['plan'],hash_file('sha256',$input['plan']),$input['schema'],$input['uuid'],14];
 $reviewed=$runner->planStructurePrefix(...$arguments);
 $interruptionObserved=false;
 try{$runner->migrateStructurePrefix(...array_merge($arguments,[$reviewed,'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',true]));}
@@ -64,7 +64,7 @@ if((int)$db->query("SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS WH
 $first=$runner->migrateStructurePrefix(...array_merge($arguments,[$reviewed,'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',true]));
 $replay=$runner->migrateStructurePrefix(...array_merge($arguments,[$reviewed,'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX',true]));
 $unsupported=false;
-try{$runner->planStructurePrefix($db,$input['plan'],hash_file('sha256',$input['plan']),$input['schema'],$input['uuid'],9);}
+try{$runner->planStructurePrefix($db,$input['plan'],hash_file('sha256',$input['plan']),$input['schema'],$input['uuid'],15);}
 catch(Throwable $error){$unsupported=true;}
 if(!$unsupported)throw new RuntimeException('Unsupported prefix was not blocked');
 echo json_encode(['first'=>$first,'replay'=>$replay,'unsupported_prefix_blocked'=>$unsupported,
@@ -129,6 +129,7 @@ class SifFirstBlockSnapshotMySQL(unittest.TestCase):
                   REPO / 'sif/src/Database/StructureMigrationPlan.php',
                   REPO / 'sif/src/Database/DirectTriggerMetadataVisibility.php',
                   REPO / 'sif/src/Database/StructureAdditivePrefixGuard.php',
+                  REPO / 'sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php',
                   REPO / 'sif/src/Database/UsocValidationSerializationSchemaInspector.php',
                   REPO / 'sif/src/Database/HistoricalInvoiceIdentityMigrationRecoveryGuard.php',
                   REPO / 'sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
@@ -198,7 +199,7 @@ class SifFirstBlockSnapshotMySQL(unittest.TestCase):
         receipt = json.loads(result.stdout)
         self.assertTrue(receipt['unsupported_prefix_blocked'])
         self.assertTrue(receipt['ddl_interruption_before_ledger_exercised'])
-        self.assertEqual(receipt['first']['newly_registered'], 8)
+        self.assertEqual(receipt['first']['newly_registered'], 14)
         self.assertEqual(receipt['replay']['newly_registered'], 0)
         self.assertEqual(receipt['full_canonical_file_count'], 146)
         cli = REPO / 'sif/scripts/apply-structure-migration-prefix.php'
@@ -207,7 +208,7 @@ class SifFirstBlockSnapshotMySQL(unittest.TestCase):
         environment = ['SIF_ENV=test', 'SIF_DB_DSN=mysql:unix_socket=' + socket + ';dbname=' + schema + ';charset=utf8mb4',
                        'SIF_DB_USER=root', 'SIF_DB_PASSWORD=']
         common = ['--reviewed-plan=' + str(plan), '--expected-plan-sha256=' + source.sha256(plan),
-                  '--expected-schema=' + schema, '--expected-server-uuid=' + expected_uuid, '--limit=8']
+                  '--expected-schema=' + schema, '--expected-server-uuid=' + expected_uuid, '--limit=14']
         def cli_run(arguments, name):
             flags = [word for setting in environment for word in ('-e', setting)]
             cmd = command[:command.index('verifactu-php:8.4')] + flags + ['verifactu-php:8.4', 'php', str(cli), *arguments]
@@ -229,11 +230,11 @@ class SifFirstBlockSnapshotMySQL(unittest.TestCase):
         with db.cursor() as cur:
             cur.execute('SELECT * FROM sif_schema_migration ORDER BY MIGRATION_FILE')
             after_ledger = cur.fetchall()
-            self.assertEqual(len(after_ledger), 66)
+            self.assertEqual(len(after_ledger), 72)
             old_rows = [row for row in after_ledger if row['MIGRATION_FILE'] in names]
             self.assertEqual(old_rows, before_ledger)
             new_rows = [row for row in after_ledger if row['MIGRATION_FILE'] not in names]
-            expected_files = json.loads(plan.read_text())['files'][:8]
+            expected_files = json.loads(plan.read_text())['files'][:14]
             self.assertEqual([r['MIGRATION_FILE'] for r in new_rows], [r['migration_file'] for r in expected_files])
             for row, expected in zip(new_rows, expected_files):
                 self.assertEqual(row['SHA256'], expected['sha256'])
@@ -248,11 +249,11 @@ class SifFirstBlockSnapshotMySQL(unittest.TestCase):
             'source_sha256': original_sha, 'canonical_inventory_files': 146,
             'restored_schema_tables': 95, 'restored_create_alter_statements': 307,
             'original_ledger_rows_restored_faithfully': 58, 'all_original_ledger_rows_preserved': True,
-            'new_records_written_only_by_canonical_runner': 8, 'ledger_after_replay': 66,
+            'new_records_written_only_by_canonical_runner': 14, 'ledger_after_replay': 72,
             'initial_singleton_all_fields_preserved': True, 'governance_versions_and_activation_rows': 0,
             'ddl_survived_interruption_without_ledger_record_and_resume_completed': True,
             'native_canonical_cli_plan_and_replay_passed': True, 'cli_replay_new_records': 0,
-            'selected_limit': 8, 'unsupported_limit_9_blocked': True,
+            'selected_limit': 14, 'unsupported_limit_15_blocked': True,
             'private_prefix_result': receipt, 'input_and_runtime_pins_revalidated': True,
             'network': 'none', 'only_new_lab_schema': True, 'full_sif_data_restore': False,
             'historical_factura_fact_rels_rows_restored': False,

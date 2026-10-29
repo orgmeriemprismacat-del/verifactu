@@ -21,20 +21,20 @@ final class Uc010MigrationSafetyGuard
     }
 
     /** SELECT-only preparation for the explicitly reviewed, additive prefix mode. */
-    public function firstBlockRecoverySql(\PDO $db, string $file): string
+    public function firstBlockRecoverySql(\PDO $db, string $file, array $selectedOriginalNames=[]): string
     {
-        $actions = $this->firstBlockRecoveryActions($db, $file);
+        $actions = $this->firstBlockRecoveryActions($db, $file, $selectedOriginalNames);
         return $actions === [] ? 'DO 0' : implode("\n\n", $actions);
     }
 
     /** The canonical runner alone records the source after this complete proof. */
-    public function assertAfterFirstBlockRecovery(\PDO $db, string $file): void
+    public function assertAfterFirstBlockRecovery(\PDO $db, string $file, array $selectedOriginalNames=[]): void
     {
-        $this->require($this->firstBlockRecoveryActions($db, $file) === [],
+        $this->require($this->firstBlockRecoveryActions($db, $file, $selectedOriginalNames) === [],
             'First-block additive recovery is not complete; no migration ledger record is permitted');
     }
 
-    private function firstBlockRecoveryActions(\PDO $db, string $file): array
+    private function firstBlockRecoveryActions(\PDO $db, string $file, array $selectedOriginalNames=[]): array
     {
         $name = basename($file);
         $this->require(self::supportsFirstBlockRecovery($name) && is_file($file) && !is_link($file),
@@ -44,6 +44,9 @@ final class Uc010MigrationSafetyGuard
             && hash_equals(self::FIRST_BLOCK_RECOVERY_SOURCES[$name], hash('sha256', $source)),
             'First-block immutable recovery source changed');
         $this->firstBlockRecoveryGovernance($db);
+        if ($selectedOriginalNames!==[]) {
+            (new Uc010GovernancePrefixRecoveryGuard())->assertSelectedGovernance($db,$selectedOriginalNames);
+        }
         $lines = explode("\n", $source);
         $fragment = static function (int $first, int $last) use ($lines): string {
             // Closed source ranges are valid only for the exact SHA above.
@@ -84,7 +87,7 @@ final class Uc010MigrationSafetyGuard
                 'trg_sif_version_activation_no_delete' => ['DELETE', $fragment(30, 34)],
             ];
             foreach ($this->firstBlockRecoveryTriggers($db, ['sif_version','sif_version_activation'],
-                'sif_version_activation', $triggers) as $sql) $actions[] = $sql;
+                'sif_version_activation', $triggers, $selectedOriginalNames) as $sql) $actions[] = $sql;
         } else {
             $this->require($this->firstBlockCount($db,
                 "SELECT COUNT(*) FROM sif_version_state AS state_row JOIN (
@@ -96,7 +99,7 @@ final class Uc010MigrationSafetyGuard
                 'chk_sif_version_state_singleton_uc010', '(`ID` = 1)')) $actions[] = $fragment(20, 22);
             foreach ($this->firstBlockRecoveryTriggers($db, ['sif_version_state'], 'sif_version_state', [
                 'trg_sif_version_state_no_delete' => ['DELETE', $fragment(25, 29)],
-            ]) as $sql) $actions[] = $sql;
+            ], $selectedOriginalNames) as $sql) $actions[] = $sql;
         }
         foreach ($actions as $sql) {
             $this->require(preg_match('/^(?:ALTER TABLE|CREATE TRIGGER)\b/', $sql) === 1
@@ -210,7 +213,7 @@ final class Uc010MigrationSafetyGuard
             [$canonical, str_replace("'", "\\'", $canonical)], true);
     }
 
-    private function firstBlockRecoveryTriggers(\PDO $db, array $tables, string $target, array $expected): array
+    private function firstBlockRecoveryTriggers(\PDO $db, array $tables, string $target, array $expected, array $selectedOriginalNames=[]): array
     {
         $context = $this->firstBlockRows($db, 'SELECT CURRENT_USER() AS DEFINER,@@SESSION.sql_mode AS SQL_MODE,
             @@SESSION.character_set_client AS CHARACTER_SET_CLIENT,@@SESSION.collation_connection AS COLLATION_CONNECTION,
@@ -231,6 +234,10 @@ final class Uc010MigrationSafetyGuard
         $found = [];
         foreach ($rows as $row) {
             $name = $row['TRIGGER_NAME'] ?? '';
+            if (!isset($expected[$name]) && $selectedOriginalNames!==[]
+                && (new Uc010GovernancePrefixRecoveryGuard())->assertSelectedExtraTrigger($db,$row,$selectedOriginalNames)) {
+                continue;
+            }
             $this->require(isset($expected[$name]) && !isset($found[$name]),
                 'First-block existing trigger name/table requires reconciliation');
             [$event, $sql] = $expected[$name];

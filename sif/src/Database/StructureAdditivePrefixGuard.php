@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Database;
 
-/** Closed, SELECT-only qualification of four immutable additive prefix files. */
+/** Closed, SELECT-only qualification of immutable additive prefix files. */
 final class StructureAdditivePrefixGuard
 {
     private const SOURCES = [
@@ -11,6 +11,7 @@ final class StructureAdditivePrefixGuard
         '2026_10_08_000001_add_aeat_attempt_release_id.sql' => 'd90ede3d48f167cf498c61ae54e479f9c3bc77980a90fb173619b42719038bd9',
         '2026_10_08_000001_add_debt_claim_case.sql' => '07768d268f5ce2477b9ed9d3cd61b4f5192ab32ee53677fb32dee153c389878b',
         '2026_10_08_000001_guard_active_usoc_course_change.sql' => '90a34d9fe5deef281ec0b2476b53e171eb07bc00035493520a46e9e407e8ae86',
+        '2026_10_08_000002_add_notification_cancellation.sql' => 'dbd6ddbd1dd010b155e59783a2eef1197ce8912366814d16c16cf5738eb7225b',
     ];
 
     public static function supports(string $migrationFile): bool
@@ -39,6 +40,7 @@ final class StructureAdditivePrefixGuard
         $fragment = static fn (int $first, int $last): string =>
             trim(implode("\n", array_slice($lines, $first - 1, $last - $first + 1)));
         if ($name === '2026_10_08_000001_add_debt_claim_case.sql') return $this->debt($db, $fragment);
+        if ($name === '2026_10_08_000002_add_notification_cancellation.sql') return $this->notificationCancellation($db, $fragment);
 
         $validation = $name === '2026_10_04_000033_serialize_usoc_validation_by_inscription.sql';
         $aeat = $name === '2026_10_08_000001_add_aeat_attempt_release_id.sql';
@@ -95,6 +97,75 @@ final class StructureAdditivePrefixGuard
         }
         if (!$indexed) $clauses[] = rtrim($fragment($validation ? 6 : ($aeat ? 3 : 11), $validation ? 6 : ($aeat ? 3 : 11)), ';');
         return $clauses === [] ? [] : ["ALTER TABLE $table\n    ".implode(",\n    ", $clauses).';'];
+    }
+
+    private function notificationCancellation(\PDO $db, \Closure $fragment): array
+    {
+        $table = 'notification_outbox';
+        $collation = $this->table($db, $table, false, ['utf8mb4_unicode_ci','utf8mb4_0900_ai_ci']);
+        $this->noTriggers($db, [$table]);
+        $columns = $this->columns($db, $table);
+        foreach ([
+            'ID'=>['bigint','NO',null,'auto_increment'],
+            'UUID_NOTIFICATION'=>['char(36)','NO'],
+            'STATUS'=>['varchar(30)','NO','PENDING'],
+            'NEXT_ATTEMPT_AT'=>['datetime(6)','YES'],
+            'PAYLOAD_JSON'=>['json','NO'],
+            'SENT_AT'=>['datetime(6)','YES'],
+        ] as $name => $definition) {
+            $this->need(isset($columns[$name]), 'outbox base column absent: '.$name);
+            $this->column($columns[$name], $name, ...$definition);
+        }
+        $indexes = $this->indexes($db, $table);
+        $this->need(isset($indexes['PRIMARY']), 'outbox primary key absent');
+        $this->index($indexes['PRIMARY'], 'PRIMARY', ['ID'], true);
+        $uniqueNotification = false;
+        foreach ($indexes as $name => $rows) {
+            if (count($rows) === 1 && $rows[0]['COLUMN_NAME'] === 'UUID_NOTIFICATION' && $rows[0]['NON_UNIQUE'] === 0) {
+                $this->index($rows, $name, ['UUID_NOTIFICATION'], true);
+                $uniqueNotification = true;
+            }
+            foreach ($rows as $row) {
+                $referencesNewColumn = in_array($row['COLUMN_NAME'], ['CANCELLED_AT','CANCEL_REASON'], true)
+                    || $this->mentionsCancellationColumn($row['EXPRESSION']);
+                $this->need(!$referencesNewColumn, 'noncanonical index on cancellation metadata');
+            }
+        }
+        $this->need($uniqueNotification, 'outbox notification UUID unique key differs');
+        // Unrelated, preexisting CHECKs are outside this ADD. A CHECK which
+        // mentions either new field is extra behavior not created by the source.
+        foreach ($this->rows($db, "SELECT c.CHECK_CLAUSE FROM information_schema.TABLE_CONSTRAINTS t
+            JOIN information_schema.CHECK_CONSTRAINTS c ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA
+            AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME WHERE t.TABLE_SCHEMA=DATABASE()
+            AND t.TABLE_NAME=? AND t.CONSTRAINT_TYPE='CHECK'", [$table]) as $row) {
+            $this->need(is_string($row['CHECK_CLAUSE'])
+                && !$this->mentionsCancellationColumn($row['CHECK_CLAUSE']), 'noncanonical CHECK on cancellation metadata');
+        }
+        $at = isset($columns['CANCELLED_AT']);
+        $reason = isset($columns['CANCEL_REASON']);
+        if ($at) $this->column($columns['CANCELLED_AT'], 'CANCELLED_AT', 'datetime(6)', 'YES');
+        if ($reason) $this->column($columns['CANCEL_REASON'], 'CANCEL_REASON', 'varchar(120)', 'YES', null, '', '', $collation);
+        $this->need(!$reason || $at, 'reverse partial cancellation metadata requires column-order review');
+        if ($at) {
+            $this->need($columns['CANCELLED_AT']['ORDINAL_POSITION'] === count($columns) - ($reason ? 1 : 0),
+                'cancellation timestamp is not in the canonical append position');
+        }
+        if ($reason) {
+            $this->need($columns['CANCEL_REASON']['ORDINAL_POSITION'] === count($columns),
+                'cancellation reason is not in the canonical append position');
+        }
+        if (!$at) return [$fragment(6,8)];
+        if (!$reason) return ['ALTER TABLE notification_outbox'."\n    ".$fragment(8,8)];
+        return [];
+    }
+
+    private function mentionsCancellationColumn(mixed $expression): bool
+    {
+        // Conservative closed-name check, not a SQL parser or equivalence rule.
+        // A name appearing even inside a literal remains review rather than
+        // granting an exception to unknown index/CHECK behavior.
+        return is_string($expression) && (stripos($expression, 'CANCELLED_AT') !== false
+            || stripos($expression, 'CANCEL_REASON') !== false);
     }
 
     private function debt(\PDO $db, \Closure $fragment): array

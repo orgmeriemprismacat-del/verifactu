@@ -5,32 +5,32 @@
     "runner_full_file": {
       "path": "sif/src/Database/MigrationRunner.php",
       "lines": [
-        75,
-        127
+        92,
+        144
       ],
       "anchor": "$this->recordCanonicalMigration($record, $name, $file);"
     },
     "guard_interruption": {
       "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
       "lines": [
-        624,
-        665
+        631,
+        672
       ],
       "anchor": "interrupted migration"
     },
     "uc010_dispatch": {
       "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
       "lines": [
-        255,
-        427
+        262,
+        434
       ],
       "anchor": "switch ($migrationFile)"
     },
     "uc011_dispatch": {
       "path": "sif/src/Database/MigrationRunner.php",
       "lines": [
-        86,
-        99
+        103,
+        116
       ],
       "anchor": "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql"
     },
@@ -77,8 +77,8 @@
     "bounded_prefix_executor": {
       "path": "sif/src/Database/MigrationRunner.php",
       "lines": [
-        131,
-        257
+        153,
+        280
       ],
       "anchor": "public function migrateStructurePrefix"
     },
@@ -86,7 +86,7 @@
       "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
       "lines": [
         11,
-        253
+        260
       ],
       "anchor": "public function firstBlockRecoverySql"
     },
@@ -94,7 +94,7 @@
       "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
       "lines": [
         1,
-        318
+        389
       ],
       "anchor": "public function executionSql"
     },
@@ -105,6 +105,14 @@
         321
       ],
       "anchor": "public function executionSql"
+    },
+    "governance_prefix_recovery_contract": {
+      "path": "sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php",
+      "lines": [
+        1,
+        371
+      ],
+      "anchor": "public function assertSelectedExtraTrigger"
     }
   },
   "owner_routing": [
@@ -205,16 +213,16 @@
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
-            430,
-            456
+            437,
+            463
           ],
           "anchor": "USOC predecessor CHECK is missing"
         },
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            131,
-            255
+            153,
+            280
           ],
           "anchor": "public function migrateStructurePrefix"
         },
@@ -222,7 +230,7 @@
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
             11,
-            253
+            260
           ],
           "anchor": "public function firstBlockRecoverySql"
         }
@@ -238,16 +246,16 @@
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
-            458,
-            484
+            465,
+            491
           ],
           "anchor": "ACTIVE unique guard already exists without migration ledger entry"
         },
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            131,
-            255
+            153,
+            280
           ],
           "anchor": "public function migrateStructurePrefix"
         },
@@ -255,7 +263,7 @@
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
             11,
-            253
+            260
           ],
           "anchor": "public function firstBlockRecoverySql"
         }
@@ -280,16 +288,16 @@
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
-            486,
-            541
+            493,
+            548
           ],
           "anchor": "NULL to ACTIVE pointer adoption requires material reconciliation"
         },
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            131,
-            255
+            153,
+            280
           ],
           "anchor": "public function migrateStructurePrefix"
         },
@@ -297,7 +305,7 @@
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
             11,
-            253
+            260
           ],
           "anchor": "public function firstBlockRecoverySql"
         }
@@ -328,8 +336,8 @@
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
-            341,
-            367
+            348,
+            374
           ],
           "anchor": "Activation unique index already exists without migration ledger entry"
         }
@@ -360,8 +368,8 @@
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
-            308,
-            324
+            315,
+            331
           ],
           "anchor": "Seed ledger table exists without migration ledger entry"
         }
@@ -425,8 +433,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            105,
-            109
+            122,
+            126
           ],
           "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
         }
@@ -449,8 +457,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            105,
-            109
+            122,
+            126
           ],
           "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
         }

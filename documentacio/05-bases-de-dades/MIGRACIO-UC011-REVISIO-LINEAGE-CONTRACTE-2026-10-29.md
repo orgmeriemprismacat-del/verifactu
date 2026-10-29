@@ -229,3 +229,32 @@ no s'han executat en aquesta revisió. Aquell mateix dossier deixa MySQL 8 i
 integració material pendents. Aquesta actualització acredita lectura de fonts,
 pins i correcció de metadades; cap SQL a BD reals, perfil nou, dada divergent
 aprovada, efecte fiscal, activació, desplegament o merge.
+
+## Reconsulta de la branca propietària al tall16
+
+PR #870 continua oberta/DRAFT i sense fusionar a
+`7563c3b4605cc8a6db2c9bed32eb896e47ba635f`:16 commits/16 fitxers des del
+HEAD2562697 anterior. Revisats38 blobs i comparats els punts del contracte.
+CandidateIndex conserva exactament el blob
+`651c21c31accfe0e5b41934cc0744371b70dd653` i SHA
+`267dd4b9c6bddb81d2665e7ec372a0e924f78b227480e6b2ea9c8658c7920543`;
+la incidència prèvia de representació no s’ha corregit. Writer, adaptador,
+CSV/descriptor R, lineage i preflights són byte-idèntics al tall2562697.
+Els canvis nous són privadesa de resum/CLI i conservació al lector econòmic.
+No obliguen a canviar el handoff seleccionat126b;32 pins revalidats amb el
+lector existent, sense perfil nou o invocació PHP/SQL propietària.
+El trial encara connecta BD en un preview vàlid i no s’ha invocat.
+Les proves declarades pel propietari no s’han comptat com executades aquí.
+El backfill d’identitats de #1410 continua diferent de la importació fiscal.
+
+Reconsulta final del mateix tall: HEAD observat
+`480e4b14072e534d8b2ef7c9b7fb3421477865fa`, encara oberta/DRAFT i sense merge.
+Dos commits i quatre fitxers des de7563c3b; cinc blobs de HEAD verificats.
+El delta reforça la validació de rutes privades del lector econòmic abans de
+llegir CSV o crear carpetes, amb prova sense BD i documentació. No modifica
+DDL, runner, writer, adaptador, material, lineage o preflights. CandidateIndex
+conserva el mateix blob/SHA defectuós anterior. No cal adaptar el handoff per
+aquest delta: perfil126b conservat, cap CLI/PHP/SQL propietari executat.
+El tip real de `main` reconsultat continua a
+`bb95be488c51ab96be01252af434f083fad696b6`; el `base_sha` de la comparació de la
+PR no s’ha tractat com el HEAD actual de `main`.
