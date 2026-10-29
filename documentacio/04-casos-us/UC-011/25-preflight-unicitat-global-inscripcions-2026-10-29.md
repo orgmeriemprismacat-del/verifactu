@@ -18,7 +18,7 @@ El processador indexa les relacions de factura SIF per `INSCRIPCIO/ORIGIN` i l'`
 
 `sif/tests/run-uc011-student-source-preflight-no-db.php` conté **17 proves sintètiques** que han estat executades en PHP CLI 8.4.24: 17 PASS, 0 FAIL, i `php -l` de classe/runner PASS. Inclou generador iterable, duplicat mateix DNI, duplicat DNI diferent, alias `00011/11`, grup de DNI que reapareix, IDs mal ordenats, DNI normalitzat, identitats invàlides aïllades, export buit, ID nul, text invàlid, ID desbordant formats de fila invàlids i frontera de 20.000/20.001 inscripcions d'un mateix alumne.
 
-S'afegeixen cinc regressions al runner integral `sif/tests/run-uc011-student-economic-batch-no-db.php` que obliguen a detectar el duplicat entre DNI, els zeros inicials, el grup que reapareix, el desordre i el límit de 20.000 files **abans de crear el directori de sortida**. Aquestes regressions estan versionades, **no executades sobre el CLI complet**, i no es compten com a PASS. [Evidència](../../05-proves-i-evidencies/UC-011/2026-10-29-student-source-preflight-15-php-checks.json).
+S'afegeixen cinc regressions al runner integral `sif/tests/run-uc011-student-economic-batch-no-db.php` que obliguen a detectar el duplicat entre DNI, els zeros inicials, el grup que reapareix, el desordre i el límit de 20.000 files **abans de crear el directori de sortida**. Aquestes regressions estan versionades, **no executades sobre el CLI complet**, i no es compten com a PASS. [Evidència](../../05-proves-i-evidencies/UC-011/2026-10-29-student-source-preflight-17-php-checks.json).
 
 ## Estat i límits
 
