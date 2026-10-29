@@ -193,3 +193,41 @@ política de notificacions abans de qualsevol cutover. No declarar
 diagnòstic, 9/9 assercions PHP de sessió, 16/16 assercions PHP de notificacions
 i 4/4 lints de PHP. Els tres blobs editats coincideixen amb els de GitHub;
 l'assaig de MySQL8 continua pendent. **NO-GO per activació.**
+
+## Correcció física del laboratori: ANTIBUG i DDL exacte
+
+La revisió del dump privat `intra_dev (2).sql`, SHA-256
+`e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1`,
+ha identificat un defecte reproduïble en la fixture simplificada del test
+MySQL8: `apartats.ANTIBUG` és `TIMESTAMP NOT NULL ON UPDATE CURRENT_TIMESTAMP`
+**sense DEFAULT**. Una inserció que ometi aquest camp pot fallar sota
+`STRICT_ALL_TABLES`, malgrat que superi la fixture antiga.
+
+**Codi corregit al test propietari** `scripts/migration/tests/test_intra_rbac_mysql8_lab.py`:
+- La simulació utilitza el parser **ja existent de #1410**,
+  `dump_schema.extract()`, per reconstruir només els `CREATE/ALTER` del dump
+  físic complet de 17 taules; **no importa cap INSERT del dump**.
+- L'entrada `PRISMA_RBAC_LAB_DDL_DUMP` ha d'estar fora del repositori i
+  concordar amb `PRISMA_RBAC_LAB_DDL_SHA256` abans de qualsevol connexió
+  al servidor de laboratori.
+- La fila sintètica d'apartats especifica un `ANTIBUG` fictici,
+  conserva els IDs i els rols sintètics, i el test segueix acabant amb
+  `ROLLBACK` també davant excepcions. No incorpora DROP/TRUNCATE.
+- No s'executa cap prova real MySQL si falta socket, UUID de servidor,
+  confirmació de laboratori o pin del DDL.
+
+S'ha afegit `scripts/migration/tests/test_intra_rbac_physical_ddl.py`
+(**6 regressions optatives**) que llegeixen exclusivament l'estructura
+d'aquest dump pinat i comproven les 17 taules, el camp `ANTIBUG`,
+longituds dels ACL i claus primàries i foranes; el runner offline existent
+la invoca si s'ha indicat el dump privat.
+
+**Evidència real d'aquesta sessió:** una comprovació offline independent
+sobre el dump de SHA anterior ha passat **8/8** assercions tècniques de
+DDL, després de corregir un regex local que inicialment no comptava les
+taules que no declaren `ENGINE` en la seva sentència CREATE. No s'ha
+executat MySQL8 i les 6 proves oficials noves del mateix SHA de GitHub
+continuen pendents d'execució en un checkout complet.
+
+Aquest ajust tanca **un defecte del test de laboratori**, no la
+migració real ni les decisions d'ACL o l'activació del login.
