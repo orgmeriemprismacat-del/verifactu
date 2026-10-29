@@ -55,11 +55,16 @@ final class NotificationAudienceResolver
              WHERE ur.USUARI_ID = ?
                AND OCTET_LENGTH(r.ROL) = CHAR_LENGTH(r.ROL)'
         );
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-        $stmt->bind_result($role);
+        if (!$stmt instanceof mysqli_stmt) {
+            throw new RuntimeException('Notification role query preparation failed');
+        }
         $currentRoles = [];
         try {
+            if ($stmt->bind_param('i', $userId) !== true
+                || $stmt->execute() !== true
+                || $stmt->bind_result($role) !== true) {
+                throw new RuntimeException('Notification role query failed');
+            }
             while (true) {
                 $fetched = $stmt->fetch();
                 if ($fetched === null) {
@@ -131,11 +136,16 @@ final class NotificationAudienceResolver
         );
         $params = array_values($roles);
         $types = str_repeat('s', count($params));
-        $stmt->bind_param($types, ...$params);
-        $stmt->execute();
-        $stmt->bind_result($userId);
+        if (!$stmt instanceof mysqli_stmt) {
+            throw new RuntimeException('Notification recipient query preparation failed');
+        }
         $users = [];
         try {
+            if ($stmt->bind_param($types, ...$params) !== true
+                || $stmt->execute() !== true
+                || $stmt->bind_result($userId) !== true) {
+                throw new RuntimeException('Notification recipient query failed');
+            }
             while (true) {
                 $fetched = $stmt->fetch();
                 if ($fetched === null) {
