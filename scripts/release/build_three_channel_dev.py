@@ -108,7 +108,7 @@ def write_split(source_zip: Path, archive: Path, records: list[dict], commit: st
             or any(x in ("", ".", "..") for x in relative.split("/"))):
             no("unsafe destination subpath")
         members.append({"sourceInOriginalBundle": name, "sourceInPackage": name,
-                        "relativePathUnderVerifiedHostRoot": relative,
+                        "relativePathUnderPlannedHostStagingRoot": relative,
                         "sha256": row["sha256"], "bytes": row["bytes"],
                         "backupExistingFirst": True, "verifyRemoteBytesAfterCopy": True,
                         "uploadAuthorized": False})
