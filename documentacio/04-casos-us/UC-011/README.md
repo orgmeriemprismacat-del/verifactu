@@ -1,3 +1,5 @@
+> **UC-011 · 29/10/2026 — cobraments històrics sense inferir:** [Dossier 15 i conciliació real de 12.056 cobraments SIF](15-no-inferir-cobraments-i-conflictes-aeat-2026-10-29.md). Nous imports amb `UNKNOWN` i comprovació d'estats fiscals a tots els punts d'entrada. 12.056 `PAID` ja importats no es reescriuen. Proves noves del codi pendents d'execució integral MySQL8.
+
 > **UC-011 · 29/10/2026 — custòdia documental verificada:** [Dossier 14 i decisió tècnica](14-custodia-originals-no-falsos-pdf-2026-10-29.md). L'importador no pot marcar un PDF com a `ARCHIVED` només amb ruta i hash; l'adaptador conserva `document_custody_pending=true`, i només el servei de custòdia existent pot verificar bytes. Tests unitaris, FakePDO i MySQL versionats; validació integrada pendent.
 
 > **UC-011 · 29/10/2026 — col·lisions de número i identitat de línies:** [Dossier 13 i preflight 19/19](13-colisions-numeracio-origen-linies-2026-10-29.md). Bloquejar dos números coincidents encara que una clau idempotent concordi; cap línia `HISTORIC_WEB_FACTURES` d'un ID d'origen diferent no es pot importar. Proves MySQL reals pendents.
