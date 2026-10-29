@@ -34,22 +34,38 @@ def row_id(value, where):
     return value
 
 
-def role_tokens(raw, where, known):
+def role_tokens(raw, where, known, allow_partial=False, review=None):
     if raw is None or raw == "":
         return []
     if not isinstance(raw, str):
         raise ReviewRequired(f"{where}: role list is not text")
     found = set()
+    invalid = 0
+    unknown = 0
+    repeated = 0
     for token in raw.split("|"):
-        # Do not normalize silently: legacy consumers differ in whitespace handling.
+        # Preserve exact integer tokens and reject any role absent from the
+        # actual role catalog. A partial preview may keep *known* roles while
+        # excluding the ambiguous members, but never grants unknown roles.
         if not re.fullmatch(r"0|[1-9][0-9]{0,9}", token, re.ASCII):
-            raise ReviewRequired(f"{where}: noncanonical/empty role token")
+            invalid += 1
+            continue
         role_id = int(token)
         if role_id > MAX_ID or role_id not in known:
-            raise ReviewRequired(f"{where}: role token without matching rols.ID")
+            unknown += 1
+            continue
         if role_id in found:
-            raise ReviewRequired(f"{where}: repeated role token")
+            repeated += 1
         found.add(role_id)
+    if invalid or unknown or repeated:
+        if not allow_partial:
+            raise ReviewRequired(f"{where}: ambiguous legacy role tokens")
+        if review is not None:
+            review.append({
+                "resource": where, "invalid": invalid,
+                "unknown": unknown, "repeated": repeated,
+                "known_kept": len(found), "state": "REVIEW_REMAINING",
+            })
     return sorted(found)
 
 
@@ -81,7 +97,8 @@ def load_snapshot(filename):
     return data
 
 
-def analyze(data):
+def analyze(data, allow_partial=False):
+    review = []
     roles = set()
     for row in data["rols"]:
         role_id = row_id(row.get("ID"), "rols.ID")
@@ -99,14 +116,14 @@ def analyze(data):
 
     expected = {name: set() for name in TARGET_NAMES}
     for ident, record in source_rows["usuaris"].items():
-        for role in role_tokens(record.get("ROLS"), f"usuaris.{ident}.ROLS", roles):
+        for role in role_tokens(record.get("ROLS"), f"usuaris.{ident}.ROLS", roles, allow_partial, review):
             expected["intra_user_role"].add((ident, role))
     for ident, record in source_rows["apartats"].items():
         for field, perm in APARTAT_FIELDS.items():
-            for role in role_tokens(record.get(field), f"apartats.{ident}.{field}", roles):
+            for role in role_tokens(record.get(field), f"apartats.{ident}.{field}", roles, allow_partial, review):
                 expected["intra_apartat_permission"].add((role, ident, perm))
     for ident, record in source_rows["funcionalitats"].items():
-        for role in role_tokens(record.get("ROLS"), f"funcionalitats.{ident}.ROLS", roles):
+        for role in role_tokens(record.get("ROLS"), f"funcionalitats.{ident}.ROLS", roles, allow_partial, review):
             # The old ROLS grants access; READ is only a candidate until reviewed.
             expected["intra_role_permission"].add((role, ident, "READ"))
 
@@ -141,6 +158,9 @@ def analyze(data):
         "existing_rows": {name: len(existing[name]) for name in TARGET_NAMES},
         "expected_rows": {name: len(expected[name]) for name in TARGET_NAMES},
         "missing_rows": {name: len(missing[name]) for name in TARGET_NAMES},
+        "ambiguous_field_count": len(review),
+        "ambiguous_field_review": review,
+        "rbac_mode": "KNOWN_ROLE_SUBSET_REVIEW_ONLY" if allow_partial else "STRICT",
         "pending_meaning_review": {"intra_role_permission": "READ candidate, no WRITE/APPROVE/ADMIN inferred"},
     }
     # Digest of *all* inspected input, including empty grants, detects changed preview.
@@ -202,16 +222,21 @@ def main(argv=None):
     p.add_argument("--report", help="Private aggregate report path (default: stdout)")
     p.add_argument("--emit-sql", help="Emit missing-only reviewed INSERT file (never execute)")
     p.add_argument("--approve-sha256", default="", help="Exact SHA256 printed in preview")
+    p.add_argument("--partial-known-only", action="store_true",
+                   help="Retain only verified role tokens; report anomalies; no role inventions")
+    p.add_argument("--approve-partial-known", action="store_true",
+                   help="Explicit confirmation when emitting partial-known candidate SQL")
     p.add_argument("--approve-function-read", action="store_true",
                    help="Acknowledge READ semantics of funcionalitats.ROLS")
     a = p.parse_args(argv)
     try:
         data = load_snapshot(a.input)
-        summary, missing, rows = analyze(data)
+        summary, missing, rows = analyze(data, allow_partial=a.partial_known_only)
         if a.emit_sql:
             if not all(data[name] for name in ("rols", "usuaris", "apartats", "funcionalitats")):
                 raise ReviewRequired("Cannot emit SQL before legacy roles/users/menus/functions are populated")
-            if a.approve_sha256 != summary["snapshot_sha256"] or not a.approve_function_read:
+            if (a.approve_sha256 != summary["snapshot_sha256"] or not a.approve_function_read
+                or (a.partial_known_only and not a.approve_partial_known)) :
                 raise ReviewRequired("SQL emission requires matching digest AND explicit function permission review")
             target = Path(a.emit_sql)
             target.parent.mkdir(parents=True, exist_ok=True)
