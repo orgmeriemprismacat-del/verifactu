@@ -162,6 +162,29 @@ def main() -> None:
         activation["manifest.json"] = json.dumps(manifest).encode()
         case("activation true", activation, False)
 
+        # Re-hash every modified member, so the archive and global checksum
+        # remain self-consistent; the independent transfer policy MUST still fail.
+        redirected = dict(baseline)
+        redirected_plan = json.loads(redirected["inventory/transfer-plan.json"])
+        redirected_plan["files"][-1]["relativePathUnderHostStagingRoot"] = "../production.php"
+        redirected["inventory/transfer-plan.json"] = (json.dumps(redirected_plan) + "\n").encode()
+        redirected["bundle-integrity.json"] = (json.dumps({
+            "sourceCommit": COMMIT, "readyToActivate": False,
+            "files": [{"path": name, "sha256": sha(body)}
+                      for name, body in sorted(redirected.items())
+                      if name != "bundle-integrity.json"]
+        }) + "\n").encode()
+        case("redirected transfer plan with recomputed hashes", redirected, False)
+
+        allow = dict(baseline)
+        allow["pay-dev/htdocs/private/config/.htaccess"] = b"Require all granted\n"
+        allow["bundle-integrity.json"] = (json.dumps({
+            "sourceCommit": COMMIT, "readyToActivate": False,
+            "files": [{"path": name, "sha256": sha(body)}
+                      for name, body in sorted(allow.items())
+                      if name != "bundle-integrity.json"]
+        }) + "\n").encode()
+        case("private Apache deny changed with recomputed hashes", allow, False)
         names = sorted(baseline)
         case("duplicate ZIP member", baseline, False, order=names + [names[-1]])
         case("unordered ZIP", baseline, False, order=list(reversed(names)))
