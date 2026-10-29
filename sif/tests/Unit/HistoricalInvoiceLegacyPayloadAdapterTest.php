@@ -234,7 +234,68 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
             fn (): array => $this->adapter()->prepare($invoice, $links, $evidence),
             422
         );
-        Assert::stringContainsString('original-invoice linkage', $error->getMessage());
+        Assert::stringContainsString('reviewed original', $error->getMessage());
+    }
+
+    public function testHistoricalRWithReviewedOriginalModeBuildsTheCorrectPayload(): void
+    {
+        $invoice = $this->invoice();
+        $invoice['tipus'] = 'R';
+        $invoice['num'] = 'R2024/000123';
+        $links = $this->links();
+        $links[0]['TIPUS'] = 'R';
+        $review = $this->evidence();
+        $review['fiscal_type'] = 'R4';
+        $review['rectification'] = [
+            'original_link_verified' => true,
+            'mode_verified' => true,
+            'reason_verified' => true,
+            'original_legacy_id' => 9122,
+            'original_uuid_factura' => '11111111-2222-3333-4444-555555555555',
+            'original_num_visible' => 'A2024/000122',
+            'mode' => 'DIFERENCIES',
+            'reason' => 'RETORN_PARCIAL',
+            'review_reference' => 'UC011-REVIEW-SYNTHETIC-9123',
+        ];
+        $payload = $this->adapter()->prepare($invoice, $links, $review)['payload'];
+        Assert::same('R4', $payload['type']);
+        Assert::same(9122, $payload['rectification']['original_legacy_id']);
+        Assert::same('DIFERENCIES', $payload['rectification']['mode']);
+        Assert::same('RETORN_PARCIAL', $payload['rectification']['reason']);
+        Assert::same('UNKNOWN', $payload['payment_status']);
+    }
+
+    public function testHistoricalSourcePaymentDateIsNotAPaymentConfirmation(): void
+    {
+        $invoice = $this->invoice();
+        $invoice['data_pagament'] = '2024-03-16 13:25:00';
+        $payload = $this->adapter()->prepare($invoice, $this->links(), $this->evidence())['payload'];
+        Assert::same('2024-03-16 13:25:00', $payload['payment_date']);
+        Assert::same('UNKNOWN', $payload['payment_status']);
+
+        $invoice['data_pagament'] = '0000-00-00 00:00:00';
+        Assert::throws(
+            SifException::class,
+            fn (): array => $this->adapter()->prepare($invoice, $this->links(), $this->evidence()),
+            422
+        );
+    }
+
+    public function testEmptyLegacyFactsRelsRequiresIndependentVerifiedOrigin(): void
+    {
+        Assert::throws(
+            SifException::class,
+            fn (): array => $this->adapter()->prepare($this->invoice(), [], $this->evidence()),
+            422
+        );
+        $evidence = $this->evidence();
+        $evidence['legacy_relation_absence_verified'] = true;
+        $evidence['independent_document_source_reviewed'] = true;
+        $evidence['source_dump_sha256'] = str_repeat('a', 64);
+        $proposal = $this->adapter()->prepare($this->invoice(), [], $evidence);
+        Assert::same([], $proposal['source']['legacy_relation_ids']);
+        Assert::same(1, count($proposal['payload']['relations']));
+        Assert::same('UNKNOWN', $proposal['payload']['payment_status']);
     }
 
     public function testRejectsInvoiceNumberMismatchAndLegacyElectronicUncertainty(): void
