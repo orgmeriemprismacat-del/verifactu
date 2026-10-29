@@ -77,13 +77,13 @@ Denominador **15 elements funcionals** requerits al prompt, sense inferir que do
 
 ## Cobertura UML
 
-Per la concurrència, persistència i recuperació postcommit calen **6 tipus**: casos d'ús, activitat, seqüència, estats, components i dades ER; desplegament separat **NO APLICABLE**. Abans d'aquesta PR, un diagrama de seqüència i una activitat de recuperació eren reutilitzables però amb estats texturals de candidata antics; els altres diagramas històrics no representen les classes/versionat actuals. **0/6 tipus estaven inequívocament complets i actualitzats com a dossier vigent de main** (2 parcialment reutilitzables). El fitxer nou [28](28-uml-operatiu-vigent-2026-10-29.md) prepara **6/6 fonts Mermaid** a la branca documental; render, visualització, comprovació de noms i fusió pendents, així que **no** es computen encara com a cobertura de main.
+Per la concurrència, persistència i recuperació postcommit calen **6 tipus**: casos d'ús, activitat, seqüència, estats, components i dades ER; desplegament separat **NO APLICABLE**. Abans d'aquesta PR, un diagrama de seqüència i una activitat de recuperació eren reutilitzables però amb estats texturals de candidata antics; els altres diagrames històrics no representen les classes/versionat actuals. **0/6 tipus estaven inequívocament complets i actualitzats com a dossier vigent de main** (2 parcialment reutilitzables). El fitxer nou [28](28-uml-operatiu-vigent-2026-10-29.md) prepara **6/6 fonts Mermaid** a la branca documental; render, visualització, comprovació de noms i fusió pendents, així que **no** es computen encara com a cobertura de main.
 
 ## Veri*Factu / SIF: impacte i límit d'exigibilitat
 
 **Classificació:** impacte **fiscal indirecte** per coherència de consultes; UC-047 **no** genera ni anul·la registres fiscals, ni numera, ni escriu el hash encadenat del SIF, ni crea factura, PDF/QR, remesa AEAT o rectificativa.
 
-| Requisit | Naturea | Evidència UC-047 | Estat |
+| Requisit | Naturalesa | Evidència UC-047 | Estat |
 | --- | --- | --- | --- |
 | Integritat i inalterabilitat dels **registres de facturació** | Obligació del SIF global (RD 1007/2023) | Fora del productor UC-047; la projecció no escriu factura | Depèn de documentació/proves SIF globals |
 | Últim estat confirmat, revisions i historial de projecció | **Decisió d'enginyeria** DEC-UC047 | Repository revisions, journal, state/history WEB, contractes offline | Codi main; prova MySQL pendent |
@@ -92,7 +92,7 @@ Per la concurrència, persistència i recuperació postcommit calen **6 tipus**:
 | Declaració responsable per sistema i versió | Obligació del productor de SIF, no per UC | Cap declaració independent exigida a UC-047 | Comprovar traça en el sistema global |
 | QR/PDF/documents fiscals | Obligacions de l'emissor/SIF i documentació de factura | UC-047 no els produeix | NO APLICABLE directament |
 
-**Fonts oficials verificades 29/10/2026:** [BOE RD 1007/2023 consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [Ordre HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138), [AEAT modalitats](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/modalidades-cumplimiento-obligaciones.html), [AEAT certificació/declaració](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/certificacion-sistemas-informaticos_.html). Les dates d'obligació d'entrada en servei i les versions tècniques d'AEAT són control normatiu transversal; no s'ha fet inferència nova sobre ajornaments a partir de la UC.
+**Fonts oficials consultades en el tall 29/10/2026** (RD 1007/2023, **art. 13**; Ordre HAC/1177/2024, **art. 15**, per a declaració responsable de sistema/versió): [BOE RD 1007/2023 consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [Ordre HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138), [AEAT modalitats](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/modalidades-cumplimiento-obligaciones.html), [AEAT certificació/declaració](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/certificacion-sistemas-informaticos_.html). Les dates d'obligació d'entrada en servei i les versions tècniques d'AEAT són control normatiu transversal; no s'ha fet inferència nova sobre ajornaments a partir de la UC.
 
 ## Matriu requisit → documentació → diagrama → codi → prova → estat
 
@@ -126,4 +126,4 @@ Els contractes detallats, la preparació de migracions/recuperació i la matriu 
 
 **Criteris per declarar DOCUMENTACIÓ COMPLETA:** aquesta fitxa, UML i matriu integrats a main, índex sense afirmacions obsoletes, enllaços i render GitHub validades, reconciliació amb el SHA actual de codi i localització de requisits SIF compartits. **No** exigir que MySQL/DEV/PROD siguin PASS per dir «documentat»: documentar explícitament les proves pendents és correcte. Aquestes proves sí són necessàries per a **validació funcional/GO**, una dimensió diferent.
 
-**Veredicte del tall main auditat abans d'aquesta PR: DOCUMENTACIÓ PARCIAL (80 % funcional; UML vigent incomplet; README contradictori).** Amb els fitxers 27/28/29 i correcció d'índex, documentació **PREPARADA A REVISIÓ EN BRANCA**, no integrada. No es canvia codi funcional, SQL ni cap flag i no es demana merge automàtic.
+**Veredicte del tall main auditat abans d'aquesta PR: DOCUMENTACIÓ PARCIAL (80 % funcional; UML vigent incomplet; README contradictori).** Amb els fitxers vius 27–32 i correcció d'índex, documentació **PREPARADA A REVISIÓ EN BRANCA**, no integrada. No es canvia codi funcional, SQL ni cap flag i no es demana merge automàtic.
