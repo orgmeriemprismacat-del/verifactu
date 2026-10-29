@@ -25,14 +25,16 @@ flowchart TD
     D -- No --> X4
     D -- Sí --> E[Lock crític per DS_ORDER]
     E --> F[archiveVerified: COMMIT independent de rebut signat]
+    E -. Fallada de lock .-> E500[500 sense custòdia nova]
     F --> G{Clau V1 retirada o journal REVIEW_REQUIRED?}
+    F -. Error de custòdia .-> XERR[Error de fase sense acceptació]
     G -- Sí --> Q1[markReview: COMMIT propi REVIEW_REQUIRED]
     Q1 --> Q2[Reutilitzar o reparar incident amb auditoria UC-086]
     Q2 --> QR[Retornar REVIEW; cap feina fiscal nova]
     G -- No --> H[PaymentActionGateway: transacció d'auditoria UC-086]
     H --> I{Intenció / notificació coherents?}
-    I -- No; error tipificat --> Q1
-    I -- Error d'infraestructura --> XE[500 sanejat; conservar custòdia]
+    I -- Error tipificat conegut --> Q1
+    I -- Error no recuperable --> XERR
     I -- Sí --> J{Resultat del banc i estat?}
     J -- Denegat --> K[redsys_notifications ERROR; cap job]
     J -- Primera autorització no PENDING o expirada --> L[Notificació REVIEW i incident canònic]
@@ -44,8 +46,11 @@ flowchart TD
     N --> R
     O --> R
     QR --> R
-    R --> Z([Resposta JSON única si alliberament reeixit])
-    XE --> R
+    R --> V{RELEASE_LOCK correcte?}
+    V -- Sí --> Z([Resposta JSON única del resultat conservat])
+    V -- No --> E500
+    XERR --> RERR[Alliberar lock en finally]
+    RERR --> X500[500 sanejat; no publicar èxit]
 ~~~
 
 **Lectura:** una signatura correcta no autoritza per si sola factura, pagament, devolució ni cua AEAT. Els errors d'entrada malformada s'aturen abans de la custòdia de confiança. L'estat REVIEW imposa conciliació separada. L'excepció 405 del mètode no POST s'emet abans de la infraestructura JSON del callback.
@@ -107,7 +112,7 @@ sequenceDiagram
     end
     API->>Lock: release
     API-->>Redsys: Un únic JSON o error sanejat
-    Note over Q,Worker: Només un job VALIDATED permet el consum posterior
+    Note over Q,Worker: Notificació VALIDATED pot generar job QUEUED; el worker el consumeix separadament
     Worker->>DB: assertWorkerMaySettle: revisió/revocació UC-013
     Note over Worker,DB: CHARGE, factura, AEAT i PDF pertanyen a altres UC; no verificats aquí
 ~~~
@@ -119,7 +124,8 @@ sequenceDiagram
 ~~~mermaid
 stateDiagram-v2
     state "Custòdia signada" as Custodia {
-        [*] --> CAPTURED: Evidència MAC validada
+        [*] --> CAPTURED: Evidència MAC validada amb clau vigent
+        [*] --> REVIEW_REQUIRED: Signatura vàlida amb clau V1 retirada
         CAPTURED --> REVIEW_REQUIRED: marca de quarantena
         REVIEW_REQUIRED --> REVIEW_REQUIRED: replay idempotent/reparació
         CAPTURED --> CAPTURED: replay del mateix hash
@@ -224,16 +230,17 @@ erDiagram
     PAYMENT_ACTION_EVENT {
         varchar REQUEST_ID
         varchar CORRELATION_ID
-        varchar STATUS
+        varchar RESULT
+        boolean IS_TERMINAL
     }
-    REDSYS_PAYMENT_INTENT ||--o{ REDSYS_NOTIFICATIONS : "DS_ORDER logic"
-    REDSYS_PAYMENT_INTENT ||--o{ REDSYS_SIGNED_CALLBACK_EVIDENCE : "DS_ORDER logic"
-    REDSYS_NOTIFICATIONS ||--o| REDSYS_CALLBACK_QUEUE : "notification ID"
-    REDSYS_NOTIFICATIONS ||--o{ ERRORS_VERIFACTU : "incident correlation logic"
-    REDSYS_PAYMENT_INTENT ||--o{ PAYMENT_ACTION_EVENT : "order/correlation logic"
+    REDSYS_PAYMENT_INTENT ||--o| REDSYS_NOTIFICATIONS : "DS_ORDER, un registre logic"
+    REDSYS_PAYMENT_INTENT o|--o{ REDSYS_SIGNED_CALLBACK_EVIDENCE : "DS_ORDER opcional, diversos hashes"
+    REDSYS_NOTIFICATIONS ||--o| REDSYS_CALLBACK_QUEUE : "notification ID, zero o un job"
+    REDSYS_NOTIFICATIONS o|--o{ ERRORS_VERIFACTU : "incidencia correlacionada opcional"
+    REDSYS_PAYMENT_INTENT o|--o{ PAYMENT_ACTION_EVENT : "correlacio aplicativa, sense FK"
 ~~~
 
-**No inferir DDL:** claus i tipus de les dues últimes entitats (ERRORS_VERIFACTU, PAYMENT_ACTION_EVENT) són una **representació conceptual parcial, no un esquema físic certificat**. En particular, els enllaços de DS_ORDER, notificació, incidència i auditoria poden ser **correlacions aplicatives, sense FK SQL**; no crear cap migració ni índex a partir del dibuix. Consulteu els SQL reals dels repositoris i migracions. El model inclou la custòdia d'una ordre desconeguda que, per definició, pot no tenir una fila d'intenció compatible.
+**No inferir DDL:** les dues darreres entitats (ERRORS_VERIFACTU, PAYMENT_ACTION_EVENT) són una **representació conceptual parcial**. A `payment_action_event` el DDL real defineix `RESULT` i `IS_TERMINAL` —**no** una columna `STATUS`— segons `sif/database/migrations/2026_09_15_000003_add_functional_audit_control.sql`; els tipus resumits del diagrama no substitueixen la migració. En particular, els enllaços de DS_ORDER, notificació, incidència i auditoria poden ser **correlacions aplicatives, sense FK SQL**; no crear cap migració ni índex a partir del dibuix. Consulteu els SQL reals dels repositoris i migracions. El model inclou la custòdia d'una ordre desconeguda que, per definició, pot no tenir una fila d'intenció compatible. Per això la correlació d'intenció a journal és opcional, la notificació canònica és com a màxim una per DS_ORDER i el job és com a màxim un per notificació; les cardinalitats són lògiques i s'han de contrastar contra els índexs reals abans d'usar-les com a model físic.
 
 ## 7. Validació, dependències i límits documentals
 
