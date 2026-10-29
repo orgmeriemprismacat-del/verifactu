@@ -54,11 +54,17 @@ class RealMySQL8RollbackLab(unittest.TestCase):
              "ROLS_EDITAR VARCHAR(100) NULL, ROLS_ENVIAR_MSG VARCHAR(100) NULL)"),
             "CREATE TABLE funcionalitats (ID INT PRIMARY KEY, ROLS VARCHAR(100) NULL)",
             ("CREATE TABLE intra_user_role (USUARI_ID INT NOT NULL, ROL_ID INT NOT NULL, "
-             "PRIMARY KEY (USUARI_ID,ROL_ID))"),
+             "PRIMARY KEY (USUARI_ID,ROL_ID), "
+             "FOREIGN KEY (USUARI_ID) REFERENCES usuaris(ID), "
+             "FOREIGN KEY (ROL_ID) REFERENCES rols(ID))"),
             ("CREATE TABLE intra_apartat_permission (ROL_ID INT NOT NULL, APARTAT_ID INT NOT NULL, "
-             "PERMISSION VARCHAR(32) NOT NULL, PRIMARY KEY (ROL_ID,APARTAT_ID,PERMISSION))"),
+             "PERMISSION VARCHAR(24) NOT NULL, PRIMARY KEY (ROL_ID,APARTAT_ID,PERMISSION), "
+             "FOREIGN KEY (ROL_ID) REFERENCES rols(ID), "
+             "FOREIGN KEY (APARTAT_ID) REFERENCES apartats(ID))"),
             ("CREATE TABLE intra_role_permission (ROL_ID INT NOT NULL, FUNCIONALITAT_ID INT NOT NULL, "
-             "PERMISSION VARCHAR(32) NOT NULL, PRIMARY KEY (ROL_ID,FUNCIONALITAT_ID,PERMISSION))"),
+             "PERMISSION VARCHAR(24) NOT NULL, PRIMARY KEY (ROL_ID,FUNCIONALITAT_ID,PERMISSION), "
+             "FOREIGN KEY (ROL_ID) REFERENCES rols(ID), "
+             "FOREIGN KEY (FUNCIONALITAT_ID) REFERENCES funcionalitats(ID))"),
         ]
         with self.db.cursor() as cur:
             for ddl in schema: cur.execute(ddl)
