@@ -297,3 +297,53 @@ ja s'han executat i passat sobre els blobs exactes.
 **no** executa les tres proves MySQL8 de simulació RBAC, no prova drets
 de l'usuari ni l'estat físic actual de `intra_dev`. Sense aprovació
 d'ACL, grants, canvi de login, migració real, desplegament o merge.
+
+## Cobertura de noms de rol — snapshot privat V2 i gate de revisió
+
+**SUPERADA PARCIALMENT** l'absència de `rols.ROL` al digest RBAC descrita
+en l'auditoria anterior: el generador propietari
+`scripts/migration/prepare_intra_rbac_backfill.py` admet ara dos formats
+explícits de snapshot **privat**:
+
+- **V1 (ID només):** llegible per compatibilitat amb proves/dossiers antics,
+  però `role_catalog_names_pinned=false` i
+  `role_catalog_name_policy_review_required=true`.
+  No és prova d'autorització de notificacions.
+- **V2 (ID + ROL):** l'exportador físic existent
+  `scripts/migration/4bd-2026-10-29/export_intra_rbac_snapshot.py`
+  i la consulta SQL de només lectura
+  `intranet/database/diagnostics/2026_10_29_intra_dev_rbac_snapshot_PRIVATE_readonly.sql`
+  ara projecten també el **nom de rol exacte**. El digest canònic l'inclou i
+  el SQL de simulació verifica `SHA2(rols.ROL,256)` sense incrustar els noms
+  en clar. La sortida segueix privada (0600) i fora de GitHub/Trello.
+
+Es rebutgen snapshots que barregin files V1 i V2, noms nuls/buits, longituds
+superiors a 20 o noms duplicats un cop convertits a majúscules, perquè
+`NotificationAudienceResolver` fa consultes per `UPPER(rols.ROL)`.
+El report incorpora `role_catalog_names_not_configurable_count` i
+`role_catalog_name_policy_review_required` per noms amb caràcters fora
+de `[A-Z0-9_:-]`, sense reanomenar rols ni concedir drets. La simulació
+ROLLBACK inclou `REVIEW_ROLE_CATALOG_NAMES_UNPINNED` i
+`REVIEW_NOTIFICATION_ROLE_NAMES`. Amb la font històrica pinada,
+**4 dels 13** noms no són configurables directament en notificacions:
+continuen sota decisió, encara que el snapshot V2 detecti qualsevol canvi.
+
+Les regressions noves a GitHub inclouen: canviar el nom preservant l'ID
+i rebutjar el digest anterior; garantir una única política de noms en V2;
+rebutjar noms amb collisions d'UPPER, nuls o massa llargs;
+conservar V1 com a estat `REVIEW`; i comprovar que SQL no imprimeix
+els noms en clar. El test de l'importador real MySQL8 de #1410 ara
+llegeix `rols.ID,rols.ROL` i manté esperats 54/596/87 candidats,
+amb recompte agregat de quatre noms de rol incompatibles.
+
+**Evidència executada offline separada:** 7/7 proves de catàleg sobre
+`intranet_prisma (3).sql` SHA-256
+`9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d`
+(13 IDs únics, quatre noms no configurables, absència de collisions
+d'UPPER, ordre estable i canvi de digest amb rename). Aquest test és
+un **verificador independent**, no és la suite completa de Python del nou
+blob GitHub ni substitueix el MySQL8 laboratori. **PENDENT de proves**
+exactes del nou SHA/CI i d'export postcòpia.
+
+Cap canvi a `NotificationAudienceResolver`, usuaris, contrasenyes,
+taules de grants, `intra_dev` real o `main`. **NO-GO** de permisos i login.
