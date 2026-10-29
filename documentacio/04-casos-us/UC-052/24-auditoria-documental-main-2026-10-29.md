@@ -18,7 +18,7 @@ PR **fusionades** (estat comprovat a GitHub): [#919](https://github.com/orgmerie
 
 **Identificador i objectiu:** UC-052 — *Operar la cua Redsys*. Consumir de forma controlada una notificació **ja validada**, preservar una única execució lògica de liquidació per ordre i donar diagnòstic segur de la cua.
 
-**Actors i sistemes:** Redsys (emissor de notificació), endpoint SIF receptor, repositoris d'intenció/custòdia/notificació, worker privat PAY, handler de la variant (CURS/PACK/GRUP/REGAL/USOC segons registre i desplegament), operador tècnic de CLI i sistema d'incidències. WEB i la intranet només intervenen a les UCs productores/consumidores, no tenen autoritat per reencuar `INCIDENT`.
+**Actors i sistemes:** Redsys (emissor de notificació), endpoint SIF receptor, repositoris d'intenció/custòdia/notificació, worker privat PAY, handler de la variant (CURS/PACK/GRUP/REGAL/USOC segons registre i desplegament, més `WITHDRAWN_COURSE_DEBT` únicament sota flag), operador tècnic de CLI i sistema d'incidències. WEB i la intranet només intervenen a les UCs productores/consumidores, no tenen autoritat per reencuar `INCIDENT`.
 
 **Precondicions:** ordre `DS_ORDER` exacte; callback autenticat i coherent amb intenció vigent, import, divisa i terminal; custòdia de rebut signat; bases i índexs necessaris disponibles; identitat de worker no buida; permisos/flag de producció habilitats quan correspongui. Un retorn del navegador no és prova bancària.
 
@@ -58,6 +58,8 @@ PR **fusionades** (estat comprovat a GitHub): [#919](https://github.com/orgmerie
 
 **Transaccions:** claim amb commit abans del handler; transició de `INCIDENT` i journal en una transacció; liquidació fiscal del handler i projeccions postcommit no constitueixen una sola transacció distribuïda WEB/SIF. Recuperació: fer reconciliació, mai afirmar rollback de cobrament per un error posterior.
 
+**Dependències opcionals corroborades en el worker:** el handler `WITHDRAWN_COURSE_DEBT` només es registra quan `SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED=1`, i no emet una F1 nova sinó que cobra una factura original existent amb precondicions de la baixa. La projecció addicional UC-047 s'activa exclusivament amb `SIF_UC047_WEB_WRITE_ENABLED=1` i exigeix un escriptor WEB separat; [`Uc047LegacyWebWriterConnection`](../../../sif/src/Database/Uc047LegacyWebWriterConnection.php) rebutja `production` i només permet development/test/preproduction. Si falla el writer després del commit, **no** és rollback del CHARGE. Vegeu [27 — contractes](27-contractes-api-cli-i-fronteres-2026-10-29.md) i [28 — recuperació](28-operacio-diagnostics-i-recuperacio-segura-2026-10-29.md); cap flag ha estat verificat al hosting.
+
 ## 4. Requisits fiscals aplicables i fonts
 
 **Classificació UC-052: impacte fiscal INDIRECTE.** L'execució d'una notificació pot provocar que els serveis dels altres casos emetin factures o apliquin cobrament; UC-052 governa la cua, no la numeració fiscal, emissió, hash, XML, PDF/QR ni la comunicació AEAT. Per aquests requisits, referenciar els dossiers [UC-003](../UC-003/README.md), [UC-051](../UC-051/README.md), [UC-008](../UC-008/README.md), [UC-054](../UC-054/README.md) i la documentació fiscal transversal; no duplicar un SIF dins de cada UC.
@@ -86,7 +88,7 @@ PR **fusionades** (estat comprovat a GitHub): [#919](https://github.com/orgmerie
 | No duplicar fiscalitat | UC-003/008/054 + norma | Seqüència README | handlers → Invoice/Payment SIF | Tests de variants, no acreditats aquí | Risc transversal / no GO |
 | Històric, QR, AEAT, PDF | Docs transversals | Fora del perímetre específic | Cues de serveis propis | Validació global pendent | No atribuir cobertura a UC-052 |
 
-**Matriu detallada d'acceptació:** [26-matriu-acceptacio-proves-2026-10-29.md](26-matriu-acceptacio-proves-2026-10-29.md) defineix 22 escenaris amb precondició, efecte esperat, component, prova candidata i estat de verificació; cap PASS nou inferit.
+**Matriu detallada d'acceptació:** [26-matriu-acceptacio-proves-2026-10-29.md](26-matriu-acceptacio-proves-2026-10-29.md) defineix 24 escenaris amb precondició, efecte esperat, component, prova candidata i estat de verificació; cap PASS nou inferit.
 
 **Proves inventariades, NO executades ara:** `sif/tests/run-uc052-health-cli-no-db.php`, `run-uc052-inspect-cli-no-db.php`, `run-uc052-health-config-error-no-db.php`, `run-uc052-worker-cli-errors-no-db.php`, `run-uc052-preflight-exact-tables-no-db.php`, `run-uc052-release-manifest-contract.php`, `run-uc052-release-manifest-no-db.php` i [workflow UC-052](../../../.github/workflows/uc052-queue-diagnostics-no-db.yml). Històric de [15/15 checks estàtics](evidencia-indexos-identitat-2026-10-18.json); el runner PHP preflight de **38 casos preparats** no acreditava execució nativa al blob nou. CI amb `steps=[]` **no** és prova de fallada funcional. [#1135](https://github.com/orgmeriemprismacat-del/verifactu/issues/1135) conserva l'E2E TEST/PRE pendent.
 
@@ -100,7 +102,8 @@ PR **fusionades** (estat comprovat a GitHub): [#919](https://github.com/orgmerie
 6. #976 té codi GRUP no integrat; no extrapolar-ne la cobertura ni substituir el manifest de main.
 7. Replay manual `INCIDENT` és decisió pendent #1139; no «completar documentació» inventant una funcionalitat.
 8. **Criteri CQ-13 precisat**: la prova de recuperació després d'un commit econòmic és `ReviewedCourseReceiptSettlementTest::testFailureAfterCommitRecoversWithPersistedReceipt`, complementada pels tests del reaper; no atribuïm aquesta cobertura específicament a `RedsysCourseSettlementHandlerTest` només perquè existeixi. La [matriu 26](26-matriu-acceptacio-proves-2026-10-29.md) ha estat corregida.
-9. **CI UC-052 parcial**: els 18 fitxers de test citats existeixen a main, però [el workflow dedicat](../../../.github/workflows/uc052-queue-diagnostics-no-db.yml) només invoca sis runners no-DB; no inclou `run-uc052-worker-cli-errors-no-db.php`. És un seguiment per al front de proves/CI, no una prova de comportament funcional defectuós ni un canvi autoritzat en aquesta PR.
+9. **Dos variants condicionats no inventariats anteriorment:** l'opt-in UC-047 i el handler `WITHDRAWN_COURSE_DEBT` s'han delimitat com a **CQ-23 i CQ-24**, amb cobertura i flags pendents de verificar. No presentar-los com a operatius simplement perquè el PHP els pot registrar.
+10. **CI UC-052 parcial**: els 19 fitxers de test citats existeixen a main, però [el workflow dedicat](../../../.github/workflows/uc052-queue-diagnostics-no-db.yml) només invoca sis runners no-DB; no inclou `run-uc052-worker-cli-errors-no-db.php`. És un seguiment per al front de proves/CI, no una prova de comportament funcional defectuós ni un canvi autoritzat en aquesta PR.
 
 ## 7. Cobertura i criteri de tancament
 
