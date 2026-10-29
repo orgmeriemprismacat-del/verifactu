@@ -75,7 +75,7 @@ No confondre tres màquines d'estats:
 | `redsys_payment_intent.STATUS` | `PENDING`, `CANCELLED`, `REVIEW` (altres = incoherent en lector CURS) | Preparació/revocació/revisió; no `CONFIRMED` bancari |
 | `redsys_notifications.STATUS` | `RECEIVED`, `VALIDATED`, `ERROR`, `REVIEW` | Resultat de recepció/verificació del callback |
 | `redsys_callback_queue.STATUS` | `QUEUED`, `RETRY`, `PROCESSING`, `PROCESSED`, `INCIDENT` | Processament asíncron posterior; no equival per si sol a factura íntegra |
-| Projecció `course-status` | `PENDING` / estat d'espera o venciment, `PROCESSING`, `REJECTED`, `CANCELLED`, `REVIEW`, `CONFIRMED` | Lectura inferida només a partir d'identitat, notificació i cues concordants |
+| Projecció `course-status` | `PENDING` (intenció no vençuda), `PROCESSING`, `REJECTED`, `CANCELLED`, `REVIEW` (inclosa expiració sense notificació), `CONFIRMED` | Lectura inferida només a partir d'identitat, notificació i cues concordants |
 
 El servei d'estat retorna `CONFIRMED` **només** amb notificació validada, cua PROCESSED, UUID de factura i pagament no buits, i `RESULT_JSON` coherent amb aquests UUID i un estat terminal admès. Un KO signat coherent produeix `REJECTED`, i una quarantena o contradictori porta a `REVIEW`. El resultat de la cua pot contenir etapes AEAT/document/PDF encara pendents; per tant `CONFIRMED` del cobrament **no** significa que l'AEAT ja hagi acceptat el registre ni que el document s'hagi entregat. Les dades de retorn no es projecten entre ordres, intents o notificacions diferents.
 
