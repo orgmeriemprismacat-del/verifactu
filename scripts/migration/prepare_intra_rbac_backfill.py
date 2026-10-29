@@ -144,10 +144,18 @@ def analyze(data, allow_partial=False):
     if len(role_name_coverage) > 1:
         raise ReviewRequired("ROLE_CATALOG_NAME_COVERAGE_PARTIAL")
     names_pinned = role_name_coverage == {True}
+    canonical_role_names = set()
     for row in data["rols"]:
         if names_pinned and (not isinstance(row["ROL"], str) or not row["ROL"]
                              or len(row["ROL"]) > 20):
             raise ReviewRequired("ROLE_CATALOG_NAME_INVALID")
+        if names_pinned:
+            # NotificationAudienceResolver requests UPPER(ROL) by name. Never
+            # silently assign ambiguous uppercase aliases to distinct IDs.
+            normalized = row["ROL"].upper()
+            if normalized in canonical_role_names:
+                raise ReviewRequired("ROLE_CATALOG_UPPER_NAME_COLLISION")
+            canonical_role_names.add(normalized)
         role_id = row_id(row.get("ID"), "rols.ID")
         if role_id in roles:
             raise ReviewRequired("Duplicate rols.ID")
