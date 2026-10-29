@@ -52,7 +52,7 @@ Regla reproduïble: un control només compta com a complet quan disposa de descr
 
 ## 4. UML actualitzat de frontera, sense substituir l'històric
 
-El [dossier UML 09/10](02-uml-actual-final.md) conté **10 blocs Mermaid en blocs de codi Mermaid**: casos, activitats, seqüències, classes, estats, components. El format és mantenible i existeix a main. **El mapa ACTUAL_DESENVOLUPAT i la seqüència que encara assenyala com a pendent la recuperació del duplicat no són vigents per al main auditat**; conservar el document com a comparació ACTUAL/FINAL històrica, no com a descripció executable actual. Aquests sis diagrames sintètics descriuen només el perímetre verificat; no certifiquen el desplegament ni tots els camins de GRUP/REGAL.
+El [dossier UML 09/10](02-uml-actual-final.md) conté **10 blocs Mermaid en blocs de codi Mermaid**: casos, activitats, seqüències, classes, estats, components. El format és mantenible i existeix a main. **El mapa ACTUAL_DESENVOLUPAT i la seqüència que encara assenyala com a pendent la recuperació del duplicat no són vigents per al main auditat**; conservar el document com a comparació ACTUAL/FINAL històrica, no com a descripció executable actual. Aquests set diagrames sintètics descriuen només el perímetre verificat; no certifiquen el desplegament ni tots els camins de GRUP/REGAL.
 
 ### 4.1 Casos d'ús i frontera
 
@@ -192,6 +192,50 @@ erDiagram
 ~~~
 
 **NOTA ER:** les dues relacions marcades `FK` són claus foranes definides per la migració de `redsys_callback_queue`: `UUID_INTENT` a `redsys_payment_intent` i `NOTIFICATION_ID` a `redsys_notifications` (aquesta darrera és UNIQUE). Les altres relacions són **lògiques** per DS_ORDER, no FKs comprovades ni cardinalitats obligatòries. La cua **no té DS_ORDER propi** al DDL base. Cal contrastar les taules efectives al MySQL de desplegament. No es necessita nou diagrama de desplegament específic: utilitzar el contracte transversal d'entorns. Els diagrames estan versionats com a font; **no** s'ha executat un renderitzador Mermaid ni una validació sintàctica automatitzada en aquesta auditoria.
+
+### 4.7 Classes i dependències PHP actuals
+
+Aquest setè diagrama és un **diagrama de classes** de les dependències dels constructors PHP del SHA auditat. Es diferencia del diagrama de components (4.5): no hi apareixen mètodes ni classes només proposats.
+
+~~~mermaid
+classDiagram
+  class RedsysPaymentIntentService {
+    +create(db, input) array
+    +createRecipientScoped(db, input) array
+  }
+  class RedsysCoursePaymentIntentService {
+    +createForPayCheckout(sifDb, legacyDb, input, ttl) array
+  }
+  class RedsysPackPaymentIntentService {
+    +create(db, input) array
+    +createRecipientScoped(db, input, snapshot) array
+  }
+  class RedsysGroupPaymentIntentService {
+    +create(sifDb, legacyDb, input) array
+  }
+  class RedsysGiftPaymentIntentService {
+    +create(sifDb, legacyDb, input) array
+  }
+  class RedsysPaymentIntentRepository {
+    +findByDsOrder(db, order, forUpdate)
+    +insert(db, intent) array
+  }
+  class RedsysCoursePaymentStatusService {
+    +status(db, order, idpag) array
+  }
+  class RedsysNotificationRepository
+  class RedsysCallbackQueueRepository
+  RedsysCoursePaymentIntentService --> RedsysPaymentIntentService : intencions
+  RedsysPackPaymentIntentService --> RedsysPaymentIntentService : intencions
+  RedsysGroupPaymentIntentService --> RedsysPaymentIntentService : intencions
+  RedsysGiftPaymentIntentService --> RedsysPaymentIntentService : intencions
+  RedsysPaymentIntentService --> RedsysPaymentIntentRepository : persistencia
+  RedsysCoursePaymentStatusService --> RedsysPaymentIntentRepository : lectura
+  RedsysCoursePaymentStatusService --> RedsysNotificationRepository : notificacions
+  RedsysCoursePaymentStatusService --> RedsysCallbackQueueRepository : cues
+~~~
+
+El model omet dependències comercials auxiliars per llegibilitat; són al [catàleg tècnic de constructors i fronteres](28-contractes-tecnics-estats-i-dades-2026-10-29.md#1-fronteres-responsabilitats-i-components-reals). El \`classDiagram\` és codi versionable i **no prova** l'execució o cobertura de les classes.
 
 ## 5. Fiscalitat SIF / requisits externs
 
