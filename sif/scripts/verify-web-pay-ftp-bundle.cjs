@@ -100,12 +100,30 @@ function noSensitivePath(relative) {
   if (lower.startsWith('pay-dev/htdocs/public/') &&
       /\.(?:sql|ini|json|pem|p12|pfx|key)$/.test(lower)) fail('private PAY public file: ' + relative);
 }
+// Only generated support artifacts from this specific builder may appear
+// outside release.files. A correctly recomputed SHA does not authorize extra
+// scripts, private data or arbitrary SQL in an inventory/configuration folder.
+const expectedGenerated = new Set([
+  'configuration/servidors-dev/pay-dev/htdocs/private/config/runtime-secrets.example.ini',
+  'configuration/servidors-dev/web-dev/php-process.environment.example.txt',
+  'configuration/servidors-dev/pay-dev/php-process.environment.example.txt',
+  'configuration/servidors-dev/LLEGIU.txt',
+  'configuration/web-process.environment.example.txt',
+  'inventory/routes.json', 'inventory/runtime-variable-consumers.json',
+  'inventory/private-scripts.json', 'inventory/migrations.json',
+  'inventory/web-migrations.json', 'inventory/migration-catalog.json',
+  'inventory/connections.json', 'inventory/dependencies.json',
+  'inventory/physical-validation.json', 'inventory/full-web-staging.json',
+  'inventory/transfer-plan.json'
+]);
+const offlineWebSql = new Set();
 function checkSupport(relative) {
-  if (releasePaths.has(relative)) return;
-  if (legitSupport.has(relative) ||
-      relative.startsWith('configuration/') || relative.startsWith('inventory/') ||
-      relative.startsWith('offline-migrations/web/') ||
-      generatedPayPrivate.has(relative)) return;
+  if (releasePaths.has(relative) || legitSupport.has(relative) ||
+      expectedGenerated.has(relative) || generatedPayPrivate.has(relative)) return;
+  if (/^offline-migrations\/web\/\d{4}_\d{2}_\d{2}_[A-Za-z0-9_]+\.sql$/.test(relative)) {
+    offlineWebSql.add(relative);
+    return;
+  }
   fail('unexpected non-manifested location: ' + relative);
 }
 function walk(current, prefix = '') {
@@ -126,6 +144,27 @@ function walk(current, prefix = '') {
 walk(directory);
 if (included.size) fail('missing files: ' + [...included.keys()].slice(0, 5).join(','));
 for (const entry of release.files) if (sha(entry.destination) !== entry.sha256) fail('invalid release SHA: ' + entry.destination);
+// Offline WEB migrations are review artifacts, not deployable PHP/DDL.
+// Match each against its explicit catalog; reject even hash-listed rogue SQL.
+if (offlineWebSql.size || fs.existsSync(path.join(directory,'inventory/web-migrations.json'))) {
+  const catalog = json('inventory/web-migrations.json');
+  if (catalog?.scope !== 'WEB_SQL_OFFLINE_REVIEW_ONLY' ||
+      catalog.executionAuthorized !== false || catalog.appliedSchemaVerified !== false ||
+      !Array.isArray(catalog.files) || catalog.count !== catalog.files.length ||
+      catalog.count !== offlineWebSql.size) fail('WEB migration review catalog mismatch');
+  const seen = new Set();
+  for (const entry of catalog.files) {
+    if (!entry || !safe(entry.source) ||
+        !/^web\/database\/migrations\/\d{4}_\d{2}_\d{2}_[A-Za-z0-9_]+\.sql$/.test(entry.source) ||
+        entry.destination !== 'offline-migrations/web/' + path.posix.basename(entry.source) ||
+        !offlineWebSql.has(entry.destination) || seen.has(entry.destination) ||
+        !/^[a-f0-9]{64}$/.test(entry.sha256 || '') ||
+        entry.appliedOnHosting !== null || sha(entry.destination) !== entry.sha256) {
+      fail('unsafe offline WEB migration catalog entry');
+    }
+    seen.add(entry.destination);
+  }
+}
 for (const required of ['INSTAL-LACIO-FTP.md', 'inventory/routes.json',
   'inventory/connections.json', 'inventory/migrations.json',
   'inventory/physical-validation.json', 'inventory/transfer-plan.json',
