@@ -150,7 +150,7 @@ Fonts oficials contrastades a la data:
 5. Validar UC-086 (pair REQUESTED/terminal), UC-013 (revocació entre enqueue i settlement), UC-003/052 (job, reaper, recuperació), i fronteres de COBRAMENT/FACTURA/PDF/AEAT a les seves UC; no declarar E2E únic provat pel callback.
 6. No activar replay manual REVIEW, devolució ni nou settlement sense decisió separada aprovada. No tocar original/, codi-drive/, migracions, entorns ni main des d'aquesta auditoria.
 
-**Veredicte documental del tall:** **PARCIAL a main**. Aquesta branca **PREPARA** matriu i UML contrastats, però no converteix la UC en DOCUMENTACIÓ COMPLETA mentre les proves/validacions i les dependències documentals necessàries no quedin resoltes i la PR no s'integri. **Desenvolupament, validació i desplegament són estats independents.**
+**Veredicte documental del tall:** **PARCIAL a main**. Aquesta branca **PREPARA** matriu, especificació i UML per a una futura revisió/integració. **La documentació es pot qualificar de COMPLETA encara que quedin proves funcionals o d'entorn NO EXECUTADES**, sempre que aquests pendents, la seva cobertura i els riscos estiguin descrits de manera coherent, correcta i navegable a `main`. El bloqueig documental restant és la verificació del contingut/diagrames, la precedència amb #1158 i la integració; el **NO-GO de QA/entorn** és independent i es manté a #1085.
 
 
 ## 9. Revalidació de navegació i procedència — 29/10/2026
