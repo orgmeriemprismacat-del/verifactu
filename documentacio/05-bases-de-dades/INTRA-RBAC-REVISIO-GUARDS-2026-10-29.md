@@ -501,3 +501,49 @@ la suite Python completa del HEAD continuen pendents,
 igual que l'export postcòpia actual, les nou ACL i la
 semàntica READ. **NO-GO per aplicar la migració
 integral, activar notificacions o fusionar.**
+
+## Fallades parcials de mysqli::fetch() — lector fail-closed i proves exactes
+
+**Defecte tècnic identificat i corregit al consumidor canònic**:
+`NotificationAudienceResolver::allowedOriginsForUser()` i
+`NotificationAudienceResolver::usersWithRoles()` iteraven amb
+`while ($stmt->fetch())`. En PHP, `fetch()` pot retornar
+`true` per fila, `false` en error i `null` al final de les files
+(o en certes truncacions). El codi anterior no distingia un error d'un
+final normal; després d'una fila llegida, podia retornar dades parcials.
+No s'afirma que hagi passat al hosting.
+
+**Codi corregit:** cada lector exigeix explícitament `true` per a
+una fila, tracta `false` com a `RuntimeException`, comprova
+`$stmt->errno === 0` davant `null` i sempre fa `close()`
+amb `finally`. Sense alterar les consultes normalitzades,
+l'assignació de rols o les polítiques d'accés. La semàntica de
+`null` sense errno de MySQL s'ha de validar en E2E.
+
+**Tests exactes ejecutats localment amb PHP 8.4.24**:
+`intranet/NotificationAudienceResolver.php` blob Git
+`9136b56d6a2bcf57439d73a204bc572d46373ed9` i
+`scripts/migration/tests/test_intra_rbac_notification_revocation_fake_mysqli.php`
+blob `0de61ea8fd096cbf11907837f8054a3eb7a75aa5`.
+- **26 comprovacions sintètiques PASS**, inclosa la lectura parcial
+  seguida d'error `false`, la lectura parcial seguida d'un `null`
+  amb errno no zero, i la verificació que cadascuna de les dues
+  sentències es tanca sota error.
+- **2 lints PHP PASS**. Els blobs executats concorden byte a byte
+  amb els objectes actuals de GitHub.
+- Controls negatius: si es retira la branca que rebutja `false`,
+  el fake provoca una iteració indefinida que s'ha interromput per
+  timeout aïllat de 2 s; si es retira el guard d'errno, el test
+  falla a `TRUNCATED_ROLE_READ_DENIED`.
+- Els tests s'han executat amb `php -n`, sense extensió
+  `mysqli`, sense connexió a MySQL, credencials, grants o writes.
+  Aquest resultat no equival a MySQL8 funcional ni a una activació.
+- Prova estàtica addicional
+  `test_notification_fetch_errors_cannot_be_silent_partial_grants`
+  versionada al diagnòstic canònic.
+
+**Resta NO-GO:** escenaris MySQL8 amb el DDL físic pinat i
+compare/ROLLBACK, captura/postflight reals de destí, les nou ACL
+anòmales, la semàntica de READ, noms de rol i configuració de
+notificacions, i identitats/login HTTP DEV. No aplicar grants,
+desplegar, fusionar o restaurar contrasenyes.
