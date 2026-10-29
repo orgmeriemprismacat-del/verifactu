@@ -7,7 +7,10 @@ namespace Prisma\Sif\Service;
 /** UC-011 read-only R lineage candidates. Group membership is never an approved fiscal link. */
 final class HistoricalRectificationCandidateIndex
 {
-    public function inspect(array $invoices, array $sifOrigins, int $afterId = 0, int $limit = 100): array
+    public function inspect(
+        array $invoices, array $sifOrigins, int $afterId = 0, int $limit = 100,
+        ?array $sifRectifications = null
+    ): array
     {
         if ($afterId < 0 || $limit < 1 || $limit > 500) {
             throw new \InvalidArgumentException('Invalid UC011 R page');
@@ -63,6 +66,29 @@ final class HistoricalRectificationCandidateIndex
             }
             $origins[$id][] = $row;
         }
+        $lineageByR = [];
+        $invalidLineageRows = 0;
+        if ($sifRectifications !== null) {
+            foreach ($sifRectifications as $rectification) {
+                $this->assertRow($rectification);
+                $child = trim((string) ($rectification['UUID_FACTURA_RECTIFICATIVA'] ?? ''));
+                if ($child === '') {
+                    $invalidLineageRows++;
+                    continue;
+                }
+                $lineageByR[$child][] = $rectification;
+            }
+        }
+        $validSifUuid = [];
+        foreach ($sifOrigins as $origin) {
+            if (($origin['SOURCE_TYPE'] ?? null) === 'HISTORIC_WEB_FACTURES'
+                && ($origin['RELATION_TYPE'] ?? null) === 'HISTORIC_LINK') {
+                $uuid = trim((string) ($origin['UUID_FACTURA'] ?? ''));
+                if ($uuid !== '') {
+                    $validSifUuid[$uuid] = true;
+                }
+            }
+        }
         $items = [];
         $statusCounts = [];
         foreach (array_slice($rectifications, 0, $limit) as $r) {
@@ -78,7 +104,46 @@ final class HistoricalRectificationCandidateIndex
             } elseif (count($origins[$id] ?? []) > 1) {
                 $status = 'RECTIFICATION_DUPLICATE_SIF_ORIGIN_REVIEW';
             } elseif (count($origins[$id] ?? []) === 1) {
+                // Do not mistake one already-linked R invoice for one original.
+                // Existing SIF data may validly contain multiple parent links.
                 $status = 'ALREADY_LINKED_BY_SOURCE_ID';
+                if ($sifRectifications !== null) {
+                    $childUuid = (string) ($origins[$id][0]['UUID_FACTURA'] ?? '');
+                    $links = $lineageByR[$childUuid] ?? [];
+                    if ($childUuid === '' || $links === []) {
+                        $status = 'LINKED_R_WITHOUT_RECTIFICATION_LINEAGE_REVIEW';
+                    } else {
+                        $parentUuids = [];
+                        $modes = [];
+                        $reasonsPresent = true;
+                        $invalid = false;
+                        foreach ($links as $link) {
+                            $parent = trim((string) ($link['UUID_FACTURA_RECTIFICADA'] ?? ''));
+                            $mode = strtoupper(trim((string) ($link['MODE_RECTIFICACIO'] ?? '')));
+                            if ($parent === '' || $parent === $childUuid
+                                || !isset($validSifUuid[$parent])) {
+                                $invalid = true;
+                            }
+                            $parentUuids[] = $parent;
+                            $modes[$mode] = true;
+                            if (trim((string) ($link['MOTIU'] ?? '')) === '') {
+                                $reasonsPresent = false;
+                            }
+                        }
+                        if ($invalid) {
+                            $status = 'LINKED_R_ORPHAN_OR_SELF_PARENT_REVIEW';
+                        } elseif (count($modes) !== 1
+                            || !in_array(array_key_first($modes), ['DIFERENCIES', 'SUBSTITUCIO'], true)) {
+                            $status = 'LINKED_R_MODE_INCONSISTENT_REVIEW';
+                        } elseif (!$reasonsPresent) {
+                            $status = 'LINKED_R_REASON_MISSING_REVIEW';
+                        } elseif (count($parentUuids) !== count(array_unique($parentUuids))) {
+                            $status = 'LINKED_R_DUPLICATE_PARENT_REVIEW';
+                        } elseif (count($parentUuids) > 1) {
+                            $status = 'LINKED_R_MULTIPLE_ORIGINALS_REVIEW';
+                        }
+                    }
+                }
             } elseif (trim((string) ($r['entitat'] ?? '')) === '') {
                 $status = 'ISSUER_IDENTITY_MISSING_REVIEW';
             } elseif (strtoupper(trim((string) ($r['entitat'] ?? ''))) !== 'ASSO') {
@@ -137,6 +202,9 @@ final class HistoricalRectificationCandidateIndex
             'ok' => true,
             'read_only' => true,
             'ready_for_import' => false,
+            'existing_lineage_checked' => $sifRectifications !== null,
+            'existing_lineage_rows' => $sifRectifications === null ? null : count($sifRectifications),
+            'invalid_lineage_rows' => $sifRectifications === null ? null : $invalidLineageRows,
             'rectification_candidates_seen' => count($rectifications),
             'returned' => count($items),
             'has_more' => count($rectifications) > $limit,
