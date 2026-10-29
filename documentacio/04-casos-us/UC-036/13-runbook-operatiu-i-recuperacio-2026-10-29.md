@@ -131,6 +131,6 @@ Abans de considerar el circuit *verificat* per a un entorn:
 - [Runbook antic PDF/QR/FTP](../../05-bases-de-dades/PAY-PDF-QR-CUSTODIA-FTP-2026-10-10.md) — antecedents; el seu esquema de root inicial s'ha de contrastar amb l'aclariment posterior d'`ENVIRONMENTS.md`.
 - [UC-078](../UC-078/README.md) — format PDF/QR i custodis.
 - [UC-055](../UC-055/README.md) — incidències, custòdia/reintent.
-- [11 — Contracte HTTP](11-contracte-api-hmac-i-errors-2026-10-29.md), [12 — Matriu de QA](12-matriu-acceptacio-qa-2026-10-29.md), [14 — Matriu fiscal](14-traçabilitat-fiscal-sif-2026-10-29.md).
+- [11 — Contracte HTTP](11-contracte-api-hmac-i-errors-2026-10-29.md), [12 — Matriu de QA](12-matriu-acceptacio-qa-2026-10-29.md), [14 — Matriu fiscal](14-tracabilitat-fiscal-sif-2026-10-29.md).
 
 **No utilitzar la publicació d'aquest document com a permís per executar cap comanda.**
