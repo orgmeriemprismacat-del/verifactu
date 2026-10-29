@@ -22,9 +22,9 @@ Totes requereixen `uuid_factura` en format UUID canònic minúscul `xxxxxxxx-xxx
 | `action` | Camps obligatoris addicionals | Condicions i resultat |
 |---|---|---|
 | `view` | cap | `{ok:true,snapshot:{invoice,relations,lines,enrollments,links},fiscal_mutation_authorized:false,payment_authorized:false,individual_invoice_access_authorized:false}` |
-| `history` | `before_item` opcional | `{ok:true,history:[...],next_cursor:UUID_ITEM|null}`; cursor vinculat a la mateixa factura; 50 elements per pàgina |
+| `history` | `before_item` opcional | `{ok:true,history:[...],next_cursor:UUID_ITEM\|null}`; cursor vinculat a la mateixa factura; 50 elements per pàgina |
 | `preview` | `link_id` positiu, `operation`; `target_group` només per `REPAIR_GROUP` | `{ok:true,preview:{policy_version,operation,before,after,fingerprint,mutation_required,...}}`; revalidació de política sense ordre durable |
-| `confirm` | `link_id`, `operation`, `confirmed:true`, `reason`, `expected_fingerprint`, `idempotency_key`, `correlation_id`; `target_group` només per `REPAIR_GROUP` | `{ok:true,status:"APPLIED"|"NO_CHANGE",uuid_run,uuid_item,operation,before,after,...}` o `{ok:false,status:"REVIEW_REQUIRED",reason_code,uuid_run,uuid_item,...}` |
+| `confirm` | `link_id`, `operation`, `confirmed:true`, `reason`, `expected_fingerprint`, `idempotency_key`, `correlation_id`; `target_group` només per `REPAIR_GROUP` | `{ok:true,status:"APPLIED"\|"NO_CHANGE",uuid_run,uuid_item,operation,before,after,...}` o `{ok:false,status:"REVIEW_REQUIRED",reason_code,uuid_run,uuid_item,...}` |
 
 **Operacions vàlides:** `MARK_REVIEW`, `VERIFY_LINK`, `REPAIR_GROUP`. `target_group` ha de ser un ID positiu ≤ 2147483647. `reason`: expressió `^[A-Z][A-Z0-9_]{2,79}$`; `expected_fingerprint`: 64 dígits hexadecimals minúsculs; `idempotency_key` i `correlation_id`: 8–120 caràcters de `[A-Za-z0-9_.:-]`. `confirmed` és el booleà JSON **true**, no una cadena de text.
 
@@ -77,7 +77,7 @@ El fingerprint d'aquest exemple és **fictici**; el servidor el rebutjaria si no
 | Condició | Comportament observat al codi |
 |---|---|
 | Mètode diferent de POST | HTTP 405. El llançament intern és `UC044_POST_REQUIRED`, però el `catch` de l'endpoint transforma els `RuntimeException` en el motiu públic genèric `UC044_UNAVAILABLE`; el proxy pot normalitzar-lo encara més |
-| Media type diferent de JSON | HTTP 415, `UC044_JSON_REQUIRED` |
+| Media type diferent de JSON | HTTP 415; el llançament intern és `UC044_JSON_REQUIRED` però l'endpoint publica `UC044_UNAVAILABLE` per ser `RuntimeException` |
 | JSON absent/malformat, >16 KiB, acció o camps invàlids | Error de validació; codis `UC044_BODY_INVALID`, `UC044_ACTION_INVALID`, `UC044_*_INVALID` segons capa |
 | Actor/rol absent, ACL insuficient, HMAC/CSRF invàlid | Fail-closed; la capa proxy redueix errors a `UC044_REQUEST_UNAVAILABLE` sense exposar detalls |
 | UUID de factura o vincle inexistent | `UC044_INVOICE_NOT_FOUND`, `UC044_LINK_NOT_FOUND` |
