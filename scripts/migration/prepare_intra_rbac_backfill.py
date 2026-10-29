@@ -260,9 +260,12 @@ def _approved_sql_schema(schema):
     """Only a known review schema or an explicitly named isolated lab."""
     if schema == "intra_dev":
         return
-    if not isinstance(schema, str) or not re.fullmatch(
+    # MySQL schema identifiers are at most 64 characters. The prefix is
+    # allowed only for isolated review labs; reject even syntactically safe
+    # identifiers if MySQL could not address them unambiguously.
+    if (not isinstance(schema, str) or len(schema) > 64 or not re.fullmatch(
         r"migration_lab_intra_rbac_[a-z0-9_]{8,48}", schema, re.ASCII
-    ):
+    )):
         raise ReviewRequired("RBAC_SQL_SCHEMA_NOT_APPROVED")
 
 
