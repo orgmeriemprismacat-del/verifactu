@@ -1,0 +1,885 @@
+{
+  "format": "PRISMA_SIF_SCHEMA_ONLY_20261029",
+  "source_main_sha": "6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
+  "source_sql_count": 145,
+  "ledger_entries_in_old_dump": 58,
+  "not_recorded_in_dump_ledger": 87,
+  "no_runtime_migration_applied": true,
+  "compatibility": "DO_NOT_APPLY_ANY_PENDING_WITHOUT_PHYSICAL_INFORMATION_SCHEMA_AND_LEDGER_SHA_REVIEW",
+  "uc011_isolation": "UC011 historical identity, invoices, payment, hashes, AEAT out of scope",
+  "canonical_sql_dir": "sif/database/migrations",
+  "requires_canonical_runner": "sif/src/Database/MigrationRunner.php",
+  "list": [
+    {
+      "order": 1,
+      "filename": "2026_06_02_000001_create_sif_core.sql",
+      "git_blob_sha": "5576add8216fe877fd8f0b8e1500fea59c04aa6d",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 2,
+      "filename": "2026_06_19_000002_create_redsys_payment_intent.sql",
+      "git_blob_sha": "3f8dafc33169ead2bc64bb09292e93f2f4465f60",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 3,
+      "filename": "2026_06_19_000003_create_redsys_callback_queue.sql",
+      "git_blob_sha": "354a08d9fba851483d2ec576871b4a2492514b4f",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 4,
+      "filename": "2026_06_19_000004_harden_redsys_notifications.sql",
+      "git_blob_sha": "5f7f492e6e41f6cd52d7f2210ed3bfb03420b0e4",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 5,
+      "filename": "2026_09_15_000003_add_functional_audit_control.sql",
+      "git_blob_sha": "7853919c63bbe39d712ffb715c89f1283badbdd9",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 6,
+      "filename": "2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql",
+      "git_blob_sha": "00519e69952fad9ed62bcd5116b005b26b76e82c",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 7,
+      "filename": "2026_09_16_000005_add_operation_lifecycle_tables.sql",
+      "git_blob_sha": "4a7c29a2e92c7869835d567dcbd971a07abfca8b",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 8,
+      "filename": "2026_09_16_000006_add_cross_system_control_tables.sql",
+      "git_blob_sha": "59ed46f7ea4a015acc21e6e077a47096afb9c9f3",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 9,
+      "filename": "2026_09_21_000007_add_idempotency_payload_hashes.sql",
+      "git_blob_sha": "3ee5addb41803972fb3714deb65f659093eef5bf",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 10,
+      "filename": "2026_09_22_000008_add_novice_promotion_grant.sql",
+      "git_blob_sha": "f02b71f9bf1e94c904d6296f7439abb5a04cef6c",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 11,
+      "filename": "2026_09_23_000008_add_aeat_flow_control.sql",
+      "git_blob_sha": "1949a363e228f8e880e7842b46720d5b4c9b7275",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 12,
+      "filename": "2026_09_23_000009_add_novice_promotion_code_outbox.sql",
+      "git_blob_sha": "752fceb308faf73590709a5b58ac2f24c30a2ab0",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 13,
+      "filename": "2026_09_23_000010_add_novice_promotion_delivery_attempt.sql",
+      "git_blob_sha": "daffb92936efef07e98c2a82c4e2879db72d087f",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 14,
+      "filename": "2026_09_23_000011_add_novice_promotion_email_challenge.sql",
+      "git_blob_sha": "f344577cda284ca885cd94de77b8da269f63cbc2",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 15,
+      "filename": "2026_09_25_000012_add_novice_promotion_application.sql",
+      "git_blob_sha": "74bbc037afb69900d746abc42fb792a61ffbd861",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 16,
+      "filename": "2026_09_25_000013_add_novice_promotion_lineage.sql",
+      "git_blob_sha": "e3d8e9a7abbc9f3bc9b940ddcf577273f393d44b",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 17,
+      "filename": "2026_09_25_000014_add_novice_promotion_transfer_review_evidence.sql",
+      "git_blob_sha": "43fc0ba811a71e759ed4e78f9c0155ed83644837",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 18,
+      "filename": "2026_09_25_000015_reject_pending_novice_derived_review.sql",
+      "git_blob_sha": "9a9b0b453d9797fa1329a7d103524107497ec350",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 19,
+      "filename": "2026_09_25_000016_confirm_novice_promotion_course_transfer.sql",
+      "git_blob_sha": "2bb38c1a7a9269c2f6b11825a1147379e245f287",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 20,
+      "filename": "2026_09_26_000017_harden_novice_derived_application_redemption.sql",
+      "git_blob_sha": "bcd3a5ccd52da26719abca7891ed0967564a6aba",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 21,
+      "filename": "2026_09_26_000018_allow_derived_balance_from_confirmed_transfer.sql",
+      "git_blob_sha": "ab084a6bee67cf992b8971a8c39e318548602d27",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 22,
+      "filename": "2026_09_26_000019_close_confirmed_transfer_into_derived_balance.sql",
+      "git_blob_sha": "44412c5490d20459473ca3f69e60de3ff0816cb5",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 23,
+      "filename": "2026_09_27_000020_harden_successive_novice_transfer_sources.sql",
+      "git_blob_sha": "b358c9216d6e0cb3fe15109b8377cd73181c40ff",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 24,
+      "filename": "2026_09_27_000021_add_novice_root_refund_review.sql",
+      "git_blob_sha": "346cc1ef26b3e871897d2cdd2b6ffe223a82d99f",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 25,
+      "filename": "2026_09_27_000022_add_novice_root_refund_recovery_items.sql",
+      "git_blob_sha": "23253da10a012decef8c7684d154b4aac64ca102",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 26,
+      "filename": "2026_09_27_000023_add_novice_recovery_resolution_evidence.sql",
+      "git_blob_sha": "9b23f413ae3d3b0f5bdb071eeb2b031d0ecea7d7",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 27,
+      "filename": "2026_09_27_000024_add_novice_origin_refund_evidence.sql",
+      "git_blob_sha": "6d5b753a7353d5490eed20c3fa87b36625f0c7e3",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 28,
+      "filename": "2026_09_27_000025_add_root_refund_approved_waiting_state.sql",
+      "git_blob_sha": "3b5823aa18fef183da82baae0af026794ac437b3",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 29,
+      "filename": "2026_09_27_000025_close_novice_root_refund_recovery_workflow.sql",
+      "git_blob_sha": "ea0fad1b0b15b97452e50a968fdb6758cabd7aee",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 30,
+      "filename": "2026_09_27_000026_keep_origin_refund_evidence_after_recovery_closure.sql",
+      "git_blob_sha": "05dc4a84e7812961c2f8f939a40f4b581b98db6e",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 31,
+      "filename": "2026_09_27_000027_reconcile_novice_root_refund_states.sql",
+      "git_blob_sha": "497b3ccbfc3b4504c930588c058b1f2053c02e04",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 32,
+      "filename": "2026_09_29_000009_add_internal_api_replay_guard.sql",
+      "git_blob_sha": "3ceb5aea757ce007dd45afda509cee33b998fd61",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 33,
+      "filename": "2026_09_29_000009_guard_uc004_inscription_coverage.sql",
+      "git_blob_sha": "12f5330d863d35d6ecdc3458aee01d2e7a6909c8",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 34,
+      "filename": "2026_09_29_000010_add_aeat_queue_claim_token.sql",
+      "git_blob_sha": "4e45edf45d28418bbc0f45f5eb9c0781e82d8e61",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 35,
+      "filename": "2026_09_29_000010_add_incident_lifecycle.sql",
+      "git_blob_sha": "f46960e3f1e831b1bda3584bd7b0ccf26fda1703",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 36,
+      "filename": "2026_09_29_000028_close_derived_application_into_child_balance.sql",
+      "git_blob_sha": "c2f2c292b2f56e634f4840879ef6f9e4772de1e3",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 37,
+      "filename": "2026_09_30_000029_add_usoc_financing_case.sql",
+      "git_blob_sha": "c2dd365a5092822b1ee0c4baf2b164ede8b2ef61",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 38,
+      "filename": "2026_09_30_000030_add_enrollment_fund_movement.sql",
+      "git_blob_sha": "33d0ea03d945dd792af903d9942ab63b8eed43a1",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 39,
+      "filename": "2026_09_30_000031_add_usoc_validation_decision.sql",
+      "git_blob_sha": "cf1cf33349cebd8411f02cd16077d349a00fc6f6",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 40,
+      "filename": "2026_09_30_000031_harden_novice_evidence_storage.sql",
+      "git_blob_sha": "8e88764b359c32d81c5c2a210a8255c246a720af",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 41,
+      "filename": "2026_10_02_000032_add_usoc_lifecycle_execution.sql",
+      "git_blob_sha": "1039d7c58c11b0fa0fcb8927e998338c961a1045",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 42,
+      "filename": "2026_10_02_000033_allow_usoc_course_change_execution.sql",
+      "git_blob_sha": "b8e1b2118d75d07ad3677ca3229cb4a7786232fa",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 43,
+      "filename": "2026_10_03_000001_add_uc010_version_governance.sql",
+      "git_blob_sha": "429fcca1ba9786cf5c35320a0766532bb1b24516",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 44,
+      "filename": "2026_10_03_000033_add_credit_balance_idempotency.sql",
+      "git_blob_sha": "3d21355fc50ecbc7656ed72bde4fac665af3fb70",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 45,
+      "filename": "2026_10_04_000001_harden_uc010_version_governance.sql",
+      "git_blob_sha": "722114045069b5e58c3030ac147057dea7c72d05",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 46,
+      "filename": "2026_10_04_000002_harden_uc010_singleton_state.sql",
+      "git_blob_sha": "4b9cfa24527f3ecfed78fb5638c067023f4208f3",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 47,
+      "filename": "2026_10_04_000033_add_aeat_attempt_evidence_id.sql",
+      "git_blob_sha": "4685043907a3928fe099a7c4fb452fe20e43b164",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 48,
+      "filename": "2026_10_04_000033_add_payment_external_receipt_claim.sql",
+      "git_blob_sha": "093f6140e8f0295e626a7f268f9226995186b55e",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 49,
+      "filename": "2026_10_04_000033_serialize_usoc_validation_by_inscription.sql",
+      "git_blob_sha": "7256c0bb2ba73bf6218098ba443c22c692ee5b18",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 50,
+      "filename": "2026_10_04_000034_anchor_aeat_evidence_response.sql",
+      "git_blob_sha": "d660dae18fbe71a32fd155cd5baf625c5b89814a",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 51,
+      "filename": "2026_10_04_000034_extend_enrollment_fund_exits.sql",
+      "git_blob_sha": "1b22f3b99328257369e4fafc398e3125ad34c9b1",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 52,
+      "filename": "2026_10_04_000034_prepare_course_change_event_legacy.sql",
+      "git_blob_sha": "9c914b416c622ffd8bb2f4df125030ca21e931d6",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 53,
+      "filename": "2026_10_04_000035_add_course_change_orchestration.sql",
+      "git_blob_sha": "29f2f9eb70f623cef65d245a32735b3f915a788f",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 54,
+      "filename": "2026_10_04_000035_add_enrollment_cancellation_case.sql",
+      "git_blob_sha": "79ec951fa6d8090686141c2792b7dc225b3c862b",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 55,
+      "filename": "2026_10_04_000035_add_tpv_reconciliation_ledger.sql",
+      "git_blob_sha": "cbcf8b6865d94bb13893d508453f7767e5b7da02",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 56,
+      "filename": "2026_10_04_000035_harden_rectification_visibility.sql",
+      "git_blob_sha": "9c4dc67324ff453bdb0309bf7982e4d3c3900289",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 57,
+      "filename": "2026_10_04_000036_extend_enrollment_fund_non_return.sql",
+      "git_blob_sha": "98c0a46bf522abd86082c604b4544da83d348910",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 58,
+      "filename": "2026_10_04_000037_add_cancellation_decision_revision.sql",
+      "git_blob_sha": "70ca51f65a766e4ede4759942d2f7ce602cc8292",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 59,
+      "filename": "2026_10_05_000001_add_payment_bank_name.sql",
+      "git_blob_sha": "ecc11785fcb3e38338645cf5df69cc8f3239d4c6",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 60,
+      "filename": "2026_10_08_000001_add_aeat_attempt_release_id.sql",
+      "git_blob_sha": "4a96e68144aa09084bf46315e29a24b3c4f38a92",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 61,
+      "filename": "2026_10_08_000001_add_course_change_economic_pending.sql",
+      "git_blob_sha": "95877c631e7587462badc96a427352c7a1127dc2",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 62,
+      "filename": "2026_10_08_000001_add_debt_claim_case.sql",
+      "git_blob_sha": "31b85dbbe432f08ccbd4a0975462e11283c6b962",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 63,
+      "filename": "2026_10_08_000001_guard_active_usoc_course_change.sql",
+      "git_blob_sha": "dcccfc388df69955743e797940df9ee076c0ae87",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 64,
+      "filename": "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+      "git_blob_sha": "60f5281411f27442afe8833560b9d01886fac6db",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL",
+      "uc011_boundary": "UC011_DDL_REQUIRES_SEPARATE_REVIEW"
+    },
+    {
+      "order": 65,
+      "filename": "2026_10_08_000001_harden_uc010_declaration_immutability.sql",
+      "git_blob_sha": "77ed9700370988befcd8c1dae42076b282f8d199",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 66,
+      "filename": "2026_10_08_000002_add_enrollment_fund_provenance.sql",
+      "git_blob_sha": "e77140646599fa8dd66b52c4b02b3ec579505035",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 67,
+      "filename": "2026_10_08_000002_add_notification_cancellation.sql",
+      "git_blob_sha": "e43c6cde0ca5571ad92dbb0d93f1b1062a3a6978",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 68,
+      "filename": "2026_10_08_000002_harden_uc010_single_activation.sql",
+      "git_blob_sha": "e2b4646a80a939d783e9e4dcd99f7f5591658cc5",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 69,
+      "filename": "2026_10_08_000003_extend_course_change_fiscal_effect_evidence.sql",
+      "git_blob_sha": "683b237c43697fe9e5cc3e81e5c0ece42659cc0b",
+      "state": "HISTORICAL_LEDGER_REFERENCED_VERIFY_SAME_SHA"
+    },
+    {
+      "order": 70,
+      "filename": "2026_10_08_000003_normalize_uc010_declaration_status.sql",
+      "git_blob_sha": "f19dfe1beca597062f284f5354e3dca72bc2df3b",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 71,
+      "filename": "2026_10_08_000004_harden_uc010_state_pointer.sql",
+      "git_blob_sha": "533afb64f4fb4ab0801d2f891e9704583935e167",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 72,
+      "filename": "2026_10_08_000005_harden_uc010_version_state_machine.sql",
+      "git_blob_sha": "3146905369f378ffcd49a56db64d8bd37bd31f75",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 73,
+      "filename": "2026_10_08_000006_harden_uc010_authoritative_inserts.sql",
+      "git_blob_sha": "f68b01f5b056d801217f4c419c9d165cb5963714",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 74,
+      "filename": "2026_10_08_000007_harden_uc010_authoritative_clock.sql",
+      "git_blob_sha": "ab717ec52e4a786d97022a0801a9e1c19f07d357",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 75,
+      "filename": "2026_10_08_000008_add_seed_migration_ledger.sql",
+      "git_blob_sha": "a9f1c40f64fd1cfc9caa6b55583e268fcb4558fe",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 76,
+      "filename": "2026_10_08_000009_harden_uc010_state_lock_version.sql",
+      "git_blob_sha": "62a9f521185a47c13b200fda08de07f1e3dd45d8",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 77,
+      "filename": "2026_10_08_000010_harden_uc010_activation_chain.sql",
+      "git_blob_sha": "6d22415f4b46f93292c7b1bf1ef23c7e57884a65",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 78,
+      "filename": "2026_10_08_000011_normalize_uc010_legacy_active_lock.sql",
+      "git_blob_sha": "47e6b127121494df3956ccd99434f79c3360c4b7",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 79,
+      "filename": "2026_10_08_000012_harden_uc010_activation_trace_immutability.sql",
+      "git_blob_sha": "2dbd879f71877ecbbaf0f3c9618b5aa97cbcda38",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 80,
+      "filename": "2026_10_09_000038_add_novice_secretary_decision_journal.sql",
+      "git_blob_sha": "10b5186f42efa0a64cbf42926c06d454a6842ccf",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 81,
+      "filename": "2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql",
+      "git_blob_sha": "57c90fb571605f655680cd234950c4a045a6e55d",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 82,
+      "filename": "2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql",
+      "git_blob_sha": "70d015afc1f757f2ade9a1469ec09f2579c5d3c6",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 83,
+      "filename": "2026_10_11_000001_add_sif_panel_dashboard.sql",
+      "git_blob_sha": "65eb0d9c3c468f9aab42f178942d2b3ac92cbd9a",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 84,
+      "filename": "2026_10_11_000001_index_uc074_approval_lookup.sql",
+      "git_blob_sha": "bf0e1c3c52c25ce8b5097168cebecb23b5c95d5c",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 85,
+      "filename": "2026_10_11_000002_add_commercial_course_invoice_coverage.sql",
+      "git_blob_sha": "151d32d62b7dab9d1d1d62c6d16521c703b46ab7",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 86,
+      "filename": "2026_10_11_000002_add_redsys_course_balance_lock.sql",
+      "git_blob_sha": "327ae0b3037b77b2d38a723afc3c4a716f14d9cc",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 87,
+      "filename": "2026_10_11_000002_course_redsys_fiscal_links.sql",
+      "git_blob_sha": "7801e1df499f844e3699a4626bb459178d1bb570",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 88,
+      "filename": "2026_10_11_000003_course_receipt_invoice_allocations.sql",
+      "git_blob_sha": "6725d7cf15844d8a6a80d728381814a65dccdf60",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 89,
+      "filename": "2026_10_12_000005_shared_receipt_fund_ownership.sql",
+      "git_blob_sha": "635dcab46acca584306efc33ee87daf861464200",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 90,
+      "filename": "2026_10_12_000006_create_enrollment_payment_flow_lock.sql",
+      "git_blob_sha": "b54ac79d5cb0ebe2e068e49eff447d4b1302b7c4",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 91,
+      "filename": "2026_10_12_000007_shared_verified_receipt_owner.sql",
+      "git_blob_sha": "3386b8c0fec1439690ce4e10906282485a01e2c8",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 92,
+      "filename": "2026_10_12_000008_manual_shared_receipt_payer_source.sql",
+      "git_blob_sha": "64756b53ae10437667ab2d4e66cbd5d5cc58d7c9",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 93,
+      "filename": "2026_10_12_000010_add_redsys_intent_revocation.sql",
+      "git_blob_sha": "7a09cee2682168ac0827255f9e7a3def236a990e",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 94,
+      "filename": "2026_10_12_000011_add_payment_link_source_block.sql",
+      "git_blob_sha": "260f0c908fedfa191b60d69818f7960905e5fd78",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 95,
+      "filename": "2026_10_12_000012_add_withdrawn_course_debt_authorization.sql",
+      "git_blob_sha": "195cbdb08268a0d0866cdb614c46443d69384535",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 96,
+      "filename": "2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql",
+      "git_blob_sha": "f1f6006fbb6981c31771148f18ba64ee870383a3",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 97,
+      "filename": "2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql",
+      "git_blob_sha": "66438b19382b4fee44f1aedfecb7396dd05a8342",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 98,
+      "filename": "2026_10_12_000015_group_school_payer_assumption.sql",
+      "git_blob_sha": "81395225526156d3b0bcdd651c356ae76f7e23e1",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 99,
+      "filename": "2026_10_12_000016_group_school_administrative_evidence.sql",
+      "git_blob_sha": "d6f678a831f9c47ee8540ffcba53a08f4fc37b54",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 100,
+      "filename": "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql",
+      "git_blob_sha": "1942d483082d6a6670b60619b36895b6eb284dae",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 101,
+      "filename": "2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+      "git_blob_sha": "27b6d659da4ffdfa100603f678e84d847da9d134",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 102,
+      "filename": "2026_10_14_000001_add_redsys_signed_callback_evidence.sql",
+      "git_blob_sha": "b59279a6fcbd1b6864ec89a0ba721a6e0b3ba3cd",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 103,
+      "filename": "2026_10_14_000001_add_web_invoice_relation_outbox.sql",
+      "git_blob_sha": "fe9ec542e9e3151a0d9a6b2a3fc86de6923be092",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 104,
+      "filename": "2026_10_16_000001_add_verified_course_intent_retirement.sql",
+      "git_blob_sha": "27ad8e1933a08df99e26fd48013061e629dc9437",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 105,
+      "filename": "2026_10_16_000044_add_fact_relation_maintenance_commands.sql",
+      "git_blob_sha": "ae77ba8453faba5ae76089ae0974c6dfd521d254",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 106,
+      "filename": "2026_10_16_000047_add_legacy_summary_projection_journal.sql",
+      "git_blob_sha": "d4b64210f99b39e90242aab32f4c0bc7113d8aca",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 107,
+      "filename": "2026_10_16_000048_add_legacy_summary_revisions.sql",
+      "git_blob_sha": "3446ebbc0d70f0b3597abccd8e584cf00926c02f",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 108,
+      "filename": "2026_10_16_000116_add_discount_evidence_review_work.sql",
+      "git_blob_sha": "dc8f6dbd9bb817ffba3444c1a6934fea43a020a8",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 109,
+      "filename": "2026_10_17_000020_uc020b_operation_request_grant.sql",
+      "git_blob_sha": "16cd88a27475021b0cba800c5d05f19591d728b2",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 110,
+      "filename": "2026_10_23_000001_uc023_independent_attested_receipt.sql",
+      "git_blob_sha": "b765bd14fd1e8bc6a02a17878a3a63388903a2db",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 111,
+      "filename": "2026_10_23_000002_uc023_human_bank_review.sql",
+      "git_blob_sha": "42cb8062933d0123ed6c46520993b53290179164",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 112,
+      "filename": "2026_10_24_000001_uc023_fiscal_approval.sql",
+      "git_blob_sha": "3c0811bef0718b4427653ecd538648cc0032a5fd",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 113,
+      "filename": "2026_10_24_000090_uc090_late_discount_customer_choice.sql",
+      "git_blob_sha": "e0bab1a886ab64d5c855a20fdb9d39a924081ef2",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 114,
+      "filename": "2026_10_26_000001_add_atomic_incident_commands.sql",
+      "git_blob_sha": "c5e065a2263288f5942e0936e34789bd89625858",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 115,
+      "filename": "2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql",
+      "git_blob_sha": "a4a721582a0bc0f6545bbeee3048ac8bf466e80c",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 116,
+      "filename": "2026_10_26_000002_uc087_academic_participant_capacity.sql",
+      "git_blob_sha": "bf9ae3e78a8a1654a7a6476a5f80e1e2560612fd",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 117,
+      "filename": "2026_10_26_000090_uc090_postpay_commercial_approval.sql",
+      "git_blob_sha": "13784c55b84fd253f7977b951f35c06fcf88a761",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 118,
+      "filename": "2026_10_26_000091_uc090_postpay_coverage.sql",
+      "git_blob_sha": "b3c848078c963886f358f96578a63e5c438a015f",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 119,
+      "filename": "2026_10_26_000092_uc090_canonical_outcome.sql",
+      "git_blob_sha": "efffbe999a488ca0b6db51082e8e393445a8300a",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 120,
+      "filename": "2026_10_27_000001_add_legacy_reconciliation_commands.sql",
+      "git_blob_sha": "cdf3ff6abf558fa054a8f91e5f9712b89c8e5543",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 121,
+      "filename": "2026_10_27_000001_add_recipient_scoped_checkout.sql",
+      "git_blob_sha": "484e5952d442380303918cb73c0e692ba2cf6bd2",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 122,
+      "filename": "2026_10_27_000080_external_fiscal_document_grants.sql",
+      "git_blob_sha": "dbc26d33a0e832e55b1bc98bc03784cb233a1e91",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 123,
+      "filename": "2026_10_27_000093_uc090_postpayment_request.sql",
+      "git_blob_sha": "90c22d3532d7e234a2459adc9eb6305d8c3b4931",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 124,
+      "filename": "2026_10_27_000094_uc090_grant_intake_link.sql",
+      "git_blob_sha": "a1d64ec21b76ee5b805f999d4f53732524ee1b09",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 125,
+      "filename": "2026_10_27_000095_uc090_commercial_authorities.sql",
+      "git_blob_sha": "8fad8f663046225b024b9d01c4b681a68b507885",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 126,
+      "filename": "2026_10_27_000096_uc090_approved_price.sql",
+      "git_blob_sha": "117eae85cec3869b2c27ffef11a47864e27a8c1c",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 127,
+      "filename": "2026_10_27_000097_uc090_private_review.sql",
+      "git_blob_sha": "762b264871783b593723d3d3522cbe8c1665be34",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 128,
+      "filename": "2026_10_27_000098_uc090_price_authority.sql",
+      "git_blob_sha": "c0bf88008f58f14f00f3b5bcf20c8118a831642d",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 129,
+      "filename": "2026_10_27_000099_uc090_postpayment_private_proof.sql",
+      "git_blob_sha": "7f96b0ed52c3209ea06faf842cc3722396a8ea19",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 130,
+      "filename": "2026_10_27_000100_uc090_notification_outbox.sql",
+      "git_blob_sha": "4675f3eaa452cdfd37939dcdafba14aed9015085",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 131,
+      "filename": "2026_10_27_000101_uc090_delivery_ack.sql",
+      "git_blob_sha": "1c3b89bfe9108eab5d2f56b2c8da9856f19dad8a",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 132,
+      "filename": "2026_10_27_000102_uc090_payer_consent.sql",
+      "git_blob_sha": "0ed64b7e75e2102a08154bdcc7e2036c667e4280",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 133,
+      "filename": "2026_10_27_000103_uc090_independent_refund.sql",
+      "git_blob_sha": "45046d2e673478c6f02dd3bfb80a4a06cb8ad356",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 134,
+      "filename": "2026_10_27_000104_uc090_refund_review_grant.sql",
+      "git_blob_sha": "e605ae2efa4a2153fc32694c0121f8e83d7db8db",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 135,
+      "filename": "2026_10_28_000035_add_fiscal_audit_grants.sql",
+      "git_blob_sha": "1db0bfb51b07ed4016cc59dfe33f2c078af3bda6",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 136,
+      "filename": "2026_10_28_000105_uc090_notification_recovery_grant.sql",
+      "git_blob_sha": "5189be9a353129e7ad13938b6612f70425af3300",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 137,
+      "filename": "2026_10_28_000106_uc090_family_contract_scope.sql",
+      "git_blob_sha": "e2bddc6e0ce07aa61402addc78eb73596497ca9e",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 138,
+      "filename": "2026_10_28_000107_uc090_family_fiscal_allocation.sql",
+      "git_blob_sha": "1c45be5fb4cf64574abb80e289a378851e90d0a0",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 139,
+      "filename": "2026_10_28_000108_uc090_family_payer_allocation.sql",
+      "git_blob_sha": "0fb75699d67cdebef60458bb9fc0b2ec5e9fae6e",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 140,
+      "filename": "2026_10_28_000109_uc090_family_payer_lot_reservation.sql",
+      "git_blob_sha": "f4036f2baff45ea6fa75c4b53099ca9f9c5316d5",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 141,
+      "filename": "2026_10_28_000110_uc090_family_payer_consent.sql",
+      "git_blob_sha": "9ae4b69cb999e332edbba4b840e162b2b7158e4e",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 142,
+      "filename": "2026_10_28_000111_uc090_family_credit_settlement.sql",
+      "git_blob_sha": "5990f78a1e1fdd98ccf6a244dc2b2ef648002bdc",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 143,
+      "filename": "2026_10_28_000112_uc090_family_refund_attestation.sql",
+      "git_blob_sha": "8957f1f0228574cf073ce545cb189b8607a5b180",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 144,
+      "filename": "2026_10_28_000113_uc090_family_notification_contact.sql",
+      "git_blob_sha": "41c9bafef557a9ccfe92de3c0c1e201c9f2f129d",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    },
+    {
+      "order": 145,
+      "filename": "2026_10_28_000114_uc090_family_notification_reconciliation.sql",
+      "git_blob_sha": "edfca64c7434929d20a6ab71e1942c388bdbc895",
+      "state": "NO_LEDGER_ENTRY_REVIEW_PHYSICAL_DDL"
+    }
+  ]
+}
