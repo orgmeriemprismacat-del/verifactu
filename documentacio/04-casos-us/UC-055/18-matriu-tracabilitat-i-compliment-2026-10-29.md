@@ -47,6 +47,7 @@
 | UC55-R12 Notificació només quan document disponible | 17 §2; UC-049/058/080 | 17 §4.1–4.3 | `ManualCourseReceiptMailComposer` no adjunta PDF en el circuit revisat | sense prova conjunta d'enviament PDF | DEPENDÈNCIA NO VERIFICADA |
 | UC55-R13 Separació AEAT/registre fiscal de document | 17 §1, §5; documentació SIF compartida | 17 §4.3, §4.5 | `InvoiceService` i `FiscalDocumentJobProcessor` | inspecció de codi; no AEAT E2E | SEPARACIÓ IMPLEMENTADA; QA pendent |
 | UC55-R14 Entorns i secrets independents | 17 §3; ENVIRONMENTS | despl. compartit | `config/sif.php`, worker, manifest | #1087, sense lectura del servidor real | DOCUMENTAT; NO VERIFICAT |
+| UC55-R15 Separar backfill de PDF SIF i custòdia històrica UC-011 | 19 §6.1; UC-011 històric com a dependència | Diagrama UC-055/17, frontera de productor i job | `InvoicePdfJobRecoveryService`; `HistoricalInvoiceDocumentCustodyService` | Inspecció de guards; TEST/MIGRACIÓ no executat | IMPLEMENTAT EN CODI, VALIDACIÓ PENDENT |
 
 ## 3. Proves funcionals/criteris d'acceptació (falta execució d'entorn)
 
@@ -70,6 +71,7 @@
 | AC-55-16 | Últim intent caducat sense bytes o amb bytes corruptes | No inventar representació ni renderitzar en la recuperació darrer intent; sweeper pot registrar `ERROR` terminal i incidència sense rearmar | Codi inspeccionat; E2E pendent |
 | AC-55-17 | Worker A perd lease davant B abans de `complete/fail` | Comparació `UUID_JOB` i `ATTEMPTS` impedeix completar; possible resultat `STALE` amb `DOCUMENT_JOB_LEASE_LOST`, **no estat SQL** | Codi inspeccionat; dues sessions MySQL pendents |
 | AC-55-18 | Error en commit `READY/COMPLETED` després de publicar bytes | Rollback documental SQL, bytes immutables originals preservats i recuperables; cap nova ALTA ni cobrament | Codi inspeccionat; interrupció real no executada |
+| AC-55-19 | Una factura `HISTORICAL/NO_VERIFACTU` o procedent de `MIGRACIO` apareix al preflight de backfill | El servei ordinari no encola un PDF fiscal nou; custòdia de l'original sota UC-011 amb `ARCHIVED/STORAGE_REF`, sense fals `READY` | Guards de codi inspeccionats; TEST real no executat |
 
 **No executar** scripts d'emissió, SQL destructiu, `--apply` ni proves crash en BD compartida. Per evidències reals: registrar commit, MySQL schema, PHP/CLI, env, dades sintètiques, ordre d'execució, fitxers/bytes SHA-256, QR òptic, transicions de job, permisos/ACL, sortida i retorn, amb dades personals anonimitzades.
 
@@ -115,6 +117,8 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 **Criteri de tancament fiscal:** requeriment → article/FAQ amb data → versió del SIF/mode → implementació concreta → prova sobre bytes/entorn → revisor. Sense test dels bytes finals, URLs i modalitat efectiva, registrar `PENDENT VALIDACIÓ`, encara que el codi de render existeixi.
 
 **Dependència física addicional detectada el 29/10/2026:** `DocumentAccessRepository::findById` SELECTa `factura_documents.STORAGE_REF`, afegit per la migració `2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`; sense aquest DDL al servidor, la lectura pot fallar encara que la taula inicial existeixi. `DocumentRepository::registerDocument` no escriu els camps extensos nullables (`STORAGE_REF`, `DOCUMENT_VERSION`, `QR_URL`, `QR_DATA_HASH`, `VERIFACTU_TEXT`) en aquest camí, mentre `document_job` sí persisteix `GENERATOR_VERSION`. **Estat:** comportament de codi verificat estàticament, esquema aplicat per entorn **NO VERIFICABLE** i requisit de metadata estesa **pendent de decidir/validar**, no assumir-ne populació completa. [Contracte de dades detallat](19-contractes-api-cli-persistencia-2026-10-29.md#5-model-de-dades-i-migracions).
+
+**Frontera UC-011 (migració):** el servei `InvoicePdfJobRecoveryService` exclou factures històriques/no VeriFactu i orígens MIGRACIO/MIGRATION; `HistoricalInvoiceDocumentCustodyService` és un circuit diferent i documenta `ARCHIVED/STORAGE_REF` sense crear cap ALTA. Les proves d'aquest canal són pròpies d'UC-011. [Contractes exactes UC-055/19 §6.1](19-contractes-api-cli-persistencia-2026-10-29.md).
 
 ## 5. Riscos, decisions i dependències
 
