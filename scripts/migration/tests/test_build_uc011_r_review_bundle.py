@@ -108,11 +108,11 @@ class Uc011PrivateRReviewTest(unittest.TestCase):
         lineage = self.root / "existing_rectifications.csv"
         lineage.write_text(
             "UUID_FACTURA_RECTIFICATIVA,UUID_FACTURA_RECTIFICADA,"
-            "MODE_RECTIFICACIO,MOTIU,BILLING_NIF\\n"
+            "MODE_RECTIFICACIO,MOTIU,BILLING_NIF\n"
             "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,"
-            "11111111-2222-3333-4444-555555555555,DIFERENCIES,SYNTHETIC,SENSITIVE_NIF\\n"
+            "11111111-2222-3333-4444-555555555555,DIFERENCIES,SYNTHETIC,SENSITIVE_NIF\n"
             "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,"
-            "22222222-3333-4444-5555-666666666666,DIFERENCIES,SYNTHETIC,SENSITIVE_NIF\\n",
+            "22222222-3333-4444-5555-666666666666,DIFERENCIES,SYNTHETIC,SENSITIVE_NIF\n",
             encoding="utf-8"
         )
         summary = mod.build(self.legacy, self.sif, self.out, rectification_csv=lineage)
@@ -126,8 +126,8 @@ class Uc011PrivateRReviewTest(unittest.TestCase):
     def test_lineage_missing_required_column_rejected(self):
         lineage = self.root / "existing_rectifications.csv"
         lineage.write_text(
-            "UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO,MOTIU\\n"
-            "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,DIFERENCIES,SYNTHETIC\\n",
+            "UUID_FACTURA_RECTIFICATIVA,MODE_RECTIFICACIO,MOTIU\n"
+            "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee,DIFERENCIES,SYNTHETIC\n",
             encoding="utf-8"
         )
         with self.assertRaisesRegex(ValueError, "INVALID_CSV_HEADER"):
