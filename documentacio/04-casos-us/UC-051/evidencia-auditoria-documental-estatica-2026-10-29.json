@@ -16,7 +16,7 @@
     },
     {
       "path": "documentacio/04-casos-us/UC-051/2026-10-29-auditoria-documental-traçabilitat-post-uc086.md",
-      "blob_sha": "bf1e8c3ffa809619d6b692b0d611b7221baa0166",
+      "blob_sha": "8943db6b5b288c97c06a29e8ec0effdf5e53b5c9",
       "markdown_line_count": 176,
       "local_link_occurrences": 37,
       "mermaid_diagrams": 0
@@ -53,13 +53,13 @@
       "path": "documentacio/04-casos-us/UC-051/2026-10-29-uml-contrastat-post-uc086.md",
       "blob_sha": "8868ab7e18b568834e1dbaf96f5f99940058f2b6",
       "markdown_line_count": 272,
-      "local_link_occurrences": 6,
+      "local_link_occurrences": 10,
       "mermaid_diagrams": 5
     }
   ],
-  "local_link_occurrences_total": 80,
-  "unique_local_destinations": 36,
-  "link_target_existence_check": "35 prior destinations confirmed via GitHub fetch_file; new evidence JSON target exists in this branch (separately fetched); total 36 distinct local destinations",
+  "local_link_occurrences_total": 84,
+  "unique_local_destinations": 40,
+  "link_target_existence_check": "40 distinct internal document targets; each resolved in this turn or earlier verified GitHub fetch_file reads, including shared UC-003/052/063 UML paths",
   "mermaid_blocks": 5,
   "mermaid_code_fences_balanced": true,
   "mermaid_declarations_checked": true,
@@ -111,5 +111,6 @@
       "worker/fiscal E2E",
       "deployment"
     ]
-  }
+  },
+  "qualification_clarification": "Documentation completeness is evaluated independently from functional QA, E2E, and deployment. Unexecuted tests are recorded as gaps in validation, not automatic documentary failure when transparently documented."
 }
