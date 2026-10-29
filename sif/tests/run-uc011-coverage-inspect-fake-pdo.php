@@ -29,6 +29,7 @@ final class Uc011CoveragePreflightFakeStatement extends PDOStatement
 final class Uc011CoveragePreflightFakePdo extends PDO
 {
     public int $reads = 0;
+    public array $queries = [];
     public function __construct(
         public bool $hasClaims,
         public bool $hasLedger,
@@ -59,6 +60,7 @@ final class Uc011CoveragePreflightFakePdo extends PDO
     public function query(string $query, ?int $fetchMode = null, mixed ...$fetchModeArgs): PDOStatement|false
     {
         $this->reads++;
+        $this->queries[] = $query;
         $statement = new Uc011CoveragePreflightFakeStatement(
             function () use ($query): mixed {
                 foreach ($this->counts as $needle => $count) {
@@ -131,6 +133,22 @@ $case('historical-line-source-mismatch-blocked', new Uc011CoveragePreflightFakeP
         true,true,$expectedHash,['SELECT EXISTS (' => 1]
     ), 'APPLIED', false);
 
+$pdo = new Uc011CoveragePreflightFakePdo(true, true, $expectedHash);
+$report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($pdo);
+$aeatQueries = array_values(array_filter(
+    $pdo->queries,
+    static fn (string $sql): bool => str_contains($sql,
+        "COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU'")
+));
+if (count($aeatQueries) === 2
+    && HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($report) === true) {
+    $passed++;
+    echo "[PASS] both-target-and-claim-check-NO_VERIFACTU\n";
+} else {
+    $failures[] = 'NO_VERIFACTU not checked by both canonical lineage queries';
+    echo "[FAIL] both-target-and-claim-check-NO_VERIFACTU\n";
+}
+
 $mustReject = static function (string $label, mixed $invalid) use (
     $expectedHash, &$passed, &$failures
 ): void {
@@ -157,4 +175,4 @@ echo json_encode([
     'passed'=>$passed, 'failed'=>count($failures), 'failures'=>$failures,
     'real_mysql'=>'NOT_EXECUTED', 'schema_writes'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 15 && $failures === [] ? 0 : 1);
+exit($passed === 16 && $failures === [] ? 0 : 1);
