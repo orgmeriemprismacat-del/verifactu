@@ -2,25 +2,35 @@
 """Opt-in real MySQL 8 test of RBAC ROLLBACK simulation, never real INTRA_DEV.
 
 Only uses a fresh migration_lab_intra_rbac_* database on a local Unix socket.
+Recreates exact CREATE/ALTER DDL from the SHA-pinned private INTRA dump, not data.
 Requires PRISMA_RBAC_MYSQL_LAB_SOCKET + PRISMA_RBAC_LAB_CONFIRMED=YES,
-plus the exact PRISMA_RBAC_LAB_SERVER_UUID. UUID checked before CREATE.
+plus the exact PRISMA_RBAC_LAB_SERVER_UUID and PRISMA_RBAC_LAB_DDL_DUMP/
+PRISMA_RBAC_LAB_DDL_SHA256. UUID checked before CREATE.
 No production users, credentials, grants, deployments or runtime activation.
 Creates uniquely named lab schemas; intentionally never DROP/TRUNCATEs.
 """
 from __future__ import annotations
+import hashlib
 import importlib.util
 import os
 from pathlib import Path
 import re
+import sys
 import unittest
 import uuid
 
 from scripts.migration.tests.test_intra_rbac_lab_schema import owner, snapshot
+# Reuse #1410's DDL-only parser; it ignores all dump data statements.
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "4bd-2026-10-29"))
+import dump_schema
 
 SOCKET=os.getenv("PRISMA_RBAC_MYSQL_LAB_SOCKET","")
 EXPECTED_UUID=os.getenv("PRISMA_RBAC_LAB_SERVER_UUID","")
+SCHEMA_DUMP=os.getenv("PRISMA_RBAC_LAB_DDL_DUMP","")
+SCHEMA_DIGEST=os.getenv("PRISMA_RBAC_LAB_DDL_SHA256","")
 ENABLED=(bool(SOCKET) and SOCKET.startswith("/") and
          bool(re.fullmatch(r"[a-f0-9-]{36}",EXPECTED_UUID)) and
+         bool(SCHEMA_DUMP) and bool(re.fullmatch(r"[a-f0-9]{64}",SCHEMA_DIGEST)) and
          os.getenv("PRISMA_RBAC_LAB_CONFIRMED")=="YES")
 
 @unittest.skipUnless(ENABLED,"local disposable MySQL8 socket + explicit lab confirmation required")
@@ -31,6 +41,15 @@ class RealMySQL8RollbackLab(unittest.TestCase):
         except ImportError:
             self.skipTest("PyMySQL missing")
         self.pymysql=pymysql
+        source=Path(SCHEMA_DUMP).resolve()
+        if not source.is_file():
+            raise RuntimeError("PINNED_LAB_DDL_SOURCE_NOT_FOUND")
+        if hashlib.sha256(source.read_bytes()).hexdigest()!=SCHEMA_DIGEST:
+            raise RuntimeError("PINNED_LAB_DDL_SHA_MISMATCH")
+        # Preserves indexes, foreign keys and field defaults, without rows.
+        ddl_statements=dump_schema.extract(source)
+        if len([x for x in ddl_statements if x.lstrip().upper().startswith("CREATE TABLE")])!=17:
+            raise RuntimeError("PINNED_INTRA_DDL_TABLE_COUNT_DIFF")
         self.dbname="migration_lab_intra_rbac_"+uuid.uuid4().hex[:12]
         self.assertRegex(self.dbname, r"^migration_lab_intra_rbac_[a-f0-9]{12}$")
         self.admin=pymysql.connect(unix_socket=SOCKET,user="root",autocommit=True)
@@ -50,51 +69,17 @@ class RealMySQL8RollbackLab(unittest.TestCase):
         with self.db.cursor() as cur:
             cur.execute("SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO'")
             cur.execute("SET SESSION time_zone='+00:00'")
-        schema=[
-            # The source columns mirror the required fields and role lengths
-            # of the original intra_dev dump (not an empty ID-only fixture).
-            ("CREATE TABLE rols (ID INT PRIMARY KEY, ROL VARCHAR(20) NOT NULL, "
-             "ANTIBUG TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP "
-             "ON UPDATE CURRENT_TIMESTAMP)"),
-            ("CREATE TABLE usuaris (ID INT PRIMARY KEY, USUARI VARCHAR(102) NOT NULL, "
-             "PASSWORD VARCHAR(200) NOT NULL DEFAULT '', ROLS VARCHAR(50) NULL, "
-             "NOM VARCHAR(50) NOT NULL, MENU_EXT INT NOT NULL DEFAULT 0)"),
-            ("CREATE TABLE apartats (ID INT PRIMARY KEY, ICONA VARCHAR(60) NOT NULL, "
-             "NOM VARCHAR(100) NOT NULL, URL VARCHAR(100) NOT NULL, "
-             "ROLS_VISUALITZAR VARCHAR(20) NOT NULL DEFAULT '1', "
-             "ROLS_EDITAR VARCHAR(20) NOT NULL DEFAULT '1', "
-             "ROLS_ENVIAR_MSG VARCHAR(20) NOT NULL DEFAULT '1', "
-             "ORDRE INT NOT NULL)"),
-            ("CREATE TABLE funcionalitats (ID INT PRIMARY KEY, "
-             "ID_APARTAT_FUNCIO INT NOT NULL, ROLS VARCHAR(12) NOT NULL, "
-             "ORDRE INT NOT NULL)"),
-            ("CREATE TABLE intra_user_role (USUARI_ID INT NOT NULL, ROL_ID INT NOT NULL, "
-             "ASSIGNED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), "
-             "PRIMARY KEY (USUARI_ID,ROL_ID), "
-             "FOREIGN KEY (USUARI_ID) REFERENCES usuaris(ID), "
-             "FOREIGN KEY (ROL_ID) REFERENCES rols(ID))"),
-            ("CREATE TABLE intra_apartat_permission (ROL_ID INT NOT NULL, APARTAT_ID INT NOT NULL, "
-             "PERMISSION VARCHAR(24) NOT NULL, "
-             "CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), "
-             "PRIMARY KEY (ROL_ID,APARTAT_ID,PERMISSION), "
-             "FOREIGN KEY (ROL_ID) REFERENCES rols(ID), "
-             "FOREIGN KEY (APARTAT_ID) REFERENCES apartats(ID))"),
-            ("CREATE TABLE intra_role_permission (ROL_ID INT NOT NULL, FUNCIONALITAT_ID INT NOT NULL, "
-             "PERMISSION VARCHAR(24) NOT NULL, "
-             "CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), "
-             "PRIMARY KEY (ROL_ID,FUNCIONALITAT_ID,PERMISSION), "
-             "FOREIGN KEY (ROL_ID) REFERENCES rols(ID), "
-             "FOREIGN KEY (FUNCIONALITAT_ID) REFERENCES funcionalitats(ID))"),
-        ]
+        # Exact structure from the pinned private dump: no hardcoded DDL shortcut.
         with self.db.cursor() as cur:
-            for ddl in schema: cur.execute(ddl)
+            for ddl in ddl_statements: cur.execute(ddl)
             cur.executemany("INSERT INTO rols(ID,ROL) VALUES (%s,%s)",
                             [(0,'ROL_ZERO'),(1,'ROL_ONE')])
             cur.execute("INSERT INTO usuaris(ID,USUARI,PASSWORD,ROLS,NOM,MENU_EXT) "
                         "VALUES (7,'fake-user','','0|1','Synthetic',0)")
+            # The physical target has ANTIBUG TIMESTAMP NOT NULL without DEFAULT.
             cur.execute("INSERT INTO apartats(ID,ICONA,NOM,URL,ROLS_VISUALITZAR,"
-                        "ROLS_EDITAR,ROLS_ENVIAR_MSG,ORDRE) "
-                        "VALUES (2,'icon','Synthetic','/test','1','0','',1)")
+                        "ROLS_EDITAR,ROLS_ENVIAR_MSG,ORDRE,ANTIBUG) "
+                        "VALUES (2,'icon','Synthetic','/test','1','0','',1,'2026-10-29 00:00:00')")
             cur.execute("INSERT INTO funcionalitats(ID,ID_APARTAT_FUNCIO,ROLS,ORDRE) "
                         "VALUES (3,2,'1',1)")
         self.db.commit()
