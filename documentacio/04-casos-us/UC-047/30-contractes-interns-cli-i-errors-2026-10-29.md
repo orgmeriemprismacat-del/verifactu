@@ -39,6 +39,8 @@
 | Tipus de font/ID invàlid | `SIF_SUMMARY_SOURCE_INVALID`, **422** | Error d'entrada |
 | Fila única íntegra | `uuid_factura`, `revision`, `num_visible`, `estat_cobrament` | `paid()` és booleà només per PAID/OVERPAID |
 
+**Límit verificat del lector (important):** quan hi ha **una fila actual** a `sif_legacy_summary_state`, `SifLegacySummaryReader::read()` valida la identitat, la revisió, l'estat i el `SNAPSHOT_HASH`, però **no llegeix ni compara** la fila predecessora de `sif_legacy_summary_history`, el cursor `sif_legacy_summary_revision` o l'ACK del journal SIF en aquella mateixa consulta. Només consulta `history` si *no* troba cap fila `state`. El guard d'història predecessora en escriure és de `VersionedLegacySummaryRepository::assertHistory()`, i la conciliació de cadena de proves amb SIF/WEB pertany a `LegacyReconciliationSummaryReader` i UC-053/082. Per tant, una lectura WEB satisfactòria **no és una certificació de la integritat completa de l'historial o del cobrament SIF**. Els consumidors no han d'utilitzar aquest resum per autoritzar accions econòmiques o acadèmiques.
+
 **No hi ha prova aquí que el lector WEB concedeixi cap accés acadèmic.** És un consumidor de lectura; els drets/cobraments es determinen pel SIF i els altres casos d'ús.
 
 ## CLI: contracte del procés i retorn
