@@ -1,0 +1,47 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "check": "historical factura_linia.SOURCE_ID vs fact_rels historical origin",
+  "source": {
+    "sif_zip_sha256": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9",
+    "gestio_sql_sha256": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "sif_export_at": "2026-10-28T23:54:00",
+    "scope": "offline frozen dump (not live or synchronized between DBs)"
+  },
+  "method": "streamed zip, recognized full INSERT row headers and source columns in factura_linia and fact_rels, compared UUID_FACTURA+SOURCE_ID without inferring billing, invoices or payments; intended SQL postflight in sif_dev uses SELECT-only EXISTS/COUNT",
+  "counts": {
+    "factura_linia_rows": 63977,
+    "historical_line_rows": 63977,
+    "fact_rels_rows": 77390,
+    "historical_origin_rows": 63977,
+    "historical_unique_uuid": 63977,
+    "historical_lines_matching_exact_uuid_source_id": 63977,
+    "historical_lines_without_invoice_origin": 0,
+    "historical_lines_with_null_source_id": 0,
+    "historical_lines_with_mismatched_source_id": 0,
+    "historical_lines_with_ambiguous_original_origin": 0
+  },
+  "code": {
+    "main_audited": "bb95be488c51ab96be01252af434f083fad696b6",
+    "owner_initial_head": "dd905b3f04d3baa5ed69561690adacf43d93ff2b",
+    "other_pr1410": "094f9d46593eb5948c7602bb9ee0de1aad48ecae",
+    "new_guard": "sif/src/Service/HistoricalInvoiceMigrationService.php",
+    "new_sql": "sif/database/diagnostics/2026_10_29_uc011_historical_line_source_consistency_readonly.sql",
+    "claim_preflight": "sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php"
+  },
+  "safety": {
+    "db_real_modified": false,
+    "source_dump_modified": false,
+    "invoice_generated": false,
+    "payment_generated": false,
+    "aeat_record_generated": false,
+    "ready_for_fiscal_import": false
+  },
+  "pending": [
+    "run SELECT EXISTS on isolated MySQL8 fresh snapshot with ledger/backfill",
+    "benchmark aggregated preflight after adding line-source check",
+    "run service integration suite on final owner SHA",
+    "verify provenance from original fiscal documents",
+    "resolve 293 unlinked R and financial evidence"
+  ]
+}
