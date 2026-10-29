@@ -68,12 +68,14 @@ final class HistoricalInvoiceMigrationPreflight
              LIMIT 1
              FOR UPDATE'
         );
-        $stmt->execute([
+        if (!$stmt instanceof \PDOStatement || $stmt->execute([
             $payload['num_visible'],
             $payload['series'],
             $payload['year'],
             $payload['num_seq'],
-        ]);
+        ]) !== true) {
+            throw SifException::unavailable('Historical number collision lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return $row ?: null;
@@ -88,7 +90,10 @@ final class HistoricalInvoiceMigrationPreflight
              LIMIT 1
              FOR UPDATE'
         );
-        $stmt->execute([$payload['series'], $payload['year']]);
+        if (!$stmt instanceof \PDOStatement
+            || $stmt->execute([$payload['series'], $payload['year']]) !== true) {
+            throw SifException::unavailable('Historical fiscal sequence checkpoint lookup failed');
+        }
         $last = $stmt->fetchColumn();
 
         return $last === false ? null : (int) $last;
