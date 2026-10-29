@@ -43,3 +43,40 @@ UNION ALL SELECT 'intra_apartat_permission',COUNT(*) FROM intra_apartat_permissi
 UNION ALL SELECT 'intra_sif_action_journal',COUNT(*) FROM intra_sif_action_journal
 UNION ALL SELECT 'notificacions',COUNT(*) FROM notificacions
 UNION ALL SELECT 'notificacions_usuaris',COUNT(*) FROM notificacions_usuaris;
+
+
+-- Additional SELECT-only controls: ambiguous zero, repeated IDs and full
+-- source record coverage. Counts only; do NOT export user emails or names.
+WITH role_lists AS (
+ SELECT 'USER' AS source_kind, ID AS source_id, ROLS AS role_list FROM usuaris
+ UNION ALL SELECT 'FUNCTION', ID, ROLS FROM funcionalitats
+ UNION ALL SELECT 'MENU_VIEW', ID, ROLS_VISUALITZAR FROM apartats
+ UNION ALL SELECT 'MENU_EDIT', ID, ROLS_EDITAR FROM apartats
+ UNION ALL SELECT 'MENU_MESSAGE', ID, ROLS_ENVIAR_MSG FROM apartats
+), tokens AS (
+ SELECT raw.source_kind,raw.source_id, jt.ROL_ID
+ FROM role_lists AS raw
+ JOIN JSON_TABLE(
+  CASE WHEN raw.role_list REGEXP '^[0-9]{1,9}([|][0-9]{1,9})*$'
+   THEN CONCAT('[',REPLACE(raw.role_list,'|',','),']')
+   ELSE '[]' END,
+  '$[*]' COLUMNS(ROL_ID INT PATH '$')
+ ) AS jt ON TRUE
+), duplicates AS (
+ SELECT source_kind,source_id,ROL_ID,COUNT(*) AS occurrences
+ FROM tokens GROUP BY source_kind,source_id,ROL_ID HAVING COUNT(*)>1
+)
+SELECT 'ZERO_ROLE' AS check_code,source_kind,COUNT(*) AS affected
+ FROM tokens WHERE ROL_ID=0 GROUP BY source_kind
+UNION ALL
+SELECT 'DUPLICATE_ROLE_IN_ONE_RECORD',source_kind,COUNT(*)
+ FROM duplicates GROUP BY source_kind
+ORDER BY check_code,source_kind;
+
+SELECT TABLE_NAME,ENGINE,TABLE_ROWS
+ FROM information_schema.TABLES
+ WHERE TABLE_SCHEMA=DATABASE()
+   AND TABLE_NAME IN ('rols','usuaris','funcionalitats','apartats',
+                      'intra_user_role','intra_role_permission',
+                      'intra_apartat_permission')
+ ORDER BY TABLE_NAME;
