@@ -310,6 +310,15 @@ class BackfillTests(unittest.TestCase):
                 with self.assertRaises(module.ReviewRequired):
                     module.analyze(data)
 
+    def test_uppercase_role_catalog_name_collision_requires_review(self):
+        data=fixture()
+        data["rols"]=[{"ID":1,"ROL":"SECRETARIA"},
+                      {"ID":2,"ROL":"secretaria"}]
+        with self.assertRaises(module.ReviewRequired):
+            module.analyze(data)
+        data["rols"][1]["ROL"]="FACTURACIO"
+        self.assertTrue(module.analyze(data)[0]["role_catalog_names_pinned"])
+
     def test_direct_owner_analyze_rejects_secret_columns(self):
         data=fixture()
         data["usuaris"][0]["PASSWORD"]="NEVER_COPY"
