@@ -175,7 +175,7 @@ def sql_insert(table, record, key):
             "SELECT " + values + " FROM DUAL WHERE NOT EXISTS (\n"
             " SELECT 1 FROM " + ident(table) + " AS t WHERE " + guard + ");\n")
 
-def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=False):
+def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=False, *, on_conflict=None):
     for path in (source_path,web_path,admin_path):private_io.outside(path)
     private_io.outside(out)
     if out.exists():raise Stop("PRIVATE_OUTPUT_ALREADY_EXISTS")
@@ -231,6 +231,9 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
         if current is not None:
             if set(record)-set(current):
                 stats[db + "." + table]["source_columns_absent_in_target_review"] += 1
+                if on_conflict is not None:
+                    on_conflict(db, table, dict(record), list(allowed[db][table]),
+                                'source_columns_absent_in_target_review')
                 continue
             common = [col for col in record if col in current]
             matching,projected=records_match(record,current,common,
@@ -238,6 +241,8 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
             status = "matching" if matching else "changed_existing"
             if projected:projected_matches[db+"."+table]+=1
             stats[db + "." + table][status] += 1
+            if status == 'changed_existing' and on_conflict is not None:
+                on_conflict(db, table, dict(record), list(allowed[db][table]), status)
             continue
         if not allow_zero_dates and any(ZERO_DATE.fullmatch(value) for value in record.values()):
             stats[db + "." + table]["zero_date_review"] += 1

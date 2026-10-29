@@ -54,6 +54,17 @@ def package_binding(bundle, preparation_report=None):
     if not web_tables:
         raise Stop('EMPTY_WEB_PACKAGE_REQUIRES_SEPARATE_FULL_RECONCILIATION')
     selected, selection = batches.select_batches(items, web_tables)
+    authority = manifest.get('unresolved_source_vs_dest_conflicts', {})
+    if not isinstance(authority, dict) or any(not isinstance(k, str) or not isinstance(v, int)
+            or isinstance(v, bool) or v < 0 for k, v in authority.items()):
+        raise Stop('INVALID_SNAPSHOT_AUTHORITY_INDEX')
+    from reconcile_current_copy_targets import NOT_COPY_AUTHORITY
+    mapping = batches.key_map(HERE)
+    web_copy = {'web_dev.' + table for table in mapping['web_dev']
+                if ('web_dev', table) not in batches.EXCLUDED
+                and 'web_dev.' + table not in NOT_COPY_AUTHORITY}
+    web_conflicts = sorted(name for name, count in authority.items()
+                           if count and name in web_copy)
     files = []
     for item in items:
         relative = Path(item['file'])
@@ -92,6 +103,9 @@ def package_binding(bundle, preparation_report=None):
         'web_batch_count': len(selected),
         'web_row_count': sum(x['rows'] for x in selected),
         'selection': selection,
+        'initial_snapshot_conflicts_by_table': dict(sorted(authority.items())),
+        'web_copy_conflict_tables': web_conflicts,
+        'web_copy_tables': sorted(web_copy),
     }
 
 
@@ -111,18 +125,34 @@ def target_identity(db, lab_schema_map=None):
     return {'schema': schema, 'server_uuid': identity['server_uuid'].lower()}
 
 
-def verification_complete(result, binding):
+def verification_complete(result, binding, conflict_proof=None):
     expected = binding['web_tables']
-    if result.get('mode') != 'verify' or result.get('review_required') is not False or \
+    if result.get('mode') != 'verify' or \
             result.get('all_selected_batches_visited') is not True or \
             result.get('selected_tables') != expected or \
             result.get('batches_verified') != binding['web_batch_count'] or \
             result.get('selected_batch_count') != binding['web_batch_count'] or \
             result.get('selected_row_count') != binding['web_row_count']:
         raise Stop('WEB_PACKAGE_VERIFICATION_INCOMPLETE')
-    for key in ('missing', 'divergent', 'inserted', 'unresolved_snapshot_conflict_rows'):
+    for key in ('missing', 'divergent', 'inserted'):
         if result.get(key) != 0:
             raise Stop('WEB_PACKAGE_VERIFICATION_HAS_UNRESOLVED_ROWS')
+    if conflict_proof is None:
+        if result.get('review_required') is not False or result.get('unresolved_snapshot_conflict_rows') != 0:
+            raise Stop('WEB_PACKAGE_VERIFICATION_HAS_UNRESOLVED_ROWS')
+    else:
+        initial = binding['initial_snapshot_conflicts_by_table']
+        batch_resolved = sum(initial.get(name, 0) for name in binding['web_tables']
+                             if name in conflict_proof['scope_tables'])
+        expected_remaining = sum(initial.values()) - batch_resolved
+        if result.get('conflict_review') != conflict_proof['review_binding'] or \
+                result.get('initial_snapshot_conflict_rows') != sum(initial.values()) or \
+                result.get('verified_matching_snapshot_conflict_rows') != batch_resolved or \
+                result.get('selected_unresolved_snapshot_conflict_rows') != 0 or \
+                result.get('selected_review_required') is not False or \
+                result.get('unresolved_snapshot_conflict_rows') != expected_remaining or \
+                result.get('review_required') is not bool(expected_remaining):
+            raise Stop('WEB_CONFLICT_VERIFICATION_SCOPE_OR_COUNTS_DIFFER')
     # Identity is supplied by the existing verifier for each actual connection.
     identities = result.get('target_identity')
     if not isinstance(identities, dict) or set(identities) != {'web_dev'}:
@@ -145,24 +175,56 @@ def _under_lock(db, writers_quiesced, operation):
         ddl.rows(db, 'SELECT RELEASE_LOCK(%s) AS released', (ALLOCATOR_LOCK,))
 
 
-def _fresh_plan(db, bundle, lab_schema_map, preparation_report):
+def _verify_conflicts(db, resolution, binding, identity):
+    if not set(binding['web_copy_conflict_tables']).issubset(resolution.tables) or \
+            not resolution.tables.issubset(set(binding['web_copy_tables'])):
+        raise Stop('WEB_CONFLICT_REVIEW_SCOPE_INCOMPLETE_OR_OUTSIDE_COPY')
+    initial = binding['initial_snapshot_conflicts_by_table']
+    verified = {}
+    with db.cursor() as cur:
+        for name in sorted(resolution.tables):
+            schema, table = name.split('.', 1)
+            proof = resolution.verify_table(cur, schema, table, identity)
+            expected = initial.get(name, 0)
+            if proof.get('initial_conflict_rows') != expected or \
+                    proof.get('matching_conflict_rows') != expected or proof.get('target') != identity:
+                raise Stop('WEB_CURRENT_CONFLICT_PROOF_INCOMPLETE')
+            verified[name] = expected
+    return {'scope_tables': sorted(resolution.tables), 'verified_by_table': verified,
+            'review_binding': resolution.binding}
+
+
+def _fresh_plan(db, bundle, lab_schema_map, preparation_report, conflict_review=None,
+                expected_conflict_review_sha256=None):
     binding = package_binding(bundle, preparation_report)
     identity = target_identity(db, lab_schema_map)
+    resolution = batches.load_conflict_review(bundle, conflict_review, expected_conflict_review_sha256)
+    if resolution is not None and resolution.binding['batch_manifest_sha256'] != binding['batch_manifest_sha256']:
+        raise Stop('WEB_CONFLICT_REVIEW_PACKAGE_DIFFERS')
+    if any(binding['initial_snapshot_conflicts_by_table'].values()) and resolution is None:
+        raise Stop('WEB_SNAPSHOT_CONFLICT_REVIEW_REQUIRED')
     structure = prerequisite.plan(db)
     if structure['state'] != 'ALREADY_PRESENT' or structure.get('action') != 'NONE':
         raise Stop('WEB_IDPAG_STRUCTURE_PREREQUISITE_NOT_COMPLETE')
-    result = batches.process(Path(bundle), 'verify', None, 0,
-                             lab_schema_map=lab_schema_map, only_tables=binding['web_tables'])
-    verified_identity = verification_complete(result, binding)
+    proof = None if resolution is None else _verify_conflicts(db, resolution, binding, identity)
+    options = {'lab_schema_map': lab_schema_map, 'only_tables': binding['web_tables']}
+    if resolution is not None:
+        options.update(conflict_review=conflict_review,
+                       expected_conflict_review_sha256=expected_conflict_review_sha256)
+    result = batches.process(Path(bundle), 'verify', None, 0, **options)
+    verified_identity = verification_complete(result, binding, proof)
     if verified_identity != identity or target_identity(db, lab_schema_map) != identity:
         raise Stop('WEB_VERIFIER_AND_HIGHWATER_TARGET_DIFFER')
     if package_binding(bundle, preparation_report) != binding:
         raise Stop('WEB_PACKAGE_CHANGED_DURING_VERIFICATION')
+    if resolution is not None and _verify_conflicts(db, resolution, binding, identity) != proof:
+        raise Stop('WEB_CONFLICT_STATE_CHANGED_DURING_VERIFICATION')
     counter = highwater.plan(db)
     if counter['state'] == 'REVIEW':
         raise Stop('WEB_IDPAG_HIGHWATER_REQUIRES_REVIEW')
     body = {
-        'format': FORMAT, 'scope': 'WEB_PACKAGE_ROWS_ONLY', 'target': identity,
+        'format': FORMAT, 'scope': 'WEB_PACKAGE_ROWS_ONLY' if proof is None else
+            'WEB_PACKAGE_ROWS_PLUS_PINNED_WEB_COPY_CONFLICTS', 'target': identity,
         'package': binding, 'idpag_structure_plan_sha256': structure['plan_sha256'],
         'highwater_plan': counter,
         'verification': {'mode': 'verify', 'batches_verified': result['batches_verified'],
@@ -170,30 +232,40 @@ def _fresh_plan(db, bundle, lab_schema_map, preparation_report):
                          'missing': 0, 'divergent': 0, 'review_required': False,
                          'fresh_verification_performed': True},
         'historical_reconciliation_complete': False, 'allocator_enabled': False,
+        'current_conflict_proof': proof,
+        'remaining_global_snapshot_conflict_rows': sum(binding['initial_snapshot_conflicts_by_table'].values())
+            - (0 if proof is None else sum(proof['verified_by_table'].values())),
+        'global_review_required': bool(sum(binding['initial_snapshot_conflicts_by_table'].values())
+            - (0 if proof is None else sum(proof['verified_by_table'].values()))),
         'no_id_reserved': True,
         'remaining_requirement': 'FRESH_FULL_SOURCE_AND_TARGET_RECONCILIATION_INCLUDING_ROWS_OUTSIDE_PACKAGE',
     }
     return {**body, 'plan_sha256': ddl.digest(body)}
 
 
-def plan(db, bundle, *, writers_quiesced=False, lab_schema_map=None, preparation_report=None):
+def plan(db, bundle, *, writers_quiesced=False, lab_schema_map=None, preparation_report=None,
+         conflict_review=None, expected_conflict_review_sha256=None):
     return _under_lock(db, writers_quiesced,
-                       lambda: _fresh_plan(db, bundle, lab_schema_map, preparation_report))
+                       lambda: _fresh_plan(db, bundle, lab_schema_map, preparation_report,
+                                           conflict_review, expected_conflict_review_sha256))
 
 
 def apply(db, bundle, reviewed, *, writers_quiesced=False, lab_schema_map=None,
-          preparation_report=None):
+          preparation_report=None, conflict_review=None, expected_conflict_review_sha256=None):
     def operation():
-        current = _fresh_plan(db, bundle, lab_schema_map, preparation_report)
+        current = _fresh_plan(db, bundle, lab_schema_map, preparation_report,
+                              conflict_review, expected_conflict_review_sha256)
         if current != reviewed:
             raise Stop('WEB_FINALIZATION_REVIEWED_PLAN_CHANGED')
         # The reconciler takes the same named lock reentrantly on this session.
         # Its finally releases its own acquisition; _under_lock releases ours.
         outcome = highwater.apply(db, current['highwater_plan'], writers_quiesced=True)
-        return {'updated': outcome['updated'], 'scope': 'WEB_PACKAGE_ROWS_ONLY',
+        return {'updated': outcome['updated'], 'scope': current['scope'],
                 'no_id_reserved': True, 'allocator_enabled': False,
                 'historical_reconciliation_complete': False,
-                'target': current['target'], 'postflight': outcome['postflight']}
+                'target': current['target'], 'postflight': outcome['postflight'],
+                'remaining_global_snapshot_conflict_rows': current['remaining_global_snapshot_conflict_rows'],
+                'global_review_required': current['global_review_required']}
     return _under_lock(db, writers_quiesced, operation)
 
 
@@ -204,6 +276,8 @@ def main():
     parser.add_argument('--schema', required=True)
     parser.add_argument('--private-plan', type=Path, required=True)
     parser.add_argument('--preparation-report', type=Path)
+    parser.add_argument('--conflict-review', type=Path)
+    parser.add_argument('--expected-conflict-review-sha256')
     parser.add_argument('--confirm')
     args = parser.parse_args()
     db = None
@@ -215,17 +289,27 @@ def main():
         path = private_io.outside(args.private_plan)
         mapping = {'web_dev': args.schema} if re.fullmatch(r'migration_lab_[A-Za-z0-9_]+', args.schema) else None
         db = ddl.connection(args.schema)
+        if args.conflict_review is not None:
+            with db.cursor() as cur:
+                cur.execute("SET SESSION time_zone='+00:00'")
         if args.mode == 'plan':
             result = plan(db, args.bundle, writers_quiesced=True, lab_schema_map=mapping,
-                          preparation_report=args.preparation_report)
+                          preparation_report=args.preparation_report, conflict_review=args.conflict_review,
+                          expected_conflict_review_sha256=args.expected_conflict_review_sha256)
             private_io.write(path, json.dumps(result, indent=2) + '\n')
             print(json.dumps({'ok': True, 'scope': result['scope'],
+                              'global_review_required': result['global_review_required'],
+                              'remaining_global_snapshot_conflict_rows': result['remaining_global_snapshot_conflict_rows'],
                               'historical_reconciliation_complete': False,
                               'allocator_enabled': False, 'no_id_reserved': True}))
         else:
             result = apply(db, args.bundle, json.loads(path.read_text()), writers_quiesced=True,
-                           lab_schema_map=mapping, preparation_report=args.preparation_report)
+                           lab_schema_map=mapping, preparation_report=args.preparation_report,
+                           conflict_review=args.conflict_review,
+                           expected_conflict_review_sha256=args.expected_conflict_review_sha256)
             print(json.dumps({'ok': True, 'updated': result['updated'], 'scope': result['scope'],
+                              'global_review_required': result['global_review_required'],
+                              'remaining_global_snapshot_conflict_rows': result['remaining_global_snapshot_conflict_rows'],
                               'historical_reconciliation_complete': False,
                               'allocator_enabled': False, 'no_id_reserved': True}))
         return 0

@@ -70,7 +70,9 @@ def web_data_execution_sequence():
              'after':['idpag_structure','other_web_structure']},
             {'id':'web_data_apply','runner':'nonfiscal_batch_runner.py --mode apply',
              'after':['web_data_dry_run'],'requires':['reviewed_complete_web_batch_selection',
-                 'no_unresolved_web_conflicts'],'preserve_original_idpag':True},
+                 'no_unresolved_web_conflicts_or_exact_current_conflict_proof'],
+             'conflict_review_runner':'snapshot_conflict_resolution.py',
+             'preserve_original_idpag':True,'initial_conflict_index_immutable':True},
             {'id':'web_data_verify','runner':'nonfiscal_batch_runner.py --mode verify',
              'after':['web_data_apply'],'requires':['all_web_batches_verified',
                  'no_max_batches_limit','no_partial_web_table_selection',
@@ -80,6 +82,8 @@ def web_data_execution_sequence():
              'after':['web_data_verify'],'requires':['new_post_import_private_plan',
                  'all_idpag_writers_quiesced'],'monotonic_only':True,
              'verification_scope':'WEB_PACKAGE_ROWS_ONLY',
+             'optional_additional_scope':'ALL_PINNED_WEB_COPY_CONFLICTS_INCLUDING_TABLES_WITHOUT_BATCHES',
+             'outside_scope_conflicts_keep_global_review_required':True,
              'full_history_reconciliation_complete':False,
              'reserves_new_id':False,'enables_allocator':False}],
         'sif_boundary':{'included_in_nonfiscal_execution':False,
@@ -156,7 +160,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'prepare_commercial_history_review.py','prepare_uc011_material_handoff.py',
         'export_intra_rbac_snapshot.py','../prepare_intra_rbac_backfill.py',
         'prepare_idpag_sequence_schema.py','reconcile_idpag_highwater.py',
-        'idpag_allocator_contract.py','finalize_web_data_migration.py')
+        'idpag_allocator_contract.py','finalize_web_data_migration.py',
+        'snapshot_conflict_resolution.py')
     tracked=[HERE/name for name in implementation_names]
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',

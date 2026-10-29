@@ -72,7 +72,7 @@ def emit(out, name, statements, commit=False):
     ]) + "\n")
     return path
 
-def build(src_path, dest_path, output, allow_zero_dates=False):
+def build(src_path, dest_path, output, allow_zero_dates=False, *, on_conflict=None):
     private_io.outside(src_path);private_io.outside(dest_path)
     private_io.outside(output)
     if output.exists():raise Stop("PRIVATE_OUTPUT_ALREADY_EXISTS")
@@ -90,6 +90,9 @@ def build(src_path, dest_path, output, allow_zero_dates=False):
             if old is not None:
                 if any(column not in old or old[column]!=value for column,value in rec.items()):
                     stats[table + ":existing_conflict_review"] += 1
+                    if on_conflict is not None:
+                        on_conflict('intra_dev', table, dict(rec), ['ID'],
+                                    'existing_conflict_review')
                 else:
                     stats[table + ":already_present"] += 1
                 continue

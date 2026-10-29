@@ -21,9 +21,10 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Estructura GESTIO | `prepare_gestio_estat_engine.py` | Pla actual d'`estat` → conversió InnoDB amb preservació | Només motor, dades/metadades preservades; dates zero revisades. |
 | Prerequisit IDPAG | `prepare_idpag_sequence_schema.py` | Estat actual → CREATE_TABLE / ADD_SINGLETON_CHECK / NONE / REVIEW | Crea estructura buida si falta; cap inicialització/reserva. |
 | Pla SIF | `sif_dev/prepare_pending_migrations.py` → `sif/scripts/plan-structure-migrations.php` | Pla offline existent + inspectors canònics → bloquejos coherents amb ledger/context | Només lectura; no nova classificació SQL, executor, seeds o ledger. |
+| Prova de conflictes inicials | `snapshot_conflict_resolution.py` + comparadors existents | Cinc dumps pinats + manifest immutable → revisió privada SHA → comprovació actual de totes les PK conflictives | SELECT a la mateixa connexió/lock/transacció; cap acceptació de divergències o modificació d'índex. |
 | Còpia incremental | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py` → `nonfiscal_batch_runner.py` | Deltes privats → dry-run/apply/verify amb represa | Només WEB/GESTIO/INTRA autoritzats. No sobreescriu mateixa PK divergent; SIF/factures/RBAC exclosos. |
 | Postflight de totes les projeccions copiables | `reconcile_current_copy_targets.py` reutilitza els dos generadors | Originals pinats + exports actuals amb SHA explícits → comparació de totes les files d'origen | Offline; inclou ALREADY_PRESENT fora dels lots. No prova frescor/servidor dels exports ni orfes/esquema/fiscalitat. |
-| Finalització tècnica WEB | `finalize_web_data_migration.py` → verify existent + highwater existent | Paquet i procedència + verify fresc + pla revisat → mínim monòton IDPAG | Només INSERT monòton existent; no DDL, IDs nous o activació. Abast WEB_PACKAGE_ROWS_ONLY. |
+| Finalització tècnica WEB | `finalize_web_data_migration.py` → verify existent + highwater existent | Paquet i procedència + verify fresc + pla revisat → mínim monòton IDPAG | Només INSERT monòton existent; no DDL, IDs nous o activació. Abast WEB_PACKAGE_ROWS_ONLY o paquet + conflictes WEB pinats revalidats; revisió global separada. |
 | Permisos INTRA | `export_intra_rbac_snapshot.py` → `scripts/migration/prepare_intra_rbac_backfill.py` | Export fresc del destí postcòpia → candidats revisats | Única generació RBAC; significat dels permisos i grants existents revisats; SQL candidat conserva ROLLBACK. |
 | Històric UC011 | CSV/material #1410 → eines propietàries #870 | Fonts i proves → conciliació per SOURCE_ID/UUID, originals i contractes propietaris | #1410 no importa ni duplica el writer; ready/eligible continuen false sense gates materials. |
 | Consumidors i sincronització | WEB/PAY, workers existents de relacions/resums i autoritzadors | Dades conciliades + contractes → verificació funcional | Fase pròpia: estructura/còpia no acrediten cutover o dret comercial. |
@@ -100,18 +101,22 @@ no crida l'allocator operatiu. Manté sempre
 Les files ALREADY_PRESENT fora dels lots, la frescor d'un export i els gates
 operatius/fiscals requereixen la conciliació separada; no hi ha GO automàtic.
 
-**Límit addicional del paquet real:** el verifier conserva l'índex immutable de
-conflictes de tota la preparació, també les taules no seleccionades. El paquet
-assajat conté, entre altres, 13 divergències GESTIO i3 de `web_dev.params`, fora
-de COPY. El finalitzador exigeix que aquest índex sigui zero i, per tant,
-**no pot finalitzar aquest paquet**, encara que els seus lots WEB estiguin
-verificats. Les proves positives del finalitzador utilitzen paquets sintètics
-sense aquest índex pendent. El preparador actual també fixa els dumps inicials;
-no admet exports nous com a substitució silenciosa. Encara falta un contracte de
-resolució per propietari i SHA, amb prova actual i tractament de les exclusions,
-abans d'habilitar aquesta transició. No editar manifests, descomptar conflictes
-de fora de selecció o relaxar el gate per forçar-la. Un postflight nou és prova
-de comparació; encara no és una resolució automàtica d'aquell contracte.
+**Continuació09: contracte tècnic de coincidència actual implementat.**
+El verifier conserva l'índex immutable dels979 conflictes de tota la preparació.
+El nou [reconstructor de conflictes](MIGRACIO-REVISIO-CONFLICTES-SNAPSHOT-2026-10-29.md)
+permet acreditar només els que ara coincideixen exactament amb la projecció
+pinada, després de comprovar-los a la connexió efectiva abans del lot i abans
+del highwater. Inclou taules WEB amb conflictes sense cap lot. El manifest no
+s'edita i els conflictes GESTIO/configuració mantenen revisió global.
+
+La reconstrucció offline real ha reproduït els979 conflictes i ha preparat
+un contracte per als963 de15 taules WEB copiables. **No ha resolt les divergències
+reals ni les ha comprovat al hosting.** Sense aquella coincidència actual,
+el paquet continua bloquejat. Acceptar valors divergents o triar una altra
+font d'autoritat exigeix decisió dels propietaris i no està implementat aquí.
+El preparador continua fixant els dumps inicials; no s'han substituït per exports
+nous per alterar el recompte. El postflight nou continua sent una comparació,
+no una resolució automàtica o un GO global.
 
 Per al prerequisit IDPAG, seguir les [accions V2 i precondicions](MIGRACIO-DADES-IDPAG-PREREQUISIT-2026-10-29.md).
 Per als lots, conservar el dry-run, journal i verify de
@@ -157,6 +162,12 @@ autoritzadors runtime legacy/normalitzats ni prova revocacions o cutover.
 
 ## SIF: planificació canònica de lectura, aplicació pendent
 
+La [matriu executiva dels88 fitxers](MIGRACIO-SIF-MATRIU-EFECTES-2026-10-29.md)
+compon els inventaris existents:21 amb DROP,4 amb DML persistent,12 amb triggers
+i3 amb DDL dinàmic; precondicions,121 prerequisits declarats i recuperació
+pendent. Routing acreditat per22 fitxers i66 UNKNOWN; no és un graf semàntic
+complet ni un executor. També explicita el risc condicional d'ordre dels passos42/43.
+
 El pla Python existent continua descrivint els 88 pendents del snapshot.
 `StructureMigrationPlan` comprova aquest report contra
 `MigrationRunner::files()/seedFiles()`; en mode live de lectura compon
@@ -200,12 +211,13 @@ backfill. WEB.fact_rels inicial no es reimporta a cegues. UC011 conserva origina
 emissor, receptor, rectificatives, aliases, relacions i conciliació material.
 
 Continuen pendents les autoritats de dades divergents, l'estat real dels destins,
-el contracte de resolució de conflictes dels paquets, la coordinació executiva
-SIF, les proves materials i els consumidors WEB que
+les decisions materials de conflictes que encara difereixen, la coordinació
+executiva SIF, les proves materials i els consumidors WEB que
 encara accedeixen a factures amb connexió WEB o no tenen contracte DDL acreditat.
 No es creen WEB.factures o subscriptors per amagar aquests problemes.
 
-[Evidències locals i límits](../05-proves-i-evidencies/migracions-4bd-2026-10-29/consolidacio-postauditoria.json).
+[Continuació09:248 proves, reconstrucció de conflictes i preparació final](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-conflictes-sif.json).
+[Tall anterior de consolidació i límits](../05-proves-i-evidencies/migracions-4bd-2026-10-29/consolidacio-postauditoria.json).
 Les proves distingeixen sintètics, dades privades de laboratori, mostres prèvies
 i plans read-only. Cap resultat acredita una migració integral al hosting.
 Sense SQL a BD reals, activació, desplegament o merge.

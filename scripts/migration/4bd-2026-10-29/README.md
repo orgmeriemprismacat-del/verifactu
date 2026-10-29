@@ -1,4 +1,5 @@
 > **Via vigent després de l'auditoria:** [procediment consolidat08](../../../documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).
+> **Continuació09:** [prova actual dels conflictes inicials](../../../documentacio/05-bases-de-dades/MIGRACIO-REVISIO-CONFLICTES-SNAPSHOT-2026-10-29.md) i [matriu d'efectes SIF](../../../documentacio/05-bases-de-dades/MIGRACIO-SIF-MATRIU-EFECTES-2026-10-29.md).248 proves locals correctes; sense resolució material real o execució SIF.
 > Una sola via RBAC, prerequisit IDPAG buit i finalització guardada, postflight de totes les projeccions copiables i contracte UC011 vinculat a ref/SHA.
 > La ref propietària revisada335c85c7 implementa R/payment_date i conciliació per identitat; no està integrada aquí ni autoritza importació. Les afirmacions contràries dels talls antics queden superades per a aquesta ref.
 > gestio.intranet continua fora del circuit. SIF només té composició canònica de lectura; l'execució estructural i la certificació global continuen pendents.

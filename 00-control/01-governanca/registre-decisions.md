@@ -3757,3 +3757,13 @@ IDPAG ordenat al flux de dades i planificació SIF de lectura amb inspectors
 canònics. SQL autònoms SIF fora del camí d'aplicació, sense ledger alternatiu,
 seeds, SQL real, activació, desplegament o merge. Verify de lots no certifica
 tota la font històrica ni autoritza cutover.
+
+## 2026-10-29 · EXEC-MIGRACIO-CONTINUACIO-PROVES-CONFLICTES-2026-10-29-09
+
+«Continua», després de `5c8253848`: desenvolupar la prova actual de les files
+originalment conflictives i completar la matriu d'efectes SIF.
+[Abast, exclusions i decisions encara pendents](EXEC-MIGRACIO-CONTINUACIO-PROVES-CONFLICTES-2026-10-29-09.md).
+L'índex immutable es conserva; només coincidències exactes amb la projecció
+pinada, revalidades al destí efectiu, poden acreditar conflictes ja inexistents.
+No acceptació manual de divergències, sobreescriptures, ledger alternatiu,
+SQL a BD reals, DROP/TRUNCATE, activació, desplegament o merge. SIF manté el NO-GO.

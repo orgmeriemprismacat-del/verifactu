@@ -78,5 +78,6 @@ escriure el ledger manualment. UC011/#870 conserva les factures històriques.
 Això resol el prerequisit al flux preparat. No certifica la migració integral,
 la conciliació de tot l'històric, el hosting, activació fiscal o desplegament.
 El [procediment consolidat](MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md)
-detalla també el bloqueig del paquet real per l'índex immutable de divergències:
-la finalització positiva només s'ha assajat amb paquets sintètics sense conflictes.
+detalla la prova de coincidència actual de l'acord09: també s'ha assajat la
+finalització sintètica amb conflictes inicials que ara coincideixen, sense
+modificar l'índex. Les divergències reals continuen sense resoldre o validar al hosting.

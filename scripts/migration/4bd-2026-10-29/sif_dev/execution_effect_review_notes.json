@@ -1,0 +1,354 @@
+{
+  "format": "PRISMA_SIF_EXECUTION_REVIEW_NOTES_V1",
+  "scope": "Source review metadata only; no application, partial adoption or business authority.",
+  "evidence": {
+    "runner_full_file": {
+      "path": "sif/src/Database/MigrationRunner.php",
+      "lines": [
+        75,
+        127
+      ],
+      "anchor": "$record->execute([$name, hash_file"
+    },
+    "guard_interruption": {
+      "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+      "lines": [
+        175,
+        215
+      ],
+      "anchor": "interrupted migration"
+    },
+    "uc010_dispatch": {
+      "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+      "lines": [
+        14,
+        171
+      ],
+      "anchor": "switch ($migrationFile)"
+    },
+    "uc011_dispatch": {
+      "path": "sif/src/Database/MigrationRunner.php",
+      "lines": [
+        86,
+        99
+      ],
+      "anchor": "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql"
+    },
+    "uc011_owner_scope": {
+      "path": "00-control/01-governanca/EXEC-MIGRACIO-CONSOLIDACIO-POSTAUDITORIA-2026-10-29-08.md",
+      "lines": [
+        26,
+        29
+      ],
+      "anchor": "implementació"
+    },
+    "uc090_late_scope": {
+      "path": "documentacio/04-casos-us/UC-090/41-tancament-codi-uc090-2026-10-28.md",
+      "lines": [
+        28,
+        28
+      ],
+      "anchor": "000106–000114"
+    },
+    "uc090_environment_owner": {
+      "path": "documentacio/04-casos-us/UC-090/42-integracio-main-2026-10-28.md",
+      "lines": [
+        31,
+        35
+      ],
+      "anchor": "#1403"
+    },
+    "external_writers": {
+      "path": "00-control/04-auditories/2026-10-13-pr-320-474-consolidacio-814.md",
+      "lines": [
+        18,
+        18
+      ],
+      "anchor": "writers externs"
+    }
+  },
+  "owner_routing": [
+    {
+      "route": "UC010_GUARD_DOMAIN",
+      "status": "TECHNICAL_REVIEW_ROUTING_ACCREDITED_NOT_FUNCTIONAL_APPROVAL",
+      "evidence": [
+        "uc010_dispatch"
+      ],
+      "migration_files": [
+        "2026_10_08_000001_harden_uc010_declaration_immutability.sql",
+        "2026_10_08_000002_harden_uc010_single_activation.sql",
+        "2026_10_08_000003_normalize_uc010_declaration_status.sql",
+        "2026_10_08_000004_harden_uc010_state_pointer.sql",
+        "2026_10_08_000005_harden_uc010_version_state_machine.sql",
+        "2026_10_08_000006_harden_uc010_authoritative_inserts.sql",
+        "2026_10_08_000007_harden_uc010_authoritative_clock.sql",
+        "2026_10_08_000008_add_seed_migration_ledger.sql",
+        "2026_10_08_000009_harden_uc010_state_lock_version.sql",
+        "2026_10_08_000010_harden_uc010_activation_chain.sql",
+        "2026_10_08_000011_normalize_uc010_legacy_active_lock.sql",
+        "2026_10_08_000012_harden_uc010_activation_trace_immutability.sql"
+      ]
+    },
+    {
+      "route": "UC011_PR870",
+      "status": "OWNER_HANDOFF_ACCREDITED_EXECUTION_STILL_BLOCKED",
+      "evidence": [
+        "uc011_dispatch",
+        "uc011_owner_scope"
+      ],
+      "migration_files": [
+        "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql"
+      ]
+    },
+    {
+      "route": "UC090_ENVIRONMENT_VALIDATION_1403",
+      "status": "DOSSIER_ROUTING_ACCREDITED_NO_DDL_AUTHORIZATION",
+      "evidence": [
+        "uc090_late_scope",
+        "uc090_environment_owner"
+      ],
+      "migration_files": [
+        "2026_10_28_000106_uc090_family_contract_scope.sql",
+        "2026_10_28_000107_uc090_family_fiscal_allocation.sql",
+        "2026_10_28_000108_uc090_family_payer_allocation.sql",
+        "2026_10_28_000109_uc090_family_payer_lot_reservation.sql",
+        "2026_10_28_000110_uc090_family_payer_consent.sql",
+        "2026_10_28_000111_uc090_family_credit_settlement.sql",
+        "2026_10_28_000112_uc090_family_refund_attestation.sql",
+        "2026_10_28_000113_uc090_family_notification_contact.sql",
+        "2026_10_28_000114_uc090_family_notification_reconciliation.sql"
+      ]
+    }
+  ],
+  "common_preconditions": [
+    "Review the whole canonical file and its exact SHA; full source coverage is not approval of all semantic effects.",
+    "Establish current selected-schema/server identity, ledger SHA, physical definitions and data compatibility with SELECT-only diagnostics before authorized execution.",
+    "Preserve canonical order; table/FK declarations below are an incomplete dependency graph, not permission to skip earlier files.",
+    "Require canonical guards, reviewed backup/restore and writer quiescence where applicable; an advisory migration lock does not quiesce external writers.",
+    "A pre-existing table/column does not prove equivalence or that the entire canonical file was completed.",
+    "Current task forbids DROP/TRUNCATE, real DEV/production SQL, fiscal activation, new fiscal records/payments and manual ledger changes."
+  ],
+  "common_recovery": [
+    "Stop on first error; retain private error output and the exact file/source SHA.",
+    "Capture SELECT-only state of all affected objects, row effects and migration/seed ledgers; MySQL DDL may already have committed.",
+    "Do not assume rollback, replay, IF NOT EXISTS adoption or successful earlier DDL implies file completion.",
+    "Have the accredited owner and canonical guard determine an additive recovery plan; do not silently repeat DROP/UPDATE/CREATE or repair the ledger.",
+    "Register only a complete canonical file through the canonical runner after its full effects and postconditions have been proven; no automatic action is supplied here."
+  ],
+  "files": {
+    "2026_10_02_000033_allow_usoc_course_change_execution.sql": {
+      "review": [
+        "Replaces chk_usoc_lifecycle_operation by DROP CHECK plus ADD CHECK accepting CANCELLATION and COURSE_CHANGE; the replacement is prohibited under the current task.",
+        "This is the first pending file. A later pure-DDL file cannot be treated as a permitted prefix by skipping it."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_02_000033_allow_usoc_course_change_execution.sql",
+          "lines": [
+            1,
+            4
+          ],
+          "anchor": "DROP CHECK chk_usoc_lifecycle_operation"
+        }
+      ]
+    },
+    "2026_10_04_000002_harden_uc010_singleton_state.sql": {
+      "review": [
+        "Persistent UPDATE adopts the unique pre-existing ACTIVE version into an empty ID=1 state pointer. It then adds a singleton CHECK and replaces the no-delete trigger.",
+        "This is governance-state normalization, not a neutral structure-only operation or permission to activate a fiscal version. Review source state and partial UPDATE/DDL history."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_04_000002_harden_uc010_singleton_state.sql",
+          "lines": [
+            9,
+            29
+          ],
+          "anchor": "SET state_row.ACTIVE_UUID_VERSION"
+        }
+      ]
+    },
+    "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql": {
+      "review": [
+        "CREATE coverage table and INSERT...SELECT from historical fact_rels/factura belong to one complete file; do not record the CREATE without the identity backfill.",
+        "Source comments intentionally retain duplicate/unbound identities so UNIQUE/NOT NULL/CHECK/FK fail instead of silently discarding rows. Reuse HistoricalInvoiceLegacyCoveragePreflight before any DDL.",
+        "Do not infer missing invoices from a number tuple or create historical invoices, CHARGE, AEAT records or new fiscal hashes here."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql",
+          "lines": [
+            6,
+            50
+          ],
+          "anchor": "INSERT INTO historical_invoice_legacy_coverage"
+        }
+      ]
+    },
+    "2026_10_08_000002_harden_uc010_single_activation.sql": {
+      "review": [
+        "The canonical guard rejects an existing unregistered unique index and duplicate version activations. IF an interrupted DDL exists, it is not auto-adoptable."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            88,
+            107
+          ],
+          "anchor": "Activation unique index already exists without migration ledger entry"
+        }
+      ]
+    },
+    "2026_10_08_000003_normalize_uc010_declaration_status.sql": {
+      "review": [
+        "Persistent UPDATE changes legacy declaration STATUS ACTIVE to APPROVED, between DROP of immutability triggers and their re-creation; ALTER also changes default and CHECK.",
+        "This is non-atomic DROP/UPDATE/ALTER/CREATE. Validate approvals and the canonical guard; do not restore or replay triggers blindly after an error."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_08_000003_normalize_uc010_declaration_status.sql",
+          "lines": [
+            8,
+            30
+          ],
+          "anchor": "SET STATUS = 'APPROVED'"
+        }
+      ]
+    },
+    "2026_10_08_000008_add_seed_migration_ledger.sql": {
+      "review": [
+        "Creates the seed ledger. The canonical guard rejects a pre-existing seed ledger without a schema ledger entry; no manual seed/adoption ledger is permitted.",
+        "MigrationRunner.migrate invokes seed() after migrations; this matrix does not provide or approve a seed-free execution mode."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [
+            53,
+            65
+          ],
+          "anchor": "Seed ledger table exists without migration ledger entry"
+        }
+      ]
+    },
+    "2026_10_08_000011_normalize_uc010_legacy_active_lock.sql": {
+      "review": [
+        "Persistent UPDATE sets LOCK_VERSION=1 only for ID=1, zero lock, non-null pointer and empty activation journal, after DROP of pointer validation trigger.",
+        "Then CREATE restores stricter pointer semantics. Existing guard establishes the narrow legacy case; migration lock does not protect external writers and replay is not presumed safe."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_08_000011_normalize_uc010_legacy_active_lock.sql",
+          "lines": [
+            10,
+            24
+          ],
+          "anchor": "SET state_row.LOCK_VERSION = 1"
+        }
+      ]
+    },
+    "2026_10_14_000000_prepare_web_invoice_relation_outbox.sql": {
+      "review": [
+        "ORDER/METADATA HAZARD: this static prelude sorts before uuid_compat but hardcodes child invoice UUID utf8mb4_unicode_ci. If tables are absent and the parent factura UUID uses0900, FK3780 may occur before the dynamic guard is reached.",
+        "This is a conditional code hazard, not an observed hosting error. Do not reorder immutable files or assume the later guard protects this earlier CREATE; coordinate the canonical recovery/owner path."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql",
+          "lines": [
+            8,
+            24
+          ],
+          "anchor": "UUID_FACTURA CHAR(36) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci"
+        },
+        {
+          "path": "sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php",
+          "lines": [
+            9,
+            14
+          ],
+          "anchor": "prepare_web_invoice_relation_uuid_compat.sql"
+        }
+      ]
+    },
+    "2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql": {
+      "review": [
+        "Dynamic CREATE inherits the actual factura UUID charset/collation. The canonical guard checks parent and existing children before and after this file.",
+        "It sorts after the earlier static outbox prelude; its guard cannot retroactively prevent a failure in that preceding file."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql",
+          "lines": [
+            6,
+            22
+          ],
+          "anchor": "@sif_web_outbox_uuid_collation"
+        },
+        {
+          "path": "sif/src/Database/MigrationRunner.php",
+          "lines": [
+            105,
+            109
+          ],
+          "anchor": "WebInvoiceRelationOutboxMigrationGuard::MIGRATION"
+        }
+      ]
+    },
+    "2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql": {
+      "review": [
+        "The canonical runner uses UsocFundScopeMigrationGuard.executionSql, preserving immutable source SHA while inheriting invoice UUID collation for two added columns.",
+        "Only the guard accepts an exactly completed ALTER after interruption as DO0. Partial UUID columns, constraint/index collisions or divergent metadata stay blocked; this is not a general ledger adoption rule."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/UsocFundScopeMigrationGuard.php",
+          "lines": [
+            13,
+            38
+          ],
+          "anchor": "return 'DO 0';"
+        }
+      ]
+    },
+    "2026_10_26_000002_uc087_academic_participant_capacity.sql": {
+      "review": [
+        "Metadata-dependent widening of commercial_operation_party.NIF_CIF to at least30 preserves charset, collation, nullability, default and comment. Unsupported shapes or NO_BACKSLASH_ESCAPES fail PREPARE.",
+        "Review saved pre/post metadata and exact existing rows. Do not roll back by shrinking a column; this does not change fiscal runtime identity limits or historical invoices."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_26_000002_uc087_academic_participant_capacity.sql",
+          "lines": [
+            19,
+            51
+          ],
+          "anchor": "GREATEST(30, @uc087_sif_party_length)"
+        }
+      ]
+    },
+    "2026_10_29_000001_reconcile_existing_dashboard_checks.sql": {
+      "review": [
+        "Eight named CHECKs are added only when no CHECK of that name exists. Name presence alone does not establish an equivalent expression or enforcement; compare actual constraint definitions and incompatible rows.",
+        "A collision with another constraint type fails. Do not sanitize existing data or infer successful prior file completion from the final diagnostic SELECT."
+      ],
+      "evidence": [
+        {
+          "path": "sif/database/migrations/2026_10_29_000001_reconcile_existing_dashboard_checks.sql",
+          "lines": [
+            9,
+            22
+          ],
+          "anchor": "CONSTRAINT_TYPE='CHECK'"
+        }
+      ]
+    }
+  },
+  "reviewed_canonical_source_inventory": {
+    "files": 146,
+    "sha256": "91e963066f5d1a704fc9d888685ed89fe7d095c143848d0e4417f50ad30c062f",
+    "scope": "CODE_SOURCE_INTEGRITY_ONLY_NOT_A_SECOND_MIGRATION_LEDGER_OR_DATABASE_ATTESTATION",
+    "reference_code_commit": "5c825384824a3de37816dfe52697b1067e5ad8fa"
+  }
+}

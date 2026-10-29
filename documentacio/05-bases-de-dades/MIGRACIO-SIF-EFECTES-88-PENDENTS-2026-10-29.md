@@ -1,0 +1,170 @@
+# Matriu executiva SIF: fonts pendents i revisió per fitxer
+
+Inventari offline de 88 fitxers, sense connexió, execució, seeds o ledger. Reutilitza el manifest estructural existent; no és un executor ni una nova anàlisi SQL.
+
+Snapshot inicial: 95 taules i 58 migracions al ledger. Fitxers amb DROP: 21; DML persistent: 4; triggers: 12; DDL dinàmic: 3. Routing de revisió encara no acreditat per a 66 fitxers.
+
+**Prefix canònic autoritzat: 0.** El primer pendent conté DROP CHECK. No es pot saltar ni registrar-ne només fragments. Tots els fitxers continuen bloquejats.
+
+Presència inicial no acredita equivalència física, dependències completes o represa. El propietari funcional UNKNOWN requereix acreditació; el routing documentat tampoc autoritza aplicar.
+
+| Pas | Font canònica completa | Efectes inventariats | Routing acreditat | DDL prèviament declarat |
+| --- | --- | --- | --- | --- |
+| 1 | [2026_10_02_000033_allow_usoc_course_change_execution.sql](../../sif/database/migrations/2026_10_02_000033_allow_usoc_course_change_execution.sql) | usoc_lifecycle_execution; DROP:1 | UNKNOWN | usoc_lifecycle_execution: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 2 | [2026_10_04_000001_harden_uc010_version_governance.sql](../../sif/database/migrations/2026_10_04_000001_harden_uc010_version_governance.sql) | sif_version, sif_version_activation; DROP:2; triggers:2 | UNKNOWN | sif_version: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_version_activation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 3 | [2026_10_04_000002_harden_uc010_singleton_state.sql](../../sif/database/migrations/2026_10_04_000002_harden_uc010_singleton_state.sql) | sif_version_state; DROP:1; DML:sif_version_state; triggers:1 | UNKNOWN | sif_version_state: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 4 | [2026_10_04_000033_serialize_usoc_validation_by_inscription.sql](../../sif/database/migrations/2026_10_04_000033_serialize_usoc_validation_by_inscription.sql) | usoc_validation_decision | UNKNOWN | usoc_validation_decision: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 5 | [2026_10_08_000001_add_aeat_attempt_release_id.sql](../../sif/database/migrations/2026_10_08_000001_add_aeat_attempt_release_id.sql) | aeat_submission_attempt | UNKNOWN | aeat_submission_attempt: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 6 | [2026_10_08_000001_add_debt_claim_case.sql](../../sif/database/migrations/2026_10_08_000001_add_debt_claim_case.sql) | debt_claim_case, debt_claim_event | UNKNOWN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; debt_claim_case: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW |
+| 7 | [2026_10_08_000001_guard_active_usoc_course_change.sql](../../sif/database/migrations/2026_10_08_000001_guard_active_usoc_course_change.sql) | usoc_lifecycle_execution | UNKNOWN | usoc_lifecycle_execution: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 8 | [2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql](../../sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql) | historical_invoice_legacy_coverage; DML:historical_invoice_legacy_coverage | UC011_PR870 | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 9 | [2026_10_08_000001_harden_uc010_declaration_immutability.sql](../../sif/database/migrations/2026_10_08_000001_harden_uc010_declaration_immutability.sql) | DROP:2; triggers:2 | UC010_GUARD_DOMAIN | Revisar font completa |
+| 10 | [2026_10_08_000002_add_notification_cancellation.sql](../../sif/database/migrations/2026_10_08_000002_add_notification_cancellation.sql) | notification_outbox | UNKNOWN | notification_outbox: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 11 | [2026_10_08_000002_harden_uc010_single_activation.sql](../../sif/database/migrations/2026_10_08_000002_harden_uc010_single_activation.sql) | sif_version_activation | UC010_GUARD_DOMAIN | sif_version_activation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 12 | [2026_10_08_000003_normalize_uc010_declaration_status.sql](../../sif/database/migrations/2026_10_08_000003_normalize_uc010_declaration_status.sql) | sif_declaration; DROP:2; DML:sif_declaration; triggers:2 | UC010_GUARD_DOMAIN | sif_declaration: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 13 | [2026_10_08_000004_harden_uc010_state_pointer.sql](../../sif/database/migrations/2026_10_08_000004_harden_uc010_state_pointer.sql) | DROP:1; triggers:1 | UC010_GUARD_DOMAIN | Revisar font completa |
+| 14 | [2026_10_08_000005_harden_uc010_version_state_machine.sql](../../sif/database/migrations/2026_10_08_000005_harden_uc010_version_state_machine.sql) | DROP:3; triggers:3 | UC010_GUARD_DOMAIN | Revisar font completa |
+| 15 | [2026_10_08_000006_harden_uc010_authoritative_inserts.sql](../../sif/database/migrations/2026_10_08_000006_harden_uc010_authoritative_inserts.sql) | DROP:3; triggers:3 | UC010_GUARD_DOMAIN | Revisar font completa |
+| 16 | [2026_10_08_000007_harden_uc010_authoritative_clock.sql](../../sif/database/migrations/2026_10_08_000007_harden_uc010_authoritative_clock.sql) | DROP:4; triggers:4 | UC010_GUARD_DOMAIN | Revisar font completa |
+| 17 | [2026_10_08_000008_add_seed_migration_ledger.sql](../../sif/database/migrations/2026_10_08_000008_add_seed_migration_ledger.sql) | sif_seed_migration | UC010_GUARD_DOMAIN | Revisar font completa |
+| 18 | [2026_10_08_000009_harden_uc010_state_lock_version.sql](../../sif/database/migrations/2026_10_08_000009_harden_uc010_state_lock_version.sql) | DROP:1; triggers:1 | UC010_GUARD_DOMAIN | Revisar font completa |
+| 19 | [2026_10_08_000010_harden_uc010_activation_chain.sql](../../sif/database/migrations/2026_10_08_000010_harden_uc010_activation_chain.sql) | DROP:1; triggers:1 | UC010_GUARD_DOMAIN | Revisar font completa |
+| 20 | [2026_10_08_000011_normalize_uc010_legacy_active_lock.sql](../../sif/database/migrations/2026_10_08_000011_normalize_uc010_legacy_active_lock.sql) | DROP:1; DML:sif_version_state; triggers:1 | UC010_GUARD_DOMAIN | Revisar font completa |
+| 21 | [2026_10_08_000012_harden_uc010_activation_trace_immutability.sql](../../sif/database/migrations/2026_10_08_000012_harden_uc010_activation_trace_immutability.sql) | DROP:4; triggers:4 | UC010_GUARD_DOMAIN | Revisar font completa |
+| 22 | [2026_10_09_000038_add_novice_secretary_decision_journal.sql](../../sif/database/migrations/2026_10_09_000038_add_novice_secretary_decision_journal.sql) | novice_secretary_decision_journal | UNKNOWN | commercial_operation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 23 | [2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql](../../sif/database/migrations/2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql) | novice_secretary_decision_journal | UNKNOWN | novice_secretary_decision_journal: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 24 | [2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql](../../sif/database/migrations/2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql) | novice_secretary_decision_journal | UNKNOWN | novice_secretary_decision_journal: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 25 | [2026_10_11_000001_add_sif_panel_dashboard.sql](../../sif/database/migrations/2026_10_11_000001_add_sif_panel_dashboard.sql) | sif_dashboard_alert_rule, sif_dashboard_user_preference, sif_panel_notification, sif_panel_notification_target, sif_panel_notification_user_state | UNKNOWN | sif_panel_notification: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_panel_notification: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 26 | [2026_10_11_000001_index_uc074_approval_lookup.sql](../../sif/database/migrations/2026_10_11_000001_index_uc074_approval_lookup.sql) | sif_audit_event | UNKNOWN | sif_audit_event: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 27 | [2026_10_11_000002_add_commercial_course_invoice_coverage.sql](../../sif/database/migrations/2026_10_11_000002_add_commercial_course_invoice_coverage.sql) | commercial_course_invoice_coverage | UNKNOWN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; commercial_operation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 28 | [2026_10_11_000002_add_redsys_course_balance_lock.sql](../../sif/database/migrations/2026_10_11_000002_add_redsys_course_balance_lock.sql) | redsys_course_balance_lock | UNKNOWN | Revisar font completa |
+| 29 | [2026_10_11_000002_course_redsys_fiscal_links.sql](../../sif/database/migrations/2026_10_11_000002_course_redsys_fiscal_links.sql) | course_payment_fiscal_link | UNKNOWN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; payment_transaction: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 30 | [2026_10_11_000003_course_receipt_invoice_allocations.sql](../../sif/database/migrations/2026_10_11_000003_course_receipt_invoice_allocations.sql) | course_payment_fiscal_allocation | UNKNOWN | course_payment_fiscal_link: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 31 | [2026_10_12_000005_shared_receipt_fund_ownership.sql](../../sif/database/migrations/2026_10_12_000005_shared_receipt_fund_ownership.sql) | shared_receipt_fund_ownership | UNKNOWN | enrollment_fund_movement: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; payment_transaction: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 32 | [2026_10_12_000006_create_enrollment_payment_flow_lock.sql](../../sif/database/migrations/2026_10_12_000006_create_enrollment_payment_flow_lock.sql) | enrollment_payment_flow_lock | UNKNOWN | Revisar font completa |
+| 33 | [2026_10_12_000007_shared_verified_receipt_owner.sql](../../sif/database/migrations/2026_10_12_000007_shared_verified_receipt_owner.sql) | shared_receipt_verified_owner | UNKNOWN | redsys_payment_intent: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; commercial_operation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 34 | [2026_10_12_000008_manual_shared_receipt_payer_source.sql](../../sif/database/migrations/2026_10_12_000008_manual_shared_receipt_payer_source.sql) | manual_shared_receipt_payer_source | UNKNOWN | Revisar font completa |
+| 35 | [2026_10_12_000010_add_redsys_intent_revocation.sql](../../sif/database/migrations/2026_10_12_000010_add_redsys_intent_revocation.sql) | redsys_payment_intent_revocation | UNKNOWN | redsys_payment_intent: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 36 | [2026_10_12_000011_add_payment_link_source_block.sql](../../sif/database/migrations/2026_10_12_000011_add_payment_link_source_block.sql) | payment_link_source_block | UNKNOWN | Revisar font completa |
+| 37 | [2026_10_12_000012_add_withdrawn_course_debt_authorization.sql](../../sif/database/migrations/2026_10_12_000012_add_withdrawn_course_debt_authorization.sql) | withdrawn_course_debt_authorization | UNKNOWN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 38 | [2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql](../../sif/database/migrations/2026_10_12_000013_withdrawn_debt_restricted_pay_link.sql) | withdrawn_course_debt_authorization; DROP:1 | UNKNOWN | withdrawn_course_debt_authorization: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; withdrawn_course_debt_authorization: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; withdrawn_course_debt_authorization: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; withdrawn_course_debt_authorization: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 39 | [2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql](../../sif/database/migrations/2026_10_12_000014_add_withdrawn_debt_link_cancellation.sql) | withdrawn_course_debt_link_cancellation | UNKNOWN | withdrawn_course_debt_authorization: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 40 | [2026_10_12_000015_group_school_payer_assumption.sql](../../sif/database/migrations/2026_10_12_000015_group_school_payer_assumption.sql) | group_school_payer_assumption | UNKNOWN | commercial_operation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 41 | [2026_10_12_000016_group_school_administrative_evidence.sql](../../sif/database/migrations/2026_10_12_000016_group_school_administrative_evidence.sql) | group_school_payer_assumption | UNKNOWN | group_school_payer_assumption: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 42 | [2026_10_14_000000_prepare_web_invoice_relation_outbox.sql](../../sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql) | web_invoice_relation_outbox, web_invoice_relation_projection_event | UNKNOWN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 43 | [2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql](../../sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql) | DDL dinàmic | UNKNOWN | Revisar font completa |
+| 44 | [2026_10_14_000001_add_redsys_signed_callback_evidence.sql](../../sif/database/migrations/2026_10_14_000001_add_redsys_signed_callback_evidence.sql) | redsys_signed_callback_evidence | UNKNOWN | Revisar font completa |
+| 45 | [2026_10_14_000001_add_web_invoice_relation_outbox.sql](../../sif/database/migrations/2026_10_14_000001_add_web_invoice_relation_outbox.sql) | web_invoice_relation_outbox, web_invoice_relation_projection_event | UNKNOWN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 46 | [2026_10_16_000001_add_verified_course_intent_retirement.sql](../../sif/database/migrations/2026_10_16_000001_add_verified_course_intent_retirement.sql) | redsys_verified_intent_retirement | UNKNOWN | Revisar font completa |
+| 47 | [2026_10_16_000044_add_fact_relation_maintenance_commands.sql](../../sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql) | fact_relation_maintenance_command | UNKNOWN | Revisar font completa |
+| 48 | [2026_10_16_000047_add_legacy_summary_projection_journal.sql](../../sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql) | sif_legacy_summary_projection, sif_legacy_summary_projection_event, sif_legacy_summary_projection_item | UNKNOWN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; payment_transaction: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_legacy_summary_projection: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW; sif_legacy_summary_projection: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW |
+| 49 | [2026_10_16_000048_add_legacy_summary_revisions.sql](../../sif/database/migrations/2026_10_16_000048_add_legacy_summary_revisions.sql) | sif_legacy_summary_projection, sif_legacy_summary_revision | UNKNOWN | factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_legacy_summary_projection: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 50 | [2026_10_16_000116_add_discount_evidence_review_work.sql](../../sif/database/migrations/2026_10_16_000116_add_discount_evidence_review_work.sql) | discount_evidence_access_grant, discount_evidence_hold, discount_evidence_work | UNKNOWN | discount_validation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; discount_evidence: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; discount_validation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; discount_evidence: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 51 | [2026_10_17_000020_uc020b_operation_request_grant.sql](../../sif/database/migrations/2026_10_17_000020_uc020b_operation_request_grant.sql) | uc020b_operation_request_grant | UNKNOWN | commercial_operation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 52 | [2026_10_23_000001_uc023_independent_attested_receipt.sql](../../sif/database/migrations/2026_10_23_000001_uc023_independent_attested_receipt.sql) | manual_first_fraction_attested_receipt | UNKNOWN | Revisar font completa |
+| 53 | [2026_10_23_000002_uc023_human_bank_review.sql](../../sif/database/migrations/2026_10_23_000002_uc023_human_bank_review.sql) | manual_bank_human_review | UNKNOWN | Revisar font completa |
+| 54 | [2026_10_24_000001_uc023_fiscal_approval.sql](../../sif/database/migrations/2026_10_24_000001_uc023_fiscal_approval.sql) | uc023_fiscal_approval | UNKNOWN | Revisar font completa |
+| 55 | [2026_10_24_000090_uc090_late_discount_customer_choice.sql](../../sif/database/migrations/2026_10_24_000090_uc090_late_discount_customer_choice.sql) | uc090_late_discount_choice | UNKNOWN | Revisar font completa |
+| 56 | [2026_10_26_000001_add_atomic_incident_commands.sql](../../sif/database/migrations/2026_10_26_000001_add_atomic_incident_commands.sql) | sif_incident_atomic_command, sif_incident_command_actor, sif_incident_command_binding | UNKNOWN | sif_incident_command_actor: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW; sif_incident_atomic_command: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW; sif_incident_action: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; errors_verifactu: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 57 | [2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql](../../sif/database/migrations/2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql) | enrollment_fund_movement | UNKNOWN | enrollment_fund_movement: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 58 | [2026_10_26_000002_uc087_academic_participant_capacity.sql](../../sif/database/migrations/2026_10_26_000002_uc087_academic_participant_capacity.sql) | DDL dinàmic | UNKNOWN | Revisar font completa |
+| 59 | [2026_10_26_000090_uc090_postpay_commercial_approval.sql](../../sif/database/migrations/2026_10_26_000090_uc090_postpay_commercial_approval.sql) | uc090_postpayment_commercial_approval | UNKNOWN | payment_transaction: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 60 | [2026_10_26_000091_uc090_postpay_coverage.sql](../../sif/database/migrations/2026_10_26_000091_uc090_postpay_coverage.sql) | uc090_postpayment_coverage | UNKNOWN | uc090_postpayment_commercial_approval: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 61 | [2026_10_26_000092_uc090_canonical_outcome.sql](../../sif/database/migrations/2026_10_26_000092_uc090_canonical_outcome.sql) | uc090_canonical_outcome | UNKNOWN | uc090_late_discount_choice: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 62 | [2026_10_27_000001_add_legacy_reconciliation_commands.sql](../../sif/database/migrations/2026_10_27_000001_add_legacy_reconciliation_commands.sql) | legacy_reconciliation_command | UNKNOWN | reconciliation_item: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 63 | [2026_10_27_000001_add_recipient_scoped_checkout.sql](../../sif/database/migrations/2026_10_27_000001_add_recipient_scoped_checkout.sql) | commercial_operation_line_recipient, shared_recipient_payment_request | UNKNOWN | commercial_operation_line: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; commercial_operation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; commercial_operation_party: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; commercial_operation: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; redsys_payment_intent: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; payment_transaction: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 64 | [2026_10_27_000080_external_fiscal_document_grants.sql](../../sif/database/migrations/2026_10_27_000080_external_fiscal_document_grants.sql) | fiscal_document_access_grant, fiscal_document_identity_binding | UNKNOWN | fiscal_document_identity_binding: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW; factura_documents: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; factura: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 65 | [2026_10_27_000093_uc090_postpayment_request.sql](../../sif/database/migrations/2026_10_27_000093_uc090_postpayment_request.sql) | uc090_postpayment_request | UNKNOWN | payment_transaction: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+| 66 | [2026_10_27_000094_uc090_grant_intake_link.sql](../../sif/database/migrations/2026_10_27_000094_uc090_grant_intake_link.sql) | uc090_grant_intake_link | UNKNOWN | uc090_postpayment_commercial_approval: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_postpayment_request: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 67 | [2026_10_27_000095_uc090_commercial_authorities.sql](../../sif/database/migrations/2026_10_27_000095_uc090_commercial_authorities.sql) | uc090_postpayment_reviewer_grant, uc090_postpayment_rule_registry | UNKNOWN | uc090_postpayment_request: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 68 | [2026_10_27_000096_uc090_approved_price.sql](../../sif/database/migrations/2026_10_27_000096_uc090_approved_price.sql) | uc090_postpayment_approved_price | UNKNOWN | uc090_postpayment_request: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_postpayment_rule_registry: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 69 | [2026_10_27_000097_uc090_private_review.sql](../../sif/database/migrations/2026_10_27_000097_uc090_private_review.sql) | uc090_postpayment_reviewed_proof | UNKNOWN | uc090_postpayment_approved_price: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_postpayment_rule_registry: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 70 | [2026_10_27_000098_uc090_price_authority.sql](../../sif/database/migrations/2026_10_27_000098_uc090_price_authority.sql) | uc090_postpayment_price_authority | UNKNOWN | uc090_postpayment_request: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_postpayment_rule_registry: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 71 | [2026_10_27_000099_uc090_postpayment_private_proof.sql](../../sif/database/migrations/2026_10_27_000099_uc090_postpayment_private_proof.sql) | uc090_postpayment_proof_attachment, uc090_postpayment_proof_decision, uc090_postpayment_proof_upload | UNKNOWN | uc090_postpayment_request: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_postpayment_proof_upload: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW; uc090_postpayment_proof_attachment: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW; uc090_postpayment_rule_registry: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 72 | [2026_10_27_000100_uc090_notification_outbox.sql](../../sif/database/migrations/2026_10_27_000100_uc090_notification_outbox.sql) | uc090_notification_outbox | UNKNOWN | uc090_late_discount_choice: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 73 | [2026_10_27_000101_uc090_delivery_ack.sql](../../sif/database/migrations/2026_10_27_000101_uc090_delivery_ack.sql) | uc090_notification_outbox | UNKNOWN | uc090_notification_outbox: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 74 | [2026_10_27_000102_uc090_payer_consent.sql](../../sif/database/migrations/2026_10_27_000102_uc090_payer_consent.sql) | uc090_payer_consent, uc090_payer_context, uc090_payer_mandate | UNKNOWN | uc090_late_discount_choice: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_late_discount_choice: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; fiscal_document_identity_binding: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_late_discount_choice: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_payer_mandate: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW |
+| 75 | [2026_10_27_000103_uc090_independent_refund.sql](../../sif/database/migrations/2026_10_27_000103_uc090_independent_refund.sql) | uc090_refund_attested_confirmation | UNKNOWN | uc090_late_discount_choice: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 76 | [2026_10_27_000104_uc090_refund_review_grant.sql](../../sif/database/migrations/2026_10_27_000104_uc090_refund_review_grant.sql) | uc090_postpayment_reviewer_grant; DROP:1 | UNKNOWN | uc090_postpayment_reviewer_grant: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 77 | [2026_10_28_000035_add_fiscal_audit_grants.sql](../../sif/database/migrations/2026_10_28_000035_add_fiscal_audit_grants.sql) | fiscal_audit_grant, fiscal_audit_grant_invoice | UNKNOWN | fiscal_audit_grant: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW |
+| 78 | [2026_10_28_000105_uc090_notification_recovery_grant.sql](../../sif/database/migrations/2026_10_28_000105_uc090_notification_recovery_grant.sql) | uc090_postpayment_reviewer_grant; DROP:1 | UNKNOWN | uc090_postpayment_reviewer_grant: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 79 | [2026_10_28_000106_uc090_family_contract_scope.sql](../../sif/database/migrations/2026_10_28_000106_uc090_family_contract_scope.sql) | uc090_family_contract_scope | UC090_ENVIRONMENT_VALIDATION_1403 | Revisar font completa |
+| 80 | [2026_10_28_000107_uc090_family_fiscal_allocation.sql](../../sif/database/migrations/2026_10_28_000107_uc090_family_fiscal_allocation.sql) | uc090_family_fiscal_allocation, uc090_postpayment_reviewer_grant; DROP:1 | UC090_ENVIRONMENT_VALIDATION_1403 | uc090_postpayment_reviewer_grant: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 81 | [2026_10_28_000108_uc090_family_payer_allocation.sql](../../sif/database/migrations/2026_10_28_000108_uc090_family_payer_allocation.sql) | uc090_family_payer_allocation | UC090_ENVIRONMENT_VALIDATION_1403 | Revisar font completa |
+| 82 | [2026_10_28_000109_uc090_family_payer_lot_reservation.sql](../../sif/database/migrations/2026_10_28_000109_uc090_family_payer_lot_reservation.sql) | uc090_family_payer_lot_reservation | UC090_ENVIRONMENT_VALIDATION_1403 | uc090_family_payer_allocation: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 83 | [2026_10_28_000110_uc090_family_payer_consent.sql](../../sif/database/migrations/2026_10_28_000110_uc090_family_payer_consent.sql) | uc090_family_payer_case, uc090_family_payer_consent | UC090_ENVIRONMENT_VALIDATION_1403 | uc090_family_payer_allocation: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; fiscal_document_identity_binding: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_family_payer_case: DECLARED_IN_SAME_FILE_REQUIRE_STATEMENT_ORDER_REVIEW |
+| 84 | [2026_10_28_000111_uc090_family_credit_settlement.sql](../../sif/database/migrations/2026_10_28_000111_uc090_family_credit_settlement.sql) | uc090_family_notification_outbox, uc090_family_settlement_outcome, uc090_postpayment_reviewer_grant; DROP:1 | UC090_ENVIRONMENT_VALIDATION_1403 | uc090_postpayment_reviewer_grant: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_family_payer_case: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_family_payer_case: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 85 | [2026_10_28_000112_uc090_family_refund_attestation.sql](../../sif/database/migrations/2026_10_28_000112_uc090_family_refund_attestation.sql) | uc090_family_refund_attestation, uc090_postpayment_reviewer_grant; DROP:1 | UC090_ENVIRONMENT_VALIDATION_1403 | uc090_postpayment_reviewer_grant: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_family_payer_case: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 86 | [2026_10_28_000113_uc090_family_notification_contact.sql](../../sif/database/migrations/2026_10_28_000113_uc090_family_notification_contact.sql) | uc090_family_notification_contact, uc090_family_notification_outbox, uc090_postpayment_reviewer_grant; DROP:1 | UC090_ENVIRONMENT_VALIDATION_1403 | uc090_postpayment_reviewer_grant: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_family_payer_case: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; fiscal_document_identity_binding: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_family_notification_outbox: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 87 | [2026_10_28_000114_uc090_family_notification_reconciliation.sql](../../sif/database/migrations/2026_10_28_000114_uc090_family_notification_reconciliation.sql) | uc090_family_notification_reconciliation, uc090_postpayment_reviewer_grant; DROP:1 | UC090_ENVIRONMENT_VALIDATION_1403 | uc090_postpayment_reviewer_grant: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION; uc090_family_notification_outbox: DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION |
+| 88 | [2026_10_29_000001_reconcile_existing_dashboard_checks.sql](../../sif/database/migrations/2026_10_29_000001_reconcile_existing_dashboard_checks.sql) | sif_dashboard_alert_rule, sif_panel_notification, sif_panel_notification_target, sif_panel_notification_user_state; DDL dinàmic | UNKNOWN | sif_panel_notification: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_panel_notification: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_panel_notification_target: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_panel_notification_target: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_panel_notification_target: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_panel_notification_user_state: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_dashboard_alert_rule: PRESENT_IN_INITIAL_SNAPSHOT_ONLY; sif_dashboard_alert_rule: PRESENT_IN_INITIAL_SNAPSHOT_ONLY |
+
+## Precondicions i recuperació
+
+Cada fitxer necessita inventari actual, prova d’equivalència, dades compatibles, guards canònics i autorització dels efectes complets. MySQL DDL fa commits implícits: una interrupció no implica rollback. El lock del runner només serialitza runners.
+
+Després d’un error: conservar el diagnòstic privat; aturar el procés; capturar estat de lectura de tots els objectes/dades del fitxer i ledger; revisar amb el propietari. No repetir DROP/UPDATE/CREATE, reparar dades o marcar aplicat manualment. La recuperació de tots 88 fitxers encara no s’ha assajat.
+
+## Casos que exigeixen una revisió específica
+
+**`2026_10_02_000033_allow_usoc_course_change_execution.sql`**
+
+- Replaces chk_usoc_lifecycle_operation by DROP CHECK plus ADD CHECK accepting CANCELLATION and COURSE_CHANGE; the replacement is prohibited under the current task.
+- This is the first pending file. A later pure-DDL file cannot be treated as a permitted prefix by skipping it.
+
+**`2026_10_04_000002_harden_uc010_singleton_state.sql`**
+
+- Persistent UPDATE adopts the unique pre-existing ACTIVE version into an empty ID=1 state pointer. It then adds a singleton CHECK and replaces the no-delete trigger.
+- This is governance-state normalization, not a neutral structure-only operation or permission to activate a fiscal version. Review source state and partial UPDATE/DDL history.
+
+**`2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql`**
+
+- CREATE coverage table and INSERT...SELECT from historical fact_rels/factura belong to one complete file; do not record the CREATE without the identity backfill.
+- Source comments intentionally retain duplicate/unbound identities so UNIQUE/NOT NULL/CHECK/FK fail instead of silently discarding rows. Reuse HistoricalInvoiceLegacyCoveragePreflight before any DDL.
+- Do not infer missing invoices from a number tuple or create historical invoices, CHARGE, AEAT records or new fiscal hashes here.
+
+**`2026_10_08_000002_harden_uc010_single_activation.sql`**
+
+- The canonical guard rejects an existing unregistered unique index and duplicate version activations. IF an interrupted DDL exists, it is not auto-adoptable.
+
+**`2026_10_08_000003_normalize_uc010_declaration_status.sql`**
+
+- Persistent UPDATE changes legacy declaration STATUS ACTIVE to APPROVED, between DROP of immutability triggers and their re-creation; ALTER also changes default and CHECK.
+- This is non-atomic DROP/UPDATE/ALTER/CREATE. Validate approvals and the canonical guard; do not restore or replay triggers blindly after an error.
+
+**`2026_10_08_000008_add_seed_migration_ledger.sql`**
+
+- Creates the seed ledger. The canonical guard rejects a pre-existing seed ledger without a schema ledger entry; no manual seed/adoption ledger is permitted.
+- MigrationRunner.migrate invokes seed() after migrations; this matrix does not provide or approve a seed-free execution mode.
+
+**`2026_10_08_000011_normalize_uc010_legacy_active_lock.sql`**
+
+- Persistent UPDATE sets LOCK_VERSION=1 only for ID=1, zero lock, non-null pointer and empty activation journal, after DROP of pointer validation trigger.
+- Then CREATE restores stricter pointer semantics. Existing guard establishes the narrow legacy case; migration lock does not protect external writers and replay is not presumed safe.
+
+**`2026_10_14_000000_prepare_web_invoice_relation_outbox.sql`**
+
+- ORDER/METADATA HAZARD: this static prelude sorts before uuid_compat but hardcodes child invoice UUID utf8mb4_unicode_ci. If tables are absent and the parent factura UUID uses0900, FK3780 may occur before the dynamic guard is reached.
+- This is a conditional code hazard, not an observed hosting error. Do not reorder immutable files or assume the later guard protects this earlier CREATE; coordinate the canonical recovery/owner path.
+
+**`2026_10_14_000000_prepare_web_invoice_relation_uuid_compat.sql`**
+
+- Dynamic CREATE inherits the actual factura UUID charset/collation. The canonical guard checks parent and existing children before and after this file.
+- It sorts after the earlier static outbox prelude; its guard cannot retroactively prevent a failure in that preceding file.
+
+**`2026_10_26_000001_scope_usoc_course_change_fund_transfers.sql`**
+
+- The canonical runner uses UsocFundScopeMigrationGuard.executionSql, preserving immutable source SHA while inheriting invoice UUID collation for two added columns.
+- Only the guard accepts an exactly completed ALTER after interruption as DO0. Partial UUID columns, constraint/index collisions or divergent metadata stay blocked; this is not a general ledger adoption rule.
+
+**`2026_10_26_000002_uc087_academic_participant_capacity.sql`**
+
+- Metadata-dependent widening of commercial_operation_party.NIF_CIF to at least30 preserves charset, collation, nullability, default and comment. Unsupported shapes or NO_BACKSLASH_ESCAPES fail PREPARE.
+- Review saved pre/post metadata and exact existing rows. Do not roll back by shrinking a column; this does not change fiscal runtime identity limits or historical invoices.
+
+**`2026_10_29_000001_reconcile_existing_dashboard_checks.sql`**
+
+- Eight named CHECKs are added only when no CHECK of that name exists. Name presence alone does not establish an equivalent expression or enforcement; compare actual constraint definitions and incompatible rows.
+- A collision with another constraint type fails. Do not sanitize existing data or infer successful prior file completion from the final diagnostic SELECT.
+
+[Procediment del compositor](MIGRACIO-SIF-MATRIU-EFECTES-2026-10-29.md). Sense migració real, adopció del ledger o certificació global.

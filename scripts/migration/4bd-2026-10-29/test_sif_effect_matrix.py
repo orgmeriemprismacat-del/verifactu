@@ -1,0 +1,190 @@
+"""Offline composition, provenance, order and incomplete-authority regressions."""
+import copy
+import hashlib
+import json
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest.mock import patch
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE / 'sif_dev'))
+import prepare_execution_effect_matrix as matrix
+
+
+class SourceComposition(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        with patch.object(socket, 'create_connection', side_effect=AssertionError('offline only')):
+            cls.report = matrix.compose(matrix.REPO)
+
+    @staticmethod
+    def clone_inputs(repo):
+        folder = repo / matrix.STRUCTURE_REL
+        folder.mkdir(parents=True)
+        for name in ('pending_baseline.json', 'structure_manifest.json', 'snapshot_structure.json'):
+            shutil.copyfile(matrix.REPO / matrix.STRUCTURE_REL / name, folder / name)
+        shutil.copytree(matrix.REPO / 'sif/database/migrations', repo / 'sif/database/migrations')
+        note = repo / matrix.NOTES.relative_to(matrix.REPO)
+        note.parent.mkdir(parents=True)
+        shutil.copyfile(matrix.NOTES, note)
+        return folder, note
+
+    def test_all_88_whole_sources_and_canonical_order_are_bound(self):
+        rows = self.report['files']
+        self.assertEqual(len(rows), 88)
+        self.assertEqual(self.report['all_canonical_source_files_checked'], 146)
+        self.assertFalse(self.report['actual_database_ledger_revalidated'])
+        self.assertEqual([x['step'] for x in rows], list(range(1, 89)))
+        self.assertEqual([x['migration_file'] for x in rows], sorted(x['migration_file'] for x in rows))
+        for previous, row in zip([None, *rows[:-1]], rows):
+            self.assertEqual(row['runner_order_predecessor'], previous and previous['migration_file'])
+            source = row['canonical_full_file']
+            raw = (matrix.REPO / source['path']).read_bytes()
+            self.assertEqual(source['sha256'], hashlib.sha256(raw).hexdigest())
+            self.assertEqual(source['lines'], [1, len(raw.decode().splitlines())])
+
+    def test_drop_and_mixed_effects_never_form_an_authorized_prefix(self):
+        self.assertEqual(self.report['current_authorized_canonical_prefix'], 0)
+        self.assertIn('000033_allow_usoc', self.report['first_execution_blocker']['migration_file'])
+        self.assertEqual(self.report['summary']['files_with_drop'], 21)
+        self.assertEqual(self.report['summary']['files_with_persistent_data_writes'], 4)
+        self.assertEqual(self.report['summary']['files_with_trigger_definitions'], 12)
+        self.assertEqual(self.report['summary']['files_with_dynamic_ddl'], 3)
+        for row in self.report['files']:
+            self.assertFalse(row['application_allowed'])
+            self.assertFalse(row['ledger_adoption_allowed'])
+            self.assertFalse(row['semantic_effects_approved'])
+            self.assertFalse(row['partial_failure_recovery']['rollback_or_replay_proven'])
+
+    def test_unknown_owner_is_not_guessed_from_a_uc_filename(self):
+        # A UC090 filename is not sufficient to extend the dossier106–114 scope.
+        row = next(x for x in self.report['files'] if x['migration_file'].endswith('000090_uc090_late_discount_customer_choice.sql'))
+        self.assertEqual(row['review_owner_routing'][0]['status'], 'UNKNOWN')
+        known = next(x for x in self.report['files'] if x['migration_file'].endswith('000106_uc090_family_contract_scope.sql'))
+        self.assertEqual(known['review_owner_routing'][0]['route'], 'UC090_ENVIRONMENT_VALIDATION_1403')
+        self.assertFalse(known['review_owner_routing'][0]['execution_authority_granted'])
+
+    def test_uc011_whole_file_and_owner_guard_are_retained(self):
+        row = next(x for x in self.report['files'] if 'guard_uc011_legacy_invoice_identity' in x['migration_file'])
+        effects = row['effects_from_existing_inventory']
+        self.assertEqual(effects['persistent_data_write_targets'], ['historical_invoice_legacy_coverage'])
+        self.assertEqual(effects['direct_structure_objects'][0]['table'], 'historical_invoice_legacy_coverage')
+        self.assertIn('UC011_PR870', [x.get('route') for x in row['review_owner_routing']])
+        self.assertIn('one complete file', ' '.join(row['file_specific_review']))
+
+    def test_dynamic_outbox_guard_does_not_hide_earlier_static_hazard(self):
+        rows = self.report['files']
+        static = next(x for x in rows if x['migration_file'].endswith('000000_prepare_web_invoice_relation_outbox.sql'))
+        dynamic = next(x for x in rows if x['migration_file'].endswith('000000_prepare_web_invoice_relation_uuid_compat.sql'))
+        self.assertLess(static['step'], dynamic['step'])
+        self.assertIn('FK3780', ' '.join(static['file_specific_review']))
+        self.assertTrue(dynamic['effects_from_existing_inventory']['dynamic_ddl'])
+        self.assertIn('not an observed hosting error', ' '.join(static['file_specific_review']))
+
+    def test_reviewed_plan_requires_explicit_exact_sha_and_baseline(self):
+        baseline = matrix.REPO / matrix.STRUCTURE_REL / 'pending_baseline.json'
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'plan.json'
+            raw = baseline.read_bytes()
+            path.write_bytes(raw)
+            with self.assertRaisesRegex(matrix.Stop, 'REVIEWED_PLAN_SHA_MISMATCH'):
+                matrix.compose(matrix.REPO, path, '0' * 64)
+            report = matrix.compose(matrix.REPO, path, hashlib.sha256(raw).hexdigest())
+            self.assertEqual(report['input_sha256']['reviewed_plan'], hashlib.sha256(raw).hexdigest())
+            changed = json.loads(raw)
+            changed['application_allowed'] = True
+            path.write_text(json.dumps(changed))
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+            with self.assertRaisesRegex(matrix.Stop, 'DIFFERS_FROM_VERSIONED_BASELINE'):
+                matrix.compose(matrix.REPO, path, digest)
+
+    def test_evidence_anchor_or_line_drift_is_rejected(self):
+        ref = copy.deepcopy(self.report['general_evidence']['uc011_dispatch'])
+        ref['anchor'] = 'NOT_AN_ACCREDITED_OWNER'
+        with self.assertRaisesRegex(matrix.Stop, 'EVIDENCE_ANCHOR_CHANGED'):
+            matrix.evidence(matrix.REPO, ref)
+        ref['lines'] = [1, 1000000]
+        with self.assertRaisesRegex(matrix.Stop, 'LINE_RANGE_CHANGED'):
+            matrix.evidence(matrix.REPO, ref)
+
+    def test_canonical_source_drift_and_manifest_downgrade_are_refused(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            folder, _ = self.clone_inputs(repo)
+            migrations = repo / 'sif/database/migrations'
+            first = migrations / self.report['files'][0]['migration_file']
+            original = first.read_bytes()
+            first.write_bytes(original + b'\n-- changed source\n')
+            with self.assertRaisesRegex(ValueError, 'Canonical source changed'):
+                matrix.compose(repo)
+            first.write_bytes(original)
+            manifest = json.loads((folder / 'structure_manifest.json').read_text())
+            manifest['files'][0]['drop_operations_omitted'] = 0
+            (folder / 'structure_manifest.json').write_text(json.dumps(manifest))
+            with self.assertRaisesRegex(matrix.Stop, 'STRUCTURE_MANIFEST_STALE'):
+                matrix.compose(repo)
+
+    def test_new_canonical_file_and_applied_source_drift_are_refused(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            self.clone_inputs(repo)
+            migrations = repo / 'sif/database/migrations'
+            extra = migrations / '2026_10_30_000001_new_unreviewed.sql'
+            extra.write_text('CREATE TABLE new_unreviewed (ID INT);')
+            with self.assertRaisesRegex(matrix.Stop, 'CANONICAL_FILE_INVENTORY_CHANGED'):
+                matrix.compose(repo)
+            extra.unlink()
+            applied = migrations / '2026_06_02_000001_create_sif_core.sql'
+            applied.write_bytes(applied.read_bytes() + b'\n-- changed already-applied source\n')
+            with self.assertRaisesRegex(matrix.Stop, 'REVIEWED_CANONICAL_SOURCE_BYTES_CHANGED'):
+                matrix.compose(repo)
+
+    def test_comparison_checkout_cannot_change_snapshot_or_review_notes(self):
+        with tempfile.TemporaryDirectory() as temp:
+            repo = Path(temp)
+            folder, note = self.clone_inputs(repo)
+            path = folder / 'snapshot_structure.json'
+            raw = path.read_bytes()
+            altered = json.loads(raw)
+            altered['table_count'] = 999
+            path.write_text(json.dumps(altered))
+            with self.assertRaisesRegex(matrix.Stop, 'COMPARISON_SNAPSHOT_NOT_REVIEWED'):
+                matrix.compose(repo)
+            path.write_bytes(raw)
+            altered = json.loads(note.read_text())
+            altered['common_preconditions'] = []
+            note.write_text(json.dumps(altered))
+            with self.assertRaisesRegex(matrix.Stop, 'COMPARISON_REVIEW_NOTES_NOT_REVIEWED'):
+                matrix.compose(repo)
+
+    def test_foreign_key_dependency_is_not_execution_approval(self):
+        record = {'step': 2, 'direct_structure_objects': [
+            {'kind': 'ALTER_TABLE', 'table': 'child', 'references': ['parent', 'absent'], 'source_lines': [1, 5]}],
+            'literal_prepared_structure_objects': []}
+        result = matrix.prerequisites(record, {'tables': {}}, {
+            'child': [{'step': 1, 'migration_file': 'earlier.sql'}],
+            'parent': [{'step': 3, 'migration_file': 'later.sql'}]})
+        states = {x['table']: x['state'] for x in result}
+        self.assertEqual(states['child'], 'DECLARED_BY_EARLIER_PENDING_FILE_NOT_PROOF_OF_APPLICATION')
+        self.assertEqual(states['parent'], 'DECLARED_ONLY_BY_LATER_FILE_ORDER_REVIEW_REQUIRED')
+        self.assertEqual(states['absent'], 'UNKNOWN_REQUIRES_OWNER_EVIDENCE')
+        self.assertTrue(all(x['physical_compatibility_verified'] is False for x in result))
+
+    def test_existing_review_output_is_not_overwritten(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / 'review.json'
+            path.write_text('preserved previous review')
+            result = subprocess.run([sys.executable, str(matrix.HERE / 'prepare_execution_effect_matrix.py'),
+                                     '--out-report', str(path)], capture_output=True, text=True)
+            self.assertEqual(result.returncode, 2)
+            self.assertEqual(path.read_text(), 'preserved previous review')
+            self.assertIn('SIF_EFFECT_MATRIX_BLOCKED', result.stderr)
+
+
+if __name__ == '__main__':
+    unittest.main()

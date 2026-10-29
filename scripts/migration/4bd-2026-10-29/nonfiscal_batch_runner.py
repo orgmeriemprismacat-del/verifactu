@@ -407,9 +407,26 @@ def select_batches(batches, only_tables):
     return selected,report
 
 
-def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int, *, lab_schema_map=None, only_tables=None):
+def load_conflict_review(bundle, path=None, expected_sha256=None):
+    """A reviewed reconstruction contract, never a trusted resolved=true flag."""
+    if path is None and expected_sha256 is None:return None
+    if path is None or expected_sha256 is None:raise Stop('CONFLICT_REVIEW_PATH_AND_SHA_REQUIRED')
+    import snapshot_conflict_resolution as conflicts
+    try:
+        return conflicts.load_review(path,expected_sha256,bundle)
+    except (conflicts.Stop,conflicts.commercial.Stop,OSError,ValueError,KeyError,TypeError):
+        raise Stop('SNAPSHOT_CONFLICT_REVIEW_BLOCKED') from None
+
+
+def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int, *,
+            lab_schema_map=None, only_tables=None, conflict_review=None,
+            expected_conflict_review_sha256=None):
     bundle=outside_repo(bundle)
-    manifest=json.loads((bundle/'manifest.json').read_text())
+    manifest_path=bundle/'manifest.json'
+    if manifest_path.is_symlink():raise Stop('BATCH_MANIFEST_SYMLINK_REFUSED')
+    manifest_raw=manifest_path.read_bytes()
+    manifest=json.loads(manifest_raw)
+    manifest_sha256=sha(manifest_raw)
     if manifest.get('format')!='PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1':
         raise Stop('INVALID_PACKAGE_MANIFEST')
     batches=manifest.get('batches')
@@ -422,14 +439,25 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
         raise Stop('DEV_MIGRATION_APPROVAL_ENV_REQUIRED')
     if max_batches < 0:raise Stop('INVALID_BATCH_LIMIT')
     authority_index=manifest.get('unresolved_source_vs_dest_conflicts',{})
-    if not isinstance(authority_index,dict) or any(not isinstance(v,int) or v<0 for v in authority_index.values()):raise Stop('INVALID_PACKAGE_AUTHORITY_INDEX')
+    if not isinstance(authority_index,dict) or any(not isinstance(k,str) or type(v) is not int or v<0
+            for k,v in authority_index.items()):raise Stop('INVALID_PACKAGE_AUTHORITY_INDEX')
     selected,selection=select_batches(batches,only_tables)
+    resolution=load_conflict_review(bundle,conflict_review,expected_conflict_review_sha256)
+    if resolution is not None and resolution.binding['batch_manifest_sha256']!=manifest_sha256:
+        raise Stop('CONFLICT_REVIEW_BATCH_MANIFEST_DIFFERS')
+    if manifest_path.read_bytes()!=manifest_raw:
+        raise Stop('BATCH_MANIFEST_CHANGED_DURING_REVIEW')
     if not batches:
         return {'mode':mode,'batches_verified':0,'new_batches':0,'resumed_verified_batches':0,
                 'inserted':0,'already_present':0,'missing':0,'divergent':0,
                 'review_required':any(authority_index.values()),'all_batches_visited':True,
                 'all_selected_batches_visited':True,'no_rows_in_package':True,
                 'target_identity':{},
+                'initial_snapshot_conflict_rows':sum(authority_index.values()),
+                'verified_matching_snapshot_conflict_rows':0,
+                'selected_unresolved_snapshot_conflict_rows':0,
+                'selected_review_required':False,
+                'conflict_review':None if resolution is None else resolution.binding,
                 'unresolved_snapshot_conflict_rows':sum(authority_index.values()),**selection}
     try:import pymysql
     except ImportError:raise Stop('PYMYSQL_REQUIRED_ONLY_FOR_MYSQL_MODE')
@@ -457,8 +485,10 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     raise Stop('CONFLICTING_PRIVATE_JOURNAL_HASH')
                 committed[key]=status.get('sha256')
     approved_targets=key_map(Path(__file__).resolve().parent)
-    visited=set();target_identity={}
+    visited=set();target_identity={};verified_conflicts={}
     for item in selected:
+        if manifest_path.is_symlink() or manifest_path.read_bytes()!=manifest_raw:
+            raise Stop('BATCH_MANIFEST_CHANGED_DURING_EXECUTION')
         if item.get('id') in visited or not isinstance(item.get('id'),int):
             raise Stop('DUPLICATED_BATCH_ID')
         visited.add(item['id'])
@@ -478,7 +508,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
             raise Stop('BATCH_CONFLICT_COUNT_TAMPERED')
         if count != conflict_index.get(schema+'.'+table,0):
             raise Stop('BATCH_CONFLICT_COUNT_TAMPERED')
-        if effective=='apply' and item.get('unresolved_snapshot_conflicts',0)>0:
+        if effective=='apply' and count>0 and (resolution is None or schema+'.'+table not in resolution.tables):
             raise Stop('UNRESOLVED_TABLE_AUTHORITY_CONFLICTS')
         if effective=='apply' and item.get('kind')=='REVIEW' and \
             os.getenv('PRISMA_MIGRATION_REVIEWED_DATA_APPROVED')!='YES':
@@ -560,6 +590,14 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                         not set(cols).issubset(physical) or not set(pk).issubset(cols):
                         raise Stop('TARGET_COLUMN_OR_PK_DRIFT')
                 if effective=='apply':db.begin()
+                if resolution is not None and schema+'.'+table in resolution.tables:
+                    proof=resolution.verify_table(cur,schema,table,identity,lock_rows=effective=='apply')
+                    if proof.get('initial_conflict_rows')!=count or proof.get('matching_conflict_rows')!=count or \
+                       proof.get('target')!=identity:
+                        raise Stop('SNAPSHOT_CONFLICT_PROOF_INCOMPLETE')
+                    verified_conflicts[schema+'.'+table]=count
+                if manifest_path.is_symlink() or manifest_path.read_bytes()!=manifest_raw:
+                    raise Stop('BATCH_MANIFEST_CHANGED_BEFORE_ROW_EXECUTION')
                 current_inserted=0;current_skipped=0;current_missing=0;current_divergent=0
                 for record in records:
                     cols=record['columns'];pk=record['pk']
@@ -599,6 +637,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     'sha256':item['sha256'],'status':'DRY_RUN' if mode=='dry-run' else ('RESUME_VERIFIED' if prior else ('VERIFIED' if mode=='verify' else 'COMMITTED')),
                     'inserted':current_inserted,'already_present':current_skipped,
                     'missing':current_missing,'divergent':current_divergent,
+                    'conflict_review_sha256':None if resolution is None else resolution.binding['review_sha256'],
+                    'verified_matching_snapshot_conflicts':verified_conflicts.get(schema+'.'+table,0),
                     'at':dt.datetime.now(dt.timezone.utc).isoformat()})
         except Exception as exc:
             if db is not None:db.rollback()
@@ -613,11 +653,18 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                 try:
                     with db.cursor() as cur:cur.execute('SELECT RELEASE_LOCK(%s)',(lock_name,))
                 finally:db.close()
+    remaining={name:count-verified_conflicts.get(name,0) for name,count in authority_index.items()}
+    selected_remaining=sum(remaining.get(name,0) for name in selection['selected_tables'])
     return {'mode':mode,'batches_verified':done,'new_batches':new_batches,
             'resumed_verified_batches':resumed,'inserted':inserted,
             'already_present':skipped,'missing':missing,'divergent':divergent,
-            'review_required':divergent>0 or any(authority_index.values()),
-            'unresolved_snapshot_conflict_rows':sum(authority_index.values()),
+            'review_required':divergent>0 or any(remaining.values()),
+            'initial_snapshot_conflict_rows':sum(authority_index.values()),
+            'verified_matching_snapshot_conflict_rows':sum(verified_conflicts.values()),
+            'unresolved_snapshot_conflict_rows':sum(remaining.values()),
+            'selected_unresolved_snapshot_conflict_rows':selected_remaining,
+            'selected_review_required':divergent>0 or selected_remaining>0,
+            'conflict_review':None if resolution is None else resolution.binding,
             'all_batches_visited':done==len(batches),
             'target_identity':target_identity,
             'all_selected_batches_visited':done==len(selected),**selection}
@@ -635,10 +682,14 @@ def main(argv=None):
     p.add_argument('--lab-prefix',help='Local Unix-socket lab only; never a hosting schema')
     p.add_argument('--only-table',action='append',dest='only_tables',
                    help='Select a complete logical schema.table from the package; repeat for several tables')
+    p.add_argument('--conflict-review',type=Path,
+                   help='Private reviewed reconstruction plan; each old conflicting row is checked again live')
+    p.add_argument('--expected-conflict-review-sha256')
     a=p.parse_args(argv)
     try:
         if a.mode=='prepare':
             if a.only_tables:raise Stop('TABLE_SELECTION_ONLY_FOR_EXECUTION_MODES')
+            if a.conflict_review or a.expected_conflict_review_sha256:raise Stop('CONFLICT_REVIEW_ONLY_FOR_EXECUTION_MODES')
             if not a.private_sql_dir or not a.out_private:raise Stop('PREPARE_SOURCE_AND_OUTPUT_REQUIRED')
             result=prepare(a.private_sql_dir,a.out_private,Path(__file__).resolve().parent,a.batch_size)
         else:
@@ -648,7 +699,9 @@ def main(argv=None):
             if a.lab_prefix:
                 if not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',a.lab_prefix):raise Stop('INVALID_LAB_PREFIX')
                 mapping={s:a.lab_prefix+'_'+s.removesuffix('_dev') for s in ALLOWED_SCHEMAS}
-            result=process(a.bundle,a.mode,a.confirm,a.max_batches,lab_schema_map=mapping,only_tables=a.only_tables)
+            result=process(a.bundle,a.mode,a.confirm,a.max_batches,lab_schema_map=mapping,only_tables=a.only_tables,
+                           conflict_review=a.conflict_review,
+                           expected_conflict_review_sha256=a.expected_conflict_review_sha256)
         ok=not result.get('review_required',False)
         print(json.dumps({'ok':ok,**result},sort_keys=True));return 0 if ok else 2
     except (Stop,OSError,ValueError,KeyError,json.JSONDecodeError):
