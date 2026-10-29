@@ -28,6 +28,7 @@ SOCKET=os.getenv("PRISMA_RBAC_MYSQL_LAB_SOCKET","")
 EXPECTED_UUID=os.getenv("PRISMA_RBAC_LAB_SERVER_UUID","")
 SCHEMA_DUMP=os.getenv("PRISMA_RBAC_LAB_DDL_DUMP","")
 SCHEMA_DIGEST=os.getenv("PRISMA_RBAC_LAB_DDL_SHA256","")
+REVIEWED_DDL_PIN="e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1"
 ENABLED=(bool(SOCKET) and SOCKET.startswith("/") and
          bool(re.fullmatch(r"[a-f0-9-]{36}",EXPECTED_UUID)) and
          bool(SCHEMA_DUMP) and bool(re.fullmatch(r"[a-f0-9]{64}",SCHEMA_DIGEST)) and
@@ -44,11 +45,13 @@ class RealMySQL8RollbackLab(unittest.TestCase):
         source=Path(SCHEMA_DUMP).resolve()
         if not source.is_file():
             raise RuntimeError("PINNED_LAB_DDL_SOURCE_NOT_FOUND")
+        if SCHEMA_DIGEST!=REVIEWED_DDL_PIN:
+            raise RuntimeError("LAB_DDL_NOT_REVIEWED_PIN_REFUSE_CREATE")
         if hashlib.sha256(source.read_bytes()).hexdigest()!=SCHEMA_DIGEST:
             raise RuntimeError("PINNED_LAB_DDL_SHA_MISMATCH")
         # Preserves indexes, foreign keys and field defaults, without rows.
         ddl_statements=dump_schema.extract(source)
-        if len([x for x in ddl_statements if x.lstrip().upper().startswith("CREATE TABLE")])!=17:
+        if len(ddl_statements)!=52 or len([x for x in ddl_statements if x.lstrip().upper().startswith("CREATE TABLE")])!=17:
             raise RuntimeError("PINNED_INTRA_DDL_TABLE_COUNT_DIFF")
         self.dbname="migration_lab_intra_rbac_"+uuid.uuid4().hex[:12]
         self.assertRegex(self.dbname, r"^migration_lab_intra_rbac_[a-f0-9]{12}$")
