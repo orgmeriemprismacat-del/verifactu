@@ -170,10 +170,17 @@ final class HistoricalInvoicePayloadBuilder
             }
             foreach (['discount_pct', 'discount_amount', 'iva_pct', 'iva_import'] as $field) {
                 if (array_key_exists($field, $line) && $line[$field] !== null && $line[$field] !== '') {
-                    $this->assertNumeric($line[$field], "historical invoice line {$index} {$field}");
+                    $this->assertNumeric(
+                        $line[$field], "historical invoice line {$index} {$field}",
+                        in_array($field, ['discount_pct', 'iva_pct'], true) ? 3 : 10
+                    );
                 }
             }
 
+            if (array_key_exists('base', $line)
+                && $line['base'] !== null && $line['base'] !== '') {
+                $this->assertNumeric($line['base'], "historical invoice line {$index} base");
+            }
             $base = $line['import_base'] ?? $line['base'] ?? null;
             $taxableBase = $line['taxable_base'] ?? $line['base'] ?? null;
             $this->assertNumeric($base, "historical invoice line {$index} import base");
@@ -232,7 +239,10 @@ final class HistoricalInvoicePayloadBuilder
 
         foreach (['discount', 'iva_pct', 'iva_import'] as $field) {
             if (array_key_exists($field, $totals) && $totals[$field] !== null && $totals[$field] !== '') {
-                $this->assertNumeric($totals[$field], "historical invoice total {$field}");
+                $this->assertNumeric(
+                    $totals[$field], "historical invoice total {$field}",
+                    $field === 'iva_pct' ? 3 : 10
+                );
             }
         }
 
@@ -302,7 +312,10 @@ final class HistoricalInvoicePayloadBuilder
         ] as $canonical => $keys) {
             $value = $this->optional($block, $keys);
             if ($value !== null && $value !== '') {
-                $this->assertNumeric($value, "historical invoice {$canonical}");
+                $this->assertNumeric(
+                    $value, "historical invoice {$canonical}",
+                    $canonical === 'rec_equivalence_pct' ? 3 : 10
+                );
                 $block[$canonical] = $value;
             } else {
                 $block[$canonical] = null;
@@ -319,10 +332,12 @@ final class HistoricalInvoicePayloadBuilder
         }
     }
 
-    private function assertNumeric(mixed $value, string $label): void
+    private function assertNumeric(mixed $value, string $label, int $integerDigits = 10): void
     {
-        if ($value === null || $value === '' || !is_numeric($value)) {
-            throw SifException::validation("Invalid {$label}");
+        try {
+            HistoricalInvoiceDecimal::canonical($value, $integerDigits);
+        } catch (SifException $exception) {
+            throw SifException::validation("Invalid {$label}: value exceeds persisted decimal precision or scale");
         }
     }
 
@@ -397,11 +412,8 @@ final class HistoricalInvoicePayloadBuilder
 
     private function toCents(mixed $value): int
     {
-        if (!is_numeric($value)) {
-            throw SifException::validation('Invalid historical invoice monetary value');
-        }
-
-        return (int) round((float) $value * 100, 0, PHP_ROUND_HALF_UP);
+        // Never round an unsupported fractional digit into a different invoice.
+        return HistoricalInvoiceDecimal::cents($value);
     }
 
     private function assertInvoiceType(string $type): void
