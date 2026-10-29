@@ -11,6 +11,7 @@
 | [13 · Runbook operatiu i recuperació](13-runbook-operatiu-i-recuperacio-2026-10-29.md) | Entorns, control de custòdia, diagnòstics read-only, retries, incident i bloquejos CLI | PREPARADA EN PR |
 | [14 · Matriu fiscal BOE/AEAT](14-tracabilitat-fiscal-sif-2026-10-29.md) | Exigències legals vs. decisions internes, codi, proves i declaració global | PREPARADA EN PR |
 | [15 · Riscos i gates de tancament](15-riscos-gates-i-tancament-2026-10-29.md) | Modalitat QR, migració STORAGE_REF, QA/CI, hosting i acta de verificació pendent | PREPARADA EN PR |
+| [16 · Revisió UML i contractes de codi](16-revisio-uml-i-contractes-implementats-2026-10-29.md) | Auditoria de 5 discrepàncies UML; corregides al dossier 10, amb la validació visual de GitHub encara pendent | PREPARADA EN PR |
 
 **Documents previs ja a main i mantinguts com a evidència/historial:** [07 · defecte i correcció de UI](07-ui-disponibilitat-i-id-documental-2026-10-19.md) · [08 · revalidació del recorregut i retirada legacy](08-revalidacio-recorrut-canonico-regressio-legacy-2026-10-20.md) · [dossier local de custòdia](2026-10-27-custodia-i-descarrega.md) · [dossier local MySQL/HTTP/PDF](2026-10-27-mysql-http-pdf.md).
 
