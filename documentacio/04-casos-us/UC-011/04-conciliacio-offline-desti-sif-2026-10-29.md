@@ -55,3 +55,22 @@ flowchart TD
 - Cap schema nou, flag, SQL aplicat, AEAT, Redsys, HTTP, importació real, merge ni desplegament.
 
 **Estat:** DOCUMENTAT i IMPLEMENTAT en branca; PROVAT localment amb 19 casos sintètics per al reconciliador i un preview CLI; **NO VALIDAT** en MySQL/entorn ni integrat a main. Sense nova decisió fiscal ni aprovació d'importació.
+
+## Adaptador operatiu d'exports CSV (additiu, sense SQL d'escriptura)
+
+S'han afegit quatre consultes de diagnòstic **SELECT-only**, una per cada CSV, a `gestio/database/diagnostics/2026_10_29_uc011_legacy_csv_readonly.sql` i als tres `sif/database/diagnostics/2026_10_29_uc011_sif_*_csv_readonly.sql`. Només exporten els camps tècnics imprescindibles. La taula de claims ha d'existir i tenir ledger compatible; si no, la consulta fallarà i **no s'ha de simular un CSV buit**.
+
+Exemple de construcció d'un lot privat (CSV UTF-8 amb capçalera, extrets d'un tall coherent; fora del repositori i de qualsevol servidor web):
+
+```sh
+python3 scripts/migration/build_uc011_target_review_bundle.py \
+  --legacy-csv=/private/legacy.csv --sif-csv=/private/sif.csv \
+  --claims-csv=/private/claims.csv --relations-csv=/private/relations.csv \
+  --out-private=/private/uc011-target.json --confirm-private-output
+
+php sif/scripts/preview-uc011-target-reconciliation.php /private/uc011-target.json
+```
+
+La preparació utilitza `csv.DictReader` (capçaleres verificades, cometes CSV i UTF-8), límit de 120.000 files per entrada i 100 MiB per CSV, i escriu amb permís 0600 i sense overwrite. Refusa fonts/destins dins del repositori, no captura camps personals addicionals, i retorna SHA-256 dels quatre CSV i del bundle. `--delimiter=';'` és opcional per CSV amb punt i coma. No pujar aquests CSV o JSON a GitHub.
+
+Proves locals de l'adaptador: **7/7 Python unittest PASS**, execució de punt a punt amb CSV sintètics (incloent camp personal extra que s'exclou), fitxer privat 0600, i lectura final PHP que retorna `LINKED_REQUIRES_MATERIAL_REVIEW`. **No prova de l'entorn real**; cap importació, cap DDL, cap prova amb 64.000 registres ni MySQL.
