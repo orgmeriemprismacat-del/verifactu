@@ -105,6 +105,6 @@ Els tests amb `TestDatabase::fresh` poden recrear esquemes: executar només en D
 
 **NO-GO** per elevar UC-003 o la seva documentació a «compliment SIF acreditat» mentre faltin: (a) execució/auditoria dels tests pertinents sobre checkout exacte del SHA, (b) MySQL8 i callback/worker concurrents, (c) comparació read-only del DDL físic i migracions aplicades, (d) composició física de release i gates per entorn, (e) proves de liquidació comercial i fiscal de les UC consumidores, (f) expedient global de declaració responsable i versions del SIF, (g) evidència TEST/PRE autoritzada i sign-off operatiu/fiscal. Aquestes portes són de **validació**, no una atribució automàtica de defecte a cada component.
 
-**Documents complementaris nous:** [contracte runtime 27](27-contracte-runtime-estats-i-recuperacio-2026-10-29.md) i [pla de proves 28](28-pla-acceptacio-i-evidencia-reproduible-2026-10-29.md). Estan en branca, no a main.
+**Documents complementaris nous:** [contracte runtime 27](27-contracte-runtime-estats-i-recuperacio-2026-10-29.md), [pla de proves 28](28-pla-acceptacio-i-evidencia-reproduible-2026-10-29.md) i [contrast de 32 oracles històrics 29](29-reconciliacio-documental-pr211-pr156-2026-10-29.md). Estan en branca, no a main.
 
 **Issue propietària de QA d'entorn:** [#1135](https://github.com/orgmeriemprismacat-del/verifactu/issues/1135). Conservació d'evidència: referenciar comanda, data, PHP, MySQL, SHA, DB aïllada, fixtures, resultat PASS/FAIL/SKIP, artefactes i owner; no pujar secrets o dades reals.
