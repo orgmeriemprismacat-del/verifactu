@@ -178,6 +178,12 @@ def main():
         p.error("Private output requires explicit confirmation")
     if Path(__file__).resolve().parent in args.out_private.resolve().parents:
         p.error("Never write sensitive SQL under repository checkout")
+    manifest = json.loads((Path(__file__).with_name("source_snapshots_2026_10_29.json")).read_text())
+    pairs = [("intranet_original", args.intranet_original), ("intra_dev", args.intra_dev)]
+    for source_name, source_path in pairs:
+        wanted = manifest["sources"][source_name]["sha256"]
+        if sha256(source_path) != wanted:
+            p.error("Input SHA256 differs from pinned reviewed snapshot: " + source_name)
     try:
         report=build(args.intranet_original, args.intra_dev, args.out_private,
                      args.allow_historical_zero_dates)
