@@ -154,7 +154,7 @@ flowchart LR
   C -. "consulta i correlació posteriors" .-> D
 ~~~
 
-### 4.6 Dades / relacions lògiques (no afirmar FK física)
+### 4.6 Dades / relacions físiques i lògiques (distingir FK reals)
 
 ~~~mermaid
 erDiagram
