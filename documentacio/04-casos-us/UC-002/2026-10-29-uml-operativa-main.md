@@ -26,7 +26,7 @@ flowchart TD
   K2 --> J
   J -->|"No / error"| Q["PENDING / REVIEW, retry_payment=false"]
   J -->|"Sí"| V["Projector WEB posterior al COMMIT"]
-  V --> S{"ACK WEB mateix rebut i resum UC-047 VERiFIED?"}
+  V --> S{"ACK WEB mateix rebut i resum UC-047 VERIFIED?"}
   S -->|"No"| Q
   S -->|"Sí"| N{"Flags d'outbox UC-058 habilitats?"}
   N -->|"No"| Q
