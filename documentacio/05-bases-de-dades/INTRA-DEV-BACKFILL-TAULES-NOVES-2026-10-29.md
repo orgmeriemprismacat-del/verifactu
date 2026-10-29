@@ -1,3 +1,5 @@
+> **ADDENDA 29/10/2026 (font real recuperada).** La declaració anterior «els exports disponibles no contenen registres» ha quedat superada per l'export original `intranet_prisma (3).sql` amb 1.896 files de 10 taules. [Recompte, deltes offline, anomalies RBAC i separació de credencials](INTRA-DEV-REGISTRES-REALS-2026-10-29.md). Els SQL amb dades continuen **privats, fora de Git**, i cap MySQL no ha estat modificat.
+
 # INTRA-DEV · revisió de dades per a les taules noves (29/10/2026)
 
 **Estat:** backfill RBAC preparat en SQL privat generable i cinc CHECK candidats. Sense execució de BD real, sense cutover d'autenticació i sense activació de notificacions. Àmbit de PR #1410. Les propostes semàntiques noves resten **PENDENTS DE VALIDACIÓ**.
