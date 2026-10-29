@@ -1,5 +1,35 @@
 # Eines de migració WEB / GESTIO / SIF
 
+## ACTUALITZACIÓ 29/10/2026 — S'HA CORREGIT EL MAPA D'ORIGENS
+
+**NO UTILITZAR** els 78 deltes del primer model com a paquet aplicable
+al dump actual: combinaven fonts incorrectes, exigien InnoDB a l'origen
+MyISAM, ometien `intra_dev` i no seguien les noves taules.
+
+- Migració de dades: 63 WEB, 14 GESTIO, 11 INTRA; total 88 històriques.
+  Les fonts reals són dos dumps **diferents**, `gestio (2).sql` i
+  `intranet_prisma (3).sql`, a restaurar privadament i congelar.
+- Generador de paquet revisat:
+  `plan_verified_four_db_20261029.cjs` i
+  `build_verified_four_db_package_20261029.cjs`;
+  25 CSV `information_schema`, dos SHA-256 i bloqueig
+  de MyISAM de destí i divergències de PK/camps.
+- `gestio_dev.estat` és MyISAM; la conversió candidata és a
+  `scripts/migration/review_only/` i **no s'ha executat**.
+- `gestio_dev.factures.import` FLOAT→DECIMAL necessita prova
+  monetària i aprovació individual.
+- `apartats_` antic d'INTRANET té 91 registres i no es pot
+  fusionar automàticament amb el menú actiu. Staging opcional.
+- `calendari_moduls`, `model_calendaris` i `xerrades`
+  són **exclusions de còpia**, mai ordres DROP.
+- SIF: 145 migracions a main, 58 al ledger del dump, 87
+  candidatures a inspecció física; no reproduir diners ni factures
+  a partir del llegat.
+
+[Runbook, estat i evidència](../../documentacio/05-bases-de-dades/IMPLEMENTACIO-MIGRACIO-QUATRE-BD-2026-10-29.md).
+**DRAFT, cap DDL o INSERT aplicat al servidor.**
+
+
 **Base fixada:** main ab65afea8a6fbf55f2415f5cb43deccd30980f7a.
 **Lot:** PR #1405 (DRAFT). Cap migració aplicada al hosting.
 
