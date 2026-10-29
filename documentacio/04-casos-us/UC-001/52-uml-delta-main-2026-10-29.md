@@ -116,7 +116,7 @@ erDiagram
     factura ||--o{ web_invoice_relation_outbox : "FK UUID_FACTURA"
     factura {
         bigint ID
-        char UUID_FACTURA PK
+        char UUID_FACTURA UK
         varchar TIPUS_FACTURA
         varchar ESTAT_FACTURA
     }
@@ -144,7 +144,7 @@ erDiagram
     }
 ~~~
 
-**Limitació expressa:** és **un ER parcial** de relacions verificades a [SQL base](../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql) i [outbox WEB](../../../sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql). No representa la resta de les migracions, altres claus, triggers ni esquema desplegat. `fiscal_sequence` i `fiscal_chain_state` són recursos de bloqueig/serialització i no es dibuixen com FK inventades a factura. El `PK` de l'esquema es representa conceptualment per UUID per identificar la factura al flux, però **a la migració el PK físic de factura és `ID`** i `UUID_FACTURA` és UNIQUE. Per tant el lector ha d'utilitzar l'SQL per a claus físiques, no el dibuix simplificat.
+**Limitació expressa:** és **un ER parcial** de relacions verificades a [SQL base](../../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql) i [outbox WEB](../../../sif/database/migrations/2026_10_14_000000_prepare_web_invoice_relation_outbox.sql). No representa la resta de les migracions, altres claus, triggers ni esquema desplegat. `fiscal_sequence` i `fiscal_chain_state` són recursos de bloqueig/serialització i no es dibuixen com FK inventades a factura. La factura té **PK físic `ID`** i `UUID_FACTURA` és UNIQUE (UK); el diagrama respecta aquesta distinció. L'SQL continua sent l'autoritat sobre claus, índexs i restriccions.
 
 ## 5. Estats i desplegament
 
