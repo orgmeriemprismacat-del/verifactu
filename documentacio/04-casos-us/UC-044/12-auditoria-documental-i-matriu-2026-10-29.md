@@ -130,7 +130,7 @@ Les evidències de 26/10/2026 inclouen **138 PASS focals + 12 del carregador**, 
 
 - [13 — UML canònic complementari](13-uml-complementari-main-2026-10-29.md): casos d'ús, estat del comandament i del vincle, ER lògic; la seqüència, activitat i classes del dossier 01 són reutilitzades, no duplicades.
 - [14 — contracte API i seguretat](14-contracte-api-seguretat-2026-10-29.md): quatre accions, paràmetres, sortides, errors, rols/CSRF/HMAC, idempotència i recuperació.
-- [15 — matriu de proves i release](15-matriu-proves-release-i-recovery-2026-10-29.md): vint escenaris, fonts dels PASS locals i comprovacions pendents a l'entorn, sense executar cap migració o test nou.
+- [15 — matriu de proves i release](15-matriu-proves-release-i-recovery-2026-10-29.md): vint-i-dos escenaris, fonts dels PASS locals i comprovacions pendents a l'entorn, sense executar cap migració o test nou.
 - [16 — vinculació de compliment SIF global](16-vinculacio-sif-legal-versio-2026-10-29.md): declaració responsable del sistema per versió, font històrica identificada i límits normatius per modalitat.
 - [17 — guia d'operador, recuperació i incidències](17-guia-operador-i-incidencies-2026-10-29.md): ús per rol, decisió entre MARK_REVIEW/VERIFY_LINK/REPAIR_GROUP, resultat històric i escalat segur. **No es considera manual de funció desplegada.**
 
