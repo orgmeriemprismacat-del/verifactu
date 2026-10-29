@@ -66,6 +66,10 @@
 | AC-55-12 | Emissió factura prèvia UC-004 | Status/document accessible només si gate autoritzat; no fals READY | **bloquejada en ruta actual per 503 inicial** |
 | AC-55-13 | Notificació dependent | No enviar adjunt o URL fins a READY+ACL | UC-049/058/080, integració pendent |
 | AC-55-14 | Backfill governat | Dry-run sense mutació; `--apply` només amb confirmació entorn | codi llegit; execució no feta |
+| AC-55-15 | Darrer intent `PROCESSING` caducat amb bytes íntegres publicats | `recoverPublishedExhaustedJob` finalitza el **mateix** `UUID_JOB`/`ATTEMPTS`, sense renderer nou ni nova factura; hash i número fiscal intactes | Codi inspeccionat; crash MySQL/TEST #696 no executat |
+| AC-55-16 | Últim intent caducat sense bytes o amb bytes corruptes | No inventar representació ni renderitzar en la recuperació darrer intent; sweeper pot registrar `ERROR` terminal i incidència sense rearmar | Codi inspeccionat; E2E pendent |
+| AC-55-17 | Worker A perd lease davant B abans de `complete/fail` | Comparació `UUID_JOB` i `ATTEMPTS` impedeix completar; possible resultat `STALE` amb `DOCUMENT_JOB_LEASE_LOST`, **no estat SQL** | Codi inspeccionat; dues sessions MySQL pendents |
+| AC-55-18 | Error en commit `READY/COMPLETED` després de publicar bytes | Rollback documental SQL, bytes immutables originals preservats i recuperables; cap nova ALTA ni cobrament | Codi inspeccionat; interrupció real no executada |
 
 **No executar** scripts d'emissió, SQL destructiu, `--apply` ni proves crash en BD compartida. Per evidències reals: registrar commit, MySQL schema, PHP/CLI, env, dades sintètiques, ordre d'execució, fitxers/bytes SHA-256, QR òptic, transicions de job, permisos/ACL, sortida i retorn, amb dades personals anonimitzades.
 
