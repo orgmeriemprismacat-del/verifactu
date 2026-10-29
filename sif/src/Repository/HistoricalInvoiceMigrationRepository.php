@@ -40,6 +40,11 @@ final class HistoricalInvoiceMigrationRepository
         } elseif (isset($payload['rectification'])) {
             throw SifException::validation('Ordinary historical invoice cannot contain R evidence');
         }
+        if (($payload['payment_status'] ?? null) !== 'UNKNOWN') {
+            throw SifException::validation(
+                'Historical invoice repository requires UNKNOWN until independent payment reconciliation'
+            );
+        }
         // Validate exact material decimals *before* the first SQL operation.
         // Invalid source digits must not reach a reused key or INSERT.
         $material = $this->idempotencyPayload($payload);
