@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Static coverage gate for all four DEV DB migration deliverables.
+
+Run from any directory; no MySQL, FTP, network or user data required.
+Does NOT claim that DDL is executable or compatible with a live MySQL instance.
+"""
+from __future__ import annotations
+
+import ast
+import json
+import re
+import sys
+from pathlib import Path
+
+ROOT=Path(__file__).resolve().parent
+REPO=ROOT.parents[2]
+ISSUES=[]
+def need(condition, code):
+    if not condition:ISSUES.append(code)
+
+python_files=[
+ ROOT/"generate_private_commercial_delta.py",
+ ROOT/"generate_private_intra_delta.py",
+ ROOT/"test_private_delta_generators.py",
+ ROOT/"sif_dev/audit_dump_ledger.py",
+ ROOT/"sif_dev/prepare_pending_migrations.py",
+ ROOT/"sif_dev/generate_private_uc011_review.py",
+ ROOT/"sif_dev/test_audit_dump_ledger.py",
+]
+for path in python_files:
+    need(path.exists(),"missing_python:"+str(path.relative_to(ROOT)))
+    if path.exists():
+        try:ast.parse(path.read_text(encoding="utf-8"),filename=str(path))
+        except SyntaxError as e:ISSUES.append("syntax:"+str(path.relative_to(ROOT))+":"+str(e.lineno))
+web=[ROOT/"web_dev"/x for x in (
+ "01_additive_new_tables_core.sql","02_additive_new_tables_commercial.sql",
+ "03_additive_group_quote_snapshot.sql","04_additive_columns.sql",
+ "05_temporal_snapshot_immutable_triggers_REVIEW.sql",
+ "06_uc091_group_tier_index_REVIEW.sql")]
+for p in web:need(p.exists(),"missing_web:"+p.name)
+if all(p.exists() for p in web):
+    n=sum(len(re.findall(r"(?m)^\s*CREATE TABLE\s+",p.read_text())) for p in web[:3])
+    need(n==21,"expected_21_web_create")
+    need("ADD COLUMN" in web[3].read_text(),"missing_web_columns")
+    need(web[4].read_text().count("CREATE TRIGGER ")==2,"missing_immutability_triggers")
+    need("ADD INDEX ix_uc091_group_tier_lookup" in web[5].read_text(),"missing_uc091_index")
+intra=ROOT/"intra_dev/09_uc130_10_tables_ADDITIVE_REVIEW_ONLY.sql"
+need(intra.exists(),"missing_uc130_tables")
+if intra.exists():
+    names=re.findall(r"(?m)^CREATE TABLE\s+(uc130_[a-zA-Z0-9_]+)\s*\(",intra.read_text())
+    need(len(names)==10 and len(set(names))==10,"expected_ten_uc130_tables")
+sif=REPO/"sif/database/migrations"
+migrations=sorted(sif.glob("*.sql"))
+need(len(migrations)==146,"expected_146_sif_migrations_branch")
+fix=sif/"2026_10_29_000001_reconcile_existing_dashboard_checks.sql"
+need(fix.exists(),"missing_sif_dashboard_correction")
+if fix.exists():
+    required={"chk_sif_panel_notification_severity","chk_sif_panel_notification_status",
+              "chk_sif_panel_target_channel","chk_sif_panel_target_type",
+              "chk_sif_panel_target_all","chk_sif_panel_user_state_channel",
+              "chk_sif_dashboard_alert_operator","chk_sif_dashboard_alert_severity"}
+    sql=fix.read_text()
+    need(all(x in sql for x in required),"eight_missing_dashboard_checks")
+ledger=ROOT/"sif_dev/migration_ledger_gap_2026_10_28.json"
+if ledger.exists():
+    data=json.loads(ledger.read_text())
+    need(len(data["pending_unregistered_filenames"])==88,"expected_88_pending_sif")
+    need(all((sif/name).exists() for name in data["pending_unregistered_filenames"]),"pending_source_missing")
+else:ISSUES.append("missing_sif_ledger_manifest")
+for p in ["source_snapshots_2026_10_29.json","verified_pk_map.json"]:
+    need((ROOT/p).exists(),"missing_manifest:"+p)
+source=ROOT/"source_snapshots_2026_10_29.json"
+if source.exists():
+    need(len(json.loads(source.read_text())["sources"])==6,"six_pinned_sources_required")
+for p in ROOT.glob("**/*.sql"):
+    # No real individual data INSERTs may be committed in the repo.
+    sql=p.read_text(encoding="utf-8")
+    if re.search(r"(?mi)^\s*INSERT\s+INTO\s+`(?:usuaris|factures|factura|inscripcions|params)`",sql):
+        ISSUES.append("possible_private_data:"+str(p.relative_to(ROOT)))
+report={"passed":not ISSUES,"issues":ISSUES,
+        "python_files_checked":len(python_files),"sif_canonical_count":len(migrations),
+        "web_structural_files":len(web),
+        "uc130_sql_present":intra.exists(),"mode":"STATIC_ONLY_NO_DATABASE"}
+print(json.dumps(report,ensure_ascii=False,indent=2))
+sys.exit(0 if not ISSUES else 2)
