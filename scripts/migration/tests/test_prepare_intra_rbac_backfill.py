@@ -377,6 +377,22 @@ class BackfillTests(unittest.TestCase):
         self.assertNotIn("Gestió",sql)
         self.assertIn("ROLLBACK;",sql)
 
+    def test_unicode_uppercase_folding_does_not_whitelist_non_ascii_raw_role(self):
+        data=fixture()
+        # Unicode U+017F is not ASCII but Python upper() turns it into ASCII S.
+        raw="\u017fECRETARIA"
+        self.assertEqual(raw.upper(),"SECRETARIA")
+        self.assertFalse(raw.isascii())
+        data["rols"]=[{"ID":1,"ROL":raw},{"ID":2,"ROL":"FACTURACIO"}]
+        info,missing,source=module.analyze(data)
+        self.assertTrue(info["role_catalog_names_pinned"])
+        self.assertEqual(info["role_catalog_names_not_configurable_count"],1)
+        self.assertTrue(info["role_catalog_name_policy_review_required"])
+        sql=module.generate_sql(missing,source,info["snapshot_sha256"],data)
+        self.assertIn("REVIEW_NOTIFICATION_ROLE_NAMES",sql)
+        self.assertNotIn(raw,sql)
+        self.assertIn("ROLLBACK;",sql)
+
     def test_catalog_name_coverage_is_explicit_in_candidate_status(self):
         data=fixture()
         info,missing,source=module.analyze(data)
