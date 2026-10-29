@@ -32,6 +32,8 @@ La prova MySQL de `sif/tests/run-uc044-mysql.php` **només admet contenidor efí
 | T18 | Paginació `history`, cursor vàlid només de la mateixa factura | Cap | `run-uc044-maintenance-no-db.php`, `run-uc044-mysql.php` | PASS locals; entorn pendent |
 | T19 | BD correcta per entorn i parella TEST no configurada | Cap | `PdoFactRelationMaintenanceStore::assertPair`, `run-uc044-mysql.php` | Restricció en codi; configuració host pendent |
 | T20 | E2E Intranet→PAY→WEB i reconsulta final per actor real | Dades de prova autoritzades segons protocol | Encara no hi ha acta d'entorn | **NO VERIFICABLE / PENDENT** |
+| T21 | Link WEB estructuralment incomplet (`FACTURA_RELACIONADA=NULL`) amb `MARK_REVIEW`: no s'ha de declarar quarantena aplicada | Cap; rebuig de `FactRelationMaintenancePolicy::link()` | Comportament constatat per inspecció de policy V2; prova focal dedicada no acreditada | **PENDENT de regressió específica**; no inventar PASS |
+| T22 | Mètode HTTP incorrecte o Content-Type erroni: separar codi HTTP del motiu públic redaccionat (`UC044_UNAVAILABLE`) | Cap | Inspecció de `sif/public/api/fact-relations/manage.php`; tests d'entry gates cobreixen denegació, no exhaustivament el motiu públic | **PENDENT de prova contractual explícita** |
 
 **Atenció:** «PASS locals segons #1329» és una afirmació sobre **l'evidència versionada**, no una nova execució d'aquesta auditoria. L'acta d'acceptació futura ha d'atribuir cada test al SHA exacte, runner, versió de PHP/MySQL i entorn, amb log i resultat.
 
@@ -58,10 +60,10 @@ La consulta de dades de SIF/WEB separades no s'ha de presentar com un snapshot a
 
 1. Fixar **SHA de codi + migracions i ID de release**, entorn, hora, executor i permisos; registrar manifest de fitxers.
 2. Executar proves de components sense dades reals i conservar stdout/stderr, hash de logs i resultats **només de l'execució real**.
-3. Quan el destí estigui autoritzat, provar les variants T01–T20 amb fixtures/control d'incidències, capturar request/correlation/UUID_ITEM sense secrets i reconsultar històrics.
+3. Quan el destí estigui autoritzat, provar les variants T01–T22 amb fixtures/control d'incidències, capturar request/correlation/UUID_ITEM sense secrets i reconsultar històrics.
 4. Comprovar abans/després que les dades fiscals SIF, hash chain, cua AEAT, pagaments i accés individual continuen intactes. Separar les escriptures UC044 de les que puguin efectuar processos concurrents legítims.
 5. Qualsevol `REVIEW_REQUIRED` o `PREPARED` no resolt és incidència operativa: preservar el motiu, no corregir manualment amb UPDATE SQL directe. Les reparacions d'origen real o de facturació pertanyen als UC propietaris.
-6. Registrar resultat final **PASS / FAIL / BLOQUEJAT / NO EXECUTAT** per cas, amb enllaç a log i aprovació; no canviar a PASS perquè existeixi el fitxer de test.
+6. Registrar resultat final **PASS / FAIL / BLOQUEJAT / NO EXECUTAT** per cas, amb enllaç a log i aprovació; no canviar a PASS perquè existeixi el fitxer de test. Els nous T21/T22 són casos de prova **proposats**, no implementats/ni executats en aquesta revisió documental.
 
 ## 6. Criteri de GO/NO-GO
 
@@ -79,7 +81,7 @@ La consulta de dades de SIF/WEB separades no s'ha de presentar com un snapshot a
 | Executor i autorització | PENDENT |
 | Migracions aplicades i verificades | PENDENT |
 | GRANT i triggers comprovats | PENDENT |
-| Tests T01–T20 amb log i estat | NO EXECUTATS EN AQUESTA PR |
+| Tests T01–T22 amb log i estat | NO EXECUTATS EN AQUESTA PR |
 | Incidències, recuperació i desviacions | PENDENT |
 | Aprovació de posada en marxa | NO ATORGADA |
 
