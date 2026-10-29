@@ -1,5 +1,10 @@
 ## 2026-10-29 · DEC-MIGRACIONS-4BD-DELTA-2026-10-29-01 — migració incremental, exclusions i quatre dominis
 
+## 2026-10-29 · DEC-MIGRACIONS-NOFISCAL-V4-2026-10-29-02
+
+**ACORDADA:** preparar els SQL additius i els deltes de dades **no fiscals** com a lot independent, mentre UC-011 es resol en un altre fil. El paquet V4 separa 84 SQL de dades en 68 ordinaris, 10 comercials revisables, 5 accessos i 1 motor, i exclou explícitament quatre taules d'economia legacy (factures, cobraments, dates_cobraments, bestretes), a més de les tres taules originals descartades anteriorment sense DROP. DDL WEB: 26 fitxers canònics originals, preflight 21 taules/9 camps. DDL SIF: catàleg 145 fitxers/87 sense entrada al ledger del dump, pendent contrast físic. Cap càrrec, factura, hash, AEAT ni permís inventat. **NO-GO de MySQL/hosting i sense autorització de deploy o merge.** [Decisió i traçabilitat](DEC-MIGRACIONS-NOFISCAL-V4-2026-10-29-02.md). [Implementació](../../documentacio/05-bases-de-dades/IMPLEMENTACIO-MIGRACIONS-ADDITIVES-DADES-NO-FISCALS-2026-10-29.md).
+
+
 **ACORDADA PER LA RESPONSABLE:** excloure de la còpia `calendari_moduls`, `model_calendaris` i `xerrades`, i continuar implementant deltes SQL sobre les bases DEV poblades. No és una instrucció de fer DROP a les fonts. Les diferències de rol INTRA, MyISAM destí i imports monetaris estan **PENDENTS DE REVISIÓ**, així com la possible preservació segregada d'`apartats_`. [Decisió i límits](DEC-MIGRACIONS-4BD-DELTA-2026-10-29-01.md). Cap SQL aplicat, sense merge, FTP ni desplegament.
 
 ## 2026-10-28 · EXEC-UC090-MAIN-VERIFICAT-2026-10-28-01 — UC090 DESENVOLUPAMENT COMPLET A MAIN
