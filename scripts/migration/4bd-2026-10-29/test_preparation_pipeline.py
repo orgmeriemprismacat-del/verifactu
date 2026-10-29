@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Synthetic ETL tests: fiscal boundary, private output, no-op and split contract."""
 import io
+import copy
 import json
 from pathlib import Path
 import sys
@@ -17,6 +18,40 @@ import private_io
 from test_private_delta_generators import dump
 
 class PreparationTests(unittest.TestCase):
+    def test_administrative_history_review_is_composed_without_fiscal_execution(self):
+        inputs={'legacy_gestio':Path('/private/original.sql'),'gestio_dev':Path('/private/target.sql')}
+        hashes={'legacy_gestio':'a'*64,'gestio_dev':'b'*64};out=Path('/private/new-output')
+        report={'source_sha256':{'legacy_gestio':hashes['legacy_gestio']},
+                'target_export_sha256':{'gestio_dev':hashes['gestio_dev']},
+                'no_connections_made':True,'application_allowed':False,
+                'sql_deltas_created':False,'owner_writer_or_allowlists_changed':False}
+        with patch.object(pipeline.administrative_history,'reconcile',return_value=report) as reader:
+            self.assertIs(pipeline.prepare_administrative_history_review(inputs,hashes,out),report)
+            reader.assert_called_once_with(inputs['legacy_gestio'],inputs['gestio_dev'],
+                hashes['gestio_dev'],out/'administrative_invoice_history')
+        for key,value in [('source_sha256',{}),('target_export_sha256',{}),
+                          ('no_connections_made',False),('sql_deltas_created',True)]:
+            changed=copy.deepcopy(report);changed[key]=value
+            with self.subTest(key=key),patch.object(pipeline.administrative_history,'reconcile',return_value=changed), \
+                    self.assertRaisesRegex(commercial.Stop,'ADMIN_HISTORY_REVIEW_COMPOSITION_CHANGED'):
+                pipeline.prepare_administrative_history_review(inputs,hashes,out)
+
+    def test_lineage_projection_does_not_select_or_execute_an_owner_consumer(self):
+        inputs={'sif_dev':Path('/private/sif.sql')};hashes={'sif_dev':'c'*64};out=Path('/private/new-output')
+        report={'source_sha256':{'sif_dev':hashes['sif_dev']},'database_connections_made':False,
+                'owner_code_invoked':False,'consumer_selected_for_this_handoff':False,
+                'ready_for_import':False,'application_allowed':False}
+        with patch.object(pipeline.existing_lineage,'prepare',return_value=report) as project:
+            self.assertIs(pipeline.prepare_existing_lineage_review(inputs,hashes,out),report)
+            project.assert_called_once_with(inputs['sif_dev'],out/'uc011_existing_lineage_projection')
+        for key,value in [('source_sha256',{}),('database_connections_made',True),
+                          ('owner_code_invoked',True),('consumer_selected_for_this_handoff',True),
+                          ('ready_for_import',True)]:
+            changed=copy.deepcopy(report);changed[key]=value
+            with self.subTest(key=key),patch.object(pipeline.existing_lineage,'prepare',return_value=changed), \
+                    self.assertRaisesRegex(commercial.Stop,'UC011_EXISTING_LINEAGE_COMPOSITION_CHANGED'):
+                pipeline.prepare_existing_lineage_review(inputs,hashes,out)
+
     def test_offline_fk_requirements_do_not_collect_or_certify_current_data(self):
         with patch.object(pipeline.declared_fk,'collect',side_effect=AssertionError('offline must not connect')):
             report=pipeline.declared_fk_requirements('all')

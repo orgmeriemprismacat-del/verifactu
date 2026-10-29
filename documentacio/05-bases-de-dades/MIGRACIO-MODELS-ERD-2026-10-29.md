@@ -124,6 +124,13 @@ erDiagram
         varchar SOURCE_TYPE
         bigint SOURCE_ID
     }
+    SIF_factura_rectificacio {
+        bigint ID PK
+        char UUID_FACTURA_RECTIFICATIVA FK
+        char UUID_FACTURA_RECTIFICADA FK
+        varchar MODE_RECTIFICACIO
+        varchar MOTIU
+    }
     SIF_fact_rels {
         bigint ID PK
         char UUID_FACTURA FK
@@ -152,6 +159,8 @@ erDiagram
     ORIGINAL_factures ||..o| SIF_historical_invoice_legacy_coverage : "HISTORIC_WEB_FACTURES i id original"
     SIF_factura ||--o| SIF_historical_invoice_legacy_coverage : "UUID i claim unic"
     SIF_factura ||--o{ SIF_factura_linia : "linies originals revisades"
+    SIF_factura ||--o{ SIF_factura_rectificacio : "UUID_FACTURA_RECTIFICATIVA"
+    SIF_factura ||--o{ SIF_factura_rectificacio : "UUID_FACTURA_RECTIFICADA"
     SIF_factura ||--o{ SIF_fact_rels : "origen i drets explicits"
     SIF_factura ||--o{ SIF_factura_documents : "document existent verificat"
     SIF_factura ||..o{ WEB_fact_rels : "pont grup-document ja existent"
@@ -167,6 +176,21 @@ El codi existent `HistoricalInvoiceLegacyPayloadAdapter`, `HistoricalInvoiceMigr
 i el repositori UC011 ja governen aquesta operació: #1410 no crea un segon importador.
 El pipeline prepara quatre CSV tècnics compatibles amb el constructor privat de #870.
 No declara conciliació material completa a partir de número/sèrie/any/import iguals.
+
+La continuació13 prepara també una projecció privada separada del lineage
+existent, sense passar-la al descriptor126b. Les dues FK i la unicitat del
+parell UUID de `factura_rectificacio` estan declarades al
+[DDL canònic inicial](../../sif/database/migrations/2026_06_02_000001_create_sif_core.sql).
+Una R pot tenir més d'una fila de relació amb originals diferents: el snapshot
+aportat conté145 files per143 R. El dibuix descriu l'estructura i no acredita
+l'estat actual de les FK al hosting, originals materials, ni autorització per
+emetre/importar noves R amb múltiples originals.
+[Contracte de la projecció sense escriptures](MIGRACIO-UC011-PROJECCIO-LINEAGE-EXISTENT-2026-10-29.md).
+
+La còpia administrativa GESTIO es revisa pels24 camps originals. El diagnòstic
+inicial de la continuació13 observa65 IDs absents i31 coincidències de PK amb
+diferències literals; el diagrama no presenta aquella còpia com a completa ni
+autoritza correccions o renumeracions.
 
 Una coincidència de `FACTURA_RELACIONADA` tampoc permet atribuir totes les inscripcions del
 grup a cada factura. Cal evidència per document i per inscripció. Les rectificatives

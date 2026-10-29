@@ -18,6 +18,7 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Classificació | `build_table_migration_plan.py`, decisions i components #1410 | Fonts pinades + DDL/codi → propietat de taules/camps | Offline; cobertura de classificació, no conciliació material. |
 | Preparació | `prepare_four_db_migration.py` | Sis dumps pinats + ref propietària → deltes, lots, dossier de divergències, diagnòstics i plans privats | Offline, cap connexió; `application_allowed=false`. |
 | Revisió material privada | `prepare_private_divergence_dossier.py` reutilitza captures i comparadors | PK conflictives i camps diferents d'origen/destí inicial → JSONL privat amb credencials redactades | No resol conflictes ni genera SQL corrector; configuració exclosa i manifest intacte. |
+| Còpia administrativa de factures | `reconcile_administrative_invoice_history.py` reutilitza parser, PKmap,24 columnes i comparador exactes | Original pinat + export GESTIO amb SHA extern → agregats i índex privat dels casos | Només lectura de fitxers; no es reclassifica com a taula copiable ni s'importa/corregeix cap factura. |
 | Estructura WEB/INTRA | `additive_schema_runner.py` i SQL canònics | Metadades actuals → pla físic revisable → aplicació/postflight | DDL explícit, fora de transaccions de lots; objectes divergents en revisió. |
 | Estructura GESTIO | `prepare_gestio_estat_engine.py` | Pla actual d'`estat` → conversió InnoDB amb preservació | Només motor, dades/metadades preservades; dates zero revisades. |
 | Prerequisit IDPAG | `prepare_idpag_sequence_schema.py` | Estat actual → CREATE_TABLE / ADD_SINGLETON_CHECK / NONE / REVIEW | Crea estructura buida si falta; cap inicialització/reserva. |
@@ -30,8 +31,10 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Finalització tècnica WEB | `finalize_web_data_migration.py` → verify existent + highwater existent | Paquet i procedència + verify fresc + pla revisat → mínim monòton IDPAG | Només INSERT monòton existent; no DDL, IDs nous o activació. Abast WEB_PACKAGE_ROWS_ONLY o paquet + conflictes WEB pinats revalidats; revisió global separada. |
 | Permisos INTRA | `export_intra_rbac_snapshot.py` → `scripts/migration/prepare_intra_rbac_backfill.py` | Export fresc del destí postcòpia → candidats revisats | Única generació RBAC; significat dels permisos i grants existents revisats; SQL candidat conserva ROLLBACK. |
 | Històric UC011 | CSV/material #1410 → eines propietàries #870; perfil126b afegeix handoff tècnic R | Fonts i proves → conciliació per SOURCE_ID/UUID; dos CSV exactes → builder/preview R propietaris invocats separadament | #1410 no importa ni duplica el writer o classificador; ready/eligible continuen false sense gates materials. |
+| Relacions de rectificatives existents | `prepare_uc011_existing_lineage_projection.py` reutilitza lector SIF i cobertura CREATE/INSERT existents | Snapshot SIF pinat → CSV tècnic4 camps + JSONL privat lossless | Preserva totes les files i multiplicitats; no canvia els quatre CSV previs ni el descriptor126b i no selecciona un consumidor nou. |
 | Consumidors i sincronització | WEB/PAY, workers existents de relacions/resums i autoritzadors | Dades conciliades + contractes → verificació funcional | Fase pròpia: estructura/còpia no acrediten cutover o dret comercial. |
 | Assaig de còpia amb destí complet dins l'abast | `test_full_existing_copy_mysql.py` reutilitza bootstrap, parsers i runner de lots existents | Totes les files inicials de23 taules sense conflictes → preservació abans/després de la còpia | Només laboratori; no restaura tota la BD ni triggers, no aplica taules divergents i no prova el DDL sobre tot el destí poblat. |
+| Assaig DDL sobre dades ja poblades | `test_populated_ddl_mysql.py` reutilitza les dues fases del mateix helper |119.200 files inicials en10 taules afectades → DDL canònic → preservació/postflight/replay | Inclou409 inscripcions divergents que no es resolen; només laboratori, sense SIF, UC130 opcional o triggers originals del dump. |
 
 ## Eines conservades amb ús delimitat
 
@@ -80,6 +83,30 @@ perfil126b no revisa. Un harness sintètic offline ha reproduït un camp
 Els gates continuen falsos; no s'ha modificat el propietari ni aprovat les145
 relacions que aquest cita. [Contracte observat, SHA i límits](MIGRACIO-UC011-REVISIO-LINEAGE-CONTRACTE-2026-10-29.md).
 El preview126b de436 R no acredita una revisió completa del lineage existent.
+
+La continuació13 prepara separadament la projecció tècnica de145 relacions,
+amb143 UUID de R i dues multiplicitats. Conserva quatre literals originals
+per fila en JSONL, a més del CSV compatible amb el contracte propietari.
+NULL/cadena buida es poden distingir al JSONL, i no es col·lapsen parents.
+El defecte de representació continua observat als mateixos bytes en35a99ab9;
+no s'ha repetit el harness ni canviat perfil o descriptor. Dades preparades
+no equivalen a consumidor seleccionat, lineage validat o imports autoritzats.
+[Projecció, contracte i límits](MIGRACIO-UC011-PROJECCIO-LINEAGE-EXISTENT-2026-10-29.md).
+
+També es compon la comparació dels24 camps de la còpia administrativa
+`gestio_dev.factures`, fins ara exclosa del postflight copiable. Els snapshots
+aportats tenen64.472 files origen i64.407 destí:64.376 coincidències literals,
+65 absents i31 divergències, sense només destí, PK NULL o duplicats. Cap de
+les31 és només una igualtat Decimal amb diferent representació numèrica;
+el canvi de tipus FLOAT→DECIMAL es revisa separadament. Això no prova corrupció
+fiscal ni tria una font d'autoritat. L'índex privat96 casos permet revisar-los
+sense generar SQL corrector. [Contracte de conciliació administrativa](MIGRACIO-FACTURES-HISTORIC-ADMIN-CONCILIACIO-2026-10-29.md).
+
+El component econòmic i el pla regenerat precisen la regla: es preserven
+íntegres les files existents, sense pressuposar que la còpia sigui completa.
+`automatic_data_write=false` i la propietat UC011 dels absents/divergències
+continuen intactes. No s'amplien les allowlists del runner ni es creen
+fallbacks WEB per amagar absències de GESTIO.
 
 Els paquets materials mantenen `evidence={}`, revisió obligatòria i importació
 desautoritzada. No s'infereixen CHARGE, devolucions, saldos o elegibilitat del
@@ -302,12 +329,27 @@ assaig no és una prova dels ALTER sobre301.797 files ja carregades ni del
 comportament dels triggers originals. Les taules amb conflictes i les taules
 sense lots continuen fora d'aquest assaig, amb revisió global pendent.
 
+La continuació13 afegeix un [assaig DDL poblat separat](../05-proves-i-evidencies/MIGRACIO-ASSAIG-DDL-POBLAT-2026-10-29.md):
+carrega primer119.200 files de les10 taules existents afectades, incloses
+118.621 inscripcions, i aplica després34 operacions WEB,5 INTRA core, motor
+GESTIO i prerequisit IDPAG. Verifica totes les columnes originals, PK,
+comptador IDPAG, comentaris, camps històrics nous NULL i21 taules WEB noves
+buides, amb replay sense DDL pendent. Els modes SQL canònics del laboratori
+es conserven. Les409 inscripcions divergents es preserven tal com són; no és
+una resolució de divergències o una verificació de tot el hosting.
+
 La continuació10 corregeix un consumidor concret segons la propietat ja aprovada:
 `SifLegacyInvoiceMutationGuard` llegeix factures històriques a GESTIO i matrícules
 a WEB, mantenint primera consulta SIF i bloqueig sense fallback. Els lectors UC001
 que ja estaven ben separats es conserven. Els callbacks legacy escriptors són
 dependències de cutover UC014/UC017 i `subscriptors` de UC125; no es traslladen
 escriptors a GESTIO ni s'inventen taules. [Evidència de consumidors](MIGRACIO-CONSUMIDORS-GESTIO-WEB-2026-10-29.md).
+
+[Continuació13: DDL poblat, còpia administrativa i projecció del lineage existent](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-ddl-poblat-historic-admin-lineage.json).
+La preparació final revalida també aquests dos reports de lectura i els
+mateixos sis pins de fonts. Les sortides privades amb PK/valors no es publiquen
+a Git. El primer intent parcial aturat per precisar el text de política es
+conserva sense report final; no es reetiqueta com a paquet complet.
 
 [Continuació12: preflight canònic SIF, candidats del lector i destí complet dins l'abast](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-preflight-enrollment-desti-complet.json).
 L'assaig final qualifica també els bytes actuals dels tests després del petit

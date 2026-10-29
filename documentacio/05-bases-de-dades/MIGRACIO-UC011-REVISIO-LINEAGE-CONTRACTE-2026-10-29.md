@@ -1,5 +1,11 @@
 # UC011: revisió del contracte de relacions originals existents
 
+> **Continuació13:** la [projecció privada del lineage](MIGRACIO-UC011-PROJECCIO-LINEAGE-EXISTENT-2026-10-29.md)
+> ja es prepara independentment del consumidor. El classificador/builder R/
+> preview continuen amb els mateixos bytes en la ref observada35a99ab9; el risc
+> descrit no s'ha corregit ni s'ha repetit el harness sense canvi de font.
+> El perfil126b i el seu descriptor es conserven: cap consumidor nou seleccionat.
+
 Revisió limitada de la PR propietària [#870](https://github.com/orgmeriemprismacat-del/verifactu/pull/870),
 sense adoptar ni modificar el seu codi. El perfil seleccionat de #1410
 continua sent `126b54e3f1051af3ef550e44be46d2d2eb60da3c`. La ref comparada és

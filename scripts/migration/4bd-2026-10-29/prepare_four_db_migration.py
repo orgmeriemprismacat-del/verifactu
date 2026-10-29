@@ -2,7 +2,7 @@
 """One offline preparation pipeline for pinned original dumps and private ETL.
 
 Structure stays canonical SQL. Data uses deterministic generators, followed by
-nonfiscal batches. Historical invoices are exported ONLY to the PR #870 review
+nonfiscal batches. Historical invoices are compared read-only and exported ONLY to the PR #870 review
 contract; this pipeline never creates an invoice, payment, UUID or fiscal hash.
 """
 from __future__ import annotations
@@ -33,6 +33,8 @@ import prepare_private_divergence_dossier as divergence_dossier
 import reconcile_current_references as reference_diagnostics
 import collect_declared_fk_orphans as declared_fk
 import prepare_uc011_rectification_handoff as rectification_handoff
+import reconcile_administrative_invoice_history as administrative_history
+import prepare_uc011_existing_lineage_projection as existing_lineage
 
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
@@ -185,6 +187,27 @@ def prepare_rectification_review(output, owner_checkout, owner_ref):
         owner_checkout,owner_ref,output/'uc011_rectification_handoff')
     return {'status':'PREPARED_FOR_OWNER_R_BUILDER_REVIEW_ONLY',**report}
 
+
+def prepare_administrative_history_review(inputs, hashes, output):
+    report=administrative_history.reconcile(inputs['legacy_gestio'],inputs['gestio_dev'],
+        hashes['gestio_dev'],output/'administrative_invoice_history')
+    if report.get('source_sha256')!={'legacy_gestio':hashes['legacy_gestio']} or \
+            report.get('target_export_sha256')!={'gestio_dev':hashes['gestio_dev']} or \
+            report.get('no_connections_made') is not True or any(report.get(key) is not False
+                for key in ('application_allowed','sql_deltas_created','owner_writer_or_allowlists_changed')):
+        raise commercial.Stop('ADMIN_HISTORY_REVIEW_COMPOSITION_CHANGED')
+    return report
+
+
+def prepare_existing_lineage_review(inputs, hashes, output):
+    report=existing_lineage.prepare(inputs['sif_dev'],output/'uc011_existing_lineage_projection')
+    if report.get('source_sha256')!={'sif_dev':hashes['sif_dev']} or any(
+            report.get(key) is not False for key in ('database_connections_made','owner_code_invoked',
+                'consumer_selected_for_this_handoff','ready_for_import','application_allowed')):
+        raise commercial.Stop('UC011_EXISTING_LINEAGE_COMPOSITION_CHANGED')
+    return report
+
+
 def export_uc011(source,sif_zip,output,*,source_hashes=None):
     """Technical CSV inputs for the existing owner adapter, not a second comparator."""
     sources={'legacy_gestio':source,'sif_dev':sif_zip}
@@ -248,6 +271,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'snapshot_conflict_resolution.py','prepare_private_divergence_dossier.py',
         'reconcile_current_references.py','collect_declared_fk_orphans.py',
         'prepare_uc011_rectification_handoff.py',
+        'reconcile_administrative_invoice_history.py','prepare_uc011_existing_lineage_projection.py',
         '../../../sif/src/Database/SifUnregisteredDashboardSchemaGuard.php',
         '../../../sif/src/Database/DirectTriggerMetadataVisibility.php',
         '../../../sif/src/Database/Uc010MigrationSafetyGuard.php')
@@ -297,12 +321,14 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     if scope=='all':
         reports['commercial']=commercial.build(inputs['legacy_gestio'],inputs['web_dev'],inputs['gestio_dev'],
                                               deltas/'commercial',HERE/'verified_pk_map.json',allow_zero_dates=zero_date_policy=='preserve-legacy')
+        reports['administrative_history']=prepare_administrative_history_review(inputs,hashes,output)
         reports['references'],reports['lineage'],reports['bridges']=prepare_reference_reports(inputs,hashes,output)
         reports['uc011']=export_uc011(inputs['legacy_gestio'],inputs['sif_dev'],output/'uc011_review_csv',
             source_hashes={name:hashes[name] for name in ('legacy_gestio','sif_dev')})
         reports['invoice_material']=invoice_material.prepare(inputs['legacy_gestio'],output/'uc011_material_handoff',batch_size,
             owner_checkout=uc011_owner_checkout,owner_ref=uc011_owner_ref)
         reports['rectification_handoff']=prepare_rectification_review(output,uc011_owner_checkout,uc011_owner_ref)
+        reports['existing_lineage_projection']=prepare_existing_lineage_review(inputs,hashes,output)
         reports['commercial_history_source']=commercial_history.prepare(inputs['legacy_gestio'],output/'commercial_history_source')
         reports['commercial_history_target']=commercial_history.prepare(inputs['web_dev'],output/'commercial_history_target',snapshot_key='web_dev')
         sys.path.insert(0,str(HERE/'sif_dev'))
@@ -345,6 +371,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
                           'dry_run_batches','apply_nonfiscal_batches_after_authorization',
                           'verify_and_reexport_target','check_idpag_highwater_before_allocator_cutover',
                           'review_rbac_split_from_actual_target',
+                          'UC011_administrative_history_copy_review',
+                          'UC011_existing_lineage_owner_consumer_review',
                           'UC011_owner_material_reconciliation']}
     if scope=='all':
         summary['web_data_execution_sequence']=reports['web_execution_sequence']
@@ -354,10 +382,13 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         summary['commercial_source_rows']=reports['commercial']['source_rows_by_table']
         summary['commercial_destination_rows']=reports['commercial']['destination_rows_by_table']
         summary['commercial_counts']=reports['commercial']['by_table']
+        summary['administrative_invoice_history_reconciliation']=reports['administrative_history']
+        summary['administrative_invoice_history_input_phase']='PINNED_INITIAL_DESTINATION_NOT_LIVE_POSTFLIGHT'
         summary['existing_bridge_counts']=reports['bridges']['counts']
         summary['uc011_csv_counts']=reports['uc011']['row_counts']
         summary['uc011_material_handoff']=reports['invoice_material']
         summary['uc011_rectification_handoff']=reports['rectification_handoff']
+        summary['uc011_existing_lineage_projection']=reports['existing_lineage_projection']
         summary['commercial_history_source']=reports['commercial_history_source']
         summary['commercial_history_target']=reports['commercial_history_target']
         summary['sif_pending_migrations']=reports['sif_plan']['pending_migration_count']

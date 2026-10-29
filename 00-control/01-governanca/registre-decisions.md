@@ -3795,3 +3795,12 @@ i prova incremental amb totes les files destí de les23 taules sense conflictes.
 [Abast, reutilització i límits](EXEC-MIGRACIO-PREFLIGHT-CANONIC-I-DESTI-COMPLET-2026-10-29-12.md).
 Cap recuperació/adopció o via executiva nova, aprovació de dades, SQL a BD reals,
 DROP/TRUNCATE, ledger manual, activació, desplegament o merge. UC011 independent.
+
+## 2026-10-29 · EXEC-MIGRACIO-DDL-POBLAT-I-HISTORIC-ADMIN-2026-10-29-13
+
+«Continua», després de `2fa46e9`: assaig dels DDL obligatoris amb les files
+afectades carregades abans, conciliació només de lectura de la còpia
+administrativa `factures` i projecció privada del lineage SIF existent.
+[Abast, reutilització i límits](EXEC-MIGRACIO-DDL-POBLAT-I-HISTORIC-ADMIN-2026-10-29-13.md).
+Sense nou writer/importador fiscal, ampliació d'allowlists, adopció de perfil
+UC011 posterior, SQL a BD reals, DROP/TRUNCATE, ledger manual, activació o merge.

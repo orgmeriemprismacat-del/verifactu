@@ -1,16 +1,16 @@
 {
   "format": "PRISMA_TABLE_MIGRATION_PLAN_V1",
   "sources_sha256": {
-    "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
-    "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
-    "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
-    "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
     "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
-    "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d"
+    "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
+    "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d",
+    "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
+    "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8"
   },
   "component_sha256": {
     "academic.json": "79db1216d413325f117bf6efad91694497c556049ed196325cea015c72afd7c1",
-    "economic.json": "6abde1c045a43fad7a566cab9625a425157b245c8963342b74a42e52bb1de993",
+    "economic.json": "a2b766edd2b23a0db29e0e4faebd9621c80ca585d12ee63d6f9c17c03a78a0cb",
     "gestio_admin.json": "8e9e5b27c752eedfa8f9a5bc366cb20629c4fbce7a25b0197a1ad3a19c8729b6",
     "intra.json": "44406f5799273068a3f4bea3e8d98cedbbe42a6886c645b1dc4b9ae5d9b63348",
     "web_content.json": "93ce8e85d208514689612c00739159dc70ac65f0012e17a6badd385f079ae7d6"
@@ -33,7 +33,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "00-control/01-governanca/registre-decisions.md": {
-      "sha256": "aa6cf220e85b37b4ab533055d393b2268638d4eabe7b5ad528ecbfefd984254f",
+      "sha256": "03348894f24887a002025a34c038f4ed383e41b0e13013ff6cbc2a3ed80c6f05",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "codi-drive/intranet-collaboradors/tutors/calendari/calendari.php": {
@@ -153,7 +153,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": {
-      "sha256": "d20a8bea43416036a6a91b69d78ba9fe3d473a62e5af2357fce74aad78c743ef",
+      "sha256": "b1e93b2508d1914a6e19381bf44e521660c56d3b641f92796195481ddcea5bd4",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json": {
@@ -13459,7 +13459,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "id"
           ],
@@ -13480,7 +13480,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "factura_relacionada"
           ],
@@ -13501,7 +13501,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "tipus"
           ],
@@ -13522,7 +13522,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "any"
           ],
@@ -13543,7 +13543,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "ordre"
           ],
@@ -13564,7 +13564,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "num"
           ],
@@ -13585,7 +13585,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "data"
           ],
@@ -13606,7 +13606,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "REVIEW",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "data_pagament"
           ],
@@ -13627,7 +13627,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "num_comanda"
           ],
@@ -13648,7 +13648,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "generada"
           ],
@@ -13669,7 +13669,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "rao"
           ],
@@ -13690,7 +13690,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "cif"
           ],
@@ -13711,7 +13711,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "adreca"
           ],
@@ -13732,7 +13732,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "cp"
           ],
@@ -13753,7 +13753,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "poblacio"
           ],
@@ -13774,7 +13774,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "concepte1"
           ],
@@ -13795,7 +13795,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "concepte2"
           ],
@@ -13816,7 +13816,7 @@
           "rule": "PRESERVE_EXPORTED_DECIMAL_CENTS_IN_EXISTING_DECIMAL_12_2_COLUMN",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "import"
           ],
@@ -13837,7 +13837,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "entitat"
           ],
@@ -13858,7 +13858,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "forma_pagament"
           ],
@@ -13879,7 +13879,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "curs"
           ],
@@ -13900,7 +13900,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "hores"
           ],
@@ -13921,7 +13921,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "observacions"
           ],
@@ -13942,7 +13942,7 @@
           "rule": "PRESERVE_ADMINISTRATIVE_HISTORICAL_ROW_READ_ONLY",
           "implementation": "Existing GESTIO snapshot; UC011 owner controls any absent-row material copy",
           "status": "NOT_REQUIRED",
-          "reason": "La còpia administrativa existent es conserva completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Les files absents s’han de reconciliar sota el propietari UC011.",
+          "reason": "Es preserven íntegres totes les files administratives ja existents, sense assumir que la còpia sigui completa. Cap UPDATE de factura històrica ni reenviament a un writer fiscal. Els absents i les divergències requereixen revisió del propietari UC011.",
           "source_fields_physical": [
             "E_FACT"
           ],
@@ -53420,6 +53420,26 @@
   "scope": "all",
   "all_95_source_tables_in_scope": true,
   "physical_schema_counts": {
+    "intra_dev": {
+      "tables": 17,
+      "columns": 141,
+      "ddl_statements": 52
+    },
+    "web_dev": {
+      "tables": 68,
+      "columns": 686,
+      "ddl_statements": 202
+    },
+    "intranet_prisma": {
+      "tables": 14,
+      "columns": 109,
+      "ddl_statements": 42
+    },
+    "gestio": {
+      "tables": 81,
+      "columns": 794,
+      "ddl_statements": 240
+    },
     "gestio_dev": {
       "tables": 14,
       "columns": 119,
@@ -53429,26 +53449,6 @@
       "tables": 95,
       "columns": 1391,
       "ddl_statements": 307
-    },
-    "web_dev": {
-      "tables": 68,
-      "columns": 686,
-      "ddl_statements": 202
-    },
-    "gestio": {
-      "tables": 81,
-      "columns": 794,
-      "ddl_statements": 240
-    },
-    "intra_dev": {
-      "tables": 17,
-      "columns": 141,
-      "ddl_statements": 52
-    },
-    "intranet_prisma": {
-      "tables": 14,
-      "columns": 109,
-      "ddl_statements": 42
     }
   }
 }
