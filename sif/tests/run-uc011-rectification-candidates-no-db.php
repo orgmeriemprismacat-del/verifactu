@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+// Synthetic UC-011 R candidate classifier; never imports or accepts fiscal linkage.
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Service\HistoricalRectificationCandidateIndex;
+
+if (PHP_SAPI !== 'cli') {
+    http_response_code(403);
+    exit(1);
+}
+$index = new HistoricalRectificationCandidateIndex();
+$ordinary = [
+    'id'=>10,'tipus'=>'A','entitat'=>'Asso',
+    'factura_relacionada'=>800,'num'=>'A2024/10',
+];
+$rectification = [
+    'id'=>11,'tipus'=>'R','entitat'=>'Asso',
+    'factura_relacionada'=>800,'num'=>'R2024/5','cif'=>'DO-NOT-LEAK',
+];
+$sif = [
+    'SOURCE_TYPE'=>'HISTORIC_WEB_FACTURES','RELATION_TYPE'=>'HISTORIC_LINK',
+    'SOURCE_ID'=>10,'UUID_FACTURA'=>'11111111-2222-3333-4444-555555555555',
+    'NUM_VISIBLE'=>'A2024/10',
+];
+$passed = 0;
+$failed = 0;
+$run = static function (string $name, callable $test) use (&$passed, &$failed): void {
+    try { $test(); $passed++; echo "[PASS] {$name}\n"; }
+    catch (Throwable $e) { $failed++; echo "[FAIL] {$name}: " . get_class($e) . "\n"; }
+};
+$assert = static function (array $parents, array $invoices, string $expected) use ($index): void {
+    $result = $index->inspect($invoices, $parents);
+    $item = $result['items'][0] ?? [];
+    if (($item['status'] ?? '') !== $expected
+        || $result['ready_for_import'] !== false
+        || ($item['import_authorized'] ?? null) !== false
+        || ($item['mode'] ?? null) !== null
+        || ($item['reason'] ?? null) !== null) {
+        throw new RuntimeException('Rectification candidate must remain review-only');
+    }
+};
+$run('single-original-review', static fn () => $assert([$sif], [$ordinary, $rectification], 'SINGLE_ORIGINAL_CANDIDATE_REVIEW'));
+$run('original-not-in-sif', static fn () => $assert([], [$ordinary, $rectification], 'ORIGINAL_NOT_LINKED_IN_SIF'));
+$run('multiple-possible-originals', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $second = $ordinary; $second['id'] = 20;
+    $assert([$sif], [$ordinary, $second, $rectification], 'MULTIPLE_ORIGINAL_CANDIDATES');
+});
+$run('no-original', static fn () => $assert([$sif], [$rectification], 'NO_ORIGINAL_CANDIDATE'));
+$run('out-of-scope-issuer', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $external = $rectification; $external['entitat'] = 'SL';
+    $assert([$sif], [$ordinary, $external], 'ISSUER_OUT_OF_SCOPE_REVIEW');
+});
+$run('already-migrated-by-id', static function () use ($ordinary, $rectification, $sif, $assert): void {
+    $existing = $sif; $existing['SOURCE_ID'] = 11;
+    $assert([$sif, $existing], [$ordinary, $rectification], 'ALREADY_LINKED_BY_SOURCE_ID');
+});
+$run('no-personal-fields-in-output', static function () use ($index, $ordinary, $rectification, $sif): void {
+    $output = json_encode($index->inspect([$ordinary, $rectification], [$sif]), JSON_THROW_ON_ERROR);
+    if (str_contains($output, 'DO-NOT-LEAK')) throw new RuntimeException('Personal fields leaked');
+});
+$run('pagination-still-review-only', static function () use ($index, $ordinary, $rectification, $sif): void {
+    $second = $rectification; $second['id'] = 12;
+    $first = $index->inspect([$ordinary,$rectification,$second],[$sif],0,1);
+    if ($first['returned']!==1 || $first['next_after_id']!==11 || $first['has_more']!==true) {
+        throw new RuntimeException('Bad page one');
+    }
+    $next = $index->inspect([$ordinary,$rectification,$second],[$sif],11,1);
+    if ($next['returned']!==1 || $next['next_after_id']!==12
+        || ($next['items'][0]['import_authorized']??null)!==false) {
+        throw new RuntimeException('Bad page two');
+    }
+});
+echo json_encode(['suite'=>'uc011-rectification-candidates','passed'=>$passed,'failed'=>$failed,
+    'real_db'=>'NOT_EXECUTED'], JSON_THROW_ON_ERROR), "\n";
+exit($failed===0 ? 0 : 1);
