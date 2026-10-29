@@ -155,6 +155,13 @@ def build(source_path, web_path, admin_path, out, map_path):
         seen_source[table].add(key)
         source_count[table] += 1
         current = indexes[table].get(key)
+        if current is None and table == "params":
+            # Never copy production encryption keys, endpoints or runtime secrets.
+            stats[db + "." + table]["secrets_review"] += 1
+            review.append({"table": db + "." + table, "pk_sha256":
+                          hashlib.sha256(repr(key).encode()).hexdigest()[:24],
+                          "reason": "secret_or_operational_config_not_auto_migrated"})
+            continue
         if current is not None:
             common = [col for col in record if col in current]
             status = "matching" if value_digest(record, common) == value_digest(current, common) else "changed_existing"
