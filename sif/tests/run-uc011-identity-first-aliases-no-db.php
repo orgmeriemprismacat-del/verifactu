@@ -62,7 +62,7 @@ $case('number-only-coincidence-is-unverified', static function() use($inspect,$l
 });
 $case('irregular-original-number-reconciles-by-id', static function() use($inspect,$legacy,$sif,$relation,$claim,$expect):void {
     $irregular=$legacy;$irregular['num']='09-24';
-    $expect('LINKED_RENUMBERED_ALIAS_EVIDENCE_REVIEW',$inspect([$irregular],[$sif],[$claim],[$relation]));
+    $expect('LINKED_NONCANONICAL_ORIGINAL_NUMBER_REVIEW',$inspect([$irregular],[$sif],[$claim],[$relation]));
 });
 $case('correctly-linked-ordinary-invoice', static function() use($inspect,$legacy,$sif,$relation,$claim,$expect):void {
     $normal=$sif;$normal['NUM_VISIBLE']='A2015/4542';$normal['TIPUS_SERIE']='A';$normal['NUM_SEQ']=4542;
