@@ -32,6 +32,17 @@ final class Uc010EvidenceSnapshotGuard
                 throw SifException::conflict('SIF runtime evidence changed before registration');
             }
         }
+        // Matching summary hashes are not enough if the physical migration
+        // checks or manifest verification counters changed during the writer.
+        foreach (['schema_checks', 'manifest'] as $field) {
+            if (!is_array($before[$field] ?? null)
+                || !is_array($now[$field] ?? null)
+                || $before[$field] === [] || $now[$field] === []
+                || $before[$field] !== $now[$field]
+            ) {
+                throw SifException::conflict('SIF runtime evidence vector changed before registration: ' . $field);
+            }
+        }
     }
 
     public function assertDeclarationUnchanged(array $expected, array $now): void

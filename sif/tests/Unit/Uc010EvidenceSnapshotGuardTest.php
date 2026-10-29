@@ -20,6 +20,12 @@ final class Uc010EvidenceSnapshotGuardTest
             'config_hash' => str_repeat('c', 64),
             'database_version' => '2026_10_08_000012_harden_uc010.sql',
             'environment' => 'test',
+            'schema_checks' => ['migration:base.sql' => true, 'uc010_trigger' => true],
+            'manifest' => [
+                'ok' => true, 'git_revision' => str_repeat('a', 40),
+                'artifact_hash' => str_repeat('b', 64),
+                'file_count' => 2, 'verified_count' => 2, 'mismatches' => [],
+            ],
         ];
     }
 
@@ -27,6 +33,35 @@ final class Uc010EvidenceSnapshotGuardTest
     {
         $before = $this->runtime();
         (new Uc010EvidenceSnapshotGuard())->assertRuntimeUnchanged($before, $before);
+    }
+
+    public function testSchemaCheckVectorCannotDriftWhileRuntimeSummaryStaysTrue(): void
+    {
+        $before = $this->runtime();
+        $after = $before;
+        $after['schema_checks']['uc010_trigger'] = false;
+        Assert::throws(SifException::class, fn () =>
+            (new Uc010EvidenceSnapshotGuard())->assertRuntimeUnchanged($before, $after), 409);
+    }
+
+    public function testManifestVerificationCountCannotDriftWithSameArtifactHash(): void
+    {
+        $before = $this->runtime();
+        $after = $before;
+        $after['manifest']['verified_count'] = 1;
+        Assert::throws(SifException::class, fn () =>
+            (new Uc010EvidenceSnapshotGuard())->assertRuntimeUnchanged($before, $after), 409);
+    }
+
+    public function testMissingManifestOrSchemaCheckVectorCannotBeTreatedAsProof(): void
+    {
+        foreach (['manifest', 'schema_checks'] as $field) {
+            $before = $this->runtime();
+            $after = $before;
+            unset($after[$field]);
+            Assert::throws(SifException::class, fn () =>
+                (new Uc010EvidenceSnapshotGuard())->assertRuntimeUnchanged($before, $after), 409);
+        }
     }
 
     public function testChangedMaterialRuntimeEvidenceIsRejected(): void
