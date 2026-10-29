@@ -60,7 +60,32 @@ S'ha comprovat directament a GitHub la presència dels **18 fitxers diferents** 
 | PR documental | [#1418](https://github.com/orgmeriemprismacat-del/verifactu/pull/1418) | **DRAFT — NO MERGE** |
 | Desplegament/configuració física | Cap migració, flag, cron, bundle o FTP executat | **NO VERIFICAT / NO DESPLEGAT PER AQUESTA AUDITORIA** |
 
-## 5. Tancament segur
+## 5. Matriu explícita de cobertura de les 14 unitats documentals
+
+El percentatge històric `7/14 = 50%` és la **fotografia de `main` abans de la PR**, no la cobertura actual de la branca. La cobertura posterior no es pot tractar com a 100% de verificació: un document que descriu proves ajornades és una evidència documental, **no** una prova executada. Les unitats següents es desglossen segons els criteris de l'[auditoria 24](24-auditoria-documental-main-2026-10-29.md):
+
+| Núm. | Unitat documental exigida | Font preparada en PR #1418 | Estat de contingut | Límit independent |
+| --- | --- | --- | --- | --- |
+| 01 | Identitat, objectiu, actors i abast | [24](24-auditoria-documental-main-2026-10-29.md), README | **DOCUMENTAT I CONTRASTAT** | Versió deploy no verificada |
+| 02 | Precondicions, postcondicions i límits | [24](24-auditoria-documental-main-2026-10-29.md), [27](27-contractes-api-cli-i-fronteres-2026-10-29.md) | **DOCUMENTAT I CONTRASTAT** | Dades reals d'entorn no comprovades |
+| 03 | Flux principal, origen i resultats | README, [24](24-auditoria-documental-main-2026-10-29.md), [25](25-uml-actual-main-2026-10-29.md) | **DOCUMENTAT I CONTRASTAT** | E2E no executat |
+| 04 | Alternatives, errors i casos límit | [24](24-auditoria-documental-main-2026-10-29.md), [26](26-matriu-acceptacio-proves-2026-10-29.md), [28](28-operacio-diagnostics-i-recuperacio-segura-2026-10-29.md) | **DOCUMENTAT I CONTRASTAT** | No equiparar registres a proves |
+| 05 | Regles, estats i transicions | [25](25-uml-actual-main-2026-10-29.md), README | **DOCUMENTAT I CONTRASTAT** | No s'ha renderitzat Mermaid efectivament |
+| 06 | Entrades, sortides, codis i contractes CLI/HTTP | [27](27-contractes-api-cli-i-fronteres-2026-10-29.md) | **DOCUMENTAT I CONTRASTAT** | Respostes HTTP de cada anomalia no provades |
+| 07 | Dependències d'altres UC | [24](24-auditoria-documental-main-2026-10-29.md), [29](29-frontera-verifactu-i-matriu-compliment-2026-10-29.md) | **DOCUMENTAT I CONTRASTAT** | GRUP #976 separat |
+| 08 | Components, classes i responsabilitats | README, [27](27-contractes-api-cli-i-fronteres-2026-10-29.md) | **DOCUMENTAT I CONTRASTAT** | No acredita paquet físic |
+| 09 | Transaccions, idempotència, locks i recuperació | [27](27-contractes-api-cli-i-fronteres-2026-10-29.md), [28](28-operacio-diagnostics-i-recuperacio-segura-2026-10-29.md) | **DOCUMENTAT I CONTRASTAT** | Concurrència MySQL i crash real pendents |
+| 10 | Persistència, migracions, ER | [25](25-uml-actual-main-2026-10-29.md), [27](27-contractes-api-cli-i-fronteres-2026-10-29.md) | **DOCUMENTAT I CONTRASTAT** | Migracions aplicades no acreditades |
+| 11 | Seguretat, privadesa, auditoria i observabilitat | [27](27-contractes-api-cli-i-fronteres-2026-10-29.md), [28](28-operacio-diagnostics-i-recuperacio-segura-2026-10-29.md) | **DOCUMENTAT I CONTRASTAT** | Permisos/secretos/hosting no comprovats |
+| 12 | Criteris d'acceptació i matriu de proves | [26](26-matriu-acceptacio-proves-2026-10-29.md) | **DOCUMENTAT I CONTRASTAT** | 18 fitxers presents, però cobertura CI parcial |
+| 13 | Evidències, resultat d'execució, gates i release | [26](26-matriu-acceptacio-proves-2026-10-29.md), [28](28-operacio-diagnostics-i-recuperacio-segura-2026-10-29.md), aquest [30](30-control-qualitat-documental-i-tancament-2026-10-29.md) | **DOCUMENTAT, VERIFICACIÓ PENDENT** | Proves natives/MySQL/Redsys, bundle i E2E no reexecutats |
+| 14 | Frontera VeriFactu/SIF, norma, declaració i riscos | [29](29-frontera-verifactu-i-matriu-compliment-2026-10-29.md) | **DOCUMENTAT, VALIDACIÓ GLOBAL PENDENT** | Declaració SIF esborrany, calendari/entorn i versió global |
+
+**Càlcul de cobertura en branca per unitats de contingut:** 12/14 **documentades i contrastades**, 2/14 **documentades amb validació externa pendent**. En total, les 14 unitats disposen d'una **ubicació i una especificació escrita** a la PR, però només 12 tenen el contrast documental propi tancat sense un gate extern. Això **no** és un 100% de validació del sistema ni autoritza considerar `main` complet fins al merge. Es conserva per separat la fotografia de partida **7/14 a `main`**.
+
+**Pendents no resolubles per documentació addicional:** execució d'E2E i proves de concurrència, control real de migracions/hosting, coherència del release físic, decisió #1139, cobertura CI del runner de CLI i declaració responsable de la versió global SIF. La documentació d'aquestes absències és completa com a inventari, no com a evidència del seu compliment.
+
+## 6. Tancament segur
 
 **Tancament documental proposat:** el paquet de documents versionables cobreix identitat, actors, fluxos, errors, regles, estats, pre/postcondicions, API/CLI, dades, concurrència, arquitectura, dependències, traçabilitat, matriu de proves, UML i impacte fiscal indirecte, amb límits explícits per a allò no provat. La documentació és **PREPARADA**; només es considerarà **COMPLETA INTEGRADA** després de la revisió i fusió de la PR, de la comprovació del nou SHA de `main` i de les contradiccions que puguin haver aparegut.
 
