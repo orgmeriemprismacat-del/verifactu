@@ -312,8 +312,13 @@ def sql_statement(name, record, source_rows, schema="intra_dev"):
             "AND NOT EXISTS (SELECT 1 FROM " + dst + " WHERE " + equals + ");")
 
 
-def generate_sql(missing, source_rows, digest, snapshot, *, include_function_read_candidate=False):
+def generate_sql(missing, source_rows, digest, snapshot, *, include_function_read_candidate=False,
+                 lab_schema=None):
     """ROLLBACK-only SQL review simulation; no permission execution path."""
+    schema = "intra_dev" if lab_schema is None else lab_schema
+    _approved_sql_schema(schema)
+    if lab_schema is not None and schema == "intra_dev":
+        raise ReviewRequired("LAB_SCHEMA_MUST_BE_ISOLATED")
     if not isinstance(digest, str) or not re.fullmatch("[a-f0-9]{64}", digest):
         raise ReviewRequired("INVALID_REVIEW_DIGEST")
     summary, actual_missing, actual_sources = analyze(snapshot, allow_partial=True)
@@ -327,13 +332,14 @@ def generate_sql(missing, source_rows, digest, snapshot, *, include_function_rea
     post = _planned_post_state(snapshot, missing, include_function_read_candidate)
     lines = [
         "-- PRIVATE REVIEW ONLY: NEVER APPLY OR SUBSTITUTE ROLLBACK FOR COMMIT.",
+        "-- TARGET_SCHEMA " + schema + " - lab mode never changes permissions in intra_dev.",
         "-- Functional READ is an unapproved candidate; unknown ACLs remain REVIEW.",
         "-- SQL produces a simulation report; it cannot certify actual grants.",
         "-- Snapshot SHA256: " + digest,
-        "USE " + _sql_id("intra_dev") + ";",
+        "USE " + _sql_id(schema) + ";",
         "SET NAMES utf8mb4;",
         "START TRANSACTION;",
-        "SET @rbac_snapshot_ok := (" + _source_and_grants_gate(snapshot) + ");",
+        "SET @rbac_snapshot_ok := (" + _source_and_grants_gate(snapshot, schema) + ");",
         "SET @rbac_inserted := 0;",
         "SET @rbac_unexpected_zero := 0;",
         "SET @rbac_unexpected_multiple := 0;",
@@ -341,14 +347,14 @@ def generate_sql(missing, source_rows, digest, snapshot, *, include_function_rea
     for table in TARGET_NAMES:
         for key in selected.get(table, []):
             lines.extend([
-                sql_statement(table, key, source_rows),
+                sql_statement(table, key, source_rows, schema),
                 "SET @rbac_last_row_count := ROW_COUNT();",
                 "SET @rbac_inserted := @rbac_inserted + IF(@rbac_last_row_count=1,1,0);",
                 "SET @rbac_unexpected_zero := @rbac_unexpected_zero + IF(@rbac_last_row_count=0,1,0);",
                 "SET @rbac_unexpected_multiple := @rbac_unexpected_multiple + IF(@rbac_last_row_count NOT IN (0,1),1,0);",
             ])
     lines.extend([
-        "SET @rbac_post_snapshot_ok := (" + _source_and_grants_gate(post) + ");",
+        "SET @rbac_post_snapshot_ok := (" + _source_and_grants_gate(post, schema) + ");",
         "SELECT CASE WHEN @rbac_snapshot_ok<>1 THEN 'REVIEW_SNAPSHOT_DRIFT' "
         "WHEN @rbac_inserted<>" + str(expected_count) +
         " OR @rbac_unexpected_zero<>0 OR @rbac_unexpected_multiple<>0 THEN 'REVIEW_INSERT_COUNT' "
@@ -382,6 +388,7 @@ def main(argv=None):
     p.add_argument("--approve-function-read", action="store_true",
                    help="Legacy alias, NOT a recorded semantic approval")
     p.add_argument("--compare-current", help="Second private current-target export; refuse drift")
+    p.add_argument("--lab-schema", help="Optional migration_lab_intra_rbac_* isolated schema, ROLLBACK simulation only")
     a = p.parse_args(argv)
     try:
         outputs = [private_io.outside(Path(x)) for x in (a.report,a.emit_sql) if x]
@@ -403,7 +410,7 @@ def main(argv=None):
             include_function = a.approve_function_read or a.include_function_read_candidate
             private_io.write(Path(a.emit_sql),
                 generate_sql(missing, source_rows, report["snapshot_sha256"], data,
-                             include_function_read_candidate=include_function))
+                             include_function_read_candidate=include_function, lab_schema=a.lab_schema))
             report["mode"] = "ROLLBACK_ONLY_REVIEW_SQL_NOT_EXECUTED"
             report["function_read_candidates_included_in_simulation"] = bool(include_function)
         if a.report:
