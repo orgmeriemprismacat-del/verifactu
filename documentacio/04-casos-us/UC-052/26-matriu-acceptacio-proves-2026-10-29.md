@@ -28,6 +28,8 @@
 | CQ-20 | Entorn production sense `SIF_REDSYS_WORKER_ALLOW_PRODUCTION=1` | Rebutja processament abans d'efectes | CLI worker | `run-uc052-worker-cli-errors-no-db.php` | Codi guard main; configuració real no verificada |
 | CQ-21 | Construcció del paquet PAY | Les quatre CLI i SQL revocació hi són un cop i totes les dependències resolen | `pay-domain-deployment.json`, builder PAY | `run-uc052-release-manifest-contract.php`, `run-uc052-release-manifest-no-db.php` | Manifest main comprovat; **build físic pendent** |
 | CQ-22 | Cobraments confirmats amb projecció WEB, PDF, AEAT o correu pendents | No repetir cobrament Redsys; derivar recuperació a consumidor propi | `RedsysLegacySyncingProcessor`, serveis de variant | Tests UC-003/047/053/054/055 | Cobertura compartida, NO validada aquí |
+| CQ-23 | `SIF_UC047_WEB_WRITE_ENABLED=1`, escriptor WEB absent, compartit amb lector o entorn production | El guard rebutja la connexió/projecció; cap segon CHARGE/F1 després del commit, recuperar per la via UC-047 sense repetir Redsys | `Uc047LegacyWebWriterConnection`, `RedsysLegacySyncingProcessor` | `run-uc047-redsys-optin-wiring-no-db.php` (cablejat estàtic), proves reals de writer encara pendents | Flag i guard main; activació/prova MySQL/entorn **NO VERIFICADES** |
+| CQ-24 | Origen `WITHDRAWN_COURSE_DEBT` amb flag `SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED` apagat/encès | Amb flag apagat, handler no registrat; amb flag encès, només liquidació d'una F1 original existent i snapshot/autorització coherents, sense una factura nova | `process-redsys-callback-queue.php`, `RedsysWithdrawnDebtSettlementHandler` | Revisió estàtica de registre condicional i handler; prova E2E específica no acreditada en aquesta auditoria | Codi condicional main; flag real i proves de variant **NO VERIFICATS** |
 
 ## 2. Contractes tècnics i límits de verificació
 
@@ -47,7 +49,7 @@
 
 ### 3.1. Verificació estàtica de noms i abast real dels tests (29/10/2026)
 
-- La matriu CQ-01..CQ-22 cita **18 fitxers de test diferents**; se n'ha contrastat la **presència 18/18** contra `sif/tests/` i `sif/tests/Integration/` del SHA `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. L'existència d'un fitxer **no** és un PASS ni certifica que cobreixi tota la postcondició d'una fila.
+- La matriu CQ-01..CQ-22 cita **19 fitxers de test diferents**; se n'ha contrastat la **presència 19/19** contra `sif/tests/` i `sif/tests/Integration/` del SHA `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. L'existència d'un fitxer **no** és un PASS ni certifica que cobreixi tota la postcondició d'una fila.
 - **CQ-13 corregit**: l'evidència específica de recuperació d'efectes econòmics persistits es localitza a `ReviewedCourseReceiptSettlementTest::testFailureAfterCommitRecoversWithPersistedReceipt`; el test `RedsysIngressRecoveryTest::testBothReapersRespectLiveOrderLockAndRecoverAfterRelease` és complementari sobre el claim i el reaper. No atribuir a `RedsysCourseSettlementHandlerTest` una prova de crash que els noms dels seus sis mètodes no acrediten.
 - `RedsysCallbackWorkerTest` té 20 mètodes de test, incloent `testOldWorkerCannotCompleteOrRetryClaimReacquiredByAnotherWorker`, `testClaimGenerationRejectsSameWorkerIdAfterRecovery`, `testIncidentInsertFailureRollsBackQueueIncidentTransition` i `testFifthTechnicalFailureBecomesIncident`. `RedsysAsyncFlowTest` inclou `testTwoConnectionsCannotClaimSameJob`. **S'han inspeccionat els mètodes, no executat les suites.**
 - El [workflow dedicat UC-052](../../../.github/workflows/uc052-queue-diagnostics-no-db.yml) invoca sis runners no-DB: preflight, dos contractes de manifest, health, inspect i health/config. **No invoca `run-uc052-worker-cli-errors-no-db.php`**, malgrat que aquest fitxer existeix a `main`. Aquest és un **buit de cablejat en el workflow específic**, no la prova que el runner no s'executi en cap altre context. Tractar-ho com a seguiment del propietari de CI/UC-003, fora de l'abast de la PR només documental.
@@ -55,7 +57,7 @@
 
 ### 3.2. Índex de proves citades — paths i hashes verificats a main
 
-L'índex següent fixa els **18 fitxers diferents** trobats a la matriu sobre `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. `Blob SHA` és **identitat de font**, no acreditació d'execució o resultat. En els sis casos d'integració inspeccionats, s'han revisat noms de mètodes per ajustar l'escenari (vegeu 3.1); no es dona per PASS cap prova.
+L'índex següent fixa els **19 fitxers diferents** trobats a la matriu sobre `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. `Blob SHA` és **identitat de font**, no acreditació d'execució o resultat. En els sis casos d'integració inspeccionats, s'han revisat noms de mètodes per ajustar l'escenari (vegeu 3.1); no es dona per PASS cap prova.
 
 | Fitxer de prova citat | Blob SHA de main (abreujat) | Existent | Resultat en aquesta auditoria |
 | --- | --- | --- | --- |
@@ -77,7 +79,12 @@ L'índex següent fixa els **18 fitxers diferents** trobats a la matriu sobre `m
 | [`run-uc052-worker-cli-errors-no-db.php`](../../../sif/tests/run-uc052-worker-cli-errors-no-db.php) | `c4d708b575a6` | Sí | NO EXECUTAT |
 | [`run-uc052-release-manifest-contract.php`](../../../sif/tests/run-uc052-release-manifest-contract.php) | `b8a59eff5674` | Sí | NO EXECUTAT |
 | [`run-uc052-release-manifest-no-db.php`](../../../sif/tests/run-uc052-release-manifest-no-db.php) | `d9eabc94a9ee` | Sí | NO EXECUTAT |
+| [`run-uc047-redsys-optin-wiring-no-db.php`](../../../sif/tests/run-uc047-redsys-optin-wiring-no-db.php) | `483be5d79e88` | Sí | NO EXECUTAT |
+
+### 3.3. Orígens opcionals que no es poden deduir del desenvolupament base
+
+**CQ-23/CQ-24** són criteris addicionals per a funcionalitat **condicionada a flags**, no una afirmació que aquestes vies estiguin operatives. El runner UC-047 revisa només el cablejat; no acredita cap connexió, usuari, snapshot ni emissió fiscal en TEST/PRE/PROD. Per al deute de baixa, manca evidència de prova dedicada de la combinació flag+snapshot+F1 en aquest tall. Les dades del servidor no s'han inspeccionat.
 
 ## 4. Criteris de tancament de la matriu
 
-**DOCUMENTAT:** 22 casos amb expectativa i component, test o dependència indicats. **IMPLEMENTAT:** segons el codi de `main` en l'abast base, però la variant i el replay opcional no es certifiquen per aquesta fitxa. **PROVAT/VERIFICAT/DESPLEGAT:** aquesta auditoria **no executa** suites ni desplega; només documenta el resultat històric i el risc. Abans d'acceptació funcional, marcar individualment cada cas PASS/FAIL/NO EXECUTAT amb evidència de SHA i entorn; no tancar per existència de les files.
+**DOCUMENTAT:** 24 casos amb expectativa i component, test o dependència indicats. **IMPLEMENTAT:** segons el codi de `main` en l'abast base, però la variant i el replay opcional no es certifiquen per aquesta fitxa. **PROVAT/VERIFICAT/DESPLEGAT:** aquesta auditoria **no executa** suites ni desplega; només documenta el resultat històric i el risc. Abans d'acceptació funcional, marcar individualment cada cas PASS/FAIL/NO EXECUTAT amb evidència de SHA i entorn; no tancar per existència de les files.
