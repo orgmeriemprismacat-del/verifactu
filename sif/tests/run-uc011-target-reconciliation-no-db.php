@@ -67,11 +67,11 @@ $run('legacy-not-present-in-sif', static function () use ($base, $inspect, $expe
 });
 $run('claim-without-number', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[1] = [];
-    $expect('LEGACY_CLAIM_WITHOUT_NUMBER_MATCH', $inspect(...$a));
+    $expect('LEGACY_ORIGIN_TARGET_MISSING_OR_DUPLICATED', $inspect(...$a));
 });
 $run('number-collision-without-claim', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[2] = [];
-    $expect('LEGACY_CLAIM_MISSING_OR_CONFLICT', $inspect(...$a));
+    $expect('LEGACY_CLAIM_BACKFILL_REQUIRED', $inspect(...$a));
 });
 $run('claim-wrong-uuid', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[2][0]['UUID_FACTURA'] = 'other';
@@ -83,11 +83,11 @@ $run('claim-wrong-idempotency', static function () use ($base, $inspect, $expect
 });
 $run('relation-missing', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[3] = [];
-    $expect('LEGACY_ORIGIN_RELATION_MISSING_OR_CONFLICT', $inspect(...$a));
+    $expect('LEGACY_CLAIM_WITHOUT_ORIGIN_RELATION', $inspect(...$a));
 });
 $run('relation-wrong-uuid', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[3][0]['UUID_FACTURA'] = 'other';
-    $expect('LEGACY_ORIGIN_RELATION_MISSING_OR_CONFLICT', $inspect(...$a));
+    $expect('LEGACY_ORIGIN_TARGET_MISSING_OR_DUPLICATED', $inspect(...$a));
 });
 $run('relation-duplicate', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[3][] = $a[3][0];
@@ -99,7 +99,7 @@ $run('sif-duplicate-number', static function () use ($base, $inspect, $expect): 
 });
 $run('sif-nonhistorical-collision', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[1][0]['ESTAT_AEAT'] = 'PENDING';
-    $expect('SIF_NONHISTORICAL_NUMBER_COLLISION', $inspect(...$a));
+    $expect('SIF_NONHISTORICAL_ORIGIN_CONFLICT', $inspect(...$a));
 });
 $run('sif-number-components-drift', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[1][0]['NUM_SEQ'] = 124;
@@ -107,7 +107,7 @@ $run('sif-number-components-drift', static function () use ($base, $inspect, $ex
 });
 $run('legacy-number-components-drift', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[0][0]['ordre'] = 124;
-    $expect('LEGACY_NUMBER_COMPONENT_MISMATCH', $inspect(...$a));
+    $expect('LINKED_LEGACY_NUMBER_ANOMALY_REVIEW', $inspect(...$a));
 });
 $run('duplicate-legacy-id', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[0][] = $a[0][0];
@@ -115,7 +115,7 @@ $run('duplicate-legacy-id', static function () use ($base, $inspect, $expect): v
 });
 $run('invalid-overflow-document-number', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[0][0]['num'] = 'A2024/2147483648';
-    $expect('INVALID_LEGACY_NUMBER', $inspect(...$a));
+    $expect('LINKED_NONCANONICAL_ORIGINAL_NUMBER_REVIEW', $inspect(...$a));
 });
 $run('invalid-negative-legacy-id', static function () use ($base, $inspect, $expect): void {
     $a = $base(); $a[0][0]['id'] = -9123;
