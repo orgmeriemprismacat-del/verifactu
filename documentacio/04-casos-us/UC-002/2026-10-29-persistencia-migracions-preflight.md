@@ -22,7 +22,7 @@
 
 - `sif/src/Repository/PaymentRepository.php` cerca `payment_transaction` per `IDEMPOTENCY_KEY` sota `FOR UPDATE` i reclama rebuts per `payment_external_receipt_claim.RECEIPT_KEY`, comparant `DS_ORDER`, `PROVIDER_REF` o referència bancària. Si diversos àlies es refereixen a UUID diferents, conflict en lloc de creació.
 - `sif/src/Service/Uc002ManualInvoiceScopeGuard.php` bloqueja `factura`, llegeix `fact_rels` i `factura_linia` i exigeix origen ordinari i F1/A `ISSUED`. La factura sense relacions probades queda fora.
-- `sif/src/Service/OrderedEnrollmentPaymentPlan.php` consulta saldo de `factura.TOTAL` i `payment_allocation` amb moviments `CONFIRMED`; `PaymentEnrollmentFundAllocationService` manté invariants d'import i atribuïció de l'operació.
+- `sif/src/Service/OrderedEnrollmentPaymentPlan.php` consulta saldo de `factura.TOTAL` i `payment_allocation` amb moviments `CONFIRMED`; `PaymentEnrollmentFundAllocationService` manté invariants d'import i atribució de l'operació.
 - `sif/src/Service/Uc002WebPaymentProjectionRuntime.php` rellegeix `payment_transaction` i `payment_allocation` després del COMMIT, compara identitat fiscal, import, estat i rebut abans d'escriure WEB.
 - `sif/scripts/recover-uc002-web-payment.php` descobreix factures per rebut `CONFIRMED/CHARGE` ordinari, amb exactitud de l'assignació i paginació de 100; reprèn el **mateix rebut**.
 - No afirmar que tots els índexs/constraints necessaris estiguin efectius: cal un preflight real amb `information_schema` i proves de duplicació/concurrència.
@@ -36,7 +36,7 @@ Fitxer verificat: [`web/database/migrations/2026_10_18_uc002_payment_note_comman
 | `uc002_payment_note_command` | `COMMAND_UUID`, `ID_INSC`, `ACTOR_SHA256`, `ACTION`, `INTENT_SHA256`, `BEFORE_SHA256`, `AFTER_SHA256`, `CREATED_AT` | PK per comanda; `ACTION IN ('SAVE','SAVE_SEND')`; `ID_INSC>0`; índex matrícula+data |
 | `uc002_payment_note_outbox` | `COMMAND_UUID`, `ID_INSC`, `NOTES_SHA256`, `STATUS`, `CREATED_AT` | PK i FK local a command; `STATUS IN ('HOLD_POLICY','CANCELLED')`, índex estat+data |
 
-La migració especifica **ADDATIVE/REVIEW ONLY, NOT APPLIED** i expressament no crea saldo, factura, cobrament ni SMTP. El fet d'emprar `CREATE TABLE IF NOT EXISTS` **no valida** definicions preexistents. No aplicar-la automàticament, no crear un nou worker `SAVE_SEND` sense contracte i decisió de #1237.
+La migració especifica **ADDITIVE/REVIEW ONLY, NOT APPLIED** i expressament no crea saldo, factura, cobrament ni SMTP. El fet d'emprar `CREATE TABLE IF NOT EXISTS` **no valida** definicions preexistents. No aplicar-la automàticament, no crear un nou worker `SAVE_SEND` sense contracte i decisió de #1237.
 
 **Controls abans d'aplicar una DDL aprovada (en el front de migracions, no aquí):**
 
