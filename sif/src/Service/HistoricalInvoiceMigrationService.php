@@ -132,6 +132,26 @@ final class HistoricalInvoiceMigrationService
             );
         }
 
+        // A material invoice line that claims HISTORIC_WEB_FACTURES must
+        // identify this same source document, not a different legacy ID.
+        // Do not guess or modify course/enrollment/other origin types.
+        foreach ($payload['lines'] ?? [] as $index => $line) {
+            if (!is_array($line)
+                || strtoupper(trim((string) ($line['source_type'] ?? ''))) !== 'HISTORIC_WEB_FACTURES'
+            ) {
+                continue;
+            }
+            $lineOrigin = $line['source_id'] ?? null;
+            $matchesSourceId = (is_int($lineOrigin) && $lineOrigin === $legacyId)
+                || (is_string($lineOrigin) && ctype_digit($lineOrigin)
+                    && ltrim($lineOrigin, '0') === (string) $legacyId);
+            if (!$matchesSourceId) {
+                throw \Prisma\Sif\Exception\SifException::validation(
+                    'Historical invoice line source ID does not match document origin'
+                );
+            }
+        }
+
         return $legacyId;
     }
 
