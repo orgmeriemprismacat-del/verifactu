@@ -7,6 +7,7 @@ declare(strict_types=1);
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\SifUnregisteredDashboardSchemaGuard;
+use Prisma\Sif\Database\MigrationRunner;
 
 final class DashboardGuardStatement extends PDOStatement
 {
@@ -35,6 +36,8 @@ final class DashboardGuardPdo extends PDO
     public int $writes = 0;
     public int $businessReads = 0;
     public bool $invalidRows = false;
+    public string $currentSchema = 'migration_lab_dashboard_metadata';
+    public array $extraConstraintRows = [];
     public array $queries = [];
     public string $currentAccount = 'dashboard_guard@localhost';
     public mixed $partialRevokes = 0;
@@ -48,6 +51,7 @@ final class DashboardGuardPdo extends PDO
             throw new LogicException('Guard attempted a non-SELECT statement');
         }
         $this->queries[] = $sql;
+        if ($sql === 'SELECT DATABASE()') return [[], $this->currentSchema];
         if ($sql === 'SELECT CURRENT_USER()') return [[], $this->currentAccount];
         if ($sql === 'SELECT @@partial_revokes') return [[], $this->partialRevokes];
         if (str_contains($sql, 'information_schema.USER_PRIVILEGES')) {
@@ -75,9 +79,10 @@ final class DashboardGuardPdo extends PDO
         if (str_contains($sql, 'information_schema.COLUMNS')) return [$this->fixture['tables'][$params[0]]['columns'], 0];
         if (str_contains($sql, 'information_schema.STATISTICS')) return [$this->fixture['tables'][$params[0]]['indexes'], 0];
         if (str_contains($sql, 'information_schema.KEY_COLUMN_USAGE')) {
-            if (count($params) !== 5) throw new LogicException('All five dashboard tables must be inspected for FKs');
+            if ($params===[]) throw new LogicException('FK inspection requires selected dashboard tables');
             $rows = [];
             foreach ($this->fixture['tables'] as $name => $table) {
+                if (!in_array($name,$params,true)) continue;
                 foreach ($table['foreign_keys'] as $fk) {
                     $fk['TABLE_NAME'] = $name;
                     $fk['SAME_SCHEMA'] = ($fk['REFERENCED_SCHEMA'] ?? null) === '$SELF' ? 1 : 0;
@@ -89,6 +94,12 @@ final class DashboardGuardPdo extends PDO
             return [$rows, 0];
         }
         if (str_contains($sql, 'information_schema.TABLE_CONSTRAINTS')) {
+            if (str_contains($sql,'CHECK_CLAUSE')) {
+                $rows=$this->extraConstraintRows;
+                foreach($this->fixture['tables'] as $table)foreach($table['checks'] as $check)$rows[]=$check;
+                usort($rows,static fn(array $a,array $b):int=>[$a['TABLE_NAME'],$a['CONSTRAINT_NAME']]<=>[$b['TABLE_NAME'],$b['CONSTRAINT_NAME']]);
+                return [$rows,0];
+            }
             return [[], array_sum(array_map(static fn (array $t): int => count($t['checks']), $this->fixture['tables']))];
         }
         if (str_contains($sql, 'information_schema.TRIGGERS')) {
@@ -302,6 +313,166 @@ checkDashboard('replay of the read-only guard changes no state', static function
     $guard->assertBefore($db); $guard->assertBefore($db);
     if ($db->writes !== 0 || $before !== json_encode($db->fixture, JSON_THROW_ON_ERROR)) throw new LogicException('Read-only replay changed state');
 });
+
+// Independent native8CHECK metadata captured from the immutable source25 in
+// MySQL8.0.40; no business values or ledger rows are included.
+$recoveryCheckOracle=json_decode(<<<'DASHBOARD_CHECK_METADATA'
+[
+  {
+    "TABLE_NAME": "sif_dashboard_alert_rule",
+    "CONSTRAINT_NAME": "chk_sif_dashboard_alert_operator",
+    "CONSTRAINT_TYPE": "CHECK",
+    "ENFORCED": "YES",
+    "CHECK_CLAUSE": "(`COMPARISON_OPERATOR` in (_utf8mb4\\'>\\',_utf8mb4\\'>=\\',_utf8mb4\\'<\\',_utf8mb4\\'<=\\',_utf8mb4\\'=\\',_utf8mb4\\'!=\\'))"
+  },
+  {
+    "TABLE_NAME": "sif_dashboard_alert_rule",
+    "CONSTRAINT_NAME": "chk_sif_dashboard_alert_severity",
+    "CONSTRAINT_TYPE": "CHECK",
+    "ENFORCED": "YES",
+    "CHECK_CLAUSE": "(`SEVERITY` in (_utf8mb4\\'INFO\\',_utf8mb4\\'LOW\\',_utf8mb4\\'MEDIUM\\',_utf8mb4\\'HIGH\\',_utf8mb4\\'CRITICAL\\'))"
+  },
+  {
+    "TABLE_NAME": "sif_panel_notification",
+    "CONSTRAINT_NAME": "chk_sif_panel_notification_severity",
+    "CONSTRAINT_TYPE": "CHECK",
+    "ENFORCED": "YES",
+    "CHECK_CLAUSE": "(`SEVERITY` in (_utf8mb4\\'INFO\\',_utf8mb4\\'LOW\\',_utf8mb4\\'MEDIUM\\',_utf8mb4\\'HIGH\\',_utf8mb4\\'CRITICAL\\'))"
+  },
+  {
+    "TABLE_NAME": "sif_panel_notification",
+    "CONSTRAINT_NAME": "chk_sif_panel_notification_status",
+    "CONSTRAINT_TYPE": "CHECK",
+    "ENFORCED": "YES",
+    "CHECK_CLAUSE": "(`STATUS` in (_utf8mb4\\'ACTIVE\\',_utf8mb4\\'RESOLVED\\',_utf8mb4\\'WITHDRAWN\\'))"
+  },
+  {
+    "TABLE_NAME": "sif_panel_notification_target",
+    "CONSTRAINT_NAME": "chk_sif_panel_target_all",
+    "CONSTRAINT_TYPE": "CHECK",
+    "ENFORCED": "YES",
+    "CHECK_CLAUSE": "((`TARGET_TYPE` <> _utf8mb4\\'ALL\\') or (`TARGET_KEY` = _utf8mb4\\'*\\'))"
+  },
+  {
+    "TABLE_NAME": "sif_panel_notification_target",
+    "CONSTRAINT_NAME": "chk_sif_panel_target_channel",
+    "CONSTRAINT_TYPE": "CHECK",
+    "ENFORCED": "YES",
+    "CHECK_CLAUSE": "(`CHANNEL` in (_utf8mb4\\'SIF_PANEL\\',_utf8mb4\\'INTRANET\\'))"
+  },
+  {
+    "TABLE_NAME": "sif_panel_notification_target",
+    "CONSTRAINT_NAME": "chk_sif_panel_target_type",
+    "CONSTRAINT_TYPE": "CHECK",
+    "ENFORCED": "YES",
+    "CHECK_CLAUSE": "(`TARGET_TYPE` in (_utf8mb4\\'USER\\',_utf8mb4\\'ROLE\\',_utf8mb4\\'ALL\\'))"
+  },
+  {
+    "TABLE_NAME": "sif_panel_notification_user_state",
+    "CONSTRAINT_NAME": "chk_sif_panel_user_state_channel",
+    "CONSTRAINT_TYPE": "CHECK",
+    "ENFORCED": "YES",
+    "CHECK_CLAUSE": "(`CHANNEL` in (_utf8mb4\\'SIF_PANEL\\',_utf8mb4\\'INTRANET\\'))"
+  }
+]
+DASHBOARD_CHECK_METADATA,true,512,JSON_THROW_ON_ERROR);
+$completeRecovery=$fixture;
+foreach($recoveryCheckOracle as $check)$completeRecovery['tables'][$check['TABLE_NAME']]['checks'][]=$check;
+function verifyDashboardRecovery(array $candidate,int $chunks,int $checks,bool $complete=true,?callable $configure=null):void {
+    global $source;
+    $db=new DashboardGuardPdo($candidate);if($configure!==null)$configure($db);
+    $before=json_encode($candidate,JSON_THROW_ON_ERROR);$guard=new SifUnregisteredDashboardSchemaGuard();
+    $statements=$guard->executionStatements($db,$source);
+    if(count($statements)!==$chunks)throw new LogicException('Recovery CREATE count differs');
+    foreach($statements as $sql)if(!str_starts_with($sql,'CREATE TABLE IF NOT EXISTS ')||preg_match('/(?:^|\n)\s*(?:DROP|TRUNCATE|INSERT\s+INTO|UPDATE\s+[A-Za-z_]|DELETE\s+FROM|GRANT|REVOKE)\b/',$sql))throw new LogicException('Recovery returned an effect outside canonical CREATE');
+    $state=$guard->inspectRecovery($db,$source);
+    if($state['canonical_check_count']!==$checks||$state['source25_creates_checks_on_existing_tables']!==false)throw new LogicException('Recovery CHECK metadata differs');
+    if($checks===0&&$chunks===0&&$state['deferred_check_count']!==8)throw new LogicException('Legacy CHECKs must remain deferred to88');
+    if($complete)$guard->assertAfter($db,$source);
+    else {try{$guard->assertAfter($db,$source);throw new LogicException('Incomplete25 accepted after');}catch(RuntimeException){}}
+    if($db->writes!==0||json_encode($db->fixture,JSON_THROW_ON_ERROR)!==$before)throw new LogicException('Recovery metadata changed state');
+}
+function rejectDashboardRecovery(array $candidate,?callable $configure=null):void {
+    global $source;
+    $db=new DashboardGuardPdo($candidate);if($configure!==null)$configure($db);
+    try{(new SifUnregisteredDashboardSchemaGuard())->executionSql($db,$source);}
+    catch(RuntimeException){if($db->writes!==0)throw new LogicException('Rejected recovery wrote SQL');return;}
+    throw new LogicException('Expected dashboard recovery review');
+}
+checkDashboard('recovery legacy5 zeroCHECKs remains no-op and deferred88',static fn()=>verifyDashboardRecovery($fixture,0,0));
+checkDashboard('recovery canonical5 eightCHECKs is complete',static fn()=>verifyDashboardRecovery($completeRecovery,0,8));
+for($n=0;$n<5;$n++)checkDashboard('recovery exact fresh table prefix'.$n,static function()use($completeRecovery,$n):void{
+    $candidate=$completeRecovery;$candidate['tables']=array_slice($candidate['tables'],0,$n,true);
+    $groups=[0,2,5,6,6];verifyDashboardRecovery($candidate,5-$n,$groups[$n],false);
+});
+checkDashboard('recovery nonprefix partial tables require review',static function()use($completeRecovery):void{$candidate=$completeRecovery;unset($candidate['tables']['sif_panel_notification_target']);rejectDashboardRecovery($candidate);});
+checkDashboard('recovery legacy partial0CHECKs requires review',static function()use($fixture):void{$candidate=$fixture;array_pop($candidate['tables']);rejectDashboardRecovery($candidate);});
+checkDashboard('recovery mixed canonical and missingCHECKs requires review',static function()use($completeRecovery):void{$candidate=$completeRecovery;array_pop($candidate['tables']['sif_panel_notification']['checks']);rejectDashboardRecovery($candidate);});
+foreach(['CHECK_CLAUSE'=>"(`SEVERITY` = _utf8mb4'INFO')",'ENFORCED'=>'NO','CONSTRAINT_NAME'=>'unknown_check','TABLE_NAME'=>'another_domain','CONSTRAINT_TYPE'=>'UNIQUE'] as $property=>$value){
+    checkDashboard('recovery CHECK '.$property.' drift requires review',static function()use($completeRecovery,$property,$value):void{
+        $candidate=$completeRecovery;$candidate['tables']['sif_panel_notification']['checks'][0][$property]=$value;rejectDashboardRecovery($candidate);
+    });
+}
+checkDashboard('recovery canonical CHECK name outside dashboard is blocked',static function()use($fixture,$recoveryCheckOracle):void{
+    rejectDashboardRecovery($fixture,static function(DashboardGuardPdo $db)use($recoveryCheckOracle):void{$row=$recoveryCheckOracle[0];$row['TABLE_NAME']='another_domain';$db->extraConstraintRows[]=$row;});
+});
+checkDashboard('recovery malformed base column remains blocked',static function()use($completeRecovery):void{$candidate=$completeRecovery;editColumn($candidate,'sif_panel_notification','TITLE','COLUMN_TYPE','varchar(179)');rejectDashboardRecovery($candidate);});
+checkDashboard('recovery unknown trigger remains blocked',static function()use($completeRecovery):void{$candidate=$completeRecovery;$candidate['triggers'][]=['EVENT_OBJECT_TABLE'=>'sif_panel_notification'];rejectDashboardRecovery($candidate);});
+checkDashboard('recovery incompatible existing rows remain blocked',static fn()=>rejectDashboardRecovery($fixture,static function(DashboardGuardPdo $db):void{$db->invalidRows=true;}));
+checkDashboard('recovery requires whole schema visibility',static fn()=>rejectDashboardRecovery($fixture,static function(DashboardGuardPdo $db):void{$db->triggerGrants=array_map(static fn(string $n):array=>['GRANTEE'=>"'dashboard_guard'@'localhost'",'GRANT_SCOPE'=>'TABLE','TABLE_NAME'=>$n,'SCHEMA_SCOPE'=>'$SELF'],array_keys($db->fixture['tables']));}));
+checkDashboard('recovery rejects DEV metadata context',static fn()=>rejectDashboardRecovery($fixture,static function(DashboardGuardPdo $db):void{$db->currentSchema='sif_dev';}));
+checkDashboard('recovery valid original selected26 context',static function()use($fixture,$source):void{
+    $plan=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
+    $db=new DashboardGuardPdo($fixture);$selected=array_slice(array_column($plan['files'],'migration_file'),0,26);
+    if((new SifUnregisteredDashboardSchemaGuard())->executionSql($db,$source,$selected)!=='DO 0')throw new LogicException('Selected context differs');
+});
+checkDashboard('recovery arbitrary selected context blocked before SQL',static function()use($fixture,$source):void{
+    $db=new DashboardGuardPdo($fixture);try{(new SifUnregisteredDashboardSchemaGuard())->executionSql($db,$source,[$source]);throw new LogicException('Arbitrary context accepted');}catch(RuntimeException){}
+    if($db->queries!==[])throw new LogicException('Invalid context queried DB');
+});
+
+function dashboardProfileReview(DashboardGuardPdo $db): array
+{
+    $root=dirname(__DIR__,2);$runner=new MigrationRunner($root.'/sif/database');
+    $plan=json_decode(file_get_contents($root.'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
+    $selected=array_slice(array_column($plan['files'],'migration_file'),0,26);
+    $binding=(new ReflectionMethod(MigrationRunner::class,'structureDashboardProfileBinding'))->invoke($runner,$db,$selected);
+    return ['format'=>'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1','review_binding'=>$binding,
+        'review_binding_sha256'=>(new ReflectionMethod(MigrationRunner::class,'structureDigest'))->invoke($runner,$binding)];
+}
+function compareDashboardProfileReviews(array $reviewed,array $fresh,bool $reject):void
+{
+    $runner=new MigrationRunner(dirname(__DIR__).'/database');
+    $compare=new ReflectionMethod(MigrationRunner::class,'assertReviewedStructurePrefixBinding');
+    $caught=null;try{$compare->invoke($runner,$reviewed,$fresh);}catch(RuntimeException $error){$caught=$error->getMessage();}
+    if($reject?$caught!=='REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED':$caught!==null)throw new LogicException('Wrong dashboard profile binding outcome');
+}
+$freshCandidate=$completeRecovery;$freshCandidate['tables']=[];
+$freshProfileReview=dashboardProfileReview(new DashboardGuardPdo($freshCandidate));
+for($n=0;$n<=5;$n++)checkDashboard('review binding stable through canonical dashboard prefix'.$n,static function()use($completeRecovery,$freshProfileReview,$n):void{
+    $candidate=$completeRecovery;$candidate['tables']=array_slice($candidate['tables'],0,$n,true);
+    $db=new DashboardGuardPdo($candidate);$review=dashboardProfileReview($db);
+    if($review['review_binding']!==['dashboard25_profile'=>'CANONICAL_CREATION_OR_COMPLETE'])throw new LogicException('Fresh provenance class differs');
+    compareDashboardProfileReviews($freshProfileReview,$review,false);
+    if($db->writes!==0)throw new LogicException('Profile binding wrote SQL');
+});
+checkDashboard('review binding rejects all eight CHECKs disappearing from a reviewed fresh install',static function()use($fixture,$freshProfileReview):void{
+    $db=new DashboardGuardPdo($fixture);$legacy=dashboardProfileReview($db);
+    if($legacy['review_binding']!==['dashboard25_profile'=>'LEGACY_ZERO_CHECKS'])throw new LogicException('Legacy provenance class differs');
+    compareDashboardProfileReviews($freshProfileReview,$legacy,true);
+    if($db->writes!==0)throw new LogicException('Profile drift wrote SQL');
+});
+checkDashboard('review binding rejects canonical CHECKs appearing during a reviewed legacy no-op',static function()use($fixture,$completeRecovery):void{
+    $legacy=dashboardProfileReview(new DashboardGuardPdo($fixture));
+    $db=new DashboardGuardPdo($completeRecovery);compareDashboardProfileReviews($legacy,dashboardProfileReview($db),true);
+    if($db->writes!==0)throw new LogicException('Profile drift wrote SQL');
+});
+checkDashboard('review binding preserves zero-CHECK legacy no-op on replay',static function()use($fixture):void{
+    $db=new DashboardGuardPdo($fixture);$review=dashboardProfileReview($db);
+    compareDashboardProfileReviews($review,dashboardProfileReview($db),false);
+    if($db->writes!==0)throw new LogicException('Legacy replay wrote SQL');
+});
+
 foreach ($failed as $error) fwrite(STDERR, 'FAIL ' . $error . PHP_EOL);
 echo sprintf("RESULT %d PASS / %d FAIL\n", $passed, count($failed));
 exit($failed === [] ? 0 : 1);

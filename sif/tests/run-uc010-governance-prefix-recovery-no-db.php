@@ -250,20 +250,26 @@ function govTransitionDefinitions():array
             ['trg_sif_version_activation_validate_insert','sif_version_activation','INSERT',123,205]],
         18=>[['trg_sif_version_state_validate_pointer','sif_version_state','UPDATE',5,43]],
         19=>[['trg_sif_version_activation_validate_chain','sif_version_activation','INSERT',7,44]],
+        21=>[
+            ['trg_sif_audit_event_uc010_no_update','sif_audit_event','UPDATE',5,15],
+            ['trg_sif_audit_event_uc010_no_delete','sif_audit_event','DELETE',18,26],
+            ['trg_operational_event_uc010_no_update','operational_event','UPDATE',29,39],
+            ['trg_operational_event_uc010_no_delete','operational_event','DELETE',42,50]],
     ];
 }
 function govTransitionPut(array&$f,int$step,int$position):void
 {
-    global$selection20;$def=govTransitionDefinitions()[$step][$position];
-    $row=govPureTrigger($selection20[$step-1],...array_merge($def,[$f['context'][0]]));
+    global$baseline;$def=govTransitionDefinitions()[$step][$position];
+    $row=govPureTrigger($baseline['files'][$step-1]['migration_file'],...array_merge($def,[$f['context'][0]]));
     if($step===19)$row['ACTION_ORDER']=2;
     foreach($f['triggers']as$i=>$old)if($old['TRIGGER_NAME']===$row['TRIGGER_NAME']){unset($f['triggers'][$i]);break;}
     $f['triggers']=array_values($f['triggers']);$f['triggers'][]=$row;
 }
-function govTransitionFixture(int$registered,int$partial=0):array
+function govTransitionFixture(int$registered,int$partial=0,int$contextSize=20):array
 {
     global$selection20,$baseline,$source;
     $f=govPureFixture(true);$context=$f['context'][0];
+    $selected=array_column(array_slice($baseline['files'],0,$contextSize),'migration_file');
     foreach([
         ['2026_10_04_000001_harden_uc010_version_governance.sql','trg_sif_version_activation_no_update','sif_version_activation','UPDATE',23,27],
         ['2026_10_04_000001_harden_uc010_version_governance.sql','trg_sif_version_activation_no_delete','sif_version_activation','DELETE',30,34],
@@ -289,19 +295,28 @@ function govTransitionFixture(int$registered,int$partial=0):array
     foreach($extra as$table=>$fields)foreach($fields as$name=>$spec)$f['columns'][$table][$name]=govPureColumn($name,...$spec);
     $f['schema']='migration_lab_pure_governance';$f['ledger']=[];$pending=array_column($baseline['files'],'migration_file');
     foreach(glob($source.'*.sql')as$file)if(!in_array(basename($file),$pending,true))$f['ledger'][]=['MIGRATION_FILE'=>basename($file),'SHA256'=>hash_file('sha256',$file)];
-    foreach(array_slice($selection20,0,$registered)as$name)$f['ledger'][]=['MIGRATION_FILE'=>$name,'SHA256'=>hash_file('sha256',$source.$name)];
+    foreach(array_slice($selected,0,$registered)as$name)$f['ledger'][]=['MIGRATION_FILE'=>$name,'SHA256'=>hash_file('sha256',$source.$name)];
     foreach(govTransitionDefinitions()as$step=>$defs)if($step<=$registered)foreach(array_keys($defs)as$i)govTransitionPut($f,$step,$i);
     if($partial>0)for($i=0;$i<$partial;$i++)govTransitionPut($f,$registered+1,$i);
+    if($contextSize>=21){
+        foreach(['sif_audit_event'=>['ACTION'=>'varchar(80)','RESOURCE_TYPE'=>'varchar(50)'],
+            'operational_event'=>['OPERATION_TYPE'=>'varchar(80)','SOURCE_TYPE'=>'varchar(50)']]as$table=>$fields){
+            $f['tables'][$table]=['TABLE_TYPE'=>'BASE TABLE','ENGINE'=>'InnoDB','TABLE_COLLATION'=>'utf8mb4_unicode_ci'];
+            foreach($fields as$name=>$type)$f['columns'][$table][$name]=govPureColumn($name,$type,'NO');
+            $f['counts'][$table]=7; // permitted existing trace history, never queried
+        }
+    }
     return$f;
 }
-function govTransitionCase(string$label,int$registered,int$step,int$partial,int$chunks,?callable$change=null,?string$review=null,bool$after=false,bool$preview=false):void
+function govTransitionCase(string$label,int$registered,int$step,int$partial,int$chunks,?callable$change=null,?string$review=null,bool$after=false,bool$preview=false,int$contextSize=20):void
 {
-    global$passed,$failed,$selection20,$source;
-    try{$f=govTransitionFixture($registered,$partial);if($change!==null)$change($f);
+    global$passed,$failed,$baseline,$source;
+    $selected=array_column(array_slice($baseline['files'],0,$contextSize),'migration_file');
+    try{$f=govTransitionFixture($registered,$partial,$contextSize);if($change!==null)$change($f);
         $before=json_encode($f,JSON_THROW_ON_ERROR);$db=new GovPurePdo($f);$caught=null;$actions=null;
-        try{if($after)(new Guard())->assertAfter($db,$source.$selection20[$step-1],$selection20);
-            elseif($preview)$actions=[(new Guard())->executionSql($db,$source.$selection20[$step-1],$selection20)];
-            else$actions=(new Guard())->executionStatements($db,$source.$selection20[$step-1],$selection20);}
+        try{if($after)(new Guard())->assertAfter($db,$source.$selected[$step-1],$selected);
+            elseif($preview)$actions=[(new Guard())->executionSql($db,$source.$selected[$step-1],$selected)];
+            else$actions=(new Guard())->executionStatements($db,$source.$selected[$step-1],$selected);}
         catch(RuntimeException$error){$caught=$error->getMessage();}
         if($review===null&&$caught!==null)throw new LogicException($caught);
         if($review!==null&&($caught===null||!str_contains($caught,$review)))throw new LogicException('Expected '.$review.' got '.($caught??'success'));
@@ -350,6 +365,65 @@ govTransitionCase('20 UPDATE candidates review',19,20,0,0,static function(array&
 govTransitionCase('nonlab destination rejected',14,15,0,0,static function(array&$f):void{$f['schema']='sif_dev';},'isolated-lab only');
 govTransitionCase('additional referenced column missing',14,15,0,0,static function(array&$f):void{unset($f['columns']['sif_declaration']['DOCUMENT_HASH']);},'transition referenced column absent');
 govTransitionCase('additional referenced column divergent',14,15,0,0,static function(array&$f):void{$f['columns']['sif_version_activation']['RUNTIME_GIT_REVISION']['COLUMN_TYPE']='varchar(40)';},'referenced column definition');
+
+
+// Source21 creates four immutable trace guards, preserving nonempty history.
+for($partial=0;$partial<=4;$partial++)
+    govTransitionCase('21 canonical CREATE-prefix'.$partial,20,21,$partial,4-$partial,null,null,false,false,26);
+govTransitionCase('21 complete postflight with existing trace rows',20,21,4,0,null,null,true,false,26);
+govTransitionCase('21 incomplete postflight remains review',20,21,3,0,null,'complete physical contract',true,false,26);
+govTransitionCase('21 registered replay preserves all trace guards',21,21,0,0,null,null,false,false,26);
+govTransitionCase('21 forecast before producers does not require future bodies',0,21,0,1,null,null,false,true,26);
+govTransitionCase('21 future execution is not a forecast',0,21,0,0,null,'future transition is preview only',false,false,26);
+for($mask=0;$mask<16;$mask++){
+    if(in_array($mask,[0,1,3,7,15],true))continue;
+    govTransitionCase('21 nonprefixvector'.$mask,20,21,0,0,static function(array&$f)use($mask):void{
+        for($i=0;$i<4;$i++)if($mask&(1<<$i))govTransitionPut($f,21,$i);
+    },'physical vector differs',false,false,26);
+}
+foreach(['body','event','order','definer','unknown-audit','unknown-operational','outside-name-collision']as$kind)
+    govTransitionCase('21 trace metadata '.$kind,21,21,0,0,static function(array&$f)use($kind):void{
+        foreach($f['triggers']as$i=>$row)if($row['TRIGGER_NAME']==='trg_sif_audit_event_uc010_no_update')break;
+        if($kind==='unknown-operational'){$f['triggers'][]=$f['triggers'][$i];$i=count($f['triggers'])-1;$f['triggers'][$i]['EVENT_OBJECT_TABLE']='operational_event';}
+        $key=match($kind){'body'=>'ACTION_STATEMENT','event'=>'EVENT_MANIPULATION','order'=>'ACTION_ORDER','definer'=>'DEFINER',
+            'outside-name-collision'=>'EVENT_OBJECT_TABLE',default=>'TRIGGER_NAME'};
+        $f['triggers'][$i][$key]=$kind==='order'?2:'different';
+    },'physical vector differs',false,false,26);
+govTransitionCase('21 registered absent guard is not recreated',21,21,0,0,static function(array&$f):void{
+    $f['triggers']=array_values(array_filter($f['triggers'],static fn(array$r):bool=>$r['TRIGGER_NAME']!=='trg_operational_event_uc010_no_delete'));
+},'physical vector differs',false,false,26);
+foreach(['missing','type','nullable','default','charset','collation','generated','comment']as$kind)
+    govTransitionCase('21 trace referenced column '.$kind,20,21,0,0,static function(array&$f)use($kind):void{
+        if($kind==='missing'){unset($f['columns']['sif_audit_event']['ACTION']);return;}
+        $key=match($kind){'type'=>'COLUMN_TYPE','nullable'=>'IS_NULLABLE','default'=>'COLUMN_DEFAULT','charset'=>'CHARACTER_SET_NAME',
+            'collation'=>'COLLATION_NAME','generated'=>'GENERATION_EXPRESSION','comment'=>'COLUMN_COMMENT'};
+        $f['columns']['sif_audit_event']['ACTION'][$key]='different';
+    },$kind==='missing'?'trace referenced column absent':'referenced column definition',false,false,26);
+foreach(['audit','operational']as$kind)
+    govTransitionCase('21 missing '.$kind.' table',20,21,0,0,static function(array&$f)use($kind):void{
+        unset($f['tables'][$kind==='audit'?'sif_audit_event':'operational_event']);
+    },'table engine',false,false,26);
+foreach(['future-absent','first21partial','registered21','unknown','missing','no-selection']as$kind){
+    try{$f=govTransitionFixture($kind==='future-absent'?0:($kind==='first21partial'?20:21),$kind==='first21partial'?2:0,26);
+        $names=array_column(array_slice($baseline['files'],0,26),'migration_file');
+        if($kind==='no-selection')$names=[];
+        if($kind==='missing')array_pop($f['triggers']);
+        if($kind==='unknown'){$f['triggers'][]=$f['triggers'][0];$f['triggers'][count($f['triggers'])-1]['EVENT_OBJECT_TABLE']='sif_audit_event';$f['triggers'][count($f['triggers'])-1]['TRIGGER_NAME']='unknown_audit_trigger';}
+        $db=new GovPurePdo($f);$before=json_encode($f,JSON_THROW_ON_ERROR);$caught=null;
+        try{(new Guard())->assertSelectedAuditTraceTriggers($db,$names);}catch(RuntimeException$error){$caught=$error->getMessage();}
+        if(in_array($kind,['unknown','missing','no-selection'],true)!==($caught!==null))throw new LogicException('Wrong audit qualifier outcome');
+        if($db->writes!==0||json_encode($db->fixture,JSON_THROW_ON_ERROR)!==$before)throw new LogicException('Audit qualifier changed historical fixture');
+        ++$passed;echo'PASS audit qualifier '.$kind."\n";
+    }catch(Throwable$error){$failed[]='audit qualifier '.$kind.': '.$error->getMessage();}
+}
+foreach(['exact26','exact21','gap','empty','too-long']as$kind){
+    try{$names=array_column(array_slice($baseline['files'],0,$kind==='exact21'?21:26),'migration_file');
+        if($kind==='gap')array_shift($names);if($kind==='empty')$names=[];if($kind==='too-long')$names[]=$baseline['files'][26]['migration_file'];
+        $caught=null;try{Guard::assertOriginalSelectedPrefix($names);}catch(RuntimeException$error){$caught=$error->getMessage();}
+        if(in_array($kind,['gap','empty','too-long'],true)!==($caught!==null))throw new LogicException('Wrong pure original-prefix validation outcome');
+        ++$passed;echo'PASS canonical original-prefix validator '.$kind."\n";
+    }catch(Throwable$error){$failed[]='canonical original-prefix validator '.$kind.': '.$error->getMessage();}
+}
 
 foreach($failed as$error)fwrite(STDERR,'FAIL '.$error."\n");echo'RESULT '.$passed.' PASS / '.count($failed)." FAIL\n";
 exit($failed===[]?0:1);

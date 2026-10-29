@@ -13,7 +13,20 @@ const ADD_DEBT='2026_10_08_000001_add_debt_claim_case.sql';
 const ADD_COURSE='2026_10_08_000001_guard_active_usoc_course_change.sql';
 const ADD_NOTIFICATION='2026_10_08_000002_add_notification_cancellation.sql';
 const ADD_SEED_LEDGER='2026_10_08_000008_add_seed_migration_ledger.sql';
-const ADDITIVE_FILES=[ADD_VALIDATION,ADD_RELEASE,ADD_DEBT,ADD_COURSE,ADD_NOTIFICATION,ADD_SEED_LEDGER];
+const ADD_JOURNAL='2026_10_09_000038_add_novice_secretary_decision_journal.sql';
+const ADD_JOURNAL_HASH='2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql';
+const ADD_JOURNAL_INDEX='2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql';
+// Source26 is exercised by the full canonical prefix26 integration fixture:
+// its trace21 proof requires the genuine canonical ledger, not a fake one.
+const ADDITIVE_FILES=[ADD_VALIDATION,ADD_RELEASE,ADD_DEBT,ADD_COURSE,ADD_NOTIFICATION,ADD_SEED_LEDGER,
+    ADD_JOURNAL,ADD_JOURNAL_HASH,ADD_JOURNAL_INDEX];
+
+function additiveSelected(string $name): array
+{
+    if (!in_array($name,[ADD_JOURNAL,ADD_JOURNAL_HASH,ADD_JOURNAL_INDEX],true)) return [];
+    $plan=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
+    return array_slice(array_column($plan['files'],'migration_file'),0,26);
+}
 
 $socket=getenv('PRISMA_ADDITIVE_PREFIX_MYSQL_SOCKET');
 $expected=getenv('PRISMA_ADDITIVE_PREFIX_SERVER_UUID');
@@ -49,6 +62,7 @@ $guard=new StructureAdditivePrefixGuard();
 $prefix='migration_lab_addprefix_'.bin2hex(random_bytes(4));
 $results=[];
 $assertions=0;
+echo json_encode(['new_synthetic_lab_prefix'=>$prefix],JSON_THROW_ON_ERROR)."\n";
 
 function additiveCheck(bool $ok,string $label): void
 { global $assertions; if (!$ok) throw new RuntimeException('FAIL '.$label); ++$assertions; }
@@ -73,6 +87,9 @@ function additiveBase(): array
         ENVIRONMENT VARCHAR(20) NOT NULL,ENDPOINT_CODE VARCHAR(80) NOT NULL) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
     additiveExec($db,'CREATE TABLE factura (ID BIGINT NOT NULL PRIMARY KEY,UUID_FACTURA CHAR(36) NOT NULL UNIQUE)
         ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    additiveExec($db,'CREATE TABLE commercial_operation (UUID_OPERATION CHAR(36) NOT NULL PRIMARY KEY)
+        ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+    additiveExec($db,"INSERT INTO commercial_operation VALUES('aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee')");
     additiveExec($db,'CREATE TABLE usoc_lifecycle_execution (ID BIGINT NOT NULL PRIMARY KEY,
         ID_INSC BIGINT NOT NULL,IDPAG BIGINT NOT NULL,OPERATION VARCHAR(30) NOT NULL,STATE VARCHAR(30) NOT NULL)
         ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
@@ -101,7 +118,7 @@ function additiveOriginalRows(PDO $db): array
         $out[$table]=$db->query('SELECT '.$fields.' FROM '.$table.' ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
     }
     $out['notification_outbox']=$db->query('SELECT * FROM notification_outbox ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
-    foreach (['debt_claim_case','debt_claim_event','sif_seed_migration'] as $table) {
+    foreach (['debt_claim_case','debt_claim_event','sif_seed_migration','commercial_operation','novice_secretary_decision_journal'] as $table) {
         $exists=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$table."'")->fetchColumn();
         if ((int)$exists===1) $out[$table]=$db->query('SELECT * FROM '.$table.' ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -124,7 +141,7 @@ function additivePhysicalState(PDO $db): array
     return $state;
 }
 
-function additiveCase(string $label,string $file,?callable $fixture=null,bool $review=false): void
+function additiveCase(string $label,string $file,?callable $fixture=null,bool $review=false,?array $selectedOverride=null): void
 {
     global $guard,$database,$results;
     [$db,$readonly]=additiveBase();
@@ -134,20 +151,23 @@ function additiveCase(string $label,string $file,?callable $fixture=null,bool $r
     $notificationCounter=$db->query("SELECT AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='notification_outbox'")->fetchColumn();
     $caught=null;
     $sql=null;
-    try { $sql=$guard->executionSql($readonly,$database.$file); }
+    $selected=$selectedOverride??additiveSelected($file);
+    try { $sql=$guard->executionSql($readonly,$database.$file,$selected); }
     catch (RuntimeException $error) { $caught=$error->getMessage(); }
     if ($review) {
         additiveCheck($caught!==null,'divergent case must be rejected by guard before execution');
+        additiveCheck(str_starts_with($caught,'SIF additive prefix REVIEW:'),
+            'expected divergence must not be substituted by an unrelated database error');
         additiveCheck(additivePhysicalState($db)===$physical,'divergent state preserved before DDL');
     } else {
         if ($caught!==null) throw new RuntimeException($caught);
         additiveCheck(is_string($sql),'qualified SQL returned');
         additiveCheck(preg_match('/\\b(?:DROP|TRUNCATE|REPLACE|GRANT|REVOKE)\\b/i',$sql)!==1
             && preg_match('/(?:^|;)\\s*(?:INSERT|UPDATE|DELETE)\\b/i',$sql)!==1,'only additive structural SQL');
-        additiveCheck($guard->executionSql($readonly,$database.$file)===$sql,'deterministic read-only planning');
+        additiveCheck($guard->executionSql($readonly,$database.$file,$selected)===$sql,'deterministic read-only planning');
         additiveExec($db,$sql);
-        $guard->assertAfter($readonly,$database.$file);
-        additiveCheck($guard->executionSql($readonly,$database.$file)==='DO 0','exact source replay no-op');
+        $guard->assertAfter($readonly,$database.$file,$selected);
+        additiveCheck($guard->executionSql($readonly,$database.$file,$selected)==='DO 0','exact source replay no-op');
     }
     additiveCheck(($caught!==null)===$review,'expected outcome');
     $after=additiveOriginalRows($db);
@@ -158,6 +178,13 @@ function additiveCase(string $label,string $file,?callable $fixture=null,bool $r
             $preserved=$preserved && isset($actual[$position]) && array_intersect_key($actual[$position],$row)===$row;
             if ($table==='notification_outbox') {
                 foreach (['CANCELLED_AT','CANCEL_REASON'] as $field) {
+                    if (!array_key_exists($field,$row) && array_key_exists($field,$actual[$position])) {
+                        $preserved=$preserved && $actual[$position][$field]===null;
+                    }
+                }
+            }
+            if ($table==='novice_secretary_decision_journal') {
+                foreach (['STUDENT_RECIPIENT_HASH','SECRETARY_RECIPIENT_HASH'] as $field) {
                     if (!array_key_exists($field,$row) && array_key_exists($field,$actual[$position])) {
                         $preserved=$preserved && $actual[$position][$field]===null;
                     }
@@ -180,8 +207,42 @@ function additiveCase(string $label,string $file,?callable $fixture=null,bool $r
     echo 'PASS '.$label."\n";
 }
 
+function additiveJournalForecastCase(string $file): void
+{
+    global $guard,$database,$results;
+    [$db,$readonly]=additiveBase();
+    $before=additiveOriginalRows($db);$physical=additivePhysicalState($db);
+    $selected=additiveSelected($file);
+    $sql=$guard->executionSql($readonly,$database.$file,$selected);
+    additiveCheck(str_starts_with($sql,'ALTER TABLE novice_secretary_decision_journal'),'closed journal future ALTER prepared');
+    $rejected=false;
+    try { $guard->assertAfter($readonly,$database.$file,$selected); }
+    catch (RuntimeException) { $rejected=true; }
+    additiveCheck($rejected,'missing journal cannot satisfy future postflight');
+    additiveCheck(additiveOriginalRows($db)===$before && additivePhysicalState($db)===$physical,'forecast changed no row or structure');
+    additiveExec($db,$guard->executionSql($readonly,$database.ADD_JOURNAL,$selected));
+    $guard->assertAfter($readonly,$database.ADD_JOURNAL,$selected);
+    additiveExec($db,$guard->executionSql($readonly,$database.$file,$selected));
+    $guard->assertAfter($readonly,$database.$file,$selected);
+    additiveCheck($guard->executionSql($readonly,$database.$file,$selected)==='DO 0','future ALTER replay no-op after qualified predecessor');
+    additiveCheck((int)$db->query('SELECT COUNT(*) FROM novice_secretary_decision_journal')->fetchColumn()===0,'future CREATE synthesized no journal history');
+    $after=additiveOriginalRows($db);unset($after['novice_secretary_decision_journal']);
+    additiveCheck($after===$before,'all preexisting rows preserved by predecessor and future ALTER');
+    additiveCheck($readonly->writes===0 && $readonly->reads>0,'future forecast and postflight SELECT-only');
+    additiveCheck((int)$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME IN ('sif_schema_migration','sif_seed_migration')")->fetchColumn()===0,'forecast created no ledger or seed row');
+    $label='qualified absent-journal forecast then predecessor '.$file;
+    $results[]=['label'=>$label,'passed'=>true,'review_expected'=>false,'rows_preserved'=>true,'planner_write_attempts'=>0];
+    echo 'PASS '.$label."\n";
+}
+
 try {
-    foreach (ADDITIVE_FILES as $file) additiveCase('missing canonical objects '.$file,$file);
+    foreach (ADDITIVE_FILES as $file) {
+        $fixture=in_array($file,[ADD_JOURNAL_HASH,ADD_JOURNAL_INDEX],true)
+            ?static function(PDO $db):void { global $database;additiveExec($db,file_get_contents($database.ADD_JOURNAL)); }
+            :null;
+        additiveCase('missing canonical objects '.$file,$file,$fixture);
+    }
     additiveCase('validation exact column resumes missing unique index',ADD_VALIDATION,static function(PDO $db):void {
         additiveExec($db,"ALTER TABLE usoc_validation_decision ADD COLUMN ACTIVE_ID_INSC BIGINT
             GENERATED ALWAYS AS(CASE WHEN STATE='REQUESTED' THEN ID_INSC ELSE NULL END) STORED");
@@ -442,6 +503,120 @@ try {
         additiveExec($db,"CREATE VIEW sif_seed_migration AS SELECT CAST('synthetic.sql' AS CHAR(255)) AS SEED_FILE,
             REPEAT('0',64) AS SHA256,CURRENT_TIMESTAMP AS APPLIED_AT WHERE 1=0");
     },true);
+    $journalBase=static function(PDO $db):void {
+        global $database;additiveExec($db,file_get_contents($database.ADD_JOURNAL));
+    };
+    $journalHistory=static function(PDO $db) use($journalBase):void {
+        $journalBase($db);
+        additiveExec($db,"INSERT INTO novice_secretary_decision_journal(UUID_JOURNAL,REQUEST_ID,UUID_OPERATION,
+            ID_INSC,DESIRED_VALIDAT,ACTOR_ID,REQUEST_FINGERPRINT,STATE,REQUESTED_AT)
+            VALUES('bbbbbbbb-cccc-4ddd-8eee-ffffffffffff','synthetic-journal-request',
+                'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',101,1,'synthetic-actor',REPEAT('a',64),
+                'OUTBOX_QUEUED','2020-01-02 03:04:05.123456')");
+    };
+    additiveCase('journal exact populated base is preserved',ADD_JOURNAL,$journalHistory);
+    additiveCase('journal replay retains exact selected future fields and indexes',ADD_JOURNAL,
+        static function(PDO $db) use($journalHistory):void {
+            global $database;$journalHistory($db);
+            additiveExec($db,file_get_contents($database.ADD_JOURNAL_HASH));
+            additiveExec($db,file_get_contents($database.ADD_JOURNAL_INDEX));
+        });
+    additiveCase('journal rejects future recipient fields outside selected22',ADD_JOURNAL,
+        static function(PDO $db) use($journalBase):void {
+            global $database;$journalBase($db);additiveExec($db,file_get_contents($database.ADD_JOURNAL_HASH));
+        },true,array_slice(additiveSelected(ADD_JOURNAL),0,22));
+    additiveCase('journal rejects future lookup indexes outside selected22',ADD_JOURNAL,
+        static function(PDO $db) use($journalBase):void {
+            global $database;$journalBase($db);additiveExec($db,file_get_contents($database.ADD_JOURNAL_INDEX));
+        },true,array_slice(additiveSelected(ADD_JOURNAL),0,22));
+    additiveCase('journal divergent actor width remains review',ADD_JOURNAL,static function(PDO $db):void {
+        global $database;additiveExec($db,str_replace('ACTOR_ID VARCHAR(100)','ACTOR_ID VARCHAR(101)',file_get_contents($database.ADD_JOURNAL)));
+    },true);
+    additiveCase('journal divergent state default remains review',ADD_JOURNAL,static function(PDO $db):void {
+        global $database;additiveExec($db,str_replace("DEFAULT 'REQUESTED'","DEFAULT 'REVIEW_REQUIRED'",file_get_contents($database.ADD_JOURNAL)));
+    },true);
+    additiveCase('journal divergent CHECK state token remains review',ADD_JOURNAL,static function(PDO $db):void {
+        global $database;additiveExec($db,str_replace("'LEGACY_COMMITTED'","'legacy_committed'",file_get_contents($database.ADD_JOURNAL)));
+    },true);
+    additiveCase('journal divergent FK delete behavior remains review',ADD_JOURNAL,static function(PDO $db):void {
+        global $database;additiveExec($db,str_replace('REFERENCES commercial_operation(UUID_OPERATION)',
+            'REFERENCES commercial_operation(UUID_OPERATION) ON DELETE CASCADE',file_get_contents($database.ADD_JOURNAL)));
+    },true);
+    additiveCase('journal extra CHECK remains review',ADD_JOURNAL,static function(PDO $db) use($journalBase):void {
+        $journalBase($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal ADD CONSTRAINT chk_extra_journal CHECK(ID_INSC>0)');
+    },true);
+    additiveCase('journal extra index remains review',ADD_JOURNAL,static function(PDO $db) use($journalBase):void {
+        $journalBase($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal ADD KEY idx_extra_journal(ACTOR_ID)');
+    },true);
+    additiveCase('journal noncanonical table default remains review',ADD_JOURNAL,static function(PDO $db):void {
+        global $database;additiveExec($db,file_get_contents($database.ADD_JOURNAL));
+        additiveExec($db,'ALTER TABLE novice_secretary_decision_journal DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+    },true);
+    additiveCase('journal parent UUID collation divergence remains review',ADD_JOURNAL,static function(PDO $db):void {
+        additiveExec($db,'ALTER TABLE commercial_operation MODIFY COLUMN UUID_OPERATION CHAR(36)
+            CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NOT NULL');
+    },true);
+    additiveCase('journal preexisting trigger remains review',ADD_JOURNAL,static function(PDO $db) use($journalBase):void {
+        $journalBase($db);additiveExec($db,"CREATE TRIGGER synthetic_journal_guard BEFORE INSERT ON novice_secretary_decision_journal
+            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic journal guard'");
+    },true);
+    additiveCase('journal recipient ADD preserves historical OUTBOX_QUEUED with NULL hashes',ADD_JOURNAL_HASH,$journalHistory);
+    additiveCase('journal recipient partial first field resumes second',ADD_JOURNAL_HASH,
+        static function(PDO $db) use($journalHistory):void {
+            $journalHistory($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal ADD COLUMN STUDENT_RECIPIENT_HASH CHAR(64) NULL');
+        });
+    additiveCase('journal recipient exact pair preserves nonNULL existing hash',ADD_JOURNAL_HASH,
+        static function(PDO $db) use($journalBase):void {
+            global $database;$journalBase($db);additiveExec($db,file_get_contents($database.ADD_JOURNAL_HASH));
+            additiveExec($db,"INSERT INTO novice_secretary_decision_journal(UUID_JOURNAL,REQUEST_ID,UUID_OPERATION,
+                ID_INSC,DESIRED_VALIDAT,ACTOR_ID,REQUEST_FINGERPRINT,STUDENT_RECIPIENT_HASH,SECRETARY_RECIPIENT_HASH)
+                VALUES('bbbbbbbb-cccc-4ddd-8eee-ffffffffffff','synthetic-hashed-request',
+                    'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',101,1,'synthetic-actor',REPEAT('a',64),REPEAT('b',64),NULL)");
+        });
+    additiveCase('journal reverse partial recipient fields remain review',ADD_JOURNAL_HASH,
+        static function(PDO $db) use($journalBase):void {
+            $journalBase($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal ADD COLUMN SECRETARY_RECIPIENT_HASH CHAR(64) NULL');
+        },true);
+    additiveCase('journal recipient wrong width remains review',ADD_JOURNAL_HASH,
+        static function(PDO $db) use($journalBase):void {
+            $journalBase($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal ADD COLUMN STUDENT_RECIPIENT_HASH CHAR(63) NULL');
+        },true);
+    additiveCase('journal recipient default remains review',ADD_JOURNAL_HASH,
+        static function(PDO $db) use($journalBase):void {
+            $journalBase($db);additiveExec($db,"ALTER TABLE novice_secretary_decision_journal ADD COLUMN STUDENT_RECIPIENT_HASH CHAR(64) NULL DEFAULT ''");
+        },true);
+    additiveCase('journal recipient wrong collation remains review',ADD_JOURNAL_HASH,
+        static function(PDO $db) use($journalBase):void {
+            $journalBase($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal ADD COLUMN STUDENT_RECIPIENT_HASH
+                CHAR(64) CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci NULL');
+        },true);
+    additiveCase('journal lookup first existing index resumes other',ADD_JOURNAL_INDEX,
+        static function(PDO $db) use($journalBase):void {
+            $journalBase($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal
+                ADD INDEX idx_uc111_journal_student_notice(STUDENT_UUID_NOTIFICATION)');
+        });
+    additiveCase('journal lookup reverse partial index is additive',ADD_JOURNAL_INDEX,
+        static function(PDO $db) use($journalBase):void {
+            $journalBase($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal
+                ADD INDEX idx_uc111_journal_secretary_notice(SECRETARY_UUID_NOTIFICATION)');
+        });
+    additiveCase('journal lookup unique variant remains review',ADD_JOURNAL_INDEX,
+        static function(PDO $db) use($journalBase):void {
+            $journalBase($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal
+                ADD UNIQUE INDEX idx_uc111_journal_student_notice(STUDENT_UUID_NOTIFICATION)');
+        },true);
+    additiveCase('journal lookup prefix variant remains review',ADD_JOURNAL_INDEX,
+        static function(PDO $db) use($journalBase):void {
+            $journalBase($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal
+                ADD INDEX idx_uc111_journal_student_notice(STUDENT_UUID_NOTIFICATION(20))');
+        },true);
+    additiveCase('journal lookup wrong target remains review',ADD_JOURNAL_INDEX,
+        static function(PDO $db) use($journalBase):void {
+            $journalBase($db);additiveExec($db,'ALTER TABLE novice_secretary_decision_journal
+                ADD INDEX idx_uc111_journal_student_notice(SECRETARY_UUID_NOTIFICATION)');
+        },true);
+    additiveJournalForecastCase(ADD_JOURNAL_HASH);
+    additiveJournalForecastCase(ADD_JOURNAL_INDEX);
     $report=['format'=>'PRISMA_STRUCTURE_ADDITIVE_PREFIX_NATIVE_V1','mysql'=>'8.0.40','cases'=>$results,
         'passed'=>count($results),'failed'=>0,'assertions'=>$assertions,
         'runtime_source_sha256'=>hash_file('sha256',dirname(__DIR__).'/src/Database/StructureAdditivePrefixGuard.php'),

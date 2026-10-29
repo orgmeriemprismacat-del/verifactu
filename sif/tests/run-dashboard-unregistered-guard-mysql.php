@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 // Opt-in integration test. Creates NEW migration_lab_* schemas only and keeps
 // them for inspection. Never runs MigrationRunner, seeds, DROP or TRUNCATE.
+// Bounded recovery cases execute only the generated canonical CREATE chunks.
 require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Database\SifUnregisteredDashboardSchemaGuard;
+use Prisma\Sif\Database\MigrationRunner;
 
 $socket = getenv('PRISMA_DASHBOARD_GUARD_MYSQL_SOCKET');
 if (!is_string($socket) || $socket === '') {
@@ -107,6 +109,123 @@ function dashboardSnapshot(PDO $db): array
     return $result;
 }
 
+
+function recoveryNativeSnapshot(PDO $db): array
+{
+    $tables=$db->query('SELECT TABLE_NAME,AUTO_INCREMENT FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() ORDER BY TABLE_NAME')->fetchAll(PDO::FETCH_ASSOC);
+    $out=[];
+    foreach($tables as$row){$name=$row['TABLE_NAME'];if(preg_match('/^[A-Za-z0-9_]+$/D',$name)!==1)throw new LogicException('Unexpected lab table name');
+        $out[$name]=['create'=>$db->query('SHOW CREATE TABLE `'.$name.'`')->fetch(PDO::FETCH_NUM)[1],
+            'auto_increment'=>$row['AUTO_INCREMENT'],
+            'rows'=>$db->query('SELECT * FROM `'.$name.'` ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC)];
+    }
+    return $out;
+}
+function populateRecoveryDashboard(PDO $db): void
+{
+    $notice='00000000-0000-0000-0000-000000000001';
+    $db->exec("INSERT INTO sif_panel_notification (UUID_NOTIFICATION,EVENT_KEY,SOURCE_COMPONENT,CATEGORY,TITLE,SUMMARY) VALUES ('$notice','LAB-EVENT','LAB','LAB','fixture','fixture')");
+    $db->exec("INSERT INTO sif_panel_notification_target (UUID_NOTIFICATION,CHANNEL,TARGET_TYPE,TARGET_KEY) VALUES ('$notice','SIF_PANEL','ALL','*')");
+    $db->exec("INSERT INTO sif_panel_notification_user_state (UUID_NOTIFICATION,CHANNEL,ACTOR_SOURCE,ACTOR_ID) VALUES ('$notice','SIF_PANEL','LAB','1')");
+    $db->exec("INSERT INTO sif_dashboard_user_preference (ACTOR_SOURCE,ACTOR_ID,SETTINGS_JSON) VALUES ('LAB','1','{}')");
+    $db->exec("INSERT INTO sif_dashboard_alert_rule (UUID_RULE,RULE_CODE,METRIC_CODE,COMPARISON_OPERATOR,THRESHOLD_VALUE,CREATED_BY) VALUES ('00000000-0000-0000-0000-000000000002','LAB-RULE','LAB-METRIC','>=',1,'LAB')");
+}
+function recoveryNativeCase(string $label,?string $fixtureSql,?string $expectedError,int $expectedChecks,bool $execute=false,bool $populate=false,?string $extraSql=null):void
+{
+    global $admin,$dsn,$user,$password,$options,$runPrefix,$cases,$canonicalPath;
+    $schema=$runPrefix.'_'.str_pad((string)count($cases),2,'0',STR_PAD_LEFT);
+    if(preg_match('/^migration_lab_[a-z0-9_]{1,50}$/D',$schema)!==1)throw new LogicException('Unsafe new recovery lab');
+    $admin->exec('CREATE DATABASE `'.$schema.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+    $db=new PDO($dsn.';dbname='.$schema,$user,$password,$options);
+    if($fixtureSql!==null)$db->exec($fixtureSql);
+    if($populate)populateRecoveryDashboard($db);
+    if($extraSql!==null)$db->exec($extraSql);
+    $before=recoveryNativeSnapshot($db);
+    if(isset($before['sif_schema_migration'])||isset($before['sif_seed_migration']))throw new LogicException('Guard fixture must not manufacture ledger rows');
+    $readonly=new ReadOnlyDashboardGuardPdo($dsn.';dbname='.$schema,$user,$password,$options);
+    $guard=new SifUnregisteredDashboardSchemaGuard();$caught=null;$ddl=0;$checkCount=null;
+    try{
+        $chunks=$guard->executionStatements($readonly,$canonicalPath);
+        if($execute){foreach($chunks as$sql){if(!str_starts_with($sql,'CREATE TABLE IF NOT EXISTS '))throw new LogicException('Noncanonical CREATE chunk');$db->exec($sql);++$ddl;}}
+        elseif($chunks!==[])throw new LogicException('Unexpected pending CREATE in no-op case');
+        $guard->assertAfter($readonly,$canonicalPath);
+        if($guard->executionStatements($readonly,$canonicalPath)!==[])throw new LogicException('Replay returned CREATEs');
+        $state=$guard->inspectRecovery($readonly,$canonicalPath);$checkCount=$state['canonical_check_count'];
+        if($checkCount!==$expectedChecks)throw new LogicException('Wrong canonical CHECK count');
+        if($expectedChecks===0&&$state['deferred_check_count']!==8)throw new LogicException('Legacy CHECKs were falsely credited to25');
+    }catch(RuntimeException $error){$caught=$error->getMessage();}
+    $after=recoveryNativeSnapshot($db);$preserved=true;
+    foreach($before as$table=>$snapshot)if(($after[$table]??null)!==$snapshot)$preserved=false;
+    $readOnly=$readonly->attemptedWrites===0;
+    $passed=$preserved&&$readOnly&&($expectedError===null?$caught===null:is_string($caught)&&str_contains($caught,$expectedError));
+    if($expectedError!==null)$passed=$passed&&$before===$after&&$ddl===0;
+    $rowsBefore=array_sum(array_map(static fn(array $t):int=>count($t['rows']),$before));
+    $cases[]=['label'=>$label,'schema'=>$schema,'passed'=>$passed,'expected_error'=>$expectedError,'actual_error'=>$caught,
+        'canonical_creates_executed'=>$ddl,'canonical_check_count'=>$checkCount,'all_original_cells_and_counters_preserved'=>$preserved,
+        'business_rows_before'=>$rowsBefore,'attempted_writes'=>$readonly->attemptedWrites,'ledger_tables'=>0,
+        'snapshot_sha256_before'=>hash('sha256',json_encode($before,JSON_THROW_ON_ERROR)),
+        'snapshot_sha256_after'=>hash('sha256',json_encode($after,JSON_THROW_ON_ERROR))];
+    echo($passed?'PASS ':'FAIL ').$label."\n";
+    if(!$passed)throw new RuntimeException('Unexpected recovery native result: '.json_encode(end($cases),JSON_THROW_ON_ERROR));
+}
+
+/** Exercise the real binding comparator using native metadata; no ledger rows. */
+function recoveryProfileBindingCase(bool $legacyDrift):void
+{
+    global $admin,$dsn,$user,$password,$options,$runPrefix,$cases,$canonicalPath,$initial,$canonical;
+    $schema=$runPrefix.'_'.str_pad((string)count($cases),2,'0',STR_PAD_LEFT);
+    if(preg_match('/^migration_lab_[a-z0-9_]{1,50}$/D',$schema)!==1)throw new LogicException('Unsafe new profile lab');
+    $admin->exec('CREATE DATABASE `'.$schema.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci');
+    $db=new PDO($dsn.';dbname='.$schema,$user,$password,$options);
+    if($legacyDrift){$db->exec($initial);populateRecoveryDashboard($db);}
+    $readonly=new ReadOnlyDashboardGuardPdo($dsn.';dbname='.$schema,$user,$password,$options);
+    $runner=new MigrationRunner(dirname(__DIR__).'/database');
+    $plan=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
+    $selected=array_slice(array_column($plan['files'],'migration_file'),0,26);
+    $profile=new ReflectionMethod(MigrationRunner::class,'structureDashboardProfileBinding');
+    $digest=new ReflectionMethod(MigrationRunner::class,'structureDigest');
+    $compare=new ReflectionMethod(MigrationRunner::class,'assertReviewedStructurePrefixBinding');
+    $review=static function()use($profile,$runner,$readonly,$selected,$digest):array{
+        $binding=$profile->invoke($runner,$readonly,$selected);
+        return ['format'=>'PRISMA_CANONICAL_SIF_STRUCTURE_PREFIX_REVIEW_V1','review_binding'=>$binding,
+            'review_binding_sha256'=>$digest->invoke($runner,$binding)];
+    };
+    $before=recoveryNativeSnapshot($db);$reviewed=$review();$ddl=0;$caught=null;
+    if($legacyDrift){
+        // ADD the eight exact source25 clauses to a newly created legacy
+        // fixture. This proves cross-profile drift without any DROP CHECK.
+        $lines=explode("\n",$canonical);
+        foreach(['sif_panel_notification'=>[30,31],'sif_panel_notification_target'=>[48,49,50],
+            'sif_panel_notification_user_state'=>[69],'sif_dashboard_alert_rule'=>[103,104]]as$table=>$numbers){
+            $clauses=[];foreach($numbers as$n){$clause=rtrim(trim($lines[$n-1]),',');
+                if(!str_starts_with($clause,'CONSTRAINT chk_sif_'))throw new LogicException('Closed CHECK fixture range changed');
+                $clauses[]='ADD '.$clause;
+            }
+            $db->exec('ALTER TABLE '.$table.' '.implode(', ',$clauses));++$ddl;
+        }
+        try{$compare->invoke($runner,$reviewed,$review());}catch(RuntimeException$error){$caught=$error->getMessage();}
+        if($caught!=='REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED')throw new LogicException('Native legacy-to-canonical drift was accepted');
+    }else{
+        foreach((new SifUnregisteredDashboardSchemaGuard())->executionStatements($readonly,$canonicalPath,$selected)as$sql){
+            $db->exec($sql);++$ddl;$compare->invoke($runner,$reviewed,$review());
+        }
+        (new SifUnregisteredDashboardSchemaGuard())->assertAfter($readonly,$canonicalPath,$selected);
+        $compare->invoke($runner,$reviewed,$review());
+    }
+    $after=recoveryNativeSnapshot($db);$preserved=true;
+    foreach($before as$table=>$snapshot)if(($after[$table]['rows']??null)!==$snapshot['rows']
+        ||($after[$table]['auto_increment']??null)!==$snapshot['auto_increment'])$preserved=false;
+    if(!$preserved||$readonly->attemptedWrites!==0)throw new LogicException('Profile fixture changed original rows/counters or guard wrote SQL');
+    $checks=(new SifUnregisteredDashboardSchemaGuard())->inspectRecovery($readonly,$canonicalPath,$selected)['canonical_check_count'];
+    if($checks!==8)throw new LogicException('Profile fixture should finish with eight canonical CHECKs');
+    $label=$legacyDrift?'review binding rejects native legacy-to-canonical CHECK drift without DROP'
+        :'review binding remains stable through all native fresh CREATE chunks';
+    $cases[]=['label'=>$label,'schema'=>$schema,'passed'=>true,'canonical_check_count'=>$checks,
+        'fixture_ddl_statements'=>$ddl,'profile_drift_error'=>$caught,'all_original_cells_and_counters_preserved'=>$preserved,
+        'attempted_writes'=>$readonly->attemptedWrites,'ledger_tables'=>0,'drop_check_executed'=>false];
+    echo'PASS '.$label."\n";
+}
+
 $runPrefix = 'migration_lab_dashguard_' . bin2hex(random_bytes(5));
 $cases = [];
 $firstSchema = null;
@@ -169,6 +288,26 @@ try {
     nativeCase('extra FK on another dashboard table blocks', replaceFixture($initial, 'KEY idx_sif_dashboard_alert_metric (ENABLED, METRIC_CODE)', 'KEY idx_sif_dashboard_alert_metric (ENABLED, METRIC_CODE), CONSTRAINT unexpected_dashboard_fk FOREIGN KEY (UUID_RULE) REFERENCES sif_panel_notification(UUID_NOTIFICATION)'), 'foreign-key drift');
     nativeCase('unknown dashboard trigger blocks', $initial, 'unexpected triggers', 'CREATE TRIGGER unexpected_dashboard_fixture BEFORE INSERT ON sif_dashboard_alert_rule FOR EACH ROW SET @dashboard_guard_fixture = 1');
     nativeCase('canonical CHECKs without ledger remain blocked', $canonical, 'CHECKs requiring manual clause reconciliation');
+
+    $sourceLines=explode("\n",$canonical);
+    $createParts=[];foreach([[7,32],[36,51],[54,70],[73,83],[86,105]]as[$first,$last])$createParts[]=trim(implode("\n",array_slice($sourceLines,$first-1,$last-$first+1)));
+    recoveryNativeCase('recovery legacy5 no-op preserves populated cells and counters',$initial,null,0,false,true);
+    recoveryNativeCase('recovery canonical5 no-op preserves populated cells and counters',$canonical,null,8,false,true);
+    for($n=0;$n<5;$n++)recoveryNativeCase('recovery fresh CREATE prefix'.$n,$n===0?null:implode("\n\n",array_slice($createParts,0,$n)),null,8,true);
+    recoveryNativeCase('recovery nonprefix table set blocked',implode("\n",[$createParts[0],$createParts[2]]),'nonprefix partial',0);
+    $initialLines=explode("\n",$initial);$marker=strpos($initial,'CREATE TABLE IF NOT EXISTS sif_panel_notification_target');
+    recoveryNativeCase('recovery legacy partial without CHECKs blocked',substr($initial,0,$marker),'mixed or incomplete CHECK',0);
+    $oneCheckMissing=replaceFixture($canonical,"    CONSTRAINT chk_sif_panel_notification_severity CHECK (SEVERITY IN ('INFO','LOW','MEDIUM','HIGH','CRITICAL')),\n",'');
+    recoveryNativeCase('recovery mixed CHECK profile blocked',$oneCheckMissing,'mixed or incomplete CHECK',0);
+    $status="CHECK (STATUS IN ('ACTIVE','RESOLVED','WITHDRAWN'))";
+    recoveryNativeCase('recovery same-name divergent CHECK blocked',replaceFixture($canonical,$status,"CHECK (STATUS='ACTIVE')"),'CHECK clause',0);
+    recoveryNativeCase('recovery unenforced CHECK blocked',replaceFixture($canonical,$status,$status.' NOT ENFORCED'),'CHECK clause',0);
+    recoveryNativeCase('recovery extra permissive CHECK blocked',$canonical,'CHECK clause',0,false,false,'ALTER TABLE sif_panel_notification ADD CONSTRAINT unknown_dashboard_check CHECK (CHAR_LENGTH(TITLE)>=0)');
+    recoveryNativeCase('recovery schema-wide CHECK collision blocked',$initial,'CHECK clause',0,false,false,'CREATE TABLE other_dashboard_domain (VALUE_TEXT VARCHAR(20),CONSTRAINT chk_sif_panel_notification_status CHECK (VALUE_TEXT IS NOT NULL)) ENGINE=InnoDB');
+    recoveryNativeCase('recovery incompatible preexisting row blocked',$initial,'invalid rows',0,false,false,"INSERT INTO sif_panel_notification (UUID_NOTIFICATION,EVENT_KEY,SOURCE_COMPONENT,CATEGORY,TITLE,SUMMARY,STATUS) VALUES ('00000000-0000-0000-0000-000000000003','LAB-INVALID','LAB','LAB','fixture','fixture','UNKNOWN')");
+    recoveryProfileBindingCase(false);
+    recoveryProfileBindingCase(true);
+
     $failed = false;
 } catch (Throwable $error) {
     fwrite(STDERR, $error->getMessage() . "\n");

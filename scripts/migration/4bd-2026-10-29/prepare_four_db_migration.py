@@ -407,10 +407,14 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
             'reviewed_source_plan_sha256':commercial.sha256(output/'sif_pending_plan.json'),
             'source_plan_first_candidates':[
                 {'migration_file':row['migration_file'],'sha256':row['sha256']}
-                for row in reports['sif_plan']['files'][:20]],
-            'maximum_implemented_recovery_prefix':20,
+                for row in reports['sif_plan']['files'][:26]],
+            'maximum_implemented_recovery_prefix':26,
+            'maximum_with_only_exec17_transitions':20,
             'maximum_without_trigger_replacement':14,
-            'implemented_scope':'FIRST_TWENTY_LAB_ONLY_EMPTY_GOVERNANCE_TRANSITIONS',
+            'implemented_scope':'FIRST_TWENTY_SIX_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
+            'additive_dashboard_qualification_decision':'EXEC-MIGRACIO-ADDITIUS-I-DASHBOARD-LAB-2026-10-29-18',
+            'legacy_dashboard_noop_does_not_certify_eight_checks':True,
+            'historical_recipient_hash_nulls_preserved_without_backfill':True,
             'prefix_above14_isolated_lab_only':True,
             'trigger_replacement_decision':'EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17',
             'trigger_replacement_steps':[15,16,18],

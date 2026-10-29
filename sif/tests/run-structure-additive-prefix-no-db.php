@@ -14,7 +14,18 @@ const ADDITIVE_FILES = [
     '2026_10_08_000001_guard_active_usoc_course_change.sql',
     '2026_10_08_000002_add_notification_cancellation.sql',
     '2026_10_08_000008_add_seed_migration_ledger.sql',
+    '2026_10_09_000038_add_novice_secretary_decision_journal.sql',
+    '2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql',
+    '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql',
+    '2026_10_11_000001_index_uc074_approval_lookup.sql',
 ];
+
+function additivePureSelected(string $name): array
+{
+    if (!in_array($name,array_slice(ADDITIVE_FILES,6),true)) return [];
+    $plan=json_decode(file_get_contents(dirname(__DIR__,2).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json'),true,512,JSON_THROW_ON_ERROR);
+    return array_slice(array_column($plan['files'],'migration_file'),0,26);
+}
 
 final class AdditiveNoConnectionPdo extends PDO
 {
@@ -58,8 +69,8 @@ foreach (ADDITIVE_FILES as $file) {
                 $error=null;
                 try {
                     $path=dirname(__DIR__).'/database/migrations/'.$file;
-                    if ($postflight) $guard->assertAfter($db,$path);
-                    else $guard->executionSql($db,$path);
+                    if ($postflight) $guard->assertAfter($db,$path,additivePureSelected($file));
+                    else $guard->executionSql($db,$path,additivePureSelected($file));
                 } catch (RuntimeException $caught) { $error=$caught; }
                 if ($error === null || $db->reads < 1 || $db->writes !== 0) {
                     throw new LogicException('Unknown metadata must fail before any write');
@@ -113,6 +124,24 @@ foreach ([false,true] as $postflight) {
             finally { unlink($path); rmdir($folder); }
             if (!$caught || $db->reads !== 0 || $db->writes !== 0) throw new LogicException('Changed seed source not rejected before metadata');
         });
+}
+
+$selected=additivePureSelected('2026_10_09_000038_add_novice_secretary_decision_journal.sql');
+$changed=$selected;$changed[0]='unknown.sql';
+foreach ([$changed,['unknown.sql'],array_slice($selected,0,21)] as $invalid) {
+    foreach ([false,true] as $postflight) {
+        additivePureTest(($postflight?'postflight':'planning').' rejects nonoriginal or out-of-selection journal context '.count($invalid),
+            static function() use($invalid,$postflight):void {
+                $db=new AdditiveNoConnectionPdo();$caught=false;
+                $path=dirname(__DIR__).'/database/migrations/2026_10_09_000038_add_novice_secretary_decision_journal.sql';
+                try {
+                    $guard=new StructureAdditivePrefixGuard();
+                    if ($postflight) $guard->assertAfter($db,$path,$invalid);
+                    else $guard->executionSql($db,$path,$invalid);
+                } catch(RuntimeException) { $caught=true; }
+                if (!$caught || $db->reads!==0 || $db->writes!==0) throw new LogicException('Unqualified context reached database');
+            });
+    }
 }
 
 foreach ($failures as $failure) fwrite(STDERR,'FAIL '.$failure."\n");

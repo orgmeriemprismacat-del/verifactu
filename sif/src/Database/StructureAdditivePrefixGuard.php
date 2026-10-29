@@ -13,24 +13,31 @@ final class StructureAdditivePrefixGuard
         '2026_10_08_000001_guard_active_usoc_course_change.sql' => '90a34d9fe5deef281ec0b2476b53e171eb07bc00035493520a46e9e407e8ae86',
         '2026_10_08_000002_add_notification_cancellation.sql' => 'dbd6ddbd1dd010b155e59783a2eef1197ce8912366814d16c16cf5738eb7225b',
         '2026_10_08_000008_add_seed_migration_ledger.sql' => 'ca8ff02e16e3660e368be8ef61c14b456aed4db5a93db18e7ba91c107165f5c6',
+        '2026_10_09_000038_add_novice_secretary_decision_journal.sql' => '46b03ea3a1b52dfce93a0f36d3aff058bf1e7a604d550093dfbba8badd802ae1',
+        '2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql' => '80fca2a81f50fa8b1c51eac856a00da324509046201e13396f45d565efcda648',
+        '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql' => '8a67c5d96128caeeb064ae46ccc9d4dfac3bcf32b947246ac75422f6d55bb601',
+        '2026_10_11_000001_index_uc074_approval_lookup.sql' => '0b113aa68d5f83bc794ee74c37d13220f296072fc966fb4ebd0404aa1e344512',
     ];
+    private const JOURNAL_CREATE = '2026_10_09_000038_add_novice_secretary_decision_journal.sql';
+    private const JOURNAL_HASH = '2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql';
+    private const JOURNAL_INDEX = '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql';
 
     public static function supports(string $migrationFile): bool
     { return isset(self::SOURCES[$migrationFile]); }
 
-    public function executionSql(\PDO $db, string $file): string
+    public function executionSql(\PDO $db, string $file, array $selectedOriginalNames=[]): string
     {
-        $actions = $this->actions($db, $file);
+        $actions = $this->actions($db, $file, $selectedOriginalNames);
         return $actions === [] ? 'DO 0' : implode("\n\n", $actions);
     }
 
-    public function assertAfter(\PDO $db, string $file): void
+    public function assertAfter(\PDO $db, string $file, array $selectedOriginalNames=[]): void
     {
-        $this->need($this->actions($db, $file) === [],
+        $this->need($this->actions($db, $file, $selectedOriginalNames) === [],
             'complete physical contract is not present; no canonical ledger record permitted');
     }
 
-    private function actions(\PDO $db, string $file): array
+    private function actions(\PDO $db, string $file, array $selected): array
     {
         $name = basename($file);
         $this->need(self::supports($name) && is_file($file) && !is_link($file), 'unsupported source');
@@ -40,9 +47,19 @@ final class StructureAdditivePrefixGuard
         $lines = explode("\n", $source);
         $fragment = static fn (int $first, int $last): string =>
             trim(implode("\n", array_slice($lines, $first - 1, $last - $first + 1)));
+        if ($selected!==[]) {
+            Uc010GovernancePrefixRecoveryGuard::assertOriginalSelectedPrefix($selected);
+            $this->need(in_array($name,$selected,true), 'source is outside selected original prefix');
+        }
         if ($name === '2026_10_08_000001_add_debt_claim_case.sql') return $this->debt($db, $fragment);
         if ($name === '2026_10_08_000002_add_notification_cancellation.sql') return $this->notificationCancellation($db, $fragment);
         if ($name === '2026_10_08_000008_add_seed_migration_ledger.sql') return $this->seedLedgerStructure($db, $fragment);
+        if (in_array($name,[self::JOURNAL_CREATE,self::JOURNAL_HASH,self::JOURNAL_INDEX],true)) {
+            return $this->journal($db,$name,$fragment,$selected);
+        }
+        if ($name === '2026_10_11_000001_index_uc074_approval_lookup.sql') {
+            return $this->approvalLookup($db,$fragment,$selected);
+        }
 
         $validation = $name === '2026_10_04_000033_serialize_usoc_validation_by_inscription.sql';
         $aeat = $name === '2026_10_08_000001_add_aeat_attempt_release_id.sql';
@@ -99,6 +116,166 @@ final class StructureAdditivePrefixGuard
         }
         if (!$indexed) $clauses[] = rtrim($fragment($validation ? 6 : ($aeat ? 3 : 11), $validation ? 6 : ($aeat ? 3 : 11)), ';');
         return $clauses === [] ? [] : ["ALTER TABLE $table\n    ".implode(",\n    ", $clauses).';'];
+    }
+
+    /** Exact predecessor CREATE and the two selected additive extensions only. */
+    private function journal(\PDO $db, string $name, \Closure $fragment, array $selected): array
+    {
+        $table='novice_secretary_decision_journal';
+        $create=$this->closedSource(self::JOURNAL_CREATE);
+        $allowHash=$name!==self::JOURNAL_CREATE || in_array(self::JOURNAL_HASH,$selected,true);
+        $allowIndex=$name===self::JOURNAL_INDEX || in_array(self::JOURNAL_INDEX,$selected,true);
+        if ($allowHash) $this->closedSource(self::JOURNAL_HASH);
+        if ($allowIndex) $this->closedSource(self::JOURNAL_INDEX);
+        $this->table($db,'commercial_operation',false);
+        $this->noTriggers($db,['commercial_operation',$table]);
+        $parent=$this->columns($db,'commercial_operation');
+        $this->need(isset($parent['UUID_OPERATION']), 'journal parent UUID absent');
+        $this->column($parent['UUID_OPERATION'],'UUID_OPERATION','char(36)','NO');
+        $unique=false;
+        foreach ($this->indexes($db,'commercial_operation') as $key=>$parts) {
+            if (count($parts)===1 && $parts[0]['COLUMN_NAME']==='UUID_OPERATION' && $parts[0]['NON_UNIQUE']===0) {
+                $this->index($parts,$key,['UUID_OPERATION'],true);$unique=true;
+            }
+        }
+        $this->need($unique,'journal parent UUID unique key differs');
+        $present=$this->table($db,$table,true);
+        if (!$present) {
+            $this->need($this->rows($db,"SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS
+                WHERE CONSTRAINT_SCHEMA=DATABASE() AND CONSTRAINT_NAME IN
+                ('fk_uc111_decision_operation','chk_uc111_decision_desired','chk_uc111_decision_state',
+                 'chk_uc111_decision_legacy','chk_uc111_decision_sif')")===[], 'journal constraint name collision');
+            if ($name===self::JOURNAL_CREATE) return [$create(6,40)];
+            // Forecast only this closed, earlier selected CREATE. The runner
+            // rechecks registered22 before executing23/24; assertAfter cannot
+            // accept this nonempty future ALTER while the table is absent.
+            $this->need($selected!==[] && in_array(self::JOURNAL_CREATE,$selected,true),
+                'journal predecessor table is absent outside qualified original selection');
+            return [$fragment(4,6)];
+        }
+        $columns=$this->journalTable($db,$allowHash,$allowIndex);
+        if ($name===self::JOURNAL_CREATE) return [];
+        $clauses=[];
+        if ($name===self::JOURNAL_HASH) {
+            if (!isset($columns['STUDENT_RECIPIENT_HASH'])) $clauses[]=rtrim($fragment(5,5),',');
+            if (!isset($columns['SECRETARY_RECIPIENT_HASH'])) $clauses[]=rtrim($fragment(6,6),';');
+        } else {
+            $indexes=$this->indexes($db,$table);
+            if (!isset($indexes['idx_uc111_journal_student_notice'])) $clauses[]=rtrim($fragment(5,5),',');
+            if (!isset($indexes['idx_uc111_journal_secretary_notice'])) $clauses[]=rtrim($fragment(6,6),';');
+        }
+        return $clauses===[]?[]:["ALTER TABLE $table\n    ".implode(",\n    ",$clauses).';'];
+    }
+
+    private function journalTable(\PDO $db, bool $allowHash, bool $allowIndex): array
+    {
+        $table='novice_secretary_decision_journal';
+        $spec=[
+            'UUID_JOURNAL'=>['char(36)','NO'],'REQUEST_ID'=>['varchar(120)','NO'],
+            'UUID_OPERATION'=>['char(36)','NO'],'ID_INSC'=>['bigint','NO'],
+            'DESIRED_VALIDAT'=>['tinyint','NO'],'ACTOR_ID'=>['varchar(100)','NO'],
+            'REQUEST_FINGERPRINT'=>['char(64)','NO'],'STATE'=>['varchar(30)','NO','REQUESTED'],
+            'LEGACY_OBSERVED_VALIDAT'=>['tinyint','YES'],'SIF_OBSERVED_DECISION'=>['varchar(20)','YES'],
+            'STUDENT_UUID_NOTIFICATION'=>['char(36)','YES'],'SECRETARY_UUID_NOTIFICATION'=>['char(36)','YES'],
+            'REVIEW_REASON'=>['varchar(120)','YES'],
+            'REQUESTED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED'],
+            'LEGACY_CONFIRMED_AT'=>['datetime(6)','YES'],'SIF_CONFIRMED_AT'=>['datetime(6)','YES'],
+            'OUTBOX_CONFIRMED_AT'=>['datetime(6)','YES'],'LAST_CHECKED_AT'=>['datetime(6)','YES'],
+        ];
+        $columns=$this->columns($db,$table);
+        $student=isset($columns['STUDENT_RECIPIENT_HASH']);
+        $secretary=isset($columns['SECRETARY_RECIPIENT_HASH']);
+        $this->need(!$secretary || $student,'reverse partial journal recipient fields require review');
+        if ($student || $secretary) $this->need($allowHash,'journal recipient fields are outside selected source context');
+        if ($student) $spec['STUDENT_RECIPIENT_HASH']=['char(64)','YES'];
+        if ($secretary) $spec['SECRETARY_RECIPIENT_HASH']=['char(64)','YES'];
+        $this->need(array_keys($columns)===array_keys($spec),'journal column set/order differs');
+        $ordinal=0;
+        foreach ($spec as $field=>$definition) {
+            $this->column($columns[$field],$field,...$definition);
+            $this->need($columns[$field]['ORDINAL_POSITION']===++$ordinal,'journal column ordinal differs');
+        }
+        $indexSpec=[
+            'PRIMARY'=>[true,['UUID_JOURNAL']],
+            'uq_uc111_decision_request'=>[true,['REQUEST_ID']],
+            'uq_uc111_decision_enrollment'=>[true,['ID_INSC']],
+            'uq_uc111_decision_operation'=>[true,['UUID_OPERATION']],
+            'idx_uc111_decision_state'=>[false,['STATE','REQUESTED_AT']],
+        ];
+        $indexes=$this->indexes($db,$table);
+        foreach (['idx_uc111_journal_student_notice'=>'STUDENT_UUID_NOTIFICATION',
+            'idx_uc111_journal_secretary_notice'=>'SECRETARY_UUID_NOTIFICATION'] as $key=>$field) {
+            if (isset($indexes[$key])) {
+                $this->need($allowIndex,'journal lookup index is outside selected source context');
+                $indexSpec[$key]=[false,[$field]];
+            }
+        }
+        $keys=array_keys($indexes);$wanted=array_keys($indexSpec);sort($keys);sort($wanted);
+        $this->need($keys===$wanted,'journal index set differs');
+        foreach ($indexSpec as $key=>[$unique,$fields]) $this->index($indexes[$key],$key,$fields,$unique);
+        $foreign=$this->rows($db,"SELECT k.CONSTRAINT_NAME,k.COLUMN_NAME,k.ORDINAL_POSITION,
+            k.POSITION_IN_UNIQUE_CONSTRAINT,k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,
+            (k.REFERENCED_TABLE_SCHEMA=DATABASE()) AS SAME_SCHEMA,r.UPDATE_RULE,r.DELETE_RULE,r.MATCH_OPTION
+            FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r
+              ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.TABLE_NAME=k.TABLE_NAME AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME
+            WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME=? AND k.REFERENCED_TABLE_NAME IS NOT NULL",[$table]);
+        $this->need($foreign===[['CONSTRAINT_NAME'=>'fk_uc111_decision_operation','COLUMN_NAME'=>'UUID_OPERATION',
+            'ORDINAL_POSITION'=>1,'POSITION_IN_UNIQUE_CONSTRAINT'=>1,'REFERENCED_TABLE_NAME'=>'commercial_operation',
+            'REFERENCED_COLUMN_NAME'=>'UUID_OPERATION','SAME_SCHEMA'=>1,'UPDATE_RULE'=>'NO ACTION',
+            'DELETE_RULE'=>'NO ACTION','MATCH_OPTION'=>'NONE']], 'journal foreign key differs');
+        $checks=[
+            'chk_uc111_decision_desired'=>"(`DESIRED_VALIDAT` in (1,2))",
+            'chk_uc111_decision_state'=>"(`STATE` in (_utf8mb4'REQUESTED',_utf8mb4'LEGACY_COMMITTED',_utf8mb4'SIF_PROJECTED',_utf8mb4'OUTBOX_QUEUED',_utf8mb4'REVIEW_REQUIRED'))",
+            'chk_uc111_decision_legacy'=>"((`LEGACY_OBSERVED_VALIDAT` is null) or (`LEGACY_OBSERVED_VALIDAT` in (1,2)))",
+            'chk_uc111_decision_sif'=>"((`SIF_OBSERVED_DECISION` is null) or (`SIF_OBSERVED_DECISION` in (_utf8mb4'VALIDATED',_utf8mb4'REJECTED')))",
+        ];
+        $actual=$this->rows($db,"SELECT t.CONSTRAINT_NAME,t.ENFORCED,c.CHECK_CLAUSE
+            FROM information_schema.TABLE_CONSTRAINTS t JOIN information_schema.CHECK_CONSTRAINTS c
+              ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME
+            WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_NAME=? AND t.CONSTRAINT_TYPE='CHECK'",[$table]);
+        $this->need(count($actual)===count($checks),'journal CHECK set differs');
+        foreach ($actual as $row) {
+            $key=$row['CONSTRAINT_NAME'];
+            $this->need(isset($checks[$key]) && $row['ENFORCED']==='YES'
+                && $this->expression($row['CHECK_CLAUSE'],$checks[$key]),'journal CHECK definition differs');
+            unset($checks[$key]);
+        }
+        // NULL historical recipient hashes are valid schema state. Do not
+        // inspect, synthesize or backfill message recipients or checkpoints.
+        return $columns;
+    }
+
+    private function approvalLookup(\PDO $db, \Closure $fragment, array $selected): array
+    {
+        $this->need($selected!==[],'audit lookup requires selected original trace provenance');
+        (new Uc010GovernancePrefixRecoveryGuard())->assertSelectedAuditTraceTriggers($db,$selected);
+        $this->table($db,'sif_audit_event',false);
+        $columns=$this->columns($db,'sif_audit_event');
+        foreach (['ID'=>['bigint','NO',null,'auto_increment'],
+            'ACTION'=>['varchar(80)','NO'],'REQUEST_ID'=>['varchar(120)','NO']] as $field=>$spec) {
+            $this->need(isset($columns[$field]),'audit lookup base column absent');
+            $this->column($columns[$field],$field,...$spec);
+        }
+        $indexes=$this->indexes($db,'sif_audit_event');
+        $this->need(isset($indexes['PRIMARY']),'audit primary key absent');
+        $this->index($indexes['PRIMARY'],'PRIMARY',['ID'],true);
+        $key='idx_sif_audit_uc074_lookup';
+        if (isset($indexes[$key])) {
+            $this->index($indexes[$key],$key,['ACTION','REQUEST_ID','ID'],false);
+            return [];
+        }
+        return [$fragment(6,7)];
+    }
+
+    private function closedSource(string $name): \Closure
+    {
+        $path=dirname(__DIR__,2).'/database/migrations/'.$name;
+        $this->need(isset(self::SOURCES[$name]) && is_file($path) && !is_link($path),'closed predecessor source absent');
+        $raw=file_get_contents($path);
+        $this->need(is_string($raw) && hash_equals(self::SOURCES[$name],hash('sha256',$raw)),
+            'closed predecessor source changed');
+        $lines=explode("\n",$raw);
+        return static fn(int $first,int $last):string=>trim(implode("\n",array_slice($lines,$first-1,$last-$first+1)));
     }
 
     /** Structure only: neither validate, execute nor manufacture a seed record. */

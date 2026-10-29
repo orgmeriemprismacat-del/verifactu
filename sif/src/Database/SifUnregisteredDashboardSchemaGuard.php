@@ -18,6 +18,20 @@ namespace Prisma\Sif\Database;
 final class SifUnregisteredDashboardSchemaGuard
 {
     public const MIGRATION = '2026_10_11_000001_add_sif_panel_dashboard.sql';
+    private const SOURCE_SHA256 = 'fce9f310d1233f3931589b50bb0addf7fc6456bcc71b619d9c7786c20569c33a';
+    private const CREATE_RANGES = [[7,32],[36,51],[54,70],[73,83],[86,105]];
+    // One closed CHECK catalog complements the existing table catalog. These
+    // are native MySQL8 renderings of the exact immutable CREATE clauses.
+    private const CHECKS = [
+        'chk_sif_panel_notification_severity' => ['sif_panel_notification', "(`SEVERITY` in (_utf8mb4'INFO',_utf8mb4'LOW',_utf8mb4'MEDIUM',_utf8mb4'HIGH',_utf8mb4'CRITICAL'))"],
+        'chk_sif_panel_notification_status' => ['sif_panel_notification', "(`STATUS` in (_utf8mb4'ACTIVE',_utf8mb4'RESOLVED',_utf8mb4'WITHDRAWN'))"],
+        'chk_sif_panel_target_channel' => ['sif_panel_notification_target', "(`CHANNEL` in (_utf8mb4'SIF_PANEL',_utf8mb4'INTRANET'))"],
+        'chk_sif_panel_target_type' => ['sif_panel_notification_target', "(`TARGET_TYPE` in (_utf8mb4'USER',_utf8mb4'ROLE',_utf8mb4'ALL'))"],
+        'chk_sif_panel_target_all' => ['sif_panel_notification_target', "((`TARGET_TYPE` <> _utf8mb4'ALL') or (`TARGET_KEY` = _utf8mb4'*'))"],
+        'chk_sif_panel_user_state_channel' => ['sif_panel_notification_user_state', "(`CHANNEL` in (_utf8mb4'SIF_PANEL',_utf8mb4'INTRANET'))"],
+        'chk_sif_dashboard_alert_operator' => ['sif_dashboard_alert_rule', "(`COMPARISON_OPERATOR` in (_utf8mb4'>',_utf8mb4'>=',_utf8mb4'<',_utf8mb4'<=',_utf8mb4'=',_utf8mb4'!='))"],
+        'chk_sif_dashboard_alert_severity' => ['sif_dashboard_alert_rule', "(`SEVERITY` in (_utf8mb4'INFO',_utf8mb4'LOW',_utf8mb4'MEDIUM',_utf8mb4'HIGH',_utf8mb4'CRITICAL'))"],
+    ];
 
     private const INDEXES = [
         'sif_panel_notification' => [
@@ -115,6 +129,134 @@ final class SifUnregisteredDashboardSchemaGuard
         ],
     ];
 
+    public static function supports(string $name): bool
+    { return $name === self::MIGRATION; }
+
+    /** Read-only preview; only the canonical runner can execute or record25. */
+    public function executionSql(\PDO $db, string $file, array $selectedOriginalNames = []): string
+    {
+        $actions = $this->executionStatements($db, $file, $selectedOriginalNames);
+        return $actions === [] ? 'DO 0' : implode("\n\n", $actions);
+    }
+
+    /** Five SHA-bound CREATE chunks, with no parser, DROP, DML or ledger writes. */
+    public function executionStatements(\PDO $db, string $file, array $selectedOriginalNames = []): array
+    {
+        $state = $this->recoveryState($db, $file, $selectedOriginalNames);
+        $lines = explode("\n", (string) file_get_contents($file));
+        $actions = [];
+        foreach (array_slice(self::CREATE_RANGES, count($state['present_tables'])) as [$first,$last]) {
+            $actions[] = trim(implode("\n", array_slice($lines, $first-1, $last-$first+1)));
+        }
+        return $actions;
+    }
+
+    public function assertAfter(\PDO $db, string $file, array $selectedOriginalNames = []): void
+    {
+        $state = $this->recoveryState($db, $file, $selectedOriginalNames);
+        if (count($state['present_tables']) !== count(self::COLUMNS)) {
+            throw new \RuntimeException('Dashboard25 incomplete; no canonical ledger record permitted');
+        }
+    }
+
+    /** Aggregate metadata only: never implies25 added CHECKs to existing tables. */
+    public function inspectRecovery(\PDO $db, string $file, array $selectedOriginalNames = []): array
+    { return $this->recoveryState($db, $file, $selectedOriginalNames); }
+
+    private function recoveryState(\PDO $db, string $file, array $selected): array
+    {
+        if (basename($file) !== self::MIGRATION || is_link($file) || !is_file($file)
+            || !hash_equals(self::SOURCE_SHA256, (string) hash_file('sha256', $file))) {
+            throw new \RuntimeException('Dashboard25 immutable source changed');
+        }
+        if ($selected !== []) {
+            $path = dirname(__DIR__,3).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json';
+            if (is_link($path) || !is_file($path)
+                || !hash_equals('c71011cdf859077aa965232a55d9999e8e6c08fd62cb87078dd1f1d7869a76f5', (string) hash_file('sha256',$path))) {
+                throw new \RuntimeException('Dashboard25 original plan changed');
+            }
+            $plan = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+            if (!array_is_list($selected) || count($selected)<25 || count($selected)>26
+                || $selected !== array_slice(array_column($plan['files'],'migration_file'),0,count($selected))) {
+                throw new \RuntimeException('Dashboard25 context is not the qualified original prefix');
+            }
+        }
+        $schema = $db->query('SELECT DATABASE()')->fetchColumn();
+        if (!is_string($schema) || preg_match('/^migration_lab_[A-Za-z0-9_]+$/D',$schema)!==1) {
+            throw new \RuntimeException('Dashboard25 recovery is isolated-lab only');
+        }
+        $names = array_keys(self::COLUMNS);
+        // Prove schema-wide visibility before interpreting absent table/CHECK
+        // names. Ordinary assertBefore keeps its original narrower contract.
+        (new DirectTriggerMetadataVisibility())->assertForTables($db,$names,true);
+        $in = implode(',',array_fill(0,count($names),'?'));
+        $rows = $this->recoveryRows($db,"SELECT TABLE_NAME,ENGINE FROM information_schema.TABLES
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME IN ($in)",$names);
+        $engines=[];
+        foreach($rows as$row){
+            if(array_keys($row)!==['TABLE_NAME','ENGINE'] || !in_array($row['TABLE_NAME'],$names,true)
+                || isset($engines[$row['TABLE_NAME']]) || $row['ENGINE']!=='InnoDB') {
+                throw new \RuntimeException('Dashboard25 table metadata differs');
+            }
+            $engines[$row['TABLE_NAME']]=$row['ENGINE'];
+        }
+        $present=array_values(array_filter($names,static fn(string $n):bool=>isset($engines[$n])));
+        if($present!==array_slice($names,0,count($present))) {
+            throw new \RuntimeException('Dashboard25 nonprefix partial installation requires review');
+        }
+        foreach($present as$name){
+            $this->assertColumns($db,$name,self::COLUMNS[$name]);
+            $this->assertIndexes($db,$name,self::INDEXES[$name]);
+        }
+        if($present!==[]) $this->assertForeignKeys($db,$present);
+        $this->assertTriggersAbsent($db);
+        $checkNames=array_keys(self::CHECKS);$checksIn=implode(',',array_fill(0,count($checkNames),'?'));
+        $checkRows=$this->recoveryRows($db,"SELECT t.TABLE_NAME,t.CONSTRAINT_NAME,t.CONSTRAINT_TYPE,t.ENFORCED,c.CHECK_CLAUSE
+            FROM information_schema.TABLE_CONSTRAINTS t LEFT JOIN information_schema.CHECK_CONSTRAINTS c
+              ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME
+            WHERE t.CONSTRAINT_SCHEMA=DATABASE() AND ((t.TABLE_NAME IN ($in) AND t.CONSTRAINT_TYPE='CHECK')
+              OR t.CONSTRAINT_NAME IN ($checksIn)) ORDER BY t.TABLE_NAME,t.CONSTRAINT_NAME",array_merge($names,$checkNames));
+        $found=[];
+        foreach($checkRows as$row){
+            $name=$row['CONSTRAINT_NAME']??null;$spec=is_string($name)?(self::CHECKS[$name]??null):null;
+            if(array_keys($row)!==['TABLE_NAME','CONSTRAINT_NAME','CONSTRAINT_TYPE','ENFORCED','CHECK_CLAUSE']
+                || $spec===null || isset($found[$name]) || $row['TABLE_NAME']!==$spec[0]
+                || !in_array($row['TABLE_NAME'],$present,true) || $row['CONSTRAINT_TYPE']!=='CHECK'
+                || $row['ENFORCED']!=='YES' || !in_array($row['CHECK_CLAUSE'],[$spec[1],str_replace("'","\\'",$spec[1])],true)) {
+                throw new \RuntimeException('Dashboard25 CHECK clause, name, scope or enforcement differs');
+            }
+            $found[$name]=true;
+        }
+        $expected=[];
+        foreach(self::CHECKS as$name=>[$table]) if(in_array($table,$present,true))$expected[$name]=true;
+        $legacy=count($present)===5&&$found===[];
+        if(!$legacy && array_diff_key($expected,$found)!==[]) {
+            throw new \RuntimeException('Dashboard25 mixed or incomplete CHECK profile requires review');
+        }
+        $this->assertCompatibleRows($db,$present);
+        return ['profile'=>$legacy?'LEGACY_ZERO_CHECKS_DEFERRED_TO_88':(count($present)===5?'CANONICAL_COMPLETE'
+                :($present===[]?'FRESH_NOT_CREATED':'FRESH_CANONICAL_PREFIX')),
+            // Stable throughout a fresh CREATE prefix and its replay. An
+            // all-zero legacy profile must never replace a reviewed fresh
+            // installation merely because every CHECK disappeared later.
+            'review_binding_profile'=>$legacy?'LEGACY_ZERO_CHECKS':'CANONICAL_CREATION_OR_COMPLETE',
+            'present_tables'=>$present,'canonical_check_count'=>count($found),
+            'deferred_check_count'=>$legacy?8:0,'source25_creates_checks_on_existing_tables'=>false,
+            'later88_integrated_or_applied'=>false,'application_allowed'=>false];
+    }
+
+    private function recoveryRows(\PDO $db,string $sql,array $params): array
+    {
+        $statement=$db->prepare($sql);
+        if(!$statement instanceof \PDOStatement || !$statement->execute($params)) {
+            throw new \RuntimeException('Dashboard25 metadata query failed');
+        }
+        $rows=$statement->fetchAll(\PDO::FETCH_ASSOC);
+        if(!is_array($rows)||!array_is_list($rows))throw new \RuntimeException('Dashboard25 metadata result differs');
+        foreach($rows as$row)if(!is_array($row))throw new \RuntimeException('Dashboard25 metadata row differs');
+        return $rows;
+    }
+
     public function assertBefore(\PDO $db): void
     {
         $names = array_keys(self::COLUMNS);
@@ -154,21 +296,27 @@ final class SifUnregisteredDashboardSchemaGuard
         if ((int) $query->fetchColumn() !== 0) {
             throw new \RuntimeException('Unregistered SIF dashboard has CHECKs requiring manual clause reconciliation');
         }
+        $this->assertCompatibleRows($db,array_keys(self::COLUMNS));
+    }
+
+    private function assertCompatibleRows(\PDO $db,array $tables): void
+    {
         $invalid = [
-            "SELECT COUNT(*) FROM sif_panel_notification WHERE
+            'sif_panel_notification'=>"SELECT COUNT(*) FROM sif_panel_notification WHERE
               SEVERITY NOT IN ('INFO','LOW','MEDIUM','HIGH','CRITICAL')
               OR STATUS NOT IN ('ACTIVE','RESOLVED','WITHDRAWN')",
-            "SELECT COUNT(*) FROM sif_panel_notification_target WHERE
+            'sif_panel_notification_target'=>"SELECT COUNT(*) FROM sif_panel_notification_target WHERE
               CHANNEL NOT IN ('SIF_PANEL','INTRANET')
               OR TARGET_TYPE NOT IN ('USER','ROLE','ALL')
               OR (TARGET_TYPE='ALL' AND TARGET_KEY<>'*')",
-            "SELECT COUNT(*) FROM sif_panel_notification_user_state
+            'sif_panel_notification_user_state'=>"SELECT COUNT(*) FROM sif_panel_notification_user_state
               WHERE CHANNEL NOT IN ('SIF_PANEL','INTRANET')",
-            "SELECT COUNT(*) FROM sif_dashboard_alert_rule WHERE
+            'sif_dashboard_alert_rule'=>"SELECT COUNT(*) FROM sif_dashboard_alert_rule WHERE
               COMPARISON_OPERATOR NOT IN ('>','>=','<','<=','=','!=')
               OR SEVERITY NOT IN ('INFO','LOW','MEDIUM','HIGH','CRITICAL')",
         ];
-        foreach ($invalid as $sql) {
+        foreach ($invalid as $table=>$sql) {
+            if(!in_array($table,$tables,true))continue;
             if ((int) $db->query($sql)->fetchColumn() !== 0) {
                 throw new \RuntimeException('Pre-existing SIF dashboard contains invalid rows');
             }
@@ -243,9 +391,9 @@ final class SifUnregisteredDashboardSchemaGuard
         return trim(preg_replace('/\s+/', ' ', $value) ?? '');
     }
 
-    private function assertForeignKeys(\PDO $db): void
+    private function assertForeignKeys(\PDO $db,?array $tables=null): void
     {
-        $names = array_keys(self::COLUMNS);
+        $names = $tables??array_keys(self::COLUMNS);
         $in = implode(',', array_fill(0, count($names), '?'));
         $statement = $db->prepare(
             "SELECT k.TABLE_NAME,k.CONSTRAINT_NAME,k.ORDINAL_POSITION,k.COLUMN_NAME,
@@ -273,12 +421,12 @@ final class SifUnregisteredDashboardSchemaGuard
             $actual[] = [$row['TABLE_NAME'], $row['CONSTRAINT_NAME'], $row['COLUMN_NAME'],
                 $row['REFERENCED_TABLE_NAME'], $row['REFERENCED_COLUMN_NAME']];
         }
-        $expected = [
+        $expected = array_values(array_filter([
             ['sif_panel_notification_target','fk_sif_panel_target_notification',
                 'UUID_NOTIFICATION','sif_panel_notification','UUID_NOTIFICATION'],
             ['sif_panel_notification_user_state','fk_sif_panel_user_state_notification',
                 'UUID_NOTIFICATION','sif_panel_notification','UUID_NOTIFICATION'],
-        ];
+        ],static fn(array $row):bool=>in_array($row[0],$names,true)));
         if ($actual !== $expected) {
             throw new \RuntimeException('Pre-existing SIF dashboard foreign-key drift');
         }

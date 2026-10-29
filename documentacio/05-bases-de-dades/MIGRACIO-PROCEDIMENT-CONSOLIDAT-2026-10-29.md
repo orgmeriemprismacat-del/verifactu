@@ -39,7 +39,7 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Prerequisit IDPAG | `prepare_idpag_sequence_schema.py` | Estat actual → CREATE_TABLE / ADD_SINGLETON_CHECK / NONE / REVIEW | Crea estructura buida si falta; cap inicialització/reserva. |
 | Pla SIF | `sif_dev/prepare_pending_migrations.py` → `sif/scripts/plan-structure-migrations.php` | Pla offline existent + inspectors canònics → bloquejos coherents amb ledger/context | Planner de lectura; la modalitat executable següent és separada. No certifica tota la ruta. |
 | Preflight ordinari del primer bloc SIF | `Uc010MigrationSafetyGuard`, invocat per runner i inspectors | Metadades/dades actuals → qualificació o bloqueig dels tres primers noms pendents | Conserva el contracte ordinari. No adopta pointer ni qualifica tots els pendents. |
-| Prefix canònic SIF i identitat tècnica | `MigrationRunner::planStructurePrefix/migrateStructurePrefix` → `sif/scripts/apply-structure-migration-prefix.php` | Pla original + revisió privada de fonts/context/ledger → primers1–20 | Mateix lock/ledger; governança/declaracions buides i singleton inicial. El8 només claims tècnics;15/16/18 transicions exactes dels cinc noms aprovats, només laboratori. El17 no aplica seeds;20 sense UPDATE. Límit21 rebutjat i absència després de DROP en revisió. |
+| Prefix canònic SIF i identitat tècnica | `MigrationRunner::planStructurePrefix/migrateStructurePrefix` → `sif/scripts/apply-structure-migration-prefix.php` | Pla original + revisió privada de fonts/context/ledger → primers1–26 | Mateix lock/ledger; governança/declaracions buides i singleton inicial. El8 només claims tècnics;15/16/18 transicions exactes dels cinc noms aprovats, només laboratori. El17 no aplica seeds;20 sense UPDATE. Límit27 rebutjat i absència després de DROP en revisió. |
 | Prova de conflictes inicials | `snapshot_conflict_resolution.py` + comparadors existents | Cinc dumps pinats + manifest immutable → revisió privada SHA → comprovació actual de totes les PK conflictives | SELECT a la mateixa connexió/lock/transacció; cap acceptació de divergències o modificació d'índex. |
 | Còpia incremental | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py` → `nonfiscal_batch_runner.py` | Deltes privats → dry-run/apply/verify amb represa | Només WEB/GESTIO/INTRA autoritzats. No sobreescriu mateixa PK divergent; SIF/factures/RBAC exclosos. |
 | Efectes laterals de la còpia | Gate del mateix `nonfiscal_batch_runner.py` | Grants directes i catàleg actual, sota bloqueig de metadades → absència acreditada de triggers | En tots els modes MySQL i represa, abans d'INSERT i abans de finalitzar; desconegut o trigger present queda en revisió. Cap GRANT o canvi de triggers. |
@@ -604,3 +604,27 @@ repetició correcta amb512MiB; no acredita capacitat del hosting o importació.
 Les proves distingeixen sintètics, dades privades de laboratori, mostres prèvies
 i plans read-only. Cap resultat acredita una migració integral al hosting.
 Sense SQL a BD reals, activació, desplegament o merge.
+
+
+## Continuació18: estructura21–26 i corpus incremental
+
+[Implementació, recuperació i límits](MIGRACIO-SIF-ADDITIUS-I-DASHBOARD-LAB-2026-10-29.md).
+El guard UC010 conserva les traces existents al21. El mateix guard additiu
+completa journal22, hashes nullable23, índexs24 i lookup26. El25 reutilitza
+el guard dashboard existent, amb perfil estable legacy/canònic al binding;
+els vuit CHECKs absents del snapshot es difereixen al88, sense atribuir-los
+al no-op del25. El context i els postflight cobreixen els contractes complets.
+
+L’increment observat78→84 conserva294.413 originals en quatre taules,63.977
+claims i totes les cel·les/timestamps del ledger anterior. El controlador de
+l’assaig inicial es va interrompre; les comparacions i dos replays es van
+recuperar des dels checkpoints, amb rebut separat. No es reetiqueta aquella
+execució com a unittestPASS. El codi reforçat posteriorment es vincula a les
+seves pròpies proves i revisió actual, sense canviar els SHA dels talls previs.
+
+UC011 HEAD observat d88f5a0: cinc commits/tretze paths des de303a40f,48 blobs
+verificats;35 fonts crítiques i els32 pins del perfil126b conservats. Canvis
+privats de publicació CSV/manifest i preflight d’inscripcions, sense adopció
+automàtica de perfil o execució del writer. El defecte CandidateIndex conserva
+els mateixos bytes. El tram27–37 continua dins #1410;38 necessita tractament
+del CHECK, fora de l’excepció de cinc triggers. Globalment encara NO-GO.

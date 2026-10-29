@@ -25,6 +25,12 @@ final class MigrationRunner
         '2026_10_08_000009_harden_uc010_state_lock_version.sql',
         '2026_10_08_000010_harden_uc010_activation_chain.sql',
         '2026_10_08_000011_normalize_uc010_legacy_active_lock.sql',
+        '2026_10_08_000012_harden_uc010_activation_trace_immutability.sql',
+        '2026_10_09_000038_add_novice_secretary_decision_journal.sql',
+        '2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql',
+        '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql',
+        '2026_10_11_000001_add_sif_panel_dashboard.sql',
+        '2026_10_11_000001_index_uc074_approval_lookup.sql',
     ];
 
     public function __construct(private string $databaseDir) {}
@@ -187,8 +193,10 @@ final class MigrationRunner
                 __DIR__.'/UsocValidationSerializationSchemaInspector.php',
                 __DIR__.'/HistoricalInvoiceIdentityMigrationRecoveryGuard.php',
                 dirname(__DIR__).'/Service/HistoricalInvoiceLegacyCoveragePreflight.php',
-                __DIR__.'/Uc010GovernancePrefixRecoveryGuard.php']),
+                __DIR__.'/Uc010GovernancePrefixRecoveryGuard.php',
+                __DIR__.'/SifUnregisteredDashboardSchemaGuard.php']),
         ];
+        $binding += $this->structureDashboardProfileBinding($db, $selected);
         $files = [];
         foreach ($selected as $name) {
             $file = $this->databaseDir.'/migrations/'.$name;
@@ -201,11 +209,15 @@ final class MigrationRunner
             $files[] = ['migration_file' => $name, 'canonical_sha256' => $canonical[$name],
                 'already_registered' => isset($applied[$name]),
                 'prepared_sql_sha256' => hash('sha256', $sql),
-                'recovery_action' => $sql === 'DO 0' ? 'EXACT_COMPLETE_NO_DDL'
+                'recovery_action' => $sql === 'DO 0'
+                    ? (SifUnregisteredDashboardSchemaGuard::supports($name)
+                        ? 'QUALIFIED_DASHBOARD_NOOP_CHECKS_MAY_REMAIN_DEFERRED' : 'EXACT_COMPLETE_NO_DDL')
                     : (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
                         ? 'QUALIFIED_TECHNICAL_IDENTITY_BACKFILL'
-                        : (Uc010GovernancePrefixRecoveryGuard::supports($name)
-                            ? 'QUALIFIED_EMPTY_GOVERNANCE_RECOVERY' : 'QUALIFIED_ADDITIVE_RECOVERY'))];
+                        : (SifUnregisteredDashboardSchemaGuard::supports($name)
+                            ? 'QUALIFIED_DASHBOARD_CLOSED_CREATION'
+                            : (Uc010GovernancePrefixRecoveryGuard::supports($name)
+                                ? 'QUALIFIED_EMPTY_GOVERNANCE_RECOVERY' : 'QUALIFIED_ADDITIVE_RECOVERY')))];
         }
         // Reading metadata is not execution authority. The immutable binding is
         // separate from volatile missing/exact object state, so an interrupted
@@ -259,9 +271,11 @@ final class MigrationRunner
                     continue;
                 }
                 $sql = $this->structurePrefixSql($db, $file, $selected);
-                if ($limit > 14 && Uc010GovernancePrefixRecoveryGuard::supports($name)) {
-                    $governance = new Uc010GovernancePrefixRecoveryGuard();
-                    $statements = $governance->executionStatements($db, $file, $selected);
+                if ($limit > 14 && (Uc010GovernancePrefixRecoveryGuard::supports($name)
+                    || SifUnregisteredDashboardSchemaGuard::supports($name))) {
+                    $fragmentGuard = SifUnregisteredDashboardSchemaGuard::supports($name)
+                        ? new SifUnregisteredDashboardSchemaGuard() : new Uc010GovernancePrefixRecoveryGuard();
+                    $statements = $fragmentGuard->executionStatements($db, $file, $selected);
                     foreach ($statements as $statement) {
                         // Each closed chunk is one canonical CREATE or one
                         // exact predecessor DROP+CREATE pair. The pair is not
@@ -271,7 +285,7 @@ final class MigrationRunner
                         if ($beforeChunk['review_binding'] !== $binding) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_BEFORE_FRAGMENT');
                         }
-                        $remaining = $governance->executionStatements($db, $file, $selected);
+                        $remaining = $fragmentGuard->executionStatements($db, $file, $selected);
                         if (($remaining[0] ?? null) !== $statement) {
                             throw new \RuntimeException('STRUCTURE_PREFIX_FRAGMENT_STATE_CHANGED');
                         }
@@ -296,8 +310,10 @@ final class MigrationRunner
                 $this->recordCanonicalMigration($record, $name, $file, $expectedHash);
                 $kind = HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
                     ? 'qualified technical identity backfill'
-                    : (Uc010GovernancePrefixRecoveryGuard::supports($name)
-                        ? 'qualified empty governance recovery' : 'qualified additive recovery');
+                    : (SifUnregisteredDashboardSchemaGuard::supports($name)
+                        ? 'qualified dashboard structure recovery'
+                        : (Uc010GovernancePrefixRecoveryGuard::supports($name)
+                            ? 'qualified empty governance recovery' : 'qualified additive recovery'));
                 $messages[] = "Migrated {$name} ({$kind})";
             }
             $postflight = $this->planStructurePrefix($db, $reviewedPlanPath, $expectedPlanSha256,
@@ -330,8 +346,9 @@ final class MigrationRunner
 
     private function structurePrefixScope(int $limit): string
     {
-        return $limit > 14 ? 'FIRST_TWENTY_LAB_ONLY_EMPTY_GOVERNANCE_TRANSITIONS'
-            : 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE';
+        return $limit > 20 ? 'FIRST_TWENTY_SIX_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX'
+            : ($limit > 14 ? 'FIRST_TWENTY_LAB_ONLY_EMPTY_GOVERNANCE_TRANSITIONS'
+                : 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE');
     }
 
     private function structureTransitionAuthorization(int $limit): ?array
@@ -373,7 +390,8 @@ final class MigrationRunner
             if (!Uc010MigrationSafetyGuard::supportsFirstBlockRecovery($name)
                 && !StructureAdditivePrefixGuard::supports($name)
                 && !HistoricalInvoiceIdentityMigrationRecoveryGuard::supports($name)
-                && !Uc010GovernancePrefixRecoveryGuard::supports($name)) {
+                && !Uc010GovernancePrefixRecoveryGuard::supports($name)
+                && !SifUnregisteredDashboardSchemaGuard::supports($name)) {
                 throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
             }
         }
@@ -390,13 +408,16 @@ final class MigrationRunner
             return (new Uc010MigrationSafetyGuard())->firstBlockRecoverySql($db, $file, $selected);
         }
         if (StructureAdditivePrefixGuard::supports(basename($file))) {
-            return (new StructureAdditivePrefixGuard())->executionSql($db, $file);
+            return (new StructureAdditivePrefixGuard())->executionSql($db, $file, $selected);
         }
         if (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports(basename($file))) {
             return (new HistoricalInvoiceIdentityMigrationRecoveryGuard())->executionSql($db, $file);
         }
         if (Uc010GovernancePrefixRecoveryGuard::supports(basename($file))) {
             return (new Uc010GovernancePrefixRecoveryGuard())->executionSql($db, $file, $selected);
+        }
+        if (SifUnregisteredDashboardSchemaGuard::supports(basename($file))) {
+            return (new SifUnregisteredDashboardSchemaGuard())->executionSql($db, $file, $selected);
         }
         throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
     }
@@ -409,7 +430,7 @@ final class MigrationRunner
             return;
         }
         if (StructureAdditivePrefixGuard::supports(basename($file))) {
-            (new StructureAdditivePrefixGuard())->assertAfter($db, $file);
+            (new StructureAdditivePrefixGuard())->assertAfter($db, $file, $selected);
             return;
         }
         if (HistoricalInvoiceIdentityMigrationRecoveryGuard::supports(basename($file))) {
@@ -418,6 +439,10 @@ final class MigrationRunner
         }
         if (Uc010GovernancePrefixRecoveryGuard::supports(basename($file))) {
             (new Uc010GovernancePrefixRecoveryGuard())->assertAfter($db, $file, $selected);
+            return;
+        }
+        if (SifUnregisteredDashboardSchemaGuard::supports(basename($file))) {
+            (new SifUnregisteredDashboardSchemaGuard())->assertAfter($db, $file, $selected);
             return;
         }
         throw new \RuntimeException('STRUCTURE_PREFIX_FILE_NOT_QUALIFIED');
@@ -441,6 +466,15 @@ final class MigrationRunner
             || ($reviewed['review_binding_sha256'] ?? null) !== $fresh['review_binding_sha256']) {
             throw new \RuntimeException('REVIEWED_STRUCTURE_PREFIX_BINDING_CHANGED');
         }
+    }
+
+    /** Keep the reviewed legacy/fresh origin stable across CREATE recovery. */
+    private function structureDashboardProfileBinding(\PDO $db, array $selected): array
+    {
+        if (!in_array(SifUnregisteredDashboardSchemaGuard::MIGRATION, $selected, true)) return [];
+        $file = $this->databaseDir.'/migrations/'.SifUnregisteredDashboardSchemaGuard::MIGRATION;
+        $state = (new SifUnregisteredDashboardSchemaGuard())->inspectRecovery($db, $file, $selected);
+        return ['dashboard25_profile' => $state['review_binding_profile']];
     }
 
     /** Stable preexisting table defaults inherited by the selected canonical DDL. */

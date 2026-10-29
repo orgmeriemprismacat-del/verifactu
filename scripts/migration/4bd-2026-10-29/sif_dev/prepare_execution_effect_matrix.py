@@ -253,13 +253,13 @@ def compose(repo, reviewed_plan=None, expected_plan_sha256=None):
         'current_authorized_canonical_prefix': 0,
         'bounded_recovery_mode': {
             'canonical_runner_method': 'MigrationRunner::migrateStructurePrefix',
-            'maximum_supported_initial_prefix': 20,
+            'maximum_supported_initial_prefix': 26,
             'maximum_without_trigger_replacement': 14,
-            'scope': 'FIRST_TWENTY_LAB_ONLY_EMPTY_GOVERNANCE_TRANSITIONS',
+            'scope': 'FIRST_TWENTY_SIX_LAB_ONLY_EMPTY_GOVERNANCE_PREFIX',
             'prefix_above14_isolated_lab_only': True,
             'source_evidence': [refs['bounded_prefix_executor'], refs['first_block_recovery_contract'],
                                 refs['additive_prefix_recovery_contract'], refs['technical_identity_backfill_contract'],
-                                refs['governance_prefix_recovery_contract']],
+                                refs['governance_prefix_recovery_contract'], refs['dashboard_prefix_recovery_contract']],
             'ordinary_source_effects_and_prohibitions_unchanged': True,
             'current_target_qualified': False, 'all_pending_files_supported': False,
             'application_allowed': False},
@@ -281,9 +281,10 @@ def markdown(report):
              f"Routing de revisió encara no acreditat per a {summary['files_without_accredited_review_routing']} fitxers.", '',
              '**Prefix canònic original autoritzat: 0.** El primer pendent conté DROP CHECK. '
              'No es pot saltar ni registrar-ne només fragments. La modalitat acotada del mateix runner '
-             'suporta els primers20 en laboratori: governança buida, additius i backfill tècnic d’identitats; '
+             'suporta els primers26 en laboratori: governança buida, additius i backfill tècnic d’identitats; '
              '15/16/18 només substitucions dels cinc triggers autoritzats per EXEC17, sense DROP CHECK/TABLE o UPDATE de declaracions. '
-             'Per sobre de14 el destí és exclusivament un laboratori aïllat. No acredita el destí actual ni els68 restants. '
+             '21 crea traces immutables sense DROP;22–24/26 són additius,25 pot ser no-op amb vuit CHECKs encara diferits al88. '
+             'Per sobre de14 el destí és exclusivament un laboratori aïllat. No acredita el destí actual ni els62 restants. '
              'El conjunt continua sense autorització d’aplicació real.', '',
              'Presència inicial no acredita equivalència física, dependències completes o represa. '
              'El propietari funcional UNKNOWN requereix acreditació; el routing documentat tampoc autoritza aplicar.', '',

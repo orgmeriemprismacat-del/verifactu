@@ -3846,3 +3846,10 @@ SUPERADA PARCIALMENT la prohibició d’EXEC16 només per aquests assajos en
 laboratoris nous sense xarxa. Cap DROP CHECK/TABLE/TRUNCATE, SQL a DEV/producció,
 seed, ledger alternatiu, writer fiscal, activació o merge. Absència després
 de DROP continua en revisió, sense represa automàtica o intent nou aprovats.
+
+## 2026-10-29 · EXEC-MIGRACIO-ADDITIUS-I-DASHBOARD-LAB-2026-10-29-18
+
+[Continuació tècnica21–26 dins l’encàrrec de completar la preparació](EXEC-MIGRACIO-ADDITIUS-I-DASHBOARD-LAB-2026-10-29-18.md).
+Cap ampliació de l’excepció DROP:21CREATE només absent/exacte;22–24/26additius;
+25reutilitza el guard dashboard i preserva el contracte del88 posterior.
+Lab-only per sobre14, sense SQL real/seeds/ledger manual/efectes fiscals/merge.

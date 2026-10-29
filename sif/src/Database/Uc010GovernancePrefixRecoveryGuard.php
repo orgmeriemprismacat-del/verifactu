@@ -17,6 +17,7 @@ final class Uc010GovernancePrefixRecoveryGuard
         '2026_10_08_000009_harden_uc010_state_lock_version.sql'=>'c32b4d2b427da07c768e57ede2551200755f36b18cbaba1d82ccda4b69bebbb8',
         '2026_10_08_000010_harden_uc010_activation_chain.sql'=>'19b026e86a75e1208bc8f5993697957c3d2c01bba91a1f1922bf8d83455a8451',
         '2026_10_08_000011_normalize_uc010_legacy_active_lock.sql'=>'9a732bb659557761605235c5ab6f15fd050cfd409af960ad779b99bdb86d4110',
+        '2026_10_08_000012_harden_uc010_activation_trace_immutability.sql'=>'e508180470093e8fb56552d0be292862dc7f36172972dae68be7f491542f9c0f',
     ];
     private const ORIGINAL_PREFIX = [
         '2026_10_02_000033_allow_usoc_course_change_execution.sql',
@@ -39,6 +40,12 @@ final class Uc010GovernancePrefixRecoveryGuard
         '2026_10_08_000009_harden_uc010_state_lock_version.sql',
         '2026_10_08_000010_harden_uc010_activation_chain.sql',
         '2026_10_08_000011_normalize_uc010_legacy_active_lock.sql',
+        '2026_10_08_000012_harden_uc010_activation_trace_immutability.sql',
+        '2026_10_09_000038_add_novice_secretary_decision_journal.sql',
+        '2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql',
+        '2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql',
+        '2026_10_11_000001_add_sif_panel_dashboard.sql',
+        '2026_10_11_000001_index_uc074_approval_lookup.sql',
     ];
     private const BASE_SOURCES = [
         '2026_10_04_000001_harden_uc010_version_governance.sql'=>'600454d266ef322ee8b8f36e71a800c45d519e3d6e4ac39ca48d1859ad8c8b92',
@@ -46,6 +53,24 @@ final class Uc010GovernancePrefixRecoveryGuard
     ];
 
     public static function supports(string $name): bool { return isset(self::SOURCES[$name]); }
+
+    /** Pure canonical context validation shared by the additive adapters. */
+    public static function assertOriginalSelectedPrefix(array $names): void
+    {
+        (new self())->selected($names);
+    }
+
+    /**
+     * Index26 must preserve, rather than ignore, the exact trace triggers21.
+     * Future previews permit the qualified first-pending21 CREATE prefix;
+     * once21 is registered all four trace contracts are mandatory.
+     */
+    public function assertSelectedAuditTraceTriggers(\PDO $db,array $selectedOriginalNames): void
+    {
+        $this->selected($selectedOriginalNames);
+        $this->need(count($selectedOriginalNames)>=21,'audit trace qualification requires selected original source21');
+        $this->transitionState($db,$selectedOriginalNames);
+    }
 
     public function executionSql(\PDO $db, string $file, array $selectedOriginalNames=[]): string
     {
@@ -163,7 +188,7 @@ final class Uc010GovernancePrefixRecoveryGuard
 
     private function selected(array $names): void
     {
-        $this->need(array_is_list($names)&&count($names)>=1&&count($names)<=20
+        $this->need(array_is_list($names)&&count($names)>=1&&count($names)<=26
             &&$names===array_slice(self::ORIGINAL_PREFIX,0,count($names)),
             'selected names are not an original bounded prefix');
     }
@@ -208,6 +233,11 @@ final class Uc010GovernancePrefixRecoveryGuard
                 'trg_sif_version_activation_validate_chain'=>['sif_version_activation','INSERT',7,44]],
             self::ORIGINAL_PREFIX[19]=>[
                 'trg_sif_version_state_validate_pointer'=>['sif_version_state','UPDATE',23,61]],
+            self::ORIGINAL_PREFIX[20]=>[
+                'trg_sif_audit_event_uc010_no_update'=>['sif_audit_event','UPDATE',5,15],
+                'trg_sif_audit_event_uc010_no_delete'=>['sif_audit_event','DELETE',18,26],
+                'trg_operational_event_uc010_no_update'=>['operational_event','UPDATE',29,39],
+                'trg_operational_event_uc010_no_delete'=>['operational_event','DELETE',42,50]],
             default=>[],
         };
         $contracts=$this->contracts($fragment,$definitions);
@@ -283,10 +313,12 @@ final class Uc010GovernancePrefixRecoveryGuard
             'destructive transition qualification is isolated-lab only');
         $this->emptyGovernance($db);
         $this->transitionColumns($db);
+        if(count($selected)>=21)$this->traceColumns($db);
         $registered=$this->transitionLedger($db,$selected);
         $known=$this->baseContracts();
         foreach ($selected as $name) if(self::supports($name))$known=array_replace($known,$this->contractsFor($name));
         $tables=['sif_version','sif_version_activation','sif_version_state','sif_declaration'];
+        if(count($selected)>=21)$tables=array_merge($tables,['sif_audit_event','operational_event']);
         $in=implode(',',array_fill(0,count($tables),'?'));$names=implode(',',array_fill(0,count($known),'?'));
         $rows=$this->rows($db,"SELECT TRIGGER_NAME,EVENT_OBJECT_TABLE,ACTION_TIMING,EVENT_MANIPULATION,ACTION_STATEMENT,ACTION_ORDER,
             ACTION_ORIENTATION,SQL_MODE,DEFINER,CHARACTER_SET_CLIENT,COLLATION_CONNECTION,DATABASE_COLLATION
@@ -380,6 +412,23 @@ final class Uc010GovernancePrefixRecoveryGuard
             foreach($columns as$name=>[$type,$nullable,$default,$extra]){
                 $this->need(isset($actual[$name]),'transition referenced column absent: '.$table.'.'.$name);
                 $this->column($actual[$name],$type,$nullable,$default,$extra);
+            }
+        }
+    }
+
+    /** Existing audit/operational history is permitted and never read or changed. */
+    private function traceColumns(\PDO $db): void
+    {
+        $tables=['sif_audit_event','operational_event'];
+        (new DirectTriggerMetadataVisibility())->assertForTables($db,$tables,true);
+        foreach([
+            'sif_audit_event'=>['ACTION'=>'varchar(80)','RESOURCE_TYPE'=>'varchar(50)'],
+            'operational_event'=>['OPERATION_TYPE'=>'varchar(80)','SOURCE_TYPE'=>'varchar(50)'],
+        ]as$table=>$spec){
+            $this->table($db,$table);$columns=$this->columns($db,$table);
+            foreach($spec as$name=>$type){
+                $this->need(isset($columns[$name]),'activation trace referenced column absent: '.$table.'.'.$name);
+                $this->column($columns[$name],$type,'NO',null,'');
             }
         }
     }

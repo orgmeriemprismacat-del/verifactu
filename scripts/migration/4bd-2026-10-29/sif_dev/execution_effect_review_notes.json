@@ -5,8 +5,8 @@
     "runner_full_file": {
       "path": "sif/src/Database/MigrationRunner.php",
       "lines": [
-        98,
-        150
+        104,
+        156
       ],
       "anchor": "$this->recordCanonicalMigration($record, $name, $file);"
     },
@@ -29,8 +29,8 @@
     "uc011_dispatch": {
       "path": "sif/src/Database/MigrationRunner.php",
       "lines": [
-        109,
-        122
+        115,
+        128
       ],
       "anchor": "2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql"
     },
@@ -77,8 +77,8 @@
     "bounded_prefix_executor": {
       "path": "sif/src/Database/MigrationRunner.php",
       "lines": [
-        159,
-        353
+        165,
+        370
       ],
       "anchor": "public function migrateStructurePrefix"
     },
@@ -94,7 +94,7 @@
       "path": "sif/src/Database/StructureAdditivePrefixGuard.php",
       "lines": [
         1,
-        422
+        599
       ],
       "anchor": "public function executionSql"
     },
@@ -110,9 +110,25 @@
       "path": "sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php",
       "lines": [
         1,
-        576
+        625
       ],
       "anchor": "public function assertSelectedExtraTrigger"
+    },
+    "dashboard_prefix_recovery_contract": {
+      "path": "sif/src/Database/SifUnregisteredDashboardSchemaGuard.php",
+      "lines": [
+        1,
+        487
+      ],
+      "anchor": "public function executionStatements"
+    },
+    "dashboard_reviewed_profile_binding": {
+      "path": "sif/src/Database/MigrationRunner.php",
+      "lines": [
+        471,
+        479
+      ],
+      "anchor": "private function structureDashboardProfileBinding"
     }
   },
   "owner_routing": [
@@ -221,8 +237,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            159,
-            353
+            165,
+            370
           ],
           "anchor": "public function migrateStructurePrefix"
         },
@@ -254,8 +270,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            159,
-            353
+            165,
+            370
           ],
           "anchor": "public function migrateStructurePrefix"
         },
@@ -296,8 +312,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            159,
-            353
+            165,
+            370
           ],
           "anchor": "public function migrateStructurePrefix"
         },
@@ -433,8 +449,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            128,
-            132
+            134,
+            138
           ],
           "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
         }
@@ -457,8 +473,8 @@
         {
           "path": "sif/src/Database/MigrationRunner.php",
           "lines": [
-            128,
-            132
+            134,
+            138
           ],
           "anchor": "WebInvoiceRelationOutboxMigrationGuard::handles($name)"
         }
