@@ -156,3 +156,9 @@ S'han creat **sense modificar codi funcional** els documents:
 ### Estat de tancament després d'aquesta continuació
 
 L'índex, els contractes, l'acceptació, el mapa fiscal i el runbook han quedat **PREPARATS a la PR #1417**. El **percentatge integrat a main del tall base NO canvia** fins a un merge explícit i una revisió de qualitat. La cobertura documental íntegra encara necessita: (a) corregir/renderitzar/integrar #1285, (b) validar els models de taules físiques, (c) executar proves i conservar evidències i (d) revalidar el paquet global de declaració responsable SIF. La documentació no s'ha de confondre amb el GO funcional del circuit.
+
+## 11. Estat UML després del delta de #1285 (29/10)
+
+La revisió de set PlantUML ha passat de **defectes identificats** a **fonts corregides en la PR propietària #1285**, a la branca `docs/uc023-plantuml-evidencia-20261024`. La revisió estàtica declara **36/36 PASS estructurals**, amb SHA per font, sense cap canvi de PHP, JS ni SQL. [Evidència a GitHub](https://github.com/orgmeriemprismacat-del/verifactu/blob/docs/uc023-plantuml-evidencia-20261024/documentacio/05-proves-i-evidencies/UC-023/2026-10-29-revalidacio-diagrames-plantuml.md).
+
+**No canvia el veredicte a main**: la PR #1285 segueix oberta/DRAFT, els set PlantUML no són integrats, la sintaxi oficial `-checkonly`/SVG no s'ha pogut executar i les proves funcionals continuen pendents. Aquest registre actualitza la situació sense esborrar les incoherències històriques que motivaren el delta.
