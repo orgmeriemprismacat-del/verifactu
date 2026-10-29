@@ -99,6 +99,11 @@ def load_snapshot(filename):
             ReviewRequired("RBAC_SNAPSHOT_NONFINITE_JSON_NUMBER")
         ),
     )
+    return validate_snapshot_contract(data)
+
+
+def validate_snapshot_contract(data):
+    """Validate private projection before writing or consuming an RBAC snapshot."""
     if not isinstance(data, dict):
         raise ReviewRequired("Snapshot must be a JSON object")
     if data.get("schema") != "intra_dev":
