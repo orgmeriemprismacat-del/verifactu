@@ -34,6 +34,13 @@ def fixture() -> dict[str, bytes]:
         "inventory/physical-validation.json": b"{}\n",
         "dependency-report.json": b'{"code_dependencies_complete":true}\n',
         "sif-code-report.json": b'{"code_dependencies_complete":true}\n',
+        "php-syntax-report.json": (json.dumps({
+            "ok": True, "php_syntax_complete": True, "checked_php": 2,
+            "counts_by_host": {"web-dev": 1, "pay-dev": 1},
+            "syntax_errors": [], "unsafe_files": [],
+            "scope": "ALL_STAGED_PHP_PARSE_ONLY_NOT_APPLICATION_EXECUTION",
+            "readyToActivate": False,
+        }) + "\n").encode(),
     }
     release = [
         {"source": "web/index.php", "destination": "web-dev/htdocs/index.php",
@@ -204,6 +211,18 @@ def main() -> None:
                           if p != "bundle-integrity.json"]
             }) + "\n").encode()
             case(scenario, forged, False)
+
+        lint_failed = dict(baseline)
+        lint_report = json.loads(lint_failed["php-syntax-report.json"])
+        lint_report["php_syntax_complete"] = False
+        lint_failed["php-syntax-report.json"] = (json.dumps(lint_report) + "\n").encode()
+        lint_failed["bundle-integrity.json"] = (json.dumps({
+            "sourceCommit": COMMIT, "readyToActivate": False,
+            "files": [{"path": name, "sha256": sha(body)}
+                      for name, body in sorted(lint_failed.items())
+                      if name != "bundle-integrity.json"]
+        }) + "\n").encode()
+        case("failed PHP lint even with new SHA hashes", lint_failed, False)
 
         names = sorted(baseline)
         case("duplicate ZIP member", baseline, False, order=names + [names[-1]])
