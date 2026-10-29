@@ -14,6 +14,10 @@ const guideRelative = 'documentacio/07-operacio-i-desplegaments/RELEASE-WEB-PAY-
 const inspectedRoot = path.resolve(path.dirname(builder), '../..');
 const builderBytes = fs.readFileSync(builder);
 const guideBytes = fs.readFileSync(path.join(inspectedRoot, guideRelative));
+// The builder now verifies Git blob identity. Each synthetic fixture must be
+// a real, isolated Git commit; never weaken the production provenance gate.
+const pinnedGitHelper = fs.readFileSync(path.join(inspectedRoot,
+    'sif/scripts/lib/pinned-git-sources.cjs'));
 const results = [];
 const hash = bytes => crypto.createHash('sha256').update(bytes).digest('hex');
 function check(name, test) {
@@ -39,8 +43,14 @@ function fixture(options, test) {
         for (const directory of ['sif/src', 'sif/public/api', 'sif/database/migrations']) {
             fs.mkdirSync(path.join(source, directory), {recursive:true});
         }
+        // The synthetic source intentionally has no UC090 source files.
+        // Stub only this pinned-release helper here; the real helper and its
+        // 166 blob SHA checks are exercised by the native inventory gate.
+        put('sif/scripts/lib/uc090-release-isolation.cjs',
+            'module.exports = {validate:()=>({excluded:new Set(), counts:{servicePhp:0,publicApiPhp:0,migrationSql:0}, policy:"SYNTHETIC_EMPTY_UC090", baseMainSha:"synthetic"})};\n');
         put('sif/scripts/build-pay-dev-overlay.cjs', options.builderTransform
             ? options.builderTransform(builderBytes.toString('utf8')) : builderBytes);
+        put('sif/scripts/lib/pinned-git-sources.cjs', pinnedGitHelper);
         put('sif/src/Fixture.php', '<?php // synthetic, never executed\n');
         put('web/index.php', '<?php // synthetic, never executed\n');
         // Synthetic PAY-private CURS, GRUP and PACK returns: no PHP/JS is executed.
@@ -100,6 +110,20 @@ function fixture(options, test) {
             fs.mkdirSync(output);
             fs.writeFileSync(path.join(output, 'sentinel'), 'preserve me');
         }
+        // Commit the COMPLETE synthetic fixture, including negative-case source
+        // variants, so Git HEAD is authoritative inside the isolated test.
+        // The production builder still rejects untracked/altered runtime files.
+        const git = args => {
+            const run = spawnSync('git', args, {cwd:source,encoding:'utf8',windowsHide:true,
+                timeout:10000,env:{...process.env,GIT_CONFIG_NOSYSTEM:'1',
+                    GIT_CONFIG_GLOBAL:process.platform === 'win32' ? 'NUL' : '/dev/null'}});
+            assert.equal(run.status,0,'synthetic Git '+args.join(' ')+': '+(run.stderr||''));
+        };
+        git(['init','-q']);
+        git(['add','-A']);
+        git(['-c','user.name=PrisMa Release Fixture',
+            '-c','user.email=fixture@example.invalid',
+            'commit','-q','-m','Isolated FTPS source fixture']);
         const args = [path.join(source, 'sif/scripts/build-pay-dev-overlay.cjs'), output];
         if (options.complete) args.push('--require-complete');
         const result = spawnSync(process.execPath, args, {encoding:'utf8', windowsHide:true,
@@ -147,8 +171,18 @@ check('reject complete conflicted block', () => fixture({guide:'# Fixture\n<<<<<
 check('reject missing guide before output', () => fixture({missingGuide:true}, rejectsBeforeOutput));
 check('reject empty guide before output', () => fixture({guide:' \r\n'}, rejectsBeforeOutput));
 check('reject non-UTF8 guide before output', () => fixture({guide:Buffer.from([0xff,0xfe,0xff])}, rejectsBeforeOutput));
-check('reject guide symlink before output', () => fixture({guideLink:true}, rejectsBeforeOutput));
-check('reject guide directory escape before output', () => fixture({parentEscape:true}, rejectsBeforeOutput));
+// Creating symlinks normally needs Administrator/Developer Mode on Windows.
+// Do not block an otherwise safe offline build because the fixture could not
+// create its malicious input. The builder itself always denies symlink sources.
+if (process.platform === 'win32') {
+    results.push({name:'reject guide symlink before output', passed:null, skipped:true,
+        reason:'Windows fixture cannot assume file symlink privilege'});
+    results.push({name:'reject guide directory escape before output', passed:null, skipped:true,
+        reason:'Windows junction availability is filesystem-specific'});
+} else {
+    check('reject guide symlink before output', () => fixture({guideLink:true}, rejectsBeforeOutput));
+    check('reject guide directory escape before output', () => fixture({parentEscape:true}, rejectsBeforeOutput));
+}
 check('inline marker quotation is not a conflict line', () => fixture({guide:'# Guide\nAn inline `<<<<<<< HEAD` example.\n'}, ({result}) => assert.equal(result.status, 0, result.stderr)));
 check('PAY group returns remain outside public WEB and HTTP webroot', () => fixture({}, ({result, output}) => {
     assert.equal(result.status, 0, result.stderr);
@@ -300,6 +334,8 @@ for (const kind of ['web', 'sif']) check(kind + ' JSON true with exit 7 cannot c
 check('terminated inspector cannot certify completeness', () => fixture({complete:true, webSignal:true}, incomplete));
 check('unavailable PHP inspector cannot certify completeness', () => fixture({complete:true, noInspector:true}, incomplete));
 console.log(JSON.stringify({scope:'isolated_builder_regression_not_complete_release', node:process.version,
-    builderSha256:hash(builderBytes), passed:results.filter(x => x.passed).length,
-    failed:results.filter(x => !x.passed).length, total:results.length, results}, null, 2));
-process.exitCode = results.some(x => !x.passed) ? 1 : 0;
+    builderSha256:hash(builderBytes), passed:results.filter(x => x.passed === true).length,
+    failed:results.filter(x => x.passed === false).length,
+    skipped:results.filter(x => x.skipped).length,
+    total:results.length, results}, null, 2));
+process.exitCode = results.some(x => x.passed === false) ? 1 : 0;

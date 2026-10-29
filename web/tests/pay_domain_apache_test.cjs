@@ -171,9 +171,19 @@ ${[false,true].map(ssl=>[
     for (const host of ['www.prisma.cat','web-dev.prisma.cat','pay-dev.prisma.cat']) {
         for (const url of ['/efectPagAuto/','/efectPagGrupsAuto/','/tallers/efectuarPagament/','/regal/efectuarPagament/','/realitzaPagamentAutomatic.php']) {
             const r=await request(sslPort,true,host,url,'POST',body);
-            assert.equal(r.status,200,host+url);assert.equal(r.headers.location,undefined);
-            assert.equal(JSON.parse(r.body).body,body);assertions+=3;
+            const deniedLegacyCourse = host==='web-dev.prisma.cat' &&
+                url==='/realitzaPagamentAutomatic.php';
+            assert.equal(r.status,deniedLegacyCourse?503:200,host+url);
+            assert.equal(r.headers.location,undefined);assertions+=2;
+            if (!deniedLegacyCourse) {
+                assert.equal(JSON.parse(r.body).body,body);assertions++;
+            }
         }
+    }
+    for (const name of ['realitzaPagamentAutomatic.php','realitzaPagamentRegalAutomatic.php']) {
+        const blocked=await request(sslPort,true,'web-dev.prisma.cat','/'+name,'POST',body);
+        assert.equal(blocked.status,503,'DEV V1 callback must fail closed: '+name);
+        assert.equal(blocked.headers.location,undefined);assertions+=2;
     }
     for (const prefix of Object.keys(routes.pages)) {
         const url='/'+prefix+'/course/a%2Bb%2Fc%3D?key=evil&q=%2B%2F%3D';
