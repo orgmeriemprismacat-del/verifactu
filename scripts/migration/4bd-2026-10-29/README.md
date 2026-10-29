@@ -73,3 +73,106 @@ Els generadors comproven els SHA256 originals; si els dumps han canviat, **ature
 
 **Codi implementat en PR / DDL preparat** ≠ **proves MySQL superades** ≠ **dades importades** ≠ **integració a main**. Quan existeixin proves MySQL de clon, resultat postflight i autorització, es podrà donar el GO operatiu. Les migracions fiscals i econòmiques no s'han executat en el hosting.
 
+
+
+## Continuació 29/10 — preparació i execució reprenible de dades no fiscals
+
+**Abast aprovat per la responsable:** #1410 implementa les migracions
+estructurals de WEB/GESTIO/INTRA/SIF i importa només les dades originals
+comercials, acadèmiques i administratives. La facturació històrica,
+pagaments, fraccionaments, devolucions i compensacions són de la
+[UC-011 #870](https://github.com/orgmeriemprismacat-del/verifactu/pull/870).
+
+### Implementació versionada
+
+- nonfiscal_batch_runner.py: tres modes prepare/apply/verify. Prepara
+  paquets privats per lot, verifica SHA del dump + SHA de cada SQL
+  generat, exigeix exactament la clau primària del mapa revisat,
+  bloqueja les taules fiscals i les de runtime i genera fitxers
+  JSONL en directori privat amb permisos 0600. Cap accés MySQL
+  en mode prepare.
+- En mode apply, amb autorització separada, exigeix InnoDB,
+  STRICT_ALL_TABLES, NO_AUTO_VALUE_ON_ZERO, FK/unique checks
+  actives, lock de migració, SELECT...FOR UPDATE, comparació
+  exacta de la fila existent i INSERT parametritzat.
+  Verifica la fila després d'inserir-la i abans del COMMIT.
+  Una divergència provoca ROLLBACK de tot el lot.
+- Registra resultats/error per batch ID, SHA, recompte i taula
+  en un journal JSONL privat, sense noms, DNI, emails ni
+  valors. En reexecutar, verifica els lots COMMITTED i continua
+  amb els següents. Si es va fer COMMIT però va caure abans
+  d'escriure el journal, la comparació per PK evita duplicats.
+- Els generadors generate_private_commercial_delta.py i
+  generate_private_intra_delta.py fixen ara els SHA256 de
+  **tots** els seus SQL privats a cada report, no sols dels
+  dumps originals. Un fitxer absent o modificat bloqueja.
+  Els candidats 04_*_CANDIDATE.sql de permisos es verifiquen
+  però no s'importen automàticament.
+- Contracte machine-readable:
+  uc011_handoff_nonfiscal_contract.json, amb claus exactes
+  de inscripcions.ID, IDPAG compartit, edició composta de
+  cursos, packs, respGrups, baixes i motiu_canvi; cap UUID
+  fiscal ni cobrament s'inventa.
+- Pre/postflights SELECT-only per WEB, GESTIO, INTRA i dues
+  consultes d'exportació tècnica privada per a UC-011.
+- Preflights review-only de les 7 files de reptes_enquestes
+  i 5 d'informe_tutor: ID és únic en els dumps, però NO és
+  clau primària física; cap ADD PRIMARY KEY automàtic.
+
+### Preparar per lots, des del checkout PR #1410
+
+Després de regenerar els SQL privats amb els dos generadors
+de l'apartat anterior, agrupar en un sol directori privat:
+
+- private-input/comercial/delta_report.json +
+  comercial/web_dev i comercial/gestio_dev amb delta_missing_*.sql.
+- private-input/intra/review_report.json +
+  intra/01_legacy_business_missing.sql,
+  intra/02_users_inert.sql, intra/03_params_disabled.sql,
+  i 04_*_CANDIDATE.sql. Els candidats de permisos queden exclosos.
+
+Exemple (Python 3.11 o superior, sense MySQL):
+
+    python3 scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py \
+      --mode=prepare --private-sql-dir=/private/private-input \
+      --out-private=/private/nonfiscal-batches-run001 --batch-size=100
+
+Cada lot té SHA, taula i nombre de files, i les seves dades
+reals es queden únicament en fitxers privats. No commitejar
+els JSONL ni les claus del servidor a GitHub.
+
+### Aplicació futura (NO executada ni autoritzada en aquesta PR)
+
+Requereix preflight físic, backup/restauració verificats,
+MySQL 8, PyMySQL i un usuari de migració específic per DEV.
+Configurar PRIVADAMENT PRISMA_MIGRATION_DB_HOST, _PORT,
+_USER, _PASSWORD, PRISMA_MIGRATION_DEV_APPROVED=YES
+i per als lots comercials/identitat
+PRISMA_MIGRATION_REVIEWED_DATA_APPROVED=YES.
+
+    python3 scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py \
+      --mode=apply --bundle=/private/nonfiscal-batches-run001 \
+      --execute --confirm=APPLY_REVIEWED_NONFISCAL_DEV_BATCHES \
+      --max-batches=10
+
+Tornar a executar aquesta comanda verifica els lots
+prèviament COMMITTED i avança fins a 10 lots nous.
+A continuació, verificació sense escriptures:
+
+    python3 scripts/migration/4bd-2026-10-29/nonfiscal_batch_runner.py \
+      --mode=verify --bundle=/private/nonfiscal-batches-run001
+
+Aquest executor no connecta mai a sif_dev. Gestio_dev.estat
+encara és MyISAM en el dump; els 10 DDL UC130, les regles
+RBAC i els triggers requereixen propietari i assaig MySQL.
+El SIF només pot aplicar les 88 migracions sense ledger
+després de contrastar-ne els efectes físics, amb el seu
+MigrationRunner i els seus guards UC-011/UC-010. No marcar
+manualment migracions com aplicades.
+
+Decisió i contracte:
+../../../00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md
+../../../documentacio/05-bases-de-dades/MIGRACIONS-4BD-LOT-REPRENIBLE-2026-10-29.md
+
+**Estat:** implementat en candidata i provat sintèticament;
+no executat a MySQL 8 ni al hosting i no fusionat amb main.
