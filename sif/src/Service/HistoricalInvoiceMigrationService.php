@@ -55,6 +55,15 @@ final class HistoricalInvoiceMigrationService
             );
         }
         $payload['legacy_id'] = $this->assertLegacySourceBinding($payload);
+        if (($payload['series'] ?? null) === 'R') {
+            HistoricalRectificationEvidence::assertPrepared(
+                $payload['rectification'] ?? null, $payload['legacy_id']
+            );
+        } elseif (isset($payload['rectification'])) {
+            throw \Prisma\Sif\Exception\SifException::validation(
+                'Ordinary historical invoice cannot contain rectification metadata'
+            );
+        }
 
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
             // Enforce schema+canonical ledger/backfill for all entrypoints,
