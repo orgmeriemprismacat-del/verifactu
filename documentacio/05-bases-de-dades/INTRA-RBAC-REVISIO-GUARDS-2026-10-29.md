@@ -140,3 +140,27 @@ grup d'usuaris del servidor ni credencial, MySQL real, HTTP o permís concedit.
 aprovació o descart de la semàntica READ de funcionalitats, política de les tres
 dates zero, política de comptes DEV específics i tractament de la referència
 `entitats.ID_RESP` sense històric corresponent. No hi ha decisions implícites.
+
+## Simulació SQL RBAC en MySQL8 aïllat — implementació i gates
+
+S'ha ampliat **el mateix generador canònic** `scripts/migration/prepare_intra_rbac_backfill.py` amb `--lab-schema`. Aquesta opció només accepta noms de la forma `migration_lab_intra_rbac_*` amb un sufix llarg format per minúscules, dígits o guions baixos. El destí per defecte de revisió continua essent `intra_dev`; especificar `--lab-schema intra_dev`, `intranet_prisma`, `factures`, una cadena SQL injectada o un esquema no admissible provoca **NO-GO**. Totes les referències del preflight, dels INSERT revisats i del postflight s'adrecen al mateix esquema de laboratori indicat. **No s'ha creat cap executor ni cap COMMIT**: el SQL generat continua acabant sempre en `ROLLBACK`.
+
+La nova regressió `scripts/migration/tests/test_intra_rbac_lab_schema.py` conté **8 casos sintètics preparats**: destí habitual intacte, canvi complet de les set referències, READ no aprovat exclòs per defecte, hipòtesi READ només en ROLLBACK, validació del nom de laboratori, digest del snapshot, fitxer privat amb permisos 0600 i denegació de destí real quan s'ha demanat mode laboratori.
+
+La prova d'integració **optativa** `scripts/migration/tests/test_intra_rbac_mysql8_lab.py` conté 3 escenaris: aplicació provisional i rollback, canvi de grants abans de la simulació amb `REVIEW_SNAPSHOT_DRIFT`, i inclusió explícita de READ només per observar-ne l'efecte provisional sota ROLLBACK. Utilitza dades exclusivament sintètiques, un socket Unix local, `PRISMA_RBAC_LAB_CONFIRMED=YES` i un `PRISMA_RBAC_LAB_SERVER_UUID` que s'ha de comparar amb `@@server_uuid` **abans de crear cap esquema**. Requereix MySQL 8.0 i PyMySQL a l'entorn de laboratori. Deixa els esquemes de prova amb noms únics perquè un propietari els retiri posteriorment; **no incorpora DROP/TRUNCATE**. No executa res sobre DEV o producció.
+
+Per executar **només la regressió sintètica sense MySQL**, en un checkout complet i amb Python 3:
+
+```sh
+python3 -m unittest -v scripts.migration.tests.test_intra_rbac_lab_schema
+```
+
+Per preparar l'assaig MySQL8 en un servidor **exclusivament descartable**, primer cal instal·lar PyMySQL al laboratori, fixar les tres variables anteriors i executar:
+
+```sh
+python3 -m unittest -v scripts.migration.tests.test_intra_rbac_mysql8_lab
+```
+
+**Estat de les proves noves en aquest tall:** IMPLEMENTAT EN PR, **NO EXECUTAT sobre MySQL8** en aquesta sessió; les vuit noves proves del mòdul de laboratori resten per executar sobre el checkout exacte de GitHub. Les regressions prèvies verificades (23 tests del generador, 8 proves de diagnòstic, 9 de sessió i 15 de notificacions) conserven la seva evidència, però **no són prova del nou mode de laboratori**. Cap credencial, permís, migració ni autoritzador real ha estat canviat.
+
+El nom d'esquema i l'UUID del servidor són controls de seguretat de la prova, **no autoritzen** aplicar permisos quan s'hagi completat un test. El gate per aplicar RBAC continua tancat fins a les decisions semàntiques, reexportació real, concurs d'autoritzadors i autorització posterior.
