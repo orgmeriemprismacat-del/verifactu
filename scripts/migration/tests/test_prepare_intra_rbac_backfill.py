@@ -275,6 +275,41 @@ class BackfillTests(unittest.TestCase):
         self.assertIn("REVIEW_UNAPPROVED_FUNCTION_READ",sql)
         self.assertIn("ROLLBACK;",sql)
 
+    def test_full_catalog_names_pin_exact_review_digest_and_sql_guard(self):
+        data=fixture()
+        data["rols"]=[{"ID":1,"ROL":"SECRETARIA"},{"ID":2,"ROL":"FACTURACIO"}]
+        info,missing,source=module.analyze(data)
+        self.assertTrue(info["role_catalog_names_pinned"])
+        sql=module.generate_sql(missing,source,info["snapshot_sha256"],data)
+        self.assertIn("SHA2("+chr(96)+"ROL"+chr(96)+",256)",sql)
+        self.assertNotIn("'SECRETARIA'",sql)
+        updated=copy.deepcopy(data)
+        updated["rols"][0]["ROL"]="ADMINISTRACIO"
+        self.assertNotEqual(info["snapshot_sha256"],
+                            module.analyze(updated)[0]["snapshot_sha256"])
+        with self.assertRaises(module.ReviewRequired):
+            module.require_fresh_snapshot(data,updated)
+
+    def test_legacy_id_only_catalog_is_explicitly_review_not_approval(self):
+        info,_,_=module.analyze(fixture())
+        self.assertFalse(info["role_catalog_names_pinned"])
+        self.assertTrue(info["preview_has_open_reviews"])
+        self.assertTrue(info["role_catalog_name_policy_review_required"])
+
+    def test_mixed_named_and_unnamed_roles_refused(self):
+        data=fixture()
+        data["rols"][0]["ROL"]="SECRETARIA"
+        with self.assertRaises(module.ReviewRequired):
+            module.analyze(data)
+
+    def test_empty_or_oversized_catalog_name_refused_without_disclosure(self):
+        for name in ("", "x"*21, None, 123):
+            data=fixture()
+            data["rols"]=[{"ID":1,"ROL":name},{"ID":2,"ROL":"OK"}]
+            with self.subTest(kind=type(name).__name__):
+                with self.assertRaises(module.ReviewRequired):
+                    module.analyze(data)
+
     def test_direct_owner_analyze_rejects_secret_columns(self):
         data=fixture()
         data["usuaris"][0]["PASSWORD"]="NEVER_COPY"
