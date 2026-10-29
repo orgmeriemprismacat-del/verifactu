@@ -9,6 +9,63 @@ use Prisma\Sif\Exception\SifException;
 /** Independent, documented UC-011 review of a historical R invoice. No inference from group/amount. */
 final class HistoricalRectificationEvidence
 {
+    /**
+     * Validate the prepared, hash-stable evidence shape at the canonical
+     * service AND repository boundary. A direct CLI must not bypass the
+     * reviewed-original contract by passing arbitrary rectification JSON.
+     * This validates structure and lineage identity; the actual original
+     * and archive decision are additionally checked with locked SIF rows.
+     */
+    public static function assertPrepared(mixed $link, int $legacyRectificationId): void
+    {
+        if (!is_array($link) || array_is_list($link)) {
+            throw SifException::validation('Historical R requires prepared evidence');
+        }
+        $allowed = [
+            'original_archive_decision', 'original_legacy_id',
+            'original_uuid_factura', 'original_num_visible',
+            'mode', 'reason', 'review_reference_sha256',
+        ];
+        $actual = array_keys($link);
+        sort($allowed);
+        sort($actual);
+        if ($actual !== $allowed) {
+            throw SifException::validation('Historical R evidence fields are missing or unexpected');
+        }
+        $parentId = $link['original_legacy_id'];
+        if (!is_int($parentId) || $parentId <= 0
+            || $parentId > 2147483647 || $parentId === $legacyRectificationId) {
+            throw SifException::validation('Historical R original source ID is invalid');
+        }
+        $uuid = $link['original_uuid_factura'];
+        if (!is_string($uuid)
+            || preg_match('/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/D', $uuid) !== 1) {
+            throw SifException::validation('Historical R original UUID is not canonical');
+        }
+        $number = $link['original_num_visible'];
+        if (!is_string($number)
+            || preg_match('/^([AD])[0-9]{4}\\/[0-9]{1,10}$/D', $number, $matches) !== 1
+            || (int) substr($number, 6) <= 0
+            || (int) substr($number, 6) > 2147483647) {
+            throw SifException::validation('Historical R original visible number is invalid');
+        }
+        if (!in_array($link['mode'], ['DIFERENCIES', 'SUBSTITUCIO'], true)
+            || !is_string($link['reason'])
+            || preg_match('/^[A-Z][A-Z0-9_]{2,79}$/D', $link['reason']) !== 1
+            || !is_string($link['review_reference_sha256'])
+            || preg_match('/^[0-9a-f]{64}$/D', $link['review_reference_sha256']) !== 1) {
+            throw SifException::validation('Historical R mode, reason or review proof is invalid');
+        }
+        $decision = $link['original_archive_decision'];
+        if ($matches[1] === 'D') {
+            if ($decision !== 'DEC-DATA-HISTORICAL-D-ARCHIVE-2026-10-14-01') {
+                throw SifException::validation('Historical D original has no approved archive decision');
+            }
+        } elseif ($decision !== null) {
+            throw SifException::validation('Ordinary A original must not claim a D-archive decision');
+        }
+    }
+
     public static function prepare(array $evidence, int $legacyRectificationId): array
     {
         $review = $evidence['rectification'] ?? null;
