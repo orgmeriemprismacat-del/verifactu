@@ -78,6 +78,8 @@ La URL i els hashes anteriors són **marcadors ficticis** i no han de donar PASS
 
 **Ordre d'evidència:** snapshot i versió fiscal → job i `OUTPUT_HASH` → `factura_documents.HASH_FITXER` → SHA dels bytes físics → bytes retornats per API → URL prevista immutable → URL descodificada de la rasterització del PDF final. Una prova sobre PNG de QR abans d'inserir-lo al PDF **no** compleix [DEC-PDF-QR-FINAL](../../../00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md).
 
+**Preflight SQL reproduïble:** [UC-055/21 §4](21-vinculacio-sif-declaracio-i-preflight-schema-2026-10-29.md#4-preflight-sql-de-només-lectura-per-identificar-divergència-desquema) inclou SELECT sobre `information_schema` per a esquema, índexs i FKs. No executar sense verificació de l'entorn i accés autoritzat.
+
 **Gate addicional de migració documental:** a P2, comprovar a `information_schema.columns` que `factura_documents` disposa de `STORAGE_REF`, `DOCUMENT_VERSION`, `QR_URL`, `QR_DATA_HASH`, `VERIFACTU_TEXT` segons `2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`. La lectura actual `DocumentAccessRepository` usa explícitament `STORAGE_REF` i falla sense la columna. Cap d'aquests camps opcionals no es pressuposa emplenat per `registerDocument`. Consultes **només lectura**, sense executar la migració en aquest lot.
 
 ## 5. Operació, recuperació i incident
