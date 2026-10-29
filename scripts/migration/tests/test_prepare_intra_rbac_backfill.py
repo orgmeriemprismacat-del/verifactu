@@ -319,6 +319,27 @@ class BackfillTests(unittest.TestCase):
         data["rols"][1]["ROL"]="FACTURACIO"
         self.assertTrue(module.analyze(data)[0]["role_catalog_names_pinned"])
 
+    def test_accented_role_catalog_requires_notification_review_without_renaming(self):
+        data=fixture()
+        data["rols"]=[{"ID":1,"ROL":"Gestió"},{"ID":2,"ROL":"FACTURACIO"}]
+        info,missing,source=module.analyze(data)
+        self.assertTrue(info["role_catalog_names_pinned"])
+        self.assertEqual(info["role_catalog_names_not_configurable_count"],1)
+        self.assertTrue(info["role_catalog_name_policy_review_required"])
+        sql=module.generate_sql(missing,source,info["snapshot_sha256"],data)
+        self.assertIn("REVIEW_NOTIFICATION_ROLE_NAMES",sql)
+        self.assertIn(" AS role_catalog_names_not_configurable",sql)
+        self.assertNotIn("Gestió",sql)
+        self.assertIn("ROLLBACK;",sql)
+
+    def test_catalog_name_coverage_is_explicit_in_candidate_status(self):
+        data=fixture()
+        info,missing,source=module.analyze(data)
+        self.assertFalse(info["role_catalog_names_pinned"])
+        sql=module.generate_sql(missing,source,info["snapshot_sha256"],data)
+        self.assertIn("REVIEW_ROLE_CATALOG_NAMES_UNPINNED",sql)
+        self.assertIn(" AS role_catalog_names_pinned",sql)
+
     def test_direct_owner_analyze_rejects_secret_columns(self):
         data=fixture()
         data["usuaris"][0]["PASSWORD"]="NEVER_COPY"
