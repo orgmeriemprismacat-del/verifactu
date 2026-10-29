@@ -175,9 +175,9 @@ check('reject non-UTF8 guide before output', () => fixture({guide:Buffer.from([0
 // Do not block an otherwise safe offline build because the fixture could not
 // create its malicious input. The builder itself always denies symlink sources.
 if (process.platform === 'win32') {
-    results.push({name:'reject guide symlink before output', passed:true, skipped:true,
+    results.push({name:'reject guide symlink before output', passed:null, skipped:true,
         reason:'Windows fixture cannot assume file symlink privilege'});
-    results.push({name:'reject guide directory escape before output', passed:true, skipped:true,
+    results.push({name:'reject guide directory escape before output', passed:null, skipped:true,
         reason:'Windows junction availability is filesystem-specific'});
 } else {
     check('reject guide symlink before output', () => fixture({guideLink:true}, rejectsBeforeOutput));
@@ -334,8 +334,8 @@ for (const kind of ['web', 'sif']) check(kind + ' JSON true with exit 7 cannot c
 check('terminated inspector cannot certify completeness', () => fixture({complete:true, webSignal:true}, incomplete));
 check('unavailable PHP inspector cannot certify completeness', () => fixture({complete:true, noInspector:true}, incomplete));
 console.log(JSON.stringify({scope:'isolated_builder_regression_not_complete_release', node:process.version,
-    builderSha256:hash(builderBytes), passed:results.filter(x => x.passed).length,
-    failed:results.filter(x => !x.passed).length,
+    builderSha256:hash(builderBytes), passed:results.filter(x => x.passed === true).length,
+    failed:results.filter(x => x.passed === false).length,
     skipped:results.filter(x => x.skipped).length,
     total:results.length, results}, null, 2));
-process.exitCode = results.some(x => !x.passed) ? 1 : 0;
+process.exitCode = results.some(x => x.passed === false) ? 1 : 0;
