@@ -60,6 +60,7 @@ class IntraRbacParityContract(unittest.TestCase):
     def test_role_names_not_configurable_for_notifications_are_counted(self):
         self.assertEqual(self.sql.count("ROLE_NAMES_NOT_CONFIGURABLE_FOR_NOTIFICATIONS"), 1)
         self.assertIn("UPPER(ROL) COLLATE utf8mb4_bin", self.sql)
+        self.assertIn("OR OCTET_LENGTH(ROL) <> CHAR_LENGTH(ROL)", self.sql)
         self.assertIn("'^[A-Z0-9_:-]{1,20}$'", self.sql)
         self.assertNotIn("SELECT ROL FROM intra_dev.rols", self.no_comments)
 
