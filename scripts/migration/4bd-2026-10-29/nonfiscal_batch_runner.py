@@ -187,9 +187,25 @@ def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
         if report.get('source_sha256')!=pinned['intranet_original']['sha256'] or \
            report.get('target_sha256')!=pinned['intra_dev']['sha256']:
             raise Stop('INTRA_DUMP_PROVENANCE_MISMATCH')
+    trusted_sql={}
+    for report_path in commercial+intranet:
+        report=json.loads(report_path.read_text(encoding='utf8'))
+        hashes=report.get('sql_files_sha256')
+        if not isinstance(hashes,dict) or not hashes:
+            raise Stop('SOURCE_SQL_SHA_MANIFEST_MISSING')
+        for relative,digest in hashes.items():
+            candidate=(report_path.parent/relative).resolve()
+            if not HEX.fullmatch(digest) or source_dir not in candidate.parents or \
+                candidate in trusted_sql or candidate.is_symlink():
+                raise Stop('UNSAFE_OR_DUPLICATE_SOURCE_SQL_SHA')
+            trusted_sql[candidate]=digest
+    if set(trusted_sql)!=set(x.resolve() for x in inputs):
+        raise Stop('SOURCE_SQL_FILE_SET_DIFFERS_FROM_REPORT')
     skipped=[]
     for file in inputs:
         if file.is_symlink():raise Stop('SOURCE_SQL_SYMLINK_REFUSED')
+        if sha(file.read_bytes())!=trusted_sql[file.resolve()]:
+            raise Stop('SOURCE_SQL_SHA_MISMATCH')
         if file.name.endswith('_CANDIDATE.sql'):
             skipped.append(file.name)
             continue
@@ -202,7 +218,9 @@ def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
             if pending[name] and (pending[name][0]['columns'] != cols or pending[name][0]['pk'] != pk):
                 raise Stop('COLUMN_LAYOUT_CHANGED_IN_SOURCE')
             pending[name].append({'columns':cols,'pk':pk,'values':vals})
-        source_files[str(file.relative_to(source_dir))]=sha(file.read_bytes())
+        if sha(file.read_bytes())!=trusted_sql[file.resolve()]:
+            raise Stop('SOURCE_SQL_CHANGED_DURING_PREPARATION')
+        source_files[str(file.relative_to(source_dir))]=trusted_sql[file.resolve()]
     if not pending: raise Stop('NO_ROWS_TO_PREPARE')
     dest.mkdir(parents=True,mode=0o700)
     batches=[]
