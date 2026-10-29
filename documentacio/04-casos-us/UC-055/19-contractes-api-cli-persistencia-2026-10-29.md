@@ -96,7 +96,7 @@ La presència de DDL a Git no acredita que s'hagi aplicat a `sif_dev`, `sif_test
 - **`verify-pdf-qr-matrix.php`**: genera directori de resultats sintètics; `--render-only` no acredita lectura òptica.
 - **`probe-pdf-readback-tools.php`**: comprova presència d'eines; **no figura al manifest PAY**, no publicar-lo com a endpoint permanent.
 
-Seguir [UC-055/20 runbook i evidències](20-pla-proves-i-operacio-2026-10-29.md) i [issue #1087](https://github.com/orgmeriemprismacat-del/verifactu/issues/1087). No assumir accés SSH al hosting: el pla de desplegament real és FTP i autorització separada.
+Seguir [UC-055/20 runbook i evidències](20-pla-proves-i-operacio-2026-10-29.md) i [UC-055/21 — vinculació al SIF global i schema real](21-vinculacio-sif-declaracio-i-preflight-schema-2026-10-29.md) i [issue #1087](https://github.com/orgmeriemprismacat-del/verifactu/issues/1087). No assumir accés SSH al hosting: el pla de desplegament real és FTP i autorització separada.
 
 ## 7. Propietat i dependències
 
