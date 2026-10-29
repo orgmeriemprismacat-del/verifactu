@@ -336,8 +336,11 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
         prior=committed.get(item['id'])
         if prior and prior!=item['sha256']:raise Stop('JOURNAL_PACKAGE_SHA_MISMATCH')
         effective='verify' if prior and mode!='dry-run' else mode
-        if (not isinstance(item.get('unresolved_snapshot_conflicts',0),int)
-            or item.get('unresolved_snapshot_conflicts',0)<0):
+        count=item.get('unresolved_snapshot_conflicts',0)
+        conflict_index=manifest.get('unresolved_source_vs_dest_conflicts',{})
+        if not isinstance(conflict_index,dict) or not isinstance(count,int) or count<0:
+            raise Stop('BATCH_CONFLICT_COUNT_TAMPERED')
+        if count != conflict_index.get(schema+'.'+table,0):
             raise Stop('BATCH_CONFLICT_COUNT_TAMPERED')
         if effective=='apply' and item.get('unresolved_snapshot_conflicts',0)>0:
             raise Stop('UNRESOLVED_TABLE_AUTHORITY_CONFLICTS')
