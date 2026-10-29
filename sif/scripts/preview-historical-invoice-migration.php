@@ -4,6 +4,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Exception\SifException;
 use Prisma\Sif\Service\HistoricalInvoicePayloadBuilder;
+use Prisma\Sif\Service\HistoricalInvoicePreviewSummary;
 
 if (PHP_SAPI !== 'cli') {
     fwrite(STDERR, "This script can only run from CLI.\n");
@@ -27,50 +28,61 @@ try {
     echo json_encode([
         'ok' => true,
         'dry_run' => true,
-        'payload_file' => $payloadFile,
-        'payload' => $payload,
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+        'ready_for_import' => false,
+        // Never output input paths, NIFs, billing contact data or identifiers.
+        'payload_summary' => HistoricalInvoicePreviewSummary::fromPayload($payload),
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
     exit(0);
 } catch (\Throwable $exception) {
+    // Errors can contain private paths or evidence values: emit only a code.
     echo json_encode([
         'ok' => false,
         'dry_run' => true,
-        'error' => $exception->getMessage(),
-        'code' => $exception->getCode(),
-    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), PHP_EOL;
+        'ready_for_import' => false,
+        'error_code' => 'HISTORICAL_PREVIEW_REJECTED',
+    ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
     exit(1);
 }
 
 function payloadFile(array $args, string $script): string
 {
+    $paths = [];
     foreach ($args as $arg) {
         $arg = (string) $arg;
         if (str_starts_with($arg, '--payload-file=')) {
-            $path = trim(substr($arg, strlen('--payload-file=')));
-
-            return $path === '' ? usage($script) : $path;
-        }
-
-        if (!str_starts_with($arg, '--')) {
-            return $arg;
+            $paths[] = trim(substr($arg, strlen('--payload-file=')));
+        } elseif ($arg !== '' && !str_starts_with($arg, '--')) {
+            $paths[] = trim($arg);
+        } else {
+            usage($script);
         }
     }
-
-    usage($script);
+    if (count($paths) !== 1 || $paths[0] === '') {
+        usage($script);
+    }
+    return $paths[0];
 }
 
 function readPayloadFile(string $payloadFile): array
 {
-    $json = file_get_contents($payloadFile);
+    $resolved = realpath($payloadFile);
+    $checkout = realpath(dirname(__DIR__, 2));
+    $public = realpath(dirname(__DIR__) . '/public');
+    if ($resolved === false || !is_file($resolved) || !is_readable($resolved)
+        || is_link($payloadFile) || filesize($resolved) === false
+        || filesize($resolved) > 8 * 1024 * 1024
+        || ($checkout !== false && str_starts_with($resolved, $checkout . DIRECTORY_SEPARATOR))
+        || ($public !== false && str_starts_with($resolved, $public . DIRECTORY_SEPARATOR))) {
+        throw SifException::validation('Private historical preview source file required');
+    }
+    $json = file_get_contents($resolved);
     if ($json === false) {
-        throw SifException::validation('Could not read historical invoice migration payload file');
+        throw SifException::validation('Could not read historical preview source');
     }
-
-    $payload = json_decode($json, true);
-    if (!is_array($payload)) {
-        throw SifException::validation('Invalid historical invoice migration payload JSON');
+    $payload = json_decode($json, true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($payload) || array_is_list($payload)) {
+        throw SifException::validation('Invalid historical invoice preview input');
     }
-
     return $payload;
 }
 
@@ -78,7 +90,7 @@ function usage(string $script): never
 {
     fwrite(
         STDERR,
-        "Usage: php sif/scripts/{$script}-historical-invoice-migration.php --payload-file=payload.json\n"
+        "Usage: php sif/scripts/{$script}-historical-invoice-migration.php --payload-file=/private/payload.json\n"
     );
     exit(1);
 }
