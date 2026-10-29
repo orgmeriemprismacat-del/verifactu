@@ -90,6 +90,35 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                      )
                 )"
             ),
+            // Existing R with several originals is valid; an orphan original,
+            // conflicting fiscal state/mode or missing original provenance is
+            // not. Check existence only, never collapse or rewrite the links.
+            'historical_r_lineage_inconsistent_present' => $this->count($db,
+                "SELECT EXISTS (
+                   SELECT 1 FROM factura_rectificacio rr
+                   INNER JOIN factura r ON r.UUID_FACTURA = rr.UUID_FACTURA_RECTIFICATIVA
+                   LEFT JOIN factura original ON original.UUID_FACTURA = rr.UUID_FACTURA_RECTIFICADA
+                   WHERE r.ESTAT_FACTURA = 'HISTORICAL'
+                     AND r.SOURCE_CHANNEL = 'MIGRACIO'
+                     AND (r.ESTAT_AEAT <> 'NO_VERIFACTU'
+                       OR r.TIPUS_SERIE <> 'R'
+                       OR original.UUID_FACTURA IS NULL
+                       OR COALESCE(original.ESTAT_FACTURA,'') <> 'HISTORICAL'
+                       OR COALESCE(original.ESTAT_AEAT,'') <> 'NO_VERIFACTU'
+                       OR COALESCE(original.SOURCE_CHANNEL,'') <> 'MIGRACIO'
+                       OR COALESCE(original.TIPUS_SERIE,'') NOT IN ('A','D')
+                       OR rr.MODE_RECTIFICACIO NOT IN ('DIFERENCIES','SUBSTITUCIO')
+                       OR TRIM(rr.MOTIU) = ''
+                       OR NOT EXISTS (
+                         SELECT 1 FROM fact_rels fr
+                         WHERE fr.UUID_FACTURA = original.UUID_FACTURA
+                           AND fr.SOURCE_TYPE = {$source}
+                           AND fr.RELATION_TYPE = 'HISTORIC_LINK'
+                           AND fr.SOURCE_ID > 0
+                       )
+                     )
+                )"
+            ),
             'nonhistorical_target' => $this->count($db,
                 "SELECT COUNT(*) FROM fact_rels fr
                  LEFT JOIN factura f ON f.UUID_FACTURA = fr.UUID_FACTURA
