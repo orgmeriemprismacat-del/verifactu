@@ -45,6 +45,14 @@ final class HistoricalInvoiceMigrationRepository
                 'Historical invoice repository requires UNKNOWN until independent payment reconciliation'
             );
         }
+        if (($payload['invoice_status'] ?? null) !== 'HISTORICAL'
+            || ($payload['aeat_status'] ?? null) !== 'NO_VERIFACTU'
+            || ($payload['source_channel'] ?? null) !== 'MIGRACIO'
+            || ($payload['source_type'] ?? null) !== 'HISTORIC_WEB_FACTURES') {
+            throw SifException::validation(
+                'Historical invoice repository requires canonical non-VeriFactu migration provenance'
+            );
+        }
         // Validate exact material decimals *before* the first SQL operation.
         // Invalid source digits must not reach a reused key or INSERT.
         $material = $this->idempotencyPayload($payload);
