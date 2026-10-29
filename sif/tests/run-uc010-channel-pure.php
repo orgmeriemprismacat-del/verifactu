@@ -31,6 +31,12 @@ $cases = [
     'canonical_ui_contract' => static function (): void {
         (new VersionPanelUiContractTest())->testIntranetLaunchIsAllowlistedForVersions();
     },
+    'panel_return_environment_contract' => static function (): void {
+        (new VersionPanelUiContractTest())->testPanelReturnUsesExistingEnvironmentBoundIntranetOrigin();
+    },
+    'mutation_replay_ack_ui_contract' => static function (): void {
+        (new VersionPanelUiContractTest())->testMutationRetriesRequireAnUnchangedPayloadAndOneActiveRequest();
+    },
     'disabled_launcher_returns_503_before_session_bootstrap' => static function (): void {
         ob_start();
         try {
