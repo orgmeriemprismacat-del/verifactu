@@ -59,10 +59,20 @@ final class NotificationAudienceResolver
         $stmt->execute();
         $stmt->bind_result($role);
         $currentRoles = [];
-        while ($stmt->fetch()) {
-            $currentRoles[(string) $role] = true;
+        try {
+            while (true) {
+                $fetched = $stmt->fetch();
+                if ($fetched === null) {
+                    break; // end of results, not a transport/read failure
+                }
+                if ($fetched !== true) {
+                    throw new RuntimeException('Notification audience role read failed');
+                }
+                $currentRoles[(string) $role] = true;
+            }
+        } finally {
+            $stmt->close();
         }
-        $stmt->close();
 
         $allowed = [];
         foreach ($requiredRolesByOrigin as $origin => $required) {
@@ -120,10 +130,20 @@ final class NotificationAudienceResolver
         $stmt->execute();
         $stmt->bind_result($userId);
         $users = [];
-        while ($stmt->fetch()) {
-            $users[] = (int) $userId;
+        try {
+            while (true) {
+                $fetched = $stmt->fetch();
+                if ($fetched === null) {
+                    break;
+                }
+                if ($fetched !== true) {
+                    throw new RuntimeException('Notification recipient read failed');
+                }
+                $users[] = (int) $userId;
+            }
+        } finally {
+            $stmt->close();
         }
-        $stmt->close();
         if ($users === []) {
             throw new DomainException('No authorized recipients found for configured roles');
         }
