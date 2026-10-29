@@ -67,6 +67,29 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                    AND UPPER(TRIM(l.SOURCE_TYPE)) = {$source}
                    AND CAST(l.SOURCE_TYPE AS BINARY) <> CAST({$source} AS BINARY)"
             ),
+            // Query an existence bit rather than counting every bad line
+            // on each import. The full diagnostic SELECT reports actual
+            // mismatch counts separately. A bad historical material origin
+            // makes the claims lineage unsafe even if claim rows look valid.
+            'historical_line_source_mismatch_present' => $this->count($db,
+                "SELECT EXISTS (
+                   SELECT 1 FROM factura_linia l
+                   INNER JOIN factura f ON f.UUID_FACTURA = l.UUID_FACTURA
+                   WHERE f.ESTAT_FACTURA = 'HISTORICAL'
+                     AND f.SOURCE_CHANNEL = 'MIGRACIO'
+                     AND UPPER(TRIM(l.SOURCE_TYPE)) = {$source}
+                     AND (
+                       l.SOURCE_ID IS NULL OR l.SOURCE_ID <= 0
+                       OR NOT EXISTS (
+                         SELECT 1 FROM fact_rels fr
+                         WHERE fr.UUID_FACTURA = l.UUID_FACTURA
+                           AND fr.SOURCE_TYPE = {$source}
+                           AND fr.RELATION_TYPE = 'HISTORIC_LINK'
+                           AND fr.SOURCE_ID = l.SOURCE_ID
+                       )
+                     )
+                )"
+            ),
             'nonhistorical_target' => $this->count($db,
                 "SELECT COUNT(*) FROM fact_rels fr
                  LEFT JOIN factura f ON f.UUID_FACTURA = fr.UUID_FACTURA
