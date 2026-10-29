@@ -83,3 +83,21 @@ La lectura del dump original pinat, sense publicar noms ni identificadors de per
 En total: **4 referències a rols inexistents** i **5 tokens buits**, sense duplicats de token de rol vàlid en aquest dump. El rol `0` existeix i continua essent vàlid. Els camps poden contenir rols coneguts al costat d'anomalies: la proposta parcial manté el subconjunt conegut només per revisió, i les altres ocurrències queden `REVIEW_REMAINING`.
 
 Aquest desglossament és una proposta de resolució **per camp i font**, no una aprovació semàntica ni una ordre de modificació del registre original.
+
+## Prova funcional de revocació de notificacions — consumidor existent, sense BD
+
+S'ha executat \`scripts/migration/tests/test_intra_rbac_notification_revocation_fake_mysqli.php\` (nou) contra \`intranet/NotificationAudienceResolver.php\` **sense modificar aquesta classe**. La prova carrega el PHP original, git blob \`31a87d629cdbe6a371f851c68a0c74d282e46886\`, amb una implementació sintètica de \`mysqli\` accessible únicament amb \`php -n\`; mai fa connexions ni escriu.
+
+**15 assercions executades correctament** amb els blobs exactes de GitHub \`9cc679aea5b5d08628ab4257c5cb10baa368a7d1\` (test) i \`31a87d629cdbe6a371f851c68a0c74d282e46886\` (lector):
+- Sense \`intra_user_role\` no hi ha dret a consultar avisos, encara que la notificació històrica existeixi.
+- Assignar el rol normalitzat configurat autoritza només els orígens expressament previstos.
+- Revocar el rol normalitzat impedeix **a la consulta següent** tant veure l'origen com seleccionar el destinatari.
+- Una llista de política buida o un origen desconegut no concedeixen drets.
+- Rol de configuració no canònic, rol injectat, ID d'usuari invàlid i fallada de charset no autoritzen.
+- Més de 100 destinataris es rebutgen, no es trunquen silenciosament.
+
+**Conseqüència de migració:** \`intra_user_role\` no és una dada d'arxiu inert: quan s'insereixen files normalitzades, el lector de notificacions *ja pot fer-les servir*. Per tant, el backfill de la taula s'ha de tractar com un **canvi d'accés**; s'ha de mantenir totalment separat de la còpia de dades no fiscals de la PR #1410. Ni un rol existent ni un subconjunt de rol conegut aproven per si sols l'activació. Cap prova PHP sintètica no substitueix l'assaig MySQL8 ni la revisió dels principals autoritzadors.
+
+**Requisit de tancament:** registrar la semàntica dels rols, completar la reconciliació de les nou ACL, reexportar el destí després de la còpia i fer un assaig de revocació amb BD de laboratori; exigir una autorització explícita posterior abans d'aplicar grants o activar consumidors. Les 32 contrasenyes i 39 valors \`params\` copiats en buit **inhabiliten el login DEV preexistent** fins que es configuren credencials pròpies, diferents de producció; no es restauren xifrats antics per superar el gate.
+
+**Codi:** IMPLEMENTAT a #1427. **Proves:** 15/15 PASS amb simulació de BD, PHP 8.4, sense extensió mysqli real, 2 fonts exactes Git blob verificades. **MySQL8/HTTP/host/revocació end-to-end:** PENDENT. **Cap escriptura real, credencial, activació, merge o desplegament.**
