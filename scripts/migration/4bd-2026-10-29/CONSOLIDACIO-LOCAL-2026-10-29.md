@@ -4,7 +4,8 @@
 
 Continuació de #1410, sense reinstal·lar ni substituir les migracions existents.
 Base de main consultada: `6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`.
-Codi de #1410 recuperat fins a `229892026`; es conserven els 50 paths previs.
+Codi de #1410 recuperat fins a `229892026` i reconciliat amb `852390eab`
+(avenços concurrents de lineage i revisió de claus sense PK); es conserva el treball previ.
 PR #870 consultada com a front propietari independent: no s'importa el seu writer,
 CLI ni reconciliador. La migració inicial informada com efectuada no es reobre.
 
@@ -77,8 +78,8 @@ Les cinc proves MySQL utilitzen exclusivament fixtures sintètiques.
 
 ## Proves executades
 
-- Python 3: 16 proves offline del directori 4bd PASS; 2 del ledger SIF PASS; 11 RBAC PASS.
-- MySQL 8.4 en Docker `--network none`: **5/5 PASS**, incloent reconstrucció de
+- Python 3.12.14: 16 proves offline del directori 4bd PASS; 2 del ledger SIF PASS; 11 RBAC PASS.
+- MySQL 8.4.13 en Docker `--network none`: **5/5 PASS**, incloent reconstrucció de
   21 taules, incremental sobre fixture poblada, replay INSERT-only, correcció CHECK
   idempotent i rebuig de dades incompatibles. Consultes del catàleg executades.
 - `validate_static.py`: PASS, 146 SQL SIF detectats, cap incidència.
