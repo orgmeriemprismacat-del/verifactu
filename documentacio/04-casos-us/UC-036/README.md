@@ -7,9 +7,10 @@
 | [09 · Especificació, auditoria i traçabilitat](09-auditoria-especificacio-i-tracabilitat-2026-10-29.md) | Contracte funcional/tècnic, components, matriu requeriment→diagrama→codi→test, incidències i procedència | PREPARADA EN PR |
 | [10 · UML operatiu](10-uml-operatiu-2026-10-29.md) | Casos d'ús, activitat, seqüència, estats reals de `document_job`, components i ER | PREPARADA EN PR |
 | [11 · API HTTP/HMAC i errors](11-contracte-api-hmac-i-errors-2026-10-29.md) | Flux INTRANET→PAY, JSON, headers, status, ACL FULL, auditories i variables | PREPARADA EN PR |
-| [12 · Matriu d'acceptació i QA](12-matriu-acceptacio-qa-2026-10-29.md) | 35 escenaris amb evidència local/històrica i pendents de hosting | PREPARADA EN PR |
+| [12 · Matriu d'acceptació i QA](12-matriu-acceptacio-qa-2026-10-29.md) | 36 escenaris amb evidència local/històrica i pendents de hosting | PREPARADA EN PR |
 | [13 · Runbook operatiu i recuperació](13-runbook-operatiu-i-recuperacio-2026-10-29.md) | Entorns, control de custòdia, diagnòstics read-only, retries, incident i bloquejos CLI | PREPARADA EN PR |
 | [14 · Matriu fiscal BOE/AEAT](14-tracabilitat-fiscal-sif-2026-10-29.md) | Exigències legals vs. decisions internes, codi, proves i declaració global | PREPARADA EN PR |
+| [15 · Riscos i gates de tancament](15-riscos-gates-i-tancament-2026-10-29.md) | Modalitat QR, migració STORAGE_REF, QA/CI, hosting i acta de verificació pendent | PREPARADA EN PR |
 
 **Documents previs ja a main i mantinguts com a evidència/historial:** [07 · defecte i correcció de UI](07-ui-disponibilitat-i-id-documental-2026-10-19.md) · [08 · revalidació del recorregut i retirada legacy](08-revalidacio-recorrut-canonico-regressio-legacy-2026-10-20.md) · [dossier local de custòdia](2026-10-27-custodia-i-descarrega.md) · [dossier local MySQL/HTTP/PDF](2026-10-27-mysql-http-pdf.md).
 
