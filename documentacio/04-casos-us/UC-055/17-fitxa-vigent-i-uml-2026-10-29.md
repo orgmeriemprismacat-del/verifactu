@@ -1,0 +1,264 @@
+# UC-055 — Fitxa funcional i UML vigents del codi auditat (29/10/2026)
+
+> **Estat d'aquest document:** consolidació DOCUMENTAL en branca, pendent de revisió i merge. **Codi auditat:** `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. No acredita desplegament, QA real ni compliment fiscal complet. La referència a `main` és una fotografia; cal revalidar davant canvis posteriors.
+>
+> **Codi UC-055 implementat a main** per #1170, #1177, #1289; documentació de postmerge #1305. L'auditoria de codi i els resultats previs són a [16-auditoria-postmerge-main-2026-10-24.md](16-auditoria-postmerge-main-2026-10-24.md), [evidència JSON](../../05-proves-i-evidencies/UC-055/2026-10-24-main-postmerge-static.json) i [issue operativa #1087](https://github.com/orgmeriemprismacat-del/verifactu/issues/1087).
+>
+> **Substitució de vigència, no supressió:** la [fitxa històrica](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-055.md) i l'[UML històric](../../../documentacio-pendent-validacio/07-uml-integrat/uc-055-custodiar-reintentar-documents.md) són antecedents, no especificacions actuals. L'UML històric etiquetava components avui existents com a «DISSENY».
+
+## 1. Identificació, objectiu i frontera
+
+- **ID / nom:** UC-055 · Generar, reintentar i custodiar documents fiscals; frontera concreta: jobs, versions, publicació de bytes, custòdia privada, integritat i reconciliació d'incidències.
+- **Objectiu:** produir i conservar una representació PDF amb QR d'una factura ja emesa i verificar-ne la integritat sense alterar la factura, el registre fiscal, la cadena AEAT o cap cobrament si la generació/reintent falla.
+- **Actors:** productor fiscal automàtic SIF (disparador), worker documental CLI (execució), responsable d'operacions (diagnòstic/recovery autoritzat), servei consumidor SIF i canal INTRANET (consulta/descàrrega delegada a UC-080). No és un cas d'usuari de pantalla autònom.
+- **Abast actual efectiu:** generació PDF amb QR integrat; job idempotent `document_job`; custòdia immutable; metadata `factura_documents`; reintent, expiració lease i incidència; lectura autoritzada i auditable per UC-080.
+- **Fora de l'abast:** emissió/rectificació, pagament, XML de registre AEAT, Facturae/XML lliurable separat, PNG QR independent, correus efectivament lliurats, activar gates o fer desplegaments. Decisió de formats: [DEC-UC078-FORMATS](../../../00-control/01-governanca/DEC-UC078-FORMATS-2026-10-16.md).
+- **Impacte fiscal:** **indirecte i documental**. Es representa informació fiscal congelada i el QR exigible a la factura; UC-055 no crea registres fiscals d'ALTA/ANUL·LACIÓ ni encadena nous hashes tributaris en un retry. Emissió i AEAT pertanyen als serveis SIF compartits.
+
+## 2. Contracte funcional ACTUAL
+
+### Precondicions
+
+1. Existeix `factura.UUID_FACTURA`, l'ALTA fiscal i el snapshot immutable coherent, recuperable per `InvoiceDocumentSnapshotRepository::loadFrozen`.
+2. El productor central `InvoiceService::issueInvoice` ha encolat o reutilitzat el job PDF en la transacció de factura mitjançant `withPdfJob`. L'encolat de suport `InvoiceBeforePaymentDocumentQueueService::ensurePdf` també és idempotent.
+3. `SIF_DOCUMENT_ROOT` resol en una carpeta privada escrivible fora del DocumentRoot; configuració del generador i renderer PDF/QR disponible. El worker no comença SQL si falla aquest guard.
+4. Hi ha esquema i permisos per `document_job`, `factura_documents`, `fiscal_document_access` i incidències; **l'existència de les migracions a Git no verifica la BD de cap host**.
+
+### Dades d'entrada, sortida i persistència
+
+| Element | Actual |
+| --- | --- |
+| Input d'encolat | `UUID_FACTURA`, tipus `PDF`, `GENERATOR_VERSION`, `CORRELATION_ID`; clau idempotent derivada pel repositori |
+| Input del worker | Job elegible `PENDING/RETRY`, snapshot fiscal congelat, storage privat, versió i URL fiscal/QR |
+| Sortida del worker | `COMPLETED` amb `FACTURA_DOCUMENT_ID`, `STORAGE_KEY`, `OUTPUT_HASH` o `RETRY/ERROR` i motiu/incidència |
+| Metadades del document | `factura_documents`: `UUID_FACTURA`, `TIPUS`, `PATH_FITXER`, `HASH_FITXER`, `ESTAT` |
+| Consulta de disponibilitat | Projector exposa `document_status`, `download_available`, `document_id` (solament per `READY/ARCHIVED`) |
+| Lectura | `POST /api/documents/download.php` rep `document_id`, signatura HMAC i context d'actor; retorna bytes o error |
+| Audit d'accés | `fiscal_document_access` per document resolt; `sif_audit_event` per denegacions sense document resolt segons frontera UC-080 |
+
+### Flux principal (codi actual)
+
+1. El servei fiscal emet/reutilitza factura; en la mateixa transacció SQL deixa el `document_job` PDF idempotent. No espera PDF síncron per confirmar l'emissió.
+2. `sif/scripts/run-document-worker.php` només funciona en CLI, comprova custòdia privada, inicialitza dependencies, i crida `FiscalDocumentJobProcessor::processNext()` filtrant PDF.
+3. El repositori recupera leases antics i fa claim de la següent feina `PENDING/RETRY` amb `FOR UPDATE SKIP LOCKED`, augmentant `ATTEMPTS`; compara `UUID_JOB`, `STATUS` i generació de lease en completar.
+4. `InvoiceDocumentSnapshotRepository` verifica les dades fiscals congelades; si hi ha bytes publicats del mateix job, els recupera/verifica abans de renderitzar de nou. Si no, `VerifactuFiscalPdfRenderer` genera el PDF+QR del snapshot.
+5. `PrivateDocumentWriter` publica bytes no buits en una clau de custòdia privada, sense sobreescriure una representació immutable; comprova hash i evita paths/symlinks insegurs.
+6. Després de publicar bytes, una **nova transacció SQL** registra `factura_documents(READY)` i completa `document_job(COMPLETED)` amb document ID, storage key i hash.
+7. La projecció de disponibilitat UC-004 només considera `READY/ARCHIVED`; la descàrrega privada UC-080 exigeix HMAC, escop de factura/actor, ACL i hash/mida/path verificats abans de lliurar bytes; registra auditoria.
+
+### Alternatives, errors i invariants
+
+| Cas | Comportament verificat al codi |
+| --- | --- |
+| Job equivalent repetit | Reutilitza identitat; contradicció de factura/tipus/versió/clau/UUID retorna conflicte, no job aliè |
+| Caiguda amb fitxer ja publicat | Revalida els **bytes originals** del mateix storage key; no es refia del nou render (que pot variar pels metadades del PDF) |
+| Lease caducada | Recovery/reclaim amb generació `ATTEMPTS`; el worker amb lease antiga no pot completar ni fallar el job nou |
+| Retries esgotats | `ERROR` terminal i incident `DOCUMENT_JOB_EXHAUSTED`; no rearma `ERROR` automàticament |
+| Renderer o storage defectuós | `RETRY` amb retard/backoff o `ERROR`; ni factura nova, ni cobrament, ni registre AEAT nou |
+| Bytes buits / PDO fals | `DocumentRepository` falla amb error; no atribuir `READY` fals a inserció fallida |
+| Document `CREATED` | **NO descarregable**; guard de projecció #1289 i `InvoiceDocumentAccessService` només `READY/ARCHIVED` |
+| Hash, symlink, mida, root o ACL invàlids | Denegació/indisponibilitat i auditoria segons la frontera UC-080 |
+| Rectificativa | Factura i PDF propis; no se substitueix l'original |
+| Recuperació de job absent | CLI `recover-missing-pdf-jobs.php` és dry-run per defecte; aplicar exigeix `--apply --confirm-env=...` |
+| Comunicació per correu | **No acreditada com a lliurament de PDF**; no mostrar adjunt disponible per un job pendent |
+| Consumidor factura prèvia | **`sif/public/api/factures/before-payment-document.php` retorna 503 i `return` al principi** en aquest SHA; codi de `status/download` posterior és inassolible per aquesta ruta |
+
+### Postcondicions
+
+- **Èxit documental:** un job de l'intent vigent `COMPLETED` referenciat a metadata `READY`, hash dels bytes custodiats coherent i fitxer privat; factura fiscal/registre preexistents intactes.
+- **Error:** `RETRY/ERROR` i diagnòstic/incidència, sense declarar document descarregable; conservar factura, hash fiscal i pagaments.
+- **Accés:** la disponibilitat per metadata no substitueix ni el control d'actor ni la verificació dels bytes de UC-080.
+
+## 3. Responsabilitats, contractes i límits
+
+| Component/contracte real | Responsabilitat |
+| --- | --- |
+| `sif/src/Service/InvoiceService.php` | `withPdfJob` dins la transacció fiscal, inclòs replay |
+| `sif/src/Repository/DocumentJobRepository.php` | `ensurePending`, claim, reclaim, `complete/fail`, identitat idempotent |
+| `sif/src/Repository/InvoiceDocumentSnapshotRepository.php` | Snapshot fiscal congelat i control de hash |
+| `sif/src/Service/FiscalDocumentJobProcessor.php` | Orquestració, recuperació, retry i incident |
+| `sif/src/Service/VerifactuFiscalPdfRenderer.php` | PDF amb QR integrat, configuració de format fiscal |
+| `sif/src/Service/PrivateDocumentWriter.php` | Publicació/custòdia privada immutable |
+| `sif/src/Repository/DocumentRepository.php` | Metadades/hash/ID documental |
+| `sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php` | Disponibilitat PDF actual `READY/ARCHIVED` per UC-004 |
+| `sif/public/api/documents/download.php`, `InvoiceDocumentAccessService`, `PrivateDocumentStore` | POST HMAC, lectura privada, ACL, hash, auditoria (UC-080) |
+| `intranet/ajax/alumnes/sifDocument.php` | Consumidor sota `SIF_UC080_DOCUMENT_ENABLED` (gate OFF fins a activació) |
+| `intranet/ajax/alumnes/descarregaFactura.php` | Descàrrega legacy retirada (HTTP 410) |
+| `sif/scripts/recover-missing-pdf-jobs.php` | Backfill explícit governat i dry-run |
+| `sif/config/ENVIRONMENTS.md`, `sif/config/pay-domain-deployment.json` | Topologia DEV/TEST/PRE/PROD i manifest selectiu (no prova de publicació) |
+
+**Transaccions:** la cua PDF es registra amb la factura. El filesystem NO és part de la transacció SQL; per això la publicació de bytes i la transacció posterior READY/COMPLETED són fases diferenciades amb reconciliació. **No** és una transacció atòmica SQL+filesystem.
+
+**HTTP, errors:** `documents/download.php` només accepta POST, màxim 128 KiB de cos, autentica HMAC abans d'interpretar document ID i retorna bytes o 4xx/5xx sanejats; codis possibles segons fallada: 400/403/404/405/409/413/422/503. El detall de cap codi no és garantia E2E sense proves HTTP. La ruta `before-payment-document.php` és **503 incondicional abans del seu contracte potencial** i no s'ha d'anunciar com a endpoint disponible.
+
+**Taules i migracions:** `sif/database/migrations/2026_06_02_000001_create_sif_core.sql` (factura, factura_documents) i `2026_09_15_000003_add_functional_audit_control.sql` (document_job, fiscal_document_access, errors/incidència, auditories). No s'ha verificat aplicació real ni revisions posteriors d'esquema a hosting.
+
+**Seguretat:** fitxer privat fora `sif/public`; evitar credencials i paths exposats en errors; accés només via servei autenticat; actor i correlació en auditoria; no restaurar `original/` ni `codi-drive/` a runtime.
+
+## 4. UML ACTUAL basat en components reals
+
+> Són diagrames d'enginyeria del **codi al SHA auditat**, no proves d'execució a servidor. El diagrama de desplegament és **compartit**: [sif/config/ENVIRONMENTS.md](../../../sif/config/ENVIRONMENTS.md); no se'n duplica un per aquesta UC.
+
+### 4.1. Casos d'ús i dependències (vista equivalent UML)
+
+```mermaid
+flowchart LR
+  Emissor["Servei emissor SIF"] --> Q["UC-055: Encolar PDF immutable"]
+  Operador["Responsable operativa"] --> R["UC-055: Recover/backfill governat"]
+  Worker["Worker documental CLI"] --> G["UC-055: Generar i custodiar PDF/QR"]
+  Q --> G
+  G --> R
+  G --> A["UC-080: Autoritzar lectura i auditar accés"]
+  Consultor["Consulta UC-007 / UC-004"] --> A
+  U36["UC-036 / UC-078: Representació PDF/QR"] -.-> G
+  U49["UC-049/058: Notificació"] -. "depèn de READY i ACL" .-> A
+```
+
+### 4.2. Activitat: generació i errors
+
+```mermaid
+flowchart TD
+  A["Factura emesa + job PDF idempotent"] --> B["Worker CLI valida arrel privada"]
+  B --> C{"Root i configuració vàlids?"}
+  C -- No --> X["Fallar sense reclamar job"]
+  C -- Sí --> D["Claim job PENDING / RETRY amb lock"]
+  D --> E{"Hi ha job?"}
+  E -- No --> Z["IDLE"]
+  E -- Sí --> F["Validar snapshot fiscal immutable"]
+  F --> H{"Bytes originals custodiats?"}
+  H -- Sí --> I["Revalidar hash i reutilitzar bytes"]
+  H -- No --> J["Renderitzar PDF amb QR"]
+  I --> K["Publicació immutable / verificació"]
+  J --> K
+  K --> L{"Guards i hash correctes?"}
+  L -- Sí --> M["Transacció SQL: metadata READY + job COMPLETED"]
+  L -- No --> N["Fail job: RETRY o ERROR"]
+  M --> O["Document disponible només amb ACL/hash"]
+  N --> P{"Intents esgotats?"}
+  P -- No --> D
+  P -- Sí --> Q["Incidència terminal, sense reemetre factura"]
+```
+
+### 4.3. Seqüència d'emissió, worker i descàrrega
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant Em as InvoiceService
+  participant DB as SIF SQL
+  participant W as Worker CLI
+  participant FS as Storage privat
+  participant R as Renderer PDF/QR
+  participant API as API UC-080
+  participant U as INTRANET/client autoritzat
+  Em->>DB: Transacció factura + ensurePending(PDF,versió)
+  DB-->>Em: Commit fiscal + document_job
+  W->>W: Validar SIF_DOCUMENT_ROOT fora de public
+  W->>DB: claimNext(PENDING/RETRY) amb lock
+  DB-->>W: Job + ATTEMPTS
+  W->>DB: loadFrozen(UUID_FACTURA) i hash
+  W->>FS: readVerifiedIfExists(storageKey)
+  alt Bytes prèviament publicats
+    FS-->>W: Bytes i SHA-256 verificats
+  else Sense bytes
+    W->>R: render(snapshot,job)
+    R-->>W: PDF amb QR
+  end
+  W->>FS: writeVerified(storageKey,bytes)
+  FS-->>W: storageKey + hash
+  W->>DB: Transacció registerDocument(READY) + complete(COMPLETED)
+  DB-->>W: ID de document + commit
+  U->>API: POST signat (document_id)
+  API->>DB: HMAC/replay, scope, ACL + document READY/ARCHIVED
+  API->>FS: Lectura bytes + integritat
+  FS-->>API: PDF verificat
+  API->>DB: auditoria d'accés
+  API-->>U: PDF o denegació
+```
+
+### 4.4. Estats del document_job
+
+```mermaid
+stateDiagram-v2
+  [*] --> PENDING: enqueue
+  PENDING --> PROCESSING: claim
+  RETRY --> PROCESSING: claim
+  PROCESSING --> COMPLETED: custòdia i metadata READY
+  PROCESSING --> RETRY: error recuperable
+  PROCESSING --> ERROR: màxim intents
+  PROCESSING --> RETRY: lease stale recuperada
+  PROCESSING --> ERROR: lease stale esgotada
+  COMPLETED --> [*]
+  ERROR --> [*]
+```
+
+**Estat separat de `factura_documents`:** `CREATED` no autoritza descàrrega; `READY` i `ARCHIVED` sí passen el guard d'estat, però encara exigeixen ACL i validació dels bytes. `ERROR` és estat del **job**, no de `factura_documents` dins el contracte de `DocumentRepository`.
+
+### 4.5. Components i relacions
+
+```mermaid
+flowchart LR
+  Invoice["InvoiceService"] --> JobRepo["DocumentJobRepository"]
+  JobRepo --> DB[("document_job")]
+  Worker["FiscalDocumentJobProcessor"] --> JobRepo
+  Worker --> Snap["InvoiceDocumentSnapshotRepository"]
+  Snap --> Fact[("factura + factura_registres")]
+  Worker --> Render["VerifactuFiscalPdfRenderer"]
+  Worker --> Writer["PrivateDocumentWriter"]
+  Writer --> Store[("Custòdia privada")]
+  Worker --> DocRepo["DocumentRepository"]
+  DocRepo --> Doc[("factura_documents")]
+  Access["InvoiceDocumentAccessService / UC-080"] --> Doc
+  Access --> Store
+  Access --> Audit[("fiscal_document_access")]
+```
+
+### 4.6. Model ER mínim afectat
+
+```mermaid
+erDiagram
+  factura ||--o{ document_job : "UUID_FACTURA"
+  factura ||--o{ factura_documents : "UUID_FACTURA"
+  factura_documents |o--o{ document_job : "FACTURA_DOCUMENT_ID nullable"
+  factura ||--o{ fiscal_document_access : "UUID_FACTURA"
+  factura_documents |o--o{ fiscal_document_access : "FACTURA_DOCUMENT_ID nullable"
+  factura {
+    string UUID_FACTURA PK
+  }
+  document_job {
+    bigint ID PK
+    string UUID_JOB UK
+    string UUID_FACTURA FK
+    string DOCUMENT_TYPE
+    string IDEMPOTENCY_KEY UK
+    string GENERATOR_VERSION
+    string STATUS
+    int ATTEMPTS
+    bigint FACTURA_DOCUMENT_ID FK
+    string STORAGE_KEY
+    string OUTPUT_HASH
+  }
+  factura_documents {
+    bigint ID PK
+    string UUID_FACTURA FK
+    string TIPUS
+    string PATH_FITXER
+    string HASH_FITXER
+    string ESTAT
+  }
+  fiscal_document_access {
+    bigint ID PK
+    string UUID_FACTURA FK
+    bigint FACTURA_DOCUMENT_ID FK
+    string ACTION
+    string RESULT
+    string REQUEST_ID
+  }
+```
+
+## 5. Dependències i estat de validació
+
+- **UC-001/004/005/014/023 i fluxos equivalents** produeixen factures per `InvoiceService`; **UC-036/078** defineixen representació i PDF/QR; **UC-007/080** consulta/accedeix; **UC-049/058** notificacions; **UC-008/060** incidències/operació. El vincle no implica que tots aquests circuits E2E hagin estat verificats.
+- **Proves existents:** cinc runners `sif/tests/run-uc055-*-no-db.php` i workflow `.github/workflows/uc055-document-boundaries.yml`. Evidència local històrica 78/78 PHP en subconjunt de fonts i 19/19 comprovacions estàtiques; **NO** checkout complet, ni MySQL8/locks, HMAC HTTP, QR òptic final o hosting. GitHub Actions amb `steps=[]` no és execució PHP acreditada.
+- **Pendents operatius:** issue [#1087](https://github.com/orgmeriemprismacat-del/verifactu/issues/1087); crash físic [#696](https://github.com/orgmeriemprismacat-del/verifactu/issues/696) ajornat. Gates i desplegaments no activats.
+- **Traçabilitat requisit → document → UML → codi → prova → estat:** [18-matriu-tracabilitat-i-compliment-2026-10-29.md](18-matriu-tracabilitat-i-compliment-2026-10-29.md).
