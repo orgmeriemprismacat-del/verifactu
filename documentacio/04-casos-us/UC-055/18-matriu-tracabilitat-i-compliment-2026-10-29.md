@@ -59,7 +59,7 @@
 | AC-55-03 | Retry amb bytes preexistents | Reutilitzar hash original sense substituir fitxer | inspecció / proves aïllades |
 | AC-55-04 | Fitxer en storage i fallada abans de commit | Recuperar el mateix job/document sense regenerar factura | crash #696 ajornat |
 | AC-55-05 | Snapshot/QR malformat | Job RETRY/ERROR, incidència, factura íntegra | sense suite completa E2E |
-| AC-55-06 | 5 intents esgotats / lease stale | ERROR terminal, incidència, no rearmament implícit | runner cua aïllat |
+| AC-55-06 | Intents esgotats segons `MAX_ATTEMPTS` (DDL: 5 per defecte) / lease stale | `ERROR` terminal, incidència i cap rearmament implícit; no assumir que tots els jobs reals tenen límit 5 | runner cua aïllat; MySQL pendent |
 | AC-55-07 | Metadata CREATED | `download_available=false`, sense ID publicat | projector 19/19 aïllat |
 | AC-55-08 | Document READY amb bytes corruptes | Denegació/hash mismatch i traça | reader 10/10 aïllat; host pendent |
 | AC-55-09 | Token/rol/actor no autoritzat | 403 o error pertinent, mai bytes; traça | HTTP HMAC/ACL real pendent |
