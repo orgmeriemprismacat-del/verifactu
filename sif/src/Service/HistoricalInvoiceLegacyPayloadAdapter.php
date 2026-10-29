@@ -53,7 +53,14 @@ final class HistoricalInvoiceLegacyPayloadAdapter
             throw SifException::validation('Invalid legacy invoice entity');
         }
         if ($links === []) {
-            throw SifException::validation('Legacy invoice relations are absent; manual reconciliation required');
+            // The 28/10 GESTIO dump has zero facts_rels: require independent
+            // source-document evidence; never generate inscription relations.
+            $sourceHash = (string) ($evidence['source_dump_sha256'] ?? '');
+            if (($evidence['legacy_relation_absence_verified'] ?? null) !== true
+                || ($evidence['independent_document_source_reviewed'] ?? null) !== true
+                || preg_match('/^[a-f0-9]{64}$/D', $sourceHash) !== 1) {
+                throw SifException::validation('Legacy source links absent: independently reviewed evidence required');
+            }
         }
 
         $group = $this->nullablePositiveInt(
@@ -135,13 +142,12 @@ final class HistoricalInvoiceLegacyPayloadAdapter
         if ($originalNif !== '' && $originalNif !== $reviewedNif) {
             throw SifException::validation('Reviewed billing NIF differs from legacy invoice');
         }
-        // The current UC-011 repository stores historical header, lines and
-        // source relations, but does not reconstruct factura_rectificacio for
-        // a historical R-series document. Do not create orphan corrections.
-        if ($series === 'R') {
-            throw SifException::validation(
-                'Historical R-series invoice requires reviewed original-invoice linkage and rectification mode; migration is blocked'
-            );
+        // R source, parent UUID and mode require independent reviewed evidence.
+        $rectification = $series === 'R'
+            ? HistoricalRectificationEvidence::prepare($evidence, $id)
+            : null;
+        if ($series !== 'R' && array_key_exists('rectification', $evidence)) {
+            throw SifException::validation('Ordinary invoice cannot carry rectification evidence');
         }
         $type = trim((string) ($evidence['fiscal_type'] ?? ''));
         if ($type === '') {
@@ -201,6 +207,7 @@ final class HistoricalInvoiceLegacyPayloadAdapter
             'idempotency_key' => 'HISTORIC|LEGACY:' . strtoupper($entity) . ':' . $id,
             'legacy_id' => $id,
             'issue_date' => trim((string) ($invoice['data'] ?? '')),
+            'payment_date' => $this->verifiedHistoricalPaymentDate($invoice['data_pagament'] ?? null),
             'E_FACT' => $eFact,
             'emesa_abans_cobrament' => $beforePayment,
             'payment_status' => 'UNKNOWN',
@@ -215,6 +222,9 @@ final class HistoricalInvoiceLegacyPayloadAdapter
         ];
         if (isset($evidence['document'])) {
             $raw['document'] = $evidence['document'];
+        }
+        if ($rectification !== null) {
+            $raw['rectification'] = $rectification;
         }
 
         $payload = $this->builder->build($raw);
@@ -233,6 +243,24 @@ final class HistoricalInvoiceLegacyPayloadAdapter
             ],
             'payload' => $payload,
         ];
+    }
+
+    private function verifiedHistoricalPaymentDate(mixed $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        if (!is_string($value)) {
+            throw SifException::validation('Invalid historical payment date format');
+        }
+        $date = \DateTimeImmutable::createFromFormat('!Y-m-d H:i:s', $value);
+        $errors = \DateTimeImmutable::getLastErrors();
+        if ($date === false
+            || ($errors !== false && ($errors['warning_count'] !== 0 || $errors['error_count'] !== 0))
+            || $date->format('Y-m-d H:i:s') !== $value) {
+            throw SifException::validation('Historical payment date requires manual review');
+        }
+        return $value;
     }
 
     private function positiveInt(mixed $value, string $name): int

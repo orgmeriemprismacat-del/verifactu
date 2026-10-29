@@ -127,6 +127,24 @@ final class HistoricalInvoiceLegacyBatchIndexTest
         Assert::same(false, str_contains((string) $json, 'Sensitive Note'));
     }
 
+    public function testQuarantinesOutOfRangeLegacySequenceAndIdentifiers(): void
+    {
+        $invoice = $this->invoice();
+        $invoice['num'] = 'A2024/2147483648';
+        $result = $this->inspect([$invoice], [$this->link()]);
+        Assert::same('INVALID_DOCUMENT_NUMBER', $result['items'][0]['status']);
+
+        $invoice = $this->invoice();
+        $invoice['id'] = 2147483648;
+        $result = $this->inspect([$invoice], [$this->link()]);
+        Assert::same('INCOMPLETE_SOURCE_IDENTITY', $result['items'][0]['status']);
+
+        $invoice = $this->invoice();
+        $invoice['ordre'] = 2147483648;
+        $result = $this->inspect([$invoice], [$this->link()]);
+        Assert::same('INCOMPLETE_SOURCE_IDENTITY', $result['items'][0]['status']);
+    }
+
     private function inspect(array $invoices, array $links): array
     {
         return (new HistoricalInvoiceLegacyBatchIndex())->inspect($invoices, $links);

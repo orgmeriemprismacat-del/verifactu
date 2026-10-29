@@ -1,0 +1,158 @@
+UC-011 — evidència local 2026-10-14
+Base: 78e6878c15b86092f80fc294c69df74a97a77d6c
+No DB/HTTP/FTP/AEAT. Public build requires mbstring; no polyfill.
+
+=== BASELINE --helpers-only; EXIT 1 ===
+PASS number.valid.A2024/000123
+PASS number.valid.R2024/000004
+PASS number.valid.A2024/2147483647
+FAIL number.reject.A2024/2147483648: Expected SifException 422; input was accepted
+FAIL number.reject.A2024/999999999999999999999999: Expected SifException 422; input was accepted
+PASS number.reject.A2024/0
+PASS number.reject.A0000/1
+PASS number.reject.A2024/1.5
+PASS visibility.default-private.0
+PASS visibility.default-private.1
+PASS visibility.default-private.2
+PASS visibility.default-private.3
+PASS visibility.default-private.4
+PASS visibility.explicit-public.0
+PASS visibility.explicit-public.1
+FAIL visibility.reject-shorthand.0: Expected SifException 422; input was accepted
+FAIL visibility.reject-shorthand.1: Expected SifException 422; input was accepted
+FAIL visibility.reject-shorthand.2: Expected SifException 422; input was accepted
+FAIL visibility.reject-shorthand.3: Expected SifException 422; input was accepted
+FAIL visibility.reject-shorthand.4: Expected SifException 422; input was accepted
+FAIL visibility.reject-shorthand.5: Expected SifException 422; input was accepted
+PASS visibility.reject-shorthand.6
+PASS visibility.reject-shorthand.7
+PASS visibility.reject-flag-helper.0
+PASS visibility.reject-flag-helper.1
+PASS visibility.reject-flag-helper.2
+PASS visibility.reject-flag-helper.3
+PASS visibility.reject-flag-helper.4
+PASS visibility.reject-flag-helper.5
+PASS visibility.reject-flag-helper.6
+PASS visibility.reject-flag-helper.7
+PASS origin.shorthand-preserved
+NO EXECUTAT public build(): explicit --helpers-only selection. No polyfill used.
+{"suite":"uc011-payload-boundaries","php":"8.4.24","passed":24,"failed":8,"public_build":"NO EXECUTAT","database_environment":"NO EXECUTAT"}
+
+=== CORREGIT --helpers-only; EXIT 0 ===
+PASS number.valid.A2024/000123
+PASS number.valid.R2024/000004
+PASS number.valid.A2024/2147483647
+PASS number.reject.A2024/2147483648
+PASS number.reject.A2024/999999999999999999999999
+PASS number.reject.A2024/0
+PASS number.reject.A0000/1
+PASS number.reject.A2024/1.5
+PASS visibility.default-private.0
+PASS visibility.default-private.1
+PASS visibility.default-private.2
+PASS visibility.default-private.3
+PASS visibility.default-private.4
+PASS visibility.explicit-public.0
+PASS visibility.explicit-public.1
+PASS visibility.reject-shorthand.0
+PASS visibility.reject-shorthand.1
+PASS visibility.reject-shorthand.2
+PASS visibility.reject-shorthand.3
+PASS visibility.reject-shorthand.4
+PASS visibility.reject-shorthand.5
+PASS visibility.reject-shorthand.6
+PASS visibility.reject-shorthand.7
+PASS visibility.reject-flag-helper.0
+PASS visibility.reject-flag-helper.1
+PASS visibility.reject-flag-helper.2
+PASS visibility.reject-flag-helper.3
+PASS visibility.reject-flag-helper.4
+PASS visibility.reject-flag-helper.5
+PASS visibility.reject-flag-helper.6
+PASS visibility.reject-flag-helper.7
+PASS origin.shorthand-preserved
+NO EXECUTAT public build(): explicit --helpers-only selection. No polyfill used.
+{"suite":"uc011-payload-boundaries","php":"8.4.24","passed":32,"failed":0,"public_build":"NO EXECUTAT","database_environment":"NO EXECUTAT"}
+
+=== CORREGIT mode complet; EXIT 2, ext-mbstring absent ===
+PASS number.valid.A2024/000123
+PASS number.valid.R2024/000004
+PASS number.valid.A2024/2147483647
+PASS number.reject.A2024/2147483648
+PASS number.reject.A2024/999999999999999999999999
+PASS number.reject.A2024/0
+PASS number.reject.A0000/1
+PASS number.reject.A2024/1.5
+PASS visibility.default-private.0
+PASS visibility.default-private.1
+PASS visibility.default-private.2
+PASS visibility.default-private.3
+PASS visibility.default-private.4
+PASS visibility.explicit-public.0
+PASS visibility.explicit-public.1
+PASS visibility.reject-shorthand.0
+PASS visibility.reject-shorthand.1
+PASS visibility.reject-shorthand.2
+PASS visibility.reject-shorthand.3
+PASS visibility.reject-shorthand.4
+PASS visibility.reject-shorthand.5
+PASS visibility.reject-shorthand.6
+PASS visibility.reject-shorthand.7
+PASS visibility.reject-flag-helper.0
+PASS visibility.reject-flag-helper.1
+PASS visibility.reject-flag-helper.2
+PASS visibility.reject-flag-helper.3
+PASS visibility.reject-flag-helper.4
+PASS visibility.reject-flag-helper.5
+PASS visibility.reject-flag-helper.6
+PASS visibility.reject-flag-helper.7
+PASS origin.shorthand-preserved
+NO EXECUTAT public build(): ext-mbstring missing. No polyfill used.
+{"suite":"uc011-payload-boundaries","php":"8.4.24","passed":32,"failed":0,"public_build":"NO EXECUTAT","database_environment":"NO EXECUTAT"}
+
+=== LINT; EXIT 0 ===
+No syntax errors detected in sif/src/autoload.php
+No syntax errors detected in sif/src/Service/HistoricalInvoicePayloadBuilder.php
+No syntax errors detected in sif/src/Exception/SifException.php
+No syntax errors detected in sif/tests/run-uc011-payload-boundaries.php
+
+=== COMPARACIO ESTATICA DE METODES; PASS ===
+{
+  "changed_methods": [
+    "parseVisibleNumber",
+    "relations",
+    "positiveInteger"
+  ],
+  "removed_unused_method": [
+    "optionalInt"
+  ],
+  "unchanged_methods": [
+    "build",
+    "assertVisibleNumberConsistency",
+    "idempotencyKey",
+    "lines",
+    "billing",
+    "totals",
+    "issuer",
+    "normalizeFiscalBlock",
+    "assertMaxLength",
+    "assertNumeric",
+    "assertIssueYearConsistency",
+    "assertHistoricalSeries",
+    "assertSeriesTypeConsistency",
+    "assertTotalsMatchLines",
+    "toCents",
+    "assertInvoiceType",
+    "normalizeDate",
+    "document",
+    "requiredArray",
+    "requiredString",
+    "optionalString",
+    "optionalFlag",
+    "assertPaymentStatus",
+    "optionalPositiveInt",
+    "optional",
+    "keyPart"
+  ]
+}
+

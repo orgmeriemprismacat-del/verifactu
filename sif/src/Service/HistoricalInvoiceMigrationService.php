@@ -6,6 +6,7 @@ use Prisma\Sif\Database\TransactionRunner;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Repository\HistoricalInvoiceLegacyCoverageRepository;
 use Prisma\Sif\Repository\HistoricalInvoiceMigrationRepository;
+use Prisma\Sif\Repository\HistoricalInvoiceRectificationLinkRepository;
 use Prisma\Sif\Repository\InvoiceBeforePaymentCoverageRepository;
 use Prisma\Sif\Repository\OperationalEventRepository;
 use Prisma\Sif\Repository\SifAuditEventRepository;
@@ -17,6 +18,7 @@ final class HistoricalInvoiceMigrationService
     private InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage;
     private OperationalEventRepository $operationalEvents;
     private SifAuditEventRepository $auditEvents;
+    private HistoricalInvoiceRectificationLinkRepository $rectificationLinks;
 
     public function __construct(
         private TransactionRunner $transactions,
@@ -26,10 +28,12 @@ final class HistoricalInvoiceMigrationService
         ?InvoiceBeforePaymentCoverageRepository $beforePaymentCoverage = null,
         ?OperationalEventRepository $operationalEvents = null,
         ?SifAuditEventRepository $auditEvents = null,
-        ?HistoricalInvoiceLegacyCoverageRepository $legacyCoverage = null
+        ?HistoricalInvoiceLegacyCoverageRepository $legacyCoverage = null,
+        ?HistoricalInvoiceRectificationLinkRepository $rectificationLinks = null
     ) {
         $this->preflight = $preflight ?? new HistoricalInvoiceMigrationPreflight();
         $this->legacyCoverage = $legacyCoverage ?? new HistoricalInvoiceLegacyCoverageRepository();
+        $this->rectificationLinks = $rectificationLinks ?? new HistoricalInvoiceRectificationLinkRepository();
         $this->beforePaymentCoverage = $beforePaymentCoverage
             ?? new InvoiceBeforePaymentCoverageRepository();
         $this->operationalEvents = $operationalEvents ?? new OperationalEventRepository(new UuidGenerator());
@@ -45,6 +49,8 @@ final class HistoricalInvoiceMigrationService
             $this->preflight->assertSafe($db, $payload);
             $result = $this->historicalInvoices->importHistoricalInvoice($db, $payload);
             $this->reconcileLegacyIdentity($db, $payload, $result);
+            // Failure linking the original R rolls back its new invoice and audit.
+            $this->rectificationLinks->reconcile($db, $payload, $result);
             $this->reconcileBeforePaymentCoverage($db, $payload, $result);
 
             return $this->appendAudit($db, $payload, $result);

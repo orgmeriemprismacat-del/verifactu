@@ -144,6 +144,37 @@ try {
             throw new RuntimeException('LEGACY_INVOICE_NOT_FOUND');
         }
 
+        // An approved D-archive alias may have a different visible number.
+        // SOURCE_ID + UUID is the identity: never pass a previously imported
+        // document through the canonical issuer for a second time.
+        $existingByOrigin = $sif->prepare(
+            "SELECT f.UUID_FACTURA, f.ESTAT_FACTURA, f.ESTAT_AEAT, f.SOURCE_CHANNEL
+             FROM fact_rels r INNER JOIN factura f ON f.UUID_FACTURA = r.UUID_FACTURA
+             WHERE r.SOURCE_TYPE = 'HISTORIC_WEB_FACTURES'
+               AND r.RELATION_TYPE = 'HISTORIC_LINK' AND r.SOURCE_ID = ?"
+        );
+        $existingByOrigin->execute([$id]);
+        $originMatches = $existingByOrigin->fetchAll(PDO::FETCH_ASSOC);
+        if (count($originMatches) > 1) {
+            throw new RuntimeException('AMBIGUOUS_HISTORICAL_SOURCE_UUID');
+        }
+        if ($originMatches !== []) {
+            $row = $originMatches[0];
+            if (($row['ESTAT_FACTURA'] ?? null) !== 'HISTORICAL'
+                || ($row['ESTAT_AEAT'] ?? null) !== 'NO_VERIFACTU'
+                || ($row['SOURCE_CHANNEL'] ?? null) !== 'MIGRACIO') {
+                throw new RuntimeException('EXISTING_ORIGIN_HAS_UNEXPECTED_STATE');
+            }
+            $summary[] = [
+                'legacy_invoice_id' => $id,
+                'classification' => 'ALREADY_LINKED_BY_SOURCE_ID_UUID_REVIEW',
+                'sif_existing_candidate' => true,
+                'requires_review' => true,
+                'import_executed' => false,
+            ];
+            continue;
+        }
+
         $sourceRelations->execute([
             $invoice['tipus'], $invoice['any'],
             $invoice['ordre'], $invoice['entitat'],

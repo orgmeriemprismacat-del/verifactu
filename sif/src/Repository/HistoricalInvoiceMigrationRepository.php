@@ -261,7 +261,7 @@ final class HistoricalInvoiceMigrationRepository
             ];
         }
 
-        return [
+        $identity = [
             'num_visible' => $payload['num_visible'],
             'series' => $payload['series'],
             'year' => $payload['year'],
@@ -332,6 +332,12 @@ final class HistoricalInvoiceMigrationRepository
             'relations' => $relations,
             'document' => $document,
         ];
+        // Keep the existing A-series hash unchanged; new R migrations
+        // must include the reviewed original/mode/reason in material identity.
+        if (($payload['series'] ?? null) === 'R') {
+            $identity['rectification'] = $payload['rectification'] ?? null;
+        }
+        return $identity;
     }
 
     private function decimalValue(mixed $value): ?string
