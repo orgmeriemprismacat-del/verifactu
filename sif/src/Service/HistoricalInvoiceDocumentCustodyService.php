@@ -172,8 +172,15 @@ final class HistoricalInvoiceDocumentCustodyService
                              WHERE ID = ?'
                         );
                         if (!$update instanceof \PDOStatement
-                            || $update->execute([$storageRef, 'ARCHIVED', $documentId]) !== true
-                            || $update->rowCount() !== 1) {
+                            || $update->execute([$storageRef, 'ARCHIVED', $documentId]) !== true) {
+                            throw SifException::unavailable('Historical custody metadata UPDATE failed');
+                        }
+                        // MySQL normally reports changed rows, not matched
+                        // rows: an unchanged ARCHIVED ref can legitimately
+                        // give rowCount=0 after recovering its missing bytes.
+                        if ($update->rowCount() === 0
+                            && !($existingStorageRef === $storageRef
+                                && strtoupper((string) ($document['ESTAT'] ?? '')) === 'ARCHIVED')) {
                             throw SifException::unavailable('Historical custody metadata UPDATE was not confirmed');
                         }
                     }
