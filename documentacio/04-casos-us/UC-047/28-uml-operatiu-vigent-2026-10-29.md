@@ -47,13 +47,13 @@ flowchart TD
   VERIFIED --> N{"SIF ha canviat d'estat després del COMMIT WEB?"}
   N -->|No| OK["Resum operatiu visible al lector WEB"]
   N -->|Sí, menys de 3 passades| R
-  N -->|Sí, límit| RETRY
+  N -->|Sí, límit| LIMIT["Error recuperable 503 després de 3 observacions; no implica RETRY ja desat"]
   RB --> REC["Recuperació per UUID / projection key"]
   REVIEW --> MAN{"Reobertura aprovada amb actor i motiu?"}
   MAN -->|No| STOP["Bloqueig i incidència revisable"]
   MAN -->|Sí| REC
   RETRY --> REC
-  REC --> R
+  REC --> L
 ```
 
 **Nota tècnica:** aquest diagrama conceptual no substitueix el punt exacte de captura de cursor ni la semàntica de fallada pre-journal; no s'afirma `RETRY` persistit si la fallada és anterior a `beginAttempt`.
@@ -68,12 +68,13 @@ sequenceDiagram
   participant R as LegacySummaryRecoveryService
   participant J as RevisionRepository + ProjectionJournal (SIF)
   participant V as LegacySyncPostCommitVerifier
-  participant W as WEB InnoDB + VersionedLegacySummaryRepository
+  participant W as WEB InnoDB
+  participant LEGACY as LegacySyncRepository (SIF/PAY PHP)
   participant C as SifLegacySummaryReader
   P->>S: F1 / CHARGE ja confirmats (fora d'UC-047)
   S-->>P: UUID_FACTURA, UUID_PAYMENT
   alt Gate OFF
-    P->>W: Resum legacy compatible (sense journal nou)
+    P->>LEGACY: Resum legacy compatible (sense journal nou)
   else Gate ON i escriptor WEB separat validat
     P->>R: project / refresh (SIF i WEB independents)
     R->>S: GET_LOCK, llegir factura i assignacions CONFIRMED
@@ -95,7 +96,7 @@ sequenceDiagram
     R-->>P: Resultat o error; mai nou pagament
     R->>S: RELEASE_LOCK
   end
-  C->>W: SELECT state + history
+  C->>W: SELECT state, i history quan manca state
   W-->>C: Revisió estructurada o error explícit
 ```
 
@@ -109,39 +110,46 @@ stateDiagram-v2
   PENDING --> REVIEW_REQUIRED: conflicte / postcondició no verificable
   RETRY --> PENDING: nou intent
   REVIEW_REQUIRED --> RETRY: reopen(actor, reason)
-  VERIFIED --> PENDING: reintent/inspecció de la mateixa petició segons guard
+  VERIFIED --> PENDING: beginAttempt reutilitza petició verificada (no inspect)
   VERIFIED --> SUPERSEDED: nova revisió VERIFIED de la mateixa factura
-  SUPERSEDED --> [*]
 ```
 
-**Guard important:** aquesta és una vista de lectura; les transicions exactes per `beginAttempt`, `finish`, `reopen` i `supersede` estan condicionades pels guards de `LegacySummaryProjectionJournal.php`. `VERIFIED` pot ser objecte de revalidació, però no es permet fer retrocedir `REVIEW_REQUIRED` ni `SUPERSEDED` sense els controls exigits pel repositori. La petició i la traça antiga no s'esborren.
+**Guard important:** `inspect()` és una consulta read-only, **mai una transició**. `SUPERSEDED` conserva la petició i els esdeveniments, sense esborrat. Aquesta és una vista de lectura; les transicions exactes per `beginAttempt`, `finish`, `reopen` i `supersede` estan condicionades pels guards de `LegacySummaryProjectionJournal.php`. `VERIFIED` pot ser objecte de revalidació, però no es permet fer retrocedir `REVIEW_REQUIRED` ni `SUPERSEDED` sense els controls exigits pel repositori. La petició i la traça antiga no s'esborren.
 
 ## 5. Diagrama de components
 
 ```mermaid
 flowchart LR
-  subgraph PROD["SIF / PAY (origen)"]
-    WKR["RedsysLegacySyncingProcessor / CLI"] --> LSS["LegacySyncService"]
+  subgraph PAY["PAY/SIF: codi PHP executor"]
+    BOOT["Bootstrap callback / CLI"] --> WKR["RedsysLegacySyncingProcessor"]
+    WKR --> LSS["LegacySyncService"]
     LSS --> REC["LegacySummaryRecoveryService"]
     REC --> REV["LegacySummaryRevisionRepository"]
     REC --> JOR["LegacySummaryProjectionJournal"]
     REC --> VER["LegacySyncPostCommitVerifier"]
-    SIFDB[("SIF: factura, fact_rels, payments, journal, revision")]
-    REV --> SIFDB
-    JOR --> SIFDB
-    REC --> SIFDB
+    VER --> REP["VersionedLegacySummaryRepository"]
+    VER --> LEGREP["LegacySyncRepository"]
+    BOOT --> WR["Uc047LegacyWebWriterConnection"]
+    WR -.->|"PDO WEB separat"| VER
   end
-  subgraph LEG["WEB (destí)"]
-    WR["Uc047LegacyWebWriterConnection: credencial separada"]
-    VER --> WR
-    WR --> REP["VersionedLegacySummaryRepository + LegacySyncRepository"]
-    REP --> WEBDB[("WEB: inscripcions/regal/state/history")]
-    READER["SifLegacySummaryReader (read-only)"] --> WEBDB
+  subgraph SIFSTORE["Base de dades SIF"]
+    SIFDB[("factura, fact_rels, payments, journal, revision")]
   end
-  WEBDB -.-> READER
+  subgraph WEBSTORE["Base de dades WEB"]
+    WEBDB[("inscripcions, regal, state, history")]
+  end
+  subgraph WEBCODE["WEB: codi consumidor"]
+    READER["SifLegacySummaryReader (read-only)"]
+  end
+  REV --> SIFDB
+  JOR --> SIFDB
+  REC --> SIFDB
+  REP --> WEBDB
+  LEGREP --> WEBDB
+  READER --> WEBDB
 ```
 
-L'executor monetari/AEAT és extern a aquesta UC. Les migracions corresponen a ambdós servidors i no s'apliquen amb aquest document.
+Les classes `VersionedLegacySummaryRepository`, `LegacySyncRepository` i `Uc047LegacyWebWriterConnection` s'executen dins de PAY/SIF i actuen sobre una **connexió a la BD WEB**: no són codi allotjat al procés PHP de WEB. El lector `SifLegacySummaryReader` sí pertany a `web/inc/`. L'executor monetari/AEAT és extern a aquesta UC. Les migracions corresponen a ambdós servidors i no s'apliquen amb aquest document.
 
 ## 6. ER lògic acotat als objectes UC-047
 
@@ -179,7 +187,7 @@ erDiagram
     bigint VERSION_NO PK
     char64 PROJECTION_KEY
   }
-  WEB_SIF_LEGACY_SUMMARY_STATE ||--o{ WEB_SIF_LEGACY_SUMMARY_HISTORY : "mateixa clau de font; relacio logica"
+  WEB_SIF_LEGACY_SUMMARY_STATE |o..o{ WEB_SIF_LEGACY_SUMMARY_HISTORY : "mateixa clau de font; relacio logica"
 ```
 
 **ER:** noms de nodes abreujats per evitar ambigüitat de servidor; consultar els noms físics reals de [migració journal](../../../sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql), [revisions](../../../sif/database/migrations/2026_10_16_000048_add_legacy_summary_revisions.sql), [estat/història WEB](../../../web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql). **No existeix FK entre SIF i WEB**; la relació WEB state/history del diagrama és lògica. Les FKs que sí declara SQL viuen dins SIF.
