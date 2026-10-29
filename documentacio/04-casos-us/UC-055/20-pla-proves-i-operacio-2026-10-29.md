@@ -1,0 +1,144 @@
+# UC-055/20 — Pla de proves, evidència i operació segura (29/10/2026)
+
+> **Document en PR #1413, SHA de font `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`.** És un **protocol pendent d'execució**, no un certificat PASS. Propietat operativa única: [issue #1087](https://github.com/orgmeriemprismacat-del/verifactu/issues/1087), que resta oberta. La [issue #696](https://github.com/orgmeriemprismacat-del/verifactu/issues/696) està **tancada administrativament**, però la prova física de crash continua expressament ajornada i **NO EXECUTADA**; no confondre estat d'issue amb resultat de prova.
+>
+> Referències: [contractes UC-055/19](19-contractes-api-cli-persistencia-2026-10-29.md), [matriu UC-055/18](18-matriu-tracabilitat-i-compliment-2026-10-29.md), [decisió QR final](../../../00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md), [topologia](../../../sif/config/ENVIRONMENTS.md), [manifest](../../../sif/config/pay-domain-deployment.json) i [proves SIF](../../../sif/tests/README.md).
+
+## 1. Fronteres de seguretat i autorització
+
+1. **No executar** migracions, `run-tests.php`, workers, `recover-missing-pdf-jobs.php --apply`, emissió de factures o crash-test contra `sif_dev`, `sif_pre`, `factures` ni cap DB compartida. Aquest document no dóna permís per a escriptures.
+2. Les proves d'emissió, concurrència i crash requereixen una **BD TEST física dedicada i descartable**, credencials pròpies, configuració validada i autorització específica. La #696 definia `sif_test_pdf_crash` (no reutilitzar automàticament `sif_test`).
+3. No activar `SIF_UC080_DOCUMENT_ENABLED`, API de factura prèvia, Redsys, AEAT, SMTP ni cap altra flag per obtenir un 200. `503` pot ser el comportament correcte dels canals tancats.
+4. **FTP sense SSH**: per PAY-DEV pla, DocumentRoot `htdocs/public/`; `htdocs/src/`, `htdocs/scripts/`, `htdocs/config/` i `htdocs/private/` són **germanes**, no `htdocs/sif/`. No publicar `private/`, `tools/`, dumps, secrets, logs ni resultats de proves com a arxius HTTP.
+5. No fer servir una URL HTTP temporal per emular un worker CLI. Si el hosting no ofereix CLI, sol·licitar execució controlada al proveïdor o limitar-se a proves locals sobre el checkout auditat.
+
+## 2. Inventari de proves existents i evidència acreditada
+
+| Prova / eina | Abast | Última evidència documentada | Per què **no** certifica tota la UC |
+| --- | --- | --- | --- |
+| `run-uc055-document-metadata-no-db.php` | Guard de metadata, bytes buits, PDO | **15/15 PASS** locals PHP 8.4.24, 24/10 | PDO simulat; no MySQL ni custòdia real |
+| `run-uc055-document-queue-no-db.php` | Idempotència, SQL errors, jobs/retries | **29/29 PASS** locals, 24/10 | Sis mètodes del repositori de jobs reconstituïts, no classe completa ni MySQL |
+| `run-uc055-invoice-queue-no-db.php` | Handoff productor→cua | **5/5 PASS** locals, 24/10 | No prova emissió fiscal real ni HTTP |
+| `run-uc055-private-read-no-db.php` | Path traversal, symlink, SHA, mida | **10/10 PASS** locals, 24/10 | No valida permisos/fitxer real al hosting |
+| `run-uc055-document-availability-no-db.php` | `CREATED` no `READY`, document actual | **19/19 PASS** locals, 24/10 | No activa l'endpoint UC-004 amb 503 |
+| `.github/workflows/uc055-document-boundaries.yml` | Lint i cinc runners | Workflow versionat amb passos | Runs històrics `failure` amb `steps=[]`: cap prova PHP de CI acreditada |
+| `run-pdf-worker-e2e.php` i tests d'integració | PDF i worker SQL | Existència de codi, resultats històrics d'altres SHA | No reexecutats en el SHA auditat |
+| `verify-custodied-pdf-qr.php` | Bytes finals i QR llegible | Script disponible | **Cap lectura òptica final del hosting acreditada** |
+
+Font exacta dels recomptes i límits: [evidència local postmerge](../../05-proves-i-evidencies/UC-055/2026-10-24-main-postmerge-static.json), [postmerge implementat](../../05-proves-i-evidencies/UC-055/2026-10-24-implemented-main-postmerge.json). Els **78/78** casos són reals del subconjunt documentat, **no** d'un checkout de producció complet.
+
+## 3. Seqüència de verificació proposada (no executada)
+
+| Fase | Permís / requisit | Accions | Evidència exigible | GO / NO-GO |
+| --- | --- | --- | --- | --- |
+| P0 · baseline | Lectura de GitHub | Fixar SHA codi, manifest, versions PHP/QR/renderer, PR fusionades, noms de scripts i dependències | Hashos Git dels fitxers, versions, arbre i manifest; sense credencials | GO si tot és identificable |
+| P1 · proves pures locals | Checkout complet aïllat, PHP CLI local | `php -l` dels fitxers i cinc runners no-DB, **sense** SQL/SMTP/AEAT | Comanda, exit code, versió PHP, `stdout/stderr`, SHA de font, totals | GO si 5 runners i lint passen sobre el checkout íntegre |
+| P2 · preflight hosting només lectura | Autorització del propietari de PAY-DEV/TEST | Verificar topologia, presència de fitxers del manifest, root privat no exposat, mode CLI/engine/QR, configuració entorns sense mostrar secrets i schema SQL **SELECT/SHOW** | Captures i inventari anonimitzat per host, entorn i SHA desplegat | NO-GO si `private/` és públic o la DB/schema no coincideix |
+| P3 · TEST E2E PDF | Autorització explícita + DB TEST **exclusiva** + dades sintètiques | Emissió original i rectificativa de prova, job, worker CLI, `READY/COMPLETED`; guardar hash abans/després | ID sintètics, 1 factura/job, camps del registre immutable, SHA bytes, log de worker i temps | NO-GO si diferència de hash, duplicat fiscal o pending inesperat |
+| P4 · concurrència/retries | DB exclusiva i workers controlats | Dos claims simultanis, lease caducat, errors de storage, màxim d'intents, `ERROR` terminal i incident idempotent | SQL ordenat/anonimitzat, log d'ambdós workers i reintents | NO-GO si dos completions, rearmament d'ERROR o reemissió |
+| P5 · PDF+QR final | PDF **descarregat del servei** i metadata SIF confiable | Recalcular SHA/mida de bytes i lectura òptica sobre totes les pàgines amb URL exacta | PDF sintètic privat, manifest, lector independent, sortida i exit | NO-GO si un QR no es descodifica o URL distinta |
+| P6 · HTTP/HMAC/ACL | Canal/flag autoritzats en entorn aïllat | Replay HMAC, JSON, ID, MIME, rol/scope, integritat, errors 4xx/5xx, audit durable | HTTP status, headers redaccionats, events en journal, hash de bytes | NO-GO amb lliurament no autoritzat o audit inexistent |
+| P7 · crash físic #696 | TEST crash **independent**, autorització expressa | Caiguda intencionada després de publicar bytes i abans del commit documental; reprendre sense nou render/registre fiscal | Snapshot, sha/IDs abans i després, stdout/stderr i invariants | Manté-se ajornat fins a la seva autorització |
+| P8 · PRE/PROD | Acord de release separat | Revalidar canvis, declaració SIF global/versió, migracions aplicades, permisos/backup i rollback sense esborrar documents | Acta de GO formal + SHA deploy + config/host revisats | **No autoritzat per aquesta PR** |
+
+### Exemple de prova pura local — només si es disposa del checkout correcte
+
+```bash
+php -l sif/src/Repository/DocumentRepository.php
+php -l sif/src/Repository/DocumentJobRepository.php
+php -l sif/src/Service/InvoiceBeforePaymentDocumentProjectionService.php
+php sif/tests/run-uc055-document-metadata-no-db.php
+php sif/tests/run-uc055-document-queue-no-db.php
+php sif/tests/run-uc055-invoice-queue-no-db.php
+php sif/tests/run-uc055-private-read-no-db.php
+php sif/tests/run-uc055-document-availability-no-db.php
+```
+
+**No** són comandes que s'hagin executat en aquesta auditoria documental. Registrar sempre PHP, `SIF_ENV` sense secrets, SHA real, codi de sortida i si cada runner usa classes íntegres o dobles/fixtures.
+
+## 4. Evidència QR del PDF final: contracte reproduïble
+
+Després de P3/P6, amb bytes sintètics descarregats legítimament i metadades consultades de manera autenticada al SIF, crear **localment** un manifest conforme a `sif/scripts/verify-custodied-pdf-qr.php`. **Exemple de forma, no resultat ni URL real:**
+
+```json
+{
+  "documents": [
+    {
+      "file": "factura-sintetica.pdf",
+      "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "bytes": 12345,
+      "expected_url": "https://EXEMPLE-NO-REAL.invalid/verificacio?factura=EXEMPLE",
+      "qr_size_mm": 35
+    }
+  ]
+}
+```
+
+La URL i els hashes anteriors són **marcadors ficticis** i no han de donar PASS. Els valors de prova reals s'han d'extreure de la **font SIF congelada** i dels bytes finalment descarregats. L'eina exigeix de 1 a 20 documents, fitxers locals (sense rutes externes), SHA-256 minúscules, mida positiva i límit de 20 MiB; llegeix els bytes i el QR del PDF amb un lector independent. Una comparació amb metadades **aportades manualment** no certifica l'autenticitat de l'origen; conservar els registres SIF que les acrediten.
+
+**Ordre d'evidència:** snapshot i versió fiscal → job i `OUTPUT_HASH` → `factura_documents.HASH_FITXER` → SHA dels bytes físics → bytes retornats per API → URL prevista immutable → URL descodificada de la rasterització del PDF final. Una prova sobre PNG de QR abans d'inserir-lo al PDF **no** compleix [DEC-PDF-QR-FINAL](../../../00-control/01-governanca/DEC-PDF-QR-FINAL-2026-10-12.md).
+
+## 5. Operació, recuperació i incident
+
+### Diagnòstic de només lectura
+
+- Consultar `document_job` per `UUID_JOB`/ `UUID_FACTURA`, `STATUS`, `ATTEMPTS/MAX_ATTEMPTS`, `NEXT_ATTEMPT_AT`, `LOCKED_AT`, `FACTURA_DOCUMENT_ID`, `STORAGE_KEY`, `OUTPUT_HASH`; verificar que l'actor té permís i que l'exportació no conté dades personals.
+- Contrastar `factura_documents.ID/UUID_FACTURA/TIPUS/ESTAT/PATH_FITXER/HASH_FITXER` i `factura_registres` amb el snapshot immutable. No tocar els bytes de producció ni corregir hashes «a mà».
+- Identificar `ERROR` terminal i incidència `DOCUMENT_JOB_EXHAUSTED` per correlació; no canviar `ERROR` a `PENDING` sense procediment autoritzat.
+- Verificar que no s'han publicat fitxers a `public/`, que el root privat existeix i que no hi ha symlinks cap a arrels externes.
+
+### Casos de recuperació
+
+| Incident | Acció segura proposada | Mai fer |
+| --- | --- | --- |
+| Job pendent després de factura emesa | Inspecció de root, worker/cron i dependències; executar worker només amb autorització | Reemetre factura per «forçar» PDF |
+| `PROCESSING` stale amb bytes existents | Recovery de bytes originals verificats, mantenint UUID_JOB, versió i hash, sota locks | Sobre-escriure PDF històric |
+| `RETRY` amb errors de render | Diagnòstic tipificat; reintent segons la política de cua | Reintentar amb generator diferent sense preservar versió |
+| `ERROR` terminal | Incidència, decisió explícita de resolució, prova en TEST | Rearmar automàticament `ERROR` |
+| Factura ALTA sense job/PDF READY | Dry-run de `recover-missing-pdf-jobs.php` en entorn autoritzat; aplicar només amb `--apply --confirm-env` i aprovació | Executar el CLI a PROD o DEV compartit |
+| Hash PDF inconsistent | Bloquejar lliurament, conservar byte i metadata per diagnòstic, escalar | Edició del fitxer/hash per «arreglar» |
+| UC-004 retorna 503 | Registrar com a gate/cutover del consumidor; coordinar amb UC-004 | Treure `return` des d'aquesta PR documental |
+| Email sense PDF adjunt | Seguir UC-049/058/080; no deduir lliurament des de `READY` | Crear un segon mecanisme d'enviament UC-055 |
+
+## 6. Plantilla de registre d'evidència
+
+Aquest registre **no existeix com a PASS nou** per la mera redacció. Desa'l sota `documentacio/05-proves-i-evidencies/UC-055/<data>-<entorn>-<SHA>/` només després d'una execució real validada. No sobreescriure els JSON històrics del 24/10.
+
+```json
+{
+  "uc": "UC-055",
+  "execution_status": "NOT_EXECUTED",
+  "executed_at_utc": null,
+  "source_commit_sha": "REPLACE_WITH_40_HEX_SHA",
+  "deployment_sha": null,
+  "environment": "NOT_VERIFIED",
+  "db_name_synthetic": null,
+  "php_version": null,
+  "scenario": "AC-55-XX",
+  "source_blobs_checked": [],
+  "command_or_http_request_redacted": null,
+  "exit_code_or_http_status": null,
+  "expected_invariant": "REPLACE",
+  "observed_result": null,
+  "pdf_sha256": null,
+  "qr_url_expected_source": null,
+  "optical_qr_readback": "NOT_EXECUTED",
+  "audit_event_ids_synthetic": [],
+  "limitations": ["NO_CLAIM_OF_PASS_WITHOUT_EXECUTION"],
+  "reviewed_by": null
+}
+```
+
+**Criteri de PASS:** evidència atribuïble al commit i al **servidor/BD autoritzat**, sortides/exit reals, invariants comprovats i resultats separats per fase. Un `steps=[]` a Actions, un HTTP 503 per gate OFF o una inspecció textual són evidència d'estat/configuració, **no** validació funcional de PDF/QR.
+
+## 7. Pendents que continuen oberts després del document
+
+1. Execució conjunta dels cinc runners sobre checkout complet i interpretació dels logs reals.
+2. Preflight schema/config/root, ACL/HMAC i workers PAY-DEV/TEST autoritzats.
+3. Proves MySQL8 de cues/locks/retries amb dos workers en TEST aïllat.
+4. PDF+QR del document final custodiat, llegit de manera independent amb dades esperades del SIF.
+5. Crash físic #696 quan la seva infraestructura i autorització existeixin.
+6. Consumidor UC-004 encara 503 i comunicacions UC-049/058/080 sense QA de lliurament acreditat.
+7. Revalidació de declaració global i paquet fiscal del SIF per versió abans de producció.
+
+**Estat documental:** protocol PREPARAT A PR. **Estat de validació:** PENDENT d'execució. **Sense canvis de flags, FTP, SQL, API ni codi funcional.**
