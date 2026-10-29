@@ -5,6 +5,16 @@
 **Propietat:** UC-051, recepció/qualificació de callback Redsys anòmal. UC-003/052 són propietàries de cua i worker; UC-086, de l'auditoria d'accions de pagament.
 **Objectiu del delta:** posar al dia la relació entre els documents del 18/10 i els canvis de codi a main del 26/10, sense duplicar l'especificació històrica ni establir decisions noves.
 
+## Documents complementaris de consolidació (mateixa PR, no main)
+
+- [Especificació funcional vigent, pre/postcondicions i contracte HTTP](2026-10-29-especificacio-funcional-i-contracte-http.md).
+- [Criteris d'acceptació i matriu detallada de proves](2026-10-29-criteris-acceptacio-matriu-proves.md).
+- [Runbook d'observabilitat i recuperació només de lectura](2026-10-29-runbook-observabilitat-i-recuperacio.md).
+- [Encaix Veri*Factu / SIF, exigències legals globals i límits d'UC-051](2026-10-29-encaix-verifactu-sif-i-control-documental.md).
+- [Cinc diagrames Mermaid contrastats](2026-10-29-uml-contrastat-post-uc086.md).
+
+**Cobertura documental de main a la data del tall: 9/15 apartats (60%).** Aquesta continuació omple textualment els sis àmbits pendents **a la PR**, però encara requereix revisió, indexació canònica i merge; no converteix en PASS els tests/entorns no executats. El README d'UC-051 continua reservat a la reconciliació amb PR #1158.
+
 ## 1. Precedència i fonts verificades
 
 1. [AGENTS.md](../../../AGENTS.md), [protocol de decisions](../../../00-control/01-governanca/PROTOCOL-DECISIONS-2026-10-11.md), [registre canònic](../../../00-control/01-governanca/registre-decisions.md), [criteri dels quatre àmbits](../../../00-control/01-governanca/DEC-DOC-QUATRE-AMBITS-2026-10-17-01.md).
