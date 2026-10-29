@@ -1,0 +1,307 @@
+<?php
+
+declare(strict_types=1);
+
+// Independent five-table metadata captured from the initial isolated schema.
+// No MySQL, network, data rows, migrations or ledger writes are used here.
+require dirname(__DIR__) . '/src/autoload.php';
+
+use Prisma\Sif\Database\SifUnregisteredDashboardSchemaGuard;
+
+final class DashboardGuardStatement extends PDOStatement
+{
+    private array $rows = [];
+    private mixed $value = 0;
+    public function __construct(private DashboardGuardPdo $db, private string $sql) {}
+    public function execute(?array $params = null): bool
+    {
+        [$this->rows, $this->value] = $this->db->read($this->sql, $params ?? []);
+        return true;
+    }
+    public function fetchAll(int $mode = PDO::FETCH_DEFAULT, mixed ...$args): array
+    {
+        if ($mode === PDO::FETCH_KEY_PAIR) {
+            $pairs = [];
+            foreach ($this->rows as $row) { $values = array_values($row); $pairs[$values[0]] = $values[1]; }
+            return $pairs;
+        }
+        return $this->rows;
+    }
+    public function fetchColumn(int $column = 0): mixed { return $this->value; }
+}
+
+final class DashboardGuardPdo extends PDO
+{
+    public int $writes = 0;
+    public int $businessReads = 0;
+    public bool $invalidRows = false;
+    public array $queries = [];
+    public string $currentAccount = 'dashboard_guard@localhost';
+    public mixed $partialRevokes = 0;
+    public bool $failPrivilegeQuery = false;
+    public array $triggerGrants = [['GRANTEE' => "'dashboard_guard'@'localhost'", 'GRANT_SCOPE' => 'GLOBAL', 'TABLE_NAME' => null, 'SCHEMA_SCOPE' => '$SELF']];
+    public function __construct(public array $fixture) {}
+    public function read(string $sql, array $params): array
+    {
+        if (preg_match('/^SELECT\b/i', ltrim($sql)) !== 1) {
+            ++$this->writes;
+            throw new LogicException('Guard attempted a non-SELECT statement');
+        }
+        $this->queries[] = $sql;
+        if ($sql === 'SELECT CURRENT_USER()') return [[], $this->currentAccount];
+        if ($sql === 'SELECT @@partial_revokes') return [[], $this->partialRevokes];
+        if (str_contains($sql, 'information_schema.USER_PRIVILEGES')) {
+            if ($this->failPrivilegeQuery) throw new PDOException('Privilege metadata unavailable');
+            if (count($params) !== 8 || $params[0] !== $params[1] || $params[1] !== $params[2]
+                || substr_count($sql, 'BINARY GRANTEE=BINARY ?') !== 3
+                || substr_count($sql, 'BINARY TABLE_SCHEMA=BINARY DATABASE()') !== 2
+            ) throw new LogicException('Privilege proof must be current-account and schema scoped');
+            $rows = [];
+            foreach ($this->triggerGrants as $grant) {
+                if ($grant['GRANTEE'] !== $params[0]) continue;
+                if ($grant['GRANT_SCOPE'] !== 'GLOBAL' && $grant['SCHEMA_SCOPE'] !== '$SELF') continue;
+                if ($grant['GRANT_SCOPE'] === 'TABLE' && !in_array($grant['TABLE_NAME'], array_slice($params, 3), true)) continue;
+                $rows[] = ['GRANT_SCOPE' => $grant['GRANT_SCOPE'], 'TABLE_NAME' => $grant['TABLE_NAME']];
+            }
+            return [$rows, 0];
+        }
+        if (str_contains($sql, 'information_schema.TABLES')) {
+            $rows = [];
+            foreach ($this->fixture['tables'] as $name => $table) {
+                if (in_array($name, $params, true)) $rows[] = ['TABLE_NAME' => $name, 'ENGINE' => $table['table']['ENGINE']];
+            }
+            return [$rows, 0];
+        }
+        if (str_contains($sql, 'information_schema.COLUMNS')) return [$this->fixture['tables'][$params[0]]['columns'], 0];
+        if (str_contains($sql, 'information_schema.STATISTICS')) return [$this->fixture['tables'][$params[0]]['indexes'], 0];
+        if (str_contains($sql, 'information_schema.KEY_COLUMN_USAGE')) {
+            if (count($params) !== 5) throw new LogicException('All five dashboard tables must be inspected for FKs');
+            $rows = [];
+            foreach ($this->fixture['tables'] as $name => $table) {
+                foreach ($table['foreign_keys'] as $fk) {
+                    $fk['TABLE_NAME'] = $name;
+                    $fk['SAME_SCHEMA'] = ($fk['REFERENCED_SCHEMA'] ?? null) === '$SELF' ? 1 : 0;
+                    $rows[] = $fk;
+                }
+            }
+            usort($rows, static fn (array $a, array $b): int => [$a['TABLE_NAME'], $a['CONSTRAINT_NAME'], $a['ORDINAL_POSITION']]
+                <=> [$b['TABLE_NAME'], $b['CONSTRAINT_NAME'], $b['ORDINAL_POSITION']]);
+            return [$rows, 0];
+        }
+        if (str_contains($sql, 'information_schema.TABLE_CONSTRAINTS')) {
+            return [[], array_sum(array_map(static fn (array $t): int => count($t['checks']), $this->fixture['tables']))];
+        }
+        if (str_contains($sql, 'information_schema.TRIGGERS')) {
+            if (count($params) !== 5) throw new LogicException('All five dashboard tables must be inspected for triggers');
+            return [[], count(array_filter($this->fixture['triggers'], static fn (array $t): bool =>
+                in_array($t['EVENT_OBJECT_TABLE'], $params, true)))];
+        }
+        if (preg_match('/^SELECT COUNT\(\*\) FROM sif_/i', ltrim($sql)) === 1) {
+            ++$this->businessReads;
+            return [[], $this->invalidRows ? 1 : 0];
+        }
+        throw new LogicException('Unexpected read-only query');
+    }
+    public function prepare(string $query, array $options = []): PDOStatement|false
+    {
+        return new DashboardGuardStatement($this, $query);
+    }
+    public function query(string $query, ?int $fetchMode = null, mixed ...$args): PDOStatement|false
+    {
+        $statement = new DashboardGuardStatement($this, $query);
+        $statement->execute();
+        return $statement;
+    }
+    public function exec(string $statement): int|false
+    {
+        ++$this->writes;
+        throw new LogicException('Guard must never exec');
+    }
+}
+
+$path = __DIR__ . '/Fixtures/unregistered-dashboard-metadata-2026-10-28.json';
+$fixture = json_decode((string) file_get_contents($path), true, 512, JSON_THROW_ON_ERROR);
+$source = dirname(__DIR__, 2) . '/' . $fixture['provenance']['canonical_migration'];
+if (!hash_equals($fixture['provenance']['canonical_migration_sha256'], (string) hash_file('sha256', $source))) {
+    throw new RuntimeException('Canonical SQL changed: metadata fixture needs a new review');
+}
+$guard = new SifUnregisteredDashboardSchemaGuard();
+$passed = 0; $failed = [];
+function checkDashboard(string $name, callable $run): void
+{
+    global $passed, $failed;
+    try { $run(); ++$passed; echo "PASS {$name}\n"; }
+    catch (Throwable $error) { $failed[] = $name . ': ' . $error->getMessage(); }
+}
+function acceptDashboard(array $fixture): void
+{
+    global $guard;
+    $db = new DashboardGuardPdo($fixture);
+    $before = json_encode($fixture, JSON_THROW_ON_ERROR);
+    $guard->assertBefore($db);
+    if ($db->writes !== 0 || json_encode($db->fixture, JSON_THROW_ON_ERROR) !== $before) throw new LogicException('Guard changed state');
+}
+function rejectDashboard(string $label, callable $change, bool $invalidRows = false): void
+{
+    global $fixture, $guard;
+    checkDashboard($label, static function () use ($fixture, $guard, $change, $invalidRows): void {
+        $candidate = $fixture;
+        $change($candidate);
+        $db = new DashboardGuardPdo($candidate);
+        $db->invalidRows = $invalidRows;
+        try { $guard->assertBefore($db); }
+        catch (RuntimeException $expected) {
+            if ($db->writes !== 0) throw new LogicException('Rejected metadata must not write');
+            if (!$invalidRows && $db->businessReads !== 0) throw new LogicException('Reject metadata before business reads');
+            return;
+        }
+        throw new LogicException('Divergence was accepted');
+    });
+}
+function editColumn(array &$candidate, string $table, string $name, string $property, mixed $value): void
+{
+    foreach ($candidate['tables'][$table]['columns'] as &$column) {
+        if ($column['COLUMN_NAME'] === $name) { $column[$property] = $value; return; }
+    }
+    throw new LogicException('Fixture column not found');
+}
+function editIndex(array &$candidate, string $property, mixed $value): void
+{
+    $candidate['tables']['sif_panel_notification']['indexes'][0][$property] = $value;
+}
+
+checkDashboard('known initial five-table metadata and table defaults remain accepted', static fn () => acceptDashboard($fixture));
+checkDashboard('absent dashboard remains a fresh candidate without writes', static function () use ($fixture): void {
+    global $guard;
+    $candidate = $fixture; $candidate['tables'] = [];
+    $db = new DashboardGuardPdo($candidate); $db->triggerGrants = [];
+    $guard->assertBefore($db);
+    if (count($db->queries) !== 1 || $db->writes !== 0) throw new LogicException('Fresh install unexpectedly required trigger visibility');
+});
+function privilegeCase(string $name, array $grants, bool $allowed, string $account = 'dashboard_guard@localhost', mixed $partialRevokes = 0): void
+{
+    global $fixture, $guard;
+    checkDashboard($name, static function () use ($fixture, $guard, $grants, $allowed, $account, $partialRevokes): void {
+        $db = new DashboardGuardPdo($fixture); $db->triggerGrants = $grants; $db->currentAccount = $account;
+        $db->partialRevokes = $partialRevokes;
+        try { $guard->assertBefore($db); }
+        catch (RuntimeException $error) {
+            if (!$allowed && str_contains($error->getMessage(), 'trigger visibility') && $db->writes === 0 && $db->businessReads === 0) return;
+            throw $error;
+        }
+        if (!$allowed || $db->writes !== 0) throw new LogicException('Unqualified trigger visibility accepted');
+    });
+}
+$directSchema = [['GRANTEE' => "'dashboard_guard'@'localhost'", 'GRANT_SCOPE' => 'SCHEMA', 'TABLE_NAME' => null, 'SCHEMA_SCOPE' => '$SELF']];
+$directTables = [];
+foreach (array_keys($fixture['tables']) as $table) $directTables[] = ['GRANTEE' => "'dashboard_guard'@'localhost'", 'GRANT_SCOPE' => 'TABLE', 'TABLE_NAME' => $table, 'SCHEMA_SCOPE' => '$SELF'];
+privilegeCase('direct schema TRIGGER grant proves visibility', $directSchema, true);
+privilegeCase('direct TRIGGER grants on all five tables prove visibility', $directTables, true);
+privilegeCase('empty privileges cannot prove zero hidden triggers', [], false);
+privilegeCase('role-only privileges remain unqualified', [['GRANTEE' => "'dashboard_role'@'%'", 'GRANT_SCOPE' => 'GLOBAL', 'TABLE_NAME' => null, 'SCHEMA_SCOPE' => '$SELF']], false);
+privilegeCase('another account global grant cannot prove current visibility', [['GRANTEE' => "'other_guard'@'localhost'", 'GRANT_SCOPE' => 'GLOBAL', 'TABLE_NAME' => null, 'SCHEMA_SCOPE' => '$SELF']], false);
+privilegeCase('case-different account global grant cannot prove current visibility', [['GRANTEE' => "'Dashboard_guard'@'localhost'", 'GRANT_SCOPE' => 'GLOBAL', 'TABLE_NAME' => null, 'SCHEMA_SCOPE' => '$SELF']], false);
+$otherSchema = $directSchema; $otherSchema[0]['SCHEMA_SCOPE'] = 'another_schema';
+privilegeCase('another schema grant cannot prove current visibility', $otherSchema, false);
+privilegeCase('four table grants cannot prove visibility of the fifth', array_slice($directTables, 0, 4), false);
+$duplicateTable = array_slice($directTables, 0, 4); $duplicateTable[] = $directTables[0];
+privilegeCase('duplicate table grants cannot cover a missing table', $duplicateTable, false);
+privilegeCase('unsupported account quoting remains unqualified', [], false, "dash'guard@localhost");
+privilegeCase('global TRIGGER cannot prove visibility with partial revokes active', (new DashboardGuardPdo($fixture))->triggerGrants, false, 'dashboard_guard@localhost', 1);
+privilegeCase('direct schema grant proves visibility with partial revokes active', $directSchema, true, 'dashboard_guard@localhost', 1);
+privilegeCase('all five direct table grants prove visibility with partial revokes active', $directTables, true, 'dashboard_guard@localhost', 1);
+privilegeCase('unknown partial-revoke state remains unqualified', $directSchema, false, 'dashboard_guard@localhost', null);
+checkDashboard('privilege metadata query error blocks before business data or writes', static function () use ($fixture, $guard): void {
+    $db = new DashboardGuardPdo($fixture); $db->failPrivilegeQuery = true;
+    try { $guard->assertBefore($db); }
+    catch (PDOException $error) {
+        if ($db->writes === 0 && $db->businessReads === 0) return;
+        throw new LogicException('Privilege query error changed state');
+    }
+    throw new LogicException('Unavailable privilege proof was accepted');
+});
+checkDashboard('integer display widths do not change storage identity', static function () use ($fixture): void {
+    $candidate = $fixture;
+    editColumn($candidate, 'sif_panel_notification_target', 'ID', 'COLUMN_TYPE', 'bigint(20) unsigned');
+    editColumn($candidate, 'sif_dashboard_alert_rule', 'WINDOW_MINUTES', 'COLUMN_TYPE', 'int(10) unsigned');
+    editColumn($candidate, 'sif_dashboard_alert_rule', 'ENABLED', 'COLUMN_TYPE', 'tinyint');
+    acceptDashboard($candidate);
+});
+checkDashboard('optional DEFAULT_GENERATED marker on the same timestamp expression', static function () use ($fixture): void {
+    $candidate = $fixture;
+    foreach ($candidate['tables'] as &$table) foreach ($table['columns'] as &$column) {
+        $column['EXTRA'] = trim(str_replace('DEFAULT_GENERATED', '', $column['EXTRA']));
+    }
+    acceptDashboard($candidate);
+});
+checkDashboard('restrictive FK spelling NO ACTION and RESTRICT are equivalent', static function () use ($fixture): void {
+    $candidate = $fixture;
+    foreach ($candidate['tables'] as &$table) foreach ($table['foreign_keys'] as &$fk) {
+        $fk['UPDATE_RULE'] = 'RESTRICT'; $fk['DELETE_RULE'] = 'RESTRICT';
+    }
+    acceptDashboard($candidate);
+});
+checkDashboard('unrelated triggers are outside the dashboard guard', static function () use ($fixture): void {
+    $candidate = $fixture; $candidate['triggers'][] = ['EVENT_OBJECT_TABLE' => 'another_domain']; acceptDashboard($candidate);
+});
+
+foreach ([
+    'same name with shorter type' => ['TITLE', 'COLUMN_TYPE', 'varchar(179)'],
+    'same name with nullable drift' => ['TITLE', 'IS_NULLABLE', 'YES'],
+    'same name with unexpected literal default' => ['TITLE', 'COLUMN_DEFAULT', 'changed'],
+    'character set drift' => ['TITLE', 'CHARACTER_SET_NAME', 'latin1'],
+    'column collation drift' => ['TITLE', 'COLLATION_NAME', 'utf8mb4_0900_ai_ci'],
+    'generated expression drift' => ['TITLE', 'GENERATION_EXPRESSION', 'lower(EVENT_KEY)'],
+    'unknown column EXTRA' => ['TITLE', 'EXTRA', 'INVISIBLE'],
+    'timestamp precision drift' => ['PUBLISHED_AT', 'COLUMN_TYPE', 'datetime'],
+    'timestamp default drift' => ['PUBLISHED_AT', 'COLUMN_DEFAULT', 'CURRENT_TIMESTAMP'],
+    'missing timestamp ON UPDATE' => ['UPDATED_AT', 'EXTRA', 'DEFAULT_GENERATED'],
+    'unknown timestamp EXTRA' => ['UPDATED_AT', 'EXTRA', 'DEFAULT_GENERATED on update CURRENT_TIMESTAMP(6) INVISIBLE'],
+    'unknown metadata marker on literal default' => ['SEVERITY', 'EXTRA', 'DEFAULT_GENERATED'],
+] as $label => [$name, $property, $value]) {
+    rejectDashboard($label, static fn (array &$candidate) => editColumn($candidate, 'sif_panel_notification', $name, $property, $value));
+}
+rejectDashboard('integer unsigned drift', static fn (array &$candidate) => editColumn($candidate, 'sif_panel_notification_target', 'ID', 'COLUMN_TYPE', 'bigint'));
+rejectDashboard('missing auto increment', static fn (array &$candidate) => editColumn($candidate, 'sif_panel_notification_target', 'ID', 'EXTRA', ''));
+rejectDashboard('decimal scale drift', static fn (array &$candidate) => editColumn($candidate, 'sif_dashboard_alert_rule', 'THRESHOLD_VALUE', 'COLUMN_TYPE', 'decimal(18,3)'));
+rejectDashboard('JSON nullable drift', static fn (array &$candidate) => editColumn($candidate, 'sif_dashboard_user_preference', 'SETTINGS_JSON', 'IS_NULLABLE', 'YES'));
+rejectDashboard('partial dashboard is still rejected', static function (array &$candidate): void { unset($candidate['tables']['sif_dashboard_user_preference']); });
+rejectDashboard('extra column rejected', static function (array &$candidate): void {
+    $column = $candidate['tables']['sif_panel_notification']['columns'][0]; $column['COLUMN_NAME'] = 'EXTRA_COLUMN';
+    $candidate['tables']['sif_panel_notification']['columns'][] = $column;
+});
+rejectDashboard('column ordering drift', static function (array &$candidate): void { $candidate['tables']['sif_panel_notification']['columns'] = array_reverse($candidate['tables']['sif_panel_notification']['columns']); });
+foreach (['prefix index' => ['SUB_PART', 4], 'invisible index' => ['IS_VISIBLE', 'NO'],
+          'functional index' => ['EXPRESSION', 'lower(EVENT_KEY)'], 'descending index' => ['COLLATION', 'D'],
+          'different index implementation' => ['INDEX_TYPE', 'HASH'], 'index part ordinal drift' => ['SEQ_IN_INDEX', 2]] as $label => [$property, $value]) {
+    rejectDashboard($label, static fn (array &$candidate) => editIndex($candidate, $property, $value));
+}
+rejectDashboard('unexpected index rejected', static function (array &$candidate): void {
+    $index = $candidate['tables']['sif_panel_notification']['indexes'][0]; $index['INDEX_NAME'] = 'idx_unreviewed';
+    $candidate['tables']['sif_panel_notification']['indexes'][] = $index;
+});
+foreach (['cross-schema FK' => ['REFERENCED_SCHEMA', 'another_schema'], 'delete cascade FK' => ['DELETE_RULE', 'CASCADE'],
+          'update cascade FK' => ['UPDATE_RULE', 'CASCADE'], 'different FK name' => ['CONSTRAINT_NAME', 'fk_other'],
+          'different FK target' => ['REFERENCED_TABLE_NAME', 'factura'], 'composite FK drift' => ['ORDINAL_POSITION', 2]] as $label => [$property, $value]) {
+    rejectDashboard($label, static function (array &$candidate) use ($property, $value): void {
+        $candidate['tables']['sif_panel_notification_target']['foreign_keys'][0][$property] = $value;
+    });
+}
+rejectDashboard('duplicate FK cannot overwrite the expected edge', static function (array &$candidate): void {
+    $fk = $candidate['tables']['sif_panel_notification_target']['foreign_keys'][0]; $fk['CONSTRAINT_NAME'] = 'fk_duplicate';
+    $candidate['tables']['sif_panel_notification_target']['foreign_keys'][] = $fk;
+});
+rejectDashboard('unexpected FK on another dashboard table', static function (array &$candidate): void {
+    $candidate['tables']['sif_dashboard_user_preference']['foreign_keys'][] = $candidate['tables']['sif_panel_notification_target']['foreign_keys'][0];
+});
+rejectDashboard('unexpected trigger cannot be adopted', static function (array &$candidate): void { $candidate['triggers'][] = ['EVENT_OBJECT_TABLE' => 'sif_dashboard_alert_rule']; });
+rejectDashboard('existing dashboard CHECKs remain blocked without ledger', static function (array &$candidate): void { $candidate['tables']['sif_panel_notification']['checks'][] = ['CONSTRAINT_NAME' => 'already_added']; });
+rejectDashboard('invalid existing business rows remain blocked', static fn (array &$candidate) => null, true);
+checkDashboard('replay of the read-only guard changes no state', static function () use ($fixture, $guard): void {
+    $db = new DashboardGuardPdo($fixture); $before = json_encode($db->fixture, JSON_THROW_ON_ERROR);
+    $guard->assertBefore($db); $guard->assertBefore($db);
+    if ($db->writes !== 0 || $before !== json_encode($db->fixture, JSON_THROW_ON_ERROR)) throw new LogicException('Read-only replay changed state');
+});
+foreach ($failed as $error) fwrite(STDERR, 'FAIL ' . $error . PHP_EOL);
+echo sprintf("RESULT %d PASS / %d FAIL\n", $passed, count($failed));
+exit($failed === [] ? 0 : 1);

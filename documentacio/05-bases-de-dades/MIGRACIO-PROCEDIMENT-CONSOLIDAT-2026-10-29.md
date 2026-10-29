@@ -25,10 +25,10 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Prova de conflictes inicials | `snapshot_conflict_resolution.py` + comparadors existents | Cinc dumps pinats + manifest immutable → revisió privada SHA → comprovació actual de totes les PK conflictives | SELECT a la mateixa connexió/lock/transacció; cap acceptació de divergències o modificació d'índex. |
 | Còpia incremental | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py` → `nonfiscal_batch_runner.py` | Deltes privats → dry-run/apply/verify amb represa | Només WEB/GESTIO/INTRA autoritzats. No sobreescriu mateixa PK divergent; SIF/factures/RBAC exclosos. |
 | Postflight de totes les projeccions copiables | `reconcile_current_copy_targets.py` reutilitza els dos generadors | Originals pinats + exports actuals amb SHA explícits → comparació de totes les files d'origen | Offline; inclou ALREADY_PRESENT fora dels lots. No prova frescor/servidor dels exports ni orfes/esquema/fiscalitat. |
-| Referències i FK | `reconcile_current_references.py`, builders de lineage/ponts i SELECT-only de FK | Originals + exports actuals amb SHA → candidats/PHP/ponts; metadades FK → consultes COUNT no executades | Cobertura CREATE/INSERT i proves de codi; FK físiques desconegudes fins executar diagnòstics. Cap acceptació global. |
+| Referències i FK | `reconcile_current_references.py`, builders de lineage/ponts, SQL de FK i `collect_declared_fk_orphans.py` | Originals + exports actuals amb SHA → candidats/PHP/ponts; connexió dedicada SELECT-only → recompte de FK visibles vinculat a esquema/UUID/SHA | Preparador offline només emet requisits; recollida posterior separada. Quiescència declarada, visibilitat global no certificada. Cap acceptació global. |
 | Finalització tècnica WEB | `finalize_web_data_migration.py` → verify existent + highwater existent | Paquet i procedència + verify fresc + pla revisat → mínim monòton IDPAG | Només INSERT monòton existent; no DDL, IDs nous o activació. Abast WEB_PACKAGE_ROWS_ONLY o paquet + conflictes WEB pinats revalidats; revisió global separada. |
 | Permisos INTRA | `export_intra_rbac_snapshot.py` → `scripts/migration/prepare_intra_rbac_backfill.py` | Export fresc del destí postcòpia → candidats revisats | Única generació RBAC; significat dels permisos i grants existents revisats; SQL candidat conserva ROLLBACK. |
-| Històric UC011 | CSV/material #1410 → eines propietàries #870 | Fonts i proves → conciliació per SOURCE_ID/UUID, originals i contractes propietaris | #1410 no importa ni duplica el writer; ready/eligible continuen false sense gates materials. |
+| Històric UC011 | CSV/material #1410 → eines propietàries #870; perfil126b afegeix handoff tècnic R | Fonts i proves → conciliació per SOURCE_ID/UUID; dos CSV exactes → builder/preview R propietaris invocats separadament | #1410 no importa ni duplica el writer o classificador; ready/eligible continuen false sense gates materials. |
 | Consumidors i sincronització | WEB/PAY, workers existents de relacions/resums i autoritzadors | Dades conciliades + contractes → verificació funcional | Fase pròpia: estructura/còpia no acrediten cutover o dret comercial. |
 
 ## Eines conservades amb ús delimitat
@@ -50,8 +50,8 @@ sortides privades i SHA dels scripts, contractes i manifest de lots. El resum
 ara inclou `batch_manifest_sha256`, que el finalitzador exigeix.
 
 `--uc011-owner-checkout` i `--uc011-owner-ref` s'apliquen també al material UC011.
-Els perfils revisats són `3cd6e2c6...`, `335c85c7...` i `90b2a1e2...`: aquest
-darrer vincula20 fitxers de font/decisió/proves, inclòs el nou gate propietari
+Els perfils revisats són `3cd6e2c6...`, `335c85c7...`, `90b2a1e2...` i
+`126b54e3...`: el perfil90b2 vincula20 fitxers de font/decisió/proves, inclòs el gate propietari
 de claims i les entrades CLI. R, data de pagament i conciliació identity-first
 tenen implementació en aquestes refs; això no prova integració a main, proves
 materials, correcció funcional completa o desplegament. Una ref desconeguda
@@ -61,6 +61,15 @@ La continuació10 prepara amb checkout/ref90b2 explícits; els perfils i paquets
 anteriors335 es conserven sense reetiquetar-los. El nou servei propietari exigeix
 claims nets/aplicats canònicament abans d'importar. [Contracte i límits](MIGRACIO-UC011-CONTRACTE-CLAIMS-2026-10-29.md).
 No es presenta cap perfil com a revisió automàtica de qualsevol HEAD futur.
+
+La continuació11 selecciona explícitament126b54e3, amb32 fitxers pinats, sense
+canviar la selecció per defecte ni reetiquetar els paquets anteriors. Afegeix
+la provenance de font/implementació als quatre CSV tècnics existents i compon
+el [handoff tècnic R](MIGRACIO-UC011-RECTIFICATIVES-HANDOFF-2026-10-29.md):
+dues projeccions exactes, duplicats i orfes preservats, descriptor del builder
+propietari. Les altres refs retornen explícitament que aquest handoff nou no
+s'ha preparat. Cap comanda propietària s'executa des del preparador general.
+Els pins de tots els dumps es tornen a verificar abans del report final.
 
 Els paquets materials mantenen `evidence={}`, revisió obligatòria i importació
 desautoritzada. No s'infereixen CHARGE, devolucions, saldos o elegibilitat del
@@ -76,8 +85,8 @@ python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
   --mode preflight --source-dir /privat/fonts --out-private /privat/paquet-nou
 python3 scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py \
   --mode prepare --source-dir /privat/fonts --out-private /privat/paquet-nou \
-  --uc011-owner-checkout /privat/uc011-90b2-revisat \
-  --uc011-owner-ref 90b2a1e20dba4ef2d6188da97973ea9b986df0ce
+  --uc011-owner-checkout /privat/uc011-126b-revisat \
+  --uc011-owner-ref 126b54e3f1051af3ef550e44be46d2d2eb60da3c
 ```
 
 ## Ordre de dades WEB i IDPAG
@@ -99,6 +108,15 @@ reutilitzant els mateixos builders una sola vegada. En aquest preparador els
 destins són els snapshots inicials pinats, no un postflight live. Per al punt5,
 repetir els comparadors amb exports nous consistents i seguir els
 [diagnòstics SELECT-only de FK físiques](MIGRACIO-POSTFLIGHT-REFERENCIES-2026-10-29.md).
+
+La continuació11 emet `declared_fk_postflight_requirements.json` offline i
+aporta el [collector de recomptes SELECT-only](MIGRACIO-POSTFLIGHT-FK-RECOLLIDA-2026-10-29.md).
+Aquest reutilitza el generador SQL i tokenizer existents; fixa identitat,
+sessió i catàlegs visibles abans/després. No fa SET, transaccions o locks i
+exigeix quiescència declarada. El rebut només cobreix les FK declarades visibles
+per aquella connexió; `schema_wide_fk_coverage_certified=false` sempre, també
+amb zero orfes coneguts. Zero FK, truncacions i pares fora d'esquema segueixen
+UNKNOWN. S'ha exercit només en laboratoris nous, no en les quatre BD DEV.
 
 El manifest no executa aquests passos ni certifica haver-los completat. El
 finalitzador sí reutilitza mecànicament el verify fresc en cada `plan` i `apply`,
@@ -215,6 +233,14 @@ volen permetre efectes avui prohibits, cal una decisió expressa que els autorit
 La preparació pot continuar completant la matriu d'efectes, precondicions i
 recuperació per fitxer, sense executar-los ni registrar fragments com a aplicats.
 
+La continuació11 reforça el guard existent
+`SifUnregisteredDashboardSchemaGuard`:52 columnes físiques, índexs, totes les
+FK i triggers, inclosa prova conservadora de visibilitat amb grants directes
+i `partial_revokes`. Conserva els estats admesos de zero taules o cinc completes
+sense CHECK. No adopta objectes, no modifica SQL canònics ni ledger i no crea
+un executor alternatiu. [Proves i límits del guard](../05-proves-i-evidencies/MIGRACIO-SIF-DASHBOARD-GUARD-2026-10-29.md).
+[Dossier concret del primer bloc canònic pendent](MIGRACIO-SIF-PRIMER-BLOC-CANONIC-2026-10-29.md).
+
 ## Exclusions, proves i treball pendent
 
 Es mantenen fora del circuit `gestio.intranet`, credentials/configuració reals,
@@ -234,6 +260,10 @@ a WEB, mantenint primera consulta SIF i bloqueig sense fallback. Els lectors UC0
 que ja estaven ben separats es conserven. Els callbacks legacy escriptors són
 dependències de cutover UC014/UC017 i `subscriptors` de UC125; no es traslladen
 escriptors a GESTIO ni s'inventen taules. [Evidència de consumidors](MIGRACIO-CONSUMIDORS-GESTIO-WEB-2026-10-29.md).
+
+[Continuació11: collector FK, guard físic SIF, handoff R i preparació final](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-fk-uc011-guards.json).
+La prova del preview complet registra el primer error de memòria128MiB i la
+repetició correcta amb512MiB; no acredita capacitat del hosting o importació.
 
 [Continuació10: diagnòstics, dossier privat, consumidors i perfil UC011](../05-proves-i-evidencies/migracions-4bd-2026-10-29/diagnostics-consumidors.json).
 

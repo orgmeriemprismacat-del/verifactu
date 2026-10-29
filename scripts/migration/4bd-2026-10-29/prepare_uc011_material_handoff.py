@@ -27,6 +27,7 @@ OWNER_ADAPTER=REPO/'sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php'
 OWNER_ADAPTER_PATH='sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php'
 REVIEWED_OWNER_REF='335c85c77541dc80586561a6a064de3296dec27f'
 REVIEWED_CLAIMS_OWNER_REF='90b2a1e20dba4ef2d6188da97973ea9b986df0ce'
+REVIEWED_PDO_R_OWNER_REF='126b54e3f1051af3ef550e44be46d2d2eb60da3c'
 # Provenance for a source/decision/test review, not an import approval or a claim
 # that the owner's tests were executed here. No owner PHP is loaded or run.
 REVIEWED_OWNER_FILES={
@@ -68,6 +69,42 @@ REVIEWED_OWNER_PROFILES={
         'scripts/migration/tests/test_uc011_direct_cli_negative.py':'f40553ff021d15a6b8f239533e1590e80bd696d34923319983ebf90d340c61f0',
         'documentacio/04-casos-us/UC-011/10-preflight-claims-entrades-cli-2026-10-29.md':'8987e252d4a9a5c11e292521705bc20cda0fda8958de7e522f7b3197c8d35123',
         'sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql':'04459db5d2da8145ea59eb5419155c7c0f81c57db7eb682314188580f93233b7',
+    },
+    # Silent-PDO failure handling and the owner R-review builder are source-pinned.
+    # This does not approve R originals, fiscal mode/reason or an import.
+    REVIEWED_PDO_R_OWNER_REF:{
+        'sif/src/Service/HistoricalInvoiceLegacyPayloadAdapter.php':'5e0a3230529f17177470ed8e5d349ef722e7076c066c71e502f6617a8fba4fa3',
+        'sif/src/Service/HistoricalInvoicePayloadBuilder.php':'2bcfeff90900cec2cc636607cba200d6be59daecc996ecc866058ea7b91263fa',
+        'sif/src/Service/HistoricalInvoiceDecimal.php':'1482e0362487d234c2293bc0225480eae17ac3a2ad4811be17e4d0f8a888445d',
+        'sif/src/Service/HistoricalRectificationEvidence.php':'46094ccc2f5f1009a36a6c50b349cec289ebebbdbf46e966197f46a4d1f70fea',
+        'sif/src/Repository/HistoricalInvoiceRectificationLinkRepository.php':'f09dd754d6b887d635f686e3543460ffdb925ebb5ed0ad225f2590eee4b85740',
+        'sif/src/Service/HistoricalInvoiceMigrationService.php':'ff94feb01e132783546cdf37984237356423d766b34d06e09c8c778efff250a3',
+        'sif/src/Repository/HistoricalInvoiceMigrationRepository.php':'3fe3c8b0e0679298b0b0d0c4e736a015c1cc91d054e16f28611025fe272b4bc2',
+        'sif/src/Service/HistoricalInvoiceTargetReconciliationIndex.php':'a0e157bff61d3c7452798abd306696ee02bd51d5a4199e5fa9479ae6d6fe026e',
+        'sif/tests/run-uc011-rectification-evidence-no-db.php':'cef0cb9ecc298132beeefeff9a9033bec74545299e9b910e3924f33ac189c7be',
+        'sif/tests/run-uc011-identity-first-aliases-no-db.php':'124a3235f083b799cd563ae2113cc4829b4b7de988bc71d7359b280fe8443082',
+        'sif/tests/run-uc011-decimal-idempotency-no-db.php':'0b17107160a35e00156a3b3f42557c82a2b7067cfd8003bfadf7b501e915230c',
+        '00-control/01-governanca/EXEC-UC011-RECTIFICATIVES-2026-10-29-02.md':'8fe93f4fcdfa8f916eebc6ab552d58a070936bd0fdc9366947b951559dc5e1da',
+        'sif/src/Service/HistoricalInvoiceLegacyCoveragePreflight.php':'dae4b2fbf237bbb7044c89c4ac4127ee4cd227adcc8eaad0c2392d40cb1f1541',
+        'sif/scripts/process-historical-invoice-migration.php':'48337cda227b6b35a538ec804c1c36ea7952da2e63eb884b767e20059d5ec54c',
+        'sif/scripts/uc011-historical-dev-trial.php':'5f8d012938d04ce77c4333ab1b109a920013171aa3583ae21233b26cc441cfa4',
+        'sif/tests/run-uc011-coverage-readiness-no-db.php':'ba886a569d5d4bc3b038e9944bab11b9c544ce4e1ec8df536b814d2e76b043f4',
+        'sif/tests/run-uc011-coverage-inspect-fake-pdo.php':'0f269b828d19db71adceb04dc4e286fb39de49225de02b155be1466ef5db06e9',
+        'scripts/migration/tests/test_uc011_direct_cli_negative.py':'f40553ff021d15a6b8f239533e1590e80bd696d34923319983ebf90d340c61f0',
+        'documentacio/04-casos-us/UC-011/10-preflight-claims-entrades-cli-2026-10-29.md':'8987e252d4a9a5c11e292521705bc20cda0fda8958de7e522f7b3197c8d35123',
+        'sif/database/migrations/2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql':'04459db5d2da8145ea59eb5419155c7c0f81c57db7eb682314188580f93233b7',
+        'sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php':'26b72a3ded5f02eaad7f15d436117f32d4b32975a5678ab2968152ac6921321c',
+        'sif/src/Service/HistoricalInvoiceMigrationPreflight.php':'9def9c3acd16caaf010851eea788b170a64476ae6e6b7a312ab5ac385f7e0e6f',
+        'sif/src/Service/HistoricalRectificationCandidateIndex.php':'1f8a0ac3f2b2ff6609ede8e4c2435c95fe2c65867a5a6c33defbf5d5d67efe72',
+        'scripts/migration/build_uc011_r_review_bundle.py':'d894d7e8bf4f8f410b443e42eeade2c992ce9482380aed12b53d5b63b8a37dd8',
+        'scripts/migration/build_uc011_target_review_bundle.py':'17ba4da44f955af0909c443ab4cc840f7aaacbcc33f0670faee13161bf333526',
+        'scripts/migration/tests/test_build_uc011_r_review_bundle.py':'d27b20b9674f552f4f02ab49f31532d582d2b3555991b22b8c5aa01353aac5e3',
+        'sif/scripts/preview-uc011-rectification-candidates.php':'07b39d50433a861af8cee81723adc45f3207bcd9dcf97a9994634d2a556b5e21',
+        'sif/tests/run-uc011-pdo-false-returns-no-db.php':'e3853bd8c65ced3315050f8c96ff7f1b95969dde165d9582a783014bf05811b9',
+        'sif/tests/run-uc011-rectification-candidates-no-db.php':'d7dd66160b62ca72725ee79b8a5312b33e691d081422e242bf26c0924960d97c',
+        'gestio/database/diagnostics/2026_10_29_uc011_r_candidate_sources_readonly.sql':'822b0324068006e45050f5fe881708ecd060936e7e1379d23f9d268eb3eb7679',
+        'sif/database/diagnostics/2026_10_29_uc011_r_candidate_originals_readonly.sql':'a05b43188c08560354d30a6052c8c08ebe164a80a93d77de5485126d67c00eb8',
+        'documentacio/04-casos-us/UC-011/11-errors-silenciosos-pdo-i-proves-2026-10-29.md':'7c50ad313735e283dd179cfd462c4347f9b817c56a26d6919b116ad3dce32025',
     },
     # Earlier reviewed owner snapshot: these three capabilities already existed,
     # before the later exact-decimal hardening. No decimal/runtime readiness claim.

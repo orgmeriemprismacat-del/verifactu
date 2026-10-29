@@ -31,6 +31,8 @@ import export_intra_rbac_snapshot as current_rbac
 import prepare_idpag_sequence_schema as idpag_schema
 import prepare_private_divergence_dossier as divergence_dossier
 import reconcile_current_references as reference_diagnostics
+import collect_declared_fk_orphans as declared_fk
+import prepare_uc011_rectification_handoff as rectification_handoff
 
 HERE=Path(__file__).resolve().parent
 REPO=HERE.parents[2]
@@ -153,8 +155,47 @@ def prepare_divergence_review(inputs, output):
     report=divergence_dossier.build(bundle,sources,scope,output/'initial_divergence_review')
     return {'status':'GENERATED_PRIVATE_OWNER_REVIEW_NOT_RESOLUTION',**report}
 
-def export_uc011(source,sif_zip,output):
+
+def declared_fk_requirements(scope):
+    """Describe a later read-only postflight; never collect from an offline run."""
+    declared_fk._generator()
+    return {'format':'PRISMA_DECLARED_FK_POSTFLIGHT_REQUIREMENTS_V1',
+        'collector':'scripts/migration/4bd-2026-10-29/collect_declared_fk_orphans.py',
+        'generator':'scripts/migration/4bd-2026-10-29/02_declared_fk_orphan_queries_readonly.sql',
+        'generator_sha256':declared_fk.GENERATOR_SHA256,
+        'target_schemas':['intra_dev'] if scope=='intra' else sorted(declared_fk.DEV_SCHEMAS),
+        'requires':['explicit_actual_schema_and_server_uuid','dedicated_autocommit_connection',
+                    'declared_writer_quiescence','visible_catalog_before_and_after',
+                    'all_generated_counts_or_explicit_unknowns','sufficient_metadata_visibility'],
+        'live_collection_performed':False,'physical_fk_orphan_counts':None,
+        'schema_wide_fk_coverage_certified':False,
+        'receipt_digest_is_not_server_signature':True,
+        'full_reference_orphan_postflight_complete':False,'application_allowed':False}
+
+
+def prepare_rectification_review(output, owner_checkout, owner_ref):
+    if owner_ref!=invoice_material.REVIEWED_PDO_R_OWNER_REF:
+        return {'status':'NOT_PREPARED_REVIEWED_R_BUILDER_PROFILE_NOT_SELECTED',
+                'requires_owner_ref':invoice_material.REVIEWED_PDO_R_OWNER_REF,
+                'owner_code_invoked_by_preparer':False,'ready_for_import':False,
+                'application_allowed':False}
+    if owner_checkout is None:
+        raise commercial.Stop('UC011_R_REVIEW_OWNER_CHECKOUT_REQUIRED')
+    report=rectification_handoff.prepare(output/'uc011_material_handoff',output/'uc011_review_csv',
+        owner_checkout,owner_ref,output/'uc011_rectification_handoff')
+    return {'status':'PREPARED_FOR_OWNER_R_BUILDER_REVIEW_ONLY',**report}
+
+def export_uc011(source,sif_zip,output,*,source_hashes=None):
     """Technical CSV inputs for the existing owner adapter, not a second comparator."""
+    sources={'legacy_gestio':source,'sif_dev':sif_zip}
+    provenance={name:commercial.sha256(path) for name,path in sources.items()}
+    if source_hashes is not None:
+        if set(source_hashes)!=set(sources) or any(
+                not isinstance(value,str) or re.fullmatch(r'[a-f0-9]{64}',value) is None
+                for value in source_hashes.values()):
+            raise commercial.Stop('UC011_TECHNICAL_SOURCE_PROVENANCE_REQUIRED')
+        if source_hashes!=provenance:
+            raise commercial.Stop('UC011_TECHNICAL_SOURCE_SHA_MISMATCH')
     output=private_io.directory(output)
     handles={};writers={};counts={key:0 for key in UC011_COLUMNS}
     try:
@@ -175,9 +216,14 @@ def export_uc011(source,sif_zip,output):
                 emit(UC011_TABLES[table],record)
     finally:
         for stream in handles.values():stream.close()
+    if any(commercial.sha256(path)!=provenance[name] for name,path in sources.items()):
+        raise commercial.Stop('UC011_TECHNICAL_SOURCE_CHANGED_DURING_EXPORT')
     report={'format':'PRISMA_UC011_CSV_HANDOFF_V1','owner_pr':870,
         'adapter':'scripts/migration/build_uc011_target_review_bundle.py (PR #870 checkout)',
         'row_counts':counts,'ready_for_import':False,'fiscal_writes_allowed':False,
+        'source_sha256':dict(sorted(provenance.items())),
+        'implementation_sha256':{'scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py':
+                                 commercial.sha256(Path(__file__))},
         'files_sha256':{key:commercial.sha256(output/(key+'.csv')) for key in UC011_COLUMNS},
         'claim_absence_requires_owner_review':counts['claims']==0,
         'number_match_does_not_prove_material_reconciliation':True}
@@ -200,7 +246,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'prepare_idpag_sequence_schema.py','reconcile_idpag_highwater.py',
         'idpag_allocator_contract.py','finalize_web_data_migration.py',
         'snapshot_conflict_resolution.py','prepare_private_divergence_dossier.py',
-        'reconcile_current_references.py')
+        'reconcile_current_references.py','collect_declared_fk_orphans.py',
+        'prepare_uc011_rectification_handoff.py',
+        '../../../sif/src/Database/SifUnregisteredDashboardSchemaGuard.php')
     tracked=[HERE/name for name in implementation_names]
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',
@@ -225,6 +273,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
     output=private_io.directory(output);deltas=private_io.directory(output/'deltas')
     private_io.write(output/'table_migration_plan.json',json.dumps(classification,indent=2,ensure_ascii=False)+'\n')
     reports={}
+    reports['fk_requirements']=declared_fk_requirements(scope)
+    private_io.write(output/'declared_fk_postflight_requirements.json',
+        json.dumps(reports['fk_requirements'],indent=2)+'\n')
     if scope=='all':
         reports['web_execution_sequence']=web_data_execution_sequence()
         private_io.write(output/'web_data_execution_sequence.json',
@@ -245,9 +296,11 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         reports['commercial']=commercial.build(inputs['legacy_gestio'],inputs['web_dev'],inputs['gestio_dev'],
                                               deltas/'commercial',HERE/'verified_pk_map.json',allow_zero_dates=zero_date_policy=='preserve-legacy')
         reports['references'],reports['lineage'],reports['bridges']=prepare_reference_reports(inputs,hashes,output)
-        reports['uc011']=export_uc011(inputs['legacy_gestio'],inputs['sif_dev'],output/'uc011_review_csv')
+        reports['uc011']=export_uc011(inputs['legacy_gestio'],inputs['sif_dev'],output/'uc011_review_csv',
+            source_hashes={name:hashes[name] for name in ('legacy_gestio','sif_dev')})
         reports['invoice_material']=invoice_material.prepare(inputs['legacy_gestio'],output/'uc011_material_handoff',batch_size,
             owner_checkout=uc011_owner_checkout,owner_ref=uc011_owner_ref)
+        reports['rectification_handoff']=prepare_rectification_review(output,uc011_owner_checkout,uc011_owner_ref)
         reports['commercial_history_source']=commercial_history.prepare(inputs['legacy_gestio'],output/'commercial_history_source')
         reports['commercial_history_target']=commercial_history.prepare(inputs['web_dev'],output/'commercial_history_target',snapshot_key='web_dev')
         sys.path.insert(0,str(HERE/'sif_dev'))
@@ -261,6 +314,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         reports['divergence_dossier']=prepare_divergence_review(inputs,output)
     if any(commercial.sha256(HERE/name)!=digest for name,digest in {**implementation,**contracts}.items()):
         raise commercial.Stop('PREPARATION_IMPLEMENTATION_CHANGED_DURING_RUN')
+    if validate_inputs(inputs,scope)!=hashes:
+        raise commercial.Stop('PREPARATION_SOURCE_CHANGED_DURING_RUN')
     summary={'format':'PRISMA_FOUR_DB_PREPARATION_V1','scope':scope,
         'source_sha256':hashes,'physical_schema_inventory':schemas,'zero_date_policy':zero_date_policy,
         'implementation_sha256':implementation,
@@ -272,6 +327,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'full_package_certified_complete':False,
         'scope_exclusions':['gestio.intranet'],
         'classification_and_tests_are_not_zero_error_certification':True,
+        'declared_fk_postflight_requirements':reports['fk_requirements'],
         'current_target_rbac_export':reports['rbac_target'],
         'rbac_target_export_phase':'PINNED_PRE_APPLICATION_SNAPSHOT_NOT_POST_COPY_GRANT_AUTHORITY',
         'rbac_handoff':reports['intra']['rbac_handoff'],
@@ -299,6 +355,7 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         summary['existing_bridge_counts']=reports['bridges']['counts']
         summary['uc011_csv_counts']=reports['uc011']['row_counts']
         summary['uc011_material_handoff']=reports['invoice_material']
+        summary['uc011_rectification_handoff']=reports['rectification_handoff']
         summary['commercial_history_source']=reports['commercial_history_source']
         summary['commercial_history_target']=reports['commercial_history_target']
         summary['sif_pending_migrations']=reports['sif_plan']['pending_migration_count']

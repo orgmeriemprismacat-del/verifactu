@@ -13,6 +13,11 @@ són locals; no s'ha executat SQL a DEV/producció o activat cap circuit fiscal.
 | `dump_column_types()` | Cobertura física de taules/columnes als CREATE dels exports phpMyAdmin | No és un parser de FK ni una prova de l'estat actual del servidor. |
 | `reconcile_current_references.py` | Composició dels instruments anteriors amb originals pinats i exports actuals amb SHA externs | No nou detector/parser ni connexió. Report agregat de revisió; no GO. |
 | `02_declared_fk_orphan_queries_readonly.sql` | Enumeració de FK reals de la BD seleccionada i preparació de SELECT de recompte | No executa els SELECT generats. Fora d'esquema, MATCH desconegut o truncació requereixen revisió. |
+| `collect_declared_fk_orphans.py` (continuació11) | Reutilitza el SQL anterior i el tokenizer existent per recollir els COUNT amb esquema/UUID i catàlegs abans/després | Només FK visibles; visibilitat de tot l'esquema no certificada i quiescència declarada. No s'executa des del preparador offline. |
+
+[Contracte del collector, ús en laboratori i límits del rebut](MIGRACIO-POSTFLIGHT-FK-RECOLLIDA-2026-10-29.md).
+La continuació11 resol la manca d'un recollidor de resultats, no la manca d'un
+postflight actual a les BD reals: aquells recomptes continuen pendents.
 
 Les referències PHP acreditades tenen fitxer, línies, anchor i SHA al
 [`reference_relationship_evidence.json`](../../scripts/migration/4bd-2026-10-29/reference_relationship_evidence.json).

@@ -3777,3 +3777,12 @@ la propietat ja aprovada (factures GESTIO, matrícules WEB).
 UC011 es contrasta amb la ref propietària90b2a1e2; perfil revisat no és importació
 aprovada. Cap canvi de regles funcionals/fiscals, acceptació de divergències,
 SQL real, secrets/dades personals a Git, ledger manual, activació o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-POSTFLIGHT-FK-I-GUARDS-2026-10-29-11
+
+«No funciona el descargar. ontinua», després de `c3e6f4981`: lliurament privat
+verificable, collector SELECT-only de FK, reforç del guard físic dashboard i
+handoff al builder R propietari UC011126b54e3.
+[Abast, reutilització i límits](EXEC-MIGRACIO-POSTFLIGHT-FK-I-GUARDS-2026-10-29-11.md).
+Cap aprovació de divergències, executor/prefix alternatiu, classificació fiscal
+duplicada, SQL a BD reals, efectes SIF prohibits, ledger manual, activació o merge.

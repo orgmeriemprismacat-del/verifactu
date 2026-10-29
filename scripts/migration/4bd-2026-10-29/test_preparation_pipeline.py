@@ -17,6 +17,29 @@ import private_io
 from test_private_delta_generators import dump
 
 class PreparationTests(unittest.TestCase):
+    def test_offline_fk_requirements_do_not_collect_or_certify_current_data(self):
+        with patch.object(pipeline.declared_fk,'collect',side_effect=AssertionError('offline must not connect')):
+            report=pipeline.declared_fk_requirements('all')
+            intra=pipeline.declared_fk_requirements('intra')
+        self.assertEqual(set(report['target_schemas']),{'web_dev','gestio_dev','intra_dev','sif_dev'})
+        self.assertEqual(intra['target_schemas'],['intra_dev'])
+        self.assertFalse(report['live_collection_performed'])
+        self.assertFalse(report['schema_wide_fk_coverage_certified'])
+        self.assertIsNone(report['physical_fk_orphan_counts'])
+        self.assertFalse(report['application_allowed'])
+
+    def test_earlier_owner_profiles_are_not_relabelled_as_r_builder_preparations(self):
+        with patch.object(pipeline.rectification_handoff,'prepare') as builder:
+            report=pipeline.prepare_rectification_review(Path('/private/not-used'),None,
+                pipeline.invoice_material.REVIEWED_CLAIMS_OWNER_REF)
+            builder.assert_not_called()
+            self.assertEqual(report['status'],'NOT_PREPARED_REVIEWED_R_BUILDER_PROFILE_NOT_SELECTED')
+            self.assertFalse(report['ready_for_import'])
+            with self.assertRaisesRegex(commercial.Stop,'OWNER_CHECKOUT_REQUIRED'):
+                pipeline.prepare_rectification_review(Path('/private/not-used'),None,
+                    pipeline.invoice_material.REVIEWED_PDO_R_OWNER_REF)
+            builder.assert_not_called()
+
     def test_private_conflict_dossier_is_composed_without_configuration_or_authority(self):
         from test_snapshot_conflict_integration import fixture
         with tempfile.TemporaryDirectory() as tmp:
@@ -122,10 +145,50 @@ class PreparationTests(unittest.TestCase):
             report=pipeline.export_uc011(legacy,archive,root/'out')
             self.assertEqual(report['row_counts'],{'legacy':1,'sif':1,'claims':0,'relations':0})
             self.assertFalse(report['ready_for_import'])
+            self.assertEqual(report['source_sha256'],{'legacy_gestio':commercial.sha256(legacy),
+                                                       'sif_dev':commercial.sha256(archive)})
+            self.assertEqual(report['implementation_sha256'][
+                'scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py'],
+                commercial.sha256(Path(pipeline.__file__)))
             self.assertNotIn('DO_NOT_EXPORT_PERSONAL_FIELD',(root/'out/legacy.csv').read_text())
             plain_report=pipeline.export_uc011(legacy,sif,root/'out-sql')
             self.assertEqual(plain_report['row_counts'],report['row_counts'])
             self.assertEqual(plain_report['files_sha256'],report['files_sha256'])
+    def test_uc011_export_rejects_wrong_provenance_before_creating_artifacts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);legacy=root/'gestio.sql';sif=root/'sif.sql'
+            legacy.write_text('-- synthetic legacy\n');sif.write_text('-- synthetic sif\n')
+            actual={'legacy_gestio':commercial.sha256(legacy),'sif_dev':commercial.sha256(sif)}
+            for source_name in actual:
+                with self.subTest(source=source_name):
+                    expected={**actual,source_name:'0'*64};output=root/source_name
+                    with patch.object(commercial,'dump_rows',side_effect=AssertionError('must reject before parsing')):
+                        with self.assertRaisesRegex(commercial.Stop,'UC011_TECHNICAL_SOURCE_SHA_MISMATCH'):
+                            pipeline.export_uc011(legacy,sif,output,source_hashes=expected)
+                    self.assertFalse(output.exists())
+    def test_uc011_export_source_change_blocks_handoff_with_or_without_caller_hashes(self):
+        original_rows=commercial.stream_dump_rows
+        for source_name in ('legacy_gestio','sif_dev'):
+            for supplied_hashes in (False,True):
+                with self.subTest(source=source_name,supplied_hashes=supplied_hashes), tempfile.TemporaryDirectory() as tmp:
+                    root=Path(tmp);legacy=root/'gestio.sql';sif=root/'sif.sql';output=root/'out'
+                    dump(legacy,[('factures',list(pipeline.UC011_COLUMNS['legacy']),
+                                  [['9',"'A2026/9'","'A'",'2026','9']])])
+                    dump(sif,[('factura',list(pipeline.UC011_COLUMNS['sif']),
+                               [["'uuid-synthetic'","'key-synthetic'","'A2026/9'","'A'",'2026','9',
+                                 "'HISTORICAL'","'NO_VERIFACTU'","'MIGRACIO'"]])])
+                    sources={'legacy_gestio':legacy,'sif_dev':sif}
+                    actual={name:commercial.sha256(path) for name,path in sources.items()}
+                    def change_after_read(stream,eligible):
+                        yield from original_rows(stream,eligible)
+                        if 'factura' in eligible:
+                            path=sources[source_name]
+                            path.write_bytes(path.read_bytes()+b'-- changed during export\n')
+                    with patch.object(commercial,'stream_dump_rows',side_effect=change_after_read):
+                        with self.assertRaisesRegex(commercial.Stop,'UC011_TECHNICAL_SOURCE_CHANGED_DURING_EXPORT'):
+                            pipeline.export_uc011(legacy,sif,output,source_hashes=actual if supplied_hashes else None)
+                    self.assertTrue(all((output/(name+'.csv')).is_file() for name in pipeline.UC011_COLUMNS))
+                    self.assertFalse((output/'handoff.json').exists())
     def test_separately_pinned_delivery_records_actual_hash_and_rejects_other_bytes(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);a=root/'original.sql';b=root/'alternate.sql'

@@ -73,6 +73,19 @@ def reviewed_claims_owner_fixture(root):
         yield checkout
 
 
+@contextmanager
+def reviewed_pdo_r_owner_fixture(root):
+    """Pin the separately reviewed silent-PDO and R-source bundle profile."""
+    checkout=root/'pdo-r-owner';hashes={}
+    profile=material.REVIEWED_OWNER_PROFILES[material.REVIEWED_PDO_R_OWNER_REF]
+    for index,relative in enumerate(profile):
+        path=checkout/relative;path.parent.mkdir(parents=True,exist_ok=True)
+        path.write_text('<?php /* synthetic pdo-r-source '+str(index)+' */\n')
+        hashes[relative]=material.source.sha256(path)
+    with patch.dict(profile,hashes,clear=True):
+        yield checkout
+
+
 class MaterialHandoffTests(unittest.TestCase):
     def test_all_source_columns_are_exact_adapter_arguments_without_fiscal_inference(self):
         with fixture(links=[link()]) as (_,src,out):
@@ -272,6 +285,47 @@ class MaterialHandoffTests(unittest.TestCase):
                 with self.assertRaisesRegex(material.Stop,'OWNER_REFERENCE_FILE_MISSING_OR_UNSAFE:'):
                     material.prepare(src,out,owner_checkout=checkout,
                         owner_ref=material.REVIEWED_CLAIMS_OWNER_REF)
+                self.assertFalse(out.exists())
+
+    def test_pdo_and_r_builder_profile_is_explicit_and_never_creates_approval(self):
+        with fixture(invoices=[invoice(tipus="'R'",num="'R2026/7'")]) as (root,src,out):
+            with reviewed_pdo_r_owner_fixture(root) as checkout:
+                report=material.prepare(src,out,owner_checkout=checkout,
+                    owner_ref=material.REVIEWED_PDO_R_OWNER_REF)
+                contract=json.loads((out/'evidence-required.json').read_text())
+                self.assertEqual(report['owner_contract_status'],'REVIEWED_SOURCE_PROFILE_MATCH')
+                self.assertEqual(len(contract['reviewed_owner_files']),32)
+                self.assertIn('scripts/migration/build_uc011_r_review_bundle.py',contract['reviewed_owner_files'])
+                self.assertIn('sif/tests/run-uc011-pdo-false-returns-no-db.php',contract['reviewed_owner_files'])
+                self.assertEqual(set(report['owner_capabilities']),set(material.CAPABILITY_NAMES))
+                self.assertEqual(items(out)[0]['evidence'],{})
+                self.assertFalse(items(out)[0]['ready_for_import'])
+                self.assertFalse(items(out)[0]['eligible_for_import'])
+                self.assertFalse(contract['owner_tests_executed_by_exporter'])
+                self.assertFalse(contract['main_or_hosting_integration_verified'])
+                self.assertEqual(report['invoice_payment_aeat_fiscal_hash_writes'],0)
+
+    def test_silent_pdo_and_r_builder_source_drift_cannot_reuse_profile(self):
+        paths=('sif/src/Repository/HistoricalInvoiceLegacyCoverageRepository.php',
+               'sif/src/Repository/HistoricalInvoiceMigrationRepository.php',
+               'scripts/migration/build_uc011_r_review_bundle.py',
+               'sif/src/Service/HistoricalRectificationCandidateIndex.php')
+        for relative in paths:
+            with self.subTest(relative=relative), fixture() as (root,src,out):
+                with reviewed_pdo_r_owner_fixture(root) as checkout:
+                    path=checkout/relative;path.write_text(path.read_text()+'/* changed */\n')
+                    with self.assertRaisesRegex(material.Stop,'REVIEWED_OWNER_SOURCE_SHA_MISMATCH:'):
+                        material.prepare(src,out,owner_checkout=checkout,
+                            owner_ref=material.REVIEWED_PDO_R_OWNER_REF)
+                    self.assertFalse(out.exists())
+
+    def test_pdo_r_profile_missing_owner_diagnostic_blocks_before_output(self):
+        with fixture() as (root,src,out):
+            with reviewed_pdo_r_owner_fixture(root) as checkout:
+                (checkout/'sif/database/diagnostics/2026_10_29_uc011_r_candidate_originals_readonly.sql').unlink()
+                with self.assertRaisesRegex(material.Stop,'OWNER_REFERENCE_FILE_MISSING_OR_UNSAFE:'):
+                    material.prepare(src,out,owner_checkout=checkout,
+                        owner_ref=material.REVIEWED_PDO_R_OWNER_REF)
                 self.assertFalse(out.exists())
 
     def test_unknown_ref_with_matching_class_names_stays_unknown(self):
