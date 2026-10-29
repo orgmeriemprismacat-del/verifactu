@@ -18,6 +18,18 @@ from generate_private_commercial_delta import dump_rows, sha256, Stop
 ROOT = Path(__file__).resolve().parents[3]
 TABLES_WEB={'inscripcions','curs','cursos','packs','respGrups'}
 TABLES_INTRA={'motiu_canvi'}
+TECHNICAL_FIELDS={
+ 'inscripcions':('ID','IDPAG','ANY','MES','CURS','DATA_BAIXA',
+                 'MOTIU_BAIXA','FACTURA_RELACIONADA'),
+ 'curs':('ID_CURS',),
+ 'cursos':('id_Curs','ANY','MES','CURS'),
+ 'packs':('ID','ID_CURS'),
+ 'respGrups':('ID','IDPAG'),
+ 'motiu_canvi':('ID','ID_INSC')
+}
+def only_technical(table,row):
+    # Never retain names, DNI, addresses, passwords or payment details.
+    return {col:row.get(col) for col in TECHNICAL_FIELDS[table]}
 
 def positive_id(value, where, nullable=False):
     if value is None or value in ('NULL',"''"):
@@ -45,7 +57,7 @@ def unique_id(rows,key,kind):
 def build(gestio_path,intra_path):
     data={name:[] for name in TABLES_WEB}
     for name,row in dump_rows(gestio_path,TABLES_WEB):
-        data[name].append(row)
+        data[name].append(only_technical(name,row))
     enrollments=unique_id(data['inscripcions'],'ID','inscripcions')
     catalog=unique_id(data['curs'],'ID_CURS','curs')
     editions=set()
@@ -87,7 +99,8 @@ def build(gestio_path,intra_path):
         ident=positive_id(row.get('IDPAG'),'respGrups.IDPAG',nullable=True)
         if not ident or ident not in idpags:
             counters['group_idpag_enrollment_candidate_not_found']+=1
-    change_rows=(row for _,row in dump_rows(intra_path,TABLES_INTRA))
+    change_rows=(only_technical(table,row)
+                 for table,row in dump_rows(intra_path,TABLES_INTRA))
     changes=unique_id(change_rows,'ID','motiu_canvi')
     for row in changes.values():
         counters['historical_course_change_rows']+=1
