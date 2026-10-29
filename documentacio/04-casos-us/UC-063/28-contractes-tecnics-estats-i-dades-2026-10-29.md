@@ -89,6 +89,8 @@ El servei d'estat retorna \`CONFIRMED\` **només** amb notificació validada, cu
 - **Desplegament:** ruta SIF \`sif/public/\` sota DocumentRoot de PAY, WEB separat. DDL/flags/FTP/host i proves TPV queden fora d'aquesta PR documental.
 - **Observabilitat:** no declarar cap mètrica concreta, alarma activa o retenció temporal d'errors que no s'hagi verificat en la configuració desplegada. El monitoratge de cua i incidències és dels UC-003/051/052.
 
+Per a la vista de classes sobre els constructors PHP del tall auditat, vegeu el [diagrama de classes 27 §4.7](27-auditoria-documental-uml-sif-2026-10-29.md#47-classes-i-dependencies-php-actuals). La validació de Mermaid en aquesta PR és estructural; no s'afirma renderització automatitzada.
+
 ## 6. Contractes compartits i compatibilitats
 
 - [Decisions de fraccionament](../../../00-control/01-governanca/DECISIONS-FRACCIONAMENT-2026-10-11.md): cada cobrament confirmat no cobert pot comportar nova factura, però **no** una nova factura quan es crea la intenció.
