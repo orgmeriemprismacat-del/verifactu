@@ -122,6 +122,8 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 
 **Frontera UC-011 (migració):** el servei `InvoicePdfJobRecoveryService` exclou factures històriques/no VeriFactu i orígens MIGRACIO/MIGRATION; `HistoricalInvoiceDocumentCustodyService` és un circuit diferent i documenta `ARCHIVED/STORAGE_REF` sense crear cap ALTA. Les proves d'aquest canal són pròpies d'UC-011. [Contractes exactes UC-055/19 §6.1](19-contractes-api-cli-persistencia-2026-10-29.md).
 
+**Validació obligatòria de modalitat abans de declarar conformitat:** `AeatInvoiceQrUrlBuilder::build()` retorna `verifactu_legend='VERI*FACTU'` sense ramificació per modalitat, i `VerifactuFiscalPdfRenderer::html()` la incorpora sense comprovar un camp `mode` en aquest component. L'art. 20.1.b de l'Ordre HAC/1177/2024 exigeix la llegenda quan s'emet mitjançant un SIF VERI*FACTU. **Això no acredita una incidència en el flux real** si només es crida aquest renderer per factures elegibles, però **no està acreditat aquí** que tots els productors/canals mantinguin aquest guard. Afegir prova per modalitat efectiva i control del canal abans de fer GO; no inferir compatibilitat NO VERI*FACTU del nom o de la configuració. [Contracte i QA](20-pla-proves-i-operacio-2026-10-29.md).
+
 ## 5. Riscos, decisions i dependències
 
 1. **HTTP UC-004 inactiu:** el `503` inicial és una discrepància material amb una lectura superficial del codi posterior; no és un defecte reparat per aquesta PR documental.
