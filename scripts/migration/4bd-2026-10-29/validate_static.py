@@ -22,6 +22,8 @@ python_files=[
  ROOT/"generate_private_commercial_delta.py",
  ROOT/"generate_private_intra_delta.py",
  ROOT/"test_private_delta_generators.py",
+ ROOT/"nonfiscal_batch_runner.py",
+ ROOT/"test_nonfiscal_batch_runner.py",
  ROOT/"sif_dev/audit_dump_ledger.py",
  ROOT/"sif_dev/prepare_pending_migrations.py",
  ROOT/"sif_dev/generate_private_uc011_review.py",
@@ -49,6 +51,31 @@ need(intra.exists(),"missing_uc130_tables")
 if intra.exists():
     names=re.findall(r"(?m)^CREATE TABLE\s+(uc130_[a-zA-Z0-9_]+)\s*\(",intra.read_text())
     need(len(names)==10 and len(set(names))==10,"expected_ten_uc130_tables")
+
+handoff=ROOT/"uc011_handoff_nonfiscal_contract.json"
+need(handoff.exists(),"missing_uc011_contract")
+if handoff.exists():
+    terms=json.loads(handoff.read_text(encoding="utf8"))
+    need(terms.get("format")=="PRISMA_UC011_FOUR_DB_HANDOFF_20261029_V1","invalid_uc011_contract")
+    need(len(terms.get("source_to_target",[]))>=10,"missing_source_lineage")
+    need(terms.get("readiness")=="SOURCES_MAPPED_NOT_FISCALLY_RECONCILED","accidental_uc011_ready_flag")
+    need(not any("SIF_WRITE" in str(x) for x in terms.get("source_to_target",[])),"fiscal_writer_mixed_in")
+readonly=(
+ ROOT/"web_dev/07_nonfiscal_integrity_prepostflight_readonly.sql",
+ ROOT/"gestio_dev/02_nonfiscal_integrity_prepostflight_readonly.sql",
+ ROOT/"intra_dev/10_nonfiscal_integrity_prepostflight_readonly.sql",
+ ROOT/"uc011_source_legacy_web_export_readonly.sql",
+ ROOT/"uc011_source_intranet_changes_export_readonly.sql",
+)
+for file in readonly:
+    need(file.exists(),"missing_readonly:"+file.name)
+    if file.exists():
+        active="\\n".join(x for x in file.read_text(encoding="utf8").splitlines()
+                         if not x.lstrip().startswith("--"))
+        need(bool(re.search(r"\\bSELECT\\b",active,re.I)),"missing_SELECT:"+file.name)
+        need(not bool(re.search(r"(?m)^\\s*(?:INSERT|UPDATE|DELETE|DROP|TRUNCATE|ALTER|REPLACE|GRANT|CREATE|SET)\\b",active,re.I)),
+             "unexpected_write:"+file.name)
+
 sif=REPO/"sif/database/migrations"
 migrations=sorted(sif.glob("*.sql"))
 need(len(migrations)==146,"expected_146_sif_migrations_branch")
