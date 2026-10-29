@@ -31,7 +31,7 @@
 | Input d'encolat | `UUID_FACTURA`, tipus `PDF`, `GENERATOR_VERSION`, `CORRELATION_ID`; clau idempotent derivada pel repositori |
 | Input del worker | Job elegible `PENDING/RETRY`, snapshot fiscal congelat, storage privat, versió i URL fiscal/QR |
 | Sortida del worker | `COMPLETED` amb `FACTURA_DOCUMENT_ID`, `STORAGE_KEY`, `OUTPUT_HASH` o `RETRY/ERROR` i motiu/incidència |
-| Metadades del document | `factura_documents`: `UUID_FACTURA`, `TIPUS`, `PATH_FITXER`, `HASH_FITXER`, `ESTAT` |
+| Metadades del document | `factura_documents`: el productor UC-055 persisteix `UUID_FACTURA`, `TIPUS`, `PATH_FITXER`, `HASH_FITXER`, `ESTAT`; la migració evolutiva afegeix camps **nullables** `STORAGE_REF`, `DOCUMENT_VERSION`, `QR_URL`, `QR_DATA_HASH`, `VERIFACTU_TEXT`, no emplenats per aquest `INSERT` |
 | Consulta de disponibilitat | Projector exposa `document_status`, `download_available`, `document_id` (solament per `READY/ARCHIVED`) |
 | Lectura | `POST /api/documents/download.php` rep `document_id`, signatura HMAC i context d'actor; retorna bytes o error |
 | Audit d'accés | `fiscal_document_access` per document resolt; `sif_audit_event` per denegacions sense document resolt segons frontera UC-080 |
@@ -91,7 +91,7 @@
 
 **HTTP, errors:** `documents/download.php` només accepta POST, màxim 128 KiB de cos, autentica HMAC abans d'interpretar document ID i retorna bytes o 4xx/5xx sanejats; codis possibles segons fallada: 400/403/404/405/409/413/422/503. El detall de cap codi no és garantia E2E sense proves HTTP. La ruta `before-payment-document.php` és **503 incondicional abans del seu contracte potencial** i no s'ha d'anunciar com a endpoint disponible.
 
-**Taules i migracions:** `sif/database/migrations/2026_06_02_000001_create_sif_core.sql` (factura, factura_documents) i `2026_09_15_000003_add_functional_audit_control.sql` (document_job, fiscal_document_access, errors/incidència, auditories). No s'ha verificat aplicació real ni revisions posteriors d'esquema a hosting.
+**Taules i migracions:** `sif/database/migrations/2026_06_02_000001_create_sif_core.sql` (factura, factura_documents), `2026_09_15_000003_add_functional_audit_control.sql` (document_job, fiscal_document_access i auditoria), i `2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql` (camps estesos nullables de factura_documents, incloent `STORAGE_REF` i `DOCUMENT_VERSION`). **La lectura actual SELECTa `STORAGE_REF`**: és una dependència real de la migració evolutiva, encara que la inserció documental del worker només escriu els cinc camps bàsics. No s'ha verificat aplicació real al hosting. [Detall de la divergència](19-contractes-api-cli-persistencia-2026-10-29.md#5-model-de-dades-i-migracions).
 
 **Seguretat:** fitxer privat fora `sif/public`; evitar credencials i paths exposats en errors; accés només via servei autenticat; actor i correlació en auditoria; no restaurar `original/` ni `codi-drive/` a runtime.
 
