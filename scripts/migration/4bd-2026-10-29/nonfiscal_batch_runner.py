@@ -291,6 +291,8 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
         visited.add(item['id'])
         if max_batches and new_batches>=max_batches:break
         schema=item['schema'];table=item['table']
+        classification='REVIEW' if (schema,table) in SENSITIVE else 'CORE'
+        if item.get('kind')!=classification:raise Stop('BATCH_CLASSIFICATION_TAMPERED')
         prior=committed.get(item['id'])
         if prior and prior!=item['sha256']:raise Stop('JOURNAL_PACKAGE_SHA_MISMATCH')
         effective='verify' if prior else mode
@@ -362,6 +364,11 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
                             ') VALUES ('+','.join(['%s']*len(cols))+')'
                         cur.execute(ins,tuple(values))
                         if cur.rowcount!=1:raise Stop('UNEXPECTED_INSERT_COUNT')
+                        # Verify exact stored values in the same transaction.
+                        cur.execute(select,tuple(lookup.values()))
+                        saved=cur.fetchone()
+                        if saved is None or not verify_row_match(saved,cols,values):
+                            raise Stop('INSERT_READBACK_DIFFERENT')
                         current_inserted+=1
                 if effective=='apply':db.commit()
                 if prior:resumed+=1
