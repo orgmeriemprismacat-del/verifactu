@@ -1,0 +1,88 @@
+# Paquets de migració de codi DEV — WEB, SIF/PAY i Intranet
+
+**Data:** 29/10/2026. **Decisió:** [DEC-REL-THREE-CHANNEL-DISCOUNTS-2026-10-29-01](../../00-control/01-governanca/DEC-REL-THREE-CHANNEL-DISCOUNTS-2026-10-29-01.md).  
+**Estat:** implementació candidata a la branca de packaging; proves sintètiques parcials; **NO-GO d'ús operatiu**.
+
+## Propietat i composició
+
+La branca \`feature/three-channel-dev-code-packages-20261029\` és una **candidata de coordinació**, no un tercer emissor fiscal i no un merge de les PR originals:
+
+- **#1409**: builder base WEB/PAY, integritat FTPS, inventaris, aïllament UC090, comprovacions PHP i ZIP combinat intern.
+- **#1424**: overlay INTRA de 35 fonts per UC019 (USOC), UC116 (justificants 5–8) i UC020b (projecció comercial).
+- **#1410**: propietària de migracions SQL additives i migració de dades comercials/administratives. No s'invoca en aquest builder.
+- **UC-011 / #870**: propietat d'històric fiscal i de pagaments. No es reimporten factures, hash ni cobraments aquí.
+
+La composició ha preservat els blobs de #1409 i #1424; no és una còpia de \`original/\` o \`codi-drive/\` ni un substitut de les seves revisions. Es fixa l'arbre de Git i no es pressuposa que cap PR estigui integrada a \`main\`.
+
+## Contracte dels tres ZIP
+
+| Fitxer final | Directori de codi al ZIP | Abast | Límit |
+|---|---|---|---|
+| \`web-dev.zip\` | \`web-dev/htdocs/\` | WEB: inscripcions, càlculs, descomptes i inici de compra | WEB DocumentRoot físic pendent |
+| \`sif-dev.zip\` | \`pay-dev/htdocs/\` | PAY/SIF: APIs, Redsys, cobrament, factura i dependències privades revisades | Mai executar SQL ni workers des de packaging |
+| \`intra-dev.zip\` | \`intra-dev/htdocs/\` | 35 fitxers de validació i projecció de descomptes | Overlay, no Intranet completa; requereix login/sessió existents |
+
+Els tres ZIP es generen del **mateix commit exacte** i cadascun té un \`.zip.sha256\`.
+\`release-index.json\` relaciona els SHA-256, les rutes, les dependències i els flags **OFF**.
+\`build-evidence.json\` deixa evidència de la construcció local. \`release-index.json.sha256\` protegeix també l'índex.
+
+Els ZIP WEB i SIF incorporen un \`release-manifest.json\` d'auditoria, **no** destinat al DocumentRoot.
+El ZIP INTRA manté \`release-manifest.json\`, \`transfer-plan.json\` i la guia de l'overlay.
+Només són transferibles els fitxers sota els prefixos de host explícits, mai els inventaris o la configuració d'exemple.
+
+### Barrera de compatibilitat
+
+El preparador compara les **8 dependències externes** declarades per l'overlay d'Intranet amb els bytes reals que aniran a WEB i SIF:
+
+- SIF: \`public/api/usoc/manage.php\`; \`public/api/discount-evidence/manage.php\`, \`queue.php\`; \`public/api/discount-sensitive/intake.php\` i \`projection.php\`.
+- WEB: \`ajax/calcularPreu.php\`, \`ajax/enviarInscripcio.php\`, \`ajax/enviarImatgeCarnetInscripcio.php\`.
+
+Si falta algun fitxer, el SHA no coincideix o hi ha una versió diferent, **no publica cap paquet**.
+La coincidència de SHA Git no substitueix les proves HMAC, rols, esquema o contractes HTTP.
+
+## Construcció local (sense servidor)
+
+Fer servir un **checkout complet i net** d'aquesta branca de coordinació, amb Git autenticat, Python 3.10+, Node, PHP CLI 8.2+ i les dependències normals del projecte. Per a Windows, mantenir \`core.autocrlf=false\` i \`core.eol=lf\`; no fer passar fonts alterades per la verificació de blobs Git.
+
+\`\`\`bash
+git switch feature/three-channel-dev-code-packages-20261029
+git status --short
+git rev-parse HEAD
+python3 scripts/release/tests/test_three_channel_dev_no_db.py
+python3 scripts/release/build_three_channel_dev.py \
+  --output=/ruta/fora-del-repo/paquets-dev-revisats \
+  --expect-source-commit=<SHA40-COMPLET-DEL-HEAD> \
+  --double-build
+python3 scripts/release/verify_three_channel_dev.py \
+  /ruta/fora-del-repo/paquets-dev-revisats \
+  --expect-source-commit=<MATEIX-SHA40>
+\`\`\`
+
+La ruta de sortida ha de ser **nova i no existent**. Dins el checkout només es permet un destí sota \`.codex-temp/\` ignorat per Git. Aquest flux:
+
+1. Comprova SHA i checkout net; executa les proves/inspectors del builder #1409.
+2. Construeix i verifica el ZIP WEB/PAY combinat **intern**, i construeix/verifica l'overlay #1424.
+3. Contrasta el pla de transferència i les 8 dependències reals, i separa WEB/SIF en dos ZIPs deterministes.
+4. Reetiqueta l'artefacte d'Intranet com a \`intra-dev.zip\` mantenint-ne bytes i contractes.
+5. Executa un verificador separat dels tres ZIPs, inventaris, hashes, rutes i flags, i publica **atòmicament** la carpeta final.
+
+En un error elimina només el seu staging temporal; no esborra un lliurable preexistent, no fa \`git reset\` i no muta cap servidor.
+
+## Ordre d'instal·lació i validació posterior (NO EXECUTAT)
+
+**Primera fase:** confirmar DocumentRoot físic dels hosts WEB-DEV i Intranet DEV, login preexistent, còpies de seguretat, entorn PHP, permisos, esquemes i connexions de les quatre BD; contrastar #1410 i UC-011 amb els fronts propietaris. Els SQL WEB de revisió continuen **fora** del paquet de codi WEB.
+
+**Segona fase, només amb autorització expressa de transferència:** FTPS controlat per canal, sense sync destructiu, amb flags de compra/validació OFF; verificar cada fitxer remot i accés a privats. Copiar les fonts de \`intra-dev/htdocs/\` **sobre una Intranet autenticada existent**, no en un servidor buit.
+
+**Tercera fase, autorització d'activació DEV independent:** configurar privadament HMAC, permisos de Secretaria, grants i rutes, provar 401/403/503, aprovar/denegar justificants i USOC, recalcular tarifa UC020b abans del pagament, i executar E2E de compra amb dades sintètiques i Redsys de proves. Registrar SHA, entorn, resposta, idempotència, incidències i rollback. Cap interpretació fiscal nova aprovada per aquest paquet.
+
+**No s'autoritzen:** FTPS automàtic, DDL, migracions, canvis de dades, activació de flags, transferències econòmiques, factures, SMTP, workers, AEAT ni merge a \`main\`.
+
+## Evidència i bloquejos
+
+- **Proves locals de fixture:** cinc casos de splitting WEB/SIF, SHA, dependències, fitxer no declarat, SHA erroni i path traversal. No són una prova del checkout privat complet.
+- **Fonts pinades:** repositori privat, PR #1409 i PR #1424; els builders originals continuen sent necessaris.
+- **Encara PENDENT:** construir els tres ZIP físics del checkout complet, executar totes les suites sobre aquest checkout, comparar hashes després d'extracció, validar host, BD, login, HMAC i E2E.
+- **GO/NO-GO:** \`deploymentAuthorized=false\` i \`readyToActivate=false\` sempre. El resultat del builder és una **candidata inspectable**, no permís d'instal·lació.
+
+Cap execució ni documentació de la candidata es pot presentar com a desplegament complet o com a migració real de les bases de dades.
