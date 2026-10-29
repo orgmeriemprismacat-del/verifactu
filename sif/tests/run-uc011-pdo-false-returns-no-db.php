@@ -153,4 +153,4 @@ echo json_encode([
     'passed'=>$passed,'failed'=>count($failed),'failures'=>$failed,
     'real_mysql'=>'NOT_EXECUTED', 'fiscal_write'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed > 0 && $failed === [] ? 0 : 1);
+exit($passed === 18 && $failed === [] ? 0 : 1);
