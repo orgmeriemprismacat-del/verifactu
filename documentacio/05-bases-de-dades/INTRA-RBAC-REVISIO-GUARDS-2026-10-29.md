@@ -19,7 +19,7 @@ Dump `intranet_prisma (3).sql` SHA-256 `9bfb0551673f81351d24d172195c7590da2cc906
 
 ## Validacions i proves pendents
 
-El desenvolupament local previ d'aquest enduriment s'ha contrastat amb **22 tests sintètics Python PASS**, i un check offline de la font privada que verifica recomptes i que cap READ de funcionalitats apareix per defecte als candidats. **Aquesta evidència local no és una prova executada sobre els blobs remots d'aquesta branca.** La suite versionada aquí també requereix execució al mateix SHA, més assaig de la sintaxi SQL en **MySQL8 local descartable**. No hi ha proves de BD real, hosting, login, navegació, revocació ni cutover.
+El desenvolupament local previ d'aquest enduriment s'ha contrastat amb **23 tests sintètics Python PASS**, i un check offline de la font privada que verifica recomptes i que cap READ de funcionalitats apareix per defecte als candidats. **Aquesta evidència local no és una prova executada sobre els blobs remots d'aquesta branca.** La suite versionada aquí també requereix execució al mateix SHA, més assaig de la sintaxi SQL en **MySQL8 local descartable**. No hi ha proves de BD real, hosting, login, navegació, revocació ni cutover.
 
 ## Decisió i ordre pendent
 
