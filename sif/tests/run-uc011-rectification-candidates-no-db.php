@@ -122,6 +122,84 @@ $run('invalid-R-source-ID-blocks-cursor', static function () use (
         throw new RuntimeException('Invalid source ID silently paginated');
     }
 });
+$run('already-linked-R-with-two-originals-kept-in-review', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $child = $sif; $child['SOURCE_ID'] = 11;
+    $child['UUID_FACTURA'] = '22222222-3333-4444-5555-666666666666';
+    $child['NUM_VISIBLE'] = 'R2024/5'; $child['TIPUS_SERIE'] = 'R';
+    $other = $sif; $other['SOURCE_ID'] = 20;
+    $other['UUID_FACTURA'] = '33333333-4444-5555-6666-777777777777';
+    $other['NUM_VISIBLE'] = 'A2024/20';
+    $links = [
+        ['UUID_FACTURA_RECTIFICATIVA'=>$child['UUID_FACTURA'],
+         'UUID_FACTURA_RECTIFICADA'=>$sif['UUID_FACTURA'],
+         'MODE_RECTIFICACIO'=>'DIFERENCIES','MOTIU'=>'SYNTHETIC_REVIEW'],
+        ['UUID_FACTURA_RECTIFICATIVA'=>$child['UUID_FACTURA'],
+         'UUID_FACTURA_RECTIFICADA'=>$other['UUID_FACTURA'],
+         'MODE_RECTIFICACIO'=>'DIFERENCIES','MOTIU'=>'SYNTHETIC_REVIEW'],
+    ];
+    $r = $index->inspect([$ordinary,$rectification],[$sif,$other,$child],0,100,$links);
+    if ($r['items'][0]['status'] !== 'LINKED_R_MULTIPLE_ORIGINALS_REVIEW'
+        || $r['existing_lineage_rows'] !== 2 || $r['existing_lineage_checked'] !== true
+        || $r['ready_for_import'] !== false || $r['items'][0]['import_authorized'] !== false) {
+        throw new RuntimeException('Multi-parent fiscal lineage was collapsed');
+    }
+});
+$run('existing-R-without-lineage-must-review', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $child = $sif; $child['SOURCE_ID'] = 11;
+    $child['UUID_FACTURA'] = '22222222-3333-4444-5555-666666666666';
+    $r = $index->inspect([$ordinary,$rectification],[$sif,$child],0,100,[]);
+    if ($r['items'][0]['status'] !== 'LINKED_R_WITHOUT_RECTIFICATION_LINEAGE_REVIEW'
+        || $r['ready_for_import'] !== false) {
+        throw new RuntimeException('Missing linkage accepted');
+    }
+});
+$run('existing-R-with-duplicate-parent-must-review', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $child = $sif; $child['SOURCE_ID'] = 11;
+    $child['UUID_FACTURA'] = '22222222-3333-4444-5555-666666666666';
+    $link=['UUID_FACTURA_RECTIFICATIVA'=>$child['UUID_FACTURA'],
+           'UUID_FACTURA_RECTIFICADA'=>$sif['UUID_FACTURA'],
+           'MODE_RECTIFICACIO'=>'DIFERENCIES','MOTIU'=>'SYNTHETIC_REVIEW'];
+    $r = $index->inspect([$ordinary,$rectification],[$sif,$child],0,100,[$link,$link]);
+    if ($r['items'][0]['status'] !== 'LINKED_R_DUPLICATE_PARENT_REVIEW') {
+        throw new RuntimeException('Duplicated parent relation accepted');
+    }
+});
+$run('existing-R-with-orphan-parent-must-review', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $child = $sif; $child['SOURCE_ID'] = 11;
+    $child['UUID_FACTURA'] = '22222222-3333-4444-5555-666666666666';
+    $link=['UUID_FACTURA_RECTIFICATIVA'=>$child['UUID_FACTURA'],
+           'UUID_FACTURA_RECTIFICADA'=>'33333333-4444-5555-6666-777777777777',
+           'MODE_RECTIFICACIO'=>'DIFERENCIES','MOTIU'=>'SYNTHETIC_REVIEW'];
+    $r = $index->inspect([$ordinary,$rectification],[$sif,$child],0,100,[$link]);
+    if ($r['items'][0]['status'] !== 'LINKED_R_ORPHAN_OR_SELF_PARENT_REVIEW') {
+        throw new RuntimeException('Orphan R original accepted');
+    }
+});
+$run('existing-R-with-conflicting-modes-must-review', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $child = $sif; $child['SOURCE_ID'] = 11;
+    $child['UUID_FACTURA'] = '22222222-3333-4444-5555-666666666666';
+    $parent2 = $sif; $parent2['SOURCE_ID'] = 20;
+    $parent2['UUID_FACTURA'] = '33333333-4444-5555-6666-777777777777';
+    $a=['UUID_FACTURA_RECTIFICATIVA'=>$child['UUID_FACTURA'],
+        'UUID_FACTURA_RECTIFICADA'=>$sif['UUID_FACTURA'],
+        'MODE_RECTIFICACIO'=>'DIFERENCIES','MOTIU'=>'SYNTHETIC_REVIEW'];
+    $b=$a; $b['UUID_FACTURA_RECTIFICADA']=$parent2['UUID_FACTURA'];
+    $b['MODE_RECTIFICACIO']='SUBSTITUCIO';
+    $r = $index->inspect([$ordinary,$rectification],[$sif,$parent2,$child],0,100,[$a,$b]);
+    if ($r['items'][0]['status'] !== 'LINKED_R_MODE_INCONSISTENT_REVIEW') {
+        throw new RuntimeException('Conflicting R modes accepted');
+    }
+});
 $run('no-personal-fields-in-output', static function () use ($index, $ordinary, $rectification, $sif): void {
     $output = json_encode($index->inspect([$ordinary, $rectification], [$sif]), JSON_THROW_ON_ERROR);
     if (str_contains($output, 'DO-NOT-LEAK')) throw new RuntimeException('Personal fields leaked');
