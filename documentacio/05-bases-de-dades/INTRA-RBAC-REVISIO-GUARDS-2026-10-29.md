@@ -404,3 +404,53 @@ continuen **NO-GO**.
 
 **Abast:** no modifica la política RBAC, la semàntica de
 `funcionalitats.ROLS`, les ACL originals ni cap taula de dades.
+
+## Comparació exacta de rols en notificacions — correcció de seguretat
+
+**Defecte reproduït al codi llegit:** `intranet/NotificationAudienceResolver.php`
+feia `SELECT DISTINCT UPPER(r.ROL)` i
+`WHERE UPPER(r.ROL) IN (...)`, mentre que el camp
+`intra_dev.rols.ROL` del dump privat té la col·lació
+`utf8mb4_unicode_ci`, insensible als accents. Això podia fer coincidir
+la configuració ASCII d'un rol i un nom diferent amb accent, o fusionar
+noms diferents en el `DISTINCT`. El parser de política actual és
+estricte i el PHP ja compara les claus resultants exactament. Per tant,
+la consulta SQL no mantenia aquesta propietat.
+
+**Correcció canònica en candidata, sense habilitar cap dret:** tant la
+llista de rols com la consulta de destinataris fan
+`CAST(UPPER(r.ROL) AS BINARY)`. `CAST(... AS BINARY)` força
+comparació byte a byte (MySQL 8) sense utilitzar l'operador `BINARY`
+obsolet. Els paràmetres continuen vinculats per `mysqli`, els límits
+de destinataris es conserven i la revocació continua llegint
+`intra_user_role` vigent en cada consulta. No es canvia cap catàleg,
+rol legacy, configuració o política d'origen.
+
+**Evidència local, només sintètica:**
+- Fitxer real del lector reconstruït i contrastat **exactament** amb
+  Git blob `68f9b1e6606f7130c9d59e235007c5d376c02f64`.
+- `php -l` del lector: **PASS**.
+- Prova PHP de fake `mysqli` local: **9 assercions PASS** (ASCII
+  autoritzat, nom accentuat denegat, selecció de destinataris,
+  lectura actual i revocació immediata, a més de SQL binari).
+- **Control negatiu:** reintroduint exclusivament les dues expressions
+  SQL amb comparació no binària, el mateix test falla com s'esperava.
+- Regressió del repositori ampliada:
+  `test_intra_rbac_notification_revocation_fake_mysqli.php`;
+  diagnòstic SELECT-only `ROLE_NAME_COLLISIONS` ara fa
+  `GROUP BY CAST(UPPER(ROL) AS BINARY)`; i prova estàtica
+  `test_notification_role_collision_uses_bytewise_identity`.
+- Quarta prova MySQL8 optativa incorporada a
+  `test_intra_rbac_mysql8_lab.py`: sota un servidor de laboratori
+  comprovarà **1** per a coincidència accent-insensible i **0** per
+  a coincidència binària amb els valors sintètics
+  `SECRETARIA` / `SECRETARÍA`. **No s'ha executat** per
+  absència de MySQL8.
+
+Al catàleg original pinat, els quatre noms no ASCII generen noms
+configurables eliminant accents però **no** tenen col·lisions amb
+altres noms del catàleg. No es coneix ni s'infereix la configuració
+efectiva del servidor ni si aquesta equivalència s'ha explotat.
+**No autoritzar l'activació ni atribuir impacte real sense proves
+de configuració i MySQL8.** La correcció és estrictament
+fail-closed i continua només a #1427 (DRAFT).
