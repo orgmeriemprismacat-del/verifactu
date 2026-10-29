@@ -229,6 +229,16 @@ def main() -> None:
              str(ROOT / "intranet/scripts/verify-discount-validation-dev.py"),
              str(source_intra / "intra-dev-discounts.zip"),
              "--expect-source-commit=" + head], timeout=120)
+        if args.double_build:
+            repeated = stage / ".source-intra-repeat"
+            run([os.getenv("PYTHON_BINARY", sys.executable),
+                 str(ROOT / "intranet/scripts/build-discount-validation-dev.py"),
+                 "--output=" + str(repeated),
+                 "--expect-source-commit=" + head], timeout=600)
+            if sha_file(source_intra / "intra-dev-discounts.zip") != sha_file(
+                    repeated / "intra-dev-discounts.zip"):
+                fail("independent INTRA builds yielded different ZIP SHA-256")
+            shutil.rmtree(repeated)
 
         available = {}
         for item in web_release["files"]:
@@ -306,6 +316,7 @@ def main() -> None:
             "originalIntra": intra_proof,
             "threeZipVerification": check,
             "doubleBuildWebPay": args.double_build,
+            "doubleBuildIntra": args.double_build,
             "codePackagesBuilt": True,
             "ftpTransferred": False, "dbMigrationExecuted": False,
             "paymentOrInvoiceExecuted": False, "readyToActivate": False,
