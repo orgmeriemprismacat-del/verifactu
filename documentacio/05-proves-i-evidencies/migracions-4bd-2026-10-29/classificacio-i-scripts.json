@@ -2,7 +2,7 @@
   "format": "PRISMA_CLASSIFIED_MIGRATION_EVIDENCE_V1",
   "as_of": "2026-10-29",
   "code_base": "abcc565ad45edef63c7798715cd3b8c4e006a0d0",
-  "status": "CLASSIFIED_AND_PREPARED_NOT_APPLIED",
+  "status": "HISTORICAL_SCOPE_SUPERSEDED_BY_EXCLUSION_CORRECTION",
   "classification_counts": {
     "source_tables_expected": 95,
     "source_tables_classified": 95,
@@ -794,5 +794,8 @@
     "hosting_validation": false,
     "merged_to_main": false,
     "contains_personal_rows": false
-  }
+  },
+  "superseded_by": "abast-corregit-i-limits.json",
+  "scope_correction_note": "gestio.intranet is an unrelated retired system, excluded; prior credential projection and44reviewrows not in active circuit.",
+  "full_package_certified_complete": false
 }

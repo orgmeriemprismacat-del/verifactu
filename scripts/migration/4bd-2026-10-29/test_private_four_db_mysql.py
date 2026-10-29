@@ -75,7 +75,6 @@ class PrivateFourDbMySQL(unittest.TestCase):
          tables={entry['table'] for entry in manifest['batches'] if entry['schema']==logical}
          for table,row in src.dump_rows(source/files[logical],tables):
           if samples[(logical,table)]>=3:continue
-          if logical=='gestio_dev' and table=='intranet':row['contrasenya']="''"
           if logical=='intra_dev' and table=='usuaris':row['PASSWORD']="''"
           if logical=='intra_dev' and table=='params':row['VALOR']="''"
           columns=list(row);values=[batch.decode_sql(row[c]) for c in columns]

@@ -22,6 +22,7 @@ STRING = re.compile(r"'(?:\\.|[^'\\])*'\Z", re.S)
 NUMBER = re.compile(r"-?(?:\d+)(?:\.\d+)?\Z")
 ZERO_DATE = re.compile(r"^'0000-00-00(?: 00:00:00(?:\.000000)?)?'$")
 UC011_REVIEW_ONLY=frozenset({'factures','facts_rels'})
+LEGACY_OUT_OF_SCOPE=frozenset({'intranet'})
 MAX_FIELD = 16 * 1024 * 1024
 ALLOWED = re.compile(r"[A-Za-z0-9_ ]{1,64}\Z")
 CREATE_TABLE = re.compile(r"^CREATE TABLE `([^`]+)` \(")
@@ -179,7 +180,10 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
     private_io.outside(out)
     if out.exists():raise Stop("PRIVATE_OUTPUT_ALREADY_EXISTS")
     meta = json.loads(map_path.read_text(encoding="utf-8"))
-    allowed = meta["target_primary_keys"]
+    # This old GESTIO table belongs to a retired, separate intranet. Custom or
+    # stale PK maps cannot bring it into the current migration circuit.
+    allowed = {db:{table:pk for table,pk in tables.items() if table not in LEGACY_OUT_OF_SCOPE}
+               for db,tables in meta["target_primary_keys"].items()}
     selected = set(allowed["web_dev"]) | set(allowed["gestio_dev"])
     if len(selected) != sum(map(len, allowed.values())):
         raise Stop("Ambiguous target ownership")
@@ -188,7 +192,6 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
     target_types={'web_dev':dump_column_types(web_path),
                   'gestio_dev':dump_column_types(admin_path)}
     projected_matches=Counter()
-    inert_projections=Counter()
     indexes = {table: {} for table in selected}
     destination_count=Counter()
     source_count = Counter()
@@ -207,11 +210,6 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
     review = []
     for table, record in dump_rows(source_path, selected):
         db = "web_dev" if table in allowed["web_dev"] else "gestio_dev"
-        if db=='gestio_dev' and table=='intranet' and 'contrasenya' in record:
-            # Administrative legacy identities are not production credentials
-            # for DEV. Compare and insert the same inert intended projection.
-            record=dict(record);record['contrasenya']="''"
-            inert_projections[db+'.'+table]+=1
         key = key_of(record, allowed[db][table])
         if key in seen_source[table]:
             raise Stop("Duplicate PK in origin: " + table)
@@ -286,11 +284,10 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
         "rows_changed_existing_not_overwritten": sum(v["changed_existing"] for v in stats.values()),
         "comparison_policy":"EXACT_LITERALS_OR_DECLARED_INTEGER_TO_TEXT_PROJECTION",
         "rows_same_after_integer_to_text_projection_by_table":dict(sorted(projected_matches.items())),
-        "inert_password_projection_rows_by_table":dict(sorted(inert_projections.items())),
         "zero_date_review_count": sum(v["zero_date_review"] for v in stats.values()),
         "review_zero_dates": review,
         "by_table": dict(sorted((k, dict(v)) for k, v in stats.items())),
-        "excluded": meta.get("source_not_migrated", []),
+        "excluded": sorted(set(meta.get("source_not_migrated", [])) | LEGACY_OUT_OF_SCOPE),
         "unresolved_tables": meta.get("review_only_tables", {}),
         "sql_files_sha256": dict(sorted(sql_files_sha256.items())),
         "safe_to_execute_unreviewed": False,

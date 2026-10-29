@@ -76,16 +76,17 @@ class TestBatches(unittest.TestCase):
         m.prepare(self.src,self.out,self.root,10)
         with self.assertRaisesRegex(m.Stop,'EXPLICIT_APPLY_CONFIRMATION_REQUIRED'):
             m.process(self.out,'apply',None,0)
-    def test_commercial_intranet_credentials_are_rejected_during_preparation(self):
+    def test_retired_intranet_is_rejected_during_preparation_even_without_password(self):
         sql=("USE `gestio_dev`;\nINSERT INTO `intranet` (`id`, `contrasenya`)\n"
              "SELECT 1, 'production-secret' FROM DUAL WHERE NOT EXISTS (\n"
              " SELECT 1 FROM `intranet` AS t WHERE t.`id` = 1);\n")
         path=self.root/'intranet.sql';path.write_text(sql)
         mapping={'gestio_dev':{'intranet':['id']}}
-        with self.assertRaisesRegex(m.Stop,'CREDENTIAL_VALUE_NOT_INERT'):
+        with self.assertRaisesRegex(m.Stop,'FISCAL_OR_RUNTIME_TABLE_NOT_ALLOWED'):
             list(m.source_records(path,mapping))
         path.write_text(sql.replace("'production-secret'","''"))
-        self.assertEqual(len(list(m.source_records(path,mapping))),1)
+        with self.assertRaisesRegex(m.Stop,'FISCAL_OR_RUNTIME_TABLE_NOT_ALLOWED'):
+            list(m.source_records(path,mapping))
 
 class FakeDB:
     def __init__(self,store,schema):self.store=store;self.schema=schema;self.pending={}
@@ -308,10 +309,36 @@ class TestDryRunExit(unittest.TestCase):
                          ['web_dev.inscripcions','gestio_dev.informe_tutor'])
 
 class TestExecutionInertValues(unittest.TestCase):
+    def test_retired_intranet_batches_never_connect_even_with_old_or_tampered_maps(self):
+        for schema in ('gestio_dev','web_dev','intra_dev'):
+            for mode in ('apply','dry-run','verify'):
+                for kind in ('CORE','REVIEW',None):
+                    with self.subTest(schema=schema,mode=mode,kind=kind), tempfile.TemporaryDirectory() as tmp:
+                        package=Path(tmp)
+                        payload=json.dumps({'columns':['id','contrasenya'],'pk':['id'],
+                                            'values':['1',"''"]})+'\n'
+                        (package/'rows.jsonl').write_text(payload)
+                        item={'id':1,'schema':schema,'table':'intranet','file':'rows.jsonl',
+                              'sha256':m.sha(payload.encode()),'rows':1}
+                        if kind is not None:item['kind']=kind
+                        (package/'manifest.json').write_text(json.dumps({
+                            'format':'PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1','batches':[item]}))
+                        connections=[]
+                        fake=types.SimpleNamespace(connect=lambda **kw:connections.append(kw),
+                            cursors=types.SimpleNamespace(DictCursor=object))
+                        env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DB_HOST':'fake',
+                             'PRISMA_MIGRATION_DB_USER':'test','PRISMA_MIGRATION_DB_PASSWORD':'fixture',
+                             'PRISMA_MIGRATION_DEV_APPROVED':'YES',
+                             'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES'}
+                        with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
+                             patch.object(m,'key_map',return_value={schema:{'intranet':['id']}}):
+                            with self.assertRaisesRegex(m.Stop,'BATCH_TARGET_OUT_OF_SCOPE'):
+                                m.process(package,mode,'APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0)
+                        self.assertEqual(connections,[])
+
     def test_tampered_credentials_blocked_even_with_rehashed_package(self):
         for schema,table,column,error in (('intra_dev','usuaris','PASSWORD','CREDENTIAL_VALUE_NOT_INERT'),
-                                   ('intra_dev','params','VALOR','CONFIG_VALUE_NOT_INERT'),
-                                   ('gestio_dev','intranet','contrasenya','CREDENTIAL_VALUE_NOT_INERT')):
+                                   ('intra_dev','params','VALOR','CONFIG_VALUE_NOT_INERT')):
             with self.subTest(table=table), tempfile.TemporaryDirectory() as tmp:
                 package=Path(tmp)
                 payload=json.dumps({'columns':['ID',column],'pk':['ID'],

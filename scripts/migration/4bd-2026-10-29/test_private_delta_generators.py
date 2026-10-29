@@ -114,12 +114,12 @@ class ParserTests(unittest.TestCase):
         self.assertEqual(commercial.records_match({'TELEFON':"'00123'"},current,
             ['TELEFON'],{'TELEFON':'varchar'},{'TELEFON':'varchar'}),(False,False))
 
-    def test_gestio_legacy_users_have_inert_passwords_and_compare_projection(self):
+    def test_old_gestio_intranet_is_excluded_even_with_a_stale_pk_map(self):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             src,web,gestio=(root/x for x in ('src.sql','web.sql','g.sql'))
             fields=['id','contrasenya','rol']
-            dump(src,[('intranet',fields,[
+            dump(src,[('inscripcions',['ID','NOM'],[['7',"'Current circuit'"]]),('intranet',fields,[
                 ['1',"'production-secret-one'","'legacy-role'"],
                 ['2',"'production-secret-two'","'legacy-role'"],
                 ['3',"'production-secret-three'","'legacy-role'"]])])
@@ -129,17 +129,28 @@ class ParserTests(unittest.TestCase):
             web.write_text('-- no data\n')
             mapping=root/'map.json'
             mapping.write_text(json.dumps({'target_primary_keys':{
-                'web_dev':{},'gestio_dev':{'intranet':['id']}}}))
+                'web_dev':{'inscripcions':['ID']},'gestio_dev':{'intranet':['id']}}}))
             report=commercial.build(src,web,gestio,root/'private',mapping)
-            self.assertEqual(report['by_table']['gestio_dev.intranet'],
-                {'matching':1,'changed_existing':1,'missing':1})
-            self.assertEqual(report['inert_password_projection_rows_by_table'],
-                {'gestio_dev.intranet':3})
-            sql=(root/'private/gestio_dev/delta_missing_intranet.sql').read_text()
-            self.assertIn("SELECT 3, '', 'legacy-role'",sql)
-            self.assertNotIn('production-secret',sql)
-            self.assertNotIn('existing-target-secret',sql)
-            self.assertNotIn('UPDATE',sql)
+            self.assertNotIn('gestio_dev.intranet',report['by_table'])
+            self.assertNotIn('intranet',report['source_rows_by_table'])
+            self.assertNotIn('gestio_dev.intranet',report['destination_rows_by_table'])
+            self.assertEqual(report['rows_changed_existing_not_overwritten'],0)
+            self.assertEqual(report['rows_missing'],{'web_dev':1,'gestio_dev':0})
+            self.assertIn('intranet',report['excluded'])
+            self.assertFalse((root/'private/gestio_dev/delta_missing_intranet.sql').exists())
+            generated='\n'.join(path.read_text() for path in (root/'private').rglob('*.sql'))
+            self.assertNotIn('legacy-role',generated)
+            self.assertNotIn('production-secret',generated)
+            # The actual current intranet source is independent and still
+            # migrates users with its existing inert-password policy.
+            current_src,current_target=root/'intranet_prisma.sql',root/'intra_dev.sql'
+            dump(current_src,[('rols',['ID','ROL'],[['1',"'Current role'"]]),
+                              ('usuaris',['ID','PASSWORD','ROLS'],[['7',"'current-intra-secret'","'1'"]])])
+            current_target.write_text('-- no current target rows\n')
+            current=intra.build(current_src,current_target,root/'current-intra')
+            self.assertEqual(current['counts']['usuaris:inert'],1)
+            self.assertIn("SELECT 7, '', '1'",(root/'current-intra/02_users_inert.sql').read_text())
+            self.assertNotIn('production-secret',(root/'current-intra/02_users_inert.sql').read_text())
 
     def test_intra_passwords_and_params_never_exported(self):
         with tempfile.TemporaryDirectory() as directory:

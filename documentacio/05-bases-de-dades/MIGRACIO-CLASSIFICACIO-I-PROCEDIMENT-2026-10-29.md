@@ -7,15 +7,18 @@ decisions i el codi; després s'han ajustat còpia, estructura i scripts complex
 Aquesta és la referència actual; els dossiers de 65/83/146 proves són fotografies
 anteriors, sense qualificació retroactiva dels nous scripts.
 
+> **Estat i límits actuals:** [no hi ha certificació global de completitud ni d'absència d'errors](MIGRACIO-ESTAT-I-LIMITS-2026-10-29.md).
+> gestio.intranet queda fora; factures té pendents funcionals R/payment_date i conciliació material.
+
 ## Què s'ha de copiar i què s'ha de transformar
 
 | Classificació | Taules | Criteri comprovat |
 |---|---:|---|
 | COPY | 82 | Destí homònim aprovat, valors i PK originals; només files absents i conflictes en revisió |
-| COPY_AND_DERIVE | 4 | `gestio.intranet`: projecció de password inert; `intranet_prisma.usuaris/apartats/funcionalitats`: conservar originals i derivar relacions RBAC |
+| COPY_AND_DERIVE | 3 | `intranet_prisma.usuaris/apartats/funcionalitats`: conservar originals i derivar relacions RBAC |
 | OWNER_HANDOFF | 1 | `gestio.factures`: còpia administrativa existent preservada; descomposició SIF sota l'adaptador UC011/#870 |
 | REVIEW | 2 | `gestio.params`: secrets/configuració; `gestio.facts_rels`: sense PK física i buit al dump, no prova d'autoritat |
-| EXCLUDE | 6 | Tres taules retirades de GESTIO i tres d'INTRA segons decisions expresses; custòdia original preservada |
+| EXCLUDE | 7 | Tres taules retirades de GESTIO, tres d'INTRA i gestio.intranet d'un altre circuit; custòdia original preservada |
 
 **95/95 taules i 903/903 camps classificats**, sense destí/camp desconegut. Les
 regles conserven grups de derivació i no converteixen una llista de camps en un
@@ -131,7 +134,7 @@ python3 scripts/migration/prepare_intra_rbac_backfill.py \
 - Pla complet: 95 taules / 903 camps, 0 bloquejos de classificació física. Continuen
   les revisions de subscriptors absent i dos DDL opcionals/propietaris pendents.
 - Paquet no fiscal: **3.059 candidates / 60 lots / 37 taules**, 16 dates zero fora
-  del mode per defecte i **1.023 divergències** mantingudes sense sobreescriptura.
+  del mode per defecte i **979 divergències actives** mantingudes sense sobreescriptura.
 - Incremental amb 81 files preexistents de mostra: **2.815 inserides i verificades**
   de 23 taules; interrupció/represa. 244 candidates de taules amb conflictes no aplicades.
 - Material UC011: **64.472 elements / 645 lots**, 24 + 10 camps originals, 0 relacions
@@ -141,7 +144,7 @@ python3 scripts/migration/prepare_intra_rbac_backfill.py \
   TIPUS_DESC=4: 781/780. Cap conjunt de marcadors monetaris PACK modern complet.
 - INTRA separat continua provat: 1.893 files per defecte o 1.896 preservant dates zero;
   737 relacions RBAC candidates, 9 camps anòmals, cap permís activat.
-- **199 proves locals correctes:** 163 unittest 4bd, 6 ledger, 13 RBAC i 17 PHP/MySQL.
+- **200 proves locals correctes:** 164 unittest 4bd, 6 ledger, 13 RBAC i 17 PHP/MySQL.
   Estructures i dades només en clons MySQL 8.4.13 sense xarxa. El codi propietari de
   #870 s'ha comprovat també sobre un argument material sense evidència: el rebutja.
 

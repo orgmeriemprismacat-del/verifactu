@@ -1,17 +1,17 @@
 {
   "format": "PRISMA_TABLE_MIGRATION_PLAN_V1",
   "sources_sha256": {
-    "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
-    "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d",
     "gestio_dev": "769770bbf5a847059de69ee47e1a4736539f785e37ee7fdbd4ae586abd413dc7",
     "sif_dev": "5545d753b09a17e9583bcef80772de80678bcb12e1975dc5681325f93fddf7a8",
+    "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3",
     "legacy_gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
-    "web_dev": "a2eed15fd013794088d3e9ed2e48a5c954c445c6b4de94606876d5e55bd0f4f3"
+    "intra_dev": "e21f61a4d37be82d3fa4234082ce04ea0a9c37dfd74c5e36867322024c2b22f1",
+    "intranet_original": "9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d"
   },
   "component_sha256": {
     "academic.json": "79db1216d413325f117bf6efad91694497c556049ed196325cea015c72afd7c1",
     "economic.json": "6abde1c045a43fad7a566cab9625a425157b245c8963342b74a42e52bb1de993",
-    "gestio_admin.json": "1a344d8ba71f93e0bba753c99c5c4955fec6d5be8950b208e818f2c317cb7a6c",
+    "gestio_admin.json": "8e9e5b27c752eedfa8f9a5bc366cb20629c4fbce7a25b0197a1ad3a19c8729b6",
     "intra.json": "44406f5799273068a3f4bea3e8d98cedbbe42a6886c645b1dc4b9ae5d9b63348",
     "web_content.json": "93ce8e85d208514689612c00739159dc70ac65f0012e17a6badd385f079ae7d6"
   },
@@ -28,8 +28,12 @@
       "sha256": "aa6d262bd86a7f932695ab6f0719f3b7d2aa664c1e5d99f0c1080f41c6b0d846",
       "authority": "CANDIDATE_REPOSITORY"
     },
+    "00-control/01-governanca/EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md": {
+      "sha256": "9e356fbd0efdce97df17b7528f509a252543caf025a83bdc57e62e68021a459b",
+      "authority": "CANDIDATE_REPOSITORY"
+    },
     "00-control/01-governanca/registre-decisions.md": {
-      "sha256": "6155bb321ba46a875c95ffe7f282393fb5cf38501ae369ed1a0294a9ab5b88df",
+      "sha256": "aa6cf220e85b37b4ab533055d393b2268638d4eabe7b5ad528ecbfefd984254f",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "codi-drive/intranet-collaboradors/tutors/calendari/calendari.php": {
@@ -149,7 +153,7 @@
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/prepare_four_db_migration.py": {
-      "sha256": "5e580439f26ec904986c65e036fb1ed4ea0fb57be189551c734ee5644cb31972",
+      "sha256": "d20a8bea43416036a6a91b69d78ba9fe3d473a62e5af2357fce74aad78c743ef",
       "authority": "CANDIDATE_REPOSITORY"
     },
     "scripts/migration/4bd-2026-10-29/source_snapshots_2026_10_29.json": {
@@ -26311,25 +26315,15 @@
     },
     {
       "source": "gestio.intranet",
-      "classification": "COPY_AND_DERIVE",
-      "targets": [
-        "gestio_dev.intranet"
-      ],
+      "classification": "EXCLUDE",
+      "targets": [],
       "source_primary_key": [
         "id"
       ],
       "decision_evidence": [
         {
-          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
-          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
-        },
-        {
-          "path": "gestio/database/schema-candidates/README.md",
-          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
-        },
-        {
-          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
-          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md",
+          "anchor_or_quote": "Responsible reaffirms gestio.intranet is an unrelated ancient intranet, outside this migration; no copy or RBAC derivation."
         }
       ],
       "consumer_evidence": [
@@ -26343,7 +26337,7 @@
             "usuari",
             "contrasenya"
           ],
-          "note": "Obsolete reference authentication uses MD5 comparison. Administrative archival copy only; never reactivate login, infer intra.usuaris identity or create RBAC grants from legacy rol strings."
+          "note": "REFERENCE_ONLY_OLD_SYSTEM_OUTSIDE_CURRENT_CIRCUIT: Obsolete reference authentication uses MD5 comparison. Administrative archival copy only; never reactivate login, infer intra.usuaris identity or create RBAC grants from legacy rol strings."
         }
       ],
       "field_rules": [
@@ -26351,172 +26345,140 @@
           "source_fields": [
             "id"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "id"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split.",
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev.",
           "source_fields_physical": [
             "id"
           ],
-          "target_fields_physical": [
-            "id"
-          ],
-          "target_schema_state": "PHYSICAL",
-          "mapping_kind": "PAIRED_FIELDS"
+          "target_fields_physical": [],
+          "target_schema_state": "SOURCE_CUSTODY_ONLY",
+          "mapping_kind": "RETAIN_SOURCE_NO_COPY"
         },
         {
           "source_fields": [
             "Nom"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "Nom"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split.",
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev.",
           "source_fields_physical": [
             "Nom"
           ],
-          "target_fields_physical": [
-            "Nom"
-          ],
-          "target_schema_state": "PHYSICAL",
-          "mapping_kind": "PAIRED_FIELDS"
+          "target_fields_physical": [],
+          "target_schema_state": "SOURCE_CUSTODY_ONLY",
+          "mapping_kind": "RETAIN_SOURCE_NO_COPY"
         },
         {
           "source_fields": [
             "usuari"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "usuari"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split.",
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev.",
           "source_fields_physical": [
             "usuari"
           ],
-          "target_fields_physical": [
-            "usuari"
-          ],
-          "target_schema_state": "PHYSICAL",
-          "mapping_kind": "PAIRED_FIELDS"
+          "target_fields_physical": [],
+          "target_schema_state": "SOURCE_CUSTODY_ONLY",
+          "mapping_kind": "RETAIN_SOURCE_NO_COPY"
         },
         {
           "source_fields": [
             "rol"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "rol"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split.",
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev.",
           "source_fields_physical": [
             "rol"
           ],
-          "target_fields_physical": [
-            "rol"
-          ],
-          "target_schema_state": "PHYSICAL",
-          "mapping_kind": "PAIRED_FIELDS"
+          "target_fields_physical": [],
+          "target_schema_state": "SOURCE_CUSTODY_ONLY",
+          "mapping_kind": "RETAIN_SOURCE_NO_COPY"
         },
         {
           "source_fields": [
             "descripcio"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "descripcio"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split.",
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev.",
           "source_fields_physical": [
             "descripcio"
           ],
-          "target_fields_physical": [
-            "descripcio"
-          ],
-          "target_schema_state": "PHYSICAL",
-          "mapping_kind": "PAIRED_FIELDS"
+          "target_fields_physical": [],
+          "target_schema_state": "SOURCE_CUSTODY_ONLY",
+          "mapping_kind": "RETAIN_SOURCE_NO_COPY"
         },
         {
           "source_fields": [
             "user"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "user"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split.",
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev.",
           "source_fields_physical": [
             "user"
           ],
-          "target_fields_physical": [
-            "user"
-          ],
-          "target_schema_state": "PHYSICAL",
-          "mapping_kind": "PAIRED_FIELDS"
+          "target_fields_physical": [],
+          "target_schema_state": "SOURCE_CUSTODY_ONLY",
+          "mapping_kind": "RETAIN_SOURCE_NO_COPY"
         },
         {
           "source_fields": [
             "altres"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "altres"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split.",
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev.",
           "source_fields_physical": [
             "altres"
           ],
-          "target_fields_physical": [
-            "altres"
-          ],
-          "target_schema_state": "PHYSICAL",
-          "mapping_kind": "PAIRED_FIELDS"
+          "target_fields_physical": [],
+          "target_schema_state": "SOURCE_CUSTODY_ONLY",
+          "mapping_kind": "RETAIN_SOURCE_NO_COPY"
         },
         {
           "source_fields": [
             "contrasenya"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "contrasenya"
-          ],
-          "rule": "PROJECT_CONSTANT_EMPTY_STRING_FOR_DEV_WITH_EXISTING_DIVERGENCE_REVIEW",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py; nonfiscal_batch_runner.source_records credential guard",
-          "status": "IMPLEMENTED",
-          "reason": "Preserve legacy archive identity without reactivating old credentials. Existing nonempty destination passwords are REVIEW; never overwrite.",
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev.",
           "source_fields_physical": [
             "contrasenya"
           ],
-          "target_fields_physical": [
-            "contrasenya"
-          ],
-          "target_schema_state": "PHYSICAL",
-          "mapping_kind": "PAIRED_FIELDS"
+          "target_fields_physical": [],
+          "target_schema_state": "SOURCE_CUSTODY_ONLY",
+          "mapping_kind": "RETAIN_SOURCE_NO_COPY"
         }
       ],
-      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "historical_policy": "Preserve original archive outside Git and any preexisting old destination untouched. No source field or credential enters this migration or INTRA identity/RBAC.",
       "physical_schema_review": {
         "source_columns": [
           "id",
@@ -26575,11 +26537,15 @@
         "destination": 44,
         "changed_existing": 44
       },
-      "open_items": [
-        "ARCHIVAL_IDENTITY_ONLY: old account id/usuari/rol does not prove identity or permissions in intra_dev.usuaris.",
-        "EXISTING_PASSWORD_DIVERGENCE: all 44 existing rows still have original password content; inert desired projection remains REVIEW, never UPDATE.",
-        "OBSOLETE_AUTHENTICATION_NOT_PROMOTED: MD5 legacy login must not be activated from the copied archive."
-      ],
+      "open_items": [],
+      "superseded_scope_mapping": {
+        "baseline": "7bdf8cbc",
+        "classification": "COPY_AND_DERIVE",
+        "targets": [
+          "gestio_dev.intranet"
+        ],
+        "reason": "Ancient separate intranet explicitly excluded by the responsible; not intranet_prisma or INTRA-DEV."
+      },
       "component": "gestio_admin.json",
       "physical_source": {
         "primary_key": [
@@ -26701,12 +26667,13 @@
           "actions": [
             {
               "rule_index": 0,
-              "mapping_kind": "PAIRED_FIELDS",
-              "target": "gestio_dev.intranet",
-              "status": "IMPLEMENTED",
-              "target_fields": [
+              "mapping_kind": "RETAIN_SOURCE_NO_COPY",
+              "target": null,
+              "status": "NOT_REQUIRED",
+              "source_field_group": [
                 "id"
-              ]
+              ],
+              "target_field_group": []
             }
           ]
         },
@@ -26726,12 +26693,13 @@
           "actions": [
             {
               "rule_index": 1,
-              "mapping_kind": "PAIRED_FIELDS",
-              "target": "gestio_dev.intranet",
-              "status": "IMPLEMENTED",
-              "target_fields": [
+              "mapping_kind": "RETAIN_SOURCE_NO_COPY",
+              "target": null,
+              "status": "NOT_REQUIRED",
+              "source_field_group": [
                 "Nom"
-              ]
+              ],
+              "target_field_group": []
             }
           ]
         },
@@ -26751,12 +26719,13 @@
           "actions": [
             {
               "rule_index": 2,
-              "mapping_kind": "PAIRED_FIELDS",
-              "target": "gestio_dev.intranet",
-              "status": "IMPLEMENTED",
-              "target_fields": [
+              "mapping_kind": "RETAIN_SOURCE_NO_COPY",
+              "target": null,
+              "status": "NOT_REQUIRED",
+              "source_field_group": [
                 "usuari"
-              ]
+              ],
+              "target_field_group": []
             }
           ]
         },
@@ -26776,12 +26745,13 @@
           "actions": [
             {
               "rule_index": 7,
-              "mapping_kind": "PAIRED_FIELDS",
-              "target": "gestio_dev.intranet",
-              "status": "IMPLEMENTED",
-              "target_fields": [
+              "mapping_kind": "RETAIN_SOURCE_NO_COPY",
+              "target": null,
+              "status": "NOT_REQUIRED",
+              "source_field_group": [
                 "contrasenya"
-              ]
+              ],
+              "target_field_group": []
             }
           ]
         },
@@ -26801,12 +26771,13 @@
           "actions": [
             {
               "rule_index": 3,
-              "mapping_kind": "PAIRED_FIELDS",
-              "target": "gestio_dev.intranet",
-              "status": "IMPLEMENTED",
-              "target_fields": [
+              "mapping_kind": "RETAIN_SOURCE_NO_COPY",
+              "target": null,
+              "status": "NOT_REQUIRED",
+              "source_field_group": [
                 "rol"
-              ]
+              ],
+              "target_field_group": []
             }
           ]
         },
@@ -26826,12 +26797,13 @@
           "actions": [
             {
               "rule_index": 4,
-              "mapping_kind": "PAIRED_FIELDS",
-              "target": "gestio_dev.intranet",
-              "status": "IMPLEMENTED",
-              "target_fields": [
+              "mapping_kind": "RETAIN_SOURCE_NO_COPY",
+              "target": null,
+              "status": "NOT_REQUIRED",
+              "source_field_group": [
                 "descripcio"
-              ]
+              ],
+              "target_field_group": []
             }
           ]
         },
@@ -26851,12 +26823,13 @@
           "actions": [
             {
               "rule_index": 5,
-              "mapping_kind": "PAIRED_FIELDS",
-              "target": "gestio_dev.intranet",
-              "status": "IMPLEMENTED",
-              "target_fields": [
+              "mapping_kind": "RETAIN_SOURCE_NO_COPY",
+              "target": null,
+              "status": "NOT_REQUIRED",
+              "source_field_group": [
                 "user"
-              ]
+              ],
+              "target_field_group": []
             }
           ]
         },
@@ -26876,23 +26849,22 @@
           "actions": [
             {
               "rule_index": 6,
-              "mapping_kind": "PAIRED_FIELDS",
-              "target": "gestio_dev.intranet",
-              "status": "IMPLEMENTED",
-              "target_fields": [
+              "mapping_kind": "RETAIN_SOURCE_NO_COPY",
+              "target": null,
+              "status": "NOT_REQUIRED",
+              "source_field_group": [
                 "altres"
-              ]
+              ],
+              "target_field_group": []
             }
           ]
         }
       },
       "external_or_technical_rule_indices": [],
-      "target_extra_columns": {
-        "gestio_dev.intranet": []
-      },
+      "target_extra_columns": {},
       "source_field_count": 8,
       "source_fields_classified": 8,
-      "preparation_status": "REVIEW"
+      "preparation_status": "EXCLUDED_WITH_SOURCE_CUSTODY"
     },
     {
       "source": "gestio.jornades",
@@ -53390,8 +53362,8 @@
     "source_columns_classified": 903,
     "by_classification": {
       "COPY": 82,
-      "COPY_AND_DERIVE": 4,
-      "EXCLUDE": 6,
+      "COPY_AND_DERIVE": 3,
+      "EXCLUDE": 7,
       "OWNER_HANDOFF": 1,
       "REVIEW": 2
     }
@@ -53448,16 +53420,6 @@
   "scope": "all",
   "all_95_source_tables_in_scope": true,
   "physical_schema_counts": {
-    "intra_dev": {
-      "tables": 17,
-      "columns": 141,
-      "ddl_statements": 52
-    },
-    "intranet_prisma": {
-      "tables": 14,
-      "columns": 109,
-      "ddl_statements": 42
-    },
     "gestio_dev": {
       "tables": 14,
       "columns": 119,
@@ -53468,15 +53430,25 @@
       "columns": 1391,
       "ddl_statements": 307
     },
+    "web_dev": {
+      "tables": 68,
+      "columns": 686,
+      "ddl_statements": 202
+    },
     "gestio": {
       "tables": 81,
       "columns": 794,
       "ddl_statements": 240
     },
-    "web_dev": {
-      "tables": 68,
-      "columns": 686,
-      "ddl_statements": 202
+    "intra_dev": {
+      "tables": 17,
+      "columns": 141,
+      "ddl_statements": 52
+    },
+    "intranet_prisma": {
+      "tables": 14,
+      "columns": 109,
+      "ddl_statements": 42
     }
   }
 }

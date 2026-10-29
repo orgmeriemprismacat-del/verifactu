@@ -844,25 +844,15 @@
     },
     {
       "source": "gestio.intranet",
-      "classification": "COPY_AND_DERIVE",
-      "targets": [
-        "gestio_dev.intranet"
-      ],
+      "classification": "EXCLUDE",
+      "targets": [],
       "source_primary_key": [
         "id"
       ],
       "decision_evidence": [
         {
-          "path": "documentacio/05-bases-de-dades/PROPOSTA-SEPARACIO-WEB-GESTIO-SIF-2026-10-11.md",
-          "anchor_or_quote": "§1-2: administrative tables stay in GESTIO; no copy into WEB, same named GESTIO_DEV tables for controlled legacy processes."
-        },
-        {
-          "path": "gestio/database/schema-candidates/README.md",
-          "anchor_or_quote": "Responsabilitat: selected 14 administrative/historic tables and restricted GESTIO DSN; no new fiscal emission."
-        },
-        {
-          "path": "00-control/01-governanca/DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01.md",
-          "anchor_or_quote": "Rules 1,2,5: preserve original PK, no overwrite divergent rows, offline pinned snapshots and resumable verification."
+          "path": "00-control/01-governanca/EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md",
+          "anchor_or_quote": "Responsible reaffirms gestio.intranet is an unrelated ancient intranet, outside this migration; no copy or RBAC derivation."
         }
       ],
       "consumer_evidence": [
@@ -876,7 +866,7 @@
             "usuari",
             "contrasenya"
           ],
-          "note": "Obsolete reference authentication uses MD5 comparison. Administrative archival copy only; never reactivate login, infer intra.usuaris identity or create RBAC grants from legacy rol strings."
+          "note": "REFERENCE_ONLY_OLD_SYSTEM_OUTSIDE_CURRENT_CIRCUIT: Obsolete reference authentication uses MD5 comparison. Administrative archival copy only; never reactivate login, infer intra.usuaris identity or create RBAC grants from legacy rol strings."
         }
       ],
       "field_rules": [
@@ -884,108 +874,92 @@
           "source_fields": [
             "id"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "id"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev."
         },
         {
           "source_fields": [
             "Nom"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "Nom"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev."
         },
         {
           "source_fields": [
             "usuari"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "usuari"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev."
         },
         {
           "source_fields": [
             "rol"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "rol"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev."
         },
         {
           "source_fields": [
             "descripcio"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "descripcio"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev."
         },
         {
           "source_fields": [
             "user"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "user"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev."
         },
         {
           "source_fields": [
             "altres"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "altres"
-          ],
-          "rule": "COPY_EXACT_VALUE_PRESERVE_NULL_AND_ORIGINAL_IDENTIFIER",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py + nonfiscal_batch_runner.py",
-          "status": "IMPLEMENTED",
-          "reason": "Same source and destination field; no current-value reconstruction, trimming, key reassignment or hidden split."
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev."
         },
         {
           "source_fields": [
             "contrasenya"
           ],
-          "target": "gestio_dev.intranet",
-          "target_fields": [
-            "contrasenya"
-          ],
-          "rule": "PROJECT_CONSTANT_EMPTY_STRING_FOR_DEV_WITH_EXISTING_DIVERGENCE_REVIEW",
-          "implementation": "scripts/migration/4bd-2026-10-29/generate_private_commercial_delta.py; nonfiscal_batch_runner.source_records credential guard",
-          "status": "IMPLEMENTED",
-          "reason": "Preserve legacy archive identity without reactivating old credentials. Existing nonempty destination passwords are REVIEW; never overwrite."
+          "target": null,
+          "target_fields": [],
+          "rule": "RETAIN_ORIGINAL_ONLY_OTHER_SYSTEM_NO_COPY_OR_DERIVATION",
+          "implementation": "Producer excludes table; batch runner refuses legacy/tampered packages before DB connection.",
+          "status": "NOT_REQUIRED",
+          "reason": "Explicitly out of current circuit; no relationship with intranet_prisma or intra_dev."
         }
       ],
-      "historical_policy": "Copy approved administrative record exactly, including timestamps and encoded payloads, through additive missing-PK ETL; existing divergent rows REVIEW. Do not execute application side effects or infer fiscal/student payment events.",
+      "historical_policy": "Preserve original archive outside Git and any preexisting old destination untouched. No source field or credential enters this migration or INTRA identity/RBAC.",
       "physical_schema_review": {
         "source_columns": [
           "id",
@@ -1044,11 +1018,15 @@
         "destination": 44,
         "changed_existing": 44
       },
-      "open_items": [
-        "ARCHIVAL_IDENTITY_ONLY: old account id/usuari/rol does not prove identity or permissions in intra_dev.usuaris.",
-        "EXISTING_PASSWORD_DIVERGENCE: all 44 existing rows still have original password content; inert desired projection remains REVIEW, never UPDATE.",
-        "OBSOLETE_AUTHENTICATION_NOT_PROMOTED: MD5 legacy login must not be activated from the copied archive."
-      ]
+      "open_items": [],
+      "superseded_scope_mapping": {
+        "baseline": "7bdf8cbc",
+        "classification": "COPY_AND_DERIVE",
+        "targets": [
+          "gestio_dev.intranet"
+        ],
+        "reason": "Ancient separate intranet explicitly excluded by the responsible; not intranet_prisma or INTRA-DEV."
+      }
     },
     {
       "source": "gestio.mailing_centres",

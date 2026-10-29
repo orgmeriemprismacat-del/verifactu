@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[3]
 ALLOWED_SCHEMAS = frozenset(('web_dev', 'gestio_dev', 'intra_dev'))
 EXCLUDED = frozenset({
     ('gestio_dev', 'factures'),
+    ('gestio_dev', 'intranet'), ('web_dev', 'intranet'), ('intra_dev', 'intranet'),
     ('gestio_dev', 'legacy_facts_rels_snapshot'),
     ('web_dev', 'fact_rels'), ('web_dev', 'web_sif_resource_link'),
     ('web_dev', 'web_sif_integration_outbox'),
@@ -34,7 +35,7 @@ SENSITIVE = frozenset({
     ('web_dev', 'descomptes_grup'), ('web_dev', 'preu'),
     ('web_dev', 'promocions'), ('web_dev', 'regal'),
     ('web_dev', 'vals'), ('web_dev', 'packs'), ('web_dev', 'respGrups'),
-    ('web_dev', 'honoraris'), ('gestio_dev', 'intranet'),
+    ('web_dev', 'honoraris'),
     ('gestio_dev', 'cobraments'), ('gestio_dev', 'dates_cobraments'),
     ('gestio_dev', 'bestretes'),
     ('intra_dev', 'usuaris'), ('intra_dev', 'params'),
@@ -173,8 +174,6 @@ def source_records(path: Path, mapping: dict):
             raise Stop('CREDENTIAL_VALUE_NOT_INERT')
         if schema == 'intra_dev' and name == 'params' and fields.get('VALOR') != "''":
             raise Stop('CONFIG_VALUE_NOT_INERT')
-        if schema == 'gestio_dev' and name == 'intranet' and fields.get('contrasenya') != "''":
-            raise Stop('CREDENTIAL_VALUE_NOT_INERT')
         yield schema,name,cols,pk,vals,source_hash
 
 def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
@@ -464,6 +463,9 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
         visited.add(item['id'])
         if max_batches and new_batches>=max_batches:break
         schema=item['schema'];table=item['table']
+        if schema not in ALLOWED_SCHEMAS or (schema,table) in EXCLUDED or \
+           table not in approved_targets.get(schema,{}):
+            raise Stop('BATCH_TARGET_OUT_OF_SCOPE')
         classification='REVIEW' if (schema,table) in SENSITIVE else 'CORE'
         if item.get('kind')!=classification:raise Stop('BATCH_CLASSIFICATION_TAMPERED')
         prior=committed.get(item['id'])
@@ -480,9 +482,6 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
         if effective=='apply' and item.get('kind')=='REVIEW' and \
             os.getenv('PRISMA_MIGRATION_REVIEWED_DATA_APPROVED')!='YES':
             raise Stop('SENSITIVE_NONFISCAL_REVIEW_APPROVAL_REQUIRED')
-        if schema not in ALLOWED_SCHEMAS or (schema,table) in EXCLUDED or \
-           table not in approved_targets.get(schema,{}):
-            raise Stop('BATCH_TARGET_OUT_OF_SCOPE')
         relative=Path(item['file'])
         source=(bundle/relative).resolve()
         if relative.is_absolute() or bundle not in source.parents or source.is_symlink():
@@ -544,8 +543,6 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                         raise Stop('CREDENTIAL_VALUE_NOT_INERT')
                     if schema=='intra_dev' and table=='params' and fields.get('VALOR')!="''":
                         raise Stop('CONFIG_VALUE_NOT_INERT')
-                    if schema=='gestio_dev' and table=='intranet' and fields.get('contrasenya')!="''":
-                        raise Stop('CREDENTIAL_VALUE_NOT_INERT')
                     if any(fields.get(k)=='NULL' for k in pk):
                         raise Stop('NULL_SOURCE_PK')
                     if primary!=pk or pk!=approved_targets[schema][table]:

@@ -1,3 +1,7 @@
+> **Correcció vigent:** gestio.intranet és d'una intranet antiga fora del circuit.
+> [Estat real i límits](../../../documentacio/05-bases-de-dades/MIGRACIO-ESTAT-I-LIMITS-2026-10-29.md).
+> La preparació no certifica paquet complet/sense errors; UC011 encara bloqueja R i no propaga data_pagament.
+
 > **Referència actual:** [matriu de 95 taules / 903 camps](../../../documentacio/05-bases-de-dades/MIGRACIO-MATRIU-TAULES-CAMPS-2026-10-29.md)
 > i [procediment segons decisions/codi](../../../documentacio/05-bases-de-dades/MIGRACIO-CLASSIFICACIO-I-PROCEDIMENT-2026-10-29.md).
 > El pipeline classifica abans de generar dades. Inclou còpia administrativa guardada,

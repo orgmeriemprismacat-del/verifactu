@@ -44,7 +44,7 @@ Taules: 95/95. Camps: 903/903.
 | gestio.informe_tutor | COPY | gestio_dev.informe_tutor | 15/15 | REVIEW |
 | gestio.inscripcions | COPY | web_dev.inscripcions | 50/50 | REVIEW |
 | gestio.inscripcions_reptes | COPY | web_dev.inscripcions_reptes | 15/15 | REVIEW |
-| gestio.intranet | COPY_AND_DERIVE | gestio_dev.intranet | 8/8 | REVIEW |
+| gestio.intranet | EXCLUDE |  | 8/8 | EXCLUDED_WITH_SOURCE_CUSTODY |
 | gestio.jornades | COPY | web_dev.jornades | 37/37 | IMPLEMENTED_FOR_CONTROLLED_REVIEW |
 | gestio.keywords | COPY | web_dev.keywords | 6/6 | REVIEW |
 | gestio.mailing | COPY | web_dev.mailing | 4/4 | REVIEW |

@@ -172,6 +172,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'nonfiscal_batches':reports['batches'],
         'table_classification_counts':classification['counts'],
         'classification_before_row_preparation':True,
+        'full_package_certified_complete':False,
+        'scope_exclusions':['gestio.intranet'],
+        'classification_and_tests_are_not_zero_error_certification':True,
         'current_target_rbac_export':reports['rbac_target'],
         'intra_counts':reports['intra']['counts'],
         'intra_source_rows':reports['intra']['source_rows_by_table'],
@@ -195,6 +198,13 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         summary['commercial_history_source']=reports['commercial_history_source']
         summary['commercial_history_target']=reports['commercial_history_target']
         summary['sif_pending_migrations']=reports['sif_plan']['pending_migration_count']
+        summary['uc011_implementation_limits']={
+            'owner_pr':870,
+            'adapter_source_sha256':reports['invoice_material']['owner_adapter']['source_sha256'],
+            'historical_r_series_rectification_linkage':'BLOCKED_BY_CURRENT_OWNER_ADAPTER_NOT_IMPLEMENTED',
+            'legacy_data_pagament_forwarding':'SOURCE_PRESERVED_BUT_NOT_FORWARDED_BY_CURRENT_OWNER_ADAPTER',
+            'material_conciliation_complete':False,
+            'historical_import_executed':False}
     private_io.write(output/'preparation_report.json',json.dumps(summary,indent=2,ensure_ascii=False)+'\n')
     return summary
 
@@ -224,7 +234,8 @@ def main():
             print(json.dumps({'ok':ok,'sources':status,'no_sql_executed':True}));return 0 if ok else 2
         report=prepare(inputs,a.out_private,a.scope,a.batch_size,a.zero_date_policy,uc011_owner_checkout=a.uc011_owner_checkout)
         print(json.dumps({'ok':True,'status':'PREPARED_NOT_APPLIED','scope':report['scope'],
-                          **report['nonfiscal_batches'],'ready_for_deployment':False}));return 0
+                          **report['nonfiscal_batches'],'full_package_certified_complete':False,
+                          'ready_for_deployment':False}));return 0
     except Exception:
         print(json.dumps({'ok':False,'code':'PREPARATION_BLOCKED_REVIEW_PRIVATE_INPUTS'}),file=sys.stderr);return 2
 if __name__=='__main__':raise SystemExit(main())

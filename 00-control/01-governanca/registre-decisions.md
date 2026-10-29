@@ -3711,3 +3711,13 @@ tutors com a ingressos d'alumnes/UC011; la propietat GESTIO del 11/10 continua v
 Snapshots amb NO historic backfill no són transformadors històrics pendents.
 Factures/claims/docs continuen amb #870. Sense canvis funcionals/fiscals, SQL a
 DEV/PROD, merge o activació. Matriu i scripts a la candidata #1410.
+
+
+## 2026-10-29 · EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04
+
+Reafirmació expressa de la responsable: gestio.intranet és d'una intranet antiga
+fora d'aquest circuit, independent d'intranet_prisma i intra_dev. [Regla i correcció](EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md).
+SUPERADA la còpia/projecció inert d'aquella taula al tall7bdf8cbc: sourcecustodyonly,
+productor/executor la rebutgen; cap DROP de l'antic destí. Les fonts INTRA correctes
+es mantenen. No qualificar el paquet global com complet/senseerrors: handoff UC011
+no equival a importació o conciliació material completa. Sense SQL a DEV/PROD o merge.

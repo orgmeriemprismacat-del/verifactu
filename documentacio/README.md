@@ -126,6 +126,8 @@ No confondre els UML del codi ORIGINAL amb el comportament ACTUAL PRODUCCIÓ sen
 **Restriccions vigents:** no editar original/, no moure/reconstruir sif/, no eliminar evidències, no moure codi executable sense mapa de dependències, no modificar directament main ni desplegar en aquesta reorganització.
 ## Migracions WEB / GESTIO / INTRA / SIF
 
+[Estat real, exclusió de la intranet antiga i límits d'UC011](05-bases-de-dades/MIGRACIO-ESTAT-I-LIMITS-2026-10-29.md).
+
 [Classificació de 95 taules i 903 camps](05-bases-de-dades/MIGRACIO-MATRIU-TAULES-CAMPS-2026-10-29.md)
 · [Procediment actual i scripts de transformació](05-bases-de-dades/MIGRACIO-CLASSIFICACIO-I-PROCEDIMENT-2026-10-29.md).
 

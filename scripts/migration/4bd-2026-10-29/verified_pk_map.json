@@ -4,9 +4,10 @@
   "basis": "Physical PRIMARY KEYs confirmed by CREATE/ALTER extraction and MySQL 8.4 reconstruction of original and target snapshots; matched original IDs only. Supersedes prior erroneous unkeyed classification for three tables.",
   "source_not_migrated": [
     "calendari_moduls",
+    "facts_rels",
+    "intranet",
     "model_calendaris",
-    "xerrades",
-    "facts_rels"
+    "xerrades"
   ],
   "review_only_tables": {
     "web_dev": [],
@@ -230,9 +231,6 @@
         "id"
       ],
       "informe_tutor": [
-        "id"
-      ],
-      "intranet": [
         "id"
       ],
       "mailing_centres": [

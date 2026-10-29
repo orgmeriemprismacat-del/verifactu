@@ -651,16 +651,16 @@
     },
     {
       "source": "gestio.intranet",
-      "target": "gestio_dev.intranet",
+      "target": null,
       "source_primary_key": [
         "id"
       ],
-      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY_INERT_PASSWORD",
-      "automatic_data_write": true,
+      "policy": "EXCLUDED_OTHER_SYSTEM",
+      "automatic_data_write": false,
       "inert_projection": {
         "contrasenya": "''"
       },
-      "projection_reason": "Preserve legacy identity and administrative fields without reactivating original credentials."
+      "decision": "00-control/01-governanca/EXEC-MIGRACIO-INTRANET-ANTIGA-FORA-CIRCUIT-2026-10-29-04.md"
     },
     {
       "source": "gestio.mailing_centres",
@@ -1016,5 +1016,8 @@
   "ordinary_split_implementation": "prepare_four_db_migration.py + existing private generators + nonfiscal_batch_runner.py",
   "invoice_owner_pr": 870,
   "mermaid_document": "documentacio/05-bases-de-dades/MIGRACIO-MODELS-ERD-2026-10-29.md",
-  "classification_authority": "table_migration_plan.json + audit_components/*.json; inventory rules alone are not field-level acceptance"
+  "classification_authority": "table_migration_plan.json + audit_components/*.json; inventory rules alone are not field-level acceptance",
+  "excluded_other_system_tables": [
+    "gestio.intranet"
+  ]
 }

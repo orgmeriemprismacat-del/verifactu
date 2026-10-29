@@ -159,6 +159,11 @@ if transforms.exists():
          'economic_history_mixed_into_nonfiscal_import')
     need(all(next((r for r in rules if r['source']=='gestio.'+name),{}).get('policy')=='PRESERVE_PK_ADMINISTRATIVE_EVIDENCE'
              for name in ('cobraments','dates_cobraments','bestretes')),'administrative_source_misclassified')
+    legacy=next((r for r in rules if r['source']=='gestio.intranet'),{})
+    need(legacy.get('target') is None and legacy.get('policy')=='EXCLUDED_OTHER_SYSTEM'
+         and legacy.get('automatic_data_write') is False,'retired_intranet_must_stay_out_of_circuit')
+    keys=json.loads((ROOT/'verified_pk_map.json').read_text())['target_primary_keys']
+    need(all('intranet' not in tables for tables in keys.values()),'retired_intranet_active_pk_allowlist')
 report={"passed":not ISSUES,"issues":ISSUES,
         "python_files_checked":len(python_files),"sif_canonical_count":len(migrations),
         "web_structural_files":len(web),
