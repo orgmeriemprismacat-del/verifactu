@@ -93,7 +93,7 @@
 
 ## 6. Matriu requisit → documentació → UML → codi → prova → estat
 
-| Requisit | Documentació | UML | Codi/SQ L | Prova existent (no reexecutada) | Estat evidenciat |
+| Requisit | Documentació | UML | Codi/SQL | Prova existent (no reexecutada) | Estat evidenciat |
 |---|---|---|---|---|---|
 | R01 signatura/merchant/versió i envelope | 24 §2–3 | 25 seq ingress | SignatureValidator, callback.php | RedsysCallbackTest; SignatureValidatorTest | IMPLEMENTAT, test existent |
 | R02 primera custòdia signada / quarantena | 24 §2–3, 26 | 25 seq ingress/estats | SignedCallbackEvidenceRepository, ReviewService, migration 10/14 | RedsysIngressRecoveryTest; SignedCallbackEvidenceTest | IMPLEMENTAT, E2E pendent |
