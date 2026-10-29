@@ -176,14 +176,34 @@ def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
     if not commercial and not intranet:
         raise Stop('PRIVATE_DELTA_PROVENANCE_REPORT_MISSING')
     if len(commercial)>1 or len(intranet)>1: raise Stop('AMBIGUOUS_SOURCE_REPORT')
+    unresolved_table_conflicts={}
     if commercial:
         report=json.loads(commercial[0].read_text())
+        by_table=report.get('by_table',{})
+        if not isinstance(by_table,dict):
+            raise Stop('COMMERCIAL_CONFLICT_REPORT_MISSING')
+        for name,stats in by_table.items():
+            if not isinstance(stats,dict):
+                raise Stop('INVALID_COMMERCIAL_CONFLICT_REPORT')
+            count=stats.get('changed_existing',0)
+            if not isinstance(count,int) or count<0:
+                raise Stop('INVALID_COMMERCIAL_CONFLICT_COUNT')
+            if count>0:unresolved_table_conflicts[name]=count
         for key in ('legacy_gestio','web_dev','gestio_dev'):
             original=pinned[key]
             if report.get('input_sha256',{}).get(original['filename'])!=original['sha256']:
                 raise Stop('COMMERCIAL_DUMP_PROVENANCE_MISMATCH')
     if intranet:
         report=json.loads(intranet[0].read_text())
+        intra_counts=report.get('counts',{})
+        if not isinstance(intra_counts,dict):
+            raise Stop('INTRA_CONFLICT_REPORT_MISSING')
+        for label,count in intra_counts.items():
+            if label.endswith(':existing_conflict_review'):
+                name='intra_dev.'+label.split(':',1)[0]
+                if not isinstance(count,int) or count<0:
+                    raise Stop('INVALID_INTRA_CONFLICT_COUNT')
+                if count>0:unresolved_table_conflicts[name]=count
         if report.get('source_sha256')!=pinned['intranet_original']['sha256'] or \
            report.get('target_sha256')!=pinned['intra_dev']['sha256']:
             raise Stop('INTRA_DUMP_PROVENANCE_MISMATCH')
@@ -237,11 +257,13 @@ def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
             batches.append({'id':batch_id,'schema':schema,'table':table,
                 'kind':'REVIEW' if (schema,table) in SENSITIVE else 'CORE',
                 'file':relative,'sha256':sha(payload.encode()),
-                'rows':len(slice_rows)})
+                'rows':len(slice_rows),
+                'unresolved_snapshot_conflicts':unresolved_table_conflicts.get(name,0)})
     manifest={'format':'PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1',
       'status':'PREPARED_NOT_EXECUTED','source_file_sha256':source_files,
       'total_rows':len(seen),'batch_size':batch_size,'batches':batches,
       'excluded_review_candidate_files':skipped,
+      'unresolved_source_vs_dest_conflicts':unresolved_table_conflicts,
       'uc011_data_migrated':False,'no_implicit_permissions':True}
     (dest/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n',encoding='utf8')
     os.chmod(dest/'manifest.json',0o600)
@@ -314,6 +336,11 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
         prior=committed.get(item['id'])
         if prior and prior!=item['sha256']:raise Stop('JOURNAL_PACKAGE_SHA_MISMATCH')
         effective='verify' if prior and mode!='dry-run' else mode
+        if (not isinstance(item.get('unresolved_snapshot_conflicts',0),int)
+            or item.get('unresolved_snapshot_conflicts',0)<0):
+            raise Stop('BATCH_CONFLICT_COUNT_TAMPERED')
+        if effective=='apply' and item.get('unresolved_snapshot_conflicts',0)>0:
+            raise Stop('UNRESOLVED_TABLE_AUTHORITY_CONFLICTS')
         if effective=='apply' and item.get('kind')=='REVIEW' and \
             os.getenv('PRISMA_MIGRATION_REVIEWED_DATA_APPROVED')!='YES':
             raise Stop('SENSITIVE_NONFISCAL_REVIEW_APPROVAL_REQUIRED')
