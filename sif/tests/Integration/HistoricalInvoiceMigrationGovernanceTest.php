@@ -182,7 +182,7 @@ final class HistoricalInvoiceMigrationGovernanceTest
         return [
             'num_visible' => 'A2024/000123',
             'issue_date' => '2024-03-15 10:00:00',
-            'payment_status' => 'PAID',
+            'payment_status' => 'UNKNOWN',
             'legacy_id' => 9123,
             'factura_relacionada' => 700,
             'created_by' => 'uc011-governance-test',
