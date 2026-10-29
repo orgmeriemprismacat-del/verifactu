@@ -78,12 +78,12 @@ No registrar l'acció `status` com a funcional al servidor ni provar HMAC/ACL en
 | --- | --- | --- |
 | `factura` | `UUID_FACTURA` i identificació fiscal | `sif/database/migrations/2026_06_02_000001_create_sif_core.sql` |
 | `factura_registres` | `ALTA`, `PAYLOAD_JSON`, `HASH_FACT`, `HASH_FACT_ANT` per verificar snapshot | mateixa migració inicial, més migracions evolutives compartides |
-| `factura_documents` | `ID`, `UUID_FACTURA` FK, `TIPUS`, `PATH_FITXER`, `HASH_FITXER`, `ESTAT` | `2026_06_02_000001_create_sif_core.sql` |
+| `factura_documents` | Base: `ID`, `UUID_FACTURA` FK, `TIPUS`, `PATH_FITXER`, `HASH_FITXER`, `ESTAT`; extensió: `STORAGE_REF`, `DOCUMENT_VERSION`, `QR_URL`, `QR_DATA_HASH`, `VERIFACTU_TEXT` (nullables) | `2026_06_02_000001_create_sif_core.sql` **i** `2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql` |
 | `document_job` | `UUID_JOB` UNIQUE; `IDEMPOTENCY_KEY` UNIQUE; `GENERATOR_VERSION`, lease, intents, metadata document i hash | `2026_09_15_000003_add_functional_audit_control.sql` |
 | `fiscal_document_access` | `FACTURA_DOCUMENT_ID`, `UUID_FACTURA`, resultat, rol/actor, request/correlació | `2026_09_15_000003_add_functional_audit_control.sql` |
 | `sif_audit_event`, `errors_verifactu` | Audit sense document resolt / incidència documental | Taules compartides, no crear-ne còpies UC-055 |
 
-**Important:** `GENERATOR_VERSION` es troba en `document_job`; l'esquema inicial de `factura_documents` no obliga a guardar-hi una versió directa. En una reconstrucció, traçar la representació a partir del job amb `FACTURA_DOCUMENT_ID`; no atribuir una columna de versió documental que no s'ha comprovat en esquema físic.
+**Distinció entre esquema i escriptura real:** `GENERATOR_VERSION` viu a `document_job`, i la migració evolutiva **sí incorpora** `factura_documents.DOCUMENT_VERSION` nullable. Però `DocumentRepository::registerDocument()` al SHA auditat fa `INSERT` exclusivament de `UUID_FACTURA,TIPUS,PATH_FITXER,HASH_FITXER,ESTAT`; no escriu `STORAGE_REF`, `DOCUMENT_VERSION`, `QR_URL`, `QR_DATA_HASH` ni `VERIFACTU_TEXT` en aquest camí. `DocumentAccessRepository` llegeix `STORAGE_REF` i, si és buit, empra `PATH_FITXER`. El job conserva la versió i referència documental, però la **completesa de metadata estesa per a cada productor** no està verificada. Sense prova d'aplicació de la migració `2026_09_16...` al servidor, fins i tot el SELECT que exigeix `STORAGE_REF` pot fallar. **Acció pendent:** comprovar DDL real per entorn i decidir/validar la política d'emplenament de camps opcionals abans d'afirmar-ne cobertura.
 
 La presència de DDL a Git no acredita que s'hagi aplicat a `sif_dev`, `sif_test`, `sif_pre` ni `factures`. Verificar la BD real amb consultes de només lectura abans de cap execució del worker.
 
