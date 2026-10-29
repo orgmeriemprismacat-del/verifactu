@@ -1,4 +1,4 @@
-> **UC-011 · 29/10/2026 — lots privats immutables amb concurrència:** [Dossier 22, publicació exclusiva i 40 comprovacions PHP](22-publicacio-atomica-lots-immutatbles-2026-10-29.md). La sortida JSONL i el manifest ja no es publiquen amb `rename()` sobre fitxers potencialment existents; un sol worker crea el destí, la resta rebutgen el conflicte. Proves del component exacte; CLI integral/MySQL8 pendents.
+> **UC-011 · 29/10/2026 — lots privats immutables amb concurrència:** [Dossier 22, publicació exclusiva i 40 comprovacions PHP](22-publicacio-atomica-lots-immutables-2026-10-29.md). La sortida JSONL i el manifest ja no es publiquen amb `rename()` sobre fitxers potencialment existents; un sol worker crea el destí, la resta rebutgen el conflicte. Proves del component exacte; CLI integral/MySQL8 pendents.
 
 > **UC-011 · 29/10/2026 — rutes privades del processador econòmic:** [Dossier 21, symlinks i validació abans de mkdir](21-rutes-privades-lots-historic-2026-10-29.md). El runner refusa fonts o destins amb symlinks/pares no segurs i comprova les rutes abans de crear cap directori. Regressions versionades, prova de checkout pendent.
 
