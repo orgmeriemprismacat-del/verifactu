@@ -5,6 +5,7 @@
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const {readExport}=require('./generate_snapshot_delta_sql.cjs');
 const {plan}=require('./plan_verified_four_db_20261029.cjs');
+const {countRows}=require('./count_phpmyadmin_rows_20261029.cjs');
 const ROOT=path.resolve(__dirname,'../..');
 const COLUMN=['TABLE_SCHEMA','TABLE_NAME','COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE',
  'COLUMN_DEFAULT','EXTRA','CHARACTER_SET_NAME','COLLATION_NAME','DATA_TYPE'];
@@ -69,6 +70,11 @@ async function load(input){
   const digest=await fileSha(block.dump_file);
   if(digest.toLowerCase()!==data.sources[name].sha256.toLowerCase())
    throw Error('ORIGINAL_DUMP_SHA_MISMATCH:'+name);
+  // Pin the per-table census to the same immutable dump bytes. A second
+  // digest after streaming refuses a source modified during planning.
+  data.sources[name].rowCounts=await countRows(privatePath(block.dump_file));
+  if(await fileSha(block.dump_file)!==digest)
+   throw Error('SOURCE_CHANGED_DURING_ROW_CENSUS:'+name);
  }
  for(const name of ['web','gestio','intra'])
   data.targets[name]=parseScope(src.targets?.[name],false);
@@ -85,6 +91,7 @@ async function run(args){
  report.not_executed=true;
  report.private_snapshot_hashes_independently_checked=true;
  report.code_baseline_sha=opts.baselineSha;
+ report.source_rowcounts_pinned=true;
  report.scripts=scripts.map(({sql,...meta},index)=>({...meta,application_order:index+1}));
  if(cli.mode==='build'){
   if(pkg.physical_errors.length)
