@@ -1,0 +1,36 @@
+-- REVIEW ONLY / NOT PART OF AN AUTOMATIC MIGRATION RUNNER.
+-- Selected from current MAIN canonical migrations after comparison against
+-- web_dev (5).sql / gestio_dev (5).sql / intra_dev (2).sql.
+-- Execute the ORIGINAL migration files after ledger + physical preflight.
+-- This is not a rerunnable deployment patch; MySQL DDL implicitly commits.
+-- Keep original legacy source tables: NO DROP.
+--
+-- Excluded from copy: calendari_moduls, model_calendaris, xerrades.
+-- NO new intra_dev DDL is needed relative to the 14 original legacy tables:
+-- existing intra_dev already has 17 tables, including 6 operational tables.
+--
+-- WEB missing 21 tables: apply only their original versioned SQL from
+-- web/database/migrations, in migration-order, with preflight.
+-- WEB missing 9 columns: 5 on descomptes, 3 on inscripcions, 1 on outbox.
+-- UC087 original SQL must be used intact (preserves existing DNI length).
+--
+SELECT DATABASE() AS selected_schema;
+-- The following are candidate clauses, NOT a complete migration:
+-- web/database/migrations/2026_10_15_usoc_payment_model.sql
+--   ALTER TABLE inscripcions ADD COLUMN USOC_PAYMENT_MODEL VARCHAR(32) NULL;
+-- web/database/migrations/2026_10_16_usoc_financing_discount_tariff.sql
+--   Adds USOC_PAYMENT_MODEL, USOC_COURSE_YEAR, USOC_CONTRACT_REF,
+--   USOC_APPROVAL_REF, USOC_APPROVED_BY and idx_usoc_financing_tariff.
+-- web/database/migrations/2026_10_24_uc087_student_document_type.sql
+--   Adds TIPUS_DOCUMENT, PAIS_EMISSOR_DOCUMENT and safely expands DNI.
+-- web/database/migrations/2026_10_26_uc111_outbox_commercial_snapshot.sql
+--   Adds SOURCE_SNAPSHOT_JSON plus JSON_VALID CHECK.
+-- gestio/database/migrations/2026_10_11_legacy_facts_rels_snapshot_dev_only.sql
+--   Creates legacy_facts_rels_snapshot staging (source facts_rels is empty).
+--
+-- SIF currently has 95 physical tables in the supplied dump; the code model
+-- has 44 earlier additions plus 26 UC090 migration files to reconcile.
+-- Not proof that 70 distinct CREATE TABLE statements are safe to run.
+-- Check sif_schema_migration (filename/SHA) vs 145 canonical MAIN SQL files,
+-- inspect partial DDL, then apply through canonical SIF MigrationRunner.
+-- No backfill may create synthetic CHARGE, AEAT, fiscal hash or invoice.
