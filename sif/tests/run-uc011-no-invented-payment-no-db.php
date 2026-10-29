@@ -49,9 +49,40 @@ foreach (['PAID','PENDING','PARTIAL','OVERPAID','PARTIALLY_REFUNDED','REFUNDED',
         $failed[] = 'UNEXPECTED_'.($status ?? 'MISSING').'_'.get_class($error);
     }
 }
+foreach ([
+    'invoice_status' => 'ISSUED',
+    'aeat_status' => 'PENDING',
+    'source_channel' => 'REDSYS',
+    'source_type' => 'INSCRIPCIO',
+] as $field => $badValue) {
+    $db = new Uc011NoInventedPaymentPdo();
+    $payload = [
+        'series' => 'A',
+        'idempotency_key' => 'HISTORIC|SYNTHETIC-ONLY',
+        'payment_status' => 'UNKNOWN',
+        'invoice_status' => 'HISTORICAL',
+        'aeat_status' => 'NO_VERIFACTU',
+        'source_channel' => 'MIGRACIO',
+        'source_type' => 'HISTORIC_WEB_FACTURES',
+    ];
+    $payload[$field] = $badValue;
+    try {
+        $repository->importHistoricalInvoice($db, $payload);
+        $failed[] = 'ACCEPTED_INVALID_'.$field;
+    } catch (SifException $error) {
+        if ($error->getCode() === 422 && $db->prepares === 0) {
+            $passed++;
+            echo "[PASS] invalid-".$field."\n";
+        } else {
+            $failed[] = 'BAD_FISCAL_ERROR_'.$field;
+        }
+    } catch (\Throwable $error) {
+        $failed[] = 'UNEXPECTED_FISCAL_ERROR_'.$field;
+    }
+}
 echo json_encode([
     'suite'=>'uc011-no-invented-payment',
     'passed'=>$passed,'failed'=>count($failed),'failure_codes'=>$failed,
     'pdo_real'=>false, 'created_charges'=>0,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed===7 && $failed===[] ? 0 : 1);
+exit($passed===11 && $failed===[] ? 0 : 1);
