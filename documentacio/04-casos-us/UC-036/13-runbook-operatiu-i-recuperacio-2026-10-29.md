@@ -127,7 +127,7 @@ Abans de considerar el circuit *verificat* per a un entorn:
 
 ## 7. Fonts i propietaris compartits
 
-- [Runbook general d'entorns](../../../../sif/config/ENVIRONMENTS.md) — PAY-DEV pla, TEST/PRE/PROD i secrets.
+- [Runbook general d'entorns](../../../sif/config/ENVIRONMENTS.md) — PAY-DEV pla, TEST/PRE/PROD i secrets.
 - [Runbook antic PDF/QR/FTP](../../05-bases-de-dades/PAY-PDF-QR-CUSTODIA-FTP-2026-10-10.md) — antecedents; el seu esquema de root inicial s'ha de contrastar amb l'aclariment posterior d'`ENVIRONMENTS.md`.
 - [UC-078](../UC-078/README.md) — format PDF/QR i custodis.
 - [UC-055](../UC-055/README.md) — incidències, custòdia/reintent.
