@@ -18,6 +18,7 @@ final class FakeState
     public array $roleNamesByUser = [];
     public bool $charsetOk = true;
     public ?int $failFetchAfter = null;
+    public ?int $truncateFetchAfter = null;
     public int $closeCount = 0;
     /** @var list<string> */
     public array $queries = [];
@@ -55,6 +56,7 @@ class mysqli_stmt
     private array $rows = [];
     private int $index = 0;
     private array $bound = [];
+    public int $errno = 0;
 
     public function __construct(private FakeState $state, private string $sql) {}
 
@@ -67,6 +69,7 @@ class mysqli_stmt
     public function execute(): bool
     {
         $this->index = 0;
+        $this->errno = 0;
         $this->rows = [];
         if (str_contains($this->sql, 'SELECT DISTINCT CAST(UPPER(r.ROL) AS BINARY)')) {
             $userId = $this->params[0] ?? null;
@@ -98,6 +101,11 @@ class mysqli_stmt
     {
         if ($this->state->failFetchAfter !== null
             && $this->index >= $this->state->failFetchAfter) return false;
+        if ($this->state->truncateFetchAfter !== null
+            && $this->index >= $this->state->truncateFetchAfter) {
+            $this->errno = 1265; // synthetic nonzero MySQL truncation error
+            return null;
+        }
         if (!array_key_exists($this->index, $this->rows)) return null;
         $this->bound[0] = $this->rows[$this->index++];
         return true;
@@ -195,6 +203,23 @@ expectRuntime(fn () => NotificationAudienceResolver::usersWithRoles($db, ['FACTU
 check($state->closeCount === $closedBefore + 1, 'RECIPIENT_STATEMENT_CLOSED_ON_FETCH_ERROR');
 $state->failFetchAfter = null;
 
+// NULL from mysqli::fetch() can mean truncation, not only clean EOF.
+// Never return a partially read access decision when errno is nonzero.
+$state->roleNamesByUser[7] = ['SECRETARIA'];
+$state->truncateFetchAfter = 1;
+$closedBefore = $state->closeCount;
+expectRuntime(fn () => NotificationAudienceResolver::allowedOriginsForUser($db, 7, $policy),
+    'TRUNCATED_ROLE_READ_DENIED');
+check($state->closeCount === $closedBefore + 1, 'ROLE_STATEMENT_CLOSED_ON_TRUNCATION');
+$state->truncateFetchAfter = null;
+$state->roleNamesByUser[7] = ['FACTURACIO'];
+$state->truncateFetchAfter = 1;
+$closedBefore = $state->closeCount;
+expectRuntime(fn () => NotificationAudienceResolver::usersWithRoles($db, ['FACTURACIO']),
+    'TRUNCATED_RECIPIENT_READ_DENIED');
+check($state->closeCount === $closedBefore + 1, 'RECIPIENT_STATEMENT_CLOSED_ON_TRUNCATION');
+$state->truncateFetchAfter = null;
+
 // A permission-select does not silently work when the connection cannot set utf8mb4.
 $state->charsetOk = false;
 expectRuntime(fn () => NotificationAudienceResolver::allowedOriginsForUser($db, 7, $policy),
@@ -205,7 +230,7 @@ $state->charsetOk = true;
 for ($i = 1; $i <= 101; ++$i) $state->roleNamesByUser[$i] = ['FACTURACIO'];
 expectDomain(fn () => NotificationAudienceResolver::usersWithRoles($db, ['FACTURACIO']),
     'RECIPIENT_OVERFLOW_DENIED');
-check($assertions === 21, 'EXACT_ASSERTION_COUNT');
+check($assertions === 25, 'EXACT_ASSERTION_COUNT');
 
 echo json_encode(['synthetic_assertions_passed' => $assertions,
                   'normalized_revocation_enforced' => true,
