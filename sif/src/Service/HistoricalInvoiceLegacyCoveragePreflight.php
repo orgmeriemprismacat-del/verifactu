@@ -93,6 +93,18 @@ final class HistoricalInvoiceLegacyCoveragePreflight
             // Existing R with several originals is valid; an orphan original,
             // conflicting fiscal state/mode or missing original provenance is
             // not. Check existence only, never collapse or rewrite the links.
+            'historical_r_without_lineage_present' => $this->count($db,
+                "SELECT EXISTS (
+                    SELECT 1 FROM factura r
+                    WHERE r.ESTAT_FACTURA = 'HISTORICAL'
+                      AND r.SOURCE_CHANNEL = 'MIGRACIO'
+                      AND r.TIPUS_SERIE = 'R'
+                      AND NOT EXISTS (
+                        SELECT 1 FROM factura_rectificacio rr
+                        WHERE rr.UUID_FACTURA_RECTIFICATIVA = r.UUID_FACTURA
+                      )
+                )"
+            ),
             'historical_r_lineage_inconsistent_present' => $this->count($db,
                 "SELECT EXISTS (
                    SELECT 1 FROM factura_rectificacio rr
@@ -102,6 +114,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                      AND r.SOURCE_CHANNEL = 'MIGRACIO'
                      AND (r.ESTAT_AEAT <> 'NO_VERIFACTU'
                        OR r.TIPUS_SERIE <> 'R'
+                       OR r.TIPUS_FACTURA NOT IN ('R1','R2','R3','R4','R5')
                        OR original.UUID_FACTURA IS NULL
                        OR COALESCE(original.ESTAT_FACTURA,'') <> 'HISTORICAL'
                        OR COALESCE(original.ESTAT_AEAT,'') <> 'NO_VERIFACTU'
