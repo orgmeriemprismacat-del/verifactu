@@ -6,6 +6,7 @@ const path = require('node:path');
 const crypto = require('node:crypto');
 const {spawnSync} = require('node:child_process');
 const verifier = path.join(__dirname, '../scripts/verify-web-pay-ftp-bundle.cjs');
+const planner = path.join(__dirname, '../scripts/prepare-web-pay-ftp-transfer-plan.cjs');
 const digest = content => crypto.createHash('sha256').update(content).digest('hex');
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'pris-web-pay-ftp-'));
 const put = (p, value) => { const f=path.join(tmp,p); fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,value); };
@@ -17,7 +18,6 @@ const pay = 'pay-dev/htdocs/public/index.php';
 const support = [
   'INSTAL-LACIO-FTP.md','inventory/routes.json','inventory/connections.json',
   'inventory/migrations.json','inventory/physical-validation.json',
-  'inventory/transfer-plan.json',
   'dependency-report.json','sif-code-report.json'
 ];
 function fixture() {
@@ -39,6 +39,12 @@ function fixture() {
         ? 'web-dev.prisma.cat':'pay-dev.prisma.cat',
       uploadAuthorized:false,backupExistingFirst:true,verifyRemoteBytesAfterCopy:true}))
   });
+  for (const d of ['config','certificates','documents','logs','aeat-evidence']) {
+    put('pay-dev/htdocs/private/'+d+'/.htaccess','Require all denied\\n'.replace('\\\\n','\\n'));
+  }
+  put('pay-dev/htdocs/private/checkout-release/release-manifest.json','{}\\n'.replace('\\\\n','\\n'));
+  const result=spawnSync(process.execPath,[planner,tmp],{encoding:'utf8'});
+  assert.equal(result.status,0,'FTPS fixture planner: '+result.stderr);
   refresh();
 }
 function refresh() {
@@ -77,6 +83,16 @@ try {
   fixture();const omitted=JSON.parse(read('inventory/transfer-plan.json'));
   omitted.files.pop();omitted.fileCount=1;omitted.pay.files=0;
   json('inventory/transfer-plan.json',omitted);refresh();run('transfer plan missing PAY release file',false);
+  fixture();const shifted=JSON.parse(read('inventory/transfer-plan.json'));
+  shifted.files.find(x=>x.host==='web-dev.prisma.cat').relativePathUnderHostStagingRoot='index-compromised.php';
+  json('inventory/transfer-plan.json',shifted);refresh();run('transfer WEB upload path redirection',false);
+  fixture();const shiftedPay=JSON.parse(read('inventory/transfer-plan.json'));
+  shiftedPay.files.find(x=>x.host==='pay-dev.prisma.cat').relativePathUnderHostStagingRoot='public/evil.php';
+  json('inventory/transfer-plan.json',shiftedPay);refresh();run('transfer PAY upload path redirection',false);
+  fixture();const missingDeny=JSON.parse(read('inventory/transfer-plan.json'));
+  missingDeny.files=missingDeny.files.filter(x=>!x.sourceInBundle.endsWith('/certificates/.htaccess'));
+  missingDeny.fileCount=missingDeny.files.length;
+  json('inventory/transfer-plan.json',missingDeny);refresh();run('transfer missing private deny file',false);
   fixture(); const i=JSON.parse(read('bundle-integrity.json'));i.files.push(i.files[0]);json('bundle-integrity.json',i);run('duplicate SHA entry',false);
   if (process.platform !== 'win32') {
     fixture(); const d=path.join(tmp,'web-dev/htdocs/extra-link');fs.symlinkSync(path.join(tmp,web),d);run('unexpected symlink',false);
