@@ -6,7 +6,7 @@
 
 | Control | Mostra inspeccionada | Resultat | Límit |
 | --- | --- | --- | --- |
-| Existència de fitxers de la UC | Arbre de la branca documental | PASS: `07/08/09/10/11/12/13/14/15/16/README` i dossiers locals preexistents | No acredita qualitat del codi ni E2E |
+| Existència de fitxers de la UC | Arbre de la branca documental | PASS: `07/08/09/10/11/12/13/14/15/16/17/18/README` i dossiers locals preexistents | No acredita qualitat del codi ni E2E |
 | Enllaços Markdown **relatius** | Fitxers Markdown de `documentacio/04-casos-us/UC-036/` comparats amb paths de l'arbre GitHub | **0 rutes relatives inexistents** en el conjunt inspeccionat | No comprova fragments `#anchor`, permisos o URLs externes |
 | Blocs de codi delimitats | Fitxers Markdown de la carpeta UC-036 | PASS: fences d'obertura/tancament equilibrades | No compila Mermaid |
 | Capçaleres dels diagrames | `10-uml-operatiu-2026-10-29.md` | PASS estàtic: 7 blocs Mermaid (casos d'ús/activitat/seqüència/2 estats/classes/ER) amb tipus reconegut | **Render real a GitHub NO EXECUTAT** |
@@ -42,3 +42,9 @@
 - **G-SIF:** confirmar modalitat VERI*FACTU / NO VERI*FACTU, versió instal·lada i declaració responsable global; no queda tancat per aquest control.
 
 **Veredicte:** integritat documental estàtica **PASS condicionat**, coherència fiscal/operativa **PENDENT**, paquet documental **PREPARAT EN PR, NO MAIN**. No fer merge ni desplegament com a conseqüència automàtica d'aquesta acta.
+
+## 5. Actualització final de control — després d'afegir incidència QR
+
+Comprovació estàtica repetida sobre l'arbre de la PR amb documents 17 i 18 inclosos: **0 rutes Markdown relatives inexistents**, fences Markdown equilibrats, **7 blocs Mermaid al dossier UML 10** (10 blocs Mermaid en total a la carpeta incloent diagrames històrics/annexos) i **36 casos F01–F36 sense duplicats**. La comparació amb `main` retorna únicament fitxers documentals de la carpeta UC-036. **No** s'ha verificat el render real de Mermaid ni executat cap prova de runtime.
+
+**Desviació material ara vinculada a seguiment extern:** [issue #1423 — QR multipàgina](https://github.com/orgmeriemprismacat-del/verifactu/issues/1423) i [document 18](18-incidencia-qr-primera-pagina-2026-10-29.md). Els 8/8 readbacks locals no certifiquen la posició exigida per l'orientació AEAT; els dos PDFs multipàgina mostraven el QR a l'última pàgina. Fins a resoldre-ho, mantindre `G-QR-POS-01` com a **BLOQUEJANT PER CONFORMITAT PDF/QR**, diferent de l'estat del codi de descàrrega HMAC i del tancament del dossier intern.
