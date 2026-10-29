@@ -1,6 +1,6 @@
 # VERI*FACTU / SIF PrisMa
 
-**Migracions: procediment consolidat després de l'auditoria (29/10):** [eines existents, estructura, còpia incremental, postflight, IDPAG, INTRA i UC011](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Preparació i proves locals; prefix SIF1–14 al runner canònic, ruta global encara pendent. No acredita migració completa ni aplicació al hosting.
+**Migracions: procediment consolidat després de l'auditoria (29/10):** [eines existents, estructura, còpia incremental, postflight, IDPAG, INTRA i UC011](documentacio/05-bases-de-dades/MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md). Preparació i proves locals; prefix SIF1–20 al runner canònic, per sobre14 només laboratori aïllat; ruta global encara pendent. No acredita migració completa ni aplicació al hosting.
 
 **Antecedents superats com a via d'aplicació:** [quatre SQL autònoms](documentacio/05-bases-de-dades/MIGRACIO-NOMES-ESTRUCTURA-SQL-2026-10-29.md) i [paquets per BD](documentacio/05-bases-de-dades/MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29.md). Es conserven per traçabilitat; el DDL SIF autònom no es coordina amb guards/ledger i no s'ha d'aplicar.
 

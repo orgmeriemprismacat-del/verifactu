@@ -57,7 +57,7 @@ try {
     $executing = array_key_exists('execute', $options);
     if ($planning === $executing) throw new InvalidArgumentException('EXACTLY_ONE_PREFIX_MODE_REQUIRED');
     $limitRaw = (string) ($options['limit'] ?? '');
-    if (preg_match('/^(?:[1-9]|1[0-4])$/D', $limitRaw) !== 1) throw new InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
+    if (preg_match('/^(?:[1-9]|1[0-9]|20)$/D', $limitRaw) !== 1) throw new InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
     $limit = (int) $limitRaw;
     $path = (string) ($options['reviewed-plan'] ?? '');
     $sha = (string) ($options['expected-plan-sha256'] ?? '');
@@ -77,6 +77,11 @@ try {
     }
     $schema = (string) ($options['expected-schema'] ?? '');
     $uuid = (string) ($options['expected-server-uuid'] ?? '');
+    // The exception for canonical trigger replacement is lab-only. Enforce
+    // this before configuration/ConnectionFactory can open any DB session.
+    if ($limit > 14 && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1) {
+        throw new InvalidArgumentException('STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB');
+    }
     if (($schema !== 'sif_dev' && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1)
         || preg_match('/^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$/D', $uuid) !== 1
         || !getenv('SIF_DB_DSN')) {

@@ -12,6 +12,7 @@ final class StructureAdditivePrefixGuard
         '2026_10_08_000001_add_debt_claim_case.sql' => '07768d268f5ce2477b9ed9d3cd61b4f5192ab32ee53677fb32dee153c389878b',
         '2026_10_08_000001_guard_active_usoc_course_change.sql' => '90a34d9fe5deef281ec0b2476b53e171eb07bc00035493520a46e9e407e8ae86',
         '2026_10_08_000002_add_notification_cancellation.sql' => 'dbd6ddbd1dd010b155e59783a2eef1197ce8912366814d16c16cf5738eb7225b',
+        '2026_10_08_000008_add_seed_migration_ledger.sql' => 'ca8ff02e16e3660e368be8ef61c14b456aed4db5a93db18e7ba91c107165f5c6',
     ];
 
     public static function supports(string $migrationFile): bool
@@ -41,6 +42,7 @@ final class StructureAdditivePrefixGuard
             trim(implode("\n", array_slice($lines, $first - 1, $last - $first + 1)));
         if ($name === '2026_10_08_000001_add_debt_claim_case.sql') return $this->debt($db, $fragment);
         if ($name === '2026_10_08_000002_add_notification_cancellation.sql') return $this->notificationCancellation($db, $fragment);
+        if ($name === '2026_10_08_000008_add_seed_migration_ledger.sql') return $this->seedLedgerStructure($db, $fragment);
 
         $validation = $name === '2026_10_04_000033_serialize_usoc_validation_by_inscription.sql';
         $aeat = $name === '2026_10_08_000001_add_aeat_attempt_release_id.sql';
@@ -97,6 +99,37 @@ final class StructureAdditivePrefixGuard
         }
         if (!$indexed) $clauses[] = rtrim($fragment($validation ? 6 : ($aeat ? 3 : 11), $validation ? 6 : ($aeat ? 3 : 11)), ';');
         return $clauses === [] ? [] : ["ALTER TABLE $table\n    ".implode(",\n    ", $clauses).';'];
+    }
+
+    /** Structure only: neither validate, execute nor manufacture a seed record. */
+    private function seedLedgerStructure(\PDO $db, \Closure $fragment): array
+    {
+        $table = 'sif_seed_migration';
+        $present = $this->table($db, $table, true);
+        $this->noTriggers($db, [$table]);
+        if (!$present) return [$fragment(4,8)];
+        $spec = [
+            'SEED_FILE'=>['varchar(255)','NO'],
+            'SHA256'=>['char(64)','NO'],
+            'APPLIED_AT'=>['datetime','NO','CURRENT_TIMESTAMP','DEFAULT_GENERATED'],
+        ];
+        $columns = $this->columns($db, $table);
+        $this->need(array_keys($columns) === array_keys($spec), 'seed ledger column set/order differs');
+        $ordinal = 0;
+        foreach ($spec as $name => $definition) {
+            $this->column($columns[$name], $name, ...$definition);
+            $this->need($columns[$name]['ORDINAL_POSITION'] === ++$ordinal, 'seed ledger column ordinal differs');
+        }
+        $indexes = $this->indexes($db, $table);
+        $this->need(array_keys($indexes) === ['PRIMARY'], 'seed ledger index set differs');
+        $this->index($indexes['PRIMARY'], 'PRIMARY', ['SEED_FILE'], true);
+        $this->need($this->rows($db, 'SELECT CONSTRAINT_NAME,CONSTRAINT_TYPE FROM information_schema.TABLE_CONSTRAINTS
+            WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? ORDER BY CONSTRAINT_NAME', [$table]) === [
+                ['CONSTRAINT_NAME'=>'PRIMARY','CONSTRAINT_TYPE'=>'PRIMARY KEY'],
+            ], 'seed ledger constraint set differs');
+        // Existing rows are deliberately untouched. The canonical runner still
+        // validates their SEED_FILE/SHA256 against its original seed inventory.
+        return [];
     }
 
     private function notificationCancellation(\PDO $db, \Closure $fragment): array

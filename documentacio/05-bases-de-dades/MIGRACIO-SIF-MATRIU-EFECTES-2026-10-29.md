@@ -3,14 +3,15 @@
 [Matriu dels 88 pendents](MIGRACIO-SIF-EFECTES-88-PENDENTS-2026-10-29.md) ·
 [Procediment consolidat](MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).
 
-**Actualització vigent16:** el prefix canònic delimitat suporta1–14, amb
-nou helpers i context original seleccionat. El8 té INSERT tècnic de claims;
-el12 exigeix zero declaracions i no executa UPDATE. Sense DROP/seeds/pointer
-nou, objectes divergents en revisió; límit15 rebutjat. La matriu literal dels88
-conserva21 fitxers amb DROP,4 amb DML,12 amb triggers i3 dinàmics, sense deduir
-aplicabilitat o propietat dels65 UNKNOWN. Resten74 passos per qualificar.
-[Recuperació de governança/outbox](MIGRACIO-SIF-RECUPERACIO-GOVERNANCA-I-OUTBOX-2026-10-29.md).
-Les evidències15 conserven els seus SHA; no certifiquen retroactivament16.
+**Actualització vigent17:** el prefix canònic delimitat suporta1–20, amb
+nou helpers i procedència segons ledger. Per sobre14 només laboratori aïllat;
+EXEC17 permet les sis substitucions exactes de cinc noms15/16/18. Sense
+DROP CHECK/TABLE/seeds/UPDATE20, absència després de DROP en revisió, límit21.
+La matriu literal dels88 conserva21 fitxers amb DROP,4 amb DML,12 amb triggers
+i3 dinàmics, sense deduir aplicabilitat o propietat dels65 UNKNOWN.
+Resten68 passos per qualificar.
+[Implementació i proves17](MIGRACIO-SIF-TRANSICIONS-LAB-IMPLEMENTACIO-2026-10-29.md).
+Les evidències15/16 conserven els seus SHA i resultats, sense requalificació retroactiva.
 
 La continuació de #1410 concreta la revisió per fitxer de l'acord08. No substitueix
 `MigrationRunner`, els guards, l'inventari Python o el manifest estructural

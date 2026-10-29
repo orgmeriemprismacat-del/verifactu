@@ -19,6 +19,12 @@ final class MigrationRunner
         '2026_10_08_000003_normalize_uc010_declaration_status.sql',
         '2026_10_08_000004_harden_uc010_state_pointer.sql',
         '2026_10_08_000005_harden_uc010_version_state_machine.sql',
+        '2026_10_08_000006_harden_uc010_authoritative_inserts.sql',
+        '2026_10_08_000007_harden_uc010_authoritative_clock.sql',
+        '2026_10_08_000008_add_seed_migration_ledger.sql',
+        '2026_10_08_000009_harden_uc010_state_lock_version.sql',
+        '2026_10_08_000010_harden_uc010_activation_chain.sql',
+        '2026_10_08_000011_normalize_uc010_legacy_active_lock.sql',
     ];
 
     public function __construct(private string $databaseDir) {}
@@ -153,6 +159,7 @@ final class MigrationRunner
     public function planStructurePrefix(\PDO $db, string $reviewedPlanPath, string $expectedPlanSha256,
         string $expectedSchema, string $expectedServerUuid, int $limit): array
     {
+        $this->assertStructurePrefixRequest($expectedSchema, $expectedServerUuid, $limit);
         [$plan, $canonical] = $this->structurePrefixInputs($reviewedPlanPath, $expectedPlanSha256, $limit);
         $target = $this->structureTarget($db, $expectedSchema, $expectedServerUuid);
         $sessionContract = $target['session_contract'];
@@ -173,6 +180,7 @@ final class MigrationRunner
             'baseline_applied_sha256' => $baseline,
             'selected_files' => array_intersect_key($canonical, array_flip($selected)),
             'limit' => $limit,
+            'trigger_transition_authorization' => $this->structureTransitionAuthorization($limit),
             'implementation_sha256' => $this->sourceInventory([__FILE__,
                 __DIR__.'/Uc010MigrationSafetyGuard.php', __DIR__.'/DirectTriggerMetadataVisibility.php',
                 __DIR__.'/StructureMigrationPlan.php', __DIR__.'/StructureAdditivePrefixGuard.php',
@@ -209,7 +217,7 @@ final class MigrationRunner
             'remaining_unselected_count' => count(array_diff($pendingNames, $selected)),
             'read_only' => true, 'sql_writes_performed' => false, 'seeds_executed' => false,
             'application_allowed' => false, 'full_package_certified_complete' => false,
-            'scope' => 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE',
+            'scope' => $this->structurePrefixScope($limit),
             'writers_quiescence_is_operator_declaration_not_a_lock_proof' => true];
     }
 
@@ -218,6 +226,9 @@ final class MigrationRunner
         string $expectedSchema, string $expectedServerUuid, int $limit, array $reviewedPrefix,
         string $confirmation, bool $writersQuiesced): array
     {
+        // Reject an unapproved target/limit before even acquiring the lock or
+        // inspecting a PDO session. EXEC17 authorizes transitions in labs only.
+        $this->assertStructurePrefixRequest($expectedSchema, $expectedServerUuid, $limit);
         if ($confirmation !== 'APPLY_REVIEWED_CANONICAL_SIF_STRUCTURE_PREFIX' || !$writersQuiesced) {
             throw new \InvalidArgumentException('EXPLICIT_STRUCTURE_PREFIX_CONFIRMATION_AND_QUIESCENCE_REQUIRED');
         }
@@ -248,7 +259,32 @@ final class MigrationRunner
                     continue;
                 }
                 $sql = $this->structurePrefixSql($db, $file, $selected);
-                if ($db->exec($sql) === false) throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
+                if ($limit > 14 && Uc010GovernancePrefixRecoveryGuard::supports($name)) {
+                    $governance = new Uc010GovernancePrefixRecoveryGuard();
+                    $statements = $governance->executionStatements($db, $file, $selected);
+                    foreach ($statements as $statement) {
+                        // Each closed chunk is one canonical CREATE or one
+                        // exact predecessor DROP+CREATE pair. The pair is not
+                        // atomic; an interrupted absence remains review-only.
+                        $beforeChunk = $this->planStructurePrefix($db, $reviewedPlanPath,
+                            $expectedPlanSha256, $expectedSchema, $expectedServerUuid, $limit);
+                        if ($beforeChunk['review_binding'] !== $binding) {
+                            throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_BEFORE_FRAGMENT');
+                        }
+                        $remaining = $governance->executionStatements($db, $file, $selected);
+                        if (($remaining[0] ?? null) !== $statement) {
+                            throw new \RuntimeException('STRUCTURE_PREFIX_FRAGMENT_STATE_CHANGED');
+                        }
+                        if ($db->exec($statement) === false) throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
+                        $afterChunk = $this->planStructurePrefix($db, $reviewedPlanPath,
+                            $expectedPlanSha256, $expectedSchema, $expectedServerUuid, $limit);
+                        if ($afterChunk['review_binding'] !== $binding) {
+                            throw new \RuntimeException('STRUCTURE_PREFIX_INPUT_CHANGED_AFTER_FRAGMENT');
+                        }
+                    }
+                } elseif ($db->exec($sql) === false) {
+                    throw new \RuntimeException('STRUCTURE_PREFIX_DDL_EXECUTION_FAILED');
+                }
                 $this->assertStructurePrefixAfter($db, $file, $selected);
                 // A source or identity change after DDL must never enter the
                 // ledger. DDL may already be committed; retain for re-review.
@@ -274,8 +310,45 @@ final class MigrationRunner
                 'remaining_unselected_count' => $postflight['remaining_unselected_count'],
                 'seeds_executed' => false, 'canonical_ledger_only' => true,
                 'application_allowed' => false, 'full_package_certified_complete' => false,
-                'scope' => 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE'];
+                'scope' => $this->structurePrefixScope($limit)];
         });
+    }
+
+    private function assertStructurePrefixRequest(string $schema, string $uuid, int $limit): void
+    {
+        if ($limit < 1 || $limit > count(self::STRUCTURE_PREFIX_NAMES)) {
+            throw new \InvalidArgumentException('STRUCTURE_PREFIX_LIMIT_UNSUPPORTED');
+        }
+        if ($limit > 14 && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1) {
+            throw new \InvalidArgumentException('STRUCTURE_TRANSITION_PREFIX_REQUIRES_ISOLATED_LAB');
+        }
+        if (($schema !== 'sif_dev' && preg_match('/^migration_lab_[A-Za-z0-9_]+$/D', $schema) !== 1)
+            || preg_match('/^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$/D', $uuid) !== 1) {
+            throw new \InvalidArgumentException('EXPLICIT_NONPRODUCTION_STRUCTURE_TARGET_REQUIRED');
+        }
+    }
+
+    private function structurePrefixScope(int $limit): string
+    {
+        return $limit > 14 ? 'FIRST_TWENTY_LAB_ONLY_EMPTY_GOVERNANCE_TRANSITIONS'
+            : 'FIRST_FOURTEEN_QUALIFIED_PREFIX_EMPTY_GOVERNANCE';
+    }
+
+    private function structureTransitionAuthorization(int $limit): ?array
+    {
+        if ($limit <= 14) return null;
+        return [
+            'decision' => 'EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17',
+            'scope' => 'ISOLATED_MIGRATION_LAB_ONLY',
+            'canonical_replacement_steps' => [15, 16, 18],
+            'canonical_trigger_names' => [
+                'trg_sif_version_validate_insert', 'trg_sif_version_validate_update',
+                'trg_sif_declaration_validate_insert', 'trg_sif_version_activation_validate_insert',
+                'trg_sif_version_state_validate_pointer'],
+            'drop_check_table_or_data_allowed' => false,
+            'missing_registered_predecessor_auto_resume' => false,
+            'real_environment_application_authorized' => false,
+        ];
     }
 
     private function structurePrefixInputs(string $path, string $expectedHash, int $limit): array

@@ -3837,3 +3837,12 @@ La [proposta concreta15–20](../../documentacio/05-bases-de-dades/MIGRACIO-SIF-
 delimita cinc noms i futurs assajos de laboratori, sense implementar-los.
 L’absència després de DROP continua sense represa automàtica acreditada;
 cap excepció o nou mecanisme d’intent durable queda aprovat.
+
+## 2026-10-29 · EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17
+
+Resposta expressa «si» a la pregunta posterior a `c6bb6020`.
+[Excepció limitada als cinc triggers i transicions15/16/18 de la proposta](EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md).
+SUPERADA PARCIALMENT la prohibició d’EXEC16 només per aquests assajos en
+laboratoris nous sense xarxa. Cap DROP CHECK/TABLE/TRUNCATE, SQL a DEV/producció,
+seed, ledger alternatiu, writer fiscal, activació o merge. Absència després
+de DROP continua en revisió, sense represa automàtica o intent nou aprovats.

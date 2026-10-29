@@ -12,7 +12,8 @@ const ADD_RELEASE='2026_10_08_000001_add_aeat_attempt_release_id.sql';
 const ADD_DEBT='2026_10_08_000001_add_debt_claim_case.sql';
 const ADD_COURSE='2026_10_08_000001_guard_active_usoc_course_change.sql';
 const ADD_NOTIFICATION='2026_10_08_000002_add_notification_cancellation.sql';
-const ADDITIVE_FILES=[ADD_VALIDATION,ADD_RELEASE,ADD_DEBT,ADD_COURSE,ADD_NOTIFICATION];
+const ADD_SEED_LEDGER='2026_10_08_000008_add_seed_migration_ledger.sql';
+const ADDITIVE_FILES=[ADD_VALIDATION,ADD_RELEASE,ADD_DEBT,ADD_COURSE,ADD_NOTIFICATION,ADD_SEED_LEDGER];
 
 $socket=getenv('PRISMA_ADDITIVE_PREFIX_MYSQL_SOCKET');
 $expected=getenv('PRISMA_ADDITIVE_PREFIX_SERVER_UUID');
@@ -100,7 +101,7 @@ function additiveOriginalRows(PDO $db): array
         $out[$table]=$db->query('SELECT '.$fields.' FROM '.$table.' ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
     }
     $out['notification_outbox']=$db->query('SELECT * FROM notification_outbox ORDER BY ID')->fetchAll(PDO::FETCH_ASSOC);
-    foreach (['debt_claim_case','debt_claim_event'] as $table) {
+    foreach (['debt_claim_case','debt_claim_event','sif_seed_migration'] as $table) {
         $exists=$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='".$table."'")->fetchColumn();
         if ((int)$exists===1) $out[$table]=$db->query('SELECT * FROM '.$table.' ORDER BY 1')->fetchAll(PDO::FETCH_ASSOC);
     }
@@ -170,7 +171,11 @@ function additiveCase(string $label,string $file,?callable $fixture=null,bool $r
         'notification auto-increment counter preserved');
     additiveCheck($readonly->writes===0 && $readonly->reads>0,'planning and postflight SELECT-only');
     additiveCheck((int)$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
-        AND TABLE_NAME IN ('sif_schema_migration','sif_seed_migration')")->fetchColumn()===0,'no ledger created');
+        AND TABLE_NAME='sif_schema_migration'")->fetchColumn()===0,'no canonical migration ledger created');
+    $seedLedgerPresent=(int)$db->query("SELECT COUNT(*) FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()
+        AND TABLE_NAME='sif_seed_migration'")->fetchColumn();
+    $expectedSeedLedger=isset($before['sif_seed_migration']) || ($file===ADD_SEED_LEDGER && !$review);
+    additiveCheck($seedLedgerPresent===($expectedSeedLedger ? 1 : 0),'only reviewed source creates seed ledger structure');
     $results[]=['label'=>$label,'passed'=>true,'review_expected'=>$review,'rows_preserved'=>true,'planner_write_attempts'=>0];
     echo 'PASS '.$label."\n";
 }
@@ -346,6 +351,96 @@ try {
     },true);
     additiveCase('notification divergent base status default remains review',ADD_NOTIFICATION,static function(PDO $db):void {
         additiveExec($db,"ALTER TABLE notification_outbox MODIFY COLUMN STATUS VARCHAR(30) NOT NULL DEFAULT 'SENT'");
+    },true);
+    additiveCase('seed ledger exact empty table replays without inserting seeds',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,file_get_contents($database.ADD_SEED_LEDGER));
+    });
+    additiveCase('seed ledger divergent file width remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('SEED_FILE VARCHAR(255)','SEED_FILE VARCHAR(254)',file_get_contents($database.ADD_SEED_LEDGER)));
+    },true);
+    additiveCase('seed ledger divergent hash width remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('SHA256 CHAR(64)','SHA256 CHAR(63)',file_get_contents($database.ADD_SEED_LEDGER)));
+    },true);
+    additiveCase('seed ledger nullable hash remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('SHA256 CHAR(64) NOT NULL','SHA256 CHAR(64) NULL',file_get_contents($database.ADD_SEED_LEDGER)));
+    },true);
+    additiveCase('seed ledger divergent timestamp precision remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('APPLIED_AT DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP',
+            'APPLIED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6)',file_get_contents($database.ADD_SEED_LEDGER)));
+    },true);
+    additiveCase('seed ledger divergent timestamp default remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('DEFAULT CURRENT_TIMESTAMP',"DEFAULT '2020-01-02 03:04:05'",file_get_contents($database.ADD_SEED_LEDGER)));
+    },true);
+    additiveCase('seed ledger extra column remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,file_get_contents($database.ADD_SEED_LEDGER));
+        additiveExec($db,'ALTER TABLE sif_seed_migration ADD COLUMN UNREVIEWED_SOURCE INT NULL');
+    },true);
+    additiveCase('seed ledger reordered columns remain review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,file_get_contents($database.ADD_SEED_LEDGER));
+        additiveExec($db,'ALTER TABLE sif_seed_migration MODIFY COLUMN SHA256 CHAR(64) NOT NULL AFTER APPLIED_AT');
+    },true);
+    additiveCase('seed ledger extra index remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,file_get_contents($database.ADD_SEED_LEDGER));
+        additiveExec($db,'ALTER TABLE sif_seed_migration ADD KEY idx_unreviewed_seed_hash(SHA256)');
+    },true);
+    additiveCase('seed ledger prefix primary key remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('SEED_FILE VARCHAR(255) NOT NULL PRIMARY KEY',
+            'SEED_FILE VARCHAR(255) NOT NULL,PRIMARY KEY(SEED_FILE(20))',file_get_contents($database.ADD_SEED_LEDGER)));
+    },true);
+    additiveCase('seed ledger extra CHECK remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,file_get_contents($database.ADD_SEED_LEDGER));
+        additiveExec($db,'ALTER TABLE sif_seed_migration ADD CONSTRAINT chk_unreviewed_seed CHECK(CHAR_LENGTH(SHA256)=64)');
+    },true);
+    additiveCase('seed ledger extra foreign key remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,file_get_contents($database.ADD_SEED_LEDGER));
+        additiveExec($db,'CREATE TABLE synthetic_seed_parent (SEED_FILE VARCHAR(255) PRIMARY KEY)
+            ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci');
+        additiveExec($db,'ALTER TABLE sif_seed_migration ADD CONSTRAINT fk_unreviewed_seed
+            FOREIGN KEY(SEED_FILE) REFERENCES synthetic_seed_parent(SEED_FILE)');
+    },true);
+    additiveCase('seed ledger existing trigger remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,file_get_contents($database.ADD_SEED_LEDGER));
+        additiveExec($db,"CREATE TRIGGER synthetic_seed_guard BEFORE INSERT ON sif_seed_migration
+            FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='synthetic seed trigger'");
+    },true);
+    additiveCase('seed ledger nontransactional engine remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        // MEMORY accepts the canonical utf8mb4 VARCHAR(255) key width;
+        // MyISAM would fail CREATE at its1000-byte limit before guard review.
+        additiveExec($db,str_replace('ENGINE=InnoDB','ENGINE=MEMORY',file_get_contents($database.ADD_SEED_LEDGER)));
+    },true);
+    additiveCase('seed ledger divergent table collation remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('utf8mb4_unicode_ci','utf8mb4_0900_ai_ci',file_get_contents($database.ADD_SEED_LEDGER)));
+    },true);
+    additiveCase('seed ledger divergent column collation remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('SHA256 CHAR(64)','SHA256 CHAR(64) COLLATE utf8mb4_0900_ai_ci',file_get_contents($database.ADD_SEED_LEDGER)));
+    },true);
+    additiveCase('seed ledger divergent column comment remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,str_replace('SHA256 CHAR(64) NOT NULL',"SHA256 CHAR(64) NOT NULL COMMENT 'unreviewed marker'",file_get_contents($database.ADD_SEED_LEDGER)));
+    },true);
+    additiveCase('seed ledger divergent table comment remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        global $database;
+        additiveExec($db,rtrim(file_get_contents($database.ADD_SEED_LEDGER),"\n;")." COMMENT='unreviewed marker';");
+    },true);
+    additiveCase('seed ledger view remains review',ADD_SEED_LEDGER,static function(PDO $db):void {
+        additiveExec($db,"CREATE VIEW sif_seed_migration AS SELECT CAST('synthetic.sql' AS CHAR(255)) AS SEED_FILE,
+            REPEAT('0',64) AS SHA256,CURRENT_TIMESTAMP AS APPLIED_AT WHERE 1=0");
     },true);
     $report=['format'=>'PRISMA_STRUCTURE_ADDITIVE_PREFIX_NATIVE_V1','mysql'=>'8.0.40','cases'=>$results,
         'passed'=>count($results),'failed'=>0,'assertions'=>$assertions,

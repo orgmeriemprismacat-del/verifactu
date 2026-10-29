@@ -3,7 +3,7 @@ declare(strict_types=1);
 
 namespace Prisma\Sif\Database;
 
-/** Closed additive recovery of UC010 steps9/11/12/13/14; SELECT-only planner. */
+/** Closed UC010 recovery; destructive transitions require the lab-only context. */
 final class Uc010GovernancePrefixRecoveryGuard
 {
     private const SOURCES = [
@@ -12,6 +12,11 @@ final class Uc010GovernancePrefixRecoveryGuard
         '2026_10_08_000003_normalize_uc010_declaration_status.sql'=>'b5f49757b5a591b14f20ba5f6b0041a1b4332c60673921509d49e11ff2019b78',
         '2026_10_08_000004_harden_uc010_state_pointer.sql'=>'62cf2f4cc7e61992bd425f175464f003be57c1f9b45f1c8b086005869cc996b0',
         '2026_10_08_000005_harden_uc010_version_state_machine.sql'=>'89b5fda33a526485cb9768bbfd6c191c69c322af5f675b9922ad7b14a8ffe21d',
+        '2026_10_08_000006_harden_uc010_authoritative_inserts.sql'=>'b93dd584d9f3a23c5cbbec4441985df929ac99da54b5565b16fb95b888c266c3',
+        '2026_10_08_000007_harden_uc010_authoritative_clock.sql'=>'e3dde35be1e318440c0463c93d47c7a153948b334c6cd7b57ce7f876ac66d344',
+        '2026_10_08_000009_harden_uc010_state_lock_version.sql'=>'c32b4d2b427da07c768e57ede2551200755f36b18cbaba1d82ccda4b69bebbb8',
+        '2026_10_08_000010_harden_uc010_activation_chain.sql'=>'19b026e86a75e1208bc8f5993697957c3d2c01bba91a1f1922bf8d83455a8451',
+        '2026_10_08_000011_normalize_uc010_legacy_active_lock.sql'=>'9a732bb659557761605235c5ab6f15fd050cfd409af960ad779b99bdb86d4110',
     ];
     private const ORIGINAL_PREFIX = [
         '2026_10_02_000033_allow_usoc_course_change_execution.sql',
@@ -28,6 +33,12 @@ final class Uc010GovernancePrefixRecoveryGuard
         '2026_10_08_000003_normalize_uc010_declaration_status.sql',
         '2026_10_08_000004_harden_uc010_state_pointer.sql',
         '2026_10_08_000005_harden_uc010_version_state_machine.sql',
+        '2026_10_08_000006_harden_uc010_authoritative_inserts.sql',
+        '2026_10_08_000007_harden_uc010_authoritative_clock.sql',
+        '2026_10_08_000008_add_seed_migration_ledger.sql',
+        '2026_10_08_000009_harden_uc010_state_lock_version.sql',
+        '2026_10_08_000010_harden_uc010_activation_chain.sql',
+        '2026_10_08_000011_normalize_uc010_legacy_active_lock.sql',
     ];
     private const BASE_SOURCES = [
         '2026_10_04_000001_harden_uc010_version_governance.sql'=>'600454d266ef322ee8b8f36e71a800c45d519e3d6e4ac39ca48d1859ad8c8b92',
@@ -40,6 +51,12 @@ final class Uc010GovernancePrefixRecoveryGuard
     {
         $actions=$this->actions($db,$file,$selectedOriginalNames);
         return $actions===[]?'DO 0':implode("\n\n",$actions);
+    }
+
+    /** Closed chunks for the SAME canonical runner's per-pair revalidation. */
+    public function executionStatements(\PDO $db,string $file,array $selectedOriginalNames=[]): array
+    {
+        return $this->actions($db,$file,$selectedOriginalNames,true);
     }
 
     public function assertAfter(\PDO $db, string $file, array $selectedOriginalNames=[]): void
@@ -58,7 +75,7 @@ final class Uc010GovernancePrefixRecoveryGuard
     {
         if ($selectedOriginalNames===[]) return false;
         $this->selected($selectedOriginalNames);
-        $contracts=$this->selectedContracts($selectedOriginalNames);
+        $contracts=$this->selectedContracts($selectedOriginalNames,$db);
         $name=$row['TRIGGER_NAME']??null;
         if (!is_string($name)||!isset($contracts[$name])) return false;
         $this->emptyGovernance($db);
@@ -71,20 +88,29 @@ final class Uc010GovernancePrefixRecoveryGuard
     {
         if ($selectedOriginalNames===[]) return;
         $this->selected($selectedOriginalNames);
-        if (count($selectedOriginalNames)>=9) $this->emptyGovernance($db);
+        if (count($selectedOriginalNames)>14) $this->transitionState($db,$selectedOriginalNames);
+        elseif (count($selectedOriginalNames)>=9) $this->emptyGovernance($db);
     }
 
-    private function actions(\PDO $db, string $file, array $selected): array
+    private function actions(\PDO $db, string $file, array $selected,bool $forExecution=false): array
     {
         $name=basename($file);
         $this->need(self::supports($name),'unsupported immutable source');
         $fragment=$this->source($file,self::SOURCES[$name]);
+        $this->need(array_search($name,self::ORIGINAL_PREFIX,true)<14||count($selected)>14,
+            'extended transition requires explicit original lab-only selection');
         if ($selected!==[]) {
             $this->selected($selected);
             $this->need(in_array($name,$selected,true),'source is outside selected original prefix');
         }
-        $this->emptyGovernance($db);
-        $contracts=$this->selectedContracts($selected===[]?[$name]:$selected);
+        $transition=count($selected)>14?$this->transitionState($db,$selected):null;
+        if ($transition===null) $this->emptyGovernance($db);
+        if (array_search($name,self::ORIGINAL_PREFIX,true)>=14) {
+            $this->need(!$forExecution||array_search($name,self::ORIGINAL_PREFIX,true)<=$transition['registered'],
+                'future transition is preview only; execution requires the first pending canonical file');
+            return $this->transitionActions($db,$name,$selected,$transition);
+        }
+        $contracts=$transition['contracts']??$this->selectedContracts($selected===[]?[$name]:$selected);
         $actions=[];
         if ($name===self::ORIGINAL_PREFIX[10]) {
             $rows=$this->rows($db,"SELECT INDEX_NAME,NON_UNIQUE,SEQ_IN_INDEX,COLUMN_NAME,SUB_PART,COLLATION,
@@ -115,6 +141,11 @@ final class Uc010GovernancePrefixRecoveryGuard
             if ($clauses!==[]) $actions[]="ALTER TABLE sif_declaration\n    ".implode(",\n    ",$clauses).';';
         }
         $own=$this->contractsFor($name);
+        // A later registered/qualified first-pending producer supersedes only
+        // this named trigger. Unrelated predecessor postconditions remain.
+        if ($transition!==null) foreach ($own as $trigger=>$contract) {
+            if (isset($contracts[$trigger])) $own[$trigger]=$contracts[$trigger];
+        }
         $tables=match($name) {
             self::ORIGINAL_PREFIX[8],self::ORIGINAL_PREFIX[11]=>['sif_declaration'],
             self::ORIGINAL_PREFIX[10]=>['sif_version_activation'],
@@ -132,7 +163,7 @@ final class Uc010GovernancePrefixRecoveryGuard
 
     private function selected(array $names): void
     {
-        $this->need(array_is_list($names)&&count($names)>=1&&count($names)<=14
+        $this->need(array_is_list($names)&&count($names)>=1&&count($names)<=20
             &&$names===array_slice(self::ORIGINAL_PREFIX,0,count($names)),
             'selected names are not an original bounded prefix');
     }
@@ -162,13 +193,34 @@ final class Uc010GovernancePrefixRecoveryGuard
                 'trg_sif_version_validate_insert'=>['sif_version','INSERT',10,18],
                 'trg_sif_version_validate_update'=>['sif_version','UPDATE',21,61],
                 'trg_sif_version_no_delete'=>['sif_version','DELETE',64,68]],
+            self::ORIGINAL_PREFIX[14]=>[
+                'trg_sif_version_validate_insert'=>['sif_version','INSERT',8,29],
+                'trg_sif_declaration_validate_insert'=>['sif_declaration','INSERT',32,60],
+                'trg_sif_version_activation_validate_insert'=>['sif_version_activation','INSERT',63,136]],
+            self::ORIGINAL_PREFIX[15]=>[
+                'trg_sif_version_validate_insert'=>['sif_version','INSERT',12,35],
+                'trg_sif_version_validate_update'=>['sif_version','UPDATE',38,80],
+                'trg_sif_declaration_validate_insert'=>['sif_declaration','INSERT',83,120],
+                'trg_sif_version_activation_validate_insert'=>['sif_version_activation','INSERT',123,205]],
+            self::ORIGINAL_PREFIX[17]=>[
+                'trg_sif_version_state_validate_pointer'=>['sif_version_state','UPDATE',5,43]],
+            self::ORIGINAL_PREFIX[18]=>[
+                'trg_sif_version_activation_validate_chain'=>['sif_version_activation','INSERT',7,44]],
+            self::ORIGINAL_PREFIX[19]=>[
+                'trg_sif_version_state_validate_pointer'=>['sif_version_state','UPDATE',23,61]],
             default=>[],
         };
-        return $this->contracts($fragment,$definitions);
+        $contracts=$this->contracts($fragment,$definitions);
+        if ($name===self::ORIGINAL_PREFIX[18]) $contracts['trg_sif_version_activation_validate_chain']['order']=2;
+        return $contracts;
     }
 
-    private function selectedContracts(array $names): array
+    private function selectedContracts(array $names,?\PDO $db=null): array
     {
+        if (count($names)>14) {
+            $this->need($db!==null,'transition context requires canonical ledger proof');
+            return $this->transitionState($db,$names)['contracts'];
+        }
         $result=[];
         foreach ($names as $name) if (self::supports($name)) {
             foreach ($this->contractsFor($name) as $key=>$contract) {
@@ -177,6 +229,159 @@ final class Uc010GovernancePrefixRecoveryGuard
             }
         }
         return $result;
+    }
+
+    /**
+     * No shadow ledger: validate the original immutable plan, all canonical
+     * source hashes, the 58 original records and one contiguous selected prefix.
+     */
+    private function transitionLedger(\PDO $db,array $selected): int
+    {
+        $planPath=dirname(__DIR__,3).'/scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json';
+        $this->need(is_file($planPath)&&!is_link($planPath),'original transition baseline absent');
+        $raw=file_get_contents($planPath);
+        $this->need(is_string($raw)&&hash_equals('c71011cdf859077aa965232a55d9999e8e6c08fd62cb87078dd1f1d7869a76f5',hash('sha256',$raw)),
+            'original transition baseline changed');
+        $plan=json_decode($raw,true,512,JSON_THROW_ON_ERROR);
+        $pending=array_column($plan['files'],'migration_file');
+        $this->need(count($pending)===88&&array_slice($pending,0,count($selected))===$selected,
+            'transition selection differs from original plan');
+        $canonical=[];$files=glob(dirname(__DIR__,2).'/database/migrations/*.sql')?:[];
+        sort($files,SORT_STRING);
+        foreach ($files as $file) {
+            $this->need(!is_link($file),'canonical transition source symlinked');
+            $hash=hash_file('sha256',$file);$this->need(is_string($hash),'canonical source unreadable');
+            $canonical[basename($file)]=$hash;
+        }
+        $this->need(count($canonical)===146,'canonical transition inventory changed');
+        foreach ($plan['files'] as $item) $this->need(($canonical[$item['migration_file']]??null)===$item['sha256'],
+            'pending canonical transition source changed');
+        $baseline=array_diff_key($canonical,array_flip($pending));
+        $this->need(count($baseline)===58,'original transition ledger baseline changed');
+        $rows=$this->rows($db,'SELECT MIGRATION_FILE,SHA256 FROM sif_schema_migration ORDER BY MIGRATION_FILE');
+        $applied=[];
+        foreach ($rows as $row) {
+            $this->need(array_keys($row)===['MIGRATION_FILE','SHA256']&&is_string($row['MIGRATION_FILE'])
+                &&!isset($applied[$row['MIGRATION_FILE']])
+                &&($canonical[$row['MIGRATION_FILE']]??null)===$row['SHA256'],'canonical transition ledger differs');
+            $applied[$row['MIGRATION_FILE']]=$row['SHA256'];
+        }
+        foreach ($baseline as $name=>$hash) $this->need(($applied[$name]??null)===$hash,'original baseline ledger record absent');
+        $count=0;foreach ($selected as $name) {if(!isset($applied[$name]))break;++$count;}
+        $this->need(count($applied)===58+$count,'transition ledger is not a contiguous selected prefix');
+        return $count;
+    }
+
+    /** Whole physical vectors; only the first pending file may be partial. */
+    private function transitionState(\PDO $db,array $selected): array
+    {
+        $this->selected($selected);
+        $schema=$this->rows($db,'SELECT DATABASE() AS TRANSITION_LAB_SCHEMA');
+        $this->need(count($schema)===1&&array_keys($schema[0])===['TRANSITION_LAB_SCHEMA']
+            &&is_string($schema[0]['TRANSITION_LAB_SCHEMA'])
+            &&preg_match('/^migration_lab_[A-Za-z0-9_]+$/D',$schema[0]['TRANSITION_LAB_SCHEMA'])===1,
+            'destructive transition qualification is isolated-lab only');
+        $this->emptyGovernance($db);
+        $this->transitionColumns($db);
+        $registered=$this->transitionLedger($db,$selected);
+        $known=$this->baseContracts();
+        foreach ($selected as $name) if(self::supports($name))$known=array_replace($known,$this->contractsFor($name));
+        $tables=['sif_version','sif_version_activation','sif_version_state','sif_declaration'];
+        $in=implode(',',array_fill(0,count($tables),'?'));$names=implode(',',array_fill(0,count($known),'?'));
+        $rows=$this->rows($db,"SELECT TRIGGER_NAME,EVENT_OBJECT_TABLE,ACTION_TIMING,EVENT_MANIPULATION,ACTION_STATEMENT,ACTION_ORDER,
+            ACTION_ORIENTATION,SQL_MODE,DEFINER,CHARACTER_SET_CLIENT,COLLATION_CONNECTION,DATABASE_COLLATION
+            FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE()
+              AND (EVENT_OBJECT_TABLE IN ($in) OR TRIGGER_NAME IN ($names)) ORDER BY TRIGGER_NAME",array_merge($tables,array_keys($known)));
+        $context=$this->context($db);$first=$selected[$registered]??null;
+        if ($registered<14) {
+            // Preserve the qualified additive missing/exact states of1–14;
+            // no15+ body is admitted merely because its file was selected.
+            $contracts=$this->baseContracts();
+            foreach(array_slice(self::ORIGINAL_PREFIX,0,14)as$name)if(self::supports($name))
+                $contracts=array_replace($contracts,$this->contractsFor($name));
+            foreach($rows as$row){$name=$row['TRIGGER_NAME']??null;
+                $this->need(is_string($name)&&isset($contracts[$name]),'future or unknown transition trigger requires review');
+                $this->triggerRow($row,$contracts[$name],$context);}
+            return ['contracts'=>$contracts,'registered'=>$registered,'first_pending'=>$first,'completed_fragments'=>0];
+        }
+        $initial=$this->baseContracts();
+        foreach(array_slice($selected,0,$registered)as$name)if(self::supports($name))
+            $initial=array_replace($initial,$this->contractsFor($name));
+        $vectors=[$initial];$candidate=$initial;
+        if($first!==null&&self::supports($first)&&array_search($first,self::ORIGINAL_PREFIX,true)>=14) {
+            foreach($this->contractsFor($first)as$name=>$contract){$candidate[$name]=$contract;$vectors[]=$candidate;}
+        }
+        foreach($vectors as$completed=>$contracts){
+            if(count($rows)!==count($contracts))continue;
+            $seen=[];$valid=true;
+            foreach($rows as$row){$name=$row['TRIGGER_NAME']??null;
+                if(!is_string($name)||!isset($contracts[$name])||isset($seen[$name])){$valid=false;break;}
+                try{$this->triggerRow($row,$contracts[$name],$context);}catch(\RuntimeException){$valid=false;break;}
+                $seen[$name]=true;
+            }
+            if($valid)return['contracts'=>$contracts,'registered'=>$registered,'first_pending'=>$first,'completed_fragments'=>$completed];
+        }
+        $this->need(false,'transition physical vector differs; absent registered predecessor cannot be auto-resumed');
+        return [];
+    }
+
+    private function transitionActions(\PDO $db,string $name,array $selected,array $state): array
+    {
+        $index=array_search($name,self::ORIGINAL_PREFIX,true);
+        if($index<$state['registered'])return[];
+        if($index===19){
+            $this->need($this->count($db,"SELECT COUNT(*) FROM sif_version_state AS state_row
+                WHERE state_row.ID=1 AND state_row.LOCK_VERSION=0 AND state_row.ACTIVE_UUID_VERSION IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM sif_version_activation LIMIT 1)")===0,
+                'legacy active lock UPDATE is not proven zero-effect');
+            return[]; // exact18/20 producer already proved, no DROP or UPDATE
+        }
+        $first=$state['first_pending']===$name;
+        $completed=$first?$state['completed_fragments']:0;
+        $source=$this->source(dirname(__DIR__,2).'/database/migrations/'.$name,self::SOURCES[$name]);
+        $dropLines=match($index){14=>[7,null,null],15=>[11,37,82,122],17=>[4],18=>[null],default=>[]};
+        $actions=[];$i=0;
+        foreach($this->contractsFor($name)as$trigger=>$contract){
+            $drop=$dropLines[$i]??null;
+            if($i++<$completed)continue;
+            if($drop!==null){
+                $dropSql=$source($drop,$drop);
+                $this->need(in_array($index,[14,15,17],true)
+                    &&$dropSql==='DROP TRIGGER IF EXISTS '.$trigger.';',
+                    'DROP is outside the five exact authorized lab transitions');
+                $actions[]=$dropSql."\n".$contract['sql'];
+            }else $actions[]=$contract['sql'];
+        }
+        return$actions;
+    }
+
+    /** Every additional column referenced by15–20 must exist before any DROP. */
+    private function transitionColumns(\PDO $db): void
+    {
+        $spec=[
+            'sif_version'=>['ID'=>['bigint','NO',null,'auto_increment']],
+            'sif_declaration'=>[
+                'UUID_DECLARATION'=>['char(36)','NO',null,''],'UUID_VERSION'=>['char(36)','NO',null,''],
+                'DECLARATION_VERSION'=>['varchar(40)','NO',null,''],'DOCUMENT_HASH'=>['char(64)','NO',null,''],
+                'STORAGE_KEY'=>['varchar(255)','NO',null,''],'APPROVED_BY'=>['varchar(120)','NO',null,''],
+                'APPROVED_AT'=>['datetime(6)','NO',null,''],
+                'CREATED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED'],
+                'IDEMPOTENCY_KEY'=>['varchar(140)','YES',null,''],'IDEMPOTENCY_PAYLOAD_HASH'=>['char(64)','YES',null,'']],
+            'sif_version_activation'=>[
+                'PREVIOUS_UUID_VERSION'=>['char(36)','YES',null,''],'UUID_DECLARATION'=>['char(36)','NO',null,''],
+                'UUID_BACKUP_EVIDENCE'=>['char(36)','YES',null,''],'ENVIRONMENT'=>['varchar(30)','NO',null,''],
+                'RUNTIME_GIT_REVISION'=>['char(40)','NO',null,''],'RUNTIME_ARTIFACT_HASH'=>['char(64)','NO',null,''],
+                'RUNTIME_CONFIG_HASH'=>['char(64)','NO',null,''],'RUNTIME_DATABASE_VERSION'=>['varchar(80)','NO',null,''],
+                'CREATED_AT'=>['datetime(6)','NO','CURRENT_TIMESTAMP(6)','DEFAULT_GENERATED']],
+            'backup_restore_evidence'=>[
+                'UUID_EVIDENCE'=>['char(36)','NO',null,''],'ENVIRONMENT'=>['varchar(20)','NO',null,'']],
+        ];
+        foreach($spec as$table=>$columns){$this->table($db,$table);$actual=$this->columns($db,$table);
+            foreach($columns as$name=>[$type,$nullable,$default,$extra]){
+                $this->need(isset($actual[$name]),'transition referenced column absent: '.$table.'.'.$name);
+                $this->column($actual[$name],$type,$nullable,$default,$extra);
+            }
+        }
     }
 
     private function baseContracts(): array
@@ -200,7 +405,7 @@ final class Uc010GovernancePrefixRecoveryGuard
             $sql=$fragment($start,$end);$anchor="FOR EACH ROW\n";$offset=strpos($sql,$anchor);
             $this->need($offset!==false,'closed trigger body anchor changed');
             $result[$name]=['name'=>$name,'table'=>$table,'event'=>$event,'sql'=>$sql,
-                'body'=>rtrim(substr($sql,$offset+strlen($anchor)),';')];
+                'body'=>rtrim(substr($sql,$offset+strlen($anchor)),';'),'order'=>1];
         }
         return $result;
     }
@@ -229,7 +434,7 @@ final class Uc010GovernancePrefixRecoveryGuard
             &&$row['TRIGGER_NAME']===$contract['name']&&$row['EVENT_OBJECT_TABLE']===$contract['table']
             &&$row['ACTION_TIMING']==='BEFORE'&&$row['EVENT_MANIPULATION']===$contract['event']
             &&in_array($row['ACTION_STATEMENT'],[$contract['body'],$contract['body'].';'],true)
-            &&in_array($row['ACTION_ORDER'],[1,'1'],true)&&$row['ACTION_ORIENTATION']==='ROW',
+            &&in_array($row['ACTION_ORDER'],[$contract['order'],(string)$contract['order']],true)&&$row['ACTION_ORIENTATION']==='ROW',
             'trigger name/table/event/body/order differs');
         foreach ($context as $key=>$value) $this->need($row[$key]===$value,'trigger creation context differs: '.$key);
     }

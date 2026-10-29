@@ -1,6 +1,13 @@
 # SIF: proposta delimitada per a les transicions de triggers 15–20
 
-**Estat: PROPOSTA / PENDENT DE DECISIÓ.** Revisió documental, sense implementar
+**Tall16 històric: PROPOSTA. SUPERADA PARCIALMENT PER**
+[EXEC17](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md):
+la responsable aprova amb «si» exclusivament els cinc noms i assajos de
+laboratori proposats. No és una autorització d’aplicació real. La limitació
+de represa quan falta un predecessor continua vigent. Implementació/proves
+s’acrediten separadament; les expressions pendents següents són del tall16.
+
+**Proposta original conservada:** revisió documental, sense implementar
 canvis de PHP, executar SQL o autoritzar DROP. La prohibició vigent es conserva.
 La proposta no amplia el prefix qualificat actual, que continua acabant al14.
 Fonts de governança: [EXEC16](../../00-control/01-governanca/EXEC-MIGRACIO-PREFIX-CANONIC-SENSE-DROP-2026-10-29-16.md)

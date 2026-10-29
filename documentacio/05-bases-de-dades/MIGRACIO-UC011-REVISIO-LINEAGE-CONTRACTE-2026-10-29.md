@@ -258,3 +258,14 @@ aquest delta: perfil126b conservat, cap CLI/PHP/SQL propietari executat.
 El tip real de `main` reconsultat continua a
 `bb95be488c51ab96be01252af434f083fad696b6`; el `base_sha` de la comparació de la
 PR no s’ha tractat com el HEAD actual de `main`.
+
+## Reconsulta de la branca propietària al tall17
+
+HEAD observat `303a40f227605cfa996912589e784b1ea7bcdb1d`, encara oberta/DRAFT
+i sense merge. Tres commits/sis fitxers des de480e4b1: publicació atòmica
+exclusiva de JSONL/manifests privats del lector econòmic, amb proves i dossier.
+Set blobs actuals verificats amb Git SHA1/SHA256. Cap canvi de DDL, writer,
+adaptador, CSV material/R, lineage o preflights; CandidateIndex manté el
+mateix blob/SHA defectuós documentat. Perfil126b i contracte de handoff
+conservats, sense invocar PHP, CLI, SQL o serveis propietaris. Resultats de
+proves declarats pel propietari no es compten com executats aquí.

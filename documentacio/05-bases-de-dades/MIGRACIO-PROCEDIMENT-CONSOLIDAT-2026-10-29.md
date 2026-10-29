@@ -5,19 +5,20 @@
 Reutilitza els instruments existents i en delimita la composició. No implica
 migració real, activació, desplegament, merge ni certificació del paquet global.
 
-**Actualització vigent16:** el mateix MigrationRunner prepara el prefix original
-**1–14**, sense DROP, seeds, UPDATE de declaracions o canvis de pointer.
-[Contracte del prefix](MIGRACIO-SIF-PREFIX-CANONIC-RECUPERACIO-2026-10-29.md)
-i [recuperació de governança/outbox](MIGRACIO-SIF-RECUPERACIO-GOVERNANCA-I-OUTBOX-2026-10-29.md),
-sota [EXEC16](../../00-control/01-governanca/EXEC-MIGRACIO-PREFIX-CANONIC-SENSE-DROP-2026-10-29-16.md).
-Només es reconeixen triggers addicionals amb cos/event/ordre/context i font
-exactes del prefix original seleccionat. Declaracions poblades es rebutgen;
-el12 omet l’UPDATE perquè es prova zero files. Un CHECK de declaració
-desconegut, contradictori o permissiu, deixa revisió abans de DDL o registre.
-El límit15 es rebutja: el
-conflicte amb la prohibició de substituir triggers continua pendent de decisió.
-Resten74 fitxers amb desenvolupament/qualificació pendent, no només desplegament.
-El tall15 de vuit passos i les seves proves es conserven com a antecedent.
+**Actualització vigent17:** el mateix MigrationRunner prepara el prefix original
+**1–20**, amb governança/declaracions/USOC buits i singleton inicial.
+Per sobre de14 el destí és **exclusivament laboratori aïllat**, rebutjat abans
+de connectar si és DEV. [Contracte del prefix](MIGRACIO-SIF-PREFIX-CANONIC-RECUPERACIO-2026-10-29.md)
+i [implementació/proves de transicions](MIGRACIO-SIF-TRANSICIONS-LAB-IMPLEMENTACIO-2026-10-29.md),
+sota [EXEC17](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md).
+Només sis substitucions de cinc noms als passos15/16/18; cap DROP CHECK/TABLE.
+Procedència segons ledger, vectors parcials del primer pendent i cossos/context
+exactes. La finestra DROP/CREATE no és atòmica: absència d’un predecessor
+registrat → revisió, sense avançar el ledger. Els previews futurs no autoritzen
+fragments executables. El17 crea/verifica l’estructura del ledger de seeds
+sense seeds; el20 prova zero efecte i omet l’UPDATE. Límit21 no qualificat.
+Resten68 fitxers amb desenvolupament/qualificació pendent, no només desplegament.
+Els talls15/16 i les seves proves es conserven com a antecedents amb els seus SHA.
 
 Els quatre SQL autònoms anteriors es conserven com a antecedent, **fora del camí
 d'aplicació**. Especialment al SIF, el DDL creat sense completar els fitxers
@@ -38,7 +39,7 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Prerequisit IDPAG | `prepare_idpag_sequence_schema.py` | Estat actual → CREATE_TABLE / ADD_SINGLETON_CHECK / NONE / REVIEW | Crea estructura buida si falta; cap inicialització/reserva. |
 | Pla SIF | `sif_dev/prepare_pending_migrations.py` → `sif/scripts/plan-structure-migrations.php` | Pla offline existent + inspectors canònics → bloquejos coherents amb ledger/context | Planner de lectura; la modalitat executable següent és separada. No certifica tota la ruta. |
 | Preflight ordinari del primer bloc SIF | `Uc010MigrationSafetyGuard`, invocat per runner i inspectors | Metadades/dades actuals → qualificació o bloqueig dels tres primers noms pendents | Conserva el contracte ordinari. No adopta pointer ni qualifica tots els pendents. |
-| Prefix canònic SIF i identitat tècnica | `MigrationRunner::planStructurePrefix/migrateStructurePrefix` → `sif/scripts/apply-structure-migration-prefix.php` | Pla original + revisió privada de fonts/context/ledger → primers1–14 | Mateix lock/ledger; governança/declaracions buides i singleton inicial. El8 crea els claims tècnics absents des de relacions originals existents;9–14 creen/verifiquen objectes qualificats. Sense seeds/DROP/UPDATE de declaracions; límit15 rebutjat. |
+| Prefix canònic SIF i identitat tècnica | `MigrationRunner::planStructurePrefix/migrateStructurePrefix` → `sif/scripts/apply-structure-migration-prefix.php` | Pla original + revisió privada de fonts/context/ledger → primers1–20 | Mateix lock/ledger; governança/declaracions buides i singleton inicial. El8 només claims tècnics;15/16/18 transicions exactes dels cinc noms aprovats, només laboratori. El17 no aplica seeds;20 sense UPDATE. Límit21 rebutjat i absència després de DROP en revisió. |
 | Prova de conflictes inicials | `snapshot_conflict_resolution.py` + comparadors existents | Cinc dumps pinats + manifest immutable → revisió privada SHA → comprovació actual de totes les PK conflictives | SELECT a la mateixa connexió/lock/transacció; cap acceptació de divergències o modificació d'índex. |
 | Còpia incremental | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py` → `nonfiscal_batch_runner.py` | Deltes privats → dry-run/apply/verify amb represa | Només WEB/GESTIO/INTRA autoritzats. No sobreescriu mateixa PK divergent; SIF/factures/RBAC exclosos. |
 | Efectes laterals de la còpia | Gate del mateix `nonfiscal_batch_runner.py` | Grants directes i catàleg actual, sota bloqueig de metadades → absència acreditada de triggers | En tots els modes MySQL i represa, abans d'INSERT i abans de finalitzar; desconegut o trigger present queda en revisió. Cap GRANT o canvi de triggers. |
@@ -53,7 +54,7 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Consumidors administratius GESTIO | Cinc mètodes existents d’`Intranet` → `AdministrativeGestioConnection` | Observacions i destinataris/estat de trobades → GESTIO; catàleg de trobades → WEB | Cinc operacions tancades, configuració DEV/TEST separada sense fallback; lector històric SELECT-only intacte. Provisionament i permisos pendents, sense SMTP activat. |
 | Consumidors i sincronització | WEB/PAY, workers existents de relacions/resums i autoritzadors | Dades conciliades + contractes → verificació funcional | Fase pròpia: estructura/còpia no acrediten cutover o dret comercial. |
 | Assaig de còpia amb destí complet dins l'abast | `test_full_existing_copy_mysql.py` reutilitza bootstrap, parsers i runner de lots existents | Totes les files inicials de23 taules sense conflictes → preservació abans/després de la còpia | Només laboratori; no restaura tota la BD ni triggers, no aplica taules divergents i no prova el DDL sobre tot el destí poblat. |
-| Assaig incremental del prefix SIF | `test_sif_first_block_snapshot_mysql.py` + runner/CLI canònics |95 taules/307 CREATE-ALTER i58 registres originals →72 registres via14 passos | Només nou laboratori; interrupció real, represa/replayCLI i originals preservats. Aquest assaig no carrega totes les dades SIF o triggers originals. |
+| Regressió del prefix14 SIF | `test_sif_first_block_snapshot_mysql.py` + runner/CLI canònics |95 taules/307 CREATE-ALTER i58 registres originals →72 registres via14 passos | Només nou laboratori; interrupció real, represa/replayCLI i originals preservats. Aquest assaig no carrega totes les dades SIF o triggers originals. |
 | Assaig d’identitat amb històric SIF | `test_sif_populated_identity_preflight_mysql.py` reutilitza l’exercici canònic del prefix | Totes les files originals de `factura`, `factura_linia` i `fact_rels` → preflight de lectura, prefix14 i comprovació de preservació | Només còpia nova aïllada; claims tècnics des de relacions originals, sense importador o writer fiscal. No restaura dades de totes les95 taules ni els triggers originals. Estat i resultat a la continuació16. |
 | Assaig DDL sobre dades ja poblades | `test_populated_ddl_mysql.py` reutilitza les dues fases del mateix helper |119.200 files inicials en10 taules afectades → DDL canònic → preservació/postflight/replay | Inclou409 inscripcions divergents que no es resolen; només laboratori, sense SIF, UC130 opcional o triggers originals del dump. |
 
@@ -421,11 +422,11 @@ fixtures sintètiques, no sobre tot el dump fiscal. La preparació offline gener
 connexions. [Evidència final15](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-prefix-canonic-consumidors.json). Cap autorització d’aplicació integral.
 
 
-**Al tall15 faltaven80 fitxers; al tall16 en resten74.**
+**Al tall15 faltaven80 fitxers; al tall16,74; al tall17,68.**
 `STRUCTURE_ONLY_EXECUTION_NOT_IMPLEMENTED` continua descrivint aquest límit
 global. Els59 fitxers assajats o95 DDL compilats no equivalen a aplicar i
 registrar els88 originals. En aquell tall15 el límit9 es rebutjava; al tall16
-el límit rebutjat és15. No hi ha fallback automàtic. No forçar
+el límit rebutjat era15; al tall17 és21, només laboratori per sobre14. No hi ha fallback automàtic. No forçar
 `migrate()`, que manté tots els pendents i després seeds, ni fer-lo passar per
 només estructura. #1410 ha de continuar qualificant els passos additius,
 mixtos i backfills que li pertoquen. En particular, el pas8 d’identitat legacy

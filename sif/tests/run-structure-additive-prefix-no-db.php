@@ -13,6 +13,7 @@ const ADDITIVE_FILES = [
     '2026_10_08_000001_add_debt_claim_case.sql',
     '2026_10_08_000001_guard_active_usoc_course_change.sql',
     '2026_10_08_000002_add_notification_cancellation.sql',
+    '2026_10_08_000008_add_seed_migration_ledger.sql',
 ];
 
 final class AdditiveNoConnectionPdo extends PDO
@@ -90,6 +91,27 @@ foreach ([false,true] as $postflight) {
             } catch (RuntimeException) { $caught=true; }
             finally { unlink($path); rmdir($folder); }
             if (!$caught || $db->reads !== 0 || $db->writes !== 0) throw new LogicException('Changed source not rejected before metadata');
+        });
+}
+
+foreach ([false,true] as $postflight) {
+    additivePureTest(($postflight ? 'postflight' : 'planning').' rejects changed seed-ledger source before metadata',
+        static function() use($postflight): void {
+            $name='2026_10_08_000008_add_seed_migration_ledger.sql';
+            $folder=sys_get_temp_dir().'/prisma-additive-seed-source-'.bin2hex(random_bytes(8));
+            if (!mkdir($folder,0700)) throw new RuntimeException('Private fixture creation failed');
+            $path=$folder.'/'.$name;
+            file_put_contents($path,file_get_contents(dirname(__DIR__).'/database/migrations/'.$name)."\n-- altered source\n");
+            chmod($path,0600);
+            $db=new AdditiveNoConnectionPdo();
+            $caught=false;
+            try {
+                $guard=new StructureAdditivePrefixGuard();
+                if ($postflight) $guard->assertAfter($db,$path);
+                else $guard->executionSql($db,$path);
+            } catch (RuntimeException) { $caught=true; }
+            finally { unlink($path); rmdir($folder); }
+            if (!$caught || $db->reads !== 0 || $db->writes !== 0) throw new LogicException('Changed seed source not rejected before metadata');
         });
 }
 

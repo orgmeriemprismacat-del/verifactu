@@ -1,6 +1,22 @@
 # SIF: ruta pendent i substitucions de triggers que cal resoldre
 
-**Actualització16, sense aprovació de DROP o d’efectes fiscals.** Fonts:
+**Actualització17:** [EXEC17](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md)
+aprova només els cinc noms/transicions15/16/18 en laboratori aïllat.
+El prefix1–20 ha passat amb ledger58→78, represa després de CREATE15/16,
+replay0 i rebuig d’absència després de DROP. L’increment separat de la còpia
+històrica72→78 preserva205.344 files originals i63.977 claims.
+[Proves i límits](MIGRACIO-SIF-TRANSICIONS-LAB-IMPLEMENTACIO-2026-10-29.md).
+
+Resten68 fitxers per qualificar;21–26 és el tram següent, no una dependència
+exclusiva d’altres propietaris o d’aplicació. L’autorització no s’amplia a
+altres noms/passos de DROP, taules, CHECKs o BD reals. El bloqueig actual del
+límit21 és manca de qualificació del tram següent; ja no és la pregunta del15.
+Per sobre14 l’API/CLI rebutja DEV abans de connectar. La represa automàtica
+entre DROP/CREATE continua NO-GO: conservar l’estat absent i el ledger.
+
+## Antecedent16: diagnòstic que va motivar la decisió17
+
+**Tall16, anterior a l’aprovació limitada de DROP.** Fonts:
 [EXEC15](../../00-control/01-governanca/EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15.md),
 [pla original de88 pendents](../../scripts/migration/structure-2026-10-29/sif_dev/pending_baseline.json),
 [prefix al runner existent](MIGRACIO-SIF-PREFIX-CANONIC-RECUPERACIO-2026-10-29.md)
@@ -8,7 +24,7 @@ i [procediment conjunt](MIGRACIO-PROCEDIMENT-CONSOLIDAT-2026-10-29.md).
 No és una petició d’execució ni un SQL corrector. No s’ha executat SQL en
 aquesta revisió documental.
 
-## Què encara ha de completar #1410
+## Què restava al tall16
 
 El mateix runner suporta els primers14 del pla original, amb límit15 rebutjat.
 [Recuperació qualificada9–14](MIGRACIO-SIF-RECUPERACIO-GOVERNANCA-I-OUTBOX-2026-10-29.md).

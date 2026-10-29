@@ -4,7 +4,11 @@ Desenvolupament de #1410 sota
 [EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15](../../00-control/01-governanca/EXEC-MIGRACIO-RECUPERACIO-CANONICA-ACOTADA-2026-10-29-15.md).
 Ampliació sota [EXEC-MIGRACIO-PREFIX-CANONIC-SENSE-DROP-2026-10-29-16](../../00-control/01-governanca/EXEC-MIGRACIO-PREFIX-CANONIC-SENSE-DROP-2026-10-29-16.md).
 La limitació inicial a vuit fitxers d’EXEC15 queda superada parcialment
-pel suport qualificat dels sis passos següents; es conserva la seva evidència.
+pel suport dels sis passos següents; es conserva la seva evidència.
+La [continuació17](../../00-control/01-governanca/EXEC-MIGRACIO-TRANSICIONS-TRIGGERS-LAB-2026-10-29-17.md)
+autoritza només els cinc noms i transicions15/16/18 en laboratoris aïllats.
+L’ampliació implementada fins al20 s’ha de qualificar amb els assajos actuals;
+no converteix aquella excepció en permís d’aplicació a DEV o producció.
 La modalitat delimitada forma part de
 [`MigrationRunner`](../../sif/src/Database/MigrationRunner.php), amb el mateix
 lock d'esquema, inventari complet, validació del ledger i camí de registre.
@@ -12,7 +16,10 @@ No s'ha executat sobre les quatre BD DEV o producció.
 
 ## Abast executable implementat
 
-El límit admès és d’un a catorze fitxers del prefix **original** del pla revisat.
+El límit implementat és d’un a vint fitxers del prefix **original** del pla revisat.
+Els límits15–20 exigeixen un destí `migration_lab_*`; l’API el rebutja abans
+de qualsevol lectura PDO o named lock i el CLI abans de connectar. Els límits
+fins al14 conserven el seu àmbit anterior, sense cap permís nou d’aplicació real.
 Els passos 1–7 són recuperacions additives qualificades; el pas 8 inclou també
 INSERT de cobertura tècnica d’identitats ja existents, amb el preflight canònic.
 Els passos 9–14 completen metadades d’outbox i governança buida amb fonts
@@ -34,13 +41,20 @@ exactes, sense DROP, UPDATE de dades o transició de versió.
 | 12 | `2026_10_08_000003_normalize_uc010_declaration_status.sql` | Declaracions buides: provar UPDATE sense efecte, ometre’l i completar default APPROVED/CHECK/triggers exactes |
 | 13 | `2026_10_08_000004_harden_uc010_state_pointer.sql` | Trigger exacte del pointer absent o ja qualificat; cap canvi de pointer |
 | 14 | `2026_10_08_000005_harden_uc010_version_state_machine.sql` | Tres triggers de versió absents o exactes; cap versió o transició creada |
+| 15 | `2026_10_08_000006_harden_uc010_authoritative_inserts.sql` | Transició exacta del validador14 i dos CREATE inicials, només en laboratori |
+| 16 | `2026_10_08_000007_harden_uc010_authoritative_clock.sql` | Quatre substitucions exactes i ordenades; no invocar versions/aprovacions/activacions |
+| 17 | `2026_10_08_000008_add_seed_migration_ledger.sql` | Crear/verificar només l’estructura canònica del ledger de seeds; cap seed |
+| 18 | `2026_10_08_000009_harden_uc010_state_lock_version.sql` | Substitució exacta del pointer13; singleton íntegrament preservat |
+| 19 | `2026_10_08_000010_harden_uc010_activation_chain.sql` | CREATE inicial exacte i ordre total1/2 dels validadors de journal |
+| 20 | `2026_10_08_000011_normalize_uc010_legacy_active_lock.sql` | Provar UPDATE amb zero candidats i ometre’l, conservar el trigger exacte18/20; cap DROP |
 
 El guard existent conserva la qualificació de governança buida i les
 postcondicions de cada fitxer. La font i el SHA originals es mantenen. Una
 recuperació que ja tingui tots els efectes exactes pot retornar DO 0; el runner
 continua sent l'únic que registra el fitxer complet després del postflight.
 
-El límit 15 es rebutja abans d'escriure. No hi ha fallback que executi
+El límit21 es rebutja abans de qualsevol operació PDO; els15–20 es rebutgen
+també per a `sif_dev` abans de connectar o consultar metadades. No hi ha fallback que executi
 SQL original d'un fitxer no qualificat, ni filtratge de l'inventari per amagar
 predecessors o errors. La modalitat ordinària `migrate()` manté el seu
 comportament anterior: tots els pendents, guards ordinaris i després seeds.
@@ -68,7 +82,7 @@ amb límit igual o superior a 8 inclou aquest INSERT tècnic explícitament revi
 
 ### Governança buida i replay dels passos 9–14
 
-[Uc010GovernancePrefixRecoveryGuard](../../sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php) qualifica només els cinc fitxers de
+[Uc010GovernancePrefixRecoveryGuard](../../sif/src/Database/Uc010GovernancePrefixRecoveryGuard.php) qualifica els fitxers de
 governança enumerats, amb SHA canònic i objectes complets. Versions,
 activacions, execucions USOC i declaracions han de romandre buides, i el
 singleton inicial es conserva. El pas 12 modifica només la definició de
@@ -77,14 +91,37 @@ STATUS: l’UPDATE de files s’omet després de provar que no tindria efecte.
 El runner passa als guards la selecció original contigua del pla revisat.
 Per repetir els primers passos després dels 13/14, el guard inicial només
 pot acceptar triggers addicionals si pertanyen a aquella selecció i són exactes
-en font/SHA, taula, event, cos, ordre i context. Un nom conegut amb cos diferent
+en font/SHA, taula, event, cos, ordre i context. Un nom conegut amb cos no qualificat pel seu context de procedència
 continua bloquejat. No es pot afegir un context aliè o ampliar una revisió de
 vuit passos des del caller. Els APIs anteriors amb context per defecte i la
 modalitat ordinària conserven el comportament anterior.
 
-El pas 15 canvia un cos de trigger creat al 14. El veto de DROP continua
-vigent i MySQL no permet ALTER del cos: el mode rebutja el límit 15 abans
-d’escriure. [Resolució pendent i fonts exactes](MIGRACIO-SIF-RUTA-PENDENT-RESOLUCIO-TRIGGERS-2026-10-29.md).
+### Transicions15–20: procedència canònica i límit de represa
+
+El pas15 canvia un cos creat al14; el16 substitueix quatre cossos i el18
+canvia el pointer13. EXEC17 supera parcialment el veto només per als cinc
+noms/transicions expressament aprovats i només en laboratoris aïllats.
+La selecció d’un nom futur no basta: la qualificació contextual ha de partir
+del ledger canònic contigu i del darrer productor registrat de cada objecte.
+Només el primer fitxer pendent pot tenir un vector parcial tancat, en l’ordre
+de les seves fonts. Un cos futur prematur, vector desconegut o predecessor
+registrat absent deixa el conjunt en revisió.
+
+El runner executa cada fragment tancat, CREATE o parella DROP/CREATE exacta,
+amb nova revisió de fonts/target/sessió/ledger/context abans i després de
+cada fragment i postflight complet del fitxer abans del registre. La parella
+DROP/CREATE no és atòmica. Si el procés s’atura després de DROP i abans del
+CREATE, l’absència no es recupera automàticament: no existeix intent durable
+autenticat. Es conserva l’esquema fallit i el ledger no avança; un altre assaig
+pot usar una còpia nova, sense DROP/TRUNCATE del laboratori anterior.
+
+El postflight d’un productor antic exigeix els seus efectes encara vigents i,
+només per a una substitució canònica acreditada pel ledger/vector permès,
+el cos successor corresponent. No s’adopten tots els cossos coneguts com una
+allowlist. La governança ha de continuar buida i el singleton inicial intacte.
+El20 exigeix prova exacta de zero candidats de l’UPDATE; coincidència del seu
+trigger amb el18 no acredita per si sola tot el fitxer.
+[Fonts, vectors i límits](MIGRACIO-SIF-PROPOSTA-TRANSICIONS-TRIGGERS-2026-10-29.md).
 
 
 ## Revisió i vincle immutable
@@ -103,6 +140,9 @@ d’escriure. [Resolució pendent i fonts exactes](MIGRACIO-SIF-RUTA-PENDENT-RES
   la revisió; no es vinculen columnes mutables ni objectes nous per crear,
   inclòs el default de la columna STATUS que el pas 12 modifica;
 - bytes dels nou helpers runtime implicats i inventari de seeds exclosos;
+- per als límits15–20, decisió17, àmbit exclusiu de laboratori, cinc noms
+  i tres passos de substitució exactes; cap permís per a DROP CHECK/TABLE,
+  eliminació de dades o represa d’un predecessor absent;
 - forma canònica del ledger (motor, collation, columnes/defaults/EXTRA,
   ordinal, comentaris, PK completa i restriccions) i absència acreditada de triggers;
 - estat físic de cada fitxer seleccionat, inclosos els que ja estan registrats.
@@ -126,7 +166,7 @@ d'aquella selecció bloqueja i exigeix una revisió nova. Repetir el mateix
 prefix complet verifica els objectes i registra zero passos nous; no desplaça
 la selecció cap al següent fitxer no seleccionat.
 
-## CLI per a una aplicació posterior controlada
+## CLI de revisió i assaig delimitat
 
 [`apply-structure-migration-prefix.php`](../../sif/scripts/apply-structure-migration-prefix.php)
 reutilitza ConnectionFactory i el mateix runner. Requereix configuració
@@ -135,7 +175,10 @@ ConnectionFactory configura NAMES; la sessió dedicada de la CLI configura UTC.
 No es rebaixa ni reemplaça SQL mode. El mètode de planificació només consulta;
 la configuració de connexió inclou aquells SET de sessió.
 
-Exemple de guia, no instrucció d'execució autoritzada al hosting en aquest encàrrec:
+Exemple de guia dels límits previs, no instrucció d’execució autoritzada al
+hosting. Per provar15–20, substituir el límit per20 i usar exclusivament un
+laboratori nou `migration_lab_*` amb servidor/UUID aïllats comprovats;
+`--expected-schema=sif_dev` queda rebutjat abans de la connexió:
 
 ```sh
 php sif/scripts/apply-structure-migration-prefix.php --plan \
@@ -208,13 +251,13 @@ unicode↔0900 respecte de la revisió es rebutja abans de DDL; també es rebutg
 metadades de taula incompletes, duplicades o inesperades.
 Log privat `continuation15-prefix-eight-final-pure-lint-r2.log`.
 
-## Verificació actual i límits d’EXEC16
+## Verificació històrica i límits d’EXEC16
 
 Les proves del prefix ampliat i del replay amb context seleccionat s’han
 de vincular als SHA finals dels nou helpers. Els rebuts anteriors de vuit
 passos no acrediten els sis afegits.
 
-Passada focal actual: **53 casos purs del prefix/CLI, 13 regressions del
+Passada focal d’EXEC16: **53 casos purs del prefix/CLI, 13 regressions del
 planner i quatre lint PHP correctes**, en container sense xarxa i sense
 connexió a BD. Inclou contextos desconeguts/no seleccionats rebutjats abans
 de consultar metadades, ampliació d’una revisió anterior rebutjada, límit 15,
@@ -222,13 +265,43 @@ i deriva unicode↔0900 del context revisat d’USOC/outbox/declaracions.
 Log privat `continuation16-prefix-fourteen-pure-lint-r1.log`. Aquesta passada
 pura no substitueix la verificació nativa del prefix ampliat.
 
-El suport dels catorze primers fitxers no qualifica els altres 74 pendents.
+El suport dels catorze primers fitxers d’EXEC16 no qualificava els altres74 pendents.
+La continuació17 implementa el tram15–20 només per a la qualificació de laboratori;
+els68 següents continuen sense suport en aquesta modalitat.
 L’estructura i el backfill d’identitats del pas 8 reutilitza la font canònica de #1410
 i el preflight UC011 existent; és diferent de l’importador històric #870.
-La recuperació dels 74 restants és feina pendent dins #1410, amb dependències
-i substitucions de triggers que requereixen una resolució compatible amb les
-prohibicions vigents. El mode no relaxa CHECKs antics ni substitueix triggers,
-no adopta versions ACTIVE/pointers, no importa factures ni activa circuits. Es
+La recuperació dels68 posteriors és feina pendent dins #1410, amb dependències
+i efectes que requereixen una resolució compatible amb les prohibicions vigents.
+El mode no relaxa CHECKs antics; només substitueix els triggers exactes aprovats
+en laboratori, no adopta versions ACTIVE/pointers, no importa factures ni activa circuits. Es
 conserven SQL/hashes originals, dades preexistents, frontera UC011 i revisió
 obligatòria de divergències. L'aplicació real, els exports actuals consistents
 i la recuperació de la resta de fitxers mantenen els seus bloquejos separats.
+
+
+## Verificació d’EXEC17
+
+Les proves actuals s’han de vincular als SHA finals de la implementació20.
+Els rebuts històrics d’EXEC15/16 conserven resultats i abast, sense acreditar
+retroactivament les substitucions noves. L’autorització dels cinc noms no és
+un PASS de laboratori ni una autorització d’aplicació al hosting.
+
+Passada focal de fronteres: **82 casos purs del prefix/CLI, 13 regressions
+del planner i quatre lint PHP correctes**, sense connexió a BD ni SQL, en
+container sense xarxa. Inclou rebuig dels límits15–20 a SIF DEV abans de
+qualsevol operació PDO/connexió, límit21, targets protegits i ampliació d’una
+revisió14→20 rebutjada. Rebuts privats `continuation17-prefix20-*-r1.log`
+i `continuation17-prefix20-pure-evidence-r1.json`.
+
+L’ampliació queda pendent de les proves conjuntes nadiues de transició,
+interrupció DROP/CREATE rebutjada, represa de successors exactes i replay0,
+a més de les fronteres pures/CLI i les regressions del planner. Els resultats
+efectius s’enllacen a l’evidència de la continuació17 quan s’hagin executat.
+
+
+Assaig final d’EXEC17 amb guard070: [transicions20 i increment històric](MIGRACIO-SIF-TRANSICIONS-LAB-IMPLEMENTACIO-2026-10-29.md).
+Tres laboratoris/45 comprovacions natives,58→78, represaCREATE15/16,
+replay0 i casos negatius d’absència/cos futur. Increment separat72→78 amb
+205.344 files originals/63.977 claims i totes les72 files prèvies del ledger
+preservades. Els resultats anteriors pendents eren del tall de proves pures;
+no es trasllada retroactivament el PASS entre fonts o fixtures.
