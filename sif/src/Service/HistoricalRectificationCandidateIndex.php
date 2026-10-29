@@ -89,6 +89,14 @@ final class HistoricalRectificationCandidateIndex
                 }
             }
         }
+        $unmatchedLineageRows = 0;
+        if ($sifRectifications !== null) {
+            foreach ($lineageByR as $childUuid => $links) {
+                if (!isset($originByUuid[$childUuid])) {
+                    $unmatchedLineageRows += count($links);
+                }
+            }
+        }
         $items = [];
         $statusCounts = [];
         foreach (array_slice($rectifications, 0, $limit) as $r) {
@@ -237,6 +245,7 @@ final class HistoricalRectificationCandidateIndex
             'existing_lineage_checked' => $sifRectifications !== null,
             'existing_lineage_rows' => $sifRectifications === null ? null : count($sifRectifications),
             'invalid_lineage_rows' => $sifRectifications === null ? null : $invalidLineageRows,
+            'lineage_without_historical_origin_rows' => $sifRectifications === null ? null : $unmatchedLineageRows,
             'rectification_candidates_seen' => count($rectifications),
             'returned' => count($items),
             'has_more' => count($rectifications) > $limit,
