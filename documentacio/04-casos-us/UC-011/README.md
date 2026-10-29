@@ -1,3 +1,5 @@
+> **UC-011 · 29/10/2026 — precisió decimal i idempotència:** [auditoria, 43 proves locals, matriu de resolt/pendent i coordinació #1410](09-auditoria-precisio-decimal-handoff-2026-10-29.md). `10.001` i `10.004` es rebutgen a escala 2, també per reintents; cap canvi estructural o fiscal. Proves MySQL i importació real pendents.
+
 > **UC-011 · 29/10/2026 — rectificatives i dates:** [Dossier 08, execució R i original A/D, `data_pagament` i match SOURCE_ID/UUID](08-rectificatives-lineage-pagament-alias-2026-10-29.md). Codi executable a PR #870; les R encara sense evidència fiscal individual són REVIEW_REQUIRED. Cap dada fiscal real escrita, cap importació ni merge.
 
 > **Continuació 29/10/2026 — Conciliació GESTIO ↔ SIF.** [Filtre offline additiu de destí, claims i fact_rels](04-conciliacio-offline-desti-sif-2026-10-29.md). Sempre REVIEW_ONLY, mai importació automàtica. No suplantar les proves MySQL o el gate material pendent de #737.
