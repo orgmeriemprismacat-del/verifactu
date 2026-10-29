@@ -149,6 +149,53 @@ fixtures. No s'ha executat FTP/FTPS, cap migració, MySQL, Redsys,
 facturació, SMTP ni AEAT. El DocumentRoot físic de WEB-DEV segueix
 pendent de confirmar.
 
+## Comandament únic per construir el lliurable local (implementat, encara no executat amb checkout complet)
+
+S'ha afegit `sif/scripts/package-web-pay-ftps-dev.cjs`. És el punt d'entrada
+de preparació **offline** per un equip amb checkout íntegre i net del commit
+revisat. Exigeix Node, PHP CLI 8.2+ i Python 3; cap terminal al hosting.
+
+```bash
+git status --short
+git rev-parse HEAD
+node sif/scripts/package-web-pay-ftps-dev.cjs \
+  --output=/tmp/prisma-web-pay-dev-revisat \
+  --expect-source-commit=<SHA-EXACTE-PR-REVISADA> \
+  --double-build
+```
+
+Substituir `<SHA-EXACTE-PR-REVISADA>` pel commit comprovat contra GitHub, **no**
+per una branca mutable ni per `main` assumit. `--double-build` és opcional,
+però recomanat: reconstrueix el paquet i compara el SHA-256 dels dos ZIPs.
+Un directori existent, un checkout modificat, un SHA diferent o una prova fallida
+fan avortar el procediment. La sortida definitiva només es publica després de
+tots els controls, amb un nom de directori **nou**.
+
+El resultat local és una única carpeta que conté:
+- `bundle/`: fitxers físics WEB/PAY, inventaris i exemples separats.
+- `web-pay-dev.zip` i `web-pay-dev.zip.sha256`: arxiu determinista verificat.
+- `build-evidence.json`: commit, hash, tests executats, recompte i NO-GO.
+
+El procediment executa gates de rutes/manifest/UC090, auditoria SQL de només
+lectura, tests sintètics del transfer plan, verificació del ZIP i inspectors PHP.
+El generador també invoca el nou `inspect-staged-php-syntax.php` per parsejar
+**tots els PHP copiats** de WEB i PAY (incloent dependències) sense carregar-ne
+cap ni fer cap connexió; desa `php-syntax-report.json` al paquet i els
+verificadors Node/Python exigeixen `php_syntax_complete=true`.
+
+Els informes només signifiquen **validació local de codi i artefactes**.
+`deploymentAuthorized=false` i `readyToActivate=false` sempre;
+l'FTP, els secrets efectius, les BD, les dades, Redsys, SMTP, AEAT i els
+workers no s'activen mai amb aquest comandament. El ZIP verificat és
+**candidat a revisió**, no un permís de transferència ni un `GO` funcional.
+
+En les proves locals d'aquesta continuació s'han executat **4/4 casos del nou
+inspector PHP**, 14/14 del policy FTPS, 5/5 del generador del pla i cinc casos
+de ZIP sintètic coherents/adulterats. Encara són **PENDENTS** els tests complets
+dels últims commits de la PR amb un checkout íntegre, la construcció real
+d'aquesta carpeta, el test de doble construcció i les proves E2E. No es diu
+que s'hagi creat el ZIP complet ni que el servidor estigui preparat.
+
 ## Mapa Comvive/FTPS
 
 | Origen del paquet | Destí físic | Política |
