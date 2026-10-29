@@ -30,7 +30,9 @@ flowchart TD
     F -. Error de custòdia .-> XERR[Error de fase sense acceptació]
     G -- Sí --> Q1[markReview: COMMIT propi REVIEW_REQUIRED]
     Q1 --> Q2[Reutilitzar o reparar incident amb auditoria UC-086]
+    Q1 -. Error de quarentena .-> XERR
     Q2 --> QR[Retornar REVIEW; cap feina fiscal nova]
+    Q2 -. Error d'auditoria o incident .-> XERR
     G -- No --> H[PaymentActionGateway: transacció d'auditoria UC-086]
     H --> I{Intenció / notificació coherents?}
     I -- Error tipificat conegut --> Q1
@@ -40,6 +42,7 @@ flowchart TD
     J -- Primera autorització no PENDING o expirada --> L[Notificació REVIEW i incident canònic]
     L --> M[markReview journal]
     M --> QR
+    M -. Fallada de marca REVIEW .-> XERR
     J -- Duplicat equivalent --> N[Consultar job existent; mai recrear-lo]
     J -- Primera autorització vigent --> O[Notificació VALIDATED i enqueue únic]
     K --> R[Alliberar lock]
