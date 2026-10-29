@@ -58,11 +58,11 @@ php sif/tests/run-uc003-worker-recovery-no-db.php
 | E15 | Caducitat/reintents 1/5/15/60, màxim 5, observabilitat | Estats/AVAILABLE_AT i incidents corresponden a contracte, cap dada sensible a logs |
 | E16 | AEAT, PDF/QR i QR de factura emesa | Evidència de les UC fiscal/emissor, diferenciada de la prova de callback i del worker |
 
-**No executar un callback real de banc ni cap càrrec real** per complir aquest pla; utilitzar simulador signat i sandbox de proves autoritzat.
+**No executar un callback real de banc ni cap càrrec real** per complir aquest pla; utilitzar simulador signat i sandbox de proves autoritzat. [Matriu H01–H32 de l'antiga #211](30-matriu-32-oracles-historics-vs-main-2026-10-29.md) per decidir quins oracles s'han de portar a les suites actuals, sense reutilitzar codi de producció històric.
 
 ## 4. Consultes SELECT de conciliació fiscal a avaluar (només lectura)
 
-Les consultes són plantilles de verificació de la [issue #368](https://github.com/orgmeriemprismacat-del/verifactu/issues/368), **no una implementació del guard ni una prova executada**. Abans d'usar-les, confirmar schema i permisos del checkout/BD fictici. Substituir `:ds_order` segons l'eina de test (no és sintaxi de substitució de phpMyAdmin) o utilitzar sentències preparades.
+Les consultes són plantilles de verificació de la [issue #368](https://github.com/orgmeriemprismacat-del/verifactu/issues/368), **no una implementació del guard ni una prova executada**. Abans d'usar-les, confirmar schema i permisos del checkout/BD fictici. En PDO/MySQL amb preparació nativa utilitzar dos noms de paràmetre **diferents** (`:ds_order_eq` i `:ds_order_bin`) amb **el mateix valor**. El placeholder no és sintaxi de substitució pròpia de phpMyAdmin; si s'executa allà, cal substituir-lo per un literal sintètic escapant-lo de forma segura.
 
 ```sql
 -- Seleccionar la traça de cua per una DS_ORDER sintètica exacta
@@ -72,8 +72,8 @@ SELECT n.DS_ORDER, q.UUID_JOB, q.STATUS, q.ATTEMPTS,
 FROM redsys_callback_queue q
 JOIN redsys_notifications n ON n.ID=q.NOTIFICATION_ID
 JOIN redsys_payment_intent i ON i.UUID_INTENT=q.UUID_INTENT
-WHERE n.DS_ORDER = :ds_order
-  AND BINARY n.DS_ORDER = BINARY :ds_order;
+WHERE n.DS_ORDER = :ds_order_eq
+  AND BINARY n.DS_ORDER = BINARY :ds_order_bin;
 
 -- Detectar terminal amb factura o moviment inexistent (sense mutació)
 SELECT q.UUID_JOB, q.UUID_FACTURA, q.UUID_PAYMENT
