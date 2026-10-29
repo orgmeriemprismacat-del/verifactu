@@ -1,0 +1,77 @@
+{
+  "date": "2026-10-29",
+  "uc": "UC-051",
+  "repository": "orgmeriemprismacat-del/verifactu",
+  "main_sha": "6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
+  "branch": "docs/uc051-auditoria-20261029-post-uc086",
+  "kind": "DOC_STATIC_ANALYSIS_ONLY",
+  "file_count": 7,
+  "files": [
+    {
+      "path": "documentacio/04-casos-us/UC-051/00-index-documental-candidat-2026-10-29.md",
+      "blob_sha": "d2c30d3223fd1a9abf8d9ad2f3a12e74bff66282",
+      "markdown_line_count": 50,
+      "local_link_occurrences": 13,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-auditoria-documental-traçabilitat-post-uc086.md",
+      "blob_sha": "bf1e8c3ffa809619d6b692b0d611b7221baa0166",
+      "markdown_line_count": 176,
+      "local_link_occurrences": 37,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-criteris-acceptacio-matriu-proves.md",
+      "blob_sha": "8a77604936fe5b25c472a276b7dba69d8418bec7",
+      "markdown_line_count": 95,
+      "local_link_occurrences": 4,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-encaix-verifactu-sif-i-control-documental.md",
+      "blob_sha": "761a68ce6221511ab382104ee634337fe2b5ce14",
+      "markdown_line_count": 54,
+      "local_link_occurrences": 5,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-especificacio-funcional-i-contracte-http.md",
+      "blob_sha": "d073e800a9e09dd256698572b90c6b55be43dde5",
+      "markdown_line_count": 154,
+      "local_link_occurrences": 8,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-runbook-observabilitat-i-recuperacio.md",
+      "blob_sha": "2587a98ed6b90fee43746ee6f3b351cad7b57770",
+      "markdown_line_count": 132,
+      "local_link_occurrences": 6,
+      "mermaid_diagrams": 0
+    },
+    {
+      "path": "documentacio/04-casos-us/UC-051/2026-10-29-uml-contrastat-post-uc086.md",
+      "blob_sha": "88e4984a3ee00de19f1e522a24227d459150caa9",
+      "markdown_line_count": 263,
+      "local_link_occurrences": 6,
+      "mermaid_diagrams": 5
+    }
+  ],
+  "local_link_occurrences_total": 79,
+  "unique_local_destinations": 35,
+  "link_target_existence_check": "35/35 paths confirmed by GitHub fetch_file in same conversation; new index targets subset of previously checked paths",
+  "mermaid_blocks": 5,
+  "mermaid_code_fences_balanced": true,
+  "mermaid_declarations_checked": true,
+  "mermaid_render_engine_executed": false,
+  "php_sql_mysql_redsys_executed": false,
+  "pr_1158_merged": false,
+  "main_merged": false,
+  "scope": "Sources read from candidate branch and verified structurally; no application/runtime or diagram rendering asserted",
+  "findings": [
+    "Corrected REDSYS_CALLBACK_QUEUE initial status to QUEUED (VALIDATED is notification).",
+    "Corrected payment_action_event RESULT/IS_TERMINAL in ER per migration (not STATUS).",
+    "Made optional identity links and independent failure exits explicit in diagrams.",
+    "README remains owned by concurrent draft PR #1158."
+  ]
+}
