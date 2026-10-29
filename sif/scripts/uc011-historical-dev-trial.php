@@ -112,9 +112,7 @@ try {
     // has no canonical UC011 backfill/ledger entry. A partial table can never
     // be treated as "ready" merely because information_schema sees it.
     $coverage = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($sif);
-    $coverageReady = ($coverage['schema_state'] ?? null) === 'APPLIED'
-        && ($coverage['blocking_count'] ?? -1) === 0
-        && ($coverage['already_applied'] ?? null) === true;
+    $coverageReady = HistoricalInvoiceLegacyCoveragePreflight::readyForControlledImport($coverage);
     if ($execute && !$coverageReady) {
         throw new RuntimeException('UC011_LEGACY_COVERAGE_NOT_READY');
     }
