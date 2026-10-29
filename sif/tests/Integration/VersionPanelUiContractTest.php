@@ -224,6 +224,32 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString("p.runtime.schema_verified === true", $app);
     }
 
+    public function testBackendRechecksMutableEvidenceWithinVersionTransactions(): void
+    {
+        $source = $this->read('src/Service/SifVersionService.php');
+        $registerAt = strpos($source, 'public function registerCurrentRuntime(');
+        $declarationAt = strpos($source, 'public function attachDeclaration(');
+        $preflightAt = strpos($source, 'public function preflight(');
+        Assert::same(true, is_int($registerAt) && is_int($declarationAt)
+            && is_int($preflightAt) && $registerAt < $declarationAt && $declarationAt < $preflightAt);
+
+        $register = substr($source, $registerAt, $declarationAt - $registerAt);
+        $declaration = substr($source, $declarationAt, $preflightAt - $declarationAt);
+        $runtimeCheck = strpos($register, '$snapshotGuard->assertRuntimeUnchanged(');
+        $runtimeInsert = strpos($register, '$this->versions->registerCandidate($db, [');
+        Assert::same(true, is_int($runtimeCheck) && is_int($runtimeInsert)
+            && $runtimeCheck < $runtimeInsert);
+        Assert::stringContainsString('$this->runtimeInspector->inspect($db, $this->config)', $register);
+
+        $declarationCheck = strpos($declaration, '$snapshotGuard->assertDeclarationUnchanged(');
+        $declarationInsert = strpos($declaration, '$this->declarations->appendApproved($db, [');
+        $lastCheck = strrpos($declaration, '$snapshotGuard->assertDeclarationUnchanged(');
+        Assert::same(true, is_int($declarationCheck) && is_int($declarationInsert)
+            && is_int($lastCheck) && $declarationCheck < $declarationInsert
+            && $declarationInsert < $lastCheck);
+        Assert::stringContainsString('$this->inspectDeclarationFile($storageKey)', $declaration);
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;
