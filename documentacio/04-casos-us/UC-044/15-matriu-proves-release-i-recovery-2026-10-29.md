@@ -35,6 +35,12 @@ La prova MySQL de `sif/tests/run-uc044-mysql.php` **només admet contenidor efí
 | T21 | Link WEB estructuralment incomplet (`FACTURA_RELACIONADA=NULL`) amb `MARK_REVIEW`: no s'ha de declarar quarantena aplicada | Cap; rebuig de `FactRelationMaintenancePolicy::link()` | Comportament constatat per inspecció de policy V2; prova focal dedicada no acreditada | **PENDENT de regressió específica**; no inventar PASS |
 | T22 | Mètode HTTP incorrecte o Content-Type erroni: separar codi HTTP del motiu públic redaccionat (`UC044_UNAVAILABLE`) | Cap | Inspecció de `sif/public/api/fact-relations/manage.php`; tests d'entry gates cobreixen denegació, no exhaustivament el motiu públic | **PENDENT de prova contractual explícita** |
 
+### Contrast específic del writer compartit de #838 (sense ampliar el nombre de tests exigits)
+
+La lectura del codi `sif/src/Service/WebInvoiceRelationWriter.php` a `main@6a92f061ab17` comprova tres vies diferents: (1) **INSERT d'un vincle nou directament en `VERIFIED`** quan la revalidació SIF/WEB és satisfactòria; (2) **`PENDING → VERIFIED`** d'un vincle anterior; (3) **rebuig de `REVIEW_REQUIRED`** amb `EXISTING_LINK_REQUIRES_REVIEW`, sense revalidar-lo automàticament. La proposta `sync_state=REVIEW_REQUIRED` retornada pel planner offline **no és** un estat terminal ni inicial obligatori del writer.
+
+Aquest contrast forma part de T07 i dels casos de projecció documentats a [UML 13](13-uml-complementari-main-2026-10-29.md); **no** s'atribueix un PASS nou. Les regressions existents `WebInvoiceRelationWriterNoDbTest::testLegacyKeysMixedCaseUuidAndPendingLinkRemainIdempotent` i `testConflictingOrReviewedExistingLinkIsNotOverwritten` cobreixen part d'aquest contracte; l'execució històrica és la registrada a #1329. No és necessària una nova UC o un segon writer.
+
 **Atenció:** «PASS locals segons #1329» és una afirmació sobre **l'evidència versionada**, no una nova execució d'aquesta auditoria. L'acta d'acceptació futura ha d'atribuir cada test al SHA exacte, runner, versió de PHP/MySQL i entorn, amb log i resultat.
 
 ## 3. Checklist de preparació abans de qualsevol validació d'entorn
