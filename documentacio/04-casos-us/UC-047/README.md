@@ -1,7 +1,10 @@
 # UC-047 — Resum postcommit SIF → WEB/llegat
 
-**Implementació candidata a #946; no integrada, verificada a entorn ni desplegada.**
+**Estat verificat el 29/10/2026:** implementació UC-047 integrada a `main` mitjançant [#946](https://github.com/orgmeriemprismacat-del/verifactu/pull/946), `merged=true` (26/10/2026, `bf529eff422da73372b4441a9e2944f9456cd4b8`), i integració compartida [#1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331), `merged=true` (27/10/2026). SHA de `main` auditat: [`6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`](https://github.com/orgmeriemprismacat-del/verifactu/commit/6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7). **Documentació vigent de síntesi, preparada en PR documental:** [fitxa](27-fitxa-funcional-tecnica-vigent-2026-10-29.md), [UML](28-uml-operatiu-vigent-2026-10-29.md) i [auditoria](29-matriu-auditoria-2026-10-29.md). **Validació MySQL8, HTTP/DEV/PRE, migracions aplicades, flags activades i desplegament: no acreditats.** Les frases antigues «candidata no integrada» dels annexos datats són històriques, no l'estat de `main` actual.
 
+- [**Fitxa funcional i tècnica viva, amb estat main del 29/10, errors, criteris d'acceptació, proves i impacte fiscal**](27-fitxa-funcional-tecnica-vigent-2026-10-29.md).
+- [**UML actual (6 diagrames Mermaid): casos, activitat, seqüència, estats, components i ER**](28-uml-operatiu-vigent-2026-10-29.md).
+- [**Auditoria documental: SHA, PR, inventari, cobertura, traçabilitat i pendents**](29-matriu-auditoria-2026-10-29.md).
 - [Regla aprovada, estat versionat, consumidor WEB, recorregut i proves vigents](03-estat-vigent-versionat-2026-10-16.md).
 - [Seqüència UML revalidada: commit SIF, journal, postverificació, conflictes i recuperació](04-sequencia-postcommit-i-errors-2026-10-18.md).
 - [Regressió històrica d'historial WEB orfe consolidada des de #1169 (18 PASS actuals)](06-regressio-historial-orfe-reader-2026-10-18.md).
