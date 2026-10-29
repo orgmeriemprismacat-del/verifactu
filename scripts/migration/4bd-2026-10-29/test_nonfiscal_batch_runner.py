@@ -196,6 +196,30 @@ class TestRollbackAndTamper(unittest.TestCase):
             self.assertIn('REVIEW_REQUIRED',
                 (package/'batch_execution_log.jsonl').read_text())
 
+    def test_existing_destination_conflicts_block_table_before_connect(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            source,sql=self.source(root,row('inscripcions',1,'new'))
+            report=source/'delta_report.json'
+            info=json.loads(report.read_text())
+            info['by_table']={'web_dev.inscripcions':{'changed_existing':3}}
+            report.write_text(json.dumps(info))
+            package=root/'out'
+            m.prepare(source,package,root,10)
+            manifest=json.loads((package/'manifest.json').read_text())
+            self.assertEqual(manifest['batches'][0]['unresolved_snapshot_conflicts'],3)
+            fake=types.SimpleNamespace(
+                connect=lambda **kw:(_ for _ in ()).throw(AssertionError('No SQL connection')),
+                cursors=types.SimpleNamespace(DictCursor=object))
+            env={'PRISMA_MIGRATION_DEV_APPROVED':'YES',
+                 'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
+                 'PRISMA_MIGRATION_DB_HOST':'fake',
+                 'PRISMA_MIGRATION_DB_USER':'test',
+                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+            with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}):
+                with self.assertRaisesRegex(m.Stop,'UNRESOLVED_TABLE_AUTHORITY_CONFLICTS'):
+                    m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0)
+
 class TestDryRunExit(unittest.TestCase):
     def test_divergent_preview_is_no_go_with_counts(self):
         result={'review_required':True,'missing':2,'divergent':1,'inserted':0}
