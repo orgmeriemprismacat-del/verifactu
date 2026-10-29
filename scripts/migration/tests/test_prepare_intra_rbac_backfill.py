@@ -126,5 +126,40 @@ class BackfillTests(unittest.TestCase):
         self.assertEqual(sum(module.analyze(data)[0]["missing_rows"].values()), 0)
 
 
+    def test_known_subsets_preserved_but_unknown_not_granted(self):
+        data = fixture()
+        data["usuaris"][0]["ROLS"] = "1||2|72"
+        data["apartats"][0]["ROLS_VISUALITZAR"] = "1|2|10"
+        data["funcionalitats"][0]["ROLS"] = "2|11"
+        with self.assertRaises(module.ReviewRequired):
+            module.analyze(data)
+        summary, missing, _ = module.analyze(data, allow_partial=True)
+        self.assertEqual(summary["ambiguous_field_count"], 3)
+        self.assertEqual(summary["rbac_mode"], "KNOWN_ROLE_SUBSET_REVIEW_ONLY")
+        self.assertEqual(summary["expected_rows"]["intra_user_role"], 2)
+        self.assertEqual(summary["expected_rows"]["intra_apartat_permission"], 4)
+        self.assertEqual(summary["expected_rows"]["intra_role_permission"], 1)
+        self.assertTrue(all(x["state"] == "REVIEW_REMAINING" for x in summary["ambiguous_field_review"]))
+        self.assertNotIn((7, 72), missing["intra_user_role"])
+
+    def test_emit_partial_requires_explicit_confirmation(self):
+        with tempfile.TemporaryDirectory() as d:
+            data = fixture()
+            data["usuaris"][0]["ROLS"] = "1|2|72"
+            source = Path(d) / "private.json"
+            out = Path(d) / "rbac.sql"
+            source.write_text(json.dumps(data))
+            sha = module.analyze(data, allow_partial=True)[0]["snapshot_sha256"]
+            base = ["--input", str(source), "--partial-known-only",
+                    "--approve-sha256", sha, "--approve-function-read",
+                    "--emit-sql", str(out)]
+            self.assertEqual(module.main(base), 2)
+            self.assertFalse(out.exists())
+            self.assertEqual(module.main(base + ["--approve-partial-known"]), 0)
+            sql = out.read_text()
+            self.assertNotIn("SELECT 7, 72", sql)
+            self.assertIn("ROLLBACK;", sql)
+
+
 if __name__ == "__main__":
     unittest.main()
