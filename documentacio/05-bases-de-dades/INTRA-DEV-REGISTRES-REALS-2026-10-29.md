@@ -29,12 +29,14 @@ El SQL privat de dades conserva columnes i valors del dump, IDs explícits, sens
 ## Les sis taules noves
 | Destí | Candidats justificats | Límit |
 |---|---:|---|
-| `intra_user_role` | **49** | de `usuaris.ROLS`; pendent carregar 32 usuaris i revisar tokens desconeguts |
-| `intra_apartat_permission` | **577** | `READ`/`WRITE`/`SEND_MESSAGE` de `apartats.ROLS_*` |
-| `intra_role_permission` | **81** | `funcionalitats.ROLS`→`READ` només **candidat**, no permís semànticament aprovat |
+| `intra_user_role` | **54** | de `usuaris.ROLS`; pendent carregar 32 usuaris i revisar tokens desconeguts |
+| `intra_apartat_permission` | **596** | `READ`/`WRITE`/`SEND_MESSAGE` de `apartats.ROLS_*` |
+| `intra_role_permission` | **87** | `funcionalitats.ROLS`→`READ` només **candidat**, no permís semànticament aprovat |
 | `intra_sif_action_journal` | **0** | cap operació SIF real verificable a l'origen |
 | `notificacions` | **0** | no fabricar avisos SIF a partir de `pendents` |
 | `notificacions_usuaris` | **0** | no derivar destinataris fins a aprovar rols i sincronitzador |
+
+**Correcció de comptadors (revisió del 29/10):** 54/596/87 són parelles normalitzades calculades en mode *known-only* sobre el dump original SHA-256 `9bfb0551673f81351d24d172195c7590da2cc9065b7058c12ed36183ec37b80d` i concorden amb l'expectativa de `test_private_intra_mysql.py`. La fotografia 49/577/81 queda **SUPERADA**: no acredita un conjunt diferent de permisos efectius. 87 entrades de funcionalitats continuen **candidates READ no aprovades**. Cap INSERT aplicat, encara cal export fresc del destí després de copiar dades, revisió semàntica i proves de consumidor.
 
 **9 camps ACL en 7 recursos queden en REVIEW:** els rols **10, 11, 12, 72** no figuren en els 13 rols originals i alguns camps tenen token buit (`||` o separador final). No inventar rols, normalitzar en silenci ni activar RBAC. El rol `0` **sí existeix** i es conserva. No crear `APPROVE` o `ADMIN` per inferència.
 

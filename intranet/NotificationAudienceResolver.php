@@ -45,20 +45,44 @@ final class NotificationAudienceResolver
         if (!$db->set_charset('utf8mb4')) {
             throw new RuntimeException('Cannot select UTF-8 for notification access');
         }
+        // The source role-name column uses an accent-insensitive collation.
+        // Preserve each role name as a distinct byte sequence before PHP's
+        // exact policy comparison; DISTINCT must not coalesce accented aliases.
         $stmt = $db->prepare(
-            'SELECT DISTINCT UPPER(r.ROL)
+            'SELECT DISTINCT CAST(UPPER(r.ROL) AS BINARY)
              FROM intra_user_role ur
              JOIN rols r ON r.ID = ur.ROL_ID
-             WHERE ur.USUARI_ID = ?'
+             WHERE ur.USUARI_ID = ?
+               AND OCTET_LENGTH(r.ROL) = CHAR_LENGTH(r.ROL)'
         );
-        $stmt->bind_param('i', $userId);
-        $stmt->execute();
-        $stmt->bind_result($role);
-        $currentRoles = [];
-        while ($stmt->fetch()) {
-            $currentRoles[(string) $role] = true;
+        if (!$stmt instanceof mysqli_stmt) {
+            throw new RuntimeException('Notification role query preparation failed');
         }
-        $stmt->close();
+        $currentRoles = [];
+        try {
+            if ($stmt->bind_param('i', $userId) !== true
+                || $stmt->execute() !== true
+                || $stmt->bind_result($role) !== true) {
+                throw new RuntimeException('Notification role query failed');
+            }
+            while (true) {
+                $fetched = $stmt->fetch();
+                if ($fetched === null) {
+                    // mysqli::fetch() also reports truncation as NULL.
+                    // A nonzero statement errno cannot be a successful EOF.
+                    if ($stmt->errno !== 0) {
+                        throw new RuntimeException('Notification audience role read incomplete');
+                    }
+                    break;
+                }
+                if ($fetched !== true) {
+                    throw new RuntimeException('Notification audience role read failed');
+                }
+                $currentRoles[(string) $role] = true;
+            }
+        } finally {
+            $stmt->close();
+        }
 
         $allowed = [];
         foreach ($requiredRolesByOrigin as $origin => $required) {
@@ -106,19 +130,38 @@ final class NotificationAudienceResolver
              FROM usuaris u
              JOIN intra_user_role ur ON ur.USUARI_ID = u.ID
              JOIN rols r ON r.ID = ur.ROL_ID
-             WHERE UPPER(r.ROL) IN (' . $marks . ')
+             WHERE CAST(UPPER(r.ROL) AS BINARY) IN (' . $marks . ')
+               AND OCTET_LENGTH(r.ROL) = CHAR_LENGTH(r.ROL)
              ORDER BY u.ID ASC LIMIT 101'
         );
         $params = array_values($roles);
         $types = str_repeat('s', count($params));
-        $stmt->bind_param($types, ...$params);
-        $stmt->execute();
-        $stmt->bind_result($userId);
-        $users = [];
-        while ($stmt->fetch()) {
-            $users[] = (int) $userId;
+        if (!$stmt instanceof mysqli_stmt) {
+            throw new RuntimeException('Notification recipient query preparation failed');
         }
-        $stmt->close();
+        $users = [];
+        try {
+            if ($stmt->bind_param($types, ...$params) !== true
+                || $stmt->execute() !== true
+                || $stmt->bind_result($userId) !== true) {
+                throw new RuntimeException('Notification recipient query failed');
+            }
+            while (true) {
+                $fetched = $stmt->fetch();
+                if ($fetched === null) {
+                    if ($stmt->errno !== 0) {
+                        throw new RuntimeException('Notification recipient read incomplete');
+                    }
+                    break;
+                }
+                if ($fetched !== true) {
+                    throw new RuntimeException('Notification recipient read failed');
+                }
+                $users[] = (int) $userId;
+            }
+        } finally {
+            $stmt->close();
+        }
         if ($users === []) {
             throw new DomainException('No authorized recipients found for configured roles');
         }

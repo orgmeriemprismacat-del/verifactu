@@ -40,6 +40,8 @@ def make_dump(path, *, schema='intra_dev', missing=None, missing_column=None,
             values=[]
             for field in fields:
                 value=record.get(field)
+                if field=='ROL' and field not in record:
+                    value='ROLE_'+str(record.get('ID'))
                 if field=='NOM':value='DO_NOT_EXPORT_NAME'
                 if field=='PASSWORD':value='DO_NOT_EXPORT_PASSWORD'
                 values.append(literal(value))
@@ -61,11 +63,13 @@ class CurrentIntraRbacExport(unittest.TestCase):
             report=self.run_export(root,source)
             snapshot=exporter.rbac.load_snapshot(root/'snapshot.json')
             self.assertEqual(set(snapshot),{'schema',*exporter.TABLES})
-            self.assertEqual(snapshot['rols'][0],{'ID':0})
+            self.assertEqual(snapshot['rols'][0],{'ID':0,'ROL':'ROLE_0'})
             summary,missing,_=exporter.rbac.analyze(snapshot)
             self.assertIn((7,0),missing['intra_user_role'])
             self.assertEqual(summary['missing_rows'],{'intra_user_role':2,'intra_apartat_permission':2,'intra_role_permission':1})
             self.assertTrue(report['base_tables_populated'])
+            self.assertTrue(report['role_catalog_names_pinned'])
+            self.assertFalse(report['role_catalog_name_semantics_approved'])
             self.assertFalse(report['grant_sql_emitted'])
             self.assertFalse(report['authorization_applied'])
             for p in (root/'snapshot.json',root/'snapshot.provenance.json'):
@@ -92,6 +96,7 @@ class CurrentIntraRbacExport(unittest.TestCase):
             root=Path(tmp);source=root/'current.sql';make_dump(source,rows={})
             report=self.run_export(root,source)
             self.assertFalse(report['base_tables_populated'])
+            self.assertFalse(report['role_catalog_names_pinned'])
             self.assertFalse(report['ready_for_cutover'])
             self.assertEqual(sum(report['rows_exported'].values()),0)
 
@@ -118,6 +123,19 @@ class CurrentIntraRbacExport(unittest.TestCase):
                 with self.assertRaisesRegex(exporter.Stop,'CHANGED_DURING_EXPORT'):self.run_export(root,source)
             self.assertFalse((root/'snapshot.json').exists())
 
+    def test_invalid_snapshot_contract_leaves_no_private_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / 'current.sql'
+            make_dump(source)
+            with patch.object(exporter.rbac, 'validate_snapshot_contract',
+                              side_effect=exporter.rbac.ReviewRequired(
+                                  'INVALID_RBAC_SNAPSHOT_CONTRACT')):
+                with self.assertRaises(exporter.rbac.ReviewRequired):
+                    self.run_export(root, source)
+            self.assertFalse((root / 'snapshot.json').exists())
+            self.assertFalse((root / 'snapshot.provenance.json').exists())
+
     def test_no_overwrite_and_no_repository_paths(self):
         with tempfile.TemporaryDirectory() as tmp:
             root=Path(tmp);source=root/'current.sql';make_dump(source)
@@ -133,6 +151,7 @@ class CurrentIntraRbacExport(unittest.TestCase):
     def test_physical_schema_table_columns_primary_and_types_are_required(self):
         variants=({'missing':'intra_user_role'},
                   {'missing_column':('usuaris','ROLS')},
+                   {'missing_column':('rols','ROL')},
                   {'primary_diff':'intra_apartat_permission'},
                   {'type_diff':('rols','ID')})
         for variant in variants:
@@ -163,6 +182,41 @@ class CurrentIntraRbacExport(unittest.TestCase):
                 root=Path(tmp);source=root/'current.sql';make_dump(source,rows=rows)
                 with self.assertRaises(exporter.Stop):self.run_export(root,source)
                 self.assertFalse((root/'snapshot.json').exists())
+
+
+    def test_export_rejects_missing_or_invalid_catalog_names(self):
+        for invalid in (None,'','x'*21):
+            with self.subTest(kind=str(type(invalid))):
+                with tempfile.TemporaryDirectory() as tmp:
+                    root=Path(tmp);source=root/'current.sql'
+                    make_dump(source,rows={'rols':[{'ID':0,'ROL':invalid}]})
+                    with self.assertRaises(exporter.Stop):
+                        self.run_export(root,source)
+                    self.assertFalse((root/'snapshot.json').exists())
+
+    def test_role_rename_changes_owner_digest_without_changing_numeric_grants(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            originals={'rols':[{'ID':0,'ROL':'SECRETARIA'}],
+                'usuaris':[{'ID':7,'ROLS':'0'}],
+                'apartats':[{'ID':11,'ROLS_VISUALITZAR':'0','ROLS_EDITAR':'','ROLS_ENVIAR_MSG':None}],
+                'funcionalitats':[{'ID':12,'ROLS':'0'}]}
+            first=root/'first.sql'
+            make_dump(first,rows=originals)
+            exporter.export_snapshot(first,root/'first.json',exporter.dump.sha256(first))
+            preview1=exporter.rbac.load_snapshot(root/'first.json')
+            digest1=exporter.rbac.analyze(preview1)[0]['snapshot_sha256']
+            originals['rols'][0]['ROL']='FACTURACIO'
+            second=root/'second.sql'
+            make_dump(second,rows=originals)
+            exporter.export_snapshot(second,root/'second.json',exporter.dump.sha256(second))
+            preview2=exporter.rbac.load_snapshot(root/'second.json')
+            digest2=exporter.rbac.analyze(preview2)[0]['snapshot_sha256']
+            self.assertNotEqual(digest1,digest2)
+            self.assertEqual(preview1['usuaris'],preview2['usuaris'])
+            self.assertEqual(preview1['rols'][0]['ID'],preview2['rols'][0]['ID'])
+            with self.assertRaises(exporter.rbac.ReviewRequired):
+                exporter.rbac.require_fresh_snapshot(preview1,preview2)
 
 
 if __name__=='__main__':unittest.main()

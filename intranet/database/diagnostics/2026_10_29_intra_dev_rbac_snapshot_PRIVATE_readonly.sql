@@ -1,10 +1,11 @@
--- PRIVATE SNAPSHOT / READ ONLY. Returns ONE JSON, not names/passwords/emails.
+-- PRIVATE SNAPSHOT / READ ONLY. Returns ONE JSON with role catalog names,
+-- never user names, passwords or emails. Treat role names as private policy data.
 -- Do not put the JSON into GitHub, PR, issue, chat or public artifact.
 -- Export its value to a PRIVATE JSON file outside the repository and run
 -- scripts/migration/prepare_intra_rbac_backfill.py.
 SELECT JSON_OBJECT(
   'schema', 'intra_dev',
-  'rols', COALESCE((SELECT JSON_ARRAYAGG(JSON_OBJECT('ID', r.ID))
+  'rols', COALESCE((SELECT JSON_ARRAYAGG(JSON_OBJECT('ID', r.ID, 'ROL', r.ROL))
                    FROM intra_dev.rols r), JSON_ARRAY()),
   'usuaris', COALESCE((SELECT JSON_ARRAYAGG(JSON_OBJECT('ID', u.ID, 'ROLS', u.ROLS))
                       FROM intra_dev.usuaris u), JSON_ARRAY()),

@@ -100,7 +100,7 @@ class PrivateIntraMySQL(unittest.TestCase):
             self.assertEqual(sum(v for k,v in regenerated['counts'].items() if k.endswith(':already_present')),1893)
             self.assertFalse(any(k.endswith(':existing_conflict_review') for k in regenerated['counts']))
             snapshot={'schema':'intra_dev'}
-            columns={'rols':['ID'],'usuaris':['ID','ROLS'],
+            columns={'rols':['ID','ROL'],'usuaris':['ID','ROLS'],
                 'apartats':['ID','ROLS_VISUALITZAR','ROLS_EDITAR','ROLS_ENVIAR_MSG'],
                 'funcionalitats':['ID','ROLS'],
                 'intra_user_role':['USUARI_ID','ROL_ID'],
@@ -110,6 +110,8 @@ class PrivateIntraMySQL(unittest.TestCase):
                 snapshot[table]=d.rows(db,'SELECT '+','.join(d.ident(c) for c in cols)+' FROM '+d.ident(table),())
             summary,_,_=rbac.analyze(snapshot,allow_partial=True)
             self.assertEqual(summary['missing_rows'],{'intra_user_role':54,'intra_apartat_permission':596,'intra_role_permission':87})
+            self.assertTrue(summary['role_catalog_names_pinned'])
+            self.assertEqual(summary['role_catalog_names_not_configurable_count'],4)
             for table in ('intra_sif_action_journal','notificacions','notificacions_usuaris'):
                 self.assertEqual(d.rows(db,'SELECT COUNT(*) AS n FROM '+d.ident(table),())[0]['n'],0)
             orphan_menu=d.rows(db,'SELECT COUNT(*) AS n FROM apartats c LEFT JOIN apartats p '
