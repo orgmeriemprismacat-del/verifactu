@@ -110,6 +110,16 @@ $result = ['uuid_factura' => 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee', 'idempotenc
 $case('prepared-R-evidence-valid', static function () use ($payload): void {
     HistoricalRectificationEvidence::assertPrepared($payload['rectification'], 9124);
 });
+$case('prepared-R-without-child-ID-rejected', static function () use ($payload, $reject): void {
+    $reject(static fn () => HistoricalRectificationEvidence::assertPrepared(
+        $payload['rectification'], 0
+    ));
+});
+$case('prepared-R-with-zero-year-original-rejected', static function () use ($payload, $reject): void {
+    $bad = $payload['rectification'];
+    $bad['original_num_visible'] = 'A0000/0001';
+    $reject(static fn () => HistoricalRectificationEvidence::assertPrepared($bad, 9124));
+});
 foreach ([
     'review-reference-hash' => ['review_reference_sha256' => 'unverified'],
     'original-uuid' => ['original_uuid_factura' => 'INVALID'],
