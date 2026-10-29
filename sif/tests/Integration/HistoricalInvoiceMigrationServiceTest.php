@@ -348,6 +348,35 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
     }
 
+    public function testImportRefusesIncompleteClaimsBeforeCreatingAnotherHistoricalInvoice(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $first = $service->importHistoricalInvoice($this->input());
+        Assert::same(true, $first['ok']);
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM historical_invoice_legacy_coverage'
+        )->fetchColumn());
+
+        // Simulate a damaged backfill in the isolated sif_test database only.
+        // The canonical preflight must reject another import before INSERT.
+        $db->exec('DELETE FROM historical_invoice_legacy_coverage');
+        $next = $this->input();
+        $next['num_visible'] = 'A2024/000124';
+        $next['legacy_id'] = 9124;
+        Assert::throws(SifException::class, function () use ($service, $next): void {
+            $service->importHistoricalInvoice($next);
+        }, 503);
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM fact_rels')->fetchColumn());
+        Assert::same(0, (int) $db->query(
+            'SELECT COUNT(*) FROM historical_invoice_legacy_coverage'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
