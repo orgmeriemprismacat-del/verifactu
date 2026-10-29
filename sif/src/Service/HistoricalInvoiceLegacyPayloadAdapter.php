@@ -302,17 +302,13 @@ final class HistoricalInvoiceLegacyPayloadAdapter
 
     private function moneyCents(mixed $value, string $name): int
     {
-        if (!is_string($value) && !is_int($value) && !is_float($value)) {
+        // Match the exact SQL DECIMAL(12,2) validator used by the importer.
+        // Casting an unbounded original amount to int could overflow and
+        // incorrectly accept/reject independently reviewed fiscal totals.
+        try {
+            return HistoricalInvoiceDecimal::cents($value);
+        } catch (SifException $exception) {
             throw SifException::validation("Invalid {$name}");
         }
-        $number = trim((string) $value);
-        if (!preg_match('/^-?\d+(?:\.\d{1,2})?$/D', $number)) {
-            throw SifException::validation("Invalid {$name}");
-        }
-        $negative = str_starts_with($number, '-');
-        $parts = explode('.', ltrim($number, '-'));
-        $whole = (int) $parts[0];
-        $cents = (int) str_pad($parts[1] ?? '', 2, '0', STR_PAD_RIGHT);
-        return ($negative ? -1 : 1) * ($whole * 100 + $cents);
     }
 }
