@@ -96,6 +96,7 @@ final class SifUnregisteredDashboardSchemaGuard
             $this->assertColumns($db, $name, self::COLUMNS[$name]);
             $this->assertIndexes($db, $name, self::INDEXES[$name]);
         }
+        $this->assertForeignKeys($db);
         // The DEV source had no CHECKs. If another environment has an
         // unregistered, divergent set, stop; never silently treat it as applied.
         $query = $db->prepare(
@@ -141,17 +142,50 @@ final class SifUnregisteredDashboardSchemaGuard
         }
     }
 
+    private function assertForeignKeys(\PDO $db): void
+    {
+        $rows = $db->query(
+            "SELECT TABLE_NAME,COLUMN_NAME,REFERENCED_TABLE_NAME,REFERENCED_COLUMN_NAME
+             FROM information_schema.KEY_COLUMN_USAGE
+             WHERE TABLE_SCHEMA=DATABASE()
+               AND TABLE_NAME IN ('sif_panel_notification_target',
+                                  'sif_panel_notification_user_state')
+               AND REFERENCED_TABLE_NAME IS NOT NULL"
+        )->fetchAll(\PDO::FETCH_ASSOC);
+        $actual = [];
+        foreach ($rows as $row) {
+            $actual[$row['TABLE_NAME'] . '.' . $row['COLUMN_NAME']] =
+                $row['REFERENCED_TABLE_NAME'] . '.' . $row['REFERENCED_COLUMN_NAME'];
+        }
+        ksort($actual);
+        $expected = [
+            'sif_panel_notification_target.UUID_NOTIFICATION'
+                => 'sif_panel_notification.UUID_NOTIFICATION',
+            'sif_panel_notification_user_state.UUID_NOTIFICATION'
+                => 'sif_panel_notification.UUID_NOTIFICATION',
+        ];
+        ksort($expected);
+        if ($actual !== $expected) {
+            throw new \RuntimeException('Pre-existing SIF dashboard foreign-key drift');
+        }
+    }
+
     private function assertIndexes(\PDO $db, string $table, array $expected): void
     {
         $s = $db->prepare(
-            'SELECT INDEX_NAME, COLUMN_NAME FROM information_schema.STATISTICS
+            'SELECT INDEX_NAME, COLUMN_NAME, NON_UNIQUE FROM information_schema.STATISTICS
              WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?
              ORDER BY INDEX_NAME, SEQ_IN_INDEX'
         );
         $s->execute([$table]);
         $found = [];
         foreach ($s->fetchAll(\PDO::FETCH_ASSOC) as $row) {
-            $found[$row['INDEX_NAME']][] = $row['COLUMN_NAME'];
+            $indexName = (string) $row['INDEX_NAME'];
+            $shouldBeUnique = $indexName === 'PRIMARY' || str_starts_with($indexName, 'uq_');
+            if (((int) $row['NON_UNIQUE'] === 0) !== $shouldBeUnique) {
+                throw new \RuntimeException('Dashboard index uniqueness drift: ' . $table);
+            }
+            $found[$indexName][] = $row['COLUMN_NAME'];
         }
         ksort($found);
         ksort($expected);
