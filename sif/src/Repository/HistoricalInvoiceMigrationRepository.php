@@ -6,6 +6,7 @@ use Prisma\Sif\Contract\PayloadIdempotencyValidatorInterface;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\HistoricalInvoiceDecimal;
+use Prisma\Sif\Service\HistoricalRectificationEvidence;
 use Prisma\Sif\Exception\SifException;
 
 final class HistoricalInvoiceMigrationRepository
@@ -28,6 +29,16 @@ final class HistoricalInvoiceMigrationRepository
             throw SifException::validation(
                 'Historical document metadata cannot be archived by invoice import; use verified custody service'
             );
+        }
+        // Defence in depth for callers bypassing HistoricalInvoiceMigrationService.
+        // The review reference, original identity and fiscal mode are material
+        // to R idempotency and must be structurally verified before SQL.
+        if (($payload['series'] ?? null) === 'R') {
+            HistoricalRectificationEvidence::assertPrepared(
+                $payload['rectification'] ?? null, (int) ($payload['legacy_id'] ?? 0)
+            );
+        } elseif (isset($payload['rectification'])) {
+            throw SifException::validation('Ordinary historical invoice cannot contain R evidence');
         }
         // Validate exact material decimals *before* the first SQL operation.
         // Invalid source digits must not reach a reused key or INSERT.
