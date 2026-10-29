@@ -132,7 +132,7 @@ class TestLiveResume(unittest.TestCase):
             fake=types.SimpleNamespace(
                 connect=lambda **kw:FakeDB(storage,kw['database']),
                 cursors=types.SimpleNamespace(DictCursor=object))
-            env={'PRISMA_MIGRATION_DEV_APPROVED':'YES','PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
+            env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DEV_APPROVED':'YES','PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
                  'PRISMA_MIGRATION_DB_HOST':'fake','PRISMA_MIGRATION_DB_USER':'test',
                  'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
             with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
@@ -183,7 +183,7 @@ class TestRollbackAndTamper(unittest.TestCase):
             fake=types.SimpleNamespace(
                 connect=lambda **kw:FakeDB(storage,kw['database']),
                 cursors=types.SimpleNamespace(DictCursor=object))
-            env={'PRISMA_MIGRATION_DEV_APPROVED':'YES',
+            env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DEV_APPROVED':'YES',
                  'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
                  'PRISMA_MIGRATION_DB_HOST':'fake',
                  'PRISMA_MIGRATION_DB_USER':'test',
@@ -246,7 +246,7 @@ class TestExecutionInertValues(unittest.TestCase):
                 storage={}
                 fake=types.SimpleNamespace(connect=lambda **kw:FakeDB(storage,kw['database']),
                         cursors=types.SimpleNamespace(DictCursor=object))
-                env={'PRISMA_MIGRATION_DB_HOST':'fake','PRISMA_MIGRATION_DB_USER':'test',
+                env={'PRISMA_MIGRATION_DB_SOCKET':'','PRISMA_MIGRATION_DB_HOST':'fake','PRISMA_MIGRATION_DB_USER':'test',
                      'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
                 with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
                      patch.object(m,'key_map',return_value={'intra_dev':{table:['ID']}}):

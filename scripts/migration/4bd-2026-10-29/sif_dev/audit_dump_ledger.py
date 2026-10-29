@@ -83,8 +83,8 @@ def compare(repo, zip_path):
             continue
         raw_sql = source.read_text(encoding="utf-8")
         # Do not treat comments or explanatory strings as DDL effects.
-        sql = re.sub(r"(?m)^\\s*--[^\\n]*$", "", raw_sql)
-        sql = re.sub(r"/\\*.*?\\*/", "", sql, flags=re.S)
+        sql = re.sub(r"(?m)^\s*--[^\n]*$", "", raw_sql)
+        sql = re.sub(r"/\*.*?\*/", "", sql, flags=re.S)
         creates = CREATE.findall(sql)
         alters = ALTER.findall(sql)
         already = [table for table in creates if table in tables]
@@ -94,10 +94,14 @@ def compare(repo, zip_path):
             for column in ADDCOL.findall(m.group(2)):
                 if column in columns.get(m.group(1), set()):
                     added.append({"table": m.group(1), "column": column})
+        writes=sorted(set(re.findall(r'(?mi)^\s*(?:INSERT\s+(?:IGNORE\s+)?INTO|REPLACE\s+INTO|UPDATE|DELETE\s+FROM)\s+`?([A-Za-z0-9_]+)',sql)))
         pending.append({
             "name": name, "existing_create_names": already,
             "alter_targets_absent": missing_alters,
             "already_present_added_columns": added,
+            "data_write_targets":writes,
+            "contains_data_writes":bool(writes),
+            "contains_drop_or_truncate":bool(re.search(r"(?mi)^\s*(?:DROP|TRUNCATE)\b",sql)),
             "contains_nonadditive_ddl": bool(re.search(r"\b(?:DROP|RENAME|MODIFY|CHANGE)\b", sql, re.I))
         })
     potential = [x for x in pending if

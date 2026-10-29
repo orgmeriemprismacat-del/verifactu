@@ -166,7 +166,6 @@ def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
     mapping = key_map(directory)
     pending,seen,source_files = {},set(),{}
     inputs = sorted(p for p in source_dir.rglob('*.sql') if p.is_file())
-    if not inputs: raise Stop('NO_PRIVATE_SQL_INPUTS')
     # Verify the private generator's own SHA evidence against the repository.
     baseline_path = directory / 'source_snapshots_2026_10_29.json'
     if not baseline_path.is_file(): raise Stop('PINNED_SOURCE_HASH_MANIFEST_MISSING')
@@ -211,7 +210,7 @@ def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
     for report_path in commercial+intranet:
         report=json.loads(report_path.read_text(encoding='utf8'))
         hashes=report.get('sql_files_sha256')
-        if not isinstance(hashes,dict) or not hashes:
+        if not isinstance(hashes,dict):
             raise Stop('SOURCE_SQL_SHA_MANIFEST_MISSING')
         for relative,digest in hashes.items():
             candidate=(report_path.parent/relative).resolve()
@@ -241,7 +240,6 @@ def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
         if sha(file.read_bytes())!=trusted_sql[file.resolve()]:
             raise Stop('SOURCE_SQL_CHANGED_DURING_PREPARATION')
         source_files[str(file.relative_to(source_dir))]=trusted_sql[file.resolve()]
-    if not pending: raise Stop('NO_ROWS_TO_PREPARE')
     dest.mkdir(parents=True,mode=0o700)
     batches=[]
     for name,rows in sorted(pending.items()):
@@ -291,13 +289,13 @@ def journal(path: Path,record: dict):
         out.write(line);out.flush();os.fsync(out.fileno())
     os.chmod(path,0o600)
 
-def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int):
+def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int, *, lab_schema_map=None):
     bundle=outside_repo(bundle)
     manifest=json.loads((bundle/'manifest.json').read_text())
     if manifest.get('format')!='PRISMA_NONFISCAL_RESUMABLE_BATCHES_V1':
         raise Stop('INVALID_PACKAGE_MANIFEST')
     batches=manifest.get('batches')
-    if not isinstance(batches,list) or not batches or len(batches)>10000:
+    if not isinstance(batches,list) or len(batches)>10000:
         raise Stop('INVALID_BATCH_INDEX')
     if mode=='apply' and confirmation!='APPLY_REVIEWED_NONFISCAL_DEV_BATCHES':
         raise Stop('EXPLICIT_APPLY_CONFIRMATION_REQUIRED')
@@ -305,12 +303,23 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
     if mode=='apply' and os.getenv('PRISMA_MIGRATION_DEV_APPROVED')!='YES':
         raise Stop('DEV_MIGRATION_APPROVAL_ENV_REQUIRED')
     if max_batches < 0:raise Stop('INVALID_BATCH_LIMIT')
+    if not batches:
+        return {'mode':mode,'batches_verified':0,'new_batches':0,'resumed_verified_batches':0,
+                'inserted':0,'already_present':0,'missing':0,'divergent':0,
+                'review_required':False,'all_batches_visited':True,'no_rows_in_package':True}
     try:import pymysql
     except ImportError:raise Stop('PYMYSQL_REQUIRED_ONLY_FOR_MYSQL_MODE')
     host=os.environ.get('PRISMA_MIGRATION_DB_HOST','')
     user=os.environ.get('PRISMA_MIGRATION_DB_USER','')
     password=os.environ.get('PRISMA_MIGRATION_DB_PASSWORD','')
-    if not host or not user or not password:
+    socket=os.environ.get('PRISMA_MIGRATION_DB_SOCKET')
+    if lab_schema_map is not None:
+        if not socket or not isinstance(lab_schema_map,dict) or not lab_schema_map or \
+           any(k not in ALLOWED_SCHEMAS or not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',v)
+               for k,v in lab_schema_map.items()):raise Stop('INVALID_LOCAL_LAB_SCHEMA_MAP')
+        user='root';password=''
+    elif socket:raise Stop('SOCKET_REQUIRES_EXPLICIT_LAB_SCHEMA_MAP')
+    elif not host or not user or not password:
         raise Stop('MISSING_PRIVATE_DB_CREDENTIALS')
     journal_path=bundle/'batch_execution_log.jsonl'
     done=0; inserted=0; skipped=0; new_batches=0; resumed=0; missing=0; divergent=0
@@ -359,31 +368,34 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int)
             raise Stop('BATCH_CONTENT_SHA_MISMATCH')
         records=[json.loads(line) for line in source.read_text().splitlines() if line.strip()]
         if len(records)!=item['rows']:raise Stop('BATCH_ROW_COUNT_MISMATCH')
-        db=None;lock_name='prisma:nf:'+hashlib.sha256((schema+'.'+table).encode()).hexdigest()[:30]
+        target_schema=lab_schema_map.get(schema) if lab_schema_map is not None else schema
+        if not target_schema:raise Stop('MISSING_LAB_SCHEMA_MAPPING')
+        db=None;lock_name='prisma:nf:'+hashlib.sha256((target_schema+'.'+table).encode()).hexdigest()[:30]
         try:
-            db=pymysql.connect(host=host,port=int(os.getenv('PRISMA_MIGRATION_DB_PORT','3306')),
-                user=user,password=password,database=schema,autocommit=False,
+            connection_options={'unix_socket':socket,'init_command':"SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO'"} if lab_schema_map is not None else {}
+            db=pymysql.connect(host=host or 'localhost',port=int(os.getenv('PRISMA_MIGRATION_DB_PORT','3306')),
+                user=user,password=password,database=target_schema,autocommit=False,
                 charset='utf8mb4',cursorclass=pymysql.cursors.DictCursor,
-                connect_timeout=8,read_timeout=30,write_timeout=30)
+                connect_timeout=8,read_timeout=30,write_timeout=30,**connection_options)
             with db.cursor() as cur:
                 cur.execute('SELECT DATABASE() AS name, @@SESSION.sql_mode AS mode, '
                             '@@SESSION.foreign_key_checks AS fk, @@SESSION.unique_checks AS uq')
                 session=cur.fetchone()
-                if session['name']!=schema or session['fk']!=1 or session['uq']!=1 or \
+                if session['name']!=target_schema or session['fk']!=1 or session['uq']!=1 or \
                     not {'STRICT_ALL_TABLES','NO_AUTO_VALUE_ON_ZERO'}.issubset(set(session['mode'].split(','))):
                     raise Stop('DATABASE_SESSION_GUARDS_MISSING')
                 cur.execute('SELECT GET_LOCK(%s,0) AS locked',(lock_name,))
                 if cur.fetchone()['locked']!=1:raise Stop('CONCURRENT_MIGRATION_LOCKED')
                 cur.execute('SELECT ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=%s '
-                            'AND TABLE_NAME=%s',(schema,table))
+                            'AND TABLE_NAME=%s',(target_schema,table))
                 row=cur.fetchone()
                 if not row or row['ENGINE']!='InnoDB':raise Stop('TARGET_TABLE_NOT_INNODB')
                 cur.execute('SELECT COLUMN_NAME FROM information_schema.COLUMNS '
-                            'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s',(schema,table))
+                            'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s',(target_schema,table))
                 physical={x['COLUMN_NAME'] for x in cur.fetchall()}
                 cur.execute("SELECT COLUMN_NAME FROM information_schema.STATISTICS "
                   "WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND INDEX_NAME='PRIMARY' "
-                  "ORDER BY SEQ_IN_INDEX",(schema,table))
+                  "ORDER BY SEQ_IN_INDEX",(target_schema,table))
                 primary=[r['COLUMN_NAME'] for r in cur.fetchall()]
                 for record in records:
                     cols=record['columns'];pk=record['pk']
@@ -470,6 +482,7 @@ def main(argv=None):
     p.add_argument('--max-batches',type=int,default=0)
     p.add_argument('--execute',action='store_true')
     p.add_argument('--confirm')
+    p.add_argument('--lab-prefix',help='Local Unix-socket lab only; never a hosting schema')
     a=p.parse_args(argv)
     try:
         if a.mode=='prepare':
@@ -478,7 +491,11 @@ def main(argv=None):
         else:
             if not a.bundle:raise Stop('PRIVATE_BATCH_PACKAGE_REQUIRED')
             if a.mode=='apply' and not a.execute:raise Stop('APPLY_REQUIRES_EXECUTE_FLAG')
-            result=process(a.bundle,a.mode,a.confirm,a.max_batches)
+            mapping=None
+            if a.lab_prefix:
+                if not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',a.lab_prefix):raise Stop('INVALID_LAB_PREFIX')
+                mapping={s:a.lab_prefix+'_'+s.removesuffix('_dev') for s in ALLOWED_SCHEMAS}
+            result=process(a.bundle,a.mode,a.confirm,a.max_batches,lab_schema_map=mapping)
         ok=not result.get('review_required',False)
         print(json.dumps({'ok':ok,**result},sort_keys=True));return 0 if ok else 2
     except (Stop,OSError,ValueError,KeyError,json.JSONDecodeError):

@@ -1,0 +1,253 @@
+#!/usr/bin/env python3
+"""Plan/apply additive WEB/INTRA DDL from pinned canonical SQL; never edit a ledger.
+
+Existing objects must match the reference contract in full. Partial or divergent
+objects are REVIEW, not silently repaired. MySQL DDL implicitly commits.
+"""
+from __future__ import annotations
+import argparse
+import copy
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import sys
+
+HERE=Path(__file__).resolve().parent
+REPO=HERE.parents[2]
+CONTRACT=HERE/'web_schema_contract.json'
+IDENT=re.compile(r'^[A-Za-z_][A-Za-z0-9_]{0,63}$')
+class Stop(RuntimeError):pass
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value,sort_keys=True,separators=(',',':'),ensure_ascii=False).encode()).hexdigest()
+
+def ident(value):
+    if not IDENT.fullmatch(value):raise Stop('INVALID_IDENTIFIER')
+    return '`'+value+'`'
+
+def statements(sql):
+    """Restricted SQL tokenizer: quotes, escaped/doubled quotes, comments."""
+    result=[];part=[];quote=None;i=0;delimiter=';'
+    while i<len(sql):
+        c=sql[i]
+        command=re.match(r'DELIMITER[ \t]+(\$\$|;)[ \t]*(?:\r?\n|$)',sql[i:],re.I) if not quote and not ''.join(part).strip() else None
+        if command:
+            delimiter=command[1];i+=len(command[0]);continue
+        if quote:
+            part.append(c)
+            if c=='\\' and i+1<len(sql):i+=1;part.append(sql[i])
+            elif c==quote:
+                if i+1<len(sql) and sql[i+1]==quote:i+=1;part.append(sql[i])
+                else:quote=None
+        elif c in "'\"`":quote=c;part.append(c)
+        elif sql[i:i+2]=='--' and (i+2==len(sql) or sql[i+2].isspace()):
+            end=sql.find('\n',i);i=len(sql) if end<0 else end;part.append(' ')
+        elif sql[i:i+2]=='/*':
+            end=sql.find('*/',i+2)
+            if end<0 or sql[i:i+3]=='/*!':raise Stop('UNSUPPORTED_SQL_COMMENT')
+            i=end+1;part.append(' ')
+        elif sql.startswith(delimiter,i):
+            text=''.join(part).strip()
+            if text:result.append(text)
+            part=[];i+=len(delimiter)-1
+        else:part.append(c)
+        i+=1
+    if quote or ''.join(part).strip():raise Stop('UNTERMINATED_SQL')
+    for text in result:
+        if re.match(r'(?:DROP|TRUNCATE|DELETE|INSERT|UPDATE|REPLACE|GRANT|USE|DELIMITER)\b',text,re.I):
+            raise Stop('NON_ADDITIVE_STATEMENT_REFUSED')
+    return result
+
+def rows(db,query,args):
+    with db.cursor() as cur:cur.execute(query,args);return list(cur.fetchall())
+
+def catalog(db,table):
+    args=(table,)
+    tables=rows(db,'SELECT ENGINE,TABLE_COLLATION,CREATE_OPTIONS FROM information_schema.TABLES '
+                'WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s',args)
+    if not tables:return None
+    columns=rows(db,'SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,CHARACTER_SET_NAME,'
+        'COLLATION_NAME,GENERATION_EXPRESSION FROM information_schema.COLUMNS '
+        'WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=%s ORDER BY ORDINAL_POSITION',args)
+    indexes=rows(db,'SELECT INDEX_NAME,NON_UNIQUE,SEQ_IN_INDEX,COLUMN_NAME,COLLATION,SUB_PART,INDEX_TYPE,'
+        'IS_VISIBLE,EXPRESSION FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE() '
+        'AND TABLE_NAME=%s ORDER BY INDEX_NAME,SEQ_IN_INDEX',args)
+    fks=rows(db,"SELECT k.CONSTRAINT_NAME,k.ORDINAL_POSITION,k.COLUMN_NAME,"
+        "IF(k.REFERENCED_TABLE_SCHEMA=DATABASE(),'$SELF',k.REFERENCED_TABLE_SCHEMA) AS REFERENCED_SCHEMA,"
+        'k.REFERENCED_TABLE_NAME,k.REFERENCED_COLUMN_NAME,r.UPDATE_RULE,r.DELETE_RULE '
+        'FROM information_schema.KEY_COLUMN_USAGE k JOIN information_schema.REFERENTIAL_CONSTRAINTS r '
+        'ON r.CONSTRAINT_SCHEMA=k.CONSTRAINT_SCHEMA AND r.CONSTRAINT_NAME=k.CONSTRAINT_NAME '
+        'AND r.TABLE_NAME=k.TABLE_NAME WHERE k.TABLE_SCHEMA=DATABASE() AND k.TABLE_NAME=%s '
+        'ORDER BY k.CONSTRAINT_NAME,k.ORDINAL_POSITION',args)
+    checks=rows(db,"SELECT t.CONSTRAINT_NAME,c.CHECK_CLAUSE,t.ENFORCED FROM information_schema.TABLE_CONSTRAINTS t "
+        'JOIN information_schema.CHECK_CONSTRAINTS c ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA '
+        "AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME WHERE t.TABLE_SCHEMA=DATABASE() AND t.TABLE_NAME=%s "
+        "AND t.CONSTRAINT_TYPE='CHECK' ORDER BY t.CONSTRAINT_NAME",args)
+    return {'table':tables[0],'columns':columns,'indexes':indexes,'foreign_keys':fks,'checks':checks}
+
+def source_sql(operation):
+    path=REPO/operation['source']
+    if hashlib.sha256(path.read_bytes()).hexdigest()!=operation['source_sha256']:
+        raise Stop('CANONICAL_SOURCE_CHANGED')
+    raw=re.sub(r'(?m)^USE `(?:web_dev|intra_dev|gestio_dev)`;[ \t]*$', '',path.read_text())
+    sql=statements(raw)
+    if operation.get('select_alter_table'):
+        sql=[s for s in sql if re.match(r'^ALTER TABLE `?'+re.escape(operation['table'])+r'`?\s',s,re.I)]
+        if len(sql)!=1:raise Stop('CANONICAL_ALTER_AMBIGUOUS')
+    if operation['kind'] in ('CREATE','TRIGGER'):
+        pattern=r'^CREATE TABLE (?:IF NOT EXISTS )?`?'+re.escape(operation['table'])+r'`?\s*\('
+        if operation['kind']=='TRIGGER':pattern=r'^CREATE TRIGGER `?'+re.escape(operation['object_name'])+r'`?\s'
+        sql=[s for s in sql if re.match(pattern,s,re.I)]
+        if len(sql)!=1:raise Stop('CANONICAL_CREATE_AMBIGUOUS')
+    return sql
+
+def load_contract(domain='web',include_optional=False):
+    if domain not in ('web','intra'):raise Stop('UNKNOWN_SCHEMA_DOMAIN')
+    contract=json.loads((HERE/(domain+'_schema_contract.json')).read_text())
+    if contract.get('format')!='PRISMA_ADDITIVE_SCHEMA_CONTRACT_V1' or contract.get('domain')!=domain:raise Stop('INVALID_SCHEMA_CONTRACT')
+    for op in contract['operations']:source_sql(op)
+    if not include_optional:
+        contract={**contract,'operations':[op for op in contract['operations'] if not op.get('optional_phase')]}
+    return contract
+
+def column_map(value):return {c['COLUMN_NAME']:c for c in value['columns']}
+
+def state(operation,actual):
+    if operation['kind']=='TRIGGER':
+        if actual is None:return 'PENDING'
+        return 'ALREADY_PRESENT' if actual==operation['expected'] else 'REVIEW'
+    if operation['kind']=='CREATE':
+        if actual is None:return 'PENDING'
+        return 'ALREADY_PRESENT' if actual==operation['expected'] else 'REVIEW'
+    if actual is None:return 'REVIEW'
+    expected=copy.deepcopy(operation['expected']);columns=column_map(actual)
+    for col in expected['columns']:
+        if col['COLUMN_NAME'] in operation.get('inherit_column_collation',[]):
+            col['COLLATION_NAME']=actual['table']['TABLE_COLLATION']
+            col['CHARACTER_SET_NAME']=actual['table']['TABLE_COLLATION'].split('_',1)[0]
+    if operation.get('dni_guard'):
+        dni=columns.get('DNI',{})
+        if actual['table']['ENGINE']!='InnoDB' or not re.fullmatch(r'varchar\([1-9][0-9]*\)',dni.get('COLUMN_TYPE','')) \
+           or dni.get('IS_NULLABLE')!='NO' or dni.get('EXTRA')!='':return 'REVIEW'
+    kinds=(('columns','COLUMN_NAME'),('indexes','INDEX_NAME'),('checks','CONSTRAINT_NAME'))
+    present=[]
+    for kind,key in kinds:
+        for wanted in expected[kind]:
+            found=[item for item in actual[kind] if item[key]==wanted[key] and
+                   (kind!='indexes' or item['SEQ_IN_INDEX']==wanted['SEQ_IN_INDEX'])]
+            if found and found!=[wanted]:return 'REVIEW'
+            present.append(bool(found))
+        # A same-named index with extra/missing parts must not pass subset checks.
+        if kind=='indexes':
+            for name in {x[key] for x in expected[kind]}:
+                found=[x for x in actual[kind] if x[key]==name]
+                wanted=[x for x in expected[kind] if x[key]==name]
+                if found and found!=wanted:return 'REVIEW'
+    if present and all(present):
+        if operation.get('dni_guard') and int(columns['DNI']['COLUMN_TYPE'][8:-1])<30:return 'REVIEW'
+        return 'ALREADY_PRESENT'
+    if any(present):return 'REVIEW'
+    return 'PENDING'
+
+def physical(db,op):
+    if op['kind']!='TRIGGER':return catalog(db,op['table'])
+    data=rows(db,'SELECT TRIGGER_NAME,EVENT_OBJECT_TABLE,ACTION_TIMING,EVENT_MANIPULATION,'
+        'ACTION_STATEMENT,SQL_MODE,CHARACTER_SET_CLIENT,COLLATION_CONNECTION '
+        'FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE() AND TRIGGER_NAME=%s',(op['object_name'],))
+    return data[0] if data else None
+
+def object_key(op):return op['id'] if op['kind']=='TRIGGER' else op['table']
+
+def plan(db,contract):
+    schema=rows(db,'SELECT DATABASE() AS name',())[0]['name']
+    if schema!=contract['domain']+'_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema or ''):
+        raise Stop('TARGET_SCHEMA_NOT_APPROVED')
+    environment=rows(db,'SELECT @@character_set_database AS charset,@@collation_database AS collation,@@SESSION.sql_mode AS sql_mode,@@character_set_client AS client_charset,@@collation_connection AS connection_collation',())[0]
+    result=[]
+    for op in contract['operations']:
+        actual=physical(db,op)
+        status=state(op,actual)
+        if status=='PENDING' and op.get('inherits_database_collation') and environment['collation']!=op['expected']['table']['TABLE_COLLATION']:status='REVIEW'
+        if status=='PENDING' and op['kind']=='TRIGGER' and (environment['sql_mode']!=op['expected']['SQL_MODE'] or environment['client_charset']!=op['expected']['CHARACTER_SET_CLIENT'] or environment['connection_collation']!=op['expected']['COLLATION_CONNECTION']):status='REVIEW'
+        result.append({'id':op['id'],'table':op['table'],'state':status,
+                       'physical_sha256':digest(actual)})
+    body={'format':'PRISMA_ADDITIVE_SCHEMA_PLAN_V1','schema':schema,'contract_sha256':digest(contract),
+          'operations':result,'review_required':any(x['state']=='REVIEW' for x in result)}
+    return {**body,'plan_sha256':digest(body)}
+
+def apply(db,contract,reviewed):
+    schema=rows(db,'SELECT DATABASE() AS name',())[0]['name']
+    lock='prisma:'+contract['domain']+'-ddl:'+hashlib.sha256(str(schema).encode()).hexdigest()[:32]
+    if rows(db,'SELECT GET_LOCK(%s,0) AS locked',(lock,))[0]['locked']!=1:raise Stop('DDL_LOCKED')
+    try:
+        current=plan(db,contract)
+        if current!=reviewed:raise Stop('REVIEWED_PLAN_CHANGED')
+        if current['review_required']:raise Stop('DIVERGENT_OR_PARTIAL_SCHEMA')
+        if any(op.get('requires_dba_review') and item['state']=='PENDING' for op,item in zip(contract['operations'],current['operations'])) and os.getenv('PRISMA_MIGRATION_DBA_APPROVED')!='YES':raise Stop('DBA_REVIEW_REQUIRED')
+        applied=0;skipped=0
+        known={object_key(op):item['physical_sha256'] for op,item in zip(contract['operations'],current['operations'])}
+        for op,item in zip(contract['operations'],current['operations']):
+            actual=physical(db,op)
+            if digest(actual)!=known[object_key(op)]:raise Stop('SCHEMA_CHANGED_DURING_APPLY')
+            if item['state']=='ALREADY_PRESENT':skipped+=1;continue
+            for sql in source_sql(op):
+                with db.cursor() as cur:cur.execute(sql)
+            if state(op,physical(db,op))!='ALREADY_PRESENT':raise Stop('DDL_POSTFLIGHT_FAILED')
+            known[object_key(op)]=digest(physical(db,op))
+            applied+=1
+        return {'applied':applied,'already_present':skipped,'postflight':plan(db,contract)}
+    finally:rows(db,'SELECT RELEASE_LOCK(%s) AS released',(lock,))
+
+def private_path(path):
+    path=path.resolve()
+    if path==REPO or REPO in path.parents:raise Stop('PRIVATE_PATH_INSIDE_REPOSITORY')
+    return path
+
+def connection(schema):
+    import pymysql
+    if schema not in ('web_dev','intra_dev') and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema or ''):raise Stop('TARGET_SCHEMA_NOT_APPROVED')
+    socket=os.getenv('PRISMA_MIGRATION_DB_SOCKET')
+    kwargs={'database':schema,'charset':'utf8mb4','autocommit':True,
+            'cursorclass':pymysql.cursors.DictCursor,'connect_timeout':8}
+    if socket:
+        if not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema):raise Stop('SOCKET_FOR_LAB_ONLY')
+        kwargs.update(unix_socket=socket,user='root')
+    else:
+        for field,env in [('host','HOST'),('user','USER'),('password','PASSWORD')]:
+            value=os.getenv('PRISMA_MIGRATION_DB_'+env)
+            if not value:raise Stop('MISSING_PRIVATE_DB_CREDENTIALS')
+            kwargs[field]=value
+        kwargs['port']=int(os.getenv('PRISMA_MIGRATION_DB_PORT','3306'))
+    return pymysql.connect(**kwargs)
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--mode',choices=('plan','apply'),required=True)
+    p.add_argument('--schema',required=True)
+    p.add_argument('--domain',choices=('web','intra'),default='web')
+    p.add_argument('--include-optional',action='store_true')
+    p.add_argument('--private-plan',type=Path,required=True)
+    p.add_argument('--confirm')
+    a=p.parse_args();db=None
+    try:
+        contract=load_contract(a.domain,a.include_optional);path=private_path(a.private_plan)
+        if a.mode=='apply' and (a.confirm!='APPLY_REVIEWED_ADDITIVE_DDL' or
+                os.getenv('PRISMA_MIGRATION_DDL_APPROVED')!='YES'):raise Stop('DDL_APPLY_APPROVAL_REQUIRED')
+        db=connection(a.schema)
+        if a.mode=='plan':
+            result=plan(db,contract)
+            with path.open('x',encoding='utf8') as out:
+                os.chmod(path,0o600);json.dump(result,out,indent=2);out.write('\n')
+            print(json.dumps({'ok':not result['review_required'],'plan_sha256':result['plan_sha256'],
+                             'states':{s:sum(x['state']==s for x in result['operations'])
+                                       for s in ('PENDING','ALREADY_PRESENT','REVIEW')}}))
+            return 2 if result['review_required'] else 0
+        result=apply(db,contract,json.loads(path.read_text()))
+        print(json.dumps({'ok':True,'applied':result['applied'],'already_present':result['already_present']}));return 0
+    except Exception:
+        print(json.dumps({'ok':False,'code':'DDL_BLOCKED_REVIEW_REQUIRED'}),file=sys.stderr);return 2
+    finally:
+        if db is not None:db.close()
+if __name__=='__main__':raise SystemExit(main())

@@ -1,0 +1,1003 @@
+{
+  "format": "PRISMA_DATA_TRANSFORMATIONS_V1",
+  "source_table_rules": [
+    {
+      "source": "gestio.acredit_cdd",
+      "target": "web_dev.acredit_cdd",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.amigable",
+      "target": "web_dev.amigable",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.articles",
+      "target": "web_dev.articles",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.aula",
+      "target": "web_dev.aula",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.canonica",
+      "target": "web_dev.canonica",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.codis_errors_web",
+      "target": "web_dev.codis_errors_web",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.collaboradors",
+      "target": "web_dev.collaboradors",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.contacte",
+      "target": "web_dev.contacte",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.contingut",
+      "target": "web_dev.contingut",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.curs",
+      "target": "web_dev.curs",
+      "source_primary_key": [
+        "ID_CURS"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.cursives",
+      "target": "web_dev.cursives",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.cursos",
+      "target": "web_dev.cursos",
+      "source_primary_key": [
+        "id_Curs",
+        "ANY",
+        "MES",
+        "CURS"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.descomptes",
+      "target": "web_dev.descomptes",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.descomptes_grup",
+      "target": "web_dev.descomptes_grup",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.events",
+      "target": "web_dev.events",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.faq",
+      "target": "web_dev.faq",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.festius_dates",
+      "target": "web_dev.festius_dates",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.festius_text",
+      "target": "web_dev.festius_text",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.filtres",
+      "target": "web_dev.filtres",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.gtafs_subv",
+      "target": "web_dev.gtafs_subv",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.head",
+      "target": "web_dev.head",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.honoraris",
+      "target": "web_dev.honoraris",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.imatges",
+      "target": "web_dev.imatges",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.informacio",
+      "target": "web_dev.informacio",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.info_pack",
+      "target": "web_dev.info_pack",
+      "source_primary_key": null,
+      "policy": "UNKEYED_IDENTITY_REVIEW_ONLY",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.info_taller",
+      "target": "web_dev.info_taller",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.inscripcions",
+      "target": "web_dev.inscripcions",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.inscripcions_reptes",
+      "target": "web_dev.inscripcions_reptes",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.jornades",
+      "target": "web_dev.jornades",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.keywords",
+      "target": "web_dev.keywords",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.mailing",
+      "target": "web_dev.mailing",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.meta",
+      "target": "web_dev.meta",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.nivells",
+      "target": "web_dev.nivells",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.og",
+      "target": "web_dev.og",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.packs",
+      "target": "web_dev.packs",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.pagina",
+      "target": "web_dev.pagina",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.params",
+      "target": "web_dev.params",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "CONFIGURATION_REVIEW_ONLY",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.perfils",
+      "target": "web_dev.perfils",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.perfils_list",
+      "target": "web_dev.perfils_list",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.personal",
+      "target": "web_dev.personal",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.poblacions",
+      "target": "web_dev.poblacions",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.poblacions_antic",
+      "target": "web_dev.poblacions_antic",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.poblacions_validar",
+      "target": "web_dev.poblacions_validar",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.preu",
+      "target": "web_dev.preu",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.promocions",
+      "target": "web_dev.promocions",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.provincies",
+      "target": "web_dev.provincies",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.recent_titulat",
+      "target": "web_dev.recent_titulat",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.regal",
+      "target": "web_dev.regal",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.rel_cuho",
+      "target": "web_dev.rel_cuho",
+      "source_primary_key": [
+        "IDENT"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.reptes",
+      "target": "web_dev.reptes",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.reptes_enquestes",
+      "target": "web_dev.reptes_enquestes",
+      "source_primary_key": null,
+      "policy": "UNKEYED_IDENTITY_REVIEW_ONLY",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.respGrups",
+      "target": "web_dev.respGrups",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.sessions_sincrones",
+      "target": "web_dev.sessions_sincrones",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.sinonims",
+      "target": "web_dev.sinonims",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.slider",
+      "target": "web_dev.slider",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.sortejos",
+      "target": "web_dev.sortejos",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.temes",
+      "target": "web_dev.temes",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.textos",
+      "target": "web_dev.textos",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.tramitsDep",
+      "target": "web_dev.tramitsDep",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.trobades",
+      "target": "web_dev.trobades",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.twitter",
+      "target": "web_dev.twitter",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.vals",
+      "target": "web_dev.vals",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.videos",
+      "target": "web_dev.videos",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.aobservacions",
+      "target": "gestio_dev.aobservacions",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.bestretes",
+      "target": "gestio_dev.bestretes",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "UC011_ECONOMIC_REVIEW_ONLY",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.calendaris",
+      "target": "gestio_dev.calendaris",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.cobraments",
+      "target": "gestio_dev.cobraments",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "UC011_ECONOMIC_REVIEW_ONLY",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.dates_cobraments",
+      "target": "gestio_dev.dates_cobraments",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "UC011_ECONOMIC_REVIEW_ONLY",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.estat",
+      "target": "gestio_dev.estat",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.factures",
+      "target": "gestio_dev.factures",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "UC011_ECONOMIC_REVIEW_ONLY",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.informe_tutor",
+      "target": "gestio_dev.informe_tutor",
+      "source_primary_key": null,
+      "policy": "UNKEYED_IDENTITY_REVIEW_ONLY",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.intranet",
+      "target": "gestio_dev.intranet",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.mailing_centres",
+      "target": "gestio_dev.mailing_centres",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.mailing_trobades",
+      "target": "gestio_dev.mailing_trobades",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.mesos",
+      "target": "gestio_dev.mesos",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.revisio_tutor",
+      "target": "gestio_dev.revisio_tutor",
+      "source_primary_key": [
+        "id"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.suspesos",
+      "target": "gestio_dev.suspesos",
+      "source_primary_key": [
+        "ids"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "gestio.facts_rels",
+      "target": "gestio_dev.legacy_facts_rels_snapshot",
+      "policy": "UC011_OPTIONAL_LEGACY_STAGING_REVIEW_ONLY",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.calendari_moduls",
+      "target": null,
+      "policy": "EXCLUDED_PRESERVE_ORIGINAL",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.model_calendaris",
+      "target": null,
+      "policy": "EXCLUDED_PRESERVE_ORIGINAL",
+      "automatic_data_write": false
+    },
+    {
+      "source": "gestio.xerrades",
+      "target": null,
+      "policy": "EXCLUDED_PRESERVE_ORIGINAL",
+      "automatic_data_write": false
+    },
+    {
+      "source": "intranet_prisma.rols",
+      "target": "intra_dev.rols",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.apartats",
+      "target": "intra_dev.apartats",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.funcionalitats",
+      "target": "intra_dev.funcionalitats",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.codis_errors_intranet",
+      "target": "intra_dev.codis_errors_intranet",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.entitats",
+      "target": "intra_dev.entitats",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.entitats_resp",
+      "target": "intra_dev.entitats_resp",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.pendents",
+      "target": "intra_dev.pendents",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.xarxes_dates",
+      "target": "intra_dev.xarxes_dates",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.motiu_canvi",
+      "target": "intra_dev.motiu_canvi",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "PRESERVE_PK_INSERT_MISSING_ONLY",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.usuaris",
+      "target": "intra_dev.usuaris",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "INERT_PASSWORD",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.params",
+      "target": "intra_dev.params",
+      "source_primary_key": [
+        "ID"
+      ],
+      "policy": "INERT_CONFIG",
+      "automatic_data_write": true
+    },
+    {
+      "source": "intranet_prisma.apartats_",
+      "target": null,
+      "policy": "EXCLUDED_PRESERVE_ORIGINAL",
+      "automatic_data_write": false
+    },
+    {
+      "source": "intranet_prisma.calendari_moduls",
+      "target": null,
+      "policy": "EXCLUDED_PRESERVE_ORIGINAL",
+      "automatic_data_write": false
+    },
+    {
+      "source": "intranet_prisma.model_calendaris",
+      "target": null,
+      "policy": "EXCLUDED_PRESERVE_ORIGINAL",
+      "automatic_data_write": false
+    }
+  ],
+  "one_to_many_and_cross_service_rules": [
+    {
+      "source": "gestio.inscripcions",
+      "target": "web_dev.inscripcions",
+      "mode": "IDENTITY_COPY",
+      "identity": [
+        "ID"
+      ],
+      "preserved": [
+        "IDPAG",
+        "FACTURA_RELACIONADA",
+        "ANY",
+        "MES",
+        "CURS",
+        "Grup",
+        "TIPUS_DESC",
+        "VALID_DESC",
+        "A_PAGAR",
+        "FRACCIONAT"
+      ],
+      "implementation": "generate_private_commercial_delta.py"
+    },
+    {
+      "source": "gestio.inscripcions",
+      "target": "web_dev.course_enrollment_pricing_snapshot",
+      "mode": "NO_HISTORICAL_SYNTHESIS",
+      "reason": "requires original frozen commercial evidence, not current tariff"
+    },
+    {
+      "source": "gestio.inscripcions",
+      "target": "web_dev.course_enrollment_temporal_snapshot",
+      "mode": "NO_HISTORICAL_SYNTHESIS",
+      "reason": "requires rule version, evaluation instant and original commercial proof"
+    },
+    {
+      "source": "gestio.inscripcions",
+      "target": "web_dev.course_enrollment_stacked_coupon_snapshot",
+      "mode": "NO_HISTORICAL_SYNTHESIS",
+      "reason": "requires atomic coupon claim and matching temporal proof"
+    },
+    {
+      "source": "gestio.inscripcions",
+      "target": "web_dev.usoc_affiliate_enrollment_price_snapshot",
+      "mode": "NO_HISTORICAL_SYNTHESIS",
+      "reason": "requires original affiliation/tariff evidence"
+    },
+    {
+      "source": "gestio.inscripcions",
+      "target": "sif_dev.fact_rels",
+      "mode": "PRESERVE_AND_RECONCILE_EXISTING_ONLY",
+      "identity": [
+        "SOURCE_TYPE=INSCRIPCIO",
+        "SOURCE_ID=original ID"
+      ],
+      "owner": "UC011 #870; no group-to-all-inscriptions inference"
+    },
+    {
+      "source": "gestio.factures",
+      "target": "gestio_dev.factures",
+      "mode": "PRESERVE_EXISTING_READ_ONLY",
+      "reason": "legacy administrative copy is not the canonical fiscal invoice"
+    },
+    {
+      "source": "gestio.factures",
+      "target": "sif_dev.factura",
+      "mode": "UC011_OWNER_REVIEW_ONLY",
+      "identity": [
+        "HISTORIC_WEB_FACTURES",
+        "original id",
+        "existing UUID_FACTURA"
+      ],
+      "implementation": "PR #870; HistoricalInvoiceLegacyPayloadAdapter / MigrationService; not invoked by nonfiscal scripts"
+    },
+    {
+      "source": "gestio.factures",
+      "target": "sif_dev.factura_linia",
+      "mode": "UC011_OWNER_REVIEW_ONLY",
+      "reason": "independently reviewed original lines/totals; never infer from enrollment count or current price"
+    },
+    {
+      "source": "gestio.factures",
+      "target": "sif_dev.fact_rels",
+      "mode": "UC011_OWNER_REVIEW_ONLY",
+      "identity": [
+        "SOURCE_TYPE=HISTORIC_WEB_FACTURES",
+        "SOURCE_ID=original id"
+      ],
+      "reason": "explicit inscription evidence required separately"
+    },
+    {
+      "source": "gestio.factures",
+      "target": "sif_dev.historical_invoice_legacy_coverage",
+      "mode": "UC011_OWNER_REVIEW_ONLY",
+      "identity": [
+        "SOURCE_TYPE",
+        "SOURCE_ID",
+        "UUID_FACTURA",
+        "IDEMPOTENCY_KEY"
+      ],
+      "reason": "existing claim/UUID/idempotency must all agree"
+    },
+    {
+      "source": "gestio.factures",
+      "target": "sif_dev.factura_documents",
+      "mode": "VERIFIED_EXISTING_DOCUMENT_ONLY",
+      "reason": "no fabricated PDF, hash or document path"
+    },
+    {
+      "source": "gestio.factures",
+      "target": "web_dev.fact_rels",
+      "mode": "PRESERVE_EXISTING_GROUP_DOCUMENT_BRIDGE",
+      "identity": [
+        "FACTURA_RELACIONADA",
+        "UUID_FACTURA"
+      ],
+      "reason": "group-document bridge is not a per-inscription entitlement"
+    },
+    {
+      "source": "intranet_prisma.usuaris.ROLS",
+      "target": "intra_dev.intra_user_role",
+      "mode": "ONE_TO_MANY_KNOWN_ROLE_SPLIT_REVIEW_ONLY",
+      "identity": [
+        "USUARI_ID=original user ID",
+        "ROL_ID=known role token"
+      ],
+      "implementation": "prepare_intra_rbac_backfill.py"
+    },
+    {
+      "source": "intranet_prisma.apartats.ROLS_*",
+      "target": "intra_dev.intra_apartat_permission",
+      "mode": "ONE_TO_MANY_KNOWN_ROLE_SPLIT_REVIEW_ONLY",
+      "identity": [
+        "ROL_ID",
+        "APARTAT_ID=original ID",
+        "PERMISSION"
+      ],
+      "implementation": "prepare_intra_rbac_backfill.py"
+    },
+    {
+      "source": "intranet_prisma.funcionalitats.ROLS",
+      "target": "intra_dev.intra_role_permission",
+      "mode": "ONE_TO_MANY_PERMISSION_MEANING_REVIEW_ONLY",
+      "identity": [
+        "ROL_ID",
+        "FUNCIONALITAT_ID=original ID",
+        "PERMISSION=READ candidate"
+      ],
+      "implementation": "prepare_intra_rbac_backfill.py"
+    }
+  ],
+  "forbidden_historical_synthesis": [
+    "payment_transaction",
+    "payment_allocation",
+    "credit_balance",
+    "factura_registres",
+    "fiscal_queue",
+    "fiscal_chain_state",
+    "redsys_notifications",
+    "intra_sif_action_journal",
+    "notificacions",
+    "notificacions_usuaris"
+  ],
+  "idpag_is_not_unique_by_design": true,
+  "unknown_source_table_policy": "BLOCK_FOR_REVIEW",
+  "ordinary_split_implementation": "prepare_four_db_migration.py + existing private generators + nonfiscal_batch_runner.py",
+  "invoice_owner_pr": 870,
+  "mermaid_document": "documentacio/05-bases-de-dades/MIGRACIO-MODELS-ERD-2026-10-29.md"
+}

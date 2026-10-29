@@ -57,10 +57,12 @@ def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
             "existing_create_names": corresponding["existing_create_names"],
             "already_present_added_columns": corresponding["already_present_added_columns"],
             "missing_alter_targets": corresponding["alter_targets_absent"],
+            "data_write_targets":corresponding["data_write_targets"],
+            "prohibited_in_current_task":bool(corresponding["contains_drop_or_truncate"] or corresponding["contains_data_writes"]),
             "requires_review": bool(corresponding["existing_create_names"]
                  or corresponding["already_present_added_columns"]
                  or corresponding["alter_targets_absent"]
-                 or corresponding["contains_nonadditive_ddl"]),
+                 or corresponding["contains_nonadditive_ddl"] or corresponding["contains_data_writes"]),
         })
     blocked=[x["migration_file"] for x in manifest if x["requires_review"]]
     deliverable={
@@ -70,6 +72,7 @@ def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
         "pending_migration_count":len(manifest),
         "canonical_files_sha_verified":not report["mismatches"],
         "preexisting_schema_and_destructive_migration_reviews":blocked,
+        "prohibited_in_current_task":[x["migration_file"] for x in manifest if x["prohibited_in_current_task"]],
         "canonical_runner":"sif/src/Database/MigrationRunner.php",
         "required_db":"sif_dev",
         "application_allowed":False,

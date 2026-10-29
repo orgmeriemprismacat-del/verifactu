@@ -3647,3 +3647,25 @@ No és certificació de desenvolupament global complet, integració a main, migr
 real ni desplegament. Dumps privats absents, recompte nou d'orfes, replay integral
 SIF i reprès idempotent del DDL WEB continuen pendents. DEC-GOV-2026-10-11-01 i
 DEC-GOV-UC-DEV-2026-10-16-01 preservades. Traça: #1410, #870, UC090 a main/#1407.
+
+## 2026-10-29 · EXEC-MIGRACIONS-MODELS-2026-10-29-02 — continuar estructura i dades amb ETL
+
+**ACORDADA per instrucció expressa de la responsable:** continuar fins preparar tota la
+migració, revisar estructura i dades, i utilitzar scripts per repartir taules originals
+entre diversos models de WEB/GESTIO/SIF. També demana Mermaid ERD al repositori, sense
+promoció d'eines externes. Font: instruccions d'aquest encàrrec de 29/10 i sis dumps
+reaportats. Abast: continuació #1410, sense duplicar UC011/#870, ni merge o SQL sobre DEV/PROD.
+
+Es conserva DEC-MIGRACIO-4BD-LOT-REPRENIBLE-2026-10-29-01 i l'històric. S'implementen
+contractes de transformació per 81 + 14 taules, pipeline offline, executor estructural
+amb definicions físiques i represa, separació econòmica UC011 i correcció additiva del camp
+ORIGEN_UPDATED_AT que ja consumeix NotificacionsService. No és una nova política fiscal,
+ni autorització de permisos, pagaments, notificacions, hashes fiscals o activació.
+
+Alternatives descartades: còpia plana de tots els camps, inventar snapshots actuals per
+certificar història, reimportar factures ja existents i alterar manualment el ledger.
+[Mapatge i Mermaid ERD](../../documentacio/05-bases-de-dades/MIGRACIO-MODELS-ERD-2026-10-29.md).
+[Procediment executable i resultats](../../documentacio/05-bases-de-dades/MIGRACIO-PREPARACIO-EXECUTABLE-2026-10-29.md).
+DOCUMENTAT / IMPLEMENTAT en candidata; PROVAT localment el perímetre especificat. Sense
+DESPLEGAMENT ni integració a main. Quatre fonts grans superen el límit de transferència
+32 MiB i encara no són llegibles al treballador; no s'inventen recomptes ni PASS per a elles.

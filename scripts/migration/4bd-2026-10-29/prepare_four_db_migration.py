@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""One offline preparation pipeline for pinned original dumps and private ETL.
+
+Structure stays canonical SQL. Data uses deterministic generators, followed by
+nonfiscal batches. Historical invoices are exported ONLY to the PR #870 review
+contract; this pipeline never creates an invoice, payment, UUID or fiscal hash.
+"""
+from __future__ import annotations
+import argparse
+import csv
+import io
+import json
+import os
+from pathlib import Path
+import re
+import sys
+import zipfile
+
+import generate_private_commercial_delta as commercial
+import generate_private_intra_delta as intra
+import nonfiscal_batch_runner as batches
+import private_io
+import dump_schema
+import audit_existing_bridges
+import reconcile_nonfiscal_source_lineage as lineage
+
+HERE=Path(__file__).resolve().parent
+REPO=HERE.parents[2]
+UC011_COLUMNS={
+ 'legacy':('id','num','tipus','any','ordre'),
+ 'sif':('UUID_FACTURA','IDEMPOTENCY_KEY','NUM_VISIBLE','TIPUS_SERIE','ANY_FACT','NUM_SEQ',
+        'ESTAT_FACTURA','ESTAT_AEAT','SOURCE_CHANNEL'),
+ 'claims':('SOURCE_TYPE','SOURCE_ID','UUID_FACTURA','IDEMPOTENCY_KEY'),
+ 'relations':('SOURCE_TYPE','SOURCE_ID','RELATION_TYPE','UUID_FACTURA')}
+UC011_TABLES={'factura':'sif','historical_invoice_legacy_coverage':'claims','fact_rels':'relations'}
+
+def validate_inputs(inputs,scope):
+    pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
+    required=set(pinned) if scope=='all' else {'intranet_original','intra_dev'}
+    if set(inputs)!=required:raise commercial.Stop('SOURCE_FILE_SET_INCOMPLETE')
+    for name,path in inputs.items():
+        private_io.outside(path)
+        if commercial.sha256(path)!=pinned[name]['sha256']:
+            raise commercial.Stop('SOURCE_SNAPSHOT_SHA_MISMATCH:'+name)
+    return {k:pinned[k]['sha256'] for k in sorted(required)}
+
+def schema_summary(path):
+    sql=dump_schema.extract(path)
+    tables=[]
+    for statement in sql:
+        match=re.match(r'^CREATE TABLE (?:IF NOT EXISTS )?`?(\w+)',statement,re.I)
+        if match:tables.append(match[1])
+    if len(tables)!=len(set(tables)):raise commercial.Stop('DUPLICATED_SOURCE_TABLE_DDL')
+    return {'table_count':len(tables),'tables':sorted(tables),'ddl_statement_count':len(sql)}
+
+def export_uc011(source,sif_zip,output):
+    """Technical CSV inputs for the existing owner adapter, not a second comparator."""
+    output=private_io.directory(output)
+    handles={};writers={};counts={key:0 for key in UC011_COLUMNS}
+    try:
+        for key,columns in UC011_COLUMNS.items():
+            path=output/(key+'.csv')
+            fd=os.open(path,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)
+            handles[key]=os.fdopen(fd,'w',encoding='utf8',newline='')
+            writers[key]=csv.writer(handles[key]);writers[key].writerow(columns)
+        def emit(key,record):
+            columns=UC011_COLUMNS[key]
+            if not set(columns).issubset(record):raise commercial.Stop('UC011_EXPORT_COLUMN_MISSING')
+            values=[batches.decode_sql(record[c]) for c in columns]
+            writers[key].writerow(['' if value is None else str(value) for value in values])
+            counts[key]+=1
+        for _,record in commercial.dump_rows(source,{'factures'}):emit('legacy',record)
+        with zipfile.ZipFile(sif_zip) as archive:
+            names=[n for n in archive.namelist() if n.lower().endswith('.sql') and not n.endswith('/')]
+            if len(names)!=1:raise commercial.Stop('EXPECTED_SINGLE_SIF_SQL_MEMBER')
+            with archive.open(names[0]) as raw,io.TextIOWrapper(raw,encoding='utf8',errors='strict') as stream:
+                for table,record in commercial.stream_dump_rows(stream,set(UC011_TABLES)):
+                    emit(UC011_TABLES[table],record)
+    finally:
+        for stream in handles.values():stream.close()
+    report={'format':'PRISMA_UC011_CSV_HANDOFF_V1','owner_pr':870,
+        'adapter':'scripts/migration/build_uc011_target_review_bundle.py (PR #870 checkout)',
+        'row_counts':counts,'ready_for_import':False,'fiscal_writes_allowed':False,
+        'files_sha256':{key:commercial.sha256(output/(key+'.csv')) for key in UC011_COLUMNS},
+        'claim_absence_requires_owner_review':counts['claims']==0,
+        'number_match_does_not_prove_material_reconciliation':True}
+    private_io.write(output/'handoff.json',json.dumps(report,indent=2)+'\n')
+    return report
+
+def prepare(inputs,output,scope='all',batch_size=100):
+    hashes=validate_inputs(inputs,scope)
+    private_io.outside(output)
+    if output.exists():raise commercial.Stop('PRIVATE_OUTPUT_ALREADY_EXISTS')
+    # Extract/validate every accessible physical schema before emitting any row data.
+    schemas={key:schema_summary(path) for key,path in inputs.items() if path.suffix.lower()=='.sql'}
+    transformations=json.loads((HERE/'data_transformations.json').read_text())
+    registered={rule['source'] for rule in transformations['source_table_rules']}
+    for key,prefix in (('legacy_gestio','gestio'),('intranet_original','intranet_prisma')):
+        if key in schemas and any(prefix+'.'+table not in registered for table in schemas[key]['tables']):
+            raise commercial.Stop('UNMAPPED_SOURCE_TABLE_REVIEW_REQUIRED')
+    output=private_io.directory(output);deltas=private_io.directory(output/'deltas')
+    reports={}
+    if scope=='all':
+        reports['commercial']=commercial.build(inputs['legacy_gestio'],inputs['web_dev'],inputs['gestio_dev'],
+                                              deltas/'commercial',HERE/'verified_pk_map.json')
+        reports['lineage']=lineage.build(inputs['legacy_gestio'],inputs['intranet_original'])
+        private_io.write(output/'source_lineage.json',json.dumps(reports['lineage'],indent=2)+'\n')
+        target_lineage=lineage.build(inputs['web_dev'],inputs['intra_dev'])
+        target_lineage['status']='TARGET_TECHNICAL_LINEAGE_NOT_FISCAL_ACCEPTANCE'
+        target_lineage['dump_sha256']={'web_dev':hashes['web_dev'],'intra_dev':hashes['intra_dev']}
+        private_io.write(output/'target_lineage.json',json.dumps(target_lineage,indent=2)+'\n')
+        reports['bridges']=audit_existing_bridges.audit(inputs['web_dev'],inputs['sif_dev'])
+        private_io.write(output/'existing_web_sif_bridges.json',json.dumps(reports['bridges'],indent=2)+'\n')
+        reports['uc011']=export_uc011(inputs['legacy_gestio'],inputs['sif_dev'],output/'uc011_review_csv')
+        sys.path.insert(0,str(HERE/'sif_dev'))
+        from prepare_pending_migrations import prepare as prepare_sif
+        reports['sif_plan']=prepare_sif(REPO,inputs['sif_dev'],output/'sif_pending_plan.json')
+    reports['intra']=intra.build(inputs['intranet_original'],inputs['intra_dev'],deltas/'intra')
+    reports['batches']=batches.prepare(deltas,output/'batches',HERE,batch_size)
+    summary={'format':'PRISMA_FOUR_DB_PREPARATION_V1','scope':scope,
+        'source_sha256':hashes,'physical_schema_inventory':schemas,
+        'implementation_sha256':{name:commercial.sha256(HERE/name) for name in ('prepare_four_db_migration.py','generate_private_commercial_delta.py','generate_private_intra_delta.py','nonfiscal_batch_runner.py')},
+        'contract_sha256':{name:commercial.sha256(HERE/name) for name in ('web_schema_contract.json','intra_schema_contract.json','data_transformations.json')},
+        'nonfiscal_batches':reports['batches'],
+        'intra_counts':reports['intra']['counts'],
+        'intra_source_rows':reports['intra']['source_rows_by_table'],
+        'intra_destination_rows':reports['intra']['destination_rows_by_table'],
+        'uc011_owner_pr':870,'economic_data_not_in_nonfiscal_batches':True,
+        'application_allowed':False,'no_connections_made':True,
+        'pending_phases':['review_source_and_target_divergences','schema_plan_and_owner_review',
+                          'dry_run_batches','apply_nonfiscal_batches_after_authorization',
+                          'verify_and_reexport_target','review_rbac_split_from_actual_target',
+                          'UC011_owner_material_reconciliation']}
+    if scope=='all':
+        summary['commercial_source_rows']=reports['commercial']['source_rows_by_table']
+        summary['commercial_destination_rows']=reports['commercial']['destination_rows_by_table']
+        summary['commercial_counts']=reports['commercial']['by_table']
+        summary['existing_bridge_counts']=reports['bridges']['counts']
+        summary['uc011_csv_counts']=reports['uc011']['row_counts']
+        summary['sif_pending_migrations']=reports['sif_plan']['pending_migration_count']
+    private_io.write(output/'preparation_report.json',json.dumps(summary,indent=2,ensure_ascii=False)+'\n')
+    return summary
+
+def main():
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--source-dir',type=Path,required=True)
+    p.add_argument('--out-private',type=Path,required=True)
+    p.add_argument('--scope',choices=('all','intra'),default='all')
+    p.add_argument('--batch-size',type=int,default=100)
+    p.add_argument('--mode',choices=('preflight','prepare'),default='prepare')
+    a=p.parse_args()
+    try:
+        pinned=json.loads((HERE/'source_snapshots_2026_10_29.json').read_text())['sources']
+        names=set(pinned) if a.scope=='all' else {'intranet_original','intra_dev'}
+        inputs={name:a.source_dir/pinned[name]['filename'] for name in names}
+        if a.mode=='preflight':
+            status={name:('MISSING' if not path.is_file() else ('SHA_MATCH' if commercial.sha256(path)==pinned[name]['sha256'] else 'SHA_MISMATCH')) for name,path in sorted(inputs.items())}
+            ok=all(v=='SHA_MATCH' for v in status.values())
+            print(json.dumps({'ok':ok,'sources':status,'no_sql_executed':True}));return 0 if ok else 2
+        report=prepare(inputs,a.out_private,a.scope,a.batch_size)
+        print(json.dumps({'ok':True,'status':'PREPARED_NOT_APPLIED','scope':report['scope'],
+                          **report['nonfiscal_batches'],'ready_for_deployment':False}));return 0
+    except Exception:
+        print(json.dumps({'ok':False,'code':'PREPARATION_BLOCKED_REVIEW_PRIVATE_INPUTS'}),file=sys.stderr);return 2
+if __name__=='__main__':raise SystemExit(main())

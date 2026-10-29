@@ -29,6 +29,17 @@ python_files=[
  ROOT/"verify_uc011_handoff_schema.py",
  ROOT/"test_verify_uc011_handoff_schema.py",
  ROOT/"test_mysql_lab.py",
+ ROOT/"additive_schema_runner.py",
+ ROOT/"build_web_schema_contract.py",
+ ROOT/"build_intra_schema_contract.py",
+ ROOT/"private_io.py",
+ ROOT/"dump_schema.py",
+ ROOT/"prepare_four_db_migration.py",
+ ROOT/"audit_existing_bridges.py",
+ ROOT/"test_additive_web_schema.py",
+ ROOT/"test_preparation_pipeline.py",
+ ROOT/"test_private_intra_mysql.py",
+ ROOT/"test_existing_bridges.py",
  ROOT/"sif_dev/audit_dump_ledger.py",
  ROOT/"sif_dev/prepare_pending_migrations.py",
  ROOT/"sif_dev/generate_private_uc011_review.py",
@@ -110,6 +121,25 @@ for p in ROOT.glob("**/*.sql"):
     sql=p.read_text(encoding="utf-8")
     if re.search(r"(?mi)^\s*INSERT\s+INTO\s+`(?:usuaris|factures|factura|inscripcions|params)`",sql):
         ISSUES.append("possible_private_data:"+str(p.relative_to(ROOT)))
+for domain,expected in (('web',34),('intra',15)):
+    path=ROOT/(domain+'_schema_contract.json')
+    need(path.exists(),'missing_schema_contract:'+domain)
+    if path.exists():
+        import hashlib
+        contract=json.loads(path.read_text())
+        need(len(contract['operations'])==expected,'schema_operation_count:'+domain)
+        for op in contract['operations']:
+            src=REPO/op['source']
+            need(src.is_file() and hashlib.sha256(src.read_bytes()).hexdigest()==op['source_sha256'],
+                 'schema_canonical_source_drift:'+op['id'])
+transforms=ROOT/'data_transformations.json'
+need(transforms.exists(),'missing_transformations')
+if transforms.exists():
+    rules=json.loads(transforms.read_text())['source_table_rules']
+    need(len(rules)==95 and len({r['source'] for r in rules})==95,'expected_81_plus_14_source_table_rules')
+    need(not any(r['automatic_data_write'] for r in rules if r['source'] in
+         ('gestio.factures','gestio.cobraments','gestio.dates_cobraments','gestio.bestretes')),
+         'economic_history_mixed_into_nonfiscal_import')
 report={"passed":not ISSUES,"issues":ISSUES,
         "python_files_checked":len(python_files),"sif_canonical_count":len(migrations),
         "web_structural_files":len(web),

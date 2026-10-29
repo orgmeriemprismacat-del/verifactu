@@ -1,6 +1,25 @@
 # Migracions incrementals reproduïbles — quatre BDs (2026-10-29)
 
-**Estat real:** IMPLEMENTAT EN PR #1410; no integrat a main, sense importació en cap MySQL real, sense QA E2E. La migració **no** és una reinstal·lació greenfield. Codi i SQL al repo; fitxers generats amb dades privades **fora** de GitHub.
+**Estat real:** IMPLEMENTAT EN PR #1410; no integrat a main, sense importació al hosting ni QA E2E de serveis; proves locals noves descrites a continuació. La migració **no** és una reinstal·lació greenfield. Codi i SQL al repo; fitxers generats amb dades privades **fora** de GitHub.
+
+## Preparació de models i dades — continuació executable
+
+[Procediment vigent, transformacions i prova amb els originals INTRA](../../../documentacio/05-bases-de-dades/MIGRACIO-PREPARACIO-EXECUTABLE-2026-10-29.md).
+[Mermaid ERD d'inscripcions, factures i ACL](../../../documentacio/05-bases-de-dades/MIGRACIO-MODELS-ERD-2026-10-29.md).
+
+- Punt d'entrada: `prepare_four_db_migration.py --mode preflight|prepare`, sense connexió a BD.
+- DDL amb represa: `additive_schema_runner.py --domain web|intra`, fonts canòniques i
+  contractes físics; **substitueix l'execució/repetició directa dels compilats 01–06**.
+- Dades: generadors privats + lots, configuració inert i frontera econòmica UC011.
+  `data_transformations.json` cobreix les 81 + 14 taules originals i les descomposicions.
+- UC011 rep CSV tècnics per al seu adaptador de #870, sense un segon writer/importador.
+- **59 proves locals PASS** (45 + 3 ledger + 11 RBAC), 3 Mermaid ERD amb sintaxi validada.
+  INTRA: 1.893 files carregades/verificades en MySQL8 local aïllat; 3 dates zero REVIEW.
+  Quatre fonts grans no transferibles (>32 MiB) continuen pendents de comprovació real.
+
+SUPERADA PARCIALMENT PER aquesta continuació la manca d'executor DDL idempotent i de
+prova PyMySQL/INTRA local del dossier anterior. No es declara replay integral SIF,
+completitud global, validació al hosting, migració a DEV o GO.
 
 ## Continuació local del 29/10
 

@@ -12,6 +12,7 @@ import re
 import sys
 from collections import Counter
 from pathlib import Path
+import private_io
 
 from generate_private_commercial_delta import dump_rows, sql_insert, sha256, Stop
 
@@ -57,7 +58,7 @@ def prepare_sources(src, target):
 
 def emit(out, name, statements, commit=False):
     path = out / name
-    path.write_text("\n".join([
+    private_io.write(path,"\n".join([
         "-- PRIVATE GENERATED SQL / no secrets uploaded to GitHub.",
         "-- Review schema, target and complete counts; preview on isolated MySQL 8.",
         "USE `intra_dev`;",
@@ -67,19 +68,26 @@ def emit(out, name, statements, commit=False):
         *statements,
         "COMMIT;" if commit else "ROLLBACK;",
         "-- Review before applying to DEV. MySQL DDL is NOT rollbackable.",
-    ]) + "\n", encoding="utf-8")
+    ]) + "\n")
     return path
 
 def build(src_path, dest_path, output, allow_zero_dates=False):
+    private_io.outside(src_path);private_io.outside(dest_path)
+    private_io.outside(output)
+    if output.exists():raise Stop("PRIVATE_OUTPUT_ALREADY_EXISTS")
     rows, existing = prepare_sources(src_path, dest_path)
-    output.mkdir(parents=True, exist_ok=True)
+    output=private_io.directory(output)
     core, users, params, review = [], [], [], []
     stats = Counter()
     for table in BUSINESS + ("usuaris", "params"):
         for key, rec in sorted(rows[table].items()):
+            # Compare the intended DEV projection, not the production password/config.
+            rec=dict(rec)
+            if table=='usuaris':rec['PASSWORD']="''"
+            if table=='params':rec['VALOR']="''"
             old = existing[table].get(key)
             if old is not None:
-                if rec != old:
+                if any(column not in old or old[column]!=value for column,value in rec.items()):
                     stats[table + ":existing_conflict_review"] += 1
                 else:
                     stats[table + ":already_present"] += 1
@@ -157,6 +165,8 @@ def build(src_path, dest_path, output, allow_zero_dates=False):
         "review_anomalous_role_fields": issues,
         "zero_date_and_other_review": review,
         "counts": dict(stats),
+        "source_rows_by_table": {k:len(v) for k,v in sorted(rows.items())},
+        "destination_rows_by_table": {k:len(v) for k,v in sorted(existing.items())},
         "excluded_tables": sorted(EXCLUDED),
         "not_backfilled_from_legacy": ["intra_sif_action_journal", "notificacions", "notificacions_usuaris"],
         "sql_files_sha256": {f.relative_to(output).as_posix(): sha256(f)
@@ -166,7 +176,7 @@ def build(src_path, dest_path, output, allow_zero_dates=False):
         "original_params_values_written": False,
         "allowed_to_deploy_without_review": False,
     }
-    (output / "review_report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2)+"\n")
+    private_io.write(output / "review_report.json",json.dumps(summary, ensure_ascii=False, indent=2)+"\n")
     return summary
 
 def main():
@@ -179,7 +189,7 @@ def main():
     args=p.parse_args()
     if not args.confirm_private_output:
         p.error("Private output requires explicit confirmation")
-    if Path(__file__).resolve().parent in args.out_private.resolve().parents:
+    if args.out_private.resolve()==private_io.REPO or private_io.REPO in args.out_private.resolve().parents:
         p.error("Never write sensitive SQL under repository checkout")
     manifest = json.loads((Path(__file__).with_name("source_snapshots_2026_10_29.json")).read_text())
     pairs = [("intranet_original", args.intranet_original), ("intra_dev", args.intra_dev)]

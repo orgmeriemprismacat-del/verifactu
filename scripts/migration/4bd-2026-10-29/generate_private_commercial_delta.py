@@ -13,12 +13,14 @@ import re
 import sys
 from collections import Counter, defaultdict
 from pathlib import Path
+import private_io
 
 HEADER = re.compile(r"^INSERT INTO `([^`]+)` \((.+)\) VALUES\s*$")
 IDENT = re.compile(r"`([^`]+)`")
 STRING = re.compile(r"'(?:\\.|[^'\\])*'\Z", re.S)
 NUMBER = re.compile(r"-?(?:\d+)(?:\.\d+)?\Z")
 ZERO_DATE = re.compile(r"^'0000-00-00(?: 00:00:00(?:\.000000)?)?'$")
+UC011_REVIEW_ONLY=frozenset({'factures','cobraments','dates_cobraments','bestretes','facts_rels'})
 MAX_FIELD = 16 * 1024 * 1024
 ALLOWED = re.compile(r"[A-Za-z0-9_ ]{1,64}\Z")
 
@@ -66,37 +68,39 @@ def parse_tuple(row):
             raise Stop("Unsafe or unsupported SQL scalar")
     return result
 
-def dump_rows(path, eligible):
-    """Streaming phpMyAdmin parser. Fail closed if the export layout drifts."""
-    table = None
-    cols = None
-    with path.open("r", encoding="utf-8", errors="strict", newline="") as stream:
-        for line_no, line in enumerate(stream, 1):
-            line = line.rstrip("\r\n")
-            if table is None:
-                head = HEADER.fullmatch(line)
-                if head:
-                    table = head.group(1)
-                    cols = tuple(IDENT.findall(head.group(2)))
-                    if not cols or len(cols) != len(set(cols)):
-                        raise Stop("Invalid/duplicate source column list")
-                elif line.startswith("INSERT INTO "):
-                    raise Stop("Unsupported INSERT layout in dump at line " + str(line_no))
-                continue
-            stripped = line.strip()
-            if not stripped and cols is not None:
-                continue
-            if not stripped.startswith("(") or not line.endswith((",", ";")):
-                raise Stop("Multiline/unsupported VALUES at line " + str(line_no))
-            values = parse_tuple(stripped[:-1])
-            if len(values) != len(cols):
-                raise Stop("Source column/value count mismatch at line " + str(line_no))
-            if table in eligible:
-                yield table, dict(zip(cols, values))
-            if line.endswith(";"):
-                table, cols = None, None
+def stream_dump_rows(stream,eligible):
+    """Read phpMyAdmin row blocks without evaluating SQL or loading a whole dump."""
+    table=None;cols=None
+    for line_no, line in enumerate(stream, 1):
+        line = line.rstrip("\r\n")
+        if table is None:
+            head = HEADER.fullmatch(line)
+            if head:
+                table = head.group(1)
+                cols = tuple(IDENT.findall(head.group(2)))
+                if not cols or len(cols) != len(set(cols)):
+                    raise Stop("Invalid/duplicate source column list")
+            elif line.startswith("INSERT INTO "):
+                raise Stop("Unsupported INSERT layout in dump at line " + str(line_no))
+            continue
+        stripped = line.strip()
+        if not stripped and cols is not None:
+            continue
+        if not stripped.startswith("(") or not line.endswith((",", ";")):
+            raise Stop("Multiline/unsupported VALUES at line " + str(line_no))
+        values = parse_tuple(stripped[:-1])
+        if len(values) != len(cols):
+            raise Stop("Source column/value count mismatch at line " + str(line_no))
+        if table in eligible:
+            yield table, dict(zip(cols, values))
+        if line.endswith(";"):
+            table, cols = None, None
     if table is not None:
         raise Stop("Unterminated source INSERT")
+
+def dump_rows(path,eligible):
+    with path.open('r',encoding='utf8',errors='strict',newline='') as stream:
+        yield from stream_dump_rows(stream,eligible)
 
 def sha256(path):
     h = hashlib.sha256()
@@ -127,6 +131,9 @@ def sql_insert(table, record, key):
             " SELECT 1 FROM " + ident(table) + " AS t WHERE " + guard + ");\n")
 
 def build(source_path, web_path, admin_path, out, map_path):
+    for path in (source_path,web_path,admin_path):private_io.outside(path)
+    private_io.outside(out)
+    if out.exists():raise Stop("PRIVATE_OUTPUT_ALREADY_EXISTS")
     meta = json.loads(map_path.read_text(encoding="utf-8"))
     allowed = meta["target_primary_keys"]
     selected = set(allowed["web_dev"]) | set(allowed["gestio_dev"])
@@ -134,6 +141,7 @@ def build(source_path, web_path, admin_path, out, map_path):
         raise Stop("Ambiguous target ownership")
     output = {}
     indexes = {table: {} for table in selected}
+    destination_count=Counter()
     source_count = Counter()
     seen_source = {table: set() for table in selected}
     # Target snapshots are authoritative for existing DEV IDs.
@@ -144,6 +152,7 @@ def build(source_path, web_path, admin_path, out, map_path):
             if key in indexes[table]:
                 raise Stop("Duplicate PK in DEV: " + table)
             indexes[table][key] = record
+            destination_count[db+"."+table]+=1
     staging = defaultdict(list)
     stats = defaultdict(Counter)
     review = []
@@ -155,6 +164,9 @@ def build(source_path, web_path, admin_path, out, map_path):
         seen_source[table].add(key)
         source_count[table] += 1
         current = indexes[table].get(key)
+        if table in UC011_REVIEW_ONLY:
+            stats[db + "." + table]["uc011_review_only"] += 1
+            continue
         if current is None and table == "params":
             # Never copy production encryption keys, endpoints or runtime secrets.
             stats[db + "." + table]["secrets_review"] += 1
@@ -163,6 +175,9 @@ def build(source_path, web_path, admin_path, out, map_path):
                           "reason": "secret_or_operational_config_not_auto_migrated"})
             continue
         if current is not None:
+            if set(record)-set(current):
+                stats[db + "." + table]["source_columns_absent_in_target_review"] += 1
+                continue
             common = [col for col in record if col in current]
             status = "matching" if value_digest(record, common) == value_digest(current, common) else "changed_existing"
             stats[db + "." + table][status] += 1
@@ -178,9 +193,9 @@ def build(source_path, web_path, admin_path, out, map_path):
     # Fail if all source data is absent unexpectedly: no silent green report.
     if sum(source_count.values()) == 0:
         raise Stop("No source INSERT rows found")
-    out.mkdir(parents=True, exist_ok=True)
+    out=private_io.directory(out)
     for db in ("web_dev", "gestio_dev"):
-        (out / db).mkdir(parents=True, exist_ok=True)
+        (out / db).mkdir(parents=True,mode=0o700)
     sql_files_sha256 = {}
     for (db, table), statements in sorted(staging.items()):
         output_path = out / db / ("delta_missing_" + table + ".sql")
@@ -194,17 +209,21 @@ def build(source_path, web_path, admin_path, out, map_path):
             *statements,
             "COMMIT;",
         ]
-        output_path.write_text("\n".join(contents) + "\n", encoding="utf-8")
+        private_io.write(output_path,"\n".join(contents) + "\n")
         sql_files_sha256[output_path.relative_to(out).as_posix()] = sha256(output_path)
     summary = {
         "mode": "OFFLINE_GENERATED_NOT_APPLIED",
         "input_sha256": {source_path.name: sha256(source_path),
                          web_path.name: sha256(web_path), admin_path.name: sha256(admin_path)},
+        "source_rows_by_table": dict(sorted(source_count.items())),
+        "destination_rows_by_table": dict(sorted(destination_count.items())),
+        "target_only_rows_by_table": {db+"."+table:sum(key not in seen_source[table] for key in indexes[table]) for db,tables in allowed.items() for table in tables},
+        "uc011_review_only_tables": sorted(UC011_REVIEW_ONLY),
         "files_created": sum(1 for _ in staging),
         "rows_missing": {db: sum(v["missing"] for name, v in stats.items()
                                 if name.startswith(db + ".")) for db in ("web_dev", "gestio_dev")},
         "rows_changed_existing_not_overwritten": sum(v["changed_existing"] for v in stats.values()),
-        "zero_date_review_count": len(review),
+        "zero_date_review_count": sum(v["zero_date_review"] for v in stats.values()),
         "review_zero_dates": review,
         "by_table": dict(sorted((k, dict(v)) for k, v in stats.items())),
         "excluded": meta.get("source_not_migrated", []),
@@ -212,7 +231,7 @@ def build(source_path, web_path, admin_path, out, map_path):
         "sql_files_sha256": dict(sorted(sql_files_sha256.items())),
         "safe_to_execute_unreviewed": False,
     }
-    (out / "delta_report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
+    private_io.write(out / "delta_report.json",json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
     return summary
 
 def main():
@@ -227,7 +246,7 @@ def main():
     if not a.confirm_private_output:
         p.error("Generated SQL contains personal data: pass --confirm-private-output")
     directory = Path(__file__).resolve().parent
-    if a.out_private.resolve() == directory or directory in a.out_private.resolve().parents:
+    if a.out_private.resolve() == private_io.REPO or private_io.REPO in a.out_private.resolve().parents:
         p.error("Private SQL must be written OUTSIDE the repository")
     manifest = json.loads((Path(__file__).with_name("source_snapshots_2026_10_29.json")).read_text())
     pairs = [("legacy_gestio", a.source_gestio), ("web_dev", a.web_dev), ("gestio_dev", a.gestio_dev)]

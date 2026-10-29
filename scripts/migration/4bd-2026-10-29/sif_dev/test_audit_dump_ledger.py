@@ -39,6 +39,20 @@ class OfflineLedgerTest(unittest.TestCase):
             self.assertEqual(result["mismatches"], [])
             self.assertTrue(result["canonical_course_change_event"])
 
+    def test_comments_are_not_operations_and_dml_is_never_an_additive_go(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);migrations=root/'repo/sif/database/migrations';migrations.mkdir(parents=True)
+            (migrations/'comment_only.sql').write_text('-- DROP TABLE fake;\n-- CREATE TABLE imaginary (ID INT);\n/* UPDATE factura SET TOTAL=0; */\nSELECT 1;\n')
+            (migrations/'data_backfill.sql').write_text('INSERT INTO historical_invoice_legacy_coverage (SOURCE_ID) SELECT 1;\n')
+            (migrations/'trigger_change.sql').write_text('DROP TRIGGER IF EXISTS old_guard;\n')
+            archive=root/'dump.zip'
+            with zipfile.ZipFile(archive,'w') as z:z.writestr('sif.sql','-- empty technical snapshot\n')
+            result={row['name']:row for row in audit.compare(root/'repo',archive)['pending']}
+            self.assertFalse(result['comment_only.sql']['contains_nonadditive_ddl'])
+            self.assertFalse(result['comment_only.sql']['contains_data_writes'])
+            self.assertEqual(result['data_backfill.sql']['data_write_targets'],['historical_invoice_legacy_coverage'])
+            self.assertTrue(result['trigger_change.sql']['contains_drop_or_truncate'])
+
     def test_hash_mismatch_fail_closed(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

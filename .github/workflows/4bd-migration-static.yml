@@ -27,6 +27,11 @@ jobs:
         run: python3 scripts/migration/4bd-2026-10-29/validate_static.py
       - name: Synthetic delta generation tests
         run: python3 scripts/migration/4bd-2026-10-29/test_private_delta_generators.py -v
+      - name: Offline preparation, fiscal boundary, provenance and existing bridge contracts
+        run: |
+          python3 scripts/migration/4bd-2026-10-29/test_preparation_pipeline.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_existing_bridges.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py Pure -v
       - name: Synthetic SIF ledger test
         run: python3 scripts/migration/4bd-2026-10-29/sif_dev/test_audit_dump_ledger.py -v
       - name: Synthetic INTRA RBAC test
@@ -49,7 +54,10 @@ jobs:
         with:
           python-version: '3.11'
       - name: Start disposable MySQL without network or DEV credentials
-        run: docker run -d --name migration-lab-1410 --network none -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4
+        run: |
+          mkdir -p "$RUNNER_TEMP/migration-mysql-socket"
+          chmod 777 "$RUNNER_TEMP/migration-mysql-socket"
+          docker run -d --name migration-lab-1410 --network none --mount "type=bind,src=$RUNNER_TEMP/migration-mysql-socket,dst=/var/run/mysqld" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4
       - name: Wait for local MySQL
         run: |
           python3 - <<'PY'
@@ -67,6 +75,13 @@ jobs:
           PRISMA_MYSQL_LAB_CONTAINER: migration-lab-1410
           PYTHONDONTWRITEBYTECODE: '1'
         run: python3 scripts/migration/4bd-2026-10-29/test_mysql_lab.py -v
+      - name: Install pinned MySQL driver
+        run: python3 -m pip install -r scripts/migration/4bd-2026-10-29/requirements.txt
+      - name: Physical DDL contract, replay, resume, collation preservation and drift refusal
+        env:
+          PRISMA_MIGRATION_DB_SOCKET: ${{ runner.temp }}/migration-mysql-socket/mysqld.sock
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py -v
       - name: Remove only this disposable container
         if: always()
         run: docker rm -f migration-lab-1410
