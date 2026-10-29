@@ -1,0 +1,38 @@
+# UC-011 — Rectificatives històriques, data de pagament i identitat del llegat (29/10/2026)
+
+**Responsabilitat:** PR #870. **Entorn:** cap execució sobre bases reals, cap importació/merge/FTP/AEAT. Contrastar amb PR #1410 sense duplicar DDL ni ETL comercial.
+
+## Què s'ha implementat de debò
+
+1. `HistoricalRectificationEvidence::prepare` normalitza únicament dades **revisades individualment** per a una R. Exigeix `fiscal_type` R1–R5 en el builder existent i, a `evidence.rectification`, `original_legacy_id`, `original_uuid_factura`, `original_num_visible`, `mode` (`DIFERENCIES` o `SUBSTITUCIO`), `reason`, `review_reference` i els tres flags explícits de verificació.
+2. `HistoricalInvoiceRectificationLinkRepository::reconcile` s'executa **dins de la transacció** de `HistoricalInvoiceMigrationService`: bloqueja l'original pel seu UUID, comprova emissor, número visible original i procedència `HISTORIC_WEB_FACTURES/SOURCE_ID`, i afegeix el vincle `factura_rectificacio` una sola vegada. Un reintent divergent o una rectificativa reutilitzada sense vincle existent falla amb conflicte. No muta la factura original, ni genera registre/QR/AEAT o moviments de diners.
+3. Una original **D d'arxiu** només s'admet amb `archive_alias_audit_verified=true`, decisió `DEC-DATA-HISTORICAL-D-ARCHIVE-2026-10-14-01` i esdeveniment SIF `IMPORT_HISTORICAL_ALIAS/APPROVED_LEGACY_ALIAS` únic amb UUID i numeració exactes. Aquests 17 àlies importats **no s'importen de nou**.
+4. L'adaptador històric ara propaga `gestio.factures.data_pagament` a `payment_date` / `sif.factura.DATA_PAGAMENT`. Una data NULL conserva NULL; una data zero o impossible bloqueja la fila per revisió. **No crea CHARGE ni passa `UNKNOWN` a `PAID`**.
+5. El dump `gestio.facts_rels` del 28/10 té zero files. Per aquesta casuística, sense suplantar evidència, s'admet preparar el payload només amb `legacy_relation_absence_verified=true`, `independent_document_source_reviewed=true`, SHA-256 exactament fixat al dump i la revisió individual fiscal existent. No es dedueixen inscripcions del grup.
+6. El conciliador compara **primer `gestio.factures.id` → `sif.fact_rels.SOURCE_ID` → `UUID_FACTURA`**; només després compara numeració original. Diferències de zeros no constitueixen renumeració; una numeració D/irregular és revisió d'àlies i mai una factura absent per si sola. La prova `sif/scripts/uc011-historical-dev-trial.php` comprova origen abans de processar i no reemet les ja vinculades.
+
+## Fotografia exacta dels dumps (no LIVE)
+
+- 64.472 factures origen; 63.977 factures SIF; **17 àlies D aprovats** ja importats.
+- **495 files d'origen sense UUID SIF** (121 d'emissor SL fora de l'abast de l'associació, tres exclusions duplicades, 306 pendents de revisió del tall antic, 65 files posteriors).
+- 145 `factura_rectificacio` existents, totes `MODE_RECTIFICACIO=DIFERENCIES`.
+- De les **293 R sense vincle d'origen SIF**, 275 tenen una sola A candidata pel grup, 17 en tenen diverses i una no en té cap. **Aquest índex no prova l'original ni el mode fiscal**. Les 293 continuen sense autorització fins revisió individual.
+- 64.434 `data_pagament` no nul·les i no zero a GESTIO; cinc discrepàncies de data entre documents ja vinculats GESTIO/SIF. **No fer UPDATE de DATA_PAGAMENT a factures històriques importades sense resolució material i política d'immutabilitat**.
+
+## Flux d'ús executiu, per lots (DEV)
+
+1. Comprovar `historical_invoice_legacy_coverage` amb `sif/scripts/preflight-uc011-legacy-coverage.php` i el ledger/hash. L'estructura canònica existeix a main; al dump analitzat no consta aplicada. La seva DDL/backfill es gestionen **exclusivament amb MigrationRunner i preflight net**, mai amb una taula rival.
+2. Per cada R, recuperar de l'origen el document i **identificar de manera inequívoca** l'A original. Si només existeix una candidata per `factura_relacionada`, és una pista per revisar, NO prova suficient. Si la factura original no és al SIF, primer revisar/importar l'original amb procedència i permisos.
+3. Completar privatament un manifest d'1 a 10 elements amb evidència independent; s'ha de fixar `source_dump_sha256`, `original_invoice_verified`, `fiscal_details_verified`, `non_verifactu_verified`, emissor i receptor, detall exacte de línies i impost, `emesa_abans_cobrament` diferenciada de `E_FACT`, i `evidence.rectification` revisada. La marca `legacy_relation_absence_verified` **no és prova d'un cobrament**.
+4. Executar primer la simulació: `php sif/scripts/uc011-historical-dev-trial.php --manifest=/private/reviewed.json`. Aquest CLI comprova l'ID i UUID **abans** de la numeració. Només en `sif_dev`, amb manifest aprovat i backup/checks, és possible la via protegida `--execute-dev --confirm=IMPORT_HISTORICAL_ONLY_TO_SIF_DEV`. No s'ha executat en aquest treball.
+5. Fer postflight de `factura`, `factura_rectificacio`, `fact_rels`, `historical_invoice_legacy_coverage`, totals/data/UUID, comprovació de zero `factura_registres/fiscal_queue` retroactius, reintent idempotent i verificació de les relacions WEB. Mai actualitzar fiscal_sequence o hash chain.
+6. Separar els cinc casos `DATA_PAGAMENT` preexistents amb discrepància: **REVIEW_REQUIRED** en lloc d'escriure o inventar moviments.
+
+## Validació i límits
+
+- Proves locals inicials de la política i el vincle: **17 PASS** amb PHP 8.4, PDO simulat i cap base real. `php -l` PASS dels dos fitxers purs originals. Runners de prova addicionals versionats a `sif/tests/run-uc011-rectification-evidence-no-db.php`, `run-uc011-identity-first-aliases-no-db.php` i la regressió actualitzada `run-uc011-target-reconciliation-no-db.php`; reexecució sobre HEAD final amb full autoload, mbstring, MySQL 8 i tests d'integració encara **PENDENT**.
+- Cap prova de factura R real ni del model de substitució, no s'ha seleccionat per una persona autoritzada cap mode R pendent, cap importació real, cap rehash fiscal, cap custòdia massiva o PDF original fabricat.
+- A falta de PDFs originals arxivats, el renderitzat a partir de la informació històrica té caràcter de **còpia reconstruïda**, no d'original recuperat. Cal conservar procedència, versió de renderer i dades font; no es presenta com PDF original immutable.
+- Frontera: PR #1410 migracions generals; PR #870 conciliació fiscal i econòmica, amb els 495 documents sense origen, rectificatives i dates. No s'han alterat fitxers de la #1410.
+
+**Estat:** desenvolupament de les tres peces demanades en candidata; **NO-GO d'importació massiva**, pendent aprovació documental per document, schema/ledger, test MySQL real, autorització fiscal i QA de l'entorn.
