@@ -148,17 +148,21 @@ def partition(target: str) -> str:
 def guarded_sql(sql: str, category: str) -> str:
     if category == 'excluded_uc011':
         raise ValueError('UC011_DML_NOT_ALLOWED')
-    assert sql.count(APPROVAL) == 1, 'MISSING_OR_DUPLICATED_V3_APPROVAL'
+    if sql.count(APPROVAL) != 1:
+        raise ValueError('MISSING_OR_DUPLICATED_V3_APPROVAL')
     guard = ' AND ' + V4_APPROVAL
     if category in REVIEWS:
         guard += '\n AND ' + REVIEWS[category]
     result = sql.replace(' AND ' + APPROVAL, ' AND ' + APPROVAL + '\n' + guard.lstrip(' '), 1)
-    assert result.count(V4_APPROVAL) == 1, 'V4_SCOPE_APPROVAL_MISSING'
+    if result.count(V4_APPROVAL) != 1:
+        raise ValueError('V4_SCOPE_APPROVAL_MISSING')
     if category in REVIEWS:
-        assert result.count(REVIEWS[category]) == 1
+        if result.count(REVIEWS[category]) != 1:
+            raise ValueError('REVIEW_APPROVAL_NOT_UNIQUE')
     if FISCAL_FORBIDDEN_DML.search(result):
         raise ValueError('FISCAL_DATABASE_WRITE_FORBIDDEN')
-    assert not re.search(r'(?im)^\s*(?:UPDATE|DELETE|DROP|TRUNCATE|REPLACE|GRANT|CREATE|ALTER|SET)\s', result)
+    if re.search(r'(?im)^\s*(?:UPDATE|DELETE|DROP|TRUNCATE|REPLACE|GRANT|CREATE|ALTER|SET)\s', result):
+        raise ValueError('UNSAFE_DDL_OR_MUTATION_IN_DELTA')
     return '-- V4 NONFISCAL CLASS: '+category+'; NOT APPLIED\n' + result
 
 
@@ -209,7 +213,8 @@ def build(source_zip: Path, output_dir: Path, *, expect_sha=True):
         relevant=set(x['target'] for x in rows if x['v4_path'] is not None)
         nonfiscal_counts=[x for x in counts['rows'] if x['target'] in relevant]
         nonfiscal_raw=[x for x in raw['rows'] if x['target'] in relevant]
-        assert len(nonfiscal_counts)==len(nonfiscal_raw)==84
+        if len(nonfiscal_counts)!=84 or len(nonfiscal_raw)!=84:
+            raise ValueError('INCOMPLETE_NONFISCAL_RECONCILIATION')
         aggregate={
           'source_only_pks_nonfiscal':sum(x['missing_pk'] for x in nonfiscal_counts),
           'target_only_pks_nonfiscal':sum(x['target_only_pk'] for x in nonfiscal_counts),
