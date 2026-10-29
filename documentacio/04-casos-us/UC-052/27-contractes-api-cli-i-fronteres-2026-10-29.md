@@ -19,7 +19,7 @@
 3. La clau V1 retirada només serveix per **identificar i posar en quarantena** rebuts històrics compatibles; no pot obrir automàticament un job fiscal nou. Les contradiccions o desajustos amb la intenció poden retornar `status=REVIEW` i `queue_status=null`.
 4. El servei `RedsysCallbackService::receiveAuthorizedCallbackInTransaction` exigeix transacció activa, contrasta identitat exacta, import/divisa/terminal, caducitat i estat de la intenció. `VALIDATED` nou → una notificació i job; `ERROR` bancari → cap job; `REVIEW` → incidència/conciliació i cap liquidació automàtica. Un duplicat coherent recupera el job existent, **no reconstrueix** un job perdut.
 5. La frontera HTTP atrapa `SifException`: només els errors de client 4xx mantenen missatge públic, errors genèrics donen codi HTTP 500 i identificador `REDSYS_CALLBACK_FAILED`. **Els codis HTTP 4xx particulars depenen de l'excepció** i no es declaren com una taula contractual completa sense prova HTTP separada.
-6. Els callbacks validats de `SOURCE_TYPE` diferents es deleguen a `RedsysCallbackDispatcher`/handlers específics. Les cobertures comercials/fiscals de CURS, PACK, GRUP, REGAL i USOC es documenten a les seves UCs i **no** es certifiquen per simple existència de la cua.
+6. Els callbacks validats de `SOURCE_TYPE` diferents es deleguen a `RedsysCallbackDispatcher`/handlers específics. Les cobertures comercials/fiscals de CURS, PACK, GRUP, REGAL i USOC (i el handler condicional `WITHDRAWN_COURSE_DEBT`) es documenten a les seves UCs i **no** es certifiquen per simple existència de la cua.
 
 ### 1.2. CLI i codis de sortida
 
@@ -29,6 +29,19 @@
 - Inspect retorna `ok=true` si la consulta SQL s'ha completat, **no** si el pagament s'ha liquidat; `settlement_verified=false` és explícit al payload. No exposa `LOCKED_BY`, `LAST_ERROR` cru, signatures, snapshot ni secrets. **Matís contrastat:** aquesta CLI invoca `PaymentCliReportAudit::start(..., 'EXPORT')`, que registra `payment_action_event` abans de lliurar el resultat. Per tant, el seu `read_only=true` significa *sense mutacions de cua/cobraments*, **no absència absoluta d'escriptura a BD**; l'audit no és un CHARGE.
 - Preflight fa `ok=true` només quan **tots** els checks de configuració/BD/esquema són veritat. Les sis taules exactes que comprova són `redsys_payment_intent`, `redsys_payment_intent_revocation`, `redsys_notifications`, `redsys_callback_queue`, `redsys_signed_callback_evidence` i `notification_outbox`; també exigeix columnes consumides, claus úniques reals, índex `(STATUS,AVAILABLE_AT)`, les dues FK, extensions PHP, clau de comerç, configuració legacy i connexions. La sortida és un control **estructural**, no una prova de pagaments.
 - El preflight només accepta execució CLI (`PHP_SAPI`). L'error de bootstrap es sanititza com `REDSYS_CALLBACK_QUEUE_PREFLIGHT_FAILED`; l'inspector fa servir `REDSYS_CALLBACK_QUEUE_INSPECTION_FAILED`; health fa servir `REDSYS_CALLBACK_QUEUE_HEALTH_CHECK_FAILED`. Cap d'aquests errors autoritza un `UPDATE` directe.
+
+### 1.3. Orígens condicionats i flags del worker — contracte actual verificat
+
+El conjunt de handlers del worker **no equival a totes les funcionalitats activades**. El [constructor del worker CLI](../../../sif/scripts/process-redsys-callback-queue.php) declara CURS, PACK, GRUP, REGAL i USOC, i registra també **`WITHDRAWN_COURSE_DEBT`** només si `SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED=1`. Aquesta via cobra **sobre una F1 original existent** d'una baixa, no emet automàticament una segona factura; el contracte i l'activació pertanyen al cas d'ús de deute/baixa, no a UC-052. La presència del handler condicionat al PHP **no prova** que el flag estigui habilitat en cap entorn.
+
+La projecció de resums WEB de [UC-047](../UC-047/README.md) és un altre **opt-in** independent:
+- Amb `SIF_UC047_WEB_WRITE_ENABLED != '1'`, el worker conserva la ruta legacy configurada sense obrir el **nou** compte escriptor de resums.
+- Amb `SIF_UC047_WEB_WRITE_ENABLED=1`, [`Uc047LegacyWebWriterConnection::open`](../../../sif/src/Database/Uc047LegacyWebWriterConnection.php) exigeix un compte WEB escriptor separat del lector, credencials fora de Git i una connexió PDO independent sobre la BD WEB prevista per entorn. **Només permet `development` (`web_dev`), `test` (`sif_legacy_test`) i `preproduction` (`web_pre`); `production` queda denegat per codi**.
+- [`RedsysLegacySyncingProcessor::assertJournalWriterReady`](../../../sif/src/Service/RedsysLegacySyncingProcessor.php) exigeix resultat `ok=true`, UUID factura/pagament ben formats, commit econòmic previ i absència de transaccions actives als connectors que intervenen. Si el writer no està preparat, retorna `UC047_WEB_SUMMARY_WRITER_NOT_READY`, **sense desfer el CHARGE ja confirmat**.
+- Un error de projecció després del commit pot deixar el job pendent de `RETRY/INCIDENT`; el resultat fiscal/econòmic anterior s'ha de localitzar i reutilitzar idempotentment. **No** repetir cobrament, emissió o transferència per reparar només la projecció.
+- El control està referenciat a [`run-uc047-redsys-optin-wiring-no-db.php`](../../../sif/tests/run-uc047-redsys-optin-wiring-no-db.php), que és una prova estàtica de cablejat, **no** una prova d'extrem a extrem de WEB/SIF. Cap execució nova s'acredita en aquest dossier.
+
+**Separació crítica de flags:** `SIF_REDSYS_WORKER_ALLOW_PRODUCTION` controla si la CLI de cua pot executar-se en producció; `SIF_UC047_WEB_WRITE_ENABLED` controla la ruta optativa d'escriptura de resums WEB (i actualment denega producció); `SIF_WITHDRAWAL_DEBT_REDSYS_SETTLEMENT_ENABLED` condiciona el handler de deute de baixa. **Cap flag no s'activa ni es recomana habilitar des d'aquesta auditoria documental.**
 
 ## 2. Transaccions i responsabilitats — codi actual
 
