@@ -33,6 +33,7 @@ $relativeFiles = [
     'Unit/Uc010MigrationSafetyGuardTest.php',
     'Unit/Uc010MigrationReadinessInspectorTest.php',
     'Unit/VersionPanelSessionTest.php',
+    'Unit/Uc010EvidenceSnapshotGuardTest.php',
     'Database/MigrationInfrastructureTest.php',
     'Integration/SifVersionServiceTest.php',
     'Integration/PanelLaunchSecurityTest.php',
