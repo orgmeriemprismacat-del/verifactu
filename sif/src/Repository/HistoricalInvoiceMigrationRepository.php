@@ -6,6 +6,7 @@ use Prisma\Sif\Contract\PayloadIdempotencyValidatorInterface;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
 use Prisma\Sif\Service\HistoricalInvoiceDecimal;
+use Prisma\Sif\Exception\SifException;
 
 final class HistoricalInvoiceMigrationRepository
 {
@@ -59,7 +60,9 @@ final class HistoricalInvoiceMigrationRepository
         }
 
         $stmt = $db->prepare($sql);
-        $stmt->execute([$key]);
+        if (!$stmt instanceof \PDOStatement || $stmt->execute([$key]) !== true) {
+            throw SifException::unavailable('Historical idempotency lookup failed');
+        }
         $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         return $row ?: null;
@@ -95,7 +98,10 @@ final class HistoricalInvoiceMigrationRepository
             )'
         );
 
-        $stmt->execute([
+        if (!$stmt instanceof \PDOStatement) {
+            throw SifException::unavailable('Historical invoice INSERT preparation failed');
+        }
+        if ($stmt->execute([
             'uuid' => $uuid,
             'idempotency_key' => $payload['idempotency_key'],
             'idempotency_payload_hash' => $this->idempotency->calculateHash($material),
@@ -136,7 +142,9 @@ final class HistoricalInvoiceMigrationRepository
             'total' => $totals['total'],
             'source_channel' => $payload['source_channel'],
             'created_by' => $payload['created_by'],
-        ]);
+        ]) !== true) {
+            throw SifException::unavailable('Historical invoice INSERT failed');
+        }
     }
 
     private function insertLines(\PDO $db, array $payload, string $uuid): void
@@ -160,8 +168,11 @@ final class HistoricalInvoiceMigrationRepository
             )'
         );
 
+        if (!$stmt instanceof \PDOStatement) {
+            throw SifException::unavailable('Historical invoice lines preparation failed');
+        }
         foreach ($payload['lines'] as $index => $line) {
-            $stmt->execute([
+            if ($stmt->execute([
                 'uuid' => $uuid,
                 'ordre' => $index + 1,
                 'concept' => $line['concept'],
@@ -188,7 +199,9 @@ final class HistoricalInvoiceMigrationRepository
                 'total' => $line['total'],
                 'source_type' => $line['source_type'] ?? null,
                 'source_id' => $line['source_id'] ?? null,
-            ]);
+            ]) !== true) {
+                throw SifException::unavailable('Historical invoice line INSERT failed');
+            }
         }
     }
 
@@ -201,8 +214,11 @@ final class HistoricalInvoiceMigrationRepository
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)'
         );
 
+        if (!$stmt instanceof \PDOStatement) {
+            throw SifException::unavailable('Historical origin relations preparation failed');
+        }
         foreach ($payload['relations'] as $rel) {
-            $stmt->execute([
+            if ($stmt->execute([
                 $uuid,
                 $rel['factura_relacionada'] ?? null,
                 $rel['source_type'],
@@ -211,23 +227,31 @@ final class HistoricalInvoiceMigrationRepository
                 $rel['idpag'] ?? null,
                 $rel['ds_order'] ?? null,
                 $rel['visible_alumne'] ?? 0,
-            ]);
+            ]) !== true) {
+                throw SifException::unavailable('Historical origin relation INSERT failed');
+            }
         }
     }
 
     private function insertDocument(\PDO $db, array $payload, string $uuid): void
     {
         $document = $payload['document'];
-        $db->prepare(
+        $stmt = $db->prepare(
             'INSERT INTO factura_documents (UUID_FACTURA, TIPUS, PATH_FITXER, HASH_FITXER, ESTAT)
              VALUES (?, ?, ?, ?, ?)'
-        )->execute([
+        );
+        if (!$stmt instanceof \PDOStatement) {
+            throw SifException::unavailable('Historical document preparation failed');
+        }
+        if ($stmt->execute([
             $uuid,
             $document['type'],
             $document['path'],
             $document['hash'],
             $document['status'],
-        ]);
+        ]) !== true) {
+            throw SifException::unavailable('Historical document metadata INSERT failed');
+        }
     }
 
     private function idempotencyPayload(array $payload): array
