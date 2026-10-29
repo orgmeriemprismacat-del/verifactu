@@ -5,6 +5,7 @@ namespace Prisma\Sif\Repository;
 use Prisma\Sif\Contract\PayloadIdempotencyValidatorInterface;
 use Prisma\Sif\Domain\UuidGenerator;
 use Prisma\Sif\Service\PayloadIdempotencyValidator;
+use Prisma\Sif\Service\HistoricalInvoiceDecimal;
 
 final class HistoricalInvoiceMigrationRepository
 {
@@ -19,10 +20,13 @@ final class HistoricalInvoiceMigrationRepository
 
     public function importHistoricalInvoice(\PDO $db, array $payload): array
     {
+        // Validate exact material decimals *before* the first SQL operation.
+        // Invalid source digits must not reach a reused key or INSERT.
+        $material = $this->idempotencyPayload($payload);
         $existing = $this->findByIdempotencyKey($db, $payload['idempotency_key'], true);
         if ($existing !== null) {
             $this->idempotency->assertMatches(
-                $this->idempotencyPayload($payload),
+                $material,
                 (string) ($existing['IDEMPOTENCY_PAYLOAD_HASH'] ?? '')
             );
 
@@ -30,7 +34,7 @@ final class HistoricalInvoiceMigrationRepository
         }
 
         $uuid = $this->uuidGenerator->generate();
-        $this->insertInvoice($db, $payload, $uuid);
+        $this->insertInvoice($db, $payload, $uuid, $material);
         $this->insertLines($db, $payload, $uuid);
         $this->insertRelations($db, $payload, $uuid);
 
@@ -61,7 +65,7 @@ final class HistoricalInvoiceMigrationRepository
         return $row ?: null;
     }
 
-    private function insertInvoice(\PDO $db, array $payload, string $uuid): void
+    private function insertInvoice(\PDO $db, array $payload, string $uuid, array $material): void
     {
         $issuer = is_array($payload['issuer'] ?? null) ? $payload['issuer'] : [];
         $totals = $payload['totals'];
@@ -94,7 +98,7 @@ final class HistoricalInvoiceMigrationRepository
         $stmt->execute([
             'uuid' => $uuid,
             'idempotency_key' => $payload['idempotency_key'],
-            'idempotency_payload_hash' => $this->idempotency->calculateHash($this->idempotencyPayload($payload)),
+            'idempotency_payload_hash' => $this->idempotency->calculateHash($material),
             'series' => $payload['series'],
             'year' => $payload['year'],
             'num_seq' => $payload['num_seq'],
@@ -295,11 +299,11 @@ final class HistoricalInvoiceMigrationRepository
                 'discount' => $this->decimalValue($totals['discount'] ?? '0.00'),
                 'taxable_base' => $this->decimalValue($totals['taxable_base']),
                 'iva_regim' => $totals['iva_regim'] ?? 'EXEMPT',
-                'iva_pct' => $this->decimalValue($totals['iva_pct'] ?? '0.00'),
+                'iva_pct' => $this->decimalValue($totals['iva_pct'] ?? '0.00', 3),
                 'iva_import' => $this->decimalValue($totals['iva_import'] ?? '0.00'),
                 'inversion_subjecte_passiu' => $totals['inversion_subjecte_passiu'] ?? 0,
                 'exemption_reason' => $totals['exemption_reason'] ?? null,
-                'rec_equivalence_pct' => $this->decimalValue($totals['rec_equivalence_pct'] ?? null),
+                'rec_equivalence_pct' => $this->decimalValue($totals['rec_equivalence_pct'] ?? null, 3),
                 'rec_equivalence_import' => $this->decimalValue($totals['rec_equivalence_import'] ?? null),
                 'total' => $this->decimalValue($totals['total']),
             ],
@@ -313,17 +317,17 @@ final class HistoricalInvoiceMigrationRepository
                 'discount_mode' => $line['discount_mode'] ?? null,
                 'discount_id' => $line['discount_id'] ?? null,
                 'discount_code' => $line['discount_code'] ?? null,
-                'discount_pct' => $this->decimalValue($line['discount_pct'] ?? null),
+                'discount_pct' => $this->decimalValue($line['discount_pct'] ?? null, 3),
                 'discount_amount' => $this->decimalValue($line['discount_amount'] ?? '0.00'),
                 'discount_text' => $line['discount_text'] ?? null,
                 'discount_internal_reason' => $line['discount_internal_reason'] ?? null,
                 'taxable_base' => $this->decimalValue($line['taxable_base'] ?? $line['base']),
                 'iva_regim' => $line['iva_regim'] ?? 'EXEMPT',
-                'iva_pct' => $this->decimalValue($line['iva_pct'] ?? '0.00'),
+                'iva_pct' => $this->decimalValue($line['iva_pct'] ?? '0.00', 3),
                 'iva_import' => $this->decimalValue($line['iva_import'] ?? '0.00'),
                 'inversion_subjecte_passiu' => $line['inversion_subjecte_passiu'] ?? 0,
                 'exemption_reason' => $line['exemption_reason'] ?? null,
-                'rec_equivalence_pct' => $this->decimalValue($line['rec_equivalence_pct'] ?? null),
+                'rec_equivalence_pct' => $this->decimalValue($line['rec_equivalence_pct'] ?? null, 3),
                 'rec_equivalence_import' => $this->decimalValue($line['rec_equivalence_import'] ?? null),
                 'total' => $this->decimalValue($line['total']),
                 'source_type' => $line['source_type'] ?? null,
@@ -340,13 +344,15 @@ final class HistoricalInvoiceMigrationRepository
         return $identity;
     }
 
-    private function decimalValue(mixed $value): ?string
+    private function decimalValue(mixed $value, int $integerDigits = 10): ?string
     {
         if ($value === null || $value === '') {
             return null;
         }
 
-        return number_format((float) $value, 2, '.', '');
+        // Canonical scale remains "0.00" for valid data, preserving
+        // material hashes; excess digits now raise 422 instead of colliding.
+        return HistoricalInvoiceDecimal::canonical($value, $integerDigits);
     }
 
     private function existingResult(array $existing): array
