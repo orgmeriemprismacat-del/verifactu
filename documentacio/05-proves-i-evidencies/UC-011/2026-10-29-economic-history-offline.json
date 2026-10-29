@@ -1,0 +1,54 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "main_baseline": "6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7",
+  "pr870_parent_sha": "48db11dc3a35bb60971e3e6d18444f3eda2e53dc",
+  "source_dump_sha256": {
+    "gestio": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+    "sif_zip": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9"
+  },
+  "environment": "offline private local data; NO SQL EXECUTED",
+  "input_counts": {
+    "legacy_inscriptions": 118703,
+    "sif_invoices": 63977,
+    "sif_relations": 77390,
+    "sif_confirmed_migration_charges": 12056,
+    "sif_payment_allocations": 12056
+  },
+  "history_run": {
+    "mode": "DRY_RUN",
+    "students": 42099,
+    "enrollments": 118703,
+    "student_reconstruction_errors": 0,
+    "exact_sif_allocations": 12007,
+    "unattributable_sif_allocations": 49,
+    "legacy_group_only_invoice_candidates": 49260,
+    "invalid_identity_grouped": 81,
+    "reconciliation_issues": 239327,
+    "source_and_economic_db_writes": false,
+    "fiscal_writes": false,
+    "fully_reconciled": false
+  },
+  "tests": {
+    "pure_student_engine": {
+      "pass": 21,
+      "fail": 0
+    },
+    "offline_csv_batches": {
+      "pass": 10,
+      "fail": 0
+    },
+    "github_blob_verification": {
+      "identical": 8,
+      "total": 8
+    }
+  },
+  "limitations": [
+    "No MySQL8, HTTP, browser, concurrency, FTP, Redsys, AEAT or production verification",
+    "Reviewable issues do not represent distinct students or confirmed debts",
+    "Extracted historical proof is not equivalent to independent bank certification",
+    "No live server DB reads or writes",
+    "SIF historical coverage schema absent from supplied dump"
+  ],
+  "privacy": "Aggregates only; no DNI, student identifier, secret or private JSONL published"
+}
