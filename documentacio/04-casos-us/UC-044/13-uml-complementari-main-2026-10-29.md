@@ -139,15 +139,9 @@ erDiagram
         json AFTER_JSON
         json RESULT_JSON
     }
-    SIF_AUDIT_EVENT {
-        string event_key
-    }
-    SIF_OPERATIONAL_EVENT {
-        string event_key
-    }
 ```
 
-**Important:** línies entre esquemes SIF i WEB representen relacions **lògiques entre serveis**, no claus foranes ni transacció distribuïda. Les entitats d'auditoria estan simplificades deliberadament: no deduir `event_key` com a columna física; consulteu l'esquema complet dels repositoris d'auditoria. Els DDL UC044 exactes són [SIF](../../../sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql) i [WEB](../../../web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql). **No s'ha verificat aplicació a les BD reals.**
+**Important:** línies entre esquemes SIF i WEB representen relacions **lògiques entre serveis**, no claus foranes ni transacció distribuïda. Les entitats d'auditoria estan simplificades deliberadament, sense inventar-ne columnes: consulteu l'esquema complet dels repositoris d'auditoria. Els DDL UC044 exactes són [SIF](../../../sif/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_commands.sql) i [WEB](../../../web/database/migrations/2026_10_16_000044_add_fact_relation_maintenance_history.sql). **No s'ha verificat aplicació a les BD reals.**
 
 ## 5. Contrast amb codi, fluxos alternatius i proves
 
