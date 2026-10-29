@@ -104,7 +104,14 @@ def load_snapshot(filename):
         for record in data[name]:
             if not isinstance(record, dict):
                 raise ReviewRequired(f"{name} contains a non-object")
-            if set(record) != allowed_columns[name]:
+            permitted = allowed_columns[name]
+            if name == "rols":
+                # V1 snapshots had IDs only. V2 additionally pins exact role names
+                # because NotificationAudienceResolver authorizes by rols.ROL.
+                permitted = ({"ID"}, {"ID", "ROL"})
+                if set(record) not in permitted:
+                    raise ReviewRequired("rols: unexpected role catalog columns")
+            elif set(record) != permitted:
                 raise ReviewRequired(f"{name} must contain only approved identity/role fields")
     return data
 
@@ -123,12 +130,24 @@ def analyze(data, allow_partial=False):
         raise ReviewRequired("INVALID_RBAC_SNAPSHOT_CONTRACT")
     for name, columns in allowed.items():
         if not isinstance(data[name], list) or any(
-            not isinstance(row, dict) or set(row) != columns for row in data[name]
+            not isinstance(row, dict) or (
+                set(row) not in ({"ID"}, {"ID", "ROL"}) if name == "rols"
+                else set(row) != columns
+            ) for row in data[name]
         ):
             raise ReviewRequired("INVALID_RBAC_SNAPSHOT_ROWS")
     review = []
     roles = set()
+    # Reject mixed V1/V2 catalogs. Never accept a partial name digest as proof
+    # of current notification-policy semantics.
+    role_name_coverage = {("ROL" in row) for row in data["rols"]}
+    if len(role_name_coverage) > 1:
+        raise ReviewRequired("ROLE_CATALOG_NAME_COVERAGE_PARTIAL")
+    names_pinned = role_name_coverage == {True}
     for row in data["rols"]:
+        if names_pinned and (not isinstance(row["ROL"], str) or not row["ROL"]
+                             or len(row["ROL"]) > 20):
+            raise ReviewRequired("ROLE_CATALOG_NAME_INVALID")
         role_id = row_id(row.get("ID"), "rols.ID")
         if role_id in roles:
             raise ReviewRequired("Duplicate rols.ID")
@@ -192,7 +211,10 @@ def analyze(data, allow_partial=False):
         "pending_meaning_review": {"intra_role_permission": "READ candidate; recorded approval not evidenced"},
         "permission_grants_applied": False,
         "application_authorized": False,
-        "preview_has_open_reviews": bool(review) or bool(expected["intra_role_permission"]),
+        "preview_has_open_reviews": bool(review) or bool(expected["intra_role_permission"])
+            or not names_pinned,
+        "role_catalog_names_pinned": names_pinned,
+        "role_catalog_name_policy_review_required": True,
     }
     # Digest of *all* inspected input, including empty grants, detects changed preview.
     # JSON_ARRAYAGG can reorder rows, but the logical snapshot must not drift.
@@ -241,7 +263,7 @@ def _source_and_grants_gate(data, schema="intra_dev"):
     """Compare the whole source/target snapshot; counts alone do not suffice."""
     _approved_sql_schema(schema)
     columns = {
-        "rols": ("ID",),
+        "rols": ("ID", "ROL") if all("ROL" in x for x in data["rols"]) else ("ID",),
         "usuaris": ("ID", "ROLS"),
         "apartats": ("ID", "ROLS_VISUALITZAR", "ROLS_EDITAR", "ROLS_ENVIAR_MSG"),
         "funcionalitats": ("ID", "ROLS"),
