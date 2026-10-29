@@ -1,0 +1,68 @@
+# UC-001 · Verificació estàtica de la documentació i gates de tancament
+
+**Data de verificació:** 29/10/2026 (Europe/Madrid). **Baseline de codi:** `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. **Branca de documentació:** `docs/uc-001-auditoria-2026-10-29`; **PR #1414 DRAFT / NO MERGED** en aquesta observació. Aquest informe és una **evidència de revisió estàtica de GitHub**: no s'ha compilat/renderitzat Mermaid, ni s'han executat les suites PHP/MySQL/HTTP o comprovat el hosting. No substituir [51 · auditoria de fons](51-auditoria-documental-main-2026-10-29.md), [57 · matriu de proves](57-matriu-proves-i-acceptacio-2026-10-29.md) o les evidències funcionals compartides.
+
+## 1. Abast de la comprovació
+
+La comprovació s'ha fet sobre els documents **51–59**, respectant els README, ADR/decisions i dossiers històrics. Els scripts, endpoints, SQL i classes s'han llegit per determinar la procedència de les afirmacions i no s'han modificat.
+
+| Control | Resultat verificat | Naturalesa i límit |
+|---|---|---|
+| SHA base / estat de PR | `main` amb SHA base indicat; PR #1414 oberta DRAFT, sense merge, fusionable en la consulta | GitHub metadata, no significa deploy ni criteri de GO |
+| Arbre dels 9 nous dossiers 51–59 | Fitxers consultables des de la branca documental | Integració a main **pendent** |
+| Enllaços relatius dels 9 dossiers | **144 ocurrències, 71 destins de ruta únics, agrupats en 26 directoris**; els destins s'han contrastat contra l'arbre de la branca i **no s'hi ha identificat una ruta absent** | Comprovació de **rutes GitHub**, no prova que el document de destí sigui vigent, complet o del mateix SHA a l'host |
+| Índex `README.md` UC-001 | Capçaleres 51–59 presents, preservant l'històric; aclariment explícit sobre #939 MERGED | El README històric llarg encara conté fotografies datades que no són declaracions del HEAD |
+| Blocs Mermaid 51–59 | **9** blocs: 4 al dossier 52, 4 al 56 i 1 al 58; directives inicials `flowchart`, `sequenceDiagram`, `erDiagram`, `stateDiagram-v2` reconegudes; delimitadors de codi aparellats | **NO RENDERITZATS** amb Mermaid/GitHub en aquesta revisió. Cal render visual/semàntic per certificar sintaxi, orientacions, FK i noms |
+| Blocs JSON | **3/3** fragments documentals analitzats com a JSON sintàcticament vàlid; 2 a 54 i 1 a 57 | Un JSON sintàcticament vàlid no és un contracte HTTP executat ni un output de prova |
+| Diagrames de BD | PK físic `factura.ID` distingit de `UUID_FACTURA` UNIQUE, fonts SQL citades | ER **focal**, no esquema desplegat ni total de migracions |
+| Talls normatius | Reconsulta de BOE/AEAT el 29/10/2026, separació modalitats i calendari comunicat/previsió | Revalidar en release; no declarar pròrroga sense disposició BOE |
+| Execució i evidències | **NO EXECUTADES** suites/entorn en aquesta passada | No imputar `PASS` als tests que només consten escrits |
+
+**Mètode per als links:** extracció dels destins Markdown amb ruta relativa dels fitxers 51–59, normalització de `../` i comparació de cada nom amb el contingut del seu directori GitHub al ref documental. `documentacio/05-bases-de-dades/` és un destí **directori** vàlid i no s'ha afirmat que tingui un `README.md`. No s'ha fet comprovació d'enllaços externs de tercers ni d'ancoratges; els documents 51–59 no contenen enllaços relatius amb fragment `#` que necessitin comprovació d'àncora. Les referències històriques del README **no formen part dels 71 destins d'aquesta comprovació**.
+
+**No dir «Mermaid VALIDAT»**: s'han comprovat les directives i el tancament dels blocs, però falta un parser/render efectiu. En particular l'ER de 56 fa ús de la marca composta `PK,FK`, que cal sotmetre al renderer de la versió de Mermaid emprada a GitHub, i revisar la coherència de les cardinalitats amb SQL. El `STALE` del processador de documents no s'ha dibuixat com si fos un estat SQL persistent confirmat.
+
+## 2. Fonts i propietaris documentals: no duplicar
+
+| Àrea | Document UC-001 a revisar | Font comuna o propietari funcional que preval |
+|---|---|---|
+| Emissió/reús | 53 funcional, 54 API, 58 tècnic | `sif/public/api/factures/issue.php`, `InvoiceService` i `InvoiceRepository` |
+| Taxes, snapshot, hash, mode AEAT | 55 fiscal, 56 dades/estats | [Índex global de compliment](../../00-governanca-documental/02-compliment-fiscal.md), [dossier AEAT](../../06-compliment-aeat/README.md), UC-008/009/054 |
+| PDF, QR, custòdia | 55/56/58 (referències només) | [UC-080](../UC-080/README.md) i contracte documental global |
+| Cobraments/manual, recepció de fons | 53/54/58 (fronteres) | UC-002/023/086, UC-003/014, UC-004 i UC-015/016/088 |
+| Lectura/rectificativa històrica | 52/53/56 | UC-007 i UC-005/074, decisions [DEC-UC001-FACTREL](../../../00-control/01-governanca/DEC-UC001-FACTREL-COMPARTIDA-2026-10-18-02.md) |
+| Migracions/esquema | 56 ER focal, 59 catàleg | `sif/database/migrations/` i front transversal de migracions WEB/SIF/INTRA |
+| Declaració responsable | 55 traçabilitat | [Dossier global](../../00-governanca-documental/02-compliment-fiscal.md); esborrany compartit, **no crear-ne una per UC** |
+| Plans i evidències QA | 57 matriu i aquesta nota | `sif/tests/`, `documentacio/05-proves-i-evidencies/` i issues de validació |
+
+## 3. Pendents reconsultats, amb propietari i tipus de bloqueig
+
+| Ref | Estat comprovat | Classificació correcta | Criteri de resolució |
+|---|---|---|---|
+| [Issue #294](https://github.com/orgmeriemprismacat-del/verifactu/issues/294) | OPEN (29/10); text de seguiment antic de gates AJAX/CSRF, concurrència i PRE | **Verificació funcional/entorn pendent**; reavaluar quins defectes de codi ja s'han superat a main | Proves HTTP/MySQL i manifest de release; no restaurar el codi legacy |
+| [Issue #444](https://github.com/orgmeriemprismacat-del/verifactu/issues/444) | OPEN (29/10); decisions de `FACTURA_RELACIONADA` aprovades el 18/10 | **Verificació MySQL/HTTP/diagnosi pendent**, no decisió funcional oberta | Select/diagnosi agregada a DEV/TEST, proves guard fail-closed i primer SIF |
+| [PR #1337](https://github.com/orgmeriemprismacat-del/verifactu/pull/1337) | OPEN/DRAFT, no fusionada en la consulta; canvis de fixtures i regressions UC compartides | **Candidata de codi/proves**: no atribuir a `main` PASS o correccions de PR abans de comprovar el diff i eventual merge | Reconsultar estat del PR, revisar solapaments i executar suites en SHA final |
+| [PR #939](https://github.com/orgmeriemprismacat-del/verifactu/pull/939) | MERGED a main 18/10 (merge `185da4b8fea1d680ebc603ff665e6b5c47ddecc5`) | Històric d'integració **completada**, no PR pendent | Preservar com a font i corregir només índex vigent, no reescriure fonts antigues |
+| PR #1414 | DRAFT / sense merge, documents 51–60 | **DOCUMENTACIÓ PREPARADA**, no integrada | Revisió dels nous documents i diagrames + merge autoritzat posterior, mai automàtic |
+
+## 4. Checklist de revisió del paquet documental abans d'integrar
+
+- [x] Branca documental exclusiva derivada del SHA fixat.
+- [x] Inventari i fonts de codi inspeccionades, sense atribuir desplegament.
+- [x] Fitxa funcional 53 i contracte API 54 separats i enllaçats.
+- [x] Matriu fiscal 55 i proves/acceptació 57, amb `NO EXECUTAT` explícit.
+- [x] Arquitectura 58 i migracions 59 referenciades als propietaris.
+- [x] Comprovació de **rutes relatives** dels nou documents 51–59, 71 destins, sense absències identificades.
+- [x] Fonts JSON 3/3 sintàcticament vàlides; nou contingut sense secrets o dades reals aparents.
+- [ ] **Render Mermaid** dels diagrames 52/56/58 i comprovació de semàntica.
+- [ ] Reconciliar diagrames físics amb totes les migracions finals / schéma instal·lat.
+- [ ] Revalidar els enllaços externs de normativa i versions AEAT immediatament abans del release.
+- [ ] Reconciliar estat actual d'issues i PR dependents abans de tancar afirmacions de validació.
+- [ ] Executar proves sobre SHA de `main` i registrar resultats reproduïbles (només quan es vulgui certificar funcionalitat i entorn).
+- [ ] Revisió de PR #1414 i integració expressament autoritzada (no fer merge en aquest front).
+
+## 5. Veredicte i no-conformitats restants
+
+**Estat del paquet:** **DOCUMENTACIÓ PREPARADA EN PR**, amb revisions estàtiques de navegació i coherència; **DOCUMENTACIÓ COMPLETA: encara NO**. La cobertura estricta inicial 2/10 = 20% del [document 51](51-auditoria-documental-main-2026-10-29.md) és la fotografia *abans* de la PR i **no es reemplaça amb un percentatge inventat**. No assignar nous PASS a les proves ni a la modalitat reglamentària fins a tenir evidencia de runtime i versió.
+
+**Pendents materials:** render de diagrames; comprovació de tots els canvis SQL i estat instal·lat; evidència de proves per SHA/host; tancament documentat dels condicionants de #294 i #444; declaració responsable global d'una versió realment aprovada. En aquest front no es modifica codi, SQL, secrets, flags, hosting, factures reals ni remissions AEAT.
