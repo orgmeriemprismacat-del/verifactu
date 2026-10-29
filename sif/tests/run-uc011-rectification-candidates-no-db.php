@@ -245,6 +245,19 @@ $run('linked-R-with-D-archive-parent-requires-approval', static function () use 
         throw new RuntimeException('D-archive parent assumed approved');
     }
 });
+$run('unmatched-SIF-R-lineage-rows-are-counted', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $unknownLink=['UUID_FACTURA_RECTIFICATIVA'=>'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee',
+        'UUID_FACTURA_RECTIFICADA'=>$sif['UUID_FACTURA'],
+        'MODE_RECTIFICACIO'=>'DIFERENCIES','MOTIU'=>'SYNTHETIC_REVIEW'];
+    $report=$index->inspect([$ordinary,$rectification],[$sif],0,100,[$unknownLink]);
+    if ($report['lineage_without_historical_origin_rows']!==1
+        || $report['ready_for_import']!==false
+        || $report['existing_lineage_checked']!==true) {
+        throw new RuntimeException('Orphan SIF rectification row silently ignored');
+    }
+});
 $run('no-personal-fields-in-output', static function () use ($index, $ordinary, $rectification, $sif): void {
     $output = json_encode($index->inspect([$ordinary, $rectification], [$sif]), JSON_THROW_ON_ERROR);
     if (str_contains($output, 'DO-NOT-LEAK')) throw new RuntimeException('Personal fields leaked');
