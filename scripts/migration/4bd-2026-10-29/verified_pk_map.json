@@ -1,0 +1,251 @@
+{
+  "revision": "2026-10-29",
+  "source_schema": "gestio",
+  "basis": "Physical primary-key definitions in gestio (2).sql and target exports of 2026-10-28; matched PKs only",
+  "source_not_migrated": [
+    "calendari_moduls",
+    "model_calendaris",
+    "xerrades",
+    "facts_rels"
+  ],
+  "review_only_tables": {
+    "web_dev": [
+      "info_pack",
+      "reptes_enquestes"
+    ],
+    "gestio_dev": [
+      "informe_tutor"
+    ]
+  },
+  "target_primary_keys": {
+    "web_dev": {
+      "acredit_cdd": [
+        "ID"
+      ],
+      "amigable": [
+        "ID"
+      ],
+      "articles": [
+        "ID"
+      ],
+      "aula": [
+        "ID"
+      ],
+      "canonica": [
+        "ID"
+      ],
+      "codis_errors_web": [
+        "ID"
+      ],
+      "collaboradors": [
+        "ID"
+      ],
+      "contacte": [
+        "ID"
+      ],
+      "contingut": [
+        "ID"
+      ],
+      "curs": [
+        "ID_CURS"
+      ],
+      "cursives": [
+        "ID"
+      ],
+      "cursos": [
+        "id_Curs",
+        "ANY",
+        "MES",
+        "CURS"
+      ],
+      "descomptes": [
+        "ID"
+      ],
+      "descomptes_grup": [
+        "ID"
+      ],
+      "events": [
+        "ID"
+      ],
+      "faq": [
+        "ID"
+      ],
+      "festius_dates": [
+        "id"
+      ],
+      "festius_text": [
+        "ID"
+      ],
+      "filtres": [
+        "ID"
+      ],
+      "gtafs_subv": [
+        "ID"
+      ],
+      "head": [
+        "ID"
+      ],
+      "honoraris": [
+        "ID"
+      ],
+      "imatges": [
+        "ID"
+      ],
+      "info_taller": [
+        "ID"
+      ],
+      "informacio": [
+        "ID"
+      ],
+      "inscripcions": [
+        "ID"
+      ],
+      "inscripcions_reptes": [
+        "ID"
+      ],
+      "jornades": [
+        "ID"
+      ],
+      "keywords": [
+        "ID"
+      ],
+      "mailing": [
+        "id"
+      ],
+      "meta": [
+        "ID"
+      ],
+      "nivells": [
+        "ID"
+      ],
+      "og": [
+        "ID"
+      ],
+      "packs": [
+        "ID"
+      ],
+      "pagina": [
+        "ID"
+      ],
+      "params": [
+        "ID"
+      ],
+      "perfils": [
+        "id"
+      ],
+      "perfils_list": [
+        "ID"
+      ],
+      "personal": [
+        "ID"
+      ],
+      "poblacions": [
+        "ID"
+      ],
+      "poblacions_antic": [
+        "id"
+      ],
+      "poblacions_validar": [
+        "ID"
+      ],
+      "preu": [
+        "ID"
+      ],
+      "promocions": [
+        "ID"
+      ],
+      "provincies": [
+        "id"
+      ],
+      "recent_titulat": [
+        "ID"
+      ],
+      "regal": [
+        "ID"
+      ],
+      "rel_cuho": [
+        "IDENT"
+      ],
+      "reptes": [
+        "ID"
+      ],
+      "respGrups": [
+        "ID"
+      ],
+      "sessions_sincrones": [
+        "ID"
+      ],
+      "sinonims": [
+        "ID"
+      ],
+      "slider": [
+        "ID"
+      ],
+      "sortejos": [
+        "ID"
+      ],
+      "temes": [
+        "ID"
+      ],
+      "textos": [
+        "ID"
+      ],
+      "tramitsDep": [
+        "ID"
+      ],
+      "trobades": [
+        "ID"
+      ],
+      "twitter": [
+        "ID"
+      ],
+      "vals": [
+        "id"
+      ],
+      "videos": [
+        "ID"
+      ]
+    },
+    "gestio_dev": {
+      "aobservacions": [
+        "id"
+      ],
+      "bestretes": [
+        "ID"
+      ],
+      "calendaris": [
+        "id"
+      ],
+      "cobraments": [
+        "ID"
+      ],
+      "dates_cobraments": [
+        "ID"
+      ],
+      "estat": [
+        "ID"
+      ],
+      "factures": [
+        "id"
+      ],
+      "intranet": [
+        "id"
+      ],
+      "mailing_centres": [
+        "id"
+      ],
+      "mailing_trobades": [
+        "ID"
+      ],
+      "mesos": [
+        "id"
+      ],
+      "revisio_tutor": [
+        "id"
+      ],
+      "suspesos": [
+        "ids"
+      ]
+    }
+  }
+}
