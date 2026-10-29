@@ -326,6 +326,23 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
         }, 422);
     }
 
+    public function testRejectsLegacyAndReviewedMoneyThatCannotFitSifDecimalPrecision(): void
+    {
+        foreach (['100.001', '100.004', '10000000000.00',
+            '999999999999999999999.00', '1e2'] as $invalid) {
+            $invoice = $this->invoice();
+            $invoice['import'] = $invalid;
+            Assert::throws(SifException::class, function () use ($invoice): void {
+                $this->adapter()->prepare($invoice, $this->links(), $this->evidence());
+            }, 422);
+        }
+        $evidence = $this->evidence();
+        $evidence['totals']['total'] = '10000000000.00';
+        Assert::throws(SifException::class, function () use ($evidence): void {
+            $this->adapter()->prepare($this->invoice(), $this->links(), $evidence);
+        }, 422);
+    }
+
     public function testRejectsInvoiceNumberMismatchAndLegacyElectronicUncertainty(): void
     {
         $invoice = $this->invoice();
