@@ -47,6 +47,9 @@ class RealMySQL8RollbackLab(unittest.TestCase):
             cur.execute("CREATE DATABASE "+self.dbname+" CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
         self.db=pymysql.connect(unix_socket=SOCKET,user="root",database=self.dbname,
                                 charset="utf8mb4",autocommit=False)
+        with self.db.cursor() as cur:
+            cur.execute("SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO'")
+            cur.execute("SET SESSION time_zone='+00:00'")
         schema=[
             # The source columns mirror the required fields and role lengths
             # of the original intra_dev dump (not an empty ID-only fixture).
@@ -66,15 +69,20 @@ class RealMySQL8RollbackLab(unittest.TestCase):
              "ID_APARTAT_FUNCIO INT NOT NULL, ROLS VARCHAR(12) NOT NULL, "
              "ORDRE INT NOT NULL)"),
             ("CREATE TABLE intra_user_role (USUARI_ID INT NOT NULL, ROL_ID INT NOT NULL, "
+             "ASSIGNED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), "
              "PRIMARY KEY (USUARI_ID,ROL_ID), "
              "FOREIGN KEY (USUARI_ID) REFERENCES usuaris(ID), "
              "FOREIGN KEY (ROL_ID) REFERENCES rols(ID))"),
             ("CREATE TABLE intra_apartat_permission (ROL_ID INT NOT NULL, APARTAT_ID INT NOT NULL, "
-             "PERMISSION VARCHAR(24) NOT NULL, PRIMARY KEY (ROL_ID,APARTAT_ID,PERMISSION), "
+             "PERMISSION VARCHAR(24) NOT NULL, "
+             "CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), "
+             "PRIMARY KEY (ROL_ID,APARTAT_ID,PERMISSION), "
              "FOREIGN KEY (ROL_ID) REFERENCES rols(ID), "
              "FOREIGN KEY (APARTAT_ID) REFERENCES apartats(ID))"),
             ("CREATE TABLE intra_role_permission (ROL_ID INT NOT NULL, FUNCIONALITAT_ID INT NOT NULL, "
-             "PERMISSION VARCHAR(24) NOT NULL, PRIMARY KEY (ROL_ID,FUNCIONALITAT_ID,PERMISSION), "
+             "PERMISSION VARCHAR(24) NOT NULL, "
+             "CREATED_AT DATETIME(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6), "
+             "PRIMARY KEY (ROL_ID,FUNCIONALITAT_ID,PERMISSION), "
              "FOREIGN KEY (ROL_ID) REFERENCES rols(ID), "
              "FOREIGN KEY (FUNCIONALITAT_ID) REFERENCES funcionalitats(ID))"),
         ]
