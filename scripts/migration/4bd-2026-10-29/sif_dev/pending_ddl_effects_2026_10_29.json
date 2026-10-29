@@ -184,7 +184,110 @@
       ],
       "alter": [],
       "nontrivial": false
+    },
+    {
+      "name": "2026_10_10_000039_add_uc111_secretary_delivery_hashes.sql",
+      "git_blob_sha": "57c90fb571605f655680cd234950c4a045a6e55d",
+      "create": [],
+      "alter": [
+        "novice_secretary_decision_journal"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_10_000040_add_uc111_journal_recipient_lookup_indexes.sql",
+      "git_blob_sha": "70d015afc1f757f2ade9a1469ec09f2579c5d3c6",
+      "create": [],
+      "alter": [
+        "novice_secretary_decision_journal"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_11_000001_add_sif_panel_dashboard.sql",
+      "git_blob_sha": "65eb0d9c3c468f9aab42f178942d2b3ac92cbd9a",
+      "create": [
+        "sif_panel_notification",
+        "sif_panel_notification_target",
+        "sif_panel_notification_user_state",
+        "sif_dashboard_user_preference",
+        "sif_dashboard_alert_rule"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_11_000001_index_uc074_approval_lookup.sql",
+      "git_blob_sha": "bf0e1c3c52c25ce8b5097168cebecb23b5c95d5c",
+      "create": [],
+      "alter": [
+        "sif_audit_event"
+      ],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_11_000002_add_commercial_course_invoice_coverage.sql",
+      "git_blob_sha": "151d32d62b7dab9d1d1d62c6d16521c703b46ab7",
+      "create": [
+        "commercial_course_invoice_coverage"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_11_000002_add_redsys_course_balance_lock.sql",
+      "git_blob_sha": "327ae0b3037b77b2d38a723afc3c4a716f14d9cc",
+      "create": [
+        "redsys_course_balance_lock"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_11_000002_course_redsys_fiscal_links.sql",
+      "git_blob_sha": "7801e1df499f844e3699a4626bb459178d1bb570",
+      "create": [
+        "course_payment_fiscal_link"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_11_000003_course_receipt_invoice_allocations.sql",
+      "git_blob_sha": "6725d7cf15844d8a6a80d728381814a65dccdf60",
+      "create": [
+        "course_payment_fiscal_allocation"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_12_000005_shared_receipt_fund_ownership.sql",
+      "git_blob_sha": "635dcab46acca584306efc33ee87daf861464200",
+      "create": [
+        "shared_receipt_fund_ownership"
+      ],
+      "alter": [],
+      "nontrivial": false
+    },
+    {
+      "name": "2026_10_12_000006_create_enrollment_payment_flow_lock.sql",
+      "git_blob_sha": "b54ac79d5cb0ebe2e068e49eff447d4b1302b7c4",
+      "create": [
+        "enrollment_payment_flow_lock"
+      ],
+      "alter": [],
+      "nontrivial": true
+    },
+    {
+      "name": "2026_10_12_000007_shared_verified_receipt_owner.sql",
+      "git_blob_sha": "3386b8c0fec1439690ce4e10906282485a01e2c8",
+      "create": [
+        "shared_receipt_verified_owner"
+      ],
+      "alter": [],
+      "nontrivial": false
     }
   ],
-  "remaining": 65
+  "remaining": 54
 }
