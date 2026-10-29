@@ -41,6 +41,14 @@ de menú actiu.
 - ID present però qualsevol valor diferent: NO UPDATE, error
   `EXISTING_ROW_DIVERGENT`, lot sencer en ROLLBACK i revisió
   de qui és propietari del camp.
+- **Bloqueig previ per taula:** els informes privats de generació
+  indiquen `by_table[].changed_existing` (WEB/GESTIO) i
+  `*:existing_conflict_review` (INTRA). Quan és superior a zero,
+  els lots de la taula són `UNRESOLVED_TABLE_AUTHORITY_CONFLICTS`
+  i **no s'apliquen**, encara que continguin altres PK absents.
+  El manifest conserva el recompte i cada lot en verifica la
+  coincidència amb l'índex global. Fins a decisió de l'autoritat
+  de les dades, no existeix una opció automàtica per ometre'l.
 - `inscripcions.TELEFON` pot haver estat anonimitzat a WEB_DEV:
   conservar autoritat de DEV, no reemplaçar per font.
 - `motiu_canvi.ID_INSC_DESTI`, `SIF_UUID_EVENT` i altres camps
