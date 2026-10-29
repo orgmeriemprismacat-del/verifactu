@@ -9,7 +9,7 @@
 
 - Executable i SQL canònic: `sif/` al SHA fixat; no és una constatació del servidor real.
 - [Dossier UC-003](README.md) i [consolidació postmerge 18/10](23-consolidacio-postmerge-2026-10-18.md) són antecedents; els fitxers [00](00-fitxa-funcional-quatre-estats.md), [01](01-inventari-traçabilitat-i-reorganitzacio.md), [02](02-uml-contrastats.md) i [03](03-proves-riscos-i-gates.md) descriuen explícitament main del 09/10 i **no són representacions actuals del codi**.
-- [UML viu proposat](25-uml-vigent-2026-10-29.md), [fiscal/proves/acceptació](26-fiscal-proves-i-evidencies-2026-10-29.md), [contracte executable i estats](27-contracte-runtime-estats-i-recuperacio-2026-10-29.md) i [QA reproduïble](28-pla-acceptacio-i-evidencia-reproduible-2026-10-29.md) i [reconciliació PR històriques](29-reconciliacio-documental-pr211-pr156-2026-10-29.md) complementen, sense substituir ni duplicar les decisions i guies globals.
+- [UML viu proposat](25-uml-vigent-2026-10-29.md), [fiscal/proves/acceptació](26-fiscal-proves-i-evidencies-2026-10-29.md), [contracte executable i estats](27-contracte-runtime-estats-i-recuperacio-2026-10-29.md) i [QA reproduïble](28-pla-acceptacio-i-evidencia-reproduible-2026-10-29.md) i [reconciliació PR històriques](29-reconciliacio-documental-pr211-pr156-2026-10-29.md) amb [matriu H01–H32](30-matriu-32-oracles-historics-vs-main-2026-10-29.md) complementen, sense substituir ni duplicar les decisions i guies globals.
 - Històrics `original/`, `codi-drive/` i `documentacio-pendent-validacio/`: contrast, no font executable, no editar.
 
 ## 2. Fitxa funcional i límits
