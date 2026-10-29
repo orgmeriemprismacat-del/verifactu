@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""Opt-in real MySQL 8 test of RBAC ROLLBACK simulation, never real INTRA_DEV.
+
+Only uses a fresh migration_lab_intra_rbac_* database on a local Unix socket.
+Requires PRISMA_RBAC_MYSQL_LAB_SOCKET + PRISMA_RBAC_LAB_CONFIRMED=YES.
+No production users, credentials, grants, deployments or runtime activation.
+"""
+from __future__ import annotations
+import importlib.util
+import os
+from pathlib import Path
+import re
+import unittest
+import uuid
+
+from test_intra_rbac_lab_schema import owner, snapshot
+
+SOCKET=os.getenv("PRISMA_RBAC_MYSQL_LAB_SOCKET","")
+ENABLED=(bool(SOCKET) and SOCKET.startswith("/") and
+         os.getenv("PRISMA_RBAC_LAB_CONFIRMED")=="YES")
+
+@unittest.skipUnless(ENABLED,"local disposable MySQL8 socket + explicit lab confirmation required")
+class RealMySQL8RollbackLab(unittest.TestCase):
+    def setUp(self):
+        try:
+            import pymysql
+        except ImportError:
+            self.skipTest("PyMySQL missing")
+        self.pymysql=pymysql
+        self.dbname="migration_lab_intra_rbac_"+uuid.uuid4().hex[:12]
+        self.assertRegex(self.dbname, r"^migration_lab_intra_rbac_[a-f0-9]{12}$")
+        self.admin=pymysql.connect(unix_socket=SOCKET,user="root",autocommit=True)
+        with self.admin.cursor() as cur:
+            cur.execute("SELECT VERSION()")
+            version=str(cur.fetchone()[0])
+            if "8.0." not in version or "MariaDB" in version:
+                self.skipTest("requires MySQL8.0, never MariaDB or production")
+            cur.execute("CREATE DATABASE "+self.dbname+" CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
+        self.db=pymysql.connect(unix_socket=SOCKET,user="root",database=self.dbname,
+                                charset="utf8mb4",autocommit=False)
+        schema=[
+            "CREATE TABLE rols (ID INT PRIMARY KEY)",
+            "CREATE TABLE usuaris (ID INT PRIMARY KEY, ROLS VARCHAR(100) NULL)",
+            ("CREATE TABLE apartats (ID INT PRIMARY KEY, ROLS_VISUALITZAR VARCHAR(100) NULL, "
+             "ROLS_EDITAR VARCHAR(100) NULL, ROLS_ENVIAR_MSG VARCHAR(100) NULL)"),
+            "CREATE TABLE funcionalitats (ID INT PRIMARY KEY, ROLS VARCHAR(100) NULL)",
+            ("CREATE TABLE intra_user_role (USUARI_ID INT NOT NULL, ROL_ID INT NOT NULL, "
+             "PRIMARY KEY (USUARI_ID,ROL_ID))"),
+            ("CREATE TABLE intra_apartat_permission (ROL_ID INT NOT NULL, APARTAT_ID INT NOT NULL, "
+             "PERMISSION VARCHAR(32) NOT NULL, PRIMARY KEY (ROL_ID,APARTAT_ID,PERMISSION))"),
+            ("CREATE TABLE intra_role_permission (ROL_ID INT NOT NULL, FUNCIONALITAT_ID INT NOT NULL, "
+             "PERMISSION VARCHAR(32) NOT NULL, PRIMARY KEY (ROL_ID,FUNCIONALITAT_ID,PERMISSION))"),
+        ]
+        with self.db.cursor() as cur:
+            for ddl in schema: cur.execute(ddl)
+            cur.executemany("INSERT INTO rols(ID) VALUES (%s)",[(0,),(1,)])
+            cur.execute("INSERT INTO usuaris(ID,ROLS) VALUES (7,'0|1')")
+            cur.execute("INSERT INTO apartats(ID,ROLS_VISUALITZAR,ROLS_EDITAR,ROLS_ENVIAR_MSG) "
+                        "VALUES (2,'1','0','')")
+            cur.execute("INSERT INTO funcionalitats(ID,ROLS) VALUES (3,'1')")
+        self.db.commit()
+
+    def tearDown(self):
+        if hasattr(self,"db"):self.db.close()
+        if hasattr(self,"admin"):
+            if hasattr(self,"dbname") and re.fullmatch(r"migration_lab_intra_rbac_[a-f0-9]{12}",self.dbname):
+                with self.admin.cursor() as cur:
+                    cur.execute("DROP DATABASE "+self.dbname)
+            self.admin.close()
+
+    def candidate(self, include_functions=False):
+        data=snapshot()
+        info,missing,source=owner.analyze(data)
+        return owner.generate_sql(missing,source,info["snapshot_sha256"],data,
+            lab_schema=self.dbname,include_function_read_candidate=include_functions)
+
+    def run_rollback(self, candidate):
+        # The reviewed generator uses no stored procedures/DELIMITER or quoted ';'.
+        self.assertIn("ROLLBACK;",candidate)
+        statements=[]
+        for sql in candidate.split(";"):
+            statement="\n".join(line for line in sql.strip().splitlines()
+                                if not line.lstrip().startswith("--")).strip()
+            if statement:statements.append(statement)
+        self.assertTrue(statements[-1]=="ROLLBACK")
+        with self.db.cursor() as cur:
+            output=None
+            for stmt in statements:
+                cur.execute(stmt)
+                if " AS simulation_status" in stmt:
+                    columns=[col[0] for col in cur.description]
+                    output=dict(zip(columns,cur.fetchone()))
+        self.db.rollback()
+        return output
+
+    def table_count(self,table):
+        self.assertIn(table,owner.TARGET_NAMES)
+        with self.db.cursor() as cur:
+            cur.execute("SELECT COUNT(*) FROM "+table)
+            return int(cur.fetchone()[0])
+
+    def test_synthetic_candidate_inserts_then_rolls_back(self):
+        status=self.run_rollback(self.candidate())
+        self.assertEqual(status["simulation_status"],"REVIEW_UNAPPROVED_FUNCTION_READ")
+        self.assertEqual(int(status["expected_insertions"]),4)
+        self.assertEqual(int(status["inserted_for_simulation"]),4)
+        for table in owner.TARGET_NAMES:self.assertEqual(self.table_count(table),0)
+
+    def test_concurrent_grant_drift_fails_and_rolls_back(self):
+        with self.db.cursor() as cur:
+            cur.execute("INSERT INTO intra_user_role(USUARI_ID,ROL_ID) VALUES (7,1)")
+        self.db.commit()
+        status=self.run_rollback(self.candidate())
+        self.assertEqual(status["simulation_status"],"REVIEW_SNAPSHOT_DRIFT")
+        self.assertGreater(int(status["zero_insertions_require_review"]),0)
+        self.assertEqual(self.table_count("intra_user_role"),1)
+        self.assertEqual(self.table_count("intra_apartat_permission"),0)
+        self.assertEqual(self.table_count("intra_role_permission"),0)
+
+    def test_optional_function_read_is_rollback_only(self):
+        status=self.run_rollback(self.candidate(include_functions=True))
+        self.assertEqual(status["simulation_status"],"REVIEW_UNAPPROVED_FUNCTION_READ")
+        self.assertEqual(int(status["expected_insertions"]),5)
+        for table in owner.TARGET_NAMES:self.assertEqual(self.table_count(table),0)
+
+if __name__=="__main__":
+    unittest.main()
