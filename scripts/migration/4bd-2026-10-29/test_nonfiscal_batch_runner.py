@@ -144,4 +144,48 @@ class TestLiveResume(unittest.TestCase):
                 with self.assertRaisesRegex(m.Stop,'BATCH_FAILED_REVIEW_PRIVATE_LOG'):
                     m.process(package,'verify',None,0)
 
+
+class TestRollbackAndTamper(unittest.TestCase):
+    def source(self,root,source_rows):
+        source=root/'src';source.mkdir()
+        (root/'verified_pk_map.json').write_text(json.dumps({
+            'target_primary_keys':{'web_dev':{'inscripcions':['ID']},'gestio_dev':{}}}))
+        hashes={k:{'filename':v,'sha256':k[0]*64}
+                for k,v in {'legacy_gestio':'a.sql','web_dev':'b.sql','gestio_dev':'c.sql'}.items()}
+        (root/'source_snapshots_2026_10_29.json').write_text(json.dumps({'sources':hashes}))
+        sql=source/'rows.sql';sql.write_text(PREFIX+source_rows)
+        (source/'delta_report.json').write_text(json.dumps({
+            'input_sha256':{v['filename']:v['sha256'] for v in hashes.values()},
+            'sql_files_sha256':{'rows.sql':m.sha(sql.read_bytes())}}))
+        return source,sql
+    def test_private_sql_changed_after_generator_report_is_rejected(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            source,sql=self.source(root,row('inscripcions',1,'first'))
+            sql.write_text(PREFIX+row('inscripcions',1,'tampered'))
+            with self.assertRaisesRegex(m.Stop,'SOURCE_SQL_SHA_MISMATCH'):
+                m.prepare(source,root/'out',root,2)
+    def test_late_conflict_rolls_back_entire_batch(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)
+            source,sql=self.source(root,row('inscripcions',1,'original')+
+                                         row('inscripcions',2,'expected'))
+            package=root/'out';m.prepare(source,package,root,2)
+            storage={2:{'ID':2,'NOM':'divergent'}}
+            fake=types.SimpleNamespace(
+                connect=lambda **kw:FakeDB(storage,kw['database']),
+                cursors=types.SimpleNamespace(DictCursor=object))
+            env={'PRISMA_MIGRATION_DEV_APPROVED':'YES',
+                 'PRISMA_MIGRATION_REVIEWED_DATA_APPROVED':'YES',
+                 'PRISMA_MIGRATION_DB_HOST':'fake',
+                 'PRISMA_MIGRATION_DB_USER':'test',
+                 'PRISMA_MIGRATION_DB_PASSWORD':'fixture'}
+            with patch.dict(os.environ,env),patch.dict(sys.modules,{'pymysql':fake}), \
+                patch.object(m,'key_map',return_value={'web_dev':{'inscripcions':['ID']}}):
+                with self.assertRaisesRegex(m.Stop,'BATCH_FAILED_REVIEW_PRIVATE_LOG'):
+                    m.process(package,'apply','APPLY_REVIEWED_NONFISCAL_DEV_BATCHES',0)
+            self.assertEqual(storage,{2:{'ID':2,'NOM':'divergent'}})
+            self.assertIn('REVIEW_REQUIRED',
+                (package/'batch_execution_log.jsonl').read_text())
+
 if __name__=='__main__':unittest.main()
