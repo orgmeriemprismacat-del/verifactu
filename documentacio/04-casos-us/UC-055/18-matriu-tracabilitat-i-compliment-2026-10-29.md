@@ -14,7 +14,7 @@
 | Arquitectura | Flux i classes/serveis | COMPLET I ACTUALITZAT | `UC-055/16-auditoria-postmerge-main-2026-10-24.md` amb codi contrastat | Conservar, referenciar |
 | API | Descàrrega privada | PARCIAL | `sif/public/api/documents/download.php` i UC-080; sense HTTP E2E | Documentar guàrdies i prova pendent |
 | API | Document de factura prèvia UC-004 | PARCIAL | `sif/public/api/factures/before-payment-document.php`: 503+return inicial | Registrar com a inactiu |
-| Dades | Estructura SQL i relacions | COMPLET I ACTUALITZAT (repositori) | `sif/database/migrations/2026_06_02_000001_create_sif_core.sql`; `2026_09_15_000003_add_functional_audit_control.sql` | Verificar aplicació física per entorn |
+| Dades | Estructura SQL i relacions | COMPLET I ACTUALITZAT (repositori) | `2026_06_02_000001_create_sif_core.sql`, `2026_09_15_000003_add_functional_audit_control.sql`, **`2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`** | Verificar aplicació física per entorn i la metadata estesa |
 | UML | UML actual i navegable de la UC | ABSENT a la carpeta UC-055 | UML històric `documentacio-pendent-validacio/07-uml-integrat/uc-055-custodiar-reintentar-documents.md` desactualitzat | Crear UML de codi actual en 17 |
 | Proves | Runners i workflow | COMPLET I ACTUALITZAT (definició) | cinc `sif/tests/run-uc055-*-no-db.php`; `.github/workflows/uc055-document-boundaries.yml` | Preservar |
 | Evidències | Proves locals amb límits declarats | COMPLET I ACTUALITZAT (del seu SHA) | `documentacio/05-proves-i-evidencies/UC-055/2026-10-24-*.json` | No atribuir-les a un checkout complet |
@@ -109,6 +109,8 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 **Terminis:** el text consolidat del RD 1007/2023 recuperat el 29/10/2026 assenyala 01/01/2027 i 01/07/2027 per als subjectes corresponents; l'AEAT també difon una previsió d'ampliació comunicada el 05/10/2026. **Una nota informativa no modifica per si sola el BOE.** No decidir l'entrada en producció o versió de declaració només amb la notícia; revalidar text publicat i assessorament fiscal al moment de l'aprovació.
 
 **Criteri de tancament fiscal:** requeriment → article/FAQ amb data → versió del SIF/mode → implementació concreta → prova sobre bytes/entorn → revisor. Sense test dels bytes finals, URLs i modalitat efectiva, registrar `PENDENT VALIDACIÓ`, encara que el codi de render existeixi.
+
+**Dependència física addicional detectada el 29/10/2026:** `DocumentAccessRepository::findById` SELECTa `factura_documents.STORAGE_REF`, afegit per la migració `2026_09_16_000004_add_commercial_operation_and_fiscal_fields.sql`; sense aquest DDL al servidor, la lectura pot fallar encara que la taula inicial existeixi. `DocumentRepository::registerDocument` no escriu els camps extensos nullables (`STORAGE_REF`, `DOCUMENT_VERSION`, `QR_URL`, `QR_DATA_HASH`, `VERIFACTU_TEXT`) en aquest camí, mentre `document_job` sí persisteix `GENERATOR_VERSION`. **Estat:** comportament de codi verificat estàticament, esquema aplicat per entorn **NO VERIFICABLE** i requisit de metadata estesa **pendent de decidir/validar**, no assumir-ne populació completa. [Contracte de dades detallat](19-contractes-api-cli-persistencia-2026-10-29.md#5-model-de-dades-i-migracions).
 
 ## 5. Riscos, decisions i dependències
 
