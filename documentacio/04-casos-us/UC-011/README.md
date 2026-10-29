@@ -1,3 +1,5 @@
+> **UC-011 · 29/10/2026 — rectificatives i dates:** [Dossier 08, execució R i original A/D, `data_pagament` i match SOURCE_ID/UUID](08-rectificatives-lineage-pagament-alias-2026-10-29.md). Codi executable a PR #870; les R encara sense evidència fiscal individual són REVIEW_REQUIRED. Cap dada fiscal real escrita, cap importació ni merge.
+
 > **Continuació 29/10/2026 — Conciliació GESTIO ↔ SIF.** [Filtre offline additiu de destí, claims i fact_rels](04-conciliacio-offline-desti-sif-2026-10-29.md). Sempre REVIEW_ONLY, mai importació automàtica. No suplantar les proves MySQL o el gate material pendent de #737.
 
 # UC-011 — Importar factura històrica sense reemetre-la
