@@ -17,6 +17,8 @@ final class FakeState
     /** @var array<int,list<string>> */
     public array $roleNamesByUser = [];
     public bool $charsetOk = true;
+    public ?int $failFetchAfter = null;
+    public int $closeCount = 0;
     /** @var list<string> */
     public array $queries = [];
 }
@@ -92,13 +94,19 @@ class mysqli_stmt
         foreach ($vars as &$var) $this->bound[] =& $var;
         return true;
     }
-    public function fetch(): bool
+    public function fetch(): ?bool
     {
-        if (!array_key_exists($this->index, $this->rows)) return false;
+        if ($this->state->failFetchAfter !== null
+            && $this->index >= $this->state->failFetchAfter) return false;
+        if (!array_key_exists($this->index, $this->rows)) return null;
         $this->bound[0] = $this->rows[$this->index++];
         return true;
     }
-    public function close(): bool { return true; }
+    public function close(): bool
+    {
+        $this->state->closeCount++;
+        return true;
+    }
 }
 }
 
@@ -171,6 +179,22 @@ expectDomain(fn () => NotificationAudienceResolver::parseRoleNames('ROL?INJECT')
 expectDomain(fn () => NotificationAudienceResolver::parseRoleNames('ROL_É'),
     'NON_ASCII_ROLE_NAME_NOT_CONFIGURABLE');
 
+// A MySQL fetch error must never be mistaken for end-of-results.
+$state->roleNamesByUser[7] = ['SECRETARIA'];
+$state->failFetchAfter = 1;
+$closedBefore = $state->closeCount;
+expectRuntime(fn () => NotificationAudienceResolver::allowedOriginsForUser($db, 7, $policy),
+    'PARTIAL_ROLE_FETCH_ERROR_DENIED');
+check($state->closeCount === $closedBefore + 1, 'ROLE_STATEMENT_CLOSED_ON_FETCH_ERROR');
+$state->failFetchAfter = null;
+$state->roleNamesByUser[7] = ['FACTURACIO'];
+$state->failFetchAfter = 1;
+$closedBefore = $state->closeCount;
+expectRuntime(fn () => NotificationAudienceResolver::usersWithRoles($db, ['FACTURACIO']),
+    'PARTIAL_RECIPIENT_FETCH_ERROR_DENIED');
+check($state->closeCount === $closedBefore + 1, 'RECIPIENT_STATEMENT_CLOSED_ON_FETCH_ERROR');
+$state->failFetchAfter = null;
+
 // A permission-select does not silently work when the connection cannot set utf8mb4.
 $state->charsetOk = false;
 expectRuntime(fn () => NotificationAudienceResolver::allowedOriginsForUser($db, 7, $policy),
@@ -181,7 +205,7 @@ $state->charsetOk = true;
 for ($i = 1; $i <= 101; ++$i) $state->roleNamesByUser[$i] = ['FACTURACIO'];
 expectDomain(fn () => NotificationAudienceResolver::usersWithRoles($db, ['FACTURACIO']),
     'RECIPIENT_OVERFLOW_DENIED');
-check($assertions === 17, 'EXACT_ASSERTION_COUNT');
+check($assertions === 21, 'EXACT_ASSERTION_COUNT');
 
 echo json_encode(['synthetic_assertions_passed' => $assertions,
                   'normalized_revocation_enforced' => true,
