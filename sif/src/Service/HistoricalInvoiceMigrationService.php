@@ -46,6 +46,14 @@ final class HistoricalInvoiceMigrationService
     public function importHistoricalInvoice(array $input): array
     {
         $payload = $this->payloadBuilder->build($input);
+        // Custody of the bytes is a separate existing UC-011 workflow. A
+        // historical invoice may have no archived original, but cannot
+        // falsely claim ARCHIVED using only caller-supplied metadata.
+        if (isset($payload['document'])) {
+            throw \Prisma\Sif\Exception\SifException::validation(
+                'Historical document metadata requires separate verified custody after invoice import'
+            );
+        }
         $payload['legacy_id'] = $this->assertLegacySourceBinding($payload);
 
         return $this->transactions->run(function (\PDO $db) use ($payload): array {
