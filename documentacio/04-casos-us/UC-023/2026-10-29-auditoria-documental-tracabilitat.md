@@ -121,6 +121,8 @@
 
 **Veredicte documental a main: PARCIAL.** Aquesta branca documental no canvia `DOCUMENTAT / IMPLEMENTAT / PROVAT / VERIFICAT / DESPLEGAT` del sistema. No hi ha prova de SQL aplicat, hosting, AEAT, SMTP o cobrament real en aquesta auditoria.
 
+**Consolidació nova a la branca d'auditoria:** [índex UC-023](README.md) i [ER de domini en Mermaid](2026-10-29-model-relacions-dades.md). El Mermaid és un model **lògic** amb límits declarats; no substitueix l'auditoria física MySQL8 ni la font PlantUML pendent en #1285. No altera el recompte estricte de documents ja complets i integrats a main.
+
 ## 9. Accions següents per tancar
 
 1. Revisar i integrar separadament la **PR UML #1285** (rebase contra main actual, render local PlantUML/Graphviz, inspecció d'alternatives i noms, enllaços).
