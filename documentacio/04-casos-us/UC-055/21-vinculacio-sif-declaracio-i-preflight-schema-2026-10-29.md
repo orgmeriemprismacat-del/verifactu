@@ -49,6 +49,8 @@
 | Declaració responsable | A nivell de sistema/versionat i components/productors segons art. 15, **no per UC** | Esborrany global 1.0.0 existent però no signat/acreditat com a vigent |
 | Six Mermaid, matriu, QA, README | Documentació interna de manteniment i verificació | Necessària per governança del projecte, **no** imposada per la norma com a quantitat de diagrames |
 
+**Frontera declaració ↔ mode PDF:** el codi de `AeatInvoiceQrUrlBuilder` proporciona sempre `VERI*FACTU` com a llegenda i `VerifactuFiscalPdfRenderer` l'imprimeix. Això limita què es pot afirmar d'aquest component sense contrastar **modalitat efectiva i elegibilitat** dels productors, incloses possibles factures NO VERI*FACTU. La verificació prèvia a l'aprovació de la declaració global ha d'identificar quin camí de render s'aplica a cada modalitat i com queda reflectit al PDF. **PENDENT DE QA**; no s'altera cap comportament del renderer en aquesta PR.
+
 ## 4. Preflight SQL de **només lectura** per identificar divergència d'esquema
 
 > A executar **únicament per operador autoritzat**, sobre la base de dades de l'entorn explícitament identificat, amb usuari de lectura. Aquestes sentències són a efectes documentals, **NO s'han executat** aquí. No substitueixen la consulta d'índexs/fks ni les dades sintètiques de TEST. Evitar exportar dades identificatives de factures reals.
