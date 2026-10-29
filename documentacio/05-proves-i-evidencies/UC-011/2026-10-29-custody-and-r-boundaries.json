@@ -4,7 +4,7 @@
   "version_scope": "custody verification, exact legacy amounts, reviewed R across all entrypoints",
   "audited": {
     "main": "bb95be488c51ab96be01252af434f083fad696b6",
-    "pr870_before": "5c500b5f8d571907f734ffd38356d216b92410065",
+    "pr870_before": "5c500b5f8d571907f734ffd38356fb215ee0e0ee",
     "pr1410_last_checked": "2fa46e9020d95809ba02998eda68617820f59061"
   },
   "data": {
