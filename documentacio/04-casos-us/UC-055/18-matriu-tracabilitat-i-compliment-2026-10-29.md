@@ -119,6 +119,8 @@ La documentació de projecte no pot donar per satisfetes obligacions de **regist
 5. **Documentació de declaració responsable:** usar dossier global del SIF i la versió, sense declaració separada UC-055; verificació de l'existència/signatura/lliurabilitat globals fora de l'evidència disponible.
 6. **Estructura de repo:** no copiar `original/` ni `codi-drive/`, no restaurar renders legacy, ni fusionar #1084. El model canònic d'entorns és `sif/config/ENVIRONMENTS.md`.
 
+> Annexos operatius que despleguen aquesta matriu sense duplicar-la: [UC-055/19 — contractes API/CLI i dades](19-contractes-api-cli-persistencia-2026-10-29.md) i [UC-055/20 — protocol de QA, evidències i recuperació](20-pla-proves-i-operacio-2026-10-29.md). Els resultats d'execució continuen sota `documentacio/05-proves-i-evidencies/` i a la issue #1087.
+
 ## 6. Veredicte i criteri de tancament
 
 - **Desenvolupament UC-055:** nucli implementat a main segons els paths i merges confirmats; el consumidor `before-payment-document.php` roman inactiu per 503 inicial.
