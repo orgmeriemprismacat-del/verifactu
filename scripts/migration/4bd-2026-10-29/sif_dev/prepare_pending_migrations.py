@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare the FULL 87-file SIF migration phase from canonical repository sources.
+"""Prepare the FULL 88-file SIF migration phase from canonical repository sources.
 
 No database connectivity, no DDL execution, no ledger writes, no fiscal data.
 The existing MigrationRunner and canonical SQL under sif/database/migrations
@@ -32,7 +32,7 @@ def prepare(checkout, sif_zip, report_path, *, strict_baseline=True):
         raise Stop("Duplicate pending migration filenames")
     expected=json.loads((Path(__file__).with_name("migration_ledger_gap_2026_10_28.json")).read_text())
     if strict_baseline and (
-      report["applied_count"] != 58 or report["canonical_count"] != 145
+      report["applied_count"] != 58 or report["canonical_count"] != 146
       or set(names) != set(expected["pending_unregistered_filenames"])
     ):
         raise Stop("Unexpected migration inventory drift: new review required")
