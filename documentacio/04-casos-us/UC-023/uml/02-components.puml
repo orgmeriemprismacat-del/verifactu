@@ -1,0 +1,45 @@
+@startuml
+title UC-023 - Components i fonts autoritatives (main 29/10)
+skinparam componentStyle rectangle
+package "Canals" {
+ [WEB compra ordinaria: altres UC] as WEB
+ [Intranet Passar pagaments (503)] as UI
+ [Analitzador TPV UC-025] as TPV
+}
+package "PAY / SIF" {
+ [Lector comercial i F1 existent] as READ
+ [Revisio humana auditada BBVA/Caixa] as REV
+ [Aprovacio fiscal SIF] as FISC
+ [Dispatcher primera F1] as DISP
+ [AtomicHandoff + CanonicalIssuer] as FIRST
+ [API installment.php / Gateway] as GATE
+ [ManualInstallmentPaymentService] as EXIST
+ [Projector WEB UC-023] as PROJ
+ [Resum original UC-047] as SUM
+ [Outbox UC-058] as NOTICE
+}
+database "SIF InnoDB" as DB
+database "WEB writer segregat" as WEBDB
+WEB ..> DB : flux PSP de les seves UC
+UI ..> REV : futura HMAC; hard-503 ara
+UI ..> FISC : futura aprovacio; hard-503 ara
+TPV ..> READ : reconciliacio UC-025, no banc manual
+REV ..> DISP : UUID_REVIEW no es prova del banc
+FISC ..> DISP : UUID_OPERATION aprovat
+READ --> GATE : F1 existent validada
+GATE --> EXIST : registrar CHARGE sense nova F1
+DISP --> FIRST : primer F1 + CHARGE, mateix PDO
+FIRST --> DB : F1 / alta / pagament / lots atomics
+EXIST --> DB : CHARGE / allocations atomics
+DISP --> PROJ : postcommit primer F1
+GATE --> PROJ : postcommit fraccio existent
+PROJ --> WEBDB : projeccio versionada
+DISP --> SUM : UC-047 despres del COMMIT
+PROJ ..> SUM : WEB PROJECTED necessari
+SUM --> NOTICE : UC-047 VERIFIED i mateix UUID_PAYMENT
+NOTICE --> DB : enqueue tipificat, no SMTP
+note bottom of DISP
+Flux de primera F1 preparat pero INACCESSIBLE: HTTP 503 i flags OFF.
+La ruta installment.php no es equivalent a revisio bancaria de primera F1.
+end note
+@enduml

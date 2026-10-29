@@ -1,0 +1,45 @@
+@startuml
+title UC-002/023 - Fraccio sobre F1 existent (Intranet 503 actual)
+autonumber
+actor "Operador autoritzat" as O
+participant "Intranet (503)" as UI
+participant "API payments/installment.php" as API
+participant "InternalInstallmentPaymentGateway" as G
+participant "ManualInstallmentPaymentService" as M
+database "SIF Ledger" as D
+participant "Uc023WebPaymentProjectionRuntime" as W
+O -> UI : Revisar factura existent i rebut original
+note over UI,G : La pantalla Intranet continua 503; aquesta sequencia es objectiu.
+UI -> API : POST HMAC action=register, factura, clau immutable
+API -> G : register(actor,payload)
+G -> M : validar F1/matricula/saldo i registrar
+M -> D : Bloqueig i comprovacio idempotencia / origen
+alt F1 rectificada, propietat invalida o excedent
+ D --> M : CONFLICT/REVIEW
+ M --> G : Sense CHARGE nou
+ G --> API : Error tipificat
+ API --> UI : REVIEW
+else replay immutable equivalent
+ D --> M : UUID_PAYMENT original
+ M --> G : REUSED sense backfill monetari
+ G --> API : resultat original
+ API --> UI : idempotency_reused
+else fraccio nova autoritzada
+ M -> D : CHARGE + payment_allocation + lots
+ D --> M : COMMIT SIF, UUID_PAYMENT
+ M --> G : moviment confirmat
+ G --> API : resultat de COMMIT
+ API -> W : afterCommit amb UUID_FACTURA/UUID_PAYMENT originals
+ alt WEB fallida o flag OFF
+  W --> API : PENDING, retry_payment=false
+ else WEB PROJECTED
+  W --> API : PROJECTED
+ end
+ API --> UI : CHARGE confirmat + web_projection independent
+end
+note over API,W
+Aquest endpoint crida directament nomes el projector WEB.
+No crida directament UC-058; qualsevol outbox es un altre
+consumidor amb els seus propis gates i resum fiscal.
+end note
+@enduml

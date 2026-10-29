@@ -1,0 +1,14 @@
+@startuml
+left to right direction
+actor "Operador autoritzat" as O
+rectangle "SIF PrisMa" {
+ usecase "UC-23\nRegistrar una fracció" as Fr
+ usecase "Localitzar factura\ni inscripció" as Find
+ usecase "UC-02\nRegistrar moviment econòmic" as Pay
+ usecase "Consultar import pendent" as Pending
+}
+O --> Fr
+Fr ..> Find : <<include>>
+Fr ..> Pay : <<include>>
+Fr ..> Pending : <<include>> (objectiu de validació)
+@enduml

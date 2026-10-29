@@ -1,0 +1,36 @@
+@startuml
+title UC-023 - Casos d'us i propietat funcional
+left to right direction
+actor "Alumne WEB" as A
+actor "Secretaria" as S
+actor "Analitzador TPV UC-025" as T
+rectangle "UC-002 / UC-023 / UC-047 / UC-058" {
+ usecase "Pagament ordinari WEB (UC-014/015/016)" as W
+ usecase "Inspeccio SIF read-only" as I
+ usecase "Revisar transferencia BBVA/Caixa" as R
+ usecase "Aprovar receptor fiscal i snapshot" as F
+ usecase "CHARGE sobre F1 existent" as E
+ usecase "Primera F1 + CHARGE atomics" as N
+ usecase "Conciliar DS_ORDER UC-025" as P
+ usecase "Projectar WEB postcommit" as Q
+ usecase "Validar resum UC-047" as J
+ usecase "Encolar UC-058 si VERIFIED" as M
+}
+A --> W
+S --> I
+S --> R
+S --> F
+S --> E
+S --> N
+T --> P
+R ..> N : <<include>> en primera F1 manual
+F ..> N : <<include>> en primera F1 manual
+N ..> Q : <<include>> despres COMMIT
+E ..> Q : <<include>> postcommit opcional
+Q ..> J : <<include>> primera F1
+J ..> M : <<include>> si VERIFIED i WEB PROJECTED
+note bottom of N
+Les APIs Intranet/PAY per primera F1 segueixen hard-503.
+Cap prova bancaria ni fiscal es deriva del navegador.
+end note
+@enduml
