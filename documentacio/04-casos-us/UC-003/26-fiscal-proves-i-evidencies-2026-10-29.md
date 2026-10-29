@@ -9,17 +9,27 @@
 | Integritat, inalterabilitat, traçabilitat, conservació i registre de facturació d'alta/anul·lació | **REQUISIT SIF** si aplica normativa al sistema | SIF central: InvoiceService, model fiscal/seqüència/hash/registre; UC-003 no emet un registre d'alta des del callback HTTP | COMPARTIT, proves fiscals E2E no verificades |
 | Empremta/encadenament, format de registres, AEAT i mode de remissió | **REQUISIT SIF** amb matisos segons modalitat VERI*FACTU o NO VERI*FACTU | UC fiscal del SIF, no RedsysCallbackQueueRepository | COMPARTIT, entorn/mode real no verificats |
 | Registre d'esdeveniments específic de NO VERI*FACTU | **CONDICIONAL**: AEAT FAQ indica que no és exigible amb la mateixa regla per VERI*FACTU | Verificar mode SIF global; no imposar falsa obligació a UC-003 per si sola | PENDENT contrast de mode |
-| Declaració responsable del productor i versions del SIF | **REQUISIT GLOBAL SIF**, art. 13 RD 1007/2023 | Expedient únic per sistema/versió i productor, vincular a UC-003 com a component, no crear declaració per UC | EXISTÈNCIA GLOBAL NO VERIFICADA en aquest tall |
+| Declaració responsable del productor i versions del SIF | **REQUISIT GLOBAL SIF**, art. 13 RD 1007/2023 i art. 15 Ordre HAC/1177/2024 | **Esborrany de declaració candidata 1.0.0 existent** a documentació històrica pendent de validar; vincular UC-003 al sistema/versió, no emetre declaració individual | **ESBORRANY PRESENT, NO SUBSCRIT**; signatura, versió efectiva i accessibilitat al SIF no acreditades |
 | Informació i QR a la factura | **REQUISIT DOCUMENTAL FISCAL** de la factura, segons modalitat i format | UC d'emissió/PDF/QR, no resposta de callback ni retorn navegador | COMPARTIT, no verificat per UC-003 |
 | DS_ORDER exacte, HMAC, idempotència, lock/reaper, journal signat, redacció de secrets, transicions terminals | **ENGINYERIA/SEGURETAT del projecte** que sosté integritat i traçabilitat; no substituir per ell els requisits fiscals | callback, validator, repositories, worker, CLI, migracions | IMPLEMENTAT EN CODI MAIN; validació entorn pendent |
 | Fraccionament, exempcions, receptor mixt, factura anterior, devolució distinta de rectificativa | **REGLES DE NEGOCI + TRACTAMENT FISCAL CONDICIONAL** | DEC-FRAC, UC-001/002/004/014/015/016/088 i UC rectificatives; validació fiscal quan cal | COMPARTIT, no certificar totes les variants |
 
-**Fonts oficials consultades 29/10/2026:**
+**Fonts oficials contrastades el 29/10/2026 (BOE i AEAT):**
 - [BOE — Reial decret 1007/2023, text consolidat](https://www.boe.es/eli/es/rd/2023/12/05/1007/con), especialment arts. 8–13 i 15–16. El text consolidat és informatiu; per efectes jurídics preval la publicació oficial.
 - [BOE — Ordre HAC/1177/2024](https://www.boe.es/eli/es/o/2024/10/17/hac1177/con), especificacions dels registres, hash, QR i formats.
-- [AEAT — FAQ sobre registre d'esdeveniments, actualitzada a 21/10/2026](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html): esdeveniments exigits en la modalitat NO VERI*FACTU, no necessaris en la modalitat VERI*FACTU per aquesta previsió.
+- [AEAT — FAQ sobre registre d'esdeveniments, actualitzada a 21/10/2026](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html): exigència específica dels SIF NO VERI*FACTU.
+- [AEAT — FAQ de declaració responsable del productor](https://sede.agenciatributaria.gob.es/Sede/eu_es/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/certificacion-sistemas-informaticos-declaracion-responsable.html): una declaració per **versió del producte SIF**, llegible i accessible dins del sistema; conservar declaracions de versions anteriors.
 
 No inferir terminis normatius de notes de premsa. Abans de l'activació, verificar text BOE publicat que resulti aplicable i la modalitat exacta del SIF. Cap conversa ni aquesta matriu és dictamen fiscal.
+
+### Estat real de la declaració responsable comuna (verificació de document del repositori)
+
+Hi ha un **fitxer Markdown i còpies DOCX** a `documentacio-pendent-validacio/01-compliment-aeat/`, inclòs [l'esborrany de declaració responsable SIF PrisMa](../../../documentacio-pendent-validacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md). El primer paràgraf l'identifica com a **«BORRADOR DE LA VERSIÓN CANDIDATA 1.0.0. NO SUSCRIBIR TODAVÍA»**, i hi ha controls de representació, evidència, versió, tipus i desplegament expressament pendents. **No** és absent, però tampoc és una declaració formal acabada, aprovada o publicada.
+
+La versió i activació es descriuen en fitxes històriques [UC-046](../../../documentacio-pendent-validacio/07-uml-integrat/uc-046-activar-versio-declaracio-responsable.md) i [UC-083](../../../documentacio-pendent-validacio/07-uml-integrat/uc-083-registrar-activar-versio-declaracio.md), qualificades **DISSENY/BLOQUEJANT** al seu tall. La presència de taules `sif_version` i `sif_declaration` no acredita document signat, hash del document en custòdia, ni paritat de la versió a hosting. La verificació d'aquests punts pertany a l'expedient **global SIF**; UC-003 només hi ha d'aportar una relació amb les seves versions de codi i evidències.
+
+**Criteri documental:** `EXISTEIX BORRADOR` → `PENDENT VALIDACIÓ/FORMALITZACIÓ GLOBAL`; cap acció d'aquest dossier no autoritza signar ni afirmar conformitat jurídica de la versió.
+
 
 ## 2. Factura, cobrament, registre i efecte fiscal
 
@@ -94,5 +104,7 @@ Els tests amb `TestDatabase::fresh` poden recrear esquemes: executar només en D
 **Risc referencial obert #368:** la taula `redsys_callback_queue` disposa de FK a notificació i intenció, **no** té FK declarades per `UUID_FACTURA`/`UUID_PAYMENT`; un resultat terminal correcte sintàcticament no pot substituir una prova econòmica d'existència, vinculació i imputació. Aquesta prova és exigible també en relacions N:M i cobraments fraccionats. L'issue #368 resta oberta; l'actualització documental no resol el control en runtime.
 
 **NO-GO** per elevar UC-003 o la seva documentació a «compliment SIF acreditat» mentre faltin: (a) execució/auditoria dels tests pertinents sobre checkout exacte del SHA, (b) MySQL8 i callback/worker concurrents, (c) comparació read-only del DDL físic i migracions aplicades, (d) composició física de release i gates per entorn, (e) proves de liquidació comercial i fiscal de les UC consumidores, (f) expedient global de declaració responsable i versions del SIF, (g) evidència TEST/PRE autoritzada i sign-off operatiu/fiscal. Aquestes portes són de **validació**, no una atribució automàtica de defecte a cada component.
+
+**Documents complementaris nous:** [contracte runtime 27](27-contracte-runtime-estats-i-recuperacio-2026-10-29.md) i [pla de proves 28](28-pla-acceptacio-i-evidencia-reproduible-2026-10-29.md). Estan en branca, no a main.
 
 **Issue propietària de QA d'entorn:** [#1135](https://github.com/orgmeriemprismacat-del/verifactu/issues/1135). Conservació d'evidència: referenciar comanda, data, PHP, MySQL, SHA, DB aïllada, fixtures, resultat PASS/FAIL/SKIP, artefactes i owner; no pujar secrets o dades reals.
