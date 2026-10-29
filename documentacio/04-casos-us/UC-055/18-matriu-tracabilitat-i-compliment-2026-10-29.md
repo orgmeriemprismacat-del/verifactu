@@ -92,6 +92,24 @@
 
 **Important:** el text intern històric `documentacio-pendent-validacio/06-fitxes-funcionals/uc-055.md` atribueix a UC-055 funcions com emetre factura/cobrar/encadenar registres que corresponen al SIF transversal. Aquesta fitxa no pot constituir evidència de compliment ni funcionalitat UC-055 actual. L'UML històric descriu com a disseny un renderer/worker avui implementats, i suggereix que `registerDocument` no retorna ID, però el codi actual **sí** retorna `document_id`.
 
+### 4.1. Aclariments normatius i prova de compliment (fonts oficials verificades 29/10/2026)
+
+La documentació de projecte no pot donar per satisfetes obligacions de **registre fiscal** només perquè existeixi un PDF custodiat. Són objectes diferents: (a) factura/document destinatari, (b) registre de facturació del SIF, (c) evidència operativa interna del document.
+
+| Punt | Obligació / font | Owner de projecte | Evidència i límit |
+| --- | --- | --- | --- |
+| Imatge de factura (paper/PDF) | [Ordre HAC/1177/2024, art. 20](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138): QR i, **quan és VERI*FACTU**, llegenda corresponent; art. 20.2 preveu un tractament **diferent per factura electrònica estructurada** | UC-078 + UC-055 | Renderer amb QR; manca lectura òptica i contingut verificat del PDF final de cada modalitat. El PDF no és per si sol Facturae |
+| QR | [Ordre HAC/1177/2024, art. 21](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138): **30–40 mm**, ISO/IEC 18004, correcció **M**, URL oficial i NIF/número-sèrie/data/total a la URL | UC-078/055 | Codi `VerifactuFiscalPdfRenderer` incorpora QR; test físic/readback, URL TEST/PROD i variants pendents |
+| Registres fiscals | [RD 1007/2023](https://www.boe.es/eli/es/rd/2023/12/05/1007/con): generació, integritat, traçabilitat i comunicació segons modalitat | Serveis centrals `InvoiceService`, registres i cua AEAT; **no** worker PDF | UC-055 només consumeix ALTA congelada i la contrasta; un retry documental no ha d'alterar el registre fiscal |
+| Conservació de RF | [FAQ AEAT actualitzada 21/10/2026](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-conservacion-accesibilidad-legibilidad.html): en modalitat VERI*FACTU, l'AEAT indica que els RF remesos ja són al seu poder i no imposa conservar-ne una còpia pròpia per aquest motiu; això **no suprimeix** altres obligacions de conservar factures/documentació | SIF global, segons mode | No afirmar que la custòdia PDF de la UC substitueix la conservació requerida d'altres registres o documents |
+| Registre d'esdeveniments especial | [FAQ AEAT actualitzada 21/10/2026](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html): requisit específic de modalitat **NO VERI*FACTU**, no aplicable de la mateixa manera a VERI*FACTU | SIF global | `fiscal_document_access` és auditoria interna de consulta; no confondre-la amb el registre normatiu d'esdeveniments NO VERI*FACTU |
+| Declaració responsable | [Ordre HAC/1177/2024, art. 15](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138) | SIF global / productora i versió | Referenciar el component documental i les versions de renderer al dossier general; **no** signar una declaració per UC |
+| Documentació i UML | Convencions de PrisMa, `AGENTS.md`, decisió de quatre àmbits | Equip de desenvolupament | Evidència de qualitat interna, **no** requisit de generar sis UML per imperatiu legal |
+
+**Terminis:** el text consolidat del RD 1007/2023 recuperat el 29/10/2026 assenyala 01/01/2027 i 01/07/2027 per als subjectes corresponents; l'AEAT també difon una previsió d'ampliació comunicada el 05/10/2026. **Una nota informativa no modifica per si sola el BOE.** No decidir l'entrada en producció o versió de declaració només amb la notícia; revalidar text publicat i assessorament fiscal al moment de l'aprovació.
+
+**Criteri de tancament fiscal:** requeriment → article/FAQ amb data → versió del SIF/mode → implementació concreta → prova sobre bytes/entorn → revisor. Sense test dels bytes finals, URLs i modalitat efectiva, registrar `PENDENT VALIDACIÓ`, encara que el codi de render existeixi.
+
 ## 5. Riscos, decisions i dependències
 
 1. **HTTP UC-004 inactiu:** el `503` inicial és una discrepància material amb una lectura superficial del codi posterior; no és un defecte reparat per aquesta PR documental.
