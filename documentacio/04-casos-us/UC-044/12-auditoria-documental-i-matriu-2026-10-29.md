@@ -143,11 +143,14 @@ La creació d'aquests annexos prepara la **completitud descriptiva**, no modific
 | Control | Mètode i resultat | Límit |
 |---|---|---|
 | Enllaços Markdown interns | **49 rutes de fitxer úniques comprovades; 49/49 existents** a la branca, seguint els enllaços relatius de README i annexos 12–17 | No comprova anchors Markdown, contingut semàntic de cada destí, URLs externes ni permisos d'operadors |
+| Taules Markdown i codi delimitat | **269 files de taula revisades en 9 fitxers Markdown** (README, 00, 01 i 12–17): **0 files amb nombre de separadors inconsistent**; 20 delimitadors de codi, equilibrats. Corregides 2 files del contracte API que contenien \`|\` sense escapar | Validació estructural estàtica, no previsualització gràfica de GitHub |
 | UML Mermaid | **7 blocs font** identificats: 3 al dossier 01 i 4 a l'annex 13; fences Markdown equilibrades en aquests fitxers | **No s'ha executat un renderer Mermaid** ni certificació visual de GitHub, només inspecció del codi dels blocs i les seves referències |
 | Contracte de resposta i errors | Inspecció de l'endpoint `manage.php` i el proxy; corregit l'apartat 14 perquè `RuntimeException` (405/415) retorna motiu públic genèric `UC044_UNAVAILABLE`, encara que conservi HTTP; el proxy pot anonimitzar-lo més | Contract test específic **T22 PENDENT**; no atribuir-li PASS |
 | Link incomplet | Inspecció de `FactRelationMaintenancePolicy::link()`: exigeix grup positiu; `MARK_REVIEW` també rebutja un link amb grup NULL | Regressió negativa explícita **T21 PENDENT**; no presentar quarantena com a universal |
 | Diferència legal i interna | BOE RD 1007/2023 arts. 8/13 i Orden HAC/1177/2024 art. 15; FAQ AEAT de registre d'esdeveniments segons modalitat | Cap prova de versió productiva/signatura global o canvi de modalitat |
 | Perímetre de PR | Només Markdown sota `documentacio/04-casos-us/UC-044/`; no tocar `php/js/sql` ni `main` | Revalidar el diff si avança la branca abans de fusionar |
+
+**Fonts externes comprovades:** enllaços al BOE (RD 1007/2023, Orden HAC/1177/2024) i tres pàgines oficials de l'AEAT accessibles per lectura; aquesta comprovació no substitueix l'auditoria normativa completa de la versió del SIF.
 
 **Resultat:** el contracte funcional i els annexos preparats no mostren contradiccions materials sense registrar **dins el perímetre estàtic revisat**, però les dues regressions T21/T22, el render UML, la signatura/versió SIF i totes les comprovacions d'entorn encara necessiten evidència independent. **No promocionar a «documentació completa a main» abans de fusionar i verificar la PR.**
 
