@@ -45,15 +45,34 @@ try {
             }
             $manifestPath = substr($argument, 11);
         } elseif ($argument === '--execute-dev') {
+            if ($execute) {
+                throw new RuntimeException('DUPLICATE_EXECUTION_FLAG');
+            }
             $execute = true;
         } elseif (str_starts_with($argument, '--confirm=')) {
+            if ($ack !== null) {
+                throw new RuntimeException('DUPLICATE_CONFIRMATION');
+            }
             $ack = substr($argument, 10);
         } else {
             throw new RuntimeException('INVALID_ARGUMENTS');
         }
     }
-    if (!is_string($manifestPath) || $manifestPath === '' || !is_file($manifestPath)
-        || !is_readable($manifestPath) || is_link($manifestPath)) {
+    // A reviewed manifest may contain names, NIFs and billing evidence.
+    // Never accept it from the Git checkout, sif/public or any symlink.
+    // Validate the actual resolved file before opening a DB connection.
+    $checkoutRoot = realpath(dirname(__DIR__, 2));
+    $publicRoot = realpath(dirname(__DIR__) . '/public');
+    $resolvedManifest = is_string($manifestPath) ? realpath($manifestPath) : false;
+    if (!is_string($manifestPath) || $manifestPath === '' || is_link($manifestPath)
+        || $resolvedManifest === false || !is_file($resolvedManifest)
+        || !is_readable($resolvedManifest)
+        || ($checkoutRoot !== false
+            && str_starts_with($resolvedManifest, $checkoutRoot . DIRECTORY_SEPARATOR))
+        || ($publicRoot !== false
+            && str_starts_with($resolvedManifest, $publicRoot . DIRECTORY_SEPARATOR))
+        || filesize($resolvedManifest) === false
+        || filesize($resolvedManifest) > 8 * 1024 * 1024) {
         throw new RuntimeException('INVALID_PRIVATE_MANIFEST');
     }
     if ($execute && $ack !== TRIAL_ACK) {
@@ -77,7 +96,11 @@ try {
         throw new RuntimeException('WRONG_OR_MISSING_DATABASE_DSN');
     }
 
-    $manifest = json_decode((string) file_get_contents($manifestPath), true, 512, JSON_THROW_ON_ERROR);
+    $bytes = file_get_contents($resolvedManifest);
+    if ($bytes === false) {
+        throw new RuntimeException('INVALID_PRIVATE_MANIFEST');
+    }
+    $manifest = json_decode($bytes, true, 512, JSON_THROW_ON_ERROR);
     $items = $manifest['items'] ?? null;
     if (!is_array($items) || !array_is_list($items) || count($items) < 1 || count($items) > 10) {
         throw new RuntimeException('MANIFEST_REQUIRES_1_TO_10_ITEMS');
