@@ -93,7 +93,7 @@ sequenceDiagram
     else Conflicte o dependència fallida
       R->>J: REVIEW_REQUIRED / RETRY (quan journal existent)
     end
-    R-->>P: Resultat o error; mai nou pagament
+    R-->>P: Resultat o error, mai nou pagament
     R->>S: RELEASE_LOCK
   end
   C->>W: SELECT state, i history quan manca state
