@@ -181,6 +181,7 @@ def build(source_path, web_path, admin_path, out, map_path):
     out.mkdir(parents=True, exist_ok=True)
     for db in ("web_dev", "gestio_dev"):
         (out / db).mkdir(parents=True, exist_ok=True)
+    sql_files_sha256 = {}
     for (db, table), statements in sorted(staging.items()):
         output_path = out / db / ("delta_missing_" + table + ".sql")
         contents = [
@@ -194,6 +195,7 @@ def build(source_path, web_path, admin_path, out, map_path):
             "COMMIT;",
         ]
         output_path.write_text("\n".join(contents) + "\n", encoding="utf-8")
+        sql_files_sha256[output_path.relative_to(out).as_posix()] = sha256(output_path)
     summary = {
         "mode": "OFFLINE_GENERATED_NOT_APPLIED",
         "input_sha256": {source_path.name: sha256(source_path),
@@ -207,6 +209,7 @@ def build(source_path, web_path, admin_path, out, map_path):
         "by_table": dict(sorted((k, dict(v)) for k, v in stats.items())),
         "excluded": meta.get("source_not_migrated", []),
         "unresolved_tables": meta.get("review_only_tables", {}),
+        "sql_files_sha256": dict(sorted(sql_files_sha256.items())),
         "safe_to_execute_unreviewed": False,
     }
     (out / "delta_report.json").write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n")
