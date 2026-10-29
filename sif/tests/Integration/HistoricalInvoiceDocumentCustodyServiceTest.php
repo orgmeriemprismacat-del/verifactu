@@ -22,13 +22,18 @@ final class HistoricalInvoiceDocumentCustodyServiceTest
         $db = TestDatabase::fresh();
         [$sourceDir, $root, $source, $bytes] = $this->files();
         try {
-            $invoice = $this->historicalInvoice($db, [
-                'document' => [
-                    'type' => 'PDF',
-                    'path' => '/legacy/archive/A2024-000123.pdf',
-                    'hash' => hash('sha256', $bytes),
-                ],
-            ]);
+            $invoice = $this->historicalInvoice($db);
+            // Simulate an old legacy reference that pre-dates verified SIF
+            // custody. This fixture has metadata, not an archived original.
+            $seed = $db->prepare(
+                'INSERT INTO factura_documents
+                 (UUID_FACTURA, TIPUS, PATH_FITXER, HASH_FITXER, ESTAT)
+                 VALUES (?, ?, ?, ?, ?)'
+            );
+            Assert::same(true, $seed->execute([
+                $invoice['uuid_factura'], 'PDF',
+                '/legacy/archive/A2024-000123.pdf', hash('sha256', $bytes), 'CREATED',
+            ]));
 
             $service = new HistoricalInvoiceDocumentCustodyService(
                 new TransactionRunner($db),
@@ -98,6 +103,39 @@ final class HistoricalInvoiceDocumentCustodyServiceTest
             Assert::same(1, (int) $db->query(
                 "SELECT COUNT(*) FROM factura_documents WHERE TIPUS='PDF'"
             )->fetchColumn());
+        } finally {
+            $this->cleanup($sourceDir, $root);
+        }
+    }
+
+    public function testCustodyRecoversMissingBytesWithoutDuplicateMetadata(): void
+    {
+        $db = TestDatabase::fresh();
+        [$sourceDir, $root, $source, $bytes] = $this->files();
+        try {
+            $invoice = $this->historicalInvoice($db);
+            $service = new HistoricalInvoiceDocumentCustodyService(
+                new TransactionRunner($db), $root
+            );
+            $first = $service->custody($invoice['uuid_factura'], 'PDF', $source);
+            $stored = $root . '/' . $first['storage_ref'];
+            Assert::same(true, is_file($stored));
+            Assert::same(true, unlink($stored));
+
+            // Existing metadata still has ARCHIVED + STORAGE_REF, but no
+            // corresponding bytes. Recopying the same verified original must
+            // succeed even if MySQL reports UPDATE rowCount=0 (unchanged).
+            $second = $service->custody($invoice['uuid_factura'], 'PDF', $source);
+            Assert::same($first['document_id'], $second['document_id']);
+            Assert::same(true, $second['metadata_reused']);
+            Assert::same(false, $second['storage_reused']);
+            Assert::same($first['storage_ref'], $second['storage_ref']);
+            Assert::same(1, (int) $db->query(
+                "SELECT COUNT(*) FROM factura_documents WHERE TIPUS='PDF'"
+            )->fetchColumn());
+            Assert::same($bytes, (new PrivateDocumentStore($root))->readVerified(
+                $second['storage_ref'], hash('sha256', $bytes)
+            ));
         } finally {
             $this->cleanup($sourceDir, $root);
         }
