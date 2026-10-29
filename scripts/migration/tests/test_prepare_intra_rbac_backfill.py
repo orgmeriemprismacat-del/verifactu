@@ -7,6 +7,7 @@ import io
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 MODULE = Path(__file__).resolve().parents[1] / "prepare_intra_rbac_backfill.py"
@@ -99,6 +100,13 @@ class BackfillTests(unittest.TestCase):
         data["intra_user_role"] = []
         summary, _, _ = module.analyze(data)
         self.assertEqual(summary["expected_rows"]["intra_user_role"], 0)
+
+    def test_analyze_reuses_canonical_shape_validator(self):
+        # Deny any future split between loader and direct analyze() callers.
+        with patch.object(module, "validate_snapshot_contract",
+                          side_effect=module.ReviewRequired("SINGLE_OWNER_REJECTION")):
+            with self.assertRaisesRegex(module.ReviewRequired, "SINGLE_OWNER_REJECTION"):
+                module.analyze(fixture())
 
     def test_canonical_contract_accepts_in_memory_projection_before_writing(self):
         data = fixture()
