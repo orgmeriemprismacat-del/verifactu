@@ -111,6 +111,8 @@ Per la concurrència, persistència i recuperació postcommit calen **6 tipus**:
 
 ### Localització precisa de la declaració responsable compartida
 
+**Excepció normativa a la regla «no una declaració per UC»:** l'Ordre HAC/1177/2024, art. 15.4, exigeix declaracions de components/ampliacions de productors diferents quan es doni el supòsit. Això pertany a l'inventari global de productors i components de la versió SIF; no existeix evidència de què UC-047 sigui un component de productor diferent ni autoritza declarar el SIF complet.
+
 La [declaració responsable del SIF PrisMa](../../../documentacio-pendent-validacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md) **sí existeix a GitHub**, però a `documentacio-pendent-validacio/01-compliment-aeat/` i declara explícitament **«BORRADOR DE LA VERSIÓN CANDIDATA 1.0.0 — NO SUSCRIBIR»**. En conseqüència, l'estat no és «absent»: **DOCUMENTACIÓ HISTÒRICA/PENDENT DE VALIDACIÓ**, sense equivalència amb declaració signada i vinculada a la versió instal·lada. Verificar el tancament global del SIF i els seus components abans d'una declaració definitiva; no elaborar-ne una per UC-047.
 
 Els contractes detallats, la preparació de migracions/recuperació i la matriu d'acceptació s'han concentrat a [30](30-contractes-interns-cli-i-errors-2026-10-29.md), [31](31-runbook-migracions-i-recuperacio-2026-10-29.md) i [32](32-matriu-proves-i-evidencies-2026-10-29.md), respectivament. Són documents preparats a la PR, **no** pas proves de validació física.
