@@ -17,6 +17,10 @@ final class FakeState
     /** @var array<int,list<string>> */
     public array $roleNamesByUser = [];
     public bool $charsetOk = true;
+    public bool $prepareOk = true;
+    public bool $bindOk = true;
+    public bool $executeOk = true;
+    public bool $bindResultOk = true;
     public ?int $failFetchAfter = null;
     public ?int $truncateFetchAfter = null;
     public int $closeCount = 0;
@@ -34,7 +38,7 @@ class mysqli
         if ($charset !== 'utf8mb4') throw new RuntimeException('Invalid charset requested');
         return $this->state->charsetOk;
     }
-    public function prepare(string $query): mysqli_stmt
+    public function prepare(string $query): mysqli_stmt|false
     {
         if (!str_contains($query, 'intra_user_role ur')
             || !str_contains($query, 'JOIN rols r ON r.ID = ur.ROL_ID')
@@ -46,6 +50,7 @@ class mysqli
             throw new RuntimeException('Unexpected SQL in synthetic notification reader');
         }
         $this->state->queries[] = $query;
+        if (!$this->state->prepareOk) return false;
         return new mysqli_stmt($this->state, $query);
     }
 }
@@ -64,10 +69,11 @@ class mysqli_stmt
     {
         if (strlen($types) !== count($vars)) throw new RuntimeException('Bind shape mismatch');
         $this->params = array_values($vars);
-        return true;
+        return $this->state->bindOk;
     }
     public function execute(): bool
     {
+        if (!$this->state->executeOk) return false;
         $this->index = 0;
         $this->errno = 0;
         $this->rows = [];
@@ -95,7 +101,7 @@ class mysqli_stmt
     public function bind_result(mixed &...$vars): bool
     {
         foreach ($vars as &$var) $this->bound[] =& $var;
-        return true;
+        return $this->state->bindResultOk;
     }
     public function fetch(): ?bool
     {
@@ -230,7 +236,26 @@ $state->charsetOk = true;
 for ($i = 1; $i <= 101; ++$i) $state->roleNamesByUser[$i] = ['FACTURACIO'];
 expectDomain(fn () => NotificationAudienceResolver::usersWithRoles($db, ['FACTURACIO']),
     'RECIPIENT_OVERFLOW_DENIED');
-check($assertions === 25, 'EXACT_ASSERTION_COUNT');
+// mysqli strict mode may be disabled: false returns must still fail closed.
+$state->prepareOk = false;
+expectRuntime(fn () => NotificationAudienceResolver::allowedOriginsForUser($db, 7, $policy),
+    'FAILED_ROLE_PREPARE_DENIED');
+expectRuntime(fn () => NotificationAudienceResolver::usersWithRoles($db, ['FACTURACIO']),
+    'FAILED_RECIPIENT_PREPARE_DENIED');
+$state->prepareOk = true;
+foreach (['bindOk', 'executeOk', 'bindResultOk'] as $flag) {
+    $state->$flag = false;
+    $before = $state->closeCount;
+    expectRuntime(fn () => NotificationAudienceResolver::allowedOriginsForUser($db, 7, $policy),
+        'ROLE_' . $flag . '_FAIL_CLOSED');
+    check($state->closeCount === $before + 1, 'ROLE_' . $flag . '_CLOSED');
+    $before = $state->closeCount;
+    expectRuntime(fn () => NotificationAudienceResolver::usersWithRoles($db, ['FACTURACIO']),
+        'RECIPIENT_' . $flag . '_FAIL_CLOSED');
+    check($state->closeCount === $before + 1, 'RECIPIENT_' . $flag . '_CLOSED');
+    $state->$flag = true;
+}
+check($assertions === 39, 'EXACT_ASSERTION_COUNT');
 
 echo json_encode(['synthetic_assertions_passed' => $assertions,
                   'normalized_revocation_enforced' => true,
