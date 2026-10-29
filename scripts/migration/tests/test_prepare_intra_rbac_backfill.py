@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Synthetic tests: no credentials, production records, or DB connectivity."""
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+MODULE = Path(__file__).resolve().parents[1] / "prepare_intra_rbac_backfill.py"
+spec = importlib.util.spec_from_file_location("intra_backfill", MODULE)
+module = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(module)
+
+
+def fixture():
+    return {
+        "schema": "intra_dev",
+        "rols": [{"ID": 1}, {"ID": 2}],
+        "usuaris": [{"ID": 7, "ROLS": "1|2"}],
+        "apartats": [{"ID": 3, "ROLS_VISUALITZAR": "1|2", "ROLS_EDITAR": "2", "ROLS_ENVIAR_MSG": "1"}],
+        "funcionalitats": [{"ID": 9, "ROLS": "2"}],
+        "intra_user_role": [{"USUARI_ID": 7, "ROL_ID": 1}],
+        "intra_apartat_permission": [{"ROL_ID": 1, "APARTAT_ID": 3, "PERMISSION": "READ"}],
+        "intra_role_permission": [],
+    }
+
+
+class BackfillTests(unittest.TestCase):
+    def test_normalization_and_only_missing(self):
+        summary, missing, sources = module.analyze(fixture())
+        self.assertEqual(summary["expected_rows"], {
+            "intra_user_role": 2,
+            "intra_apartat_permission": 4,
+            "intra_role_permission": 1,
+        })
+        self.assertEqual(summary["missing_rows"], {
+            "intra_user_role": 1,
+            "intra_apartat_permission": 3,
+            "intra_role_permission": 1,
+        })
+        sql = module.generate_sql(missing, sources, summary["snapshot_sha256"])
+        self.assertEqual(sql.count("INSERT INTO "), 5)
+        self.assertIn("START TRANSACTION;", sql)
+        self.assertIn("ROLLBACK;", sql)
+        self.assertNotIn("COMMIT;", sql)
+        self.assertIn("SHA2(COALESCE(src.`ROLS`,''),256)", sql)
+        self.assertIn("AND NOT EXISTS", sql)
+        self.assertNotIn("`PASSWORD`", sql)
+        self.assertNotIn("DELETE FROM", sql)
+
+    def test_noncanonical_tokens_fail_closed(self):
+        for raw in ["2|", "1||2", "01", "1 |2", "999", "-1", "1|1", "admin", "1,2", "1|2|"]:
+            with self.subTest(raw=raw):
+                data = fixture()
+                data["usuaris"][0]["ROLS"] = raw
+                with self.assertRaises(module.ReviewRequired):
+                    module.analyze(data)
+
+    def test_missing_role_fk_fails(self):
+        data = fixture()
+        data["rols"] = [{"ID": 1}]
+        with self.assertRaises(module.ReviewRequired):
+            module.analyze(data)
+
+    def test_existing_extra_grant_fails(self):
+        data = fixture()
+        data["intra_role_permission"].append({"ROL_ID": 1, "FUNCIONALITAT_ID": 9, "PERMISSION": "WRITE"})
+        with self.assertRaises(module.ReviewRequired):
+            module.analyze(data)
+
+    def test_empty_user_has_no_grants(self):
+        data = fixture()
+        data["usuaris"][0]["ROLS"] = None
+        data["intra_user_role"] = []
+        summary, _, _ = module.analyze(data)
+        self.assertEqual(summary["expected_rows"]["intra_user_role"], 0)
+
+    def test_rejects_unnecessary_passwords(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "snapshot.json"
+            data = fixture()
+            data["usuaris"][0]["PASSWORD"] = "never-include"
+            f.write_text(json.dumps(data))
+            with self.assertRaises(module.ReviewRequired):
+                module.load_snapshot(f)
+
+    def test_emit_requires_sha_and_meaning_approval(self):
+        with tempfile.TemporaryDirectory() as d:
+            source = Path(d) / "private.json"
+            sql = Path(d) / "prepared.sql"
+            source.write_text(json.dumps(fixture()))
+            self.assertEqual(module.main(["--input", str(source), "--emit-sql", str(sql)]), 2)
+            self.assertFalse(sql.exists())
+            report, _, _ = module.analyze(module.load_snapshot(source))
+            sha = report["snapshot_sha256"]
+            self.assertEqual(module.main(["--input", str(source), "--emit-sql", str(sql), "--approve-sha256", sha]), 2)
+            self.assertFalse(sql.exists())
+            self.assertEqual(module.main(["--input", str(source), "--emit-sql", str(sql), "--approve-sha256", sha, "--approve-function-read"]), 0)
+            self.assertTrue(sql.exists())
+            self.assertIn("-- MANUAL REVIEW", sql.read_text())
+
+    def test_rejects_wrong_schema_and_empty_table_seed(self):
+        with tempfile.TemporaryDirectory() as d:
+            f = Path(d) / "snapshot.json"
+            data = fixture()
+            data["schema"] = "intranet_prisma"
+            f.write_text(json.dumps(data))
+            with self.assertRaises(module.ReviewRequired):
+                module.load_snapshot(f)
+            data["schema"] = "intra_dev"
+            data["usuaris"] = []
+            data["intra_user_role"] = []
+            f.write_text(json.dumps(data))
+            sha = module.analyze(data)[0]["snapshot_sha256"]
+            self.assertEqual(module.main(["--input", str(f), "--emit-sql", str(Path(d)/"x.sql"), "--approve-sha256", sha, "--approve-function-read"]), 2)
+
+    def test_repeat_projection_after_apply_would_be_empty(self):
+        data = fixture()
+        _, missing, _ = module.analyze(data)
+        for user_id, role_id in missing["intra_user_role"]:
+            data["intra_user_role"].append({"USUARI_ID": user_id, "ROL_ID": role_id})
+        for role, apartat, perm in missing["intra_apartat_permission"]:
+            data["intra_apartat_permission"].append({"ROL_ID": role, "APARTAT_ID": apartat, "PERMISSION": perm})
+        for role, fun, perm in missing["intra_role_permission"]:
+            data["intra_role_permission"].append({"ROL_ID": role, "FUNCIONALITAT_ID": fun, "PERMISSION": perm})
+        self.assertEqual(sum(module.analyze(data)[0]["missing_rows"].values()), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
