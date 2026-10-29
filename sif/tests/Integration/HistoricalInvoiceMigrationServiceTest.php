@@ -281,6 +281,73 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same('5.20', $line['RECARREC_EQUIVALENCIA_IMPORT']);
     }
 
+    public function testCanonicalImporterRejectsUnrepresentableHistoricalLineDecimalsWithoutWrites(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        foreach (['10.001', '10.004'] as $invalid) {
+            $input = $this->input();
+            $input['totals']['import_base'] = '10.00';
+            $input['totals']['taxable_base'] = '10.00';
+            $input['totals']['total'] = '10.00';
+            $input['lines'][0]['unit_price'] = '10.00';
+            $input['lines'][0]['base'] = $invalid;
+            $input['lines'][0]['import_base'] = $invalid;
+            $input['lines'][0]['taxable_base'] = $invalid;
+            $input['lines'][0]['total'] = $invalid;
+
+            Assert::throws(SifException::class, function () use ($service, $input): void {
+                $service->importHistoricalInvoice($input);
+            }, 422);
+        }
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fact_rels')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+    }
+
+    public function testCanonicalImporterDoesNotTreatThirdDecimalAsIdempotentRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $first = $this->input();
+        $created = $service->importHistoricalInvoice($first);
+        Assert::same(false, $created['idempotency_reused']);
+
+        foreach (['100.001', '100.004'] as $invalid) {
+            $different = $first;
+            $different['lines'][0]['total'] = $invalid;
+            Assert::throws(SifException::class, function () use ($service, $different): void {
+                $service->importHistoricalInvoice($different);
+            }, 422);
+        }
+
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_linia')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+    }
+
+    public function testCanonicalImporterReusesEquivalentSupportedDecimalLexicalForms(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $first = $this->input();
+        $created = $service->importHistoricalInvoice($first);
+
+        $retry = $first;
+        $retry['totals']['total'] = '100.0';
+        $retry['lines'][0]['total'] = '100';
+        $retry['lines'][0]['quantity'] = '1';
+        $retry['totals']['iva_pct'] = '0';
+        $result = $service->importHistoricalInvoice($retry);
+
+        Assert::same(true, $result['idempotency_reused']);
+        Assert::same($created['uuid_factura'], $result['uuid_factura']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
