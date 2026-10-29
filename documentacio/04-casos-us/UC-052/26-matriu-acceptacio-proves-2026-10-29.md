@@ -85,6 +85,10 @@ L'índex següent fixa els **19 fitxers diferents** trobats a la matriu sobre `m
 
 **CQ-23/CQ-24** són criteris addicionals per a funcionalitat **condicionada a flags**, no una afirmació que aquestes vies estiguin operatives. El runner UC-047 revisa només el cablejat; no acredita cap connexió, usuari, snapshot ni emissió fiscal en TEST/PRE/PROD. Per al deute de baixa, manca evidència de prova dedicada de la combinació flag+snapshot+F1 en aquest tall. Les dades del servidor no s'han inspeccionat.
 
+### 3.4. Fallada d'audit inicial abans d'efectes — criteri transversal de recuperació
+
+**Escenari complementari d'acceptació (sense canviar IDs CQ-01..CQ-24):** el worker ha fet commit del claim `PROCESSING`, però `PaymentActionGateway::begin` falla mentre registra l'intent d'auditoria `REQUESTED`, **abans** de `GET_LOCK` i del handler. El resultat esperat és **cap handler fiscal/econòmic executat**, cap marca terminal falsa; el job pot quedar en `PROCESSING` i ha de ser recuperable amb el reaper/fencing existent i nova evidència. **Prova de fallada dirigida NO EXECUTADA / NO ACREDITADA en aquest dossier.** Codi: [`RedsysCallbackWorker::processClaimedJob`](../../../sif/src/Service/RedsysCallbackWorker.php). És un cas límit dels criteris CQ-07/CQ-08 i no s'ha d'inferir que tot error tècnic produeix `RETRY` immediat.
+
 ## 4. Criteris de tancament de la matriu
 
 **DOCUMENTAT:** 24 casos amb expectativa i component, test o dependència indicats. **IMPLEMENTAT:** segons el codi de `main` en l'abast base, però la variant i el replay opcional no es certifiquen per aquesta fitxa. **PROVAT/VERIFICAT/DESPLEGAT:** aquesta auditoria **no executa** suites ni desplega; només documenta el resultat històric i el risc. Abans d'acceptació funcional, marcar individualment cada cas PASS/FAIL/NO EXECUTAT amb evidència de SHA i entorn; no tancar per existència de les files.
