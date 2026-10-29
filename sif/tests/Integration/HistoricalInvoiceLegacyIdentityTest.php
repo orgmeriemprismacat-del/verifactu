@@ -350,7 +350,7 @@ final class HistoricalInvoiceLegacyIdentityTest
             'num_visible' => 'A2024/000123',
             'issue_date' => '2024-03-15 10:00:00',
             'legacy_id' => 9123,
-            'payment_status' => 'PAID',
+            'payment_status' => 'UNKNOWN',
             'billing' => [
                 'name' => 'Client Historic',
                 'nif' => '12345678Z',
