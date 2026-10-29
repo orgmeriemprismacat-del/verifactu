@@ -111,6 +111,28 @@ final class SifVersionService
             $runtime,
             $snapshotGuard
         ): array {
+            // Preserve the exact idempotent replay if another request finished
+            // between the initial lookup and acquiring this transaction.
+            // An already committed registration must not be rejected just
+            // because the release was subsequently replaced.
+            $committedReplay = $this->versions->findByIdempotencyKey(
+                $db,
+                $operation['idempotency_key'],
+                true
+            );
+            if ($committedReplay !== null) {
+                $this->versions->assertReplay($committedReplay, [
+                    'version_code' => $versionCode,
+                    'created_by' => $actorId,
+                    'reason_code' => $operation['reason_code'],
+                ]);
+                return [
+                    'ok' => true,
+                    'reused' => true,
+                    'version' => $this->versionOutput($committedReplay),
+                ];
+            }
+
             // The DB lock does not lock deployed files or runtime configuration.
             // Re-read the authoritative runtime before writing the candidate.
             $snapshotGuard->assertRuntimeUnchanged(
