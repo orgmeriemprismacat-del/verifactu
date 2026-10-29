@@ -92,6 +92,18 @@ class IntraRbacParityContract(unittest.TestCase):
         self.assertEqual(reader.count("if ($stmt->errno !== 0)"), 2)
         self.assertEqual(reader.count("} finally {"), 2)
 
+    def test_notification_mysql_prepare_bind_and_execute_fail_closed(self):
+        reader = (SQL.parents[2] / "NotificationAudienceResolver.php").read_text(
+            encoding="utf8"
+        )
+        self.assertEqual(reader.count("if (!$stmt instanceof mysqli_stmt)"), 2)
+        self.assertEqual(reader.count("->execute() !== true"), 2)
+        self.assertEqual(reader.count("->bind_param("), 2)
+        self.assertIn("|| $stmt->bind_result($role) !== true", reader)
+        self.assertIn("|| $stmt->bind_result($userId) !== true", reader)
+        self.assertIn("Notification role query preparation failed", reader)
+        self.assertIn("Notification recipient query preparation failed", reader)
+
     def test_secrets_never_projected_as_result_values(self):
         self.assertIn("PASSWORD IS NOT NULL", self.sql)
         self.assertIn("VALOR IS NOT NULL", self.sql)
