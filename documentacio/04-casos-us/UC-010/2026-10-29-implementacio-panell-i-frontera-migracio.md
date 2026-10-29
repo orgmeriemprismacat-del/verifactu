@@ -120,3 +120,28 @@ El servidor **continua fent el preflight autoritatiu sota bloqueig en activar**;
 ## Dependència de migració vigent al 30/10/2026
 
 La PR #1410 ha avançat en paral·lel al head c21cf98d8fbe05d3713538514cc7fce15eb71151: prefix canònic1–26 qualificat només sobre laboratoris aïllats; **62 passos pendents**. El tram27–37 és el següent treball de migració i el38 requereix estudiar un CHECK, fora de l'excepció limitada a DROP TRIGGER aprovada a EXEC17. Els apartats històrics d'aquest dossier que indiquen el pas15 o el límit21 com a primer bloqueig queden SUPERATS PARCIALMENT exclusivament pel treball de laboratori del front propietari. UC-010 no modifica MigrationRunner ni el SQL i no aprova aplicar-ho a DEV/PROD.
+
+## 30/10/2026 — Persistència SQL fail-closed i identificació del journal
+
+### Defectes reproduïts
+
+Les classes canòniques de la UC-010 `SifVersionRepository::activate()` i `SifVersionActivationRepository::append()` no exigien ACK de totes les escriptures. En mode PDO silenciós, un `UPDATE` de `sif_version_state` que retornés `false` o afectés zero files podia ser acceptat; l'alta del journal d'activació que retornés `false` o una lectura de retorn absent podia acabar en un resultat incomplet sense error. L'ús operatiu de `PDO::ERRMODE_EXCEPTION` redueix la probabilitat, però no substitueix l'acreditació d'escriptura.
+
+### Implementació exacta a PR #873
+
+- `SifVersionRepository::activate()` exigeix que els UPDATE de supersessió i de candidata hagin executat amb èxit; la candidata ha d'afectar exactament una fila. L'UPDATE del singleton `sif_version_state` ha de ser confirmat i afectar exactament una fila. Zero o múltiples files provoquen conflicte, cap resposta d'èxit.
+- `SifVersionActivationRepository::findByIdempotencyKey()` no interpreta `execute() === false` com un registre absent.
+- `SifVersionActivationRepository::append()` exigeix `execute() === true` i `rowCount() === 1`, comprova el readback del mateix UUID d'activació, la versió i l'estat `ACTIVATED`, i valida el hash idempotent del payload utilitzant el validador existent.
+- S'ha afegit `Uc010PersistenceAckTest` (PDO/PDOStatement sintètics i sense connexió) i el seu runner, integrats també en els runners canònics `run-uc010-channel-pure.php` i `run-uc010-tests.php`. No s'ha creat cap nou executor SQL ni modificat cap migració o ledger.
+
+### Evidència executable
+
+[Rebut 20/20 PHP 8.4 natiu, 11 blobs exactes i prova negativa](../../05-proves-i-evidencies/UC-010/2026-10-30-pdo-activation-ack-php84-native.json). Els 11 fitxers (dos repositoris complets, TransactionRunner, validador d'idempotència, contracte, UUID, excepcions, autoload, Assert, test i runner) s'han reconstruït aïlladament i els seus SHA Git coincideixen amb el HEAD publicat. Tots passen `php -l`. Les 20 proves passen sobre el codi nou. Substituint només els dos repositoris pels blobs originals exactes, les mateixes proves donen **4 PASS, 16 FAIL**; són errors negatius esperats i preservats, no una falsa certificació del codi anterior.
+
+Inclou la crida real de `TransactionRunner::run()` contra PDO simulat: les fallades de punter/journal generen una crida a `rollBack()`, i el cas correcte genera un sol `commit()`. **No és una prova de durabilitat InnoDB**, concurrència amb dues connexions, SQL al hosting o integració del servei complet.
+
+### Estat i límits
+
+**DOCUMENTAT i IMPLEMENTAT:** a la branca #873. **PROVAT:** 20 unitats PHP natives amb PDO simulat, sense BD; els 10 tests PHP del guard físic i les 62 regressions V8 del panell són tall independent. **VERIFICAT al hosting i DESPLEGAT:** no. El CI no té un PASS funcional acreditat. Sense autorització per a SQL en DEV/PROD, DROP, migració, activació, flags o merge.
+
+**Frontera #1410:** la qualificació del prefix SIF1–26 en laboratoris aïllats i els 62 passos pendents continuen sent propietat del front de migració, no dels repositoris UC-010.
