@@ -76,7 +76,7 @@
 | R09 | Historial i audit immutable → 01 §Persistència | 13 ER | PdoFactRelationMaintenanceStore; migracions UC044 | run-uc044-mysql.php | Codi main; DDL hosting pendent |
 | R10 | No mutació fiscal/monetària, ni accés individual → 01 + contracte compartit | 13 casos d'ús | Policy + Store, GRANT per columna | run-uc044-mysql.php, run-uc044-fact-rels-no-db.php | Codi main; comprovar GRANT real |
 | R11 | No-GO sense QA d'entorn → 11 | N/A | flags + assertPair | evidències de #1329 | PENDENT: PRE/hosting, desplegament |
-| R12 | Diferenciar SIF normatiu i mapping documental → §6 d'aquest annex | 13 ER | no INSERT/UPDATE a fiscal_queue, factura_registres | regressions i inspecció estàtica | PENDENT: vinculació al dossier global de declaració responsable/versionat |
+| R12 | Diferenciar SIF normatiu i mapping documental → §6 i [16](16-vinculacio-sif-legal-versio-2026-10-29.md) | 13 ER | no INSERT/UPDATE a fiscal_queue, factura_registres | regressions i inspecció estàtica | VINCULACIÓ DOCUMENTAL PREPARADA; versió/signatura SIF globals PENDENTS |
 
 Les evidències de 26/10/2026 inclouen **138 PASS focals + 12 del carregador**, però la comparació global de #1329 és **3.053 PASS/383 FAIL en candidata vs 3.050 PASS/383 FAIL en main instrumentat**, sense fallades noves; **no és una suite global verda**. Vegeu [comparació i logs](../../05-proves-i-evidencies/UC-044/2026-10-26-merge-main/comparison.json), [logs natius](../../05-proves-i-evidencies/UC-044/2026-10-26-merge-main/native.log) i [acta](11-autoritzacio-fusio-main-2026-10-26.md). No s'ha reexecutat aquí PHP/MySQL ni desplegat res.
 
@@ -92,7 +92,7 @@ Les evidències de 26/10/2026 inclouen **138 PASS focals + 12 del carregador**, 
 | AEAT: registre d'esdeveniments de SIF no VERI*FACTU | Obligació del sistema segons modalitat, **no equivalent** al log intern UC044 | `sif_audit_event` i `operational_event` són traçabilitat interna: no afirmar automàticament que equivalen al registre reglamentari |
 | Política documental i fiscal del projecte | Interna, no exigència de dossier per UC per la llei | Dossier UC, Mermaid, tests, hash de commit, PR i matrius: instruments d'enginyeria i auditoria |
 
-**Fonts oficials consultades el 29/10/2026:** [RD 1007/2023 consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [Orden HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138), [AEAT: modalitats](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/modalidades-cumplimiento-obligaciones.html), [AEAT: registre d'esdeveniments](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html). La vigència temporal general del Reglament no és una autorització operativa d'aquesta UC.
+**Fonts oficials contrastades el 29/10/2026:** [RD 1007/2023 consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [Orden HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138), [AEAT: modalitats](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/modalidades-cumplimiento-obligaciones.html), [AEAT: registre d'esdeveniments](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html). La vigència temporal general del Reglament no és una autorització operativa d'aquesta UC.
 
 ## 7. Incoherències, dependències i riscos concrets
 
@@ -103,7 +103,7 @@ Les evidències de 26/10/2026 inclouen **138 PASS focals + 12 del carregador**, 
 5. **DDL i GRANT al hosting:** migracions versionades, triggers i comptes restringits acreditats només en proves locals; no consta una verificació independent de l'host destinatari.
 6. **Suite global:** 383 FAIL en tots dos arbres de la comparació; no confondre «sense regressió nova» amb acceptació global. CI Actions tampoc és un PASS acreditat.
 7. **Dependències fora d'UC044:** writer/outbox de #838, UC047 de #946, conciliació UC053/082 i #997 obert, classificació fiscal UC074, consulta/document UC007/080, origen/rectificatives i històric UC011. No donar per implementades aquí les funcions d'aquests fronts.
-8. **AEAT/declaració responsable:** avaluació global SIF i declaració per versió fora d'aquesta UC; la traça documental d'adscripció a versió de SIF queda pendent de verificar.
+8. **AEAT/declaració responsable:** existeix [esborrany global històric 1.0.0](../../../documentacio-pendent-validacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md), explícitament NO SIGNABLE. La dependència i la separació legal/tècnica s'han detallat a [16 — vinculació SIF global](16-vinculacio-sif-legal-versio-2026-10-29.md); continuen sense verificació la versió instal·lada, la declaració subscrita i la seva disponibilitat en el SIF.
 
 ## 8. Matriu d'acceptació i feina encara pendent
 
@@ -125,3 +125,12 @@ Les evidències de 26/10/2026 inclouen **138 PASS focals + 12 del carregador**, 
 **Abans d'aquest annex, al tall de main:** en les 15 caselles funcionals de §4 hi ha **9 COMPLET I ACTUALITZAT**, **5 PARCIAL** i **1 DESACTUALITZAT**, és a dir **9/15 = 60% de cobertura completa estricta** (parcials no comptats). No és un percentatge de codi ni de compliment legal.
 
 **Després d'aquest annex i l'UML complementari:** el contingut per a les 15 caselles queda redactat i vinculat **en una branca documental**; no és integrat a main ni acredita les proves pendents. Cal revisar i fusionar la PR documental i verificar que els enllaços funcionen. La vinculació formal al dossier general de versió/declaració responsable SIF i la validació d'entorn continuen com a pendents de projecte, no com a funció fiscal implementada per UC044.
+
+## 9. Annexos de consolidació de la mateixa PR documental
+
+- [13 — UML canònic complementari](13-uml-complementari-main-2026-10-29.md): casos d'ús, estat del comandament i del vincle, ER lògic; la seqüència, activitat i classes del dossier 01 són reutilitzades, no duplicades.
+- [14 — contracte API i seguretat](14-contracte-api-seguretat-2026-10-29.md): quatre accions, paràmetres, sortides, errors, rols/CSRF/HMAC, idempotència i recuperació.
+- [15 — matriu de proves i release](15-matriu-proves-release-i-recovery-2026-10-29.md): vint escenaris, fonts dels PASS locals i comprovacions pendents a l'entorn, sense executar cap migració o test nou.
+- [16 — vinculació de compliment SIF global](16-vinculacio-sif-legal-versio-2026-10-29.md): declaració responsable del sistema per versió, font històrica identificada i límits normatius per modalitat.
+
+La creació d'aquests annexos prepara la **completitud descriptiva**, no modifica el còmput històric d'evidències preexistent, no acredita verificació de hosting, i no classifica la UC com a DOCUMENTACIÓ COMPLETA A MAIN fins al merge de #1412 i la comprovació posterior dels enllaços.
