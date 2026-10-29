@@ -377,6 +377,71 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
     }
 
+    public function testHistoricalRectificationPersistsReviewedOriginalAndReusesItOnce(): void
+    {
+        $db = TestDatabase::fresh();
+        $service = $this->service($db);
+        $original = $this->input();
+        $original['issuer'] = ['nif' => 'G12345678', 'name' => 'Emissor històric sintètic'];
+        $first = $service->importHistoricalInvoice($original);
+
+        $r = $this->input();
+        $r['issuer'] = $original['issuer'];
+        $r['num_visible'] = 'R2024/000124';
+        $r['legacy_id'] = 9124;
+        $r['type'] = 'R4';
+        $r['payment_status'] = 'UNKNOWN';
+        unset($r['document']); // A regenerated PDF is not a stored historical original.
+        $r['rectification'] = \Prisma\Sif\Service\HistoricalRectificationEvidence::prepare([
+            'rectification' => [
+                'original_link_verified' => true,
+                'mode_verified' => true,
+                'reason_verified' => true,
+                'original_legacy_id' => 9123,
+                'original_uuid_factura' => $first['uuid_factura'],
+                'original_num_visible' => 'A2024/000123',
+                'mode' => 'DIFERENCIES',
+                'reason' => 'RETORN_PARCIAL',
+                'review_reference' => 'TEST-UC011-A-9123-R-9124',
+            ],
+        ], 9124);
+
+        $created = $service->importHistoricalInvoice($r);
+        $reused = $service->importHistoricalInvoice($r);
+        Assert::same(false, $created['idempotency_reused']);
+        Assert::same(true, $reused['idempotency_reused']);
+        Assert::same($created['uuid_factura'], $reused['uuid_factura']);
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(2, (int) $db->query('SELECT COUNT(*) FROM historical_invoice_legacy_coverage')->fetchColumn());
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura_rectificacio')->fetchColumn());
+
+        $link = $db->query('SELECT UUID_FACTURA_RECTIFICADA, UUID_FACTURA_RECTIFICATIVA, MOTIU, MODE_RECTIFICACIO
+            FROM factura_rectificacio')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same($first['uuid_factura'], $link['UUID_FACTURA_RECTIFICADA']);
+        Assert::same($created['uuid_factura'], $link['UUID_FACTURA_RECTIFICATIVA']);
+        Assert::same('DIFERENCIES', $link['MODE_RECTIFICACIO']);
+        Assert::same('RETORN_PARCIAL', $link['MOTIU']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM factura_registres')->fetchColumn());
+    }
+
+    public function testHistoricalPaymentDatePersistsWithoutProvingPayment(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['payment_date'] = '2024-04-18 12:30:00';
+        $input['payment_status'] = 'UNKNOWN';
+        $service = $this->service($db);
+        $service->importHistoricalInvoice($input);
+
+        $invoice = $db->query('SELECT DATA_PAGAMENT, ESTAT_COBRAMENT FROM factura')->fetch(\PDO::FETCH_ASSOC);
+        Assert::same('2024-04-18 12:30:00', $invoice['DATA_PAGAMENT']);
+        Assert::same('UNKNOWN', $invoice['ESTAT_COBRAMENT']);
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_allocation')->fetchColumn());
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
