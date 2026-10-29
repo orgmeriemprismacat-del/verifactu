@@ -95,7 +95,8 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                  LEFT JOIN factura f ON f.UUID_FACTURA = fr.UUID_FACTURA
                  WHERE fr.SOURCE_TYPE = {$source}
                  AND (f.UUID_FACTURA IS NULL OR f.ESTAT_FACTURA <> 'HISTORICAL'
-                      OR f.SOURCE_CHANNEL <> 'MIGRACIO')"
+                      OR f.SOURCE_CHANNEL <> 'MIGRACIO'
+                      OR COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU')"
             ),
             'historic_invoice_missing_legacy_origin' => $this->count($db,
                 "SELECT COUNT(*) FROM factura f
@@ -161,6 +162,7 @@ final class HistoricalInvoiceLegacyCoveragePreflight
                     OR claims.IDEMPOTENCY_KEY <> f.IDEMPOTENCY_KEY
                     OR f.ESTAT_FACTURA <> 'HISTORICAL'
                     OR f.SOURCE_CHANNEL <> 'MIGRACIO'
+                    OR COALESCE(f.ESTAT_AEAT, '') <> 'NO_VERIFACTU'
                     OR NOT EXISTS (
                         SELECT 1 FROM fact_rels fr
                         WHERE fr.SOURCE_TYPE = claims.SOURCE_TYPE
