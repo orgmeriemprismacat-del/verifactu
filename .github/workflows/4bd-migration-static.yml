@@ -31,5 +31,7 @@ jobs:
         run: python3 scripts/migration/4bd-2026-10-29/sif_dev/test_audit_dump_ledger.py -v
       - name: Synthetic INTRA RBAC test
         run: python3 scripts/migration/tests/test_prepare_intra_rbac_backfill.py -v
+      - name: Resumable nonfiscal batches and rollback synthetic tests
+        run: python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_batch_runner.py -v
       - name: Explicit no-execution boundary
         run: echo 'OFFLINE ONLY - no DEV credentials, MySQL, fiscal import or deployment.'
