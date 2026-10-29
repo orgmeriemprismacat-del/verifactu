@@ -50,7 +50,32 @@ S'han obtingut els **fitxers modificats** de cada PR i s'han comparat amb l'arbr
 | Health i operació | `inspect-redsys-callback-queue.php`, `preflight-redsys-callback-queue.php`, `verify-redsys-callback-queue-health.php` | Eines a main, però **sense execució operativa certificada** ni equivalència total amb #211 | UC-052 i #1135 |
 | Timer systemd, secrets PRE, frontend candidat | Plantilles de config actuals, manifest PAY, `sif/config/ENVIRONMENTS.md` | La presència del codi actual no implica que la infraestructura antiga sigui necessària ni desplegada | Release/UC-063/014; no moure fitxers |
 
-## 5. Criteri de tancament de #721 / #752
+## 5. Contrast nominal dels oracles de test històrics (sense executar)
+
+A la PR #211 hi ha **7 fitxers de tests d'integració absents per ruta a main**, amb **32 mètodes `test*`** inspeccionats en els fitxers del HEAD històric. El vuitè path absent de la categoria tests és el runner agregador `run-uc003-tests.php`. Aquests 32 mètodes **no** es poden sumar al recompte de tests actuals, ni considerar PASS. Les referències actuals de la taula s'han extret del codi de test de `main@6a92f061...`.
+
+| Test a #211 | Mètodes antics | Relleus o oracles semblants identificats a main | Grau de cobertura acreditable |
+|---|---:|---|---|
+| `RedsysCallbackEvidenceVerifierTest` | 4 | `RedsysSignedCallbackEvidenceTest` (8 mètodes), `RedsysIngressRecoveryTest` (4), `RedsysCallbackTest`, journal signat | **PARCIAL**: custòdia i ingress/review sí; reconstrucció completa `PROCESSED → factura/orígens` i auditoria standalone read-only encara sense equivalència acreditada |
+| `RedsysCourseCandidateAssetTest` | 1 | Tests de frontera de checkout `RedsysCourseCutoverBoundaryTest` i retorn de la UC-014, no comparats mètode a mètode | **NO VERIFICABLE** per UC-003; propietari WEB/UC-014 |
+| `RedsysCrossVariantBeforePaymentGuardTest` | 4 | `RedsysPackInvoiceServiceTest` (5), `RedsysGroupInvoiceServiceTest` (4), `RedsysUsocInvoiceServiceTest` (5), `InvoiceBeforePaymentRedsysGuardRepository` | **PARCIAL**: proves actuals de variants presents, però no equivalència del guard transversal de factura UC-004 ni dels preflights originals |
+| `RedsysCoveredInvoiceWorkerContractTest` | 2 | `RedsysCourseSettlementHandlerTest` (6), `RedsysCoveredInvoicePaymentContractTest` (6), wiring actual del CLI | **PARCIAL**: nova arquitectura, no existeix el `CoveredInvoiceResolver` antic; provar contracte actual, no restaurar constructors obsolets |
+| `RedsysCourseCoveredInvoicePaymentTest` | 12 | `RedsysCourseSettlementHandlerTest` (6), `RedsysCoveredInvoicePaymentContractTest` (6) | **PARCIAL**: fraccions, import/idempotència i validació de payload representats; **mutex real READ COMMITTED UC-004 + cobrament** i equivalència de tots els 12 casos requereixen execució/confrontació |
+| `RedsysVariantCoveredInvoiceReuseTest` | 3 | `RedsysGroupWorkerEndToEndTest` (1), `RedsysPackWorkerEndToEndTest` (1), `RedsysUsocWorkerEndToEndTest` (17) | **PARCIAL**: replay de variants sí, però prova antiga de **reutilitzar factura UC-004 multi-origen** per PACK/GRUP/USOC no queda certificada amb aquests títols |
+| `RedsysMultiOriginCoveredInvoicePaymentTest` | 6 | `RedsysCourseSettlementHandlerTest` i contractes de cobertura del ledger; proves actuals N:M d'altres UC | **NO VERIFICABLE** equivalència de sis casos negatius: orígens parcials/dividits, línies extra, imports per inscripció i factura completament cobrada |
+
+**Recompte validat:** 4 + 1 + 4 + 2 + 12 + 3 + 6 = **32**. Només és recompte de signatures de mètodes, **no** de PASS, ni és garantia que cadascun sigui independent o executable amb l'esquema actual.
+
+### Criteri de triatge dels oracles antics
+
+1. **Retenir requisit, no fitxer:** classificar si la conducta antiga continua aprovada (especialment N:M, factura UC-004, import exacte i concurrència).
+2. **Provar oracle actual equivalent:** localitzar test actual i mètode concret; comparar fixtures, SQL, punt d'injecció i assercions, no només nom de classe.
+3. Si falta un oracle indispensable, assignar-lo a UC-002/004/014/015/016/088, **sense** copiar la implementació històrica al worker actual.
+4. Documentar execució real amb SHA, MySQL TEST aïllat, concurrència i dades fictícies; `TestDatabase::fresh` no és executable segur sobre DEV/PRE/PROD.
+
+**Límit:** aquest contrast és per signatures de tests i classes correlacionades; no s'han executat tests ni reconstruït el comportament antic de tots els 32 mètodes a partir de fixtures. Per això les files marcades PARCIAL o NO VERIFICABLE continuen com a dependència documental i de QA.
+
+## 6. Criteri de tancament de #721 / #752
 
 Les issues **no** s'han tancat. Un tancament justificat ha de deixar, per cada requisit històric distint, una de les quatre etiquetes: **(A) implementat i provat a main amb codi i oracle equivalents; (B) substituït per contracte aprovat i provat; (C) deliberadament no aplicable amb justificació; (D) pendent amb propietari i prova**. La coincidència del nom d'un fitxer, una PR tancada o el recompte d'arbre no són evidències suficients.
 
