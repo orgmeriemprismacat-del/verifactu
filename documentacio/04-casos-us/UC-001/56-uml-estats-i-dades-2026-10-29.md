@@ -88,7 +88,7 @@ erDiagram
 
     factura ||--o{ factura_linia : "UUID_FACTURA"
     factura ||--o{ factura_registres : "UUID_FACTURA"
-    factura_registres ||--o| factura_registre_control : "FACTURA_REGISTRE_ID"
+    factura_registres ||--o{ factura_registre_control : "FACTURA_REGISTRE_ID"
     factura_registres |o--o{ factura_registre_control : "PREVIOUS_REGISTRE_ID"
     factura ||--o{ fiscal_queue : "UUID_FACTURA"
     factura ||--o{ fact_rels : "UUID_FACTURA"
@@ -172,13 +172,15 @@ stateDiagram-v2
     PROCESSING --> COMPLETED: complete, bytes/hash i lease valida
     PROCESSING --> RETRY: fail, queden intents
     PROCESSING --> ERROR: fail, intents esgotats
-    PROCESSING --> STALE: lease perduda / recuperacio del processor
-    STALE --> RETRY: recuperacio autoritzada segons worker
+    note right of PROCESSING
+      Lease perduda: conflicte o outcome STALE del processador,
+      no transicio SQL STATUS acreditada en aquest diagrama.
+    end note
     COMPLETED --> [*]
     ERROR --> [*]
 ~~~
 
-**Atenció:** `STALE` és una **classificació d'outcome del processador**, no necessàriament un valor SQL persistent de `document_job.STATUS`. El repositori [DocumentJobRepository](../../../sif/src/Repository/DocumentJobRepository.php) acredita `PENDING`, `PROCESSING`, `RETRY`, `COMPLETED` i `ERROR`, amb intents/lease; els camins de crash recovery, estats de `factura_documents` i alteracions de `document_job` són propietat de UC-080 i les migracions corresponents. Aquesta representació conceptual exigeix validar cada branca amb tests abans de publicar-la com a màquina d'estats exhaustiva.
+**Atenció:** `STALE` és una **classificació d'outcome del processador**, no un valor SQL de `document_job.STATUS` acreditat pel repositori inspeccionat. El repositori [DocumentJobRepository](../../../sif/src/Repository/DocumentJobRepository.php) acredita `PENDING`, `PROCESSING`, `RETRY`, `COMPLETED` i `ERROR`, amb intents/lease; els camins de crash recovery, estats de `factura_documents` i alteracions de `document_job` són propietat de UC-080 i les migracions corresponents. Aquesta representació conceptual exigeix validar cada branca amb tests abans de publicar-la com a màquina d'estats exhaustiva.
 
 ## 5. Estats independents del SIF — no reduir-los a un únic «pagat/enviat»
 
