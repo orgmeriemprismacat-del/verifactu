@@ -2,7 +2,8 @@
 """Opt-in real MySQL 8 test of RBAC ROLLBACK simulation, never real INTRA_DEV.
 
 Only uses a fresh migration_lab_intra_rbac_* database on a local Unix socket.
-Requires PRISMA_RBAC_MYSQL_LAB_SOCKET + PRISMA_RBAC_LAB_CONFIRMED=YES.
+Requires PRISMA_RBAC_MYSQL_LAB_SOCKET + PRISMA_RBAC_LAB_CONFIRMED=YES,
+plus the exact PRISMA_RBAC_LAB_SERVER_UUID. UUID checked before CREATE.
 No production users, credentials, grants, deployments or runtime activation.
 """
 from __future__ import annotations
@@ -16,7 +17,9 @@ import uuid
 from scripts.migration.tests.test_intra_rbac_lab_schema import owner, snapshot
 
 SOCKET=os.getenv("PRISMA_RBAC_MYSQL_LAB_SOCKET","")
+EXPECTED_UUID=os.getenv("PRISMA_RBAC_LAB_SERVER_UUID","")
 ENABLED=(bool(SOCKET) and SOCKET.startswith("/") and
+         bool(re.fullmatch(r"[a-f0-9-]{36}",EXPECTED_UUID)) and
          os.getenv("PRISMA_RBAC_LAB_CONFIRMED")=="YES")
 
 @unittest.skipUnless(ENABLED,"local disposable MySQL8 socket + explicit lab confirmation required")
@@ -35,6 +38,11 @@ class RealMySQL8RollbackLab(unittest.TestCase):
             version=str(cur.fetchone()[0])
             if "8.0." not in version or "MariaDB" in version:
                 self.skipTest("requires MySQL8.0, never MariaDB or production")
+            cur.execute("SELECT @@server_uuid")
+            actual_uuid=str(cur.fetchone()[0]).lower()
+            if actual_uuid!=EXPECTED_UUID.lower():
+                self.admin.close()
+                raise RuntimeError("LAB_SERVER_UUID_MISMATCH_REFUSE_CREATE")
             cur.execute("CREATE DATABASE "+self.dbname+" CHARACTER SET utf8mb4 COLLATE utf8mb4_bin")
         self.db=pymysql.connect(unix_socket=SOCKET,user="root",database=self.dbname,
                                 charset="utf8mb4",autocommit=False)
