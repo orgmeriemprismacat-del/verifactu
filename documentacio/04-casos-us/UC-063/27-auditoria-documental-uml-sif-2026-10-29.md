@@ -52,7 +52,7 @@ Regla reproduïble: un control només compta com a complet quan disposa de descr
 
 ## 4. UML actualitzat de frontera, sense substituir l'històric
 
-El [dossier UML 09/10](02-uml-actual-final.md) conté **10 blocs Mermaid en format ~~~mermaid**: casos, activitats, seqüències, classes, estats, components. El format és mantenible i existeix a main. **El mapa ACTUAL_DESENVOLUPAT i la seqüència que encara assenyala com a pendent la recuperació del duplicat no són vigents per al main auditat**; conservar el document com a comparació ACTUAL/FINAL històrica, no com a descripció executable actual. Aquests sis diagrames sintètics descriuen només el perímetre verificat; no certifiquen el desplegament ni tots els camins de GRUP/REGAL.
+El [dossier UML 09/10](02-uml-actual-final.md) conté **10 blocs Mermaid en blocs de codi Mermaid**: casos, activitats, seqüències, classes, estats, components. El format és mantenible i existeix a main. **El mapa ACTUAL_DESENVOLUPAT i la seqüència que encara assenyala com a pendent la recuperació del duplicat no són vigents per al main auditat**; conservar el document com a comparació ACTUAL/FINAL històrica, no com a descripció executable actual. Aquests sis diagrames sintètics descriuen només el perímetre verificat; no certifiquen el desplegament ni tots els camins de GRUP/REGAL.
 
 ### 4.1 Casos d'ús i frontera
 
