@@ -151,3 +151,25 @@ Fonts oficials contrastades a la data:
 6. No activar replay manual REVIEW, devolució ni nou settlement sense decisió separada aprovada. No tocar original/, codi-drive/, migracions, entorns ni main des d'aquesta auditoria.
 
 **Veredicte documental del tall:** **PARCIAL a main**. Aquesta branca **PREPARA** matriu i UML contrastats, però no converteix la UC en DOCUMENTACIÓ COMPLETA mentre les proves/validacions i les dependències documentals necessàries no quedin resoltes i la PR no s'integri. **Desenvolupament, validació i desplegament són estats independents.**
+
+
+## 9. Revalidació de navegació i procedència — 29/10/2026
+
+**Verificació executada sobre la branca documental:** inventari de **66 referències Markdown internes**, corresponents a **35 paths únics**. Cada path de destinació s'ha consultat a GitHub en el ref `docs/uc051-auditoria-20261029-post-uc086` i s'ha confirmat existent, inclosos els documents candidats, serveis PHP, fitxers de governança, fonts històriques i migracions. **Resultat de resolució de paths: 35/35 EXISTENTS; 0 enllaços interns trencats observats.**
+
+**Abast exacte:** és una prova d'existència i resolució del repositori, **no** una comprovació del renderer Mermaid de GitHub, no un test PHP, ni un test de seguretat, permisos operatius, migracions aplicades, consistència del contingut dels altres fronts o accés a l'entorn. Per enllaços a webs oficials s'han consultat l'AEAT i el BOE, sense extreure'n un certificat fiscal de PrisMa.
+
+**Control de precedència de PR concurrents:**
+
+| Font | Situació verificada | Decisió documental segura |
+| --- | --- | --- |
+| PR #1158 | OPEN/DRAFT, 3 paths: README UC-051, dossier del 18/10 i JSON de 25 PASS històrics | **No tocar** els tres paths des de #1421. El seu tall de 18/10 és anterior a UC-086/UC-013; preservar-lo i indicar `SUPERADA PARCIALMENT` per a estat dels blobs, no per a l'evidència realment executada |
+| PR #1421 | OPEN/DRAFT, sis Markdown afegits dins UC-051 | És **complementària** de #1158, no en duplica el JSON, no en modifica els fitxers, i documenta els canvis posteriors |
+| PR #968 i #1148 | MERGED | Constitueixen la base documental i de codi anterior, no la revisió post-26/10 |
+| Issue #1085 | OPEN | Valida entorn/worker/banc més endavant; cap canvi documental converteix els pendents en PASS |
+
+**Seqüència d'integració proposada, NO executada:** revisar PR #1158 i decidir-ne la integració; contrastar el README resultant amb els sis fitxers nous; incorporar-hi els enllaços i la precedència; després revisar la PR #1421 contra el nou SHA de main. Si no s'integra #1158, conservar la seva evidència com a `NOMÉS EN PR` i navegar directament des de la PR #1421. No fer merge ni reescriptura automàtica del README que l'altre front edita.
+
+**Punt de qualitat no tancat:** verificar renderització dels cinc Mermaid en GitHub, nomenclatura dels camps del diagrama ER contra el DDL de la versió efectiva, compatibilitat amb els contractes de worker i auditoria, i reexecutar proves al SHA definitiu amb enregistrament reproduïble. El 60% és **fotografia de main abans de la integració**, no el percentatge de contingut preparat en aquesta PR.
+
+**Estat resultant:** annexos redactats i enllaçables, però `DOCUMENTACIÓ COMPLETA` només després de reconciliació, integració i última auditoria; `QA/ENTORN` separada a #1085.
