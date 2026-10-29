@@ -10,7 +10,7 @@
 | `04-sequencia-fraccio-existent.puml` | `95d5c8b725f956740f0c430ed491104d06ef7a4d` | PASS | PASS | PASS | PASS |
 | `05-activitats-per-pagina.puml` | `aede2c6a7bcec4c6ce785d84a3596b256b21a181` | PASS | PASS | PASS | PASS |
 | `06-estats-recuperacio.puml` | `51f7c5abdf60f1c418592ab9ac391b00fc8a73f2` | PASS | PASS | PASS | PASS |
-| `07-classes.puml` | `bf703075dc8bf1c6d28379cfd0c5bc9932789524` | PASS | PASS | PASS | PASS |
+| `07-classes.puml` | `ae6c6f92f133e4f446a6a847b345e400973186da` | PASS | PASS | PASS | PASS |
 
 ## Comprovacions de coherència amb el codi
 
@@ -24,6 +24,8 @@
 | Balanç if/endif a activitats | PASS |
 | ACK incert és explícit | PASS |
 | Estats per etapa | PASS |
+
+**Revisió addicional:** nota de classe ancorada explícitament a `Uc023PostcommitManualNoticeRuntime`; la resta de controls estàtics continuen aplicables. Aquest ajust també s'ha comprovat en el text del blob nou.
 
 **Correccions aplicades:** responsabilitat del dispatcher de primera F1, frontera del controlador `installment.php` per la factura existent, pas UC-047 VERIFIED abans d'UC-058, fluxos de REVIEW, ACK incert i estats conceptuals independents. Els diagrames representen un recorregut preparat amb rutes de primera F1 actualment hard-503, **no un canal operatiu**.
 
