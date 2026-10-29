@@ -115,3 +115,8 @@ El servidor **continua fent el preflight autoritatiu sota bloqueig en activar**;
 **Limitació física:** la darrera lectura redueix però no elimina la finestra entre el filesystem i el COMMIT SQL. Es mantenen custòdia privada immutable, manifest, evidència de backup, permisos i preflight d'activació.
 
 **Frontera #1410:** aquesta continuació no modifica cap SQL, MigrationRunner, trigger ni ledger. El prefix SIF 1–20 es va qualificar únicament en laboratori; els passos posteriors continuen pendents de qualificació i no s'autoritza execució a DEV/PROD.
+
+
+## Dependència de migració vigent al 30/10/2026
+
+La PR #1410 ha avançat en paral·lel al head c21cf98d8fbe05d3713538514cc7fce15eb71151: prefix canònic1–26 qualificat només sobre laboratoris aïllats; **62 passos pendents**. El tram27–37 és el següent treball de migració i el38 requereix estudiar un CHECK, fora de l'excepció limitada a DROP TRIGGER aprovada a EXEC17. Els apartats històrics d'aquest dossier que indiquen el pas15 o el límit21 com a primer bloqueig queden SUPERATS PARCIALMENT exclusivament pel treball de laboratori del front propietari. UC-010 no modifica MigrationRunner ni el SQL i no aprova aplicar-ho a DEV/PROD.
