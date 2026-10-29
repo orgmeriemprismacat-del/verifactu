@@ -1,0 +1,110 @@
+# UC-055 — Auditoria de traçabilitat, compliment i tancament documental (29/10/2026)
+
+> **Tipus:** auditoria documental en branca; **baseline de codi** `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`. Aquesta matriu no declara un nou PASS ni reobre autoritzacions de desplegament. Consultar [fitxa funcional i UML](17-fitxa-vigent-i-uml-2026-10-29.md), [postmerge/16](16-auditoria-postmerge-main-2026-10-24.md), [issue #1087](https://github.com/orgmeriemprismacat-del/verifactu/issues/1087) i [evidència 24/10](../../05-proves-i-evidencies/UC-055/2026-10-24-implemented-main-postmerge.json).
+
+## 1. Criteri i inventari
+
+**Estats per element:** COMPLET I ACTUALITZAT / PARCIAL / DESACTUALITZAT / ABSENT / NOMÉS EN PR / NO APLICABLE / NO VERIFICABLE. `IMPLEMENTAT` del runtime no és sinònim de QA completa, conformitat legal ni disponibilitat HTTP. **Integracions comprovades:** #1170, #1177, #1289 i #1305 fusionades; #921/#1084 no fusionades directament. El SHA base és el de 29/10, diferent dels SHA de les evidències del 24/10.
+
+| Àrea | Element | Estat a main del SHA auditat | Evidència o ruta | Acció |
+| --- | --- | --- | --- | --- |
+| Governança | Convencions i decisions de formats | COMPLET I ACTUALITZAT | `AGENTS.md`; `00-control/01-governanca/DEC-UC078-FORMATS-2026-10-16.md` | Referenciar, no duplicar |
+| Funcional | Nom, abast i actors | PARCIAL | `documentacio/04-casos-us/UC-055/README.md`; fitxa històrica `documentacio-pendent-validacio/06-fitxes-funcionals/uc-055.md` | Fitxa viva en 17 |
+| Funcional | Pre/post, alternatives, errors, dades, estats, AC | PARCIAL | `UC-055/16-auditoria-postmerge-main-2026-10-24.md` | Estructurar en 17 i matriu 18 |
+| Arquitectura | Flux i classes/serveis | COMPLET I ACTUALITZAT | `UC-055/16-auditoria-postmerge-main-2026-10-24.md` amb codi contrastat | Conservar, referenciar |
+| API | Descàrrega privada | PARCIAL | `sif/public/api/documents/download.php` i UC-080; sense HTTP E2E | Documentar guàrdies i prova pendent |
+| API | Document de factura prèvia UC-004 | PARCIAL | `sif/public/api/factures/before-payment-document.php`: 503+return inicial | Registrar com a inactiu |
+| Dades | Estructura SQL i relacions | COMPLET I ACTUALITZAT (repositori) | `sif/database/migrations/2026_06_02_000001_create_sif_core.sql`; `2026_09_15_000003_add_functional_audit_control.sql` | Verificar aplicació física per entorn |
+| UML | UML actual i navegable de la UC | ABSENT a la carpeta UC-055 | UML històric `documentacio-pendent-validacio/07-uml-integrat/uc-055-custodiar-reintentar-documents.md` desactualitzat | Crear UML de codi actual en 17 |
+| Proves | Runners i workflow | COMPLET I ACTUALITZAT (definició) | cinc `sif/tests/run-uc055-*-no-db.php`; `.github/workflows/uc055-document-boundaries.yml` | Preservar |
+| Evidències | Proves locals amb límits declarats | COMPLET I ACTUALITZAT (del seu SHA) | `documentacio/05-proves-i-evidencies/UC-055/2026-10-24-*.json` | No atribuir-les a un checkout complet |
+| Proves | Matriu d'acceptació i E2E | PARCIAL | issue #1087 amb checklist operativa, però no matriu requisit/codi/test | Crear en 18 i validar després |
+| Operació | Topologia/manifest/QA de hosting | PARCIAL | `sif/config/ENVIRONMENTS.md`; `sif/config/pay-domain-deployment.json`; #1087 | Preflight real i desplegament separats |
+| Fiscal | Vincle a requisits BOE/AEAT | PARCIAL | decisions PDF/QR compartides i registre SIF, sense matriu UC específica | Matriu legal diferenciada en 18 |
+| Traçabilitat | Requisit→document→UML→codi→prova | ABSENT a main com a taula integrada de la UC | 16 és auditoria retrospectiva parcial | Matriu en 18 |
+| Històric | Fitxa i UML pendents de validació | DESACTUALITZAT | `documentacio-pendent-validacio/06-fitxes-funcionals/uc-055.md` i `07-uml-integrat/uc-055-...` | Conservar amb referència d'obsolescència |
+| Entorn | QA MySQL, HTTP/HMAC, QR òptic, worker/cron | NO VERIFICABLE | #1087; #696 crash ajornat; actions `steps=[]` | Execució autoritzada a TEST/PAY-DEV |
+
+**Mètrica abans d'aquesta PR:** 5/14 = **35,7%** d'unitats documentals obligatòries del quadre (les primeres 14 files, excloent històric i validació d'entorn) en estat **COMPLET I ACTUALITZAT** a `main`; 7 parcials i 2 absents. És un indicador de **qualitat documental del repositori**, no percentatge de requisits legals complerts ni de proves passades. El denominador es fixa aquí per transparència; no sumar les files històriques/no verificables. **Després de crear 17 i 18 en aquesta PR** augmenta la cobertura preparada, però continua sense integrar-se a main i no es converteix automàticament en conformitat signable.
+
+## 2. Matriu de traçabilitat
+
+**Clau:** UML=secció del document 17; proves explícitament no reexecutades per aquesta auditoria. `PASS local` es refereix a la fotografia del 24/10 i al subconjunt aïllat documentat, no al checkout íntegre.
+
+| Requisit | Documentació | UML | Codi a main | Prova / evidència | Estat |
+| --- | --- | --- | --- | --- | --- |
+| UC55-R01 Emissió fiscal independent de PDF | 17 §2; postmerge/16 §2 | 17 §4.2, §4.3 | `InvoiceService::withPdfJob` | `run-uc055-invoice-queue-no-db.php` 5/5 històric | IMPLEMENTAT; E2E PENDENT |
+| UC55-R02 Job únic per identitat i versió | 17 §2–3 | 17 §4.3–4.5 | `DocumentJobRepository::ensurePending/assertMatchingIdempotentJob` | `run-uc055-document-queue-no-db.php` 29/29 històric | IMPLEMENTAT; MySQL concurrència pendent |
+| UC55-R03 Worker PDF només CLI i root privat | 17 §2–3; ENVIRONMENTS | 17 §4.2–4.3 | `scripts/run-document-worker.php`; `PrivateDocumentWriter` | revisió estàtica 19/19 històrica; hosting NO | IMPLEMENTAT; host pendent |
+| UC55-R04 Snapshot fiscal immutable | 17 §2 | 17 §4.3, §4.5 | `InvoiceDocumentSnapshotRepository::loadFrozen` | `run-pdf-worker-e2e.php` existeix; NO reexecució actual | IMPLEMENTAT; prova integrada pendent |
+| UC55-R05 PDF amb QR integrat | 17 §1–2; DEC-UC078-FORMATS | 17 §4.3 | `VerifactuFiscalPdfRenderer` | proves històriques de QR, **no prova òptica de bytes finals del SHA** | IMPLEMENTAT; conformitat òptica pendent |
+| UC55-R06 Bytes privats i hash immutable | 17 §2–3; postmerge/16 | 17 §4.2–4.5 | `PrivateDocumentWriter`; `PrivateDocumentStore` | `run-uc055-private-read-no-db.php` 10/10 històric | IMPLEMENTAT; host/path real pendent |
+| UC55-R07 Commit documental i idempotència de lease | 17 §2–3 | 17 §4.3–4.4 | `FiscalDocumentJobProcessor`; `DocumentJobRepository::complete` | runner cua 29/29; MySQL no acreditat | IMPLEMENTAT; QA pendent |
+| UC55-R08 Retry i ERROR terminal, sense reemissió | 17 §2 | 17 §4.2, §4.4 | `FiscalDocumentJobProcessor` / `DocumentJobRepository` | runner cua i postmerge; crash físic #696 ajornat | IMPLEMENTAT; crash pendent |
+| UC55-R09 CREATED no és READY | 17 §2 | 17 §4.2, §4.4 | `InvoiceBeforePaymentDocumentProjectionService`; `InvoiceDocumentAccessService` | `run-uc055-document-availability-no-db.php` 19/19 històric #1289 | IMPLEMENTAT; HTTP UC004 503 |
+| UC55-R10 HMAC, ACL, auditoria i hash en descàrrega | 17 §2–3; UC-080 | 17 §4.3, §4.5 | `public/api/documents/download.php`; `InvoiceDocumentAccessService` | `run-uc080-*-no-db.php` i UC055 lectura; HTTP/hosting no acreditat | IMPLEMENTAT; activació/QA pendent |
+| UC55-R11 Recovery sense duplicar document | 17 §2; postmerge/16 | 17 §4.2–4.3 | `InvoicePdfJobRecoveryService`; `recover-missing-pdf-jobs.php` | checklist #1087; prova de crash #696 ajornada | IMPLEMENTAT; E2E pendent |
+| UC55-R12 Notificació només quan document disponible | 17 §2; UC-049/058/080 | 17 §4.1–4.3 | `ManualCourseReceiptMailComposer` no adjunta PDF en el circuit revisat | sense prova conjunta d'enviament PDF | DEPENDÈNCIA NO VERIFICADA |
+| UC55-R13 Separació AEAT/registre fiscal de document | 17 §1, §5; documentació SIF compartida | 17 §4.3, §4.5 | `InvoiceService` i `FiscalDocumentJobProcessor` | inspecció de codi; no AEAT E2E | SEPARACIÓ IMPLEMENTADA; QA pendent |
+| UC55-R14 Entorns i secrets independents | 17 §3; ENVIRONMENTS | despl. compartit | `config/sif.php`, worker, manifest | #1087, sense lectura del servidor real | DOCUMENTAT; NO VERIFICAT |
+
+## 3. Proves funcionals/criteris d'acceptació (falta execució d'entorn)
+
+| ID | Escenari | Acceptació verificable | Evidència actual |
+| --- | --- | --- | --- |
+| AC-55-01 | Factura vàlida, job creat | 1 job PDF al commit fiscal, UUID stable en replay | runner productor 5/5 aïllat |
+| AC-55-02 | Dos workers competeixen | No doble completion ni doble custòdia divergent; lock de lease | sense MySQL8 concurrència |
+| AC-55-03 | Retry amb bytes preexistents | Reutilitzar hash original sense substituir fitxer | inspecció / proves aïllades |
+| AC-55-04 | Fitxer en storage i fallada abans de commit | Recuperar el mateix job/document sense regenerar factura | crash #696 ajornat |
+| AC-55-05 | Snapshot/QR malformat | Job RETRY/ERROR, incidència, factura íntegra | sense suite completa E2E |
+| AC-55-06 | 5 intents esgotats / lease stale | ERROR terminal, incidència, no rearmament implícit | runner cua aïllat |
+| AC-55-07 | Metadata CREATED | `download_available=false`, sense ID publicat | projector 19/19 aïllat |
+| AC-55-08 | Document READY amb bytes corruptes | Denegació/hash mismatch i traça | reader 10/10 aïllat; host pendent |
+| AC-55-09 | Token/rol/actor no autoritzat | 403 o error pertinent, mai bytes; traça | HTTP HMAC/ACL real pendent |
+| AC-55-10 | PDF final i QR fiscal | Lector independent extreu URL i camps reglamentaris dels bytes descarregats | QR òptic del PDF final pendent |
+| AC-55-11 | Intranet desactivada / legacy | Gate OFF i 410 a antic descarregador | codi inspeccionat, HTTP pendent |
+| AC-55-12 | Emissió factura prèvia UC-004 | Status/document accessible només si gate autoritzat; no fals READY | **bloquejada en ruta actual per 503 inicial** |
+| AC-55-13 | Notificació dependent | No enviar adjunt o URL fins a READY+ACL | UC-049/058/080, integració pendent |
+| AC-55-14 | Backfill governat | Dry-run sense mutació; `--apply` només amb confirmació entorn | codi llegit; execució no feta |
+
+**No executar** scripts d'emissió, SQL destructiu, `--apply` ni proves crash en BD compartida. Per evidències reals: registrar commit, MySQL schema, PHP/CLI, env, dades sintètiques, ordre d'execució, fitxers/bytes SHA-256, QR òptic, transicions de job, permisos/ACL, sortida i retorn, amb dades personals anonimitzades.
+
+## 4. Classificació fiscal VeriFactu / SIF
+
+**UC-055 té impacte fiscal indirecte: representació i conservació del document de factura; no és l'owner d'ALTA, ANUL·LACIÓ, numeració, cadena, registre AEAT, cobrament o rectificació.**
+
+| Requisit / font externa | Obligació SIF global o concreta | Aplicació UC-055 | Estat de prova |
+| --- | --- | --- | --- |
+| RRSIF RD 1007/2023 (BOE consolidat), integritat/conservació/traçabilitat | **Obligatori** segons mode i abast legal | Custòdia privada, hash, consulta/recuperació ajuden; el registre fiscal original és compartit | Evidència codi local, no conformitat certificada |
+| Ordre HAC/1177/2024, arts. 20–21 | **QR a imatge de factura** i indicació VERI*FACTU quan escaigui; 30–40 mm, nivell M, URL i camps normatius | `VerifactuFiscalPdfRenderer` i URL/QR del snapshot fiscal | Lectura òptica dels bytes finals i contingut vigent pendents |
+| Registres ALTA/ANUL·LACIÓ, empremta i remissió | **Obligació del SIF segons mode**, no de cada reintent documental | UC-055 consumeix snapshot preexistent, no genera cap alta nova | QA fiscal transversal pendent |
+| Modalitat VERI*FACTU vs NO VERI*FACTU | **Diferents obligacions**: remissió immediata vs signatures/registres d'esdeveniments addicionals NO VERI*FACTU | No inferir mode només per nom `VerifactuFiscalPdfRenderer` | Configuració efectiva i entorn no verificats |
+| Declaració responsable, art. 15 Ordre HAC/1177/2024 | **A nivell de sistema/versió i components**, no una per UC | Vincular el component documental a versió global/declaració SIF; fitxa local com a annex intern | Disponibilitat i signatura efectiva del dossier general no verificades aquí |
+| Gestió d'errors documentals, UML, matrius i QA | **Política interna d'enginyeria** (encara que contribueixi a evidenciar requisits) | Dossier, Mermaid, prova de hash, incident, HMAC | Documentació en aquesta PR; QA de host pendent |
+
+**Fonts normatives consultades 29/10/2026:**
+- [BOE: Reial decret 1007/2023, text consolidat](https://www.boe.es/eli/es/rd/2023/12/05/1007/con).
+- [BOE: Ordre HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138), particularment arts. 15, 20 i 21.
+- [AEAT: modalitats de compliment](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/modalidades-cumplimiento-obligaciones.html).
+- [AEAT: portal i documentació tècnica SIF](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu.html).
+
+**Terminis i versions:** a la consulta del BOE consolidat el 29/10/2026 figuren els terminis 01/01/2027 i 01/07/2027. La comunicació ministerial del 05/10/2026 sobre previsió d'ampliació no és per si mateixa una modificació normativa publicada; no presentar octubre de 2028 com a data vigent sense text BOE modificat. Verificar novament abans de signar declaració o fer rollout.
+
+**Important:** el text intern històric `documentacio-pendent-validacio/06-fitxes-funcionals/uc-055.md` atribueix a UC-055 funcions com emetre factura/cobrar/encadenar registres que corresponen al SIF transversal. Aquesta fitxa no pot constituir evidència de compliment ni funcionalitat UC-055 actual. L'UML històric descriu com a disseny un renderer/worker avui implementats, i suggereix que `registerDocument` no retorna ID, però el codi actual **sí** retorna `document_id`.
+
+## 5. Riscos, decisions i dependències
+
+1. **HTTP UC-004 inactiu:** el `503` inicial és una discrepància material amb una lectura superficial del codi posterior; no és un defecte reparat per aquesta PR documental.
+2. **QA no acreditada:** 78/78 PHP locals en subconjunt no equival a MySQL8, PDF òptic ni desplegament. Actions amb zero steps no acredita execució de PHP.
+3. **Separació SQL/filesystem:** no hi ha commit únic atòmic dels dos recursos; el recovery de bytes immutables és essencial. Crash físic #696 ajornat.
+4. **Abast comunicacional:** `READY` no prova SMTP, adjunt, enviament ni recepció; dependències UC-049/058/080.
+5. **Documentació de declaració responsable:** usar dossier global del SIF i la versió, sense declaració separada UC-055; verificació de l'existència/signatura/lliurabilitat globals fora de l'evidència disponible.
+6. **Estructura de repo:** no copiar `original/` ni `codi-drive/`, no restaurar renders legacy, ni fusionar #1084. El model canònic d'entorns és `sif/config/ENVIRONMENTS.md`.
+
+## 6. Veredicte i criteri de tancament
+
+- **Desenvolupament UC-055:** nucli implementat a main segons els paths i merges confirmats; el consumidor `before-payment-document.php` roman inactiu per 503 inicial.
+- **Documentació integrada a main, abans d'aquesta PR:** **PARCIAL** (5/14 ítems documentals complets amb el criteri §1).
+- **Documentació preparada en aquesta branca:** fitxa funcional/UML actuals (17) + matriu de traçabilitat, proves i fiscalitat (18); **PENDENT D'INTEGRACIÓ I REVISIÓ**. No s'ha reexecutat cap suite.
+- **Tancament global de proves/operació:** NO VERIFICAT; #1087 obert, #696 ajornat, no deploy ni canvi de flag.
+- **Per a COMPLETA documental:** revisar i integrar aquests dos documents, garantir links des del README, revalidar coherència amb `main` al SHA del merge, preservar referències compartides i corregir qualsevol desfasament detectat.
