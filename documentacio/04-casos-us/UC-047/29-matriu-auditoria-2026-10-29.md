@@ -109,6 +109,12 @@ Per la concurrència, persistència i recuperació postcommit calen **6 tipus**:
 | R09 Contracte amb UC-002/023/058 | 27, UC-023 i UC-058 compartits | 28 casos/seqüència | `Uc047PostcommitInvoiceSummaryRuntime`, `Uc023FamilyPostcommitRecovery` | Tests offline de cada UC | Integració main; E2E conjunt pendent |
 | R10 Requisits reglamentaris de factura | documentació general SIF, 27 | UML fiscal compartit | productor fiscal SIF fora UC047 | proves transversals SIF/AEAT | NO APLICABLE directament / global NO VERIFICABLE |
 
+### Localització precisa de la declaració responsable compartida
+
+La [declaració responsable del SIF PrisMa](../../../documentacio-pendent-validacio/01-compliment-aeat/declaracio-responsable-sif-prisma.md) **sí existeix a GitHub**, però a `documentacio-pendent-validacio/01-compliment-aeat/` i declara explícitament **«BORRADOR DE LA VERSIÓN CANDIDATA 1.0.0 — NO SUSCRIBIR»**. En conseqüència, l'estat no és «absent»: **DOCUMENTACIÓ HISTÒRICA/PENDENT DE VALIDACIÓ**, sense equivalència amb declaració signada i vinculada a la versió instal·lada. Verificar el tancament global del SIF i els seus components abans d'una declaració definitiva; no elaborar-ne una per UC-047.
+
+Els contractes detallats, la preparació de migracions/recuperació i la matriu d'acceptació s'han concentrat a [30](30-contractes-interns-cli-i-errors-2026-10-29.md), [31](31-runbook-migracions-i-recuperacio-2026-10-29.md) i [32](32-matriu-proves-i-evidencies-2026-10-29.md), respectivament. Són documents preparats a la PR, **no** pas proves de validació física.
+
 ## Incoherències, pendents i tancament
 
 1. **Estatus falsament premerge:** README, dossier 03, 26 i paràgrafs de DEC UC047 mantenen frases antigues de branca. Conservar annexos com a històric, corregir l'índex viu i afegir referència al SHA real.
@@ -116,7 +122,7 @@ Per la concurrència, persistència i recuperació postcommit calen **6 tipus**:
 3. **Proves sense equivalent d'entorn:** els 247 PASS del 26/10 i evidències més antigues són locals i **no** substitueixen l'execució nativa de l'actual checkout, MySQL8 ni dues sessions reals.
 4. **Manifest vs migració:** components SIF/lector estan declarats; comprovar instal·lació/migració WEB sense exigir erròniament que tot SQL sigui `webFiles`.
 5. **Dependències conjuntes:** #1142, UC-002/023/058, UC-015/016 i release PAY són fronts d'acceptació; les PR obertes no cancel·len els merges ja verificats.
-6. **Declaració SIF global:** falta en aquesta auditoria verificar document de declaració responsable del sistema global, versions desplegades i proves de compliment; això no és una obligació de «declaració per UC».
+6. **Declaració SIF global:** existeix un **esborrany** històric al repositori (enllaçat abans); cal confirmar versió real instal·lada, tancament, signatura i proves del SIF global. No és una declaració per UC.
 
 **Criteris per declarar DOCUMENTACIÓ COMPLETA:** aquesta fitxa, UML i matriu integrats a main, índex sense afirmacions obsoletes, enllaços i render GitHub validades, reconciliació amb el SHA actual de codi i localització de requisits SIF compartits. **No** exigir que MySQL/DEV/PROD siguin PASS per dir «documentat»: documentar explícitament les proves pendents és correcte. Aquestes proves sí són necessàries per a **validació funcional/GO**, una dimensió diferent.
 
