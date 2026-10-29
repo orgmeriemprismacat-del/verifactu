@@ -10,7 +10,7 @@ A continuació s'afegeixen les vistes que faltaven: **casos d'ús**, **estats de
 
 ## 1. Casos d'ús i actors — ACTUAL
 
-~~~mermaid
+```mermaid
 flowchart LR
   R["Redsys"] --> IN["UC-051: rebre/validar callback"]
   IN --> Q(("UC-052: operar cua Redsys"))
@@ -25,13 +25,13 @@ flowchart LR
   HANDLER --> POST["Projecció i outbox independents"]
   HEALTH -.-> Q
   FUT["Replay manual d'INCIDENT: no autoritzat (#1139)"] -.-> INCIDENT
-~~~
+```
 
 **Frontera:** `UC-052` només opera jobs de notificacions validables. La validació bancària no prové de la pantalla humana ni del retorn del navegador. El panell d'incidències **no** reencua automàticament; `FUT` és una nota de contracte **NO IMPLEMENTAT/NO APROVAT**, no un camí executable. `UC-054` és cua AEAT i no apareix com a subcas de Redsys.
 
 ## 2. Diagrama d'estats del job — ACTUAL
 
-~~~mermaid
+```mermaid
 stateDiagram-v2
   [*] --> QUEUED: enqueue d'una notificació VALIDATED
   QUEUED --> PROCESSING: claim amb FOR UPDATE i ATTEMPTS + 1
@@ -42,7 +42,7 @@ stateDiagram-v2
   PROCESSING --> INCIDENT: 409/422 o intents exhaurits i journal atòmic
   PROCESSED --> [*]
   INCIDENT --> [*]
-~~~
+```
 
 **Invariants contrastats:** `RedsysCallbackQueueRepository::assertClaimOwned` i `markProcessed/markRetry/markIncident` comproven `STATUS='PROCESSING'`, `LOCKED_BY` i `ATTEMPTS`; el worker usa lock d'ordre i `RedsysSignedCallbackEvidenceRepository::assertWorkerMaySettle` abans d'efectes. `PROCESSED` preserva `RESULT_JSON`/UUID i no assegura PDF, AEAT o WEB. `INCIDENT` és terminal **per aquesta eina**: no hi ha transició de reenqueue manual aprovada.
 
@@ -50,7 +50,7 @@ stateDiagram-v2
 
 ## 3. Diagrama de dades / ER — ACTUAL
 
-~~~mermaid
+```mermaid
 erDiagram
   REDSYS_PAYMENT_INTENT {
     string UUID_INTENT PK
@@ -75,7 +75,7 @@ erDiagram
     string STATUS
   }
   REDSYS_PAYMENT_INTENT_REVOCATION {
-    string UUID_INTENT PK,FK
+    string UUID_INTENT PK, FK
     string DS_ORDER UK
     string REASON_CODE
     datetime REVOKED_AT
@@ -103,7 +103,7 @@ erDiagram
   REDSYS_NOTIFICATIONS ||--o| REDSYS_CALLBACK_QUEUE : "FK NOTIFICATION_ID, UNIQUE"
   REDSYS_PAYMENT_INTENT ||--o| REDSYS_CALLBACK_QUEUE : "FK UUID_INTENT"
   REDSYS_PAYMENT_INTENT ||--o| REDSYS_PAYMENT_INTENT_REVOCATION : "FK UUID_INTENT"
-~~~
+```
 
 **Límits de l'ER:** les línies dibuixades representen FK físiques declarades per les migracions. El vincle de `REDSYS_SIGNED_CALLBACK_EVIDENCE` a l'ordre és una **correspondència lògica** per `DS_ORDER` i hash (no es dibuixa com a FK). `ERRORS_VERIFACTU` es correlaciona per identificadors de recurs/journal, sense suposar una FK al job. `UUID_FACTURA` i `UUID_PAYMENT` són referències de resultat, no declaració aquí de FK físiques a `factura` i `payment_transaction`. L'índex únic de custòdia és **compost** `(DS_ORDER,PAYLOAD_HASH)`. `REDSYS_NOTIFICATIONS.DS_ORDER` està declarat únic al DDL del nucli SIF.
 
