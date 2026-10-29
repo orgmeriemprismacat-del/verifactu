@@ -158,14 +158,20 @@ final class HistoricalInvoiceTargetReconciliationIndex
             if (count($claimMatches) !== 1 || !$this->sameOwner($claimMatches[0], $target)) {
                 return 'LEGACY_CLAIM_MISSING_OR_CONFLICT';
             }
-            if (trim((string) ($source['num'] ?? '')) !== trim((string) ($target['NUM_VISIBLE'] ?? ''))) {
-                // The 17 approved D aliases require their independent immutable
-                // audit proof. Never relabel them "missing" or auto-import.
+            if ($parts === null) {
+                return 'LINKED_NONCANONICAL_ORIGINAL_NUMBER_REVIEW';
+            }
+            $targetNumber = $this->number($target['NUM_VISIBLE'] ?? null);
+            if ($targetNumber === null || $targetNumber['key'] !== $parts['key']) {
+                // The approved D aliases and legacy number changes still map
+                // by SOURCE_ID/UUID. An audit is required, never a new import.
                 return 'LINKED_RENUMBERED_ALIAS_EVIDENCE_REVIEW';
             }
-            if ($parts === null
-                || !$this->sameComponents($source, $parts, 'tipus', 'any', 'ordre')) {
+            if (!$this->sameComponents($source, $parts, 'tipus', 'any', 'ordre')) {
                 return 'LINKED_LEGACY_NUMBER_ANOMALY_REVIEW';
+            }
+            if (count($sifNumbers[$targetNumber['key']] ?? []) !== 1) {
+                return 'DUPLICATE_SIF_NUMBER';
             }
             if (!$this->sameComponents($target, $parts, 'TIPUS_SERIE', 'ANY_FACT', 'NUM_SEQ')) {
                 return 'SIF_NUMBER_COMPONENT_MISMATCH';
