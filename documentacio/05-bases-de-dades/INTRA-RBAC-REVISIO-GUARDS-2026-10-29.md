@@ -31,3 +31,22 @@ El desenvolupament local previ d'aquest enduriment s'ha contrastat amb **23 test
 6. Només llavors, amb autorització expressa posterior, valorar migració, desplegament i integració. Aquest lot **NO-GO per aplicar permisos**.
 
 **Invariants:** no SQL a BDs reals, no dades personals ni secrets versionats, no canvis a `gestio.intranet`, no fusió de #1410.
+
+## Continuació de l'auditoria: paritat real de grants i consumidors (29/10)
+
+S'ha ampliat **el diagnòstic existent** `intranet/database/diagnostics/2026_10_29_intra_dev_rbac_readonly.sql`, no s'ha creat cap segon normalitzador ni cap SQL d'aplicació. Consulta les quatre fonts legacy i les tres taules normalitzades, compara les parelles derivables en **ambdues direccions** i publica únicament recomptes: `MISSING_CANDIDATE`, `EXTRA_EXISTING_GRANT`, tokens invàlids/desconeguts/repetits, overflow i `REVIEW_FUNCTION_READ_SEMANTICS` fins i tot per READ preexistents. La consulta preserva literalment rol ID 0, no accepta `01` com a rol 1 i no projecta credencials ni noms. `PASSWORD` i `params.VALOR` només es consulten per **recompte de revisió d'origen**, no per concloure que una credencial DEV pròpia sigui productiva.
+
+**Contracte del consumidor, verificat al codi canònic:**
+
+| Consumidor existent | Font llegida | Conseqüència |
+|---|---|---|
+| `intranet/inc/comprovarSessio.php:70-125` | `usuaris.PASSWORD, ROLS, MENU_EXT` | Sessió encara legacy, no utilitza `intra_user_role`. |
+| `intranet/LegacyInvoiceReadAuthorization.php:16-33` + `intranet/Usuari.php:93-106` | `apartats.ROLS_VISUALITZAR`; comparació de rols amb `==` | La comprovació legacy no és equivalent a una comparació canònica estricta. PHP 8.4 confirma `'1' == '01'` i `'0' == '00'`; no activar cutover sense prova de compatibilitat/revocació. |
+| `intranet/NotificationAudienceResolver.php:48-81,104-126` | `intra_user_role`, `rols.ROL` per nom en majúscules | Requereix paritat de membres/rols i revisió dels noms duplicats, no només IDs. |
+| `intranet/InvoiceReadDatabaseConnection.php:16-63` | DSN `SIF_LEGACY_DB` per `web_dev` i `SIF_LEGACY_INTRANET_DB` per `intra_dev` quan `SIF_ENV=development` | Connexions DEV configurables; no implica que el login pugui funcionar amb `PASSWORD=''`. |
+
+Les marques `funcionalitats.APARTAT`, `ID_APARTAT_FUNCIO` i `ID_FUNCIO` tenen significats encara no acreditats com a FK; el diagnòstic informa de referències candidates sense crear relacions. Al dump pinat, 16/44 valors d'`APARTAT` no coincideixen amb `apartats.ID`, però **no es qualifiquen com a orfes fins a confirmar-ne el domini funcional**. El vincle d'`entitats.ID_RESP` continua amb 1 absència verificada a l'origen.
+
+**Proves noves verificades sobre els dos blobs exactes de GitHub:** el SQL de diagnòstic i `scripts/migration/tests/test_intra_rbac_parity_readonly.py` s'han reproduït byte a byte en laboratori local, s'ha comprovat el Git blob SHA i s'han executat **7/7 tests estàtics PASS**. Cobreixen SELECT-only, exclusió de la intranet antiga, absència de grants/DDL, comprovació en ambdós sentits, READ semàntic pendent, tokens no canònics i un sol bloc de diagnòstic. **No equivalen a execució SQL MySQL8**, ni demostren que `intra_dev` estigui poblat o que els lectors runtime utilitzin tots la mateixa autorització.
+
+**Estat de la continuació:** DOCUMENTAT / IMPLEMENTAT en candidata / PROVAT estàticament (set proves exactes) / MySQL8 i consumidor pendents / DESPLEGAT: NO. Les decisions ACL i READ continuen **PENDENT DE DECISIÓ**, sense aplicació de permisos, canvi de credencials o merge.
