@@ -38,3 +38,16 @@ La migració fiscal històrica ha d'importar dades de la factura i preservar-ne 
 - La revisió de 293 rectificatives R pendents, 495 documents sense vincle històric SIF, cinc dates, 49 assignacions individuals, custòdia material i les proves MySQL segueixen **NO-GO**.
 
 [Decisió tècnica documentada](../../../00-control/01-governanca/EXEC-UC011-CUSTODIA-ORIGINAL-2026-10-29-04.md). Estat: IMPLEMENTAT en PR DRAFT, TESTS NO-DB NOVES PENDENTS D'EXECUCIÓ SOBRE CHECKOUT, NO DESPLEGAT, cap merge.
+
+## Continuació: evidència R no eludible i DECIMAL original
+
+El tall posterior ha detectat dos bypasses materials corregits en la mateixa branca:
+
+- L'adaptador GESTIO comparava els totals amb conversió d'enters sense comprovar el rang SQL. `HistoricalInvoiceLegacyPayloadAdapter::moneyCents` ara delega en `HistoricalInvoiceDecimal::cents` (`DECIMAL(12,2)`); imports enormes, notació exponencial i tres decimals es rebutgen abans de validar el total fiscal. Unitats i taxes continuen governades pels validadors precisos del builder SIF.
+- Una R enviada directament a `HistoricalInvoiceMigrationService` o `HistoricalInvoiceMigrationRepository` podia aportar un array `rectification` amb camps incomplets sense passar per `HistoricalRectificationEvidence::prepare`. El nou `HistoricalRectificationEvidence::assertPrepared` valida l'ID de la R, ID original diferent i admissible, UUID canònic, sèrie A/D, any/seqüència originals, mode `DIFERENCIES/SUBSTITUCIO`, motiu documentat, SHA-256 de referència de revisió i decisió D oficial quan escau. S'exigeix abans de la transacció al servei i abans de SQL al repositori, i el repositori de vincles ho torna a comprovar. **La forma correcta no substitueix la prova fiscal independent de l'original o del mode**, que continua amb revisió manual i comprovació d'origen físic.
+
+**Regressions versionades (sense atribuir-los execució):** `run-uc011-legacy-original-decimal-no-db.php` (19 casos de decimals i límits), `run-uc011-rectification-evidence-no-db.php` amb casos R preparats i manipulats, `HistoricalInvoiceLegacyPayloadAdapterTest` (sobremida/tercer decimal), `HistoricalInvoiceMigrationServiceTest` (R manipulada sense cap INSERT), i `HistoricalInvoiceDocumentCustodyServiceTest` (referència heretada amb bytes veritables i recuperació de PDF absent).
+
+**Estat de proves d'aquest canvi:** codi implementat i tests afegits a GitHub. **Sense resultats MySQL ni execució de la suite R/custòdia final en el checkout complet**; no es poden reciclar els PASS de SHA anteriors a aquests commits. El `source.channel=MIGRACIO` segueix sense demostrar cap cobrament i `data_pagament` no crea `CHARGE`. Les 143 R vinculades/145 vincles no s'alteren i les 293 R encara pendents no es donen per fiscalment acreditades.
+
+**Separació de propietaris:** no s'ha tocat cap fitxer de la #1410, que continua tractant estructura i ledger. El perfil de fonts owner de #1410 haurà de verificar els SHA nous abans de reclamar suport d'aquests contracts.
