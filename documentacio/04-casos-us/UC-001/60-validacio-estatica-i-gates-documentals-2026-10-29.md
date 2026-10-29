@@ -42,6 +42,12 @@ La comprovació s'ha fet sobre els documents **51–59**, respectant els README,
 | Declaració responsable | 55 traçabilitat | [Dossier global](../../00-governanca-documental/02-compliment-fiscal.md); esborrany compartit, **no crear-ne una per UC** |
 | Plans i evidències QA | 57 matriu i aquesta nota | `sif/tests/`, `documentacio/05-proves-i-evidencies/` i issues de validació |
 
+### Verificació nova de migracions i límit del render
+
+S'ha inspeccionat [MigrationRunner](../../../sif/src/Database/MigrationRunner.php) i [WebInvoiceRelationOutboxMigrationGuard](../../../sif/src/Database/WebInvoiceRelationOutboxMigrationGuard.php): el runner ordena **els noms complets** dels SQL, verifica hashes del ledger abans de DDL i utilitza lock per esquema; els tres fitxers de projecció WEB s'han inventariat a [61](61-ordre-migracions-i-gates-outbox-2026-10-29.md). Dades i estructura instal·lada: **NO VERIFICADES**. La compatibilitat entre `UUID_FACTURA` i les dues taules outbox és un control d'execució, no un camp que es pugui donar per correcte llegint GitHub.
+
+**Render Mermaid:** s'ha identificat un parser empaquetat i un Chromium locals per intentar validar la documentació en aquesta sessió, però la navegació cap a fitxers o serveis HTTP locals ha estat bloquejada per la política de l'entorn (`ERR_BLOCKED_BY_ADMINISTRATOR`). No s'ha obtingut cap SVG/render ni una execució del parser sobre els nou blocs exactes de GitHub. **Gate Mermaid continua PENDENT**, malgrat la revisió estructural i la correcció dels diagrames de dades. No atribuir PASS a un intent bloquejat.
+
 ## 3. Pendents reconsultats, amb propietari i tipus de bloqueig
 
 | Ref | Estat comprovat | Classificació correcta | Criteri de resolució |
