@@ -55,3 +55,5 @@ Es manté independent el gate del QR segons modalitat (`VERI*FACTU` fix al build
 **Dependències:** [10 — UML](10-uml-operatiu-2026-10-29.md), [12 — Matriu de proves](12-matriu-acceptacio-qa-2026-10-29.md), [14 — Matriu normativa](14-tracabilitat-fiscal-sif-2026-10-29.md), [17 — Acta documental](17-acta-verificacio-documental-estatica-2026-10-29.md), [UC-078](../UC-078/README.md).
 
 **Cap canvi funcional realitzat. Cap merge a main.**
+
+**Issue de seguiment creada:** [#1423 — UC-078/036 · QR multipàgina](https://github.com/orgmeriemprismacat-del/verifactu/issues/1423). És una proposta correctiva, no una autorització de merge o desplegament.
