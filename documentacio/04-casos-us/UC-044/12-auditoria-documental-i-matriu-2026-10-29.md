@@ -96,7 +96,7 @@ Les evidències de 26/10/2026 inclouen **138 PASS focals + 12 del carregador**, 
 
 ## 7. Incoherències, dependències i riscos concrets
 
-1. **README i document 11 premerge:** parlen de fusió autoritzada i deriven a PR; GitHub certifica que #1329 és merged. Cal enllaç explícit a commit i aquest annex, preservant les notes històriques amb data.
+1. **README i document 11 premerge:** parlen de fusió autoritzada i deriven a PR; GitHub certifica que #1329 és merged. **Resolució documental preparada:** README i notes de vigència als dossiers 00/01 incorporades a aquesta PR; es preserven els textos històrics i el commit real. El document 11 segueix com a prova prèvia de fusió, no s'ha reescrit.
 2. **Fitxa i UML a `documentacio-pendent-validacio/`:** diuen que `InvoiceRepository::insertRelations()` mai omple `ID_FACTURA_LINIA`, que el mantenidor encara no existeix i que un alumne intervé en la UC. Són històrics i NO canònics; el codi ha evolucionat i l'operador UC044 és intern.
 3. **UML existent 01:** 3 diagrames (activitat, seqüència, components/classes) útils, però el text contextual encara els atribueix a PR #930 «no main»; s'han de llegir amb la integració #1329. Completar casos d'ús, estat i ER amb [annex 13](13-uml-complementari-main-2026-10-29.md).
 4. **Parella PROD:** `assertPair()` fixa `factures/gestio` mentre el runbook general preveu futur cutover `gestio→web`; aquesta UC requerirà revisió de codi/configuració abans del canvi. No alterar-ho en aquesta PR documental.
@@ -132,5 +132,6 @@ Les evidències de 26/10/2026 inclouen **138 PASS focals + 12 del carregador**, 
 - [14 — contracte API i seguretat](14-contracte-api-seguretat-2026-10-29.md): quatre accions, paràmetres, sortides, errors, rols/CSRF/HMAC, idempotència i recuperació.
 - [15 — matriu de proves i release](15-matriu-proves-release-i-recovery-2026-10-29.md): vint escenaris, fonts dels PASS locals i comprovacions pendents a l'entorn, sense executar cap migració o test nou.
 - [16 — vinculació de compliment SIF global](16-vinculacio-sif-legal-versio-2026-10-29.md): declaració responsable del sistema per versió, font històrica identificada i límits normatius per modalitat.
+- [17 — guia d'operador, recuperació i incidències](17-guia-operador-i-incidencies-2026-10-29.md): ús per rol, decisió entre MARK_REVIEW/VERIFY_LINK/REPAIR_GROUP, resultat històric i escalat segur. **No es considera manual de funció desplegada.**
 
 La creació d'aquests annexos prepara la **completitud descriptiva**, no modifica el còmput històric d'evidències preexistent, no acredita verificació de hosting, i no classifica la UC com a DOCUMENTACIÓ COMPLETA A MAIN fins al merge de #1412 i la comprovació posterior dels enllaços.
