@@ -82,9 +82,12 @@ FROM (
   SELECT USUARI FROM intra_dev.usuaris GROUP BY USUARI HAVING COUNT(*) > 1
 ) grouped
 UNION ALL
+-- Match NotificationAudienceResolver's exact binary uppercase comparison.
+-- The physical utf8mb4_unicode_ci collation could otherwise merge distinct
+-- accented names and over-report an authorization collision.
 SELECT 'ROLE_NAME_COLLISIONS', COUNT(*) FROM (
-  SELECT UPPER(ROL) AS role_name FROM intra_dev.rols
-  GROUP BY UPPER(ROL) HAVING COUNT(*) > 1
+  SELECT CAST(UPPER(ROL) AS BINARY) AS role_name FROM intra_dev.rols
+  GROUP BY CAST(UPPER(ROL) AS BINARY) HAVING COUNT(*) > 1
 ) grouped
 UNION ALL
 -- Existing notification policy accepts ASCII role names only.
