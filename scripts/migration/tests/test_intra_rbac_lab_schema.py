@@ -89,6 +89,17 @@ class LabTargetContract(unittest.TestCase):
                 with self.assertRaises(owner.ReviewRequired):
                     self.generated(target)
 
+    def test_lab_schema_mysql_identifier_limit_is_fail_closed(self):
+        prefix = "migration_lab_intra_rbac_"
+        self.assertEqual(len(prefix), 25)
+        accepted = prefix + "x" * 39   # 64 characters, MySQL maximum.
+        refused = prefix + "x" * 40    # 65 characters; old regex allowed it.
+        owner._approved_sql_schema(accepted)
+        with self.assertRaisesRegex(owner.ReviewRequired, "RBAC_SQL_SCHEMA_NOT_APPROVED"):
+            owner._approved_sql_schema(refused)
+        with self.assertRaises(owner.ReviewRequired):
+            self.generated(refused)
+
     def test_role_rename_invalidates_lab_digest_and_sql_gate(self):
         import copy
         original=snapshot()
