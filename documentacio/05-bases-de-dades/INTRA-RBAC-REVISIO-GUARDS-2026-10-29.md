@@ -88,7 +88,7 @@ Aquest desglossament és una proposta de resolució **per camp i font**, no una 
 
 S'ha executat `scripts/migration/tests/test_intra_rbac_notification_revocation_fake_mysqli.php` (nou) contra `intranet/NotificationAudienceResolver.php` **sense modificar aquesta classe**. La prova carrega el PHP original, git blob `31a87d629cdbe6a371f851c68a0c74d282e46886`, amb una implementació sintètica de `mysqli` accessible únicament amb `php -n`; mai fa connexions ni escriu.
 
-**15 assercions executades correctament** amb els blobs exactes de GitHub `9cc679aea5b5d08628ab4257c5cb10baa368a7d1` (test) i `31a87d629cdbe6a371f851c68a0c74d282e46886` (lector):
+**15 assercions executades correctament** amb els blobs exactes de GitHub `5ea4b78d680057914840aea6681aea68f8e9bbc9` (test) i `31a87d629cdbe6a371f851c68a0c74d282e46886` (lector):
 - Sense `intra_user_role` no hi ha dret a consultar avisos, encara que la notificació històrica existeixi.
 - Assignar el rol normalitzat configurat autoritza només els orígens expressament previstos.
 - Revocar el rol normalitzat impedeix **a la consulta següent** tant veure l'origen com seleccionar el destinatari.
@@ -131,7 +131,7 @@ no un simple backfill administratiu.
 Prova offline reproduïble sobre el codi propietari, sense MySQL:
 `bash scripts/migration/tests/run-intra-rbac-consumers-offline.sh`.
 En la versió exacta verificada: **8 proves Python**, **9 assercions PHP legacy**,
-**15 assercions PHP del consumidor de notificacions**, **4 lints PHP**:
+**15 assercions PHP del consumidor de notificacions**, **4 lints PHP** (32 comprovacions i quatre lints):
 totes PASS. El runner i els set fitxers que utilitza són byte-idèntics als
 blobs de GitHub comprovats. Aquesta prova és **sintètica**; no verifica cap
 grup d'usuaris del servidor ni credencial, MySQL real, HTTP o permís concedit.
