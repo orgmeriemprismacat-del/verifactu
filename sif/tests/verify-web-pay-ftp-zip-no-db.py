@@ -50,8 +50,8 @@ def fixture() -> dict[str, bytes]:
         "pay-dev/htdocs/private/checkout-release/release-manifest.json",
     ]
     for name in generated:
-        files[name] = (b"Require all denied\\n" if name.endswith("/.htaccess")
-                       else b"{}\\n")
+        files[name] = (b"Require all denied\n" if name.endswith("/.htaccess")
+                       else b"{}\n")
     transfer_rows = []
     staged = [(item["destination"], item["source"], item["sha256"],
                "VERSIONED_CODE_OR_PRIVATE_SQL") for item in release]
@@ -93,7 +93,7 @@ def fixture() -> dict[str, bytes]:
         "fileCount": len(transfer_rows),
         "bytes": sum(row["bytes"] for row in transfer_rows),
         "files": transfer_rows,
-    }, sort_keys=True) + "\\n").encode()
+    }, sort_keys=True) + "\n").encode()
     files["manifest.json"] = (json.dumps({
         "environment": "development", "hosts": ["pay-dev.prisma.cat", "web-dev.prisma.cat"],
         "sourceCommit": COMMIT, "sourceWorkingTreeModified": False,
