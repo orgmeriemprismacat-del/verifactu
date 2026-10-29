@@ -1,5 +1,36 @@
 # Eines de migració WEB / GESTIO / SIF
 
+## Lot V4 no fiscal — 29/10/2026
+
+Per encàrrec explícit, el backfill UC-011 es resol en un xat separat.
+**No executar V3 complet:** contenia quatre taules econòmiques legacy.
+El ZIP V4 només prepara **84 SQL**: 68 dades core, 10 comercials,
+5 dades d'accés i 1 conversió de motor sota revisió. Quatre taules
+econòmiques excloses: `gestio_dev.factures`, `cobraments`,
+`dates_cobraments`, `bestretes`; cap SQL de V4 escriu a SIF.
+
+- **DDL WEB**: 26 SQL canònics (21 taules / 9 camps detectats
+  absents al dump) fixats a
+  `2026_10_29_nonfiscal_web_canonical_additive_manifest.json`;
+  exportador `export_nonfiscal_web_additives_20261029.cjs`.
+  Inspecció de només lectura:
+  `2026_10_29_nonfiscal_web_schema_gaps_readonly.sql`.
+- **DDL SIF**: 145 fitxers canònics, 87 sense entrada al ledger del
+  dump, llista amb SHA de blob a
+  `2026_10_29_sif_additive_schema_only_canonical_manifest.json`;
+  cap facturació ni nou registre a AEAT.
+- **Deltes no fiscals**: partició manifest
+  `2026_10_29_nonfiscal_partition_manifest.json`; generador
+  `build_nonfiscal_partition_20261029.py` a partir del V3 pinat.
+  `@PRISMA_NONFISCAL_SCOPE_APPROVED` és obligatori i no s'autoestableix;
+  riscos comercials i identitat necessiten aprovacions addicionals.
+- **Proves**: 8 tests natius Python PASS sobre el paquet V4.
+  No MySQL 8, concurrència, FTP, ni dades al hosting.
+
+[Decisió](../../00-control/01-governanca/DEC-MIGRACIONS-NOFISCAL-V4-2026-10-29-02.md) ·
+[Dossier de la implementació](../../documentacio/05-bases-de-dades/IMPLEMENTACIO-MIGRACIONS-ADDITIVES-DADES-NO-FISCALS-2026-10-29.md).
+
+
 ## ACTUALITZACIÓ 29/10/2026 — S'HA CORREGIT EL MAPA D'ORIGENS
 
 **NO UTILITZAR** els 78 deltes del primer model com a paquet aplicable
