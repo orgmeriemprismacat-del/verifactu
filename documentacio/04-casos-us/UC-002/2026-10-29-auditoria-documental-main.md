@@ -101,6 +101,14 @@ Vegeu [diagrames operatius del SHA auditat](2026-10-29-uml-operativa-main.md): *
 9. **Índex UC-047:** el seu `README.md` afirma que #946 no s'ha integrat, però GitHub confirma la PR **MERGED** i `Uc047PostcommitInvoiceSummaryRuntime.php` és present a main; **correspon al front UC-047** actualitzar el seu índex, no a aquest front UC-002.
 10. **Revisió dels diagrames de responsabilitat:** a `register.php`, el gateway invoca `PaymentService` i el controlador invoca separadament l'assignació de fons dins la mateixa transacció; el diagrama ara reflecteix aquesta crida real, sense atribuir-la directament a `PaymentService`.
 
+## 7 bis. Evidència estàtica de navegació i proves a GitHub (29/10)
+
+**Navegació:** s'han inspeccionat els enllaços Markdown locals del README i dels nou annexos documentals de la PR. El conjunt contenia **33 rutes locals diferents**; cadascuna s'ha resolt mitjançant `fetch_file` de GitHub a la branca de la PR, sense rutes absents. Això acredita **existència de destinacions i coherència sintàctica dels paths**, no la vigència o completitud del text de cada destí ni renderització al navegador.
+
+**Tests:** les **13 suites PHP i 11 Node** que el runner oficial `sif/tests/run-uc002-acceptance-gate.php` enumera a `main@6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7` s'han contrastat individualment i existeixen **24/24**. [Matriu exacta de fitxer + blob SHA](2026-10-29-matriu-proves-i-evidencies.md). No s'ha executat el runner `--offline`, `--mysql-test`, HTTP ni una prova destructiva. Un blob existent = **font present**, no PASS.
+
+**Normativa reconsultada:** [BOE RD 1007/2023](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), [Ordre HAC/1177/2024](https://www.boe.es/buscar/act.php?id=BOE-A-2024-22138) i [AEAT modalitats](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/cuestiones-generales/modalidades-cumplimiento-obligaciones.html) / [esdeveniments](https://sede.agenciatributaria.gob.es/Sede/iva/sistemas-informaticos-facturacion-verifactu/preguntas-frecuentes/caracteristicas-requisitos-sif-registro-eventos_.html); els esdeveniments reglamentaris addicionals corresponen a **NO VERI*FACTU**. La verificació no acredita la modalitat efectiva del SIF al hosting.
+
 ## 8. Pla de tancament documental (no funcional)
 
 1. **P0 documental — PREPARAT EN AQUESTA PR:** auditoria + fitxa funcional + API + persistència + matriu proves + matriu fiscal + contracte modal/notes + estat transversal PR/blobs + UML; README amb navegació i aclariment #1331, **sense alterar el relat històric** del 23/10.
