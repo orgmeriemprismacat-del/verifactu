@@ -22,6 +22,7 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Estructura GESTIO | `prepare_gestio_estat_engine.py` | Pla actual d'`estat` → conversió InnoDB amb preservació | Només motor, dades/metadades preservades; dates zero revisades. |
 | Prerequisit IDPAG | `prepare_idpag_sequence_schema.py` | Estat actual → CREATE_TABLE / ADD_SINGLETON_CHECK / NONE / REVIEW | Crea estructura buida si falta; cap inicialització/reserva. |
 | Pla SIF | `sif_dev/prepare_pending_migrations.py` → `sif/scripts/plan-structure-migrations.php` | Pla offline existent + inspectors canònics → bloquejos coherents amb ledger/context | Només lectura; no nova classificació SQL, executor, seeds o ledger. |
+| Predecessors del primer bloc SIF | `Uc010MigrationSafetyGuard`, ja invocat per runner i inspector | Metadades/dades actuals → qualificació o bloqueig dels tres primers noms pendents | Només SELECT; no adopció de pointer, reparació, execució o cobertura de tots els pendents. |
 | Prova de conflictes inicials | `snapshot_conflict_resolution.py` + comparadors existents | Cinc dumps pinats + manifest immutable → revisió privada SHA → comprovació actual de totes les PK conflictives | SELECT a la mateixa connexió/lock/transacció; cap acceptació de divergències o modificació d'índex. |
 | Còpia incremental | `generate_private_commercial_delta.py`, `generate_private_intra_delta.py` → `nonfiscal_batch_runner.py` | Deltes privats → dry-run/apply/verify amb represa | Només WEB/GESTIO/INTRA autoritzats. No sobreescriu mateixa PK divergent; SIF/factures/RBAC exclosos. |
 | Postflight de totes les projeccions copiables | `reconcile_current_copy_targets.py` reutilitza els dos generadors | Originals pinats + exports actuals amb SHA explícits → comparació de totes les files d'origen | Offline; inclou ALREADY_PRESENT fora dels lots. No prova frescor/servidor dels exports ni orfes/esquema/fiscalitat. |
@@ -30,6 +31,7 @@ parcial, cal primer inventari de lectura del seu estat real.
 | Permisos INTRA | `export_intra_rbac_snapshot.py` → `scripts/migration/prepare_intra_rbac_backfill.py` | Export fresc del destí postcòpia → candidats revisats | Única generació RBAC; significat dels permisos i grants existents revisats; SQL candidat conserva ROLLBACK. |
 | Històric UC011 | CSV/material #1410 → eines propietàries #870; perfil126b afegeix handoff tècnic R | Fonts i proves → conciliació per SOURCE_ID/UUID; dos CSV exactes → builder/preview R propietaris invocats separadament | #1410 no importa ni duplica el writer o classificador; ready/eligible continuen false sense gates materials. |
 | Consumidors i sincronització | WEB/PAY, workers existents de relacions/resums i autoritzadors | Dades conciliades + contractes → verificació funcional | Fase pròpia: estructura/còpia no acrediten cutover o dret comercial. |
+| Assaig de còpia amb destí complet dins l'abast | `test_full_existing_copy_mysql.py` reutilitza bootstrap, parsers i runner de lots existents | Totes les files inicials de23 taules sense conflictes → preservació abans/després de la còpia | Només laboratori; no restaura tota la BD ni triggers, no aplica taules divergents i no prova el DDL sobre tot el destí poblat. |
 
 ## Eines conservades amb ús delimitat
 
@@ -70,6 +72,14 @@ dues projeccions exactes, duplicats i orfes preservats, descriptor del builder
 propietari. Les altres refs retornen explícitament que aquest handoff nou no
 s'ha preparat. Cap comanda propietària s'executa des del preparador general.
 Els pins de tots els dumps es tornen a verificar abans del report final.
+
+La continuació12 contrasta també la ref propietària dd905b3f, sense adoptar-la:
+conserva la compatibilitat de dues CSV però afegeix lineage opcional que el
+perfil126b no revisa. Un harness sintètic offline ha reproduït un camp
+`candidate` de tipus i valor dependents de les relacions/ordre en aquella ref.
+Els gates continuen falsos; no s'ha modificat el propietari ni aprovat les145
+relacions que aquest cita. [Contracte observat, SHA i límits](MIGRACIO-UC011-REVISIO-LINEAGE-CONTRACTE-2026-10-29.md).
+El preview126b de436 R no acredita una revisió completa del lineage existent.
 
 Els paquets materials mantenen `evidence={}`, revisió obligatòria i importació
 desautoritzada. No s'infereixen CHARGE, devolucions, saldos o elegibilitat del
@@ -117,6 +127,16 @@ exigeix quiescència declarada. El rebut només cobreix les FK declarades visibl
 per aquella connexió; `schema_wide_fk_coverage_certified=false` sempre, també
 amb zero orfes coneguts. Zero FK, truncacions i pares fora d'esquema segueixen
 UNKNOWN. S'ha exercit només en laboratoris nous, no en les quatre BD DEV.
+
+La política3 del diagnòstic de ponts afegeix el discriminador ENROLLMENT que
+consulta el lector econòmic PHP acreditat. Es compta separadament com a
+`READER_CANDIDATE_REFERENCE_ONLY`, amb IDs i tags no canònics en revisió.
+Conserva INSCRIPCIO, la comparació exacta d'UUID i els gates globals; no afirma
+un alias universal, una FK física, identitat d'origen o dret sobre factures.
+[Evidències PHP i comptadors](MIGRACIO-ENROLLMENT-REFERENCIES-LECTOR-2026-10-29.md).
+La preparació12 amb els sis dumps ha observat zero tags ENROLLMENT en les
+dues taules SIF avaluades. Són zeros explícits d'aquells snapshots, no una
+certificació de totes les referències o dels registres actuals del hosting.
 
 El manifest no executa aquests passos ni certifica haver-los completat. El
 finalitzador sí reutilitza mecànicament el verify fresc en cada `plan` i `apply`,
@@ -241,6 +261,26 @@ sense CHECK. No adopta objectes, no modifica SQL canònics ni ledger i no crea
 un executor alternatiu. [Proves i límits del guard](../05-proves-i-evidencies/MIGRACIO-SIF-DASHBOARD-GUARD-2026-10-29.md).
 [Dossier concret del primer bloc canònic pendent](MIGRACIO-SIF-PRIMER-BLOC-CANONIC-2026-10-29.md).
 
+La continuació12 omple el dispatch d'aquests tres noms al guard existent.
+El primer exigeix el CHECK predecessor exacte i ENFORCED i dades compatibles.
+El segon rebutja columna/índex/CHECKs/triggers preexistents sense registre;
+el tercer exigeix singleton/pointer/lock/journal coherents i bloqueja qualsevol
+adopció NULL→ACTIVE pendent de conciliació. Això no declara invàlids tots els
+altres estats legacy: els deixa sense qualificar per a revisió material.
+
+`DirectTriggerMetadataVisibility` extreu el gate ja provat del dashboard,
+sense duplicar-lo. Manté els grants directes i `partial_revokes`; els dos
+guards amb noms de CHECK/trigger d'esquema exigeixen visibilitat de tot aquell
+namespace, no només de les taules visibles. Grants només de taula, rols o
+estats no qualificables deixen revisió. No es concedeixen privilegis.
+Els inspectors reutilitzen automàticament aquest guard; no es canvia la via
+executiva de MigrationRunner ni SQL, seeds o ledger.
+[Controls i proves del primer bloc](MIGRACIO-SIF-PREFLIGHT-PRIMER-BLOC-2026-10-29.md).
+
+Els estats incompatibles inicials del dossier11 continuen bloquejats. Un
+predecessor qualificat només permet revisió manual; el prefix d'execució
+autoritzat segueix sent zero sota les prohibicions vigents.
+
 ## Exclusions, proves i treball pendent
 
 Es mantenen fora del circuit `gestio.intranet`, credentials/configuració reals,
@@ -254,12 +294,25 @@ executiva SIF, les proves materials i els consumidors WEB que
 encara accedeixen a factures amb connexió WEB o no tenen contracte DDL acreditat.
 No es creen WEB.factures o subscriptors per amagar aquests problemes.
 
+L'[assaig de totes les files destí de23 taules](../05-proves-i-evidencies/MIGRACIO-ASSAIG-DESTI-COMPLET-23-TAULES-2026-10-29.md)
+amplia la mostra81 anterior:301.797 files inicials i una sentinella sintètica
+només destí,2.831 files noves, represa/replay i preservació de totes les
+preexistents dins l'abast. El bootstrap DDL precedeix aquesta càrrega; aquest
+assaig no és una prova dels ALTER sobre301.797 files ja carregades ni del
+comportament dels triggers originals. Les taules amb conflictes i les taules
+sense lots continuen fora d'aquest assaig, amb revisió global pendent.
+
 La continuació10 corregeix un consumidor concret segons la propietat ja aprovada:
 `SifLegacyInvoiceMutationGuard` llegeix factures històriques a GESTIO i matrícules
 a WEB, mantenint primera consulta SIF i bloqueig sense fallback. Els lectors UC001
 que ja estaven ben separats es conserven. Els callbacks legacy escriptors són
 dependències de cutover UC014/UC017 i `subscriptors` de UC125; no es traslladen
 escriptors a GESTIO ni s'inventen taules. [Evidència de consumidors](MIGRACIO-CONSUMIDORS-GESTIO-WEB-2026-10-29.md).
+
+[Continuació12: preflight canònic SIF, candidats del lector i destí complet dins l'abast](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-preflight-enrollment-desti-complet.json).
+L'assaig final qualifica també els bytes actuals dels tests després del petit
+ajust de selectors Docker; els logs previs es conserven amb els seus pins.
+La matriu d'efectes s'ha regenerat amb els intervals revisats del guard ampliat.
 
 [Continuació11: collector FK, guard físic SIF, handoff R i preparació final](../05-proves-i-evidencies/migracions-4bd-2026-10-29/continuacio-fk-uc011-guards.json).
 La prova del preview complet registra el primer error de memòria128MiB i la

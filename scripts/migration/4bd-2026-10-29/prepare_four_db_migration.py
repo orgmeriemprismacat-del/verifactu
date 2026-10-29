@@ -248,7 +248,9 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review',*
         'snapshot_conflict_resolution.py','prepare_private_divergence_dossier.py',
         'reconcile_current_references.py','collect_declared_fk_orphans.py',
         'prepare_uc011_rectification_handoff.py',
-        '../../../sif/src/Database/SifUnregisteredDashboardSchemaGuard.php')
+        '../../../sif/src/Database/SifUnregisteredDashboardSchemaGuard.php',
+        '../../../sif/src/Database/DirectTriggerMetadataVisibility.php',
+        '../../../sif/src/Database/Uc010MigrationSafetyGuard.php')
     tracked=[HERE/name for name in implementation_names]
     implementation={str(path.relative_to(HERE)):commercial.sha256(path) for path in tracked}
     contract_names=('web_schema_contract.json','intra_schema_contract.json','data_transformations.json',

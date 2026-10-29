@@ -12,6 +12,18 @@ final class Uc010MigrationSafetyGuard
     public function assertBefore(\PDO $db, string $migrationFile): void
     {
         switch ($migrationFile) {
+            case '2026_10_02_000033_allow_usoc_course_change_execution.sql':
+                $this->assertUsocOperationPredecessor($db);
+                break;
+
+            case '2026_10_04_000001_harden_uc010_version_governance.sql':
+                $this->assertVersionGovernancePredecessor($db);
+                break;
+
+            case '2026_10_04_000002_harden_uc010_singleton_state.sql':
+                $this->assertSingletonPredecessor($db);
+                break;
+
             case '2026_10_08_000001_harden_uc010_declaration_immutability.sql':
                 $this->requireTriggersAbsent($db, [
                     'trg_sif_declaration_no_update',
@@ -170,6 +182,201 @@ final class Uc010MigrationSafetyGuard
                 );
                 break;
         }
+    }
+
+    private function assertUsocOperationPredecessor(\PDO $db): void
+    {
+        $this->firstBlockMetadata($db, ['usoc_lifecycle_execution' => [
+            'OPERATION' => ['varchar(30)', 'NO', null, 'utf8mb4', 'utf8mb4_unicode_ci'],
+        ]]);
+        $checks = $this->firstBlockRows($db,
+            "SELECT t.TABLE_NAME,t.CONSTRAINT_NAME,t.CONSTRAINT_TYPE,t.ENFORCED,c.CHECK_CLAUSE
+             FROM information_schema.TABLE_CONSTRAINTS t
+             LEFT JOIN information_schema.CHECK_CONSTRAINTS c
+               ON c.CONSTRAINT_SCHEMA=t.CONSTRAINT_SCHEMA AND c.CONSTRAINT_NAME=t.CONSTRAINT_NAME
+             WHERE t.CONSTRAINT_SCHEMA=DATABASE() AND t.CONSTRAINT_NAME=?",
+            ['chk_usoc_lifecycle_operation']);
+        // Closed native renderings of the one-literal predecessor CHECK,
+        // including the escaped literal form emitted by MySQL 8.0.40.
+        $clauses = ["(`OPERATION` = _utf8mb4'CANCELLATION')", "(`OPERATION` = _utf8mb4\\'CANCELLATION\\')"];
+        $this->require(count($checks) === 1
+            && array_keys($checks[0]) === ['TABLE_NAME','CONSTRAINT_NAME','CONSTRAINT_TYPE','ENFORCED','CHECK_CLAUSE']
+            && $checks[0]['TABLE_NAME'] === 'usoc_lifecycle_execution'
+            && $checks[0]['CONSTRAINT_NAME'] === 'chk_usoc_lifecycle_operation'
+            && $checks[0]['CONSTRAINT_TYPE'] === 'CHECK' && $checks[0]['ENFORCED'] === 'YES'
+            && in_array($checks[0]['CHECK_CLAUSE'], $clauses, true),
+            'USOC predecessor CHECK is missing, unenforced, already upgraded or unqualified');
+        $this->require($this->firstBlockCount($db,
+            "SELECT COUNT(*) FROM usoc_lifecycle_execution
+             WHERE OPERATION IS NULL OR OPERATION NOT IN ('CANCELLATION')") === 0,
+            'USOC historic operations require reconciliation');
+    }
+
+    private function assertVersionGovernancePredecessor(\PDO $db): void
+    {
+        $this->firstBlockMetadata($db, [
+            'sif_version' => ['STATUS' => ['varchar(30)','NO','DRAFT','utf8mb4','utf8mb4_unicode_ci']],
+            'sif_version_activation' => ['STATUS' => ['varchar(30)','NO','ACTIVATED','utf8mb4','utf8mb4_unicode_ci']],
+        ]);
+        $this->require($this->firstBlockRows($db,
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS
+             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sif_version' AND COLUMN_NAME='ACTIVE_UNIQUE_GUARD'") === [],
+            'ACTIVE unique guard already exists without migration ledger entry');
+        $this->require($this->firstBlockRows($db,
+            "SELECT INDEX_NAME FROM information_schema.STATISTICS
+             WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME='sif_version' AND INDEX_NAME='uq_sif_version_single_active'") === [],
+            'ACTIVE unique index already exists without migration ledger entry');
+        $this->firstBlockTriggersAbsent($db, ['sif_version','sif_version_activation'],
+            ['trg_sif_version_activation_no_update','trg_sif_version_activation_no_delete']);
+        $this->firstBlockChecksAbsent($db, ['chk_sif_version_status_uc010','chk_sif_version_activation_status_uc010']);
+        $this->require($this->firstBlockCount($db,
+            "SELECT COUNT(*) FROM sif_version WHERE STATUS IS NULL OR STATUS NOT IN ('DRAFT','ACTIVE','SUPERSEDED')") === 0,
+            'Version historic statuses require reconciliation');
+        $this->require($this->firstBlockCount($db,
+            "SELECT COUNT(*) FROM sif_version WHERE STATUS='ACTIVE'") <= 1,
+            'Multiple ACTIVE versions require reconciliation');
+        $this->require($this->firstBlockCount($db,
+            "SELECT COUNT(*) FROM sif_version_activation WHERE STATUS IS NULL OR STATUS<>'ACTIVATED'") === 0,
+            'Activation historic statuses require reconciliation');
+    }
+
+    private function assertSingletonPredecessor(\PDO $db): void
+    {
+        $this->firstBlockMetadata($db, [
+            'sif_version_state' => [
+                'ID' => ['tinyint','NO',null,null,null],
+                'ACTIVE_UUID_VERSION' => ['char(36)','YES',null,'utf8mb4','utf8mb4_unicode_ci'],
+                'LOCK_VERSION' => ['bigint','NO','0',null,null],
+            ],
+            'sif_version' => [
+                'UUID_VERSION' => ['char(36)','NO',null,'utf8mb4','utf8mb4_unicode_ci'],
+                'STATUS' => ['varchar(30)','NO','DRAFT','utf8mb4','utf8mb4_unicode_ci'],
+            ],
+            'sif_version_activation' => ['STATUS' => ['varchar(30)','NO','ACTIVATED','utf8mb4','utf8mb4_unicode_ci']],
+        ]);
+        $this->firstBlockTriggersAbsent($db, ['sif_version_state'], ['trg_sif_version_state_no_delete']);
+        $this->firstBlockChecksAbsent($db, ['chk_sif_version_state_singleton_uc010']);
+        $primary = $this->firstBlockRows($db,
+            "SELECT COLUMN_NAME,NON_UNIQUE,SEQ_IN_INDEX,SUB_PART,INDEX_TYPE,IS_VISIBLE,EXPRESSION
+             FROM information_schema.STATISTICS WHERE TABLE_SCHEMA=DATABASE()
+               AND TABLE_NAME='sif_version_state' AND INDEX_NAME='PRIMARY' ORDER BY SEQ_IN_INDEX");
+        $this->require(count($primary) === 1 && $primary[0] === [
+            'COLUMN_NAME'=>'ID','NON_UNIQUE'=>0,'SEQ_IN_INDEX'=>1,'SUB_PART'=>null,
+            'INDEX_TYPE'=>'BTREE','IS_VISIBLE'=>'YES','EXPRESSION'=>null,
+        ], 'Singleton primary key is not qualified');
+        $state = $this->firstBlockRows($db, 'SELECT ID,ACTIVE_UUID_VERSION,LOCK_VERSION FROM sif_version_state');
+        $this->require(count($state) === 1 && array_keys($state[0]) === ['ID','ACTIVE_UUID_VERSION','LOCK_VERSION']
+            && $this->firstBlockInteger($state[0]['ID']) === 1,
+            'Version singleton must contain exactly ID=1');
+        $lock = $this->firstBlockInteger($state[0]['LOCK_VERSION']);
+        $this->require($lock >= 0, 'Version singleton lock is negative');
+        $this->require($this->firstBlockCount($db,
+            "SELECT COUNT(*) FROM sif_version WHERE STATUS IS NULL OR STATUS NOT IN ('DRAFT','ACTIVE','SUPERSEDED')") === 0,
+            'Version historic statuses require reconciliation');
+        $active = $this->firstBlockRows($db, "SELECT UUID_VERSION FROM sif_version WHERE STATUS='ACTIVE'");
+        $this->require(count($active) <= 1, 'Multiple ACTIVE versions require reconciliation');
+        $pointer = $state[0]['ACTIVE_UUID_VERSION'];
+        if ($active === []) {
+            $this->require($pointer === null && $lock === 0,
+                'Version singleton without ACTIVE must retain the initial null pointer and zero lock');
+        } else {
+            $this->require(array_keys($active[0]) === ['UUID_VERSION']
+                && is_string($active[0]['UUID_VERSION'])
+                && preg_match('/^[a-fA-F0-9]{8}(?:-[a-fA-F0-9]{4}){3}-[a-fA-F0-9]{12}$/D', $active[0]['UUID_VERSION']) === 1,
+                'ACTIVE version identity is not qualified');
+            $this->require($pointer !== null, 'NULL to ACTIVE pointer adoption requires material reconciliation');
+            $this->require(is_string($pointer) && $pointer === $active[0]['UUID_VERSION'],
+                'Version singleton pointer and ACTIVE version disagree');
+        }
+        $this->require($this->firstBlockCount($db,
+            "SELECT COUNT(*) FROM sif_version_activation WHERE STATUS IS NULL OR STATUS<>'ACTIVATED'") === 0,
+            'Activation historic statuses require reconciliation');
+        $journalRows = $this->firstBlockCount($db, 'SELECT COUNT(*) FROM sif_version_activation');
+        $this->require($lock >= $journalRows && !($lock === 0 && $journalRows !== 0),
+            'Version singleton lock and activation journal require reconciliation');
+    }
+
+    /** Qualify selected physical prerequisites, not the complete schema. */
+    private function firstBlockMetadata(\PDO $db, array $expected): void
+    {
+        foreach ($expected as $table => $columns) {
+            $tables = $this->firstBlockRows($db,
+                'SELECT TABLE_NAME,TABLE_TYPE,ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=?', [$table]);
+            $this->require($tables === [['TABLE_NAME'=>$table,'TABLE_TYPE'=>'BASE TABLE','ENGINE'=>'InnoDB']],
+                'First-block table metadata is absent, divergent or invisible: ' . $table);
+            $in = implode(',', array_fill(0, count($columns), '?'));
+            $rows = $this->firstBlockRows($db,
+                "SELECT COLUMN_NAME,COLUMN_TYPE,IS_NULLABLE,COLUMN_DEFAULT,EXTRA,CHARACTER_SET_NAME,COLLATION_NAME,GENERATION_EXPRESSION
+                 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME IN ($in)",
+                array_merge([$table], array_keys($columns)));
+            $found = [];
+            foreach ($rows as $row) {
+                $this->require(array_keys($row) === ['COLUMN_NAME','COLUMN_TYPE','IS_NULLABLE','COLUMN_DEFAULT','EXTRA','CHARACTER_SET_NAME','COLLATION_NAME','GENERATION_EXPRESSION']
+                    && isset($columns[$row['COLUMN_NAME']]) && !isset($found[$row['COLUMN_NAME']]),
+                    'First-block column metadata is ambiguous: ' . $table);
+                $found[$row['COLUMN_NAME']] = true;
+                [$type,$nullable,$default,$charset,$collation] = $columns[$row['COLUMN_NAME']];
+                $nativeType = is_string($row['COLUMN_TYPE'])
+                    ? preg_replace('/^(tinyint|bigint)\([0-9]+\)$/D', '$1', $row['COLUMN_TYPE']) : null;
+                $this->require($nativeType === $type && $row['IS_NULLABLE'] === $nullable
+                    && $row['COLUMN_DEFAULT'] === $default && $row['EXTRA'] === ''
+                    && $row['CHARACTER_SET_NAME'] === $charset && $row['COLLATION_NAME'] === $collation
+                    && $row['GENERATION_EXPRESSION'] === '',
+                    'First-block column definition is not qualified: ' . $table . '.' . $row['COLUMN_NAME']);
+            }
+            $this->require(count($found) === count($columns), 'First-block required columns are absent or invisible: ' . $table);
+        }
+    }
+
+    private function firstBlockChecksAbsent(\PDO $db, array $names): void
+    {
+        $in = implode(',', array_fill(0, count($names), '?'));
+        $this->require($this->firstBlockRows($db,
+            "SELECT TABLE_NAME,CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS
+             WHERE CONSTRAINT_SCHEMA=DATABASE() AND CONSTRAINT_NAME IN ($in)", $names) === [],
+            'First-block constraint name is already occupied without migration ledger entry');
+    }
+
+    private function firstBlockTriggersAbsent(\PDO $db, array $tables, array $dropNames): void
+    {
+        // CHECK names are schema-wide in MySQL. A table-only privilege proof
+        // cannot rule out a hidden collision on another table in this schema.
+        (new DirectTriggerMetadataVisibility())->assertForTables($db, $tables, true);
+        $in = implode(',', array_fill(0, count($tables), '?'));
+        $names = implode(',', array_fill(0, count($dropNames), '?'));
+        $this->require($this->firstBlockRows($db,
+            "SELECT TRIGGER_NAME FROM information_schema.TRIGGERS WHERE TRIGGER_SCHEMA=DATABASE()
+             AND (EVENT_OBJECT_TABLE IN ($in) OR TRIGGER_NAME IN ($names))", array_merge($tables,$dropNames)) === [],
+            'First-block table has triggers requiring manual reconciliation');
+    }
+
+    private function firstBlockRows(\PDO $db, string $sql, array $params = []): array
+    {
+        $statement = $db->prepare($sql);
+        $this->require($statement instanceof \PDOStatement && $statement->execute($params) === true,
+            'First-block read-only query failed');
+        $rows = $statement->fetchAll(\PDO::FETCH_ASSOC);
+        $this->require(is_array($rows) && array_is_list($rows), 'First-block query result is not qualified');
+        foreach ($rows as $row) $this->require(is_array($row), 'First-block query row is not qualified');
+        return $rows;
+    }
+
+    private function firstBlockCount(\PDO $db, string $sql): int
+    {
+        $rows = $this->firstBlockRows($db, $sql);
+        $this->require(count($rows) === 1 && array_keys($rows[0]) === ['COUNT(*)'], 'First-block count result is not qualified');
+        $count = $this->firstBlockInteger($rows[0]['COUNT(*)']);
+        $this->require($count >= 0, 'First-block count is negative');
+        return $count;
+    }
+
+    private function firstBlockInteger(mixed $value): int
+    {
+        $this->require(is_int($value) || (is_string($value) && preg_match('/^(?:0|-?[1-9][0-9]*)$/D', $value) === 1),
+            'First-block integer result is not qualified');
+        $parsed = filter_var($value, FILTER_VALIDATE_INT);
+        $this->require($parsed !== false, 'First-block integer is outside the PHP range');
+        return $parsed;
     }
 
     /**

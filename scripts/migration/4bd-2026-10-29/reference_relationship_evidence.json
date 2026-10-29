@@ -87,6 +87,39 @@
           "sha256": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba"
         }
       ]
+    },
+    "student_economic_enrollment_reader": {
+      "classification": "PHP_REFERENCE",
+      "physical_fk_inferred": false,
+      "evidence": [
+        {
+          "path": "sif/src/Repository/StudentEconomicReadRepository.php",
+          "lines": [
+            107,
+            129
+          ],
+          "anchor": "UPPER(SOURCE_TYPE) IN ('INSCRIPCIO', 'ENROLLMENT')",
+          "sha256": "20b66a7805128489d80c4aace5e9bc35d0fc66723ae71e3f54582f1a3743deba"
+        },
+        {
+          "path": "sif/src/Service/StudentEconomicReadService.php",
+          "lines": [
+            53,
+            76
+          ],
+          "anchor": "$enrollmentIds = array_map(",
+          "sha256": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7"
+        },
+        {
+          "path": "sif/src/Service/StudentEconomicReadService.php",
+          "lines": [
+            84,
+            90
+          ],
+          "anchor": "$this->invoiceQuery->view($actor, $uuidFactura)",
+          "sha256": "df04543024b5124cf1db89b66a33df28e08cf25bca6aa38107babbb167993ce7"
+        }
+      ]
     }
   }
 }

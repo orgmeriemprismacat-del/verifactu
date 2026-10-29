@@ -230,7 +230,10 @@ class References(unittest.TestCase):
         self.assertEqual(counts['fact_rels_explicit_inscription_orphans'], 1)
         self.assertEqual(counts['factura_linia_invoice_orphans'], 1)
         self.assertEqual(counts['factura_linia_explicit_inscription_orphans'], 0)
-        self.assertTrue(result['current_web_sif_references']['source_type_ENROLLMENT_not_assessed'])
+        self.assertFalse(result['current_web_sif_references']['source_type_ENROLLMENT_not_assessed'])
+        self.assertEqual(counts['factura_linia_enrollment_reader_orphan_refs'],1)
+        self.assertEqual(result['current_web_sif_references']['enrollment_reader_reference_scope']['classification'],
+                         'READER_CANDIDATE_REFERENCE_ONLY')
         self.assertNotIn('uuid-existing', self.out.read_text())
 
     def test_single_member_zip_uses_existing_column_parser_and_original_zip_sha(self):
@@ -284,7 +287,55 @@ class References(unittest.TestCase):
         counts = result['current_web_sif_references']['counts']
         self.assertEqual(counts['fact_rels_explicit_inscription_orphans'], 1)
         self.assertEqual(counts['fact_rels_invalid_inscription_source_id_review'], 1)
-        self.assertEqual(result['current_web_sif_references']['comparison_policy_version'], 2)
+        self.assertEqual(result['current_web_sif_references']['comparison_policy_version'], 3)
+
+    def test_enrollment_reader_tag_review_is_an_anomaly_without_inventing_an_orphan(self):
+        self.current['sif_dev'] = self.root / 'sif.sql'
+        write_dump(self.current['web_dev'], source(),
+                   dict(self.web, fact_rels=('FACTURA_RELACIONADA', 'SIF_UUID_FACTURA')))
+        write_dump(self.current['sif_dev'], {
+            'factura': [{'UUID_FACTURA': "'uuid-existing'"}],
+            'factura_linia': [{'UUID_FACTURA': "'uuid-existing'", 'SOURCE_TYPE': "' ENROLLMENT '",
+                               'SOURCE_ID': "'999'"}],
+        }, {'factura': ('UUID_FACTURA',),
+            'fact_rels': ('UUID_FACTURA', 'FACTURA_RELACIONADA', 'SOURCE_TYPE', 'SOURCE_ID'),
+            'factura_linia': ('UUID_FACTURA', 'SOURCE_TYPE', 'SOURCE_ID')})
+        result = self.reconcile()
+        counts=result['current_web_sif_references']['counts']
+        self.assertEqual(counts['factura_linia_enrollment_reader_candidate_refs'],1)
+        self.assertEqual(counts['factura_linia_enrollment_reader_source_type_review'],1)
+        self.assertEqual(counts['factura_linia_enrollment_reader_orphan_refs'],0)
+        self.assertEqual(counts['factura_linia_enrollment_reader_matched_refs'],0)
+        self.assertTrue(result['current_reference_anomalies_observed'])
+        self.assertFalse(result['full_reference_orphan_postflight_complete'])
+        self.assertFalse(result['application_allowed'])
+
+    def test_enrollment_reader_contract_is_pinned_to_candidate_read_and_authorization_boundary(self):
+        evidence=references._source_evidence()['references']['student_economic_enrollment_reader']
+        self.assertEqual(evidence['classification'],'PHP_REFERENCE')
+        self.assertFalse(evidence['physical_fk_inferred'])
+        self.assertEqual({item['path'] for item in evidence['evidence']},
+                         {'sif/src/Repository/StudentEconomicReadRepository.php',
+                          'sif/src/Service/StudentEconomicReadService.php'})
+        self.assertTrue(any("'ENROLLMENT'" in item['anchor'] for item in evidence['evidence']))
+        self.assertTrue(any('invoiceQuery->view' in item['anchor'] for item in evidence['evidence']))
+
+    def test_enrollment_reader_contract_anchor_or_source_digest_drift_blocks_before_output(self):
+        original=references._source_evidence()
+        variants=[]
+        digest=copy.deepcopy(original)
+        digest['references']['student_economic_enrollment_reader']['evidence'][0]['sha256']='f'*64
+        variants.append(digest)
+        anchor=copy.deepcopy(original)
+        anchor['references']['student_economic_enrollment_reader']['evidence'][0]['anchor']='UNKNOWN_READER_CONTRACT'
+        variants.append(anchor)
+        path=self.root/'changed-evidence.json'
+        for variant in variants:
+            with self.subTest(variant=variant):
+                path.write_text(json.dumps(variant))
+                with patch.object(references,'EVIDENCE',path), self.assertRaises(references.Stop):
+                    self.reconcile()
+                self.assertFalse(self.out.exists())
 
     def test_output_never_overwrites_previous_review(self):
         self.reconcile()

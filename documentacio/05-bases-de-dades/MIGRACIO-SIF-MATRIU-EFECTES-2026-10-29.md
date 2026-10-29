@@ -11,6 +11,12 @@ El [catàleg de notes revisades](../../scripts/migration/4bd-2026-10-29/sif_dev/
 vincula els casos mixtos/dinàmics a línies i anchors de les fonts; no conté SQL
 nou, dades de files, plans executables o aprovacions funcionals.
 
+La continuació12 actualitza els intervals del guard ampliat i les notes dels
+tres primers pendents. La matriu es regenera amb aquestes proves de codi;
+el preflight nou no acredita routing propietari, recuperació o autorització.
+Els66 fitxers sense propietat acreditada i el prefix executable zero es
+conserven. [Controls del primer bloc](MIGRACIO-SIF-PREFLIGHT-PRIMER-BLOC-2026-10-29.md).
+
 ## Què reutilitza i què afegeix
 
 L'eina compon `pending_baseline.json`, `snapshot_structure.json` i

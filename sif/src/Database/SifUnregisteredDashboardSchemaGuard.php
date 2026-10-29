@@ -331,56 +331,9 @@ final class SifUnregisteredDashboardSchemaGuard
         }
     }
 
-    /**
-     * information_schema.TRIGGERS hides objects without TRIGGER privilege.
-     * Qualify direct grants for this authenticated account only. Role-only or
-     * unusual account spellings remain REVIEW instead of proving absence.
-     */
+    /** Shared direct-grant policy; role-only and unknown visibility stay blocked. */
     private function assertTriggerVisibility(\PDO $db): void
     {
-        $account = $db->query('SELECT CURRENT_USER()')->fetchColumn();
-        $at = is_string($account) ? strrpos($account, '@') : false;
-        $username = $at === false ? '' : substr($account, 0, $at);
-        $host = $at === false ? '' : substr($account, $at + 1);
-        if (preg_match('/^[a-zA-Z0-9_.-]+$/D', $username) !== 1
-            || preg_match('/^[a-zA-Z0-9_.:%-]+$/D', $host) !== 1
-        ) {
-            throw new \RuntimeException('SIF dashboard trigger visibility is not qualified for this account');
-        }
-        // This supported account alphabet contains no SQL quote or escape.
-        $grantee = "'" . $username . "'@'" . $host . "'";
-        $partialRevokes = $db->query('SELECT @@partial_revokes')->fetchColumn();
-        if (!in_array($partialRevokes, [0, 1, '0', '1'], true)) {
-            throw new \RuntimeException('SIF dashboard trigger visibility cannot qualify partial revokes');
-        }
-        $names = array_keys(self::COLUMNS);
-        $in = implode(',', array_fill(0, count($names), '?'));
-        $statement = $db->prepare(
-            "SELECT 'GLOBAL' AS GRANT_SCOPE,NULL AS TABLE_NAME
-               FROM information_schema.USER_PRIVILEGES
-              WHERE BINARY GRANTEE=BINARY ? AND PRIVILEGE_TYPE='TRIGGER'
-             UNION ALL
-             SELECT 'SCHEMA' AS GRANT_SCOPE,NULL AS TABLE_NAME
-               FROM information_schema.SCHEMA_PRIVILEGES
-              WHERE BINARY GRANTEE=BINARY ? AND BINARY TABLE_SCHEMA=BINARY DATABASE() AND PRIVILEGE_TYPE='TRIGGER'
-             UNION ALL
-             SELECT 'TABLE' AS GRANT_SCOPE,TABLE_NAME
-               FROM information_schema.TABLE_PRIVILEGES
-              WHERE BINARY GRANTEE=BINARY ? AND BINARY TABLE_SCHEMA=BINARY DATABASE() AND TABLE_NAME IN ($in)
-                AND PRIVILEGE_TYPE='TRIGGER'"
-        );
-        $statement->execute(array_merge([$grantee, $grantee, $grantee], $names));
-        $covered = [];
-        foreach ($statement->fetchAll(\PDO::FETCH_ASSOC) as $row) {
-            if (($row['GRANT_SCOPE'] ?? null) === 'SCHEMA'
-                || (($row['GRANT_SCOPE'] ?? null) === 'GLOBAL' && (int) $partialRevokes === 0)
-            ) return;
-            if (($row['GRANT_SCOPE'] ?? null) === 'TABLE'
-                && in_array($row['TABLE_NAME'] ?? null, $names, true)
-            ) $covered[$row['TABLE_NAME']] = true;
-        }
-        if (count($covered) !== count($names)) {
-            throw new \RuntimeException('SIF dashboard trigger visibility requires direct TRIGGER grants for all five tables');
-        }
+        (new DirectTriggerMetadataVisibility())->assertForTables($db, array_keys(self::COLUMNS));
     }
 }

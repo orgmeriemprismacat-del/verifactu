@@ -3786,3 +3786,12 @@ handoff al builder R propietari UC011126b54e3.
 [Abast, reutilització i límits](EXEC-MIGRACIO-POSTFLIGHT-FK-I-GUARDS-2026-10-29-11.md).
 Cap aprovació de divergències, executor/prefix alternatiu, classificació fiscal
 duplicada, SQL a BD reals, efectes SIF prohibits, ledger manual, activació o merge.
+
+## 2026-10-29 · EXEC-MIGRACIO-PREFLIGHT-CANONIC-I-DESTI-COMPLET-2026-10-29-12
+
+«Continua», després de `094f9d4`: completar el preflight canònic de lectura dels
+tres primers pendents SIF, diagnòstic ENROLLMENT acreditat pel lector existent
+i prova incremental amb totes les files destí de les23 taules sense conflictes.
+[Abast, reutilització i límits](EXEC-MIGRACIO-PREFLIGHT-CANONIC-I-DESTI-COMPLET-2026-10-29-12.md).
+Cap recuperació/adopció o via executiva nova, aprovació de dades, SQL a BD reals,
+DROP/TRUNCATE, ledger manual, activació, desplegament o merge. UC011 independent.

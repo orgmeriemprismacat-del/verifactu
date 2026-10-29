@@ -111,11 +111,18 @@ Després d’un error: conservar el diagnòstic privat; aturar el procés; captu
 
 - Replaces chk_usoc_lifecycle_operation by DROP CHECK plus ADD CHECK accepting CANCELLATION and COURSE_CHANGE; the replacement is prohibited under the current task.
 - This is the first pending file. A later pure-DDL file cannot be treated as a permitted prefix by skipping it.
+- The canonical first-block guard now requires the exact enforced predecessor CHECK and compatible operations. Missing or already upgraded CHECK remains blocked; qualification is manual review only, not recovery or permission.
+
+**`2026_10_04_000001_harden_uc010_version_governance.sql`**
+
+- The canonical guard rejects pre-existing unregistered generated column, unique index, CHECK names or triggers and incompatible statuses. Schema-wide name visibility is qualified conservatively; no objects are adopted or replaced by the guard.
+- This qualification does not authorize the original DROP/CREATE or supply canonical recovery for the initial incompatible snapshot. Owner routing remains separately unaccredited.
 
 **`2026_10_04_000002_harden_uc010_singleton_state.sql`**
 
 - Persistent UPDATE adopts the unique pre-existing ACTIVE version into an empty ID=1 state pointer. It then adds a singleton CHECK and replaces the no-delete trigger.
 - This is governance-state normalization, not a neutral structure-only operation or permission to activate a fiscal version. Review source state and partial UPDATE/DDL history.
+- The first-block guard now checks selected singleton, pointer, lock and journal prerequisites and blocks NULL-to-ACTIVE adoption pending material reconciliation; it never performs that UPDATE or reconstructs governance history.
 
 **`2026_10_08_000001_guard_uc011_legacy_invoice_identity.sql`**
 

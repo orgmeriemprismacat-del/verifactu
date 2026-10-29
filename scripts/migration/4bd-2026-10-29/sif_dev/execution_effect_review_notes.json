@@ -13,8 +13,8 @@
     "guard_interruption": {
       "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
       "lines": [
-        175,
-        215
+        382,
+        420
       ],
       "anchor": "interrupted migration"
     },
@@ -22,7 +22,7 @@
       "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
       "lines": [
         14,
-        171
+        185
       ],
       "anchor": "switch ($migrationFile)"
     },
@@ -139,7 +139,8 @@
     "2026_10_02_000033_allow_usoc_course_change_execution.sql": {
       "review": [
         "Replaces chk_usoc_lifecycle_operation by DROP CHECK plus ADD CHECK accepting CANCELLATION and COURSE_CHANGE; the replacement is prohibited under the current task.",
-        "This is the first pending file. A later pure-DDL file cannot be treated as a permitted prefix by skipping it."
+        "This is the first pending file. A later pure-DDL file cannot be treated as a permitted prefix by skipping it.",
+        "The canonical first-block guard now requires the exact enforced predecessor CHECK and compatible operations. Missing or already upgraded CHECK remains blocked; qualification is manual review only, not recovery or permission."
       ],
       "evidence": [
         {
@@ -149,13 +150,32 @@
             4
           ],
           "anchor": "DROP CHECK chk_usoc_lifecycle_operation"
+        },
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [187, 213],
+          "anchor": "USOC predecessor CHECK is missing"
+        }
+      ]
+    },
+    "2026_10_04_000001_harden_uc010_version_governance.sql": {
+      "review": [
+        "The canonical guard rejects pre-existing unregistered generated column, unique index, CHECK names or triggers and incompatible statuses. Schema-wide name visibility is qualified conservatively; no objects are adopted or replaced by the guard.",
+        "This qualification does not authorize the original DROP/CREATE or supply canonical recovery for the initial incompatible snapshot. Owner routing remains separately unaccredited."
+      ],
+      "evidence": [
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [215, 241],
+          "anchor": "ACTIVE unique guard already exists without migration ledger entry"
         }
       ]
     },
     "2026_10_04_000002_harden_uc010_singleton_state.sql": {
       "review": [
         "Persistent UPDATE adopts the unique pre-existing ACTIVE version into an empty ID=1 state pointer. It then adds a singleton CHECK and replaces the no-delete trigger.",
-        "This is governance-state normalization, not a neutral structure-only operation or permission to activate a fiscal version. Review source state and partial UPDATE/DDL history."
+        "This is governance-state normalization, not a neutral structure-only operation or permission to activate a fiscal version. Review source state and partial UPDATE/DDL history.",
+        "The first-block guard now checks selected singleton, pointer, lock and journal prerequisites and blocks NULL-to-ACTIVE adoption pending material reconciliation; it never performs that UPDATE or reconstructs governance history."
       ],
       "evidence": [
         {
@@ -165,6 +185,11 @@
             29
           ],
           "anchor": "SET state_row.ACTIVE_UUID_VERSION"
+        },
+        {
+          "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
+          "lines": [243, 307],
+          "anchor": "NULL to ACTIVE pointer adoption requires material reconciliation"
         }
       ]
     },
@@ -193,8 +218,8 @@
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
-            88,
-            107
+            100,
+            120
           ],
           "anchor": "Activation unique index already exists without migration ledger entry"
         }
@@ -225,8 +250,8 @@
         {
           "path": "sif/src/Database/Uc010MigrationSafetyGuard.php",
           "lines": [
-            53,
-            65
+            65,
+            77
           ],
           "anchor": "Seed ledger table exists without migration ledger entry"
         }

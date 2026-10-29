@@ -1,5 +1,11 @@
 # SIF: expedient dels tres primers pendents canònics
 
+> **Continuació12:** s'afegeix qualificació de lectura al guard canònic per
+> aquests tres noms. Queda superada la manca de dispatch descrita en aquest
+> expedient del tall `094f9d4`; es conserva com a diagnòstic de partida.
+> Les incompatibilitats del snapshot, la recuperació i els efectes prohibits
+> continuen pendents. [Abast de la continuació](../../00-control/01-governanca/EXEC-MIGRACIO-PREFLIGHT-CANONIC-I-DESTI-COMPLET-2026-10-29-12.md).
+
 **Estat: DOCUMENTAT, revisió estructural offline. Aplicació bloquejada.**
 Aquest expedient concreta el primer bloqueig de la ruta SIF: sota les
 prohibicions vigents, el prefix autoritzat és **zero fitxers**. A més, la

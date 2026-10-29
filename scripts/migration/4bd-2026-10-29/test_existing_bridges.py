@@ -32,7 +32,70 @@ class Bridges(unittest.TestCase):
             self.assertEqual(counts['fact_rels_valid_explicit_inscription_refs'],2)
             self.assertEqual(counts['fact_rels_explicit_inscription_orphans'],1)
             self.assertEqual(counts['fact_rels_invalid_inscription_source_id_review'],1)
-            self.assertEqual(result['comparison_policy_version'],2)
+            self.assertEqual(result['comparison_policy_version'],3)
+            self.assertTrue(result['inscription_comparison_policy_unchanged'])
+
+    def test_enrollment_reader_candidates_are_separate_and_malformed_values_stay_review(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);web=root/'web.sql';sif=root/'sif.sql'
+            dump(web,[('inscripcions',['ID'],[['123']])])
+            dump(sif,[('factura',['UUID_FACTURA'],[["'uuid-existing'"]]),
+                      ('fact_rels',['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID'],
+                       [["'uuid-existing'","'INSCRIPCIO'","'123'"],
+                        ["'uuid-existing'","'ENROLLMENT'","'123'"],
+                        ["'uuid-existing'","'enrollment'","'124'"],
+                        ["'uuid-existing'","'ENROLLMENT'","'00123'"],
+                        ["'uuid-existing'","' ENROLLMENT '","'124'"],
+                        ["'uuid-existing'","'HISTORIC_WEB_FACTURES'","'123'"]]),
+                      ('factura_linia',['UUID_FACTURA','SOURCE_TYPE','SOURCE_ID'],
+                       [["'uuid-existing'","'ENROLLMENT'","'123'"],
+                        ["'uuid-existing'","'ENROLLMENT'","'123'"],
+                        ["'uuid-existing'","'ENROLLMENT'","'1e0'"]])])
+            result=bridges.audit(web,sif);counts=result['counts']
+            self.assertEqual(counts['fact_rels_explicit_inscription_refs'],1)
+            self.assertEqual(counts['fact_rels_explicit_inscription_orphans'],0)
+            self.assertEqual({metric:counts['fact_rels_enrollment_reader_'+metric]
+                              for metric in bridges.ENROLLMENT_READER_METRICS},
+                             {'candidate_refs':4,'valid_refs':2,'matched_refs':1,
+                              'orphan_refs':1,'source_id_review':1,'source_type_review':1})
+            self.assertEqual(counts['factura_linia_enrollment_reader_candidate_refs'],3)
+            self.assertEqual(counts['factura_linia_enrollment_reader_matched_refs'],2)
+            self.assertEqual(counts['factura_linia_enrollment_reader_source_id_review'],1)
+            self.assertEqual(counts['factura_linia_enrollment_reader_orphan_refs'],0)
+            scope=result['enrollment_reader_reference_scope']
+            self.assertEqual(scope['classification'],'READER_CANDIDATE_REFERENCE_ONLY')
+            self.assertFalse(scope['global_alias_equivalence_asserted'])
+            self.assertFalse(scope['relation_type_or_channel_filter_applied'])
+            self.assertFalse(scope['invoice_entitlement_or_import_authorization_inferred'])
+            self.assertTrue(result['uuid_group_and_payment_ids_are_not_normalized'])
+            self.assertNotIn('uuid-existing',json.dumps(result))
+
+    def test_no_enrollment_reader_rows_have_explicit_zero_counts(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);web=root/'web.sql';sif=root/'sif.sql'
+            dump(web,[('inscripcions',['ID'],[['123']])])
+            dump(sif,[('factura',['UUID_FACTURA'],[["'uuid-existing'"]])])
+            result=bridges.audit(web,sif)
+            for table in ('fact_rels','factura_linia'):
+                for metric in bridges.ENROLLMENT_READER_METRICS:
+                    self.assertEqual(result['counts'][table+'_enrollment_reader_'+metric],0)
+            self.assertEqual(result['source_type_scope'],['INSCRIPCIO','ENROLLMENT'])
+            self.assertTrue(result['source_types_outside_scope_not_assessed'])
+
+    def test_enrollment_reader_keeps_exact_uuid_and_never_uses_group_or_payment_as_enrollment(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);web=root/'web.sql';sif=root/'sif.sql'
+            dump(web,[('inscripcions',['ID','IDPAG'],[['123','124']])])
+            dump(sif,[('factura',['UUID_FACTURA'],[["'uuid-existing'"]]),
+                      ('fact_rels',['UUID_FACTURA','FACTURA_RELACIONADA','SOURCE_TYPE','SOURCE_ID','IDPAG'],
+                       [["'UUID-EXISTING'",'124',"'ENROLLMENT'","'123'",'124'],
+                        ["'uuid-existing'",'123',"'ENROLLMENT'","'124'",'124']])])
+            result=bridges.audit(web,sif);counts=result['counts']
+            self.assertEqual(counts['fact_rels_invoice_orphans'],1)
+            self.assertEqual(counts['fact_rels_enrollment_reader_matched_refs'],1)
+            self.assertEqual(counts['fact_rels_enrollment_reader_orphan_refs'],1)
+            self.assertFalse(result['application_allowed'])
+            self.assertFalse(result['full_reference_orphan_postflight_complete'])
 
     def test_uuid_values_remain_exact_and_are_never_integer_normalized(self):
         with tempfile.TemporaryDirectory() as tmp:

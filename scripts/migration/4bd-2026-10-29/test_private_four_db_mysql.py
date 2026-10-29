@@ -11,10 +11,9 @@ import collections,json,os,shutil,subprocess,tempfile,unittest,uuid
 from pathlib import Path
 from unittest.mock import patch
 import additive_schema_runner as ddl
-import dump_schema,nonfiscal_batch_runner as batch
+import nonfiscal_batch_runner as batch
 import generate_private_commercial_delta as src
-import prepare_idpag_sequence_schema as idguard
-import prepare_gestio_estat_engine as eg
+from test_private_four_db_support import bootstrap_lab_schema
 
 REQUIRED=('PRISMA_TEST_FOUR_DB_BUNDLE','PRISMA_TEST_FOUR_DB_SOURCES',
           'PRISMA_MIGRATION_DB_SOCKET','PRISMA_MYSQL_LAB_CONTAINER')
@@ -23,7 +22,8 @@ class PrivateFourDbMySQL(unittest.TestCase):
     def test_existing_destination_sample_and_resumable_safe_tables(self):
         import pymysql
         container=os.environ['PRISMA_MYSQL_LAB_CONTAINER']
-        env={k:v for k,v in os.environ.items() if not k.startswith('DOCKER_')}
+        docker_overrides={'DOCKER_HOST','DOCKER_CONTEXT','DOCKER_TLS','DOCKER_TLS_VERIFY','DOCKER_CERT_PATH'}
+        env={k:v for k,v in os.environ.items() if k not in docker_overrides}
         info=json.loads(subprocess.run(['docker','--host=unix:///var/run/docker.sock','inspect',container],
             env=env,capture_output=True,text=True,check=True).stdout)[0]
         self.assertEqual(info['HostConfig']['NetworkMode'],'none')
@@ -49,27 +49,9 @@ class PrivateFourDbMySQL(unittest.TestCase):
         connections={};stats={};proofs={};samples=collections.Counter()
         for logical,physical in mapping.items():
          with server.cursor() as cur:cur.execute('CREATE DATABASE '+ddl.ident(physical)+' CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci')
-         db=ddl.connection(physical);connections[logical]=db
-         with db.cursor() as cur:
-          cur.execute("SET SESSION time_zone='+00:00'")
-          cur.execute("SET SESSION sql_mode='STRICT_TRANS_TABLES,NO_AUTO_VALUE_ON_ZERO'")
-          for sql in dump_schema.extract(source/files[logical]):cur.execute(sql)
-         db.close();db=ddl.connection(physical);connections[logical]=db
-         if logical in ('web_dev','intra_dev'):
-          domain=logical.split('_')[0]
-          contract=ddl.load_contract(domain)
-          plan=ddl.plan(db,contract)
-          if plan['review_required']:raise RuntimeError('STRUCTURE_REVIEW:'+logical)
-          os.environ['PRISMA_MIGRATION_DBA_APPROVED']='YES'
-          ddl.apply(db,contract,plan)
-          stats[logical]={'operations':sum(x['state']=='PENDING' for x in plan['operations'])}
-         if logical=='web_dev':
-          plan=idguard.plan(db)
-          idguard.apply(db,plan,writers_quiesced=True)
-         if logical=='gestio_dev':
-          plan=eg.plan(db)
-          eg.apply(db,plan,writers_quiesced=True)
-         with db.cursor() as cur:cur.execute("SET SESSION sql_mode='STRICT_TRANS_TABLES,NO_AUTO_VALUE_ON_ZERO'")
+         db,operations=bootstrap_lab_schema(logical,physical,source/files[logical])
+         connections[logical]=db
+         if operations is not None:stats[logical]={'operations':operations}
          # Seed only a bounded sample of already-existing destination records. Fiscal
          # tables and runtime queues are never loaded. Source credential projection is inert.
          tables={entry['table'] for entry in manifest['batches'] if entry['schema']==logical}

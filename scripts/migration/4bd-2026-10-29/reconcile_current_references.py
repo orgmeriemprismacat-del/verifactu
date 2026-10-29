@@ -28,7 +28,8 @@ HEX = re.compile(r'[a-f0-9]{64}\Z')
 REFERENCE_CLASSES = {'enrollment_canonical_course': 'PHP_REFERENCE',
                      'recent_graduate_enrollment': 'PHP_REFERENCE',
                      'invoice_relation_uuid': 'EXPLICIT_REFERENCE',
-                     'explicit_enrollment_sources': 'EXPLICIT_REFERENCE'}
+                     'explicit_enrollment_sources': 'EXPLICIT_REFERENCE',
+                     'student_economic_enrollment_reader': 'PHP_REFERENCE'}
 PHP_METRICS = {
     'canonical_curs_edition_candidate_not_found': 'enrollment_canonical_course',
     'canonical_curs_edition_ambiguous_enrollments': 'enrollment_canonical_course',
@@ -52,6 +53,8 @@ BRIDGE_ANOMALIES = frozenset({
     'fact_rels_invoice_orphans', 'factura_linia_invoice_orphans',
     'fact_rels_explicit_inscription_orphans', 'factura_linia_explicit_inscription_orphans',
     'fact_rels_invalid_inscription_source_id_review', 'factura_linia_invalid_inscription_source_id_review',
+    *[table + '_enrollment_reader_' + metric for table in ('fact_rels', 'factura_linia')
+      for metric in ('orphan_refs', 'source_id_review', 'source_type_review')],
 })
 
 
@@ -188,8 +191,12 @@ def reconcile(originals, current_targets, expected_current_sha256, out_private):
                   'comparison': 'CANONICAL_POSITIVE_ENROLLMENT_INTEGER_AND_EXACT_UUID_NOT_MYSQL_COLLATION_EQUIVALENCE',
                   'comparison_policy_version': actual['comparison_policy_version'],
                   'invalid_source_ids_are_review_not_absent_enrollments': True,
-                  'reference_evidence_ids': ['invoice_relation_uuid', 'explicit_enrollment_sources'],
-                  'source_type_scope': ['INSCRIPCIO'], 'source_type_ENROLLMENT_not_assessed': True,
+                  'reference_evidence_ids': ['invoice_relation_uuid', 'explicit_enrollment_sources',
+                                             'student_economic_enrollment_reader'],
+                  'source_type_scope': actual['source_type_scope'],
+                  'source_type_ENROLLMENT_not_assessed': False,
+                  'enrollment_reader_reference_scope': actual['enrollment_reader_reference_scope'],
+                  'source_types_outside_scope_not_assessed': True,
                   'group_membership_does_not_prove_inscription_entitlement': True,
                   'not_an_invoice_material_reconciliation': True}
     if any(dump.sha256(path) != hashes[name] for name, path in paths.items()):

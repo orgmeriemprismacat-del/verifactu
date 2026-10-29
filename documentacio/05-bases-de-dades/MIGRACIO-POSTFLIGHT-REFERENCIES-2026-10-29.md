@@ -9,7 +9,7 @@ són locals; no s'ha executat SQL a DEV/producció o activat cap circuit fiscal.
 | Instrument | Responsabilitat | Límit |
 | --- | --- | --- |
 | `reconcile_nonfiscal_source_lineage.build()` | Comptadors acadèmics, CURS/cursos, PACK/GRUP, preus, IDPAG i motiu de canvi | Relacions candidates o joins de PHP; no inventaria FK físiques ni prova autoritat econòmica. |
-| `audit_existing_bridges.audit()` | Parelles de grup/UUID i referències `INSCRIPCIO` explícites WEB/SIF | No infereix dret per grup; només la igualtat exacta de l'auditor existent, no totes les equivalències de col·lació MySQL. No cobreix l'alias `ENROLLMENT`. |
+| `audit_existing_bridges.audit()` | Parelles de grup/UUID i referències `INSCRIPCIO` explícites WEB/SIF; política3 afegeix candidats `ENROLLMENT` del lector econòmic, separadament | No infereix dret per grup, equivalència global de discriminadors o totes les equivalències de tipus/col·lació MySQL. |
 | `dump_column_types()` | Cobertura física de taules/columnes als CREATE dels exports phpMyAdmin | No és un parser de FK ni una prova de l'estat actual del servidor. |
 | `reconcile_current_references.py` | Composició dels instruments anteriors amb originals pinats i exports actuals amb SHA externs | No nou detector/parser ni connexió. Report agregat de revisió; no GO. |
 | `02_declared_fk_orphan_queries_readonly.sql` | Enumeració de FK reals de la BD seleccionada i preparació de SELECT de recompte | No executa els SELECT generats. Fora d'esquema, MATCH desconegut o truncació requereixen revisió. |
@@ -31,6 +31,14 @@ El compositor rebutja deriva d'aquelles fonts. Es distingeixen:
   existent, inclòs el model independent `cursos`. No es promocionen a FK.
 - `DECLARED_PHYSICAL_FOREIGN_KEY`: exclusivament els objectes retornats pel
   catàleg `information_schema` a la BD efectivament seleccionada.
+
+La [continuació12 del lector ENROLLMENT](MIGRACIO-ENROLLMENT-REFERENCIES-LECTOR-2026-10-29.md)
+afegeix `READER_CANDIDATE_REFERENCE_ONLY` amb proves del repositori i servei
+PHP existents. Conserva els comptadors INSCRIPCIO; emet per separat candidats,
+IDs vàlids, coincidències, absents i revisions. Els tags amb espais queden en
+revisió sense coincidència d'ID inferida. La política2 anterior continuava
+sense avaluar ENROLLMENT; la política3 supera només aquella manca de cobertura.
+No canvia cap writer, criteri UC011 o autorització de consulta de factures.
 
 Els comptadors acadèmics conserven les claus literals del diagnòstic existent;
 no simulen totes les conversions de tipus o equivalències de col·lació de
