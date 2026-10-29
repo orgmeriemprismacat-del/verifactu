@@ -100,6 +100,18 @@ class BackfillTests(unittest.TestCase):
         summary, _, _ = module.analyze(data)
         self.assertEqual(summary["expected_rows"]["intra_user_role"], 0)
 
+    def test_canonical_contract_accepts_in_memory_projection_before_writing(self):
+        data = fixture()
+        self.assertIs(module.validate_snapshot_contract(data), data)
+        modified = copy.deepcopy(data)
+        modified["usuaris"][0]["PASSWORD"] = "do-not-persist"
+        with self.assertRaises(module.ReviewRequired):
+            module.validate_snapshot_contract(modified)
+        modified = copy.deepcopy(data)
+        del modified["funcionalitats"][0]["ROLS"]
+        with self.assertRaises(module.ReviewRequired):
+            module.validate_snapshot_contract(modified)
+
     def test_snapshot_duplicate_json_property_fails_closed(self):
         with tempfile.TemporaryDirectory() as folder:
             source = Path(folder) / "duplicate.json"
