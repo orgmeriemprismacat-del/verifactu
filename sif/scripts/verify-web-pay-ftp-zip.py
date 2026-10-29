@@ -250,7 +250,7 @@ def verify(archive: Path, extract: Path | None = None) -> dict[str, object]:
             "inventory/transfer-plan.json",
         }
         root_support = {
-            "manifest.json", "bundle-integrity.json", "dependency-report.json",
+            "manifest.json", "bundle-integrity.json", "dependency-report.json", "php-syntax-report.json",
             "sif-code-report.json", "LLEGIU-ABANS-DE-PUJAR.md",
             "INSTAL-LACIO-FTP.md", "WEB-FULL-NO-GO-CHECKLIST.md",
         }
@@ -309,6 +309,21 @@ def verify(archive: Path, extract: Path | None = None) -> dict[str, object]:
             if hasher.hexdigest() != entry_hashes[info.filename]:
                 reject("ZIP payload differs from manifest: " + info.filename)
         verify_transfer_plan(zf, manifest, entry_hashes)
+        full_php = require_json(zf, "php-syntax-report.json")
+        if (not isinstance(full_php, dict)
+                or full_php.get("ok") is not True
+                or full_php.get("php_syntax_complete") is not True
+                or full_php.get("scope") != "ALL_STAGED_PHP_PARSE_ONLY_NOT_APPLICATION_EXECUTION"
+                or full_php.get("readyToActivate") is not False
+                or not isinstance(full_php.get("counts_by_host"), dict)
+                or not isinstance(full_php.get("checked_php"), int)
+                or full_php["checked_php"] < 2
+                or full_php["counts_by_host"].get("web-dev", 0) < 1
+                or full_php["counts_by_host"].get("pay-dev", 0) < 1
+                or sum(full_php["counts_by_host"].values()) != full_php["checked_php"]
+                or full_php.get("syntax_errors") != []
+                or full_php.get("unsafe_files") != []):
+            reject("full staged PHP syntax scan missing or failed")
         for mandatory in ("dependency-report.json", "sif-code-report.json"):
             report = require_json(zf, mandatory)
             if not isinstance(report, dict) or report.get("code_dependencies_complete") is not True:
