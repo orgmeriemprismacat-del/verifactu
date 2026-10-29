@@ -26,7 +26,7 @@ Les proves MySQL de `sif/tests/run-uc036-documents-mysql.php` i `run-uc036-signe
 | F08 | Document READY amb FULL | `200 PDF` bytes originals, cap nova factura | `run-uc036-signed-download-mysql-http.php` | `http.txt` | L |
 | F09 | Document ARCHIVED amb FULL | Continua llegible, sense regeneració | SQLite / HTTP | `mysql.txt`, `http.txt` | L |
 | F10 | Document CREATED / PENDING operatiu | No descarregable; UI indica indisponibilitat | UI JS, SQLite, HTTP | `regressions.txt`, `http.txt` | L |
-| F11 | PDF privatiu excedeix mida (també creixement entre stat i read) | Bloqueig fail-closed, cap bytes | SQLite/service | `regressions.txt` | L |
+| F11 | PDF privat excedeix la mida màxima | Bloqueig fail-closed, cap bytes | SQLite/service | `regressions.txt` | L (excés de mida); la cursa de creixement entre stat/read està protegida al codi però **no reproduïda** |
 | F12 | Fitxer absent, ruta fora del root, symlink intern | Denegat, accés fallit auditat | SQLite/MySQL | `regressions.txt`, `mysql.txt` | L |
 | F13 | SHA-256 fals o bytes alterats | Denegat; no reparar silenciosament | SQLite/HTTP | `http.txt`, `regressions.txt` | L |
 | F14 | Body PDF sense `%PDF-` o `%%EOF` final | Denegat com a PDF invàlid | Components UC078/080, proxy | Consultar tests `run-uc078-*` | D |
