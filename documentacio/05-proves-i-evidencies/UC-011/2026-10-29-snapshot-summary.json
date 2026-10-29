@@ -1,0 +1,68 @@
+{
+  "uc": "UC-011",
+  "mode": "OFFLINE_READ_ONLY",
+  "ready_for_import": false,
+  "fully_reconciled": false,
+  "production_authorized": false,
+  "source_snapshot_sha256": "291a0e8c7fb1611296e58cb126c40fc9c9660ca5fd72f1ddc8f6ae9e93a06e9f",
+  "sif_zip_snapshot_sha256": "09ad0d97dfbe7ee9396a08a0eb82b5a1adf2743ec8973942dcbaddfca4ec43e9",
+  "counts": {
+    "gestio_facts_rels": 0,
+    "gestio_factures": 64472,
+    "sif_fact_rels": 77390,
+    "sif_factura": 63977,
+    "sif_factura_documents": 0,
+    "sif_historical_claim_rows": 0,
+    "sif_payment_allocations": 12056,
+    "sif_payment_transactions": 12056,
+    "sif_rectificatives": 145
+  },
+  "schema": {
+    "legacy_relation_table_present": true,
+    "sif_historical_claim_table_present": false
+  },
+  "document_index": {
+    "historical_origin_distinct_ids": 63977,
+    "historical_origin_duplicate_ids": 0,
+    "historical_origin_relation_rows": 63977,
+    "legacy_document_keys": 64458,
+    "legacy_duplicate_key_groups": 13,
+    "only_legacy_document_keys": 499,
+    "only_sif_document_keys": 18,
+    "shared_document_keys": 63959,
+    "sif_document_keys": 63977,
+    "sif_duplicate_key_groups": 0
+  },
+  "nonexclusive_cross_checks": {
+    "amount_mismatch": 2,
+    "group_relation_mismatch": 2,
+    "issue_date_mismatch": 2,
+    "sif_origin_lineage_mismatch": 1
+  },
+  "case_counts": {
+    "DUPLICATE_LEGACY_DOCUMENT_KEY": 22,
+    "HISTORICAL_GROUP_MISMATCH": 2,
+    "HISTORICAL_ISSUE_DATE_MISMATCH": 2,
+    "HISTORICAL_TOTAL_MISMATCH": 1,
+    "INVALID_OR_INCONSISTENT_DOCUMENT_NUMBER": 8,
+    "MISSING_SIF_ORIGINAL_REVIEW": 202,
+    "MISSING_SIF_RECTIFICATION_REVIEW": 293,
+    "SIF_ONLY_REVIEW": 18,
+    "TECHNICALLY_LINKED_MATERIAL_REVIEW_REQUIRED": 63942
+  },
+  "case_rows_review_only": 548,
+  "gates": {
+    "historical_claim_schema": "BLOCKED_MISSING_TABLE",
+    "importer_enabled": false,
+    "legacy_invoice_links": "BLOCKED_NO_SOURCE_RELATIONS",
+    "material_fiscal_review": "REQUIRED_FOR_EACH_DOCUMENT",
+    "original_document_custody": "UNVERIFIED_NO_SIF_DOCUMENT_ROWS",
+    "source_vs_sif_same_instant": "NOT_PROVEN_CROSS_DB_EXPORT"
+  },
+  "decisions": {
+    "automatic_import_rows": 0,
+    "fiscal_queue_records_created": 0,
+    "payments_created": 0,
+    "sql_executed": false
+  }
+}
