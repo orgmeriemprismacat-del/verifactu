@@ -1,0 +1,49 @@
+# UC-051 — Índex documental candidat i precedència de fonts
+
+**Data:** 29/10/2026 · **main de comparació:** `6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7` · **Estat:** únicament a [PR #1421](https://github.com/orgmeriemprismacat-del/verifactu/pull/1421) fins a fusió autoritzada. **No substitueix automàticament [README.md](README.md)**, que està afectat per una altra PR oberta (#1158).
+
+## 1. Ruta de lectura de la documentació UC-051
+
+| Ordre | Document | Ús |
+| --- | --- | --- |
+| 1 | [Especificació funcional i contracte HTTP](2026-10-29-especificacio-funcional-i-contracte-http.md) | Objectiu, actors, pre/postcondicions, estats, fluxos, excepcions, entrada, sortida i responsables |
+| 2 | [UML contrastat post-UC086](2026-10-29-uml-contrastat-post-uc086.md) | Activitat, seqüència, estats, components i ER lògic; no substitueix el DDL |
+| 3 | [Criteris d'acceptació i matriu de proves](2026-10-29-criteris-acceptacio-matriu-proves.md) | 24 criteris, fonts de tests, evidències històriques i gates NO EXECUTAT |
+| 4 | [Runbook d'observabilitat i recuperació](2026-10-29-runbook-observabilitat-i-recuperacio.md) | Consultes només de lectura, correlació d'incidències i prohibicions de replay/settlement manual |
+| 5 | [Encaix Veri*Factu/SIF](2026-10-29-encaix-verifactu-sif-i-control-documental.md) | Impacte fiscal indirecte, obligacions legals globals i controls tècnics interns |
+| 6 | [Auditoria, inventari i matriu traçabilitat](2026-10-29-auditoria-documental-traçabilitat-post-uc086.md) | SHA, font de veritat, dependències, contradiccions, cobertura i accions pendents |
+
+**Històric integrat a main:** [estat postmerge de 18/10](2026-10-18-estat-postmerge-main.md), [composició/manifest](2026-10-18-composicio-receptor-manifest-main.md), [120 PASS en vuit runners al tall 17/10](evidencia-php-8-runners-2026-10-17.json), [contracte Redsys de caducitat i primera autorització REVIEW](../../03-contractes-i-integracions/REDSYS-CALLBACKS-CADUCATS-2026-10-12.md).
+
+**Fonts pendents/històriques, no promocionables com a estat executable:** [fitxa funcional antiga](../../../documentacio-pendent-validacio/06-fitxes-funcionals/uc-051.md) i [UML antic](../../../documentacio-pendent-validacio/07-uml-integrat/uc-051-callback-redsys-anomal.md). Els seus fragments que neguen comprovació de `EXPIRES_AT` o descriuen un operador que confirma la recepció queden **SUPERATS EN COMPORTAMENT** pel codi canònic; la procedència històrica es conserva.
+
+## 2. Estats de les PR i compatibilitat
+
+| Font | Estat consultat | Aplicació |
+| --- | --- | --- |
+| [#968](https://github.com/orgmeriemprismacat-del/verifactu/pull/968) | MERGED | Codi receptor i quarantena original, no reprendre codi dels antics blobs |
+| [#1148](https://github.com/orgmeriemprismacat-del/verifactu/pull/1148) | MERGED | Dossier postmerge del 18/10 |
+| [#1158](https://github.com/orgmeriemprismacat-del/verifactu/pull/1158) | OPEN / DRAFT | Dossier de proves de 25 PASS i README a la seva branca, **no integrats** |
+| [#1421](https://github.com/orgmeriemprismacat-del/verifactu/pull/1421) | OPEN / DRAFT | Aquest índex i annexos del 29/10 post-UC-086/UC-013 |
+| [#976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976) | OPEN | Dependència GRUP; no considerar el front complet integrat |
+| [#1085](https://github.com/orgmeriemprismacat-del/verifactu/issues/1085) | OPEN | QA MySQL, concurrència, Redsys sandbox, release i entorns |
+
+### Reconciliació segura del README
+
+La PR #1158 modifica `documentacio/04-casos-us/UC-051/README.md`, a més del seu dossier de reauditoria i el JSON de proves de 25 PASS. **Cap dels documents de #1421 substitueix aquests tres fitxers.** Aquest índex és un punt d'entrada temporal deliberat, per no introduir solapaments mentre #1158 està oberta.
+
+**Després de resoldre #1158:** revisar `main` i l'SHA del README resultant, posar-hi un únic apartat destacat amb enllaços als annexos del 29/10 i la seva precedència, preservar els resultats del 18/10 com a històrics, i eliminar/convertir aquest índex provisional només si es pot fer sense trencar enllaços.
+
+## 3. Qualificació separada per dimensió
+
+| Dimensió | Estat verificat |
+| --- | --- |
+| Codi d'entrada i de quarantena | Integrat a main al tall consultat, amb canvis UC-086 del 26/10 |
+| Documentació del 29/10 | **PREPARADA EN PR #1421**; no forma part de main |
+| UML post-UC086 | Cinc Mermaid versionats a la PR; validació de renderització real pendent |
+| Proves del receptor | 120/120 offline històrics; nova reexecució sobre SHA 29/10 no feta |
+| Proves de #1158 | 25/25 històrics a la seva PR, no main |
+| MySQL concurrent, Redsys sandbox, worker integrat, PRE/PROD | No acreditats dins d'aquest treball; issue #1085 |
+| Obligacions fiscals | Responsabilitat del SIF global i de la versió/modalitat efectiva; no declaració responsable per UC |
+
+**Regla de tancament:** DOCUMENTACIÓ PREPARADA no és DOCUMENTACIÓ COMPLETA A MAIN; cap prova nova s'infereix dels diagrames o de la presència d'un runner. Cap merge, migració, flag, FTP o canvi funcional es produeix per aquest índex.
