@@ -123,10 +123,18 @@ $run('invalid-negative-legacy-id', static function () use ($base, $inspect, $exp
 });
 $run('sif-only-and-invalid-sif-numbers', static function () use ($base, $inspect): void {
     $a = $base();
-    $a[1][] = array_replace($a[1][0], ['NUM_VISIBLE' => 'A2023/10']);
-    $a[1][] = array_replace($a[1][0], ['NUM_VISIBLE' => 'INVALID']);
+    $a[1][] = array_replace($a[1][0], [
+        'UUID_FACTURA' => 'synthetic-uuid-other-1',
+        'NUM_VISIBLE' => 'A2023/10',
+        'TIPUS_SERIE' => 'A', 'ANY_FACT' => 2023, 'NUM_SEQ' => 10,
+    ]);
+    $a[1][] = array_replace($a[1][0], [
+        'UUID_FACTURA' => 'synthetic-uuid-other-2', 'NUM_VISIBLE' => 'INVALID',
+    ]);
     $r = $inspect(...$a);
-    if ($r['sif_only_rows'] !== 1 || $r['invalid_sif_numbers'] !== 1) {
+    if ($r['sif_only_rows'] !== 2
+        || $r['sif_only_rows_number_based'] !== 1
+        || $r['invalid_sif_numbers'] !== 1) {
         throw new RuntimeException('Unexpected SIF-only/invalid counts');
     }
 });
