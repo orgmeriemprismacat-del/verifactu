@@ -132,6 +132,12 @@ $case('duplicate-origin-relations', new Uc011CoveragePreflightFakePdo(
 $case('historical-line-source-mismatch-blocked', new Uc011CoveragePreflightFakePdo(
         true,true,$expectedHash,['SELECT EXISTS (' => 1]
     ), 'APPLIED', false);
+$case('orphan-historical-R-without-original-blocked', new Uc011CoveragePreflightFakePdo(
+        true,true,$expectedHash,['AND r.TIPUS_SERIE = \'R\'' => 1]
+    ), 'APPLIED', false);
+$case('historical-R-parent-not-fiscally-valid-blocked', new Uc011CoveragePreflightFakePdo(
+        true,true,$expectedHash,['rr.MODE_RECTIFICACIO NOT IN' => 1]
+    ), 'APPLIED', false);
 
 $pdo = new Uc011CoveragePreflightFakePdo(true, true, $expectedHash);
 $report = (new HistoricalInvoiceLegacyCoveragePreflight())->inspect($pdo);
@@ -175,4 +181,4 @@ echo json_encode([
     'passed'=>$passed, 'failed'=>count($failures), 'failures'=>$failures,
     'real_mysql'=>'NOT_EXECUTED', 'schema_writes'=>false,
 ], JSON_THROW_ON_ERROR), "\n";
-exit($passed === 16 && $failures === [] ? 0 : 1);
+exit($passed === 18 && $failures === [] ? 0 : 1);
