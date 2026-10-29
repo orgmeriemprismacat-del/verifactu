@@ -1,0 +1,47 @@
+{
+  "date": "2026-10-29",
+  "status": "LOCAL_REGRESSIONS_NOT_GLOBAL_MIGRATION_ACCEPTANCE",
+  "suites": {
+    "4bd_discovery": {
+      "passed": 69,
+      "failed": 0,
+      "skipped": 0
+    },
+    "sif_ledger": {
+      "passed": 3,
+      "failed": 0
+    },
+    "rbac": {
+      "passed": 11,
+      "failed": 0
+    }
+  },
+  "mysql": "8.4.13",
+  "server_default_timezone": "+02:00",
+  "network_mode": "none",
+  "schema_prefix": "migration_lab_",
+  "utc_independent_epoch_verified": true,
+  "temporal_precision_loss_rolls_back": true,
+  "intra_default_rows_verified": 1893,
+  "intra_explicit_legacy_zero_dates_rows_verified": 1896,
+  "idpag_canonical_monotonic_no_reservation": true,
+  "idpag_writers_quiescence_required": true,
+  "constraint_namespace_and_equivalent_index_preflight": true,
+  "ledger_written_manually": false,
+  "drive_metadata_access_six_originals": true,
+  "large_source_materialization": "BLOCKED_BY_WORKER_NETWORK_POLICY",
+  "observed_proxy_http_status": 403,
+  "new_web_gestio_sif_real_counts_available": false,
+  "code_sha256": {
+    "additive_schema_runner.py": "349bdab6068faec183c109ad5335a0d94cc8687361a5190e7767ebd58032071d",
+    "nonfiscal_batch_runner.py": "48667774870ad275d5a85385de371d2e18c3ea5ec5bc07e85ddcaed3e93ac342",
+    "generate_private_commercial_delta.py": "3689c529b7a20dd9cc4b2ea3b7ebcf908a22078a0372f5dd109253d758f529c0",
+    "generate_private_intra_delta.py": "ab53a43a651d227ab414daa8c05780540f3cb6d6dbacab972dbdc334d13233f1",
+    "prepare_four_db_migration.py": "53c983f689b76de83b143a5bc6c62cc538fcec461537fd698cc4a8ed993fd2e8",
+    "reconcile_idpag_highwater.py": "b7fb857a5af2420dad53c0234cfd82a4bde50cb7ed5fd57e8809246f86f5be74",
+    "test_additive_web_schema.py": "4144aee9305b25c9ad7cc68f14ef0c66723b91b614b68e284abb41b7588356ae",
+    "test_temporal_migration.py": "09d8ff615ddbded373703a423a59d6055aefafa1a6999291a5a58ff5d3c3788a",
+    "test_idpag_highwater.py": "8932fa633593bbec358f6d27c2633da82678c6ab9dc8f0fa4e08db08488a5154",
+    "test_private_intra_mysql.py": "65adb3e9b2164d1656d2340129f35c01bc3b339376491d96401d9e04836a1216"
+  }
+}

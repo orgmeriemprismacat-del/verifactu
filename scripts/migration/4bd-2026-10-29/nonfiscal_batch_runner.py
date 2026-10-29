@@ -270,16 +270,84 @@ def prepare(source_dir: Path, output: Path, directory: Path, batch_size: int):
     os.chmod(dest/'manifest.json',0o600)
     return {'batches':len(batches),'rows':len(seen),'targets':len(pending)}
 
-def verify_row_match(actual: dict, columns: list[str], expected: list):
+def time_microseconds(value):
+    """Normalize MySQL TIME exactly, including negative and >24-hour values."""
+    if isinstance(value, dt.timedelta):
+        return ((value.days * 86400 + value.seconds) * 1000000 + value.microseconds)
+    if isinstance(value, dt.time):
+        if value.tzinfo is not None:raise ValueError('TIME_WITH_ZONE_NOT_SUPPORTED')
+        return ((value.hour * 3600 + value.minute * 60 + value.second) * 1000000 + value.microsecond)
+    if not isinstance(value, str):raise ValueError('INVALID_TIME_LITERAL')
+    match=re.fullmatch(r'(-?)(\d{1,3}):([0-5]\d):([0-5]\d)(?:\.(\d{1,6}))?',value)
+    if not match or int(match[2])>838:raise ValueError('INVALID_TIME_LITERAL')
+    amount=((int(match[2])*3600 + int(match[3])*60 + int(match[4]))*1000000
+            + int((match[5] or '').ljust(6,'0') or '0'))
+    return -amount if match[1] else amount
+
+def temporal_match(actual, expected):
+    """Compare typed temporal values without losing microseconds or UTC semantics.
+
+    PyMySQL returns DATETIME/TIMESTAMP as naive datetime and TIME as timedelta.
+    Zero microseconds may be rendered without a fraction by Python, while dumps
+    retain .000000. Plain VARCHAR strings deliberately keep byte comparisons.
+    """
+    try:
+        if isinstance(actual,dt.datetime):
+            if isinstance(expected,str):
+                if not re.fullmatch(r'\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{1,6})?',expected):return False
+                expected=dt.datetime.fromisoformat(expected)
+            return (isinstance(expected,dt.datetime) and actual.tzinfo is None
+                    and expected.tzinfo is None and actual==expected)
+        if isinstance(actual,dt.date):
+            if isinstance(expected,str):
+                if not re.fullmatch(r'\d{4}-\d{2}-\d{2}',expected):return False
+                expected=dt.date.fromisoformat(expected)
+            return type(expected) is dt.date and actual==expected
+        if isinstance(actual,(dt.time,dt.timedelta)):
+            return time_microseconds(actual)==time_microseconds(expected)
+    except (ValueError,TypeError,OverflowError):
+        return False
+    return False
+
+def contextual_date_match(actual,expected,metadata):
+    """Normalize zero-date fractions only when the physical SQL type proves it.
+
+    Invalid/zero dates are returned as strings by PyMySQL. Matching their exact
+    prefix and padded fractional value preserves them without treating arbitrary
+    date-looking VARCHAR values as temporal data.
+    """
+    dtype=str(metadata.get('DATA_TYPE','')).lower()
+    if dtype=='date':
+        if isinstance(actual,str):
+            return (isinstance(expected,str) and
+                    re.fullmatch(r'\d{4}-\d{2}-\d{2}',actual) is not None and actual==expected)
+        return type(actual) is dt.date and temporal_match(actual,expected)
+    precision=metadata.get('DATETIME_PRECISION')
+    if type(precision) is not int or not 0<=precision<=6:return False
+    scale=10**(6-precision)
+    if isinstance(actual,dt.datetime):
+        return actual.microsecond%scale==0 and temporal_match(actual,expected)
+    if not isinstance(actual,str) or not isinstance(expected,str):return False
+    pattern=r'(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})(?:\.(\d{1,6}))?'
+    stored=re.fullmatch(pattern,actual);wanted=re.fullmatch(pattern,expected)
+    if not stored or not wanted or stored[1]!=wanted[1]:return False
+    stored_us=int((stored[2] or '').ljust(6,'0') or '0')
+    wanted_us=int((wanted[2] or '').ljust(6,'0') or '0')
+    return stored_us==wanted_us and stored_us%scale==0 and wanted_us%scale==0
+
+def verify_row_match(actual: dict, columns: list[str], expected: list, column_types=None):
     """Fail closed if MySQL normalizations are not demonstrably equivalent."""
     for col,value in zip(columns,expected):
         old=actual.get(col)
         if old is None and value is None: continue
         if old is None or value is None: return False
-        if isinstance(old,(int,float,Decimal)) and isinstance(value,Decimal):
+        metadata=(column_types or {}).get(col,{})
+        if str(metadata.get('DATA_TYPE','')).lower() in ('date','datetime','timestamp'):
+            if not contextual_date_match(old,value,metadata):return False
+        elif isinstance(old,(int,float,Decimal)) and isinstance(value,Decimal):
             if Decimal(str(old)) != value: return False
-        elif isinstance(old,(dt.datetime,dt.date,dt.time)):
-            if str(old) != str(value): return False
+        elif isinstance(old,(dt.datetime,dt.date,dt.time,dt.timedelta)):
+            if not temporal_match(old,value): return False
         elif isinstance(old,(bytes,bytearray)):
             if old != str(value).encode('utf8'): return False
         elif str(old) != str(value): return False
@@ -377,16 +445,22 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
         if not target_schema:raise Stop('MISSING_LAB_SCHEMA_MAPPING')
         db=None;lock_name='prisma:nf:'+hashlib.sha256((target_schema+'.'+table).encode()).hexdigest()[:30]
         try:
-            connection_options={'unix_socket':socket,'init_command':"SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO'"} if lab_schema_map is not None else {}
+            # phpMyAdmin exports use SET time_zone='+00:00'. A same-session
+            # readback alone cannot detect a TIMESTAMP shifted by a local zone.
+            connection_options={'init_command':"SET SESSION time_zone='+00:00'"}
+            if lab_schema_map is not None:
+                connection_options.update(unix_socket=socket,
+                    init_command="SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO', time_zone='+00:00'")
             db=pymysql.connect(host=host or 'localhost',port=int(os.getenv('PRISMA_MIGRATION_DB_PORT','3306')),
                 user=user,password=password,database=target_schema,autocommit=False,
                 charset='utf8mb4',cursorclass=pymysql.cursors.DictCursor,
                 connect_timeout=8,read_timeout=30,write_timeout=30,**connection_options)
             with db.cursor() as cur:
                 cur.execute('SELECT DATABASE() AS name, @@SESSION.sql_mode AS mode, '
-                            '@@SESSION.foreign_key_checks AS fk, @@SESSION.unique_checks AS uq')
+                            '@@SESSION.foreign_key_checks AS fk, @@SESSION.unique_checks AS uq, '
+                            '@@SESSION.time_zone AS tz')
                 session=cur.fetchone()
-                if session['name']!=target_schema or session['fk']!=1 or session['uq']!=1 or \
+                if session['name']!=target_schema or session['fk']!=1 or session['uq']!=1 or session['tz']!='+00:00' or \
                     not {'STRICT_ALL_TABLES','NO_AUTO_VALUE_ON_ZERO'}.issubset(set(session['mode'].split(','))):
                     raise Stop('DATABASE_SESSION_GUARDS_MISSING')
                 cur.execute('SELECT GET_LOCK(%s,0) AS locked',(lock_name,))
@@ -395,9 +469,11 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                             'AND TABLE_NAME=%s',(target_schema,table))
                 row=cur.fetchone()
                 if not row or row['ENGINE']!='InnoDB':raise Stop('TARGET_TABLE_NOT_INNODB')
-                cur.execute('SELECT COLUMN_NAME FROM information_schema.COLUMNS '
+                cur.execute('SELECT COLUMN_NAME, DATA_TYPE, DATETIME_PRECISION FROM information_schema.COLUMNS '
                             'WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s',(target_schema,table))
-                physical={x['COLUMN_NAME'] for x in cur.fetchall()}
+                schema_columns=cur.fetchall()
+                physical={x['COLUMN_NAME'] for x in schema_columns}
+                column_types={x['COLUMN_NAME']:x for x in schema_columns}
                 cur.execute("SELECT COLUMN_NAME FROM information_schema.STATISTICS "
                   "WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s AND INDEX_NAME='PRIMARY' "
                   "ORDER BY SEQ_IN_INDEX",(target_schema,table))
@@ -430,7 +506,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                     cur.execute(select,tuple(lookup.values()))
                     found=cur.fetchone()
                     if found is not None:
-                        if not verify_row_match(found,cols,values):
+                        if not verify_row_match(found,cols,values,column_types):
                             if effective=='dry-run':
                                 divergent+=1;current_divergent+=1
                                 continue
@@ -446,7 +522,7 @@ def process(bundle: Path, mode: str, confirmation: str | None, max_batches: int,
                         # Verify exact stored values in the same transaction.
                         cur.execute(select,tuple(lookup.values()))
                         saved=cur.fetchone()
-                        if saved is None or not verify_row_match(saved,cols,values):
+                        if saved is None or not verify_row_match(saved,cols,values,column_types):
                             raise Stop('INSERT_READBACK_DIFFERENT')
                         current_inserted+=1
                 if effective=='apply':db.commit()

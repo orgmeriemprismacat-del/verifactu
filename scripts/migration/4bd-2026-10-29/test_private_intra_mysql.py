@@ -33,6 +33,7 @@ class PrivateIntraMySQL(unittest.TestCase):
         server=pymysql.connect(unix_socket=os.environ['PRISMA_MIGRATION_DB_SOCKET'],user='root',autocommit=True)
         with server.cursor() as cur:cur.execute('CREATE DATABASE '+d.ident(schema)+' CHARACTER SET utf8mb4')
         server.close();db=d.connection(schema);self.addCleanup(db.close)
+        with db.cursor() as cur:cur.execute("SET SESSION time_zone='+00:00'")
         for sql in dump_schema.extract(target):
             with db.cursor() as cur:cur.execute(sql)
         with tempfile.TemporaryDirectory(prefix='prisma-private-zero-') as tmp:
@@ -57,6 +58,7 @@ class PrivateIntraMySQL(unittest.TestCase):
         server=pymysql.connect(unix_socket=os.environ['PRISMA_MIGRATION_DB_SOCKET'],user='root',autocommit=True)
         with server.cursor() as cur:cur.execute('CREATE DATABASE '+d.ident(schema)+' CHARACTER SET utf8mb4')
         server.close();db=d.connection(schema);self.addCleanup(db.close)
+        with db.cursor() as cur:cur.execute("SET SESSION time_zone='+00:00'")
         for statement in dump_schema.extract(target):
             with db.cursor() as cur:cur.execute(statement)
         self.assertEqual(len(d.rows(db,'SELECT TABLE_NAME FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()',())),17)

@@ -91,12 +91,13 @@ class FakeCursor:
     def execute(self,sql,params=()):
         self.rowcount=0
         if sql.startswith('SELECT DATABASE()'):
-            self.results=[{'name':self.db.schema,'mode':'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO','fk':1,'uq':1}]
+            self.results=[{'name':self.db.schema,'mode':'STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO','fk':1,'uq':1,'tz':'+00:00'}]
         elif 'GET_LOCK(' in sql:self.results=[{'locked':1}]
         elif 'RELEASE_LOCK' in sql:self.results=[{'released':1}]
         elif sql.startswith('SELECT ENGINE'):self.results=[{'ENGINE':'InnoDB'}]
-        elif 'SELECT COLUMN_NAME FROM information_schema.COLUMNS' in sql:
-            self.results=[{'COLUMN_NAME':'ID'},{'COLUMN_NAME':'NOM'}]
+        elif 'SELECT COLUMN_NAME, DATA_TYPE, DATETIME_PRECISION FROM information_schema.COLUMNS' in sql:
+            self.results=[{'COLUMN_NAME':'ID','DATA_TYPE':'int','DATETIME_PRECISION':None},
+                          {'COLUMN_NAME':'NOM','DATA_TYPE':'varchar','DATETIME_PRECISION':None}]
         elif 'SELECT COLUMN_NAME FROM information_schema.STATISTICS' in sql:
             self.results=[{'COLUMN_NAME':'ID'}]
         elif sql.startswith('SELECT \x60ID\x60, \x60NOM\x60 FROM \x60inscripcions\x60'):

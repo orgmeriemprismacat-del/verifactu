@@ -184,3 +184,47 @@ CI només rep fixtures sintètiques; no ha de rebre originals ni credencials DEV
 Les limitacions antigues sobre absència de MySQL/INTRA són **SUPERADES PARCIALMENT PER**
 les proves d'aquest perímetre. Continuen sense acreditació el replay integral de SIF,
 les quatre fonts grans bloquejades en transferència i la validació funcional al hosting.
+
+## Revisió posterior: rellotge, namespace i comptador IDPAG
+
+- L'ETL fixa i comprova UTC per sessió, igual que els dumps phpMyAdmin. El servidor de
+  prova té zona predeterminada **+02:00**: una segona lectura en UTC i UNIX_TIMESTAMP
+  verifiquen l'instant real, no només el readback en la sessió que ha escrit.
+- DATE/DATETIME/TIMESTAMP es comparen segons DATA_TYPE/DATETIME_PRECISION. Es preserven
+  dates zero, microsegons exactes i TIME negatius o de més de 24 hores. Una pèrdua de
+  precisió provoca rollback; un VARCHAR amb aparença de data es continua comparant literalment.
+- Un índex equivalent d'altre nom o una col·lisió de noms FK/CHECK en una altra taula
+  bloquegen el pla amb REVIEW abans de cap DDL. No s'afegeixen índexs duplicats a cegues.
+- Després del backfill WEB, abans d'activar cap allocator, cal comprovar el high-water
+  d'IDPAG contra els màxims d'inscripcions **i** responsables de GRUP. El nou script
+  `reconcile_idpag_highwater.py` reutilitza l'INSERT GREATEST de la migració canònica,
+  amb el mateix named lock dels allocators PHP, pla privat sense deriva i quiescència
+  explícita de tots els writers. No reserva cap ID, no baixa el comptador i no activa
+  l'allocator. Esquema absent o divergent → REVIEW, sense reparació implícita.
+
+Pla local de comprovació del comptador (només lectura de dades, cap reserva):
+
+```sh
+python3 scripts/migration/4bd-2026-10-29/reconcile_idpag_highwater.py \
+  --mode plan --schema migration_lab_clon_web --private-plan /privat/pla-idpag.json
+```
+
+L'apply futur exigeix `PRISMA_MIGRATION_IDPAG_WRITERS_QUIESCED=YES` i confirmació
+`APPLY_REVIEWED_IDPAG_HIGHWATER`. Els valors són al pla privat, no al repositori.
+Diagnòstic phpMyAdmin: `web_dev/09_idpag_highwater_prepostflight_readonly.sql`.
+No és una autorització per executar-lo a WEB-DEV en aquest encàrrec.
+
+**Proves locals d'aquesta revisió: 69 + 3 ledger + 11 RBAC = 83 correctes**, sense SKIP
+amb els dos dumps privats INTRA i el laboratori específic configurats. Inclouen les
+1.896 files INTRA preservades, el servidor no UTC, col·lisions CHECK/FK i vuit casos
+IDPAG (represa, monotonia, lock, transacció oberta, deriva i cap reserva d'identificador).
+
+### Actualització de l'accés a les quatre fonts grans
+
+**SUPERAT el bloqueig d'accés a Drive:** els sis fitxers s'han localitzat i la descàrrega
+està autoritzada amb el compte connectat. No s'han de dividir ni pujar a GitHub.
+La materialització al treballador continua bloquejada: el proxy rebutja amb 403 el
+servei d'actius retornat pel connector. No s'ha trobat una eina disponible per modificar
+la política de xarxa d'aquesta instància; l'usuari no ha localitzat la configuració.
+No és una manca de permisos de la carpeta de Drive. Els quatre dumps grans no s'han
+pogut llegir encara al treballador, i no s'hi atribueixen nous recomptes o proves.

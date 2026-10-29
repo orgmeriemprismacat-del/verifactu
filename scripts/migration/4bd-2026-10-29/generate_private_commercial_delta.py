@@ -204,6 +204,7 @@ def build(source_path, web_path, admin_path, out, map_path, allow_zero_dates=Fal
             "-- Target rows with existing PK are never overwritten. Compare against live preflight.",
             "USE " + ident(db) + ";",
             "SET NAMES utf8mb4;",
+            "SET SESSION time_zone='+00:00';",
             "SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';",
             "START TRANSACTION;",
             *statements,

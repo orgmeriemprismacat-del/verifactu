@@ -203,3 +203,14 @@ Decisió i contracte:
 
 **Estat:** implementat en candidata i provat sintèticament;
 no executat a MySQL 8 ni al hosting i no fusionat amb main.
+
+### Revisió posterior de l'ETL i preflight
+
+83 proves locals correctes en la revisió UTC/IDPAG: rellotge de sessió UTC i precisió
+temporal, col·lisions FK/CHECK, índex equivalent i `reconcile_idpag_highwater.py` després
+del backfill WEB. Cap ID reservat, cap baixada de comptador ni cutover. Detall i ordres
+al procediment executable enllaçat més amunt.
+
+Els sis originals ja són accessibles al connector de Drive. La transferència al
+worker dels quatre grans continua bloquejada pel proxy (403); no cal dividir-los ni
+pujar-los al repositori. Els recomptes reals pendents continuen sense validar-se.

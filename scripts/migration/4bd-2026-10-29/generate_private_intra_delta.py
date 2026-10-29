@@ -63,6 +63,7 @@ def emit(out, name, statements, commit=False):
         "-- Review schema, target and complete counts; preview on isolated MySQL 8.",
         "USE `intra_dev`;",
         "SET NAMES utf8mb4;",
+        "SET SESSION time_zone='+00:00';",
         "SET SESSION sql_mode='STRICT_ALL_TABLES,NO_AUTO_VALUE_ON_ZERO';",
         "START TRANSACTION;",
         *statements,

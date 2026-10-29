@@ -32,6 +32,8 @@ jobs:
           python3 scripts/migration/4bd-2026-10-29/test_preparation_pipeline.py -v
           python3 scripts/migration/4bd-2026-10-29/test_existing_bridges.py -v
           python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py Pure -v
+          python3 scripts/migration/4bd-2026-10-29/test_temporal_migration.py TemporalComparison -v
+          python3 scripts/migration/4bd-2026-10-29/test_idpag_highwater.py -v
       - name: Synthetic SIF ledger test
         run: python3 scripts/migration/4bd-2026-10-29/sif_dev/test_audit_dump_ledger.py -v
       - name: Synthetic INTRA RBAC test
@@ -81,7 +83,31 @@ jobs:
         env:
           PRISMA_MIGRATION_DB_SOCKET: ${{ runner.temp }}/migration-mysql-socket/mysqld.sock
           PYTHONDONTWRITEBYTECODE: '1'
-        run: python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py -v
+        run: |
+          python3 scripts/migration/4bd-2026-10-29/test_additive_web_schema.py -v
+          python3 scripts/migration/4bd-2026-10-29/test_idpag_highwater.py -v
+      - name: Start dedicated non-UTC temporal lab
+        run: |
+          mkdir -p "$RUNNER_TEMP/migration-temporal-socket"
+          chmod 777 "$RUNNER_TEMP/migration-temporal-socket"
+          docker run -d --name migration-lab-temporal --network none --mount "type=bind,src=$RUNNER_TEMP/migration-temporal-socket,dst=/var/run/mysqld" -e MYSQL_ALLOW_EMPTY_PASSWORD=yes mysql:8.4 --default-time-zone=+02:00
+          python3 - <<'PYREADY'
+          import subprocess,time
+          for attempt in range(60):
+              if subprocess.run(['docker','exec','migration-lab-temporal','mysqladmin','ping'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL).returncode==0:
+                  break
+              time.sleep(1)
+          else:
+              raise SystemExit('Temporal MySQL did not become ready')
+          PYREADY
+      - name: Independent UTC instant, microseconds, zero dates and TIME regression
+        env:
+          PRISMA_TEMPORAL_LAB_SOCKET: ${{ runner.temp }}/migration-temporal-socket/mysqld.sock
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 scripts/migration/4bd-2026-10-29/test_temporal_migration.py -v
+      - name: Remove only the temporal lab
+        if: always()
+        run: docker rm -fv migration-lab-temporal
       - name: Remove only this disposable container
         if: always()
         run: docker rm -f migration-lab-1410

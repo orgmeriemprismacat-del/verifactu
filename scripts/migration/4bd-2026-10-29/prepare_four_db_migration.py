@@ -145,7 +145,8 @@ def prepare(inputs,output,scope='all',batch_size=100,zero_date_policy='review'):
         'application_allowed':False,'no_connections_made':True,
         'pending_phases':['review_source_and_target_divergences','schema_plan_and_owner_review',
                           'dry_run_batches','apply_nonfiscal_batches_after_authorization',
-                          'verify_and_reexport_target','review_rbac_split_from_actual_target',
+                          'verify_and_reexport_target','check_idpag_highwater_before_allocator_cutover',
+                          'review_rbac_split_from_actual_target',
                           'UC011_owner_material_reconciliation']}
     if scope=='all':
         summary['commercial_source_rows']=reports['commercial']['source_rows_by_table']

@@ -3669,3 +3669,13 @@ certificar història, reimportar factures ja existents i alterar manualment el l
 DOCUMENTAT / IMPLEMENTAT en candidata; PROVAT localment el perímetre especificat. Sense
 DESPLEGAMENT ni integració a main. Quatre fonts grans superen el límit de transferència
 32 MiB i encara no són llegibles al treballador; no s'inventen recomptes ni PASS per a elles.
+
+### Continuació tècnica de EXEC-MIGRACIONS-MODELS-2026-10-29-02
+
+Correccions dins del mateix encàrrec: UTC explícit de l'ETL, precisió temporal tipada,
+preflight de col·lisions FK/CHECK i índex equivalent, i fase monòtona canònica de
+high-water IDPAG després del backfill WEB. Sense política comercial/fiscal nova, cap
+ID reservat ni allocator activat. El gate de quiescència continua separat de la
+preparació. Fonts SQL històriques i ledger intactes. Evidència local ampliada al dossier;
+Drive autoritza les sis fonts, però el proxy de l'entorn bloqueja els quatre fitxers
+grans. No es declara migració global completada ni s'autoritza cap SQL a DEV/PROD.

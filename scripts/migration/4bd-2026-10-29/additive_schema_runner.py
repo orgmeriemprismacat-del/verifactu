@@ -145,6 +145,16 @@ def state(operation,actual):
                 found=[x for x in actual[kind] if x[key]==name]
                 wanted=[x for x in expected[kind] if x[key]==name]
                 if found and found!=wanted:return 'REVIEW'
+                if not found:
+                    # An equivalent existing index under another name needs DBA
+                    # review; do not add a duplicate or pretend the named contract
+                    # has been satisfied. Covering indexes may have extra suffixes.
+                    shape=('COLUMN_NAME','COLLATION','SUB_PART','INDEX_TYPE','EXPRESSION')
+                    expected_parts=[tuple(part.get(k) for k in shape) for part in wanted]
+                    for alias in {x[key] for x in actual[kind] if x[key]!=name}:
+                        parts=sorted((x for x in actual[kind] if x[key]==alias),key=lambda x:x['SEQ_IN_INDEX'])
+                        if [tuple(part.get(k) for k in shape) for part in parts[:len(wanted)]]==expected_parts:
+                            return 'REVIEW'
     if present and all(present):
         if operation.get('dni_guard') and int(columns['DNI']['COLUMN_TYPE'][8:-1])<30:return 'REVIEW'
         return 'ALREADY_PRESENT'
@@ -160,19 +170,38 @@ def physical(db,op):
 
 def object_key(op):return op['id'] if op['kind']=='TRIGGER' else op['table']
 
+def constraint_owners(db):
+    # MySQL FK and CHECK names each have a schema-wide namespace. PRIMARY and
+    # UNIQUE/index names have table-local namespaces and must not be mixed in.
+    return {(r['CONSTRAINT_TYPE'],r['CONSTRAINT_NAME'].casefold()):r['TABLE_NAME']
+            for r in rows(db,"SELECT TABLE_NAME,CONSTRAINT_NAME,CONSTRAINT_TYPE "
+                "FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA=DATABASE() "
+                "AND CONSTRAINT_TYPE IN ('FOREIGN KEY','CHECK')",())}
+
+def constraint_collisions(operation,owners):
+    expected=operation.get('expected',{})
+    names={(kind,c['CONSTRAINT_NAME']) for kind,key in (('FOREIGN KEY','foreign_keys'),('CHECK','checks'))
+           for c in expected.get(key,[])}
+    return [{'type':kind,'name':name,'existing_table':owners[(kind,name.casefold())]}
+            for kind,name in sorted(names)
+            if (kind,name.casefold()) in owners and owners[(kind,name.casefold())]!=operation['table']]
+
 def plan(db,contract):
     schema=rows(db,'SELECT DATABASE() AS name',())[0]['name']
     if schema!=contract['domain']+'_dev' and not re.fullmatch(r'migration_lab_[A-Za-z0-9_]+',schema or ''):
         raise Stop('TARGET_SCHEMA_NOT_APPROVED')
     environment=rows(db,'SELECT @@character_set_database AS charset,@@collation_database AS collation,@@SESSION.sql_mode AS sql_mode,@@character_set_client AS client_charset,@@collation_connection AS connection_collation',())[0]
+    owners=constraint_owners(db)
     result=[]
     for op in contract['operations']:
         actual=physical(db,op)
         status=state(op,actual)
+        collisions=constraint_collisions(op,owners)
+        if collisions:status='REVIEW'
         if status=='PENDING' and op.get('inherits_database_collation') and environment['collation']!=op['expected']['table']['TABLE_COLLATION']:status='REVIEW'
         if status=='PENDING' and op['kind']=='TRIGGER' and (environment['sql_mode']!=op['expected']['SQL_MODE'] or environment['client_charset']!=op['expected']['CHARACTER_SET_CLIENT'] or environment['connection_collation']!=op['expected']['COLLATION_CONNECTION']):status='REVIEW'
         result.append({'id':op['id'],'table':op['table'],'state':status,
-                       'physical_sha256':digest(actual)})
+                       'physical_sha256':digest(actual),'constraint_collisions':collisions})
     body={'format':'PRISMA_ADDITIVE_SCHEMA_PLAN_V1','schema':schema,'contract_sha256':digest(contract),
           'operations':result,'review_required':any(x['state']=='REVIEW' for x in result)}
     return {**body,'plan_sha256':digest(body)}
