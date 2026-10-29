@@ -527,6 +527,36 @@ final class HistoricalInvoiceMigrationServiceTest
         Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
     }
 
+    public function testHistoricalPaidStatusCannotBeManufacturedByRetry(): void
+    {
+        $db = TestDatabase::fresh();
+        $input = $this->input();
+        $input['payment_status'] = 'UNKNOWN';
+        $service = $this->service($db);
+        $created = $service->importHistoricalInvoice($input);
+        Assert::same(false, $created['idempotency_reused']);
+
+        foreach (['PAID', 'PARTIAL', 'REFUNDED', 'OVERPAID'] as $unproven) {
+            $retry = $input;
+            $retry['payment_status'] = $unproven;
+            Assert::throws(SifException::class, function () use ($service, $retry): void {
+                $service->importHistoricalInvoice($retry);
+            }, 422);
+        }
+
+        $invoice = $db->query(
+            'SELECT UUID_FACTURA, ESTAT_COBRAMENT, DATA_PAGAMENT FROM factura'
+        )->fetch(\PDO::FETCH_ASSOC);
+        Assert::same($created['uuid_factura'], $invoice['UUID_FACTURA']);
+        Assert::same('UNKNOWN', $invoice['ESTAT_COBRAMENT']);
+        Assert::same(1, (int) $db->query('SELECT COUNT(*) FROM factura')->fetchColumn());
+        Assert::same(1, (int) $db->query(
+            'SELECT COUNT(*) FROM historical_invoice_legacy_coverage'
+        )->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM payment_transaction')->fetchColumn());
+        Assert::same(0, (int) $db->query('SELECT COUNT(*) FROM fiscal_queue')->fetchColumn());
+    }
+
     private function service(\PDO $db): HistoricalInvoiceMigrationService
     {
         return new HistoricalInvoiceMigrationService(
