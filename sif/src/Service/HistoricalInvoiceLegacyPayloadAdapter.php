@@ -220,8 +220,12 @@ final class HistoricalInvoiceLegacyPayloadAdapter
             'actor_id' => $reviewer,
             'actor_type' => 'HUMAN',
         ];
-        if (isset($evidence['document'])) {
-            $raw['document'] = $evidence['document'];
+        // An archived historical original is a separate byte-verification
+        // workflow. Keep the review indicator without passing unverified
+        // path/hash into the canonical fiscal invoice INSERT.
+        $documentCustodyPending = isset($evidence['document']);
+        if ($documentCustodyPending && !is_array($evidence['document'])) {
+            throw SifException::validation('Invalid historical document custody evidence');
         }
         if ($rectification !== null) {
             $raw['rectification'] = $rectification;
@@ -238,6 +242,7 @@ final class HistoricalInvoiceLegacyPayloadAdapter
                 'factura_relacionada' => $group,
                 'explicit_inscription_count' => count($enrollments),
                 'payment_status_not_inferred' => true,
+                'document_custody_pending' => $documentCustodyPending,
                 'legacy_e_fact_is_electronic' => true,
                 'review_reference_sha256' => hash('sha256', $reviewReference),
             ],
