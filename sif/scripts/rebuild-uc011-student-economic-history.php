@@ -11,6 +11,7 @@ require dirname(__DIR__) . '/src/autoload.php';
 
 use Prisma\Sif\Service\HistoricalStudentEconomicReconstructor;
 use Prisma\Sif\Service\HistoricalStudentPrivateBatchPairPublisher;
+use Prisma\Sif\Service\HistoricalStudentHistorySourcePreflight;
 
 if (PHP_SAPI !== 'cli') { http_response_code(403); exit(2); }
 
@@ -75,6 +76,12 @@ final class Uc011HistoricalStudentEconomyBatchRunner
         if ($batchSize < 1 || $batchSize > 1000 || $startBatch < 1 || $maxBatches < 1) {
             throw new RuntimeException('INVALID_BATCH_WINDOW');
         }
+        // Inspect the complete source before creating any private output
+        // directory or publishing a batch. Otherwise duplicate enrollment IDs
+        // with different DNI can attribute the same SIF allocation to two
+        // distinct student projections; a later duplicate could appear after
+        // earlier batches had already been published.
+        $this->preflightInscriptionSource($paths['inscriptions'],$sourceHashes['inscriptions']);
         $out = isset($opts['write-private']) ? $this->privateDirectory($opts['write-private']) : null;
         $rows = [];
         foreach (['invoices','relations','payments','allocations'] as $type) {
@@ -175,6 +182,25 @@ final class Uc011HistoricalStudentEconomyBatchRunner
             'counts'=>$counts,'fully_reconciled'=>false,
             'environment_validation'=>'NOT_EXECUTED'
         ];
+    }
+
+    private function preflightInscriptionSource(string $path,string $expectedSha256):void
+    {
+        $handle=$this->csvStream($path,self::SOURCES['inscriptions']);
+        try {
+            $rows=(function () use ($handle):\Generator {
+                while(($row=$this->nextCsv($handle))!==null) yield $row;
+            })();
+            HistoricalStudentHistorySourcePreflight::inspect($rows);
+        } finally {
+            fclose($handle['fp']);
+        }
+        // A frozen reviewed snapshot is still required. Rehashing after the
+        // full validation pass catches accidental source edits during preflight.
+        $actual=hash_file('sha256',$path);
+        if(!is_string($actual)||!hash_equals($expectedSha256,$actual)){
+            throw new RuntimeException('SOURCE_SHA256_MISMATCH');
+        }
     }
 
     private function handleStudent(array $enrollments,string $identity,string $secret,array &$seen,
@@ -402,7 +428,10 @@ try {
         'DUPLICATE_SIF_ALLOCATION','DUPLICATE_SIF_INVOICE','ORPHAN_SIF_ALLOCATION_PAYMENT',
         'ORPHAN_SIF_ALLOCATION_INVOICE','ORPHAN_SIF_INVOICE_RELATION',
         'INVALID_BATCH_WINDOW','UNSAFE_PRIVATE_DIRECTORY',
-        'INVALID_PRIVATE_BATCH_MANIFEST','UNSAFE_PRIVATE_BATCH_DIRECTORY','PRIVATE_BATCH_LOCK_FAILED'];
+        'INVALID_PRIVATE_BATCH_MANIFEST','UNSAFE_PRIVATE_BATCH_DIRECTORY','PRIVATE_BATCH_LOCK_FAILED',
+        'INVALID_SOURCE_ENROLLMENT_ROW','INVALID_SOURCE_ENROLLMENT_ID',
+        'DUPLICATE_SOURCE_ENROLLMENT_ID','SOURCE_ENROLLMENT_IDS_NOT_ORDERED',
+        'EMPTY_SOURCE_ENROLLMENT_EXPORT'];
     $code=in_array($e->getMessage(),$safe,true)?$e->getMessage():'UC011_HISTORY_BATCH_FAILED';
     echo json_encode(['ok'=>false,'dry_run_only'=>true,'no_db_write'=>true,'error_code'=>$code],JSON_THROW_ON_ERROR),"\n";
     exit(2);

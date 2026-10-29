@@ -1,3 +1,5 @@
+> **UC-011 · 29/10/2026 — unicitat global de l'ID d'inscripció:** [Dossier 25, preflight abans dels lots](25-preflight-unicitat-global-inscripcions-2026-10-29.md). Rebutja duplicats entre alumnes, aliases numèrics i exportacions desagrupades abans de crear el directori privat. 15 regressions PHP del preflight executades; les noves regressions del CLI integral continuen pendents.
+
 > **UC-011 · 29/10/2026 — manifest consistent amb el JSONL:** [Dossier 24, comprovacions de hash, lot, origen i estat només lectura](24-manifest-de-lots-consistent-i-regressions-2026-10-29.md). El publicador rebutja manifests incoherents abans de crear cap fitxer lock o publicar dades. 23 regressions del component, repetides tres vegades amb PHP; el processador integral/MySQL8 continuen pendents.
 
 > **UC-011 · 29/10/2026 — represa segura de lots privats:** [Dossier 23: intenció immutable, flock i 70 proves PHP](23-represa-lots-amb-procedencia-i-flock-2026-10-29.md). Un JSONL sense manifest només es completa si una intenció privada prèvia lliga els dos hashes i la procedència; originals antics complets es reutilitzen sense retocar-los. Regressions integrals del CLI encara pendents.

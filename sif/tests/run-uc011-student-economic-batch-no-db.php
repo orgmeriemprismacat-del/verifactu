@@ -206,6 +206,59 @@ try{
                 file_put_contents($manifestFile,$originalManifest);
             }
         });
+    $sourceMutation=static function (string $label,callable $modify,string $expectedError)
+        use ($src,$root,$invoke,$assert):void {
+        $csvPath=$src.'/inscriptions.csv';
+        $manifestPath=$src.'/manifest.json';
+        $original=file_get_contents($csvPath);
+        $originalManifest=file_get_contents($manifestPath);
+        $out=$root.'/preflight-'.$label;
+        try {
+            $mutated=$modify($original);
+            $assert(is_string($mutated)&&$mutated!==$original);
+            file_put_contents($csvPath,$mutated);
+            $manifest=json_decode($originalManifest,true,512,JSON_THROW_ON_ERROR);
+            $manifest['sha256']['inscriptions']=hash_file('sha256',$csvPath);
+            file_put_contents($manifestPath,json_encode($manifest,JSON_THROW_ON_ERROR));
+            [$code,$result]=$invoke(['--write-private='.$out]);
+            $assert($code===2 && ($result['error_code']??null)===$expectedError);
+            $assert(!file_exists($out)); // Preflight failed before mkdir.
+        } finally {
+            file_put_contents($csvPath,$original);
+            file_put_contents($manifestPath,$originalManifest);
+        }
+    };
+    $test('cross-dni-source-id-duplicate-aborts-before-output',
+        static function ()use($sourceMutation,$assert):void {
+            $sourceMutation('cross-dni',static function(string $csv)use($assert):string{
+                $mutated=preg_replace('/^12,11111111X,/m','11,11111111X,',$csv,1,$count);
+                $assert($count===1&&is_string($mutated));return $mutated;
+            },'DUPLICATE_SOURCE_ENROLLMENT_ID');
+        });
+    $test('zero-prefixed-id-alias-aborts-before-output',
+        static function ()use($sourceMutation,$assert):void {
+            $sourceMutation('id-alias',static function(string $csv)use($assert):string{
+                $mutated=preg_replace('/^12,11111111X,/m','00011,11111111X,',$csv,1,$count);
+                $assert($count===1&&is_string($mutated));return $mutated;
+            },'DUPLICATE_SOURCE_ENROLLMENT_ID');
+        });
+    $test('reappearing-student-group-aborts-before-output',
+        static function ()use($sourceMutation,$assert):void {
+            $sourceMutation('student-reentry',static function(string $csv)use($assert):string{
+                $records=explode("\n",trim($csv));
+                $assert(count($records)===3);
+                $records[]=preg_replace('/^11,00000000X,/','13,00000000X,',$records[1],1,$count);
+                $assert($count===1);
+                return implode("\n",$records)."\n";
+            },'INPUT_NOT_GROUPED_BY_STUDENT');
+        });
+    $test('nonincreasing-ids-in-a-student-group-abort-before-output',
+        static function ()use($sourceMutation,$assert):void {
+            $sourceMutation('misordered-ids',static function(string $csv)use($assert):string{
+                $mutated=preg_replace('/^12,11111111X,/m','10,00000000X,',$csv,1,$count);
+                $assert($count===1&&is_string($mutated));return $mutated;
+            },'SOURCE_ENROLLMENT_IDS_NOT_ORDERED');
+        });
     $test('crash-between-jsonl-and-manifest-resumes-same-snapshot',
         static function()use($invoke,$root,$assert):void{
             $out=$root.'/recovery-intent';

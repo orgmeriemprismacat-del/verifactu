@@ -1,0 +1,25 @@
+{
+  "uc": "UC-011",
+  "date": "2026-10-29",
+  "scope": "isolated read-only preflight of enrollment CSV rows",
+  "php_version": "8.4.24",
+  "production_git_blob_sha": "50667c0e5bb2ce1c974c9a53ae85ce4d6fa4563f",
+  "runner_git_blob_sha": "3d16b6ab38591cbc6b8fa80a9ad06dae3023e1f4",
+  "autoload_git_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+  "execution": {
+    "suite": "UC011_STUDENT_SOURCE_PREFLIGHT",
+    "passed": 15,
+    "failed": 0,
+    "php_lint_production": "PASS",
+    "php_lint_runner": "PASS"
+  },
+  "new_full_runner_tests": 4,
+  "full_runner": "NOT_EXECUTED",
+  "mysql8": "NOT_EXECUTED",
+  "customer_data": "NOT_USED",
+  "external_sources": "NOT_USED",
+  "ddl": "NONE",
+  "fiscal_writes": "NONE",
+  "deployment": false,
+  "note": "Global ID uniqueness must precede output-directory creation, preventing double student attribution on source corruption."
+}
