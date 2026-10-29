@@ -3730,3 +3730,11 @@ reutilitzant #1410 i separant passos obligatoris, opcionals i en revisió.
 Cap autorització de SQL a DEV/producció, seeds, ledger manual o merge. Les fases
 SIF mixtes no es converteixen en importació estructural massiva; el seu estat
 pendent s'ha de fer explícit. Transformació de dades posterior independent.
+
+## 2026-10-29 · EXEC-MIGRACIO-NOMES-SQL-2026-10-29-06
+
+Instrucció expressa: un SQL autònom per BD amb creació de taules, canvis de
+camps, índexs i restriccions, sense migració de dades. [Regla i límits](EXEC-MIGRACIO-NOMES-SQL-2026-10-29-06.md).
+SUPERADA PARCIALMENT la presentació de l'acord05 amb ZIP/executors externs com
+a lliurament principal. Sense opcionals UC130/staging UC011, DML, ledger manual,
+DROP/TRUNCATE, efectes fiscals, SQL a DEV/producció o merge.

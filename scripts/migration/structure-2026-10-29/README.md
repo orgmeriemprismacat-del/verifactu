@@ -1,5 +1,7 @@
 # Estructura primer: fitxers separats per BD
 
+**Lliurament principal actual, només quatre SQL autònoms:** [fitxers i abast](../../../documentacio/05-bases-de-dades/MIGRACIO-NOMES-ESTRUCTURA-SQL-2026-10-29.md). Segueix la instrucció06; no necessita ZIP ni executors externs. El contingut següent conserva els paquets anteriors com a suport de desenvolupament.
+
 Lliurament de la candidata #1410, segons
 [EXEC-MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29-05](../../../00-control/01-governanca/EXEC-MIGRACIO-ESTRUCTURA-PER-BD-2026-10-29-05.md).
 No és una migració de dades ni una certificació del paquet global.

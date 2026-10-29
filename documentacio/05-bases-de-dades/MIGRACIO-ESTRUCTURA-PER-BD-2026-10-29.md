@@ -1,5 +1,7 @@
 # Migració: lliurament d'estructura per BD — 29/10/2026
 
+**Modalitat de lliurament superada per la instrucció06:** [quatre SQL autònoms, només estructura](MIGRACIO-NOMES-ESTRUCTURA-SQL-2026-10-29.md). Aquest document conserva el tall anterior dels paquets ZIP i els seus límits; els nous fitxers SQL són el lliurament principal.
+
 Aquest tall respon a la prioritat expressa de la responsable: **primer els
 fitxers dels canvis d'estructura**, abans de continuar les transformacions de
 dades. Reutilitza el treball de #1410. La qualificació anterior de paquet global
