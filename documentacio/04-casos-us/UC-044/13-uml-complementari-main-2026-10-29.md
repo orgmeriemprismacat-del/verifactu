@@ -38,8 +38,8 @@ flowchart LR
     P --> X
     C --> X
     C --> R
-    X -. "Origen fiscal incompatible: derivar, no reparar aquí" .-> E
-    X -. "Enllaç no existent: derivar, no crear aquí" .-> W
+    X -.->|Origen fiscal incompatible| E
+    X -.->|Enllaç absent| W
 ```
 
 L'alumne **no** és actor d'UC044: accés a la seva factura/document segueix UC007/080, amb autorització individual independent. La rectificativa es gestiona només com a document referit, mai com a acció d'emissió d'UC044.
