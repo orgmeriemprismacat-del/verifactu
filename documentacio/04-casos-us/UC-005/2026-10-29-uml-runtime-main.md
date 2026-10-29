@@ -34,37 +34,38 @@ flowchart LR
 
 ## 2. Activitat — flux principal, alternativa i tall fail-closed
 
-Per què cal: les decisions sobre una font mutable, preview caducat, reintent i resposta perduda són crítiques i no quedaven actualitzades al diagrama del 09/10.
+Per què cal: els canvis de font entre preview i commit, el reintent i la resposta perduda són crítics. **L'ordre de l'emissor real importa**: `InvoiceService` prepara el graf fiscal i el job PDF **dins la transacció**; després `ManualRectificationService` bloqueja i vincula l'original al callback `beforeCommit`; `RectificationCommandService` hi verifica de nou la font i hi desa l'auditoria terminal. Una fallada del callback provoca rollback, no una R nova vàlida.
 
 ```mermaid
 flowchart TD
-  A["Seleccionar original visible a Intranet"] --> B{"Actor i flags vàlids?"}
+  A["Seleccionar factura original visible"] --> B{"Actor, rol, CSRF, HMAC i flags vàlids?"}
   B -->|No| Z1["Denegar; cap emissió"]
-  B -->|Sí| C["Consultar aprovació UC-074 vinculada"]
-  C --> D{"Aprovació, font, entorn i política acceptables?"}
+  B -->|Sí| C["Consultar aprovació UC-074 vinculada a font i política"]
+  C --> D{"Aprovació, font i entorn vàlids?"}
   D -->|No| Z2["Revisió o nova classificació"]
-  D -->|Sí| E["Preview SIF; fingerprint calculat"]
-  E --> F{"Confirmació expressa operador?"}
-  F -->|No| END["Cap R emesa"]
-  F -->|Sí| G["Lock original i relectura de registre/fingerprint"]
-  G --> H{"Font i fingerprint idèntics al preview?"}
-  H -->|No| Z3["409; invalidar preview i revisar"]
-  H -->|Sí| I["issueInvoice: emetre o reutilitzar R"]
-  I --> J["Vincle factura_rectificacio i audit terminal"]
-  J --> K["Registre fiscal, cua AEAT i un job PDF"]
-  K --> L{"Resposta de confirm disponible?"}
-  L -->|Sí| M["Mostrar R emesa/reutilitzada"]
-  L -->|No| N["Estat incert UNKNOWN: status i evidència exacta"]
-  N --> O{"Execució terminal verificada?"}
-  O -->|Sí| M
-  O -->|No| P["Mantenir incertesa; no reenviar confirm a cegues"]
+  D -->|Sí| E["PREVIEW del SIF; fingerprint i imports"]
+  E --> F{"Confirmació explícita amb preview vigent?"}
+  F -->|No| Z3["No emetre; renovar preview si ha caducat"]
+  F -->|Sí| G["Invocar issueInvoice en transacció"]
+  G --> H["Crear o reutilitzar R, registre/cua fiscal i únic job PDF"]
+  H --> I["beforeCommit: FOR UPDATE sobre original; verificar i vincular R"]
+  I --> J["Recalcular font fiscal i fingerprint sota lock; auditoria terminal"]
+  J --> K{"Validació/commit correctes?"}
+  K -->|No| R["Rollback; 409/conflicte o error; cap R nova confirmada"]
+  K -->|Sí| L["COMMIT: R + vincle + registre + auditories"]
+  L --> M{"ACK al canal rebut?"}
+  M -->|Sí| N["UI COMMITTED; mostrar UUID R o reutilització"]
+  M -->|No| U["UI UNKNOWN; consultar resultat terminal correlacionat"]
+  U --> V{"Recuperació exacta acreditada?"}
+  V -->|Sí| N
+  V -->|No| W["Conservar UNKNOWN; mai confirmar de nou a cegues"]
 ```
 
-**Nota transaccional:** el `REQUESTED` d'auditoria pot antecedir l'emissió; només `SUCCEEDED`/`REUSED` dins el límit de commit avala el resultat. Una resposta HTTP perduda no demostra rollback.
+**Important:** els estats de UI són diferents dels resultats d'auditoria i de la cua AEAT. La rectificativa emesa no implica retorn de diners; la cua i el render PDF evolucionen asíncronament després del commit.
 
 ## 3. Seqüència — proxy, UC074, emissor, PDF i AEAT
 
-Per què cal: mostra l'ordre del guard pre-AEAT i el fet que el worker és **asíncron**; no hi ha una transacció distribuïda entre la BD i l'AEAT.
+Per què cal: mostra l'ordre del callback i del guard pre-AEAT; **no** hi ha transacció distribuïda amb l'AEAT ni amb el treballador documental.
 
 ```mermaid
 sequenceDiagram
@@ -72,93 +73,96 @@ sequenceDiagram
   participant UI as Intranet / InvoiceTreatmentWorkflow
   participant Proxy as sifRectificarFactura.php
   participant API as SIF rectify.php
-  participant C74 as UC074 FiscalCorrectionClassifier
+  participant C74 as API/cas UC074
   participant Cmd as RectificationCommandService
+  participant Inv as ManualRectificationService / InvoiceService
   participant DB as SIF MySQL
-  participant Inv as InvoiceService / ManualRectificationService
   participant W as FiscalQueueProcessor
   participant AEAT as Transport AEAT
   participant PDF as Worker PDF compartit
 
-  O->>UI: Seleccionar original i aprovació
-  UI->>C74: Obtenir / validar decisió aprovada via API interna
-  C74->>DB: Llegir font i política persistides
-  DB-->>C74: Decisió i source_fingerprint
-  C74-->>UI: Context aprovat (canal intern)
+  O->>UI: Seleccionar original
+  UI->>C74: Consultar/aprovar proposta per canal intern autoritzat
+  C74->>DB: Persistir/consultar decisió i font revisada
+  DB-->>UI: Context UC074 aprovat (via API)
   UI->>Proxy: POST preview + CSRF
-  Proxy->>API: POST signat HMAC, actor i context
+  Proxy->>API: POST HMAC + actor/context
   API->>Cmd: preview
-  Cmd->>DB: Llegir original / registre fiscal
-  DB-->>Cmd: Snapshot font
-  Cmd-->>UI: Preview + fingerprint (via API i proxy)
-  O->>UI: Confirmar explícitament
-  UI->>Proxy: POST confirm + fingerprint
-  Proxy->>API: Petició signada HMAC
+  Cmd->>DB: Llegir original i registre fiscal
+  Cmd-->>UI: Preview + fingerprint via API/proxy
+  O->>UI: Confirmació explícita
+  UI->>Proxy: POST confirm + expected_fingerprint
+  Proxy->>API: POST HMAC
   API->>Cmd: confirm
-  Cmd->>DB: Registrar audit REQUESTED
-  Cmd->>Inv: issueByUuid + callback transaccional
-  Inv->>DB: COMENÇAR TX; emetre/reutilitzar i lock original
-  Inv->>Cmd: Callback abans de COMMIT
-  Cmd->>DB: Revalidar font, fingerprint, relació i audit terminal
-  Inv->>DB: Assegurar un únic job PDF, registre i cua
-  Inv->>DB: COMMIT
-  Inv-->>Cmd: UUID R, número i estat documental
-  Cmd-->>UI: SUCCEEDED/REUSED (via API/proxy)
-  opt Resposta perduda
-    UI->>UI: UNKNOWN i consulta d'estat, sense confirm automàtic
+  Cmd->>DB: Audit RECTIFICATION_CONFIRM REQUESTED
+  Cmd->>Inv: issueByUuid -> issueInvoice
+  Inv->>DB: BEGIN TX; crear/reutilitzar R, alta/registre i outbox + job PDF únic
+  Inv->>DB: beforeCommit: original FOR UPDATE, snapshot, enllaç i estat RECTIFIED
+  Inv->>Cmd: callback abans del commit
+  Cmd->>DB: Verificar font/fingerprint sota lock i desar auditories terminals
+  alt Font derivada o incidència transaccional
+    Cmd-->>Inv: Excepció
+    Inv->>DB: ROLLBACK del graf nou
+    Inv-->>UI: Conflicte/error via API/proxy
+  else Validació correcta
+    Inv->>DB: COMMIT
+    Inv-->>UI: R UUID/num_visible, SUCCEEDED o REUSED via API/proxy
   end
-  par Processament documental separat
-    PDF->>DB: Claim job PDF
-    PDF->>DB: Guardar document i resultat
-  and Cua fiscal separada
-    W->>DB: Claim i verificar payload immutable
-    W->>DB: Guard TOTES les originals + fingerprint i estat AEAT
-    alt Font no admissible o preflight tècnic
-      W->>DB: REVIEW / incidència; sense nou intent remot
+  opt Resposta HTTP perduda
+    UI->>UI: UNKNOWN; consultar resultat exacte sense confirm automàtic
+  end
+  par Document després del commit
+    PDF->>DB: Claim del job PDF i custòdia
+  and AEAT després del commit
+    W->>DB: Claim fiscal i payload immutable
+    W->>DB: Guard TOTES les originals abans de ledger/HTTP
+    alt Font fiscal no admissible o preflight tècnic
+      W->>DB: REVIEW i incidència; no nou intent remot
     else Font admissible
-      W->>DB: Persistir intent i prova
-      W->>AEAT: Enviar XML/transport
-      AEAT-->>W: Resposta, rebuig o incertesa
-      W->>DB: Resultat, evidència o HOLD de conciliació
+      W->>DB: Registrar intent fiscal
+      W->>AEAT: Enviar
+      AEAT-->>W: Resposta o incertesa
+      W->>DB: SENT / DEAD_LETTER / RETRY / REVIEW segons resultat
     end
   end
 ```
 
-**Referències:** `sif/public/api/factures/rectify.php`, `sif/src/Service/RectificationCommandService.php`, `sif/src/Service/FiscalQueueProcessor.php`, `sif/src/Service/RectificationSourceAeatSendGuard.php`. La línia cap a UC074 és una **representació lògica** de les crides internes via API/cas, no una invocació PHP directa de la UI a la classe.
+**Referències reals:** `sif/public/api/factures/rectify.php`, `sif/src/Service/RectificationCommandService.php`, `sif/src/Service/ManualRectificationService.php`, `sif/src/Service/InvoiceService.php`, `sif/src/Service/FiscalQueueProcessor.php`. La interacció UC074 de la UI és lògica, via API/cas fiscal; no invoca directament una classe PHP remota. La cua passa `RectificationSourceAeatSendGuard::assertSendable` **abans de** `AeatSubmissionAttemptRepository::begin` i `AeatTransport::send` dins `FiscalQueueProcessor`.
 
-## 4. Estats — separar decisions, execució i transport
+## 4. Estats — tres dominis diferents
 
-Per què cal: APPROVED d'UC074, confirmació UC005 i estat AEAT **no** són el mateix autòmat. Es mostren les transicions rellevants acreditades i el model d'operació; no és un catàleg exhaustiu de tots els estats dels repositoris.
+Per què cal: la fase del canal, els resultats dels esdeveniments de l'auditoria i el `STATUS` de la cua fiscal **no comparteixen columna ni autòmat**. El diagrama presenta tres models de lectura; les fletxes entre resultats d'auditoria representen una **seqüència d'esdeveniments** i no un UPDATE del mateix registre.
 
 ```mermaid
 stateDiagram-v2
-  state "UC074: decisió" as D {
-    [*] --> PENDENT
-    PENDENT --> APPROVED: font i política aprovades
-    PENDENT --> REVIEW: font/criteri insuficient
+  state "Canal Intranet: InvoiceTreatmentWorkflow.phase" as UI {
+    [*] --> NONE
+    NONE --> PROPOSED: proposta rebuda
+    PROPOSED --> APPROVED: proposta aprovada
+    PROPOSED --> EXPIRED: caducitat
+    APPROVED --> PREVIEWED: preview i fingerprint
+    PREVIEWED --> APPROVED: preview invalidat
+    PREVIEWED --> UNKNOWN: confirm enviat / ACK pendent
+    UNKNOWN --> COMMITTED: resultat terminal correlacionat
+    UNKNOWN --> APPROVED: recuperar context per nova revisió
   }
-  state "UC005: comanda" as C {
-    [*] --> PREVIEW
-    PREVIEW --> REQUESTED: confirmació explícita
-    REQUESTED --> SUCCEEDED: commit d'emissió R
-    REQUESTED --> REUSED: idempotència coherent
-    REQUESTED --> UNKNOWN: ACK no rebut
-    UNKNOWN --> SUCCEEDED: estat terminal exacte
-    UNKNOWN --> REUSED: estat terminal exacte
-    UNKNOWN --> REVIEW2: encara no acreditada
-    PREVIEW --> INVALIDAT: deriva de font/fingerprint
+  state "Auditoria SIF: esdeveniments RECTIFICATION_CONFIRM" as AUDIT {
+    [*] --> REQUESTED
+    REQUESTED --> SUCCEEDED: emissió confirmada
+    REQUESTED --> REUSED: idempotència confirmada
   }
-  state "Cua AEAT: dependent" as Q {
-    [*] --> ENCUAT
-    ENCUAT --> REVIEW3: font no acceptable
-    ENCUAT --> INTENT: preflight correcte
-    INTENT --> ACCEPTED: resposta confirmada
-    INTENT --> REJECTED: resposta de rebuig
-    INTENT --> INCERT: transport o ACK incert
+  state "Cua SIF: fiscal_queue.STATUS" as QUEUE {
+    [*] --> PENDING
+    PENDING --> PROCESSING: claim
+    PROCESSING --> RETRY: error reintentable
+    RETRY --> PROCESSING: nou claim
+    PROCESSING --> REVIEW: preflight/transport incert
+    PROCESSING --> SENT: AEAT accepta
+    PROCESSING --> DEAD_LETTER: rebuig o límit d'intents
   }
 ```
 
-**Precaució:** `UNKNOWN` és estat de recuperació de canal, `REQUESTED/SUCCEEDED/REUSED` són resultats d'auditoria, i `REVIEW` és tractament de cua/incidència; no es representen com una sola columna real de BD.
+**Valors reals i límits:** `InvoiceTreatmentWorkflow.php` usa `NONE`, `PROPOSED`, `APPROVED`, `EXPIRED`, `PREVIEWED`, `UNKNOWN` i `COMMITTED` al canal. `RectificationCommandService.php` persisteix resultats d'auditoria `REQUESTED`, `SUCCEEDED` o `REUSED`. `FiscalQueueRepository.php` gestiona `PENDING`, `PROCESSING`, `RETRY`, `REVIEW`, `SENT` i `DEAD_LETTER`. `ACCEPTED`, `ACCEPTED_WITH_ERRORS` i `REJECTED` són **estats de resposta/registre AEAT**, no substituts de `fiscal_queue.STATUS`. S'ometen transicions administratives i de recuperació que no són necessàries per entendre aquest flux; no és una màquina d'estats exhaustiva.
 
 ## 5. Components i responsabilitats
 
