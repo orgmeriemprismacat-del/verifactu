@@ -33,6 +33,8 @@ jobs:
         run: python3 scripts/migration/tests/test_prepare_intra_rbac_backfill.py -v
       - name: Resumable nonfiscal batches and rollback synthetic tests
         run: python3 scripts/migration/4bd-2026-10-29/test_nonfiscal_batch_runner.py -v
+      - name: Synthetic academic lineage checks
+        run: python3 scripts/migration/4bd-2026-10-29/test_reconcile_nonfiscal_source_lineage.py -v
       - name: Explicit no-execution boundary
         run: echo 'OFFLINE ONLY - no DEV credentials, MySQL, fiscal import or deployment.'
 
