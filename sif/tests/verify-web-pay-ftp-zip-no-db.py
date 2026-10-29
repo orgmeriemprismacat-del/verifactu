@@ -185,6 +185,26 @@ def main() -> None:
                       if name != "bundle-integrity.json"]
         }) + "\n").encode()
         case("private Apache deny changed with recomputed hashes", allow, False)
+        # Adding a rogue file and resealing the complete integrity list must
+        # still fail when the ZIP has no explicit destination/source authority.
+        for name, payload, scenario in (
+            ("inventory/forged-worker.php", b"<?php echo 'no';\n",
+             "rogue hashed inventory script"),
+            ("configuration/servidors-dev/hidden.txt", b"secret",
+             "rogue hashed configuration"),
+            ("offline-migrations/web/2026_10_29_000001_rogue.sql", b"SELECT 1;",
+             "rogue offline SQL without catalog"),
+        ):
+            forged = dict(baseline)
+            forged[name] = payload
+            forged["bundle-integrity.json"] = (json.dumps({
+                "sourceCommit": COMMIT, "readyToActivate": False,
+                "files": [{"path": p, "sha256": sha(body)}
+                          for p, body in sorted(forged.items())
+                          if p != "bundle-integrity.json"]
+            }) + "\n").encode()
+            case(scenario, forged, False)
+
         names = sorted(baseline)
         case("duplicate ZIP member", baseline, False, order=names + [names[-1]])
         case("unordered ZIP", baseline, False, order=list(reversed(names)))
