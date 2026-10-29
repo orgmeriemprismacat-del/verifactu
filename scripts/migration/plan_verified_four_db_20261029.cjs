@@ -17,12 +17,24 @@ function validateScope(scope,kind,source){
  const rx=source?mandatorySources[kind]:destinationNames[kind];
  if(!scope||!rx?.test(scope.schema))throw Error('INVALID_SCHEMA_SCOPE:'+kind);
  if(source&&!SHA.test(scope.sha256||''))throw Error('SOURCE_SHA256_REQUIRED:'+kind);
+ if(source&&(!scope.rowCounts||typeof scope.rowCounts!=='object'))
+  throw Error('SOURCE_ROW_CENSUS_REQUIRED:'+kind);
  for(const k of VALID_METADATA){
   const rows=scope[k];
   if(!Array.isArray(rows)||((k!=='triggers'&&k!=='fks')&&!rows.length))
    throw Error('MISSING_METADATA:'+kind+'.'+k);
   if(rows.some(x=>x.TABLE_SCHEMA!==scope.schema))
    throw Error('METADATA_SCHEMA_MISMATCH:'+kind+'.'+k);
+ }
+ if(source){
+  const physical=new Set(scope.tables.map(row=>row.TABLE_NAME));
+  for(const table of physical){
+   const n=scope.rowCounts[table]??0;
+   if(!Number.isSafeInteger(n)||n<0)throw Error('INVALID_ROW_CENSUS:'+kind+'.'+table);
+  }
+  for(const table of Object.keys(scope.rowCounts)){
+   if(!physical.has(table))throw Error('CENSUS_UNRECOGNIZED_TABLE:'+kind+'.'+table);
+  }
  }
  return scope;
 }
@@ -113,7 +125,8 @@ function plan(data,opt={}){
     sourceDumpSha:source.sha256,baselineSha:opt.baselineSha,
     sourceShaVariable:shaVars[scope],sourceColumns:source.columns,
     sourceIndexes:source.indexes,targetColumns:target.columns,
-    targetIndexes:target.indexes,allowEncodingChange:opt.encodingReviewed
+    targetIndexes:target.indexes,allowEncodingChange:opt.encodingReviewed,
+    expectedSourceRows:source.rowCounts[name]??0
    });
    scripts.push(sql);
    coverage.push({target:targetId,action:'GUARDED_DATA_INSERT_NOT_EXECUTED',
