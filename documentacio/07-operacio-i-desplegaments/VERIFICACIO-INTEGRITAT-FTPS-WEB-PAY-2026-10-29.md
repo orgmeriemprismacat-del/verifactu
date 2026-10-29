@@ -90,6 +90,65 @@ encara **PENDENTS**; no s'ha fet FTPS real ni s'han executat PHP, MySQL,
 Redsys, SMTP o AEAT contra DEV. La publicació d'aquests scripts a la PR
 no equival a `main` integrat.
 
+## Continuació d'implementació: destination policy, ZIP i atomicitat (29/10/2026)
+
+La branca **PR #1409** incorpora ara:
+- `sif/scripts/lib/ftps-transfer-plan-policy.cjs`, invocat pel verificador
+  `verify-web-pay-ftp-bundle.cjs`, per vincular cadascuna de les rutes
+  `relativePathUnderHostStagingRoot` al seu destí exacte de WEB/PAY,
+  SHA-256, mida, tipus, rol, origen i flags `uploadAuthorized=false`.
+  Exigeix els **sis fitxers privats generats** i el contingut literal
+  `Require all denied` a les cinc regles Apache.
+- `verify-web-pay-ftp-zip.py` revalida per separat aquest contracte del
+  fitxer `inventory/transfer-plan.json` **fins i tot sense extracció**.
+  Una ruta FTPS alterada no es legitima refent `bundle-integrity.json`
+  i el sidecar `.zip.sha256`.
+- `build-web-pay-ftp.cjs` no crea el lliurable definitiu des del primer
+  pas: utilitza un directori germà aleatori `.building-...`, executa
+  inspectors/verificadors i només el publica per `rename` si tot
+  ha funcionat. En un error esborra exclusivament el seu propi
+  temporal. No sobreescriu un directori final existent.
+- `sif/tests/ftps-transfer-plan-policy-no-db.cjs`,
+  `sif/tests/build-web-pay-ftp-atomic-no-db.cjs`, i ampliació dels tests
+  `verify-web-pay-ftp-bundle-no-db.cjs` i
+  `verify-web-pay-ftp-zip-no-db.py` amb mutacions de rutes, permisos
+  privats i inventaris resegelats.
+
+**Comprovacions locals efectivament executades en aquesta continuació:**
+
+- `ftps-transfer-plan-policy-no-db.cjs`: **14/14 PASS** sobre fixtures
+  de Node, incloent rutes, roles, bytes, `.htaccess`, permisos i secrets.
+- `prepare-web-pay-ftp-transfer-plan-no-db.cjs`: **5/5 PASS**
+  sobre fixtures sintètiques.
+- Validació ZIP local sobre una fixture creada amb el generador del pla:
+  **ZIP coherent ACCEPTAT; ZIP amb ruta modificada i SHA refets REBUTJAT**.
+  Això executa la lògica del verificador Python en una còpia local de prova,
+  no és un paquet produït des del checkout Git complet de la PR.
+- Sintaxi JavaScript del builder i verificadors publicats:
+  comprovada per parse V8 en la branca.
+- **PENDENT EXECUTAR sobre checkout real:** els tests Python nous complets,
+  el test Node integrat del bundle, l'opció heavy d'atomicitat, els inspectors
+  PHP reals i la construcció/ZIP final de totes les fonts.
+
+En un **checkout íntegre i net de la PR**, aquestes ordres són locals,
+sense cap connexió als servidors DEV:
+
+```bash
+node sif/tests/ftps-transfer-plan-policy-no-db.cjs
+node sif/tests/verify-web-pay-ftp-bundle-no-db.cjs
+node sif/tests/build-web-pay-ftp-atomic-no-db.cjs
+python3 sif/tests/verify-web-pay-ftp-zip-no-db.py
+# Opcional: exercita la neteja de la construcció completa amb PHP no disponible
+RUN_FTP_BUILDER_FAILURE_CLEANUP_TEST=1 node sif/tests/build-web-pay-ftp-atomic-no-db.cjs
+```
+
+La manca de connexió des de l'entorn de proves a aquest GitHub privat impedeix
+executar aquí el builder amb els ~3.000 fitxers de la release real.
+El **NO-GO** de desplegament es manté independentment del resultat de les
+fixtures. No s'ha executat FTP/FTPS, cap migració, MySQL, Redsys,
+facturació, SMTP ni AEAT. El DocumentRoot físic de WEB-DEV segueix
+pendent de confirmar.
+
 ## Mapa Comvive/FTPS
 
 | Origen del paquet | Destí físic | Política |
