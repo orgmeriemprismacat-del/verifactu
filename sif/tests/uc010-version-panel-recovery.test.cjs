@@ -68,7 +68,13 @@ async function harness(options = {}) {
             case 'runtime': return response({ok: true, runtime: {manifest: {}}});
             case 'list': return response({ok: true, versions: []});
             case 'view': return response({ok: true, version: {UUID_VERSION: payload.uuid_version, VERSION_CODE: payload.uuid_version}, activations: []});
-            case 'preflight': return response({ok: true, preflight: {ok: true, failed: [], checks: {synthetic: true}}});
+            case 'preflight': return response({ok: true, preflight: {
+                ok: true, failed: [], checks: {synthetic: true},
+                version: {UUID_VERSION: payload.uuid_version, STATUS: 'DRAFT'},
+                declaration: {UUID_VERSION: payload.uuid_version, STATUS: 'APPROVED'},
+                runtime: {complete: true, schema_verified: true},
+                backup_required: false, backup: null
+            }});
             default: return response(confirmed(payload));
             }
         }
@@ -592,4 +598,86 @@ test('a superseded declaration refresh cannot unlock an ACK',async()=>{
     const before=h.requests.filter(r=>r.payload.action==='attach_declaration').length;
     await h.dispatch('declaration-form','submit');
     assert.equal(h.requests.filter(r=>r.payload.action==='attach_declaration').length,before);
+});
+
+
+test('preflight for another version cannot produce GO', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.handlers.set('preflight', () => response({ok: true, preflight: {
+        ok: true, checks: {synthetic: true}, failed: [],
+        version: {UUID_VERSION: 'version-B', STATUS: 'DRAFT'},
+        declaration: {UUID_VERSION: 'version-B', STATUS: 'APPROVED'},
+        runtime: {complete: true, schema_verified: true}, backup_required: false, backup: null
+    }}));
+    await h.dispatch('preflight-form', 'submit');
+    assert.match(h.node('preflight-result').textContent, /^NO-GO/);
+});
+
+test('preflight for another backup cannot produce GO', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.node('preflight-form').fields.backup_evidence_uuid = '11111111-1111-4111-8111-111111111111';
+    h.handlers.set('preflight', () => response({ok: true, preflight: {
+        ok: true, checks: {synthetic: true}, failed: [],
+        version: {UUID_VERSION: 'version-A', STATUS: 'DRAFT'},
+        declaration: {UUID_VERSION: 'version-A', STATUS: 'APPROVED'},
+        runtime: {complete: true, schema_verified: true}, backup_required: true,
+        backup: {UUID_EVIDENCE: '22222222-2222-4222-8222-222222222222'}
+    }}));
+    await h.dispatch('preflight-form', 'submit');
+    assert.match(h.node('preflight-result').textContent, /^NO-GO/);
+});
+
+test('preflight with matching backup and correct version can still produce technical GO', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.node('preflight-form').fields.backup_evidence_uuid = '11111111-1111-4111-8111-111111111111';
+    h.handlers.set('preflight', () => response({ok: true, preflight: {
+        ok: true, checks: {synthetic: true}, failed: [],
+        version: {UUID_VERSION: 'version-A', STATUS: 'DRAFT'},
+        declaration: {UUID_VERSION: 'version-A', STATUS: 'APPROVED'},
+        runtime: {complete: true, schema_verified: true}, backup_required: true,
+        backup: {UUID_EVIDENCE: '11111111-1111-4111-8111-111111111111'}
+    }}));
+    await h.dispatch('preflight-form', 'submit');
+    assert.match(h.node('preflight-result').textContent, /^GO tècnic/);
+});
+
+test('preflight cannot claim GO if approved declaration is missing', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.handlers.set('preflight', () => response({ok: true, preflight: {
+        ok: true, checks: {synthetic: true}, failed: [],
+        version: {UUID_VERSION: 'version-A', STATUS: 'DRAFT'}, declaration: null,
+        runtime: {complete: true, schema_verified: true}, backup_required: false, backup: null
+    }}));
+    await h.dispatch('preflight-form', 'submit');
+    assert.match(h.node('preflight-result').textContent, /^NO-GO/);
+});
+
+test('preflight cannot claim GO if candidate was not DRAFT', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.handlers.set('preflight', () => response({ok: true, preflight: {
+        ok: true, checks: {synthetic: true}, failed: [],
+        version: {UUID_VERSION: 'version-A', STATUS: 'ACTIVE'},
+        declaration: {UUID_VERSION: 'version-A', STATUS: 'APPROVED'},
+        runtime: {complete: true, schema_verified: true}, backup_required: false, backup: null
+    }}));
+    await h.dispatch('preflight-form', 'submit');
+    assert.match(h.node('preflight-result').textContent, /^NO-GO/);
+});
+
+test('preflight cannot claim GO with missing runtime verification', async () => {
+    const h = await harness();
+    await h.select('version-A');
+    h.handlers.set('preflight', () => response({ok: true, preflight: {
+        ok: true, checks: {synthetic: true}, failed: [],
+        version: {UUID_VERSION: 'version-A', STATUS: 'DRAFT'},
+        declaration: {UUID_VERSION: 'version-A', STATUS: 'APPROVED'},
+        runtime: {complete: false, schema_verified: false}, backup_required: false, backup: null
+    }}));
+    await h.dispatch('preflight-form', 'submit');
+    assert.match(h.node('preflight-result').textContent, /^NO-GO/);
 });

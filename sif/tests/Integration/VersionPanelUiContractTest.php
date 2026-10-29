@@ -213,6 +213,17 @@ final class VersionPanelUiContractTest
         Assert::stringContainsString("!Array.isArray(response.activations)", $app);
     }
 
+    public function testPreflightGoIsBoundToSelectedVersionAndBackupEvidence(): void
+    {
+        $app = $this->read('public/sif/versions/app.js');
+        Assert::stringContainsString('requestedBackup', $app);
+        Assert::stringContainsString('identity(p.version.UUID_VERSION) === identity(version)', $app);
+        Assert::stringContainsString('identity(p.declaration.UUID_VERSION) === identity(version)', $app);
+        Assert::stringContainsString('identity(p.backup.UUID_EVIDENCE) === identity(requestedBackup)', $app);
+        Assert::stringContainsString("p.runtime.complete === true", $app);
+        Assert::stringContainsString("p.runtime.schema_verified === true", $app);
+    }
+
     private function read(string $relativePath): string
     {
         $path = dirname(__DIR__, 2) . '/' . $relativePath;

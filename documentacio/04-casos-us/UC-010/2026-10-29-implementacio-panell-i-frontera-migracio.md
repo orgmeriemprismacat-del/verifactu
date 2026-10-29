@@ -55,3 +55,11 @@ S'ha reproduït una carrera amb dos refrescos simultanis: el més recent falla, 
 La correcció vincula cada refresc a una generació; només `loadRuntime`, `loadList` i `loadDetail` que hagin consumit una resposta de l'última generació poden completar-lo. Respostes incompletes de lectura o amb activacions/declaració malformades es rebutgen, no es converteixen en llistes buides. El formulari de declaració també exigeix que la consulta posterior s'hagi aplicat a la mateixa versió abans d'aixecar-ne el bloqueig.
 
 Sis noves regressions de DOM/fetch sintètics documenten la carrera, la pèrdua de dades de lectura i la preservació de l'ACK davant actualitzacions obsoletes. Sense DDL, canvis a cap repositori fiscal, `MigrationRunner`, `#1410`, flags ni producció.
+
+## Continuació 29/10 — el preflight ha de correspondre a l'operació exacta
+
+Dues regressions negatives demostraven que `preflight.ok=true` amb un altre `UUID_VERSION` o amb una altra evidència `UUID_EVIDENCE` podia aparèixer com a GO al navegador. La resposta de `SifVersionService::preflightOutput()` ja aporta `version`, `runtime`, `declaration`, `backup_required` i `backup`, però el consumidor no els comprovava materialment.
+
+Ara, només per mostrar un GO tècnic, el consumidor exigeix que la versió i la declaració aprovada coincideixin amb l'UUID seleccionat, que el candidat sigui DRAFT, que el runtime i esquema siguin verificats i que el backup retornat coincideixi amb la referència consultada quan se n'ha proporcionat una. Si no es requereix backup, una petició sense referència pot rebre `backup:null`; no s'infereix que un backup sigui acceptable per absència de dades. La comprovació d'errors `checks` i `failed` es conserva.
+
+El servidor **continua fent el preflight autoritatiu sota bloqueig en activar**; aquest guard de client és defensa addicional contra respostes malformades o creuades, no un mecanisme que autoritzi activacions. Proves de DOM/fetch sintètics i contracte PHP ampliades sense canviar cap servei ni taula.

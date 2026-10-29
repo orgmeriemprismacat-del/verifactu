@@ -406,6 +406,7 @@
             const version = currentVersion;
             const request = ++preflightRequest;
             const data = new FormData(event.currentTarget);
+            const requestedBackup = String(data.get('backup_evidence_uuid') || '').trim();
             const output = document.getElementById('preflight-result');
             output.textContent = 'Comprovant el gate; resultat anterior invalidat.';
             hideAlert();
@@ -413,18 +414,35 @@
                 const response = await call({
                     action: 'preflight',
                     uuid_version: version,
-                    backup_evidence_uuid: String(data.get('backup_evidence_uuid') || '').trim()
+                    backup_evidence_uuid: requestedBackup
                 });
                 // A late reply must not certify a different version or evidence.
                 if (request !== preflightRequest || version !== currentVersion) return;
                 const p = response.preflight;
+                const identity = value => String(value || '').trim().toLowerCase();
+                const validSuccess = p && p.ok === true
+                    && p.version && typeof p.version === 'object' && !Array.isArray(p.version)
+                    && identity(p.version.UUID_VERSION) === identity(version)
+                    && String(p.version.STATUS || '').toUpperCase() === 'DRAFT'
+                    && p.runtime && typeof p.runtime === 'object' && !Array.isArray(p.runtime)
+                    && p.runtime.complete === true && p.runtime.schema_verified === true
+                    && p.declaration && typeof p.declaration === 'object'
+                    && !Array.isArray(p.declaration)
+                    && identity(p.declaration.UUID_VERSION) === identity(version)
+                    && String(p.declaration.STATUS || '').toUpperCase() === 'APPROVED'
+                    && typeof p.backup_required === 'boolean'
+                    && (requestedBackup === ''
+                        ? p.backup === null && p.backup_required === false
+                        : p.backup && typeof p.backup === 'object' && !Array.isArray(p.backup)
+                            && identity(p.backup.UUID_EVIDENCE) === identity(requestedBackup));
                 if (!p || typeof p !== 'object' || Array.isArray(p)
                     || typeof p.ok !== 'boolean' || !Array.isArray(p.failed)
                     || (p.ok === true && (p.failed.length !== 0
                         || !p.checks || typeof p.checks !== 'object' || Array.isArray(p.checks)
                         || Object.keys(p.checks).length === 0
-                        || !Object.values(p.checks).every(value => value === true)))) {
-                    throw new Error('Resposta de preflight incompleta o inconsistent');
+                        || !Object.values(p.checks).every(value => value === true)
+                        || !validSuccess))) {
+                    throw new Error('Resposta de preflight incompleta, inconsistent o d’una altra versió');
                 }
                 output.textContent = p.ok === true ? 'GO tècnic: totes les comprovacions són correctes.' :
                     'NO-GO: ' + (p.failed.join(', ') || 'gate incomplet');
