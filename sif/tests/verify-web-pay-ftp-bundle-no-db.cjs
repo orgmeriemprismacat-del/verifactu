@@ -83,6 +83,32 @@ try {
   missingDeny.files=missingDeny.files.filter(x=>!x.sourceInBundle.endsWith('/certificates/.htaccess'));
   missingDeny.fileCount=missingDeny.files.length;
   json('inventory/transfer-plan.json',missingDeny);refresh();run('transfer missing private deny file',false);
+  fixture();put('inventory/forged-worker.php','<?php echo "unexpected";');
+  refresh();run('hash-listed rogue inventory script',false);
+  fixture();put('configuration/servidors-dev/unknown-secret.txt','secret-like-data');
+  refresh();run('hash-listed rogue configuration file',false);
+  fixture();put('offline-migrations/web/2026_10_29_000001_rogue.sql','SELECT 1;');
+  refresh();run('hash-listed undeclared offline WEB SQL',false);
+  fixture();
+  const sql='offline-migrations/web/2026_10_29_000001_review.sql';
+  put(sql,'-- harmless SQL inventory fixture\nSELECT 1;');
+  json('inventory/web-migrations.json',{
+    scope:'WEB_SQL_OFFLINE_REVIEW_ONLY',count:1,
+    executionAuthorized:false,appliedSchemaVerified:false,
+    historicalSqlExcludedFromExecution:[],
+    files:[{source:'web/database/migrations/2026_10_29_000001_review.sql',
+      destination:sql,sha256:digest(read(sql)),classification:'REVIEW_ONLY',
+      appliedOnHosting:null}]
+  });
+  refresh();run('declared offline WEB SQL is accepted',true);
+  fixture();
+  const malformed='offline-migrations/web/2026_10_29_000001_review.sql';
+  put(malformed,'SELECT 1;');
+  json('inventory/web-migrations.json',{scope:'WEB_SQL_OFFLINE_REVIEW_ONLY',
+    count:1,executionAuthorized:false,appliedSchemaVerified:false,
+    files:[{source:'web/database/migrations/2026_10_29_000001_review.sql',
+      destination:malformed,sha256:'0'.repeat(64),appliedOnHosting:null}]});
+  refresh();run('WEB catalog inconsistent SHA',false);
   fixture(); const i=JSON.parse(read('bundle-integrity.json'));i.files.push(i.files[0]);json('bundle-integrity.json',i);run('duplicate SHA entry',false);
   if (process.platform !== 'win32') {
     fixture(); const d=path.join(tmp,'web-dev/htdocs/extra-link');fs.symlinkSync(path.join(tmp,web),d);run('unexpected symlink',false);
