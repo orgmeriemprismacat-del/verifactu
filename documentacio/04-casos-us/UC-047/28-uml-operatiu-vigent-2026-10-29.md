@@ -1,12 +1,12 @@
 # UC-047 — UML operatiu versionable, fotografia de main 29/10/2026
 
-**Font de veritat de les responsabilitats:** main \`6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7\`; implementació integrada des de PR #946, ampliada pel postcommit conjunt #1331. Els diagrames reflecteixen **el codi integrat**, no acrediten l'execució física de DDL, MySQL, callbacks o desplegament. Diagramació Mermaid per a visualització nativa GitHub.
+**Font de veritat de les responsabilitats:** main `6a92f061ab17684dd98edcfbee0cf2b31fc5a7f7`; implementació integrada des de PR #946, ampliada pel postcommit conjunt #1331. Els diagrames reflecteixen **el codi integrat**, no acrediten l'execució física de DDL, MySQL, callbacks o desplegament. Diagramació Mermaid per a visualització nativa GitHub.
 
-**Llegenda:** fletxa plena = relació/successió; opcions OFF/ON són gates del codi, no entorns certificats. \`VERSION_NO\` i \`SNAPSHOT_HASH\` aquí són revisions de **projecció**, no hash de registre de facturació.
+**Llegenda:** fletxa plena = relació/successió; opcions OFF/ON són gates del codi, no entorns certificats. `VERSION_NO` i `SNAPSHOT_HASH` aquí són revisions de **projecció**, no hash de registre de facturació.
 
 ## 1. Casos d'ús i actors
 
-\`\`\`mermaid
+```mermaid
 flowchart LR
   producer["Productor SIF: callback Redsys / CLI"] --> uc47["UC-047: projectar resum confirmat"]
   operator["Operador tècnic autoritzat"] --> recover["UC-047: inspeccionar / recuperar / reobrir"]
@@ -21,13 +21,13 @@ flowchart LR
   other["UC-002 / UC-003 / UC-015 / UC-016 / UC-023"] --> producer
   uc47 -.->|incidència| uc53["UC-053: conciliació / investigació"]
   uc47 -.->|postcommit separat| uc58["UC-058: notificacions"]
-\`\`\`
+```
 
 **Límits:** Redsys emet l'esdeveniment/confirmació a través d'UC-003; UC-047 **no** captura cobrament ni envia notificacions. No s'infereix cap funcionalitat INTRANET activa a partir d'aquest diagrama.
 
 ## 2. Activitat — OFF, ON, alternatives i recuperació
 
-\`\`\`mermaid
+```mermaid
 flowchart TD
   A["SIF confirma commit de factura/pagament"] --> B{"Flag SIF_UC047_WEB_WRITE_ENABLED = '1'?"}
   B -->|No| OFF["Camí de resum legacy preexistent; sense journal UC-047 nou"]
@@ -54,13 +54,13 @@ flowchart TD
   MAN -->|Sí| REC
   RETRY --> REC
   REC --> R
-\`\`\`
+```
 
-**Nota tècnica:** aquest diagrama conceptual no substitueix el punt exacte de captura de cursor ni la semàntica de fallada pre-journal; no s'afirma \`RETRY\` persistit si la fallada és anterior a \`beginAttempt\`.
+**Nota tècnica:** aquest diagrama conceptual no substitueix el punt exacte de captura de cursor ni la semàntica de fallada pre-journal; no s'afirma `RETRY` persistit si la fallada és anterior a `beginAttempt`.
 
 ## 3. Seqüència de responsabilitats (sense transacció distribuïda)
 
-\`\`\`mermaid
+```mermaid
 sequenceDiagram
   autonumber
   participant P as Productor/worker postcommit
@@ -97,11 +97,11 @@ sequenceDiagram
   end
   C->>W: SELECT state + history
   W-->>C: Revisió estructurada o error explícit
-\`\`\`
+```
 
 ## 4. Diagrama d'estats del journal
 
-\`\`\`mermaid
+```mermaid
 stateDiagram-v2
   [*] --> PENDING: beginAttempt
   PENDING --> VERIFIED: postcondicions WEB + SIF correctes
@@ -112,13 +112,13 @@ stateDiagram-v2
   VERIFIED --> PENDING: reintent/inspecció de la mateixa petició segons guard
   VERIFIED --> SUPERSEDED: nova revisió VERIFIED de la mateixa factura
   SUPERSEDED --> [*]
-\`\`\`
+```
 
-**Guard important:** aquesta és una vista de lectura; les transicions exactes per \`beginAttempt\`, \`finish\`, \`reopen\` i \`supersede\` estan condicionades pels guards de \`LegacySummaryProjectionJournal.php\`. \`VERIFIED\` pot ser objecte de revalidació, però no es permet fer retrocedir \`REVIEW_REQUIRED\` ni \`SUPERSEDED\` sense els controls exigits pel repositori. La petició i la traça antiga no s'esborren.
+**Guard important:** aquesta és una vista de lectura; les transicions exactes per `beginAttempt`, `finish`, `reopen` i `supersede` estan condicionades pels guards de `LegacySummaryProjectionJournal.php`. `VERIFIED` pot ser objecte de revalidació, però no es permet fer retrocedir `REVIEW_REQUIRED` ni `SUPERSEDED` sense els controls exigits pel repositori. La petició i la traça antiga no s'esborren.
 
 ## 5. Diagrama de components
 
-\`\`\`mermaid
+```mermaid
 flowchart LR
   subgraph PROD["SIF / PAY (origen)"]
     WKR["RedsysLegacySyncingProcessor / CLI"] --> LSS["LegacySyncService"]
@@ -139,13 +139,13 @@ flowchart LR
     READER["SifLegacySummaryReader (read-only)"] --> WEBDB
   end
   WEBDB -.-> READER
-\`\`\`
+```
 
 L'executor monetari/AEAT és extern a aquesta UC. Les migracions corresponen a ambdós servidors i no s'apliquen amb aquest document.
 
 ## 6. ER lògic acotat als objectes UC-047
 
-\`\`\`mermaid
+```mermaid
 erDiagram
   SIF_FACTURA ||--o| SIF_LEGACY_SUMMARY_REVISION : "UUID_FACTURA"
   SIF_FACTURA ||--o{ SIF_LEGACY_SUMMARY_PROJECTION : "UUID_FACTURA"
@@ -180,7 +180,7 @@ erDiagram
     char64 PROJECTION_KEY
   }
   WEB_SIF_LEGACY_SUMMARY_STATE ||--o{ WEB_SIF_LEGACY_SUMMARY_HISTORY : "mateixa clau de font; relacio logica"
-\`\`\`
+```
 
 **ER:** noms de nodes abreujats per evitar ambigüitat de servidor; consultar els noms físics reals de [migració journal](../../../sif/database/migrations/2026_10_16_000047_add_legacy_summary_projection_journal.sql), [revisions](../../../sif/database/migrations/2026_10_16_000048_add_legacy_summary_revisions.sql), [estat/història WEB](../../../web/database/migrations/2026_10_16_000047_add_sif_summary_state.sql). **No existeix FK entre SIF i WEB**; la relació WEB state/history del diagrama és lògica. Les FKs que sí declara SQL viuen dins SIF.
 
