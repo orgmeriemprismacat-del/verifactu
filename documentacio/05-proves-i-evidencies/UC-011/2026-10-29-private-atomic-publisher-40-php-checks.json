@@ -29,5 +29,8 @@
   "ddl": "NONE",
   "sif_payments": "NONE",
   "aeat": "NONE",
-  "deployed": false
+  "deployed": false,
+  "autoload_git_blob_sha": "90a706911186688d3f4e81cdcd3ef137dddadbd8",
+  "verified_again_with_exact_repository_autoload": true,
+  "verified_files_are_identical_to_local_git_hash_object": true
 }
