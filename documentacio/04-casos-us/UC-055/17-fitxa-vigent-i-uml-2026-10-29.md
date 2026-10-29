@@ -111,7 +111,7 @@ flowchart LR
   G --> A["UC-080: Autoritzar lectura i auditar accés"]
   Consultor["Consulta UC-007 / UC-004"] --> A
   U36["UC-036 / UC-078: Representació PDF/QR"] -.-> G
-  U49["UC-049/058: Notificació"] -. "depèn de READY i ACL" .-> A
+  U49["UC-049/058: Notificació"] -.->|"depèn de READY i ACL"| A
 ```
 
 ### 4.2. Activitat: generació i errors
