@@ -36,6 +36,14 @@ No s'han detectat destins inexistents. **No** s'ha comprovat la vigència de tot
 4. **Terminis fiscals:** distingir clarament l'Ordre HAC/1028/2026 de factura electrònica B2B (terminis efectius des d'octubre de 2026) de la **previsió** d'ajornament del reglament SIF/VERI*FACTU fins a octubre de 2028; no declarar aquest ajornament formalitzat sense norma del BOE.
 5. **Històric preservat:** no editar `documentacio-pendent-validacio/07-uml-integrat/uc-052-operar-cua-redsys.md`, els JSON de proves passades ni els paràgrafs datats d'auditories antigues. Els documents nous inclouen `main` SHA i separen les evidències.
 
+### 3.1. Contraprova de la matriu de tests i cobertura de CI (continuació 29/10/2026)
+
+S'ha comprovat directament a GitHub la presència dels **18 fitxers diferents** citats en [26 — matriu CQ-01..CQ-22](26-matriu-acceptacio-proves-2026-10-29.md): **18 existents, 0 absents** al `main` fixat. Les signatures de mètodes de `RedsysCallbackWorkerTest` (20), `RedsysIngressRecoveryTest` (4), `RedsysAsyncFlowTest` (2), `RedsysCourseSettlementHandlerTest` (6), `ReviewedCourseReceiptSettlementTest` (16) i `IncidentOpenJournalAtomicTest` (5) s'han llegit per distingir noms de proves i escenaris concrets. A **CQ-13** s'ha substituït la referència inespecífica per `ReviewedCourseReceiptSettlementTest::testFailureAfterCommitRecoversWithPersistedReceipt`. No s'ha executat cap prova, ni s'ha inspeccionat aquí la BD de test real.
+
+**Buit real delimitat:** [`.github/workflows/uc052-queue-diagnostics-no-db.yml`](../../../.github/workflows/uc052-queue-diagnostics-no-db.yml) només invoca sis runners, i **no** `run-uc052-worker-cli-errors-no-db.php`, existent en main. Aquest fet indica un forat de cablejat **en aquest workflow**, no permet afirmar que no hi hagi altres executors o que el runtime falli. S'ha documentat a la matriu 26 i s'ha de revisar al front de tests/CI corresponent abans de donar per automatitzada aquesta prova. No es modifica el workflow ni el codi de la UC en aquesta PR documental.
+
+**Normativa reconsultada:** el [RD 1007/2023, text consolidat](https://www.boe.es/buscar/act.php?id=BOE-A-2023-24840), a la disposició final quarta, encara mostra les dates **01/01/2027 i 01/07/2027** per als grups normatius corresponents al text consultat. L'[Ordre HAC/1028/2026, BOE-A-2026-20587](https://www.boe.es/eli/es/o/2026/10/02/hac1028/con), regula el sistema **B2B de factura electrònica** i no és la modificació de terminis del RD 1007/2023. Es preserva la qualificació de la previsió 2028 com a no formalitzada al BOE en l'evidència examinada; la comprovació de la norma vigent abans de la posada en producció continua sent transversal.
+
 ## 4. Matriu final d'estats independents
 
 | Dimensió | Acreditació d'aquesta continuació | Veredicte |
