@@ -7,10 +7,10 @@
 | Font | Fet verificat a GitHub | Estat al tall |
 | --- | --- | --- |
 | [AGENTS.md](../../../AGENTS.md) i [README projecte](../../../README.md) | Dossiers UC a documentacio/04-casos-us; decisions a 00-control; mai barrejar documentat, implementat, provat i desplegat | COMPLET I ACTUALITZAT (governança base) |
-| [PR #946](https://github.com/orgmeriemprismacat-del/verifactu/pull/946) | **merged=true**, 26/10/2026, merge SHA \`bf529eff422da73372b4441a9e2944f9456cd4b8\` | Integrada a main |
-| [PR #1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331) | **merged=true**, 27/10/2026, merge SHA \`076bb4347e4a77bbe6ba485d1979fa9b9b08c9e5\` | Integrada a main |
+| [PR #946](https://github.com/orgmeriemprismacat-del/verifactu/pull/946) | **merged=true**, 26/10/2026, merge SHA `bf529eff422da73372b4441a9e2944f9456cd4b8` | Integrada a main |
+| [PR #1331](https://github.com/orgmeriemprismacat-del/verifactu/pull/1331) | **merged=true**, 27/10/2026, merge SHA `076bb4347e4a77bbe6ba485d1979fa9b9b08c9e5` | Integrada a main |
 | [PR #1227](https://github.com/orgmeriemprismacat-del/verifactu/pull/1227) | **open, draft, merged=false**; composició històrica de #946 + #976 | NOMÉS EN PR; no és prova de bloqueig de tot #946 després del merge |
-| [PR #1169](https://github.com/orgmeriemprismacat-del/verifactu/pull/1169) | **open, draft, merged=false**, apilada sobre branca antiga; el test \`uc047-web-orphan-history-no-db.php\` i lector corregit ja apareixen a main per altres integracions | PR històrica/apilada; NO afirmar que el codi falta a main |
+| [PR #1169](https://github.com/orgmeriemprismacat-del/verifactu/pull/1169) | **open, draft, merged=false**, apilada sobre branca antiga; el test `uc047-web-orphan-history-no-db.php` i lector corregit ja apareixen a main per altres integracions | PR històrica/apilada; NO afirmar que el codi falta a main |
 | [PR #976](https://github.com/orgmeriemprismacat-del/verifactu/pull/976) | **open, draft, merged=false**; front GRUP/UC-016 i composició de release | Dependència oberta, no equival a absència de tot UC-047 |
 | [PR #1285](https://github.com/orgmeriemprismacat-del/verifactu/pull/1285) | **open, draft, merged=false**; UML PlantUML transversal UC-023 | NOMÉS EN PR; no substituir automàticament UML actual |
 | [PR #1350](https://github.com/orgmeriemprismacat-del/verifactu/pull/1350) | **open, draft, merged=false**, reconciliació UC-016 | Front separat, pendent de validació conjunta |
@@ -28,28 +28,28 @@ Estats aplicats segons les definicions de l'auditoria. «NO VERIFICABLE» no s'i
 | --- | --- | --- | --- | --- |
 | Identitat i abast | Objectiu, actors, fonts | COMPLET I ACTUALITZAT | [03](03-estat-vigent-versionat-2026-10-16.md), [DEC](../../../00-control/01-governanca/DEC-UC047-STATE-2026-10-16-01.md) | Consolidar al document viu |
 | Funcional | Precondicions, flux, excepcions | COMPLET I ACTUALITZAT | [03](03-estat-vigent-versionat-2026-10-16.md) + [04](04-sequencia-postcommit-i-errors-2026-10-18.md) | Vincular signatures i gates actuals |
-| Regles | Revisió monotònica, última font SIF | COMPLET I ACTUALITZAT | DEC + \`LegacySummaryRevisionRepository.php\` | Reutilitzar |
+| Regles | Revisió monotònica, última font SIF | COMPLET I ACTUALITZAT | DEC + `LegacySummaryRevisionRepository.php` | Reutilitzar |
 | Funcional | Criteris d'acceptació enumerats i criteri de GO d'entorn | PARCIAL | Múltiples tests i [#1142](https://github.com/orgmeriemprismacat-del/verifactu/issues/1142) | Matriu A01-A09 a [fitxa viva](27-fitxa-funcional-tecnica-vigent-2026-10-29.md) |
 | Funcional | Matriu prova→requisit→resultat | PARCIAL | 03, 17-26, evidències JSON disperses | Centralitzar i mantenir traça de SHA |
 | Estat | Estat de merge real actual al README | DESACTUALITZAT | README i 03/26 vs PR #946 merged=true | Corregir índex sense esborrar històric |
-| Tècnic | Projector, journal, verificador, lector | COMPLET I ACTUALITZAT | \`sif/src/Service/LegacySummaryRecoveryService.php\`, \`sif/src/Repository/LegacySummaryProjectionJournal.php\`, \`web/inc/SifLegacySummaryReader.php\` | Incorporar mapa components |
-| Tècnic | CLI, callback/worker i flags | PARCIAL | \`sif/scripts/recover-legacy-summary.php\`, \`sif/src/Service/RedsysLegacySyncingProcessor.php\`, UC023/002 | Documentar camins i diferenciar gates |
+| Tècnic | Projector, journal, verificador, lector | COMPLET I ACTUALITZAT | `sif/src/Service/LegacySummaryRecoveryService.php`, `sif/src/Repository/LegacySummaryProjectionJournal.php`, `web/inc/SifLegacySummaryReader.php` | Incorporar mapa components |
+| Tècnic | CLI, callback/worker i flags | PARCIAL | `sif/scripts/recover-legacy-summary.php`, `sif/src/Service/RedsysLegacySyncingProcessor.php`, UC023/002 | Documentar camins i diferenciar gates |
 | Persistència | Migracions SIF/WEB i relacions | COMPLET I ACTUALITZAT (fitxers) | SQL 000047/000048 SIF; SQL WEB 000047 | Verificació física separada; cap SQL executat |
 | Persistència | Aplicació migracions i dades reals | NO VERIFICABLE | Cap resultat MySQL d'aquest tall | Read-only preflight i execució controlada futura |
 | UML | Seqüència | DESACTUALITZAT (estat del document; flux encara reutilitzable) | [04](04-sequencia-postcommit-i-errors-2026-10-18.md) | Publicar seqüència actual dins [28](28-uml-operatiu-vigent-2026-10-29.md) |
 | UML | Casos d'ús / activitat / estats / components / ER actuals | PARCIAL | [UML històric](../../../documentacio-pendent-validacio/07-uml-integrat/uc-047-sincronitzar-estat-cap-llegat.md) no inclou tota la versió/journal | [28](28-uml-operatiu-vigent-2026-10-29.md) |
 | UML | Desplegament propi | NO APLICABLE | [ENVIRONMENTS](../../../sif/config/ENVIRONMENTS.md) | Reutilitzar diagrama/topologia compartida |
-| Proves | Runners de contracte i CI | COMPLET I ACTUALITZAT (codi versionat) | \`sif/tests/run-uc047-offline.php\`, \`.github/workflows/uc047-offline.yml\` | Verificar resultats frescos contra SHA final |
+| Proves | Runners de contracte i CI | COMPLET I ACTUALITZAT (codi versionat) | `sif/tests/run-uc047-offline.php`, `.github/workflows/uc047-offline.yml` | Verificar resultats frescos contra SHA final |
 | Proves | 247 PASS de contractes i runner offline | PARCIAL (evidència històrica) | [JSON 26/10](../../05-proves-i-evidencies/UC-047/2026-10-26-main-reconciled-offline.json) | No atribuir a aquesta auditoria una nova execució |
 | Proves | MySQL8, locks reals, Redsys, HTTP, dues sessions, hosting | NO VERIFICABLE | No hi ha evidència física aportada/verificada en aquest tall | #1142; no donar GO |
-| Seguretat | Writer WEB de privilegis mínims | PARCIAL (contracte versionat, configuració no verificada) | \`sif/src/Database/Uc047LegacyWebWriterConnection.php\` | Provar permisos en DEV/PRE |
-| Operació | Cua recuperació/observabilitat, reintents | PARCIAL | \`LegacySummaryProjectionJournal\`, CLI, UC-053, UC-058 | Acreditar casos d'interrupció reals |
+| Seguretat | Writer WEB de privilegis mínims | PARCIAL (contracte versionat, configuració no verificada) | `sif/src/Database/Uc047LegacyWebWriterConnection.php` | Provar permisos en DEV/PRE |
+| Operació | Cua recuperació/observabilitat, reintents | PARCIAL | `LegacySummaryProjectionJournal`, CLI, UC-053, UC-058 | Acreditar casos d'interrupció reals |
 | SIF global | Declaració responsable, versió global, registres fiscals/AEAT | NO VERIFICABLE per aquesta UC; impacte indirecte | arquitectura SIF i normativa BOE/AEAT | Enllaç al control global, no una declaració per UC |
 | Documents | PDF/QR específics UC-047 | NO APLICABLE | UC-047 no emet documents fiscals | Reutilitzar productor SIF |
-| Infraestructura | Package builder i migració autoritzada | PARCIAL | \`sif/config/pay-domain-deployment.json\`, [ENVIRONMENTS](../../../sif/config/ENVIRONMENTS.md) | Verificar paquet complet i mapping de SQL WEB |
-| Històric | Dossier, UML i snapshots antics | DESACTUALITZAT com a veredicte actual | 00-26, \`documentacio-pendent-validacio\` | Conservar amb indicació «superat per fotografia 29/10» |
+| Infraestructura | Package builder i migració autoritzada | PARCIAL | `sif/config/pay-domain-deployment.json`, [ENVIRONMENTS](../../../sif/config/ENVIRONMENTS.md) | Verificar paquet complet i mapping de SQL WEB |
+| Històric | Dossier, UML i snapshots antics | DESACTUALITZAT com a veredicte actual | 00-26, `documentacio-pendent-validacio` | Conservar amb indicació «superat per fotografia 29/10» |
 
-**Comprovació del manifest a main:** el blob actual de \`sif/config/pay-domain-deployment.json\` és \`34d61d581f9551cfc0fb0440ea9690e6b069e158\`; hi consten la classe writer WEB en \`sifFiles\` i el lector a \`webFiles\`. Que el SQL WEB \`2026_10_16_000047_add_sif_summary_state.sql\` no aparegui literalment en aquest manifest **no demostra** absència del fitxer SQL: existeix al repositori \`web/database/migrations/\`. Cal comprovar si el desplegador gestiona migracions WEB per una via separada; no afegir-lo cegament com a runtime PHP.
+**Comprovació del manifest a main:** el blob actual de `sif/config/pay-domain-deployment.json` és `34d61d581f9551cfc0fb0440ea9690e6b069e158`; hi consten la classe writer WEB en `sifFiles` i el lector a `webFiles`. Que el SQL WEB `2026_10_16_000047_add_sif_summary_state.sql` no aparegui literalment en aquest manifest **no demostra** absència del fitxer SQL: existeix al repositori `web/database/migrations/`. Cal comprovar si el desplegador gestiona migracions WEB per una via separada; no afegir-lo cegament com a runtime PHP.
 
 ## Cobertura funcional obligatòria: criteri reproduïble
 
@@ -73,7 +73,7 @@ Denominador **15 elements funcionals** requerits al prompt, sense inferir que do
 | 14 | Estat real integració/validació actual | PARCIAL / DESACTUALITZAT al README |
 | 15 | Fitxers d'implementació referenciats | COMPLET I ACTUALITZAT |
 
-**Cobertura funcional documental de main en el moment de la fotografia = 12/15 = 80,0 %.** No es puntuen elements parcials. La PR documental crea els punts d'entrada per als tres dèficits, però el càlcul de \`main\` no canvia fins a fusió; i la verificació de proves físiques segueix pendent. Aquest és un indicador de **contingut documental**, no de percentatge de codi desenvolupat ni de compliment fiscal.
+**Cobertura funcional documental de main en el moment de la fotografia = 12/15 = 80,0 %.** No es puntuen elements parcials. La PR documental crea els punts d'entrada per als tres dèficits, però el càlcul de `main` no canvia fins a fusió; i la verificació de proves físiques segueix pendent. Aquest és un indicador de **contingut documental**, no de percentatge de codi desenvolupat ni de compliment fiscal.
 
 ## Cobertura UML
 
@@ -98,23 +98,23 @@ Per la concurrència, persistència i recuperació postcommit calen **6 tipus**:
 
 | Requisit | Documentació | Diagrama | Codi a main | Prova / evidència | Estat |
 | --- | --- | --- | --- | --- | --- |
-| R01 Commit SIF abans de resum | 27, 03, 26 | 28 seqüència | \`RedsysLegacySyncingProcessor\`, \`Uc047PostcommitInvoiceSummaryRuntime\` | \`uc047-worker-writer-preflight-no-db.php\` | Codi main; entorn pendent |
-| R02 Revisió monotònica | DEC UC047, 27 | 28 estats/ER | \`LegacySummaryRevisionRepository\` | \`run-uc047-versioned-no-db.php\` | Codi main; MySQL pendent |
-| R03 Escrivim estat/història WEB transaccionals | 03, 27 | 28 components/ER | \`LegacySyncPostCommitVerifier\`, \`VersionedLegacySummaryRepository\` | \`run-uc047-postcommit-no-db.php\` | Codi main; MySQL pendent |
-| R04 Journal + checkpoints amb identitat/estats | 21-24, 27 | 28 estats | \`LegacySummaryProjectionJournal\` | \`uc047-journal-*no-db.php\` | Codi main; fallada real pendent |
-| R05 Recuperació idempotent sense nou F1/CHARGE | 02, 03, 27 | 28 activitat/seqüència | \`LegacySummaryRecoveryService\`, CLI recovery | \`run-uc047-recovery-no-db.php\` | Codi main; E2E pendent |
-| R06 WEB no confon historial orfe com PAID | 06-08, 27 | 28 components | \`web/inc/SifLegacySummaryReader.php\` | \`uc047-web-orphan-history-no-db.php\` | Codi main; HTTP pendent |
-| R07 OFF/ON i writer independent | 25, 26, 27 | 28 activitat | \`Uc047LegacyWebWriterConnection\`, worker | \`uc047-pack-cutover-legacy-summary-no-db.php\` | Codi main; hosting pendent |
+| R01 Commit SIF abans de resum | 27, 03, 26 | 28 seqüència | `RedsysLegacySyncingProcessor`, `Uc047PostcommitInvoiceSummaryRuntime` | `uc047-worker-writer-preflight-no-db.php` | Codi main; entorn pendent |
+| R02 Revisió monotònica | DEC UC047, 27 | 28 estats/ER | `LegacySummaryRevisionRepository` | `run-uc047-versioned-no-db.php` | Codi main; MySQL pendent |
+| R03 Escrivim estat/història WEB transaccionals | 03, 27 | 28 components/ER | `LegacySyncPostCommitVerifier`, `VersionedLegacySummaryRepository` | `run-uc047-postcommit-no-db.php` | Codi main; MySQL pendent |
+| R04 Journal + checkpoints amb identitat/estats | 21-24, 27 | 28 estats | `LegacySummaryProjectionJournal` | `uc047-journal-*no-db.php` | Codi main; fallada real pendent |
+| R05 Recuperació idempotent sense nou F1/CHARGE | 02, 03, 27 | 28 activitat/seqüència | `LegacySummaryRecoveryService`, CLI recovery | `run-uc047-recovery-no-db.php` | Codi main; E2E pendent |
+| R06 WEB no confon historial orfe com PAID | 06-08, 27 | 28 components | `web/inc/SifLegacySummaryReader.php` | `uc047-web-orphan-history-no-db.php` | Codi main; HTTP pendent |
+| R07 OFF/ON i writer independent | 25, 26, 27 | 28 activitat | `Uc047LegacyWebWriterConnection`, worker | `uc047-pack-cutover-legacy-summary-no-db.php` | Codi main; hosting pendent |
 | R08 Migracions sense backfill fiscal | 03, 27 | 28 ER | SQL SIF 000047/000048 + WEB 000047 | DDL real no executat en aquest tall | Versionades; aplicació NO VERIFICABLE |
-| R09 Contracte amb UC-002/023/058 | 27, UC-023 i UC-058 compartits | 28 casos/seqüència | \`Uc047PostcommitInvoiceSummaryRuntime\`, \`Uc023FamilyPostcommitRecovery\` | Tests offline de cada UC | Integració main; E2E conjunt pendent |
+| R09 Contracte amb UC-002/023/058 | 27, UC-023 i UC-058 compartits | 28 casos/seqüència | `Uc047PostcommitInvoiceSummaryRuntime`, `Uc023FamilyPostcommitRecovery` | Tests offline de cada UC | Integració main; E2E conjunt pendent |
 | R10 Requisits reglamentaris de factura | documentació general SIF, 27 | UML fiscal compartit | productor fiscal SIF fora UC047 | proves transversals SIF/AEAT | NO APLICABLE directament / global NO VERIFICABLE |
 
 ## Incoherències, pendents i tancament
 
 1. **Estatus falsament premerge:** README, dossier 03, 26 i paràgrafs de DEC UC047 mantenen frases antigues de branca. Conservar annexos com a històric, corregir l'índex viu i afegir referència al SHA real.
-2. **UML històric insuficient:** la classe antiga \`LegacySyncService::syncAfterSifSuccess\` no descriu el circuit de revisió/journal/lector estructurat. Publicar fitxer 28 i verificar el render.
+2. **UML històric insuficient:** la classe antiga `LegacySyncService::syncAfterSifSuccess` no descriu el circuit de revisió/journal/lector estructurat. Publicar fitxer 28 i verificar el render.
 3. **Proves sense equivalent d'entorn:** els 247 PASS del 26/10 i evidències més antigues són locals i **no** substitueixen l'execució nativa de l'actual checkout, MySQL8 ni dues sessions reals.
-4. **Manifest vs migració:** components SIF/lector estan declarats; comprovar instal·lació/migració WEB sense exigir erròniament que tot SQL sigui \`webFiles\`.
+4. **Manifest vs migració:** components SIF/lector estan declarats; comprovar instal·lació/migració WEB sense exigir erròniament que tot SQL sigui `webFiles`.
 5. **Dependències conjuntes:** #1142, UC-002/023/058, UC-015/016 i release PAY són fronts d'acceptació; les PR obertes no cancel·len els merges ja verificats.
 6. **Declaració SIF global:** falta en aquesta auditoria verificar document de declaració responsable del sistema global, versions desplegades i proves de compliment; això no és una obligació de «declaració per UC».
 
