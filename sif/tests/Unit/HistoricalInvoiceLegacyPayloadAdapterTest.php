@@ -298,6 +298,31 @@ final class HistoricalInvoiceLegacyPayloadAdapterTest
         Assert::same('UNKNOWN', $proposal['payload']['payment_status']);
     }
 
+    public function testOriginalDocumentEvidenceIsNotFalselyArchivedByFiscalImporter(): void
+    {
+        $evidence = $this->evidence();
+        $evidence['document'] = [
+            'type' => 'PDF',
+            'path' => '/old-private/path/not-proven.pdf',
+            'hash' => str_repeat('a', 64),
+            'status' => 'ARCHIVED',
+        ];
+        $proposal = $this->adapter()->prepare($this->invoice(), $this->links(), $evidence);
+        Assert::same(true, $proposal['source']['document_custody_pending']);
+        Assert::same(false, array_key_exists('document', $proposal['payload']));
+        Assert::same('HISTORICAL', $proposal['payload']['invoice_status']);
+        Assert::same('UNKNOWN', $proposal['payload']['payment_status']);
+    }
+
+    public function testInvalidOriginalDocumentEvidenceIsRejected(): void
+    {
+        $evidence = $this->evidence();
+        $evidence['document'] = 'not-a-document';
+        Assert::throws(SifException::class, function () use ($evidence): void {
+            $this->adapter()->prepare($this->invoice(), $this->links(), $evidence);
+        }, 422);
+    }
+
     public function testRejectsInvoiceNumberMismatchAndLegacyElectronicUncertainty(): void
     {
         $invoice = $this->invoice();
