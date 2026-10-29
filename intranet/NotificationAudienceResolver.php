@@ -63,7 +63,12 @@ final class NotificationAudienceResolver
             while (true) {
                 $fetched = $stmt->fetch();
                 if ($fetched === null) {
-                    break; // end of results, not a transport/read failure
+                    // mysqli::fetch() also reports truncation as NULL.
+                    // A nonzero statement errno cannot be a successful EOF.
+                    if ($stmt->errno !== 0) {
+                        throw new RuntimeException('Notification audience role read incomplete');
+                    }
+                    break;
                 }
                 if ($fetched !== true) {
                     throw new RuntimeException('Notification audience role read failed');
@@ -134,6 +139,9 @@ final class NotificationAudienceResolver
             while (true) {
                 $fetched = $stmt->fetch();
                 if ($fetched === null) {
+                    if ($stmt->errno !== 0) {
+                        throw new RuntimeException('Notification recipient read incomplete');
+                    }
                     break;
                 }
                 if ($fetched !== true) {
