@@ -102,6 +102,9 @@ PR **fusionades** (estat comprovat a GitHub): [#919](https://github.com/orgmerie
 
 ## 7. Cobertura i criteri de tancament
 
+**Complements d'aquesta consolidació (PR #1418):** [27 — contractes API/CLI i transaccions](27-contractes-api-cli-i-fronteres-2026-10-29.md), [28 — operació i recuperació segura](28-operacio-diagnostics-i-recuperacio-segura-2026-10-29.md), [29 — frontera legal SIF i matriu normativa](29-frontera-verifactu-i-matriu-compliment-2026-10-29.md). Són documents de la **branca** mentre no es fusioni la PR; aquesta incorporació **no canvia** la cobertura integrada calculada a l'auditoria de main, ni executa cap prova de les matrius. La revisió de fitxers ha aclarit que `inspect-redsys-callback-queue.php` és read-only **sobre cua i cobrament**, però executa `PaymentCliReportAudit::start` i pot escriure una traça d'auditoria a `payment_action_event`: no classificar-la com a zero escriptures.
+
+
 **Mesura prèvia d'aquest tall (14 unitats documentals definides en aquesta auditoria):** 7 coherents i completes (identitat/actors; flux principal; errors i alternatives; regles/estats; components; model SQL; UML classe/seqüència/activitat compartits), 6 parcials (pre/postcondicions i casos límit; API/CLI; permisos; matriu de proves; evidències i release; frontera fiscal transversal) i 1 desactualitzada (UML de casos/estats/dades vigent absent i versió històrica contradictòria). **Cobertura a main abans d'aquesta PR: 7/14 = 50%**, sobre unitats documentals i consistència, **no** percentatge de desenvolupament ni d'execució de proves.
 
 **Dossier i UML nous:** preparen el tractament documental de les set unitats deficients sense declarar com a executades les proves pendents. Una PR oberta **no** augmenta la cobertura integrada a main. La integritat documental s'ha de recalcular després del merge, revisant canvis concurrents. **Estat ara: DOCUMENTACIÓ PREPARADA EN BRANCA, pendent integració; VALIDACIÓ FUNCIONAL/GO NO ACREDITATS.**
