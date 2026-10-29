@@ -60,6 +60,8 @@ $run('missing-issuer-cannot-be-assumed-association', static function () use ($or
 });
 $run('already-migrated-by-id', static function () use ($ordinary, $rectification, $sif, $assert): void {
     $existing = $sif; $existing['SOURCE_ID'] = 11;
+    $existing['TIPUS_SERIE'] = 'R'; $existing['NUM_VISIBLE'] = 'R2024/5';
+    $existing['UUID_FACTURA'] = '22222222-3333-4444-5555-666666666666';
     $assert([$sif, $existing], [$ordinary, $rectification], 'ALREADY_LINKED_BY_SOURCE_ID');
 });
 $run('parent-d-alias-review-required', static function () use ($ordinary, $rectification, $sif, $assert): void {
@@ -198,6 +200,49 @@ $run('existing-R-with-conflicting-modes-must-review', static function () use (
     $r = $index->inspect([$ordinary,$rectification],[$sif,$parent2,$child],0,100,[$a,$b]);
     if ($r['items'][0]['status'] !== 'LINKED_R_MODE_INCONSISTENT_REVIEW') {
         throw new RuntimeException('Conflicting R modes accepted');
+    }
+});
+$run('linked-R-with-incorrect-SIF-series-quarantined', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $child = $sif; $child['SOURCE_ID']=11;
+    $child['UUID_FACTURA']='22222222-3333-4444-5555-666666666666';
+    $r=$index->inspect([$ordinary,$rectification],[$sif,$child]);
+    if ($r['items'][0]['status']!=='LINKED_R_INVOICE_CLASSIFICATION_REVIEW'
+        || $r['ready_for_import']!==false) {
+        throw new RuntimeException('Ordinary SIF invoice incorrectly treated as historical R');
+    }
+});
+$run('linked-R-with-incorrect-SIF-parent-tax-state-quarantined', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $child=$sif; $child['SOURCE_ID']=11;
+    $child['UUID_FACTURA']='22222222-3333-4444-5555-666666666666';
+    $child['TIPUS_SERIE']='R'; $child['NUM_VISIBLE']='R2024/5';
+    $parent=$sif; $parent['ESTAT_AEAT']='PENDING';
+    $link=['UUID_FACTURA_RECTIFICATIVA'=>$child['UUID_FACTURA'],
+        'UUID_FACTURA_RECTIFICADA'=>$parent['UUID_FACTURA'],
+        'MODE_RECTIFICACIO'=>'DIFERENCIES','MOTIU'=>'SYNTHETIC_REVIEW'];
+    $r=$index->inspect([$ordinary,$rectification],[$parent,$child],0,100,[$link]);
+    if ($r['items'][0]['status']!=='LINKED_R_PARENT_CLASSIFICATION_REVIEW'
+        || $r['ready_for_import']!==false) {
+        throw new RuntimeException('Nonhistorical R parent passed review');
+    }
+});
+$run('linked-R-with-D-archive-parent-requires-approval', static function () use (
+    $index, $ordinary, $rectification, $sif
+): void {
+    $child=$sif; $child['SOURCE_ID']=11;
+    $child['UUID_FACTURA']='22222222-3333-4444-5555-666666666666';
+    $child['TIPUS_SERIE']='R'; $child['NUM_VISIBLE']='R2024/5';
+    $parent=$sif; $parent['TIPUS_SERIE']='D'; $parent['NUM_VISIBLE']='D2024/1';
+    $link=['UUID_FACTURA_RECTIFICATIVA'=>$child['UUID_FACTURA'],
+        'UUID_FACTURA_RECTIFICADA'=>$parent['UUID_FACTURA'],
+        'MODE_RECTIFICACIO'=>'DIFERENCIES','MOTIU'=>'SYNTHETIC_REVIEW'];
+    $r=$index->inspect([$ordinary,$rectification],[$parent,$child],0,100,[$link]);
+    if ($r['items'][0]['status']!=='LINKED_R_D_ARCHIVE_PARENT_REVIEW'
+        || $r['ready_for_import']!==false) {
+        throw new RuntimeException('D-archive parent assumed approved');
     }
 });
 $run('no-personal-fields-in-output', static function () use ($index, $ordinary, $rectification, $sif): void {
