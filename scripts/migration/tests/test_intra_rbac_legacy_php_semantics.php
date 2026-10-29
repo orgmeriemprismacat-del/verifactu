@@ -27,6 +27,14 @@ check($actor->tePermisVisualitzacio('999') === 0, 'LEGACY_DENY_UNRELATED');
 check($actor->tePermisVisualitzacio('01') === 1, 'LEGACY_LOOSE_ALIAS_01');
 check($actor->tePermisVisualitzacio('00') === 1, 'LEGACY_LOOSE_ALIAS_00');
 
+
+// Session refresh must drop old roles instead of accumulating grants.
+$actor->replaceRols('2');
+check($actor->tePermisVisualitzacio('1') === 0, 'REFRESH_REVOKES_ROLE_1');
+check($actor->tePermisVisualitzacio('2') === 1, 'REFRESH_KEEPS_CURRENT_ROLE_2');
+$actor->replaceRols('');
+check($actor->tePermisVisualitzacio('2') === 0, 'REFRESH_EMPTY_REVOKES_ALL');
+
 $empty = new Usuari();
 $empty->replaceRols('');
 check($empty->tePermisVisualitzacio('1') === 0, 'LEGACY_EMPTY_SESSION_DENIED');
@@ -40,5 +48,5 @@ echo json_encode([
     'rbac_cutover_authorized' => false,
     'permissions_applied' => false,
     'database_accessed' => false,
-    'synthetic_assertions_passed' => 6,
+    'synthetic_assertions_passed' => 9,
 ], JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR), PHP_EOL;
