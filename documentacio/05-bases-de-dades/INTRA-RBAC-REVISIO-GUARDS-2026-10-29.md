@@ -67,3 +67,19 @@ Prova addicional **offline i privada**, amb font històrica `intranet_prisma (3)
 **Limitacions explícites:** no és una prova de `intra_dev` poblada, ni d'assignació/consumidor `funcionalitats.ROLS`, ni de tots els endpoints d'escriptura, revocació en sessió o configuració DEV. La comparació dels camps `ROLS_EDITAR` i `ROLS_ENVIAR_MSG` comprova només la intersecció d'IDs, **no el comportament dels autoritzadors d'edició o enviament**. Els nou ACL anòmals, els rols inexistents 10/11/12/72 i el significat de `funcionalitats.ROLS → READ` continuen en REVIEW; aquest resultat no aprova cap dret.
 
 L'objectiu és conservar evidència positiva sense confondre-la amb un cutover autoritzat: **el consumidor legacy no s'ha modificat, no hi ha aplicació de permisos ni secrets copiats**.
+
+## Desglossament verificat dels nou ACL amb revisió pendent
+
+La lectura del dump original pinat, sense publicar noms ni identificadors de persones, confirma **9 camps** (no nou rols o nou permisos aprovats), en **7 recursos**:
+
+| Taula/camp original | Camps amb anomalia | Tipus concret |
+| --- | ---: | --- |
+| `usuaris.ROLS` | 2 | Referències a rols inexistents **12** i **72**. Afecten les identitats legacy; no inventar el catàleg. |
+| `apartats.ROLS_VISUALITZAR` | 3 | Un token buit en cadascun. No corregir automàticament separadors. |
+| `apartats.ROLS_EDITAR` | 2 | Un token buit en cadascun. No inferir cap escriptura addicional. |
+| `apartats.ROLS_ENVIAR_MSG` | 0 | Cap anomalia de token en aquesta font. |
+| `funcionalitats.ROLS` | 2 | Referències inexistents **10** i **11**; a més, el significat de READ segueix **pendent**. |
+
+En total: **4 referències a rols inexistents** i **5 tokens buits**, sense duplicats de token de rol vàlid en aquest dump. El rol `0` existeix i continua essent vàlid. Els camps poden contenir rols coneguts al costat d'anomalies: la proposta parcial manté el subconjunt conegut només per revisió, i les altres ocurrències queden `REVIEW_REMAINING`.
+
+Aquest desglossament és una proposta de resolució **per camp i font**, no una aprovació semàntica ni una ordre de modificació del registre original.
