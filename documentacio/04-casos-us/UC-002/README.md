@@ -15,9 +15,12 @@ Aquests fitxers **complementen** les decisions i l'històric, però **no substit
 | Proves | [24 suites versionades, 24 escenaris, registres i evidència pendent](2026-10-29-matriu-proves-i-evidencies.md) | **PREPARAT EN PR**, 24 suites no executades conjuntament |
 | Compliment fiscal | [Matriu obligació normativa vs. decisió tècnica, SIF/AEAT, declaració global](2026-10-29-traçabilitat-fiscal-sif-verifactu.md) | **PREPARAT EN PR**, conformitat global no acreditada |
 | Modal i notes | [Consulta SIF read-only, controls de notes i frontera SAVE_SEND](2026-10-29-consulta-modal-notes-save-send.md) | **PREPARAT EN PR**, HTTP 503 / SAVE_SEND 403 |
+| Conciliació amb altres UC | [PR verificades i blobs reals UC-023/047/058; contradiccions documentals](2026-10-29-contrastos-transversals-i-procedencia.md) | **PREPARAT EN PR**, sense tocar fronts propietaris |
 | UML operativa | [6 diagrames Mermaid, inclòs el de casos d'ús, i barreres actives](2026-10-29-uml-operativa-main.md) | **PREPARAT EN PR**, no verificada en entorn |
 
 **Punts de tancament encara oberts:** [#1237](https://github.com/orgmeriemprismacat-del/verifactu/issues/1237) per notes/SAVE_SEND i [#1239](https://github.com/orgmeriemprismacat-del/verifactu/issues/1239) per acceptació d'entorn, a més dels fronts UC-023/047/058. La PR #1331 es va fusionar; #1218 segueix OPEN/DRAFT. No retirar `503/410/403` ni activar flags/DDL/SMTP amb aquesta consolidació documental.
+
+> **Correcció de classificació d'UC-023 al mateix SHA:** el CLI privat `sif/scripts/recover-uc023-web-family.php` i el servei `sif/src/Service/Uc023FamilyPostcommitRecovery.php` **també existeixen a main**, malgrat que el dossier històric del 26/10 els descrigués com a exclusius de #1218. [Blobs, PR i propietaris contrastats](2026-10-29-contrastos-transversals-i-procedencia.md). La PR #1218 **continua OPEN/DRAFT** i l'endpoint de primera F1 manual continua **503**; presència de blobs no és merge global, activació ni prova funcional. El README d'UC-047 també conserva una frase antiga sobre #946 «no integrada» tot i constar **MERGED**; es deixa al front propietari UC-047.
 
 > **Nota cronològica:** els apartats següents documenten principalment el tall 23-26/10/2026 i es conserven per traçabilitat. Per decidir què és a `main` al SHA 29/10, prioritzeu els documents vigents de la taula anterior i el codi verificat; les dates i estat de PR estan fixats a l'auditoria.
 
